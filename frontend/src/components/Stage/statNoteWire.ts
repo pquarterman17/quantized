@@ -2,13 +2,28 @@
 // out once more on a detached canvas to get the map the screen uses (`statNoteFrame`): the figure therefore reads the same axes, the
 // same slot keys and the same pins as the layer over the stage (`StatNoteLayer`), and a note whose category is not on the axis is left
 // out of both. The axes the canvas drew are sent too (`stat_axes.domain`), so that the figure spans exactly the screen's axis.
-import { annotationsWire, shapesWire } from "../../lib/figureNoteWire";
+import { viewOverrides } from "../../lib/figureViewOverrides";
 import { readNoteLook } from "../../lib/objectLookRead";
-import { NEUTRAL, type StatAxisView } from "../../lib/statAxisView";
+import type { StatAxisSide, StatAxisView } from "../../lib/statAxisView";
 import { placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
 import { hasFrame, noteFrame } from "./statNoteFrame";
 import { draw, type StatDrawData } from "./statRender";
+
+/** An axis the page set nothing on (`lib/statAxisView`). */
+const NEUTRAL: StatAxisSide = { lim: null, reversed: false, scale: "linear", step: null, minor: 0, fmt: null, title: "", titleStyle: "", grid: null };
+
+type OverrideView = Parameters<typeof viewOverrides>[0];
+
+/** The notes and shapes as the X-Y plot's figure puts them on the wire: its own mapping (`viewOverrides`), over a view that holds nothing else. */
+function wire(annotations: readonly Annotation[], shapes: readonly Shape[]): { annotations: object[]; shapes: object[] } {
+  const view = {
+    legendTitle: "", showLegend: false, legendPos: "auto", annotations, shapes, refLines: [], regionShades: [], xLim: null, yLim: null, y2Lim: null,
+    showGrid: false, showAxisBox: true, xScale: "linear", yScale: "linear", xReversed: false, exchangeXY: false, insetMode: false,
+  } as unknown as OverrideView;
+  const out = viewOverrides(view, []);
+  return { annotations: out?.annotations ?? [], shapes: out?.shapes ?? [] };
+}
 
 export interface StatNoteExport {
   notes: { annotations: object[]; shapes: object[] };
@@ -46,5 +61,7 @@ export function statNoteExport(
     const a = painted.axes[which];
     return a && !base[which].domain ? { ...base[which], domain: a.domain } : base[which];
   };
-  return { notes: { annotations: annotationsWire(notes).map((w, i) => ({ ...w, ...sizeFrac(notes[i]!, painted.rect.w, frame.tick) })), shapes: shapesWire(marks) }, axes: { ...base, x: side("x"), y: side("y") } };
+  const finite = notes.filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y)); // `viewOverrides` leaves the others out; the sizes stay aligned
+  const w = wire(finite, marks);
+  return { notes: { ...w, annotations: w.annotations.map((a, i) => ({ ...a, ...sizeFrac(finite[i]!, painted.rect.w, frame.tick) })) }, axes: { ...base, x: side("x"), y: side("y") } };
 }

@@ -40,7 +40,7 @@ export interface StatExportOut {
   statNotes?: { annotations: object[]; shapes: object[] };
   /** A page panel's own notes and shapes (its layer's, stood where the page put them): drawn as they are, never moved to another slot.
    *  Absent = the focused window's, kept on their category slots. */
-  panelNotes?: { annotations: readonly import("./types").Annotation[]; shapes: readonly import("./types").Shape[] };
+  panelNotes?: { annotations?: readonly import("./types").Annotation[]; shapes?: readonly import("./types").Shape[] };
   textFonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
 }
 

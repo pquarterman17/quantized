@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { statAxisView, type StatAxisFields } from "../../lib/statAxisView";
-import { pinAt, pinShift, placeOnAxis, readPin, shiftNote } from "../../lib/statNotePin";
+import { FIGURE_MARK_PREFIX, FIGURE_NOTE_PREFIX } from "../../lib/originDataMarks";
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID, pinAt, pinShift, placeOnAxis, readPin, shiftNote } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
 import { hasFrame, noteFrame } from "./statNoteFrame";
 import { statNoteExport } from "./statNoteWire";
@@ -71,6 +72,11 @@ describe("the map from data units to the painted plot", () => {
 });
 
 describe("a category slot keeps its notes", () => {
+  it("adopts the notes and shapes an Origin page apply creates, by the apply's own id prefixes", () => {
+    expect(FIGURE_NOTE_ID).toBe(FIGURE_NOTE_PREFIX);
+    expect(FIGURE_MARK_ID).toBe(FIGURE_MARK_PREFIX);
+  });
+
   const keys = ["label:a", "label:b", "label:c"];
   const note = (x: number, pin?: string): Annotation => ({ id: "n", x, y: 1, text: "t", ...(pin ? { look: { pin } } : {}) });
 

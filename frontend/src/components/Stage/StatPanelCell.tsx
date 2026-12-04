@@ -29,7 +29,7 @@ export default function StatPanelCell({ panel, dataset }: { panel: SpatialPanel;
     showGroupN: false, // Origin's statistics pages carry no n= over their boxes and violins
   });
   // the page export asks this panel's own exporter for the request the full-page view would send (lib/statPanelExport)
-  const notes = useMemo(() => ({ annotations: panel.annotations ?? [], shapes: panel.shapes ?? [] }), [panel.annotations, panel.shapes]);
+  const notes = useMemo(() => (panel.annotations?.length || panel.shapes?.length ? { annotations: panel.annotations ?? [], shapes: panel.shapes ?? [] } : undefined), [panel.annotations, panel.shapes]);
   const key = statPanelKey(panel);
   useEffect(() => registerStatPanelExporter(key, st.exportFigure), [key, st.exportFigure]);
   return (

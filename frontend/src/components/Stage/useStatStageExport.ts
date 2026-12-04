@@ -107,7 +107,7 @@ export function useStatStageExport(
       }
       const { inputs: now, error: failure } = latest.current;
       if (failure) throw new Error(failure);
-      if (now) await exportStatStage(fmt, { ...now, inset: inset.current, notes: out.panelNotes ? { ...out.panelNotes, raw: true } : notesNow.current }, signal, { ...out, textFonts: fonts.current, showLegend: legendOn.current, title: titleNow.current });
+      if (now) await exportStatStage(fmt, { ...now, inset: inset.current, notes: out.panelNotes ? { annotations: out.panelNotes.annotations ?? [], shapes: out.panelNotes.shapes ?? [], raw: true } : notesNow.current }, signal, { ...out, textFonts: fonts.current, showLegend: legendOn.current, title: titleNow.current });
     };
     if (out.signal) {
       await work(out.signal);

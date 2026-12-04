@@ -43,6 +43,7 @@ describe("StatNoteLayer over the stat canvas", () => {
   it("draws a pinned note over its slot", async () => {
     act(() => useApp.setState({ annotations: [note("n1", 1.9, "2|label:b")] }));
     render(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
+    await screen.findByTestId("stat-note-canvas");
     await waitFor(() => expect(paintedPixels()).toBeGreaterThan(20));
   });
 
@@ -56,6 +57,7 @@ describe("StatNoteLayer over the stat canvas", () => {
   it("leaves the page's significance stars to the page marks", async () => {
     act(() => useApp.setState({ annotations: [note("s", 1, undefined, "***", { corner: "tc" })] }));
     const { container } = render(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
+    await new Promise((r) => setTimeout(r, 100)); // the layer loads
     expect(container.querySelectorAll("canvas")).toHaveLength(1);
     expect(screen.queryByTestId("stat-notes-note")).toBeNull();
   });
@@ -64,6 +66,7 @@ describe("StatNoteLayer over the stat canvas", () => {
     const hist = { mode: "histogram", edges: [0, 1, 2], counts: [3, 4], density: false, valueLabel: "v" } as unknown as StatDrawData;
     act(() => useApp.setState({ annotations: [note("n1", 1, undefined, "AB", { y: 3 })] }));
     render(<StatStageCanvas data={hist} theme="dark" accent="violet" notes />);
+    await screen.findByTestId("stat-note-canvas");
     // a histogram has a map (numeric x); the note stands where its data units say
     await waitFor(() => expect(paintedPixels()).toBeGreaterThan(20));
   });

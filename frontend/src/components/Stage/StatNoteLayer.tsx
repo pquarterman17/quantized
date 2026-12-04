@@ -4,8 +4,7 @@
 // and undo are the X-Y plot's, and the popups are the same two. A category axis keeps each object on its slot (`lib/statNotePin`).
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { pinAt, pinShift, placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
-import { FIGURE_MARK_PREFIX, FIGURE_NOTE_PREFIX } from "../../lib/originDataMarks";
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID, pinAt, pinShift, placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
 import { STAR_TEXT } from "../../lib/statPageMarks";
 import type { Annotation, Shape } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -75,12 +74,12 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     // written for the axis the page drew, 0.5 to N + 0.5; another axis than that one is not the page's
     if (xLim && (Math.abs((xLim[0] ?? NaN) - 0.5) > 1e-6 || Math.abs((xLim[1] ?? NaN) - (keys.length + 0.5)) > 1e-6)) return;
     const fix = (x: number): string => (x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys));
-    const notes = annotations.some((a) => adoptable(a, FIGURE_NOTE_PREFIX));
-    const marks = shapes.some((s) => adoptable(s, FIGURE_MARK_PREFIX));
+    const notes = annotations.some((a) => adoptable(a, FIGURE_NOTE_ID));
+    const marks = shapes.some((s) => adoptable(s, FIGURE_MARK_ID));
     if (!notes && !marks) return;
     useApp.setState((s) => ({
-      annotations: notes ? s.annotations.map((a) => (adoptable(a, FIGURE_NOTE_PREFIX) ? { ...a, look: lookWith(a.look, fix(a.x)) } : a)) : s.annotations,
-      shapes: marks ? s.shapes.map((o) => (adoptable(o, FIGURE_MARK_PREFIX) ? { ...o, look: lookWith(o.look, fix(o.x1)) } : o)) : s.shapes,
+      annotations: notes ? s.annotations.map((a) => (adoptable(a, FIGURE_NOTE_ID) ? { ...a, look: lookWith(a.look, fix(a.x)) } : a)) : s.annotations,
+      shapes: marks ? s.shapes.map((o) => (adoptable(o, FIGURE_MARK_ID) ? { ...o, look: lookWith(o.look, fix(o.x1)) } : o)) : s.shapes,
     }));
   }, [frame, annotations, shapes, xLim, fixed]);
 
@@ -100,7 +99,9 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     const a = fixed ? null : aEdit.bridge;
     const s = fixed ? null : sEdit.bridge;
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const stale = new AbortController();
     const mount = mountNoteHost({
+      signal: stale.signal,
       host, canvas, frame, w: painted.w, h: painted.h, dpr,
       ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
       annotations: notes.drawn.map((n) => (n.size ? { ...n, size: n.size * dpr } : n)), shapes: marks.drawn, // a size is in CSS px; the overlay draws in device px
@@ -128,7 +129,10 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
         },
       },
     });
-    return () => mount?.dispose();
+    return () => {
+      stale.abort();
+      void mount.then((m) => m?.dispose());
+    };
   }, [hostRef, frame, painted, annotations, shapes, aEdit.bridge, sEdit.bridge, selA, selS, theme, fixed]);
 
   // right-click on the empty plot: "Add note here"

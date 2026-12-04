@@ -16,13 +16,15 @@
 
 import type { HalfLim } from "./axisLim";
 import type { StoreGet } from "./exportActive";
-import { compactOverrides, legendPosToLoc, type FigureOverrides } from "./figureOverrides";
+import { annotationSizePt, compactOverrides, legendPosToLoc, type FigureOverrides } from "./figureOverrides";
 import { layersWire } from "./graphLayersWire";
 import { insetWire } from "./inset";
 import { readShadeOpacity } from "./objectLookRead";
-import { annotationsWire, shapesWire } from "./figureNoteWire";
+import { noteLookWire, noteWidth } from "./noteLookWire";
 import { refLineLookWire } from "./refLineLookWire";
+import { shapeLookWire } from "./shapeLookWire";
 import { overlaysWire, overlayViewRefusal } from "./plotOverlays";
+import { isMeasureKind, measureFields } from "./shapeMeasureFields";
 import { marginFractions, pageSizeInches } from "./pageGeometry";
 import type { PlotView } from "./plotview";
 import { screenFontPt } from "./plotStyleExport";
@@ -89,9 +91,38 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
         ? { show: true, loc: "custom", anchor: st.legendXY, ...legendTitle }
         : { show: true, loc: legendPosToLoc(st.legendPos), ...legendTitle }
     : { show: false };
-  const annotations = annotationsWire(st.annotations);
-  // MAIN #27: drawn shapes, wire-shaped (no `id`: the render request needs no identity).
-  const shapes = shapesWire(st.shapes);
+  const annotations = st.annotations
+    .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y))
+    .map((a) => ({
+      x: a.x,
+      y: a.y,
+      text: a.text,
+      ...(a.size ? { size: annotationSizePt(a.size) } : {}),
+      ...noteLookWire(a.look), // the note's own colour (F-471) and the popup's look: family, bold, italic, rotation; on the wire only, never a saved override
+      ...(a.anchor === "page" ? { anchor: "page" as const } : {}),
+      ...(a.frame ? { frame: noteWidth(a.look) === undefined ? a.frame : { ...a.frame, width: noteWidth(a.look) } } : {}),
+      ...(a.dot === false ? { dot: false as const } : {}),
+      ...(a.corner ? { corner: a.corner === "tc" || a.corner === "bc" ? a.corner : (true as const) } : {}),
+    }));
+  // MAIN #27: drawn shapes, wire-shaped (no `id` — the render request needs no
+  // identity, unlike the screen's editable list).
+  const shapes = st.shapes
+    .filter((s) => [s.x1, s.y1, s.x2, s.y2].every(Number.isFinite))
+    .map((s) => ({
+      kind: s.kind,
+      x1: s.x1,
+      y1: s.y1,
+      x2: s.x2,
+      y2: s.y2,
+      ...(s.anchor === "page" && !isMeasureKind(s.kind) ? { anchor: "page" as const } : {}),
+      ...measureFields(s, s.kind),
+      ...(s.stroke ? { stroke: s.stroke } : {}),
+      ...(s.fill ? { fill: s.fill } : {}),
+      ...(s.opacity != null ? { opacity: s.opacity } : {}),
+      ...(s.width != null ? { width: s.width } : {}),
+      ...(s.dash ? { dash: s.dash } : {}),
+      ...shapeLookWire(s.look), // heads and dash style (plan item 56)
+    }));
   // Export-fidelity gap (2026-08-11): fixed X/Y reference lines (Hc/Tc
   // markers…), wire-shaped (no `id` — same reasoning as `shapes` above).
   const refLines = st.refLines

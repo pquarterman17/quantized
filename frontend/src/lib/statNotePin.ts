@@ -7,6 +7,11 @@
 // drawn on a categorical axis either. A numeric axis (histogram, Q-Q, CDF) has no slots: every object stands at its data units.
 import type { Annotation, Shape } from "./types";
 
+/** The id prefixes of the notes and shapes an Origin page apply creates (`originDataMarks.FIGURE_NOTE_PREFIX` / `FIGURE_MARK_PREFIX`, pinned equal by
+ *  `statNotes.test.ts`): copied, not imported, so that this lazy chunk does not turn that module into a shared chunk of its own (the eager preload map). */
+export const FIGURE_NOTE_ID = "figann-";
+export const FIGURE_MARK_ID = "figmark-";
+
 type Obj = Pick<Annotation | Shape, "id" | "anchor"> & { look?: { pin?: string } };
 
 /** `<k>|<key>` as `{ at, key }`, or null for anything else. */

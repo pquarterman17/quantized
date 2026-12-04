@@ -8,8 +8,6 @@
 import type uPlot from "uplot";
 
 import type { Annotation, Shape } from "../../lib/types";
-import { loadedAnnotations } from "../../lib/annotationsLoader";
-import { loadedShapes } from "../../lib/shapesLoader";
 import { monoFont } from "../../lib/niceTicks";
 import type { NoteFrame } from "./statNoteFrame";
 
@@ -26,10 +24,12 @@ export interface NoteHostArgs {
   annotations: Annotation[];
   shapes: Shape[];
   /** The edit callbacks of `useAnnotationEdit` / `useShapeEdit` (null: not editable now). */
-  annotationEdit: Parameters<NonNullable<ReturnType<typeof loadedAnnotations>>["annotationPlugin"]>[3] | null;
-  shapeEdit: Parameters<NonNullable<ReturnType<typeof loadedShapes>>["shapesPlugin"]>[2] | null;
+  annotationEdit: Parameters<typeof import("../../lib/uplotAnnotations").annotationPlugin>[3] | null;
+  shapeEdit: Parameters<typeof import("../../lib/uplotShapes").shapesPlugin>[2] | null;
   selectedAnnotation: string | null;
   selectedShape: string | null;
+  /** Aborted when a newer mount has replaced this one before the plugin chunks arrived: nothing is then drawn or wired. */
+  signal: AbortSignal;
 }
 
 export interface NoteHost {
@@ -70,11 +70,12 @@ function overOf(host: HTMLElement, frame: NoteFrame): HTMLElement {
   } as unknown as HTMLElement;
 }
 
-/** Draw the notes and shapes over the stat canvas and wire their gestures. Returns null when nothing is drawn. */
-export function mountNoteHost(a: NoteHostArgs): NoteHost | null {
-  const annMod = loadedAnnotations();
-  const shapeMod = loadedShapes();
-  if (!annMod || !shapeMod || (!a.annotations.length && !a.shapes.length)) return null;
+/** Draw the notes and shapes over the stat canvas and wire their gestures. Resolves null when nothing is drawn. The two plugin chunks are
+ *  imported here (the X-Y plot loads them at startup), not linked, so that no chunk that hosts a statistics canvas depends on them. */
+export async function mountNoteHost(a: NoteHostArgs): Promise<NoteHost | null> {
+  if (!a.annotations.length && !a.shapes.length) return null;
+  const [{ annotationPlugin }, { shapesPlugin }] = await Promise.all([import("../../lib/uplotAnnotations"), import("../../lib/uplotShapes")]);
+  if (a.signal.aborted) return null;
   const { canvas, frame, dpr } = a;
   canvas.width = Math.round(a.w * dpr);
   canvas.height = Math.round(a.h * dpr);
@@ -104,10 +105,10 @@ export function mountNoteHost(a: NoteHostArgs): NoteHost | null {
   const font = monoFont(frame.tick * dpr);
   const plugins = [
     a.shapes.length || a.shapeEdit
-      ? shapeMod.shapesPlugin(a.shapes, a.ink, { interactive: !!a.shapeEdit, font, selectColor: a.accent, selectedId: a.selectedShape, ...a.shapeEdit })
+      ? shapesPlugin(a.shapes, a.ink, { interactive: !!a.shapeEdit, font, selectColor: a.accent, selectedId: a.selectedShape, ...a.shapeEdit })
       : null,
     a.annotations.length
-      ? annMod.annotationPlugin(a.annotations, a.ink, font, { interactive: !!a.annotationEdit, selectColor: a.accent, paperColor: a.paper, selectedId: a.selectedAnnotation, ...a.annotationEdit })
+      ? annotationPlugin(a.annotations, a.ink, font, { interactive: !!a.annotationEdit, selectColor: a.accent, paperColor: a.paper, selectedId: a.selectedAnnotation, ...a.annotationEdit })
       : null,
   ].filter((p): p is uPlot.Plugin => !!p);
   let alive = true;

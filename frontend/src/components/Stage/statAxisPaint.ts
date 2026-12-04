@@ -32,15 +32,13 @@ export interface DrawnAxis extends ResolvedAxis {
 let sink: Partial<Record<"x" | "y", DrawnAxis>> | null = null;
 
 /** Run one synchronous paint and return the axes it drew, whether or not the page set any axis settings. */
-export function captureAxes<T>(paint: () => T): { value: T; axes: Partial<Record<"x" | "y", DrawnAxis>> } {
+export const captureAxes = <T,>(paint: () => T) => {
   const axes: Partial<Record<"x" | "y", DrawnAxis>> = {};
   sink = axes;
-  try {
-    return { value: paint(), axes };
-  } finally {
-    sink = null;
-  }
-}
+  const value = paint(); // a paint that throws leaves `sink` set; the next capture replaces it
+  sink = null;
+  return { value, axes };
+};
 const resolved = new WeakMap<StatAxisView, Partial<Record<"x" | "y", ResolvedAxis>>>();
 
 /** Called by the shared axis drawers while painting a plot that has settings: remember the axis as drawn. */
