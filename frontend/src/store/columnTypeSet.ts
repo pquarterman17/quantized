@@ -53,7 +53,7 @@ export function setColumnsType(id: string, cols: readonly number[], to: ColumnTy
         props = patchColumnProps(props, c, { type: to === "number" ? undefined : to });
       }
       let next: Dataset = { ...d, data, columnProps: props, peakTable: undefined };
-      if (d.formulas?.length && data !== d.data) next = recompute(next);
+      if ((d.formulas?.length || d.colFormulas) && data !== d.data) next = recompute(next);
       noteCellEdit(d.data, next.data);
       return next;
     }),

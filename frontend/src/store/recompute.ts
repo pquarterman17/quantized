@@ -2,6 +2,7 @@
 // sample-profiles slice under that module's size pin). useApp.ts re-exports
 // it, so `import { recompute } from "./useApp"` keeps working everywhere.
 import { recomputeWithErrors } from "../lib/formula";
+import { formulaExtension } from "../lib/formulaExt";
 import { asAlreadyComputed } from "../lib/formulaInputs";
 import type { Dataset } from "../lib/types";
 
@@ -20,7 +21,9 @@ import type { Dataset } from "../lib/types";
  *  must NOT route through `recompute` — see derivedWorksheets.ts's
  *  `recomputeFromBase` (the #4 fix). */
 export const recompute = (d: Dataset): Dataset => {
+  if (d.colFormulas) d = formulaExtension()?.calcColumns(d) ?? d; // kept formulas of data columns first (lib/columnFormulaRun.ts)
   if (!d.formulas?.length) return d;
   const { data, errors } = recomputeWithErrors(asAlreadyComputed(d.data), d.formulas);
-  return { ...d, data, formulaErrors: Object.keys(errors).length ? errors : undefined };
+  const all = { ...d.formulaErrors, ...errors };
+  return { ...d, data, formulaErrors: Object.keys(all).length ? all : undefined };
 };

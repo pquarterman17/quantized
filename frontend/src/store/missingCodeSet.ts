@@ -55,7 +55,7 @@ export function setMissingCodes(id: string, cols: readonly number[], codes: read
         props = patchColumnProps(props, c, { missing: [...codes] });
       }
       let next: Dataset = { ...d, data, ...(raw ? { raw } : {}), columnProps: props, peakTable: undefined };
-      if (d.formulas?.length && data !== d.data) next = recompute(next);
+      if ((d.formulas?.length || d.colFormulas) && data !== d.data) next = recompute(next);
       noteCellEdit(d.data, next.data);
       return next;
     }),

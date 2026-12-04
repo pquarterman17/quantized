@@ -37,6 +37,7 @@ import {
 } from "../lib/worksheetColumnOps";
 import { columnRemovalRefsPatch } from "./columnRemovalRefs";
 import { withRecomputedFormulas } from "./computedColumns";
+import { recompute } from "./recompute";
 import { resolvePendingEdit } from "./pendingEdit";
 import { useApp, type AppState } from "./useApp";
 
@@ -68,7 +69,8 @@ export function withColumnEdit(d: Dataset, edit: ColumnEdit, label?: string): Da
   const { data, formulaErrors } = withRecomputedFormulas(base, formulas);
   const errors = Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors;
   const next: Dataset = { ...d, formulas: formulas.length ? formulas : undefined, data, formulaErrors: errors };
-  return { ...next, ...remapDatasetChannels(next, edit.shift) }; // from `next`: the notes remap returns `data`
+  const shifted = { ...next, ...remapDatasetChannels(next, edit.shift) }; // from `next`: the notes remap returns `data`
+  return shifted.colFormulas ? recompute(shifted) : shifted; // a kept formula that read the removed column now blanks its own
 }
 
 /** Dataset `d` with the computed column at full index `col` removed — the
@@ -80,7 +82,8 @@ function withoutFormula(d: Dataset, col: number): Dataset {
   const { data, formulaErrors } = withRecomputedFormulas(baseColumns(d.data, formulaCount(d)), formulas);
   const errors = Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors;
   const next: Dataset = { ...d, formulas: formulas.length ? formulas : undefined, data, formulaErrors: errors };
-  return { ...next, ...remapDatasetChannels(next, col) };
+  const shifted = { ...next, ...remapDatasetChannels(next, col) };
+  return shifted.colFormulas ? recompute(shifted) : shifted;
 }
 
 /** Commit a sequence of (dataset, shift) steps as ONE store write: each step

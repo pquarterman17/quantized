@@ -103,12 +103,27 @@ describe("Set Column Values dialog", () => {
     await user.type(formula(), "A * 1e-4");
     await user.type(screen.getByLabelText("From"), "2");
     await waitFor(() => expect(previewNew()).toEqual(["0.002", "0.003"]));
-    expect(screen.getByText(/A data column keeps values, not formulas/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Recalculate")).toBeDisabled(); // a row range writes values once
     await user.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(ds().data.values.map((r) => r[0])).toEqual([10, 0.002, 0.003]);
     st().undo();
     expect(ds().data.values.map((r) => r[0])).toEqual([10, 20, 30]);
+  });
+
+  it("keeps the formula on a data column by default: automatic, and reopened on it", async () => {
+    const { user } = await open({ kind: "column", col: 0 });
+    await user.type(formula(), "x * 2");
+    expect(screen.getByLabelText("Recalculate")).toHaveValue("auto");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(ds().colFormulas).toEqual({ 0: { expr: "x * 2", mode: "auto" } });
+    expect(ds().data.values.map((r) => r[0])).toEqual([2, 4, 6]);
+    st().setCellValue("b", 0, -1, 10); // the X column it reads: the kept column follows
+    expect(ds().data.values.map((r) => r[0])).toEqual([20, 4, 6]);
+    cleanup();
+    await open({ kind: "column", col: 0 });
+    expect(formula().value).toBe("x * 2");
   });
 
   it("reopens a computed column with its formula and range, and edits it", async () => {

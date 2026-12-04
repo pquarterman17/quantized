@@ -84,6 +84,7 @@ import { installRangeSource } from "./rangeRefs";
 import type { NamedRange } from "./namedRanges";
 import { categoricalLevels } from "./categorical";
 import { channelIndexOf } from "./formulaRename";
+import { calcColumnFormulas } from "./columnFormulaRun";
 import { mirrorLink } from "./mirrorColumn";
 import type { ComputedColumn, DataStruct, Dataset } from "./types";
 
@@ -490,4 +491,5 @@ registerFormulaExtension({
   withSheetDatasets,
   refreshRangeReaders,
   mirrorLevels,
+  calcColumns: calcColumnFormulas,
 });

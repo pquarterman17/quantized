@@ -18,6 +18,8 @@ import type { Dataset } from "../../../lib/types";
 import { mirrorEditWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
 import { COMPLEX_RESULT_ERROR, COMPLEX_SPLIT_LABEL } from "../../../lib/formulaComplexNames";
 import { applyComplexParts } from "../../../store/setColumnValuesComplex";
+import { keptFormulaBlock } from "../../../lib/columnFormulas";
+import KeepFormulaRow, { type KeepChoice } from "./KeepFormulaRow";
 import { applySetColumnValues } from "../../../store/setColumnValuesRun";
 import { useApp } from "../../../store/useApp";
 import { Button, Select } from "../../primitives";
@@ -54,6 +56,8 @@ const fmt = (v: number | null): string => (v === null ? "" : Number.isNaN(v) ? "
 /** The name and formula a target starts with: a computed column's own. */
 function seedFor(ds: Dataset, target: ScvTarget): { name: string; expr: string; from: string; to: string } | null {
   if (target.kind === "new") return { name: "", expr: "", from: "", to: "" };
+  const kept = ds.colFormulas?.[target.col]; // a data column that keeps its formula opens on it
+  if (kept) return { name: "", expr: kept.expr, from: "", to: "" };
   const f = target.col >= baseCountOf(ds) ? ds.formulas?.[target.col - baseCountOf(ds)] : undefined;
   if (!f) return null;
   return { name: f.name, ...unwrapRange(f.expr) };
@@ -101,6 +105,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
   const [from, setFrom] = useState(seed?.from ?? "");
   const [to, setTo] = useState(seed?.to ?? "");
   const [propagate, setPropagate] = useState(false);
+  const [keep, setKeep] = useState<KeepChoice>(ds.colFormulas?.[initial.kind === "column" ? initial.col : -1]?.mode ?? "auto");
   const [busy, setBusy] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
 
@@ -134,6 +139,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
   const deferredExpr = useDeferredValue(expr);
   const evaluation = useMemo(() => evaluateFormula(ds, datasets, deferredExpr), [ds, datasets, deferredExpr]);
   const preview = "error" in range || evaluation.error !== undefined ? [] : previewRows(ds, target, evaluation.values, range);
+  const partial = !("error" in range) && (range.from > 1 || range.to < rows) ? "A row range writes values once; a kept formula covers every row." : target.kind === "column" && target.col >= 0 ? keptFormulaBlock(expr, target.col) : null;
   const canWrite = writable(kind);
   const problem = !canWrite
     ? targetNote(kind, ds)
@@ -153,6 +159,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
     setTarget(next);
     setApplyError(null);
     const s = seedFor(ds, next);
+    if (next.kind === "column") setKeep(ds.colFormulas?.[next.col]?.mode ?? "auto");
     // A computed column brings its own formula; any other target keeps the draft.
     if (s && next.kind === "column") {
       setName(s.name);
@@ -175,7 +182,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
     if (!canApply || "error" in range) return;
     setBusy(true);
     setApplyError(null);
-    const r = await applySetColumnValues(ds.id, { target, name, expr, range, propagate });
+    const r = await applySetColumnValues(ds.id, { target, name, expr, range, propagate, keep: partial ? "values" : keep });
     setBusy(false);
     if (r.ok) close();
     else setApplyError(r.error);
@@ -271,6 +278,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
             <input type="checkbox" checked={propagate} onChange={(e) => setPropagate(e.target.checked)} />± errors: also add the propagated σ, bound as this column&rsquo;s error
           </label>
         )}
+        {kind === "data" && <KeepFormulaRow value={partial ? "values" : keep} onChange={setKeep} locked={partial} />}
         {canWrite && (
           <div id={ids.note} className="qzk-ds-meta" style={{ whiteSpace: "normal" }}>
             {targetNote(kind, ds)}

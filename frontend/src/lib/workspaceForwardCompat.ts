@@ -285,7 +285,7 @@ export const DATASET: Classify<Dataset> = {
   filter: V, pending: V, source: V, versionOf: V, workbookId: V,
   // Session-only (lazy-book install counter): never serialized, so 0.34 is unaffected.
   installEpoch: K,
-  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, frozenRows: S, // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
+  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, colFormulas: G, frozenRows: S, // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
   protectedSheet: S, filterHide: S, // protectedSheet (lib/sheetProtection.ts): an older release loses only the lock. filterHide (lib/datafilter.ts), measured vs v0.46.0: its parser reads listed keys, so it keeps the filter and greys the rows as ever; only the tick is lost
 };
 

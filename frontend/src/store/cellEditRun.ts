@@ -90,6 +90,7 @@ function noted(d: Dataset, next: Dataset): Dataset {
 }
 
 function recomputeAfterCellEdit(d: Dataset, row: number): Dataset {
+  if (d.colFormulas) return recompute(d); // a kept column formula reads any column: the full pass
   if (!d.formulas?.length) return d;
   const incremental = computeFormulasIncremental(asAlreadyComputed(d.data), d.formulas, [row], d.formulaErrors);
   if (!incremental) return recompute(d);

@@ -52,7 +52,7 @@ export function unmaskAllCells(id: string): number {
  *  typed value); computed columns recalculate; the plot's cell cache is told which cells moved. */
 function rebuilt(d: Dataset, data: Dataset["data"]): Dataset {
   let next: Dataset = { ...d, data, peakTable: undefined };
-  if (d.formulas?.length) next = recompute(next); // a full pass: a mask is a rare, deliberate edit
+  if (d.formulas?.length || d.colFormulas) next = recompute(next); // a full pass: a mask is a rare, deliberate edit
 
   noteCellEdit(d.data, next.data);
   return next;

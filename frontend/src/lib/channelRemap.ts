@@ -65,8 +65,7 @@
 // carries its OWN copy of `seriesOrder`/`hiddenChannels`/`seriesStyles`/
 // `seriesLabels` -- the live-view analogue of exactly these fields IS handled
 // by `remapViewChannels`; this was the saved-document copy. Fixed by
-// `remapFigureViewChannels`, which reuses `remapViewChannels` rather than
-// re-deriving the four rules.
+// `remapFigureViewChannels`, which reuses `remapViewChannels` rather than re-deriving them.
 
 import type { LegendLook } from "./legendLookRead";
 import type { MoreLegend } from "./moreLegends";
@@ -78,6 +77,7 @@ import { remapStyleChannels } from "./styleChannelRemap";
 import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
+import { relabelColumnFormulas, type ColumnFormulas } from "./columnFormulas";
 const CELL_MASK_KEY = "__quantized_masked_cells"; // = lib/cellMask.CELL_MASK_KEY (not imported: that module is worksheet-only code)
 import { CELL_NOTES_KEY } from "./rowSidecars";
 import { TEXT_FACET_BASE } from "./textFacet";
@@ -129,8 +129,7 @@ export function remapKeyedRecord<T>(
   return Object.keys(out).length ? out : undefined;
 }
 
-/** Same, but keeping an empty record rather than collapsing to `undefined` --
- *  the VIEW fields are non-optional (`seriesStyles` is always an object). */
+/** Same, keeping an empty record rather than `undefined`: the VIEW fields are non-optional. */
 function remapKeyedRecordDense<T>(rec: Record<number, T>, removedCol: ColumnShift): Record<number, T> {
   const out: Record<number, T> = {};
   for (const [k, v] of Object.entries(rec)) {
@@ -254,6 +253,7 @@ export interface DatasetChannelState {
   frozenCols?: number;
   /** Conditional-format rules by column (lib/worksheetRulesModel.ts). */
   cellRules?: CellRules;
+  colFormulas?: ColumnFormulas; // kept formula: follows its column, re-lettered
   /** The cell-notes sidecar is keyed by channel (`CELL_NOTES_KEY`, -1 is X), so it follows a column change
    *  here. Input: the dataset AFTER the caller rebuilt its data. Output: a new `data`, present ONLY when notes
    *  exist, so spreading the result over the dataset never replaces a newer `data` with a stale one. */
@@ -298,6 +298,7 @@ export function remapDatasetChannels(
     hiddenCols: remapHiddenCols(d.hiddenCols, removedCol),
     frozenCols: remapFrozenCols(d.frozenCols, removedCol),
     cellRules: remapKeyedRecord(d.cellRules, removedCol),
+    colFormulas: relabelColumnFormulas(remapKeyedRecord(d.colFormulas, removedCol), removedCol),
   };
 }
 

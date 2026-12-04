@@ -121,4 +121,7 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
  *  with none of them keeps its version, byte for byte. OPEN: the first release that reads v11 freezes this set (RELEASE.md,
  *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
  *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
-export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([]);
+export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
+  // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
+  "Dataset.colFormulas",
+]);
