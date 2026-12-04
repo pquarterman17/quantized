@@ -6,7 +6,7 @@
 
 import { FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
-import { GATED_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
+import { GATED_METADATA_KEYS, V11_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
 /** Every gated metadata feature name (`Dataset.metadata.<key>`), the metadata-key gate's entries in NEW_SINCE_V045. */
 export const GATED_METADATA_FEATURES: readonly string[] = GATED_METADATA_KEYS.map(metadataFeature);
@@ -81,7 +81,7 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   // A saved ROI of kind "polygon": v0.34.0 and v0.45.0 skip an unknown kind on open (measured in workspaceValueGates).
   "RoiDef.kind=polygon",
   // Private dataset metadata sidecars (ROW_RANGE_CONTRACT 9.1): see GATED_METADATA_KEYS.
-  ...GATED_METADATA_FEATURES,
+  ...GATED_METADATA_FEATURES.filter((f) => !V11_METADATA_KEYS.some((k) => f === metadataFeature(k))), // the v11 keys are NEW_SINCE_V046RC3
 ])
 
 /** Gated fields added AFTER v0.46.0-rc2. rc2 (and every release below) accepts a version-9 file at most, so v9 alone does
@@ -121,4 +121,4 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
  *  with none of them keeps its version, byte for byte. OPEN: the first release that reads v11 freezes this set (RELEASE.md,
  *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
  *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
-export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([]);
+export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>(V11_METADATA_KEYS.map(metadataFeature));

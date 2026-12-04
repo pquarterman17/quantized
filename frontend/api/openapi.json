@@ -30268,6 +30268,48 @@
         "title": "TTestRequest",
         "type": "object"
       },
+      "TableCellLook": {
+        "properties": {
+          "col": {
+            "minimum": 0.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          },
+          "row": {
+            "minimum": 0.0,
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "col",
+          "look"
+        ],
+        "title": "TableCellLook",
+        "type": "object"
+      },
+      "TableColLook": {
+        "properties": {
+          "col": {
+            "minimum": 0.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          }
+        },
+        "required": [
+          "col",
+          "look"
+        ],
+        "title": "TableColLook",
+        "type": "object"
+      },
       "TableColumn": {
         "description": "One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)\nand one cell per row (numbers, strings, or null for a blank).",
         "properties": {
@@ -30326,6 +30368,91 @@
         "title": "TableColumn",
         "type": "object"
       },
+      "TableLook": {
+        "description": "One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments.",
+        "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Align"
+          },
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          }
+        },
+        "title": "TableLook",
+        "type": "object"
+      },
+      "TableLooks": {
+        "description": "Looks of one sheet, 0-based exported data row and column numbers (a column is ONE record).",
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/TableCellLook"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "cols": {
+            "items": {
+              "$ref": "#/components/schemas/TableColLook"
+            },
+            "title": "Cols",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TableRowLook"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "title": "TableLooks",
+        "type": "object"
+      },
       "TableNote": {
         "description": "A cell note: 0-based data row and column of the exported table, and its text.",
         "properties": {
@@ -30350,6 +30477,24 @@
         "title": "TableNote",
         "type": "object"
       },
+      "TableRowLook": {
+        "properties": {
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          },
+          "row": {
+            "minimum": 0.0,
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "look"
+        ],
+        "title": "TableRowLook",
+        "type": "object"
+      },
       "TableSheet": {
         "properties": {
           "columns": {
@@ -30359,6 +30504,16 @@
             "minItems": 1,
             "title": "Columns",
             "type": "array"
+          },
+          "looks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableLooks"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "default": "Sheet1",

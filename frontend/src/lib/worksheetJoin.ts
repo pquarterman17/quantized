@@ -20,6 +20,7 @@
 
 import { categoricalLevels, labelForCode } from "./categorical";
 import { originTextColumns, type TextColumn } from "./originTextColumns";
+import { joinLooks } from "./looksReshape";
 import { sidecarRowCount } from "./rowSidecars";
 import type { DataStruct } from "./types";
 
@@ -288,6 +289,10 @@ export function joinWorksheets(
       left_metadata: left.metadata,
       right_metadata: right.metadata,
       ...(Object.keys(text_columns).length ? { text_columns } : {}),
+      ...joinLooks([
+        { meta: left.metadata, rowOf: liOf, cols: leftChannels, at: lead },
+        { meta: right.metadata, rowOf: riOf, cols: rightChannels, at: lead + leftChannels.length },
+      ]),
       // A live-preview-only marker (finding 5): the true row count was
       // GREATER than `limit`, so this result is a truncated approximation.
       // Never set on a Create/replay call (no `limit` there) and never

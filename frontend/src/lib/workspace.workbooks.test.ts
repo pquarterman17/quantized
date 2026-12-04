@@ -172,9 +172,9 @@ describe("parseWorkspace workbooks (v4, LIBRARY_WORKBOOK_UX_PLAN PR A2)", () => 
     );
   });
 
-  it("rejects a version 11 document (5 = transform steps, 6 = features v0.34.0 drops, 7 = features v0.38.0 drops, 8 = features v0.41.0 drops, 9 = features v0.45.0 drops, 10 = features v0.46.0-rc2 drops)", () => {
+  it("rejects a version 12 document (5 = transform steps, 6 = features v0.34.0 drops, 7 = features v0.38.0 drops, 8 = features v0.41.0 drops, 9 = features v0.45.0 drops, 10 = features v0.46.0-rc2 drops, 11 = features v0.46.0 drops)", () => {
     expect(() =>
-      parseWorkspace(JSON.stringify({ format: WORKSPACE_FORMAT, version: 11, datasets: [] })),
+      parseWorkspace(JSON.stringify({ format: WORKSPACE_FORMAT, version: 12, datasets: [] })),
     ).toThrow(/unsupported workspace version/);
   });
 
