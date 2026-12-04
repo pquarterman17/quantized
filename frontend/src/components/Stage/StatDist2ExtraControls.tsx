@@ -5,13 +5,17 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
+import { COLORMAPS, colormap, type ColormapName, type RGB } from "../../lib/colormap";
 import { MAX_RIDGE_COLORS, ridgeColorOf, type BinSpec } from "../../lib/statDist2Extra";
 import { belowStart, belowStartText } from "../../lib/statMarginalBelow";
 import { axisLimitRefusal, binStartRefusal, binWidthRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "../../lib/statOptionRules";
 import StatOptionField from "./StatOptionField";
 import { Checkbox } from "../primitives/Checkbox";
+import { Select } from "../primitives";
 import { paletteWire } from "./statExportWire";
 import type { StatStageState } from "./useStatStageTypes";
+
+const rgbHex = (c: RGB): string => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
 function Picker({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
   return (
@@ -129,6 +133,19 @@ export function RidgeStyleControls({ st }: { st: StatStageState }) {
         legend
       </Checkbox>
       <RidgeLookControls st={st} />
+      <Picker label="fill from map" title="Colour the ridges by sampling a colour map from the first to the last (at most 8 ridges take a colour); the colours stay editable one by one">
+        <Select
+          aria-label="Ridge colours from a colour map" value=""
+          options={[{ value: "", label: "map…" }, { value: "palette", label: "(palette)" }, ...Object.keys(COLORMAPS).map((name) => ({ value: name, label: name }))]}
+          onChange={(ev) => {
+            const v = ev.target.value;
+            if (v === "palette") return st.setDist2Extra({ ridgeColors: undefined });
+            if (!(v in COLORMAPS)) return;
+            const n = Math.min(entries.length, MAX_RIDGE_COLORS);
+            st.setDist2Extra({ ridgeColors: Array.from({ length: n }, (_, i) => rgbHex(colormap(v as ColormapName, n === 1 ? 0.5 : i / (n - 1)))) });
+          }}
+        />
+      </Picker>
       {entries.map((name, i) => {
         const custom = e.ridgeColors?.[i] ?? null;
         return (

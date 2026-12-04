@@ -6,6 +6,8 @@
 
 import { cellTextAt, columnTypeOf, type ColumnType } from "../../../lib/cellText";
 import { columnTimeKind } from "../../../lib/columnKind";
+import { formatComplex, imagColumn } from "../../../lib/complexColumn";
+import { readCells } from "../../../lib/complexConvert";
 import { type DecimalMark, planToNumbers } from "../../../lib/columnTypeConvert";
 import { missingTextCodes } from "../../../lib/missingCodes";
 import { noteDialog } from "../../../lib/dialogReopen";
@@ -32,7 +34,7 @@ export async function changeColumnType(ds: Dataset, cols: readonly number[], to:
   const fmt = gridFormatters(ds.data.time, ds.data.values, ds.columnProps, (c) => columnTimeKind(ds, c));
   const asShown = (c: number, v: number, r: number) => fmt(c)(v, r);
 
-  if (to === "number") {
+  if (to === "number" && !todo.some((c) => columnTypeOf(ds, c) === "complex")) {
     const withText = todo.filter((c) => rowsOf(ds, c).some((t) => t !== ""));
     if (withText.length) {
       const plan = (m: DecimalMark) => withText.map((c) => ({ c, p: planToNumbers(rowsOf(ds, c), ds.data.values.map((row) => row[c]), m, codes(c)) }));
@@ -61,6 +63,22 @@ export async function changeColumnType(ds: Dataset, cols: readonly number[], to:
         const yes = await askParams("Cells that would be lost", [], { confirmLabel: "Convert anyway", message: `${nth(total, "cell")} would be lost or changed (Undo brings the text back):\n${lines.join("\n")}${more}` });
         if (!yes) return;
       }
+    }
+  } else if (to === "complex" || todo.some((c) => columnTypeOf(ds, c) === "complex")) {
+    // Into Complex: a text that is not a + bi becomes a blank cell. Out of Complex into Number: the imaginary parts are lost.
+    const lines: string[] = [];
+    for (const c of todo) {
+      if (to === "complex") for (const x of readCells(ds.data, c).bad.slice(0, 6)) lines.push(`${ds.data.labels[c]} row ${x.row + 1}: "${x.shown}" — ${x.reason}, it becomes blank`);
+      else if ((to as ColumnType) === "number") {
+        const im = imagColumn(ds.data, c);
+        ds.data.values.forEach((row, r) => {
+          if (typeof im?.[r] === "number" && im[r] !== 0 && lines.length < 6) lines.push(`${ds.data.labels[c]} row ${r + 1}: ${formatComplex(row[c], im[r])} — the imaginary part ${im[r]} is lost`);
+        });
+      }
+    }
+    if (lines.length) {
+      const yes = await askParams(to === "complex" ? "Cells that are not complex numbers" : "Imaginary parts that would be lost", [], { confirmLabel: to === "complex" ? "Make them blank" : "Convert anyway", message: `${lines.join("\n")}\nUndo brings them back.` });
+      if (!yes) return;
     }
   } else if (to === "text") {
     const c = todo[0];

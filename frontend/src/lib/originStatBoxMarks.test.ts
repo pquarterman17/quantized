@@ -74,7 +74,8 @@ describe("boxRuleSeed", () => {
   it("rides on the page's box marks and nowhere else", () => {
     const got = figureStatState(page("box", box({ whisker: 7, quantile: "default" })), book);
     expect(got.statMarks).toEqual({ box: { points: "outliers", boxRule: { quantile: "avg", whisker: "range" } } });
-    expect(figureStatState(page("violin", box({ whisker: 7 })), book)).not.toHaveProperty("statMarks");
+    // a violin takes none of the box's marks (no `box` bucket): only its own inner look
+    expect(figureStatState(page("violin", box({ whisker: 7 })), book).statMarks).toEqual({ violin: { seriesLooks: { "*": { inner: "both" } } } });
   });
 });
 
@@ -95,9 +96,10 @@ describe("a box or violin layer's Stat Stage state", () => {
   it("a layer without a read leaves the stage's marks alone", () => {
     expect(figureStatState(page("box"), book)).not.toHaveProperty("statMarks");
   });
-  it("a violin takes its inner box and mean as picks, never statMarks", () => {
+  it("a violin takes its inner box and mean as picks (the half violin's) and as its own look (the plain violin's), never as box marks", () => {
     const got = figureStatState(page("violin", box({ mean: true })), book);
     expect(got.statPicks).toMatchObject({ mode: "violin", violinMarks: "both", violinMean: true });
-    expect(got).not.toHaveProperty("statMarks");
+    expect(got.statMarks).toEqual({ violin: { seriesLooks: { "*": { inner: "both", mean: { on: true } } } } });
+    expect(figureStatState(page("violin", box({ box_style: 0 })), book).statMarks).toEqual({ violin: { seriesLooks: { "*": { inner: "none" } } } });
   });
 });

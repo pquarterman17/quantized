@@ -144,6 +144,7 @@ export interface BookSource extends BookSourceRef {
    *  for correctness, and `undefined` means "unknown", which callers must treat as the unsafe case (see
    *  `worksheet/textColumns.ts`). */
   previewSampled?: boolean;
+  rawDates?: boolean; // the stub is from before date columns were converted (`metadata.origin_dates` absent): read them as day numbers
   fileOrder?: boolean; // the stub's channels are in the file's record order (F-590), not the sheet's: read the book that way
 }
 
@@ -554,10 +555,7 @@ export type {
   ImportSettingsWire,
 } from "./importTypes";
 
-// Reductions wire types (WilliamsonHallResult, FftThicknessResult,
-// SuperlatticeResult, ReflectivityFftResult) moved to lib/reductionTypes.ts
-// (LIBRARY_WORKBOOK_UX_PLAN PR A1) to fund the WorkbookNode/Dataset.workbookId
-// addition below without raising this file's pinned ratchet ceiling.
+// The reductions wire types live in lib/reductionTypes.ts.
 
 export type { ErrorBinding, ErrorSide } from "./errorRoles";
 

@@ -16,6 +16,7 @@ import { dashPattern, validDashList } from "./dashList";
 import { KIND_OUTLINE } from "./symbolGeometry";
 import type { BoxStyle } from "./boxGlyph";
 import { cleanConnect, cleanCurve, type ConnectLook, type CurveLook } from "./boxConnect";
+import { cleanModeKeys, type ModeLookExtra } from "./statModeLook";
 
 export { BOX_STYLES, type BoxStyle } from "./boxGlyph";
 
@@ -49,6 +50,8 @@ export interface PointsLook {
   size?: number;
   shape?: string;
   fill?: string;
+  /** Edge colour; absent = the fill's. */
+  edge?: string;
   opacity?: number;
 }
 export type PercentileKey = number | "min" | "max";
@@ -56,7 +59,7 @@ export interface PercentileLook extends MarkLook {
   p: PercentileKey;
 }
 
-export interface BoxLook {
+export interface BoxLook extends ModeLookExtra {
   style?: BoxStyle;
   fillColor?: string;
   fillAlpha?: number;
@@ -119,6 +122,7 @@ function cleanPoints(raw: unknown): PointsLook | undefined {
   if (num(o.size, 1, 20)) out.size = o.size;
   if (typeof o.shape === "string" && MARK_SHAPES.includes(o.shape)) out.shape = o.shape;
   if (colour(o.fill)) out.fill = o.fill.toLowerCase();
+  if (colour(o.edge)) out.edge = o.edge.toLowerCase();
   if (num(o.opacity, 0, 1)) out.opacity = o.opacity;
   return Object.keys(out).length ? out : undefined;
 }
@@ -165,6 +169,7 @@ export function cleanBoxLook(raw: unknown): BoxLook | undefined {
   if (connect) out.connect = connect;
   const curve = cleanCurve(o.curve);
   if (curve) out.curve = curve;
+  Object.assign(out, cleanModeKeys(o)); // the violin's, strip's and paired plot's own keys (`lib/statModeLook`)
   return Object.keys(out).length ? (out as BoxLook) : undefined;
 }
 
@@ -228,7 +233,7 @@ const MARK_DEFAULT: Record<"outliers" | "mean" | "median", { shape: string; size
   outliers: { shape: "circle", size: 5 }, mean: { shape: "square", size: 6 }, median: { shape: "circle", size: 6 },
 };
 
-function markWire(m: MarkLook | undefined, def: { shape: string; size: number }, base: string, visible: boolean): MarkWire | null {
+export function markWire(m: MarkLook | undefined, def: { shape: string; size: number }, base: string, visible: boolean): MarkWire | null {
   if (!(m?.on ?? visible)) return null;
   const shape = m?.shape ?? def.shape;
   const edge = m?.edge ?? base;
@@ -238,7 +243,7 @@ function markWire(m: MarkLook | undefined, def: { shape: string; size: number },
 /** The raw points' wire object: the unset parts are what the plot draws its points with (a 4 pt circle in the box's colour at 55 % opacity). */
 export function pointsWire(p: PointsLook, base: string, jitter: number): NonNullable<BoxLookWire["points"]> {
   const shape = p.shape ?? "circle";
-  return { where: p.where ?? "over", jitter: p.jitter ?? jitter, size: p.size ?? 4, shape, fill: OPEN_MARK_SHAPES.has(shape) ? null : (p.fill ?? base), edge: p.fill ?? base, opacity: p.opacity ?? 0.55 };
+  return { where: p.where ?? "over", jitter: p.jitter ?? jitter, size: p.size ?? 4, shape, fill: OPEN_MARK_SHAPES.has(shape) ? null : (p.fill ?? base), edge: p.edge ?? p.fill ?? base, opacity: p.opacity ?? 0.55 };
 }
 
 /** The wire object of a group drawn in `base` (a hex): every unset part takes the screen's long-standing default. `outliersShown`: the

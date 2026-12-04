@@ -2097,6 +2097,11 @@
             ],
             "title": "Path"
           },
+          "raw_dates": {
+            "default": false,
+            "title": "Raw Dates",
+            "type": "boolean"
+          },
           "token": {
             "anyOf": [
               {
@@ -2303,6 +2308,26 @@
       "BoxLayoutFields": {
         "description": "``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or\ncurve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the\nnumber of slots).",
         "properties": {
+          "bandwidth": {
+            "anyOf": [
+              {
+                "enum": [
+                  "scott",
+                  "silverman"
+                ],
+                "type": "string"
+              },
+              {
+                "maximum": 100.0,
+                "minimum": 0.001,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandwidth"
+          },
           "connect": {
             "anyOf": [
               {
@@ -2357,6 +2382,38 @@
               }
             ],
             "title": "Span"
+          },
+          "strips": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PointsFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Strips",
+            "type": "array"
+          },
+          "violins": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ViolinLookFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Violins",
+            "type": "array"
           }
         },
         "title": "BoxLayoutFields",
@@ -19413,6 +19470,24 @@
             "title": "Legend",
             "type": "boolean"
           },
+          "line_width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Width"
+          },
+          "lines": {
+            "default": true,
+            "title": "Lines",
+            "type": "boolean"
+          },
           "tol": {
             "default": 0.0,
             "minimum": 0.0,
@@ -31286,6 +31361,48 @@
         "title": "TTestRequest",
         "type": "object"
       },
+      "TableCellLook": {
+        "properties": {
+          "col": {
+            "minimum": 0.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          },
+          "row": {
+            "minimum": 0.0,
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "col",
+          "look"
+        ],
+        "title": "TableCellLook",
+        "type": "object"
+      },
+      "TableColLook": {
+        "properties": {
+          "col": {
+            "minimum": 0.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          }
+        },
+        "required": [
+          "col",
+          "look"
+        ],
+        "title": "TableColLook",
+        "type": "object"
+      },
       "TableColumn": {
         "description": "One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)\nand one cell per row (numbers, strings, or null for a blank).",
         "properties": {
@@ -31344,6 +31461,91 @@
         "title": "TableColumn",
         "type": "object"
       },
+      "TableLook": {
+        "description": "One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments.",
+        "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Align"
+          },
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          }
+        },
+        "title": "TableLook",
+        "type": "object"
+      },
+      "TableLooks": {
+        "description": "Looks of one sheet, 0-based exported data row and column numbers (a column is ONE record).",
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/TableCellLook"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "cols": {
+            "items": {
+              "$ref": "#/components/schemas/TableColLook"
+            },
+            "title": "Cols",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TableRowLook"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "title": "TableLooks",
+        "type": "object"
+      },
       "TableNote": {
         "description": "A cell note: 0-based data row and column of the exported table, and its text.",
         "properties": {
@@ -31368,6 +31570,24 @@
         "title": "TableNote",
         "type": "object"
       },
+      "TableRowLook": {
+        "properties": {
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          },
+          "row": {
+            "minimum": 0.0,
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "look"
+        ],
+        "title": "TableRowLook",
+        "type": "object"
+      },
       "TableSheet": {
         "properties": {
           "columns": {
@@ -31377,6 +31597,16 @@
             "minItems": 1,
             "title": "Columns",
             "type": "array"
+          },
+          "looks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableLooks"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "default": "Sheet1",
@@ -33483,6 +33713,95 @@
           "groups"
         ],
         "title": "VarianceTestRequest",
+        "type": "object"
+      },
+      "ViolinLookFields": {
+        "description": "One violin's look (``frontend/src/lib/statModeLookWire.ts``): body colours, width in slot\nunits, what stands inside it (``inner``) and the mean marker.",
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "edge_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Edge Width",
+            "type": "number"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          },
+          "fill_alpha": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Alpha",
+            "type": "number"
+          },
+          "inner": {
+            "enum": [
+              "box",
+              "none",
+              "median",
+              "quartiles",
+              "both"
+            ],
+            "title": "Inner",
+            "type": "string"
+          },
+          "inner_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inner Color"
+          },
+          "inner_width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inner Width"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fill",
+          "fill_alpha",
+          "edge",
+          "edge_width",
+          "width",
+          "inner"
+        ],
+        "title": "ViolinLookFields",
         "type": "object"
       },
       "ViolinRequest": {

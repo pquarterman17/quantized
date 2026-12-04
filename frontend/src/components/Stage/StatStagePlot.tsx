@@ -21,6 +21,7 @@ import StatInsetBox from "./StatInsetBox";
 import { sharedRidgeXTitle, singleRidgeLegend, withoutRidgeXTitle } from "./statFacetRidge";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { titleLookCss } from "../../lib/titleLook";
+import type { LookTarget } from "./statLookHit";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
@@ -118,7 +119,8 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
     const slots = drawnSlots(d);
     // Wave 50: a double-click on a bar opens that series' look (fill, pattern, border), a selection or not.
     const looks = d?.mode === "bar" ? { onBarDoubleClick: (series: string) => openFigureDialog({ kind: "statBar", series }) }
-      : d?.mode === "box" && panel === undefined ? { onBoxDoubleClick: (label: string) => openFigureDialog({ kind: "statBox", label }) } : {}; // plan item 53: a flat box plot's boxes
+      : d?.mode === "box" && panel === undefined ? { onBoxDoubleClick: (label: string) => openFigureDialog({ kind: "statBox", label }) } // plan item 53: a flat box plot's boxes
+      : panel === undefined && (d?.mode === "violin" || d?.mode === "strip" || d?.mode === "paired") ? { onLookDoubleClick: (t: LookTarget) => openFigureDialog(t.kind === "statPaired" ? { kind: "statPaired" } : { kind: t.kind, label: t.label }) } : {}; // and a flat violin, strip or paired plot
     if (!sel || !slots.length || slots.some((s) => s.key == null)) return looks;
     return {
       ...looks,
