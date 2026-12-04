@@ -29,7 +29,7 @@ export interface ParetoDraw {
   lineColor?: string;
 }
 
-const MARGIN_RIGHT = 64; // the right axis' ticks and title
+export const MARGIN_RIGHT = 64; // the right axis' ticks and title
 const TABLE_ROW = 14;
 
 /** The plot's right and bottom margins: the right axis, and the table's three rows under the labels (or, with no
@@ -39,7 +39,7 @@ export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number): { 
   return { right: MARGIN_RIGHT, bottom: paretoLabelBottom(bottom, paretoLabelLayout(d.series.labels, plotW - MARGIN_RIGHT)) };
 }
 
-function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
+export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
   ctx.font = "10px 'JetBrains Mono', monospace";
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;

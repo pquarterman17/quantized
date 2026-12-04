@@ -279,12 +279,12 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
             data: Any = req.data
             # a histogram of several columns sends one list per column (shared bins)
             multi = req.kind == "histogram" and bool(data) and isinstance(data[0], list)
-            lone = req.kind == "histogram" and not multi and req.fit is None and bool(data)
+            lone = req.kind == "histogram" and not multi and bool(data)
             grouped = multi or req.kind in LISTED_KINDS
             data = [list(g) for g in data] if grouped else list(data)
             # the plotted values inside an elided count stretch (calc.axis_break_cut)
             hist_note = (
-                hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3))
+                hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3), req.fit)
                 if (multi or lone) and req.dist3 else None
             )
             img = render_statplot_figure(

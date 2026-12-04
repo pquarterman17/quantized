@@ -15,6 +15,7 @@
 
 import type { BarChartData } from "../../lib/barlayout";
 import type { AxisSlot } from "../../lib/groupAxis";
+import type { HistOpts } from "../../lib/statHistOpts";
 import type { StatView } from "../../lib/statInset";
 import { glyphColor } from "../../lib/statColor";
 import type { ComparisonMarks } from "../../lib/statComparisons";
@@ -37,7 +38,7 @@ import { drawHistogram } from "./statRenderHist";
 import { drawMarginal, type MarginalDraw } from "./statRenderMarginal";
 import { drawLollipop, drawPaired, drawSideViolin, lollipopLeft, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
 import { drawQQ } from "./statRenderQQ";
-import { drawPareto, paretoMargins, type ParetoDraw } from "./statRenderPareto";
+import { drawPareto, MARGIN_RIGHT, paretoMargins, type ParetoDraw } from "./statRenderPareto";
 import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRidgeline";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
@@ -172,6 +173,12 @@ export type StatDrawData =
       view?: StatView | null;
       /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no series legend; absent = drawn. */
       showLegend?: boolean;
+      /** The opt-in bins / height / cumulative line this draw was made with (`lib/statHistOpts`; `statHistOptDraw`), the Y title
+       *  they give, the cumulative-percent line of each series (a right axis, 0 to 100) and the note under the plot. */
+      histOpts?: HistOpts;
+      yCaption?: string;
+      cumulative?: { lines: number[][]; names: string[] };
+      note?: string;
     }
   | CdfDraw
   | MarginalDraw
@@ -265,7 +272,8 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const maxBottom = Math.max(MARGIN.bottom, h * 0.45);
   const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, MARGIN.left)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, MARGIN.left) : MARGIN.left; // the row names need room
-  const pm = data?.mode === "pareto" ? paretoMargins(data, MARGIN.bottom, w - left) : MARGIN; // the right axis, the table
+  const pm = data?.mode === "pareto" ? paretoMargins(data, MARGIN.bottom, w - left)
+    : data?.mode === "histogram" && data.cumulative && !data.stack ? { ...MARGIN, right: MARGIN_RIGHT } : MARGIN; // the right axis, the table
   const rectW = Math.max(1, w - left - pm.right);
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length

@@ -11,8 +11,10 @@ import { Select } from "../primitives";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import HistColumnsPicker from "./HistColumnsPicker";
+import StatHistOptControls from "./StatHistOptControls";
 import StatQQControls from "./StatQQControls";
-import { BIN_RULES, DISTRIBUTIONS } from "./useStatStage";
+import { BIN_RULES } from "./useStatStage";
+import { DISTRIBUTIONS, FIT_CURVES } from "../../lib/plotviewSanitize";
 import type { StatStageState } from "./useStatStageTypes";
 
 const CDF_Y: { value: CdfY; label: string }[] = [
@@ -20,9 +22,9 @@ const CDF_Y: { value: CdfY; label: string }[] = [
   { value: "count", label: "Count" },
 ];
 
-function Picker({ label, children }: { label: string; children: ReactNode }) {
+function Picker({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
   return (
-    <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
+    <label title={title} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
       {label}
       {children}
     </label>
@@ -57,7 +59,7 @@ export default function StatDistControls({ st }: { st: StatStageState }) {
   const fitPicker = (
     <Picker label="fit">
       <Select
-        options={[{ value: "none", label: "none" }, ...DISTRIBUTIONS.map((d) => ({ value: d, label: d }))]}
+        options={[{ value: "none", label: "none" }, ...FIT_CURVES.map((d) => ({ value: d, label: d }))]}
         value={st.fit ?? "none"}
         onChange={(e) => st.setFit(e.target.value === "none" ? null : e.target.value)}
       />
@@ -83,9 +85,10 @@ export default function StatDistControls({ st }: { st: StatStageState }) {
       )}
       {mode === "histogram" && (
         <>
-          <Picker label="bins">
-            <Select options={BIN_RULES.map((b) => ({ value: b, label: b }))} value={st.bins} onChange={(e) => st.setBins(e.target.value)} />
+          <Picker label="bins" title={st.dist2.extra.histFixed ? "Fixed bins are set: the rule is not used" : undefined}>
+            <Select options={BIN_RULES.map((b) => ({ value: b, label: b }))} value={st.bins} disabled={!!st.dist2.extra.histFixed} onChange={(e) => st.setBins(e.target.value)} />
           </Picker>
+          <StatHistOptControls st={st} />
           {columns}
           {fitPicker}
         </>

@@ -9,6 +9,7 @@ import { stackGeometry } from "../../lib/statDist3";
 import { histogramTops, valueAxis } from "../../lib/statBreaks";
 import { finiteDomain, zeroBasedDomain } from "../../lib/statstage";
 import { seriesColor } from "../../lib/uplotOpts";
+import { cumulativeRows, drawCumulative } from "./statHistCumulative";
 import { drawLegendKey } from "./statLegendFont";
 import { drawRug } from "./statRenderCdf";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
@@ -43,7 +44,7 @@ export function drawHistogram(
   // The count axis' break (several series only: `lib/statBreaks.breaksApply`), sized from the bars' own final domain.
   const tops = histogramTops(sets, stack ? stack.bars : null);
   const axis = valueAxis(d.yBreaks, yDomain);
-  const caption = percent ? "percent" : d.density ? "density" : "count";
+  const caption = percent ? "percent" : d.yCaption ?? (d.density ? "density" : "count");
   drawNumericXAxis(ctx, rect, xDomain, d.valueLabel, ink, muted);
   if (axis) {
     drawBrokenValueAxis(ctx, rect, axis, caption, ink, muted);
@@ -73,8 +74,13 @@ export function drawHistogram(
     }
   });
 
-  if (d.series && d.series.length > 1 && d.showLegend !== false) {
-    drawLegendKey(ctx, rect, d.series.map((set, k) => ({ label: set.label, color: seriesColor(d.colorLevels?.[k] ?? k) })), ink);
+  const barColors = sets.map((_, k) => seriesColor(d.colorLevels?.[k] ?? k));
+  drawCumulative(ctx, rect, d, sx, barColors, ink, muted);
+  const lines = cumulativeRows(d, barColors);
+  const multi = !!d.series && d.series.length > 1;
+  if ((multi || lines.length) && d.showLegend !== false) {
+    const named = multi ? d.series! : [{ label: d.valueLabel }]; // a lone histogram's bars take its column's name beside the line
+    drawLegendKey(ctx, rect, [...named.map((set, k) => ({ label: set.label, color: barColors[k] })), ...lines], ink);
   }
 
   if (d.fit && d.fit.x.length) {

@@ -291,3 +291,14 @@ def test_histogram_multi_default_is_untouched() -> None:
     np.testing.assert_allclose(r["edges"], m["edges"])
     for a, b in zip(r["series"], m["series"], strict=True):
         np.testing.assert_allclose(a["counts"], b["counts"])
+
+
+def test_export_footnote_names_the_left_out_values_and_the_fit() -> None:
+    from quantized.calc.statplots_hist_breaks import hist_cut_note
+
+    opts = {"fixed": {"width": 5, "begin": 0, "end": 10}, "stack": False}
+    note = hist_cut_note([[1.0, 2.0, 3.0, 50.0]], "fd", opts, "gamma")
+    assert note is not None
+    assert note.startswith("1 value outside 0 to 10 is not shown; gamma fit: a = ")
+    plain = hist_cut_note([[1.0, 2.0]], "fd", {"stack": False}, "norm")
+    assert plain is None  # a plain request gains no note

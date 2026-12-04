@@ -176,6 +176,7 @@ export function variantNotes(
   if (plot.breaks) out.push("This plot is not drawn with axis breaks: the breaks stay saved but do not apply here.");
   if (plot.inset) out.push("This plot is not drawn with an inset: the inset stays saved but does not apply here.");
   if (st.mode === "histogram" && st.facetCol != null && resolveRug(st.rug)) out.push("The rug is not drawn on a faceted histogram.");
+  if (st.mode === "histogram" && st.facetCol != null && st.dist2.extra.histCum) out.push("The cumulative line is not drawn on a faceted histogram.");
   if (plainFacetHist && !st.dist2.histSplit && st.fit) out.push("The distribution fit is not drawn on a faceted histogram.");
   return out;
 }

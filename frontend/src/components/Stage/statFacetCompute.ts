@@ -56,7 +56,9 @@ export function runFacetCompute(p: FacetComputeInputs, sink: FacetSink): void {
       sink.setError(skipped.length ? `no panel can be drawn (${skipped.join("; ")})` : "no finite values to group");
     } else {
       sink.set(results);
-      sink.setNote(skipped.length ? `not drawn: ${skipped.join("; ")}` : null);
+      // a histogram panel's own note (the values its fixed bins left out), under the plot with the panels that were not drawn
+      const notes = [...(skipped.length ? [`not drawn: ${skipped.join("; ")}`] : []), ...results.flatMap((f) => (f.draw.mode === "histogram" && f.draw.note ? [`${f.label}: ${f.draw.note}`] : []))];
+      sink.setNote(notes.length ? notes.join("; ") : null);
     }
   };
   if (p.marksMode === "bar") {

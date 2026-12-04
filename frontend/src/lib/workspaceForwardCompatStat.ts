@@ -17,6 +17,14 @@
 // the five is listed): rc3 reopens the same densities over the same rows with the data's own range, a 2-bandwidth extension (the limits
 // and the extension only choose where a curve is shown or ends, never its values), 0.7 opacity and no outline. Not gated.
 //
+// NESTED KEYS `StatPicks.dist2Extra.histFixed` / `histHeight` / `histCum` (the Stat histogram's fixed bins, bar height and cumulative line;
+// lib/statHistOpts.ts) and the `StatPicks.fit` VALUES `lognorm` / `expon` / `weibull_min` / `gamma`: SAFE-DROP, classified against
+// `git show v0.46.0:frontend/src/lib/statDist2Extra.ts` (cleanDist2Extra reads listed keys only, so the three are dropped) and
+// `git show v0.46.0:frontend/src/lib/plotviewSanitize.ts` (STAT_PICK_VALUES lists the four old fits only, so a new one reads as no fit).
+// v0.46.0 reopens the same rows as the same histogram on the named bin rule, as a count, with no cumulative line and no curve for a new
+// family: a plainer figure with other bin edges, never a wrong value and never a lost neighbour. Not gated (a file holding `dist2Extra`
+// is already a v10 file; `fit` is a v0.34 key).
+//
 // NESTED KEYS `StatPicks.dist2Extra.labelRow` / `labelPrefix` / `groupRow` / `legendLabels` / `legendBind` / `stars` / `starsHidden` / `xBox` / `xBoxHidden` (an Origin box page's tick-label
 // RULE, sub-group row, colour-legend entries and bound significance stars; read live, `components/Stage/statLiveText.ts`, `statPageMarks.ts`): SAFE-DROP,
 // checked against `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts`: rc3's cleanDist2Extra drops unknown keys, so an older app draws the column
