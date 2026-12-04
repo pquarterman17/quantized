@@ -9583,6 +9583,17 @@ export interface components {
             ni: number;
         };
         /**
+         * CatAxis
+         * @description The levels of a category axis (``calc.axis_levels``): the values (codes) in axis order, and
+         *     their labels.
+         */
+        CatAxis: {
+            /** Labels */
+            labels: string[];
+            /** Values */
+            values: number[];
+        };
+        /**
          * CategoricalFacet
          * @description One bar-chart small-multiple panel (GUI_INTERACTION #12 slice 4b —
          *     StatStage bar mode's faceted export). Self-contained (own ``groups``):
@@ -12228,6 +12239,7 @@ export interface components {
             waterfall_x_offsets?: number[] | null;
             /** Width In */
             width_in?: number | null;
+            x_cat?: components["schemas"]["CatAxis"] | null;
             x_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** X Key */
             x_key?: number | string | null;
@@ -12261,6 +12273,7 @@ export interface components {
              * @description Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.
              */
             y_axes?: components["schemas"]["ExtraYAxisSpec"][] | null;
+            y_cat?: components["schemas"]["CatAxis"] | null;
             y_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** Y Keys */
             y_keys?: (number | string)[] | null;

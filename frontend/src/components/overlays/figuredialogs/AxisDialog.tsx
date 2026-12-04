@@ -14,7 +14,7 @@
 // applies and closes, Cancel closes and keeps what was applied; the whole popup
 // session is ONE undo step (plan item 44, figuredialogs/useApplySession.ts).
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import type { AxisId } from "../../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -33,6 +33,8 @@ import { currentAxisDraft, followingY2Draft } from "../../../lib/figureDialogAct
 import { axisDraftsErrors, commitAxisDrafts, type AxisDrafts } from "../../../lib/axisDraftsCommit";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import { NUM_LOOKS } from "../../../lib/axisNumberLook";
+import { axisColumns, catRefusal } from "../../../lib/catRefusal";
+import { defaultDenseChannels } from "../../../lib/plotdata";
 import { statAxisWhy } from "../../../lib/statAxisFields";
 import { PAGE_AXES } from "../../../lib/pageAxisWhy";
 
@@ -42,6 +44,8 @@ import { commitPanelAxes, currentPanelDraft, currentPanelGrid, panelAxisErrors, 
 import { resetAllPanelViews, resetPanelView } from "../../../store/panelViewSet";
 import { APPLY_TO, applyTargets, type ApplyTo } from "../../../lib/panelApplyTo";
 import { usePanelScope } from "./usePanelScope";
+import PanelLinkRow from "./PanelLinkRow";
+import { linkDraftOf, linkErrors, linkedRange, type LinkDrafts } from "../../../lib/panelLinkEdit";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 
@@ -56,6 +60,7 @@ const SCALES: { value: AxisDraft["scale"]; label: string }[] = [
   { value: "probitZ", label: "Probit (z + 5)" },
   { value: "logit", label: "Logit" },
   { value: "offsetRecip", label: "Offset reciprocal" },
+  { value: "category", label: "Category (the column's levels)" },
 ];
 /** The scales a statistics plot draws (the others are not offered there). */
 const LOG_SCALES: readonly string[] = ["linear", "log", "ln", "log2"];
@@ -129,9 +134,19 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const [drafts, setDrafts] = useState<AxisDrafts>(() => ({ [axis]: fresh(axis) }));
   const [grid, setGrid] = useState<boolean>(() => ctx?.grid ?? false);
   const [applyTo, setApplyTo] = useState<ApplyTo>("panel");
+  const [links, setLinks] = useState<LinkDrafts>(() => (ctx ? { x: linkDraftOf(ctx, "x"), y: linkDraftOf(ctx, "y") } : {}));
+  const following = (a: AxisId) => (ctx && (a === "x" || a === "y") && links[a]?.to ? ctx.all.findIndex((p) => p.key === links[a]!.to) + 1 : 0);
   const draft = drafts[current] ?? fresh(current);
   const setDraft = (f: (d: AxisDraft) => AxisDraft) => setDrafts((all) => ({ ...all, [current]: f(all[current] ?? fresh(current)) }));
-  const errors = ctx ? panelAxisErrors(drafts as PanelAxisDrafts, ctx) : axisDraftsErrors(drafts);
+  const pickX = useApp((s) => s.xKey), pickY = useApp((s) => s.yKeys), pickY2 = useApp((s) => s.y2Keys); // the plotted columns (a Category axis needs levels in them)
+  const catData = useActiveDataset()?.data;
+  const xCat = drafts.x?.scale === "category", yCat = drafts.y?.scale === "category";
+  const catErrors = useMemo(() => {
+    if (!catData) return [];
+    const view = { xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, all = defaultDenseChannels(catData, pickX);
+    return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true)].filter((m): m is string => !!m);
+  }, [catData, xCat, yCat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
+  const errors = [...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links)] : axisDraftsErrors(drafts)), ...catErrors];
   // a field the panel overrides: marked, with the import's value in its tooltip
   const mark = (k: keyof AxisDraft): string | null => {
     if (!ctx || (current !== "x" && current !== "y")) return null;
@@ -141,7 +156,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   };
   const metadata = useActiveDataset()?.data.metadata;
   // Editing any tick-format field gives Y2 a format of its own (it stops following Y).
-  const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
+  const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
   const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "breakRows" | "breakOne">, label: string, placeholder = "auto") => (
@@ -186,7 +201,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const apply = (): boolean => {
     if (errors.length) return false;
     if (scope) {
-      const done = inSession(() => commitPanelAxes(scope.panel, drafts as PanelAxisDrafts, grid, applyTo));
+      const done = inSession(() => commitPanelAxes(scope.panel, drafts as PanelAxisDrafts, grid, applyTo, links));
       if (!done.ok) return false;
     } else inSession(() => commitAxisDrafts(drafts));
     // Show what was applied: each field reads back as a fresh popup would show it.
@@ -235,12 +250,17 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} showWhy={scope ? (panelAxisWhy("titleShow", current, ctx)) : lookWhy} />
       <Row label="Type" mark={mark("scale")}>
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
-          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && !(current === "y2" && o.value === "category") && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </Row>
       {draft.scale === "offsetRecip" && text("recipOffset", "Offset c", "e.g. 300: 1 / (y + c)")}
       {text("from", "From")}
       {text("to", "To")}
+      {ctx && (current === "x" || current === "y") && <PanelLinkRow ctx={ctx} axis={current} draft={links[current] ?? { to: "", factor: "", offset: "" }} onChange={(d) => {
+        setLinks((l) => ({ ...l, [current]: d }));
+        const [lo, hi] = linkedRange(ctx, current, d); // the popup shows the range the panel will draw
+        setDraft((x) => ({ ...x, from: String(Number(lo.toPrecision(12))), to: String(Number(hi.toPrecision(12))) }));
+      }} />}
       <Row label="Reverse">
         <input
           type="checkbox"
@@ -343,6 +363,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
             <button type="button" className="qz-btn qz-ghost" disabled={!ctx.all.some((p) => p.own)} title="Every panel of this plot back to what the import decoded" onClick={() => {
               inSession(() => resetAllPanelViews());
               setGrid(currentPanelGrid(ctx.key));
+              setLinks({ x: { to: "", factor: "", offset: "" }, y: { to: "", factor: "", offset: "" } });
               setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
             }}>Reset all panels</button>
           </span>
@@ -351,6 +372,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
           <button type="button" className="qz-btn qz-ghost" disabled={!ctx.own && !ctx.run.some((r) => r.key !== ctx.key && (r.own?.xLim || r.own?.xLog !== undefined || r.own?.xStep))} title="Every field of this panel back to what the import decoded" onClick={() => {
             inSession(() => resetPanelView(ctx.key, ctx.run.filter((r) => r.key !== ctx.key).map((r) => r.key)));
             setGrid(currentPanelGrid(ctx.key));
+              setLinks({ x: { to: "", factor: "", offset: "" }, y: { to: "", factor: "", offset: "" } });
             setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
           }}>Reset this panel</button>
         )}

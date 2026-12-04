@@ -10,6 +10,7 @@ import type { DataStruct, SeriesStyle } from "./types";
 
 export { SPLINE_PATHS, connectPathsOf } from "./uplotSpline";
 export { symbolPoints } from "./symbolDetails"; // gap audit 4 G10
+export { colorSwatch } from "./colorSwatch"; // wave 53: a coloured curve with a chosen size or shape, in the legend
 export { lookSwatch } from "./lookSwatch"; // item 55: Origin's other shapes, in the legend
 export { lineStylePaths, lineFrontPlugin } from "./uplotLineStyle"; // plan item 17
 export { dashOf, dashSvg } from "./dashList"; // item 55: the kinds beyond dashed / dotted (the eager bundle keeps those two)
@@ -142,12 +143,18 @@ export function withSizes(
   let out = base;
   plotted.forEach((ch, p) => {
     // Wave 53: the series' own colour scale (`lib/colorScale.ts`) over the column's range, one object for the points and the key.
-    const look = cleanColorScale(styles[ch]?.colorScale);
-    const spec = styles[ch]?.colorBy == null ? undefined : out.get(p + 1);
-    if (!look || !spec || spec.flat) return;
+    const style = styles[ch];
+    const look = cleanColorScale(style?.colorScale);
+    const spec = style?.colorBy == null ? undefined : out.get(p + 1);
+    if (!spec || spec.flat) return;
+    // The glyph and size the user chose for a coloured curve (the export draws them): a size only when one was set, so a curve nobody sized is drawn as ever.
+    const size = style?.marker ? style.markerSize : undefined; // the export reads the size only with markers on
+    const own = { ...(style?.marker && style.markerShape ? { shape: style.markerShape } : {}), ...(size && size > 0 ? { px: size } : {}) };
+    if (!look && !Object.keys(own).length) return;
     if (out === base) out = new Map(base);
-    const scale = resolveColorScale(look, spec.colormap, spec.lo, spec.hi);
-    out.set(p + 1, { ...spec, scale, lo: scale.lo, hi: scale.hi, ...(scale.title ? { label: scale.title } : {}) }); // the key reads the scale's own range and title
+    const scale = look && resolveColorScale(look, spec.colormap, spec.lo, spec.hi);
+    // With a scale the key reads the scale's own range and title.
+    out.set(p + 1, { ...spec, ...own, ...(scale ? { scale, lo: scale.lo, hi: scale.hi, ...(scale.title ? { label: scale.title } : {}) } : {}) });
   });
   plotted.forEach((ch, p) => {
     const style = styles[ch];
