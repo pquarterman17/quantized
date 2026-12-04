@@ -130,6 +130,7 @@ export default function PanelArrangeLayer({ panels, keys, frames, bases, onDone 
             onPointerDown={(e) => down(e, i, null)}
             onPointerMove={move}
             onPointerUp={up}
+            onPointerCancel={() => set(null)}
             onFocus={() => setPicked(keys[i])}
             onKeyDown={(e) => key(e, i)}
             onDoubleClick={() => openFigureDialog({ kind: "panelPlace", key: keys[i] })}
@@ -143,6 +144,7 @@ export default function PanelArrangeLayer({ panels, keys, frames, bases, onDone 
                 onPointerDown={(e) => down(e, i, h.edges)}
                 onPointerMove={move}
                 onPointerUp={up}
+                onPointerCancel={() => set(null)}
               />
             ))}
           </div>
