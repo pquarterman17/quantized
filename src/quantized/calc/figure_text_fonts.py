@@ -20,10 +20,13 @@ from matplotlib.transforms import ScaledTranslation
 
 from quantized.calc.figure_legend_look import style_look, validate_legend_look
 from quantized.calc.figure_legend_more import MORE_ATTR, validate_more_legends
+from quantized.calc.figure_rich_runs import attach_runs
+from quantized.calc.rich_spans import parse_spans
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "apply_text_fonts",
+    "apply_title_runs",
     "place_title",
     "reserve_title_room",
     "style_figure",
@@ -91,6 +94,18 @@ def style_title(artist: Any, spec: Any) -> None:
     title = spec.get("title") if isinstance(spec, Mapping) else None
     if artist is not None and isinstance(title, Mapping):
         _style(artist, title)
+
+
+def apply_title_runs(ax: Any, spec: Any) -> None:
+    """The flat plot's title with colour / size / font / underline runs (``spec["title"]["rich"]``,
+    the tagged source beside the plain title, sent only while it is that text): drawn by an overlay
+    at the title's place and alignment (``calc.figure_rich_runs``). A panel grid's titles never
+    take runs (the stage does not offer them there)."""
+    entry = spec.get("title") if isinstance(spec, Mapping) else None
+    rich = entry.get("rich") if isinstance(entry, Mapping) else None
+    runs = parse_spans(rich) if isinstance(rich, str) else None
+    if runs and ax.get_title():
+        attach_runs(ax.title, runs, True, True)
 
 
 def place_title(artist: Any, spec: Any, fig: Any) -> None:

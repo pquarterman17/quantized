@@ -143,6 +143,8 @@ export interface Annotation {
     i?: true;
     rot?: number;
     bw?: number;
+    /** The text with colour / size / font / underline span tags (`lib/richSpans.ts`), beside the plain `text`; used only while it is that text. */
+    rich?: string;
   };
 }
 

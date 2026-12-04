@@ -283,6 +283,7 @@ def render_breaks_impl(
     if not y_broken:  # ONE range for every panel, the screen's (calc.figure_break_range)
         apply_break_y_range(axes, resolved_y_scale)
     if y_fmt and y_broken:
+        # Panels draw today's look, as the screen does (no `look`).
         apply_y_breaks(axes[0], y_fmt.get("breaks"), y_fmt.get("minor"), data_axes=axes)
     any_panel = np.zeros(len(x), dtype=bool)
     for lo, hi in bounds:
