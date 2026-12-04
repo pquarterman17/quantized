@@ -78,12 +78,10 @@ export function stackReach(
     if (!styles[i]?.stack) return;
     const below = stackedBelow(styles, axes, i);
     const ys = data[i + 1] ?? [];
-    // The rows without the stacked curves hidden from the legend: `rowsFor` is asked again when a curve is hidden or shown.
-    const rowsFor = (hide: (series: number) => boolean) => {
-      const under = below.filter((c) => !hide(c - 1));
-      return data[0].map((x, r) => (ok(x) && ok(ys[r]) ? [stackBase(data, under, r) + ys[r], stackBase(data, under, r)] : []));
-    };
-    const rows = rowsFor(() => false);
+    const over = (cols: readonly number[]) => data[0].map((x, r) => (ok(x) && ok(ys[r]) ? [stackBase(data, cols, r) + ys[r], stackBase(data, cols, r)] : []));
+    const rows = over(below);
+    // The rows without the stacked curves hidden from the legend; null when none of them is, so `rows` holds.
+    const rowsFor = (hide: (series: number) => boolean) => (below.some((c) => hide(c - 1)) ? over(below.filter((c) => !hide(c - 1))) : null);
     if (rows.some((e) => e.length)) out.push({ series: i, on: s.axis ?? 0, rows, rowsFor });
   });
   return out;

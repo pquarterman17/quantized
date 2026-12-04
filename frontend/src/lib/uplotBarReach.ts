@@ -8,6 +8,19 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 type Col = readonly (number | null | undefined)[];
 const ok = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
+/** Bars of these values are compared from zero: the values have both signs, or the smallest |value| is less than 5/6 of the largest (5 to 6 is
+ *  exactly the border, so it is not). `calc/figure_bar_kinds.zero_in_view` is the export's. */
+export function zeroInView(v: readonly number[]): boolean {
+  let [neg, pos, least, most] = [false, false, Infinity, 0];
+  for (const x of v) { // a loop: `Math.min(...v)` overflows the stack on a long column
+    neg ||= x < 0;
+    pos ||= x > 0;
+    least = Math.min(least, Math.abs(x));
+    most = Math.max(most, Math.abs(x));
+  }
+  return (neg && pos) || least * 6 < most * 5;
+}
+
 /** What a bar curve brings into an AUTOMATIC range (wave 52). On X, half a slot of room before the first bar and after the last (the slot is
  *  the smallest gap between X values, as the bar's own width rule). On its own Y axis, zero: a bar stands on zero, so a range that cuts its foot
  *  off shows wrong lengths; the soft zero of the range keeps it unpadded below when every value is positive, above when every one is negative.
@@ -15,13 +28,6 @@ const ok = (v: number | null | undefined): v is number => v != null && Number.is
  *  their values. A stack brings its totals (`stackReach`); a floating column (it stands on its low end), a histogram (it sizes itself) and a log
  *  axis (it cannot show zero) bring none.
  *  `calc/figure_bar_kinds.bar_room` and `calc/figure_autoscale._values` are the export's. */
-/** Bars of these values are compared from zero: the values have both signs, or the smallest |value| is less than 5/6 of the largest (5 to 6 is
- *  exactly the border, so it is not). `calc/figure_bar_kinds.zero_in_view` is the export's. */
-export function zeroInView(v: readonly number[]): boolean {
-  const a = v.map(Math.abs);
-  return v.some((x) => x < 0) && v.some((x) => x > 0) || Math.min(...a) * 6 < Math.max(...a) * 5;
-}
-
 export function barReach(payload: PlotPayload, styles: readonly (SeriesStyle | undefined)[]): BarEnds[] {
   const xs = payload.data[0] as Col;
   const sorted = xs.filter(ok).sort((a, b) => a - b);
