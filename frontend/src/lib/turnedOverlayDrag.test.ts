@@ -4,7 +4,7 @@
 // the CANVAS position of the data point (uPlot's own `valToPos`), which is where the draw puts it, not from the
 // plugin's own geometry. jsdom plots are at pixel ratio 1 and the root is not laid out, so a client position IS a
 // canvas pixel.
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   class NoopPath extends (globalThis as unknown as { Path2D: new () => object }).Path2D {
@@ -28,7 +28,8 @@ import { annotationsSettled } from "./annotationsLoader";
 import type { PlotPayload } from "./plotdata";
 import { regionDecorSettled } from "./regionDecorLoader";
 import { shapesSettled } from "./shapesLoader";
-import { shapeLayout } from "./uplotShapes";
+import { resetNoteClick } from "./uplotAnnotations";
+import { resetShapeClick, shapeLayout } from "./uplotShapes";
 import type { Annotation, Shape } from "./types";
 import { buildOpts, type BuildOptsArgs } from "./uplotOpts";
 import { orientTurnSettled } from "./uplotOrient";
@@ -79,6 +80,7 @@ beforeAll(async () => {
   await Promise.all([annotationsSettled, shapesSettled, regionDecorSettled, orientTurnSettled]);
 });
 afterEach(() => live.splice(0).forEach((u) => u.destroy()));
+beforeEach(() => { resetNoteClick(); resetShapeClick(); }); // the last press is remembered across a plot rebuild, so across tests too
 
 const note: Annotation = { id: "a1", x: 3, y: 2, text: "an annotation with a long label" };
 

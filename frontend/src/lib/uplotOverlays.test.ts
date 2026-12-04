@@ -1,7 +1,7 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { regionDecorSettled } from "./regionDecorLoader";
-import { annotationPlugin } from "./uplotAnnotations";
+import { annotationPlugin, resetNoteClick } from "./uplotAnnotations";
 import { refLinePlugin } from "./uplotRegionShades";
 
 // The error bars are drawn by the startup chunk (lib/uplotErrorDraw.ts).
@@ -981,6 +981,7 @@ afterEach(() => {
 });
 
 describe("annotationPlugin — pointer-mode interactive (MAIN #18)", () => {
+  beforeEach(resetNoteClick); // the last press is remembered across a plot rebuild, so across tests too
   const ann = (over: Partial<Annotation> = {}): Annotation => ({ id: "a1", x: 50, y: 30, text: "Tc", ...over });
 
   it("a non-interactive instance (opts.interactive absent, every pre-#18 call site) attaches no listeners", () => {
@@ -1092,7 +1093,7 @@ describe("annotationPlugin — pointer-mode interactive (MAIN #18)", () => {
     document.dispatchEvent(annMouse("mouseup", 50, 70));
     over.dispatchEvent(annMouse("mousedown", 50, 70)); // immediately after — a double-click
     document.dispatchEvent(annMouse("mouseup", 50, 70));
-    expect(onEditText).toHaveBeenCalledWith("a1");
+    expect(onEditText).toHaveBeenCalledWith("a1", expect.anything());
     expect(onMove).not.toHaveBeenCalled();
   });
 

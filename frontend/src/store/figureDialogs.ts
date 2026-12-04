@@ -27,6 +27,13 @@ export type FigureDialog =
   | { kind: "legend" }
   /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */
   | { kind: "panelCurve"; key: string; index: number }
+  /** Plan item 56: one note's popup (text, font, colour, rotation, frame, pin); `conv` is its data<->page conversion where it was opened from the plot. */
+  | { kind: "note"; id: string; conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } } }
+  /** Plan item 56: one drawn shape's popup (line, heads, fill, pin); `conv` as for a note. */
+  | { kind: "shape"; id: string; conv?: { toPage: { x1: number; y1: number; x2: number; y2: number }; toData: { x1: number; y1: number; x2: number; y2: number } } }
+  /** Plan item 56: a reference line's popup (colour, width, dash, opacity, label) and a shaded region's (colour, opacity). */
+  | { kind: "refLine"; id: string }
+  | { kind: "regionShade"; id: string }
   /** Wave 50: the look (fill, pattern, border, colour) of one series of the Stat Stage's bar chart, by the series' name. */
   | { kind: "statBar"; series: string }
   | null;
