@@ -155,6 +155,10 @@ def style_figure(fig: Any, spec: Any) -> None:
         with heavy_imports("quantized.calc.figure_stat_axes"):
             from quantized.calc.figure_stat_axes import apply_stat_axes
         apply_stat_axes(fig, spec["axes"])
+    if spec.get("notes"):  # the plot's notes and shapes (calc.figure_stat_notes)
+        with heavy_imports("quantized.calc.figure_stat_notes"):
+            from quantized.calc.figure_stat_notes import apply_stat_notes
+        apply_stat_notes(fig, spec["notes"])
 
 
 def reserve_title_room(fig: Any, title: Any, spec: Any) -> None:

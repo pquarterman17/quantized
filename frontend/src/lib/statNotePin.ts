@@ -1,0 +1,57 @@
+// The rule that keeps a note or a shape on the category slot it was written for (a statistics plot's category axis).
+//
+// An object of a categorical plot is placed in slot units (the slot k stands at x = k). It also records `look.pin` =
+// `<k>|<slot key>`: the place of its first point and the key of the slot there. It is drawn shifted by how far that slot has moved
+// (`now - k`), so hiding a level, a new grouping or a reordering carries it with its category; when the slot is no longer on the axis
+// the object is NOT drawn, never over another category. An object with no pin that is not the page's own (a line plot's note) is not
+// drawn on a categorical axis either. A numeric axis (histogram, Q-Q, CDF) has no slots: every object stands at its data units.
+import type { Annotation, Shape } from "./types";
+
+/** The id prefixes of the notes and shapes an Origin page apply creates (`originDataMarks.FIGURE_NOTE_PREFIX` / `FIGURE_MARK_PREFIX`, pinned equal by
+ *  `statNotes.test.ts`): copied, not imported, so that this lazy chunk does not turn that module into a shared chunk of its own (the eager preload map). */
+export const FIGURE_NOTE_ID = "figann-";
+export const FIGURE_MARK_ID = "figmark-";
+
+type Obj = Pick<Annotation | Shape, "id" | "anchor"> & { look?: { pin?: string } };
+
+/** `<k>|<key>` as `{ at, key }`, or null for anything else. */
+export function readPin(look: { pin?: string } | undefined): { at: number; key: string } | null {
+  const m = /^(\d+)\|(.+)$/.exec(look?.pin ?? "");
+  return m ? { at: Number(m[1]), key: m[2]! } : null;
+}
+
+/** The pin of an object whose first point is at slot units `x` on an axis of `keys`. */
+export function pinAt(x: number, keys: readonly string[]): string {
+  const at = Math.min(keys.length, Math.max(1, Math.round(x)));
+  return `${at}|${keys[at - 1]}`;
+}
+
+/** How far the object's slot has moved along `keys`: a number of slots, or null when its slot is gone (or it has no pin). */
+export function pinShift(o: Obj, keys: readonly string[]): number | null {
+  const pin = readPin(o.look);
+  if (!pin) return null;
+  if (pin.at === 0) return 0; // `0|-`: written outside the axis (a panel letter): fixed in axis units, on no slot
+  const now = keys.indexOf(pin.key);
+  return now < 0 ? null : now + 1 - pin.at;
+}
+
+/** The objects as drawn on `keys` (a numeric axis: null, all of them as they are): shifted, the unplaceable left out and counted. Page-anchored
+ *  objects never depend on the axis. */
+export function placeOnAxis<T extends Annotation | Shape>(objs: readonly T[], keys: readonly string[] | null, shift: (o: T, by: number) => T): { drawn: T[]; hidden: number } {
+  if (!keys) return { drawn: [...objs], hidden: 0 };
+  const drawn: T[] = [];
+  let hidden = 0;
+  for (const o of objs) {
+    if (o.anchor === "page") { drawn.push(o); continue; }
+    const by = pinShift(o, keys);
+    if (by === null) hidden++;
+    else drawn.push(by === 0 ? o : shift(o, by));
+  }
+  return { drawn, hidden };
+}
+
+export const shiftNote = (a: Annotation, by: number): Annotation => ({ ...a, x: a.x + by });
+export const shiftShape = (s: Shape, by: number): Shape => ({
+  ...s, x1: s.x1 + by, x2: s.x2 + by, ...(s.x3 !== undefined ? { x3: s.x3 + by } : {}),
+  ...(s.pts ? { pts: s.pts.map(([x, y]): [number, number] => [x + by, y]) } : {}), // a path's points move with it
+});
