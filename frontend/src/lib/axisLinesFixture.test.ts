@@ -14,6 +14,7 @@ import type uPlot from "uplot";
 
 import { loadAxisExtras } from "./axisExtrasHook";
 import { cleanLines } from "./axisLines";
+import { labelPlan } from "./axisLabelsDraw";
 import { linesPlan, type TickExtent } from "./axisLinesDraw";
 import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
@@ -36,6 +37,17 @@ const CASES: [unknown, "in" | "out" | "both" | undefined, number][] = [
   [{ minor: { length: 4 } }, undefined, 2],
 ];
 
+/** [lines, rotate, axis index]: tick labels and special ticks (item 54, P21-P24, P30). */
+const LABEL_CASES: [unknown, number | undefined, number][] = [
+  [{ labels: { color: "#CC0000", bold: true } }, undefined, 0],
+  [{ labels: { show: false } }, undefined, 1],
+  [{ labels: { family: "DejaVu Serif" } }, 30, 0],
+  [{}, 45, 1], // a Y axis' labels turn (uPlot cannot: drawn here)
+  [{}, 45, 0], // an X axis' labels turn through uPlot's own: no plan
+  [{ special: [{ at: 5, color: "#00AA00", length: 12, grid: { color: "#0000FF", width: 2, dash: "dashdot" } }, { at: 5, color: "#ff0000" }, { at: 7, length: 99 }, { at: "x" }] }, undefined, 0],
+  [{ labels: { family: "Bad;Font", color: "red", show: "no" }, special: "x" }, undefined, 0], // invalid: nothing left
+];
+
 const pt = (t: TickExtent) => ({ on: t.on, outPt: t.out / PX_PER_PT, inPt: t.inn / PX_PER_PT, widthPt: t.width / PX_PER_PT });
 const round = (v: number) => Math.round(v * 1e6) / 1e6;
 const rounded = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o, (_k, v) => (typeof v === "number" ? round(v) : v)));
@@ -43,8 +55,16 @@ const rounded = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o, (_k,
 const GRID = { major: true, minor: true, color: "#336699", dash: "dash", width: 1.5, minorColor: "#996633", minorWidth: 0.5, minorDash: "dashdot" } as const;
 
 const ds = (): Dataset => ({ id: "d1", name: "A", data: { time: [0, 3, 6, 9], values: [[1], [2], [3], [4]], labels: ["S"], units: ["u"], metadata: {} } });
-const XFMT: AxisFormat = { mode: "auto", digits: 2, minor: 4, lines: { line: { width: 2, color: "#cc0000" }, major: { dir: "both", length: 8, width: 1.5 }, minor: { dir: "in", length: 4 }, opposite: { line: true, ticks: true, labels: true } }, grid: GRID };
-const YFMT: AxisFormat = { mode: "auto", digits: 2, ticks: "in", lines: { line: { width: 1.5 }, major: { length: 6 }, opposite: { ticks: true } } };
+const XFMT: AxisFormat = {
+  mode: "auto", digits: 2, minor: 4, custom: { at: [0, 3, 6, 9] }, grid: GRID,
+  lines: {
+    line: { width: 2, color: "#cc0000" }, major: { dir: "both", length: 8, width: 1.5 }, minor: { dir: "in", length: 4 },
+    opposite: { line: true, ticks: true, labels: true },
+    labels: { color: "#0033cc", bold: true },
+    special: [{ at: 3, color: "#aa0000", length: 12, grid: { color: "#00aa00", width: 1, dash: "dashdot" } }],
+  },
+};
+const YFMT: AxisFormat = { mode: "auto", digits: 2, ticks: "in", rotate: 45, lines: { line: { width: 1.5 }, major: { length: 6 }, opposite: { ticks: true }, labels: { color: "#334455" } } };
 
 function request() {
   const view = { ...defaultPlotView(), xLim: [0, 9] as [number, number], xFmt: XFMT, yFmt: YFMT };
@@ -76,6 +96,10 @@ const fresh = () => ({
     };
   }),
   grid: { grid: GRID, canvas: canvasGrid(GRID) },
+  labels: LABEL_CASES.map(([lines, rotate, idx]) => ({
+    lines, rotate: rotate ?? null, idx, clean: cleanLines(lines) ?? null,
+    plan: labelPlan(lines, rotate, idx, false),
+  })),
   request: request(),
 });
 
