@@ -8,6 +8,8 @@ import { plotStyle } from "./plotStylePrefs";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
+import { validDashList } from "./dashList";
+import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
@@ -97,7 +99,8 @@ export function buildExportStyles(
       spec.colorDerived = !chosen;
     }
     if (st?.width != null) spec.width = st.width;
-    if (st?.line) spec.line = st.line;
+    if (st?.line && (st.line !== "custom" || validDashList(st.dash))) spec.line = st.line;
+    if (st?.line === "custom" && validDashList(st.dash)) spec.dash = st.dash;
     if (st?.marker) {
       spec.marker = true;
       if (st.markerSize != null) spec.marker_size = st.markerSize;
@@ -138,6 +141,8 @@ export function buildExportStyles(
     if (polish?.gap) spec.symbol_gap = polish.gap;
     if (polish?.front) spec.line_front = true;
     if (polish?.sep) spec.double_line = polish.sep;
+    if (polish?.sep && polish.kind !== "thin-thin") spec.double_kind = polish.kind;
+    if (validLineAlpha(st?.lineAlpha) && !st?.bars && st?.width !== 0) spec.line_alpha = st.lineAlpha; // item 55: a line only
     if (st?.fill && st.fill !== "none") spec.fill = st.fill;
     if (st?.step) spec.step = st.step;
     // Gap audit 3 N5/N6 (`size_by` stays a channel index; the backend resolves it). The glyph

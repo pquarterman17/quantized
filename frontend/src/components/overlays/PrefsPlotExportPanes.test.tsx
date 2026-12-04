@@ -45,7 +45,7 @@ describe("Plot tab", () => {
     fireEvent.change(screen.getByLabelText("Font size"), { target: { value: "14" } });
     fireEvent.change(screen.getByLabelText("Tick direction"), { target: { value: "in" } });
     fireEvent.change(screen.getByLabelText("Legend position"), { target: { value: "se" } });
-    expect(plotStylePrefsSlot.load()).toEqual({ markerSize: 8, fontSize: 14, tickDirection: "in", legendPos: "se" });
+    expect(plotStylePrefsSlot.load()).toEqual({ markerSize: 8, fontSize: 14, fontSet: true, tickDirection: "in", legendPos: "se" });
   });
 
   it("Reset tab restores the style slot, palette and Vary dash", () => {

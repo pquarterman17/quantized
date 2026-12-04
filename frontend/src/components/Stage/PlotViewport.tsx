@@ -22,7 +22,7 @@ import {
 import { classifyLimChange, type Lim } from "../../lib/plotLimApply";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars";
 import type { LivePaintRef } from "../../lib/uplotLivePaint";
-import { buildOpts } from "../../lib/uplotOpts";
+import { buildOpts, fontStepped } from "../../lib/uplotOpts";
 import { xSortedFast } from "../../lib/uplotXRange";
 import { useStableByEquality } from "../../lib/useStableByEquality";
 import { registerSyncPlot, windowXSyncHook, windowYSyncHook } from "../../lib/windowsync";
@@ -279,6 +279,7 @@ export default function PlotViewport(props: PlotViewportProps) {
       if (width === lastWidth && height === lastHeight) return;
       lastWidth = width;
       lastHeight = height;
+      if (fontStepped(args.fontSize, width, w)) setRebuildEpoch((e) => e + 1);
       plotRef.current?.setSize({ width, height });
     });
     ro.observe(host);

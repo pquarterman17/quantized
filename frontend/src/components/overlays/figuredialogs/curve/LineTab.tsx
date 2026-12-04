@@ -2,9 +2,13 @@
 // (gap, double line, order). The panel's Series style card holds the same
 // fields; here they edit the popup's draft.
 
+import { DASH_NAMES } from "../../../../lib/dashListUi";
 import { drawnSeriesStyle } from "../../../../lib/drawnSeriesStyle";
 import { PT_EXPORT_HINT } from "../../../../lib/exportPoints";
 import type { LineStyle } from "../../../../lib/types";
+import SeriesConnectControl from "../../../Inspector/SeriesConnectControl";
+import SeriesDashControl from "../../../Inspector/SeriesDashControl";
+import SeriesLineAlphaControl from "../../../Inspector/SeriesLineAlphaControl";
 import SeriesLineStyleControls from "../../../Inspector/SeriesLineStyleControls";
 import { NumberField } from "../../../primitives/NumberField";
 import { SegmentedControl } from "../../../primitives/SegmentedControl";
@@ -16,7 +20,7 @@ const PALETTE: { value: string; title: string }[] = [
   { value: "#808080", title: "Gray" },
   { value: "#ffffff", title: "White" },
 ];
-const LINE_NAMES: Record<LineStyle, string> = { solid: "Solid", dashed: "Dashed", dotted: "Dotted" };
+const LINE_NAMES: Record<LineStyle, string> = { ...DASH_NAMES, dashed: "Dashed", dotted: "Dotted" };
 const LINE_OPTS: { value: LineStyle; label: string; ariaLabel: string }[] = [
   { value: "solid", label: "──", ariaLabel: LINE_NAMES.solid },
   { value: "dashed", label: "╌╌", ariaLabel: LINE_NAMES.dashed },
@@ -98,6 +102,9 @@ export default function LineTab({ channel, style, setSeriesStyle, ctx }: CurveTa
           </span>
         )}
       </div>
+      <SeriesDashControl channel={channel} style={style} drawnLine={drawnLine} setSeriesStyle={setSeriesStyle} />
+      <SeriesLineAlphaControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
+      <SeriesConnectControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
       <SeriesLineStyleControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} markers={style.marker ?? false} />
     </div>
   );
