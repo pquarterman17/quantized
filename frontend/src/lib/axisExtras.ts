@@ -23,6 +23,7 @@ import { applyAxisLook, drawMinorGrid, drawSpine, lookFormat, topAxis, type Axis
 import { applyScaleExtras, applyTickExtras, drawCross, keepEveryLabel, type CrossLook } from "./axisScaleExtras";
 import { sup, timesTen } from "./autoTickValues";
 import { anchorSplits } from "./axisAnchorTicks";
+import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type LinesPlan } from "./axisLinesDraw";
 import { equalAspectPlugin } from "./axisEqualAspect";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
 
@@ -78,6 +79,8 @@ interface Extra {
   look: AxisLook | null;
   /** G17: the axis drawn across the other axis, or null (lib/axisScaleExtras.ts). */
   cross: CrossLook | null;
+  /** Item 54: the axis line, tick look and opposite side drawn here, or null (lib/axisLinesDraw.ts). */
+  pen: LinesPlan | null;
   /** The Y break's cut-value note (`lib/axisBreakNote.ts`), or null. */
   note: string | null;
 }
@@ -119,13 +122,22 @@ export function applyAxisExtras(
     // crossing axis draws whatever labels the axis ends up with.
     if (fmt.anchor !== undefined && scale === "linear" && !fmt.custom && !breaks) anchorSplits(axis, fmt.anchor); // item 24
     const cross = applyTickExtras(axis, own, scale, (v) => !!breaks && insideBreak(v, breaks));
+    // An axis that crosses the other keeps its own look. The opposite side needs a free side: not under a top axis,
+    // not beside Y2, not on a moved axis.
+    const freeSide = idx === 0 ? !fmt.top : idx === 1 && !axes.some((a) => (a.side as number) === 1);
+    const pen = cross ? null : linesPlan(own.lines, own.ticks, freeSide && !own.offset);
+    if (pen) applyLinesToAxis(axis, pen);
     const look = applyAxisLook(axis, idx, cross ? { ...own, offset: undefined } : own, scale, ink, ctx);
     // A value drawn inside a Y break's elided stretch is named once, over the outer Y axis (`lib/axisBreakNote.ts`).
     const note = breaks && ctx && idx && idx < 3 && ctx.breakMarks !== false ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : null;
-    extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross, note });
+    extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross, pen, note });
   });
   // Gap #5: a top X axis showing a transform of X (pushed last, so x/y/y2
   // keep their indices).
+  for (const e of extras) {
+    const mirror = e.pen && oppositeAxis(axes[e.idx], e.idx, e.pen);
+    if (mirror) axes.push(mirror);
+  }
   const top = fmts[0]?.top;
   if (top && axes[0]) axes.push(topAxis(top, axes[0]));
   const base = extras.length ? axisExtrasPlugin(extras, ink) : null;
@@ -161,7 +173,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
         ctx.strokeStyle = ink;
         ctx.fillStyle = ink;
         ctx.lineWidth = pr;
-        for (const { idx, fmt, scale, breaks, marks, look, cross, note } of extras) {
+        for (const { idx, fmt, scale, breaks, marks, look, cross, pen, note } of extras) {
           if (cross) drawCross(u, idx, cross, ink);
           const axis = u.axes[idx] as uPlot.Axis & { _splits?: number[] };
           const key = axis.scale ?? (idx === 0 ? "x" : "y");
@@ -186,17 +198,23 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
             ctx.stroke();
           };
           const majors = (axis._splits ?? []).filter((v) => Number.isFinite(v));
-          const wantIn = !cross && (fmt.ticks === "in" || fmt.ticks === "both");
+          const wantIn = !cross && !pen && (fmt.ticks === "in" || fmt.ticks === "both");
           const wantOut = fmt.ticks !== "in";
           if (wantIn) for (const v of majors) tick(v, 6, inward);
           if (off && look) {
-            // uPlot's own ticks are hidden on an offset axis: redraw them here.
-            drawSpine(u, horizontal, edge, ink);
+            // uPlot's own ticks are hidden on an offset axis: redraw them here (a styled axis, below, its own).
+            if (!pen || pen.show === undefined) drawSpine(u, horizontal, edge, ink);
             ctx.strokeStyle = look.tickStroke;
-            if (wantOut) for (const v of majors) tick(v, 10, -inward);
+            if (wantOut && !pen) for (const v of majors) tick(v, 10, -inward);
             ctx.strokeStyle = ink;
           }
-          if (!cross && fmt.minor && fmt.minor > 0 && scale === "linear" && majors.length > 1) {
+          if (pen) {
+            const count = fmt.minor && scale === "linear" ? fmt.minor : 0;
+            drawLines(u, pen, ink, { key, horizontal, inward, edge, majors, minors: minorValues(majors, count, (v) => !!breaks && insideBreak(v, breaks)) });
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = pr;
+          }
+          if (!cross && !pen && fmt.minor && fmt.minor > 0 && scale === "linear" && majors.length > 1) {
             const step = (majors[1] - majors[0]) / (fmt.minor + 1);
             const lo = majors[0] - step * fmt.minor;
             for (let v = lo; v <= majors[majors.length - 1] + step * fmt.minor; v += step) {
