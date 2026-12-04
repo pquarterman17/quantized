@@ -48,12 +48,14 @@
 // useApp.ts, and pass unchanged against this module.
 
 import type { HalfLim } from "../lib/axisLim";
+import type { ParkedAxes } from "../lib/statAxisFields";
 import { lit } from "../lib/macro";
 import type { PageSetup } from "../lib/pagesetup";
 import { nextPanelFit, type PanelFit } from "../lib/panelFit";
 import { overlaysOn, type PlotOverlays } from "../lib/plotOverlays";
 import { sanitizePointLabels, type PointLabels } from "../lib/pointLabels";
 import type { RowRange } from "../lib/rowRange";
+import { onLoadFailure, runLazy } from "../lib/runLazy";
 import type { SeriesRamp } from "../lib/seriesRamp";
 import { effectiveChannels } from "../lib/plotdata";
 import type { AxisFormat, AxisScale, SeriesStyle } from "../lib/types";
@@ -158,6 +160,8 @@ export interface PlotViewSettingsSlice {
   rowRange?: RowRange;
   /** A spatial page: each panel's own window (lib/panelRowRanges.ts), by the panel's key. Written by `setPanelRowRange` (store/panelRowRangeSet.ts, lazy). */
   panelRowRanges?: Record<string, RowRange>;
+  /** The other plot's range, step and titles (`lib/statAxisFields`): X-Y while this window shows statistics, and back. */
+  axesParked?: ParkedAxes;
 }
 
 /** Is a multi-panel layout engaged — the per-channel stack, a facet binding, a
@@ -207,7 +211,14 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
     setPageSetup: (pageSetup) => { get().recordHistory("change page setup"); set({ pageSetup }); },
     setInsetMode: (insetMode) => { get().recordHistory("toggle inset"); set({ insetMode }); },
     setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode }); },
-    setStatMode: (statMode) => { get().recordHistory("toggle statistics plot"); set({ statMode }); },
+    setStatMode: (statMode) => {
+      get().recordHistory("toggle statistics plot");
+      const { statMode: was, focusedWindowId: win } = get();
+      set({ statMode });
+      // Each plot keeps its own range, step and titles (`lib/statAxisFields`: lazy, the start-up bundle does not carry it).
+      // Read when the module is there: a second toggle made meanwhile swaps after this one, and another window is left alone.
+      void runLazy("Loading statistics axes…", () => import("../lib/statAxisFields")).then((m) => set((s) => (s.focusedWindowId === win ? m.swapAxes({ ...s, statMode: was }, statMode) : {})), onLoadFailure);
+    },
     // On: `setStackMode(false)` turns the whole layout off (facet, break and
     // stack in ONE undo entry). Off: the plain per-channel stack, as before.
     toggleStackLayout: () => get().setStackMode(!stackLayoutOn(get())),

@@ -29,6 +29,7 @@ import { useApplySession } from "../../../lib/useApplySession";
 import { currentAxisDraft, followingY2Draft } from "../../../lib/figureDialogActions";
 import { axisDraftsErrors, commitAxisDrafts, type AxisDrafts } from "../../../lib/axisDraftsCommit";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
+import { statAxisWhy } from "../../../lib/statAxisFields";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 
@@ -90,7 +91,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: () => void }) {
-  const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0);
+  // On a statistics plot a field its plot type cannot draw is greyed out with the reason (`lib/statAxisFields`).
+  const stat = useApp((s) => (s.statMode && !s.polarMode ? (s.statPicks.mode ?? "box") : null));
+  const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0 && !(s.statMode && !s.polarMode));
   const frame = useApp((s) => s.showAxisBox);
   const blocked = useApp((s) => (s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
   const rightTaken = useApp((s) => (s.y2Keys?.length ?? 0) > 0 || (s.yAxes?.length ?? 0) > 0);
@@ -103,6 +106,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
   const errors = axisDraftsErrors(drafts);
   const metadata = useActiveDataset()?.data.metadata;
   // Editing any tick-format field gives Y2 a format of its own (it stops following Y).
+  const why = (k: string) => (stat ? statAxisWhy(stat, current, k) : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
   const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials">, label: string, placeholder = "auto") => (
@@ -112,6 +116,8 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
         aria-label={`${AXIS_NAMES[current]} ${label}`}
         value={draft[k]}
         placeholder={placeholder}
+        disabled={!!why(k)}
+        title={why(k) ?? undefined}
         onChange={(e) => set(k, e.target.value as never)}
       />
     </Row>
@@ -122,6 +128,8 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
         className="qz-select"
         aria-label={`${AXIS_NAMES[current]} ${label}`}
         value={draft[k]}
+        disabled={!!why(k)}
+        title={why(k) ?? undefined}
         onChange={(e) => {
           const v = e.target.value as AxisDraft[K];
           set(k, v);
@@ -185,7 +193,7 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
       <h3 style={{ margin: "4px 0" }}>{AXIS_NAMES[current]} — scale</h3>
       <AxisTitleField value={draft.title} onChange={(v) => set("title", v)} axisName={AXIS_NAMES[current]} />
       <Row label="Type">
-        <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
+        <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
           {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </Row>
@@ -196,6 +204,8 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
           type="checkbox"
           aria-label={`${AXIS_NAMES[current]} Reverse`}
           checked={draft.reverse}
+          disabled={!!why("reverse")}
+          title={why("reverse") ?? undefined}
           onChange={(e) => set("reverse", e.target.checked)}
         />
       </Row>
@@ -204,8 +214,9 @@ export default function AxisDialog({ axis, onClose }: { axis: AxisId; onClose: (
           <input
             type="checkbox"
             aria-label="Y Equal aspect"
-            title="One X unit as long as one Y unit (linear X and Y only; the axis with the smaller span is widened)"
+            title={why("equal") ?? "One X unit as long as one Y unit (linear X and Y only; the axis with the smaller span is widened)"}
             checked={draft.equal}
+            disabled={!!why("equal")}
             onChange={(e) => set("equal", e.target.checked)}
           />
         </Row>

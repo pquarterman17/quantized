@@ -32,7 +32,7 @@ import { awaitsOriginEscapes, originEscapesSettled } from "../../lib/originEscap
 import type { AxisFormat, SeriesStyle } from "../../lib/types";
 import { isTurned, orientTurnReady, orientTurnSettled } from "../../lib/uplotOrient";
 import { regionDecorReady, regionDecorSettled } from "../../lib/regionDecorLoader";
-import { loadMarks, marksPending, usesMarks } from "../../lib/marksLoader";
+import { loadMarks, marksPending, wantsMarks } from "../../lib/marksLoader";
 import { richLabelsReady, richLabelsSettled } from "../../lib/richLabelsLoader";
 import { annotationsReady, annotationsSettled } from "../../lib/annotationsLoader";
 import { shapesReady, shapesSettled } from "../../lib/shapesLoader";
@@ -80,7 +80,7 @@ export function plotDecorNeeds(
     texts: [...labels, payload?.xLabel, ...(payload?.series.map((s) => s.label) ?? []), ...(annotations ?? []).map((a) => a.text)],
     overlays: overlays > 0,
     ...(isTurned(styles, exchange) ? { turned: true } : {}),
-    ...(styles?.some(usesMarks) ? { marks: true } : {}),
+    ...(styles?.some(wantsMarks) ? { marks: true } : {}),
     ...(payload?.xIsDate === "clock" ? { clock: true } : {}),
   };
 }
