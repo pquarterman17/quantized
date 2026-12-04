@@ -59,12 +59,12 @@ describe("a file saved before this change", () => {
     expect(st()).toMatchObject(ZOOM);
     expect(st().axesParked).toBeUndefined();
   });
-  it("an imported statistics page with nothing typed parks nothing and keeps its own range in the picks", () => {
+  it("an imported statistics page with nothing typed parks only blanks and keeps its own range in the picks", () => {
     const valueRange: [number, number] = [-0.5, 3.5];
     useApp.setState({ statMode: true, statPicks: { mode: "box", valueRange } } as never);
     reopen(asOlderRelease(save()));
     expect(fields()).toEqual(BLANK);
-    expect(st().axesParked).toEqual({});
+    expect(st().axesParked).toEqual(BLANK); // nothing typed: what is parked is blank
     expect(st().statPicks.valueRange).toEqual(valueRange);
   });
 });

@@ -14,17 +14,15 @@ import type { PlotView, PlotWindow } from "./plotview";
 
 const BLANK = { xLim: null, yLim: null, xStep: null, yStep: null, xAxisLabel: "", yAxisLabel: "" };
 
-/** `window` with its plot view replaced through `edit` (null = leave it), in the view and in its document. */
-function editView(window: PlotWindow, edit: (view: PlotView) => PlotView | null): PlotWindow {
-  if (window.kind !== "plot") return window;
+/** `window` with its plot view replaced through `edit`, in the view and in its document; only a plot window in
+ *  statistics mode that has no `axesParked` yet. (Not `store/windowDocuments`: the file worker imports this module.) */
+function editView(window: PlotWindow, edit: (view: PlotView) => PlotView): PlotWindow {
   const view = window.document ? figureDocumentToPlotView(window.document) : window.view;
-  if (!view.statMode || view.axesParked !== undefined) return window;
+  if (window.kind !== "plot" || !view.statMode || view.axesParked !== undefined) return window;
   const next = edit(view);
-  if (!next) return window;
-  const document = window.document
-    ? updateFigureDocumentFromPlotView(window.document, { view: next, name: window.title, datasetId: window.datasetId })
-    : undefined;
-  return { ...window, view: document ? figureDocumentToPlotView(document) : next, ...(document ? { document } : {}) };
+  if (!window.document) return { ...window, view: next };
+  const document = updateFigureDocumentFromPlotView(window.document, { view: next, name: window.title, datasetId: window.datasetId });
+  return { ...window, view: figureDocumentToPlotView(document), document };
 }
 
 /** The writer's rule: a window in statistics mode always carries `axesParked`. */
@@ -37,9 +35,7 @@ export function parkOldStatWindows(windows: PlotWindow[]): PlotWindow[] {
   return windows.map((w) =>
     editView(w, (v) => {
       const { xLim, yLim, xStep, yStep, xAxisLabel, yAxisLabel } = v;
-      const here = { xLim, yLim, xStep, yStep, xAxisLabel, yAxisLabel };
-      const nothing = JSON.stringify(here) === JSON.stringify(BLANK);
-      return { ...v, ...BLANK, axesParked: nothing ? {} : here };
+      return { ...v, ...BLANK, axesParked: { xLim, yLim, xStep, yStep, xAxisLabel, yAxisLabel } };
     }),
   );
 }
