@@ -43,6 +43,8 @@ import { extBody } from "./map3dExt";
 import { polygonRing, type Vertex } from "../../lib/roiPolygon";
 import { contourLevels } from "../../lib/contour";
 import { mapMarks } from "./mapSliceGeometry";
+import { type MapLook, pagePaletteInUse } from "../../lib/mapLook";
+import { lookBody, lookEnds } from "./mapLookExport";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
 import { withUnit } from "../../lib/unitDisplay";
@@ -71,17 +73,12 @@ function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[]
   };
 }
 
-const MPL_CMAP: Record<ColormapName, string> = {
-  viridis: "viridis",
-  magma: "magma",
-  gray: "gray",
-  rdbu: "RdBu_r",
-};
-
 export interface MapExportView {
   cmap: ColormapName;
-  /** An imported Origin page's own colour scale (stops), which `cmap` then stands behind (`lib/mapPageView.ts`). */
+  /** An imported Origin page's own colour list (stops), drawn while the default colormap is chosen (`lib/mapPageView.ts`). */
   palette?: readonly RGB[];
+  /** The map's saved look, validated (`lib/mapLook.ts`): palette extras and the colour bar. */
+  look?: MapLook;
   logZ: boolean;
   /** A null side is auto for that side (half-open, `lib/axisLim.ts`). */
   colorLimits: readonly [number | null, number | null] | null;
@@ -123,8 +120,10 @@ function zCell(v: number | null, view: MapExportView): number | null {
   if (view.colorLimits && !view.view3d) {
     // Only a typed side saturates; an auto side is the data's own extent.
     const [lo, hi] = view.colorLimits;
-    if (hi !== null) z = Math.min(hi, z);
-    if (lo !== null && !(view.logZ && lo <= 0)) z = Math.max(lo, z);
+    // a colour given to cells beyond an end (the look's under / over) needs them left where they are
+    const ends = lookEnds(view.look);
+    if (hi !== null && !ends.over) z = Math.min(hi, z);
+    if (lo !== null && !(view.logZ && lo <= 0) && !ends.under) z = Math.max(lo, z);
   }
   return view.logZ ? Math.log10(z) : z;
 }
@@ -222,7 +221,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(!v3 && shouldLockAspect(p.xUnit, p.yUnit) ? { equal_aspect: true } : {}),
     ...(marks?.lines.length ? { lines: marks.lines } : {}),
     ...(marks?.labels.length ? { labels: marks.labels } : {}),
-    ...(p.page && !v3 && !raw ? { page: pageBody(p.page, view.palette, pageContour(p, view)) } : {}),
+    ...(p.page && !v3 && !raw ? { page: pageBody(p.page, pagePaletteInUse(view.cmap, view.palette, view.look), pageContour(p, view)) } : {}),
     ...(view.polygon && !v3 && polygonRing(view.polygon) ? { polygon: view.polygon.map(([x, y]) => [x, y]) } : {}),
     // The export prints the grid it is given, which a log scale (log10) or colour limits (clamped)
     // change: send the raw values then, as the canvas prints them.
@@ -242,7 +241,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(p.interpolated && !raw && !ext.contour_source ? { note: interpolatedNote(p.interpolated.nPoints) } : {}),
     fmt: o.fmt,
     style: o.style,
-    cmap: MPL_CMAP[view.cmap] ?? "viridis",
+    ...lookBody(view.cmap, view.palette ?? null, view.logZ, view.look),
     title: o.title,
     x_label: withUnit(p.xLabel, p.xUnit),
     y_label: withUnit(p.yLabel, p.yUnit),

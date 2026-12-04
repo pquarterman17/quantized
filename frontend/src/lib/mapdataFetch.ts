@@ -65,6 +65,8 @@ export interface MapPayload {
   /** Backend: the source points were scattered (not gridded) and interpolated. */
   interpolated?: { nPoints: number };
   /** An imported Origin page's axis ends, tick steps and notes (`lib/mapPageView.ts`); absent = the data's own. */
+  /** The colour bar's saved look (`lib/mapLook.ts`); absent = the legacy bar on the right. */
+  bar?: import("./mapLook").ResolvedBar;
   page?: { frame: [number, number, number, number] | null; steps: [number | null, number | null]; notes: { x: number; y: number; text: string }[] };
 }
 

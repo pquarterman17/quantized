@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_bar_look import apply_look, bar_fraction, read_look
 from quantized.calc.figure_hist import resolve_hist
 
 __all__ = ["BAR_FRACTION", "draw_series", "floating_series", "mark_isolated", "stacked_series"]
@@ -21,10 +22,10 @@ __all__ = ["BAR_FRACTION", "draw_series", "floating_series", "mark_isolated", "s
 BAR_FRACTION = 0.6
 
 
-def _bar_width(xv: NDArray[np.float64]) -> float:
+def _bar_width(xv: NDArray[np.float64], share: float = BAR_FRACTION) -> float:
     finite = np.unique(xv[np.isfinite(xv)])
     gaps = np.diff(finite)
-    return float(gaps.min()) * BAR_FRACTION if gaps.size else 1.0
+    return float(gaps.min()) * share if gaps.size else 1.0
 
 
 def floating_series(
@@ -127,10 +128,14 @@ def draw_series(
         base = spec.get("stack_base")  # stacked: yv is the new total; floating: the low values
         floor = np.zeros(len(xv)) if base is None else np.asarray(base, dtype=float)
         keep = np.isfinite(xv) & np.isfinite(yv) & np.isfinite(floor)
+        look = read_look(spec)  # wave 50: fill, pattern, border, bar width (figure_bar_look)
         bars = ax.bar(
-            xv[keep], (yv - floor)[keep], width=_bar_width(xv), label=label,
-            color=kw.get("color"), alpha=0.7, bottom=floor[keep],
+            xv[keep], (yv - floor)[keep], width=_bar_width(xv, bar_fraction(spec, BAR_FRACTION)),
+            label=label, color=kw.get("color"), alpha=None if look else 0.7, bottom=floor[keep],
         )
+        if look:
+            line_pt = float(kw.get("linewidth", 1.5))
+            apply_look(bars.patches, kw.get("color"), look, alpha=0.7, line_pt=line_pt)
         color = bars.patches[0].get_facecolor() if bars.patches else kw.get("color")
         return bars, color
     (line,) = ax.plot(xv, yv, label=label, **kw)

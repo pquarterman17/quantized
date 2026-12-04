@@ -4,6 +4,8 @@
 // duration of ONE synchronous paint (`paintWithLegendFont`) and read back by `legendCtxFont` where a legend sets
 // its `ctx.font`; nothing outside a paint ever sees it.
 
+import type { SeriesLook } from "../../lib/statSeriesLooks";
+import { paintStatBar } from "./statBarPaint";
 import type { AxisLabelStyle } from "../../lib/types";
 
 let current: AxisLabelStyle | undefined;
@@ -53,7 +55,7 @@ export function legendRowPitch(): number {
 export function drawLegendKey(
   ctx: CanvasRenderingContext2D,
   rect: { x: number; y: number; w: number; h: number },
-  rows: readonly { label: string; color: string }[],
+  rows: readonly { label: string; color: string; look?: SeriesLook }[],
   ink: string,
 ): void {
   ctx.font = legendCtxFont();
@@ -65,9 +67,38 @@ export function drawLegendKey(
   const left = Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
   rows.forEach((r, k) => {
     const y = rect.y + 10 + k * pitch;
-    ctx.fillStyle = r.color;
-    ctx.fillRect(left, y - SWATCH / 2, SWATCH, SWATCH);
+    if (r.look) paintStatBar(ctx, r.color, r.look, left, y - SWATCH / 2, SWATCH, SWATCH); // wave 50: the series' fill, pattern and border
+    else {
+      ctx.fillStyle = r.color;
+      ctx.fillRect(left, y - SWATCH / 2, SWATCH, SWATCH);
+    }
     ctx.fillStyle = ink;
     ctx.fillText(r.label, left + SWATCH + 6, y);
   });
+}
+
+/** The height of the one-row legend `drawLegendRow` stands in above the frame. */
+export const legendRowHeight = (): number => legendRowPitch() + 6;
+
+/** One row of name keys ABOVE the frame, left-aligned with it, no box (a cumulative line ends in the upper right corner, so no
+ *  corner is free): one swatch and label per entry, side by side in `rows` order. The export's twin is `ncol=<entries>`,
+ *  `loc="lower left"`, `bbox_to_anchor=(0, 1.0x)`. Sets `ctx.font` itself. */
+export function drawLegendRow(
+  ctx: CanvasRenderingContext2D,
+  rect: { x: number; y: number },
+  rows: readonly { label: string; color: string }[],
+  ink: string,
+): void {
+  ctx.font = legendCtxFont();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  const y = rect.y - legendRowHeight() / 2;
+  let x = rect.x;
+  for (const r of rows) {
+    ctx.fillStyle = r.color;
+    ctx.fillRect(x, y - SWATCH / 2, SWATCH, SWATCH);
+    ctx.fillStyle = ink;
+    ctx.fillText(r.label, x + SWATCH + 6, y);
+    x += SWATCH + 6 + (ctx.measureText?.(r.label)?.width ?? 0) + 16;
+  }
 }

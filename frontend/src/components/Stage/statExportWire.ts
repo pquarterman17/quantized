@@ -3,6 +3,14 @@
 // (its 500-line ceiling) with their behaviour unchanged.
 
 import { resolvedPalette } from "../../lib/plotEncodingWire";
+import type { ResolvedStatMarks } from "../../lib/statMarks";
+import { seriesLooksWire } from "../../lib/statSeriesLooks";
+
+/** Wave 50: the look of each series of a bar chart (`series_looks`, aligned to the request's series), only when some series has one. */
+export function looksWire(marks: ResolvedStatMarks | null | undefined, labels: readonly string[]): { series_looks?: (Record<string, string | number> | null)[] } {
+  const series_looks = seriesLooksWire(marks?.seriesLooks, labels);
+  return series_looks ? { series_looks } : {};
+}
 
 /** P1.4 Color-by on the wire: each group's colour LEVEL (`lib/statColor`,
  *  aligned with the request's groups) and the palette the canvas resolves, as

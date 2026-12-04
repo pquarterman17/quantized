@@ -4,7 +4,7 @@
 // mis-fit. Kept out of lib/gridwindow (pure geometry) on purpose: this is a
 // display concern of the worksheet subtree.
 
-import { formatNumber } from "../../../lib/columnProps";
+import { formatCellNumber, formatNumber } from "../../../lib/columnProps";
 import { isDateOnly } from "../../../lib/dateOnly";
 import { fmtCfg } from "../../../lib/format";
 export { useFormatEpoch } from "../../../lib/useFormatEpoch";
@@ -143,7 +143,7 @@ export function gridFormatters(
   return (col) => {
     let f = cache.get(col);
     const user = props?.[col]?.format;
-    if (!f && user) f = (v) => formatNumber(v, user);
+    if (!f && user) f = (v) => formatCellNumber(v, user, formatNumber);
     if (!f) {
       const own = () => (col < 0 ? columnFormatter(time.length, (r) => time[r]) : columnFormatter(values.length, (r) => values[r]?.[col]));
       f = col < 0 && xIsDate === "clock" ? fmtClockCell : col < 0 && xIsDate ? (isDateOnly(time) ? fmtDayCell : fmtDateCell) : fmtCfg.h.cell?.(own) || own();

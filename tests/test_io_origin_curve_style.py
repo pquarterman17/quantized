@@ -305,16 +305,16 @@ def test_a_packed_grey_is_read_as_the_grey_it_is_on_a_judged_plot_kind(style: in
     assert style_fields(bytes(rec))["color"] == "#BDBDBD"
 
 
-def test_a_grey_of_a_column_plot_is_not_a_colour_but_the_list_first_one_stays() -> None:
-    """A column's colour is its fill, not the line field: no plot of that kind ever had a packed
-    grey read, so none is claimed now (``LSA_fig6`` Graph1: orange bars in Origin, ``#515151`` in
-    the line field). The list's first colour read by the old placeholder rule stays."""
-    grey = _record(kind=0, style=0xCB, line_color=0x01BDBDBD)
-    assert "color" not in style_fields(grey)
-    first = _record(kind=0, style=0xCB, line_color=0x01515151)
-    assert style_fields(first)["color"] == "#515151"
-    rec = bytearray(_record(kind=1, style=0xCB, line_color=0x01515151))
-    assert "color" not in style_fields(bytes(rec))  # its automatic symbols are not its colour
+def test_a_column_is_coloured_by_its_fill_not_by_its_line_field() -> None:
+    """A column's colour is its FILL dword (194), never the line field (362): ``LSA_fig6`` Graph1
+    stores ``#515151`` in the line field and draws orange bars (F-650)."""
+    for line in (0x01BDBDBD, 0x01515151):
+        rec = bytearray(_record(kind=0, style=0xCB, line_color=line))
+        struct.pack_into("<I", rec, 194, 0x0100A5FF)
+        assert style_fields(bytes(rec))["color"] == "#FFA500"
+    rec2 = bytearray(_record(kind=1, style=0xCB, line_color=0x01515151))
+    struct.pack_into("<I", rec2, 194, 0xFFFFFFF7)  # an automatic fill says nothing
+    assert "color" not in style_fields(bytes(rec2))
 
 
 # ── synthetic: the packed curve object ────────────────────────────────────────

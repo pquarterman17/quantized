@@ -5,10 +5,9 @@ Split into its own router file (rather than staying in
 god-module ceiling — it reached 493 lines once JMP_GAP J5's box/strip mark
 fields landed on ``StatplotFigureRequest`` (the same reason
 ``export_figures_aux.py`` and ``export_page.py`` were split out earlier).
-(``routes/export_facets.py``, the standalone ``POST /api/export/facets-figure``
-route this comment used to also name, was deleted in the fix-round-3 cleanup
-(R5/R6) — a shadow duplicate of ``export_figures.py``'s ``FigureRequest.facets``
-branch with zero frontend consumers, which had already drifted from it.)
+(``routes/export_facets.py``, the standalone ``POST /api/export/facets-figure`` route, was
+deleted in the fix-round-3 cleanup (R5/R6): a drifted shadow duplicate of
+``export_figures.py``'s ``FigureRequest.facets`` branch with no frontend consumer.)
 
 The cut follows the same seam ``export_figures_aux.py`` used: these routes
 take PRE-AGGREGATED arrays (per-group samples, a category x series matrix),
@@ -19,9 +18,8 @@ mode — which is why they travel together.
 
 Wraps ``calc.figure_statplots`` (box/violin/Q-Q/probability/histogram/strip),
 ``calc.figure_categorical`` (grouped/stacked bars) and ``calc.figure_facets``
-(the small-multiples grid for both). Output formats: PDF/SVG/PNG/TIFF. No
-formatting logic here — renderers own it. Filenames are sanitized before
-reaching the Content-Disposition header.
+(the small-multiples grid for both). Output formats: PDF/SVG/PNG/TIFF. No formatting logic here —
+renderers own it. Filenames are sanitized before reaching the Content-Disposition header.
 """
 
 from __future__ import annotations
@@ -279,12 +277,12 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
             data: Any = req.data
             # a histogram of several columns sends one list per column (shared bins)
             multi = req.kind == "histogram" and bool(data) and isinstance(data[0], list)
-            lone = req.kind == "histogram" and not multi and req.fit is None and bool(data)
+            lone = req.kind == "histogram" and not multi and bool(data)
             grouped = multi or req.kind in LISTED_KINDS
             data = [list(g) for g in data] if grouped else list(data)
             # the plotted values inside an elided count stretch (calc.axis_break_cut)
             hist_note = (
-                hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3))
+                hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3), req.fit)
                 if (multi or lone) and req.dist3 else None
             )
             img = render_statplot_figure(
@@ -419,6 +417,7 @@ class CategoricalFigureRequest(StatInsetFields):
     # by series) and the palette as hex -- see StatplotFigureRequest.
     color_levels: list[int | None] | None = None
     palette: list[str] | None = None
+    series_looks: list[dict[str, Any] | None] | None = None  # per-series look, calc.figure_bar_look
     svg_text_as_paths: bool = Field(default=False, description=SVG_TEXT_AS_PATHS_DOC)
 
     def bar_marks(self) -> dict[str, Any] | None:
@@ -459,7 +458,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                     "label": f.label, "groups": f.groups, "series": f.series,
                     "values": f.values, "errors": f.errors, "counts": f.counts,
                     "bar_marks": f.bar_marks(), "colors": level_colors(f.color_levels, req.palette),
-                    "palette": req.palette,
+                    "palette": req.palette, "series_looks": req.series_looks,
                 }
                 for f in req.facets
             ]
@@ -488,6 +487,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 comparisons=req.comparisons.model_dump() if req.comparisons else None,
                 axis_style=_axis_style(req.axis_style), bar_marks=req.bar_marks(),
                 colors=level_colors(req.color_levels, req.palette), palette=req.palette,
+                series_looks=req.series_looks,
                 svg_text_as_paths=req.svg_text_as_paths, y_domain=req.y_domain,
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(), show_legend=req.show_legend,
             )

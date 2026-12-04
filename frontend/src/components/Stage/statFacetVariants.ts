@@ -15,6 +15,7 @@ import type { MarginalKind } from "../../lib/statMarginal";
 import { computeMarginalDraw, computeRidgelineDraw } from "./statDist2Draw";
 import { computeGroupedDraw, computePairedDraw, type GroupedOpts } from "./statDist3Draw";
 import { facetLevelUniverse, withFacetLevels } from "./statFacetLevels";
+import { histOptsOf, pooledFixed, type HistOpts } from "../../lib/statHistOpts";
 import { computeGroupHistogramDraw, histogramColumns } from "./statHistMulti";
 import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
@@ -49,7 +50,7 @@ export interface FacetVariantOpts extends GroupedOpts {
   marginal?: { kind: MarginalKind; groupCol: number | null; colorCol?: number; sizeCol?: number; categorical?: readonly number[] };
 }
 
-async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, universe?: readonly string[]): Promise<StatDrawData> {
+async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, universe?: readonly string[], hist?: HistOpts): Promise<StatDrawData> {
   if (v === "marginal") {
     const m = o.marginal;
     if (!m) throw new Error("no marginal options");
@@ -60,13 +61,25 @@ async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, un
     // plain histogram of this panel's rows: the value column and the extra columns, shared bins
     const cols = histogramColumns(o.valueCol, o.histCols, s.data.labels.length);
     const specs = cols.map((c) => ({ label: s.data.labels[c] ?? `column ${c}`, values: finiteOf(s.data, c) }));
-    return computeGroupHistogramDraw(specs, o.bins, o.valueLabel, 1);
+    return computeGroupHistogramDraw(specs, o.bins, o.valueLabel, 1, hist);
   }
   const groups = resolveGroups(s.data, o.groupCol, o.valueCol, o.plotted, o.group2Col).filter((g) => g.values.length > 0);
   if (!groups.length) throw new Error("no finite values to group");
   if (v === "ridgeline") return computeRidgelineDraw(groups, o.valueLabel, o.ridgeOverlap, o.bw, o.ridgeEach, universe, o.extra);
-  const draw = await (v === "histogram" ? computeGroupHistogramDraw(groups, o.bins, o.valueLabel) : computeGroupedDraw(v, groups, o));
+  const draw = await (v === "histogram" ? computeGroupHistogramDraw(groups, o.bins, o.valueLabel, 2, hist) : computeGroupedDraw(v, groups, o));
   return universe ? withFacetLevels(draw, groups, universe) : draw;
+}
+
+/** The histogram options every panel takes: a fixed-bins spec with a blank begin or end gets the range of the WHOLE plot's values
+ *  (the analysis view's columns, or its groups when split), so every panel's bins share their edges; the rule path is unchanged. */
+function facetHistOpts(o: FacetVariantOpts, whole: readonly { values: readonly number[] }[]): HistOpts | undefined {
+  const { cumulative: _drawn, ...opts } = histOptsOf(o.extra) ?? {}; // a panel has no right axis: the grid draws no cumulative line
+  if (!Object.keys(opts).length) return undefined;
+  if (!opts.fixed || (opts.fixed.begin !== undefined && opts.fixed.end !== undefined)) return opts;
+  const pool = o.splitHist || !o.parent
+    ? whole.map((g) => g.values)
+    : histogramColumns(o.valueCol, o.histCols, o.parent.labels.length).map((c) => finiteOf(o.parent!, c));
+  return { ...opts, fixed: pooledFixed(opts.fixed, pool) };
 }
 
 /** One draw per facet level; a level that cannot draw is named in `skipped` ("level: reason"). */
@@ -78,10 +91,11 @@ export async function computeFacetVariantDraws(
   // the whole plot's groups, in plot order: a level's place there is its colour in every panel
   const whole = o.parent ? resolveGroups(o.parent, o.groupCol, o.valueCol, o.plotted, o.group2Col).filter((g) => g.values.length > 0) : [];
   const universe = facetLevelUniverse(v, o.splitHist, o.side, whole, o.nestLabel);
+  const hist = facetHistOpts(o, whole);
   const rs = await Promise.all(
     slices.map(async (s): Promise<FacetDraw | string> => {
       try {
-        return { label: s.label, draw: await sliceDraw(s, v, o, universe) };
+        return { label: s.label, draw: await sliceDraw(s, v, o, universe, hist) };
       } catch (e) {
         return `${s.label}: ${e instanceof Error ? e.message : "cannot be drawn"}`;
       }

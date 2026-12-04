@@ -59,7 +59,8 @@ from quantized.io.origin_project.writer_matrix import matrix_grid, matrix_window
 __all__ = ["opj_bytes", "write_opj"]
 
 _HEADER_LINE = b"CPYA 4.3380 188 W64 #\n"
-_DESIGNATION_CODE = {"Y": 0, "disregard": 1, "Y-error": 2, "X": 3, "label": 4, "Z": 5, "X-error": 6}
+_DESIGNATION_CODE = {"Y": 0, "disregard": 1, "Y-error": 2, "X": 3, "label": 4, "Z": 5, "X-error": 6,
+                     "group": 7, "subject": 8}
 _NULL = struct.pack("<I", 0) + b"\n"
 
 
@@ -121,7 +122,7 @@ def _columns(ds: DataStruct) -> list[tuple[str, str, str, str, str]]:
     the X/time column A, then one per value channel with its declared
     designation (``io/_column_roles``) and comment."""
     labels = [str(lb) for lb in ds.labels]
-    desig = channel_designations(ds.metadata, labels)
+    desig = channel_designations(ds.metadata, labels, factors=True)
     comments = channel_comments(ds.metadata, ds.values.shape[1])
     x_long, x_unit = _x_label(ds)
     cols = [(_col_short(0), x_long, x_unit, "X", x_column_comment(ds.metadata))]

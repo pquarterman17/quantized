@@ -13,6 +13,7 @@
 
 import { axisLimitRefusal, binStartRefusal, binWidthRefusal, paretoCutoffRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "./statOptionRules";
 import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
+import { cleanHistOpts, type HistFixed, type HistHeight } from "./statHistOpts";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 
 export interface BinSpec {
@@ -40,6 +41,10 @@ export interface Dist2Extra {
   /** Pareto: the bars' fill and the cumulative line's colour (`#rrggbb`); absent = the theme's series colours. */
   paretoBarColor?: string;
   paretoLineColor?: string;
+  /** The histogram's fixed bins, bar height and cumulative-percent line (`lib/statHistOpts`); absent = the bin rule, a count. */
+  histFixed?: HistFixed;
+  histHeight?: HistHeight;
+  histCum?: true;
   /** The Q-Q plot's orientation, reference line and confidence band (`lib/statQQOpts`). */
   qq?: QQOpts;
   /** An Origin page's decoded axis titles (`lib/originStatAxes`): the text replaces the stage's generic label; "" (a ridgeline's
@@ -103,6 +108,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (cut !== undefined) out.ridgeCut = cut;
   const alpha = num(o.ridgeAlpha, ridgeAlphaRefusal);
   if (alpha !== undefined) out.ridgeAlpha = alpha;
+  Object.assign(out, cleanHistOpts(o));
   const qq = cleanQQOpts(o.qq);
   if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;

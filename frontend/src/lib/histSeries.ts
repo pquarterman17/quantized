@@ -18,6 +18,7 @@ import type uPlot from "uplot";
 import { useApp } from "../store/useApp"; // this module is a lazy chunk (marksImpl), the store is eager: no cost
 import type { PlotPayload } from "./plotdata";
 import type { HistBins, SeriesStyle } from "./seriesStyleTypes";
+import { sharedAxisTitle } from "./sharedAxisTitle";
 
 /** Same cap as `statplots_binwidth.MAX_WIDTH_BINS`. */
 const MAX_BINS = 10_000;
@@ -93,6 +94,19 @@ export function histCounts(values: readonly (number | null | undefined)[], spec:
   return { edges, heights };
 }
 
+/** The Y title of a bar height, by `norm` (`figure_hist.HIST_Y_TITLES`). */
+const HEIGHT_TITLE: Record<string, string> = { count: "Count", probability: "Probability", density: "Density" };
+
+/** The automatic axis titles of a plot whose every plotted curve is a histogram: X names the histogrammed column(s) as the shared
+ *  auto title does, Y the bar height ("Count / Density" for a mix). Twin: `figure_hist.hist_axis_titles` (the export). A title the
+ *  user typed wins over both where they are used (`uplotOpts`), and an Origin histogram carries its own. Nothing is stored. */
+export function histTitles(payload: PlotPayload, own: readonly (HistBins | null)[]): { xLabel: string; xUnit: string; yTitle: string } | null {
+  if (!own.length || !own.every(Boolean)) return null;
+  const x = sharedAxisTitle(payload.series.slice(0, own.length));
+  const heights = [...new Set(own.map((h) => HEIGHT_TITLE[h?.norm ?? "count"] ?? "Count"))];
+  return { xLabel: x ?? payload.xLabel, xUnit: x ? "" : payload.xUnit, yTitle: heights.join(" / ") };
+}
+
 /** The one sentence for a refused series (twin: `hist_bins.hist_note`). */
 export const histNote = (label: string, reason: string): string => `Histogram of ${label}: ${reason}; not drawn`;
 
@@ -144,7 +158,7 @@ export function withHistograms(payload: PlotPayload, plotted: readonly number[],
     : [payload.data[0], ...cols.map((c, i) => (own[i] ? c.map(() => null) : c))]) as unknown as uPlot.AlignedData;
   if (!edges) return { ...payload, data };
   const { xCategories: _c, xCategoryBase: _b, xIsDate: _d, blockRows: _r, xStep: _s, yShift: _y, rowIds: _i, ...rest } = payload;
-  return { ...rest, data, decimated: false };
+  return { ...rest, ...histTitles(payload, own as (HistBins | null)[]), data, decimated: false };
 }
 
 /** The bar of row i runs from edge i to edge i + 1 (X is the edge list), from zero up to the height. A fixed x

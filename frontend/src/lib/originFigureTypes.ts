@@ -52,6 +52,19 @@ export interface OriginCurve {
   markerAlpha?: number;
   markerEdge?: string;
   markerFillColor?: string;
+  /** The look of a column / bar plot (curve_style_bar.py, F-650 on): `color` is its FILL; `barFill` is "none" for no fill or "gradient" for a fill
+   *  that is not one colour (no colour then); `barEdge` its border colour (or "none") and `barEdgeWidth` points; `barPattern` the number of a
+   *  proven pattern (3 forward, 6 backward, 9 cross) with `barPatternColor` (absent = the border's) and `barPatternWidth` points;
+   *  `barByPoint` a colour per point. */
+  barFill?: "none" | "gradient";
+  barEdge?: string;
+  barEdgeWidth?: number;
+  barPattern?: number;
+  barPatternColor?: string;
+  barPatternWidth?: number;
+  barByPoint?: true;
+  /** The fill's opacity 0..1 (`/Global/PatternTransparency` as 1 - t / 100: record byte 286, F-659). */
+  barAlpha?: number;
   /** Plot type beyond the line family: Origin's vertical "column", horizontal "bar",
    *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
    *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with
@@ -214,8 +227,10 @@ export interface OriginFigure {
   drawn_shapes?: {
     kind: "line" | "arrow" | "rect" | "ellipse"; x1: number; y1: number; x2: number; y2: number; name?: string;
     stroke?: string; width?: number; dash?: boolean; fill?: string; opacity?: number;
+    /** "both": heads at the start and the end (the app draws both: `Shape.look.hd`). */
+    head?: "both";
   }[];
-  /** Drawn objects left out, by reason (`outside`, `double_head`, `head_outside`, `curve`, ...): never drawn, never guessed. */
+  /** Drawn objects left out, by reason (`outside`, `head_outside`, `curve`, ...): never drawn, never guessed. */
   drawn_shapes_refused?: Record<string, number>;
   /** Conservative decoder coverage assessment. `exact` is reserved for a
    *  future saved-preview/oracle comparison gate; current imports normally

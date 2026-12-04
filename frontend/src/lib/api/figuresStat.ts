@@ -166,7 +166,12 @@ export interface StatplotFigureSpec {
     | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; legend?: boolean; breaks?: [number, number][] }
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string; cutoff?: number }
-    | { type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][] }
+    | {
+      type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][];
+      /** The opt-in fixed bins, bar height and cumulative line (`lib/statHistOpts.histWire`), with the colour of a lone series' line. */
+      fixed?: { width?: number; count?: number; begin?: number; end?: number; closed: "left" | "right" };
+      height?: "count" | "percent" | "probability" | "density"; cumulative?: boolean; cum_color?: string;
+    }
     | { type: "qq"; orientation: "theory" | "data"; line: "ls" | "quartile" | "moment"; band?: "order" | "wald"; level?: number }
     | { type: "ridgeline"; overlap: number; bw: "scott" | "silverman" | number; each?: boolean; colors?: (string | null)[]; legend?: boolean }
     | null;

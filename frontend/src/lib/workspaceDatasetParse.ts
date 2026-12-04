@@ -17,6 +17,7 @@
 // only for a stable fallback id/name and in error messages).
 
 import { sanitizeDataStruct } from "./dataStructSanitize";
+import { verifyMasks } from "./maskCheck";
 import { inFileOrder } from "./bookFileOrder";
 import { decodeDataStruct, isWireCellArray, type WireDataStruct } from "./nonFiniteCells";
 import { noteLegacyNulls, readLegacyNullStruct, type LegacyNullTally } from "./legacyNullCells";
@@ -25,7 +26,7 @@ import { sanitizeFilter } from "./datafilter";
 import { sanitizeColumnDesignations } from "./columnDesignationsSanitize";
 import { sanitizeColumnProps } from "./columnProps";
 import { sanitizeCellRules } from "./worksheetRulesModel";
-import { sanitizeFrozenCols, sanitizeHiddenCols } from "./worksheetColumnViewSanitize";
+import { sanitizeFrozenCols, sanitizeFrozenRows, sanitizeHiddenCols } from "./worksheetColumnViewSanitize";
 import { sanitizeBindings } from "./errorRoles";
 import { parseFitSpec } from "./fitSpecParse";
 import { baseColumns } from "./formula";
@@ -153,6 +154,7 @@ export function parseWorkspaceDataset(
     data: sanitizeDataStruct(decodeDataStruct(data)),
   };
   noteLegacyNulls(legacyNulls, nullsBefore, `"${ds.name}"`);
+  ds.data = verifyMasks(ds.data, `"${ds.name}"`, (legacyNulls.notes ??= []));
   if (dd.corrections && typeof dd.corrections === "object") {
     ds.corrections = dd.corrections as CorrectionParams;
   }
@@ -265,6 +267,8 @@ export function parseWorkspaceDataset(
   if (hiddenCols) ds.hiddenCols = hiddenCols;
   const frozenCols = sanitizeFrozenCols(dd.frozenCols, ds.data.labels.length);
   if (frozenCols) ds.frozenCols = frozenCols;
+  const frozenRows = sanitizeFrozenRows(dd.frozenRows);
+  if (frozenRows) ds.frozenRows = frozenRows;
   const cellRules = sanitizeCellRules(dd.cellRules, ds.data.labels.length);
   if (cellRules) ds.cellRules = cellRules;
   if (dd.protectedSheet === true) ds.protectedSheet = true; // sheet protection (lib/sheetProtection.ts)

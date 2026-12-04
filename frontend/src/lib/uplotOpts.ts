@@ -747,6 +747,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     if ((which === 0 && isBlankTitle(args.yAxisLabel)) || (which === 1 && isBlankTitle(args.y2AxisLabel))) return undefined;
     if (which === 0 && args.yAxisLabel?.trim()) return args.yAxisLabel.trim();
     if (which === 1 && args.y2AxisLabel?.trim()) return args.y2AxisLabel.trim();
+    if (which === 0 && payload.yTitle) return payload.yTitle; // an all-histogram plot: the bar height
     const idxs = drawnOnAxis(payload.series, args.hidden, which);
     return idxs.length === 1 ? labels[idxs[0]] : sharedAxisTitle(idxs.map((i) => payload.series[i]));
   };
@@ -891,6 +892,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
         onMove: args.shapeEdit?.onMove,
         onReshape: args.shapeEdit?.onReshape,
         onContextMenu: args.shapeEdit?.onContextMenu,
+        onOpen: args.shapeEdit?.onOpen,
         drawKind: shapeKind,
         onDrawCommit: args.shapeDraw?.onDrawCommit,
       }),

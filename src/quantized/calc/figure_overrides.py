@@ -34,6 +34,7 @@ from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
 from quantized.calc.figure_legend_order import draw_legend
 from quantized.calc.figure_logguard import off_log
+from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, validate_note_looks
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
@@ -109,6 +110,7 @@ def _validate_overrides(ov: Mapping[str, Any]) -> None:
                 raise ValueError("x_breaks entries must be sorted and non-overlapping")
             prev_hi = hi
     _validate_shapes(ov.get("shapes"))
+    validate_note_looks(ov.get("annotations"))
     validate_axis_titles(ov.get("axis_titles"))
     validate_text_fonts(ov.get("text_fonts"))
     _validate_ref_lines(ov.get("ref_lines"))
@@ -289,20 +291,8 @@ def _apply_overrides(
         frame = ann.get("frame")
         fontsize = float(size) if size else float(ov.get("font_size", st.font_size))
         if frame:
-            # MAIN #27 "text box": a bbox behind the annotation text. `pad`
-            # is screen CSS px around the measured text; matplotlib's
-            # `boxstyle="square,pad=N"` pad is in units of the font size, so
-            # convert exactly: px -> pt (x 0.75) -> font-size fractions. It
-            # used to divide by a fixed 4, which made the exported box ~3x
-            # the screen's and let it cover an arrow drawn to it (audit #11
-            # live check). fc/ec default to a plain white-card-on-black-
-            # border look -- the screen's own paper/ink pair on a print page.
-            ann_kw["bbox"] = dict(
-                boxstyle=f"square,pad={float(frame.get('pad', 4)) * 0.75 / fontsize}",
-                fc=frame.get("fill") or "white",
-                ec=frame.get("stroke") or "black",
-                alpha=frame.get("opacity", 1.0),
-            )
+            # MAIN #27 "text box": a bbox behind the annotation text (calc.figure_note_look).
+            ann_kw["bbox"] = frame_bbox(frame, fontsize)
         # The canvas marks every annotation's anchor with a 3 px dot and sets
         # the label 6 px right of it, its bottom 2 px above (uplotOverlays'
         # annotationLayout); 1 CSS px = 0.75 pt.
@@ -328,6 +318,7 @@ def _apply_overrides(
             xy=(x, y),
             fontsize=fontsize,
             **place,
+            **note_look_kwargs(ann),
             **ann_kw,
         )
 

@@ -240,6 +240,11 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         omissions.append("layer_geometry")
     if isinstance(curves, list) and any(isinstance(c, dict) and c.get("yOffset") for c in curves):
         omissions.append("curve_offset_not_drawn")  # Origin shifts these curves (F-450)
+    if isinstance(curves, list) and any(
+        isinstance(c, dict) and (c.get("barFill") == "gradient" or c.get("barByPoint"))
+        for c in curves
+    ):
+        omissions.append("bar_fill_not_decoded")  # gradient / colour per point (curve_style_bar)
     if fig.get("off_page"):
         omissions.append("off_page_layer")  # lies wholly outside its page: not drawn as a panel
     if fig.get("curve_sheet_notes"):

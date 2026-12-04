@@ -5,7 +5,7 @@
 // (./SetColumnValuesDialog.tsx).
 
 import { channelLetter } from "../../../lib/formula";
-import { NUMBER_FORMAT_KINDS, NUMBER_FORMAT_LABELS, type NumberFormat } from "../../../lib/columnProps";
+import { NUMBER_FORMAT_KINDS, NUMBER_FORMAT_LABELS, formatCellNumber, formatNumber, parseNumberPattern, type NumberFormat } from "../../../lib/columnProps";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import type { Dataset } from "../../../lib/types";
 import { noteDialog } from "../../../lib/dialogReopen";
@@ -15,8 +15,10 @@ import { sidecarRowCount } from "../../../lib/rowSidecars";
 import { withResolved } from "../../../store/pendingEdit";
 import { useApp } from "../../../store/useApp";
 import { setColumnFormat } from "../../../store/worksheetColumns";
+import { setColumnWidths } from "../../../store/worksheetColumnView";
+import { DEFAULT_COL_WIDTH, MAX_COL_WIDTH, MIN_COL_WIDTH } from "../../../lib/gridwindow";
 import { fillColumns, setRowCount } from "../../../store/worksheetFill";
-import { askParams } from "../../overlays/ParamDialog";
+import { askParams, type ParamValues } from "../../overlays/ParamDialog";
 
 const NONE = "(none)";
 const DIRS = ["Ascending", "Descending"];
@@ -50,24 +52,72 @@ export async function sortWorksheetDialog(ds: Dataset, xName: string, textCols: 
   sortWorksheetRowsBy(ds.id, specs);
 }
 
-/** The display format of `cols` (Auto clears it). */
+/** The display format of `cols` (Auto clears it). The dialog shows a live sample: the first number of the first column. */
 export async function numberFormatDialog(ds: Dataset, cols: readonly number[]): Promise<void> {
   noteDialog("Number format", ds, cols, numberFormatDialog);
   const current = ds.columnProps?.[cols[0]]?.format;
   const kinds = ["auto", ...NUMBER_FORMAT_KINDS] as const;
   const options = kinds.map((k) => NUMBER_FORMAT_LABELS[k]);
+  const first = cols[0] < 0 ? ds.data.time : ds.data.values.map((row) => row[cols[0]]);
+  const sample = first.find((v) => Number.isFinite(v)) ?? 1234.5678;
+  const read = (p: ParamValues): NumberFormat | null => {
+    const kind = kinds[Math.max(0, options.indexOf(String(p.kind)))];
+    if (kind === "auto") return null;
+    return {
+      kind,
+      digits: Number(p.digits),
+      ...(p.thousands === true && (kind === "decimal" || kind === "percent") ? { thousands: true } : {}),
+      ...(kind === "custom" ? { pattern: String(p.pattern).trim() } : {}),
+    };
+  };
+  const show = (p: ParamValues): string => {
+    const f = read(p);
+    if (!f) return "Auto: the grid picks one notation for the column";
+    if (f.kind === "custom") {
+      const parsed = parseNumberPattern(f.pattern ?? "");
+      if (typeof parsed === "string") return parsed;
+    }
+    return formatCellNumber(sample, f, formatNumber);
+  };
   const p = await askParams(
     cols.length > 1 ? `Number format — ${cols.length} columns` : "Number format",
     [
       { key: "kind", label: "Display", type: "select", options, default: NUMBER_FORMAT_LABELS[current?.kind ?? "auto"] },
       { key: "digits", label: "Digits", type: "number", default: current?.digits ?? 3, hint: "decimal places, or significant digits" },
+      { key: "thousands", label: "Thousands separators", type: "boolean", default: current?.thousands === true, hint: "Decimal places and Percent only" },
+      {
+        key: "pattern", label: "Custom pattern", type: "text", default: current?.pattern ?? "#,##0.00", placeholder: "#,##0.00",
+        hint: "Custom pattern only: 0 and # for digits, one dot, E+0, %, and text around them (for example $#,##0.00 or 0.0E+00)",
+        preview: show,
+      },
     ],
     { confirmLabel: "Apply", message: "Display only — the stored numbers, copies, exports and plots keep full precision." },
   );
   if (!p) return;
-  const kind = kinds[Math.max(0, options.indexOf(String(p.kind)))];
-  const format: NumberFormat | null = kind === "auto" ? null : { kind, digits: Number(p.digits) };
+  const format = read(p);
+  if (format?.kind === "custom") {
+    const parsed = parseNumberPattern(format.pattern ?? "");
+    if (typeof parsed === "string") return void useApp.setState({ status: `number format not applied: ${parsed}` });
+  }
   setColumnFormat(ds.id, cols, format);
+}
+
+/** Column width... : one pixel width for every column in `cols` (-1 is X), saved with the sheet; "back to default" resets. */
+export async function columnWidthDialog(ds: Dataset, cols: readonly number[]): Promise<void> {
+  noteDialog("Column width", ds, cols, columnWidthDialog);
+  const now = ds.columnProps?.[cols[0]]?.width ?? DEFAULT_COL_WIDTH;
+  const p = await askParams(
+    cols.length > 1 ? `Column width — ${cols.length} columns` : "Column width",
+    [
+      { key: "width", label: "Width (pixels)", type: "number", default: now, hint: `${MIN_COL_WIDTH} to ${MAX_COL_WIDTH}` },
+      { key: "reset", label: "Back to the default width", type: "boolean", default: false },
+    ],
+    { confirmLabel: "Apply", message: "Saved with the sheet. Dragging a header edge, or double-clicking it to fit the content, does the same for one column." },
+  );
+  if (!p) return;
+  const w = p.reset === true ? null : Number(p.width);
+  if (w !== null && !Number.isFinite(w)) return void useApp.setState({ status: "column width not applied: type a number of pixels" });
+  setColumnWidths(ds.id, Object.fromEntries(cols.map((c) => [c, w])));
 }
 
 /** Fill Column With (G12): a linear sequence or random numbers, asked for;

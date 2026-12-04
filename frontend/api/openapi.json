@@ -1042,7 +1042,12 @@
                 "enum": [
                   "solid",
                   "dash",
-                  "dot"
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
                 ],
                 "type": "string"
               },
@@ -1061,6 +1066,65 @@
             "default": false,
             "title": "Minor",
             "type": "boolean"
+          },
+          "minorColor": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minorcolor"
+          },
+          "minorDash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minordash"
+          },
+          "minorWidth": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minorwidth"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
           }
         },
         "title": "AxisGridSpec",
@@ -1107,6 +1171,95 @@
           }
         },
         "title": "AxisLabelStyle",
+        "type": "object"
+      },
+      "AxisLineSpec": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "AxisLineSpec",
+        "type": "object"
+      },
+      "AxisLinesSpec": {
+        "description": "The Axis popup's \"Line & ticks\" fields (``calc.axis_lines``).",
+        "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisLineSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "major": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLookSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLookSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opposite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OppositeSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AxisLinesSpec",
         "type": "object"
       },
       "BSplineRequest": {
@@ -2992,6 +3145,28 @@
             },
             "title": "Series",
             "type": "array"
+          },
+          "series_looks": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Looks"
           },
           "show_legend": {
             "default": true,
@@ -9664,7 +9839,7 @@
                 "type": "null"
               }
             ],
-            "description": "Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to \"o\" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` (\"under\" or `{\"vs\": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` (\"pre\"/\"post\"/\"mid\", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.",
+            "description": "Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to \"o\" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` (\"under\" or `{\"vs\": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` (\"pre\"/\"post\"/\"mid\", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.",
             "title": "Series Styles"
           },
           "style": {
@@ -12448,6 +12623,69 @@
         "title": "HierarchicalRequest",
         "type": "object"
       },
+      "HistFixed": {
+        "description": "Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``\n(absent: the smallest and largest value of all the columns) and the ``closed`` side.",
+        "properties": {
+          "begin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Begin"
+          },
+          "closed": {
+            "default": "left",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Closed",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "maximum": 2000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "HistFixed",
+        "type": "object"
+      },
       "HistogramMultiRequest": {
         "properties": {
           "bins": {
@@ -12475,6 +12713,38 @@
             "minItems": 1,
             "title": "Columns",
             "type": "array"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           }
         },
         "required": [
@@ -12499,6 +12769,11 @@
             "default": "fd",
             "title": "Bins"
           },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
           "data": {
             "items": {
               "type": "number"
@@ -12521,6 +12796,33 @@
               }
             ],
             "title": "Fit"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           }
         },
         "required": [
@@ -14225,6 +14527,118 @@
         "title": "MannKendallRequest",
         "type": "object"
       },
+      "MapBarStyle": {
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "digits": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digits"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "general",
+                  "fixed",
+                  "scientific"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          },
+          "length": {
+            "default": 100.0,
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Length",
+            "type": "number"
+          },
+          "show": {
+            "default": true,
+            "title": "Show",
+            "type": "boolean"
+          },
+          "side": {
+            "default": "right",
+            "enum": [
+              "right",
+              "left",
+              "top",
+              "bottom"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 150.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Pt"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "width": {
+            "default": 5.0,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "title": "MapBarStyle",
+        "type": "object"
+      },
       "MapCellLabels": {
         "description": "Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).",
         "properties": {
@@ -14606,6 +15020,16 @@
               }
             ],
             "title": "Lines"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "max_lines": {
             "default": 0,
@@ -15155,6 +15579,106 @@
           "text"
         ],
         "title": "MapLabel",
+        "type": "object"
+      },
+      "MapLookStop": {
+        "properties": {
+          "at": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "color"
+        ],
+        "title": "MapLookStop",
+        "type": "object"
+      },
+      "MapLookStyle": {
+        "properties": {
+          "bad": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bad"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapBarStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "centre": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centre"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MapLookStop"
+                },
+                "maxItems": 128,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
+          },
+          "under": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Under"
+          }
+        },
+        "title": "MapLookStyle",
         "type": "object"
       },
       "MapNativeCells": {
@@ -17043,6 +17567,45 @@
           "datasets"
         ],
         "title": "OpjRequest",
+        "type": "object"
+      },
+      "OppositeSpec": {
+        "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "ticks": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticks"
+          }
+        },
+        "title": "OppositeSpec",
         "type": "object"
       },
       "OptimizeRequest": {
@@ -26416,7 +26979,7 @@
         "type": "object"
       },
       "StackOptions": {
-        "description": "``kind=\"histogram\"`` of several columns: stack the series on the shared bins.",
+        "description": "``kind=\"histogram\"``: stack the series of several columns on the shared bins, and carry the\nopt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).",
         "properties": {
           "breaks": {
             "items": {
@@ -26435,6 +26998,50 @@
             "maxItems": 4,
             "title": "Breaks",
             "type": "array"
+          },
+          "cum_color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cum Color"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           },
           "legend": {
             "default": true,
@@ -28498,6 +29105,11 @@
             "title": "Cells",
             "type": "array"
           },
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
           "kind": {
             "default": "number",
             "enum": [
@@ -29354,6 +29966,16 @@
             ],
             "title": "Labelchars"
           },
+          "lines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisLinesSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "minor": {
             "anyOf": [
               {
@@ -29499,6 +30121,56 @@
           }
         },
         "title": "TickFormatSpec",
+        "type": "object"
+      },
+      "TickLookSpec": {
+        "description": "One kind of tick (``calc.axis_lines``): direction, length and width in points.",
+        "properties": {
+          "dir": {
+            "anyOf": [
+              {
+                "enum": [
+                  "in",
+                  "out",
+                  "both",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dir"
+          },
+          "length": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 6.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "TickLookSpec",
         "type": "object"
       },
       "ToleranceNpRequest": {

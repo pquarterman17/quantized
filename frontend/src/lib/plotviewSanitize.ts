@@ -57,6 +57,8 @@ export interface StatMarks {
   /** Significance marks from supplied p-values (plan item 23). Held as saved; `lib/sigMarks.normalizeSig`
    *  validates it where it is read (lazy), so the eager sanitizer stays small. */
   sig?: unknown;
+  /** The look of each series of a bar chart, by series name (wave 50); held as saved, validated where read (`lib/statSeriesLooks`). */
+  seriesLooks?: unknown;
   /** A box's quartile and whisker rule (`lib/boxRule`). Held as saved, like `sig`; `boxRule.cleanBoxRule` validates it where it is read. */
   boxRule?: unknown;
 }
@@ -78,7 +80,7 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     for (const k in STAT_MARK_VALUES) if (STAT_MARK_VALUES[k].includes(o[k])) out[k] = o[k];
     if (typeof o.jitterWidth === "number" && o.jitterWidth > 0 && o.jitterWidth <= 1) out.jitterWidth = o.jitterWidth;
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
-    for (const k of ["sig", "boxRule"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
+    for (const k of ["sig", "boxRule", "seriesLooks"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
   }
   return out as StatMarks;
 }
@@ -238,7 +240,8 @@ export interface StatPicks {
 
 const STAT_PICK_VALUES: Record<string, readonly unknown[]> = {
   mode: ["box", "violin", "qq", "histogram", "bar", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired", "lollipop", "pareto"], dist: DISTRIBUTIONS, bins: BIN_RULES,
-  fit: [null, ...DISTRIBUTIONS], barStack: [true, false], barPercent: [true, false],
+  // `fit` also lists the positive families a histogram / CDF fits (`lib/statHistOpts.FIT_CURVES`)
+  fit: [null, ...DISTRIBUTIONS, "lognorm", "expon", "weibull_min", "gamma"], barStack: [true, false], barPercent: [true, false],
   cdfY: ["proportion", "count"], cdfBand: [true, false],
   marginal: MARGINAL_KINDS, ridgeEach: [true, false], marginalSplit: [true, false],
   violinSide: VIOLIN_SIDES, pairedCi: [true, false], lollipopStat: LOLLIPOP_STATS, lollipopSort: LOLLIPOP_SORTS, histStack: [true, false],
@@ -328,6 +331,7 @@ export function sanitizeRegionShades(v: unknown): RegionShade[] {
       fill: o.fill,
       ...(o.axis === 0 || o.axis === 1 ? { axis: o.axis } : {}),
       ...(o.fullHeight === true && { fullHeight: true }),
+      ...(typeof o.opacity === "number" && o.opacity >= 0 && o.opacity <= 1 && { opacity: o.opacity }),
     });
   }
   return out;

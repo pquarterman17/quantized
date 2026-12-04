@@ -8827,7 +8827,7 @@ export interface components {
             /** Color */
             color?: string | null;
             /** Dash */
-            dash?: ("solid" | "dash" | "dot") | null;
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
             /**
              * Major
              * @default false
@@ -8838,6 +8838,14 @@ export interface components {
              * @default false
              */
             minor?: boolean;
+            /** Minorcolor */
+            minorColor?: string | null;
+            /** Minordash */
+            minorDash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /** Minorwidth */
+            minorWidth?: number | null;
+            /** Width */
+            width?: number | null;
         };
         /**
          * AxisLabelStyle
@@ -8853,6 +8861,25 @@ export interface components {
              * @description Font size in points (the Stage sends canvas px x 0.75, as for an annotation).
              */
             size?: number | null;
+        };
+        /** AxisLineSpec */
+        AxisLineSpec: {
+            /** Color */
+            color?: string | null;
+            /** Show */
+            show?: boolean | null;
+            /** Width */
+            width?: number | null;
+        };
+        /**
+         * AxisLinesSpec
+         * @description The Axis popup's "Line & ticks" fields (``calc.axis_lines``).
+         */
+        AxisLinesSpec: {
+            line?: components["schemas"]["AxisLineSpec"] | null;
+            major?: components["schemas"]["TickLookSpec"] | null;
+            minor?: components["schemas"]["TickLookSpec"] | null;
+            opposite?: components["schemas"]["OppositeSpec"] | null;
         };
         /** BSplineRequest */
         BSplineRequest: {
@@ -9484,6 +9511,10 @@ export interface components {
             raw_rows?: number[][][] | null;
             /** Series */
             series: string[];
+            /** Series Looks */
+            series_looks?: ({
+                [key: string]: unknown;
+            } | null)[] | null;
             /**
              * Show Legend
              * @default true
@@ -11982,7 +12013,7 @@ export interface components {
             polar?: components["schemas"]["PolarFigureSpec"] | null;
             /**
              * Series Styles
-             * @description Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to "o" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` ("under" or `{"vs": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` ("pre"/"post"/"mid", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.
+             * @description Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to "o" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` ("under" or `{"vs": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` ("pre"/"post"/"mid", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.
              */
             series_styles?: ({
                 [key: string]: unknown;
@@ -12915,6 +12946,27 @@ export interface components {
             /** X */
             x: number[][];
         };
+        /**
+         * HistFixed
+         * @description Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``
+         *     (absent: the smallest and largest value of all the columns) and the ``closed`` side.
+         */
+        HistFixed: {
+            /** Begin */
+            begin?: number | null;
+            /**
+             * Closed
+             * @default left
+             * @enum {string}
+             */
+            closed?: "left" | "right";
+            /** Count */
+            count?: number | null;
+            /** End */
+            end?: number | null;
+            /** Width */
+            width?: number | null;
+        };
         /** HistogramMultiRequest */
         HistogramMultiRequest: {
             /**
@@ -12924,6 +12976,14 @@ export interface components {
             bins?: string | number;
             /** Columns */
             columns: number[][];
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
         };
         /** HistogramRequest */
         HistogramRequest: {
@@ -12932,6 +12992,11 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
             /** Data */
             data: number[];
             /**
@@ -12941,6 +13006,9 @@ export interface components {
             density?: boolean;
             /** Fit */
             fit?: string | null;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
         };
         /** HitOut */
         HitOut: {
@@ -13666,6 +13734,50 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** MapBarStyle */
+        MapBarStyle: {
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Digits */
+            digits?: number | null;
+            /** Format */
+            format?: ("general" | "fixed" | "scientific") | null;
+            /**
+             * Italic
+             * @default false
+             */
+            italic?: boolean;
+            /**
+             * Length
+             * @default 100
+             */
+            length?: number;
+            /**
+             * Show
+             * @default true
+             */
+            show?: boolean;
+            /**
+             * Side
+             * @default right
+             * @enum {string}
+             */
+            side?: "right" | "left" | "top" | "bottom";
+            /** Size Pt */
+            size_pt?: number | null;
+            /** Step */
+            step?: number | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Width
+             * @default 5
+             */
+            width?: number;
+        };
         /**
          * MapCellLabels
          * @description Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).
@@ -13824,6 +13936,7 @@ export interface components {
             levels?: number | number[];
             /** Lines */
             lines?: number[][] | null;
+            look?: components["schemas"]["MapLookStyle"] | null;
             /**
              * Max Lines
              * @default 0
@@ -14003,6 +14116,27 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /** MapLookStop */
+        MapLookStop: {
+            /** At */
+            at: number;
+            /** Color */
+            color: string;
+        };
+        /** MapLookStyle */
+        MapLookStyle: {
+            /** Bad */
+            bad?: string | null;
+            bar?: components["schemas"]["MapBarStyle"] | null;
+            /** Centre */
+            centre?: number | null;
+            /** Over */
+            over?: string | null;
+            /** Stops */
+            stops?: components["schemas"]["MapLookStop"][] | null;
+            /** Under */
+            under?: string | null;
         };
         /**
          * MapNativeCells
@@ -14764,6 +14898,15 @@ export interface components {
              * @default false
              */
             matrices_as_matrix?: boolean;
+        };
+        /** OppositeSpec */
+        OppositeSpec: {
+            /** Labels */
+            labels?: boolean | null;
+            /** Line */
+            line?: boolean | null;
+            /** Ticks */
+            ticks?: boolean | null;
         };
         /** OptimizeRequest */
         OptimizeRequest: {
@@ -18388,7 +18531,8 @@ export interface components {
         };
         /**
          * StackOptions
-         * @description ``kind="histogram"`` of several columns: stack the series on the shared bins.
+         * @description ``kind="histogram"``: stack the series of several columns on the shared bins, and carry the
+         *     opt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).
          */
         StackOptions: {
             /** Breaks */
@@ -18396,6 +18540,16 @@ export interface components {
                 number,
                 number
             ][];
+            /** Cum Color */
+            cum_color?: string | null;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
             /**
              * Legend
              * @default true
@@ -19085,6 +19239,11 @@ export interface components {
             /** Cells */
             cells: (number | string | null)[];
             /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
              * Kind
              * @default number
              * @enum {string}
@@ -19452,6 +19611,7 @@ export interface components {
             grid?: components["schemas"]["AxisGridSpec"] | null;
             /** Labelchars */
             labelChars?: number | null;
+            lines?: components["schemas"]["AxisLinesSpec"] | null;
             /** Minor */
             minor?: number | null;
             /**
@@ -19477,6 +19637,18 @@ export interface components {
             /** Ticks */
             ticks?: ("in" | "out" | "both") | null;
             top?: components["schemas"]["TopAxisSpec"] | null;
+        };
+        /**
+         * TickLookSpec
+         * @description One kind of tick (``calc.axis_lines``): direction, length and width in points.
+         */
+        TickLookSpec: {
+            /** Dir */
+            dir?: ("in" | "out" | "both" | "none") | null;
+            /** Length */
+            length?: number | null;
+            /** Width */
+            width?: number | null;
         };
         /** ToleranceNpRequest */
         ToleranceNpRequest: {

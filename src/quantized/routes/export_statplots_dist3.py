@@ -16,6 +16,7 @@ from quantized.calc.statplots_ridge_style import ridge_palette
 from quantized.heavy_import import heavy_imports
 from quantized.routes.export_figures_axis_titles import TextFontFields
 from quantized.routes.export_statplots_dist2 import RidgeColor, RidgeLook
+from quantized.routes.statplots_hist_models import HistOptionFields
 
 __all__ = [
     "FACET_KINDS", "LISTED_KINDS", "Dist3Options", "StatXBreakFields", "check_dist_options",
@@ -154,8 +155,9 @@ class QQOptions(BaseModel):
     level: float = Field(default=0.95, allow_inf_nan=False)
 
 
-class StackOptions(BaseModel):
-    """``kind="histogram"`` of several columns: stack the series on the shared bins."""
+class StackOptions(HistOptionFields):
+    """``kind="histogram"``: stack the series of several columns on the shared bins, and carry the
+    opt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``)."""
 
     type: Literal["stack"]
     stack: bool = True
@@ -164,10 +166,14 @@ class StackOptions(BaseModel):
     # Elided stretches of the count axis of a histogram of several columns, stacked or not
     # (``calc.statplots_hist_breaks``); ``stack=False`` with breaks is the overlaid histogram's.
     breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
+    # The cumulative line of ONE series, in the canvas' seriesColor(1) (several take their own).
+    cum_color: str | None = Field(default=None, max_length=32)
 
     @model_validator(mode="after")
     def _percent_needs_the_stack(self) -> StackOptions:
         _checked_breaks(self.breaks)
+        if self.cumulative and (self.stack or self.breaks):
+            raise ValueError("a cumulative line is not drawn on a stacked or broken histogram")
         if self.percent and not self.stack:
             raise ValueError("a 100 % histogram is a stacked one")
         return self

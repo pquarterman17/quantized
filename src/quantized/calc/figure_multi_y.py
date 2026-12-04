@@ -39,7 +39,7 @@ __all__ = ["SLOT_PT", "draw_extra_axes"]
 #: ``MULTI_Y_SLOT_PT`` (the screen draws it as ``ptToPx``).
 SLOT_PT = 60.0
 
-_LOOK_DROP = ("offset", "cross", "grid", "top", "breaks", "rotate")
+_LOOK_DROP = ("offset", "cross", "grid", "top", "breaks", "rotate", "lines")
 
 DrawAxis = Callable[..., list[Any]]
 
