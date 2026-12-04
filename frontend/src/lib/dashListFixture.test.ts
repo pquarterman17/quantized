@@ -19,6 +19,7 @@ import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { loadMarks } from "./marksLoader";
 import { buildColumns, composeDisplayPayload, effectiveChannels } from "./plotdata";
+import { sanitizeExportSeriesStyles } from "./publicationStyles";
 import { defaultPlotView, type PlotView } from "./plotview";
 import type { Dataset, SeriesStyle } from "./types";
 import { buildSeriesDefs } from "./uplotSeries";
@@ -97,6 +98,12 @@ describe("dash list, screen == export (shared wire fixture)", () => {
     expect(request(CASES[3].style).series_styles?.[0]).not.toHaveProperty("dash");
     expect(request(CASES[8].style).series_styles?.[0]).toMatchObject({ line: "custom", dash: [6, 2, 1, 2] });
     expect(request(CASES[10].style).series_styles?.[0]).not.toHaveProperty("line");
+  });
+
+  it("a saved figure keeps every kind this build draws, and nothing else", () => {
+    const line = (v: unknown) => sanitizeExportSeriesStyles([{ color: "#123456", line: v }])?.[0]?.line;
+    for (const k of [...DASH_KINDS, "none"]) expect(line(k)).toBe(k);
+    for (const bad of ["bad", "dash", "dashed ", "shortdashdotdot", "", 3, ["dashed"], null]) expect(line(bad)).toBeUndefined();
   });
 
   it("matches the committed wire fixture", () => {

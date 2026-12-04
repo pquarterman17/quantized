@@ -29,6 +29,9 @@ import type { ConnectKind, DoubleKind, LineStyle } from "./seriesStyleTypes";
 import { validLength } from "./lineStyleSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
+/** Every line kind this build draws (`dashListUi.DASH_KINDS`, a test holds them together) and the point-only `none`. */
+const LINE_KIND = /^(none|solid|custom|dotted|dash(ed|dot(dot)?)|short(dash(dot)?|dot))$/;
+
 export interface ExportSeriesStyle {
   color?: string;
   width?: number;
@@ -205,8 +208,8 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
       style.colorDerived = raw.colorDerived;
     }
     if (typeof raw.width === "number" && Number.isFinite(raw.width) && raw.width >= 0) style.width = raw.width;
-    // Any kind name passes (the export draws what it knows and ignores the rest); a custom list is validated by its readers.
-    if (typeof raw.line === "string") style.line = raw.line as ExportSeriesStyle["line"];
+    // A custom list is validated by its readers.
+    if (typeof raw.line === "string" && LINE_KIND.test(raw.line)) style.line = raw.line as ExportSeriesStyle["line"];
     if (typeof raw.marker === "boolean") style.marker = raw.marker;
     // Restored alongside `marker`: without this a saved FigureDocument's exact
     // publication styles came back shape-less and every marker reverted to a
