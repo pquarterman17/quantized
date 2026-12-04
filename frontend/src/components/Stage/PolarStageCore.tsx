@@ -30,7 +30,7 @@ export interface PolarCurveStyle {
   color?: string;
   width?: number;
   line?: LineStyle;
-  dash?: number[];
+  dash?: number[] | "origin";
   marker?: boolean;
   markerShape?: MarkerShape;
   markerSize?: number;
@@ -198,7 +198,7 @@ function draw(
     const color = seriesColor(i, style);
     ctx.strokeStyle = color;
     ctx.lineWidth = polarLineWidth(style);
-    const dash = dashOf(style);
+    const dash = dashOf(style, ctx.lineWidth);
     if (dash) ctx.setLineDash(dash);
     ctx.beginPath();
     let started = false;
