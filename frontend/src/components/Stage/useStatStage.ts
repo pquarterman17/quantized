@@ -74,6 +74,7 @@ import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
 import { channelTitleOf, titledLabels, withValueRange } from "./statAxisLabels";
 import { drawNote } from "./statDrawNote";
+import { useAxisStamp } from "./useStatAxisStamp";
 import { useStatComparisons } from "./useStatComparisons";
 import { useStatMarksState } from "./useStatMarksState";
 import { useStatStageDraws } from "./useStatStageDraws";
@@ -426,7 +427,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const rugged = useStampedDraw(cmp.draw, data, histCols, valueCol, rug, dist2); // + the item 20 options (statDist3Stamp)
   const stampedFacets = useStampedFacets(marked.drawFacets, dist2); // the same options on every panel
   const broken = useBrokenDraw(rugged, params.yBreaks); // the plot's Y-axis breaks, on the plots whose value axis is Y
-  const shown = useMemo(() => ({ draw: broken, drawFacets: stampedFacets }), [broken, stampedFacets]);
+  const shown = useAxisStamp(broken, stampedFacets, mode, params.axes); // + the page's axis settings (lib/statAxisView)
   // P2.6 box 1: the error-bar footnote, from the SAME draws the screen shows.
   const errorNote = useMemo(() => figureErrorNote(shown.draw, shown.drawFacets), [shown]);
 

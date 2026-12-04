@@ -19,7 +19,6 @@ import type { StatView } from "../../lib/statInset";
 import { glyphColor } from "../../lib/statColor";
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
-import { niceTicks } from "../../lib/niceTicks";
 import { axisLabelsOf, axisStyleOf, axisTextOf, drawMarks, violinValueDomain } from "./statDrawMarks";
 import { categoryAxisLayout, drawCategoryAxis } from "./statRenderAxes";
 import {
@@ -42,8 +41,11 @@ import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRi
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
 import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelection";
-import { LEGACY_TEXT, monoFont, textSizes, type TextSizes } from "../../lib/niceTicks";
-import { leftMargin, numericBottom, xTitleDy, yTitleX } from "./statTextLayout";
+import { textSizes, type TextSizes } from "../../lib/niceTicks";
+import type { StatAxisView } from "../../lib/statAxisView";
+import { drawNumericXAxis, drawUncaptionedTitles, drawValueAxis } from "./statAxisDraw";
+import { axisDomain, paintWithAxes } from "./statAxisPaint";
+import { leftMargin, numericBottom } from "./statTextLayout";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
 
@@ -111,7 +113,9 @@ export interface CategoryAxisMarks {
   showLegend?: boolean;
 }
 
-export type StatDrawData =
+/** What a painter is handed; `axes` (stamped by the stage) is the page's axis settings (`lib/statAxisView`), absent = none. */
+export type StatDrawData = StatDrawUnion & { axes?: StatAxisView | null };
+type StatDrawUnion =
   | {
       mode: "box";
       boxes: BoxStat[];
@@ -266,7 +270,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   // fit it (shorter wrap, then no rotation, then an outright clamp) instead
   // of this function clamping the NUMBER externally while the painter drew
   // an uncapped one nothing here agreed with.
-  const t = textSizes(w);
+  const t = withAxisSizes(textSizes(w), data?.axes);
   const baseLeft = leftMargin(t), baseBottom = numericBottom(t);
   const maxBottom = Math.max(baseBottom, h * 0.45);
   const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, baseLeft, t.tick)
@@ -321,8 +325,15 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   const rect = plotRect(W, H, data);
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
-  if (data.mode !== "marginal") ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h); // it frames its own panels
+  if (data.mode !== "marginal") strokeFrame(ctx, rect, data.axes?.frame === false); // it frames its own panels
+  paintWithAxes(data.axes, () => {
+    paintMode(ctx, rect, data, ink, muted);
+    if (data.axes) drawUncaptionedTitles(ctx, rect, data.mode, data.mode === "lollipop" && !!data.horizontal, ink);
+  });
+  if ("selection" in data && data.selection) drawSlotSelection(ctx, rect, data.selection, cssVar("--accent", ink));
+}
 
+function paintMode(ctx: CanvasRenderingContext2D, rect: Rect, data: StatDrawData, ink: string, muted: string) {
   if (data.mode === "box") drawBoxesWithMarks(ctx, rect, data, ink, muted);
   else if (data.mode === "strip") drawStrip(ctx, rect, data, ink, muted);
   else if (data.mode === "violin") drawViolins(ctx, rect, data, ink, muted);
@@ -336,70 +347,28 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   else if (data.mode === "lollipop") drawLollipop(ctx, rect, data, ink, muted);
   else if (data.mode === "pareto") drawPareto(ctx, rect, data, ink, muted);
   else drawHistogram(ctx, rect, data, ink, muted);
-  if ("selection" in data && data.selection) drawSlotSelection(ctx, rect, data.selection, cssVar("--accent", ink));
 }
 
-// ── Shared axes (also used by statRenderBox.ts / statRenderBar.ts) ──────────
-
-export function drawValueAxis(
-  ctx: CanvasRenderingContext2D,
-  rect: Rect,
-  domain: [number, number],
-  caption: string,
-  ink: string,
-  muted: string,
-) {
-  const t = rect.t ?? LEGACY_TEXT;
-  ctx.font = monoFont(t.tick);
-  ctx.strokeStyle = muted;
-  ctx.fillStyle = muted;
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  for (const v of niceTicks(domain[0], domain[1])) {
-    const sy = rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
-    ctx.beginPath();
-    ctx.moveTo(rect.x - 4, sy);
-    ctx.lineTo(rect.x, sy);
-    ctx.stroke();
-    ctx.fillText(fmt(v), rect.x - 7, sy);
-  }
-  ctx.save();
-  ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title);
-  ctx.translate(yTitleX(t), rect.y + rect.h / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText(caption, 0, 0);
-  ctx.restore();
+/** The plot's frame: all four sides, or (the page's "axis box" off) the left and the bottom only. */
+function strokeFrame(ctx: CanvasRenderingContext2D, rect: Rect, open: boolean) {
+  if (!open) return void ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h);
+  ctx.beginPath();
+  ctx.moveTo(rect.x + 0.5, rect.y + 0.5);
+  ctx.lineTo(rect.x + 0.5, rect.y + rect.h + 0.5);
+  ctx.lineTo(rect.x + rect.w + 0.5, rect.y + rect.h + 0.5);
+  ctx.stroke();
 }
 
-export function drawNumericXAxis(
-  ctx: CanvasRenderingContext2D,
-  rect: Rect,
-  domain: [number, number],
-  caption: string,
-  ink: string,
-  muted: string,
-) {
-  const t = rect.t ?? LEGACY_TEXT;
-  ctx.font = monoFont(t.tick);
-  ctx.fillStyle = muted;
-  ctx.strokeStyle = muted;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  for (const v of niceTicks(domain[0], domain[1])) {
-    const sx = rect.x + ((v - domain[0]) / (domain[1] - domain[0])) * rect.w;
-    ctx.beginPath();
-    ctx.moveTo(sx, rect.y + rect.h);
-    ctx.lineTo(sx, rect.y + rect.h + 4);
-    ctx.stroke();
-    ctx.fillText(fmt(v), sx, rect.y + rect.h + 6);
-  }
-  ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title);
-  ctx.fillText(caption, rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t));
+/** The text sizes with the page's typed tick-label and title size laid over them (one pair for the plot). */
+function withAxisSizes(t: TextSizes, axes: StatAxisView | null | undefined): TextSizes {
+  if (!axes || (axes.tickPx === null && axes.titlePx === null)) return t;
+  const tick = axes.tickPx ?? t.tick;
+  return { ...t, tick, title: axes.titlePx ?? (axes.tickPx === null ? t.title : tick + 3), note: axes.tickPx === null ? t.note : Math.round(tick * 13 / 16) };
 }
+
+// ── Shared axes (also used by statRenderBox.ts / statRenderBar.ts): `statAxisDraw.ts` ──
+
+export { drawNumericXAxis, drawValueAxis };
 
 // ── Violin ───────────────────────────────────────────────────────────────────
 
@@ -412,7 +381,7 @@ function drawViolins(
 ) {
   if (!d.violins.length) return;
   const m = drawMarks(d);
-  const domain = d.view?.y ?? violinValueDomain(d, m);
+  const domain = d.view?.y ?? axisDomain("y", violinValueDomain(d, m));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = slotPlan(d.slots, d.violins.map((v) => v.label));
   drawCategoryAxis(ctx, rect, plan.slots, axisTextOf(d, plan.labels), d.groupLabel, ink, muted, axisStyleOf(d));
