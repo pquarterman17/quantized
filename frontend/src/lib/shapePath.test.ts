@@ -66,9 +66,18 @@ describe("the saved list", () => {
       expect(sanitizeShapes([{ ...ok, pts }])).toEqual([]);
     }
   });
+  it("a polygon needs three points", () => {
+    expect(sanitizeShapes([{ ...ok, kind: "polygon", pts: [[0, 0], [1, 1]] }])).toEqual([]);
+  });
   it("an unknown kind is dropped and a plain shape keeps no points", () => {
     expect(sanitizeShapes([{ ...ok, kind: "spiral" }])).toEqual([]);
     expect(sanitizeShapes([{ ...ok, kind: "line" }])[0]).not.toHaveProperty("pts");
+  });
+  it("a saved shape reads back as it was written, for every many-point kind (a .dwk, a recipe, a copied window)", () => {
+    const shapes = (["polyline", "polygon", "curve", "freehand"] as const).map((kind, i) => ({
+      id: `s${i}`, kind, x1: 0, y1: 1, x2: 5, y2: 6, pts: [[0, 1], [2, 3], [5, 6]] as [number, number][], stroke: "#336699", width: 2, look: { hd: "se" as const, hk: "sq" as const },
+    }));
+    expect(sanitizeShapes(JSON.parse(JSON.stringify(shapes)))).toEqual(shapes);
   });
   it("a point list is read once: pairs copied, anything else refused", () => {
     expect(cleanPts([[1, 2, 99], [3, 4]])).toEqual([[1, 2], [3, 4]]);

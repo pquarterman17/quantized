@@ -197,7 +197,7 @@ export function sanitizeShapes(v: unknown): Shape[] {
     const isPage = anchor === "page";
     const poly = POLY.includes(o.kind as string);
     const pts = poly ? cleanPts(o.pts) : undefined;
-    if (poly && !pts) continue; // no points, no shape
+    if (poly && (!pts || (o.kind === "polygon" && pts.length < 3))) continue; // no points, no shape
     out.push({
       id: o.id,
       ...(typeof o.groupId === "string" && o.groupId ? { groupId: o.groupId } : {}),

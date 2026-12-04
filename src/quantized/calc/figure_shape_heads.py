@@ -122,7 +122,7 @@ class EndMarker(Patch):
 
     def _display_pair(self) -> tuple[Point, Point]:
         """The end point and the point the line comes from, in display px."""
-        return tuple(self._tf.transform(self._tip)), tuple(self._tf.transform(self._frm))  # type: ignore[return-value]
+        return tuple(self._tf.transform(self._tip)), tuple(self._tf.transform(self._frm))
 
     def get_path(self) -> Path:
         return self._the_path

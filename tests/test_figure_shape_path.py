@@ -138,3 +138,39 @@ def test_a_damaged_point_list_is_refused() -> None:
     with pytest.raises(ValueError, match="pts"):
         _validate_shapes([_shape("polygon", [[0, 0], [1, 1]])])
     _validate_shapes([_shape("freehand", PTS)])
+
+
+def test_the_export_route_draws_every_kind_and_refuses_a_damaged_list_as_a_client_error() -> None:
+    """Through ``/api/export/figure``: shapes tagged by gid; a damaged list is a 4xx, not a 500."""
+    import re
+
+    from fastapi.testclient import TestClient
+
+    from quantized.app import app
+
+    client = TestClient(app)
+    body = {
+        "dataset": {
+            "time": [0, 1, 2, 3, 4],
+            "values": [[0], [1], [4], [9], [16]],
+            "labels": ["y"],
+            "units": [""],
+            "metadata": {},
+        },
+        "y_keys": [0],
+        "fmt": "svg",
+        "overrides": {
+            "shapes": [
+                _shape("curve", [[0.5, 2], [1.5, 8], [3, 4]], heads="e"),
+                _shape("polygon", [[0.5, 10], [2, 14], [3, 10]], fill="#336699"),
+                _shape("freehand", [[1, 12], [1.5, 13], [2.5, 12.5]]),
+            ]
+        },
+    }
+    resp = client.post("/api/export/figure", json=body)
+    assert resp.status_code == 200, resp.text
+    ids = re.findall(r'<g id="(shape:\d+)"', resp.content.decode("utf-8", "ignore"))
+    assert ids == ["shape:0", "shape:1", "shape:2"]
+    body["overrides"]["shapes"][0]["pts"] = [[1, 1]]  # type: ignore[index]
+    bad = client.post("/api/export/figure", json=body)
+    assert 400 <= bad.status_code < 500, bad.text
