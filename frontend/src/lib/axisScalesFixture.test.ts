@@ -79,6 +79,16 @@ describe("axis_scales.json: the shared math", () => {
     expect(probTicks(c.view[0], c.view[1], c.unit, c.room).length).toBeLessThanOrEqual(probTicks(c.view[0], c.view[1], c.unit).length);
   });
 
+  it.each(["fraction", "percent", "logit"] as const)("%s: a thinned axis keeps 50 and reads symmetrically at every length", (unit) => {
+    const k = unit === "fraction" ? 1 : 100;
+    for (const room of [120, 160, 250, 400]) {
+      const ticks = probTicks(0.0001 * k, 0.9999 * k, unit, room);
+      expect(ticks).toContain(0.5 * k);
+      const mirrored = ticks.filter((t) => t !== 0.5 * k).map((t) => Number((k - t).toPrecision(9)));
+      expect(mirrored.sort((a, b) => a - b)).toEqual(ticks.filter((t) => t !== 0.5 * k).sort((a, b) => a - b));
+    }
+  });
+
   it.each(fx.log2)("log2 over $view", (c) => {
     const ticks = log2Ticks(c.view[0], c.view[1]);
     close(ticks, c.ticks);
@@ -147,7 +157,7 @@ describe("axis_scales.json: the canvas draws what the export drew", () => {
     const plugin = applyAxisExtras(axes, [xFmt, yFmt], [(c.x_scale ?? "linear") as "linear", (c.y_scale ?? "linear") as "linear"], "#000", ctx);
     expect(plugin).not.toBeNull();
     // A probability axis thins its labels to the length the export drew it at.
-    const u = (c.room === undefined ? {} : { over: { clientWidth: c.room, clientHeight: c.room }, scales: { x: { ori: 0 }, y: { ori: 1 } } }) as unknown as uPlot;
+    const u = (c.room === undefined ? {} : { bbox: { width: c.room, height: c.room }, scales: { x: { ori: 0 }, y: { ori: 1 } } }) as unknown as uPlot;
     // The range the screen draws: the probability axis' own auto range, or the typed view.
     const range = ctx.scales[key].range;
     const lim = typeof range === "function" ? (range as Range)(u, null, null, key) : (range as [number, number]);

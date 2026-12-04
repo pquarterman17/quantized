@@ -98,7 +98,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   exchangeXY: "never", stackMode: "never", insetMode: "never", inset: "never", layers: "never", polarMode: "never",
   statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "never",
   statPicks: "never", refLines: "never", annotations: "never", regionShades: "never", shapes: "never",
-  waterfall: "never", waterfallDx: "never", panelFit: "never", pageSetup: "never",
+  waterfall: "never", waterfallDx: "never", waterfallFill: "curveOptions", panelFit: "never", pageSetup: "never",
 };
 
 /** The window's page background lives on the window record, not the view (`PlotWindow.bg`). */
@@ -109,7 +109,7 @@ export const BACKGROUND_PART: FormatPartId = "colorBackground";
 export const AXIS_FMT_OWNER: Record<keyof AxisFormat, "scales" | "fontTicks" | "colorGrid" | "never"> = {
   mode: "scales", digits: "scales", divide: "scales", divideMark: "scales", minor: "scales", ticks: "scales", base: "scales",
   prob: "scales", custom: "scales", prefix: "scales", suffix: "scales", cross: "scales", reverse: "scales", anchor: "scales",
-  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales", thousands: "scales", percent: "scales", pattern: "scales",
+  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales", thousands: "scales", percent: "scales", pattern: "scales", recipOffset: "scales",
   size: "fontTicks", grid: "colorGrid", breaks: "never", breakLook: "never",
 };
 

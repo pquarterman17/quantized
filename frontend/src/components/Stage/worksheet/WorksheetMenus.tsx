@@ -30,6 +30,7 @@ import { fillColumnsDialog, setRowCountDialog, sortWorksheetDialog } from "./wor
 import { legendFromParamsDialog, orderByParamDialog } from "./worksheetParamDialogs";
 import { sortColumnsDialog } from "./sortColumnsDialog";
 import { modelingTypeItems } from "./columnTypeMenu";
+import { columnTypeItems } from "./columnTypeItems";
 import { cellRulesItems } from "./cellRulesDialog";
 import { rowStyleItems } from "./rowStyleDialog";
 import { columnViewItems, type ColumnViewControls } from "./columnViewMenu";
@@ -168,6 +169,7 @@ function columnItems(
       : [
           { separator: true } as const,
           ...modelingTypeItems(targets, ds.channelTypes, (cols, t) => setColumnsModelingType(ds.id, cols, t)),
+          ...columnTypeItems(ds, targets),
         ]),
     ...(colView ? [{ separator: true } as const, ...columnViewItems(colView, targets)] : []),
     ...cellRulesItems(ds, targets),
