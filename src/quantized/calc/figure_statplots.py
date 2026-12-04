@@ -17,7 +17,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from quantized.calc.figure_box_draw import draw_boxes
-from quantized.calc.figure_box_looked import looked_boxes
+from quantized.calc.figure_box_looked import curved_boxes, looked_boxes, point_looks
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_cdf import draw_cdf
 from quantized.calc.figure_count_labels import thinned_counts
@@ -42,7 +42,6 @@ from quantized.calc.figure_stat_dots import flier_props
 from quantized.calc.figure_stat_groups import clean_groups_with_indices
 from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import (
-    draw_violin_inner,
     overlay_summary,
     resolve_marks,
     scatter_points,
@@ -53,9 +52,10 @@ from quantized.calc.figure_stat_page_marks import (
     outside_legend_pad,
 )
 from quantized.calc.figure_stat_positions import positions_or_slots
-from quantized.calc.figure_statplots_means import draw_connect_means_line
+from quantized.calc.figure_statplots_means import draw_connect_lines
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
+from quantized.calc.figure_violin_look import draw_violin_marks, draw_violins
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots_inset import inset_refusal
 
@@ -401,18 +401,14 @@ def _draw_statplot(
             parts = draw_boxes(ax, groups, ticks, labels, tk, mk.box_rule, box_kw)
             if tint is not None:
                 color_boxes(parts, tint)
-            if box_layout and box_layout.get("looks"):  # item 53: boxes with a look
-                looked_boxes(ax, parts, box_layout["looks"], groups, ticks, mk.box_rule)
+            looked_boxes(ax, parts, box_layout, groups, ticks, mk.box_rule)  # item 53
         elif kind == "violin":
             # A new-style request draws the screen's glyph width (the points'
             # jitter is scaled to it); matplotlib's own default is 0.5. Its
             # inner glyph is the box's (q1-q3 bar + median dot, drawn below
             # once the stats exist); only a legacy request keeps matplotlib's
             # mean + extrema lines.
-            vparts = ax.violinplot(
-                groups, positions=ticks, widths=mk.box_width or 0.5,
-                showmeans=not mk.violin_quartiles, showextrema=not mk.violin_quartiles,
-            )
+            vparts = draw_violins(ax, groups, ticks, mk, box_layout)
             if tint is not None:
                 color_violins(vparts, tint)
             if labels or any(empty):
@@ -421,35 +417,36 @@ def _draw_statplot(
         else:  # strip (JMP_GAP J5 #3): points-only, no box/violin glyph
             ax.set_xticks(all_ticks)
             ax.set_xticklabels(cat_labels)
-        if kind == "strip" or any(empty) or x_positions is not None:
+        if kind == "strip" or any(empty) or x_positions is not None or curved_boxes(box_layout):
             ax.set_xlim(0.5, 0.5 + span)
         # Review finding 10: `box_stats` is computed ONCE and shared by the outliers scatter, the
         # summary marker, the connect-means line and a new-style violin's inner glyph (a legacy
         # violin with no points or summary needs none of it).
-        connect_wanted = kind in ("box", "strip") and show_connect_means and len(groups) > 1
+        connect_box = (box_layout or {}).get("connect") if kind == "box" else None  # item 53
+        connect_wanted = (
+            kind in ("box", "strip") and show_connect_means and len(groups) > 1 and not connect_box
+        )
         inner = kind == "violin" and mk.violin_quartiles
-        need_stats = mk.scatter == "outliers" or mk.summary != "none" or connect_wanted or inner
+        need_stats = (
+            mk.scatter == "outliers" or mk.summary != "none" or connect_wanted or inner
+            or bool(connect_box)
+        )
         box_stats_cache = (
             [_box_stats(g, rule=mk.box_rule) for g in groups] if need_stats and groups else None
         )
         if inner and box_stats_cache is not None:
-            draw_violin_inner(ax, ticks, box_stats_cache)
-        looks = (box_layout or {}).get("looks") or None  # item 53: points follow the box
+            draw_violin_marks(ax, ticks, box_stats_cache, vparts, box_layout)
+        looks = point_looks(kind, box_layout, mk.half_width)  # item 53: follow the box; strip: own
         scatter_points(
             ax, groups, filled_labels, ticks, row_indices, mk, box_stats_cache, tint, looks
         )
         # Box, strip AND violin (P2.6 box 1): a legacy violin resolves to no
         # summary, so its output is unchanged.
         overlay_summary(ax, groups, ticks, mk, box_stats_cache)
-        if connect_wanted:
-            axis_tiers = (axis_style or {}).get("tiers")
-            all_stats: list[dict[str, Any] | None] = [None] * len(all_groups)
-            if box_stats_cache is not None:
-                for i, gi in enumerate(filled):
-                    all_stats[gi] = box_stats_cache[i]
-            draw_connect_means_line(
-                ax, all_groups, all_ticks, cat_labels, connect_breaks, axis_tiers, all_stats,
-            )
+        draw_connect_lines(
+            ax, connect_wanted, connect_box, (all_groups, all_ticks, cat_labels, filled),
+            (groups, ticks, row_indices, box_stats_cache), connect_breaks, axis_style, mk.box_rule,
+        )
         draw_comparisons(ax, comparisons, all_ticks)
         draw_page_marks(ax, span, page_marks)
         mark_empty_slots(ax, all_ticks, empty)

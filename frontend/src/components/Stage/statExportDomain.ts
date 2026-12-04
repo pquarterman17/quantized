@@ -1,6 +1,7 @@
 // The canvas's y-domain and the comparison marks as the export request carries
 // them. Split out of `statStageExport.ts` (on the 500-line ceiling).
 
+import type { ConnectWire, CurveWire } from "../../lib/boxConnect";
 import type { BoxLookWire } from "../../lib/boxLook";
 import { mergeLim } from "../../lib/statAxisView";
 import type { ComparisonMarks } from "../../lib/statComparisons";
@@ -8,7 +9,12 @@ import type { ResolvedStatMarks } from "../../lib/statMarks";
 import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
 import { isPlainDraw } from "./statDrawKinds";
 import { positionsWire } from "../../lib/statGroupPositions";
+import type { StripLookWire, ViolinLookWire } from "../../lib/statModeLookWire";
+import { bandwidthFactor } from "../../lib/statModeLook";
+import { stripLooksOf } from "./statStripLook";
+import { violinLooksOf } from "./statViolinLookPaint";
 import { boxLooksOf } from "./statBoxLookPaint";
+import { boxConnectOf, boxCurvesOf } from "./statBoxConnectPaint";
 import { pageMarksWire } from "./statPageMarks";
 import type { StatDrawData } from "./statRender";
 
@@ -41,16 +47,37 @@ function autoYDomain(draw: StatDrawData | null, m: ResolvedStatMarks | null): [n
  *  (the laid-out geometry itself, posted verbatim: screen and figure share
  *  ONE layout), else nothing. */
 export interface BoxLayoutWire {
-  box_layout?: { looks: (BoxLookWire | null)[]; span?: number };
+  box_layout?: {
+    looks: (BoxLookWire | null)[]; span?: number; curves?: (CurveWire | null)[]; connect?: ConnectWire;
+    /** The violins' and strip groups' looks, one per plotted group (null = none), and the violin's kernel bandwidth. */
+    violins?: (ViolinLookWire | null)[]; strips?: (StripLookWire | null)[]; bandwidth?: string | number;
+  };
+}
+
+/** The violin's or strip's part of `box_layout` (S30-S32, S35): their looks and the violin's bandwidth. Nothing when none is set. */
+function modeLayoutWire(draw: Extract<StatDrawData, { mode: "violin" | "strip" }>): BoxLayoutWire {
+  const m = drawMarks(draw);
+  if (draw.mode === "violin") {
+    const violins = violinLooksOf(draw, m);
+    const bw = m.modeLooks?.["*"]?.bandwidth;
+    return violins || bw ? { box_layout: { looks: [], ...(violins ? { violins } : {}), ...(bw ? { bandwidth: bandwidthFactor(bw) ?? bw } : {}) } } : {};
+  }
+  const strips = draw.mode === "strip" ? stripLooksOf(draw, m) : undefined;
+  return strips ? { box_layout: { looks: [], strips } } : {};
 }
 
 /** Plan item 53: the box looks (one wire object per plotted box) and the axis span a gap between groups made, when the draw has either. */
 export function boxLayoutWire(draw: StatDrawData | null): BoxLayoutWire {
+  if (draw && (draw.mode === "violin" || draw.mode === "strip")) return modeLayoutWire(draw);
   if (!draw || draw.mode !== "box") return {};
-  const looks = boxLooksOf(draw, drawMarks(draw));
+  const m = drawMarks(draw);
+  const looks = boxLooksOf(draw, m);
+  const curves = boxCurvesOf(draw, m);
+  const connect = boxConnectOf(draw, m);
   const first = draw.slots?.[0];
   const span = first?.span !== undefined && draw.slots?.every((s) => typeof s.x === "number") ? first.span : undefined;
-  return looks || span !== undefined ? { box_layout: { looks: looks ?? [], ...(span !== undefined ? { span } : {}) } } : {};
+  if (!looks && !curves && !connect && span === undefined) return {};
+  return { box_layout: { looks: looks ?? [], ...(span !== undefined ? { span } : {}), ...(curves ? { curves } : {}), ...(connect ? { connect } : {}) } };
 }
 
 export function comparisonWire(draw: StatDrawData | null): { comparisons?: ComparisonMarks } & ReturnType<typeof pageMarksWire> & ReturnType<typeof positionsWire> & BoxLayoutWire {

@@ -41,10 +41,11 @@ import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
 import type { CellFx } from "./cellFormulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
-import { columnTally, columnTypeOf } from "../../../lib/cellText";
+import { typeOfFor, useCellExtras } from "./useCellExtras";
 import { useRowBand } from "./useRowBand";
 import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
+import { useCellLooks } from "./useCellLooks";
 import GridRow, { type GridRowCursor, type GridRowProps } from "./GridRow";
 import GridStatsFooter from "./GridStatsFooter";
 import { timeColumnWidth, useColumnKinds } from "./useColumnKinds";
@@ -107,9 +108,7 @@ export interface GridViewportProps {
   onResizeEnd?: () => void;
   /** Double-click a header edge: autofit the column to a content sample. */
   onAutofitCol?: (col: number) => void;
-  /** P1.6b item 6 — see GridHeader's own doc for what each does; all three
-   *  optional together (omitting hides the badge, matching every existing
-   *  caller/test). */
+  /** P1.6b item 6 — see GridHeader's doc; all three optional together (omitted: no badge). */
   modelingTypeOf?: (col: number) => ModelingType;
   channelTypes?: Record<number, ModelingType>;
   onChangeChannelType?: (col: number, t: ModelingType | null) => void;
@@ -125,9 +124,8 @@ export interface GridViewportProps {
   columnProps?: Record<number, ColumnProps>;
   /** Double-click a header: the Long Name / Units / Comments editor. */
   onHeaderDoubleClick?: (col: number, e: React.MouseEvent) => void;
-  /** Worksheet view (lib/worksheetColumnView.ts): hidden value columns are not
-   *  drawn; the first `frozenCols` columns stay pinned while scrolling sideways.
-   *  `onShowCols` un-hides a run from the header's "hidden" marker. */
+  /** Worksheet view (lib/worksheetColumnView.ts): hidden columns are not drawn; the first `frozenCols` stay pinned;
+   *  `onShowCols` un-hides a run from the header's marker. */
   hiddenCols?: ReadonlySet<number>;
   /** Hidden source rows (gap marks) and the frozen display-row count (W27, W31). */
   rowView?: Pick<RowView, "hiddenRows" | "frozenRows">;
@@ -209,6 +207,7 @@ export default function GridViewport({
   fx,
 }: GridViewportProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const looks = useCellLooks(data.metadata);
   const { scroll, setScroll, metrics, onScroll } = useGridScroll(scrollRef);
   const { onRowNumClick, onHeaderClick } = useLineSelect(
     order,
@@ -216,12 +215,11 @@ export default function GridViewport({
     { toggle: onToggleColSelect, range: onSelectColRange },
   );
   const kindOf = useColumnKinds(data, columnProps); // dates, times, months and weekdays show and edit as such
-  const ownCellEdit = useCellEdit(onEditCell, undefined, kindOf, (c) => columnTypeOf({ data, columnProps }, c));
+  const ownCellEdit = useCellEdit(onEditCell, undefined, kindOf, typeOfFor(data, columnProps));
   const cellEdit = cursor?.cellEdit ?? ownCellEdit;
-  // Per-column number precision (each drawn column is scanned once per data change); a user display format wins.
   const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, kindOf), [data.time, data.values, columnProps, kindOf, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
-  const tally = useMemo(() => columnTally(data, columnProps), [data, columnProps]); // text cells and code cells per column, for the footer
   const shownFmt = useMemo(() => withFormulaText(fmtOf, formulaText), [fmtOf, formulaText]);
+  const { tally, complexOf } = useCellExtras(data, columnProps, shownFmt); // text and code counts for the footer, a complex cell as text
   const [colWidth, colCount] = [DEFAULT_COL_WIDTH, data.labels.length];
   const gutterWidth = gutterWidthFor(data.time.length + 1); // the ORIGINAL row numbers: a filter leaves them large
   // Per-column widths (MAIN_PLAN #3): resized columns override the default; -1 (x) too.
@@ -314,10 +312,12 @@ export default function GridViewport({
       frozenLeft={axis.frozenLeft}
       colPos={colPos}
       tintOf={tintOf}
+      lookOf={looks.of}
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
       fx={fx}
       masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
       codeOf={(c) => columnProps?.[c]?.missing}
+      complexOf={complexOf}
       hiddenBefore={entry ? 0 : band.gapOf(pos, r)}
       inWindow={!entry && !!plotRows && r >= plotRows.from && r <= plotRows.to}
     />

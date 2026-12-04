@@ -21,6 +21,7 @@ import { type ColumnTime, formatTimeCell } from "../../../lib/columnTime";
 import { parseTimeCell } from "../../../lib/columnTimeParse";
 import { fmtClockCell, fmtDateCell } from "./cellFormat";
 import type { ColumnType } from "../../../lib/cellText";
+import { formatComplex, readComplex } from "../../../lib/complexColumn";
 import { readMixedCell } from "../../../lib/columnTypeConvert";
 
 export interface CellEditTarget {
@@ -98,6 +99,13 @@ export function useCellEdit(
       // Blank -> NaN (a deliberate "missing" marker); otherwise the number,
       // read the way a paste reads it ("1,500" yes, "1,5" or "abc" no).
       const type = typeOf?.(at.col) ?? "number";
+      if (type === "complex") {
+        const z = readComplex(draft);
+        if (z && "error" in z) return onReject?.(draft, z.error), false;
+        close();
+        onCommit(at.row, at.col, Number.NaN, z ? formatComplex(z.re, z.im) : "");
+        return true;
+      }
       if (type !== "number") {
         const m = type === "mixed" ? readMixedCell(draft) : null; // a Text column keeps every draft as typed
         close();

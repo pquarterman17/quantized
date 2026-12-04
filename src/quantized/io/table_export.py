@@ -32,6 +32,7 @@ from datetime import UTC, datetime
 from quantized.csv_safe import neutralize_formula
 from quantized.heavy_import import heavy_imports
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
+from quantized.io.table_looks import ExportLooks, apply_looks
 
 __all__ = [
     "COLUMN_KINDS",
@@ -159,6 +160,8 @@ class ExportSheet:
     notes: Sequence[ExportNote] = ()
     #: Cell formulas, written as ``.xlsx`` formulas (CSV, TSV and PDF write the values).
     formulas: Sequence[ExportFormula] = ()
+    #: Fill, font colour, bold, italic, alignment (``io/table_looks.py``); ``.xlsx`` only.
+    looks: ExportLooks | None = None
 
 
 def _check(sheet: ExportSheet) -> int:
@@ -174,6 +177,8 @@ def _check(sheet: ExportSheet) -> int:
                 f"sheet {sheet.name!r}: a note points outside the table "
                 f"(row {n.row}, column {n.col})"
             )
+    if sheet.looks:
+        sheet.looks.check(next(iter(rows)), len(sheet.columns))
     for c in sheet.columns:
         if c.kind not in COLUMN_KINDS:
             raise ValueError(f"column {c.name!r}: unknown kind {c.kind!r}")
@@ -357,6 +362,10 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
                 text = _xlsx_formula(fx.text, first - 1)
                 if text is not None:
                     ws.cell(row=first + fx.row, column=fx.col + 1).value = text
+        if sheet.looks:
+            with heavy_imports("openpyxl", "openpyxl.styles"):
+                from openpyxl import styles
+            apply_looks(ws, sheet.looks, first, n_rows, len(sheet.columns), styles)
         for k, c in enumerate(sheet.columns, start=1):
             if c.kind in ("datetime", "time"):
                 for row_cells in ws.iter_rows(min_row=first, min_col=k, max_col=k):

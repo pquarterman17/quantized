@@ -18,6 +18,7 @@ import { panelRangeKey } from "./panelKey";
 import { applyLinks, linksOf, type PanelLinks } from "./panelLinks";
 import { sharesXWithPanelBelow } from "./panelLayout";
 import { isBlankTitle } from "./sharedAxisTitle";
+import { applyPlaces, placeOf, type PlaceRect } from "./panelPlace";
 
 export { MAX_PANEL_VIEWS } from "./panelViewsSanitize";
 
@@ -51,6 +52,8 @@ export interface PanelView {
   legendTitle?: string;
   /** X and/or Y linked to another panel of the page: its range is the source's, straight or `factor * source + offset` (lib/panelLinks.ts). */
   links?: PanelLinks;
+  /** Where the panel's frame stands on the page: `[left, top, width, height]`, fractions of the page from its top left (lib/panelPlace.ts). */
+  place?: PlaceRect;
 }
 
 /** The curve keys a panel takes (the Line and Symbol tabs of the curve popup); the rest of a `SeriesStyle` is the page's business. */
@@ -134,7 +137,7 @@ export function ownPanelView(views: PanelViews | null | undefined, key: string):
     xLim: lim(o.xLim), yLim: lim(o.yLim), xLog: bool(o.xLog), yLog: bool(o.yLog), xStep: step(o.xStep), yStep: step(o.yStep),
     xAxisLabel: text(o.xAxisLabel), yAxisLabel: text(o.yAxisLabel), showGrid: bool(o.showGrid),
     seriesStyles: perCurve(o.seriesStyles, styleOf), seriesLabels: perCurve(o.seriesLabels, (v) => (typeof v === "string" && v.length <= 200 ? v : undefined)),
-    links: linksOf(o.links), showLegend: o.showLegend === false ? false : undefined, legendTitle: typeof o.legendTitle === "string" && o.legendTitle.length <= 200 ? o.legendTitle : undefined,
+    links: linksOf(o.links), showLegend: o.showLegend === false ? false : undefined, legendTitle: typeof o.legendTitle === "string" && o.legendTitle.length <= 200 ? o.legendTitle : undefined, place: placeOf(o.place),
     ...(fx || fy ? { fmt: { ...(fx ? { x: fx } : {}), ...(fy ? { y: fy } : {}) } } : {}),
   };
   for (const k of Object.keys(out) as (keyof PanelView)[]) if (out[k] === undefined) delete out[k];
@@ -205,7 +208,9 @@ export function resolveSpatialViews(panels: readonly SpatialPanel[], views: Pane
   });
   // a link reads the range its source panel draws (its own override included): resolved over the panels with their views applied
   const linked = applyLinks(out, keys, owns.map((o) => o?.links));
-  return changed || linked !== out ? [...linked] : panels;
+  // then where each frame stands on the page (the ranges above do not depend on it)
+  const placed = applyPlaces(linked, owns.map((o) => o?.place));
+  return changed || placed !== out ? [...placed] : panels;
 }
 
 /** The panels (indices) that draw ONE shared X axis with panel `index`: Origin draws it once, below the run of flush panels that

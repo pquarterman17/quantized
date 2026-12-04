@@ -10,6 +10,7 @@
 // matching sentence for the chosen target so nobody expects a data column to
 // recalculate. Apply is one undo step (store/setColumnValuesRun.ts).
 
+import { complexReadNote } from "../../../lib/complexFormulaNote";
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
@@ -295,6 +296,11 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
         {!shown && target.kind === "new" && blankNote(evaluation) && (
           <div className="qzk-ds-meta" style={{ whiteSpace: "normal" }}>
             {blankNote(evaluation)}
+          </div>
+        )}
+        {!shown && complexReadNote(ds, deferredExpr) && (
+          <div className="qzk-ds-meta" role="note" style={{ whiteSpace: "normal" }}>
+            {complexReadNote(ds, deferredExpr)}
           </div>
         )}
         {complexResult && (

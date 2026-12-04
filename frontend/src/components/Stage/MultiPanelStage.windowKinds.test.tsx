@@ -158,7 +158,7 @@ describe("a spatial panel set draws the window on the panels of its sheet", () =
     const sheet = created.find((c) => (c.data[0] as number[]).length === 24)!;
     expect(created.map((c) => (c.data[0] as number[]).length).sort((p, q) => p - q)).toEqual([4, 24]);
     expect(sheet.data[0]).toEqual(rowsIn(WINDOW.from, WINDOW.to).map(xOf));
-    expect((sheet.data[1] as (number | null)[]).filter((v) => v !== null)).toEqual(rowsIn(WINDOW.from, WINDOW.to, [25]).map((r) => 2 * r));
+    expect((sheet.data[1] as (number | null)[]).filter((v) => v != null)).toEqual(rowsIn(WINDOW.from, WINDOW.to, [25]).map((r) => 2 * r));
     const chip = screen.getByRole("status").textContent ?? "";
     expect(chip).toContain("rows 21-44 of 200");
     expect(chip).toContain("panels of other sheets draw every row");
@@ -171,7 +171,7 @@ describe("a spatial panel set draws the window on the panels of its sheet", () =
     render(<MultiPanelStage composition={composition} />);
     await waitFor(() => expect(created.length).toBe(1));
     expect((created[0].data[0] as number[]).length).toBe(24);
-    expect((created[0].data[1] as (number | null)[]).filter((v) => v !== null)).toHaveLength(23);
+    expect((created[0].data[1] as (number | null)[]).filter((v) => v != null)).toHaveLength(23);
     expect(screen.getByRole("status").textContent).not.toContain("other sheets");
   });
 });

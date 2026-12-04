@@ -12,7 +12,7 @@ import { openLayerContents, openPlotSetup, plotSelectedTogether } from "../lib/p
 import { cycleAxisScale, cycleTickMode } from "../lib/plotview";
 import { TURNED_TOOL_NOTE, turnedOf } from "../lib/uplotOrient";
 import type { Action } from "../store/commands";
-import { openFigureDialog } from "../store/figureDialogs";
+import { openFigureDialog, useFigureDialog } from "../store/figureDialogs";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { onLoadFailure, runLazy } from "./fileCommands";
@@ -210,6 +210,13 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       section: "Layout",
       label: "Multi-panel fit (letterbox / fill)",
       run: () => s().cyclePanelFit(),
+    },
+    {
+      id: "arrange-panels",
+      group: "Plot",
+      section: "Layout",
+      label: "Arrange panels",
+      run: () => (s().composition?.kind === "spatial" ? useFigureDialog.setState((d) => ({ arrange: !d.arrange })) : s().setStatus("Arrange panels needs an imported page")),
     },
     {
       id: "page-setup",

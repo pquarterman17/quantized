@@ -26,6 +26,7 @@ import {
 } from "./statDrawMarks";
 import type { StatDrawData } from "./statRender";
 import { slotPlan } from "./statRenderSlots";
+import { curveExtents } from "./statCurveExtent";
 
 export type CategoricalDraw = Extract<StatDrawData, { mode: "box" | "strip" | "violin" | "bar" }>;
 
@@ -75,7 +76,7 @@ function span(d: CategoricalDraw): number {
   const b = bare(d);
   const m = drawMarks(b);
   const [lo, hi] =
-    b.mode === "box" ? boxValueDomain(b.boxes, m) : b.mode === "strip" ? stripValueDomain(b)
+    b.mode === "box" ? boxValueDomain(b.boxes, m, curveExtents(b, m)) : b.mode === "strip" ? stripValueDomain(b)
       : b.mode === "violin" ? violinValueDomain(b, m) : barDomain(b, m);
   return hi - lo;
 }

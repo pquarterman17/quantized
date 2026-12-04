@@ -15,6 +15,8 @@ import { DASH_KINDS } from "./dashListUi";
 import { dashPattern, validDashList } from "./dashList";
 import { KIND_OUTLINE } from "./symbolGeometry";
 import type { BoxStyle } from "./boxGlyph";
+import { cleanConnect, cleanCurve, type ConnectLook, type CurveLook } from "./boxConnect";
+import { cleanModeKeys, type ModeLookExtra } from "./statModeLook";
 
 export { BOX_STYLES, type BoxStyle } from "./boxGlyph";
 
@@ -48,6 +50,8 @@ export interface PointsLook {
   size?: number;
   shape?: string;
   fill?: string;
+  /** Edge colour; absent = the fill's. */
+  edge?: string;
   opacity?: number;
 }
 export type PercentileKey = number | "min" | "max";
@@ -55,7 +59,7 @@ export interface PercentileLook extends MarkLook {
   p: PercentileKey;
 }
 
-export interface BoxLook {
+export interface BoxLook extends ModeLookExtra {
   style?: BoxStyle;
   fillColor?: string;
   fillAlpha?: number;
@@ -79,6 +83,10 @@ export interface BoxLook {
   percentiles?: PercentileLook[];
   /** The raw points of the box (shown by the plot's own Points setting): place, jitter, size, shape, colour, opacity. */
   points?: PointsLook;
+  /** The connect line over the groups: the PLOT's, read from the "all groups" look only (`lib/boxConnect`). */
+  connect?: ConnectLook;
+  /** The curve beside this group's box (`lib/boxConnect`). */
+  curve?: CurveLook;
 }
 export type BoxLooks = Record<string, BoxLook>;
 
@@ -114,6 +122,7 @@ function cleanPoints(raw: unknown): PointsLook | undefined {
   if (num(o.size, 1, 20)) out.size = o.size;
   if (typeof o.shape === "string" && MARK_SHAPES.includes(o.shape)) out.shape = o.shape;
   if (colour(o.fill)) out.fill = o.fill.toLowerCase();
+  if (colour(o.edge)) out.edge = o.edge.toLowerCase();
   if (num(o.opacity, 0, 1)) out.opacity = o.opacity;
   return Object.keys(out).length ? out : undefined;
 }
@@ -156,6 +165,11 @@ export function cleanBoxLook(raw: unknown): BoxLook | undefined {
   if (pcts) out.percentiles = pcts;
   const pts = cleanPoints(o.points);
   if (pts) out.points = pts;
+  const connect = cleanConnect(o.connect);
+  if (connect) out.connect = connect;
+  const curve = cleanCurve(o.curve);
+  if (curve) out.curve = curve;
+  Object.assign(out, cleanModeKeys(o)); // the violin's, strip's and paired plot's own keys (`lib/statModeLook`)
   return Object.keys(out).length ? (out as BoxLook) : undefined;
 }
 
@@ -178,9 +192,10 @@ export function lookOf(looks: BoxLooks | undefined, name: string): BoxLook | und
   return all && own ? { ...all, ...own } : (own ?? all);
 }
 
-/** The keys that change how the glyph is drawn (the gap between groups moves boxes, it does not restyle one). */
+/** The keys that change how the glyph is drawn (the gap between groups moves boxes, the connect line and the curve are drawn beside the
+ *  glyph: none of them restyles a box). */
 export function hasGlyphLook(look: BoxLook | undefined): look is BoxLook {
-  return !!look && Object.keys(look).some((k) => k !== "gap");
+  return !!look && Object.keys(look).some((k) => k !== "gap" && k !== "connect" && k !== "curve");
 }
 
 // ---- the wire: one resolved object per group ----
@@ -218,7 +233,7 @@ const MARK_DEFAULT: Record<"outliers" | "mean" | "median", { shape: string; size
   outliers: { shape: "circle", size: 5 }, mean: { shape: "square", size: 6 }, median: { shape: "circle", size: 6 },
 };
 
-function markWire(m: MarkLook | undefined, def: { shape: string; size: number }, base: string, visible: boolean): MarkWire | null {
+export function markWire(m: MarkLook | undefined, def: { shape: string; size: number }, base: string, visible: boolean): MarkWire | null {
   if (!(m?.on ?? visible)) return null;
   const shape = m?.shape ?? def.shape;
   const edge = m?.edge ?? base;
@@ -228,7 +243,7 @@ function markWire(m: MarkLook | undefined, def: { shape: string; size: number },
 /** The raw points' wire object: the unset parts are what the plot draws its points with (a 4 pt circle in the box's colour at 55 % opacity). */
 export function pointsWire(p: PointsLook, base: string, jitter: number): NonNullable<BoxLookWire["points"]> {
   const shape = p.shape ?? "circle";
-  return { where: p.where ?? "over", jitter: p.jitter ?? jitter, size: p.size ?? 4, shape, fill: OPEN_MARK_SHAPES.has(shape) ? null : (p.fill ?? base), edge: p.fill ?? base, opacity: p.opacity ?? 0.55 };
+  return { where: p.where ?? "over", jitter: p.jitter ?? jitter, size: p.size ?? 4, shape, fill: OPEN_MARK_SHAPES.has(shape) ? null : (p.fill ?? base), edge: p.edge ?? p.fill ?? base, opacity: p.opacity ?? 0.55 };
 }
 
 /** The wire object of a group drawn in `base` (a hex): every unset part takes the screen's long-standing default. `outliersShown`: the
@@ -276,5 +291,6 @@ export function boxLooksWire(looks: BoxLooks | undefined, labels: readonly strin
 /** The nominal width of a box in percent of its slot, the one the width field starts from. */
 export const DEFAULT_WIDTH = BOX_DEFAULTS.width;
 
-/** Do the looks ask for a percentile symbol (which needs the group's raw values, not only its box statistics)? */
-export const looksNeedValues = (looks: BoxLooks | undefined): boolean => Object.values(looks ?? {}).some((l) => !!l.percentiles?.length);
+/** Do the looks ask for a percentile symbol, a curve, or a connect line of percentiles or points (which need the group's raw values, not only its box statistics)? */
+export const looksNeedValues = (looks: BoxLooks | undefined): boolean =>
+  Object.values(looks ?? {}).some((l) => !!l.percentiles?.length || !!l.curve || l.connect?.what === "percentile" || l.connect?.what === "points");

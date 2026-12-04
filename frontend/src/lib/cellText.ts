@@ -20,9 +20,10 @@
 // left out, shown in the sheet's footer and in the plot's status); a worksheet export and Copy write the text.
 
 import { CELL_MASK_KEY, maskOf, withSidecar } from "./cellMask";
+import { formatComplex, imagColumn, withEditComplex } from "./complexColumn";
 import type { DataStruct, Dataset } from "./types";
 
-export type ColumnType = "number" | "text" | "mixed";
+export type ColumnType = "number" | "text" | "mixed" | "complex";
 
 /** One text cell to write: `text` "" clears it (the cell is blank). */
 export interface TextEdit {
@@ -52,12 +53,15 @@ export function textCellCount(data: Pick<DataStruct, "values" | "metadata">, col
 /** The type of column `col`: the user's choice, else Text and numbers when it holds text cells, else Number. */
 export function columnTypeOf(ds: Pick<Dataset, "data" | "columnProps">, col: number): ColumnType {
   const t = ds.columnProps?.[col]?.type;
-  if (t === "text" || t === "mixed") return t;
+  if (t === "text" || t === "mixed" || t === "complex") return t;
   return col >= 0 && textCellCount(ds.data, col) > 0 ? "mixed" : "number";
 }
 
-/** The text a cell shows and copies: its text, else undefined (a number or a blank). */
-export const shownText = cellTextAt;
+/** The text a cell copies and exports: its text, or a complex cell as `a + bi` at full precision; else undefined (a number or a blank). */
+export function copiedText(ds: Pick<Dataset, "data" | "columnProps">, row: number, col: number): string | undefined {
+  if (col < 0) return undefined;
+  return cellTextAt(ds.data, row, col) ?? (ds.columnProps?.[col]?.type === "complex" ? formatComplex(ds.data.values[row]?.[col] ?? Number.NaN, imagColumn(ds.data, col)?.[row]) || undefined : undefined);
+}
 
 /** `data` with `edits` written: a non-empty text sets the cell blank and stores the text; "" removes the cell's text.
  *  Rows or columns outside the sheet are skipped (the caller counts them). The same object when nothing changes. */
@@ -94,8 +98,10 @@ export function withoutCellTexts(data: DataStruct, cells: readonly { row: number
 
 /** The text half of a cell edit or paste: an edit with `text` writes it, any other write to a cell of the column ends the
  *  text that cell held (a number or a blank was written there). */
-export function withEditTexts(data: DataStruct, edits: readonly { row: number; col: number; text?: string }[]): DataStruct {
-  const cells = edits.filter((e) => e.col >= 0);
+export function withEditTexts(data: DataStruct, edits: readonly { row: number; col: number; text?: string }[], props?: Dataset["columnProps"]): DataStruct {
+  const complex = (c: number) => props?.[c]?.type === "complex";
+  if (edits.some((e) => complex(e.col))) data = withEditComplex(data, edits.filter((e) => complex(e.col)));
+  const cells = edits.filter((e) => e.col >= 0 && !complex(e.col));
   const withText = cells.flatMap((e) => (e.text === undefined ? [] : [{ row: e.row, col: e.col, text: e.text }]));
   return withoutCellTexts(withText.length ? withCellTexts(data, withText) : data, cells.filter((e) => e.text === undefined));
 }
@@ -121,7 +127,7 @@ export function columnTally(data: DataStruct, props: Dataset["columnProps"]): Co
     for (let r = 0; r < cells.length; r++) {
       const v = cells[r];
       if (typeof v === "string" && v !== "" && !words.includes(v) && cellTextAt(data, r, c) !== undefined) out.textBy[c] = (out.textBy[c] ?? 0) + 1;
-      else if (typeof v === "number" && nums.includes(v) && Number.isNaN(data.values[r]?.[c] ?? Number.NaN)) out.codeBy[c] = (out.codeBy[c] ?? 0) + 1;
+      else if (typeof v === "number" && (nums.includes(v) || nums.includes(imagColumn(data, c)?.[r] as number)) && Number.isNaN(data.values[r]?.[c] ?? Number.NaN)) out.codeBy[c] = (out.codeBy[c] ?? 0) + 1;
     }
     out.text += out.textBy[c] ?? 0;
     out.code += out.codeBy[c] ?? 0;

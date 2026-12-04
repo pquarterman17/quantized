@@ -14,6 +14,7 @@ import { textColumnRowCount, worksheetTextColumns } from "../components/Stage/wo
 import { worksheetTableWire } from "../components/Stage/worksheet/worksheetTable";
 import { worksheetNotesWire } from "../components/Stage/worksheet/worksheetNotesWire";
 import { worksheetFormulasWire } from "../components/Stage/worksheet/worksheetFormulasWire";
+import { worksheetLooksWire } from "../components/Stage/worksheet/worksheetLooksWire";
 import { noteCount } from "../lib/cellNotes";
 import { allMasked } from "../lib/cellMask";
 import { hiddenRowSet } from "../lib/cellMask";
@@ -95,7 +96,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
         const kept = new Set(rows);
         blankedMasks += allMasked(ds.data).filter((c) => kept.has(c.row)).length;
       }
-      sheets.push({ name, columns: worksheetTableWire(ds, rows, skip, header && answer.comments === true, answer.skipMasked === true), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [], formulas: fmt === "xlsx" ? worksheetFormulasWire(ds, rows, skip) : [] });
+      sheets.push({ name, columns: worksheetTableWire(ds, rows, skip, header && answer.comments === true, answer.skipMasked === true), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [], formulas: fmt === "xlsx" ? worksheetFormulasWire(ds, rows, skip) : [], looks: fmt === "xlsx" ? worksheetLooksWire(ds, rows, skip) : undefined });
     }
     if (sheets.length === 0) throw new Error("the worksheets are no longer loaded");
     if (fmt === "xlsx" || fmt === "pdf") {

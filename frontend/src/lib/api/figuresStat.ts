@@ -2,8 +2,10 @@
 // (`routes/export_statplots`), split out of `figures.ts` (its 500-line module
 // ceiling). `figures.ts` re-exports everything here, so no importer changed.
 
+import type { ConnectWire, CurveWire } from "../boxConnect";
 import type { BoxLookWire } from "../boxLook";
 import type { BoxRule } from "../boxRule";
+import type { StripLookWire, ViolinLookWire } from "../statModeLookWire";
 import type { ComparisonMarks } from "../statComparisons";
 import type { StatInsetWire } from "../statInset";
 import { postDownload } from "./http";
@@ -101,7 +103,10 @@ export interface StatplotFigureSpec {
   /** The x of every box (1-based slot units) on an Origin page with proven box positions (`lib/statGroupPositions`); absent = x = 1..N. */
   x_positions?: number[] | null;
   /** Plan item 53: the boxes' looks (one wire object per plotted box, null = none) and the axis span (`lib/boxLook`, `Stage/statExportDomain`). */
-  box_layout?: { looks: (BoxLookWire | null)[]; span?: number } | null;
+  box_layout?: {
+    looks: (BoxLookWire | null)[]; span?: number; curves?: (CurveWire | null)[]; connect?: ConnectWire;
+    violins?: (ViolinLookWire | null)[]; strips?: (StripLookWire | null)[]; bandwidth?: string | number;
+  } | null;
   color_legend?: string[] | null;
   /** Where the colour legend stands (`legendPlace`): Origin's own place ("at", with `legend_at`), a corner that covers nothing, or outside the
    *  plot above the `n=` captions ("outside", in `legend_rows` rows): one rule for screen and figure. */
@@ -167,7 +172,7 @@ export interface StatplotFigureSpec {
    *  (`data` = `[before, after]`), lollipop (one list per group), or a stacked multi-column histogram. */
   dist3?:
     | { type: "sideviolin"; style: "half" | "split"; slots: number[]; sides: ("left" | "right")[]; slot_labels: string[]; levels: string[]; bw: "scott" | "silverman" | number; marks?: "median" | "quartiles" | "both"; mean?: boolean; rain?: boolean; legend?: boolean; breaks?: [number, number][] }
-    | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; legend?: boolean; breaks?: [number, number][] }
+    | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; lines?: boolean; line_width?: number; legend?: boolean; breaks?: [number, number][] }
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string; cutoff?: number }
     | {

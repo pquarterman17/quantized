@@ -11,7 +11,7 @@
 // Ctrl+Z to reverse would not be a usable undo model.
 
 import { copyText } from "../../../lib/clipboard";
-import { cellTextAt, columnTypeOf } from "../../../lib/cellText";
+import { columnTypeOf, copiedText } from "../../../lib/cellText";
 import { columnTimeKind } from "../../../lib/columnKind";
 import { isoText } from "../../../lib/columnTime";
 import { parseTimeCell } from "../../../lib/columnTimeParse";
@@ -32,7 +32,7 @@ import {
 import type { SeriesDirection, SeriesUnit } from "../../../lib/gridSeries";
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import { mirrorBlockWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
-import { notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
+import { looksAfter, notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
 import { useApp } from "../../../store/useApp";
 import { askThenEdit } from "./keptFormulaView";
 import { runSeriesFill } from "./seriesFillRun";
@@ -141,7 +141,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     },
     typeAt: (c) => {
       const t = ds && c >= 0 ? columnTypeOf(ds, c) : "number";
-      return t === "number" ? undefined : t; // a Text or Text and numbers column takes text
+      return t === "number" ? undefined : t; // a Text, Text and numbers or complex column takes text
     },
   };
   const hasBlock = rows.length > 0 && cols.length > 0;
@@ -157,7 +157,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
   /** The block as the grid displays it (categorical labels, blanks). */
   function displayGrid(block: number[]): string[][] {
     // A date goes out as ISO text (lossless, and any pattern reads it back); a time, month or weekday as its number.
-    return block.map((r) => cols.map((c) => (ds && c >= 0 && cellTextAt(ds.data, r, c)) || (ds && columnTimeKind(ds, c)?.kind === "date" ? isoText(src.valueAt(r, c)) : clipboardCellText(src.valueAt(r, c), c >= 0 ? src.levelsAt?.(c) : null))));
+    return block.map((r) => cols.map((c) => (ds && copiedText(ds, r, c)) || (ds && columnTimeKind(ds, c)?.kind === "date" ? isoText(src.valueAt(r, c)) : clipboardCellText(src.valueAt(r, c), c >= 0 ? src.levelsAt?.(c) : null))));
   }
 
   function copyBlock() {
@@ -287,7 +287,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
 
   function fillDown() {
     if (refused() || mirrorRefused(cols)) return;
-    const edits = fillDownEdits(viewRows(), cols, bounds, src.valueAt, (r, c) => (ds && c >= 0 ? cellTextAt(ds.data, r, c) : undefined));
+    const edits = fillDownEdits(viewRows(), cols, bounds, src.valueAt, (r, c) => (ds ? copiedText(ds, r, c) : undefined));
     if (edits.length === 0) {
       src.setStatus("select at least two rows to fill down");
       return;
@@ -350,7 +350,9 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       // A cut MOVES the notes: the cleared cells give them up here, and the paste record (taken at copy time) attaches them.
       // Say so when it did: a cut with no paste after it has taken the notes off the sheet (Undo puts them back).
       ask(cols, () => {
-        notesAfter(setCellBlock(src.datasetId, edits, "cut cells"), (m) => {
+        const cut = setCellBlock(src.datasetId, edits, "cut cells");
+        looksAfter(cut, (m) => m.clearLooks(src.datasetId, edits)); // the cut cells give up their own looks too (the copy record carries them)
+        notesAfter(cut, (m) => {
           const moved = m.clearNotes(src.datasetId, edits);
           if (moved > 0) src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"} and ${moved} note${moved === 1 ? "" : "s"} — paste to move them, Undo to put them back`);
         });

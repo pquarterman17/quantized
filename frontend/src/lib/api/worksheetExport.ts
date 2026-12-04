@@ -25,6 +25,8 @@ export interface WorksheetExportSheet {
   columns: TableColumnWire[];
   /** Cell notes, written as Excel comments (routes/export_table.py `TableNote`); CSV and TSV drop them. */
   notes?: { row: number; col: number; text: string }[];
+  /** Fill, font colour, bold, italic and alignment (io/table_looks.py), written to Excel only; absent without looks. */
+  looks?: import("../../components/Stage/worksheet/worksheetLooksWire").TableLooksWire;
   /** Cell formulas, written as Excel formulas only where Excel computes the same (components/Stage/worksheet/worksheetFormulasWire.ts); CSV, TSV and PDF write the values. */
   formulas?: { row: number; col: number; text: string }[];
 }

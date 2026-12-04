@@ -12,6 +12,7 @@
 // column, 0..n-1 are value channels. Callers pass that space straight through.
 
 import { toNumber } from "./fortranNumber";
+import { formatComplex, readComplex } from "./complexColumn";
 import { readMixedCell } from "./columnTypeConvert";
 
 /** One cell to write. `value` is NaN for a blank source cell — the same
@@ -38,7 +39,7 @@ export interface PasteBounds {
   timeParse?: (col: number, text: string) => { value: number } | { error: string } | null;
   /** The type of a column that takes text (lib/cellText.ts), undefined for a Number column: a Text column keeps a pasted
    *  cell as text, a Text and numbers column reads it as a number or text (a digit string with leading zeros stays text). */
-  typeAt?: (col: number) => "text" | "mixed" | undefined;
+  typeAt?: (col: number) => "text" | "mixed" | "complex" | undefined;
 }
 
 export interface PasteResult {
@@ -141,6 +142,14 @@ export function pasteEdits(
       }
       const kind = col >= 0 ? bounds.typeAt?.(col) : undefined;
       if (kind) {
+        if (kind === "complex") {
+          const z = readComplex(cells[c]); // a complex column keeps `a+bi` as the canonical text; the store reads it again
+          if (z && "error" in z) {
+            firstRefusal ??= z.error;
+            skippedCells++;
+          } else edits.push({ row, col, value: Number.NaN, text: z ? formatComplex(z.re, z.im) : "" });
+          continue;
+        }
         const m = kind === "mixed" ? readMixedCell(cells[c]) : null;
         if (m && "number" in m) edits.push({ row, col, value: m.number });
         else edits.push({ row, col, value: Number.NaN, text: m ? m.text : cells[c] });

@@ -89,7 +89,7 @@ describe("runs, names, refusals, notes", () => {
   it("saved options are validated when read", () => {
     expect(readRadarOptions({ rings: 99, start: 400, scale: "x", labels: 1.5, tickLabels: "off", counterClockwise: false, rTo: 1, rFrom: 2 })).toEqual({ tickLabels: "off", rFrom: 2 });
     expect(readRadarOptions(null)).toEqual({});
-    expect(readChartView({ kind: "smith" })).toBeUndefined();
+    expect(readChartView({ kind: "wind" })).toBeUndefined();
     expect(readChartView({ kind: "radar", rings: 3 })).toEqual({ kind: "radar", rings: 3 });
   });
 });

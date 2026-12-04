@@ -9254,6 +9254,11 @@ export interface components {
             file_order?: boolean;
             /** Path */
             path?: string | null;
+            /**
+             * Raw Dates
+             * @default false
+             */
+            raw_dates?: boolean;
             /** Token */
             token?: string | null;
         };
@@ -9343,10 +9348,19 @@ export interface components {
         };
         /**
          * BoxLayoutFields
-         * @description ``looks`` is parallel to the plotted groups (``None``: a box with no look); ``span``: the
-         *     axis runs 0.5 .. 0.5 + span (absent: the number of slots).
+         * @description ``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or
+         *     curve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the
+         *     number of slots).
          */
         BoxLayoutFields: {
+            /** Bandwidth */
+            bandwidth?: ("scott" | "silverman") | number | null;
+            connect?: components["schemas"]["ConnectFields"] | null;
+            /**
+             * Curves
+             * @default []
+             */
+            curves?: (components["schemas"]["CurveFields"] | null)[];
             /**
              * Looks
              * @default []
@@ -9354,6 +9368,16 @@ export interface components {
             looks?: (components["schemas"]["BoxLookFields"] | null)[];
             /** Span */
             span?: number | null;
+            /**
+             * Strips
+             * @default []
+             */
+            strips?: (components["schemas"]["PointsFields"] | null)[];
+            /**
+             * Violins
+             * @default []
+             */
+            violins?: (components["schemas"]["ViolinLookFields"] | null)[];
         };
         /** BoxLookFields */
         BoxLookFields: {
@@ -10105,6 +10129,32 @@ export interface components {
             level?: number;
             /** X */
             x: (number | null)[];
+        };
+        /**
+         * ConnectFields
+         * @description The connect line over the plotted groups: what it joins, and where it starts a new line
+         *     (``breaks`` is parallel to the plotted groups).
+         */
+        ConnectFields: {
+            at?: components["schemas"]["PointAtFields"] | null;
+            /** Breaks */
+            breaks: boolean[];
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: number[] | null;
+            /**
+             * P
+             * @default 50
+             */
+            p?: number;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "mean" | "median" | "percentile" | "points";
+            /** Width */
+            width: number;
         };
         /** ConsolidatedItem */
         ConsolidatedItem: {
@@ -10938,6 +10988,27 @@ export interface components {
             area: number;
             /** I */
             i: number;
+        };
+        /**
+         * CurveFields
+         * @description The curve beside one box: normal or kernel, colours, width, the box's half width.
+         */
+        CurveFields: {
+            /** Color */
+            color: string;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            /** Half */
+            half: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "normal" | "kernel";
+            /** Width */
+            width: number;
         };
         /** CurveOffset */
         CurveOffset: {
@@ -15530,6 +15601,13 @@ export interface components {
              * @default true
              */
             legend?: boolean;
+            /** Line Width */
+            line_width?: number | null;
+            /**
+             * Lines
+             * @default true
+             */
+            lines?: boolean;
             /**
              * Tol
              * @default 0
@@ -16560,6 +16638,21 @@ export interface components {
             y: number[][];
         };
         /**
+         * PointAtFields
+         * @description Where the points of a "points" line stand, per plotted group: the box's half width in slot
+         *     units, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it.
+         */
+        PointAtFields: {
+            /** Half */
+            half: number[];
+            /** Jitter */
+            jitter: number[];
+            /** Labels */
+            labels: string[];
+            /** Where */
+            where: ("over" | "left" | "right")[];
+        };
+        /**
          * PointsFields
          * @description The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.
          */
@@ -16670,6 +16763,8 @@ export interface components {
             r_ticks?: number[] | null;
             /** @description Draw a radar chart (spoke per row, polygon per column), not polar lines. */
             radar?: components["schemas"]["RadarSpec"] | null;
+            /** @description Draw a Smith chart (reflection coefficient of two columns), not polar lines. */
+            smith?: components["schemas"]["SmithSpec"] | null;
             /**
              * Theta Direction
              * @description Direction the angle increases.
@@ -18711,6 +18806,113 @@ export interface components {
              */
             xray_wavelength?: number;
         };
+        /** SmithArc */
+        SmithArc: {
+            /**
+             * A0
+             * @description Start angle, degrees, counter-clockwise.
+             */
+            a0: number;
+            /**
+             * A1
+             * @description End angle, degrees, counter-clockwise (after a0).
+             */
+            a1: number;
+            /** Cx */
+            cx: number;
+            /** Cy */
+            cy: number;
+            /** R */
+            r: number;
+        };
+        /** SmithCircle */
+        SmithCircle: {
+            /** Cx */
+            cx: number;
+            /** Cy */
+            cy: number;
+            /** R */
+            r: number;
+        };
+        /** SmithLabel */
+        SmithLabel: {
+            /**
+             * Dx
+             * @default 0
+             */
+            dx?: number;
+            /**
+             * Dy
+             * @default 0
+             */
+            dy?: number;
+            /**
+             * Ha
+             * @default center
+             * @enum {string}
+             */
+            ha?: "left" | "center" | "right";
+            /** Text */
+            text: string;
+            /**
+             * Va
+             * @default center
+             * @enum {string}
+             */
+            va?: "top" | "center" | "bottom";
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** SmithPointLabel */
+        SmithPointLabel: {
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * SmithSpec
+         * @description The Smith canvas' geometry and texts, all explicit (Gamma coordinates: x right, y UP).
+         */
+        SmithSpec: {
+            /** Arcs */
+            arcs?: components["schemas"]["SmithArc"][];
+            /**
+             * Caption
+             * @description What the two columns were read as.
+             * @default
+             */
+            caption?: string;
+            /** Circles */
+            circles?: components["schemas"]["SmithCircle"][];
+            /**
+             * Gamma
+             * @description Gamma of each row; None where nothing is drawn.
+             */
+            gamma: ([
+                number,
+                number
+            ] | null)[];
+            /** Labels */
+            labels?: components["schemas"]["SmithLabel"][];
+            /**
+             * Name
+             * @description The legend text of the trace.
+             * @default
+             */
+            name?: string;
+            /**
+             * Note
+             * @description The sentence under the chart.
+             */
+            note?: string | null;
+            /** Point Labels */
+            point_labels?: components["schemas"]["SmithPointLabel"][];
+        };
         /** SourceStat */
         SourceStat: {
             /** Path */
@@ -19812,6 +20014,20 @@ export interface components {
             /** Y */
             y?: number[] | null;
         };
+        /** TableCellLook */
+        TableCellLook: {
+            /** Col */
+            col: number;
+            look: components["schemas"]["TableLook"];
+            /** Row */
+            row: number;
+        };
+        /** TableColLook */
+        TableColLook: {
+            /** Col */
+            col: number;
+            look: components["schemas"]["TableLook"];
+        };
         /**
          * TableColumn
          * @description One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)
@@ -19858,6 +20074,40 @@ export interface components {
             text: string;
         };
         /**
+         * TableLook
+         * @description One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments.
+         */
+        TableLook: {
+            /** Align */
+            align?: ("left" | "center" | "right") | null;
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Color */
+            color?: string | null;
+            /** Fill */
+            fill?: string | null;
+            /**
+             * Italic
+             * @default false
+             */
+            italic?: boolean;
+        };
+        /**
+         * TableLooks
+         * @description Looks of one sheet, 0-based exported data row and column numbers (a column is ONE record).
+         */
+        TableLooks: {
+            /** Cells */
+            cells?: components["schemas"]["TableCellLook"][];
+            /** Cols */
+            cols?: components["schemas"]["TableColLook"][];
+            /** Rows */
+            rows?: components["schemas"]["TableRowLook"][];
+        };
+        /**
          * TableNote
          * @description A cell note: 0-based data row and column of the exported table, and its text.
          */
@@ -19869,12 +20119,19 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** TableRowLook */
+        TableRowLook: {
+            look: components["schemas"]["TableLook"];
+            /** Row */
+            row: number;
+        };
         /** TableSheet */
         TableSheet: {
             /** Columns */
             columns: components["schemas"]["TableColumn"][];
             /** Formulas */
             formulas?: components["schemas"]["TableFormula"][];
+            looks?: components["schemas"]["TableLooks"] | null;
             /**
              * Name
              * @default Sheet1
@@ -20623,6 +20880,33 @@ export interface components {
              * @enum {string}
              */
             method?: "bartlett" | "levene" | "brown-forsythe" | "f-test";
+        };
+        /**
+         * ViolinLookFields
+         * @description One violin's look (``frontend/src/lib/statModeLookWire.ts``): body colours, width in slot
+         *     units, what stands inside it (``inner``) and the mean marker.
+         */
+        ViolinLookFields: {
+            /** Edge */
+            edge: string;
+            /** Edge Width */
+            edge_width: number;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            /**
+             * Inner
+             * @enum {string}
+             */
+            inner: "box" | "none" | "median" | "quartiles" | "both";
+            /** Inner Color */
+            inner_color?: string | null;
+            /** Inner Width */
+            inner_width?: number | null;
+            mean?: components["schemas"]["MarkFields"] | null;
+            /** Width */
+            width: number;
         };
         /** ViolinRequest */
         ViolinRequest: {

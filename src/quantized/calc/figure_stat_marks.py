@@ -45,6 +45,7 @@ import numpy as np
 from quantized.calc.box_rule import check_rule
 from quantized.calc.figure_box_look import scatter_looked
 from quantized.calc.figure_stat_dots import point_area
+from quantized.calc.figure_stat_rule import VIOLIN_BAR_PT, VIOLIN_DOT_EDGE_PT, VIOLIN_DOT_PT
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import deterministic_jitter as _jitter
 from quantized.calc.statplots import error_bar_bounds
@@ -280,12 +281,12 @@ def draw_violin_inner(ax: Any, ticks: list[float], box_stats: list[dict[str, Any
     ``gid`` so a test (or an SVG reader) can find them."""
     for tick, b in zip(ticks, box_stats, strict=True):
         ax.plot(
-            [tick, tick], [b["q1"], b["q3"]], color="black", linewidth=3,
+            [tick, tick], [b["q1"], b["q3"]], color="black", linewidth=VIOLIN_BAR_PT,
             solid_capstyle="butt", zorder=3, gid="violin-quartiles",
         )
         ax.plot(
-            [tick], [b["median"]], marker="o", linestyle="None", markersize=5,
-            markerfacecolor="white", markeredgecolor="black", markeredgewidth=0.8,
+            [tick], [b["median"]], marker="o", linestyle="None", markersize=VIOLIN_DOT_PT,
+            markerfacecolor="white", markeredgecolor="black", markeredgewidth=VIOLIN_DOT_EDGE_PT,
             zorder=3.5, gid="violin-median",
         )
 

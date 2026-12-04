@@ -1,0 +1,31 @@
+{
+  "_doc": "The cell-looks contract: the stored sidecar (lib/cellLooks.ts), the Excel wire built from it (worksheetLooksWire.ts) and the look every exported cell shows. Read by frontend/src/lib/cellLooks.wire.test.ts and tests/test_table_looks.py.",
+  "sidecar": {
+    "0": { "*": { "fill": "light-yellow" }, "1": { "color": "red", "bold": true } },
+    "1": { "*": { "fill": "blue" } },
+    "-1": { "2": { "italic": true } },
+    "-3": { "3": { "fill": "light-blue", "align": "center" } }
+  },
+  "labels": ["A", "B"],
+  "rowCount": 4,
+  "exportRows": [3, 1, 0],
+  "wire": {
+    "cols": [
+      { "col": 1, "look": { "fill": "#fff3b0" } },
+      { "col": 2, "look": { "fill": "#3e63dd" } }
+    ],
+    "rows": [{ "row": 0, "look": { "fill": "#d6e4ff", "align": "center" } }],
+    "cells": [{ "row": 1, "col": 1, "look": { "color": "#e5484d", "bold": true } }]
+  },
+  "shown": [
+    { "row": 0, "col": 0, "fill": "#d6e4ff", "font": "#111111", "bold": false, "italic": false, "align": "center" },
+    { "row": 0, "col": 1, "fill": "#d6e4ff", "font": "#111111", "bold": false, "italic": false, "align": "center" },
+    { "row": 0, "col": 2, "fill": "#d6e4ff", "font": "#111111", "bold": false, "italic": false, "align": "center" },
+    { "row": 1, "col": 1, "fill": "#fff3b0", "font": "#e5484d", "bold": true, "italic": false, "align": null },
+    { "row": 1, "col": 2, "fill": "#3e63dd", "font": "#ffffff", "bold": false, "italic": false, "align": null },
+    { "row": 2, "col": 1, "fill": "#fff3b0", "font": "#111111", "bold": false, "italic": false, "align": null },
+    { "row": 2, "col": 2, "fill": "#3e63dd", "font": "#ffffff", "bold": false, "italic": false, "align": null },
+    { "row": 1, "col": 0, "fill": null, "font": null, "bold": false, "italic": false, "align": null },
+    { "row": 2, "col": 0, "fill": null, "font": null, "bold": false, "italic": false, "align": null }
+  ]
+}

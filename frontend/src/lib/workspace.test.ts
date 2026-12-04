@@ -963,6 +963,22 @@ describe("workspace pending lazy-book reference (ORIGIN_FILE_DECODE_PLAN #38)", 
     expect(parse(ser([a]))[0].pending).toEqual({ ...old.pending, fileOrder: true }); // survives a second save
   });
 
+  // F-781: a stub from before date columns were converted is read in day numbers again; a new one is not.
+  it("marks an Origin stub without the date-rule stamp as raw dates, and one with it not", () => {
+    const stub = (extra: Record<string, unknown>) => {
+      const d = makeDataset("a", "stub");
+      d.data = { ...d.data, metadata: { origin_book: "Dates", ...extra } };
+      d.pending = { kind: "path", path: "/data/p.opju", bookId: "Dates", rows: 5, cols: 1 };
+      return d;
+    };
+    const plain = makeDataset("p", "not an Origin book");
+    plain.pending = { kind: "path", path: "/data/p.opju", bookId: "Dates", rows: 5, cols: 1 };
+    const [old, fresh, other] = parse(ser([stub({}), stub({ origin_dates: { converted: ["A"], kept: {} } }), plain]));
+    expect(old.pending).toMatchObject({ rawDates: true });
+    expect(fresh.pending?.rawDates).toBeUndefined();
+    expect(other.pending?.rawDates).toBeUndefined();
+  });
+
   // BUG-006 site 9's flag through the SAVE/LOAD hop. Round 4 deleted
   // `parsePending`'s `previewSampled` spread and the whole suite stayed green, so
   // nothing pinned it: save a workspace, reload, and every pending book silently
