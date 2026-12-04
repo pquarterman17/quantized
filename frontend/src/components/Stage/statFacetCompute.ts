@@ -4,6 +4,7 @@
 // `computeFacetBarDraws`, the variants through `computeFacetVariantDraws`. The hook owns the
 // state: it passes the writers in `sink` and keeps the cancel flag.
 
+import type { BoxRule } from "../../lib/boxRule";
 import type { FacetSlice } from "../../lib/facet";
 import type { StatMarksMode } from "../../lib/plotviewSanitize";
 import { computeFacetVariantDraws, type FacetVariant, type FacetVariantOpts } from "./statFacetVariants";
@@ -23,6 +24,8 @@ export interface FacetComputeInputs {
   groupLabel: string;
   /** The analysis view's row ids when the panels draw raw points (null: no points). */
   points: { rowIds: readonly number[] | null } | null;
+  /** The box's quartile / whisker rule (`lib/boxRule`), undefined for the default. */
+  boxRule?: BoxRule;
   bar: {
     channels: readonly number[];
     labels: readonly string[];
@@ -75,7 +78,7 @@ export function runFacetCompute(p: FacetComputeInputs, sink: FacetSink): void {
   }
   void computeFacetGroupDraws(
     p.slices, p.marksMode as "box" | "violin" | "strip", p.groupCol, p.valueCol, p.plotted, p.valueLabel, p.groupLabel, p.nestCol, p.nestLabel,
-    p.points,
+    p.points, p.boxRule,
   )
     .then((r) => finish(r))
     .catch(sink.fail)

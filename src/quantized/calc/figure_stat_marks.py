@@ -41,6 +41,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.box_rule import check_rule
 from quantized.calc.figure_stat_dots import point_area
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import deterministic_jitter as _jitter
@@ -88,6 +89,8 @@ class StatMarks:
     #: violin: the box-semantics inner glyph (q1-q3 bar + median dot) instead
     #: of matplotlib's mean + extrema lines -- any request that sets a mark.
     violin_quartiles: bool = False
+    #: box: the quantile and whisker rule (``calc.box_rule``); ``None``: linear, 1.5 x IQR.
+    box_rule: dict[str, Any] | None = None
 
 
 def resolve_marks(
@@ -99,6 +102,7 @@ def resolve_marks(
     jitter_width: float | None = None,
     summary: str | None = None,
     error_bars: str | None = None,
+    box_rule: dict[str, Any] | None = None,
 ) -> StatMarks:
     """Resolve a request's mark fields for ``kind`` (box / strip / violin).
 
@@ -159,6 +163,7 @@ def resolve_marks(
         box_showmeans=legacy_summary and not show_mean_ci,
         box_width=SLOT_WIDTH if new_geometry else None,
         violin_quartiles=new_style,
+        box_rule=check_rule(box_rule) if box_rule else None,
     )
 
 
