@@ -65,7 +65,10 @@ export const yTickSpace =
 export const xTickSpace =
   (px: number, auto: boolean) =>
   (u: uPlot, _i: number, lo: number, hi: number, dim: number): number => {
-    let n = 0;
-    for (const v of (u.axes[0] as { _values?: (string | null)[] | null })._values ?? []) n = Math.max(n, v?.length ?? 0);
+    const prev = (u.axes[0] as { _values?: (string | null)[] | null })._values;
+    // A date label is never shorter than ~12 characters: with none drawn yet (the first size pass of a new plot, which
+    // does not always get a second one) the date axis would take uPlot's 50 px and print its labels over each other.
+    let n = prev || auto ? 0 : 12;
+    for (const v of prev ?? []) n = Math.max(n, v?.length ?? 0);
     return Math.max(Math.ceil((n + 2) * px * 0.6), auto ? autoSpace(lo, hi, dim, px, 3, 2) : 50);
   };
