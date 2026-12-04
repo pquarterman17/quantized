@@ -1,5 +1,5 @@
 // The questions of the matrix actions (plan item 58), asked with the shared parameter dialog. LAZY (the worksheet menu and the Map tab's
-// matrix menu reach it through `matrixLaunch.ts`). A refusal is shown IN the dialog and the answers stay: the dialog is asked again with
+// matrix menu reach it through `import()`). A refusal is shown IN the dialog and the answers stay: the dialog is asked again with
 // the reason as its message, so a wrong header or a repeated value costs one edit, not a new selection.
 
 import { buildGrid, readGrid, withLimits, resized, type AcrossSpec, type DownSpec, type MatrixSpec } from "../lib/matrixBuild";
@@ -153,3 +153,6 @@ export async function setSizeAsking(datasetId: string): Promise<void> {
     return ok.ok ? (setSize(datasetId, Number(v.nx), Number(v.ny)) ? null : useApp.getState().status) : ok.reason;
   });
 }
+
+// The Map tab's matrix menu loads this one module for everything (one chunk, not two).
+export { convertToBlock, convertToXyz, updateFromWorksheet } from "./matrixActions";

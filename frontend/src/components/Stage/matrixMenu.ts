@@ -3,7 +3,11 @@
 
 import type { Standing } from "../../lib/matrixSource";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
-import { convertToBlockLaunch, convertToXyzLaunch, setLimitsLaunch, setSizeLaunch, updateFromWorksheetLaunch } from "./matrixLaunch";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
+
+// One lazy module for every matrix action and question (store/matrixDialogs.ts): code loads on first use.
+const lazily = (f: (m: typeof import("../../store/matrixDialogs")) => unknown) => () =>
+  void runLazy("Loading matrix tools…", () => import("../../store/matrixDialogs")).then((m) => void f(m), onLoadFailure);
 
 /** `standing`: null when the matrix has no recorded source (an import, a gridding). */
 export function matrixMenuItems(datasetId: string, standing: Standing | null): ContextMenuItem[] {
@@ -13,11 +17,11 @@ export function matrixMenuItems(datasetId: string, standing: Standing | null): C
     : standing.kind === "changed" ? undefined
     : standing.text;
   return [
-    { label: "Update from the worksheet", run: () => updateFromWorksheetLaunch(datasetId), disabled: update !== undefined, title: update ?? "Read the recorded source again: the same worksheet, columns and rows" },
-    { label: "Set X and Y…", run: () => setLimitsLaunch(datasetId), title: "The first and last value of each axis; the cells do not move" },
-    { label: "Set size…", run: () => setSizeLaunch(datasetId), title: "Crop, or pad with missing cells" },
+    { label: "Update from the worksheet", run: lazily((m) => m.updateFromWorksheet(datasetId)), disabled: update !== undefined, title: update ?? "Read the recorded source again: the same worksheet, columns and rows" },
+    { label: "Set X and Y…", run: lazily((m) => m.setLimitsAsking(datasetId)), title: "The first and last value of each axis; the cells do not move" },
+    { label: "Set size…", run: lazily((m) => m.setSizeAsking(datasetId)), title: "Crop, or pad with missing cells" },
     { separator: true },
-    { label: "Convert to XYZ columns", run: () => convertToXyzLaunch(datasetId), title: "A new worksheet with one row per cell" },
-    { label: "Convert to a worksheet block", run: () => convertToBlockLaunch(datasetId), title: "A new worksheet: Y down the first column, one column per X value" },
+    { label: "Convert to XYZ columns", run: lazily((m) => m.convertToXyz(datasetId)), title: "A new worksheet with one row per cell" },
+    { label: "Convert to a worksheet block", run: lazily((m) => m.convertToBlock(datasetId)), title: "A new worksheet: Y down the first column, one column per X value" },
   ];
 }

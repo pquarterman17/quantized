@@ -63,8 +63,8 @@ function matrixItems(ops: BlockOpsApi): ContextMenuItem[] {
   if (!mapRange || !xyzToMatrix) return [];
   return [
     { separator: true },
-    { label: "Map from this range…", run: mapRange, disabled: !ops.hasBlock, title: ops.hasBlock ? "Make a matrix of the selected block and open it as a map; it remembers the range" : NO_SELECTION },
-    { label: "XYZ columns to a matrix…", run: xyzToMatrix, title: "Pivot three columns of X, Y and Z values into a matrix, exactly (no interpolation)" },
+    { label: "Map from this range…", run: mapRange, disabled: !ops.hasBlock, title: ops.hasBlock ? "Make a matrix of the selected block; it remembers the range" : NO_SELECTION },
+    { label: "XYZ columns to a matrix…", run: xyzToMatrix, title: "Pivot X, Y and Z columns into a matrix, exactly" },
   ];
 }
 

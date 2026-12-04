@@ -14,7 +14,7 @@ describe("MapCard on a picture", () => {
   it("shows the note and none of the grid controls", () => {
     useApp.setState({ datasets: [ds(true)] });
     render(<MapCard />);
-    expect(screen.getByText(/drawn as its own pixels/)).toBeInTheDocument();
+    expect(screen.getByText(/A picture has no grid, colour or contour settings/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Grid method")).toBeNull();
   });
   it("keeps the grid controls for an ordinary map", () => {

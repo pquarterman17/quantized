@@ -53,7 +53,7 @@ export default function MapCard({ datasetId, name }: { datasetId?: string; name?
   if (isPicture) {
     return (
       <Card title={name === undefined ? "2-D map" : `2-D map: ${name}`} cardId="2-D map" defaultOpen={true}>
-        <div className="qzk-ds-meta">A true-colour picture is drawn as its own pixels, so the grid, colour and contour settings do not apply. Limits, scale bar and notes are in the bar above the picture.</div>
+        <div className="qzk-ds-meta">A picture has no grid, colour or contour settings; use the bar above it.</div>
       </Card>
     );
   }
