@@ -189,3 +189,20 @@ def test_property_blocks_follow_the_corpus_association_model() -> None:
     assert assoc["J"] == serial["H"] and assoc["K"] == serial["J"]
     assert [got[c][2] for c in "ABCDEFGH"] == [0x51, 0x61, 0x61, 0x61, 0x61, 0x61, 0x41, 0x51]
     assert [got[c][3] for c in "ABGHJK"] == [1, 1, 1, 2, 2, 2]
+
+
+def test_worksheet_set_as_group_and_subject_roundtrip(tmp_path: Path) -> None:
+    # The worksheet's Set As offers Group and Subject (file codes 7 and 8);
+    # the frontend sends them as user_column_designations.
+    meta = {"origin_book": "Fac", "user_column_designations": {"1": "group", "2": "subject"}}
+    (back,) = _roundtrip(tmp_path, [_ds(3, meta)])
+    assert back.metadata["column_designations"] == {"A": "X", "B": "Y", "C": "group", "D": "subject"}
+    np.testing.assert_array_equal(back.values, np.arange(9.0).reshape(3, 3))
+
+
+def test_factor_designations_are_not_leaked_to_other_writers() -> None:
+    from quantized.io._column_roles import channel_designations
+
+    meta = {"user_column_designations": {"0": "group", "1": "label"}}
+    assert channel_designations(meta, ["a", "b"]) == ["Y", "label"]
+    assert channel_designations(meta, ["a", "b"], factors=True) == ["group", "label"]
