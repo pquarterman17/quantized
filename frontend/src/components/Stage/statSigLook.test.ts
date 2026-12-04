@@ -54,6 +54,35 @@ describe("layout", () => {
   });
 });
 
+describe("room for a large size", () => {
+  const all = () => {
+    const r = buildComparisons("tukey", "brackets", false, [2, 5, 10], [{ a: 0, b: 1, p: 0.001 }, { a: 1, b: 2, p: 0.001 }, { a: 0, b: 2, p: 0.001 }], null);
+    if ("error" in r) throw new Error(r.error);
+    return r;
+  };
+  it("stacked brackets clear each other's label and tips, and the domain holds the top label, at 24 pt, gap 0, tip 10 %", () => {
+    const look = cleanSigLook({ size: 24, gap: 0, tip: 10 });
+    const m = layoutComparisons(draw(), all(), [0, 1, 2], look);
+    const span = (m.top - Math.min(...m.brackets.map((b) => b.y))) ; // the reserved room above the lowest bracket
+    const ys = m.brackets.map((b) => b.y).sort((a, b) => a - b);
+    const plain = layoutComparisons(draw(), all(), [0, 1, 2]);
+    const unit = plain.tick / 0.02; // the value span
+    const textH = (24 * 1.5) / 150;
+    for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual((textH + 0.1) * unit - 1e-9);
+    expect(m.top).toBeCloseTo(ys[ys.length - 1] + textH * unit, 9);
+    expect(span).toBeGreaterThan(0);
+    // the tips never hang into the data: the lowest bracket stands at least one tip above what it spans
+    const tops = plain.brackets.map((b) => b.y);
+    expect(ys[0]).toBeGreaterThanOrEqual(Math.min(...tops) - 0.03 * unit + 0.1 * unit - 1e-9);
+  });
+  it("a bigger size reserves more room, an untouched look the old room", () => {
+    const small = layoutComparisons(draw(), all(), [0, 1, 2], cleanSigLook({ size: 8 }));
+    const big = layoutComparisons(draw(), all(), [0, 1, 2], cleanSigLook({ size: 24 }));
+    expect(big.top).toBeGreaterThan(small.top);
+    expect(layoutComparisons(draw(), all(), [0, 1, 2], cleanSigLook({ color: "#aa0000" })).top).toBeCloseTo(layoutComparisons(draw(), all(), [0, 1, 2]).top, 12);
+  });
+});
+
 describe("painter", () => {
   const slots = [0, 1, 2].map((i) => ({ cx: (i + 0.5) / 3, halfWidth: 0.1 }));
   const rect = { x: 0, y: 0, w: 300, h: 100 };

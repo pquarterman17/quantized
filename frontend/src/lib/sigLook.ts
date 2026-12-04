@@ -28,6 +28,13 @@ export interface SigLook {
 export const SIG_GAP_DEFAULT = 3;
 export const SIG_TIP_DEFAULT = 2;
 
+/** The room a mark's text takes, as the layout reserves it for a size the user typed (both sides read this one layout). The export
+ *  figure's value axis is about 190 pt tall and a window's far taller, so the share is taken of a deliberately small reference axis:
+ *  the room is then enough in either, and a window only carries more air than it needs. An untouched look keeps the layout's own shares. */
+export const SIG_REFERENCE_AXIS_PT = 150;
+/** Line height of the mark's text as a multiple of its size. */
+export const SIG_LINE_EM = 1.5;
+
 export interface SigLookWire {
   family: string | null;
   size: number | null;

@@ -27,7 +27,7 @@ import {
 import type { StatDrawData } from "./statRender";
 import { slotPlan } from "./statRenderSlots";
 import { curveExtents } from "./statCurveExtent";
-import { sigLookWire, type SigLook } from "../../lib/sigLook";
+import { SIG_LINE_EM, SIG_REFERENCE_AXIS_PT, sigLookWire, type SigLook } from "../../lib/sigLook";
 
 export type CategoricalDraw = Extract<StatDrawData, { mode: "box" | "strip" | "violin" | "bar" }>;
 
@@ -122,8 +122,13 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
   const s = span(d);
   const gap = look?.gap === undefined ? GAP * s : (look.gap / 100) * s; // `SIG_GAP_DEFAULT` percent is `GAP`
   const tick = look?.tip === undefined ? TICK * s : (look.tip / 100) * s;
-  const step = STEP * s;
-  const textH = TEXT * s;
+  // A size the user typed reserves room for its own line height (both sides draw from this layout); the tips never hang into the data;
+  // a bracket stacked over another clears that one's label and its own tips. An untouched look keeps the shares above.
+  const textH = look?.size === undefined ? TEXT * s : Math.max(TEXT * s, ((look.size * SIG_LINE_EM) / SIG_REFERENCE_AXIS_PT) * s);
+  const step = look?.size === undefined && look?.tip === undefined ? STEP * s : Math.max(STEP * s, textH + tick + 0.01 * s);
+  // a bar's "n=" caption stands above its error bar: a chosen look leaves it room, so the tips and letters do not land on it
+  const caption = d.mode === "bar" && d.showN !== false && look && (look.gap !== undefined || look.tip !== undefined || look.size !== undefined) ? 0.05 * s : 0;
+  const bracketGap = Math.max(gap, tick) + caption;
   const brackets: ComparisonMarks["brackets"] = [];
   const letters: ComparisonMarks["letters"] = [];
   let top = -Infinity;
@@ -139,7 +144,7 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
     for (const p of sig) {
       const spanned = slots.flatMap((sl, g) => (sl >= p.lo && sl <= p.hi && Number.isFinite(tops[g]) ? [tops[g]] : []));
       if (!spanned.length) continue;
-      let y = Math.max(...spanned) + gap;
+      let y = Math.max(...spanned) + bracketGap;
       for (const o of placed) if (o.lo <= p.hi && p.lo <= o.hi) y = Math.max(y, o.y + step);
       placed.push({ lo: p.lo, hi: p.hi, y });
       brackets.push({ a: p.lo, b: p.hi, y, label: p.text });
@@ -149,8 +154,8 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
     r.letters.forEach((text, g) => {
       const t = tops[idx[g]];
       if (!Number.isFinite(t)) return;
-      letters.push({ slot: slots[idx[g]], y: t + gap, text });
-      top = Math.max(top, t + gap + textH);
+      letters.push({ slot: slots[idx[g]], y: t + gap + caption, text });
+      top = Math.max(top, t + gap + caption + textH);
     });
   }
   const none = r.display === "brackets" && !brackets.length ? "; no pair significant" : "";
