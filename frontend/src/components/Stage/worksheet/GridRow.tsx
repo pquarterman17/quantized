@@ -21,7 +21,7 @@
 // redundant ones.
 
 import clsx from "clsx";
-import { Fragment, useState } from "react";
+import { type CSSProperties, Fragment, useState } from "react";
 
 import { labelForCode } from "../../../lib/categorical";
 import type { TextColumn } from "../../../lib/originTextColumns";
@@ -32,13 +32,10 @@ import { fmtCell, type CellFormatter } from "./cellFormat";
 import type { TextColumnLayout } from "./textColumns";
 import type { CellEditApi } from "./useCellEdit";
 
-/** Sentinel `<select>` value meaning "the user wants to type a new level"
- *  (never a real level string — level text is unconstrained, but this one
- *  string is reserved by construction: nothing before it can produce a
- *  collision because it's checked as an exact `<option value>`, not parsed
- *  from level text). */
+/** Sentinel `<select>` value meaning "type a new level": reserved, checked as an exact `<option value>`, never parsed from level text. */
 const ADD_NEW = "__new__";
 const NO_FROZEN: number[] = [];
+const lookStyle = (s: CSSProperties | undefined, selected: boolean): CSSProperties => (s && selected ? { fontWeight: s.fontWeight, fontStyle: s.fontStyle, textAlign: s.textAlign } : s ?? {});
 
 export interface GridRowProps {
   r: number; // original row index
@@ -107,6 +104,8 @@ export interface GridRowProps {
   colPos?: ColumnAria;
   /** Conditional-format tint per cell; a selected or cursor cell keeps its selection colour. */
   tintOf?: CellTint;
+  /** Cell look (lib/cellLooks.ts): under the conditional tint; a selected cell keeps its selection colour. */
+  lookOf?: (col: number, row: number) => CSSProperties | undefined;
   /** The cell-notes sidecar `{ [col]: { [row]: text } }` (lib/cellNotes.ts): a noted cell shows a corner mark and the note on hover. */
   notes?: Record<string, Record<string, string>>;
   /** The masked-cells sidecar `{ [col]: [number | "" per row] }` (lib/cellMask.ts): a masked cell (blank in the data) shows its number struck through. */
@@ -162,7 +161,7 @@ export default function GridRow({
   frozenCols = NO_FROZEN,
   frozenLeft = () => 0,
   colPos,
-  tintOf,
+  tintOf, lookOf,
   notes,
   masked,
   codeOf,
@@ -254,10 +253,7 @@ export default function GridRow({
     );
   };
 
-  // `pinnedLeft` is set for the x column only (sticky, alongside the gutter);
-  // data columns scroll normally within the windowed slice. A column-selected
-  // cell (item 6) gets the same accent-soft shading as the header does, so
-  // the highlight reads as one continuous column down the grid.
+  // `pinnedLeft`: the x column only (sticky). A column-selected cell shades like its header (accent-soft).
   const cell = (col: number, value: number | undefined, pinnedLeft?: number) => {
     const computed = col >= baseCount; // col -1 (x) and base channels are editable
     const locked = computed || readOnly;
@@ -292,6 +288,7 @@ export default function GridRow({
           ...(pinnedLeft != null
             ? { position: "sticky" as const, left: pinnedLeft, zIndex: 2, background: colSelected || mark ? "var(--accent-soft)" : "var(--surface-0)", ...(col >= 0 && col === frozenCols[frozenCols.length - 1] ? { boxShadow: "2px 0 0 var(--accent)" } : {}) }
             : {}),
+          ...(entry ? {} : lookStyle(lookOf?.(col, r), colSelected || mark !== null)),
           ...(tint ? { background: tint } : {}),
         }}
         onDoubleClick={
@@ -343,7 +340,7 @@ export default function GridRow({
       role="gridcell"
       aria-colindex={colPos?.text[t.shortName]}
       className="qzk-grid-cell"
-      style={{ width: colWidth, flexShrink: 0, textAlign: "left", color: "var(--text-dim)" }}
+      style={{ width: colWidth, flexShrink: 0, textAlign: "left", color: "var(--text-dim)", ...lookStyle(lookOf?.(-99, r), false) }} // only a row look reaches a text column
       title="read-only text column"
     >
       {t.rows[r] ?? ""}
