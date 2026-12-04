@@ -37,3 +37,28 @@ describe("boxStatsClient under each rule equals the backend's numbers", () => {
     expect([b.q1, b.median, b.q3, b.whislo, b.whishi, b.fliers]).toEqual([a.q1, a.median, a.q3, a.whislo, a.whishi, a.fliers]);
   });
 });
+
+import { boxRuleNote, cleanBoxRule, ruleCoefficient } from "./boxRule";
+
+describe("a saved or imported rule", () => {
+  it("keeps only what differs from the default and drops what is malformed", () => {
+    expect(cleanBoxRule(undefined)).toBeUndefined();
+    expect(cleanBoxRule({})).toBeUndefined();
+    expect(cleanBoxRule({ quantile: "linear", whisker: "iqr", k: 1.5 })).toBeUndefined();
+    expect(cleanBoxRule({ quantile: "avg" })).toEqual({ quantile: "avg" });
+    expect(cleanBoxRule({ whisker: "sd", k: 2 })).toEqual({ whisker: "sd", k: 2 });
+    expect(cleanBoxRule({ whisker: "sd", k: 1 })).toEqual({ whisker: "sd" });
+    expect(cleanBoxRule({ whisker: "pct", lo: 10, hi: 90 })).toEqual({ whisker: "pct", lo: 10, hi: 90 });
+    expect(cleanBoxRule({ whisker: "pct", lo: 90, hi: 10 })).toEqual({ whisker: "pct" });
+    expect(cleanBoxRule({ quantile: "zz", whisker: "zz", k: -3 })).toBeUndefined();
+    expect(cleanBoxRule({ whisker: "range", k: 3 })).toEqual({ whisker: "range" });
+  });
+  it("says the rule in words, and nothing for the default", () => {
+    expect(boxRuleNote(undefined)).toBeNull();
+    expect(boxRuleNote({ whisker: "sd" })).toBe("Whiskers: mean +/- 1 x SD.");
+    expect(boxRuleNote({ quantile: "avg", whisker: "range" })).toBe("Quartiles: Origin's rule (averaged ranks). Whiskers: min to max.");
+    expect(boxRuleNote({ k: 3 })).toBe("Whiskers: 3 x IQR.");
+    expect(ruleCoefficient({ whisker: "range" })).toBeNull();
+    expect(ruleCoefficient(undefined)).toBe(1.5);
+  });
+});

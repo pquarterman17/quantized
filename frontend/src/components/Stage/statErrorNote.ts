@@ -11,6 +11,7 @@
 // for a median / no summary marker, or for "none". There is no separate
 // toggle: the note's opt-out is the error bars' own "none".
 
+import { boxRuleNote } from "../../lib/boxRule";
 import { errorBarNote } from "../../lib/statMarks";
 import { barErrorHalf, drawMarks, summaryErrorBounds } from "./statDrawMarks";
 import { isPlainDraw } from "./statDrawKinds";
@@ -33,11 +34,21 @@ export function drawsErrorBars(d: StatDrawData | null): boolean {
   });
 }
 
-/** The figure's error-bar footnote — flat draw, or a facet grid (whose
- *  panels share one error-bar kind) — or null when no bar is drawn. */
-export function figureErrorNote(draw: StatDrawData | null, facets: readonly FacetDraw[] | null): string | null {
+/** The error-bar footnote of a flat draw or a facet grid (whose panels share one error-bar kind), or null when no bar is drawn. */
+function errorBarFootnote(draw: StatDrawData | null, facets: readonly FacetDraw[] | null): string | null {
   const shown = facets ? facets.map((f) => f.draw).find(drawsErrorBars) : drawsErrorBars(draw) ? draw : null;
   if (!shown || isPlainDraw(shown)) return null;
   const column = shown.mode === "bar" ? shown.data.errorColumn ?? null : null;
   return errorBarNote(drawMarks(shown).errorBars, column);
+}
+
+/** The footnote of a box's non-default rule ("Whiskers: mean +/- 1 x SD."), null for the default or a mode with no box. */
+function boxRuleFootnote(draw: StatDrawData | null, facets: readonly FacetDraw[] | null): string | null {
+  const shown = facets ? facets[0]?.draw : draw;
+  return shown && !isPlainDraw(shown) && shown.mode !== "bar" ? boxRuleNote(drawMarks(shown).boxRule) : null;
+}
+
+/** The figure's footnote: which error bar is drawn and, for a box, which quartile / whisker rule (one text, screen and export). */
+export function figureErrorNote(draw: StatDrawData | null, facets: readonly FacetDraw[] | null): string | null {
+  return [errorBarFootnote(draw, facets), boxRuleFootnote(draw, facets)].filter((t) => t).join(" ") || null;
 }

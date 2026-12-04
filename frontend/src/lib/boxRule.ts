@@ -61,3 +61,47 @@ export function whiskerEnds(s: readonly number[], q1: number, q3: number, mean: 
   const above = [...s].reverse().find((x) => x <= q3 + k * iqr);
   return [below ?? q1, above ?? q3];
 }
+
+const QUANTILES: readonly BoxQuantile[] = ["linear", "avg", "nearest", "edf", "weibull", "np"];
+const WHISKERS: readonly BoxWhisker[] = ["iqr", "range", "pct", "sd", "se", "none"];
+
+/** A saved or imported rule as a clean one: well-formed fields only, nothing that equals the default (linear quartiles,
+ *  1.5 x IQR whiskers, 5/95 percentiles), `undefined` when no field is left. Never throws. */
+export function cleanBoxRule(v: unknown): BoxRule | undefined {
+  if (typeof v !== "object" || v === null) return undefined;
+  const o = v as Record<string, unknown>;
+  const out: BoxRule = {};
+  if (QUANTILES.includes(o.quantile as BoxQuantile) && o.quantile !== "linear") out.quantile = o.quantile as BoxQuantile;
+  const whisker = WHISKERS.includes(o.whisker as BoxWhisker) ? (o.whisker as BoxWhisker) : "iqr";
+  if (whisker !== "iqr") out.whisker = whisker;
+  const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+  if (num(o.k) && o.k >= 0 && o.k <= 100 && (whisker === "iqr" || whisker === "sd" || whisker === "se") && o.k !== (whisker === "iqr" ? 1.5 : 1)) out.k = o.k;
+  if (whisker === "pct" && num(o.lo) && num(o.hi) && o.lo >= 0 && o.lo < o.hi && o.hi <= 100 && (o.lo !== 5 || o.hi !== 95)) Object.assign(out, { lo: o.lo, hi: o.hi });
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The coefficient a whisker rule draws with (`iqr` 1.5, `sd` / `se` 1; none for the others). */
+export function ruleCoefficient(r: BoxRule | undefined): number | null {
+  const w = r?.whisker ?? "iqr";
+  return w === "iqr" ? (r?.k ?? 1.5) : w === "sd" || w === "se" ? (r?.k ?? 1) : null;
+}
+
+/** The sentence a figure carries for a non-default rule ("Quartiles: Origin's rule (averaged ranks). Whiskers: mean +/- 1 SD."),
+ *  `null` for the default. Screen footnote and export caption say the same words. */
+export function boxRuleNote(rule: BoxRule | undefined): string | null {
+  const r = cleanBoxRule(rule);
+  if (!r) return null;
+  const k = ruleCoefficient(r);
+  const kk = k === null ? "" : `${k} x `;
+  const w = r.whisker ?? "iqr";
+  const whiskers: Record<BoxWhisker, string> = {
+    iqr: `${kk}IQR`, range: "min to max", pct: `${r.lo ?? 5}th to ${r.hi ?? 95}th percentile`,
+    sd: `mean +/- ${kk}SD`, se: `mean +/- ${kk}SE`, none: "none",
+  };
+  const quartiles: Record<BoxQuantile, string> = {
+    linear: "linear", avg: "Origin's rule (averaged ranks)", nearest: "nearest rank", edf: "empirical distribution",
+    weibull: "weighted (n+1)p", np: "weighted np",
+  };
+  const parts = [r.quantile ? `Quartiles: ${quartiles[r.quantile]}.` : null, w !== "iqr" || r.k !== undefined ? `Whiskers: ${whiskers[w]}.` : null];
+  return parts.filter((p) => p).join(" ");
+}

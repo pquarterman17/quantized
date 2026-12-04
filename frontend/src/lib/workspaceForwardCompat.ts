@@ -265,6 +265,10 @@ export const STAT_MARKS: Classify<StatMarks> = {
   comparisons: G, compareMethod: G, compareControl: G, compareExact: G,
   // Supplied-p-value significance marks (item 23): v0.45.0's sanitizeStatMarks keeps only the keys it lists (measured), so it drops `sig`.
   sig: G,
+  // A box's quartile / whisker rule: SAFE-DROP, checked against `git show v0.46.0:frontend/src/lib/plotviewSanitize.ts`: its sanitizeStatMarks keeps
+  // only the keys it lists, so v0.46.0 drops `boxRule` on open + save and draws the box with linear quartiles and 1.5 x IQR whiskers over the same rows.
+  // Only the look of the box is lost, never a value: a plainer box, with no rule note under it. Not gated.
+  boxRule: S,
 };
 // The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
 // only the keys it lists, so an Origin 100 % stack would reopen as a plain
