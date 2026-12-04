@@ -2,15 +2,16 @@
 // the export both read them (`lib/boxConnect`; twin `calc/figure_box_connect.py`), and the painters. A plot with neither is not touched.
 
 import {
-  CURVE_REACH, connectWire, curveProfile, curveWire, linePaths, rowPaths,
-  type ConnectWire, type CurveWire, type Path,
+  CURVE_REACH, connectWire, curveWire, linePaths, rowPaths,
+  type ConnectWire, type CurveWire, type Path, type PointAt, type Profile,
 } from "../../lib/boxConnect";
 import { ALL_GROUPS, lookOf } from "../../lib/boxLook";
 import { resolveToHex } from "../../lib/color";
+import { deterministicJitter } from "../../lib/jitter";
 import { glyphColor } from "../../lib/statColor";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
 import { connectMeansBreaks } from "../../lib/statstage";
-import { percentileValue } from "./statBoxLookPaint";
+import { percentileValue, pointOffset } from "./statBoxLookPaint";
 import type { StatDrawData } from "./statRender";
 import { slotPlan, type SlotPlan } from "./statRenderSlots";
 
@@ -26,21 +27,38 @@ export function connectBreaks(d: BoxDraw, plan: SlotPlan = planOf(d)): boolean[]
   return nested.map((b, i) => b || plan.gaps[i] === true || (runs !== null && i > 0 && runs[plan.groupSlot[i]] !== runs[plan.groupSlot[i - 1]]));
 }
 
+/** The half width of box `i` in slot units: the look's own width, else the slot's. */
+const halfOf = (d: BoxDraw, m: ResolvedStatMarks, plan: SlotPlan, i: number): number => {
+  const w = lookOf(m.boxLooks, d.boxes[i].label)?.width;
+  return w !== undefined ? w / 200 : plan.slots[plan.groupSlot[i]].halfWidth * plan.span;
+};
+
+/** Where the points of each box stand, when the plot shows them (the same place `paintLookedPoints` and `drawJitteredPoints` draw them). */
+function pointsAt(d: BoxDraw, m: ResolvedStatMarks, plan: SlotPlan): PointAt | null {
+  if (m.points !== "all") return null;
+  const pts = d.boxes.map((b) => lookOf(m.boxLooks, b.label)?.points);
+  return {
+    half: d.boxes.map((_, i) => halfOf(d, m, plan, i)), labels: d.boxes.map((b) => b.label),
+    where: pts.map((p) => p?.where ?? "over"), jitter: pts.map((p) => p?.jitter ?? m.jitterWidth),
+  };
+}
+
 /** The connect line of the plot (the "all groups" look's), or null. */
 export function boxConnectOf(d: BoxDraw, m: ResolvedStatMarks): ConnectWire | null {
   const c = m.boxLooks?.[ALL_GROUPS]?.connect;
-  return c && d.boxes.length > 1 ? connectWire(c, connectBreaks(d)) : null;
+  if (!c || d.boxes.length < 2) return null;
+  const plan = planOf(d);
+  return connectWire(c, connectBreaks(d, plan), pointsAt(d, m, plan));
 }
 
 /** The curve beside each box (null: none), or undefined when no box has one. */
 export function boxCurvesOf(d: BoxDraw, m: ResolvedStatMarks): (CurveWire | null)[] | undefined {
   if (!m.boxLooks) return undefined;
   const plan = planOf(d);
-  const half = (i: number): number => plan.slots[plan.groupSlot[i]].halfWidth * plan.span;
   const out = d.boxes.map((b, i) => {
     const look = lookOf(m.boxLooks, b.label);
     const base = resolveToHex(glyphColor(d.colorLevels, i)) ?? "#000000";
-    return look?.curve ? curveWire(look.curve, base, look.width !== undefined ? look.width / 200 : half(i)) : null;
+    return look?.curve ? curveWire(look.curve, base, halfOf(d, m, plan, i)) : null;
   });
   return out.some(Boolean) ? out : undefined;
 }
@@ -57,8 +75,11 @@ export function connectPaths(d: BoxDraw, w: ConnectWire, m: ResolvedStatMarks): 
   return linePaths(w.breaks, ys);
 }
 
-/** Paints the connect line over the boxes at pixel x `cx[i]`. */
-export function paintConnect(ctx: CanvasRenderingContext2D, d: BoxDraw, w: ConnectWire, m: ResolvedStatMarks, cx: readonly number[], vy: (v: number) => number, ink: string): void {
+/** Paints the connect line over the boxes at pixel x `cx[i]`; `unit` px per slot unit (a line of points ends on each drawn point). */
+export function paintConnect(ctx: CanvasRenderingContext2D, d: BoxDraw, w: ConnectWire, m: ResolvedStatMarks, cx: readonly number[], vy: (v: number) => number, ink: string, unit = 1): void {
+  const at = w.at;
+  const xOf = (i: number, row: number | undefined): number =>
+    at && row !== undefined ? cx[i] + pointOffset(at.where[i], deterministicJitter(row, at.labels[i]), at.half[i] * unit, at.jitter[i]) : cx[i];
   ctx.save();
   ctx.strokeStyle = w.color ?? ink;
   ctx.lineWidth = w.width;
@@ -66,14 +87,13 @@ export function paintConnect(ctx: CanvasRenderingContext2D, d: BoxDraw, w: Conne
   ctx.lineCap = "butt";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  for (const path of connectPaths(d, w, m)) path.forEach(([i, v], k) => (k ? ctx.lineTo(cx[i], vy(v)) : ctx.moveTo(cx[i], vy(v))));
+  for (const path of connectPaths(d, w, m)) path.forEach(([i, v, row], k) => (k ? ctx.lineTo(xOf(i, row), vy(v)) : ctx.moveTo(xOf(i, row), vy(v))));
   ctx.stroke();
   ctx.restore();
 }
 
 /** Paints the curve of the group `values` beside its box: baseline at the box's right edge, `unit` px per slot unit. */
-export function paintCurve(ctx: CanvasRenderingContext2D, w: CurveWire, values: readonly number[], cx: number, unit: number, vy: (v: number) => number): void {
-  const prof = curveProfile(values, w.kind);
+export function paintCurve(ctx: CanvasRenderingContext2D, w: CurveWire, prof: Profile, cx: number, unit: number, vy: (v: number) => number): void {
   if (!prof) return;
   const x0 = cx + w.half * unit;
   const reach = CURVE_REACH * w.half * unit;

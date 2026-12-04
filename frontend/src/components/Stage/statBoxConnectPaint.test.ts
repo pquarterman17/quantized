@@ -3,8 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 
+import { curveProfile } from "../../lib/boxConnect";
 import { resolveStatMarks } from "../../lib/statMarks";
 import { boxStatsClient } from "../../lib/statstage";
+import { boxValueDomain, comparisonExtent } from "./statDrawMarks";
+import { canvasYDomain } from "./statExportDomain";
 import { boxConnectOf, boxCurvesOf, connectBreaks, connectPaths, paintConnect, paintCurve } from "./statBoxConnectPaint";
 import type { StatDrawData } from "./statRender";
 
@@ -50,7 +53,7 @@ describe("the connect line of a draw", () => {
     expect(p100).toEqual([0, 1, 2].map((k) => Math.max(...sample(k))));
     const rows = connectPaths(d, w("points"), marks({}));
     expect(rows).toHaveLength(9);
-    expect(rows[0]).toEqual([[0, sample(0)[0]], [1, sample(1)[0]], [2, sample(2)[0]]]);
+    expect(rows[0]).toEqual([[0, sample(0)[0], 0], [1, sample(1)[0], 0], [2, sample(2)[0], 0]]);
   });
   it("paints one stroke in the line's colour, width and dash, or the plot's ink", () => {
     const d = make(["a", "b", "c"]);
@@ -75,12 +78,60 @@ describe("the curve beside a box", () => {
   it("is painted to the right of the baseline, and not at all without a spread", () => {
     const w = { kind: "normal" as const, color: "#336699", fill: "#336699", fill_alpha: 0.25, width: 1.25, half: 0.3 };
     const c = ctx();
-    paintCurve(c, w, sample(0), 100, 100, (v) => 200 - v);
+    paintCurve(c, w, curveProfile(sample(0), "normal"), 100, 100, (v) => 200 - v);
     const xs = c.calls.filter((s) => s.startsWith("lineTo")).map((s) => Number(s.slice(7, -1).split(",")[0]));
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(130);
     expect(Math.max(...xs)).toBeCloseTo(130 + 1.2 * 30, 0);
     const none = ctx();
-    paintCurve(none, w, [2, 2, 2], 100, 100, (v) => v);
+    paintCurve(none, w, curveProfile([2, 2, 2], "normal"), 100, 100, (v) => v);
     expect(none.calls).toEqual([]);
+  });
+});
+
+describe("a line of points ends on the drawn points", () => {
+  const d = make(["a", "b", "c"]);
+  const looks = { "*": { connect: { what: "points" }, points: { where: "right", jitter: 0.5 } } };
+  const ends = (m: ReturnType<typeof marks>): number[] => {
+    const c = ctx();
+    paintConnect(c, d, boxConnectOf(d, m)!, m, [100, 200, 300], (v) => 100 - v, "#000000", 100);
+    return c.calls.filter((s) => /^(moveTo|lineTo)/.test(s)).slice(0, 3).map((s) => Number(s.replace(/^\w+\(/, "").split(",")[0]));
+  };
+  it("shows each point's own offset where the plot shows its points, and the centre where it does not", () => {
+    const shown = marks(looks);
+    const hidden = resolveStatMarks("box", { points: "none", seriesLooks: looks as never });
+    expect(boxConnectOf(d, hidden)!.at).toBeNull();
+    expect(ends(hidden)).toEqual([100, 200, 300]);
+    const wire = boxConnectOf(d, { ...shown, points: "all" })!;
+    expect(wire.at).toMatchObject({ where: ["right", "right", "right"], jitter: [0.5, 0.5, 0.5], labels: ["a", "b", "c"] });
+    const x = ends({ ...shown, points: "all" });
+    expect(x[0]).toBeGreaterThan(140); // a column 1.5 half widths out to the right of the box
+    expect(x[0]).toBeLessThan(190);
+  });
+  it("uses the default jitter of the plot for a box whose look sets none", () => {
+    const m = { ...marks({ "*": { connect: { what: "points" } } }), points: "all" as const };
+    expect(boxConnectOf(d, m)!.at).toMatchObject({ where: ["over", "over", "over"], jitter: [0.7, 0.7, 0.7] });
+  });
+});
+
+describe("the value axis holds a curve", () => {
+  it("grows past the data for a kernel or a normal curve, and not without one", () => {
+    const d = make(["a", "b"]);
+    const lo = (m: ReturnType<typeof marks>) => boxValueDomain(d.boxes, m, comparisonExtent(d.points ? { ...d, marks: m } : d));
+    const plain = lo(marks({}));
+    const withCurve = lo(marks({ "*": { curve: { kind: "normal" } } }));
+    expect(withCurve[0]).toBeLessThan(plain[0]);
+    expect(withCurve[1]).toBeGreaterThan(plain[1]);
+    const kernel = lo(marks({ a: { curve: { kind: "kernel" } } }));
+    expect(kernel[0]).toBeLessThan(plain[0]);
+  });
+  it("is the same range the export posts as its value limits, and typed limits are kept as typed", () => {
+    const d = make(["a", "b"]);
+    const m = marks({ "*": { curve: { kind: "kernel" } } });
+    const plain = canvasYDomain({ ...d, marks: marks({}) }, marks({}))!;
+    const curved = canvasYDomain({ ...d, marks: m }, m)!;
+    expect(curved[0]).toBeLessThan(plain[0]);
+    expect(curved[1]).toBeGreaterThan(plain[1]);
+    expect(curved).toEqual(boxValueDomain(d.boxes, m, comparisonExtent({ ...d, marks: m })));
+    expect(canvasYDomain({ ...d, marks: m, view: { y: [0, 5] } } as never, m)).toEqual([0, 5]);
   });
 });

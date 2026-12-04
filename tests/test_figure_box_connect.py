@@ -17,7 +17,12 @@ matplotlib.use("Agg")
 
 from quantized.app import create_app  # noqa: E402
 from quantized.calc import figure_statplots as fs  # noqa: E402
-from quantized.calc.figure_box_connect import curve_profile, line_paths, row_paths  # noqa: E402
+from quantized.calc.figure_box_connect import (  # noqa: E402
+    curve_profile,
+    line_paths,
+    row_paths,
+    row_x,
+)
 
 FIX = json.loads(
     (Path(__file__).parent / "fixtures" / "wire" / "box_connect.json").read_text(encoding="utf-8")
@@ -44,7 +49,11 @@ def test_the_lines_are_the_canvas_lines() -> None:
         assert got == c["paths"]
     for c in FIX["rows"]:
         rows = [[tuple(p) for p in g] for g in c["rows"]]
-        assert [[list(p) for p in path] for path in row_paths(c["breaks"], rows)] == c["paths"]
+        paths = row_paths(c["breaks"], rows)
+        assert [[list(p) for p in path] for path in paths] == c["paths"]
+        xs = [[row_x(c["at"], c["ticks"][q[0]], q[0], q[2]) for q in path] for path in paths]
+        for got, want in zip(xs, c["xs"], strict=True):  # each line ends on the drawn point
+            assert got == pytest.approx(want, abs=1e-9)
 
 
 def _groups() -> list[list[float]]:
@@ -158,4 +167,37 @@ def test_the_route_refuses_a_wrong_connect_or_curve_and_draws_a_right_one() -> N
         {"curves": [_curve(half=0.0)]},
     ]
     for layout in bad:
+        assert client.post(URL, json={**body, "box_layout": layout}).status_code == 422
+
+
+def _at(where: str = "right", jitter: float = 0.5) -> dict[str, Any]:
+    return {"half": [0.3] * 4, "where": [where] * 4, "jitter": [jitter] * 4, "labels": list("abcd")}
+
+
+def test_a_line_of_points_ends_on_the_drawn_points(monkeypatch: pytest.MonkeyPatch) -> None:
+    from quantized.calc.figure_box_look import point_x
+    from quantized.calc.statplots import deterministic_jitter
+
+    wire = _connect("points", at=_at())
+    _, ax = _render(monkeypatch, box_layout={"looks": [], "connect": wire})
+    first = [ln for ln in ax.lines if ln.get_zorder() == 5.0][0]
+    want = [
+        point_x("right", deterministic_jitter(0, "abcd"[k]), k + 1.0, 0.3, 0.5) for k in range(4)
+    ]
+    assert [float(x) for x in first.get_xdata()] == pytest.approx(want)
+    assert all(x > k + 1.3 for k, x in enumerate(first.get_xdata()))  # in the column beside the box
+    _, ax = _render(monkeypatch, box_layout={"looks": [], "connect": _connect("points")})
+    centred = [ln for ln in ax.lines if ln.get_zorder() == 5.0][0]
+    # points hidden: the centre
+    assert [float(x) for x in centred.get_xdata()] == [1.0, 2.0, 3.0, 4.0]
+
+
+def test_the_route_refuses_a_placement_that_is_not_parallel() -> None:
+    client = TestClient(create_app())
+    body = {"kind": "box", "data": _groups(), "labels": list("abcd"), "fmt": "png"}
+    ok = {"looks": [], "connect": _connect("points", at=_at())}
+    assert client.post(URL, json={**body, "box_layout": ok}).status_code == 200
+    short = {**_at(), "jitter": [0.5]}
+    for at in (short, {**_at(), "where": ["above"] * 4}):
+        layout = {"looks": [], "connect": _connect("points", at=at)}
         assert client.post(URL, json={**body, "box_layout": layout}).status_code == 422

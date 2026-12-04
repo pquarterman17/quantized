@@ -82,6 +82,16 @@ class BoxLookFields(BaseModel):
     points: PointsFields | None = None
 
 
+class PointAtFields(BaseModel):
+    """Where the points of a "points" line stand, per plotted group: the box's half width in slot
+    units, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it."""
+
+    half: list[float] = Field(max_length=200)
+    where: list[Literal["over", "left", "right"]] = Field(max_length=200)
+    jitter: list[float] = Field(max_length=200)
+    labels: list[str] = Field(max_length=200)
+
+
 class ConnectFields(BaseModel):
     """The connect line over the plotted groups: what it joins, and where it starts a new line
     (``breaks`` is parallel to the plotted groups)."""
@@ -92,6 +102,7 @@ class ConnectFields(BaseModel):
     width: float = Field(gt=0.0, le=10.0, allow_inf_nan=False)
     dash: list[float] | None = Field(default=None, min_length=1, max_length=16)
     breaks: list[bool] = Field(max_length=200)
+    at: PointAtFields | None = None
 
 
 class CurveFields(BaseModel):

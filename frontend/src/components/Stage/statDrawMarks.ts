@@ -24,6 +24,7 @@ import { barMarkExtents } from "./statBarMarks";
 import type { StatDrawData } from "./statRender";
 import type { CategoryAxisStyle } from "./statRenderAxes";
 import { slotPlan } from "./statRenderSlots";
+import { curveExtents } from "./statCurveExtent";
 
 type Categorical = Extract<StatDrawData, { mode: "box" | "strip" | "violin" | "bar" }>;
 
@@ -72,7 +73,8 @@ export function axisTextOf(d: StatDrawData, labels: string[]): string[] {
  *  value-domain candidate: the domain grows to hold them, never clips them. */
 export function comparisonExtent(d: Categorical): number[] {
   const t = d.comparisons?.top;
-  return t !== undefined && Number.isFinite(t) ? [t] : [];
+  const curves = d.mode === "box" ? curveExtents(d, drawMarks(d)) : []; // a curve beside a box may leave the data: the axis holds it too
+  return t !== undefined && Number.isFinite(t) ? [t, ...curves] : curves;
 }
 
 /** The summary marker's error bar for one group, or null. */

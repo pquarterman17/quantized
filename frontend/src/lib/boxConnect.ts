@@ -87,6 +87,16 @@ export interface ConnectWire {
   dash: number[] | null;
   /** Per plotted group: does a new line start here (an empty slot before it, or another sub-group)? */
   breaks: boolean[];
+  /** Where the points of a "points" line stand: each line ends on the DRAWN point (its jitter or column included). Null: the points are
+   *  hidden (or the line is not of points) and a line is at the box's centre. */
+  at: PointAt | null;
+}
+/** Per plotted group: the box's half width in slot units, where its points stand (`over`, `left`, `right`), their jitter, and the group's label (the jitter's seed). */
+export interface PointAt {
+  half: number[];
+  where: ("over" | "left" | "right")[];
+  jitter: number[];
+  labels: string[];
 }
 export interface CurveWire {
   kind: CurveKind;
@@ -98,10 +108,10 @@ export interface CurveWire {
   half: number;
 }
 
-export function connectWire(c: ConnectLook, breaks: boolean[]): ConnectWire {
+export function connectWire(c: ConnectLook, breaks: boolean[], at: PointAt | null = null): ConnectWire {
   const width = c.width ?? CONNECT_DEFAULTS.width;
   const dash = dashPattern(c.line, c.dash, width);
-  return { what: c.what, p: c.p ?? CONNECT_DEFAULTS.percentile, color: c.color ?? null, width, dash: dash && dash.length ? dash : null, breaks };
+  return { what: c.what, p: c.p ?? CONNECT_DEFAULTS.percentile, color: c.color ?? null, width, dash: dash && dash.length ? dash : null, breaks, at: c.what === "points" ? at : null };
 }
 
 export function curveWire(c: CurveLook, base: string, half: number): CurveWire {
@@ -110,7 +120,8 @@ export function curveWire(c: CurveLook, base: string, half: number): CurveWire {
 
 // ---- the geometry (twins: `calc/figure_box_connect.py`) ----
 
-export type Path = [number, number][];
+/** `[plotted group, value]`; a row line's points also carry the dataset row (the jitter's seed). */
+export type Path = ([number, number] | [number, number, number])[];
 
 /** The curve of `values`: the value grid and the height of each point, the peak 1; null under two finite values or without spread. */
 export function curveProfile(values: readonly number[], kind: CurveKind): { x: number[]; h: number[] } | null {
@@ -172,7 +183,7 @@ export function rowPaths(breaks: readonly boolean[], rows: readonly (readonly (r
       let cur: Path = [];
       seg.forEach((i, k) => {
         const v = lookup[k].get(row);
-        if (v !== undefined && Number.isFinite(v)) cur.push([i, v]);
+        if (v !== undefined && Number.isFinite(v)) cur.push([i, v, row]);
         else {
           if (cur.length > 1) out.push(cur);
           cur = [];
@@ -182,4 +193,17 @@ export function rowPaths(breaks: readonly boolean[], rows: readonly (readonly (r
     }
   }
   return out;
+}
+
+// ---- the curve of a group, computed once ----
+
+export type Profile = { x: number[]; h: number[] } | null;
+const profiles = new WeakMap<object, Map<CurveKind, Profile>>();
+
+/** `curveProfile` of the group `key` (the draw's own group object), computed once per group and kind: a repaint (a hover, a resize) reads it back. */
+export function cachedProfile(key: object, values: () => readonly number[], kind: CurveKind): Profile {
+  let byKind = profiles.get(key);
+  if (!byKind) profiles.set(key, (byKind = new Map()));
+  if (!byKind.has(kind)) byKind.set(kind, curveProfile(values(), kind));
+  return byKind.get(kind) ?? null;
 }

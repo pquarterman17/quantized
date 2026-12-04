@@ -20,8 +20,8 @@ from typing import Any
 import numpy as np
 from matplotlib.colors import to_rgba
 
-from quantized.calc.figure_box_look import percentile_value
-from quantized.calc.statplots import violin_kde
+from quantized.calc.figure_box_look import percentile_value, point_x
+from quantized.calc.statplots import deterministic_jitter, violin_kde
 
 __all__ = [
     "CURVE_POINTS",
@@ -31,6 +31,7 @@ __all__ = [
     "draw_box_curves",
     "line_paths",
     "row_paths",
+    "row_x",
 ]
 
 CURVE_POINTS = 128
@@ -79,10 +80,11 @@ def line_paths(breaks: Sequence[bool], ys: Sequence[float]) -> list[list[tuple[i
 
 def row_paths(
     breaks: Sequence[bool], rows: Sequence[Sequence[tuple[int, float]]]
-) -> list[list[tuple[int, float]]]:
+) -> list[list[tuple[int, float, int]]]:
     """One polyline per dataset row over the groups of a segment: ``rows[i]`` is plotted group
-    ``i``'s ``(row, value)`` points. A row missing from a group ends its line there."""
-    out: list[list[tuple[int, float]]] = []
+    ``i``'s ``(row, value)`` points; a path point is ``(group, value, row)``. A row missing from a
+    group ends its line there."""
+    out: list[list[tuple[int, float, int]]] = []
     seg: list[int] = []
     segments: list[list[int]] = []
     for i in range(len(rows)):
@@ -96,11 +98,11 @@ def row_paths(
         # a repeated row keeps its first value
         lookup = [dict(reversed(list(rows[i]))) for i in seg]
         for row in sorted({r for m in lookup for r in m}):
-            cur: list[tuple[int, float]] = []
+            cur: list[tuple[int, float, int]] = []
             for i, m in zip(seg, lookup, strict=True):
                 v = m.get(row)
                 if v is not None and math.isfinite(v):
-                    cur.append((i, float(v)))
+                    cur.append((i, float(v), row))
                     continue
                 if len(cur) > 1:
                     out.append(cur)
@@ -108,6 +110,13 @@ def row_paths(
             if len(cur) > 1:
                 out.append(cur)
     return out
+
+
+def row_x(at: Mapping[str, Any], tick: float, i: int, row: int) -> float:
+    """The x a row's line has in group ``i``: on the drawn point (its jitter or column), as
+    ``figure_box_look.point_x`` places it. The twin of ``statBoxConnectPaint``'s ``xOf``."""
+    unit = deterministic_jitter(row, str(at["labels"][i]))
+    return point_x(str(at["where"][i]), unit, tick, float(at["half"][i]), float(at["jitter"][i]))
 
 
 def draw_box_connect(
@@ -128,7 +137,7 @@ def draw_box_connect(
             [(int(r), float(v)) for r, v in zip(idx, g, strict=True)]
             for g, idx in zip(groups, rows, strict=True)
         ]
-        paths = row_paths(breaks, pts)
+        paths: Sequence[Sequence[tuple[Any, ...]]] = row_paths(breaks, pts)
     else:
         if what == "percentile":
             ys = [
@@ -142,10 +151,11 @@ def draw_box_connect(
     width = float(wire["width"])
     # absolute points: matplotlib scales a dash tuple by the line width
     style: Any = (0, tuple(d / width for d in dash)) if dash else "-"
+    at = wire.get("at") if what == "points" else None
     for path in paths:
         ax.plot(
-            [ticks[i] for i, _ in path],
-            [y for _, y in path],
+            [row_x(at, ticks[p[0]], p[0], p[2]) if at else ticks[p[0]] for p in path],
+            [p[1] for p in path],
             color=wire.get("color") or "black",
             linewidth=width,
             linestyle=style,

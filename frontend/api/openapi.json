@@ -4494,6 +4494,16 @@
       "ConnectFields": {
         "description": "The connect line over the plotted groups: what it joins, and where it starts a new line\n(``breaks`` is parallel to the plotted groups).",
         "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointAtFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "breaks": {
             "items": {
               "type": "boolean"
@@ -22156,6 +22166,56 @@
           "y"
         ],
         "title": "PlsRequest",
+        "type": "object"
+      },
+      "PointAtFields": {
+        "description": "Where the points of a \"points\" line stand, per plotted group: the box's half width in slot\nunits, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it.",
+        "properties": {
+          "half": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "title": "Half",
+            "type": "array"
+          },
+          "jitter": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "title": "Jitter",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Labels",
+            "type": "array"
+          },
+          "where": {
+            "items": {
+              "enum": [
+                "over",
+                "left",
+                "right"
+              ],
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "half",
+          "where",
+          "jitter",
+          "labels"
+        ],
+        "title": "PointAtFields",
         "type": "object"
       },
       "PointsFields": {

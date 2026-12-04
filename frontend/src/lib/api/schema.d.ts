@@ -10108,6 +10108,7 @@ export interface components {
          *     (``breaks`` is parallel to the plotted groups).
          */
         ConnectFields: {
+            at?: components["schemas"]["PointAtFields"] | null;
             /** Breaks */
             breaks: boolean[];
             /** Color */
@@ -16598,6 +16599,21 @@ export interface components {
             x: number[][];
             /** Y */
             y: number[][];
+        };
+        /**
+         * PointAtFields
+         * @description Where the points of a "points" line stand, per plotted group: the box's half width in slot
+         *     units, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it.
+         */
+        PointAtFields: {
+            /** Half */
+            half: number[];
+            /** Jitter */
+            jitter: number[];
+            /** Labels */
+            labels: string[];
+            /** Where */
+            where: ("over" | "left" | "right")[];
         };
         /**
          * PointsFields

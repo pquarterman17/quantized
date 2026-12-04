@@ -44,6 +44,7 @@ import { drawPageMarks } from "./statDrawPageMarks";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
 import { boxLooksOf, paintLookedBox, paintLookedPoints } from "./statBoxLookPaint";
 import { boxConnectOf, boxCurvesOf, paintConnect, paintCurve } from "./statBoxConnectPaint";
+import { curveProfileOf } from "./statCurveExtent";
 import { clipToView } from "./statViewClip";
 import { axisDomain, valueY } from "./statAxisPaint";
 import { boxDrawn, stripDrawn } from "./statScaleValues";
@@ -252,7 +253,7 @@ export function drawBoxesWithMarks(
     const color = glyphColor(d.colorLevels, i);
 
     const curve = curves?.[i];
-    if (curve) paintCurve(ctx, curve, d.points?.[i]?.points.map((p) => p.value) ?? [], cx, rect.w / plan.span, vy);
+    if (curve) paintCurve(ctx, curve, curveProfileOf(d, i, curve.kind), cx, rect.w / plan.span, vy);
     if (wire) paintLookedBox(ctx, b, cx, boxHw, vy, wire, d.points?.[i]?.points.map((p) => p.value) ?? null, m.boxRule?.quantile);
     else {
     ctx.strokeStyle = color;
@@ -309,7 +310,7 @@ export function drawBoxesWithMarks(
 
   // Connect-means line last (JMP_GAP J5 residual) so it draws on top of
   // every box glyph.
-  if (connect) paintConnect(ctx, d, connect, m, slots.map((s) => rect.x + s.cx * rect.w), vy, ink);
+  if (connect) paintConnect(ctx, d, connect, m, slots.map((s) => rect.x + s.cx * rect.w), vy, ink, rect.w / plan.span);
   else if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
   if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
