@@ -21,7 +21,8 @@
 // FAST_POINTS points; the full scene is drawn once the view settles. Both are
 // counted in the returned stats (the load-invariant thing tests assert).
 
-import { colormap, type ColormapName } from "../../../lib/colormap";
+import { type CmapSpec } from "../../../lib/colormap";
+import { rampColour } from "../../../lib/mapLook";
 import { project } from "../../../lib/project3d";
 import type { Frame } from "./render3dAxes";
 import { drawBars, drawVectors, extPickPoints } from "./renderExt3d";
@@ -51,19 +52,22 @@ export interface DrawStats {
 }
 
 const LUT_N = 256;
-const lutCache = new Map<ColormapName, { css: string[]; abgr: Uint32Array }>();
-function lut(name: ColormapName) {
-  let l = lutCache.get(name);
+type Lut = { css: string[]; abgr: Uint32Array };
+const lutCache = new Map<string, Lut>();
+const lutOwn = new WeakMap<object, Lut>();
+function lut(name: CmapSpec): Lut {
+  let l = typeof name === "string" ? lutCache.get(name) : lutOwn.get(name);
   if (!l) {
     const css: string[] = [];
     const abgr = new Uint32Array(LUT_N);
     for (let i = 0; i < LUT_N; i++) {
-      const [r, g, b] = colormap(name, i / (LUT_N - 1));
+      const [r, g, b] = rampColour(name, i / (LUT_N - 1));
       css.push(`rgb(${r},${g},${b})`);
       abgr[i] = (255 << 24) | (b << 16) | (g << 8) | r;
     }
     l = { css, abgr };
-    lutCache.set(name, l);
+    if (typeof name === "string") lutCache.set(name, l);
+    else lutOwn.set(name, l);
   }
   return l;
 }

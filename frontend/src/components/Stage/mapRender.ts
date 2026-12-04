@@ -13,6 +13,8 @@ import type { MapPayload } from "../../lib/mapdataFetch";
 import type { RsmPeak } from "../../lib/types";
 import { drawColorbar, fmt } from "./mapColorbar";
 import { drawColorbarLook } from "./mapColorbarLook";
+import { drawLookContours } from "./mapContourPaint";
+import { hasHeat, type MapKind, type MapLevelsLook, type MapLinesLook, resolveContours } from "../../lib/mapLookContour";
 import { BAR_LEFT, mapMargins, monoFont, type MapMargins } from "./mapTextLayout";
 import { textSizes } from "../../lib/niceTicks";
 import type { CellLabelPaint } from "../../lib/cellLabelsNative";
@@ -197,6 +199,8 @@ export function draw(
   scaleBar: MapScaleBar | null = null,
   // The palette extras of the map's look (under / over / missing colours, centre); null = none.
   look: PaintLook | null = null,
+  // The look's kind, levels and lines (`lib/mapLookContour.ts`); absent kind = the Contour toggle decides, as it always did.
+  contourLook: { kind?: MapKind; levels?: MapLevelsLook; lines?: MapLinesLook } | null = null,
   // Returns the [lo, hi] actually PAINTED (null when there is nothing to
   // paint) — P2.8 review round 3, finding 2. The Inspector's colour-limit
   // fields would otherwise go on showing a pair the renderer silently
@@ -235,7 +239,8 @@ export function draw(
   const hi = limits ? limits[1] : null;
 
   // Offscreen nx×ny image (built pure), then one scaled blit.
-  if (lo != null && hi != null && hi > lo) {
+  const spec = resolveContours(contourLook ?? undefined, { count: contour?.levelCount ?? 8, scale: contour?.scale ?? "linear" }, p.zMin, p.zMax, logZ);
+  if (lo != null && hi != null && hi > lo && (!spec || hasHeat(spec.kind))) {
     const { data, width: nx, height: ny } = buildHeatmapImage(p, lo, hi, logZ, cmap, look);
     const off = document.createElement("canvas");
     off.width = nx;
@@ -269,7 +274,9 @@ export function draw(
   ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h);
 
   if (cellLabels && lo != null && hi != null && hi > lo) drawCellLabels(ctx, p, rect, cellLabels, lo, hi, logZ, cmap);
-  if (contour?.on) drawContours(ctx, p, rect, contour, ink);
+  if (spec) {
+    if (lo != null && hi != null && hi > lo) drawLookContours(ctx, p, rect, spec, { cmap, lo, hi, logZ, paint: look, ink });
+  } else if (contour?.on) drawContours(ctx, p, rect, contour, ink);
   drawAxes(ctx, p, rect, ink, muted, mapMargins(W, p.bar, H));
   drawPageNotes(ctx, p, rect, (x, y) => {
     const v = p.zGrid[nearestIndex(p.yAxis, y)]?.[nearestIndex(p.xAxis, x)];

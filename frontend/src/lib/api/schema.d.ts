@@ -14080,6 +14080,42 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * MapLookContour
+         * @description The resolved contours of the map (kind, every level with its tier, the line style, the label
+         *     texts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).
+         */
+        MapLookContour: {
+            /** Colour */
+            colour?: string | null;
+            /** Dash */
+            dash?: number[] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heatLines" | "filled" | "filledLines" | "lines";
+            /** Label Colour */
+            label_colour?: string | null;
+            /** Label Size Pt */
+            label_size_pt?: number | null;
+            /** Label Text */
+            label_text?: string[] | null;
+            /** Levels */
+            levels: number[];
+            /**
+             * Palette
+             * @default false
+             */
+            palette?: boolean;
+            /** Tiers */
+            tiers: number[];
+            /**
+             * Width
+             * @default 1
+             */
+            width?: number;
+        };
         /** MapLookStop */
         MapLookStop: {
             /** At */
@@ -14094,6 +14130,7 @@ export interface components {
             bar?: components["schemas"]["MapBarStyle"] | null;
             /** Centre */
             centre?: number | null;
+            contour?: components["schemas"]["MapLookContour"] | null;
             /** Over */
             over?: string | null;
             /** Stops */

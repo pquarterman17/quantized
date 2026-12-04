@@ -44,6 +44,7 @@ import { polygonRing, type Vertex } from "../../lib/roiPolygon";
 import { contourLevels } from "../../lib/contour";
 import { mapMarks } from "./mapSliceGeometry";
 import { type MapLook, pagePaletteInUse } from "../../lib/mapLook";
+import { resolveContours } from "../../lib/mapLookContour";
 import { lookBody, lookEnds } from "./mapLookExport";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
@@ -52,7 +53,7 @@ import { withUnit } from "../../lib/unitDisplay";
 /** The route's `page`: the page's axis ends, increments, notes and colour scale, as the canvas draws them (`mapPageDraw.ts`). */
 /** The isoline levels the canvas draws over a framed heatmap (`mapRender.drawContours`), in the exported grid's units. */
 function pageContour(p: MapPayload, view: MapExportView): number[] | undefined {
-  if (!view.contour.on || !p.page?.frame || p.zMin == null || p.zMax == null) return undefined;
+  if (view.look?.kind || !view.contour.on || !p.page?.frame || p.zMin == null || p.zMax == null) return undefined;
   try {
     const levels = contourLevels(p.zMin, p.zMax, view.contour.levelCount, view.contour.scale);
     return view.logZ ? levels.filter((v) => v > 0).map(Math.log10) : levels; // a log colour scale exports log10(z)
@@ -197,7 +198,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
         ...(v3.kind === "waterfall" ? { max_lines: WATERFALL_MAX_LINES } : {}),
         ...(v3.kind === "scatter3d" && v3.dropLines ? { drop_lines: true } : {}),
       }
-    : view.contour.on && !p.page?.frame // a page's frame keeps the heatmap and draws the lines over it (page.contour_levels)
+    : view.contour.on && !p.page?.frame && !view.look?.kind // a page's frame keeps the heatmap and draws the lines over it (page.contour_levels)
     ? {
         kind: "contourf",
         levels: view.contour.levelCount,
@@ -241,7 +242,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(p.interpolated && !raw && !ext.contour_source ? { note: interpolatedNote(p.interpolated.nPoints) } : {}),
     fmt: o.fmt,
     style: o.style,
-    ...lookBody(view.cmap, view.palette ?? null, view.logZ, view.look),
+    ...lookBody(view.cmap, view.palette ?? null, view.logZ, view.look, v3 || raw ? null : resolveContours(view.look, { count: view.contour.levelCount, scale: view.contour.scale }, p.zMin, p.zMax, view.logZ)),
     title: o.title,
     x_label: withUnit(p.xLabel, p.xUnit),
     y_label: withUnit(p.yLabel, p.yUnit),

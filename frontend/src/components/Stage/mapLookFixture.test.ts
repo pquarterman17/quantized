@@ -15,7 +15,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { ColormapName, RGB } from "../../lib/colormap";
-import { type MapLook, paintLook, resolveBar, resolveCmap } from "../../lib/mapLook";
+import { type MapLook, paintLook, paintRgb, resolveBar, resolveCmap } from "../../lib/mapLook";
+import { hasFill, hasLinesOf, resolveContours, tierWidth } from "../../lib/mapLookContour";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { barLabel, barTicks } from "./mapColorbarLook";
 import { mapFigureBody, type MapExportView } from "./mapFigureExport";
@@ -66,6 +67,12 @@ const CASES: Case[] = [
   { name: "centred on 3", row: RAMP, colormap: "viridis", look: { palette: { name: "coolwarm", centre: 3 } }, exact: true },
   { name: "centre outside the range is ignored", row: RAMP, colormap: "viridis", look: { palette: { name: "coolwarm", centre: 30 } }, exact: true },
   { name: "log scale, centred on 10", row: [0, 1, 3, 10, 30, 100, 1000], colormap: "viridis", logZ: true, look: { palette: { name: "coolwarm", centre: 10, bad: "#ffcc00" } }, exact: true },
+  { name: "lines only, from the palette, thick every 2nd", row: RAMP, colormap: "viridis", look: { palette: { name: "plasma" }, kind: "lines", levels: { count: 5, minor: 1 }, lines: { width: 2, every: 2, labels: true, digits: 1 } }, exact: true },
+  { name: "filled bands from a typed list", row: RAMP, colormap: "viridis", look: { palette: { name: "plasma" }, kind: "filled", levels: { mode: "list", list: [0, 2, 5, 10] } }, exact: true },
+  { name: "filled with dashed one-colour lines from a step", row: RAMP, colormap: "viridis", look: { palette: { name: "plasma" }, kind: "filledLines", levels: { mode: "step", from: 0, to: 10, step: 2.5 }, lines: { colour: "#ff0000", dash: "dashed", labels: true, size: 14, labelColour: "#0000ff" } }, exact: true },
+  { name: "heat map with ink lines", row: RAMP, colormap: "viridis", look: { palette: { name: "plasma" }, kind: "heatLines", levels: { count: 4 } }, exact: true },
+  { name: "log scale: log-spaced lines of log10 data", row: [1, 3, 10, 30, 100, 1000], colormap: "viridis", logZ: true, look: { palette: { name: "plasma" }, kind: "lines", levels: { count: 4 }, lines: { labels: true } }, exact: true },
+  { name: "filled bands beyond the range take the under and over colours", row: [-3, 0, 3, 6, 9, 12], colormap: "viridis", limits: [2, 8], look: { palette: { name: "plasma", under: "#ff00ff", over: "#00ff00" }, kind: "filled", levels: { mode: "step", from: -3, to: 12, step: 3 } } as MapLook, exact: true },
   { name: "bar hidden", row: RAMP, colormap: "viridis", look: { bar: { show: false } }, exact: false },
   { name: "bar on the left, own title", row: RAMP, colormap: "viridis", look: { bar: { side: "left", title: "Counts", length: 60 } }, exact: false },
   { name: "bar on top, step 2, fixed 1 decimal", row: RAMP, colormap: "viridis", limits: [0, 10], look: { bar: { side: "top", step: 2, format: "fixed", digits: 1 } }, exact: false },
@@ -95,7 +102,24 @@ function build(c: Case) {
         ...(bar.step !== null && !c.logZ ? { labels: barTicks(limits[0], limits[1], false, 100, bar).map((t) => t.label) } : {}),
       }
     : null;
-  return { name: c.name, exact: c.exact, request: body, rgba, bar: barInfo };
+  const spec = resolveContours(c.look, { count: 8, scale: "linear" }, p.zMin, p.zMax, c.logZ === true);
+  const pl = paintLook(c.look?.palette);
+  const rgb = (v: number) => paintRgb(v, limits[0], limits[1], c.logZ === true, cmap, pl);
+  const contour =
+    spec && spec.kind !== "heat"
+      ? {
+          kind: spec.kind,
+          levels: spec.levels,
+          tiers: spec.tiers,
+          widths: spec.tiers.map((t) => tierWidth(spec.width, t)),
+          bands: hasFill(spec.kind)
+            ? spec.levels.slice(0, -1).map((a, i) => rgb(c.logZ ? 10 ** ((Math.log10(a) + Math.log10(spec.levels[i + 1])) / 2) : (a + spec.levels[i + 1]) / 2))
+            : null,
+          lineColours: hasLinesOf(spec.kind) ? spec.levels.map((v) => spec.colour ?? (spec.palette ? rgb(v) : null)) : null,
+          labels: spec.labels ? spec.labels.texts.filter(Boolean) : null,
+        }
+      : null;
+  return { name: c.name, exact: c.exact, request: body, rgba, bar: barInfo, contour };
 }
 
 describe("map look wire fixture", () => {
