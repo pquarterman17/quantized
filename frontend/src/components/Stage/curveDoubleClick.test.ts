@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
 import { useFigureDialog } from "../../store/figureDialogs";
+import { useApp } from "../../store/useApp";
 import { plotDoubleClick } from "./curveDoubleClick";
 import { CURVE_PICK_PX, pickAt } from "./plotPick";
 import { usePlotStageActions } from "./usePlotStageActions";
@@ -32,6 +33,41 @@ describe("plotDoubleClick", () => {
     plotDoubleClick(fakePlot(), 300, 250, [4, 7], reset);
     expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel: 4 });
     expect(reset).not.toHaveBeenCalled();
+  });
+
+  describe("a shaded region", () => {
+    const rect = { left: 100, top: 100, right: 500, bottom: 400, width: 400, height: 300 };
+    const plot = () => ({ ...fakePlot(), over: { getBoundingClientRect: () => rect } }) as unknown as uPlot;
+    const shades = [
+      { id: "wide", x1: 0, x2: 400, y1: 0, y2: 300, fill: "#336699" },
+      { id: "top", x1: 100, x2: 200, y1: 0, y2: 100, fill: "#993333" },
+    ];
+    beforeEach(() => useApp.setState({ regionShades: shades }));
+
+    it("opens its popup where it lies, the topmost one first, and where nothing else is", () => {
+      const reset = vi.fn();
+      plotDoubleClick(plot(), 350, 350, [], reset); // local (250, 250): only the wide one
+      expect(useFigureDialog.getState().open).toEqual({ kind: "regionShade", id: "wide" });
+      plotDoubleClick(plot(), 250, 150, [], reset); // local (150, 50): both, the later is on top
+      expect(useFigureDialog.getState().open).toEqual({ kind: "regionShade", id: "top" });
+      expect(reset).not.toHaveBeenCalled();
+    });
+    it("a curve under the shade still opens Plot Details, and the empty area outside every shade re-fits the view", () => {
+      const reset = vi.fn();
+      plotDoubleClick(plot(), 300, 250, [4, 7], reset);
+      expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel: 4 });
+      useFigureDialog.setState({ open: null });
+      useApp.setState({ regionShades: [shades[1]!] });
+      plotDoubleClick(plot(), 450, 380, [4, 7], reset);
+      expect(useFigureDialog.getState().open).toBeNull();
+      expect(reset).toHaveBeenCalledOnce();
+    });
+    it("a plot nobody shaded re-fits the view as before", () => {
+      useApp.setState({ regionShades: [] });
+      const reset = vi.fn();
+      plotDoubleClick(plot(), 350, 350, [], reset);
+      expect(reset).toHaveBeenCalledOnce();
+    });
   });
 
   it("on empty plot area re-fits the view", () => {
