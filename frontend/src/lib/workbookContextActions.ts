@@ -34,8 +34,6 @@ import { openQuickPlotWith, openQuickPlotWithForWorkbook } from "../store/quickP
 import { runQuickPlot } from "../store/quickPlotRun";
 import { openCombineDialog } from "../store/combineDialog";
 import { workbookDeleteBlockers } from "../store/workbookActions";
-import { shortNameOf, suggestShortName } from "./bookShortName";
-import { askParams } from "../components/overlays/ParamDialog";
 import { isOriginBookDataset } from "./grouping";
 import { runLazy } from "./runLazy";
 import { workbookProperties } from "./workbookProperties";
@@ -158,12 +156,7 @@ export const workbookCoreActions: ContextAction<WorkbookActionTarget>[] = [
   {
     id: "workbook.shortName",
     label: "Short name…",
-    run: (t) => void (async () => {
-      const wb = t.node.entity;
-      const { workbooks } = useApp.getState();
-      const p = await askParams("Short name", [{ key: "short", label: "Short name", type: "text", default: shortNameOf(wb) ?? suggestShortName(wb.name, workbooks, wb.id), hint: "letters, digits and underscore; unique in the project; the long name is the one the Library shows" }], { confirmLabel: "Set" });
-      if (p) (await runLazy("Loading names…", () => import("../store/bookNames"))).setBookShortName(wb.id, String(p.short));
-    })(),
+    run: (t) => void runLazy("Loading names…", () => import("../components/Library/askShortName")).then((m) => m.askShortName(t.node.entity, useApp.getState().workbooks)),
   },
   // Plan item 61 (W33): a blank sheet at the end of the book (store/sheetActions.ts). An Origin book keeps Origin's sheets.
   {
