@@ -11,8 +11,6 @@
 // COLUMN INDEXING follows the existing `setCellValue` contract: -1 is the x/time
 // column, 0..n-1 are value channels. Callers pass that space straight through.
 
-import type { ColumnTime } from "./columnTime";
-import { parseTimeCell } from "./columnTimeParse";
 import { toNumber } from "./fortranNumber";
 
 /** One cell to write. `value` is NaN for a blank source cell — the same
@@ -32,8 +30,9 @@ export interface PasteBounds {
   /** A categorical column's level table (null for a numeric column). Pasted
    *  labels map to level codes through it. */
   levelsAt?: (col: number) => readonly string[] | null | undefined;
-  /** A date, time, month or weekday column's kind and pattern (lib/columnKind.ts); its cells are read as such. */
-  timeAt?: (col: number) => ColumnTime | null | undefined;
+  /** Reads `text` as a date, time, month or weekday cell of column `col` (lib/columnTimeParse.ts), or null for a column that
+   *  holds none of those: its cells are read as such. Supplied by the worksheet, so this module stays small. */
+  timeParse?: (col: number, text: string) => { value: number } | { error: string } | null;
 }
 
 export interface PasteResult {
@@ -135,8 +134,7 @@ export function pasteEdits(
         continue;
       }
       const levels = col >= 0 ? bounds.levelsAt?.(col) : null;
-      const time = bounds.timeAt?.(col);
-      const read = time && !levels ? parseTimeCell(cells[c], time) : null;
+      const read = levels ? null : bounds.timeParse?.(col, cells[c]);
       if (read && "error" in read) firstRefusal ??= `"${cells[c].trim()}": ${read.error}`;
       const value = read ? ("value" in read ? read.value : null) : levels ? levelCode(cells[c], levels, col, newLevels) : parseCell(cells[c]);
       if (value === null) skippedCells++;

@@ -448,11 +448,17 @@ def parse_import(text: str, settings: ImportSettings) -> DataStruct:
         "import_settings": settings.to_dict(),
     }
     metadata.update(_decimal_fields(p, effective_names))
-    if x_dates is not None:  # direct import's keys (`delimited.import_csv`)
+    x_chosen = bool(x_cols) and p.time_formats[x_cols[0]] == "date"
+    if x_dates is not None or x_chosen:  # direct import's keys
         metadata.update({"time_is_datetime": True, "time_timezone": "UTC"})
     if x_cols and p.time_formats[x_cols[0]] == "clock":  # an HH:MM:SS axis, no date
         metadata["time_is_clock"] = True
-    time_cols = {p.names[k]: f for k, f in enumerate(p.time_formats) if f != "text"}
+    # a date column is `datetime` (the key the frontend reads); the X column has the sheet flag
+    time_cols = {
+        p.names[k]: "datetime" if f == "date" else f
+        for k, f in enumerate(p.time_formats)
+        if f != "text" and not (f == "date" and x_cols and k == x_cols[0])
+    }
     if time_cols:
         metadata["time_columns"] = time_cols
     label_cols = [k for k in range(n_cols) if p.roles[k] == "label"]

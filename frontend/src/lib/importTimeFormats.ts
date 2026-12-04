@@ -8,7 +8,8 @@ import type { ImportColumnRole, ImportPreviewColumn } from "./types";
 
 /** `<Select>` options for a time column of `kind`, in the backend's
  *  `TIME_FORMATS` order. A duration has no time of day, so no clock. */
-export function timeFormatOptions(kind: "clock" | "duration"): { value: ImportTimeFormat; label: string }[] {
+export function timeFormatOptions(kind: "clock" | "duration" | "date"): { value: ImportTimeFormat; label: string }[] {
+  if (kind === "date") return [{ value: "date", label: "Date (UTC)" }, { value: "text", label: "Text" }]; // a column of dates, read as direct import reads one
   return kind === "duration"
     ? [
         { value: "seconds", label: "Duration (seconds)" },
