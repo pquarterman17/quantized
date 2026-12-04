@@ -27,12 +27,8 @@ export function cleanSymbols<S extends SeriesStyle | null | undefined>(style: S)
   if (!validAlpha(out.markerAlpha)) delete out.markerAlpha;
   if (!validText(out.markerText)) delete out.markerText;
   if (!validTextSize(out.markerTextSize)) delete out.markerTextSize;
-  // Wave 53: only the SHAPE is checked here (this module is eager); the colour scale's palette, stops, range and levels are validated where it is
-  // applied (`colorScale.cleanColorScale`, on the canvas and in the export wire) and the fixed size range in `sizescatter.sizeFixed`.
-  const sc: unknown = out.colorScale;
-  if (sc !== undefined && (typeof sc !== "object" || sc === null || Array.isArray(sc))) delete out.colorScale;
-  for (const k of ["sizeMin", "sizeMax"] as const) if (out[k] !== undefined && !Number.isFinite(out[k])) delete out[k];
-  if (out.sizeScale !== undefined && out.sizeScale !== "sqrt") delete out.sizeScale;
+  // Wave 53: `colorScale`, `sizeMin`, `sizeMax` and `sizeScale` are validated where they are APPLIED (this module is eager): the colour scale by
+  // `colorScale.cleanColorScale` (the canvas, the colour key and the export wire), the fixed size range by `sizescatter.sizeFixed`.
   return out;
 }
 

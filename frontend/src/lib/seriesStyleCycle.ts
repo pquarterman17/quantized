@@ -271,9 +271,10 @@ export function windowCyclesSeriesStyles(
   // Gap audit 4 G1: a colour gradient never repeats a hue, so it does not engage the cycle past
   // the palette (where it applies the cycle's other refusals all hold, so both sides agree).
   // A gradient never repeats a hue (a colour list may), so only a gradient replaces the cycle past the palette.
-  const pref = view.seriesRamp?.vary ?? on; // the graph's own answer (the curve lists' dialog) for the preference
-  const ok = !!cyclesPastPalette(pref, rampLive(view.seriesRamp) && view.seriesRamp?.map ? 0 : count) && !documentPinsSeriesStyles(doc) && !doc?.bindings?.encoding && overlayExportsSeriesStyles(view);
-  return ok && (pref || true); // a number is the subgroup size (item 24)
+  const ramp = view.seriesRamp;
+  const pref = ramp?.vary ?? on; // the graph's own answer (the curve lists' dialog) for the preference
+  // A number is the subgroup size (item 24).
+  return !!cyclesPastPalette(pref, rampLive(ramp) && ramp?.map ? 0 : count) && !documentPinsSeriesStyles(doc) && !doc?.bindings?.encoding && overlayExportsSeriesStyles(view) && (pref || true);
 }
 
 /** The preference `on`, or `count` plotted series past the palette's eight
