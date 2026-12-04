@@ -109,6 +109,10 @@ export interface GridRowProps {
   tintOf?: CellTint;
   /** The cell-notes sidecar `{ [col]: { [row]: text } }` (lib/cellNotes.ts): a noted cell shows a corner mark and the note on hover. */
   notes?: Record<string, Record<string, string>>;
+  /** The masked-cells sidecar `{ [col]: [number | "" per row] }` (lib/cellMask.ts): a masked cell (blank in the data) shows its number struck through. */
+  masked?: Record<string, (number | "")[]>;
+  /** Hidden rows between the row above and this one (W27): drawn as a gap mark on the row number. */
+  hiddenBefore?: number;
   /** The row is inside the focused plot's row window: a bar beside its number (ROW_RANGE_CONTRACT 3.4). */
   inWindow?: boolean;
 }
@@ -158,6 +162,8 @@ export default function GridRow({
   colPos,
   tintOf,
   notes,
+  masked,
+  hiddenBefore = 0,
   inWindow = false,
 }: GridRowProps) {
   const editorName = (col: number) => `${colName(col)}, row ${r + 1}`;
@@ -257,6 +263,8 @@ export default function GridRow({
     const levels = catLevels?.(col) ?? null; // the grid's callback hides a computed column's table, but a mirror's
     const mark = cursor?.mark(cursor.pos, col) ?? null;
     const note = notes?.[col]?.[r];
+    const maskedNumber = col >= 0 && !entry ? masked?.[col]?.[r] : undefined;
+    const hidden = typeof maskedNumber === "number" && Number.isNaN(value ?? Number.NaN) ? maskedNumber : undefined; // a mask counts only while its cell is blank
     const tint = !colSelected && !mark && !entry && !levels && col >= 0 ? tintOf?.(col, value) : undefined;
     return (
       <div
@@ -265,7 +273,7 @@ export default function GridRow({
         id={cursor?.cellId(cursor.pos, col)}
         aria-colindex={colPos ? (col < 0 ? 2 : colPos.value[col]) : undefined}
         aria-selected={cursor ? mark !== null : undefined}
-        className={clsx("qzk-grid-cell", mark === "cursor" && "qzk-cell-cursor", mark && "qzk-cell-range", note && "qzk-has-note")}
+        className={clsx("qzk-grid-cell", mark === "cursor" && "qzk-cell-cursor", mark && "qzk-cell-range", note && "qzk-has-note", hidden !== undefined && "qzk-cell-masked")}
         aria-description={note}
         onMouseDown={cursor && ((e) => cursor.onCellDown(cursor.pos, col, e))}
         onMouseEnter={cursor && ((e) => cursor.onCellEnter(cursor.pos, col, e))}
@@ -288,7 +296,7 @@ export default function GridRow({
                 cellEdit.startEdit(r, col, value);
               }
         }
-        title={note ?? (computed ? "computed column — edit the formula" : readOnly ? (typeof readOnly === "string" ? readOnly : REDERIVED_EDIT_NOTICE) : entry ? "type to add a row" : "type or double-click to edit")}
+        title={note ?? (hidden !== undefined ? "masked: left out of plots, fits and statistics (right-click > Unmask cell)" : computed ? "computed column — edit the formula" : readOnly ? (typeof readOnly === "string" ? readOnly : REDERIVED_EDIT_NOTICE) : entry ? "type to add a row" : "type or double-click to edit")}
       >
         {editing && levels ? (
           catCell(col, levels, value ?? Number.NaN)
@@ -315,7 +323,7 @@ export default function GridRow({
         ) : levels ? (
           labelForCode(levels, value ?? Number.NaN) ?? "—"
         ) : (
-          (fmtOf?.(col) ?? fmtCell)(value, r)
+          (fmtOf?.(col) ?? fmtCell)(hidden ?? value, r)
         )}
       </div>
     );
@@ -337,7 +345,9 @@ export default function GridRow({
   return (
     <div
       role="row"
-      className={clsx("qzk-grid-row", entry && "qzk-grid-entry")}
+      className={clsx("qzk-grid-row", entry && "qzk-grid-entry", hiddenBefore > 0 && "qzk-row-gap")}
+      data-hidden-before={hiddenBefore > 0 ? hiddenBefore : undefined}
+      title={hiddenBefore > 0 ? `${hiddenBefore} hidden row${hiddenBefore === 1 ? "" : "s"} above (right-click a row > Show all rows)` : undefined}
       onContextMenu={onRowContext ? (e) => onRowContext(r, e) : undefined}
       style={{
         height: rowHeight,

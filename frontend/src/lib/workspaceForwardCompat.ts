@@ -65,6 +65,8 @@
 // result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.
 //
+// NESTED KEYS `ColumnProps.width` (a saved column width) and `ColumnProps.format.thousands` / `pattern` plus the kinds `eng` / `percent` / `custom` (worksheet display formats): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts`: its sanitizeColumnProps builds each entry from listed keys only and drops a format whose kind it does not know, so v0.46.0 opens the sheet at the default width and in the automatic number format (a thousands flag on a decimal format is dropped alone); layout and display only, never a value, and the neighbouring comment / spec / tags survive. Not gated.
+// New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that
 //    existed in v0.34.0 (they will not be new).
@@ -162,9 +164,10 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   step: V, logOffset: V, bars: V, explicit: V, stack: K, float: K, rowStates: K,
   markerFill: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
   sizeBy: K, sizeRange: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K,
-  symbolGap: K, lineFront: K, doubleLine: K, stackTotal: K, markerText: K, markerTextSize: K,
+  symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
+  fillColor: K, fillAlpha: K, fillPattern: K, patternColor: K, patternWidth: K, patternGap: K, edgeColor: K, edgeWidth: K, barWidth: K, // wave 50 look of a bar / area: v0.46.0's cleanSymbolStyles + cleanLineStyles spread the style (`git show v0.46.0:frontend/src/lib/symbolSanitize.ts`), so kept and ignored; `color` still draws the bar
 };
 
 // The point-label setting (`PlotView.pointLabels`). v0.41.0 reads a `{ key, mode, topN }` label and its
@@ -175,6 +178,7 @@ export const POINT_LABELS: Classify<PointLabels> = { key: V, mode: V, topN: V, a
 export const AXIS_FORMAT: Classify<AxisFormat> = {
   mode: V, digits: V, divide: V, minor: V, ticks: V, size: V, base: V, breaks: V,
   prob: G, custom: G, cross: G, reverse: G, equal: G, anchor: G, rotate: G, offset: G, grid: G, top: G, prefix: G, suffix: G, divideMark: G,
+  lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 
 // Publication (export) styles ARE sanitized by 0.34: new keys are dropped.
@@ -183,7 +187,7 @@ export const EXPORT_SERIES_STYLE: Classify<ExportSeriesStyle> = {
   step: V, bars: V, stack: G, legend: V, colorDerived: V, float: G,
   marker_fill: G, error_cap: G, error_width: G, error_color: G, error_band: G, error_box: G, stack_total: G, marker_edge: G, marker_face: G,
   marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
-  symbol_gap: G, line_front: G, double_line: G, marker_text: G, marker_text_size: G, marker_text_from: G,
+  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, // wave 50 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
 };
 
 // The canonical figure document: a window's `document`, an editable figure.
@@ -241,10 +245,10 @@ export const ANNOTATION_FRAME: Classify<NonNullable<Annotation["frame"]>> = { fi
 // fields themselves are "kept-by-034" only in the sense that they need no gate of their own.
 export const SHAPE: Classify<Shape> = {
   id: V, groupId: V, kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
-  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, originWidth: S, // originWidth (F-472): rc3's sanitizeShapes reads listed keys only, so it drops it and draws the line at its width: plainer, SAFE-DROP
+  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, originWidth: S, look: S, // `look` (heads, dash; plan item 56): rc3 and v0.46.0 read listed keys only and drop it, the popup keeps kind consistent with the head (lib/shapeStyle.ts): plainer, never wrong. originWidth (F-472): rc3's sanitizeShapes reads listed keys only, so it drops it and draws the line at its width: plainer, SAFE-DROP
 };
-export const REF_LINE: Classify<RefLine> = { id: V, axis: V, value: V, label: V, groupId: V, groupLabel: V, stick: V };
-export const REGION_SHADE: Classify<RegionShade> = { id: V, x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, fullHeight: V };
+export const REF_LINE: Classify<RefLine> = { id: V, axis: V, value: V, label: V, groupId: V, groupLabel: V, stick: V, look: S }; // look (plan item 56): v0.46.0 drops it, a plainer line
+export const REGION_SHADE: Classify<RegionShade> = { id: V, x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, fullHeight: V, opacity: S }; // opacity (plan item 56): v0.46.0 draws 0.25
 // `stat` (the Stat kind a window was zoomed on): SAFE-DROP, measured against `git show v0.46.0-rc2:frontend/src/lib/plotviewDecor.ts`.
 // Its sanitizeInset builds the inset key by key and reads no `stat`, so rc2 drops the tag on open + save and shows the window as it did
 // before the tag existed. It never widens what is replayed (a window only picks what a Stat plot magnifies); newer builds re-seed an
@@ -274,7 +278,7 @@ export const DATASET: Classify<Dataset> = {
   filter: V, pending: V, source: V, versionOf: V, workbookId: V,
   // Session-only (lazy-book install counter): never serialized, so 0.34 is unaffected.
   installEpoch: K,
-  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G,
+  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, frozenRows: S, // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
   protectedSheet: S, // lib/sheetProtection.ts: an older release loses only the lock
 };
 

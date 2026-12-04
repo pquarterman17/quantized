@@ -58,7 +58,7 @@ import type { LineStyle, MarkerShape, SeriesStyle } from "./types";
  *  canvas dash against `ExportSeriesStyle.line` without importing the plot
  *  builder. `Stage/LegendSample.tsx` keeps its own SVG `stroke-dasharray`
  *  spelling of the same three styles (a different unit system, not a copy). */
-export const DASH: Record<LineStyle, number[] | undefined> = {
+export const DASH: Record<string, number[] | undefined> = {
   solid: undefined,
   dashed: [8, 4],
   dotted: [2, 4],

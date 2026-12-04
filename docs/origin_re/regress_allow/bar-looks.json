@@ -1,0 +1,39 @@
+{
+  "*": [
+    {
+      "kind": "color_changed",
+      "contains": "color None -> '#",
+      "reason": "A column, stacked column or bar plot (203/213/215) has a colour now: its FILL, record dword 194 (F-650). It used to carry none, or the line field's, because those plots read the line colour at 362 which Origin does not draw for a bar. Origin's read-back (`layer.plotN.color`) equals the fill for 244 of 246 compared plots, 0 different; the saved pictures hold the fill for 110 of 113 judged bars (F-652)."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color '#",
+      "reason": "A column or bar was drawn in the LINE colour read at 362 (black on the tilapia pages whose bars are white, light grey and dark grey in Origin's picture) and is drawn in its fill now (F-650). Same evidence: fill equals `layer.plotN.color` for 244 of 246 plots, 0 different; picture judge 110 equal, 3 different (1 to 4 px bars, no pixel evidence)."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "-> None",
+      "reason": "A column or bar group member of the form 0x19 stores ZERO in its fill and border dwords: the colour comes from the group's list at draw time, so it says nothing now instead of the line field's colour (F-651). Origin's own picture of the column/clean specimen draws members 2 and 3 in the list's green and purple, not the stored zero."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "The note 'some_curve_colors' leaves a page whose only undecoded colours were those of its column and bar plots: they are decoded now (F-650)."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "Project-level echo of the page notes above: the 'some_curve_colors' note is dropped where every column and bar fill is decoded (F-650)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "bar_fill_not_decoded",
+      "reason": "A page with a column or bar whose fill is a gradient (2 plots, `Fig2.a&b` Graph1 and Graph2, record byte 217) or a colour per point says so: it keeps the palette look it had and the note names why (F-656, F-657). A new note, never a changed value."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "bar_fill_not_decoded",
+      "reason": "Project-level echo of the page note above."
+    }
+  ]
+}

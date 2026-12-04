@@ -109,7 +109,7 @@ export const BACKGROUND_PART: FormatPartId = "colorBackground";
 export const AXIS_FMT_OWNER: Record<keyof AxisFormat, "scales" | "fontTicks" | "colorGrid" | "never"> = {
   mode: "scales", digits: "scales", divide: "scales", divideMark: "scales", minor: "scales", ticks: "scales", base: "scales",
   prob: "scales", custom: "scales", prefix: "scales", suffix: "scales", cross: "scales", reverse: "scales", anchor: "scales",
-  equal: "scales", rotate: "scales", offset: "scales", top: "scales",
+  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales",
   size: "fontTicks", grid: "colorGrid", breaks: "never",
 };
 
@@ -122,10 +122,12 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   marker: "symbols", markerSize: "symbols", markerShape: "symbols", markerFill: "symbols", markerEdge: "symbols",
   markerFillColor: "symbols", markerAlpha: "symbols", markerEvery: "symbols", markerText: "symbols", markerTextSize: "symbols",
   markerTextFrom: "symbols", symbolGap: "symbols",
-  width: "lines", line: "lines", step: "lines", connect: "lines", doubleLine: "lines", lineFront: "lines",
+  width: "lines", lineAlpha: "lines", line: "lines", dash: "lines", step: "lines", connect: "lines", doubleLine: "lines", doubleKind: "lines", lineFront: "lines",
   fill: "curveOptions", bars: "curveOptions", stack: "curveOptions", stackTotal: "curveOptions", float: "curveOptions", hist: "curveOptions",
   explicit: "curveOptions", logOffset: "curveOptions", errorBar: "curveOptions", dropLines: "curveOptions", rug: "curveOptions",
   rugLength: "curveOptions", rugOpacity: "curveOptions", rowStates: "curveOptions",
+  fillColor: "curveOptions", fillAlpha: "curveOptions", fillPattern: "curveOptions", patternColor: "curveOptions", patternWidth: "curveOptions",
+  patternGap: "curveOptions", edgeColor: "curveOptions", edgeWidth: "curveOptions", barWidth: "curveOptions",
   colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
 };
 

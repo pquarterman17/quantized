@@ -38,11 +38,11 @@ describe("worksheetMenuModel — Set As (Origin Column > Set As)", () => {
   const setAs = (items: ContextMenuItem[]) =>
     items.find((i): i is Extract<ContextMenuItem, { submenu: ContextMenuItem[] }> => "submenu" in i && i.label === "Set As");
 
-  it("offers Origin's seven designations, checks the current one, and sets the picked one", () => {
+  it("offers Origin's nine designations, checks the current one, and sets the picked one", () => {
     const setDesignation = vi.fn();
     const items = columnMenuItems(2, makeColCtx({ designationOf: () => "label", setDesignation }));
     const sub = setAs(items)!.submenu;
-    expect(labelsOf(sub)).toEqual(["X", "Y", "Z", "Y Error", "X Error", "Label", "Disregard"]);
+    expect(labelsOf(sub)).toEqual(["X", "Y", "Z", "Y Error", "X Error", "Label", "Disregard", "Group", "Subject"]);
     const checked = sub.filter((i) => "checked" in i && i.checked).map((i) => ("label" in i ? i.label : ""));
     expect(checked).toEqual(["Label"]);
     const yErr = sub[3] as { run: () => void };

@@ -123,8 +123,8 @@ function leftOutNote(fig: OriginFigure): string {
 
 /** One drawn object of the page (`figure.drawn_shapes`) as a data-anchored plot shape with the style the file states. */
 function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
-  const { name: _name, ...rest } = m;
-  return { id, ...rest, anchor: "data", ...(m.width ? { originWidth: m.width } : {}) };
+  const { name: _name, head, ...rest } = m;
+  return { id, ...rest, anchor: "data", ...(head === "both" ? { look: { hd: "se" as const } } : {}), ...(m.width ? { originWidth: m.width } : {}) };
 }
 
 /** A layer whose recorded curves all stay undrawn: no channel (fail closed). */

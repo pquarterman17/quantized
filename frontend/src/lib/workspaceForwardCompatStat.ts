@@ -40,6 +40,8 @@ export const STAT_MARKS: Classify<StatMarks> = {
   // only the keys it lists, so v0.46.0 drops `boxRule` on open + save and draws the box with linear quartiles and 1.5 x IQR whiskers over the same rows.
   // Only the look of the box is lost, never a value: a plainer box, with no rule note under it. Not gated.
   boxRule: S,
+  // The look of each series of a bar chart (wave 50): SAFE-DROP, `git show v0.46.0:frontend/src/lib/plotviewSanitize.ts`: its sanitizeStatMarks keeps listed keys only, so the bars reopen in the palette, same rows and values.
+  seriesLooks: S,
 };
 // The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
 // only the keys it lists, so an Origin 100 % stack would reopen as a plain

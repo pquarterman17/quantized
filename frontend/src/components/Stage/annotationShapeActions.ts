@@ -136,6 +136,7 @@ export function duplicateAnnotation(a: Annotation): string {
     if (a.corner) patch.corner = a.corner === "tc" || a.corner === "bc" ? a.corner : true;
     if (a.frame) patch.frame = { ...a.frame };
     if (a.size) patch.size = a.size;
+    if (a.look) patch.look = { ...a.look }; // colour, font, rotation: a copy looks like its original
     if (a.anchor) patch.anchor = a.anchor;
     if (a.axis !== undefined) patch.axis = a.axis; // a y2-pinned label stays on y2
     if (a.groupId) patch.groupId = a.groupId;
