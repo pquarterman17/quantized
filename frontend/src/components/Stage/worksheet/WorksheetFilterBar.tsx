@@ -50,7 +50,7 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
         onToggle={(i) => filter.toggle("saved", i)}
         onEdit={(i) => setOpen({ kind: "edit", list: "saved", i })}
         onRemove={(i) => filter.remove("saved", i)}
-        moveLabel="view only"
+        mode={{ now: "plots and fits", click: "Make this condition view only" }}
         onMove={(i) => filter.move("saved", i)}
       />
       {filter.saved.length > 0 && filter.view.length > 0 && <span className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>|</span>}
@@ -62,7 +62,7 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
         onToggle={(i) => filter.toggle("view", i)}
         onEdit={(i) => setOpen({ kind: "edit", list: "view", i })}
         onRemove={(i) => filter.remove("view", i)}
-        moveLabel="use in plots and fits"
+        mode={{ now: "view only", click: "Use this condition in plots, fits and statistics" }}
         onMove={(i) => filter.move("view", i)}
       />
       {open?.kind === "add" && (

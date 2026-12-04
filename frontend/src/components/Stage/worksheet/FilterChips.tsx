@@ -18,15 +18,15 @@ export interface FilterChipsProps {
   /** Absent where a chip cannot be edited (the Data filter window shows the text only). */
   onEdit?: (i: number) => void;
   onRemove: (i: number) => void;
-  /** Present in the bar: the label of the button that moves a chip to the other list, and the move. */
-  moveLabel?: string;
+  /** Present in the bar: what the chip is now ("view only" / "plots and fits"), the sentence of what a click does, and the move. */
+  mode?: { now: string; click: string };
   onMove?: (i: number) => void;
   editing?: number | null;
 }
 
 const WORD: React.CSSProperties = { color: "var(--text-faint)", fontSize: "var(--font-size-sm)" };
 
-export default function FilterChips({ ds, entries, listName, onToggle, onEdit, onRemove, moveLabel, onMove, editing }: FilterChipsProps) {
+export default function FilterChips({ ds, entries, listName, onToggle, onEdit, onRemove, mode, onMove, editing }: FilterChipsProps) {
   return (
     <>
       {entries.map((f, i) => {
@@ -65,9 +65,9 @@ export default function FilterChips({ ds, entries, listName, onToggle, onEdit, o
                 <span style={{ textDecoration: f.off ? "line-through" : undefined }}>{text}</span>
               )}
               {issue && <span role="status" style={{ color: "var(--danger)" }}>not used: {issue}</span>}
-              {onMove && moveLabel && (
-                <button type="button" className="qz-btn" style={{ padding: "0 6px" }} onClick={() => onMove(i)}>
-                  {moveLabel}
+              {onMove && mode && (
+                <button type="button" className="qz-btn" style={{ padding: "0 6px" }} aria-label={`${mode.click}: ${text}`} title={`${mode.click}.`} onClick={() => onMove(i)}>
+                  {mode.now}
                 </button>
               )}
               <button type="button" className="qzk-chip-reset" aria-label={`remove the condition ${text}`} title="Delete this condition." onClick={() => onRemove(i)}>

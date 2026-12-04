@@ -40,7 +40,7 @@ describe("filter bar: view only versus plots, fits and statistics", () => {
   it("'use in plots and fits' moves it to the saved filter: plots, fits and statistics follow, in one undo step, and the bar says so", () => {
     render(<Worksheet />);
     addCondition("0", "15");
-    fireEvent.click(screen.getByRole("button", { name: "use in plots and fits" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Use this condition in plots, fits and statistics/ }));
     expect(ds().filter).toEqual([{ col: 0, kind: "cond", op: "gt", a: 15 }]);
     expect([...droppedRows(ds())]).toEqual([0, 2]);
     expect(analysisData(ds())?.time).toEqual([2, 4]);
@@ -111,6 +111,6 @@ describe("columns and the filter", () => {
     expect([...droppedRows(ds())]).toEqual([0, 2]); // B = 50 and 70 stay
     deleteColumns("d1", [0]);
     expect(ds().filter).toBeUndefined();
-    expect(useApp.getState().status).toMatch(/1 filter condition on it went too/);
+    expect(useApp.getState().status).toMatch(/1 filter condition went too/);
   });
 });

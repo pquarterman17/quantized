@@ -6,7 +6,7 @@
 // version 11: a condition (`kind: "cond"`) is dropped (the sheet then keeps every row), a switched-off range (`off`) is applied
 // (`off` is not a listed key), and two groups read as one AND (`g` is dropped). A version-11 file is refused outright
 // ("unsupported workspace version: 11"). So those three need the v11 rung, and nothing else does.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import fixture from "./__fixtures__/workspace/filter-0.46.0.dwk.json";
 import { droppedRows } from "./rowstate";
@@ -77,5 +77,25 @@ describe("what v0.46.0 would misread is written at version 11", () => {
     (bad.datasets[0].filter as unknown[]).push({ col: 0, kind: "cond", op: "gt" }, { col: 0, kind: "cond", op: "bogus", a: 1 }, { col: 9, kind: "cond", op: "empty" }, { col: 0, kind: "cond", op: "is", text: "" });
     const ws = parseWorkspace(JSON.stringify(bad), VIEWPORT);
     expect(ws.datasets[0].filter).toEqual([{ col: 0, kind: "cond", op: "gt", a: 15 }]);
+  });
+});
+
+describe("the plot path finds the engine when a project with conditions is opened", () => {
+  it("loading the codec registers it (no condition is ever read before its engine)", async () => {
+    vi.resetModules();
+    const { slot } = await import("./filterEngineSlot");
+    expect(slot.engine).toBeNull();
+    await import("./workspace");
+    expect(slot.engine).not.toBeNull();
+  });
+
+  it("the picked-file path loads it beside the missing-value sweep, before the worker's result is used", async () => {
+    vi.resetModules();
+    const { slot } = await import("./filterEngineSlot");
+    expect(slot.engine).toBeNull();
+    const { openPickedFile } = await import("./openWorkspaceRun");
+    const file = new File(["not a project"], "x.dwk");
+    await openPickedFile("t" as never, "Open", "opening", () => undefined, file, VIEWPORT).catch(() => null);
+    expect(slot.engine).not.toBeNull();
   });
 });
