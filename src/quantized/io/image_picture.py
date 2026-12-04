@@ -3,8 +3,9 @@ S73).
 
 A colour image has no single intensity, so the grey map ``io/image_import`` builds throws its
 colours
-away. This module keeps them. The result is a small placeholder map (2 x 2 blank cells, so every map code
-path still has a grid) whose ``metadata["picture"]`` block carries the picture itself:
+away. This module keeps them. The result is a small placeholder map (2 x 2 blank cells, so
+every map code path still has a grid) whose ``metadata["picture"]`` block carries the picture
+itself:
 
 ``png``
     the DISPLAY COPY, base64 of an 8-bit RGB PNG (lossless, so the screen and the export decode the

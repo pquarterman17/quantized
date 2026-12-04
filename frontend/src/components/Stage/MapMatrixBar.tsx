@@ -44,7 +44,7 @@ export default function MapMatrixBar({ datasetId, tabs }: { datasetId: string | 
       <button type="button" className="qz-btn qz-ghost qz-sm" aria-haspopup="menu" title="Update from the worksheet, X and Y, size, conversions" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.top }); }}>
         Matrix ▾
       </button>
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={matrixMenuItems(ds.id, standing?.standing ?? null)} help={{ label: "matrices", query: "matrix" }} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={matrixMenuItems(ds.id, standing?.standing ?? null)} help={{ label: "matrices", query: "map operations" }} onClose={() => setMenu(null)} />}
     </div>
   );
 }

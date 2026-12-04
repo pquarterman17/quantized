@@ -1,5 +1,6 @@
-"""A colour picture through the REAL upload route (the only way a browser file reaches the server): the
-picture block comes back in the dataset's metadata, upright, with its colours, and a picture past 50
+"""A colour picture through the REAL upload route (the only way a browser file reaches the
+server): the picture block comes back in the dataset's metadata, upright, with its colours, and a
+picture past 50
 megapixels is refused with a 422 and the reason."""
 
 from __future__ import annotations
@@ -27,7 +28,8 @@ def test_a_colour_png_uploads_as_a_picture() -> None:
     arr = np.zeros((30, 40, 3), dtype=np.uint8)
     arr[...] = (0, 120, 0)
     arr[:5, :5] = (255, 0, 0)
-    r = client.post("/api/parsers/upload", files={"file": ("shot.png", _png_bytes(arr), "image/png")})
+    files = {"file": ("shot.png", _png_bytes(arr), "image/png")}
+    r = client.post("/api/parsers/upload", files=files)
     assert r.status_code == 200, r.text
     meta = r.json()["metadata"]
     pic = meta["picture"]
