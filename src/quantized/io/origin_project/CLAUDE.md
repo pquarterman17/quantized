@@ -44,6 +44,28 @@ point: [docs/origin_re/README.md](../../../../docs/origin_re/README.md).
   bindings, parser rules, axis semantics) as deliberate: do not reinterpret
   them without an explicit handoff and independent evidence.
 
+## Packed objects: unpack before you read
+
+An `.opju` stores almost every object packed. A reader that matches or counts
+PACKED bytes works on some files and fails on others; five readers were lost or
+wrong that way in one month (labels, text objects, masks, curve records, box
+options). Signs that you are reading packed bytes: a field "moves" between
+files, an offset holds for a part of the corpus only, an anchor "is missing"
+when a value is the default, a colour has an odd high byte (`0x810101XX` was the
+grey `#XXXXXX`).
+
+- **Runs:** `80 <clen varint> <tokens>` (also `0a <clen> <tokens>`):
+  `opju_blocks.rle_expand(b, start, clen)` must consume the tokens exactly. It
+  gives the same fixed layout as the `.opj` record (curve record 519 or 515
+  bytes: `opju_style_record.py`, ledger F-580).
+- **LZ4:** `<name> <short property list> <unpacked size varint> <packed size
+  varint> <block>`: `opju_blocks.lz4_block(src, size)` must give exactly `size`
+  bytes. `_BCO2` (box options), `_LGS2`, `ZCOLORS`, `Bracket...`, `LaTeX...` are
+  such objects; `_SEPD` blocks hold whole saved windows (F-582).
+- Then prove each field at a FIXED offset with specimens that differ in one
+  setting, and judge every object of the corpus. Never write a "grammar" for a
+  stream whose fields change its length: that is a packing.
+
 ## Owner decisions (ledger section 3)
 
 - **A curve's recorded X wins** (2026-11-20, A2, B-01). When the curve record
