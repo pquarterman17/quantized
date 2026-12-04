@@ -74,9 +74,19 @@ def test_curve_colour_legend_text_and_coloured_region_reach_the_page(
         texts = [t.get_text() for t in legend.get_texts()] if legend else None
         assert texts == want["legend"]
         # a legend that runs past its frame is drawn above the next panel, as on the screen
-        assert (ax.get_zorder() == 1) == (legend is not None)
+        assert (ax.get_zorder() >= 1) == (legend is not None)
         assert matplotlib.colors.to_hex(ax.lines[0].get_color()) == want["color"]
         assert len(ax.patches) == want["shades"]
+
+
+def test_an_earlier_legend_panel_is_drawn_above_a_later_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two panels carry a legend: the first one's overflow must not sit under the second."""
+    axes = _drawn_axes(monkeypatch, CASE["request"])
+    with_legend = [ax for ax in axes if ax.get_legend() is not None]
+    assert len(with_legend) == 2
+    assert with_legend[0].get_zorder() > with_legend[1].get_zorder() >= 1
 
 
 def test_a_panel_without_an_override_keeps_the_import_axes_byte_for_byte(
