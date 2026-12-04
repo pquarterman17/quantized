@@ -1,0 +1,63 @@
+// The numbers of a box: one quantile rule and one whisker rule, as plain data. The TypeScript twin of
+// `calc/box_rule.py`; `tests/fixtures/wire/box_rule.json` holds both to the same numbers (Origin's own percentile read-back).
+// `quantile`: linear (numpy, the default for a user's own data), avg (Origin's default: EDF with averaging), nearest, edf,
+// weibull ((n+1)p), np (np). `whisker`: iqr (most extreme datum within k x IQR), range, pct (lo/hi percentiles), sd, se
+// (mean +/- k x SD / SE), none. The empty rule is today's default: linear quartiles, 1.5 x IQR whiskers.
+export type BoxQuantile = "linear" | "avg" | "nearest" | "edf" | "weibull" | "np";
+export type BoxWhisker = "iqr" | "range" | "pct" | "sd" | "se" | "none";
+export interface BoxRule {
+  quantile?: BoxQuantile;
+  whisker?: BoxWhisker;
+  k?: number;
+  lo?: number;
+  hi?: number;
+}
+export type FullBoxRule = Required<BoxRule>;
+
+const EPS = 1e-12;
+
+export function checkBoxRule(r: BoxRule | undefined): FullBoxRule {
+  const out = { quantile: "linear", whisker: "iqr", k: 1.5, lo: 5, hi: 95, ...r } as FullBoxRule;
+  if (!(Number.isFinite(out.k) && out.k >= 0)) throw new Error("whisker coefficient must be a finite number >= 0");
+  if (!(out.lo >= 0 && out.lo < out.hi && out.hi <= 100)) throw new Error("whisker percentiles need 0 <= lo < hi <= 100");
+  return out;
+}
+
+/** The p-th percent point of an ASCENDING sorted array under one quantile rule. */
+export function percentileBy(x: readonly number[], p: number, quantile: BoxQuantile = "linear"): number {
+  const n = x.length;
+  if (quantile === "linear") {
+    if (n === 1) return x[0];
+    const rank = (p / 100) * (n - 1);
+    const lo = Math.floor(rank);
+    return x[lo] + (rank - lo) * (x[Math.ceil(rank)] - x[lo]);
+  }
+  const at = (i: number) => x[Math.min(Math.max(i, 1), n) - 1];
+  const t = ((quantile === "weibull" ? n + 1 : n) * p) / 100;
+  const j = Math.floor(t + EPS);
+  const g = t - j;
+  const exact = Math.abs(g) < EPS;
+  if (quantile === "avg") return exact ? (at(j) + at(j + 1)) / 2 : at(j + 1);
+  if (quantile === "edf") return exact ? at(j) : at(j + 1);
+  if (quantile === "nearest") {
+    if (Math.abs(g - 0.5) < EPS) return j % 2 === 0 ? at(j) : at(j + 1);
+    return at(Math.round(t));
+  }
+  return at(j) + g * (at(j + 1) - at(j));
+}
+
+/** The two whisker ends of an ascending sorted sample under a checked rule (`sd` is NaN below two values). */
+export function whiskerEnds(s: readonly number[], q1: number, q3: number, mean: number, sd: number, r: FullBoxRule): [number, number] {
+  const { whisker: kind, k } = r;
+  if (kind === "none") return [q1, q3];
+  if (kind === "range") return [s[0], s[s.length - 1]];
+  if (kind === "pct") return [percentileBy(s, r.lo, r.quantile), percentileBy(s, r.hi, r.quantile)];
+  if (kind === "sd" || kind === "se") {
+    const half = s.length >= 2 ? k * (kind === "sd" ? sd : sd / Math.sqrt(s.length)) : 0;
+    return [mean - half, mean + half];
+  }
+  const iqr = q3 - q1;
+  const below = s.find((x) => x >= q1 - k * iqr);
+  const above = [...s].reverse().find((x) => x <= q3 + k * iqr);
+  return [below ?? q1, above ?? q3];
+}
