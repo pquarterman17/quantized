@@ -48,8 +48,11 @@ export const FIGURE_OVERRIDES: Classify<FigureOverrides> = {
   layers: K, exchange_xy: K, overlays: K, point_labels: K,
 };
 
-// The export-request element is a subset of Annotation: a new key must be one. (The note popup's family, bold, italic and
-// rotation, and `frame.width`, ride the wire only, like `color`: `lib/noteLookWire.ts`; never a saved override.)
+// The export-request element is a subset of Annotation: a new key must be one. The note's own look rides in ONE nested key, `look`
+// (the shape of `Annotation.look`; the Figure Builder's annotation editor writes it): SAFE-DROP, classified by hand against
+// `git show v0.46.0:frontend/src/lib/figureOverridesSanitize.ts`, which builds each override annotation key by key and so drops it on
+// open + save: the note reopens upright, in the plot's font and colour, with a one-pixel frame; never a wrong value, no neighbour
+// lost. Not gated. (The plot's own notes send the same look as flat wire keys, `lib/noteLookWire.ts`, never saved.)
 type _OverrideAnnotationIsAnnotation = Exclude<
   keyof NonNullable<FigureOverrides["annotations"]>[number],
   keyof Annotation

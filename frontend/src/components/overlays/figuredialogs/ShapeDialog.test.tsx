@@ -68,6 +68,23 @@ describe("Shape popup", () => {
     expect(shape().look).toBeUndefined(); // an arrow with its end head is the shape every release knows
   });
 
+  it("a head of another shape is stored with its end, the kind is line, the wire carries it, and undo takes it back", () => {
+    open();
+    tab("Heads");
+    fireEvent.change(screen.getByLabelText("Head shape"), { target: { value: "bar" } });
+    expect(screen.getByLabelText("Length (pt)")).toBeDisabled(); // a bar has no length
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(shape()).toMatchObject({ kind: "line", look: { hd: "e", hk: "bar" } });
+    expect(viewOverrides(st())!.shapes![0]).toMatchObject({ kind: "line", heads: "e", head_kind: "bar" });
+    fireEvent.change(screen.getByLabelText("Head shape"), { target: { value: "arrow" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(shape()).toMatchObject({ kind: "arrow" });
+    expect(shape().look).toBeUndefined();
+    expect(st().history).toHaveLength(1); // one popup session is one step
+    st().undo();
+    expect(shape()).toEqual(base);
+  });
+
   it("head size and an open head are stored when typed, and the usual size is not stored", () => {
     open();
     tab("Heads");

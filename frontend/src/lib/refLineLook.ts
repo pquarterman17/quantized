@@ -33,8 +33,8 @@ export const hasLabelLook = (ln: Pick<RefLine, "look">): boolean => {
  *  below the top); `ha` / `va` the text's alignment on that point. */
 export interface RefLabelSpec { frac: number; ha: "left" | "center" | "right"; va: "top" | "bottom" | "center" | "baseline"; dx: number; dy: number; dyEm: number }
 
-export function refLabelSpec(axis: "x" | "y", pos: "s" | "m" | "e" = "s", side: "a" | "b" = "a"): RefLabelSpec {
-  if (axis === "y") {
+export function refLabelSpec(axis: "x" | "y" | "y2", pos: "s" | "m" | "e" = "s", side: "a" | "b" = "a"): RefLabelSpec {
+  if (axis !== "x") {
     const along = pos === "s" ? { frac: 0, ha: "left" as const, dx: 4 } : pos === "m" ? { frac: 0.5, ha: "center" as const, dx: 0 } : { frac: 1, ha: "right" as const, dx: -4 };
     return side === "a" ? { ...along, va: "bottom", dy: -3, dyEm: 0 } : { ...along, va: "top", dy: 3, dyEm: 0 };
   }

@@ -1,0 +1,258 @@
+{
+  "_doc": "The outline of a line's bar, square, circle or diamond head (plan item 56, P69): end point, the point the line comes from, length along the line and width across it, in one unit. Asserted by tests/test_figure_shape_heads.py (calc/figure_shape_heads.py) and frontend/src/lib/shapeHeads.test.ts (lib/shapeHeads.ts). A segment is a bar, a polygon a square or diamond, an ellipse a circle turned to the line (angle in radians).",
+  "cases": [
+    {
+      "name": "bar horizontal",
+      "kind": "bar",
+      "tip": [
+        100,
+        50
+      ],
+      "from": [
+        20,
+        50
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": {
+        "type": "segment",
+        "points": [
+          [
+            100.0,
+            56.0
+          ],
+          [
+            100.0,
+            44.0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "bar turned",
+      "kind": "bar",
+      "tip": [
+        10,
+        10
+      ],
+      "from": [
+        40,
+        50
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": {
+        "type": "segment",
+        "points": [
+          [
+            14.8,
+            6.4
+          ],
+          [
+            5.2,
+            13.6
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sq horizontal",
+      "kind": "sq",
+      "tip": [
+        100,
+        50
+      ],
+      "from": [
+        20,
+        50
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": {
+        "type": "polygon",
+        "points": [
+          [
+            104.0,
+            56.0
+          ],
+          [
+            104.0,
+            44.0
+          ],
+          [
+            96.0,
+            44.0
+          ],
+          [
+            96.0,
+            56.0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sq turned",
+      "kind": "sq",
+      "tip": [
+        10,
+        10
+      ],
+      "from": [
+        40,
+        50
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": {
+        "type": "polygon",
+        "points": [
+          [
+            12.4,
+            3.2
+          ],
+          [
+            2.8,
+            10.4
+          ],
+          [
+            7.6,
+            16.8
+          ],
+          [
+            17.2,
+            9.6
+          ]
+        ]
+      }
+    },
+    {
+      "name": "ci horizontal",
+      "kind": "ci",
+      "tip": [
+        100,
+        50
+      ],
+      "from": [
+        20,
+        50
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": {
+        "type": "ellipse",
+        "cx": 100,
+        "cy": 50,
+        "rx": 4.0,
+        "ry": 6.0,
+        "angle": 0.0
+      }
+    },
+    {
+      "name": "ci turned",
+      "kind": "ci",
+      "tip": [
+        10,
+        10
+      ],
+      "from": [
+        40,
+        50
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": {
+        "type": "ellipse",
+        "cx": 10,
+        "cy": 10,
+        "rx": 4.0,
+        "ry": 6.0,
+        "angle": -2.214297
+      }
+    },
+    {
+      "name": "di horizontal",
+      "kind": "di",
+      "tip": [
+        100,
+        50
+      ],
+      "from": [
+        20,
+        50
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": {
+        "type": "polygon",
+        "points": [
+          [
+            104.0,
+            50.0
+          ],
+          [
+            100.0,
+            56.0
+          ],
+          [
+            96.0,
+            50.0
+          ],
+          [
+            100.0,
+            44.0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "di turned",
+      "kind": "di",
+      "tip": [
+        10,
+        10
+      ],
+      "from": [
+        40,
+        50
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": {
+        "type": "polygon",
+        "points": [
+          [
+            7.6,
+            6.8
+          ],
+          [
+            14.8,
+            6.4
+          ],
+          [
+            12.4,
+            13.2
+          ],
+          [
+            5.2,
+            13.6
+          ]
+        ]
+      }
+    },
+    {
+      "name": "no line",
+      "kind": "bar",
+      "tip": [
+        5,
+        5
+      ],
+      "from": [
+        5,
+        5
+      ],
+      "len": 8,
+      "wid": 12,
+      "outline": null
+    }
+  ]
+}
