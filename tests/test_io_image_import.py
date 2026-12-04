@@ -47,7 +47,8 @@ def test_16_bit_tiff_is_kept_exactly() -> None:
 
 
 def test_colour_is_converted_to_luminance_by_the_documented_weights() -> None:
-    ds = import_auto(FX / "rgb.png")
+    # a colour image opens as a true-colour PICTURE by default (see test_io_image_picture.py)
+    ds = image_import.import_image(FX / "rgb.png", channel="luminance")
     want = 0.299 * 200 + 0.587 * 100 + 0.114 * 50
     assert np.allclose(ds.values[:, 2], want)
     assert "0.299 R + 0.587 G + 0.114 B" in ds.metadata["image_conversion"]
@@ -77,7 +78,7 @@ def test_rgba_alpha_is_ignored_for_luminance_and_available_as_a_channel(tmp_path
     arr[..., 3] = 7
     p = tmp_path / "a.png"
     Image.fromarray(arr, "RGBA").save(p)
-    assert np.allclose(import_auto(p).values[:, 2], 100.0)
+    assert np.allclose(image_import.import_image(p, channel="luminance").values[:, 2], 100.0)
     assert set(image_import.import_image(p, channel="A").values[:, 2]) == {7.0}
 
 
@@ -87,7 +88,7 @@ def test_palette_png_is_expanded_before_conversion(tmp_path: Path) -> None:
     im.putdata([0, 1, 0, 1, 0, 1])
     p = tmp_path / "pal.png"
     im.save(p)
-    ds = import_auto(p)
+    ds = image_import.import_image(p, channel="luminance")
     assert sorted(set(ds.values[:, 2])) == [0.0, 255.0]
 
 
@@ -99,7 +100,7 @@ def test_multi_page_tiff_offers_each_page_as_a_book() -> None:
 
 
 def test_jpeg_imports_as_a_map() -> None:
-    ds = import_auto(FX / "photo.jpg")
+    ds = image_import.import_image(FX / "photo.jpg", channel="luminance")
     assert ds.metadata["map_shape"] == [16, 24]
     assert ds.metadata["image_format"] == "JPEG"
 
@@ -123,16 +124,24 @@ def test_pixel_count_is_checked_before_any_pixel_is_decoded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     p = tmp_path / "huge.png"
-    Image.new("L", (3000, 3000)).save(p)  # 9 Mpx of zeros: a few KB on disk
-    assert p.stat().st_size < 100_000
+    Image.new("L", (8000, 8000)).save(p)  # 64 Mpx of zeros: a few KB on disk
+    assert p.stat().st_size < 200_000
 
     def _no_decode(*_a: object, **_k: object) -> None:
         raise AssertionError("pixels were decoded before the size check")
 
     monkeypatch.setattr("PIL.ImageFile.ImageFile.load", _no_decode)
     monkeypatch.setattr("PIL.Image.Image.load", _no_decode)
-    with pytest.raises(ValueError, match="limit is 4,194,304"):
+    with pytest.raises(ValueError, match="limit is 50,000,000"):
         import_auto(p)
+
+
+def test_a_grey_map_asked_for_explicitly_keeps_the_map_limit(tmp_path: Path) -> None:
+    p = tmp_path / "big.png"
+    Image.new("L", (3000, 3000)).save(p)  # 9 Mpx: a picture by default, too big for a grey matrix
+    with pytest.raises(ValueError, match="limit is 4,194,304"):
+        image_import.import_image(p, channel="luminance")
+    assert "picture" in import_auto(p).metadata
 
 
 def test_an_image_at_the_limit_is_accepted(tmp_path: Path) -> None:

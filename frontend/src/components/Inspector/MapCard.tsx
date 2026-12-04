@@ -48,6 +48,15 @@ export default function MapCard({ datasetId, name }: { datasetId?: string; name?
   const setContourOn = useApp((s) => s.setContourOn);
   const setContourLevelCount = useApp((s) => s.setContourLevelCount);
   const setContourScale = useApp((s) => s.setContourScale);
+  // A true-colour picture is drawn as its pixels: none of the grid, colour or contour settings below applies to it.
+  const isPicture = useApp((s) => s.datasets.find((d) => d.id === (datasetId ?? s.activeId))?.data.metadata["picture"] !== undefined);
+  if (isPicture) {
+    return (
+      <Card title={name === undefined ? "2-D map" : `2-D map: ${name}`} cardId="2-D map" defaultOpen={true}>
+        <div className="qzk-ds-meta">A picture has no grid, colour or contour settings; use the bar above it.</div>
+      </Card>
+    );
+  }
 
   return (
     <Card title={name === undefined ? "2-D map" : `2-D map: ${name}`} cardId="2-D map" defaultOpen={true}>

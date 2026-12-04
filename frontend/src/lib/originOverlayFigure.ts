@@ -188,7 +188,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       yCh,
       label: `${c.book}: ${label}`,
       unit: ds.data.units[yCh] ?? "",
-      style: withOriginPage(originCurveSeriesStyle(c), figure), // Origin's page rides with the sizes (F-530)
+      style: withOriginPage(originCurveSeriesStyle(c, figure), figure), // Origin's page rides with the sizes (F-530)
       designation: cd ? String(cd[c.y] ?? "Y") : "Y",
       legendLabel: figure.legend_unlisted?.includes(curveIdx)
         ? "" // no row in Origin's legend; the curve stays plotted (F-501)

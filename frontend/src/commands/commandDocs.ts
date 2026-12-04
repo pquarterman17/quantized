@@ -259,6 +259,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   // ── commands/plotStyleCommands.ts ──
   "legend-format": { description: "Show or hide the legend, pick its corner, rename its entries.", keywords: "legend labels entries position corner" },
+  "stack-curves": { description: "Lift every curve above the one before it by a step you give, or by the smallest step that leaves no overlap.", keywords: "stack curves offset lines waterfall separate step" },
   "color-gradient": { description: "Spread a colormap across the graph's curves.", keywords: "color colour colormap ramp increment" },
   // ── commands/plotCommands.ts ──
   "link-x-axis": {

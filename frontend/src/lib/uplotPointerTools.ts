@@ -13,6 +13,7 @@ import type uPlot from "uplot";
 import { setActiveGestureCancel } from "./gestureCancel";
 import { computeMeasurement, type Measurement } from "./measure";
 import { nearestIndex } from "./plotHitTest";
+import type { PlotPayload } from "./plotdata";
 import { computeRegionStats, type RegionStats } from "./regionStats";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
 import { shown, stackBase } from "./uplotStack";
@@ -165,6 +166,7 @@ export function measurePlugin(
 export function statsPlugin(
   onStats: (s: RegionStats | null) => void,
   color: string,
+  series?: readonly { aff?: [number, number] }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
 ): uPlot.Plugin {
   // Live band in DATA x-coords (null = nothing selected yet).
   let band: { x0: number; x1: number } | null = null;
@@ -181,7 +183,11 @@ export function statsPlugin(
       labels.push(typeof lbl === "string" ? lbl : `series ${s}`);
       visible.push(u.series[s]?.show !== false);
     }
-    const data = u.data as unknown as (number | null)[][];
+    const raw = u.data as unknown as (number | null)[][];
+    const data = raw.map((col, s) => {
+      const a = series?.[s - 1]?.aff;
+      return a ? col.map((v) => (v == null ? v : (v - a[1]) / a[0])) : col;
+    });
     onStats(computeRegionStats(data, labels, band.x0, band.x1, visible));
   };
 
@@ -300,6 +306,7 @@ export function readoutPlugin(
   blockRows?: number,
   xStep?: number,
   stacks?: readonly (readonly number[])[],
+  disp?: Pick<PlotPayload, "series" | "xAff">, // per-curve offsets and factors (lib/curveOffsets.ts), taken back off like the waterfall's
 ): uPlot.Plugin {
   return {
     hooks: {
@@ -325,7 +332,8 @@ export function readoutPlugin(
           const y = nearestValue(u.data[s], idx);
           if (y == null) continue;
           const lbl = u.series[s]?.label;
-          const own = y - (shift?.[s] ?? 0);
+          const a = disp?.series[s - 1]?.aff;
+          const own = a ? (y - a[1]) / a[0] : y - (shift?.[s] ?? 0);
           const below = stacks?.[s] && shown(u, stacks[s]);
           rows.push({
             label: typeof lbl === "string" ? lbl : "",
@@ -337,7 +345,8 @@ export function readoutPlugin(
           onReadout(null);
           return;
         }
-        onReadout({ x: blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, rows, idx });
+        const xa = blockRows ? disp?.xAff?.[Math.floor(idx / blockRows)] : undefined;
+        onReadout({ x: xa ? (x - xa[1]) / xa[0] : blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, rows, idx });
       },
     },
   };

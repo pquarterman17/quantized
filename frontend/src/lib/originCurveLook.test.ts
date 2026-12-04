@@ -156,3 +156,27 @@ describe("the cubic Spline connect (F-451)", () => {
     expect(wire?.[0]).toMatchObject({ connect: "spline" });
   });
 });
+
+describe("a curve's own Y offset (F-450)", () => {
+  it("is the style's yOffset on a linear Y axis and never on a log one", () => {
+    const c = { style: "line" as const, yOffset: 560.29 };
+    expect(originCurveSeriesStyle(c, { y_log: false })?.yOffset).toBe(560.29);
+    expect(originCurveSeriesStyle(c, { y_log: true })?.yOffset).toBeUndefined();
+    expect(originCurveSeriesStyle(c)?.yOffset).toBeUndefined(); // no figure: no claim
+    expect(originCurveSeriesStyle({ style: "line" }, { y_log: false })?.yOffset).toBeUndefined();
+  });
+});
+
+describe("the apply path: a curve's own Y offset (F-450)", () => {
+  it("reaches the channel style on a linear Y axis, and not on a log one", () => {
+    const curves = [
+      { book: "Co", x: "A", y: "B", style: "line" as const, yOffset: 0 },
+      { book: "Co", x: "A", y: "C", style: "line" as const, yOffset: 560.29 },
+    ];
+    const lin = figureChannelSelection(figure(curves), ds);
+    expect(lin?.styles[0]?.yOffset).toBeUndefined();
+    expect(lin?.styles[1]?.yOffset).toBe(560.29);
+    const log = figureChannelSelection({ ...figure(curves), y_log: true }, ds);
+    expect(log?.styles[1]?.yOffset).toBeUndefined();
+  });
+});

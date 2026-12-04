@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { PlotPayload } from "../../lib/plotdata";
+import type { CurveOpts } from "../../lib/curveStage";
 import { waterfallXApplies, waterfallXSpanOf } from "../../lib/waterfallOffset";
 import type { WaterfallXCompanions } from "../../lib/waterfallX";
 
@@ -25,15 +26,16 @@ export function useWaterfallX(
   fetched: PlotPayload | null,
   fraction: number,
   { errorBars, errorSpans, colorByColumns }: WaterfallXCompanions,
+  curve?: CurveOpts, // per-curve offsets and factors (lib/curveStage.ts) in place of the step
 ): WaterfallXCompanions & { displayPayload: PlotPayload | null } {
   const base = fetched?.series.length ?? 0;
-  const on = !!display && base > 1 && waterfallXApplies(fraction);
+  const on = !!display && (curve ? base > 0 : base > 1 && waterfallXApplies(fraction));
   const [lib, setLib] = useState(loaded);
   useEffect(() => {
     if (on) import("../../lib/waterfallX").then((m) => setLib((loaded = m)), () => {});
   }, [on]);
   return useMemo(() => {
     const c = { errorBars, errorSpans, colorByColumns };
-    return on && lib ? lib.expandWaterfallX(display!, base, fraction, c, waterfallXSpanOf(fetched!)) : { displayPayload: display, ...c };
-  }, [on, lib, display, fetched, base, fraction, errorBars, errorSpans, colorByColumns]);
+    return on && lib ? lib.expandWaterfallX(display!, base, fraction, c, waterfallXSpanOf(fetched!), curve) : { displayPayload: display, ...c };
+  }, [on, lib, display, fetched, base, fraction, errorBars, errorSpans, colorByColumns, curve]);
 }
