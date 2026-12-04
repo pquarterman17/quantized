@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { gammaOfCells, gammaOfZ, readSmithOptions, smithCaption, smithGrid, smithNote, smithRefusal, swrOfGamma, zOfGamma } from "./smithOptions";
+import { arcPoints } from "../components/Stage/smithDraw";
+import { SMITH_VALUES, gammaOfCells, gammaOfZ, readSmithOptions, smithCaption, smithGrid, smithNote, smithRefusal, swrOfGamma, zOfGamma } from "./smithOptions";
 
 const close = (a: readonly number[] | null, b: readonly number[]) => {
   expect(a).not.toBeNull();
@@ -70,33 +71,69 @@ describe("the grid", () => {
     for (const c of g.circles) { expect(c.cx + c.r).toBeCloseTo(1, 12); expect(c.cy).toBe(0); }
     expect(g.circles.find((c) => Math.abs(c.r - 0.5) < 1e-12)!.cx).toBeCloseTo(0.5, 12); // r = 1
   });
-  it("arcs of constant x: centre (1, 1/x), radius 1/|x|, ends on the rim and at (1, 0)", () => {
-    expect(g.arcs).toHaveLength(10);
-    for (const a of g.arcs) {
-      expect(a.cx).toBe(1);
-      expect(Math.abs(a.cy)).toBeCloseTo(a.r, 12);
-      for (const ang of [a.a0, a.a1]) {
-        const p = [a.cx + a.r * Math.cos((ang * Math.PI) / 180), a.cy + a.r * Math.sin((ang * Math.PI) / 180)];
-        const m = Math.hypot(p[0], p[1]);
-        expect(m <= 1 + 1e-9).toBe(true);
-        if (Math.abs(p[0] - 1) > 1e-9 || Math.abs(p[1]) > 1e-9) expect(m).toBeCloseTo(1, 9); // the end that is not (1, 0) is on the rim
-      }
-    }
-  });
   it("labels stand where the value is: r = 1 at the centre, r = 0.2 and 5 on the real axis, jx on the rim", () => {
     const at = (t: string) => g.labels.find((l) => l.text === t)!;
     expect(at("1").x).toBeCloseTo(0, 12);
     expect(at("0.2").x).toBeCloseTo(-2 / 3, 12);
     expect(at("5").x).toBeCloseTo(2 / 3, 12);
-    const j1 = at("+j1");
-    expect([j1.x, j1.y]).toEqual([expect.closeTo(0, 12), expect.closeTo(1, 12)]);
-    const m1 = at("\u2212j1");
-    expect(m1.y).toBeCloseTo(-1, 12);
+    expect(at("+j1").y).toBeCloseTo(1, 12);
+    expect(at("−j1").y).toBeCloseTo(-1, 12);
   });
-  it("the admittance grid is the impedance grid turned by 180 degrees", () => {
+  it("the admittance grid is the impedance grid turned by 180 degrees, with the same label values at the turned places", () => {
     const y = smithGrid(true);
-    y.circles.forEach((c, i) => { expect(c.cx).toBeCloseTo(-g.circles[i].cx, 12); expect(c.r).toBe(g.circles[i].r); });
+    expect(y.circles).toHaveLength(g.circles.length);
+    expect(y.arcs).toHaveLength(g.arcs.length);
+    y.circles.forEach((c, i) => { expect(c.cx).toBeCloseTo(-g.circles[i].cx, 12); expect(c.cy).toBeCloseTo(-g.circles[i].cy, 12); expect(c.r).toBeCloseTo(g.circles[i].r, 12); });
+    y.arcs.forEach((a, i) => { expect(a.cx).toBeCloseTo(-g.arcs[i].cx, 12); expect(a.cy).toBeCloseTo(-g.arcs[i].cy, 12); expect(a.r).toBeCloseTo(g.arcs[i].r, 12); });
+    // every sampled point of an admittance arc is the turned point of the impedance arc
+    y.arcs.forEach((a, i) => arcPoints(a).forEach((p, k) => { const q = arcPoints(g.arcs[i])[k]; expect(p[0]).toBeCloseTo(-q[0], 9); expect(p[1]).toBeCloseTo(-q[1], 9); }));
     y.labels.forEach((l, i) => { expect(l.x).toBeCloseTo(-g.labels[i].x, 12); expect(l.y).toBeCloseTo(-g.labels[i].y, 12); expect(l.text).toBe(g.labels[i].text); });
+  });
+});
+
+// The grid by GEOMETRY, for both grids and every value: z = (1 + G) / (1 - G) and y = (1 - G) / (1 + G) of every sampled point carry
+// the value the circle or arc is labelled with; an arc starts on the rim and ends at its grid's pole (+1 for z, -1 for y) and stays
+// inside the unit circle.
+describe.each([false, true])("the grid is what it is labelled, admittance = %s", (admittance) => {
+  const grid = smithGrid(admittance);
+  const pole = admittance ? -1 : 1;
+  const unit = (p: readonly number[]) => Math.hypot(p[0], p[1]);
+  /** z (impedance chart) or y (admittance chart) of a Gamma, as [real, imaginary]. */
+  const quantity = (p: readonly number[]): [number, number] => {
+    const num = admittance ? [1 - p[0], -p[1]] : [1 + p[0], p[1]];
+    const den = admittance ? [1 + p[0], p[1]] : [1 - p[0], -p[1]];
+    const d = den[0] * den[0] + den[1] * den[1];
+    return [(num[0] * den[0] + num[1] * den[1]) / d, (num[1] * den[0] - num[0] * den[1]) / d];
+  };
+  const atPole = (p: readonly number[]) => Math.abs(p[0] - pole) < 1e-9 && Math.abs(p[1]) < 1e-9;
+  it("every circle point is inside the unit circle and has the real part the circle is labelled with", () => {
+    SMITH_VALUES.forEach((v, i) => {
+      const c = grid.circles[i];
+      for (let k = 0; k < 90; k++) {
+        const t = (k * 2 * Math.PI) / 90;
+        const p = [c.cx + c.r * Math.cos(t), c.cy + c.r * Math.sin(t)];
+        expect(unit(p)).toBeLessThanOrEqual(1 + 1e-9);
+        if (!atPole(p)) expect(quantity(p)[0]).toBeCloseTo(v, 6);
+      }
+    });
+  });
+  it("every arc: both ends on the rim or at the pole, every point inside, every point at the labelled reactance (susceptance)", () => {
+    const signed = SMITH_VALUES.flatMap((v) => [v, -v]);
+    grid.arcs.forEach((a, i) => {
+      const pts = arcPoints(a, 60);
+      const ends = [pts[0], pts[pts.length - 1]];
+      expect(ends.filter(atPole)).toHaveLength(1);
+      const rimEnd = ends.filter((p) => !atPole(p) && Math.abs(unit(p) - 1) < 1e-9);
+      expect(rimEnd).toHaveLength(1);
+      for (const p of pts) {
+        expect(unit(p)).toBeLessThanOrEqual(1 + 1e-9);
+        if (!atPole(p)) expect(quantity(p)[1]).toBeCloseTo(signed[i], 6);
+      }
+      // the label of that arc stands at its rim end, with the value's sign
+      const text = `${signed[i] > 0 ? "+" : "−"}j${Math.abs(signed[i])}`;
+      const label = grid.labels.find((l) => l.text === text)!;
+      expect(Math.hypot(label.x - rimEnd[0][0], label.y - rimEnd[0][1])).toBeLessThan(1e-9);
+    });
   });
 });
 

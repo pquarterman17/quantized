@@ -157,7 +157,8 @@ export function smithGrid(admittance: boolean, values: readonly number[] = SMITH
       const x = sign * v;
       const cy = s * (1 / x), cx = s * 1, r = 1 / v;
       const rim: Cx = [s * ((x * x - 1) / (x * x + 1)), s * ((2 * x) / (x * x + 1))]; // Gamma of z = jx, where the arc meets the rim
-      const a1 = Math.atan2(rim[1] - cy, rim[0] - cx), a2 = Math.atan2(0 - cy, 1 - cx);
+      // the arc runs from the rim to the pole of its grid: (1, 0) on the impedance chart, (-1, 0) on the turned admittance chart
+      const a1 = Math.atan2(rim[1] - cy, rim[0] - cx), a2 = Math.atan2(0 - cy, s - cx);
       let d = a2 - a1; // the way round that stays inside the unit circle is the short one
       while (d > Math.PI) d -= 2 * Math.PI;
       while (d <= -Math.PI) d += 2 * Math.PI;

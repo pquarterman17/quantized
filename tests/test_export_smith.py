@@ -128,3 +128,63 @@ def test_xy_only_fields_are_refused_beside_a_smith_chart() -> None:
     body = json.loads(json.dumps(CASES[0]["request"]))
     body["y_log"] = True
     assert client.post("/api/export/figure", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("case", CASES[:2], ids=[c["name"] for c in CASES[:2]])
+def test_the_markers_are_the_size_the_setting_says_in_points(
+    monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]
+) -> None:
+    """1 screen px reads as 1 export pt: marker_size is points, as the canvas draws it in px."""
+    want = case["request"]["series_styles"][0]["marker_size"]
+    ax = _axes(monkeypatch, case["request"])
+    marked = [
+        ln
+        for ln in ax.get_lines()
+        if ln.get_gid() == "smith-trace" and ln.get_marker() not in (None, "None", "")
+    ]
+    assert marked
+    assert all(ln.get_markersize() == pytest.approx(want) for ln in marked)
+
+
+def test_the_rim_is_not_cut_by_the_axes_box(monkeypatch: pytest.MonkeyPatch) -> None:
+    ax = _axes(monkeypatch, CASES[0]["request"])
+    lo, hi = ax.get_xlim()
+    assert lo < -1.0 < 1.0 < hi
+    lo, hi = ax.get_ylim()
+    assert lo < -1.0 < 1.0 < hi
+
+
+def test_the_title_stands_clear_of_the_top_rim_label(monkeypatch: pytest.MonkeyPatch) -> None:
+    body = json.loads(json.dumps(CASES[0]["request"]))
+    body["title"] = "Antenna input"
+    ax = _axes(monkeypatch, body)
+    fig = ax.figure
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    title = ax.title.get_window_extent(renderer)
+    top = [t for t in ax.texts if t.get_text() == "+j1"][0].get_window_extent(renderer)
+    assert title.y0 >= top.y1 - 1e-6
+
+
+@pytest.mark.parametrize("case", CASES[:2], ids=[c["name"] for c in CASES[:2]])
+def test_every_drawn_arc_runs_from_the_rim_to_the_pole_of_its_grid(
+    monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]
+) -> None:
+    """Impedance: the pole is +1; admittance: -1. Both ends on the rim or at the pole."""
+    admittance = "admittance" in case["name"]
+    pole = -1.0 if admittance else 1.0
+    ax = _axes(monkeypatch, case["request"])
+    arcs = [p for p in ax.patches if isinstance(p, Arc)]
+    assert len(arcs) == 10
+    for a in arcs:
+        (cx, cy), r = a.center, a.width / 2
+        ends = [
+            (cx + r * np.cos(np.radians(t)), cy + r * np.sin(np.radians(t)))
+            for t in (a.theta1, a.theta2)
+        ]
+        at_pole = [e for e in ends if abs(e[0] - pole) < 1e-9 and abs(e[1]) < 1e-9]
+        on_rim = [e for e in ends if abs(np.hypot(*e) - 1) < 1e-9 and e not in at_pole]
+        assert len(at_pole) == 1
+        assert len(on_rim) == 1
+        mid = np.radians((a.theta1 + a.theta2) / 2)
+        assert np.hypot(cx + r * np.cos(mid), cy + r * np.sin(mid)) < 1.0

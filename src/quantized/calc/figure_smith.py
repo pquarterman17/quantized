@@ -88,8 +88,9 @@ def render_smith_figure(
         fig = new_figure(figsize=figsize)
         ax = fig.subplots()
         ax.set_aspect("equal")
-        ax.set_xlim(-1.0, 1.0)
-        ax.set_ylim(-1.0, 1.0)
+        # a little margin: the rim's own width must not be cut flat by the axes box at +-1
+        ax.set_xlim(-1.03, 1.03)
+        ax.set_ylim(-1.03, 1.03)
         ax.axis("off")
         # The grid is the other plots' grid: matplotlib's colour, width and the style's alpha.
         web = mpl.rcParams["grid.color"]
@@ -171,7 +172,9 @@ def render_smith_figure(
                 fontsize=max(6.0, st.legend_font_size - 2),
             )
         if title:
-            ax.set_title(safe_mathtext_label(title), pad=14)
+            # room for the rim label above the chart (+j1: its 5 pt stand-off and its own height)
+            label_pt = max(6.0, st.legend_font_size - 2)
+            ax.set_title(safe_mathtext_label(title), pad=10.0 + 5.0 + 1.4 * label_pt)
         if name and not first:
             ax.legend(
                 frameon=st.legend_box,

@@ -16,7 +16,7 @@ import { smithPixel } from "../components/Stage/smithDraw";
 import { buildStageFigureSpec } from "./figureSpecStage";
 import { smithModel } from "./smithModel";
 import type { SmithOptions } from "./smithOptions";
-import type { Dataset } from "./types";
+import type { Dataset, SeriesStyle } from "./types";
 import { useApp } from "../store/useApp";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "smith_options.json");
@@ -29,9 +29,9 @@ const sheet = (rows: [number, number][]): Dataset["data"] => ({
 // z = match, short, 2, 1 + j, 0.5 - 0.5j (Z0 = 50)
 const OHM: [number, number][] = [[50, 0], [0, 0], [100, 0], [50, 50], [25, -25]];
 
-const CASES: { name: string; data: Dataset["data"]; options: SmithOptions; showGrid?: boolean }[] = [
-  { name: "R and X in ohm: match, short, z = 2, 1 + j, 0.5 - 0.5j, a label on every second point", data: sheet(OHM), options: { labelEvery: 2 } },
-  { name: "normalised r and x, the admittance grid, R < 0 and a missing cell break the line", data: sheet([[1, 1], [-0.5, 0], [2, 0], [N, 1], [0.5, -0.5]]), options: { input: "norm", admittance: true } },
+const CASES: { name: string; data: Dataset["data"]; options: SmithOptions; showGrid?: boolean; style?: Record<number, SeriesStyle> }[] = [
+  { name: "R and X in ohm: match, short, z = 2, 1 + j, 0.5 - 0.5j, a label on every second point", data: sheet(OHM), options: { labelEvery: 2 }, style: { 0: { marker: true, markerSize: 6 } } },
+  { name: "normalised r and x, the admittance grid, R < 0 and a missing cell break the line", data: sheet([[1, 1], [-0.5, 0], [2, 0], [N, 1], [0.5, -0.5]]), options: { input: "norm", admittance: true }, style: { 0: { marker: true, markerSize: 7, markerShape: "square" } } },
   { name: "S11 with |Gamma| > 1 (an active device) is not drawn, the grid off", data: sheet([[0.3, 0.4], [1.2, 0], [-0.2, -0.4], [0, 1]]), options: { input: "s11" }, showGrid: false },
   { name: "magnitude and angle in radians, Z0 75 does not matter", data: sheet([[0.5, 0], [0.5, Math.PI / 2], [0.5, Math.PI]]), options: { input: "mag", radians: true, z0: 75 } },
 ];
@@ -40,7 +40,7 @@ function request(c: (typeof CASES)[number]) {
   const ds = { id: "smith-ds", name: "s11.dat", data: c.data } as Dataset;
   useApp.setState({
     datasets: [ds], activeId: "smith-ds", polarMode: true, chart: { kind: "smith", ...c.options }, xKey: null, yKeys: null,
-    seriesStyles: {}, seriesLabels: {}, showGrid: c.showGrid ?? true, pageSetup: null,
+    seriesStyles: c.style ?? {}, seriesLabels: {}, showGrid: c.showGrid ?? true, pageSetup: null,
   });
   return buildStageFigureSpec(useApp.getState, ds, "smith", { fmt: "svg", style: "default", dpi: 100, title: "" });
 }
