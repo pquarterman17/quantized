@@ -42,7 +42,7 @@ import type { PlotView } from "./plotview";
 import { canvasGroupCol } from "./plotGroupSplit";
 import { encodingSplits, windowEncoding, type FigureEncoding } from "./plotEncodingBinding";
 import { facetEncoding, figureEncodingWire } from "./plotEncodingWire";
-import { droppedRows, pruneToLiveDataset } from "./rowstate";
+import { droppedRows, hiddenOnPlot, pruneToLiveDataset } from "./rowstate";
 import { breakCompositionFromData } from "./facet";
 import { facetSplitChannels } from "./facetDomains";
 import { pointLabelsOverride } from "./figurePointLabels";
@@ -57,6 +57,7 @@ import { axisTitleWire, textFontsWire } from "./exportAxisTitles";
 import { withDefaultTrace } from "./exportDefaultTrace";
 import { withCanvasLineWidth } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
+import { curveOffsetWire } from "./curveOffsets";
 import { logOffsetWire } from "./logOffsetWire";
 import { waterfallWire } from "./waterfallWire";
 import { rampView } from "./seriesRampImpl";
@@ -98,7 +99,7 @@ export interface FigureRenderOpts {
 /** See `FigureRenderOpts.greyExcluded`. `facet` is the view's facet binding
  *  when the spec is faceted: the panels are re-sliced from the full rows. */
 export type ExcludedRowsGhoster = (
-  spec: FigureSpec, data: DataStruct, dropped: ReadonlySet<number>, facet?: ExcludedFacetBinding,
+  spec: FigureSpec, data: DataStruct, dropped: ReadonlySet<number>, facet?: ExcludedFacetBinding, hidden?: ReadonlySet<number>,
 ) => FigureSpec;
 /** The facet column and Y binding a faceted spec's panels were resolved with. */
 export interface ExcludedFacetBinding { col: number; yKeys: number[] | null }
@@ -205,6 +206,7 @@ function buildFigureSpecForView(
   // Gap audit 4 G1: the colour gradient first, on the SOURCE channels, as on screen.
   st = rampView(st, data, channelRoles, extras);
   const labelsCtx = { dataset: extras.liveDataset ?? null, data, roles: channelRoles, view: st, spec: st.pointLabels, groupKey: extras.groupKey, encoding: extras.encoding }; // point labels: the PRE-per-series-X view
+  const sheetData = data;
   [st, data, extras] = perSeriesXSpec(st, data, channelRoles, extras); // gap-2 #2: each Y on its own X, as on screen
   const { pageSize, overrides } = pageViewOverrides(st); // #54 Stage 3: the window page (figureViewOverrides.ts)
   // BUG-012: x breaks ride the wire only when the screen's rule (>= 2 surviving panels) draws them;
@@ -388,12 +390,13 @@ function buildFigureSpecForView(
       : {}),
     overrides: pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), // gap audit 8: laid out once, drawn by the export
     // The axis titles' Format + drag -- not on a facet grid, whose canvas draws plain titles.
-    ...(wireFacets === undefined ? axisTitleWire(st, plotted) : textFontsWire(st)), // a facet grid: the fonts only
+    ...(wireFacets === undefined ? axisTitleWire(st, plotted, !xBreaks) : textFontsWire(st)), // a facet grid: the fonts only
     ...(extras.transparent === undefined ? {} : { transparent: extras.transparent }),
     ...(o.greyscale ? { greyscale: true } : {}),
     // P2.3: the canvas' per-series decade offsets (log-y comparison) — see
     // lib/logOffset.ts; never together with the waterfall below.
     ...(encoding ? {} : logOffsetWire({ plotted, seriesStyles: st.seriesStyles, waterfall: st.waterfall, view: cycleView, groupCol })),
+    ...(encoding ? {} : curveOffsetWire({ plotted, view: st, cycle: cycleView, groupCol, perSeriesX: data !== sheetData })), // each curve's own offset and factor (lib/curveOffsets.ts)
     // BUG-013: the canvas' per-series waterfall stagger — see lib/waterfallOffset.ts.
     ...(encoding ? {} : waterfallWire({
       data,
@@ -422,7 +425,7 @@ function buildFigureSpecForView(
     withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
   ), st.seriesStyles, plotted, st.annotations, st.shapes, st.pageSetup); // an imported Origin page at its own sizes (F-530)
-  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet) : traced;
+  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet, hiddenOnPlot(extras.liveDataset)) : traced;
 }
 
 /** Derive an export request directly from the canonical document. Frozen

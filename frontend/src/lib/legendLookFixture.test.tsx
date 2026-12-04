@@ -18,6 +18,7 @@ import type { StoreGet } from "./exportActive";
 import { createFigureDocument } from "./figureDocument";
 import { buildStageFigureSpec } from "./figureSpecStage";
 import type { LegendLook } from "./legendLookRead";
+import type { AxisLabelStyle } from "./types";
 import { defaultPlotView, type PlotView } from "./plotview";
 import type { Dataset } from "./types";
 import { useApp } from "../store/useApp";
@@ -38,10 +39,12 @@ interface Drawn {
   textColor: string | null;
   swatchEm: number | null;
   gapEm: number | null;
+  /** The title: its text and whether it is bold (only with a bold legend font), always left-aligned. */
+  title: { text: string; bold: boolean } | null;
 }
-interface Case { name: string; look: LegendLook | undefined; drawn: Drawn }
+interface Case { name: string; look: LegendLook | undefined; title?: string; font?: AxisLabelStyle; drawn: Drawn }
 
-const NONE: Omit<Drawn, "rows"> = { columns: null, frame: null, bg: null, textColor: null, swatchEm: null, gapEm: null };
+const NONE: Omit<Drawn, "rows"> = { columns: null, frame: null, bg: null, textColor: null, swatchEm: null, gapEm: null, title: null };
 
 const CASES: Case[] = [
   { name: "no look: the legend as it always was", look: undefined, drawn: { ...NONE, rows: ["A", "B", "C"] } },
@@ -61,11 +64,13 @@ const CASES: Case[] = [
     drawn: { ...NONE, rows: ["A", "B", "C"], columns: [2, 1], swatchEm: 3, gapEm: 1 },
   },
   { name: "one row", look: { oneRow: true }, drawn: { ...NONE, rows: ["A", "B", "C"], columns: [1, 1, 1] } },
+  { name: "a title in a plain font: left, in the rows' weight", look: undefined, title: "Samples", drawn: { ...NONE, rows: ["A", "B", "C"], title: { text: "Samples", bold: false } } },
+  { name: "a title in a bold legend font: bold", look: undefined, title: "Samples", font: { bold: true }, drawn: { ...NONE, rows: ["A", "B", "C"], title: { text: "Samples", bold: true } } },
   { name: "a row left out: its curve stays", look: { hide: [0] }, drawn: { ...NONE, rows: ["B", "C"] } },
   { name: "the legend's own order, and a row left out", look: { order: [2, 0, 1], hide: [1] }, drawn: { ...NONE, rows: ["C", "A"] } },
 ];
 
-const viewOf = (c: Case): PlotView => ({ ...defaultPlotView(), yKeys: [0, 1, 2], legendLook: c.look });
+const viewOf = (c: Case): PlotView => ({ ...defaultPlotView(), yKeys: [0, 1, 2], legendLook: c.look, ...(c.title ? { legendTitle: c.title } : {}), ...(c.font ? { legendFont: c.font } : {}) });
 
 function request(c: Case): FigureSpec {
   const view = viewOf(c);
@@ -90,12 +95,13 @@ function wire(spec: FigureSpec, order: string[]): Drawn {
     textColor: (l.color as string | undefined) ?? null,
     swatchEm: (l.swatch_len as number | undefined) ?? null,
     gapEm: (l.row_gap as number | undefined) ?? null,
+    title: spec.overrides?.legend?.title ? { text: spec.overrides.legend.title, bold: l.bold === true } : null,
   };
 }
 const colSizes = (n: number, c: number): number[] => Array.from({ length: Math.min(c, n) }, (_, k) => Math.floor(n / Math.min(c, n)) + (k < n % Math.min(c, n) ? 1 : 0));
 
 function screen(c: Case): Drawn {
-  useApp.setState({ ...viewOf(c), legendPos: "ne", legendXY: null, legendFrameXY: null, legendSize: null, plotTool: "pointer", hiddenChannels: [], seriesLabels: {}, legendTitle: null } as never);
+  useApp.setState({ ...viewOf(c), legendPos: "ne", legendXY: null, legendFrameXY: null, legendSize: null, plotTool: "pointer", hiddenChannels: [], seriesLabels: {} } as never);
   const { container } = render(<PlotLegend series={[{ label: "A", unit: "" }, { label: "B", unit: "" }, { label: "C", unit: "" }]} plotted={[0, 1, 2]} hidden={[false, false, false]} />);
   const box = container.querySelector(".qzk-legend") as HTMLElement;
   const cols = [...box.querySelectorAll(".qzk-legend-col")].map((col) => col.querySelectorAll(".it").length);
@@ -109,6 +115,8 @@ function screen(c: Case): Drawn {
     textColor: st.getPropertyValue("--lg-color") || null,
     swatchEm: st.getPropertyValue("--lg-sw") ? parseFloat(st.getPropertyValue("--lg-sw")) : null,
     gapEm: st.getPropertyValue("--lg-gap") ? parseFloat(st.getPropertyValue("--lg-gap")) : null,
+    // CSS gives the title no weight of its own (the next test reads the stylesheet): it is bold exactly when the box says so
+    title: box.querySelector(".qzk-legend-title") ? { text: box.querySelector(".qzk-legend-title")!.textContent ?? "", bold: box.classList.contains("fb") } : null,
   };
 }
 function rgbHex(css: string): string {
@@ -126,6 +134,14 @@ describe("legend look, screen == export", () => {
 
   it.each(CASES)("request: $name", (c) => {
     expect(wire(request(c), ["A", "B", "C"])).toEqual(c.drawn);
+  });
+
+  it("the stylesheet gives the legend title no weight of its own, and the panel legend none inline", () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "styles", "shell.css"), "utf8");
+    const rule = css.split("\n").find((l) => l.includes(".qzk-legend-title") && l.includes("{")) ?? "";
+    expect(rule).not.toMatch(/font-weight/);
+    const panel = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "components", "Stage", "SpatialPanelLegend.tsx"), "utf8");
+    expect(panel).not.toMatch(/fontWeight/);
   });
 
   it("a view with no look sends no look keys and no text_fonts at all", () => {

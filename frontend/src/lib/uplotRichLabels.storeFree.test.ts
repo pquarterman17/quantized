@@ -14,3 +14,9 @@ it("the title drawing does not load the store", async () => {
   expect(Object.keys(m).length).toBeGreaterThan(0);
   expect(loaded.store).toBe(false);
 });
+
+it("the marks (they load by themselves as well) do not load the store", async () => {
+  const m = await import("./marksImpl");
+  expect(Object.keys(m).length).toBeGreaterThan(0);
+  expect(loaded.store).toBe(false);
+});

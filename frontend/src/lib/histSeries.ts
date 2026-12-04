@@ -15,7 +15,6 @@
 
 import type uPlot from "uplot";
 
-import { useApp } from "../store/useApp"; // this module is a lazy chunk (marksImpl), the store is eager: no cost
 import type { PlotPayload } from "./plotdata";
 import type { HistBins, SeriesStyle } from "./seriesStyleTypes";
 import { sharedAxisTitle } from "./sharedAxisTitle";
@@ -135,7 +134,8 @@ function say(note: string): void {
   if (note === lastNote) return;
   lastNote = note;
   if (!note) return;
-  queueMicrotask(() => useApp.getState().setStatus(note));
+  // loaded here, not at the top: `marksImpl` loads by itself in every test that builds a plot (uplotRichLabels.storeFree.test.ts)
+  import("../store/useApp").then((m) => m.useApp.getState().setStatus(note)).catch(() => {}); // the store is eager in the app: already there
 }
 
 /** `payload` with its histogram series binned (module header); the same object when none is a histogram. */

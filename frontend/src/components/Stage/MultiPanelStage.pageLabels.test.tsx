@@ -232,8 +232,11 @@ describe("a page label on the stage", () => {
       await waitFor(() => expect(created.length).toBe(2));
       await waitFor(() => expect(container.querySelector(".qzk-page-text-layer")).not.toBeNull());
       const frame = plotRects(container)[0];
-      rightClick(container, frame.left - 20, frame.top - 20); // beside the first panel, outside every frame
-      fireEvent.click(await screen.findByRole("menuitem", { name: "Add label here" }));
+      const add = await waitFor(() => { // the listener comes with an effect: click again until it is there
+        rightClick(container, frame.left - 20, frame.top - 20); // beside the first panel, outside every frame
+        return screen.getByRole("menuitem", { name: "Add label here" });
+      }, { timeout: 5000 });
+      fireEvent.click(add);
       const added = useApp.getState().originFigures[0].figure.page_notes!;
       expect(added).toHaveLength(1);
       expect(added[0].u).toBeLessThan(0);

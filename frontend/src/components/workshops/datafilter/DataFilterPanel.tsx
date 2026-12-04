@@ -161,6 +161,19 @@ export default function DataFilterPanel() {
             ))}
           </div>
 
+          <div style={{ marginTop: 10 }}>
+            <Checkbox
+              checked={f.hideOnPlot && f.active}
+              disabled={!f.active}
+              onChange={(on) => {
+                endHistoryRun();
+                f.setHideOnPlot(on);
+              }}
+              title={f.active ? "Off: filtered rows are drawn grey, or not at all, as the excluded-rows preference says. On: never drawn, in the plot and in an exported figure." : "Set a filter first: there are no filtered rows to hide."}
+            >
+              Hide filtered rows on the plot
+            </Checkbox>
+          </div>
           <div
             style={{
               marginTop: 12,

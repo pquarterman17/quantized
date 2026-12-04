@@ -102,8 +102,9 @@ import type { RecipeMapView, RecipeVisual } from "./plotRecipeSchema";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import type { MapAnnotation } from "./mapView";
-import type { InsetView } from "./plotviewDecor";
-import type { Annotation, Dataset, RefLine, RegionShade, Shape } from "./types";
+import type { Dataset } from "./types";
+import { ANNOTATION, ANNOTATION_FRAME, INSET_VIEW, REF_LINE, REGION_SHADE, SHAPE } from "./workspaceForwardCompatDecor"; // labels, shapes, lines, bands, insets
+export { ANNOTATION, ANNOTATION_FRAME, INSET_VIEW, REF_LINE, REGION_SHADE, SHAPE };
 import {
   FIGURE_OVERRIDES, OVERRIDE_BOX, OVERRIDE_INSET, OVERRIDE_LEGEND, OVERRIDE_REF_LINE, OVERRIDE_REGION_SHADE,
   OVERRIDE_SHAPE, OVERRIDE_SPINES, OVERRIDE_STICK, OVERRIDE_TICKS, REFERENCE_STICK,
@@ -154,10 +155,12 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
   // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
   pie: S,
-  // NEW KEY `legendLook` (the legend box: frame, background, text, columns, swatch, row gap, left-out rows and row order): SAFE-DROP,
-  // classified against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so v0.46.0 opens the file
-  // and draws the legend with the preset's look, every row, in drawing order (the curves are untouched, no neighbour is lost). Not gated.
+  // NEW KEY `legendLook` (the legend box look, left-out rows and row order): SAFE-DROP against `git show v0.46.0:frontend/src/lib/plotview.ts`:
+  // its sanitizePlotView picks known keys, so v0.46.0 draws the legend with the preset's look, every row, in drawing order. Not gated.
   legendLook: S,
+  // NEW KEY `moreLegends` (the legends after the first): SAFE-DROP against the same file: v0.46.0 opens the file with the first legend only, listing
+  // EVERY row (its left-out rows are `legendLook`, dropped the same way); the curves are untouched, only the extra boxes are lost. Not gated.
+  moreLegends: S,
   // `polar` (angle direction and zero, spoke step, radius range, step and scale, where the radius labels stand; lib/polarOptions.ts): SAFE-DROP, measured
   // against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws
   // the plain polar plot. Every value it holds is an angle or radius the plot's own labels still state truthfully (a different orientation or
@@ -184,7 +187,7 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   color: V, width: V, line: V, marker: V, markerSize: V, markerShape: V, fill: V, colorBy: V, colormap: V,
   step: V, logOffset: V, bars: V, explicit: V, stack: K, float: K, rowStates: K,
   markerFill: K, markerKind: K, markerEdgeWidth: K, markerInterior: K, jitterX: K, jitterY: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
-  sizeBy: K, sizeRange: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K,
+  sizeBy: K, sizeRange: K, vectors: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K, xOffset: K, yOffset: K, xFactor: K, yFactor: K, // wave 53 offsets (lib/curveOffsets.ts): v0.46.0 keeps and ignores them
   symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K, markerTextColor: K, markerTextBold: K, markerTextFont: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
@@ -246,38 +249,6 @@ export const RECIPE_VISUAL: Classify<RecipeVisual> = {
   yAxes: G, yAxisOf: G,
 };
 
-// A text label. v0.34.0's two annotation sanitizers (plotviewDecor's, used by the
-// view, plot-spec decor and recipes, and figureOverridesSanitize's) pick known
-// keys, so a `dot` is dropped on open + save, and since an absent `dot` means
-// "draw the dot" the loss is permanent and undetectable: gated, and only
-// `dot: false` counts (see checkType). Measured against `git archive v0.34.0`.
-export const ANNOTATION: Classify<Annotation> = {
-  id: V, groupId: V, x: V, y: V, text: V, axis: V, size: V, anchor: V, frame: V,
-  dot: G,
-  corner: S, look: S, // imported notes (F-347, F-471): SAFE-DROP vs rc3 (it draws the note at the plot's own size and colour), see `Annotation.corner` / `look`
-};
-// The annotation's text-box backing rect (`Annotation.frame`), in every 0.34 file.
-export const ANNOTATION_FRAME: Classify<NonNullable<Annotation["frame"]>> = { fill: V, stroke: V, opacity: V, pad: V };
-
-// The other persisted decoration elements. Each type existed in v0.34.0 with
-// exactly these keys (`git show v0.34.0:frontend/src/lib/...`), so a NEW key
-// fails `tsc` here until it is classified, instead of being credited to the
-// parent list field. The kitchen sink fills one `Required<T>` element of each.
-// The measurement kinds (slope, distance, angle, scalebar) and their fields (x3, y3, length, orient, text,
-// triangle) are new: 0.34's sanitizeShapes drops any shape of another `kind`, whole. The fields only ever
-// ride on such a shape, so the GATED VALUE `Shape.kind=measure` (GATED_VALUES) is what forces v8; the
-// fields themselves are "kept-by-034" only in the sense that they need no gate of their own.
-export const SHAPE: Classify<Shape> = {
-  id: V, groupId: V, kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
-  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, originWidth: S, pts: S, look: S, // `look` (heads, dash; plan item 56): rc3 and v0.46.0 read listed keys only and drop it, the popup keeps kind consistent with the head (lib/shapeStyle.ts): plainer, never wrong. originWidth (F-472): rc3's sanitizeShapes reads listed keys only, so it drops it and draws the line at its width: plainer, SAFE-DROP
-};
-export const REF_LINE: Classify<RefLine> = { id: V, axis: V, value: V, label: V, groupId: V, groupLabel: V, stick: V, look: S }; // look (plan item 56): v0.46.0 drops it, a plainer line
-export const REGION_SHADE: Classify<RegionShade> = { id: V, x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, fullHeight: V, opacity: S }; // opacity (plan item 56): v0.46.0 draws 0.25
-// `stat` (the Stat kind a window was zoomed on): SAFE-DROP, measured against `git show v0.46.0-rc2:frontend/src/lib/plotviewDecor.ts`.
-// Its sanitizeInset builds the inset key by key and reads no `stat`, so rc2 drops the tag on open + save and shows the window as it did
-// before the tag existed. It never widens what is replayed (a window only picks what a Stat plot magnifies); newer builds re-seed an
-// untagged window. Not gated.
-export const INSET_VIEW: Classify<InsetView> = { x: V, y: V, y2: V, yZoom: V, at: V, lines: V, stat: S };
 // A map view's pinned text (`mapViews[id].annotations`): a different type from `Annotation`.
 export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text: V, space: V };
 // The per-dataset map view (`.dwk` `mapViews[datasetId]`). 0.34's
@@ -311,6 +282,7 @@ export const DATASET: Classify<Dataset> = {
   installEpoch: K,
   linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, frozenRows: S, // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
   protectedSheet: S, // lib/sheetProtection.ts: an older release loses only the lock
+  filterHide: S, // lib/datafilter.ts, measured vs v0.46.0: its parser reads listed keys, so it keeps the filter and greys the rows as ever; only the tick is lost
 };
 
 // Top-level `.dwk` keys added after v0.34.0. 0.34's parseWorkspace builds its

@@ -344,6 +344,7 @@ export function serializeWorkspace(
       ...(d.excludedRows?.length ? { excludedRows: d.excludedRows } : {}),
       ...(d.protectedSheet ? { protectedSheet: true } : {}),
       ...(d.filter?.length ? { filter: d.filter } : {}),
+      ...(d.filter?.length && d.filterHide ? { filterHide: true } : {}),
       ...(d.rowStyle ? { rowStyle: d.rowStyle } : {}),
       fitSpec: d.fitSpec,
       // Audit P2.1: the durable fitted-peak table, additive-optional (absent =

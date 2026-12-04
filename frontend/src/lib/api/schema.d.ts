@@ -1703,6 +1703,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/picture-figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Picture Figure */
+        post: operations["export_picture_figure_api_export_picture_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/pie-figure": {
         parameters: {
             query?: never;
@@ -3434,6 +3451,23 @@ export interface paths {
          * @description Grid scattered X/Y/Z columns into a new map (or its kriging variance).
          */
         post: operations["grid_api_map_ops_grid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-ops/picture-grey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Picture Grey */
+        post: operations["picture_grey_api_map_ops_picture_grey_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10841,6 +10875,17 @@ export interface components {
             /** I */
             i: number;
         };
+        /** CurveOffset */
+        CurveOffset: {
+            /** X Factor */
+            x_factor?: number | null;
+            /** X Offset */
+            x_offset?: number | null;
+            /** Y Factor */
+            y_factor?: number | null;
+            /** Y Offset */
+            y_offset?: number | null;
+        };
         /** CurveRequest */
         CurveRequest: {
             /**
@@ -12015,6 +12060,11 @@ export interface components {
             axis_label_styles?: {
                 [key: string]: components["schemas"]["AxisLabelStyle"];
             } | null;
+            /**
+             * Curve Offsets
+             * @description Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.
+             */
+            curve_offsets?: (components["schemas"]["CurveOffset"] | null)[] | null;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
@@ -14781,6 +14831,51 @@ export interface components {
              */
             temperature?: number;
         };
+        /**
+         * MoreLegendWire
+         * @description A legend after the first (``calc.figure_legend_more``): its place as axes fractions (x right,
+         *     y DOWN), its title, and the series it lists as positions in the request's series list.
+         */
+        MoreLegendWire: {
+            /** At */
+            at: [
+                number,
+                number
+            ];
+            /** Bg */
+            bg?: string | null;
+            /** Bg Alpha */
+            bg_alpha?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Columns */
+            columns?: number | null;
+            /** Family */
+            family?: string | null;
+            /** Frame Color */
+            frame_color?: string | null;
+            /**
+             * Frame Width
+             * @description Points.
+             */
+            frame_width?: number | null;
+            /** One Row */
+            one_row?: boolean | null;
+            /**
+             * Row Gap
+             * @description Ems of the legend font.
+             */
+            row_gap?: number | null;
+            /** Rows */
+            rows: number[];
+            /**
+             * Swatch Len
+             * @description Ems of the legend font.
+             */
+            swatch_len?: number | null;
+            /** Title */
+            title?: string | null;
+        };
         /** MultiRegressionRequest */
         MultiRegressionRequest: {
             /**
@@ -15937,6 +16032,63 @@ export interface components {
             elements: string[];
             /** Values */
             values: number[];
+        };
+        /** PictureFigureRequest */
+        PictureFigureRequest: {
+            /** Dpi */
+            dpi?: number | null;
+            /**
+             * Filename
+             * @default picture
+             */
+            filename?: string;
+            /**
+             * Fmt
+             * @default png
+             */
+            fmt?: string;
+            /** Height In */
+            height_in?: number | null;
+            /** Labels */
+            labels?: components["schemas"]["MapLabel"][] | null;
+            /** Png */
+            png: string;
+            scale_bar?: components["schemas"]["MapScaleBar"] | null;
+            /**
+             * Style
+             * @default default
+             */
+            style?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Width In */
+            width_in?: number | null;
+            /** X */
+            x?: number[] | null;
+            /**
+             * X Label
+             * @default
+             */
+            x_label?: string;
+            /** Y */
+            y?: number[] | null;
+            /**
+             * Y Label
+             * @default
+             */
+            y_label?: string;
+        };
+        /** PictureGreyRequest */
+        PictureGreyRequest: {
+            /** Png */
+            png: string;
+            /** X */
+            x?: number[] | null;
+            /** Y */
+            y?: number[] | null;
         };
         /** PieFigureRequest */
         PieFigureRequest: {
@@ -19798,10 +19950,9 @@ export interface components {
         };
         /**
          * TextFontStyle
-         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look
-         *     (``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch
-         *     length and row gap in ems, and the rows listed (display slots, in order). Absent = the
-         *     preset's.
+         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look, the rows
+         *     listed (display slots, in order), the slots left out, and the legends after the first. Absent =
+         *     the preset's.
          */
         TextFontStyle: {
             /**
@@ -19815,11 +19966,17 @@ export interface components {
             bg_alpha?: number | null;
             /** Bold */
             bold?: boolean | null;
-            /** Color */
+            /**
+             * Color
+             * @description Title colour `#rrggbb`; absent keeps the axis ink.
+             */
             color?: string | null;
             /** Columns */
             columns?: number | null;
-            /** Family */
+            /**
+             * Family
+             * @description Font family name (the export's font list); absent keeps the preset's.
+             */
             family?: string | null;
             /** Frame Color */
             frame_color?: string | null;
@@ -19837,6 +19994,8 @@ export interface components {
             hide?: number[] | null;
             /** Italic */
             italic?: boolean | null;
+            /** More */
+            more?: components["schemas"]["MoreLegendWire"][] | null;
             /**
              * Offset
              * @description The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).
@@ -23544,6 +23703,39 @@ export interface operations {
             };
         };
     };
+    export_picture_figure_api_export_picture_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_pie_figure_api_export_pie_figure_post: {
         parameters: {
             query?: never;
@@ -26368,6 +26560,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GridRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    picture_grey_api_map_ops_picture_grey_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureGreyRequest"];
             };
         };
         responses: {

@@ -1,0 +1,26 @@
+{
+  "public:PacoSanto_Data_Availability_papers/Communications Earth & Environment_Volcanic deposits from Mount Etna as high-fidelity lunar simulants for ISRU applications/Data/Raw and Analyzed/origin.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curve_offset_not_drawn",
+      "reason": "F-450: the plot's own Y offset (record offset 458, the Stack Lines of Graph1) is now DRAWN as the curve's own yOffset on a linear Y axis, so the figure no longer says it is not drawn. Only the note changed: the decode is the same"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curve_offset_not_drawn",
+      "reason": "the project-level list of the same note: its only figure (Graph1) draws the offset now"
+    }
+  ],
+  "public:zhichaojin357-ctrl_ResearchDataOriginPipeline/templates/origin_styles/reference_opju/XRD.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curve_offset_not_drawn",
+      "reason": "F-450: the XRD template's Graph1, Graph2 and Graph4 (Origin's Stack Lines, 6 shifted curves) draw each curve's own yOffset on a linear Y axis now; the note goes away for exactly those figures"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curve_offset_not_drawn",
+      "reason": "the project-level list of the same note: all its shifted figures draw the offset now"
+    }
+  ]
+}

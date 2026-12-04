@@ -69,11 +69,12 @@
 // re-deriving the four rules.
 
 import type { LegendLook } from "./legendLookRead";
+import type { MoreLegend } from "./moreLegends";
 import type { OriginDesignation } from "./columnmeta";
 import type { ErrorBinding } from "./errorRoles";
 import type { FigureBindings, FigureViewState } from "./figureDocument";
 import type { FigureEncoding } from "./figureEncoding";
-import { remapStyleLabels } from "./curveLabelRemap";
+import { remapStyleChannels } from "./styleChannelRemap";
 import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
@@ -356,6 +357,8 @@ export interface ViewChannelState {
   pointLabels?: PointLabels | null;
   /** The legend's left-out rows and row order are channel lists (lib/legendLookRead.ts); optional for older callers. */
   legendLook?: LegendLook;
+  /** The legends after the first list curves by channel (lib/moreLegends.ts); optional for older callers. */
+  moreLegends?: MoreLegend[];
 }
 
 /** The label column follows a shift; when it WAS the removed column there is no
@@ -390,12 +393,13 @@ export function remapViewChannels(v: ViewChannelState, removedCol: ColumnShift):
     facetKey: v.facetKey === null ? null : remapChannel(v.facetKey, removedCol),
     hiddenChannels: remapChannelList(v.hiddenChannels, removedCol),
     seriesOrder: v.seriesOrder === null ? null : remapChannelList(v.seriesOrder, removedCol),
-    seriesStyles: remapStyleLabels(remapKeyedRecordDense(v.seriesStyles, removedCol), (c) => remapChannel(c, removedCol)),
+    seriesStyles: remapStyleChannels(remapKeyedRecordDense(v.seriesStyles, removedCol), (c) => remapChannel(c, removedCol)),
     seriesLabels: remapKeyedRecordDense(v.seriesLabels, removedCol),
     errKeys,
     ...(v.yAxisOf ? { yAxisOf: remapKeyedRecordDense(v.yAxisOf, removedCol) } : {}),
     ...(v.pointLabels !== undefined ? { pointLabels: remapPointLabels(v.pointLabels, removedCol) } : {}),
     ...(v.legendLook ? { legendLook: remapLegendLook(v.legendLook, removedCol) } : {}),
+    ...(v.moreLegends ? { moreLegends: v.moreLegends.map((m) => ({ ...m, rows: remapChannelList(m.rows ?? [], removedCol) })) } : {}),
   };
 }
 
@@ -435,6 +439,7 @@ export function remapFigureViewChannels(view: FigureViewState, removedCol: Colum
       yAxisOf: view.yAxisOf,
       pointLabels: view.pointLabels,
       legendLook: view.legendLook,
+      moreLegends: view.moreLegends,
     },
     removedCol,
   );
@@ -443,6 +448,7 @@ export function remapFigureViewChannels(view: FigureViewState, removedCol: Colum
     yAxisOf: remapped.yAxisOf ?? view.yAxisOf,
     pointLabels: remapped.pointLabels ?? null,
     ...(remapped.legendLook ? { legendLook: remapped.legendLook } : {}),
+    ...(remapped.moreLegends ? { moreLegends: remapped.moreLegends } : {}),
     hiddenChannels: remapped.hiddenChannels,
     seriesOrder: remapped.seriesOrder,
     seriesStyles: remapped.seriesStyles,
