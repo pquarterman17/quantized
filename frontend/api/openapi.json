@@ -17414,6 +17414,180 @@
         "title": "MonolayerTimeRequest",
         "type": "object"
       },
+      "MoreLegendWire": {
+        "description": "A legend after the first (``calc.figure_legend_more``): its place as axes fractions (x right,\ny DOWN), its title, and the series it lists as positions in the request's series list.",
+        "properties": {
+          "at": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "bg": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg"
+          },
+          "bg_alpha": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Alpha"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "maximum": 6.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "frame_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Color"
+          },
+          "frame_width": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Points.",
+            "title": "Frame Width"
+          },
+          "one_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Row"
+          },
+          "row_gap": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ems of the legend font.",
+            "title": "Row Gap"
+          },
+          "rows": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "swatch_len": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ems of the legend font.",
+            "title": "Swatch Len"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "at",
+          "rows"
+        ],
+        "title": "MoreLegendWire",
+        "type": "object"
+      },
       "MultiRegressionRequest": {
         "properties": {
           "alpha": {
@@ -30591,7 +30765,7 @@
         "type": "object"
       },
       "TextFontStyle": {
-        "description": "A legend or plot-title font: size / bold / italic, and for the LEGEND its own look\n(``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch\nlength and row gap in ems, and the rows listed (display slots, in order). Absent = the\npreset's.",
+        "description": "A legend or plot-title font: size / bold / italic, and for the LEGEND its own look, the rows\nlisted (display slots, in order), the slots left out, and the legends after the first. Absent =\nthe preset's.",
         "properties": {
           "align": {
             "anyOf": [
@@ -30655,6 +30829,7 @@
                 "type": "null"
               }
             ],
+            "description": "Title colour `#rrggbb`; absent keeps the axis ink.",
             "title": "Color"
           },
           "columns": {
@@ -30673,14 +30848,14 @@
           "family": {
             "anyOf": [
               {
-                "maxLength": 120,
-                "minLength": 1,
+                "pattern": "^[\\w .,()+-]{1,64}$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "Font family name (the export's font list); absent keeps the preset's.",
             "title": "Family"
           },
           "frame_color": {
@@ -30746,6 +30921,21 @@
               }
             ],
             "title": "Italic"
+          },
+          "more": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MoreLegendWire"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "More"
           },
           "offset": {
             "anyOf": [

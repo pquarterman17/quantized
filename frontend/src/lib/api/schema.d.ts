@@ -14797,6 +14797,51 @@ export interface components {
              */
             temperature?: number;
         };
+        /**
+         * MoreLegendWire
+         * @description A legend after the first (``calc.figure_legend_more``): its place as axes fractions (x right,
+         *     y DOWN), its title, and the series it lists as positions in the request's series list.
+         */
+        MoreLegendWire: {
+            /** At */
+            at: [
+                number,
+                number
+            ];
+            /** Bg */
+            bg?: string | null;
+            /** Bg Alpha */
+            bg_alpha?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Columns */
+            columns?: number | null;
+            /** Family */
+            family?: string | null;
+            /** Frame Color */
+            frame_color?: string | null;
+            /**
+             * Frame Width
+             * @description Points.
+             */
+            frame_width?: number | null;
+            /** One Row */
+            one_row?: boolean | null;
+            /**
+             * Row Gap
+             * @description Ems of the legend font.
+             */
+            row_gap?: number | null;
+            /** Rows */
+            rows: number[];
+            /**
+             * Swatch Len
+             * @description Ems of the legend font.
+             */
+            swatch_len?: number | null;
+            /** Title */
+            title?: string | null;
+        };
         /** MultiRegressionRequest */
         MultiRegressionRequest: {
             /**
@@ -19814,10 +19859,9 @@ export interface components {
         };
         /**
          * TextFontStyle
-         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look
-         *     (``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch
-         *     length and row gap in ems, and the rows listed (display slots, in order). Absent = the
-         *     preset's.
+         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look, the rows
+         *     listed (display slots, in order), the slots left out, and the legends after the first. Absent =
+         *     the preset's.
          */
         TextFontStyle: {
             /**
@@ -19831,11 +19875,17 @@ export interface components {
             bg_alpha?: number | null;
             /** Bold */
             bold?: boolean | null;
-            /** Color */
+            /**
+             * Color
+             * @description Title colour `#rrggbb`; absent keeps the axis ink.
+             */
             color?: string | null;
             /** Columns */
             columns?: number | null;
-            /** Family */
+            /**
+             * Family
+             * @description Font family name (the export's font list); absent keeps the preset's.
+             */
             family?: string | null;
             /** Frame Color */
             frame_color?: string | null;
@@ -19853,6 +19903,8 @@ export interface components {
             hide?: number[] | null;
             /** Italic */
             italic?: boolean | null;
+            /** More */
+            more?: components["schemas"]["MoreLegendWire"][] | null;
             /**
              * Offset
              * @description The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).

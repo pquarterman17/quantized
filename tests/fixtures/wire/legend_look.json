@@ -92,6 +92,7 @@
         "textColor": null,
         "swatchEm": null,
         "gapEm": null,
+        "title": null,
         "rows": [
           "A",
           "B",
@@ -206,6 +207,7 @@
         "textColor": "#223344",
         "swatchEm": null,
         "gapEm": null,
+        "title": null,
         "rows": [
           "A",
           "B",
@@ -318,6 +320,7 @@
         "textColor": "#000000",
         "swatchEm": null,
         "gapEm": null,
+        "title": null,
         "rows": [
           "A",
           "B",
@@ -427,6 +430,7 @@
         "textColor": null,
         "swatchEm": 3,
         "gapEm": 1,
+        "title": null,
         "rows": [
           "A",
           "B",
@@ -535,6 +539,220 @@
         "textColor": null,
         "swatchEm": null,
         "gapEm": null,
+        "title": null,
+        "rows": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "name": "a title in a plain font: left, in the rows' weight",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto",
+            "title": "Samples"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": null,
+        "frame": null,
+        "bg": null,
+        "textColor": null,
+        "swatchEm": null,
+        "gapEm": null,
+        "title": {
+          "text": "Samples",
+          "bold": false
+        },
+        "rows": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "name": "a title in a bold legend font: bold",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto",
+            "title": "Samples"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "bold": true
+          }
+        },
+        "transparent": false,
+        "filename": "look"
+      },
+      "drawn": {
+        "columns": null,
+        "frame": null,
+        "bg": null,
+        "textColor": null,
+        "swatchEm": null,
+        "gapEm": null,
+        "title": {
+          "text": "Samples",
+          "bold": true
+        },
         "rows": [
           "A",
           "B",
@@ -641,6 +859,7 @@
         "textColor": null,
         "swatchEm": null,
         "gapEm": null,
+        "title": null,
         "rows": [
           "B",
           "C"
@@ -751,6 +970,7 @@
         "textColor": null,
         "swatchEm": null,
         "gapEm": null,
+        "title": null,
         "rows": [
           "C",
           "A"

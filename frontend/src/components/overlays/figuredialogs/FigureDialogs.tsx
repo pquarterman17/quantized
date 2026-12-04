@@ -89,7 +89,7 @@ export default function FigureDialogs() {
           : open.kind === "plotDetails" ? <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />
           : open.kind === "plotSetup" ? <PlotSetupDialog seed={open.seed} onClose={close} />
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
-          : open.kind === "legend" ? <LegendDialog onClose={close} />
+          : open.kind === "legend" ? <LegendDialog key={open.id ?? "first"} id={open.id} onClose={close} />
           : open.kind === "refLine" ? <RefLineDialog key={open.id} id={open.id} onClose={close} />
           : open.kind === "regionShade" ? <RegionShadeDialog key={open.id} id={open.id} onClose={close} />
           : open.kind === "shape" ? <ShapeDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />

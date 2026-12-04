@@ -25,7 +25,7 @@ export type FigureDialog =
   | { kind: "colorGradient" }
   | { kind: "stackCurves" }
   /** Audit 6 M: legend formatting, from a double-click on the legend box. */
-  | { kind: "legend" }
+  | { kind: "legend"; id?: string } // `id`: a legend after the first (`PlotView.moreLegends`)
   /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */
   | { kind: "panelCurve"; key: string; index: number }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
