@@ -6,8 +6,10 @@
 
 import type uPlot from "uplot";
 
+import { cssFamily } from "./annotationFont";
+import { labelSlot } from "./curveLabels";
 import { layoutMessage } from "./pointLabelLayout";
-import { DEFAULT_TICK_PX, labelMetrics, tickPxOf } from "./pointLabelMetrics";
+import { DEFAULT_TICK_PX, EXPORT_TICK_PT, labelMetrics, tickPxOf } from "./pointLabelMetrics";
 import { drawAvoiding, overlapNote, type AvoidAnchor } from "./pointLabelsAvoidDraw";
 import type { LabelLayout } from "./pointLabelText";
 
@@ -30,7 +32,9 @@ export function drawPointLabels(u: uPlot, layout: LabelLayout, plotted: readonly
   ctx.save();
   const family = css.getPropertyValue("--font-mono").trim() || "monospace";
   // The labels keep the export's size relative to the ticks (lib/pointLabelMetrics.ts); the one-line note keeps its own 11 px.
-  const m = labelMetrics(tickPxOf(u.axes?.[0]?.font, DEFAULT_TICK_PX * px));
+  const tickPx = tickPxOf(u.axes?.[0]?.font, DEFAULT_TICK_PX * px);
+  const m = labelMetrics(tickPx);
+  const k = tickPx / EXPORT_TICK_PT; // canvas px per export point, as the metrics' own
   ctx.font = `${m.fontPx}px ${family}`;
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left"; // uPlot leaves "right"/"center" from its axes; the labels and note are placed by their left edge
@@ -45,7 +49,21 @@ export function drawPointLabels(u: uPlot, layout: LabelLayout, plotted: readonly
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     if (layout.avoid) {
       const size = u.series[col]?.points?.size;
-      anchors.push({ text: p.text, x, y, importance: Math.abs(p.y), color: ink(u, col), markerR: ((typeof size === "number" ? size : 5) / 2) * px });
+      anchors.push({ text: p.text, x, y, importance: Math.abs(p.y), color: p.look?.color ?? ink(u, col), markerR: ((typeof size === "number" ? size : 5) / 2) * px });
+      continue;
+    }
+    if (p.look) { // the curve's own look (wave 53): the slot rule is `labelSlot`, the export's `label_slot`
+      const { look } = p;
+      const slot = labelSlot(look);
+      ctx.save();
+      ctx.font = `${look.size ? look.size * k : m.fontPx}px ${look.font ? `${cssFamily(look.font)}, ` : ""}${family}`;
+      ctx.fillStyle = look.color ?? ink(u, col);
+      ctx.textAlign = slot.ha;
+      ctx.textBaseline = slot.va === "baseline" ? "alphabetic" : slot.va;
+      ctx.translate(x + slot.dx * k, y - slot.dy * k);
+      if (look.angle) ctx.rotate((-look.angle * Math.PI) / 180);
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
       continue;
     }
     ctx.fillStyle = ink(u, col);

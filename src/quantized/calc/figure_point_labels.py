@@ -16,6 +16,7 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.calc.figure_label_look import read_looks, text_kwargs
 from quantized.calc.figure_orient import horizontal_bars
 from quantized.calc.figure_point_label_place import PlacedLabels, avoid_options, footnote
 
@@ -90,6 +91,7 @@ def apply_point_labels(
     xlim, ylim = ax.get_xlim(), ax.get_ylim()  # labels never widen the exported view
     auto_x, auto_y = ax.get_autoscalex_on(), ax.get_autoscaley_on()
     avoid = avoid_options(ov["point_labels"].get("avoid"))
+    looks = read_looks(ov["point_labels"].get("looks"))
     foot = footnote(ax, note)  # the note sits in the figure's footer, never over the data
     if avoid:  # plan item 18: placed at draw time, with the figure's own text metrics
         ax.add_artist(
@@ -97,15 +99,17 @@ def apply_point_labels(
         )
         points = []
     for p in points:
+        kw: dict[str, Any] = {
+            "xytext": (3, 3), "fontsize": "x-small", "color": _color(artists, p["s"]),
+            **text_kwargs(looks.get(p["s"])),  # wave 53: the curve's own look, none = as ever
+        }
         ax.annotate(
             p["text"],
             (p["x"], p["y"]),
-            xytext=(3, 3),
             textcoords="offset points",
-            fontsize="x-small",
-            color=_color(artists, p["s"]),
             annotation_clip=True,
             clip_on=True,
+            **kw,
         )
     ax.set_xlim(xlim)
     ax.set_ylim(ylim)

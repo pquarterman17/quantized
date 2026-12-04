@@ -159,6 +159,8 @@ export interface FigureOverrides {
    *  index among the shown curves, `note` the line printed under the plot. */
   point_labels?: {
     points: { x: number; y: number; text: string; s: number }[]; note?: string;
+    /** Wave 53: a curve's own look by series index (`position`, `offset`, `size`, `font`, `color`, `angle`; `calc.figure_point_labels.read_look`). */
+    looks?: Record<number, { position?: string; offset?: number; size?: number; font?: string; color?: string; angle?: number }>;
     /** Plan item 18: place the labels so they avoid each other (`calc.label_placement`); absent = off. */
     avoid?: { leader_distance: number; leader_width: number; leader_dashed: boolean };
   };

@@ -39,23 +39,25 @@ export function usePointLabelLayout(
   selection: { datasetId: string; rows: number[] } | null | undefined,
   encoding: object | undefined,
 ): LabelLayout {
-  const spec = useApp((s) => s.pointLabels);
+  const legacy = useApp((s) => s.pointLabels);
   const xKey = useApp((s) => s.xKey), yKeys = useApp((s) => s.yKeys), y2Keys = useApp((s) => s.y2Keys);
   const seriesOrder = useApp((s) => s.seriesOrder), hiddenChannels = useApp((s) => s.hiddenChannels);
   const seriesStyles = useApp((s) => s.seriesStyles), xScale = useApp((s) => s.xScale), yScale = useApp((s) => s.yScale);
   const waterfall = useApp((s) => s.waterfall), waterfallDx = useApp((s) => s.waterfallDx);
   const exchangeXY = useApp((s) => s.exchangeXY), groupKey = useApp((s) => s.groupKey), facetKey = useApp((s) => s.facetKey);
-  const lib = useLayoutModule(!!spec);
+  const curveLabels = Object.values(seriesStyles).some((st) => st?.labels); // wave 53: a curve's own record
+  const spec = legacy;
+  const lib = useLayoutModule(!!spec || curveLabels);
   const rows = selection && active && selection.datasetId === active.id ? selection.rows : null;
   const [excluded, filter] = rowStateIdentity(active); // + `active.data` below: what `droppedRows` reads
-  const selectedKey = spec?.mode === "selected" && rows ? rows.join(",") : "";
+  const selectedKey = rows ? rows.join(",") : ""; // any curve may ask for the selected rows
   return useMemo(() => {
-    if (!spec || !active || !lib) return NO_LABELS;
+    if ((!spec && !curveLabels) || !active || !lib) return NO_LABELS;
     const view = { xKey, yKeys, y2Keys, seriesOrder, hiddenChannels, seriesStyles, xScale, yScale, waterfall, waterfallDx, exchangeXY, facetKey };
-    return lib.pointLabelLayoutFor({ dataset: active, view, spec, groupKey, encoding, selected: spec.mode === "selected" ? rows : null });
+    return lib.pointLabelLayoutFor({ dataset: active, view, spec, groupKey, encoding, selected: rows });
     // `active` is held by what the layout reads of it (its data, roles, exclusions, filter); `rows` by `selectedKey`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lib, spec, active?.id, active?.data, excluded, filter, active?.channelRoles, active?.columnDesignations,
+  }, [lib, spec, curveLabels, active?.id, active?.data, excluded, filter, active?.channelRoles, active?.columnDesignations,
     xKey, yKeys, y2Keys, seriesOrder, hiddenChannels, seriesStyles, xScale, yScale, waterfall, waterfallDx, exchangeXY, groupKey, facetKey, encoding, selectedKey]);
 }
 
@@ -100,10 +102,12 @@ export function usePointLabelReadout(
   payload: PlotPayload | null,
   idx: number | undefined,
 ): { row: number; label: string | null } | null {
-  const spec = useApp((s) => s.pointLabels);
+  const legacy = useApp((s) => s.pointLabels);
+  const own = useApp((s) => Object.values(s.seriesStyles).find((st) => st?.labels)?.labels); // wave 53: the first curve with its own record
+  const spec = own ?? legacy;
   if (!spec || !active || !payload || idx === undefined) return null;
   const n = active.data.values.length;
   const row = payload.rowIds ? payload.rowIds[idx] : payload.data[0].length === n ? idx : undefined;
   if (row === undefined || row < 0 || row >= n) return null;
-  return { row: row + 1, label: labelText(active.data, spec.key, row, spec.text) };
+  return { row: row + 1, label: labelText(active.data, spec.key ?? -1, row, spec.text) };
 }
