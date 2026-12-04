@@ -22,12 +22,12 @@
     {
       "kind": "fidelity_omissions_changed",
       "contains": "drawn_shapes_refused",
-      "reason": "gubing/L1: its refused object was a double-headed arrow (F-411 head bytes 96 and 108 both set), now drawn with a head at each end; the other omissions are unchanged"
+      "reason": "gubing/L1: its refused object is a dimension line whose two ends are cross bars (head type 7 in bytes 96 and 108, F-740), not arrowheads; it is now a plain line where it was left out before. The bars themselves are not drawn; the other omissions are unchanged"
     },
     {
       "kind": "project_omissions_changed",
       "contains": "drawn_shapes_refused",
-      "reason": "The same gubing/L1 arrow at project level: only drawn_shapes_refused is removed"
+      "reason": "The same gubing/L1 line at project level: only drawn_shapes_refused is removed"
     }
   ]
 }
