@@ -68,11 +68,11 @@ describe("a data column keeps its formula", () => {
     await setColumnFormula("d1", 1, "A * 2", "manual");
     st().setCellValue("d1", 0, 0, 10);
     expect(col(1)[0]).toBe(6); // stale until asked
-    recalcColumnFormulas("d1");
+    await recalcColumnFormulas("d1");
     expect(col(1)[0]).toBe(20);
     setColumnFormulaMode("d1", 1, "never");
     st().setCellValue("d1", 0, 0, 11);
-    recalcColumnFormulas("d1");
+    await recalcColumnFormulas("d1");
     expect(col(1)[0]).toBe(20);
     expect(d().colFormulas?.[1].expr).toBe("A * 2"); // still described
   });
