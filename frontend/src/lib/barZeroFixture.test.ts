@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   const w = window as unknown as Record<string, unknown>;
@@ -21,7 +21,8 @@ import "./uplotPaths"; // provides uPlot's range helpers, as every canvas loads 
 import type { PlotPayload } from "./plotdata";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { buildOpts } from "./uplotOpts";
-import { zeroInView } from "./uplotErrorRange";
+import { loadMarks } from "./marksLoader";
+import { zeroInView } from "./uplotBarReach";
 
 interface Case {
   name: string;
@@ -37,6 +38,8 @@ interface Case {
 }
 const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/bar_zero.json"), "utf8")) as { rule: [number[], boolean][]; cases: Case[] };
 const CASES = FIX.cases;
+
+beforeAll(loadMarks);
 
 const live: uPlot[] = [];
 afterEach(() => { for (const u of live.splice(0)) u.destroy(); });

@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { PERCENT_TITLE, cleanFillBase, fillBottom, percentAxes, percentShare, sideGeometry, sideGroup, sideMembers, stackedAll } from "./barKinds";
 import { kindsWire } from "./barKindsWire";
+import { loadMarks } from "./marksLoader";
 import type { PlotPayload } from "./plotdata";
 import { errorReach } from "./uplotErrorRange";
 
@@ -19,6 +20,8 @@ const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url))
   baseline: { base: "axis" | number; log: boolean; min: number; to: number; said: boolean }[];
   room: { xs: number[]; ends: [number, number] }[];
 };
+
+beforeAll(loadMarks);
 
 describe("the shared numbers", () => {
   it("the share axis title is the export's", () => expect(PERCENT_TITLE).toBe(FIX.title));

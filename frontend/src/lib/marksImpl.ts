@@ -15,7 +15,8 @@ export { fadeLine } from "./uplotLineAlpha"; // item 55
 export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
 export { applyLooks } from "./uplotBarLook"; // wave 50: the look of a bar / an area
 export { barSwatch } from "./barSwatch"; // ... and its legend swatch
-export { applyKinds, percentArgs } from "./uplotBarKinds"; // wave 52: fill baseline, 100 % stack, side-by-side bars
+export { applyKinds, percentArgs } from "./uplotBarKinds";
+export { barReach } from "./uplotBarReach"; // ... and what a bar brings into an automatic range // wave 52: fill baseline, 100 % stack, side-by-side bars
 import { withMarkerTexts as markerTexts } from "./markerTextRows";
 import { histBars } from "./histSeries";
 export { histPaths, withHistograms } from "./histSeries"; // F-255 histogram series (Stage/usePlotPayload, uplotSeries)
