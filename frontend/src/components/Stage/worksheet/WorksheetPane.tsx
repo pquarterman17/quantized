@@ -32,7 +32,6 @@ import { withKeptFormulas } from "./keptFormulaView";
 import { rangeCols, rangeRows } from "../../../lib/gridCursor";
 import { publishSheetBlockOps } from "../../../lib/editTargets";
 import { lazyRegion } from "../../../lib/lazyRegion";
-import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import { channelModelingType } from "../../../lib/modeling";
 import type { Dataset } from "../../../lib/types";
 import { warmCellEdit } from "../../../store/cellEdit";
@@ -42,6 +41,7 @@ import { useApp } from "../../../store/useApp";
 import GridViewport from "./GridViewport";
 import HeaderEditor, { type HeaderEditTarget } from "./HeaderEditor";
 import SheetTabs from "./SheetTabs";
+import { exportSheet } from "./exportSheetLaunch";
 import { useAddColumnRefusal } from "./useAddColumnRefusal";
 import { useCellRules } from "./useCellRules";
 import LookButton from "./LookButton";
@@ -73,12 +73,6 @@ const FindReplaceBar = lazyRegion(() => import("./FindReplaceBar"), "Worksheet")
 const SetColumnValuesDialog = lazyRegion(() => import("./SetColumnValuesDialog"), "Set column values");
 const TextToColumnsDialog = lazyRegion(() => import("./TextToColumnsDialog"), "Text to columns");
 const NameBox = lazyRegion(() => import("../../workshops/namedranges/NameBox"), "Name box"); // named ranges (R4c)
-/** "⇩ Export…": this sheet, or its selected rows in view order (lazy body). */
-function exportSheet(ds: Dataset, rows: number[]): void {
-  void runLazy("Loading export…", () => import("../../../commands/worksheetExport"))
-    // A still-pending book shows preview rows, which name no real row: export it all.
-    .then((m) => m.runExportWorksheet(useApp.getState, { ids: [ds.id], rows: ds.pending ? [] : rows }), onLoadFailure);
-}
 
 export interface WorksheetPaneProps {
   datasetId: string;
