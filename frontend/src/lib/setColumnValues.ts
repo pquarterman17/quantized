@@ -69,7 +69,7 @@ export function targetNote(kind: TargetKind, ds: Dataset): string {
     case "loading":
       return "The full data of this book is still loading, so its rows are not known yet. Apply is available as soon as it has loaded.";
     default:
-      return "Writes the formula's values into this column (one undo step); choose below whether the formula stays on it and recalculates. Excluded rows are calculated like the others, and a text column cannot hold a formula.";
+      return "Writes the formula's values into this column (one undo step); choose above whether the formula stays on it and recalculates. Excluded rows are calculated like the others, and a text column cannot hold a formula.";
   }
 }
 
