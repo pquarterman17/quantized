@@ -2,6 +2,7 @@
 // consolidated CSV). Shared by the lazy export command bodies only, so it
 // stays out of the eager bundle.
 
+import { expandComplexForExport } from "./complexConvert";
 import type { Dataset, DataStruct } from "./types";
 
 /** `data` as a FILE should carry it: every masked cell (lib/cellMask.ts: a NaN cell whose number waits in the
@@ -10,6 +11,10 @@ import type { Dataset, DataStruct } from "./types";
  *  for an excluded row (an excluded row is exported too). Lives here, not in cellMask.ts, so the export commands that
  *  already share this module pull no further chunk. The same object when nothing is masked. */
 export function unmaskedForExport(data: DataStruct, props?: Dataset["columnProps"]): DataStruct {
+  return expandComplexForExport(withoutMasks(data, props), props); // a complex column goes out as the pair the file formats know
+}
+
+function withoutMasks(data: DataStruct, props?: Dataset["columnProps"]): DataStruct {
   const side = data.metadata?.["__quantized_masked_cells"] as Record<string, unknown> | undefined;
   if (!side) return data;
   const values = data.values.map((row) => row.slice());
