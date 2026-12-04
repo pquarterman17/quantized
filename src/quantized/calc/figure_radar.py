@@ -38,6 +38,7 @@ from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_side_legend import footer, side_legend_layout
 from quantized.calc.figure_styles import figure_style
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
@@ -266,22 +267,14 @@ def render_radar_figure(
                 8.0 + top_lines * 1.25 * float(mpl.rcParams["font.size"]) if top_lines else 0.0
             )
             ax.set_title(safe_mathtext_label(title), pad=gap)
-        ax.legend(
-            frameon=st.legend_box,
-            fontsize=st.legend_font_size,
-            loc="upper left",
-            bbox_to_anchor=(1.12, 1.0),
+        foot = footer(
+            fig,
+            [safe_mathtext_label(note)] if note else [],
+            fontsize=max(6.0, st.legend_font_size - 2),
         )
-        if note:
-            fig.text(
-                0.5,
-                0.01,
-                safe_mathtext_label(note),
-                ha="center",
-                va="bottom",
-                fontsize=max(6.0, st.legend_font_size - 2),
-            )
-        fig.tight_layout(rect=(0.0, 0.04 if note else 0.0, 1.0, 1.0))
+        side_legend_layout(
+            fig, ax, frameon=st.legend_box, fontsize=st.legend_font_size, bottom=foot
+        )
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths
         )

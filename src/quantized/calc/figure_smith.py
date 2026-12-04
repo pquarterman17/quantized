@@ -26,6 +26,7 @@ from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_side_legend import footer, side_legend_layout
 from quantized.calc.figure_styles import figure_style
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
@@ -175,24 +176,14 @@ def render_smith_figure(
             # room for the rim label above the chart (+j1: its 5 pt stand-off and its own height)
             label_pt = max(6.0, st.legend_font_size - 2)
             ax.set_title(safe_mathtext_label(title), pad=10.0 + 5.0 + 1.4 * label_pt)
-        if name and not first:
-            ax.legend(
-                frameon=st.legend_box,
-                fontsize=st.legend_font_size,
-                loc="upper left",
-                bbox_to_anchor=(1.0, 1.0),
-            )
-        foot = [t for t in (caption, note) if t]
-        if foot:
-            fig.text(
-                0.5,
-                0.01,
-                safe_mathtext_label("\n".join(foot)),
-                ha="center",
-                va="bottom",
-                fontsize=max(6.0, st.legend_font_size - 1),
-            )
-        fig.tight_layout(rect=(0.0, 0.07 if len(foot) == 1 else 0.11 if foot else 0.0, 1.0, 1.0))
+        foot = footer(
+            fig,
+            [safe_mathtext_label(t) for t in (caption, note) if t],
+            fontsize=max(6.0, st.legend_font_size - 1),
+        )
+        side_legend_layout(
+            fig, ax, frameon=st.legend_box, fontsize=st.legend_font_size, bottom=foot
+        )
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths
         )
