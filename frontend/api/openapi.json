@@ -2300,6 +2300,192 @@
         "title": "BoxCutRequest",
         "type": "object"
       },
+      "BoxLayoutFields": {
+        "description": "``looks`` is parallel to the plotted groups (``None``: a box with no look); ``span``: the\naxis runs 0.5 .. 0.5 + span (absent: the number of slots).",
+        "properties": {
+          "looks": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/BoxLookFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Looks",
+            "type": "array"
+          },
+          "span": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Span"
+          }
+        },
+        "title": "BoxLayoutFields",
+        "type": "object"
+      },
+      "BoxLookFields": {
+        "properties": {
+          "cap": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Cap",
+            "type": "number"
+          },
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "edge_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Edge Width",
+            "type": "number"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          },
+          "fill_alpha": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Alpha",
+            "type": "number"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "median": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Median",
+            "type": "string"
+          },
+          "median_mark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "median_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Median Width",
+            "type": "number"
+          },
+          "outliers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "percentiles": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PercentileMark"
+            },
+            "maxItems": 4,
+            "title": "Percentiles",
+            "type": "array"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointsFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "style": {
+            "enum": [
+              "box",
+              "ibeam",
+              "diamond",
+              "notched"
+            ],
+            "title": "Style",
+            "type": "string"
+          },
+          "whisker": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Whisker",
+            "type": "string"
+          },
+          "whisker_dash": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 16,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whisker Dash"
+          },
+          "whisker_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Whisker Width",
+            "type": "number"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "style",
+          "fill",
+          "fill_alpha",
+          "edge",
+          "edge_width",
+          "median",
+          "median_width",
+          "whisker",
+          "whisker_width",
+          "cap",
+          "width"
+        ],
+        "title": "BoxLookFields",
+        "type": "object"
+      },
       "BoxRequest": {
         "properties": {
           "groups": {
@@ -2835,6 +3021,35 @@
           "ni"
         ],
         "title": "CarrierConcRequest",
+        "type": "object"
+      },
+      "CatAxis": {
+        "description": "The levels of a category axis (``calc.axis_levels``): the values (codes) in axis order, and\ntheir labels.",
+        "properties": {
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Labels",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values",
+          "labels"
+        ],
+        "title": "CatAxis",
         "type": "object"
       },
       "CategoricalFacet": {
@@ -10148,6 +10363,16 @@
             ],
             "title": "Width In"
           },
+          "x_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "x_fmt": {
             "anyOf": [
               {
@@ -10325,6 +10550,16 @@
             ],
             "description": "Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.",
             "title": "Y Axes"
+          },
+          "y_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "y_fmt": {
             "anyOf": [
@@ -17141,6 +17376,62 @@
         "title": "MarginalRequest",
         "type": "object"
       },
+      "MarkFields": {
+        "description": "One symbol: shape, size in points, fill (``None``: open) and edge colour.",
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "square",
+              "triangle",
+              "downtriangle",
+              "diamond",
+              "plus",
+              "cross",
+              "star",
+              "hbar",
+              "vbar",
+              "lefttriangle",
+              "righttriangle",
+              "hexagon",
+              "pentagon",
+              "fivestar"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "size": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "number"
+          }
+        },
+        "required": [
+          "shape",
+          "size",
+          "edge"
+        ],
+        "title": "MarkFields",
+        "type": "object"
+      },
       "MeanFreePathRequest": {
         "properties": {
           "d": {
@@ -20712,6 +21003,77 @@
         "title": "PercentRequest",
         "type": "object"
       },
+      "PercentileMark": {
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "min",
+                  "max"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "P"
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "square",
+              "triangle",
+              "downtriangle",
+              "diamond",
+              "plus",
+              "cross",
+              "star",
+              "hbar",
+              "vbar",
+              "lefttriangle",
+              "righttriangle",
+              "hexagon",
+              "pentagon",
+              "fivestar"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "size": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "number"
+          }
+        },
+        "required": [
+          "shape",
+          "size",
+          "edge",
+          "p"
+        ],
+        "title": "PercentileMark",
+        "type": "object"
+      },
       "PictureFigureRequest": {
         "properties": {
           "dpi": {
@@ -21697,6 +22059,86 @@
         "title": "PlsRequest",
         "type": "object"
       },
+      "PointsFields": {
+        "description": "The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.",
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "jitter": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Jitter",
+            "type": "number"
+          },
+          "opacity": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "type": "number"
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "square",
+              "triangle",
+              "downtriangle",
+              "diamond",
+              "plus",
+              "cross",
+              "star",
+              "hbar",
+              "vbar",
+              "lefttriangle",
+              "righttriangle",
+              "hexagon",
+              "pentagon",
+              "fivestar"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "size": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "number"
+          },
+          "where": {
+            "enum": [
+              "over",
+              "left",
+              "right"
+            ],
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "where",
+          "jitter",
+          "size",
+          "shape",
+          "edge",
+          "opacity"
+        ],
+        "title": "PointsFields",
+        "type": "object"
+      },
       "PoissonRateRequest": {
         "description": "One sample (``x1``, ``t1``, ``rate0``) or two (add ``x2``, ``t2``; ``ratio0``).",
         "properties": {
@@ -21863,6 +22305,17 @@
             ],
             "description": "Radial grid rings; None = matplotlib's own.",
             "title": "R Ticks"
+          },
+          "radar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RadarSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Draw a radar chart (spoke per row, polygon per column), not polar lines."
           },
           "theta_direction": {
             "default": "ccw",
@@ -22888,6 +23341,117 @@
           }
         },
         "title": "QuantityIn",
+        "type": "object"
+      },
+      "RadarSpec": {
+        "description": "The radar canvas' geometry and texts, all explicit.",
+        "properties": {
+          "curve_names": {
+            "description": "One legend text per curve.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Curve Names",
+            "type": "array"
+          },
+          "direction": {
+            "default": "cw",
+            "description": "Informative: the spoke angles are screen angles already.",
+            "pattern": "^(cw|ccw)$",
+            "title": "Direction",
+            "type": "string"
+          },
+          "fills": {
+            "description": "Per curve: fill the polygon.",
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Fills",
+            "type": "array"
+          },
+          "label_spokes": {
+            "description": "The spokes that carry tick labels.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Label Spokes",
+            "type": "array"
+          },
+          "names": {
+            "description": "One name per spoke.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence under the plot.",
+            "title": "Note"
+          },
+          "ring_labels": {
+            "description": "Per labelled spoke, the texts of ring 0..rings.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Ring Labels",
+            "type": "array"
+          },
+          "rings": {
+            "default": 5,
+            "description": "Ring intervals; ring j stands at j / rings.",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Rings",
+            "type": "integer"
+          },
+          "scales": {
+            "description": "Each spoke's [from, to].",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Scales",
+            "type": "array"
+          },
+          "spoke_deg": {
+            "description": "Each spoke's screen angle, degrees counter-clockwise from 3 o'clock.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 60,
+            "minItems": 3,
+            "title": "Spoke Deg",
+            "type": "array"
+          }
+        },
+        "required": [
+          "spoke_deg",
+          "scales",
+          "names",
+          "curve_names"
+        ],
+        "title": "RadarSpec",
         "type": "object"
       },
       "RecommendRequest": {
@@ -28727,6 +29291,16 @@
             ],
             "default": "fd",
             "title": "Bins"
+          },
+          "box_layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxLayoutFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "box_rule": {
             "anyOf": [

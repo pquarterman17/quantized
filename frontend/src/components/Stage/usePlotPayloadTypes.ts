@@ -16,6 +16,9 @@ export interface PlotPayloadParams {
   xScale: AxisScale;
   y2Scale?: AxisScale | null; // the right axis' own scale: a curve on it reads its offset in decades when it is log (lib/logOffset.curveAff)
   xKey: number | null;
+  /** The user picked Category (`AxisFormat.category`) for X / the left Y: their columns show their levels (lib/catLevels.ts). */
+  xCategory?: boolean;
+  yCategory?: boolean;
   yKeys: number[] | null;
   /** P1.5 "Group" well channel -- one series per level (plotGroupSplit.ts).
    *  Ignored when `y2Keys` is non-empty (mirrors the backend's own

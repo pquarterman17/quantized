@@ -57,7 +57,7 @@ def x_category_labels(
 
 
 def category_aware_x_fmt(
-    fmt: Mapping[str, Any] | None, labels: list[str] | None
+    fmt: Mapping[str, Any] | None, labels: list[str] | None, base: int = 1
 ) -> Mapping[str, Any] | None:
     """The X format to draw with: with category labels, ALWAYS the category
     format (positions 1..N are not physical quantities, so a number format
@@ -65,7 +65,7 @@ def category_aware_x_fmt(
     overrides ``xFmt``). Without labels the format is returned untouched."""
     if not labels:
         return fmt
-    return {**(fmt or {"digits": 0}), "mode": CATEGORY_MODE, "labels": labels, "base": 1}
+    return {**(fmt or {"digits": 0}), "mode": CATEGORY_MODE, "labels": labels, "base": base}
 
 
 class XAxisKind(NamedTuple):
@@ -78,8 +78,10 @@ class XAxisKind(NamedTuple):
     is_clock: bool = False
     #: A timestamp X whose every value is midnight UTC (``axis_dates.is_date_only``).
     is_date_only: bool = False
-    #: The column's own display pattern (closed list, ``calc.time_patterns``); "" = automatic look.
+    #: The column's own display pattern (closed list, ``calc.time_patterns``); "" = automatic.
     time_pattern: str = ""
+    #: The position of ``categories[0]``: 1 for an Origin text X, 0 for a picked column.
+    cat_base: int = 1
 
 
 def x_axis_kind(

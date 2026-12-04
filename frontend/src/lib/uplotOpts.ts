@@ -513,6 +513,7 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   yLim?: [number, number] | null;
   xReversed?: boolean; // x high-to-low: uPlot dir -1 (cursor/posToVal/zoom honour it)
   exchangeXY?: boolean; // Plot > Exchange X-Y axes: the layer turns on its side (lib/uplotOrient.ts)
+  waterfallFill?: boolean; // fill under each curve in the plot background (lib/waterfallFill.ts)
   /** Secondary (right) Y axis: explicit range + scale. An applied Origin
    *  double-Y figure carries layer 2's own axis state here; null/undefined =
    *  autoscale / inherit yScale (the pre-2026-07-06 behaviour). */
@@ -913,7 +914,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     plugins.push(errorBarsPlugin(legacyBars, inkDimColor, ERROR_CAP_HALF_PX));
   }
   if (args.colorByColumns && args.colorByColumns.size > 0) plugins.push(colorScatterPlugin(args.colorByColumns));
-  plugins.push(...(marks()?.marksPlugins(args.seriesStyles, args.colorByColumns, !!xLim) ?? [])); // N5/N6 (lazy; buildSeriesDefs asks for the load)
+  plugins.push(...(marks()?.marksPlugins(args.seriesStyles, args.colorByColumns, !!xLim, args.waterfallFill ? payload : undefined) ?? [])); // N5/N6 (lazy; buildSeriesDefs asks for the load)
   if (args.axisBox) {
     plugins.push(axisBoxPlugin(inkDimColor));
   }
@@ -1000,7 +1001,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // number format would show "1.0"/"2.0" instead of the real category names.
   const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
   const xValues = xCat ? xCat.values : tickFormatter(xFmt, xScale);
-  const yValues = tickFormatter(yDate, yScale); // a time-of-day Y reads as a clock through the axis extras (lib/axisExtras.ts)
+  const yCat = payload.yCategories ? categoricalXAxis(payload.yCategories, 0, tickPx, true) : null; // P6: a category Y
+  const yValues = yCat ? yCat.values : tickFormatter(yDate, yScale); // a time-of-day Y reads as a clock through the axis extras (lib/axisExtras.ts)
   // y2Fmt null/undefined inherits yFmt (compatibility default — see the
   // BuildOptsArgs doc), but formatting still resolves against y2's OWN
   // scale. In particular, an auto-format linear primary axis plus a log y2
@@ -1040,7 +1042,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // The automatic Y density (lib/uplotRightPad.ts) on a linear, numeric axis only.
   const ySpace = (scale: AxisScale, fmt?: AxisFormat) => (scale === "linear" && !isDateMode(fmt?.mode) ? { space: yTickSpace(tickPx) } : {});
   const xSplits = xCat?.splits ?? splitsFor(xScale, xLim, args.xStep);
-  const ySplits = splitsFor(yScale, yLim, args.yStep);
+  const ySplits = yCat?.splits ?? splitsFor(yScale, yLim, args.yStep);
   // Tick-area `size` (excludes the label, see uPlot's doc) scales with the
   // tick font too — x is a single text line (height-bound, uPlot's own
   // default 50 already has headroom for the +1px bump) so only a small
@@ -1072,7 +1074,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(yValues ? { values: yValues } : {}),
       ...(ySplits ? { splits: ySplits } : {}),
       ...(yScale === "log" ? { filter: logMajorTickFilter } : {}),
-      ...ySpace(yScale, yDate),
+      ...(yCat ? { space: yCat.space } : ySpace(yScale, yDate)),
     },
   ];
   if (hasY2) {

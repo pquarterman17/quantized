@@ -49,6 +49,10 @@ export const STAT_MARKS: Classify<StatMarks> = {
   // Only the look of the box is lost, never a value: a plainer box, with no rule note under it. Not gated.
   boxRule: S,
   // The look of each series of a bar chart (wave 50): SAFE-DROP, `git show v0.46.0:frontend/src/lib/plotviewSanitize.ts`: its sanitizeStatMarks keeps listed keys only, so the bars reopen in the palette, same rows and values.
+  // The same key on the BOX mode's marks (`statMarks.box.seriesLooks`, plan item 53: style, fill, border, lines, symbols, box width, gap, keyed by level name, `*` = all
+  // groups): SAFE-DROP by the same reading (`git show v0.46.0:frontend/src/lib/plotviewSanitize.ts` keeps listed keys only, and a v0.46.0 save writes it back WITHOUT the look).
+  // v0.46.0 reopens the same rows as the plain box it always drew; the pitch inside a group is `StatPicks.dist2Extra.groupPitch`, a v0.46.0 key it reads (0.3 to 1) and draws
+  // for an Origin page that groups by Comments only: on a nested axis it draws the even layout. Never a wrong value, never a lost neighbour.
   seriesLooks: S,
 };
 // The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps

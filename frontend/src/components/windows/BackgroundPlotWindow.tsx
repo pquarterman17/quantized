@@ -238,6 +238,8 @@ function BackgroundXYWindow({
       xScale: view.xScale,
       y2Scale: view.y2Scale,
       xKey: view.xKey,
+      xCategory: view.xFmt.category,
+      yCategory: view.yFmt.category,
       yKeys: view.yKeys,
       groupKey: view.groupKey,
       y2Keys: view.y2Keys,
@@ -307,6 +309,7 @@ function BackgroundXYWindow({
         axisBox={view.showAxisBox}
         xReversed={view.xReversed}
         exchangeXY={view.exchangeXY}
+        waterfallFill={view.waterfallFill}
         fontSize={resolveTemplate(view.plotTemplate).fontSize}
         baseLineWidth={canvasLineWidth(view.plotTemplate, defaultLineWidth)}
         defaultTrace={defaultTrace}
