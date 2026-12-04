@@ -65,6 +65,15 @@ describe("curve offsets: the shared screen/export wire fixture", () => {
     expect(request("linear", { 0: { yFactor: 1, yOffset: 0, xOffset: 0 } }).curve_offsets).toBeUndefined();
   });
 
+  it("an arrow curve takes no part; a fill against another column drops every X part", () => {
+    const mk = (styles: Record<number, SeriesStyle>) => {
+      const view = { ...defaultPlotView(), yKeys: [0, 1], seriesStyles: styles };
+      return buildFigureSpecFromDocument(createFigureDocument({ id: "c4", name: "A", datasetId: DATASET.id, view }), DATASET, "a", { fmt: "svg" }).curve_offsets;
+    };
+    expect(mk({ 0: { yOffset: 2, vectors: { x2: 1, y2: 1 } as never }, 1: { yOffset: 3 } })).toEqual([{}, { y_offset: 3 }]);
+    expect(mk({ 0: { fill: { vs: 1 } }, 1: { xOffset: 3, yOffset: 4 } })).toEqual([{}, { y_offset: 4 }]);
+  });
+
   it("a second Y axis takes the Y part only", () => {
     const view = { ...defaultPlotView(), yKeys: [0, 1], y2Keys: [1], seriesStyles: { 1: { xOffset: 3, yOffset: 4 } } };
     const doc = createFigureDocument({ id: "c3", name: "Y2", datasetId: DATASET.id, view });

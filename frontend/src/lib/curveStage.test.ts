@@ -74,6 +74,15 @@ describe("curveStage", () => {
     expect(out).toBe(p);
   });
 
+  it("an arrow curve takes no offset, and a fill against another column keeps every X", () => {
+    const p = compose();
+    const arrow = { vectors: { x2: 1, y2: 1 } } as never;
+    expect(expandWaterfallX(p, 2, 0, none(), undefined, opts({ 0: { yOffset: 5, vectors: arrow } })).displayPayload).toBe(p);
+    const out = expandWaterfallX(p, 2, 0, none(), undefined, opts({ 0: { fill: { vs: 1 } }, 1: { xOffset: 5, yOffset: 1 } })).displayPayload;
+    expect(out.blockRows).toBeUndefined();
+    expect(cols(out)[2]).toEqual([11, 21, 31]); // Y still moves
+  });
+
   it("a second Y axis keeps the X identity", () => {
     const out = expandWaterfallX(compose(), 2, 0, none(), undefined, opts({ 1: { xOffset: 5 } }, { y2Keys: [1] })).displayPayload;
     expect(cols(out)[0]).toEqual([1, 2, 3]);

@@ -52,6 +52,7 @@ export default function StackCurvesDialog({ onClose }: { onClose: () => void }) 
   const bad = mode === "constant" ? step.trim() === "" || !Number.isFinite(stepNum) : mode === "list" ? steps === null : false;
   const refusal =
     offsetViewRefusal(view) ??
+    (view.yFmt.prob === "probit" || view.yFmt.prob === "logit" ? "A Probit or Logit axis is not linear: a step has no fixed size there." : null) ??
     (view.waterfall !== 0 || view.waterfallDx !== 0 ? "The waterfall is in charge: set its offsets to 0 to stack the curves with their own offsets." : null) ??
     (channels.length < 2 ? "Stacking needs two or more curves on the left Y axis." : null);
   const offsets = useMemo(

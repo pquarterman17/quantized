@@ -63,9 +63,17 @@ export function overlayAffine(
   return k ? [10 ** k, 0] : curveAff(v.seriesStyles[ch]?.yOffset, v.seriesStyles[ch]?.yFactor, yLogOf(v, ch));
 }
 
+/** A vector curve (arrows) reads its END columns raw, so a shifted start with an unshifted end would be a wrong arrow: it takes no offset. */
+export const ownsEnds = (s: SeriesStyle | undefined): boolean => !!s?.vectors;
+
+/** Is any of `channels` filled against another column (`fill: {vs}`)? The other column is read raw, in its own X block: no X part then. */
+export const fillsBetween = (styles: Styles, channels: readonly number[]): boolean =>
+  channels.some((ch) => typeof styles[ch]?.fill === "object");
+
 /** The wire entry of one curve: only the parts that change something. */
 export function curveEntry(v: CurveWireView, ch: number, xOn: boolean): CurveOffsetWire {
   const s = v.seriesStyles[ch];
+  if (ownsEnds(s)) return {};
   const [xf, xo] = xOn ? curveAff(s?.xOffset, s?.xFactor, v.xScale === "log") : [1, 0];
   const [yf, yo] = logOffsetDecades(s?.logOffset) ? [1, 0] : curveAff(s?.yOffset, s?.yFactor, yLogOf(v, ch));
   return { ...(xf !== 1 ? { x_factor: xf } : {}), ...(xo ? { x_offset: xo } : {}), ...(yf !== 1 ? { y_factor: yf } : {}), ...(yo ? { y_offset: yo } : {}) };
@@ -74,7 +82,7 @@ export function curveEntry(v: CurveWireView, ch: number, xOn: boolean): CurveOff
 /** Does any of `channels` carry an X part the canvas lays out in blocks (so an analysis overlay is not drawn)? */
 export function curveXOn(v: CurveWireView, channels: readonly number[]): boolean {
   return channels.some((ch) => {
-    const e = curveEntry(v, ch, !v.y2Keys?.length);
+    const e = curveEntry(v, ch, !v.y2Keys?.length && !fillsBetween(v.seriesStyles, channels));
     return e.x_factor !== undefined || e.x_offset !== undefined;
   });
 }
@@ -88,7 +96,7 @@ export function curveOffsetWire(a: {
   perSeriesX: boolean;
 }): { curve_offsets?: CurveOffsetWire[] } {
   if (!exportLogOffsetsApply({ ...a.cycle, waterfall: a.view.waterfall }, a.groupCol)) return {};
-  const xOn = !a.perSeriesX && !waterfallXApplies(a.view.waterfallDx) && !a.view.y2Keys?.length;
+  const xOn = !a.perSeriesX && !waterfallXApplies(a.view.waterfallDx) && !a.view.y2Keys?.length && !fillsBetween(a.view.seriesStyles, a.plotted);
   const list = a.plotted.map((ch) => curveEntry(a.view, ch, xOn));
   return list.some((e) => Object.keys(e).length) ? { curve_offsets: list } : {};
 }

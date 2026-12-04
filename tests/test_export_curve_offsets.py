@@ -91,3 +91,29 @@ def test_x_factor_scales_x_error_spans_and_blocks() -> None:
     assert np.isnan(oseries[0][1][2]) and oseries[1][1][3] == 8.0
     assert ospans is not None and ospans[0] is not None
     assert ospans[0]["x"]["plus"][:2] == [2.0, 2.0]
+
+
+def _ys(ax: Any) -> set[float]:
+    """Every y coordinate any line or collection of ``ax`` holds (rounded)."""
+    out: set[float] = set()
+    for ln in ax.lines:
+        y = np.asarray(ln.get_ydata(), dtype=float)
+        out.update(round(float(v), 6) for v in y if np.isfinite(v))
+    for col in ax.collections:
+        for seg in getattr(col, "get_segments", lambda: [])():
+            out.update(round(float(v), 6) for v in np.asarray(seg)[:, 1])
+    return out
+
+
+def test_drop_lines_and_rug_of_a_shifted_curve_sit_at_the_shifted_place(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    req = {**_cases()[0]["request"]}
+    styles = [dict(s) for s in req["series_styles"]]
+    styles[0].update({"drop_lines": "y", "rug": "y"})
+    req["series_styles"] = styles
+    req["curve_offsets"] = [{"y_factor": 2, "y_offset": 5}, None]  # A is drawn at 7, 9, 11
+    fig = _rendered(monkeypatch, req)
+    ys = _ys(fig.axes[0])
+    assert {7.0, 9.0, 11.0} <= ys  # the curve and its drop lines end at the drawn values
+    assert not ({1.0, 2.0, 3.0} & ys)  # nothing is left at the true place

@@ -2,7 +2,7 @@
 // `value * factor + offset` (on a log axis, `value * factor * 10^offset`, the offset in decades); the data, the cursor read-out, fits, statistics
 // and "export plotted data" keep the true values. Where the offset cannot apply the fields are disabled WITH the reason. Rules: `lib/curveOffsets.ts`.
 
-import { offsetInCharge, offsetViewRefusal, xPartRefusal } from "../../../../lib/curveOffsets";
+import { fillsBetween, offsetInCharge, offsetViewRefusal, ownsEnds, xPartRefusal } from "../../../../lib/curveOffsets";
 import { useApp } from "../../../../store/useApp";
 import BufferedNumberField from "../../../primitives/BufferedNumberField";
 import type { CurveTabProps } from "./curveTabProps";
@@ -19,11 +19,13 @@ export default function OffsetTab({ channel, style, setSeriesStyle }: CurveTabPr
   const charge = offsetInCharge(v, style);
   const refusal = offsetViewRefusal(v);
   const why = refusal ?? (v.waterfall !== 0 || v.waterfallDx !== 0 ? "The waterfall is in charge: set its offsets to 0 to move this curve on its own." : null);
-  const yWhy = why ?? (charge ? "The SIMS decade offset of this curve is in charge of its Y." : null);
+  const arrows = ownsEnds(style) ? "An arrow curve reads its end columns as they are: it takes no offset or factor." : null;
+  const fills = fillsBetween(v.seriesStyles, Object.keys(v.seriesStyles).map(Number)) ? "A curve filled against another column keeps its X: an X offset would split the fill." : null;
+  const yWhy = arrows ?? why ?? (charge ? "The SIMS decade offset of this curve is in charge of its Y." : null);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }} role="group" aria-label="Offset and factor">
       {FIELDS.map(([axis, offLabel, facLabel, offKey, facKey]) => {
-        const off = why ?? (axis === "y" ? yWhy : xPartRefusal(v.y2Keys));
+        const off = arrows ?? why ?? (axis === "y" ? yWhy : xPartRefusal(v.y2Keys) ?? fills);
         return (
           <div key={axis} style={tabRow}>
             <label className="qzk-ds-meta">{offLabel}</label>
@@ -42,7 +44,7 @@ export default function OffsetTab({ channel, style, setSeriesStyle }: CurveTabPr
         );
       })}
       <div className="qzk-ds-meta">
-        {why ?? yWhy ?? xPartRefusal(v.y2Keys) ?? "Only the drawing moves: the data, the cursor read-out, fits and statistics keep the true values. An X offset hides analysis curves (fit, baseline, peaks) and needs a sheet with one X column."}
+        {why ?? yWhy ?? xPartRefusal(v.y2Keys) ?? fills ?? "Only the drawing moves: the data, the cursor read-out, fits and statistics keep the true values. An X offset hides analysis curves (fit, baseline, peaks) and needs a sheet with one X column."}
       </div>
     </div>
   );

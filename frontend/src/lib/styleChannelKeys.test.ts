@@ -22,7 +22,7 @@ const KINDS: Record<
   | `originPt.${"width" | "markerSize"}`,
   Kind
 > = {
-  width: "number", markerSize: "number", colorBy: "column", logOffset: "number", barGap: "number", barValueDigits: "number", barValueSize: "number",
+  width: "number", markerSize: "number", colorBy: "column", logOffset: "number", xOffset: "number", yOffset: "number", xFactor: "number", yFactor: "number", barGap: "number", barValueDigits: "number", barValueSize: "number",
   markerAlpha: "number", markerEdgeWidth: "number", jitterX: "number", jitterY: "number", markerEvery: "number", markerTextSize: "number", markerTextFrom: "column", rampRank: "number", sizeBy: "column",
   dropWidth: "number", dropEvery: "number", rugLength: "number", rugOpacity: "number", symbolGap: "number", lineAlpha: "number", doubleLine: "number",
   fillAlpha: "number", patternWidth: "number", patternGap: "number", edgeWidth: "number", barWidth: "number", fillBase: "number",

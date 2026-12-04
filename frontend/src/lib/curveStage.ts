@@ -11,7 +11,7 @@
 import type uPlot from "uplot";
 
 import type { ColorScatterSpec } from "./colorscatter";
-import { curveAff, yLogOf } from "./curveOffsets";
+import { curveAff, fillsBetween, ownsEnds, yLogOf } from "./curveOffsets";
 import type { ErrorSpan } from "./errorbars";
 import { logOffsetDecades } from "./logOffset";
 import type { PlotPayload, PlotSeriesSpec } from "./plotdata";
@@ -92,13 +92,13 @@ export function curveStage(
   const [x, ...ys] = payload.data as unknown as Col[];
   const yOf = (ch: number | null): Aff => {
     const s = ch === null ? undefined : cur.seriesStyles[ch];
-    return ch === null || logOffsetDecades(s?.logOffset) ? ID : curveAff(s?.yOffset, s?.yFactor, yLogOf(cur, ch));
+    return ch === null || ownsEnds(s) || logOffsetDecades(s?.logOffset) ? ID : curveAff(s?.yOffset, s?.yFactor, yLogOf(cur, ch));
   };
   const src = sources(payload, base, cur);
   const yAff = src.map(yOf);
   const xAffs: Aff[] = Array.from({ length: base }, (_, b) => {
     const s = cur.seriesStyles[cur.plotted[b]];
-    return cur.y2Keys?.length ? ID : curveAff(s?.xOffset, s?.xFactor, cur.xScale === "log"); // no X part with a second Y axis (the export cannot range x for it)
+    return cur.y2Keys?.length || ownsEnds(s) || fillsBetween(cur.seriesStyles, cur.plotted) ? ID : curveAff(s?.xOffset, s?.xFactor, cur.xScale === "log"); // no X part with a second Y axis (the export cannot range x for it)
   });
   const withX = base > 1 && xAffs.some(on);
   if (!yAff.some(on) && !withX) return { displayPayload: payload, ...companions };
