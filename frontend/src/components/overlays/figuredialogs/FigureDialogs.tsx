@@ -22,6 +22,7 @@ import PanelCurveDialog from "./PanelCurveDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
 import PlotTypeGallery from "./PlotTypeGallery";
+import StatBarDialog from "./StatBarDialog";
 
 const LAYER_TITLES = { inset: "Inset graph", image: "Image", table: "Table" } as const;
 
@@ -38,7 +39,7 @@ export default function FigureDialogs() {
   // UX10-D: a layer dialog is named for what the Insert command made ("Table",
   // like Insert ▸ Table…), not the generic "Layer properties".
   const layerKind = open.kind === "graphLayer" ? (open.draft ?? sanitizeLayers(layers).find((l) => l.id === open.id))?.kind : undefined;
-  const title = open.kind === "axis" ? "Axis" : open.kind === "plotDetails" ? "Plot details" : open.kind === "layerContents" ? "Layer contents" : open.kind === "plotSetup" ? "Plot setup" : open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : open.kind === "colorGradient" ? "Color gradient" : open.kind === "legend" ? "Legend" : open.kind === "panelCurve" ? "Panel curve" : "Plot type";
+  const title = open.kind === "axis" ? "Axis" : open.kind === "plotDetails" ? "Plot details" : open.kind === "layerContents" ? "Layer contents" : open.kind === "plotSetup" ? "Plot setup" : open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : open.kind === "colorGradient" ? "Color gradient" : open.kind === "legend" ? "Legend" : open.kind === "panelCurve" ? "Panel curve" : open.kind === "statBar" ? "Bar look" : "Plot type";
   return (
     <div className="qz-overlay-backdrop" onMouseDown={guard.onBackdrop}>
       <div
@@ -61,6 +62,7 @@ export default function FigureDialogs() {
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
           : open.kind === "legend" ? <LegendDialog onClose={close} />
           : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
+          : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
           : open.kind === "colorGradient" ? <ColorGradientDialog onClose={close} />
           : open.kind === "graphLayer" ? <GraphLayerDialog key={open.id} id={open.id} draft={open.draft} onClose={close} />
           : <PlotTypeGallery onClose={close} />}

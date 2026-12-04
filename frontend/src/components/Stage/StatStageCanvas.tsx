@@ -18,6 +18,7 @@ import type { Accent, Theme } from "../../store/useApp";
 import { draw, type StatDrawData } from "./statRender";
 import { paintWithLegendFont } from "./statLegendFont";
 import { textSizes } from "../../lib/niceTicks";
+import { barSeriesAt } from "./statBarHit";
 import { clickedSlotAt } from "./statRenderSelection";
 
 export interface StatStageCanvasProps {
@@ -30,11 +31,13 @@ export interface StatStageCanvasProps {
   /** How many category slots `data` draws (0 = not clickable). */
   slotCount?: number;
   onSlotClick?: (slot: number, e: MouseEvent) => void;
+  /** A double-click on a bar of a bar chart: the series' name (wave 50: opens that series' look dialog). */
+  onBarDoubleClick?: (series: string) => void;
   /** A facet panel's legend font (`PlotView.legendFont`); absent = the painters' own. */
   legendFont?: AxisLabelStyle;
 }
 
-export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, legendFont }: StatStageCanvasProps) {
+export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, legendFont }: StatStageCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -66,12 +69,21 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
     if (i !== null) onSlotClick(i, e);
   }
 
+  function onDoubleClick(e: MouseEvent<HTMLDivElement>) {
+    const host = hostRef.current;
+    if (!host || !onBarDoubleClick) return;
+    const box = host.getBoundingClientRect();
+    const series = barSeriesAt(data, host.clientWidth || 600, host.clientHeight || 400, e.clientX - box.left, e.clientY - box.top);
+    if (series !== null) onBarDoubleClick(series);
+  }
+
   return (
     <div
       ref={hostRef}
       style={{ position: "absolute", inset: 8 }}
       data-testid={onSlotClick ? "stat-canvas-host" : undefined}
       onClick={onSlotClick ? onClick : undefined}
+      onDoubleClick={onBarDoubleClick ? onDoubleClick : undefined}
     >
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block" }} />
     </div>
