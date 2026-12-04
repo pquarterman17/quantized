@@ -305,6 +305,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
       if (why) refuseMirrorEdit(why);
       return;
     }
+    if (ds.columnProps?.[col]?.part) return get().setStatus(`"${ds.data.labels[col]}" shows a part of a complex column and follows it: edit the complex column`); // a part column is read-only
     if (Number.isFinite(value) && !isValidExistingCode(ds, col, value)) {
       const levels = categoricalLevels(ds.data, col)!;
       get().setStatus(
@@ -327,7 +328,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
           data = { ...d.data, time };
         } else {
           data = { ...d.data, values: patchCell(d.data.values, row, col, value) };
-          data = withEditTexts(data, [{ row, col, text }]); // a Text or Text and numbers cell (lib/cellText.ts)
+          data = withEditTexts(data, [{ row, col, text }], d.columnProps); // a Text, Text and numbers or complex cell (lib/cellText.ts)
         }
         // peakTable (audit P2.1 review round 2): a typed-over value is a
         // change to the data any saved fit was measured from, so the durable
@@ -373,6 +374,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
     const usable = edits.filter(
       (e) =>
         e.col < baseCount &&
+        !ds.columnProps?.[e.col]?.part &&
         e.row >= 0 &&
         e.row < ds.data.time.length &&
         (!Number.isFinite(e.value) || isValidExistingCode(guardDs, e.col, e.value)),
@@ -414,7 +416,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
         // keystroke away from the path that already cleared. An interior x
         // (2θ) cell in particular moved the fit's own abscissa.
         const grid = catLevels ? { ...d.data, time, values, cat_levels: catLevels } : { ...d.data, time, values };
-        const data = withEditTexts(grid, usable); // Text cells (lib/cellText.ts): `text` is written, any other write ends a cell's text
+        const data = withEditTexts(grid, usable, d.columnProps); // Text cells (lib/cellText.ts): `text` is written, any other write ends a cell's text
         return noted(d, recompute({ ...d, data, peakTable: undefined }));
       }),
     }));

@@ -34,6 +34,7 @@ import { planOriginImport } from "../lib/originFolders";
 import { importSummary } from "../lib/importFailureHint";
 import { asPreviewSourceRows, PREVIEW_SOURCE_ROWS } from "../lib/rowSidecars";
 import { originExclusionPatch } from "../lib/rowstate";
+import "./missingSweep"; // registers the gate's sweep: an Origin book's complex columns are converted where its data land (store/missingGate.ts)
 import {
   isLazyBookEntry,
   isPrimaryBookMarker,

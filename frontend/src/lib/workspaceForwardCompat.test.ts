@@ -282,6 +282,11 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
     vi.stubGlobal("window", { dispatchEvent: () => true });
     saveTemplate(toFitTemplate("rows 20-85", { version: 2, model: "Linear", weight: "none", rows: [], rowRange: { from: 19, to: 84 } }));
   },
+  // W23: a complex column: v0.46.0 would drop its type and its imaginary part without a word, so the file is v11.
+  "ColumnProps.type=complex": (ws) => {
+    const d = dataset(ws, "c");
+    Object.assign(d, { columnProps: { 0: { type: "complex" } }, data: { ...d.data, metadata: { ...d.data.metadata, __quantized_imaginary: { "0": d.data.values.map(() => 1) } } } });
+  },
   // Item 7: nested recipe fields (workspaceRecipeCompat.ts).
   "SpectralRecipe.psdScaling": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ psdScaling: "spectrum" }) }); },
   // Lane range-signal: the subset range a signal transform ran on. v0.45.0 drops it and re-runs on the whole data.

@@ -12,6 +12,7 @@ const TYPES: [ColumnType, string, string][] = [
   ["number", "Number", "Every filled cell is a number"],
   ["text", "Text", "Every filled cell is text; a digit string such as 007 stays as typed"],
   ["mixed", "Text and numbers", "Each cell keeps its own kind: numbers count in plots and statistics, text is left out and counted"],
+  ["complex", "Complex", "Each cell is a + bi: the column is named Re(Z) for its real part, and Plot offers the imaginary part, the magnitude and the phase"],
 ];
 
 /** Type and Missing-value code for the value columns among `targets` (the X and computed columns have neither). */

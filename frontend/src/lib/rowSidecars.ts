@@ -38,6 +38,7 @@ export const ROW_INDEXED_SIDECARS = [
   "origin_complex_imaginary",
   "origin_masked_cells", // Origin's masked cells: the cell's own value where masked, "" elsewhere (lib/originOverlayMask)
   "__quantized_masked_cells", // the worksheet's masked cells, `CELL_MASK_KEY` (lib/cellMask.ts, which owns the model); keyed by channel index
+  "__quantized_imaginary", // a complex column's imaginary part, `IMAG_KEY` (lib/complexColumn.ts); numbers or null per row, keyed by channel index
 ] as const;
 
 /** What a gap in one row-indexed sidecar reads as. The text sidecars hold
@@ -45,7 +46,7 @@ export const ROW_INDEXED_SIDECARS = [
  *  parts are NUMBERS, one per row, where the backend writes a blank as `null`
  *  (JSON's NaN); a `""` there would be a string in a numeric column. */
 export function sidecarBlank(key: string): "" | null {
-  return key === "origin_complex_imaginary" ? null : "";
+  return key.includes("imaginary") ? null : ""; // origin_complex_imaginary and __quantized_imaginary: numbers, blank = null
 }
 
 /** Slice ONE column's cells to `rowIndexes`.
@@ -177,7 +178,7 @@ export const CELL_NOTES_KEY = "__quantized_cell_notes";
 export const CELL_LOOKS_KEY = "__quantized_cell_looks";
 
 /** The sidecars keyed by channel, which follow a column change (`lib/channelRemap.ts`, `lib/subsetColumns.ts`). */
-export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, "__quantized_masked_cells"] as const;
+export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, "__quantized_masked_cells", "__quantized_imaginary"] as const;
 
 /** The private metadata key an OUTPUT worksheet carries when its tool read a row range of its source:
  *  `[{ datasetId, from, to, rows }]`, one entry per ranged source (`lib/inputRowRange.ts`). It describes the
