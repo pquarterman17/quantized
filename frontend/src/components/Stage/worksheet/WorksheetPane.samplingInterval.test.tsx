@@ -97,7 +97,36 @@ describe("the interval follows the sheet", () => {
     expect(ds().columnProps?.[-1]?.interval).toBeUndefined();
     expect(ds().data.time[2]).toBe(99);
     await Promise.resolve();
-    expect(st().status).toMatch(/typed over/);
+    expect(st().status).toMatch(/holds other values now/);
+  });
+
+  it("X values that came from elsewhere are never overwritten, whatever the row count", async () => {
+    await set();
+    const reread = [1.5, 2.5, 7, 8]; // a re-import of the file with fewer rows
+    useApp.setState((s) => ({ datasets: s.datasets.map((d) => ({ ...d, data: { ...d.data, time: reread, values: d.data.values.slice(0, 4) } })) }));
+    expect(ds().data.time).toEqual(reread);
+    expect(ds().columnProps?.[-1]?.interval).toBeUndefined();
+    const bad = { ...sheet(), id: "late", columnProps: { [-1]: { interval: { x0: 10, dx: 2 } } } }; // opened with an X that no longer fits
+    useApp.setState((s) => ({ datasets: [...s.datasets, bad] }));
+    const late = st().datasets.find((d) => d.id === "late")!;
+    expect(late.data.time).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(late.columnProps?.[-1]?.interval).toBeUndefined();
+  });
+
+  it("a computed column that reads X follows the new X, also after rows were deleted", async () => {
+    st().addFormula("w", "twice", "x * 2");
+    await set();
+    expect(ds().data.values.map((r) => r[2])).toEqual([20, 24, 28, 32, 36, 40]);
+    st().deleteRows("w", [0]);
+    expect(ds().data.values.map((r) => r[2])).toEqual([20, 24, 28, 32, 36]);
+  });
+
+  it("an X column of dates is refused", async () => {
+    useApp.setState({ datasets: [{ ...sheet(), data: { ...sheet().data, metadata: { time_is_datetime: true } } }] });
+    const m = await import("../../../store/samplingInterval");
+    expect(m.setSamplingInterval("w", { x0: 0, dx: 1 })).toBe(false);
+    expect(st().status).toMatch(/holds dates or times/);
+    expect(ds().data.time).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it("Duplicate keeps it; Extract of rows from the middle moves the first X", async () => {

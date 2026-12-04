@@ -38,13 +38,26 @@ export const hasOwnX = (ds: Pick<Dataset, "data">): boolean => String(ds.data.me
 
 const same = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
-/** What happened to a sheet whose X was written from an interval: `"kept"` (the X is still `x0 + i*dx`), `"rows"` (rows were inserted
- *  or deleted: the interval is written again over the new rows), `"sorted"` (the same X in another order: a sorted sheet has no sampling
- *  order, so the interval is dropped) or `"edited"` (an X cell was typed over: dropped). */
+/** Are the finite values of `time` an in-order part of `grid`? (Rows were only inserted, blank, or deleted; no X came from elsewhere.) */
+function isPartOf(time: readonly number[], grid: readonly number[]): boolean {
+  let k = 0;
+  for (const t of time) {
+    if (!Number.isFinite(t)) continue;
+    while (k < grid.length && !same(grid[k], t)) k++;
+    if (k++ >= grid.length) return false;
+  }
+  return true;
+}
+
+/** What happened to a sheet whose X was written from an interval over `rowsBefore` rows: `"kept"` (the X is still `x0 + i*dx`), `"rows"`
+ *  (rows were inserted or deleted: the interval is written again over the new rows), `"sorted"` (the same X in another order: a sorted
+ *  sheet has no sampling order, so the interval is dropped) or `"edited"` (the X holds other values, typed, pasted or read again from the
+ *  file: dropped, never overwritten). */
 export function intervalState(time: readonly number[], iv: SamplingInterval, rowsBefore: number): "kept" | "rows" | "sorted" | "edited" {
   const want = intervalTimes(time.length, iv);
   if (time.length === want.length && want.every((w, i) => same(time[i], w))) return "kept";
-  if (time.length !== rowsBefore || time.some((t) => !Number.isFinite(t))) return "rows";
+  if (time.length !== rowsBefore && isPartOf(time, intervalTimes(rowsBefore, iv))) return "rows";
+  if (time.length !== want.length || time.some((t) => !Number.isFinite(t))) return "edited";
   const a = [...time].sort((p, q) => p - q);
   const b = [...want].sort((p, q) => p - q);
   return a.every((t, i) => same(t, b[i])) ? "sorted" : "edited";
