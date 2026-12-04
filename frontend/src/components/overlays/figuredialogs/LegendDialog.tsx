@@ -7,12 +7,13 @@
 // (useApplySession). "Reset position" is the old double-click behaviour, kept here. On a statistics plot the layout fields and the rows
 // are greyed with the reason: its legends are drawn by the statistics painters. Mounted in the lazy `FigureDialogs` host.
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { effectiveChannels } from "../../../lib/plotdata";
 import { nearestLegendCorner } from "../../../lib/plotview";
 import { withUnit } from "../../../lib/unitDisplay";
+import { addMoreLegend, newLegendRefusal } from "../../../store/moreLegends";
 import { setTextFont } from "../../../store/textFonts";
 import { asOneEditStep } from "../../../store/undoStep";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -22,18 +23,15 @@ import { draftFromView, lookFromDraft, sameDraft, type LegendDraft } from "./leg
 import LegendBoxTab, { type SetLegend } from "./legend/LegendBoxTab";
 import LegendRowsTab from "./legend/LegendRowsTab";
 import LegendTextTab from "./legend/LegendTextTab";
+import MoreLegendDialog from "./legend/MoreLegendDialog";
+import Section from "./legend/Section";
 
-/** One block of the popup under its own heading: the legend's box, its text, its rows. */
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div className="qzk-field-lbl" style={{ margin: 0, fontWeight: 700 }}>{title}</div>
-      {children}
-    </section>
-  );
+/** The popup of the box that was double-clicked: a legend after the first has its own (`id`). */
+export default function LegendDialog({ id, onClose }: { id?: string; onClose: () => void }) {
+  return id ? <MoreLegendDialog id={id} onClose={onClose} /> : <FirstLegendDialog onClose={onClose} />;
 }
 
-export default function LegendDialog({ onClose }: { onClose: () => void }) {
+function FirstLegendDialog({ onClose }: { onClose: () => void }) {
   const active = useActiveDataset();
   const v = useApp(useShallow((s) => ({
     showLegend: s.showLegend, legendPos: s.legendPos, legendXY: s.legendXY, legendFrameXY: s.legendFrameXY, legendTitle: s.legendTitle,
@@ -84,6 +82,14 @@ export default function LegendDialog({ onClose }: { onClose: () => void }) {
       }
     }));
   };
+  // The rows unticked above leave this legend and stand in a legend of their own (applied first; the whole thing is one undo step).
+  const unticked = draft.rows.filter((r) => !r.listed).map((r) => r.channel);
+  const refusal = layoutOff ?? newLegendRefusal();
+  const newLegend = () => {
+    apply();
+    inSession(() => asOneEditStep(useApp.getState, "new legend", () => { addMoreLegend(unticked, false); }));
+    onClose();
+  };
   const resetPosition = () => {
     inSession(() => asOneEditStep(useApp.getState, "reset legend position", () => {
       if (v.legendXY) v.setLegendPos(nearestLegendCorner(v.legendXY[0], v.legendXY[1]));
@@ -99,7 +105,10 @@ export default function LegendDialog({ onClose }: { onClose: () => void }) {
       <Section title="Text"><LegendTextTab draft={draft} set={set} /></Section>
       <Section title="Rows"><LegendRowsTab draft={draft} set={set} own={own} natural={channels} off={layoutOff} /></Section>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn qz-ghost" disabled={!free} onClick={resetPosition}>Reset position</button>
+        <span style={{ display: "flex", gap: 6 }}>
+          <button type="button" className="qz-btn qz-ghost" disabled={!free} onClick={resetPosition}>Reset position</button>
+          <button type="button" className="qz-btn qz-ghost" disabled={!!refusal || unticked.length === 0} title={refusal ?? "The rows unticked above go into a new legend of their own"} onClick={newLegend}>New legend</button>
+        </span>
         <span style={{ display: "flex", gap: 6 }}>
           <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} />
         </span>

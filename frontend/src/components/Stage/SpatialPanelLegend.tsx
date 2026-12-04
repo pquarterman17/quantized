@@ -52,7 +52,7 @@ export default function SpatialPanelLegend({
       aria-label="Plot legend"
     >
       {title ? (
-        <div className="it qzk-legend-title" style={{ fontWeight: 700 }}>
+        <div className="it qzk-legend-title">
           <RichText text={title} />
         </div>
       ) : null}

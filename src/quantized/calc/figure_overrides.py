@@ -183,6 +183,7 @@ def legend_kwargs(
     kw: dict[str, Any] = {"frameon": frame, "fontsize": st.legend_font_size}
     if title:
         kw["title"] = str(title)
+        kw["alignment"] = "left"  # the canvas' title is left-aligned, in the rows' own weight
     if loc == "auto":
         loc = "outside right" if n_series > _AUTO_INSIDE_MAX else "best"
         if loc == "outside right":
