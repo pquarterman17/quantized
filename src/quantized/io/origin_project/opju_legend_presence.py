@@ -9,7 +9,8 @@ the legend text does not name has no row (`Figure 5BC` `Graph2`, "Book10@3: Line
 **Presence.** In one layer's window the objects named ``Legend`` (or ``legend``) are counted.
 None: the layer has no legend, ``show_legend`` is ``False``. One whose rectangle record
 carries the HIDDEN flag (the same record and bit as an axis title's, ``opju_axis_frames``):
-``False`` as well.
+``False`` as well. A layer with no ``Legend`` but a visible ``Text`` object of ``\\l(n)`` lines
+draws that object as its legend (``opju_legend_names``): no statement. A hidden one stays hidden.
 Anything else (two objects of that name, an unproven flag, a window with no axis objects:
 a tail cut off at a size cap) leaves the figure as it was.
 Origin's own read-back (``legend_oracle``: ``exist`` and ``show`` of the layer's legend) is the
@@ -28,8 +29,10 @@ from typing import Any
 
 from quantized.io.origin_project.opju_axis_frames import _HIDDEN, _flag
 from quantized.io.origin_project.opju_figure_text import _object_headers
+from quantized.io.origin_project.opju_legend_names import adopted_legends
+from quantized.io.origin_project.opju_text_records import text_records
 
-__all__ = ["apply_legend_listing", "legend_presence"]
+__all__ = ["adopted_legend_pt", "apply_legend_listing", "legend_presence"]
 
 
 def legend_presence(b: bytes, start: int, end: int) -> dict[str, Any]:
@@ -39,10 +42,24 @@ def legend_presence(b: bytes, start: int, end: int) -> dict[str, Any]:
         return {}  # a window that shows no axis objects is not a layer window (a cut-off tail)
     flags = [_flag(b, pos) for pos, name in names if name == "legend"]
     if not flags:
+        # a Text object that holds the legend lines IS the legend (opju_legend_names, F-640)
+        headers = _object_headers(b, start, end)
+        if adopted_legends(headers, text_records(b, start, end)):
+            return {}
         return {"show_legend": False}
     if len(flags) == 1 and flags[0] in _HIDDEN:
         return {"show_legend": False}
     return {}
+
+
+def adopted_legend_pt(b: bytes, start: int, end: int) -> dict[str, int]:
+    """``{"legend": size}``: the point size of a layer's single ``Text`` object adopted as its
+    legend (F-640), when the layer has no ``Legend`` object and the record states a size."""
+    headers = _object_headers(b, start, end)
+    if any(n.lower() == "legend" for _, n in headers):
+        return {}
+    found = adopted_legends(headers, text_records(b, start, end))
+    return {"legend": found[0][1].font} if len(found) == 1 and found[0][1].font > 0 else {}
 
 
 def apply_legend_listing(figs: list[dict[str, Any]]) -> list[dict[str, Any]]:
