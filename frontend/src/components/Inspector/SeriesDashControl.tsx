@@ -36,7 +36,7 @@ export default function SeriesDashControl({ channel, style, drawnLine, setSeries
         onChange={(e) => {
           const kind = e.target.value as LineStyle;
           // Custom starts from a visible list so the choice shows at once.
-          setSeriesStyle(channel, kind === "custom" ? { line: "custom", dash: list ?? [6, 3] } : { line: kind, dash: undefined }); // any kind drops Origin's-lengths marker
+          setSeriesStyle(channel, kind === "custom" ? { line: "custom", dash: list ?? [6, 3] } : { line: kind, dash: list }); // any kind drops the marker of Origin's lengths; an own list waits for Custom
         }}
       />
       {style.dash === "origin" && <span className="qzk-ds-meta" title="Dash lengths imported from Origin, which grow with the line width; pick a kind to use the app's">Origin's lengths</span>}

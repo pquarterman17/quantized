@@ -117,9 +117,7 @@ def dash_pattern(kind: Any, custom: Any = None, width: float = 1.5) -> list[floa
     if not isinstance(kind, str):
         return None
     pattern = DASH_PATTERN.get(kind)
-    if (
-        pattern
-    ):  # dashed / dotted: the app's own lengths, or Origin's where the style carries the marker
+    if pattern:  # dashed / dotted: the app's own lengths, or Origin's where the style is marked
         return origin_dash_list(kind, width) if custom == ORIGIN_MARK else list(pattern)
     return origin_dash_list(kind, width)
 

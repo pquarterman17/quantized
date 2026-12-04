@@ -340,6 +340,15 @@ describe("Plot details: the dash list (plan item 55)", () => {
     expect(styles()[0]).toBeUndefined();
   });
 
+  it("an own list comes back when Custom is chosen again", async () => {
+    useApp.setState({ seriesStyles: { 0: { line: "custom", dash: [6, 2, 1, 2] } } });
+    await openByDoubleClick(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
+    select("Dash pattern", "shortdot");
+    select("Dash pattern", "custom");
+    expect(screen.getByLabelText("Dash lengths")).toHaveValue("6 2 1 2");
+  });
+
   it("the quick buttons and the list are one key: Dashed shows in the list", async () => {
     await openByDoubleClick(0);
     fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
