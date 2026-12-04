@@ -19,7 +19,7 @@ import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
 import { validDash } from "./dashList";
 import { validLineAlpha } from "./lineAlpha";
 import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";
-import { cleanSymbols, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { cleanSymbols, validAlpha, validEdgeWidth, validEvery, validKind, validText, validTextSize } from "./symbolSanitize";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
 import { sanitizeAxisExtras, type AxisFormat, type AxisScale } from "./types";
@@ -209,7 +209,8 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (typeof style.marker === "boolean") out.marker = style.marker;
   if (typeof style.marker_size === "number") out.markerSize = style.marker_size;
   if (typeof style.marker_shape === "string") out.markerShape = style.marker_shape as SeriesStyle["markerShape"];
-  if (style.marker_kind) out.markerKind = style.marker_kind as SeriesStyle["markerKind"];
+  if (validEdgeWidth(style.marker_edge_width)) out.markerEdgeWidth = style.marker_edge_width;
+  if (validKind(style.marker_kind)) out.markerKind = style.marker_kind;
   if (style.step) out.step = style.step;
   if (style.fill === "under") out.fill = "under";
   if (style.marker_fill) out.markerFill = style.marker_fill;

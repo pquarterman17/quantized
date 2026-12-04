@@ -194,6 +194,25 @@ describe("Plot details: the Symbol tab", () => {
     expect(buildExportStyles([0], styles())[0]).not.toHaveProperty("marker_kind");
   });
 
+  it("sets the symbol edge width in points: stored, sent to the export, one undo step, and emptied back to auto", async () => {
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol edge width")).toBeDisabled();
+    fireEvent.click(screen.getByText("Show symbols"));
+    fireEvent.change(screen.getByLabelText("Symbol edge width"), { target: { value: "2.5" } });
+    fireEvent.change(screen.getByLabelText("Symbol edge width"), { target: { value: "99" } }); // refused: keeps 2.5
+    apply();
+    expect(styles()[0]).toMatchObject({ marker: true, markerEdgeWidth: 2.5 });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_edge_width: 2.5 });
+    expect(useApp.getState().history).toHaveLength(1);
+    cleanup();
+    await openByDoubleClick(0);
+    tab("Symbol");
+    fireEvent.change(screen.getByLabelText("Symbol edge width"), { target: { value: "" } });
+    apply();
+    expect(styles()[0]?.markerEdgeWidth).toBeUndefined();
+  });
+
   it("shows the cycled glyph marked auto, and picking it stores it", async () => {
     useApp.setState({ autoSeriesStyles: true, seriesStyles: { 1: { marker: true } } });
     await openByDoubleClick(1);

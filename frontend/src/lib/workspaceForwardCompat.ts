@@ -158,7 +158,7 @@ export const PLOT_WINDOW: Classify<PlotWindow> = {
 export const SERIES_STYLE: Classify<SeriesStyle> = {
   color: V, width: V, line: V, marker: V, markerSize: V, markerShape: V, fill: V, colorBy: V, colormap: V,
   step: V, logOffset: V, bars: V, explicit: V, stack: K, float: K, rowStates: K,
-  markerFill: K, markerKind: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
+  markerFill: K, markerKind: K, markerEdgeWidth: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
   sizeBy: K, sizeRange: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K,
   symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
@@ -183,7 +183,7 @@ export const EXPORT_SERIES_STYLE: Classify<ExportSeriesStyle> = {
   step: V, bars: V, stack: G, legend: V, colorDerived: V, float: G,
   marker_fill: G, error_cap: G, error_width: G, error_color: G, error_band: G, error_box: G, stack_total: G, marker_edge: G, marker_face: G,
   marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
-  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, marker_kind: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, // wave 50 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
+  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, marker_kind: S, marker_edge_width: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, // wave 50 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
 };
 
 // The canonical figure document: a window's `document`, an editable figure.

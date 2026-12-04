@@ -88,6 +88,18 @@ describe("Origin's other symbol shapes, screen == export (shared wire fixture)",
     expect(seriesPoints({ marker: true, markerFill: "hollow" }, "Line", "#f00")).toMatchObject({ fill: "transparent" });
   });
 
+  it("an edge width is the canvas stroke and the marker edge in points; a circle grows by it, as matplotlib draws it", () => {
+    const pts = (style: SeriesStyle) => symbolPoints(seriesPoints(style, "Line", "#f00"), style, "#f00", (c) => c);
+    expect(pts({ marker: true, markerSize: 6, markerEdgeWidth: 2 })).toMatchObject({ width: 2, size: 8 }); // circle: 6 + 2 across
+    expect(pts({ marker: true, markerSize: 6, markerShape: "square", markerEdgeWidth: 2 })).toMatchObject({ width: 2, size: 6 }); // a path glyph: r stays, the stroke adds
+    expect(pts({ marker: true, markerSize: 6 })).not.toHaveProperty("width"); // auto: today
+    expect(pts({ marker: true, markerSize: 6, markerEdgeWidth: 0 })).toMatchObject({ width: 0 });
+    expect(pts({ marker: true, markerEdgeWidth: 99 })).not.toHaveProperty("width"); // invalid: as if unset
+    expect(request({ marker: true, markerEdgeWidth: 2.5 })).toMatchObject({ marker_edge_width: 2.5 });
+    expect(request({ marker: true, markerEdgeWidth: 0 })).toMatchObject({ marker_edge_width: 0 });
+    for (const bad of [-1, 21, NaN]) expect(request({ marker: true, markerEdgeWidth: bad })).not.toHaveProperty("marker_edge_width");
+  });
+
   it("matches the committed wire fixture", () => {
     const want = fresh();
     if (process.env.SYMBOL_KINDS_FIXTURE_WRITE) writeFileSync(FIXTURE, `${JSON.stringify(want, null, 2)}\n`);

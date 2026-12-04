@@ -16,6 +16,9 @@ export const validAlpha = (v: unknown): v is number => typeof v === "number" && 
 /** One of Origin's other shapes (`lib/symbolGeometry.ts` holds their outlines); anything else reads as absent. */
 export const validKind = (v: unknown): v is MarkerKind => typeof v === "string" && /^(hbar|vbar|(left|right)triangle|hexagon|pentagon|fivestar)$/.test(v);
 
+/** A symbol edge width: a number 0..20 points (0 draws no edge); anything else reads as unset. */
+export const validEdgeWidth = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 20;
+
 /** A text symbol: 1-3 characters (plan item 24); anything else draws no text, as the export. */
 export const validText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && [...v].length <= 3;
 
@@ -28,6 +31,7 @@ export function cleanSymbols<S extends SeriesStyle | null | undefined>(style: S)
   const out = { ...style };
   if (!validEvery(out.markerEvery)) delete out.markerEvery;
   if (!validAlpha(out.markerAlpha)) delete out.markerAlpha;
+  if (out.markerEdgeWidth != null && !validEdgeWidth(out.markerEdgeWidth)) delete out.markerEdgeWidth;
   if (!validText(out.markerText)) delete out.markerText;
   if (out.markerKind != null && !validKind(out.markerKind)) delete out.markerKind;
   if (!validTextSize(out.markerTextSize)) delete out.markerTextSize;

@@ -49,6 +49,14 @@ def _every(v: Any) -> int | None:
     return v
 
 
+def _edge_width(v: Any) -> float | None:
+    """The symbol edge width in points (``validEdgeWidth``): a number 0..20."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    f = float(v)
+    return f if np.isfinite(f) and 0.0 <= f <= 20.0 else None
+
+
 def _colour(v: Any) -> str | None:
     return v if isinstance(v, str) and v else None
 
@@ -83,6 +91,11 @@ def apply_symbol_details(line: Any, spec: Mapping[str, Any] | None) -> None:
     face = _colour(spec.get("marker_face"))
     alpha = _alpha(spec.get("marker_alpha"))
     every = _every(spec.get("marker_every"))
+    width = _edge_width(spec.get("marker_edge_width"))
+    if (
+        width is not None
+    ):  # item 55: Origin's Symbol > Edge Thickness, in points; unset keeps matplotlib's 1 pt
+        line.set_markeredgewidth(width)
     if edge or face or alpha is not None:
         with heavy_imports("matplotlib.colors"):
             from matplotlib.colors import to_rgba

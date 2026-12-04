@@ -18,7 +18,7 @@ import type uPlot from "uplot";
 import { MIN_MARKER_PX } from "./markers";
 import { plotStyle } from "./plotStylePrefs";
 import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
-import { validAlpha, validEvery, validText } from "./symbolSanitize";
+import { validAlpha, validEdgeWidth, validEvery, validText } from "./symbolSanitize";
 import type { SeriesStyle } from "./types";
 import { translucent } from "./uplotFill";
 
@@ -86,5 +86,11 @@ export function symbolPoints(
     }
   }
   if (validEvery(style.markerEvery)) out.filter = everyNth(style.markerEvery);
+  if (validEdgeWidth(style.markerEdgeWidth)) {
+    // The edge is `markerEdgeWidth` wide (0 = none); a glyph is `size` across PLUS its edge, as matplotlib draws it, so the
+    // circle (uPlot's own, `size` across in all) asks for that much more, and a path glyph already grows with its stroke.
+    out.width = style.markerEdgeWidth;
+    if (!out.paths) out.size = Math.max(style.markerSize ?? plotStyle.markerSize, MIN_MARKER_PX) + style.markerEdgeWidth;
+  }
   return out;
 }

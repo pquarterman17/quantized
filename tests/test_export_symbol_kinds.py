@@ -86,3 +86,16 @@ def test_an_unknown_kind_keeps_the_older_glyph(monkeypatch: pytest.MonkeyPatch) 
 def test_a_kind_without_markers_draws_none(monkeypatch: pytest.MonkeyPatch) -> None:
     line = _line(monkeypatch, {"marker_kind": "hexagon"})
     assert line.get_marker() in ("None", None, "", " ")
+
+
+def test_the_symbol_edge_width_is_the_marker_edge_in_points(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base = {"marker": True, "marker_size": 8}
+    assert (
+        _line(monkeypatch, base).get_markeredgewidth() == 1.0
+    )  # unset: matplotlib's own, as before
+    assert _line(monkeypatch, {**base, "marker_edge_width": 2.5}).get_markeredgewidth() == 2.5
+    assert _line(monkeypatch, {**base, "marker_edge_width": 0}).get_markeredgewidth() == 0
+    for bad in (-1, 21, "2", True, None):
+        assert _line(monkeypatch, {**base, "marker_edge_width": bad}).get_markeredgewidth() == 1.0

@@ -36,7 +36,7 @@ export const marksPending = (): boolean => !mod && !failed;
 
 export const usesMarks = (s?: SeriesStyle): boolean => !!(s && (s.connect || s.dropLines || s.rug || s.sizeBy != null
   || s.markerEdge || s.markerFillColor || s.markerAlpha != null || (s.markerEvery ?? 1) > 1
-  || s.markerText || s.markerTextFrom || (s.stack && s.stackTotal) || s.symbolGap != null || s.lineAlpha != null || (!!s.line && !/^(solid|dashed|dotted)$/.test(s.line)) || s.dash === "origin" || s.markerKind != null || s.doubleLine != null || s.lineFront || s.hist
+  || s.markerText || s.markerTextFrom || (s.stack && s.stackTotal) || s.symbolGap != null || s.lineAlpha != null || (!!s.line && !/^(solid|dashed|dotted)$/.test(s.line)) || s.dash === "origin" || s.markerKind != null || s.markerEdgeWidth != null || s.doubleLine != null || s.lineFront || s.hist
   || Object.keys(s).some((k) => /^(fill[CAP]|pattern|edge|barW)/.test(k)))); // + G10 symbol details, + plan item 17 line polish, + item 20 rug
 
 /** Do these styles (over `rows` data rows) need the FULL-resolution rows? A size-by column is indexed

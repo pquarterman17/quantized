@@ -27,7 +27,7 @@
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
 import type { ConnectKind, DoubleKind, LineStyle } from "./seriesStyleTypes";
 import { validLength } from "./lineStyleSanitize";
-import { validKind } from "./symbolSanitize";
+import { validEdgeWidth, validKind } from "./symbolSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
 /** Every line kind this build draws (`dashListUi.DASH_KINDS`, a test holds them together) and the point-only `none`. */
@@ -51,6 +51,8 @@ export interface ExportSeriesStyle {
   marker_shape?: string;
   /** One of Origin's other shapes (`SeriesStyle.markerKind`); `marker_shape` then holds its older fallback glyph. */
   marker_kind?: string;
+  /** The symbol edge width, points (`SeriesStyle.markerEdgeWidth`). */
+  marker_edge_width?: number;
   /** `SeriesStyle.markerFill` (gap audit 2 #6): `"hollow"` → matplotlib
    *  `markerfacecolor="none"` (`calc.figure._plot_kwargs`). */
   marker_fill?: "solid" | "hollow";
@@ -235,6 +237,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
       style.marker_shape = raw.marker_shape;
     }
     if (validKind(raw.marker_kind)) style.marker_kind = raw.marker_kind;
+    if (validEdgeWidth(raw.marker_edge_width)) style.marker_edge_width = raw.marker_edge_width;
     if (typeof raw.marker_size === "number" && Number.isFinite(raw.marker_size) && raw.marker_size >= 0) style.marker_size = raw.marker_size;
     if (raw.marker_fill === "hollow" || raw.marker_fill === "solid") style.marker_fill = raw.marker_fill;
     for (const k of ["error_cap", "error_width"] as const) {

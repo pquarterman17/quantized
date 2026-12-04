@@ -44,6 +44,18 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
           aria-label="Symbol size" title={PT_EXPORT_HINT} onChange={setSize}
         />
       </div>
+      <div style={tabRow}>
+        <span className="qzk-field-lbl" style={{ margin: 0 }}>Edge width</span>
+        <NumberField
+          value={style.markerEdgeWidth != null ? String(style.markerEdgeWidth) : ""} width={44} placeholder="auto" unit="pt"
+          aria-label="Symbol edge width" title="Width of the symbol's edge in points; empty is the automatic 1 pt" disabled={!on}
+          onChange={(v) => {
+            const n = Number(v);
+            if (v.trim() === "") setSeriesStyle(channel, { markerEdgeWidth: undefined });
+            else if (Number.isFinite(n) && n >= 0 && n <= 20) setSeriesStyle(channel, { markerEdgeWidth: n });
+          }}
+        />
+      </div>
       <SymbolShapePicker value={chosenShape(style)} disabled={!on} onPick={(v) => setSeriesStyle(channel, shapePatch(v))} />
       <SeriesSymbolErrorControls
         channel={channel} style={style} setSeriesStyle={setSeriesStyle} markers={on} errors={false}

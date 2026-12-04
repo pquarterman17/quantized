@@ -63,6 +63,8 @@ export interface SeriesStyle {
   marker?: boolean; // draw markers at each data point
   markerSize?: number; // marker diameter in px (default 5); only when marker
   markerShape?: MarkerShape; // marker glyph (default circle); only when marker
+  /** The width of the symbol's edge, points (Origin's Symbol > Edge Thickness); unset = auto, today's 1 pt line. */
+  markerEdgeWidth?: number;
   /** One of Origin's other shapes (`MarkerKind`); wins over `markerShape`, which then holds its fallback glyph. */
   markerKind?: MarkerKind;
   /** Fill under/between curves (MAIN #13). `"none"`/undefined = no fill
