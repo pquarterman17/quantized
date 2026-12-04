@@ -45,7 +45,8 @@ export const FIGURE_OVERRIDES: Classify<FigureOverrides> = {
   x_breaks: V, shapes: V, ref_lines: V, region_shades: V, inset: V,
   // Wire-only like `layers` (`overlays` from the gated `PlotView.overlays`): built from the gated `PlotView.exchangeXY` at
   // export time, never persisted by sanitizeFigureOverrides.
-  layers: K, exchange_xy: K, overlays: K, point_labels: K,
+  // `waterfall_fill` is wire-only too: built at export time from the gated `PlotView.waterfallFill` (lib/waterfallFill.ts).
+  layers: K, exchange_xy: K, overlays: K, point_labels: K, waterfall_fill: K,
 };
 
 // The export-request element is a subset of Annotation: a new key must be one. The note's own look rides in ONE nested key, `look`

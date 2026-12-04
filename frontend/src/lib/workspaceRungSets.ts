@@ -2,7 +2,7 @@
 // `workspaceForwardCompat.ts`, which classifies the fields and reads these sets). Split out of that module
 // to keep it under the size ceiling. THE LADDER RULE applies here: a released rung's set is FROZEN
 // (`workspaceForwardCompat.test.ts` pins it). v0.46.0-rc3 reads v10, so NEW_SINCE_V046 is FROZEN too: the next gated
-// field needs a new rung (v11; see NEW_SINCE_V046's doc for the parts).
+// field needs a new rung: v11, `NEW_SINCE_V046RC3` below, opened after v0.46.0.
 
 import { FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
@@ -115,3 +115,13 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
 // its numbers and drops the mode on its next save; that release then follows its project mode, as before the key existed. A fit set to Never
 // could be refitted there when its data change: a correct fit of the current data (numbers and curve together), never an old curve beside new numbers.
 // Not gated.
+
+/** Gated fields added AFTER v0.46.0 (rc3 and the final release read v10). They accept a version-10 file at most, so v10 alone
+ *  does not protect these: a file holding one is written as v11 (`WORKSPACE_VERSION_POST_046RC3`), which they all refuse. A file
+ *  with none of them keeps its version, byte for byte. OPEN: the first release that reads v11 freezes this set (RELEASE.md,
+ *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
+ *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
+export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
+  // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
+  "PlotView.chart",
+]);

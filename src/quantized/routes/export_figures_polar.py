@@ -30,6 +30,7 @@ from quantized.calc.plotting import PlotState, build_series
 from quantized.heavy_import import heavy_imports
 from quantized.routes.export_figures_facets import _request_dataset
 from quantized.routes.export_figures_labels import series_legends, series_names
+from quantized.routes.export_figures_radar import RadarSpec, render_radar_request
 
 if TYPE_CHECKING:
     from quantized.routes.export_figures import FigureRequest
@@ -98,6 +99,10 @@ class PolarFigureSpec(BaseModel):
         default=None,
         description="Draw a polar heatmap/contour (pole figure) instead of polar lines.",
     )
+    radar: RadarSpec | None = Field(
+        default=None,
+        description="Draw a radar chart (spoke per row, polygon per column), not polar lines.",
+    )
 
 
 class PolarFields(BaseModel):
@@ -152,6 +157,8 @@ def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
     if refused:
         raise ValueError(f"a polar figure cannot honour {', '.join(refused)}")
     ds = _request_dataset(req)
+    if req.polar.radar is not None:
+        return render_radar_request(req, fmt=fmt, dpi=dpi)
     if req.polar.polar_map is not None:
         return _render_polar_map(req, ds, fmt=fmt, dpi=dpi)
     plot = build_series(
