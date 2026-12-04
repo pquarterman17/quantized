@@ -19,7 +19,7 @@ import type { StoreGet } from "./exportActive";
 import { annotationSizePt, compactOverrides, legendPosToLoc, type FigureOverrides } from "./figureOverrides";
 import { layersWire } from "./graphLayersWire";
 import { insetWire } from "./inset";
-import { readShadeOpacity } from "./objectLookRead";
+import { regionShadesWire } from "./regionShadeWire";
 import { noteLookWire, noteWidth } from "./noteLookWire";
 import { refLineLookWire } from "./refLineLookWire";
 import { shapeLookWire } from "./shapeLookWire";
@@ -151,18 +151,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
   // fallback on the backend itself, mirroring the screen's own
   // `regionShadePlugin` fallback, so this mapping does not need to know
   // whether `y2Keys` is actually set.
-  const regionShades = st.regionShades
-    .filter((r) => [r.x1, r.x2, r.y1, r.y2].every(Number.isFinite))
-    .map((r) => ({
-      x1: r.x1,
-      x2: r.x2,
-      y1: r.y1,
-      y2: r.y2,
-      fill: r.fill,
-      ...(r.axis === 1 ? { axis: 1 as const } : {}),
-      ...(r.fullHeight ? { full_height: true } : {}),
-      ...(readShadeOpacity(r.opacity) !== undefined ? { opacity: readShadeOpacity(r.opacity) } : {}),
-    }));
+  const regionShades = regionShadesWire(st.regionShades);
   // A null side is auto for that side (half-open, P2.8 residual (b)) and rides
   // the wire as null: matplotlib's own `set_xlim(None, hi)` autoscales it.
   const finiteLim = (lim: HalfLim | null): HalfLim | undefined =>

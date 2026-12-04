@@ -32,6 +32,8 @@ import RadarCurveDialog from "./RadarCurveDialog";
 import SmithDialog from "./SmithDialog";
 import RadarDialog from "./RadarDialog";
 import PlotDetailsDialog from "./PlotDetailsDialog";
+import PanelCurveStyleDialog from "./PanelCurveStyleDialog";
+import PanelLegendDialog from "./PanelLegendDialog";
 import PlotSetupDialog from "./PlotSetupDialog";
 import PlotTypeGallery from "./PlotTypeGallery";
 import StatBarDialog from "./StatBarDialog";
@@ -95,10 +97,10 @@ export default function FigureDialogs() {
         <h2 id={titleId}>{title}</h2>
         <AppliedContext.Provider value={guard.markApplied}>
         {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}`} axis={open.axis} scope={open.scope} onClose={close} />
-          : open.kind === "plotDetails" ? <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />
+          : open.kind === "plotDetails" ? (open.scope ? <PanelCurveStyleDialog key={`${open.scope.panel}#${open.channel}`} channel={open.channel} panel={open.scope.panel} onClose={close} /> : <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />)
           : open.kind === "plotSetup" ? <PlotSetupDialog seed={open.seed} onClose={close} />
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />
-          : open.kind === "legend" ? <LegendDialog key={open.id ?? "first"} id={open.id} onClose={close} />
+          : open.kind === "legend" ? (open.scope ? <PanelLegendDialog key={open.scope.panel} panel={open.scope.panel} onClose={close} /> : <LegendDialog key={open.id ?? "first"} id={open.id} onClose={close} />)
           : open.kind === "refLine" ? <RefLineDialog key={open.id} id={open.id} onClose={close} />
           : open.kind === "regionShade" ? <RegionShadeDialog key={open.id} id={open.id} onClose={close} />
           : open.kind === "shape" ? <ShapeDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
