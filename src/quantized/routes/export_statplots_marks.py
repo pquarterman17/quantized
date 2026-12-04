@@ -10,13 +10,28 @@ from pydantic import BaseModel, Field
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
-    "ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "LegendAt", "LegendLoc",
-    "PageBracket", "PageStar", "page_marks_of",
+    "BoxRuleFields", "ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "LegendAt",
+    "LegendLoc", "PageBracket", "PageStar", "page_marks_of",
 ]
 
 # where the client put the colour legend: a corner, Origin's own place (``legend_at``) or outside
 # the plot, above the ``n=`` captions (``legend_rows`` rows): ``lib`` ``statLegendFit.legendPlace``
 LegendLoc = Literal["upper left", "upper right", "lower left", "lower right", "at", "outside"]
+
+
+class BoxRuleFields(BaseModel):
+    """A box's quantile and whisker rule (``calc.box_rule``); unset fields are the default:
+    linear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default."""
+
+    quantile: Literal["linear", "avg", "nearest", "edf", "weibull", "np"] | None = None
+    whisker: Literal["iqr", "range", "pct", "sd", "se", "none"] | None = None
+    k: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
+    lo: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
+    hi: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
+
+    def rule(self) -> dict[str, Any] | None:
+        out = {k: v for k, v in self.model_dump().items() if v is not None}
+        return out or None
 
 
 class ComparisonBracket(BaseModel):

@@ -112,4 +112,20 @@ describe("StatMarksControls on the real stage", () => {
     await userEvent.selectOptions(combo("error bars"), "none");
     await waitFor(() => expect(screen.queryByTestId("stat-error-note")).toBeNull());
   });
+  it("a box's quartile and whisker rule persists, says itself under the plot and reaches the backend", async () => {
+    render(<StatStage />);
+    await waitFor(() => expect(combo("box whisker rule")).toHaveValue("iqr"));
+    expect(useApp.getState().statMarks.box?.boxRule).toBeUndefined();
+    await userEvent.selectOptions(combo("box whisker rule"), "range");
+    await waitFor(() => expect(useApp.getState().statMarks.box?.boxRule).toEqual({ whisker: "range" }));
+    expect(await screen.findByTestId("stat-error-note")).toHaveTextContent("Whiskers: min to max.");
+    await userEvent.selectOptions(combo("box quartile rule"), "avg");
+    await waitFor(() => expect(useApp.getState().statMarks.box?.boxRule).toEqual({ whisker: "range", quantile: "avg" }));
+    await waitFor(() => expect(vi.mocked(statsBox).mock.calls.at(-1)?.[3]).toEqual({ whisker: "range", quantile: "avg" }));
+    // back to the defaults: nothing is saved and nothing is said
+    await userEvent.selectOptions(combo("box whisker rule"), "iqr");
+    await userEvent.selectOptions(combo("box quartile rule"), "linear");
+    await waitFor(() => expect(screen.queryByTestId("stat-error-note")).toBeNull());
+    expect(useApp.getState().statMarks.box?.boxRule).toBeUndefined();
+  });
 });

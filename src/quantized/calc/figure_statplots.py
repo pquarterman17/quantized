@@ -17,6 +17,7 @@ import numpy as np
 from matplotlib.colors import to_rgba
 from numpy.typing import ArrayLike
 
+from quantized.calc.figure_box_draw import draw_boxes
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_cdf import draw_cdf
 from quantized.calc.figure_count_labels import thinned_counts
@@ -382,21 +383,18 @@ def _draw_statplot(
             }
             if mk.box_width is not None:
                 box_kw["widths"] = mk.box_width
-            if any(empty) or x_positions is not None:
-                # boxplot sizes boxes from the spread of the positions it is
-                # GIVEN (clip(0.15*ptp, 0.15, 0.5)); pass the width the full
-                # axis would get, so where the empty slots fall cannot change
-                # every box's width.
+            positioned = any(empty) or x_positions is not None
+            if positioned:
+                # boxplot sizes boxes from the spread of the positions it is GIVEN
+                # (clip(0.15*ptp, 0.15, 0.5)); pass the width the full axis would get,
+                # so where the empty slots fall cannot change every box's width.
                 box_kw.setdefault(
                     "widths",
                     0.6 if x_positions is not None
                     else float(np.clip(0.15 * (len(all_ticks) - 1), 0.15, 0.5)),
                 )
-                parts = ax.boxplot(groups, positions=ticks, **box_kw)
-                ax.set_xticks(all_ticks)
-                ax.set_xticklabels(labels or [str(t) for t in all_ticks])
-            else:
-                parts = ax.boxplot(groups, tick_labels=labels, **box_kw)
+            tk = positioned and all_ticks
+            parts = draw_boxes(ax, groups, ticks, labels, tk, mk.box_rule, box_kw)
             if tint is not None:
                 color_boxes(parts, tint)
         elif kind == "violin":
@@ -430,7 +428,9 @@ def _draw_statplot(
         connect_wanted = kind in ("box", "strip") and show_connect_means and len(groups) > 1
         inner = kind == "violin" and mk.violin_quartiles
         need_stats = mk.scatter == "outliers" or mk.summary != "none" or connect_wanted or inner
-        box_stats_cache = [_box_stats(g) for g in groups] if need_stats and groups else None
+        box_stats_cache = (
+            [_box_stats(g, rule=mk.box_rule) for g in groups] if need_stats and groups else None
+        )
         if inner and box_stats_cache is not None:
             draw_violin_inner(ax, ticks, box_stats_cache)
         scatter_points(ax, groups, filled_labels, ticks, row_indices, mk, box_stats_cache, tint)
