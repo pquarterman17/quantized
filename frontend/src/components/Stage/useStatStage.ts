@@ -135,7 +135,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     histCols, setHistCols, cdfY, setCdfY, cdfBand, setCdfBand, rug, setRug, dist2, setDist2, setDist2Extra,
   } = useStatStagePicks({ active, categoricalCols, seed, onSeedConsumed, picks: params.picks, onPicksChange: params.onPicksChange });
   // P2.6 box 1: the categorical marks (state: useStatMarksState.ts).
-  const { marksMode, marks, patchMarks, boxRule } = useStatMarksState(mode, params);
+  const { marksMode, marks, patchMarks, boxRule, violinBw } = useStatMarksState(mode, params);
   const grouped = effectiveGroupCol != null;
   const splitHist = mode === "histogram" && dist2.histSplit && grouped; // a histogram series per "group by" level
   const splitMarginal = mode === "marginal" && dist2.marginalSplit && grouped; // the marginal's strips split by the "group by" level (its own pick, not the histogram's `histSplit`)
@@ -316,7 +316,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         // Never fabricate a KDE offline — computeViolinDraw itself degrades
         // to the exact same box stats Box mode would show for these groups
         // (its `mode: "box"` on the returned draw IS the degrade signal).
-        void computeViolinDraw(finiteGroups, valueLabel, groupLabel, boxRule)
+        void computeViolinDraw(finiteGroups, valueLabel, groupLabel, boxRule, violinBw)
           .then((draw) => {
             if (cancelled) return;
             const withPoints = pts && (draw.mode === "violin" || draw.mode === "box") ? { ...draw, points: pts } : draw;
@@ -378,7 +378,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     dist2.pairedCi,
     dist2.paretoSum,
     dist2.paretoTable,
-    boxRule,
+    boxRule, violinBw,
     splitHist,
     dist,
     bins,

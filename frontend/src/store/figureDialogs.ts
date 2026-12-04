@@ -47,6 +47,9 @@ export type FigureDialog =
   /** Wave 50: the look (fill, pattern, border, colour) of one series of the Stat Stage's bar chart, by the series' name. */
   | { kind: "statBar"; series: string }
   | { kind: "statBox"; label: string }
+  /** The look of a violin or a strip group (by its name), and of the paired plot (one look for the whole plot). */
+  | { kind: "statViolin" | "statStrip"; label: string }
+  | { kind: "statPaired" }
   | null;
 
 export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));

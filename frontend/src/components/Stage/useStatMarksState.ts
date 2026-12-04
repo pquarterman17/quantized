@@ -14,6 +14,7 @@
 
 import { useMemo, useState } from "react";
 
+import { normalizeBoxLooks } from "../../lib/boxLook";
 import { type BoxRule, cleanBoxRule } from "../../lib/boxRule";
 import type { StatMarksByMode, StatMarksMode } from "../../lib/plotviewSanitize";
 import type { StatMarks } from "../../lib/statMarks";
@@ -23,12 +24,15 @@ import type { UseStatStageParams } from "./useStatStageTypes";
 export function useStatMarksState(
   mode: StatMode,
   params: Pick<UseStatStageParams, "marks" | "onMarksChange">,
-): { marksMode: StatMarksMode | null; marks: StatMarks | null; patchMarks: (patch: StatMarks, label?: string) => void; boxRule: BoxRule | undefined } {
+): { marksMode: StatMarksMode | null; marks: StatMarks | null; patchMarks: (patch: StatMarks, label?: string) => void; boxRule: BoxRule | undefined; violinBw: string | undefined } {
   const marksMode: StatMarksMode | null =
     mode === "box" || mode === "violin" || mode === "strip" || mode === "bar" ? mode : null;
   const [localMarks, setLocalMarks] = useState<StatMarksByMode>({});
   const marksByMode = params.marks ?? localMarks;
-  const marks = marksMode ? marksByMode[marksMode] ?? null : null;
+  // the paired plot keeps its look in its own bucket but is no categorical mode (`marksMode` stays null for it)
+  const marks = marksMode ? marksByMode[marksMode] ?? null : mode === "paired" ? marksByMode.paired ?? null : null;
+  const violinBw = mode === "violin" ? normalizeBoxLooks(marks?.seriesLooks)?.["*"]?.bandwidth : undefined; // a primitive: a change refetches the KDE
+
   // The box's quartile / whisker rule changes numbers (the other marks do not), so it is part of what the stage computes: keyed by
   // content, a patch to any other mark never re-fetches the box stats.
   const ruleKey = JSON.stringify(marks?.boxRule ?? null);
@@ -38,5 +42,5 @@ export function useStatMarksState(
     if (params.onMarksChange) params.onMarksChange(marksMode, patch, label);
     else setLocalMarks((m) => ({ ...m, [marksMode]: { ...m[marksMode], ...patch } }));
   };
-  return { marksMode, marks, patchMarks, boxRule };
+  return { marksMode, marks, patchMarks, boxRule, violinBw };
 }

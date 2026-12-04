@@ -1,0 +1,41 @@
+{
+  "note": "The looks of a violin, a strip group and the paired plot as saved (statMarks.<mode>.seriesLooks) and the resolved wire object the screen painters and the export both read (frontend/src/lib/statModeLookWire.ts, calc/figure_violin_look.py). Loaded by statModeLook.test.ts and test_figure_violin_look.py.",
+  "violin": {
+    "labels": ["A", "B"],
+    "bases": ["#8b5cf6", "#14b8a6"],
+    "looks": {
+      "*": {
+        "fillColor": "#ff0000", "fillAlpha": 0.5, "edgeColor": "#00ff00", "edgeWidth": 2, "width": 80,
+        "inner": "both", "innerColor": "#0000ff", "innerWidth": 1.5,
+        "mean": { "on": true, "shape": "square", "size": 9, "fill": "#aabbcc", "edge": "#112233" }
+      },
+      "B": { "inner": "none" }
+    },
+    "wire": [
+      {
+        "fill": "#ff0000", "fill_alpha": 0.5, "edge": "#00ff00", "edge_width": 2, "width": 0.8,
+        "inner": "both", "inner_color": "#0000ff", "inner_width": 1.5,
+        "mean": { "shape": "square", "size": 9, "fill": "#aabbcc", "edge": "#112233" }
+      },
+      {
+        "fill": "#ff0000", "fill_alpha": 0.5, "edge": "#00ff00", "edge_width": 2, "width": 0.8,
+        "inner": "none", "inner_color": "#0000ff", "inner_width": 1.5,
+        "mean": { "shape": "square", "size": 9, "fill": "#aabbcc", "edge": "#112233" }
+      }
+    ]
+  },
+  "strip": {
+    "labels": ["A", "B"],
+    "bases": ["#8b5cf6", "#14b8a6"],
+    "jitter": 0.85,
+    "looks": { "B": { "points": { "shape": "square", "size": 6, "fill": "#ff0000", "edge": "#000000", "opacity": 0.8 } } },
+    "wire": [
+      null,
+      { "where": "over", "jitter": 0.85, "size": 6, "shape": "square", "fill": "#ff0000", "edge": "#000000", "opacity": 0.8 }
+    ]
+  },
+  "paired": {
+    "looks": { "*": { "lines": false, "lineWidth": 2, "increase": "#111111" } },
+    "wire": { "lines": false, "width": 2, "colors": ["#111111", null, null] }
+  }
+}

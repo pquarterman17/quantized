@@ -33,6 +33,7 @@ import PlotSetupDialog from "./PlotSetupDialog";
 import PlotTypeGallery from "./PlotTypeGallery";
 import StatBarDialog from "./StatBarDialog";
 import StatBoxDialog from "./StatBoxDialog";
+import { StatPairedDialog, StatStripDialog, StatViolinDialog } from "./StatModeDialogs";
 
 const LAYER_TITLES = { inset: "Inset graph", image: "Image", table: "Table" } as const;
 
@@ -53,6 +54,9 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   regionShade: "Shaded region",
   statBar: "Bar look",
   statBox: "Box look",
+  statViolin: "Violin look",
+  statStrip: "Strip look",
+  statPaired: "Paired plot look",
   colorMap: "Colour map",
   pointFormat: "Format point",
   pie: "Pie chart",
@@ -102,6 +106,9 @@ export default function FigureDialogs() {
           : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
           : open.kind === "pointFormat" ? <PointFormatDialog key={`${open.datasetId}:${open.channel}:${open.row}`} datasetId={open.datasetId} channel={open.channel} row={open.row} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
+          : open.kind === "statViolin" ? <StatViolinDialog key={open.label} label={open.label} onClose={close} />
+          : open.kind === "statStrip" ? <StatStripDialog key={open.label} label={open.label} onClose={close} />
+          : open.kind === "statPaired" ? <StatPairedDialog onClose={close} />
           : open.kind === "statBox" ? <StatBoxDialog key={open.label} label={open.label} onClose={close} />
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />
           : open.kind === "pie" ? <PieDialog labels={open.labels} keys={open.keys} colors={open.colors} slice={open.slice} onClose={close} />

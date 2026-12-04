@@ -90,6 +90,8 @@ class PairedOptions(BaseModel):
     # Absolute "no change" tolerance of the direction (0 = exact equality).
     tol: float = Field(default=0.0, ge=0.0, allow_inf_nan=False)
     legend: bool = True  # the direction legend; off follows PlotView.showLegend
+    lines: bool = True  # the subject lines (the paired plot's look); off draws none, and no legend
+    line_width: float | None = Field(default=None, gt=0.0, le=10.0, allow_inf_nan=False)
     breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
 
     @model_validator(mode="after")
