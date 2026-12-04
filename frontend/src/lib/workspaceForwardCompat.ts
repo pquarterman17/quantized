@@ -111,8 +111,8 @@ import {
 export type { OvList } from "./workspaceForwardCompatOverrides";
 import { STAT_MARKS, STAT_PICKS } from "./workspaceForwardCompatStat";
 import { metadataFeaturesOf } from "./workspaceMetadataGate";
-import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046 } from "./workspaceRungSets";
-export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046 }; // the rung sets live in workspaceRungSets.ts
+import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 } from "./workspaceRungSets";
+export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
 import { checkResultRange, checkSavedRois, checkTemplates, checkValueGates, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO } from "./workspaceValueGates";
@@ -310,8 +310,7 @@ export const DATASET: Classify<Dataset> = {
   // Session-only (lazy-book install counter): never serialized, so 0.34 is unaffected.
   installEpoch: K,
   linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, frozenRows: S, // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
-  protectedSheet: S, // lib/sheetProtection.ts: an older release loses only the lock
-  filterHide: S, // lib/datafilter.ts, measured vs v0.46.0: its parser reads listed keys, so it keeps the filter and greys the rows as ever; only the tick is lost
+  protectedSheet: S, filterHide: S, // protectedSheet (lib/sheetProtection.ts): an older release loses only the lock. filterHide (lib/datafilter.ts), measured vs v0.46.0: its parser reads listed keys, so it keeps the filter and greys the rows as ever; only the tick is lost
 };
 
 // Top-level `.dwk` keys added after v0.34.0. 0.34's parseWorkspace builds its
