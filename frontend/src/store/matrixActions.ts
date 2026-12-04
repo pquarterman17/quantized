@@ -17,7 +17,7 @@ import {
 import { nextDatasetId } from "./idSeq";
 import { resolvePendingEdit } from "./pendingEdit";
 import { installSourceIdentities } from "./sourceRowLink";
-import { insertAfterBook } from "./sheetActions";
+import { bookOf, insertAfterBook, sheetRefusal } from "./sheetActions";
 import { asOneEditStep } from "./undoStep";
 import { useApp } from "./useApp";
 import type { Dataset, DataStruct } from "../lib/types";
@@ -72,13 +72,19 @@ export function mapFromRange(req: MapFromRange): string | false {
   };
   const data = gridDataStruct(built.grid, { x: "X", y: "Y", z: cols.length === 1 ? blockSourceOf(ds).colName(cols[0]!) : "Z" }, { [MATRIX_SOURCE_KEY]: record, map_only: "matrix" });
   const into = req.intoBookOf ? get().datasets.find((d) => d.id === req.intoBookOf) : undefined;
-  const sheet: Dataset = { id: nextDatasetId(), name: free(`${stem(ds.name)} (matrix)`), data, ...(into?.workbookId ? { workbookId: into.workbookId } : {}) };
+  const why = into ? sheetRefusal(into) : null;
+  if (why) return refuse(`Map from this range: can't add a sheet beside “${into!.name}”: ${why}`);
+  const sheet: Dataset = { id: nextDatasetId(), name: free(`${stem(ds.name)} (matrix)`), data };
   asOneEditStep(get, "map from range", () => {
-    get().addDataset(sheet);
-    if (into?.workbookId) {
-      // beside its sisters, as a sheet of the book (addDataset appended it at the end of the list)
-      useApp.setState((s) => ({ datasets: insertAfterBook(s.datasets.filter((d) => d.id !== sheet.id), into.workbookId!, sheet) }));
+    if (into) {
+      // a matrix that is alone gets a book of its own first (its Library row wraps it, as a new sheet's source would), then the new
+      // matrix is a sheet of that book beside it; the tabs of the book show on the Map tab and on the worksheet
+      const book = bookOf(into);
+      sheet.workbookId = book.workbookId;
+      useApp.setState(book.patch);
     }
+    get().addDataset(sheet);
+    if (into) useApp.setState((s) => ({ datasets: insertAfterBook(s.datasets.filter((d) => d.id !== sheet.id), sheet.workbookId!, sheet) }));
     installSourceIdentities(ds.id, bound.metadata);
     useApp.setState({ stageTab: "map" }); // the point of a matrix is to see it: open it on the Map tab even from the worksheet
   });

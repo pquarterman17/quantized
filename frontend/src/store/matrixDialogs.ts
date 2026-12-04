@@ -7,6 +7,7 @@ import { blockSourceOf } from "../lib/matrixBlockSource";
 import type { ParamField, ParamValues } from "../lib/params";
 import type { Dataset } from "../lib/types";
 import { mapFromRange, setLimits, setSize, xyzToMatrix } from "./matrixActions";
+import { sheetRefusal } from "./sheetActions";
 import { useApp } from "./useApp";
 import { askParams } from "./paramDialog";
 
@@ -67,8 +68,14 @@ export async function mapFromRangeAsking(datasetId: string, rows: readonly numbe
   const src = blockSourceOf(ds);
   const choices = [-1, ...ds.data.labels.map((_l, i) => i)];
   const dflt = defaultAnswers(ds, r, c);
-  const active = s.datasets.find((d) => d.id === s.activeId);
-  const book = active && active.id !== ds.id && active.workbookId && readGrid(active.data) ? active : undefined;
+  // the matrices a new one can join (one per book): the matrix on screen first
+  const seen = new Set<string>();
+  const books = [...s.datasets].sort((a, b) => Number(b.id === s.activeId) - Number(a.id === s.activeId)).filter((d) => {
+    const m = d.data.metadata;
+    if (d.id === ds.id || m["map_grid"] !== "native" || m["picture"] !== undefined || !Array.isArray(m["map_shape"]) || sheetRefusal(d) !== null) return false;
+    if (d.workbookId) { if (seen.has(d.workbookId)) return false; seen.add(d.workbookId); }
+    return true;
+  }).slice(0, 12);
   const fields: ParamField[] = [
     { key: "across", label: "X across the columns from", type: "select", default: dflt.across!, options: Object.keys(ACROSS_LABELS), optionLabels: ACROSS_LABELS },
     { key: "acrossFrom", label: "X from", type: "number", default: dflt.acrossFrom!, showIf: { key: "across", is: ["range"] } },
@@ -81,7 +88,10 @@ export async function mapFromRangeAsking(datasetId: string, rows: readonly numbe
     { key: "downFrom", label: "Y from", type: "number", default: dflt.downFrom!, showIf: { key: "down", is: ["range"] } },
     { key: "downTo", label: "Y to", type: "number", default: dflt.downTo!, showIf: { key: "down", is: ["range"] } },
     { key: "transposed", label: "Transposed (the rows become the matrix's columns)", type: "boolean", default: false },
-    ...(book ? [{ key: "intoBook", label: `Add as a sheet of the book of “${book.name}”`, type: "boolean" as const, default: false }] : []),
+    ...(books.length ? [{
+      key: "into", label: "Put the matrix in", type: "select" as const, default: "own", options: ["own", ...books.map((b) => b.id)],
+      optionLabels: { own: "a book of its own", ...Object.fromEntries(books.map((b) => [b.id, `the book of “${b.name}” (a new sheet)`])) },
+    }] : []),
   ];
   // The live line under the fields: what the block gives, or why it cannot.
   fields[fields.length - 1] = {
@@ -97,7 +107,7 @@ export async function mapFromRangeAsking(datasetId: string, rows: readonly numbe
     const spec = specFromAnswers({ ...v, downCol: Number(v.downCol) }, r, c);
     const built = buildGrid(src, spec);
     if (!built.ok) return built.reason;
-    return mapFromRange({ datasetId, rows: r, cols: c, across: spec.across, down: spec.down, transposed: spec.transposed, ...(book && v.intoBook === true ? { intoBookOf: book.id } : {}) }) === false ? useApp.getState().status : null;
+    return mapFromRange({ datasetId, rows: r, cols: c, across: spec.across, down: spec.down, transposed: spec.transposed, ...(typeof v.into === "string" && v.into !== "own" ? { intoBookOf: v.into } : {}) }) === false ? useApp.getState().status : null;
   });
 }
 

@@ -98,6 +98,32 @@ describe("Map from this range", () => {
   });
 });
 
+describe("several matrices of one book", () => {
+  it("a second matrix joins the first one's book (a lone matrix gets its book first), beside it, in one undo step", () => {
+    const a = make();
+    const h = useApp.getState().history.length;
+    const b = mapFromRange({ datasetId: "src", rows: [0, 1], cols: [0, 1], across: { kind: "label", field: "name" }, down: { kind: "index" }, transposed: false, intoBookOf: a });
+    expect(b).not.toBe(false);
+    const sets = useApp.getState().datasets;
+    const A = sets.find((d) => d.id === a)!;
+    const B = sets.find((d) => d.id === b)!;
+    expect(A.workbookId).toBeTruthy();
+    expect(B.workbookId).toBe(A.workbookId);
+    expect(sets.findIndex((d) => d.id === b)).toBe(sets.findIndex((d) => d.id === a) + 1);
+    expect(useApp.getState().workbooks.some((w) => w.id === A.workbookId)).toBe(true);
+    expect(useApp.getState().history.length).toBe(h + 1);
+    useApp.getState().undo();
+    expect(useApp.getState().datasets.some((d) => d.id === b)).toBe(false);
+  });
+
+  it("refuses to add a sheet beside a book Origin owns, with the reason", () => {
+    const a = make();
+    useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === a ? { ...d, data: { ...d.data, metadata: { ...d.data.metadata, origin_book: "Book1" } } } : d)) }));
+    expect(mapFromRange({ datasetId: "src", rows: [0, 1], cols: [0, 1], across: { kind: "index" }, down: { kind: "index" }, transposed: false, intoBookOf: a })).toBe(false);
+    expect(status()).toContain("Origin");
+  });
+});
+
 describe("Update from the worksheet", () => {
   it("reads the changed source cell and says how many cells changed, in one undo step", () => {
     const id = make();

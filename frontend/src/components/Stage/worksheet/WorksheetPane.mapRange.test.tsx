@@ -81,4 +81,24 @@ describe("Map from this range on the worksheet's cell menu", () => {
     expect(g.y).toEqual([0.5, 2.5, 3.5]); // source rows 0, 2, 3: each row keeps its OWN Y
     expect(g.z).toEqual([[100, 101, 102], [300, 301, 302], [400, 401, 402]]);
   });
+
+  it("offers the matrices already there to join as a sheet of their book, and joins the one chosen", async () => {
+    const other: Dataset = { id: "m0", name: "earlier (matrix)", data: { time: [0, 1, 0, 1], values: [[0, 0, 1], [1, 0, 2], [0, 1, 3], [1, 1, 4]], labels: ["X", "Y", "Z"], units: ["", "", ""], metadata: { is2D: true, map_shape: [2, 2], map_grid: "native" } } };
+    useApp.setState({ datasets: [ds, other] });
+    vi.mocked(askParams).mockResolvedValueOnce({ across: "name", down: "column", downCol: "-1", transposed: false, acrossFrom: 0, acrossTo: 1, downFrom: 0, downTo: 1, into: "m0" });
+    render(<WorksheetPane datasetId="d1" />);
+    fireEvent.mouseDown(cell(0, 0), { button: 0 });
+    fireEvent.mouseDown(cell(3, 2), { button: 0, shiftKey: true });
+    fireEvent.contextMenu(cell(1, 1), { clientX: 40, clientY: 40 });
+    fireEvent.click(screen.getByRole("menuitem", { name: /Map from this range/ }));
+    await waitFor(() => expect(useApp.getState().datasets).toHaveLength(3));
+    const field = vi.mocked(askParams).mock.calls[0]![1].find((f) => f.key === "into")!;
+    expect(field.options).toEqual(["own", "m0"]);
+    expect(field.optionLabels!["m0"]).toContain("earlier (matrix)");
+    const sets = useApp.getState().datasets;
+    const m0 = sets.find((d) => d.id === "m0")!;
+    const added = sets.find((d) => d.id !== "d1" && d.id !== "m0")!;
+    expect(added.workbookId).toBe(m0.workbookId);
+    expect(m0.workbookId).toBeTruthy();
+  });
 });
