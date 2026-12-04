@@ -54,6 +54,7 @@ export function exchangeConflict(s: ExchangeState): string {
     : s.statMode ? "statistics plots"
     : s.stackMode || s.facetKey != null || s.composition || s.xBreaks || s.plotWindows?.some((w) => w.id === s.focusedWindowId && w.kind === "plot" && w.document?.plot.axisBreaks.x.length) ? "multi-panel layouts"
     : Object.values(s.seriesStyles ?? {}).some((v) => v?.bars === "horizontal") ? "horizontal bars (already turned)"
+    : Object.values(s.seriesStyles ?? {}).some((v) => v?.vectors) ? "vector arrows"
     : s.yFmt.breaks?.length || s.y2Fmt?.breaks?.length ? "broken axes"
     : s.xFmt?.breakLook?.one ? "a broken X axis"
     : s.xFmt?.top ? "a top X axis"

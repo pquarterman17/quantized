@@ -134,7 +134,7 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
   labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
   xOffset: "never", yOffset: "never", xFactor: "never", yFactor: "never", // a shift in THIS dataset's units: pasted onto another plot it would hide the curve
-  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", rampRank: "never", originPt: "never",
+  colorBy: "never", colormap: "never", sizeBy: "never", sizeRange: "never", vectors: "never", rampRank: "never", originPt: "never",
 };
 
 /** Every `AxisLabelStyle` key rides the axis-title part: a title's size, italic, bold and look are one font. */

@@ -279,6 +279,18 @@ def _vector(curve: dict[str, Any], books: Sequence[Any]) -> list[dict[str, Any]]
     ]
 
 
+def _as_vector_curve(curve: dict[str, Any]) -> None:
+    """Re-type the proven 218 plot as a vector curve: ``curve["vector"]`` names its end columns (of
+    its own sheet) and the head's ``open`` flag (the length and angle units are not proven)."""
+    head = curve.get("vectorHead")
+    curve["vector"] = {
+        "x2": str(curve["vectorX2"]),
+        "y2": str(curve["vectorY2"]),
+        **({"open": True} if isinstance(head, dict) and head.get("open") else {}),
+    }
+    curve.pop("plotType", None)
+
+
 def resolve_marks(
     curves: list[dict[str, Any]], layers: int, books: Sequence[Any]
 ) -> tuple[list[dict[str, Any]], list[int], list[int]]:
@@ -301,6 +313,11 @@ def resolve_marks(
         ):
             plots = [curves[i] for i in pos]
             got = _floating(plots, books) if kind == "floating" else _vector(plots[0], books)
+            if kind == "vector" and got:
+                # Item 55: the four columns are known, so the plot is a vector CURVE (XYXY) the app
+                # draws, edits and exports as arrows; it stays in ``curves``, no marks are made.
+                _as_vector_curve(curves[pos[0]])
+                continue
         elif layers == 1 and kind == "floating" and len(pos) >= 2:
             got = _floating_default([curves[i] for i in pos], books)
         if got:
