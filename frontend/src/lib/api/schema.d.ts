@@ -1715,10 +1715,32 @@ export interface paths {
         /**
          * Export Pie Figure
          * @description Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie
-         *     workshop's preview and export, and an Origin pie / doughnut layer's
-         *     publication path (``calc.figure_pie``).
+         *     workshop's export, and an Origin pie / doughnut layer's publication path
+         *     (``calc.figure_pie``).
          */
         post: operations["export_pie_figure_api_export_pie_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export/pie-figure-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Pie Figure Map
+         * @description The pie workshop's preview: the PNG of ``/pie-figure`` (base64) and each
+         *     wedge's place in it (``ring``, ``index``, centre, radii in pixels, angles
+         *     in degrees), from the same draw. ``fmt`` is ignored (always PNG).
+         */
+        post: operations["export_pie_figure_map_api_export_pie_figure_map_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8876,10 +8898,13 @@ export interface components {
          * @description The Axis popup's "Line & ticks" fields (``calc.axis_lines``).
          */
         AxisLinesSpec: {
+            labels?: components["schemas"]["TickLabelsSpec"] | null;
             line?: components["schemas"]["AxisLineSpec"] | null;
             major?: components["schemas"]["TickLookSpec"] | null;
             minor?: components["schemas"]["TickLookSpec"] | null;
             opposite?: components["schemas"]["OppositeSpec"] | null;
+            /** Special */
+            special?: components["schemas"]["SpecialTickSpec"][] | null;
         };
         /** BSplineRequest */
         BSplineRequest: {
@@ -9525,6 +9550,8 @@ export interface components {
              * @default false
              */
             stacked?: boolean;
+            /** @description The page's axis settings as the statistics canvas draws them. */
+            stat_axes?: components["schemas"]["StatAxes"] | null;
             /**
              * Style
              * @default default
@@ -14864,6 +14891,11 @@ export interface components {
              * @default
              */
             book?: string;
+            /**
+             * Book Long
+             * @default
+             */
+            book_long?: string;
             /** Dataset */
             dataset: {
                 [key: string]: unknown;
@@ -15819,10 +15851,19 @@ export interface components {
         };
         /** PieFigureRequest */
         PieFigureRequest: {
+            /**
+             * Clockwise
+             * @default true
+             */
+            clockwise?: boolean;
             /** Colors */
             colors?: string[] | null;
             /** Dpi */
             dpi?: number | null;
+            /** Edge Colors */
+            edge_colors?: (string | null)[] | null;
+            /** Edge Widths */
+            edge_widths?: (number | null)[] | null;
             /**
              * Filename
              * @default pie
@@ -15838,10 +15879,50 @@ export interface components {
              * @default 0
              */
             hole?: number;
+            /**
+             * Label Parts
+             * @default [
+             *       "percent"
+             *     ]
+             */
+            label_parts?: ("name" | "value" | "percent")[];
+            /**
+             * Label Place
+             * @default auto
+             * @enum {string}
+             */
+            label_place?: "auto" | "off" | "slice" | "beside";
             /** Labels */
             labels: string[];
+            /**
+             * Legend
+             * @default true
+             */
+            legend?: boolean;
+            /**
+             * Min Percent
+             * @default 3
+             */
+            min_percent?: number;
+            /**
+             * Percent Decimals
+             * @default 1
+             */
+            percent_decimals?: number;
+            /** Pull */
+            pull?: number[] | null;
             /** Rings */
             rings: number[][];
+            /**
+             * Size
+             * @default 1
+             */
+            size?: number;
+            /**
+             * Start Angle
+             * @default 90
+             */
+            start_angle?: number;
             /**
              * Style
              * @default default
@@ -15852,6 +15933,8 @@ export interface components {
              * @default
              */
             title?: string;
+            /** Value Decimals */
+            value_decimals?: number | null;
         };
         /** PiecewiseFitRequest */
         PiecewiseFitRequest: {
@@ -18198,6 +18281,28 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["SourceStat"][];
         };
+        /** SpecialGridSpec */
+        SpecialGridSpec: {
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /** Width */
+            width?: number | null;
+        };
+        /**
+         * SpecialTickSpec
+         * @description One typed tick with a look of its own (``calc.axis_lines``), found by its position.
+         */
+        SpecialTickSpec: {
+            /** At */
+            at: number;
+            /** Color */
+            color?: string | null;
+            grid?: components["schemas"]["SpecialGridSpec"] | null;
+            /** Length */
+            length?: number | null;
+        };
         /** SpectraPcaRequest */
         SpectraPcaRequest: {
             /**
@@ -18622,6 +18727,17 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** StatAxes */
+        StatAxes: {
+            /** Frame */
+            frame?: false | null;
+            /** Tickpx */
+            tickPx?: number | null;
+            /** Titlepx */
+            titlePx?: number | null;
+            x?: components["schemas"]["_Side"];
+            y?: components["schemas"]["_Side"];
+        };
         /** StatInset */
         StatInset: {
             /** At */
@@ -18820,6 +18936,8 @@ export interface components {
              * @default false
              */
             show_points?: boolean;
+            /** @description The page's axis settings as the statistics canvas draws them. */
+            stat_axes?: components["schemas"]["StatAxes"] | null;
             /**
              * Style
              * @default default
@@ -19684,6 +19802,17 @@ export interface components {
             ticks?: ("in" | "out" | "both") | null;
             top?: components["schemas"]["TopAxisSpec"] | null;
         };
+        /** TickLabelsSpec */
+        TickLabelsSpec: {
+            /** Bold */
+            bold?: boolean | null;
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Show */
+            show?: boolean | null;
+        };
         /**
          * TickLookSpec
          * @description One kind of tick (``calc.axis_lines``): direction, length and width in points.
@@ -20323,6 +20452,47 @@ export interface components {
             /** Tpr */
             tpr: number[];
         };
+        /** _Fmt */
+        _Fmt: {
+            /**
+             * Digits
+             * @default 2
+             */
+            digits?: number;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode?: "fixed" | "sci" | "eng" | "auto";
+            /**
+             * Prefix
+             * @default
+             */
+            prefix?: string;
+            /**
+             * Suffix
+             * @default
+             */
+            suffix?: string;
+        };
+        /** _Grid */
+        _Grid: {
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /**
+             * Major
+             * @default false
+             */
+            major?: boolean;
+            /**
+             * Minor
+             * @default false
+             */
+            minor?: boolean;
+        };
         /** _Segment */
         _Segment: {
             /** Cluster */
@@ -20331,6 +20501,38 @@ export interface components {
             x: number[];
             /** Y */
             y: number[];
+        };
+        /** _Side */
+        _Side: {
+            fmt?: components["schemas"]["_Fmt"] | null;
+            grid?: components["schemas"]["_Grid"] | null;
+            /** Lim */
+            lim?: [
+                number | null,
+                number | null
+            ] | null;
+            /**
+             * Minor
+             * @default 0
+             */
+            minor?: number;
+            /**
+             * Reversed
+             * @default false
+             */
+            reversed?: boolean;
+            /** Step */
+            step?: number | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Titlestyle
+             * @default
+             */
+            titleStyle?: string;
         };
         /** DiffusionLengthRequest */
         quantized__routes__diffusion__DiffusionLengthRequest: {
@@ -23161,6 +23363,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pie_figure_map_api_export_pie_figure_map_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PieFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

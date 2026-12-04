@@ -54,8 +54,9 @@ export interface SeriesStyle {
   color?: string;
   width?: number;
   line?: LineStyle;
-  /** The custom dash list (`line: "custom"`): on / off lengths in points, 1 to 8 of them (`lib/dashList.ts`). */
-  dash?: number[];
+  /** The custom dash list (`line: "custom"`): on / off lengths in points, 1 to 8 of them (`lib/dashList.ts`); or, on a
+   *  `dashed` / `dotted` line, the marker `"origin"`: Origin's own lengths of that kind at the line's width (an imported curve). */
+  dash?: number[] | "origin";
   marker?: boolean; // draw markers at each data point
   markerSize?: number; // marker diameter in px (default 5); only when marker
   markerShape?: MarkerShape; // marker glyph (default circle); only when marker

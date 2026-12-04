@@ -130,6 +130,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   facetKey: V, y2Keys: V, y2Lim: V, y2Scale: V, y2Step: V, y2AxisLabel: V, refLines: V, annotations: V,
   regionShades: V, shapes: V, seriesStyles: V, seriesLabels: V, errKeys: V, seriesOrder: V, hiddenChannels: V,
   waterfall: V, waterfallDx: V, panelFit: V, pageSetup: V,
+  // SAFE-DROP: the parked range, step and titles of the plot a window is not showing (`lib/statAxisFields`). v0.46.0's
+  // sanitizer picks known keys, so it drops them on open + save: a file saved while a window shows statistics then reads
+  // the STATISTICS titles as the X-Y ones (it never drew them on a statistics plot), nothing else changes.
+  axesParked: S,
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizePlotView picks known
   // keys, so a window it opens would draw every row. Gated at v9 (NEW_SINCE_V045).
   rowRange: G,
@@ -139,6 +143,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizer picks known keys, so a
   // window it opens would draw the legend and the title in the template's font. Gated at v9 (NEW_SINCE_V045).
   legendFont: G, titleFont: G,
+  // `pie` (the Pie window's options, lib/pieOptions.ts): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotview.ts`:
+  // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
+  // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
+  pie: S,
   // NEW KEY `legendLook` (the legend box: frame, background, text, columns, swatch, row gap, left-out rows and row order): SAFE-DROP,
   // classified against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so v0.46.0 opens the file
   // and draws the legend with the preset's look, every row, in drawing order (the curves are untouched, no neighbour is lost). Not gated.

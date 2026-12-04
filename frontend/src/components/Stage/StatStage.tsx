@@ -19,6 +19,7 @@ import { runQuickExport } from "../../lib/exportFigureView";
 import { withTextGroupChannels } from "../../lib/groupableColumns";
 import type { StatMode } from "../../lib/statstage";
 import { setStatHideEmptyLevels, setStatMarks, setStatPicks, setStatShowGroupN, setStatShowSummary } from "../../store/statLevelOptions";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
@@ -37,6 +38,7 @@ import PlotRowRangeChip from "./PlotRowRangeChip";
 import StatSummaryTable from "./StatSummaryTable";
 import { useStatGroupSelection } from "./useStatGroupSelection";
 import { useToolsClearance } from "./useToolsClearance";
+import { useStatAxisFields } from "./useStatAxisFields";
 import { useStatStage } from "./useStatStage";
 import { useRegisterStatStageExporter } from "./useStatStageExport";
 import { xBreakRefusal } from "../../lib/statBreaks";
@@ -82,6 +84,7 @@ export default function StatStage() {
   const showLegend = useApp((s) => s.showLegend);
   const plotTitle = useApp((s) => s.plotTitle);
   const setStatMode = useApp((s) => s.setStatMode);
+  const setPlotTitle = useApp((s) => s.setPlotTitle);
   const setInsetMode = useApp((s) => s.setInsetMode);
   const storeActive = useActiveDataset();
   const active = useMemo(() => (storeActive ? withTextGroupChannels(storeActive) : null), [storeActive]); // CSV text columns join the group / facet pickers
@@ -120,6 +123,7 @@ export default function StatStage() {
     picks,
     yBreaks,
     onPicksChange: setStatPicks,
+    axes: useStatAxisFields(), // the page's axis settings: range, step, format, grid, titles (lib/statAxisView)
   });
   useRegisterStatStageExporter(st.exportFigure); // the app's Export / Copy / Send figure route here
   const starsNote = starsNoteOf(st.draw, st.dist2.extra, !!st.drawFacets);
@@ -187,6 +191,8 @@ export default function StatStage() {
         showInset={insetMode && !insetWhy}
         showLegend={showLegend}
         title={plotTitle}
+        onAxis={(axis) => openFigureDialog({ kind: "axis", axis })}
+        onTitleEdit={setPlotTitle}
       />
       {dockOpen && sel.summary && (
         <div

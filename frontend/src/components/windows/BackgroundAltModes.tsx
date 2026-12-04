@@ -102,6 +102,7 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
     picks,
     yBreaks: view.yFmt.breaks,
     rowRange: view.rowRange,
+    axes: view,
   });
   return (
     <>

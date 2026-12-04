@@ -1,0 +1,189 @@
+{
+  "cases": [
+    {
+      "name": "untouched: the body the window always sent",
+      "request": {
+        "rings": [
+          [
+            40,
+            30,
+            20,
+            10
+          ]
+        ],
+        "labels": [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        "hole": 0,
+        "colors": [
+          "#1f77b4",
+          "#ff7f0e",
+          "#2ca02c",
+          "#d62728"
+        ],
+        "title": "Soil",
+        "filename": "soil-pie"
+      }
+    },
+    {
+      "name": "start at 3 o'clock, counter-clockwise",
+      "request": {
+        "rings": [
+          [
+            40,
+            30,
+            20,
+            10
+          ]
+        ],
+        "labels": [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        "hole": 0,
+        "colors": [
+          "#1f77b4",
+          "#ff7f0e",
+          "#2ca02c",
+          "#d62728"
+        ],
+        "title": "Soil",
+        "filename": "soil-pie",
+        "start_angle": 0,
+        "clockwise": false
+      }
+    },
+    {
+      "name": "start at 45, one slice pulled out, one recoloured with its own border",
+      "request": {
+        "rings": [
+          [
+            40,
+            30,
+            20,
+            10
+          ]
+        ],
+        "labels": [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        "hole": 0,
+        "colors": [
+          "#1f77b4",
+          "#112233",
+          "#2ca02c",
+          "#d62728"
+        ],
+        "title": "Soil",
+        "filename": "soil-pie",
+        "start_angle": 45,
+        "pull": [
+          0,
+          0.2,
+          0,
+          0
+        ],
+        "edge_colors": [
+          null,
+          "#ff0000",
+          null,
+          null
+        ],
+        "edge_widths": [
+          null,
+          2,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "labels beside with name, value and percent, no legend, smaller",
+      "request": {
+        "rings": [
+          [
+            40,
+            30,
+            20,
+            10
+          ]
+        ],
+        "labels": [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        "hole": 0,
+        "colors": [
+          "#1f77b4",
+          "#ff7f0e",
+          "#2ca02c",
+          "#d62728"
+        ],
+        "title": "Soil",
+        "filename": "soil-pie",
+        "label_place": "beside",
+        "label_parts": [
+          "name",
+          "value",
+          "percent"
+        ],
+        "value_decimals": 1,
+        "percent_decimals": 0,
+        "min_percent": 15,
+        "legend": false,
+        "size": 0.7
+      }
+    },
+    {
+      "name": "two rings keep their labels off until asked",
+      "request": {
+        "rings": [
+          [
+            40,
+            30,
+            20,
+            10
+          ],
+          [
+            5,
+            5,
+            10,
+            80
+          ]
+        ],
+        "labels": [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        "hole": 0.3,
+        "colors": [
+          "#1f77b4",
+          "#ff7f0e",
+          "#2ca02c",
+          "#d62728"
+        ],
+        "title": "Soil",
+        "filename": "soil-pie",
+        "start_angle": 120,
+        "pull": [
+          0,
+          0,
+          0,
+          0.1
+        ]
+      }
+    }
+  ]
+}
