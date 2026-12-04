@@ -131,3 +131,16 @@ def test_histogram_rejects_absurd_bins_without_hanging() -> None:
     t.join(30.0)
     assert not t.is_alive(), "POST /api/statplots/histogram with bins=1e9 never returned"
     assert box.get("status") == 422
+
+
+def test_box_route_takes_a_quantile_and_whisker_rule() -> None:
+    """The screen's box stats under a rule are `calc.statplots.box_stats`; a wrong rule is a 422."""
+    data = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048.0]
+    plain = client.post("/api/statplots/box", json={"groups": [data]}).json()["boxes"][0]
+    rule = {"quantile": "avg", "whisker": "range"}
+    body = {"groups": [data], "rule": rule}
+    avg = client.post("/api/statplots/box", json=body).json()["boxes"][0]
+    assert plain["q3"] == 320.0 and avg["q3"] == 384.0
+    assert (avg["whislo"], avg["whishi"], avg["fliers"]) == (1.0, 2048.0, [])
+    bad = client.post("/api/statplots/box", json={"groups": [data], "rule": {"quantile": "zz"}})
+    assert bad.status_code == 422

@@ -23,6 +23,7 @@
 
 import { postJSON } from "./http";
 import type { CalcResult } from "../types";
+import type { BoxRule } from "../boxRule";
 import type { Recommendation } from "../statschooser";
 
 /** Histogram with a data-driven bin rule (`fd`/`sturges`/`scott`/…/int) and an
@@ -220,8 +221,9 @@ export function statsBox(
   groups: number[][],
   labels?: string[] | null,
   whis: number | string = 1.5,
+  rule?: BoxRule,
 ): Promise<BoxStatsResponse> {
-  return postJSON("/api/statplots/box", { groups, labels, whis });
+  return postJSON("/api/statplots/box", { groups, labels, whis, ...(rule ? { rule } : {}) });
 }
 
 export interface ViolinResponse {
