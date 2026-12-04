@@ -37,8 +37,10 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
       return <polygon points={`${cx},${cy - radius} ${cx + radius},${cy + radius} ${cx - radius},${cy + radius}`} fill={face} {...common} />;
     case "downtriangle":
       return <polygon points={`${cx},${cy + radius} ${cx - radius},${cy - radius} ${cx + radius},${cy - radius}`} fill={face} {...common} />;
-    case "diamond":
-      return <polygon points={`${cx},${cy - radius} ${cx + radius},${cy} ${cx},${cy + radius} ${cx - radius},${cy}`} fill={face} {...common} />;
+    case "diamond": { // the square turned 45 degrees (`markers.markerSubpaths`), kept inside the swatch's height
+      const q = Math.min(radius * Math.SQRT2, 5.6);
+      return <polygon points={`${cx},${cy - q} ${cx + q},${cy} ${cx},${cy + q} ${cx - q},${cy}`} fill={face} {...common} />;
+    }
     case "plus":
       return <path d={`M${cx - radius} ${cy}H${cx + radius}M${cx} ${cy - radius}V${cy + radius}`} fill="none" {...common} />;
     case "cross":

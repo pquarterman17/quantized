@@ -37,8 +37,10 @@ export function markerSubpaths(
       return [[[cx, cy - r], [cx + r, cy + r], [cx - r, cy + r]]];
     case "downtriangle":
       return [[[cx, cy + r], [cx - r, cy - r], [cx + r, cy - r]]];
-    case "diamond":
-      return [[[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]]];
+    case "diamond": { // a square of the same size turned 45 degrees, as Origin draws it (a corner is 1.41 r out) and matplotlib's "D"
+      const q = r * Math.SQRT2;
+      return [[[cx, cy - q], [cx + q, cy], [cx, cy + q], [cx - q, cy]]];
+    }
     case "plus":
       return [
         [[cx - r, cy], [cx + r, cy]],
@@ -68,9 +70,9 @@ export function markerPaths(
   size: number,
 ): uPlot.Series.Points.PathBuilder | undefined {
   if (shape === "circle") return undefined;
-  const r = size / 2;
   const closed = FILLED_SHAPES.has(shape);
   return (u, sidx, i0, i1, filt) => {
+    const r = (size / 2) * (window.devicePixelRatio || 1); // positions are device px, and so is uPlot's own circle
     const path = new Path2D();
     const xd = u.data[0] as (number | null)[];
     const yd = u.data[sidx] as (number | null)[];

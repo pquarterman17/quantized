@@ -140,6 +140,68 @@
       ]
     ]
   },
+  "extents": {
+    "circle": [
+      1,
+      1
+    ],
+    "square": [
+      1,
+      1
+    ],
+    "triangle": [
+      1,
+      1
+    ],
+    "downtriangle": [
+      1,
+      1
+    ],
+    "diamond": [
+      1.414214,
+      1.414214
+    ],
+    "plus": [
+      1,
+      1
+    ],
+    "cross": [
+      1,
+      1
+    ],
+    "star": [
+      1,
+      1
+    ],
+    "hbar": [
+      1,
+      0
+    ],
+    "vbar": [
+      0,
+      1
+    ],
+    "lefttriangle": [
+      1,
+      1
+    ],
+    "righttriangle": [
+      1,
+      1
+    ],
+    "hexagon": [
+      0.866025,
+      1
+    ],
+    "pentagon": [
+      0.951057,
+      0.904508
+    ],
+    "fivestar": [
+      0.951057,
+      0.904508
+    ]
+  },
   "fallback": {
     "hbar": "plus",
     "vbar": "plus",

@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { seriesPoints } from "./markers";
+import { markerSubpaths, seriesPoints } from "./markers";
 import { symbolPoints } from "./symbolDetails";
 
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
@@ -19,16 +19,30 @@ import { KIND_FALLBACK, KIND_OUTLINE, isOpenKind, kindSubpath, validKind } from 
 import { seriesStyleFromExport } from "./graphFormat";
 import { sanitizeExportSeriesStyles } from "./publicationStyles";
 import { textSymbolSpec } from "./uplotTextSymbols";
-import type { MarkerKind, SeriesStyle } from "./types";
+import type { MarkerKind, MarkerShape, SeriesStyle } from "./types";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "symbol_kinds.json");
 const KINDS = Object.keys(KIND_OUTLINE) as MarkerKind[];
+
+const OLD_SHAPES: MarkerShape[] = ["circle", "square", "triangle", "downtriangle", "diamond", "plus", "cross", "star"];
+/** Width and height of a glyph over its size, as the canvas draws it (radius 0.5 = size 1; a circle is size across). */
+function extent(points: readonly (readonly [number, number])[][]): [number, number] {
+  const flat = points.flat();
+  const xs = flat.map((p) => p[0]);
+  const ys = flat.map((p) => p[1]);
+  return [Math.round((Math.max(...xs) - Math.min(...xs)) * 1e6) / 1e6, Math.round((Math.max(...ys) - Math.min(...ys)) * 1e6) / 1e6];
+}
+const EXTENTS: Record<string, [number, number]> = {
+  ...Object.fromEntries(OLD_SHAPES.map((s) => [s, s === "circle" ? ([1, 1] as [number, number]) : extent(markerSubpaths(s, 0, 0, 0.5))])),
+  ...Object.fromEntries(KINDS.map((k) => [k, extent([kindSubpath(k, 0, 0, 0.5)])])),
+};
 
 const request = (style: SeriesStyle) => toWireSeriesStyles(buildExportStyles([0], { 0: style }), false)[0]!;
 
 const fresh = () => ({
   rule: "One of Origin's other shapes is SeriesStyle.markerKind (wire marker_kind), beside a markerShape that holds the nearest older glyph. The outline is a unit polygon (radius 1 = half the size, y down on the canvas); the export flips y and draws it as the marker Path of the line. The two bars are open segments.",
   outline: KIND_OUTLINE,
+  extents: EXTENTS,
   fallback: KIND_FALLBACK,
   open: KINDS.filter(isOpenKind),
   textLook: request({ marker: true, markerText: "A", markerTextColor: "#AA3311", markerTextBold: true, markerTextFont: "serif" }),
@@ -44,6 +58,14 @@ describe("Origin's other symbol shapes, screen == export (shared wire fixture)",
     }
     expect(KIND_OUTLINE.fivestar).toHaveLength(10);
     expect(kindSubpath("lefttriangle", 10, 20, 4)).toEqual([[6, 20], [14, 16], [14, 24]]);
+  });
+
+  it("the extents of every shape over its size (hand-checked): a diamond is a square turned 45 degrees", () => {
+    expect(EXTENTS.square).toEqual([1, 1]);
+    expect(EXTENTS.diamond).toEqual([1.414214, 1.414214]); // as Origin's contact sheet (21 px against a 15 px square) and matplotlib's "D"
+    expect(EXTENTS.triangle).toEqual([1, 1]);
+    expect(EXTENTS.hexagon[1]).toBe(1);
+    expect(EXTENTS.hexagon[0]).toBe(0.866025);
   });
 
   it("a kind is read only when it is one of these", () => {
@@ -117,6 +139,34 @@ describe("Origin's other symbol shapes, screen == export (shared wire fixture)",
     for (const k of ["markerKind", "markerEdgeWidth", "markerTextColor", "markerTextBold", "markerTextFont"]) expect(back).not.toHaveProperty(k);
     const ok = seriesStyleFromExport(sanitizeExportSeriesStyles([{ marker: true, marker_kind: "hexagon", marker_edge_width: 2, marker_text_color: "#112233", marker_text_bold: true, marker_text_font: "serif" }])![0] as never);
     expect(ok).toMatchObject({ markerKind: "hexagon", markerEdgeWidth: 2, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif" });
+  });
+
+  it("a glyph is as wide as the circle beside it on a high-DPI screen: the radius follows the device pixel ratio, at ratio 1 nothing moves", () => {
+    const g = globalThis as unknown as { Path2D: unknown };
+    const saved = g.Path2D;
+    const dpr = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
+    const xs: number[] = [];
+    g.Path2D = class { moveTo(x: number) { xs.push(x); } lineTo(x: number) { xs.push(x); } closePath() {} };
+    const u = { data: [[0, 10], [1, 1]], series: [{}, { scale: "y" }], valToPos: (v: number) => v } as never;
+    const half = (style: SeriesStyle) => {
+      xs.length = 0;
+      const pts = symbolPoints(seriesPoints(style, "Line", "#f00"), style, "#f00", (c) => c);
+      pts.paths!(u, 1, 1, 1, null);
+      return (Math.max(...xs) - Math.min(...xs)) / 2;
+    };
+    try {
+      for (const ratio of [1, 1.5, 2]) {
+        Object.defineProperty(window, "devicePixelRatio", { value: ratio, configurable: true });
+        expect(half({ marker: true, markerSize: 8, markerKind: "pentagon", markerShape: "circle" })).toBeCloseTo(4 * ratio * 0.951057, 4); // the pentagon's widest corners
+        expect(half({ marker: true, markerSize: 8, markerKind: "hbar", markerShape: "plus" })).toBeCloseTo(4 * ratio, 6);
+        expect(half({ marker: true, markerSize: 8, markerShape: "square" })).toBeCloseTo(4 * ratio, 6);
+        expect(half({ marker: true, markerSize: 8, markerShape: "triangle" })).toBeCloseTo(4 * ratio, 6);
+        expect(half({ marker: true, markerSize: 8, markerShape: "plus" })).toBeCloseTo(4 * ratio, 6);
+      }
+    } finally {
+      if (dpr) Object.defineProperty(window, "devicePixelRatio", dpr); else delete (window as { devicePixelRatio?: number }).devicePixelRatio;
+      g.Path2D = saved;
+    }
   });
 
   it("matches the committed wire fixture", () => {
