@@ -222,6 +222,10 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Choose whether a multi-panel page preserves its aspect ratio or fills the available stage.",
     keywords: "aspect window spatial page",
   },
+  "arrange-panels": {
+    description: "Drag and resize the frames of an imported multi-panel page, with snapping to the others; the page export places them as shown.",
+    keywords: "move resize layout frames position panels snap",
+  },
   "page-setup": {
     description: "Set publication-page dimensions and margins for layout and export.",
     keywords: "page size margins width height print export #54",

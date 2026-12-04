@@ -15,6 +15,11 @@ export function notesAfter(done: unknown, run: ((m: NotesModule) => void) | null
   if (run) void Promise.resolve(done).then(() => runLazy("Loading notes…", () => import("./cellNotes"))).then(run, onLoadFailure);
 }
 
+/** Run `run` against the looks module once the cell edit `done` has landed (the looks ride the same paste and cut as the notes). */
+export function looksAfter(done: unknown, run: (m: typeof import("./worksheetLooks")) => void): void {
+  void Promise.resolve(done).then(() => runLazy("Loading looks…", () => import("./worksheetLooks"))).then(run, onLoadFailure);
+}
+
 /** A paste of clipboard `text`: when it is the text of the last in-app copy, the pasted cells take that copy's notes
  *  (an empty source cell clears the target's); any other text leaves every note alone. */
 export function notesAfterPaste(
@@ -28,4 +33,5 @@ export function notesAfterPaste(
 ): void {
   const clip = noteClipFor(text);
   notesAfter(done, clip && ((m) => m.pasteNotes(id, clip, edits, targets, anchorCol, grid)));
+  if (clip) looksAfter(done, (m) => m.pasteLooks(id, clip, edits, targets, anchorCol, grid));
 }

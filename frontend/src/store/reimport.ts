@@ -138,7 +138,7 @@ export interface ReimportMerge {
 export async function computeReimportMerge(get: SliceGet, ds: Dataset, freshRaw: DataStruct, grow?: { base?: DataStruct; skipLast?: boolean }): Promise<ReimportMerge> {
   // `grow` (the live source watch, store/reimportLive.ts): a file whose last-read rows (`base`) are an
   // untouched prefix of the new ones, same columns, is not a reshape -- view, styles, excluded rows stay.
-  if (ds.columnProps) freshRaw = (await import("./missingSweep")).sweepFresh(ds, freshRaw); // the codes meet the fresh numbers before corrections shift them
+  if (ds.columnProps || freshRaw.metadata?.["origin_complex_imaginary"]) freshRaw = (await import("./missingSweep")).sweepFresh(ds, freshRaw); // the codes meet the fresh numbers before corrections shift them
   const columnsChanged = reimportColumnsChanged(ds, freshRaw);
   const shapeChanged = grow && !columnsChanged && reimportIsAppend(ds, freshRaw, grow.base, grow.skipLast) ? false : reimportShapeChanged(ds, freshRaw);
   let newData = freshRaw;

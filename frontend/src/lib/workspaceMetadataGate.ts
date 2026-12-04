@@ -1,6 +1,8 @@
 // The metadata-key gate of the `.dwk` version ladder (ROW_RANGE_CONTRACT 9.1), split out of
 // `workspaceForwardCompat.ts` to keep that module under its size ceiling. Pure and self-contained.
 
+import { CELL_LOOKS_KEY } from "./rowSidecars";
+
 /** Private sidecar keys in a dataset's `data.metadata` that an older release would carry but not maintain,
  *  so a file holding one is written as the top rung (ROW_RANGE_CONTRACT 9.1). A key listed here is gated
  *  whether or not code writes it yet. Cell notes (`__quantized_cell_notes`, slice R6): older releases do not
@@ -15,7 +17,11 @@
  *  the matrix as the ordinary native-grid map it is, carries the key through a save, and loses only the link to the worksheet. The
  *  row identities it names (`__quantized_fit_row_ids`) are v0.46.0's own sidecar and follow its row operations. Each entry
  *  becomes the feature `Dataset.metadata.<key>` in NEW_SINCE_V045 (v9; frozen, rc2 reads it; see the ladder rule below). */
-export const GATED_METADATA_KEYS: readonly string[] = ["__quantized_cell_notes", "__quantized_input_row_range"];
+export const GATED_METADATA_KEYS: readonly string[] = ["__quantized_cell_notes", "__quantized_input_row_range", CELL_LOOKS_KEY];
+/** The gated key of the v11 rung: cell looks (`lib/cellLooks.ts`). v0.46.0 keeps `data.metadata` whole but does not slice this key with the rows,
+ *  so a colour would land on another row after a sort there: a file holding one is written as v11 (`NEW_SINCE_V046RC3`), which v0.46.0 refuses.
+ *  Measured against `git show v0.46.0:frontend/src/lib/rowSidecars.ts` (its sliceRowSidecars names its keys) and `workspaceDatasetParse.ts` (metadata opaque). */
+export const V11_METADATA_KEYS: readonly string[] = [CELL_LOOKS_KEY];
 export const metadataFeature = (k: string): string => `Dataset.metadata.${k}`;
 
 /** The gated features (`Dataset.metadata.<key>`) one serialized dataset holds, in its `data` or `raw` metadata. */

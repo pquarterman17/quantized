@@ -46,7 +46,9 @@ from typing import Any
 
 __all__ = [
     "CELL_MASK_KEY",
+    "CELL_LOOKS_KEY",
     "CELL_NOTES_KEY",
+    "IMAG_KEY",
     "INPUT_ROW_RANGE_KEY",
     "ROW_INDEXED_SIDECARS",
     "SOURCE_ROWS_KEY",
@@ -59,11 +61,22 @@ __all__ = [
 #: in a dataset's metadata for the project file only, and no export writes it (``io.convert_meta``).
 CELL_NOTES_KEY = "__quantized_cell_notes"
 
+#: The cell-looks sidecar (fill, font colour, bold, italic, alignment), ``{channel: {row | "*":
+#: look}}`` (frontend ``lib/cellLooks.ts``): channel -3 holds the row looks, "*" is a whole-
+#: column look. PRIVATE like the notes: project file only; the Excel export gets the looks
+#: through its own wire (``io.table_looks``).
+CELL_LOOKS_KEY = "__quantized_cell_looks"
+
 #: The masked-cells sidecar, ``{channel: [the masked cell's number, "" elsewhere]}``
 #: (frontend ``lib/cellMask.ts``): the number a masked cell hides, whose own cell holds NaN.
 #: It is row-indexed (listed in ROW_INDEXED_SIDECARS, so every slicer carries it) and PRIVATE
 #: like the notes: project file only, no export writes it.
 CELL_MASK_KEY = "__quantized_masked_cells"
+
+#: A complex column's imaginary part (frontend ``lib/complexColumn.ts``),
+#: ``{channel: [number or None per row]}``; the real part is the channel itself.
+#: Row-indexed, PRIVATE like the mask: the file exports write the pair as two columns.
+IMAG_KEY = "__quantized_imaginary"
 
 #: A subset worksheet's link back to its source rows,
 #: ``{source: datasetId, rows: {childRow: identity}}`` (frontend ``lib/sourceRowLink.ts``).
@@ -91,6 +104,7 @@ ROW_INDEXED_SIDECARS = (
     "origin_complex_imaginary",
     "origin_masked_cells",
     "__quantized_masked_cells",  # the worksheet's masked cells == CELL_MASK_KEY below
+    "__quantized_imaginary",  # a complex column's imaginary part == IMAG_KEY below
 )
 
 
@@ -101,7 +115,7 @@ def sidecar_blank(key: str) -> str | None:
     are NUMBERS, one per row, whose blank is ``None`` (JSON ``null``); a ``""``
     there would put a string in a numeric column.
     """
-    return None if key == "origin_complex_imaginary" else ""
+    return None if key in ("origin_complex_imaginary", IMAG_KEY) else ""
 
 
 def _is_boolean(i: Any) -> bool:
@@ -307,6 +321,8 @@ def slice_row_sidecars(metadata: Mapping[str, Any], row_indexes: Iterable[Any]) 
             out[key] = _slice_one(out[key], rows, sidecar_blank(key))
     if CELL_NOTES_KEY in out:
         out[CELL_NOTES_KEY] = _slice_notes(out[CELL_NOTES_KEY], rows)
+    if CELL_LOOKS_KEY in out:
+        out[CELL_LOOKS_KEY] = _slice_looks(out[CELL_LOOKS_KEY], rows)
     if SOURCE_ROWS_KEY in out:
         link = _slice_source_rows(out[SOURCE_ROWS_KEY], rows)
         if link is None:
@@ -351,6 +367,28 @@ def _slice_notes(raw: Any, rows: list[Any]) -> dict[str, dict[str, str]]:
     return out
 
 
+def _slice_looks(raw: Any, rows: list[Any]) -> dict[str, dict[str, Any]]:
+    """The cell looks of the kept rows, renumbered (the frontend's looks branch of
+    ``sliceRowSidecars``); a column keeps its whole-column "*" record, and a malformed sidecar reads
+    as no looks."""
+    out: dict[str, dict[str, Any]] = {}
+    if not isinstance(raw, Mapping):
+        return out
+    for col, cells in raw.items():
+        if not isinstance(cells, Mapping):
+            continue
+        kept = {
+            str(new): cells[str(old)]
+            for new, old in enumerate(rows)
+            if isinstance(old, int) and isinstance(cells.get(str(old)), Mapping) and cells[str(old)]
+        }
+        if isinstance(cells.get("*"), Mapping) and cells["*"]:
+            kept["*"] = cells["*"]
+        if kept:
+            out[str(col)] = kept
+    return out
+
+
 def drop_row_sidecars(metadata: Mapping[str, Any]) -> dict[str, Any]:
     """A copy of ``metadata`` with the row-indexed sidecars REMOVED.
 
@@ -364,5 +402,6 @@ def drop_row_sidecars(metadata: Mapping[str, Any]) -> dict[str, Any]:
     for key in ROW_INDEXED_SIDECARS:
         out.pop(key, None)
     out.pop(CELL_NOTES_KEY, None)
+    out.pop(CELL_LOOKS_KEY, None)
     out.pop(SOURCE_ROWS_KEY, None)
     return out
