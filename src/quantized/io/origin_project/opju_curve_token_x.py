@@ -76,6 +76,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from quantized.io.origin_project.opju_style_record import opju_style_record
+
 __all__ = [
     "HIDDEN_IN_ORIGIN",
     "X_FIELD",
@@ -100,7 +102,7 @@ X_FIELD = 35  # record offset of the X column id (u16 LE); marker at +2
 # Graph2: Origin plots ``Book1_A`` against ``Book1_B``). COM-checked on the
 # real files of ORIGIN_PLOT_TYPE_PARITY_PLAN items 5-7.
 _MARKERS = ((0x01, 0x60), (0x01, 0x20), (0x01, 0x50))
-_END = X_FIELD + 4  # the walk only needs to reach past the marker
+_END = X_FIELD + 4  # the marker pair ends the field
 # offset 38 (bit 0x40 set = shown): ``21`` is the only hidden form observed
 # (``21 21`` / ``30 21``), so only that exact byte reads as hidden
 _HIDDEN_BYTE = 0x21
@@ -113,49 +115,9 @@ HIDDEN_IN_ORIGIN = "hidden_in_origin"
 
 def _x_field(b: bytes, tag_pos: int) -> bytes | None:
     """Record offsets 35-38 of the curve record at ``tag_pos`` (its ``80
-    01|03 <id>`` chunk), or ``None`` unless the walk writes all four."""
-    lit = bytearray(_END)
-    have = [False] * _END
-    pos = 1  # the id chunk's skip starts after the record's offset-0 byte
-    p = tag_pos
-    n = len(b)
-
-    def put(at: int, data: bytes) -> None:
-        for k, v in enumerate(data):
-            if 0 <= at + k < _END:
-                lit[at + k] = v
-                have[at + k] = True
-
-    while p < n and pos < _END:
-        t = b[p]
-        if 0x80 <= t <= 0xBF:
-            if p + 2 > n or p + 2 + b[p + 1] > n:
-                return None
-            ln = b[p + 1]
-            skip = (t - 0x80) + 3
-            put(pos, bytes(skip))  # an elided zero run is a written zero
-            pos += skip
-            put(pos, b[p + 2 : p + 2 + ln])
-            pos += ln
-            p += 2 + ln
-        elif 0xC0 <= t <= 0xC3:
-            if p + 2 > n:
-                return None
-            run = (t - 0xC0) + 3
-            put(pos, bytes([b[p + 1]]) * run)
-            pos += run
-            p += 2
-        elif 0 < t < 0x80:
-            if p + 1 + t > n:
-                return None
-            put(pos, b[p + 1 : p + 1 + t])
-            pos += t
-            p += 1 + t
-        else:
-            return None
-    if pos < _END or not all(have[X_FIELD:_END]):
-        return None
-    return bytes(lit[X_FIELD:_END])
+    01|03 <id>`` chunk), or ``None`` unless the packed object expands to a record
+    (``opju_style_record``: the packing's own reading, nothing walked by hand)."""
+    return record_field(opju_style_record(b, tag_pos) or b"")
 
 
 def field_x_id(field: bytes | None) -> int | None:

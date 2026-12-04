@@ -428,8 +428,8 @@ def test_realdata_direction_halves_match_the_bound_columns_long_names() -> None:
     ``UB_*`` / ``XerrPlus*`` by their author."""
     from quantized.io.origin_project import figures_opju as fo
     from quantized.io.origin_project import opju_figure_curves as ofc
-    from quantized.io.origin_project.curve_style_color import opju_style_record
     from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, token_id
+    from quantized.io.origin_project.opju_style_record import opju_style_record
 
     env = os.environ.get("QZ_ORIGIN_PUBLIC_CORPUS")
     base = (
