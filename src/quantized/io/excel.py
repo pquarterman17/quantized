@@ -20,8 +20,8 @@ import openpyxl
 from openpyxl.utils.exceptions import InvalidFileException
 
 from quantized.datastruct import DataStruct
-from quantized.io._date_columns import describe_date_columns
 from quantized.io._column_marker import apply_marker, find_marker
+from quantized.io._date_columns import describe_date_columns
 from quantized.io._delimited_layout import (
     _is_data_cell,
     _looks_like_units_row,
@@ -353,7 +353,7 @@ def import_grid(
             dtype=float,
         )
 
-    # A second date column (cells that are real dates) is a date channel, by the X column's own rule.
+    # A second date column (real date cells) is a date channel, by the X column's own rule.
     date_cols = {c for c in range(n_cols) if c != time_idx and dates[keep, c].mean() >= 0.8}
     for c in date_cols:
         data[:, c] = [_epoch(grid[i][c]) if dates[i, c] else np.nan for i in keep]

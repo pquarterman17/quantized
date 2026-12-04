@@ -1,7 +1,9 @@
 """A date or time-of-day column picked as X exports as a date or clock axis, as the screen draws it.
 
-Any column, not only the sheet's own X: the importers' flags (``time_columns``), or the kind and pattern the
-figure request carries from the worksheet's column format (``x_time``; the server never sees ``columnProps``).
+Any column, not only the sheet's own X: the importers' flags (``time_columns``), or the kind and
+pattern the
+figure request carries from the worksheet's column format (``x_time``; the server never sees
+``columnProps``).
 Synthetic data only.
 """
 
@@ -57,7 +59,9 @@ def _labels(ax: Any) -> list[str]:
     return [t.get_text() for t in ax.get_xticklabels() if t.get_text()]
 
 
-def test_a_flagged_second_date_column_picked_as_x_draws_dates(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_flagged_second_date_column_picked_as_x_draws_dates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     labels = _labels(_axes(monkeypatch, _body({"time_columns": {"Stamp": "datetime"}})))
     assert labels and all(lbl.startswith("2026-03-01") for lbl in labels), labels
 
@@ -75,7 +79,9 @@ def test_a_clock_column_picked_as_x_draws_a_clock(monkeypatch: pytest.MonkeyPatc
     assert labels and all(":" in lbl and "2026" not in lbl for lbl in labels), labels
 
 
-def test_a_number_column_and_an_explicit_format_are_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_number_column_and_an_explicit_format_are_unchanged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     assert not any("2026" in lbl for lbl in _labels(_axes(monkeypatch, _body({}))))
     fixed = _body({"time_columns": {"Stamp": "datetime"}}, x_fmt={"mode": "fixed", "digits": 0})
     assert not any("2026-" in lbl for lbl in _labels(_axes(monkeypatch, fixed)))

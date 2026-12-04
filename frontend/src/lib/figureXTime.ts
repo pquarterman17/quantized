@@ -4,7 +4,7 @@
 // importers' flags, as the screen does.
 
 import { columnTimeKind } from "./columnKind";
-import { AUTO } from "./columnTimeKinds";
+import { AUTO, flagKind } from "./columnTimeKinds";
 import type { Dataset } from "./types";
 
 export interface XTimeWire {
@@ -14,6 +14,8 @@ export interface XTimeWire {
 }
 
 export function xTimeSpec(ds: Dataset | null | undefined, xKey: number | null | undefined): { x_time?: XTimeWire } {
-  const ct = ds ? columnTimeKind(ds, xKey ?? -1) : null;
+  const col = xKey ?? -1;
+  // An importer-flagged column is read by the server from the same flag: the request stays as it was.
+  const ct = ds && flagKind(ds.data.metadata, ds.data.labels, col) === null ? columnTimeKind(ds, col) : null;
   return ct && (ct.kind === "date" || ct.kind === "time") ? { x_time: { kind: ct.kind, pattern: ct.pattern === AUTO ? "" : ct.pattern } } : {};
 }

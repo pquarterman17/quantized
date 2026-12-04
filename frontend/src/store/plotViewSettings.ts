@@ -259,12 +259,14 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       get().recordMacro(`Group by channel ${groupKey ?? "none"}`, `qz.setGroupKey(${lit(groupKey)})`);
     },
     setYKeys: (picked) => {
-      // A date or time-of-day column is never a Y curve (its numbers are seconds, and Y has no date axis yet): refused with the reason.
+      // A date or time column is never a Y curve (Y has no date axis yet): refused, with the reason.
       const d = get().datasets.find((x) => x.id === get().activeId);
-      const bad = d && picked ? picked.filter((c) => timeKindAt(d.data, d.columnProps, c)) : [];
-      if (d && bad.length) get().setStatus(`not plotted on Y: ${bad.map((c) => d.data.labels[c]).join(", ")} (a date or time has no Y axis yet: use it as X)`);
-      if (picked && bad.length === picked.length && bad.length) return;
-      const yKeys = picked && picked.filter((c) => !bad.includes(c));
+      const keep = d && picked?.filter((c) => !timeKindAt(d.data, d.columnProps, c));
+      if (d && keep && keep.length < picked!.length) {
+        get().setStatus("not plotted on Y: a date or time column has no Y axis yet, use it as X");
+        if (!keep.length) return;
+      }
+      const yKeys = keep ?? picked;
       get().recordHistory("change Y channels"); set({ yKeys });
       get().recordMacro(`Y channels → ${yKeys ? yKeys.join(",") : "all"}`, `qz.setYKeys(${lit(yKeys)})`);
     },

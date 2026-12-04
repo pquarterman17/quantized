@@ -48,7 +48,7 @@ describe("a date column picked as X", () => {
 
   it("the figure spec carries the X column's kind and pattern, and nothing for a number column", () => {
     expect(xTimeSpec(ds({ columnProps: { 0: { format: FORMAT } } }), 0)).toEqual({ x_time: { kind: "date", pattern: "DD.MM.YYYY" } });
-    expect(xTimeSpec(ds({}, { time_columns: { Stamp: "datetime" } }), 0)).toEqual({ x_time: { kind: "date", pattern: "" } });
+    expect(xTimeSpec(ds({}, { time_columns: { Stamp: "datetime" } }), 0)).toEqual({}); // flagged: the server reads the same flag, the request is as it was
     expect(xTimeSpec(ds(), 1)).toEqual({});
     expect(xTimeSpec(undefined, 0)).toEqual({}); // a frozen export: the server reads the importers' flags
   });
@@ -62,7 +62,7 @@ describe("a date on Y", () => {
   it("is refused with the reason, and the other columns are drawn", () => {
     useApp.getState().setYKeys([0, 1]);
     expect(useApp.getState().yKeys).toEqual([1]);
-    expect(useApp.getState().status).toMatch(/not plotted on Y: Stamp \(a date or time has no Y axis yet: use it as X\)/);
+    expect(useApp.getState().status).toMatch(/not plotted on Y: a date or time column has no Y axis yet, use it as X/);
   });
 
   it("alone it changes nothing", () => {

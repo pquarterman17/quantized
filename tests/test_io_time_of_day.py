@@ -77,7 +77,8 @@ def test_detection_finds_clock_duration_and_dates_and_ignores_numbers() -> None:
         ["12:00:01", "2", "1:00:00", "2026-01-01T00:00:01", "b"],
         ["", "3", "n/a", "2026-01-01T00:00:02", "c"],  # missing cells do not count against
     ]
-    assert tod.time_column_kinds(rows, 5) == ["clock", None, "duration", "date", None]  # a date column is its own kind: offered as "date"
+    # a date column is its own kind: offered as "date"
+    assert tod.time_column_kinds(rows, 5) == ["clock", None, "duration", "date", None]
 
 
 def test_detection_needs_80_percent_time_cells() -> None:

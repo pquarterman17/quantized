@@ -25,7 +25,6 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import Field, StrictBool, field_validator, model_validator
 
-from quantized.routes.export_figures_xtime import XTimeFields, resolve_x_axis
 from quantized.calc.figure_group_styles import expand_grouped_series_styles
 from quantized.calc.figure_hist import hist_axis_titles
 from quantized.calc.figure_overlay_scale import mark_overlay_styles
@@ -93,6 +92,7 @@ from quantized.routes.export_figures_schema import (
     check_overlay_flags,
     reject_document_only_style_keys,
 )
+from quantized.routes.export_figures_xtime import XTimeFields, resolve_x_axis
 
 router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 

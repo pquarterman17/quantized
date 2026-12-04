@@ -109,7 +109,7 @@ def _column_kind(cells: Sequence[str]) -> str | None:
     parsed = [parse_time_of_day(c) for c in filled]
     good = [p for p in parsed if p is not None]
     if 5 * len(good) < 4 * len(filled):
-        return "date" if date_column_epochs(cells) is not None else None
+        return "date" if date_column_epochs(filled) is not None else None  # the sample only
     return "duration" if any(d for _, d in good) else "clock"
 
 
@@ -195,7 +195,7 @@ def guess_time_formats(
     out: list[str | None] = []
     for k, kind in enumerate(kinds):
         if kind == "date":
-            out.append("text")  # offered, never proposed: a guess must not move a file's default roles
+            out.append("text")  # offered, never proposed: a guess must not move default roles
         elif kind == "clock":
             cells = [r[k].strip() for r in data_tokens[:_SAMPLE] if k < len(r)]
             sure = all(_UNMISTAKABLE.search(c) for c in cells if parse_time_of_day(c))
@@ -227,7 +227,8 @@ def resolve_formats(
     out: list[str] = []
     for k, kind in enumerate(kinds):
         f = formats[k] if formats is not None and k < len(formats) else None
-        if kind is None or f is None or f not in NUMERIC_TIME_FORMATS or (f == "date") != (kind == "date"):
+        bad = f not in NUMERIC_TIME_FORMATS or (f == "date") != (kind == "date")
+        if kind is None or f is None or bad:
             out.append("text")
         else:
             out.append("seconds" if f == "clock" and kind == "duration" else f)

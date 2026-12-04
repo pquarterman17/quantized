@@ -25,7 +25,6 @@ def x_is_datetime(metadata: Mapping[str, Any], x_key: object) -> bool:
     return x_key is None and metadata.get("time_is_datetime") is True
 
 
-
 def x_time_kind(
     metadata: Mapping[str, Any],
     x_key: object,

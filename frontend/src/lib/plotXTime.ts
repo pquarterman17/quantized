@@ -10,10 +10,10 @@ import { isDateOnly } from "./dateOnly";
 import type { PlotPayload } from "./plotdata";
 import type { DataStruct } from "./types";
 
-/** `"date"` or `"time"` when column `col` (-1 = X) of `data` holds one, else null. */
+/** `"date"` or `"time"` when column `col` (-1 = X) of `data` holds one, else null: the importers' flag (`flagKind`), then the user's format. */
 export function timeKindAt(data: Pick<DataStruct, "metadata" | "labels">, props: Record<number, ColumnProps> | undefined, col: number): "date" | "time" | null {
-  const t = (k: unknown) => (k === "date" || k === "time" ? k : null);
-  return t(flagKind(data.metadata, data.labels, col)) ?? t(props?.[col]?.format?.kind);
+  const k = flagKind(data.metadata, data.labels, col) ?? props?.[col]?.format?.kind;
+  return k === "date" || k === "time" ? k : null;
 }
 
 export function xTimeFlags(ds: DataStruct, xKey: number | null, columnProps?: Record<number, ColumnProps>): Pick<PlotPayload, "xIsDate"> {

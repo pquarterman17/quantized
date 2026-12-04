@@ -20227,7 +20227,8 @@ export interface components {
         };
         /**
          * XTime
-         * @description ``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the column's display
+         * @description ``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the
+         *     column's display
          *     pattern (a closed list in ``lib/columnTime.ts``): the axis draws its own date ticks.
          */
         XTime: {

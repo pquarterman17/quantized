@@ -31681,7 +31681,7 @@
         "type": "object"
       },
       "XTime": {
-        "description": "``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the column's display\npattern (a closed list in ``lib/columnTime.ts``): the axis draws its own date ticks.",
+        "description": "``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the\ncolumn's display\npattern (a closed list in ``lib/columnTime.ts``): the axis draws its own date ticks.",
         "properties": {
           "kind": {
             "enum": [

@@ -317,7 +317,10 @@ def _parse_core(text: str, settings: ImportSettings) -> _Parsed:
             epochs = date_column_epochs([r[k] if k < len(r) else None for r in data_tokens])
             if epochs is not None:
                 matrix[:, k] = epochs
-                time_notes.append(f"Column '{names[k]}' was read as dates (UTC epoch seconds); a date with slashes is read month first.")
+                time_notes.append(
+                    f"Column '{names[k]}' was read as dates (UTC epoch seconds); "
+                    "a date with slashes is read month first."
+                )
         elif fmt != "text":
             kind = time_kinds[k] or "clock"
             cells = [r[k] if k < len(r) else "" for r in data_tokens]
