@@ -555,10 +555,7 @@ export type {
   ImportSettingsWire,
 } from "./importTypes";
 
-// Reductions wire types (WilliamsonHallResult, FftThicknessResult,
-// SuperlatticeResult, ReflectivityFftResult) moved to lib/reductionTypes.ts
-// (LIBRARY_WORKBOOK_UX_PLAN PR A1) to fund the WorkbookNode/Dataset.workbookId
-// addition below without raising this file's pinned ratchet ceiling.
+// The reductions wire types live in lib/reductionTypes.ts.
 
 export type { ErrorBinding, ErrorSide } from "./errorRoles";
 
