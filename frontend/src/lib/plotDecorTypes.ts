@@ -133,6 +133,10 @@ export interface Annotation {
     pt?: number;
     color?: string;
     fw?: number;
+    /** The font size, in points of Origin's page, of the page's own axis title next to this note (`figure.text_pt`): a statistics plot draws the
+     *  note at `pt / tp` times ITS axis-title size (Origin's letters over bars are a little smaller than its axis titles), so a note keeps its place
+     *  among the plot's own texts at the app's sizes. Absent = sized by `pt` and `fw`. v0.46.0 ignores it (SAFE-DROP). */
+    tp?: number;
     /** The note popup's own look (plan item 56, P62 to P65): font family, bold, italic, rotation in degrees (counter-clockwise,
      *  as matplotlib's `rotation`, about the point the note is placed by) and the frame's line width in points. Every key
      *  absent = today's pixels. Kept as they are by the eager sanitizer (`look` is passed through whole). v0.46.0 keeps `look`

@@ -11,7 +11,7 @@ import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenuLazy";
 import { loadObjectMenus } from "./objectMenusLoader";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
-import { hasFrame, noteFrame, type NoteFrame } from "./statNoteFrame";
+import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
 import { mountNoteHost } from "./statNoteHost";
 import { useAnnotationEdit } from "./useAnnotationEdit";
 import { useShapeEdit } from "./useShapeEdit";
@@ -105,7 +105,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       signal: stale.signal,
       host, canvas, frame, w: painted.w, h: painted.h, dpr,
       ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
-      annotations: notes.drawn.map((n) => (n.size ? { ...n, size: n.size * dpr } : n)), shapes: marks.drawn, // a size is in CSS px; the overlay draws in device px
+      annotations: notes.drawn.map((n) => { const size = n.size ?? noteSizePx(n, frame.title); return size ? { ...n, size: size * dpr } : n; }), shapes: marks.drawn, // a size is in CSS px; the overlay draws in device px
       selectedAnnotation: selA, selectedShape: selS,
       annotationEdit: a && {
         ...a,

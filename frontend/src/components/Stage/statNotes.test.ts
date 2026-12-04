@@ -9,7 +9,7 @@ import { statAxisView, type StatAxisFields } from "../../lib/statAxisView";
 import { FIGURE_MARK_PREFIX, FIGURE_NOTE_PREFIX } from "../../lib/originDataMarks";
 import { FIGURE_MARK_ID, FIGURE_NOTE_ID, pinAt, pinShift, placeOnAxis, readPin, shiftNote, shiftShape } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
-import { hasFrame, noteFrame } from "./statNoteFrame";
+import { hasFrame, noteFrame, noteSizePx } from "./statNoteFrame";
 import { statNoteExport } from "./statNoteWire";
 import { draw, type StatDrawData, type StatPainted } from "./statRender";
 
@@ -141,5 +141,14 @@ describe("the export request", () => {
   it("sends an imported note's size as a share of the plot", () => {
     const out = statNoteExport(BOX, [{ id: "n", x: 1, y: 2, text: "t", corner: true, look: { pt: 20, fw: 500, pin: "1|label:a" } }], [], undefined);
     expect((out?.notes.annotations[0] as { size_frac: number }).size_frac).toBeGreaterThan(0.03);
+  });
+
+  it("sizes an imported note against the page's own axis title: its share of the title, at this plot's title size", () => {
+    const a: Annotation = { id: "n", x: 1, y: 2, text: "A", corner: true, look: { pt: 22, tp: 26, pin: "1|label:a" } };
+    expect(noteSizePx(a, 14)).toBeCloseTo((22 / 26) * 14, 9);
+    expect(noteSizePx({ ...a, size: 18 }, 14)).toBeUndefined(); // a size the user set wins
+    expect(noteSizePx({ look: { pt: 22 } }, 14)).toBeUndefined(); // no title reference: the X-Y plot's rule
+    const out = statNoteExport(BOX, [a], [], undefined);
+    expect((out?.notes.annotations[0] as { size_title: number }).size_title).toBeCloseTo(22 / 26, 9);
   });
 });

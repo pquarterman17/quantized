@@ -31,7 +31,7 @@ function readLook<T>(raw: unknown, spec: Record<string, Rule>): T | undefined {
   return Object.keys(out).length ? (out as T) : undefined;
 }
 
-const NOTE: Record<string, Rule> = { pt: [0.01, 1000], fw: [0.01, 1e6], color: "hex", family: "str", b: "true", i: "true", rot: [-3600, 3600], bw: [0, 50], pin: "str" };
+const NOTE: Record<string, Rule> = { pt: [0.01, 1000], fw: [0.01, 1e6], tp: [0.01, 1000], color: "hex", family: "str", b: "true", i: "true", rot: [-3600, 3600], bw: [0, 50], pin: "str" };
 const SHAPE: Record<string, Rule> = { hd: ["s", "e", "se"], hl: [0.1, 100], hw: [0.1, 100], ho: "true", hk: ["bar", "sq", "ci", "di"], ds: DASH_KINDS, pin: "str" };
 const REF: Record<string, Rule> = { c: "hex", w: [0.1, 50], ds: ["solid", ...DASH_KINDS], o: [0, 1], lp: ["s", "m", "e"], la: ["a", "b"], sv: "true" };
 
