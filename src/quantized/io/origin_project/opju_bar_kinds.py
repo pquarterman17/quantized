@@ -122,7 +122,7 @@ _PROVISIONAL = frozenset(
     }
 )
 # provisional curve keys, read here and dropped
-_SCRATCH = ("plotGroup", "pieHole", TEXT_X_BAR, *SCRATCH_KEYS)
+_SCRATCH = ("plotGroup", "pieHole", "pieAzimuth", "pieCcw", TEXT_X_BAR, *SCRATCH_KEYS)
 
 
 def book_column(books: Sequence[Any], book: str, col: str) -> np.ndarray | None:

@@ -25,17 +25,28 @@ from quantized.io.origin_project.opju_bar_kinds import (
     PLOT_TYPE_NOT_DRAWN,
     apply_bar_kinds,
 )
-from quantized.io.origin_project.opju_pie import pie_hole, plot_group
+from quantized.io.origin_project.opju_pie import pie_hole, pie_spec, plot_group
 from quantized.io.origin_project.opju_plot_gates import PLOT_TYPE_OFF
 from quantized.io.origin_project.opju_plot_kinds import apply_plot_kind
 
 # ── the record ───────────────────────────────────────────────────────────────
 
 
-def _pie_record(doughnut: int = 0, hole: int = 50, start: int = 90, bar_of_pie: int = 0) -> bytes:
+def _pie_record(
+    doughnut: int = 0,
+    hole: int = 50,
+    tilt: int = 90,
+    bar_of_pie: int = 0,
+    azimuth: int = 270,
+    direction: int = 0x01,
+) -> bytes:
+    """A pie record as the specimens and the corpus hold it: tilt (byte 150), start angle
+    (u16 at 154), direction (byte 146; bit 0x20 = counter-clockwise)."""
     r = bytearray(520)
     r[PLOT_TYPE_OFF] = 225
-    r[206], r[165], r[150] = doughnut, hole, start
+    r[206], r[165], r[150] = doughnut, hole, tilt
+    r[154], r[155] = azimuth % 256, azimuth // 256
+    r[146] = direction
     r[27] = r[114] = bar_of_pie
     return bytes(r)
 
@@ -52,7 +63,9 @@ def test_pie_record_reads_the_doughnut_flag_and_hole() -> None:
     [
         _pie_record(doughnut=2),  # an unseen flag value
         _pie_record(doughnut=1, hole=0),  # a doughnut with no hole
-        _pie_record(start=0),  # another start angle
+        _pie_record(tilt=33),  # a tilted pie is a 3D pie (the 3D template's tilt)
+        _pie_record(azimuth=360),  # not an angle
+        _pie_record(direction=0x05),  # a direction byte nobody has seen
         _pie_record(bar_of_pie=4),  # TEA_ExcelGraphs' bar-of-pie
         None,
         b"\x00" * 100,
@@ -64,6 +77,46 @@ def test_pie_record_fails_closed(record: bytes | None) -> None:
     if record is not None and record[PLOT_TYPE_OFF] == 225:
         apply_plot_kind(curve, record)
         assert curve["plotType"] == "not_drawn" and "pieHole" not in curve
+
+
+@pytest.mark.parametrize(
+    ("azimuth", "ccw"),
+    [
+        (270, False), (45, False), (200, False), (300, False),
+        (45, True), (200, True), (300, True), (0, False), (359, True),
+    ],
+)
+def test_pie_start_and_direction_are_read_from_the_specimen_bytes(azimuth: int, ccw: bool) -> None:
+    """F-730: bytes 154-155 are the start (degrees clockwise from 3 o'clock; 300 needs the
+    second byte), bit 0x20 of byte 146 the counter-clockwise direction: the records of the
+    Origin-built specimens."""
+    record = _pie_record(azimuth=azimuth, direction=0x21 if ccw else 0x01)
+    assert pie_hole(record) == 0.0
+    curve: dict[str, Any] = {"book": "Bk", "x": "A", "y": "B"}
+    apply_plot_kind(curve, record)
+    assert curve["plotType"] == "pie" and curve["pieAzimuth"] == azimuth and curve["pieCcw"] is ccw
+
+
+def _spec(*starts: tuple[int, bool]) -> dict[str, Any] | None:
+    curves: list[dict[str, Any]] = []
+    for i, (az, ccw) in enumerate(starts):
+        c: dict[str, Any] = {"book": "Bk", "x": "A", "y": f"Y{i}", "plotType": "pie"}
+        c["pieHole"] = 0.4 if len(starts) > 1 else 0.0
+        c["pieAzimuth"], c["pieCcw"] = az, ccw
+        curves.append(c)
+    return pie_spec(curves, 1, None, lambda book, x: True)
+
+
+def test_pie_spec_carries_start_and_direction_only_when_they_are_not_the_default() -> None:
+    plain = _spec((270, False))
+    # figures keep their shape
+    assert plain is not None and "azimuth" not in plain and "ccw" not in plain
+    turned = _spec((45, True))
+    assert turned is not None and turned["azimuth"] == 45 and turned["ccw"] is True
+    ring = _spec((200, False), (200, False))
+    assert ring is not None and ring["azimuth"] == 200 and "ccw" not in ring
+    assert _spec((200, False), (300, False)) is None  # rings that start apart are not one doughnut
+    assert _spec((200, False), (200, True)) is None  # nor rings that run apart
 
 
 def test_plot_kind_marks_a_read_pie() -> None:
