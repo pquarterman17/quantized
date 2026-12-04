@@ -14,6 +14,7 @@ export interface PlotPayloadParams {
   active: Dataset | null | undefined;
   yScale: AxisScale;
   xScale: AxisScale;
+  y2Scale?: AxisScale | null; // the right axis' own scale: a curve on it reads its offset in decades when it is log (lib/logOffset.curveAff)
   xKey: number | null;
   yKeys: number[] | null;
   /** P1.5 "Group" well channel -- one series per level (plotGroupSplit.ts).

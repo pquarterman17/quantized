@@ -809,13 +809,13 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const t = toolPlugins();
   if (t && !xAscending) plugins.push(t.unsortedCursorPlugin());
   if (t && tool === "pan") plugins.push(t.panPlugin());
-  if (t && tool === "cursor") plugins.push(t.readoutPlugin(onReadout, payload.yShift, payload.blockRows, payload.xStep, readoutStacks(payload.series, args.seriesStyles)));
+  if (t && tool === "cursor") plugins.push(t.readoutPlugin(onReadout, payload.yShift, payload.blockRows, payload.xStep, readoutStacks(payload.series, args.seriesStyles), payload));
   if (t && tool === "measure" && args.onMeasure) {
     plugins.push(t.measurePlugin(args.onMeasure, cssVar("--accent") || "#8b5cf6"));
   }
   if (t) plugins.push(...t.gesturePlugins(tool, args, accentColor)); // Lasso Mask and Pick points
   if (t && tool === "stats" && args.onStats) {
-    plugins.push(t.statsPlugin(args.onStats, accentColor));
+    plugins.push(t.statsPlugin(args.onStats, accentColor, payload.series));
   }
   // Integrate / FWHM: when the tool is active, the plugin owns the drag AND draws
   // the committed result; otherwise a draw-only instance keeps a prior result

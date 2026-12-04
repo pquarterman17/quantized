@@ -10875,6 +10875,17 @@ export interface components {
             /** I */
             i: number;
         };
+        /** CurveOffset */
+        CurveOffset: {
+            /** X Factor */
+            x_factor?: number | null;
+            /** X Offset */
+            x_offset?: number | null;
+            /** Y Factor */
+            y_factor?: number | null;
+            /** Y Offset */
+            y_offset?: number | null;
+        };
         /** CurveRequest */
         CurveRequest: {
             /**
@@ -12049,6 +12060,11 @@ export interface components {
             axis_label_styles?: {
                 [key: string]: components["schemas"]["AxisLabelStyle"];
             } | null;
+            /**
+             * Curve Offsets
+             * @description Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.
+             */
+            curve_offsets?: (components["schemas"]["CurveOffset"] | null)[] | null;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;

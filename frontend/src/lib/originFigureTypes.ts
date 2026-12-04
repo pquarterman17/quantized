@@ -41,6 +41,9 @@ export interface OriginCurve {
    *  fields (92/92 exact across both containers). */
   lineWidth?: number;
   symbolSize?: number;
+  /** Where Origin DRAWS this curve above (or below) its data, in data units (curve_style_offset.py, F-450; never its data): the curve's own
+   *  `SeriesStyle.yOffset`, set only on a linear Y axis (on a log axis Origin's unit is not proven). */
+  yOffset?: number;
   /** How the curve looks beyond colour, width and shape (io/origin_project/curve_style_look.py,
    *  F-430 on): the line's dash (`"solid"` is stated only where proven), open or solid symbols, the
    *  symbol fill's opacity, and a symbol edge / fill colour that is not the line's. Each is the

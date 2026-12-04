@@ -23,6 +23,7 @@ export type FigureDialog =
   | { kind: "graphLayer"; id: string; draft?: import("../lib/graphLayers").GraphLayer }
   /** Gap audit 4 G1: the focused graph's colour gradient across its curves. */
   | { kind: "colorGradient" }
+  | { kind: "stackCurves" }
   /** Audit 6 M: legend formatting, from a double-click on the legend box. */
   | { kind: "legend"; id?: string } // `id`: a legend after the first (`PlotView.moreLegends`)
   /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */

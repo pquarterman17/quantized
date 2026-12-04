@@ -4,6 +4,7 @@
 // both run `layoutPointLabels` on the same inputs; the export draws exactly the
 // returned list (`overrides.point_labels`, `calc/figure_point_labels.py`).
 
+import { hasCurveOffset } from "./curveOffsetSet";
 import type { CurveLabels, LabelLook } from "./curveLabels";
 import type { FigureOverrides } from "./figureOverrides";
 import { curveLabelRecords, layoutMessage, layoutPointLabels } from "./pointLabelLayout";
@@ -50,7 +51,7 @@ export function pointLabelLayoutFor(ctx: LabelContext): LabelLayout {
     dropped: ctx.dataset ? droppedRows(ctx.dataset) : new Set<number>(),
     xKey: view.xKey,
     channels,
-    logOffset: view.yScale === "log" && styles.some((s) => !!s?.logOffset),
+    logOffset: (view.yScale === "log" && styles.some((s) => !!s?.logOffset)) || styles.some(hasCurveOffset), // decade offsets or a curve's own offset/factor
     view: {
       xScale: view.xScale,
       yScale: view.yScale,

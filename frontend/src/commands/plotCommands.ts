@@ -16,7 +16,7 @@ import { openFigureDialog } from "../store/figureDialogs";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { onLoadFailure, runLazy } from "./fileCommands";
-import { colorGradientCommand, legendFormatCommand, pasteFormatPartsCommand } from "./plotStyleCommands";
+import { colorGradientCommand, legendFormatCommand, pasteFormatPartsCommand, stackCurvesCommand } from "./plotStyleCommands";
 
 /** `lib/exchangeXY.ts` (what blocks Plot > Exchange X-Y axes, and the store guard
  *  that keeps it honest) is a lazy chunk the session starts loading with this
@@ -328,6 +328,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       run: openLayerContents,
     },
     colorGradientCommand, // origin gap audit 4 G1 (commands/plotStyleCommands.ts)
+    stackCurvesCommand, // plan item 55: each curve's own Y offset, stacked
     legendFormatCommand, // audit 6 M
     // Gap audit 3 N3 / 4 G19: the named way to set the windows' X or Y link
     // group ("link-x-axis", "link-y-axis").
