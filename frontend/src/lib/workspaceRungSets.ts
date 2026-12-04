@@ -104,3 +104,8 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
   // since a count Pareto carries only `paretoSum: false`, which the presence check does not see.
   STAT_MODE_PARETO, "StatPicks.paretoSum", "StatPicks.paretoTable",
 ])
+//
+// NESTED KEY `WorkbookNode.shortName` (a workbook's short name, lib/bookShortName.ts; inside `workbooks[]`): SAFE-DROP, classified by hand against
+// `git show v0.46.0:frontend/src/lib/workbooks.ts`. Its sanitizeWorkbooks builds each node from listed keys only (id, name, folderId, order, importedAt,
+// originBook, source), so v0.46.0 opens the file with every workbook and sheet and drops the short name on its next save; the long name (`name`)
+// is what it shows and keeps. Not gated.

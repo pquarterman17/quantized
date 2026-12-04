@@ -139,6 +139,8 @@ class OpjItem(ConsolidatedItem):
     # named ``book`` (writer.opj_bytes ``groups``).
     group: str = ""
     book: str = ""
+    # The workbook's long name (the Library name) when it differs from the short ``book``.
+    book_long: str = ""
 
 
 class OpjRequest(BaseModel):
@@ -245,7 +247,7 @@ def export_opj(req: OpjRequest) -> Response:
                 # book; the reader's "(sheet N)" title suffix is dropped.
                 meta = dict(ds.metadata)
                 meta["origin_book"] = item.book
-                long_name = str(meta.get("origin_book_long", "") or item.book)
+                long_name = item.book_long or str(meta.get("origin_book_long", "") or item.book)
                 meta["origin_book_long"] = re.sub(r" \(sheet \d+\)$", "", long_name)
                 ds = replace(ds, metadata=meta)
             elif item.name and "origin_book" not in ds.metadata:

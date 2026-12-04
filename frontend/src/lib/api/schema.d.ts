@@ -14730,6 +14730,11 @@ export interface components {
              * @default
              */
             book?: string;
+            /**
+             * Book Long
+             * @default
+             */
+            book_long?: string;
             /** Dataset */
             dataset: {
                 [key: string]: unknown;

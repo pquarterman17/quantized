@@ -52,7 +52,7 @@ export function buildWorkbookRowMenu(
       ...core(["workbook.open", "workbook.quickPlot", "workbook.configureQuickPlot", "workbook.quickPlotWith"]),
       ...(onBrowse ? core(["workbook.browse"]) : []),
     ],
-    core(["workbook.rename", "workbook.addSheet", "workbook.copy", "workbook.duplicate"]),
+    core(["workbook.rename", "workbook.shortName", "workbook.addSheet", "workbook.copy", "workbook.duplicate"]),
     [
       ...submenuItem("Source", [...core(["workbook.reimportAll", "workbook.reimportAvailable"]), ...source(["workbook.revealSource"])]),
       ...submenuItem("Move", moveItems),

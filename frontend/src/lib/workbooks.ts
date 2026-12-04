@@ -62,6 +62,8 @@ export interface WorkbookNode {
   /** Base Origin book name ("Book4", no "@N") for workbooks recovered from
    *  an Origin project import. */
   originBook?: string;
+  /** The short name the user set (lib/bookShortName.ts): an identifier, unique in the project. v0.46.0 drops it on re-save (safe-drop). */
+  shortName?: string;
 }
 
 export interface WorkbookDerivation {
@@ -339,6 +341,7 @@ export function sanitizeWorkbooks(
     if (typeof o.order === "number" && Number.isFinite(o.order)) node.order = o.order;
     if (typeof o.importedAt === "string" && o.importedAt) node.importedAt = o.importedAt;
     if (typeof o.originBook === "string" && o.originBook) node.originBook = o.originBook;
+    if (typeof o.shortName === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(o.shortName) && !out.some((w) => w.shortName?.toLowerCase() === (o.shortName as string).toLowerCase())) node.shortName = o.shortName;
     const parsedSource = parseDatasetSource(o.source, projectDir);
     if (parsedSource) node.source = { kind: "path", path: parsedSource.path };
     out.push(node);

@@ -2594,3 +2594,50 @@ def test_map_figure_figure_size_is_bounded() -> None:
     fine = client.post("/api/export/map-figure",
                        json={**_demo_map(), "kind": "heatmap", "fmt": "png", "width_in": 6})
     assert fine.status_code == 200
+
+
+def test_export_opj_names_a_workbook_by_its_short_name_and_carries_its_long_name(tmp_path):
+    """Plan item 61 (W35): a workbook with a short name is written as an Origin book of that
+    short name, its long name (the Library name) as the book's long name; a plain item is as
+    before."""
+    from quantized.io.origin_project import read_origin_books
+
+    def sheet(v: float) -> dict[str, Any]:
+        return {
+            "time": [0.0, 1.0],
+            "values": [[v], [v + 1.0]],
+            "labels": ["Y"],
+            "units": [""],
+            "metadata": {},
+        }
+
+    resp = client.post(
+        "/api/export/opj",
+        json={
+            "datasets": [
+                {
+                    "dataset": sheet(1.0),
+                    "name": "a",
+                    "group": "wb1",
+                    "book": "G3",
+                    "book_long": "Growth run 3",
+                },
+                {
+                    "dataset": sheet(5.0),
+                    "name": "b",
+                    "group": "wb1",
+                    "book": "G3",
+                    "book_long": "Growth run 3",
+                },
+                {"dataset": sheet(9.0), "name": "plain"},
+            ],
+            "filename": "project",
+        },
+    )
+    assert resp.status_code == 200
+    out = tmp_path / "project.opj"
+    out.write_bytes(resp.content)
+    books = read_origin_books(out)
+    assert [b.metadata["origin_book"] for b in books] == ["G3", "G3@2", "plain"]
+    assert books[0].metadata["origin_book_long"] == "Growth run 3"
+    assert books[2].metadata.get("origin_book_long", "plain") == "plain"
