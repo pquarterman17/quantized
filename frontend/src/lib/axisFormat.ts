@@ -205,10 +205,8 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
     ...(ticks === "in" || ticks === "out" || ticks === "both" ? { ticks } : {}),
     ...(pos(size, 72) ? { size } : {}),
     ...(base === "e" || base === "2" ? { base } : {}),
-    ...(fmt.prob === "fraction" || fmt.prob === "percent" || fmt.prob === "probit" || fmt.prob === "logit" ? { prob: fmt.prob } : {}),
-    ...(mode === "fixed" && fmt.thousands === true ? { thousands: true } : {}),
-    ...(mode === "fixed" && fmt.percent === true ? { percent: true } : {}),
-    ...(mode === "fixed" && typeof fmt.pattern === "string" && fmt.pattern.length <= 40 ? { pattern: fmt.pattern } : {}),
+    ...(/^(fraction|percent|probit|logit)$/.test(fmt.prob ?? "") ? { prob: fmt.prob } : {}),
+    ...(mode === "fixed" && { ...(fmt.thousands === true && { thousands: true }), ...(fmt.percent === true && { percent: true }), ...(typeof fmt.pattern === "string" && fmt.pattern.length <= 40 && { pattern: fmt.pattern }) }),
     ...(cleanAffix(prefix) ? { prefix: cleanAffix(prefix) } : {}),
     ...(cleanAffix(suffix) ? { suffix: cleanAffix(suffix) } : {}),
     ...(custom ? { custom } : {}),
@@ -241,7 +239,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
 /** True when `fmt` carries any Axis-dialog extra (figures-audit #6). */
 export function hasAxisExtras(fmt: AxisFormat | null | undefined): boolean {
   return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length || !!fmt.breakLook
-    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!fmt.thousands || !!fmt.percent || !!fmt.pattern);
+    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!(fmt.thousands || fmt.percent || fmt.pattern));
 }
 
 /** MAIN #24: an export request's `x_fmt`/`y_fmt` wire field — `undefined`

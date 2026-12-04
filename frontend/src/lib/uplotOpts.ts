@@ -737,7 +737,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     isBlankTitle(args.xAxisLabel)
       ? ""
       : args.xAxisLabel?.trim() ||
-        withUnit(payload.xLabel, payload.xIsDate && payload.xUnit.trim() === "s" ? "" : payload.xUnit); // a date or clock X: "s" is no unit of its ticks
+        withUnit(payload.xLabel, payload.xIsDate && payload.xUnit === "s" ? "" : payload.xUnit); // a date or clock X: "s" is no unit of its ticks
   // Resolved display label per series: an explicit rename wins, else "label (unit)".
   const labels = payload.series.map((s, i) =>
     args.seriesLabels?.[i] ?? withUnit(s.label, s.unit),

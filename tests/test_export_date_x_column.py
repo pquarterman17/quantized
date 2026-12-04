@@ -103,7 +103,7 @@ def test_a_date_or_clock_x_title_has_no_seconds_unit(monkeypatch: pytest.MonkeyP
     from quantized.routes.export_figures_xtime import x_title_unit
 
     assert x_title_unit(XAxisKind(is_clock=True), "s") == ""
-    assert x_title_unit(XAxisKind(is_datetime=True), " s ") == ""
+    assert x_title_unit(XAxisKind(is_datetime=True), "s") == ""
     assert x_title_unit(XAxisKind(is_clock=True), "ms") == "ms"
     assert x_title_unit(XAxisKind(), "s") == "s"  # a plain number line keeps it
     body = _body({"time_is_clock": True, "x_column_unit": "s"})

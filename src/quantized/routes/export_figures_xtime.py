@@ -49,4 +49,4 @@ def resolve_x_axis(ds: DataStruct, x_key: int | str | None, x_time: XTime | None
 def x_title_unit(kind: XAxisKind, unit: str) -> str:
     """The unit of an automatic X title. A date or clock X is read as one: the importer's raw
     "s" is no unit of its ticks (the screen's ``uplotOpts`` draws the same title)."""
-    return "" if (kind.is_datetime or kind.is_clock) and unit.strip() == "s" else unit
+    return "" if (kind.is_datetime or kind.is_clock) and unit == "s" else unit
