@@ -192,6 +192,7 @@ describe("a curve hidden from the legend", () => {
     const reach = errorReach(p, undefined, undefined, [{ bars: true, stack: true }, { bars: true, stack: true }, { bars: true, stack: true }])!;
     const top = reach.find((e) => e.series === 2 && e.on === 0 && e.rowsFor)!;
     expect(top.rows.map((r) => r[0])).toEqual([8, 4, 4.5]); // all three curves
-    expect(top.rowsFor!((k) => k === 1).map((r) => r[0])).toEqual(HID.plain_C.top); // the second one hidden
+    expect(top.rowsFor!((k) => k === 1)!.map((r) => r[0])).toEqual(HID.plain_C.top); // the second one hidden
+    expect(top.rowsFor!(() => false)).toBeNull(); // nothing hidden: `rows` holds
   });
 });

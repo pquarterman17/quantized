@@ -65,6 +65,7 @@ describe("the rule", () => {
   it("is the export's: both signs, or the smallest |value| under 5/6 of the largest", () => {
     for (const [values, want] of FIX.rule) expect(zeroInView(values), values.join(",")).toBe(want);
     expect(zeroInView([])).toBe(false);
+    expect(zeroInView(Array.from({ length: 400_000 }, (_, i) => 1 + i))).toBe(true); // a long column does not overflow the stack
   });
 });
 

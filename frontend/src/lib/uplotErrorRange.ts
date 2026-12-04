@@ -32,7 +32,7 @@ export interface BarEnds {
   on: "x" | number; // a Y axis: 0 = Y1, 1 = Y2, 2 = Y3 ...
   rows: number[][];
   /** The rows again with the series `hide` says are hidden left out of a stack (a stacked curve's ends); absent: `rows` always. */
-  rowsFor?: (hide: (series: number) => boolean) => number[][];
+  rowsFor?: (hide: (series: number) => boolean) => number[][] | null;
 }
 
 type Col = readonly (number | null | undefined)[];
@@ -67,7 +67,7 @@ export function errorReach(
 
 /** Widen [min, max] by `e`'s ends over rows [r0, r1], skipping ends <= `floor`. */
 function widen(e: BarEnds, min: number, max: number, r0: number, r1: number, floor: number, hide?: (series: number) => boolean): [number, number] {
-  const rows = hide && e.rowsFor ? e.rowsFor(hide) : e.rows;
+  const rows = hide && e.rowsFor?.(hide) || e.rows;
   for (let r = r0; r <= Math.min(r1, rows.length - 1); r++) {
     for (const v of rows[r]) {
       if (v <= floor) continue;
