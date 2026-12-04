@@ -34,7 +34,7 @@ export default function ProjectPropertiesDialog() {
         <label className="qzk-field-lbl" htmlFor={`${titleId}-c`}>Project comment</label>
         <textarea
           id={`${titleId}-c`}
-          className="qz-input"
+          className="qz-input qzk-textarea"
           rows={6}
           maxLength={MAX_COMMENT_CHARS}
           value={comment}

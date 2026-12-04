@@ -11,7 +11,7 @@ function NoteWindow({ note, first }: { note: ProjectNote; first: boolean }) {
   return (
     <ToolWindow id={`note-${note.id}`} title={note.name} width={420} dockable={first} onClose={() => closeNote(note.id)}>
       <textarea
-        className="qz-input qzk-note-text"
+        className="qz-input qzk-textarea qzk-note-text"
         aria-label={`Text of note ${note.name}`}
         value={note.text}
         maxLength={MAX_NOTE_CHARS}
