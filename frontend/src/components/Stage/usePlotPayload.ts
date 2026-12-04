@@ -20,6 +20,7 @@ import { hasRichErrorBindings } from "../../lib/errorRoles";
 import { channelModelingType } from "../../lib/modeling";
 import {
   categoricalXPayload,
+  categoricalYPayload,
   composeDisplayPayload,
   effectiveChannels,
   fetchPlot,
@@ -278,7 +279,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // categoricalTickFormatter draws real tick names instead of the raw channel
   // numbers. A primitive, so a `channelTypes` edit refetches only when it
   // changes THIS. No-op for a continuous x/time axis (xKey === null).
-  const xType = active && xKey != null ? channelModelingType(active, xKey) : "continuous";
+  const xType = p.xCategory ? "ordinal" : active && xKey != null ? channelModelingType(active, xKey) : "continuous";
 
   useEffect(() => {
     let cancelled = false;
@@ -310,7 +311,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       columnProps,
     ).then((raw) => {
       if (cancelled) return;
-      const cat = categoricalXPayload(raw, data, xKey, xType), withCategories = blockRows ? { ...cat, blockRows } : cat;
+      const cat = categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), withCategories = blockRows ? { ...cat, blockRows } : cat;
       // P1.5: group split (P1.4: or the encoded one) runs LAST, client-side, on the never-decimated fetch.
       const composed = encoded
         ? encoded.apply(withCategories)
@@ -335,6 +336,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     data,
     activeId,
     xType,
+    p.yCategory,
     p.yScale,
     p.xScale,
     fetchChannels,
@@ -399,7 +401,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     )
       .then((raw) => {
         if (cancelled) return;
-        const cat = categoricalXPayload(raw, data, xKey, xType), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
+        const cat = categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
         setFetched({ payload: base ? withFullXSpan(windowed, base) : windowed, datasetId: activeId });
       })
       .catch(() => {
@@ -413,7 +415,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     };
     // `payload` is read but NOT listed — see this effect's header comment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchLim, data, activeId, xType, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
+  }, [fetchLim, data, activeId, xType, p.yCategory, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
 
   // #36 / G4: the canonical-role error spans -- see usePlotPayloadLogOffsets.ts's
   // `useOffsetErrorSpans` for the document-vs-dataset authority rule.
@@ -422,6 +424,10 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   );
   // Waterfall X step: LAST, over the composed payload + its row-aligned companions; refused with a split, as on the wire.
   const shown = useWaterfallX(displayPayload, payload, waterfallDx, { errorBars, errorSpans, colorByColumns }, curve);
+
+  const own = plotted.find((c) => !p.y2Keys?.includes(c));
+  // the sheet and the columns the axes show: tick labels taken from a column read it (lib/labelColumn.ts)
+  const labelled = useMemo(() => (shown.displayPayload && data ? { ...shown.displayPayload, labelSrc: { data, x: xKey ?? -1, y: own } } : shown.displayPayload), [shown.displayPayload, data, xKey, own]);
 
   return {
     payload,
@@ -432,5 +438,6 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     legendLabels: encodedLists?.labelList,
     hidden,
     ...shown, // displayPayload + errorBars/errorSpans/colorByColumns, X-offset laid out when set
+    displayPayload: labelled,
   };
 }

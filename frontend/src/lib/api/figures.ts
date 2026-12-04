@@ -91,6 +91,9 @@ export interface FigureSpec {
   x_time?: { kind: "date" | "time"; pattern: string };
   /** The left Y axis' kind, when every curve on it is a date or time column (lib/figureXTime.ts). */
   y_time?: { kind: "date" | "time"; pattern: string };
+  /** The levels of a category X / left Y (lib/figureCatSpec.ts). */
+  x_cat?: { values: number[]; labels: string[] };
+  y_cat?: { values: number[]; labels: string[] };
   y_keys?: (number | string)[];
   x_log?: boolean;
   y_log?: boolean;

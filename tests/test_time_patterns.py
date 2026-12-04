@@ -90,3 +90,25 @@ def test_the_export_route_reads_the_column_pattern(monkeypatch: pytest.MonkeyPat
     labels = [t.get_text() for t in ax.get_xticklabels() if t.get_text()]
     ok = all(len(x) == 10 and x[2] == "." and x.endswith(".2026") for x in labels)
     assert labels and ok, labels
+
+
+def test_am_pm_clock_labels_do_not_touch() -> None:
+    """The clock step knows the pattern's width: "11:00 AM" labels keep a gap in the export."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from quantized.calc.figure_ticks import apply_tick_formats
+
+    fig, ax = plt.subplots(figsize=(4.0, 3.0), dpi=100)
+    ax.plot([8 * 3600.0, 16 * 3600.0], [0, 1])
+    fmt = {"mode": "clock", "digits": 2, "timeKind": "time", "timePattern": "h:MM AM/PM"}
+    apply_tick_formats(ax, fmt, None)
+    fig.canvas.draw()
+    boxes = [
+        t.get_window_extent() for t in ax.get_xticklabels() if t.get_text() and t.get_visible()
+    ]
+    assert len(boxes) >= 2
+    gaps = [b.x0 - a.x1 for a, b in zip(boxes, boxes[1:], strict=False)]
+    assert min(gaps) >= 6, gaps

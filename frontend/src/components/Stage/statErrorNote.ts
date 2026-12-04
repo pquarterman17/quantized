@@ -11,6 +11,8 @@
 // for a median / no summary marker, or for "none". There is no separate
 // toggle: the note's opt-out is the error bars' own "none".
 
+import { notchFolds } from "../../lib/boxGlyph";
+import { lookOf } from "../../lib/boxLook";
 import { boxRuleNote } from "../../lib/boxRule";
 import { errorBarNote } from "../../lib/statMarks";
 import { barErrorHalf, drawMarks, summaryErrorBounds } from "./statDrawMarks";
@@ -49,8 +51,16 @@ function boxRuleFootnote(draw: StatDrawData | null, facets: readonly FacetDraw[]
   return shown && !isPlainDraw(shown) && shown.mode !== "bar" ? boxRuleNote(drawMarks(shown).boxRule) : null;
 }
 
+/** Where a notched box's notch passes its quartiles the outline folds over itself, as matplotlib draws it; the figure says so. */
+function notchFootnote(draw: StatDrawData | null, facets: readonly FacetDraw[] | null): string | null {
+  if (facets || !draw || isPlainDraw(draw) || draw.mode !== "box") return null;
+  const looks = drawMarks(draw).boxLooks;
+  const folded = draw.boxes.filter((b) => lookOf(looks, b.label)?.style === "notched" && notchFolds(b)).length;
+  return folded ? `Notches fold where they pass the quartiles (${folded} of ${draw.boxes.length} boxes).` : null;
+}
+
 /** The figure's footnote: which error bar is drawn and, for a box, which quartile / whisker rule (one text, screen and export). */
 export function figureErrorNote(draw: StatDrawData | null, facets: readonly FacetDraw[] | null): string | null {
   const drawn = facets ? facets.map((f) => f.draw) : [draw];
-  return [errorBarFootnote(draw, facets), boxRuleFootnote(draw, facets), scaleNote(drawn)].filter((t) => t).join(" ") || null;
+  return [errorBarFootnote(draw, facets), boxRuleFootnote(draw, facets), notchFootnote(draw, facets), scaleNote(drawn)].filter((t) => t).join(" ") || null;
 }

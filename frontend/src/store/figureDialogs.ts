@@ -52,6 +52,7 @@ export type FigureDialog =
   | { kind: "regionShade"; id: string }
   /** Wave 50: the look (fill, pattern, border, colour) of one series of the Stat Stage's bar chart, by the series' name. */
   | { kind: "statBar"; series: string }
+  | { kind: "statBox"; label: string }
   | null;
 
 export const useFigureDialog = create<{ open: FigureDialog }>(() => ({ open: null }));
