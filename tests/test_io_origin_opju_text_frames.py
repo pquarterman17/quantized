@@ -455,7 +455,13 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
                 boxes = _text_boxes(layer)  # a Text object that is the legend too (F-640)
                 assert boxes or legend.get("exists") and legend.get("show") == 1, where
                 want = _expected_labels(legend, fig["layer"], boxes)
-                assert [_ascii(x) for x in out.legend_labels] == want, where
+                # a caption the sanitiser cannot draw is the plot's own `%(n)` (F-642)
+                assert len(out.legend_labels) == len(want), where
+                got = [
+                    w if x == f"%({i})" else _ascii(x)
+                    for i, (x, w) in enumerate(zip(out.legend_labels, want, strict=True), 1)
+                ]
+                assert got == want, where
                 checked["legend"] += 1
             shown = {
                 _ascii(clean_richtext(line.strip()))

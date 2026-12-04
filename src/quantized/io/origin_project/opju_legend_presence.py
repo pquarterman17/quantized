@@ -32,7 +32,7 @@ from quantized.io.origin_project.opju_figure_text import _object_headers
 from quantized.io.origin_project.opju_legend_names import adopted_legends
 from quantized.io.origin_project.opju_text_records import text_records
 
-__all__ = ["apply_legend_listing", "legend_presence"]
+__all__ = ["adopted_legend_pt", "apply_legend_listing", "legend_presence"]
 
 
 def legend_presence(b: bytes, start: int, end: int) -> dict[str, Any]:
@@ -50,6 +50,16 @@ def legend_presence(b: bytes, start: int, end: int) -> dict[str, Any]:
     if len(flags) == 1 and flags[0] in _HIDDEN:
         return {"show_legend": False}
     return {}
+
+
+def adopted_legend_pt(b: bytes, start: int, end: int) -> dict[str, int]:
+    """``{"legend": size}``: the point size of a layer's single ``Text`` object adopted as its
+    legend (F-640), when the layer has no ``Legend`` object and the record states a size."""
+    headers = _object_headers(b, start, end)
+    if any(n.lower() == "legend" for _, n in headers):
+        return {}
+    found = adopted_legends(headers, text_records(b, start, end))
+    return {"legend": found[0][1].font} if len(found) == 1 and found[0][1].font > 0 else {}
 
 
 def apply_legend_listing(figs: list[dict[str, Any]]) -> list[dict[str, Any]]:

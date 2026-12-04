@@ -20,9 +20,9 @@ from opju_text_builder import text_object
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.opju_figure_text import _object_headers, routed_figure_text
 from quantized.io.origin_project.opju_legend_names import adopted_legends, merge_legend_lines
-from quantized.io.origin_project.opju_legend_presence import legend_presence
+from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt, legend_presence
 from quantized.io.origin_project.opju_text_frames import with_framed_text
-from quantized.io.origin_project.opju_text_records import layer_text_pt, text_records
+from quantized.io.origin_project.opju_text_records import text_records
 
 GEOM = ((0.0, 10.0, 100.0, 200.0), False, False, (1000, 500, 5400, 4000))
 AXES = (text_object("XB", "x"), text_object("YL", "y"))
@@ -148,7 +148,10 @@ def test_the_routed_scan_reads_the_text_legend_too() -> None:
 
 def test_the_point_size_of_a_text_legend_is_the_legends() -> None:
     b = _window(text_object("Text6", LEGEND_TEXT, font=30), *AXES)
-    assert layer_text_pt(b, 0, len(b)).get("text_pt", {}).get("legend") == 30
+    assert adopted_legend_pt(b, 0, len(b)) == {"legend": 30}
+    both = (text_object("Legend", LEGEND_TEXT, font=30), text_object("Text6", LEGEND_TEXT))
+    legend = _window(*both, *AXES)
+    assert adopted_legend_pt(legend, 0, len(legend)) == {}  # a Legend object keeps its own
 
 
 def test_merge_lines_drops_repeated_plots_and_later_titles() -> None:
