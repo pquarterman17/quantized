@@ -3,6 +3,7 @@
 
 import type { CmapSpec, ColormapName } from "../../../lib/colormap";
 import { COLORMAPS } from "../../../lib/colormap";
+import type { MapKind, MapLevelsLook, MapLinesLook } from "../../../lib/mapLookContour";
 import { cleanMapLook, hexOf, type MapBarLook, type MapLook, PALETTE_CHOICES, type PaletteStop, rampColour } from "../../../lib/mapLook";
 
 export const CHOICE_PAGE = "page";
@@ -18,6 +19,10 @@ export interface ColourDraft {
   over: string | undefined;
   bad: string | undefined;
   bar: MapBarLook;
+  /** undefined = the Contour toggle decides (a map saved before kinds). */
+  kind: MapKind | undefined;
+  levels: MapLevelsLook;
+  lines: MapLinesLook;
 }
 
 /** The popup's starting point: the saved look, with what the map draws today as the choice. */
@@ -32,6 +37,9 @@ export function draftOf(colormap: ColormapName, look: MapLook | undefined, hasPa
     over: p?.over,
     bad: p?.bad,
     bar: { ...look?.bar },
+    kind: look?.kind,
+    levels: { ...look?.levels },
+    lines: { ...look?.lines },
   };
 }
 
@@ -52,7 +60,7 @@ export function storeOf(d: ColourDraft, colormap: ColormapName, hasPage: boolean
     ...(d.over ? { over: d.over } : {}),
     ...(d.bad ? { bad: d.bad } : {}),
   };
-  return { colormap: next, look: cleanMapLook({ palette, bar: d.bar }) };
+  return { colormap: next, look: cleanMapLook({ palette, bar: d.bar, kind: d.kind, levels: d.levels, lines: d.lines }) };
 }
 
 /** `n` evenly spaced stops sampled from a ramp: the starting list of "own colours". An imported page's list keeps its own stops. */

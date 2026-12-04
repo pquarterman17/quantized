@@ -117,9 +117,16 @@ describe("mapFigureBody", () => {
     ]);
   });
 
-  it("a contour overlay exports as filled contours with the overlay's levels", () => {
-    const b = mapFigureBody(payload, { ...view, contour: { on: true, levelCount: 6, scale: "log" } }, opts);
-    expect(b).toMatchObject({ kind: "contourf", levels: 6, level_scale: "log" });
+  it("a contour overlay exports as the heat map with the overlay's lines (the screen draws lines, not fills)", () => {
+    const b = mapFigureBody(payload, { ...view, contour: { on: true, levelCount: 6, scale: "linear" } }, opts);
+    expect(b.kind).toBe("heatmap");
+    const c = b.look?.contour;
+    expect(c).toMatchObject({ kind: "heatLines", palette: false, width: 1, alpha: 0.8 });
+    expect(c?.levels?.length).toBeGreaterThan(1);
+    expect(c?.fill_levels).toBeUndefined();
+    // the levels are the canvas's, none at the data's own lowest or highest value
+    expect(c?.levels?.every((v) => v > (payload.zMin as number) && v < (payload.zMax as number))).toBe(true);
+    expect(mapFigureBody(payload, view, opts).look).toBeUndefined();
   });
 });
 

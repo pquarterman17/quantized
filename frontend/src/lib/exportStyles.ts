@@ -155,7 +155,7 @@ export function buildExportStyles(
     if (st?.connect) spec.connect = st.connect;
     if (st?.bars) spec.bars = st.bars;
     if (st && (st.bars || st.fill || st.hist)) Object.assign(spec, lookWire(st, pos[i] ?? i)); // wave 50: fill, pattern, border, bar width
-    if (st) Object.assign(spec, kindsWire(st)); // wave 52: fill baseline, 100 % stack, side by side
+    if (st) Object.assign(spec, kindsWire(st, pos[i] ?? i)); // wave 52: fill baseline, 100 % stack, side by side
     if (st?.stack) spec.stack = true;
     if (st?.stack && st.stackTotal) spec.stack_total = true; // item 24
     if (st?.float) spec.float = st.float; // floating column: low / high end (calc.figure_bars.floating_series)

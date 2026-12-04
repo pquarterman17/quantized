@@ -25,15 +25,19 @@ function tileLines(pattern: string, g: number): string {
 interface SwatchProps {
   style: SeriesStyle;
   color: string;
+  /** The legend look's swatch length in ems (`LegendSample`'s `lenEm`); absent = 24 units. */
+  lenEm?: number;
 }
 
 /** A histogram series with no look of its own: the plain translucent box in its colour, as the export draws it. */
 const PLAIN: BarLook = { patternWidth: DEFAULT_PATTERN_WIDTH, patternGap: DEFAULT_PATTERN_GAP };
+/** A bar curve with no look of its own: the export's plain bar, a box in the curve's colour at 0.7 with no border. */
+const PLAIN_BAR: BarLook = { ...PLAIN, edge: "none" };
 
 /** The swatch as a component (it needs a unique id for its pattern). */
-export function BarSwatch({ style, color }: SwatchProps): ReactElement | null {
+export function BarSwatch({ style, color, lenEm }: SwatchProps): ReactElement | null {
   const id = useId();
-  const look = barLookSpec(style) ?? (style.hist ? PLAIN : null);
+  const look = barLookSpec(style) ?? (style.hist ? PLAIN : style.bars ? PLAIN_BAR : null);
   if (!look) return null;
   const alpha = look.alpha ?? 0.7;
   const fill = look.fill === "none" ? "none" : css(look.fill ?? color);
@@ -42,7 +46,8 @@ export function BarSwatch({ style, color }: SwatchProps): ReactElement | null {
   const w = (bars ? look.edgeWidth : null) ?? Math.min(2, style.width ?? 1.5);
   const g = snappedGap(look.patternGap);
   const ink = css(look.patternColor ?? (edge !== "none" ? edge : color));
-  const box = { x: 2.5, y: 1.5, width: 19, height: 9 };
+  const wide = lenEm ? Math.round(lenEm * 15) : 24;
+  const box = { x: 2.5, y: 1.5, width: wide - 5, height: 9 };
   const kids: ReactElement[] = [h("rect", { key: "f", ...box, fill, fillOpacity: fill === "none" ? 0 : alpha, stroke: "none" })];
   if (look.pattern) {
     const pid = `qzk-pat${id.replace(/:/g, "")}`;
@@ -53,11 +58,11 @@ export function BarSwatch({ style, color }: SwatchProps): ReactElement | null {
     kids.push(h("rect", { key: "p", ...box, fill: `url(#${pid})`, stroke: "none" }));
   }
   if (edge !== "none" && w > 0) kids.push(h("rect", { key: "e", ...box, fill: "none", stroke: edge, strokeWidth: Math.min(2.5, w) }));
-  return h("svg", { className: "ln qzk-legend-sample", viewBox: "0 0 24 12", "aria-hidden": true, "data-bar": "true", "data-line": "false", "data-marker": "none" }, ...kids);
+  return h("svg", { className: "ln qzk-legend-sample", viewBox: `0 0 ${wide} 12`, "aria-hidden": true, "data-bar": "true", "data-line": "false", "data-marker": "none" }, ...kids);
 }
 
 /** The swatch element of a bar / area series that has a look, else null (the plain swatch is drawn). */
-export function barSwatch(style: SeriesStyle | undefined, color: string): ReactElement | null {
-  if (!style || !(style.bars || style.hist || (style.fill && style.fill !== "none")) || !(barLookSpec(style) || style.hist)) return null;
-  return h(BarSwatch, { style, color });
+export function barSwatch(style: SeriesStyle | undefined, color: string, lenEm?: number): ReactElement | null {
+  if (!style || !(style.bars || style.hist || (style.fill && style.fill !== "none")) || !(barLookSpec(style) || style.hist || style.bars)) return null;
+  return h(BarSwatch, { style, color, lenEm });
 }

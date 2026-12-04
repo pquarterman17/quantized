@@ -19,6 +19,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.figure_axes_late import apply_late_layers
 from quantized.calc.figure_bar_kinds import apply_axis_fills, apply_percent_limits
+from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_colorscatter import MARKER_CODES as _MARKER
 from quantized.calc.figure_colorscatter import (
     draw_color_scatter as _draw_color_scatter,
@@ -38,6 +39,7 @@ from quantized.calc.figure_legend_order import (
 )
 from quantized.calc.figure_origin_page import finish_origin, parse_origin_figure, prepare
 from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides
+from quantized.calc.figure_paint_order import CurveOrder
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_step import drawstyle as step_drawstyle
@@ -165,7 +167,9 @@ def draw_series_axes(
     resolved_y_scale = resolve_axis_scale(y_scale, y_log)
     plain = resolved_y_scale == "log"  # a 100 % stack cannot show 0 on a log axis
     series, series_styles = stacked_series(xv, series, series_styles, percent_ok=not plain)
+    order = CurveOrder(ax)  # a later curve covers an earlier one, as on screen
     for i, (label, y) in enumerate(series):
+        order.mark()
         spec = series_styles[i] if series_styles and i < len(series_styles) else None
         yv = np.asarray(y, dtype=float)
         if spec and spec.get("color_by") is not None:
@@ -181,7 +185,9 @@ def draw_series_axes(
         collect_drop(drops, xv, yv, spec, color)
         _apply_fill(ax, *fill_xy(line, xv, yv, spec), series, i, spec, color)
         artists.append(line)
+    order.close()  # the curves end here: the error bars below are not a curve's
     apply_error_bars(ax, xv, series, error_spans, artists, series_styles)
+    order.apply()
     tag_series_slots(artists)  # the legend's waterfall row order (figure_legend_order)
     apply_axis_scale(ax, "x", resolved_x_scale)
     apply_axis_scale(ax, "y", resolved_y_scale)
@@ -211,6 +217,7 @@ def draw_series_axes(
     apply_axis_style(ax, "y", y_fmt, side="left", grid_alpha=st.grid_alpha)
     apply_percent_limits(ax, ov, series_styles, resolved_y_scale)  # a 100 % stack runs 0 to 100
     apply_axis_fills(ax)  # a fill down to the axis or to a value needs the final limits
+    apply_bar_values(ax)  # the value on each bar, where the limits are final
     apply_drop_lines(ax, drops)  # needs the final limits
     if ov.get("inset"):
         warn_marks_not_drawn(series_styles, "the inset", ("size_by", "drop_lines"))

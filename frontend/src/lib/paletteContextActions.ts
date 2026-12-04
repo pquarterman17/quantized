@@ -18,6 +18,7 @@
 //    not at the store level — nothing to read from `useApp.getState()` here.
 // Both are future work for whenever those selections gain a store-level home.
 
+import "../store/moreActionsWarm";
 import {
   annotationActions,
   shapeActions,

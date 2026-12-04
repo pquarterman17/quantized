@@ -14,6 +14,7 @@
 import { toast } from "./toasts";
 import type { CellEditSlice } from "./cellEditRun";
 import { lazyActions } from "./lazyActions";
+import { warmMoreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 
 export type { CellEditSlice } from "./cellEditRun";
@@ -23,8 +24,10 @@ type SliceGet = () => AppState;
 
 let loader: ReturnType<typeof lazyActions<CellEditSlice, keyof CellEditSlice>> | null = null;
 
-/** Start loading the cell-edit bodies (a no-op once loaded). */
-export const warmCellEdit = (): Promise<void> => loader?.warm() ?? Promise.resolve();
+/** Start loading the cell-edit bodies (a no-op once loaded). The worksheet also calls the on-demand row
+ *  exclusion and selection actions (store/moreActionsRun.ts), so this one warm point starts that load too
+ *  (bundle diet slice 39). */
+export const warmCellEdit = (): Promise<void> => (void warmMoreActions(), loader?.warm() ?? Promise.resolve());
 
 /** Test-only: forget the loaded bodies so a spec can exercise the cold path. */
 export const resetCellEditForTests = (): void => loader?.resetForTests();

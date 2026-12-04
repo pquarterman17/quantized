@@ -99,8 +99,9 @@ describe("the real stage, the real popup, the real export", () => {
     await mounted();
     fireEvent.doubleClick(host(), { clientX: 10, clientY: 200 });
     await screen.findByRole("dialog");
-    expect(screen.getByLabelText("Y axis Type")).toBeDisabled();
-    expect(screen.getByLabelText("Y axis Type").getAttribute("title")).toMatch(/not drawn on statistics plots/i);
+    expect(screen.getByLabelText("Y axis Type")).toBeEnabled(); // a box draws on a log scale
+    expect([...screen.getByLabelText("Y axis Type").querySelectorAll("option")].map((o) => o.value)).toEqual(["linear", "log", "ln", "log2"]);
+    expect(screen.getByLabelText("Y axis Anchor ticks at").getAttribute("title")).toMatch(/not drawn on statistics plots/i);
     expect(screen.getByLabelText("Y axis Anchor ticks at")).toBeDisabled();
     expect(screen.getByLabelText("Y axis From")).toBeEnabled();
     expect(screen.getByLabelText("Y axis Label prefix")).toBeEnabled();

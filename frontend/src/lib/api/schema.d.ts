@@ -9570,7 +9570,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -12061,7 +12061,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -14145,6 +14145,53 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * MapLookContour
+         * @description The resolved contours of the map (kind, every level with its tier, the line style, the label
+         *     texts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).
+         */
+        MapLookContour: {
+            /**
+             * Alpha
+             * @default 1
+             */
+            alpha?: number;
+            /** Bar Tick Text */
+            bar_tick_text?: string[] | null;
+            /** Bar Ticks */
+            bar_ticks?: number[] | null;
+            /** Colour */
+            colour?: string | null;
+            /** Dashes */
+            dashes?: (number[] | null)[] | null;
+            /** Fill Levels */
+            fill_levels?: number[] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heatLines" | "filled" | "filledLines" | "lines";
+            /** Label Colour */
+            label_colour?: string | null;
+            /** Label Size Pt */
+            label_size_pt?: number | null;
+            /** Label Text */
+            label_text?: string[] | null;
+            /** Levels */
+            levels: number[];
+            /**
+             * Palette
+             * @default false
+             */
+            palette?: boolean;
+            /** Tiers */
+            tiers: number[];
+            /**
+             * Width
+             * @default 1
+             */
+            width?: number;
+        };
         /** MapLookStop */
         MapLookStop: {
             /** At */
@@ -14159,6 +14206,7 @@ export interface components {
             bar?: components["schemas"]["MapBarStyle"] | null;
             /** Centre */
             centre?: number | null;
+            contour?: components["schemas"]["MapLookContour"] | null;
             /** Over */
             over?: string | null;
             /** Stops */
@@ -18979,7 +19027,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -19691,6 +19739,57 @@ export interface components {
             c_measured: number;
             /** C Relaxed */
             c_relaxed?: number | null;
+        };
+        /**
+         * TextFontStyle
+         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look
+         *     (``calc.figure_legend_look``): text family and colour, frame, background, columns, swatch
+         *     length and row gap in ems, and the rows listed (display slots, in order). Absent = the
+         *     preset's.
+         */
+        TextFontStyle: {
+            /** Bg */
+            bg?: string | null;
+            /** Bg Alpha */
+            bg_alpha?: number | null;
+            /** Bold */
+            bold?: boolean | null;
+            /** Color */
+            color?: string | null;
+            /** Columns */
+            columns?: number | null;
+            /** Family */
+            family?: string | null;
+            /** Frame Color */
+            frame_color?: string | null;
+            /**
+             * Frame Width
+             * @description Points.
+             */
+            frame_width?: number | null;
+            /** Hide */
+            hide?: number[] | null;
+            /** Italic */
+            italic?: boolean | null;
+            /** One Row */
+            one_row?: boolean | null;
+            /**
+             * Row Gap
+             * @description Ems of the legend font.
+             */
+            row_gap?: number | null;
+            /** Rows */
+            rows?: number[] | null;
+            /**
+             * Size
+             * @description Font size in points (the Stage sends canvas px x 0.75, as for an annotation).
+             */
+            size?: number | null;
+            /**
+             * Swatch Len
+             * @description Ems of the legend font.
+             */
+            swatch_len?: number | null;
         };
         /** ThermalMismatchRequest */
         ThermalMismatchRequest: {
@@ -20499,6 +20598,11 @@ export interface components {
         };
         /** _Side */
         _Side: {
+            /** Domain */
+            domain?: [
+                number,
+                number
+            ] | null;
             fmt?: components["schemas"]["_Fmt"] | null;
             grid?: components["schemas"]["_Grid"] | null;
             /** Lim */
@@ -20516,8 +20620,16 @@ export interface components {
              * @default false
              */
             reversed?: boolean;
+            /**
+             * Scale
+             * @default linear
+             * @enum {string}
+             */
+            scale?: "linear" | "log" | "ln" | "log2";
             /** Step */
             step?: number | null;
+            /** Ticks */
+            ticks?: number[] | null;
             /**
              * Title
              * @default

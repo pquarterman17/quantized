@@ -24,6 +24,7 @@ from quantized.calc.figure_bar_kinds import (
     side_geometry,
 )
 from quantized.calc.figure_bar_look import apply_look, bar_fraction, read_look
+from quantized.calc.figure_bar_values import VALUES_ATTR, read_bar_value, values_of
 from quantized.calc.figure_hist import resolve_hist
 from quantized.calc.figure_warnings import note_figure_warning
 
@@ -112,7 +113,7 @@ def stacked_series(
                 top = np.where(valid, 100.0 * (total + yv) / whole, np.nan)
                 low = np.where(valid, 100.0 * total / whole, np.nan)
             out.append((label, top))
-            styles.append({**spec, "stack_base": low, "stack_true": total + yv})
+            styles.append({**spec, "stack_base": low, "stack_true": total + yv, "stack_own": yv})
         else:
             out.append((label, total + yv))  # NaN where this series has no value
             styles.append({**spec, "stack_base": total.copy()})
@@ -160,6 +161,7 @@ def draw_series(
         base = spec.get("stack_base")  # stacked: yv is the new total; floating: the low values
         floor = np.zeros(len(xv)) if base is None else np.asarray(base, dtype=float)
         keep = np.isfinite(xv) & np.isfinite(yv) & np.isfinite(floor)
+        valued = read_bar_value(spec)  # wave 52: the value written on each bar (figure_bar_values)
         look = read_look(spec)  # wave 50: fill, pattern, border, bar width (figure_bar_look)
         slot = bar_slot(xv)
         side = side_geometry(spec, slot or 1.0)  # side by side: narrower, off the X by its place
@@ -168,6 +170,12 @@ def draw_series(
             xv[keep] + shift, (yv - floor)[keep], width=width,
             label=label, color=kw.get("color"), alpha=None if look else 0.7, bottom=floor[keep],
         )
+        if valued:
+            length = yv - floor  # a stacked bar's own segment, a floating bar's length, a share
+            own = np.asarray(spec["stack_own"], dtype=float) if "stack_own" in spec else length
+            share = length if "stack_true" in spec else None
+            both = values_of(own[keep], None if share is None else share[keep], valued)
+            setattr(bars, VALUES_ATTR, (valued, both))
         if slot is not None:
             setattr(bars, SLOT_ATTR, slot)  # figure_bar_kinds.bar_room
         if not spec.get("float_low") and spec.get("float") is None:  # not a floating column
