@@ -74,7 +74,8 @@ describe("results log", () => {
     render(<ResultsLogSection />);
     fireEvent.click(await screen.findByRole("button", { name: /Results log/ }));
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(resultsLogAsText(entries)));
+    await waitFor(() => expect(useApp.getState().status).toMatch(/copied the results log/));
+    expect(writeText).toHaveBeenCalledWith(resultsLogAsText(entries));
     expect(resultsLogAsText(entries)).toMatch(/\] Fit\n {2}data: run1\.dat\n {2}a = 1\n$/);
     URL.createObjectURL = vi.fn(() => "blob:x");
     URL.revokeObjectURL = vi.fn();
