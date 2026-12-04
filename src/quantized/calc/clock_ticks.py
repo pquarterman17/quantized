@@ -27,9 +27,33 @@ _DAY = 86_400.0
 #: Tick increments a clock axis steps by, in seconds (then whole days by
 #: 1-2-5 multiples). The same table as `clockTicks.ts`'s `CLOCK_STEPS`.
 CLOCK_STEPS = (
-    0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5,
-    1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800,
-    3600, 7200, 10800, 21600, 43200, 86400,
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.2,
+    0.5,
+    1,
+    2,
+    5,
+    10,
+    15,
+    30,
+    60,
+    120,
+    300,
+    600,
+    900,
+    1800,
+    3600,
+    7200,
+    10800,
+    21600,
+    43200,
+    86400,
 )
 
 
@@ -86,8 +110,9 @@ class ClockLocator(Locator):
     ``nbins`` across the view -- matplotlib's own 1-2-5 locator would put
     them at 5000 s (01:23:20)."""
 
-    def __init__(self, nbins: int = 7) -> None:
+    def __init__(self, nbins: int = 7, vertical: bool = False) -> None:
         self.nbins = nbins
+        self.vertical = vertical  # a Y axis: a step wherever labels are 30 px apart (the screen's)
 
     def __call__(self) -> Any:
         if self.axis is None:
@@ -99,7 +124,11 @@ class ClockLocator(Locator):
         lo, hi = sorted((float(vmin), float(vmax)))
         if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo:
             return [lo]
-        step = clock_step((hi - lo) / self.nbins)
+        bins = float(self.nbins)
+        axes = getattr(self.axis, "axes", None)
+        if self.vertical and axes is not None:
+            bins = max(1.0, float(axes.bbox.height) / 30.0)
+        step = clock_step((hi - lo) / bins)
         first = math.ceil(lo / step - 1e-9) * step
         n = min(int((hi - first) / step + 1e-9) + 1, 1000)
         return [first + i * step for i in range(n)]

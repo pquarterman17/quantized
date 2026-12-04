@@ -138,7 +138,7 @@ export interface PlotMenuContext {
   openDetails?: (channel: number) => void;
   /** Gap audit 3 N2: the data point under the right-click (`row` = its
    *  dataset row) and a toggle masking / unmasking just that point. */
-  pointUnder?: { row: number; excluded: boolean; toggle: () => void; refused?: string };
+  pointUnder?: { row: number; excluded: boolean; toggle: () => void; refused?: string; format?: () => void };
   /** Item 38: "Change Y / X / Worksheet" and "Hide others" for the curve
    *  under the cursor (components/Stage/curveRebindMenu.ts), spliced after "Draw order". */
   curveExtras?: ContextMenuItem[];
@@ -306,6 +306,7 @@ export function buildPlotMenu(ctx: PlotMenuContext): ContextMenuItem[] {
   if (p) {
     if (p.refused) items.push({ label: `Can't mask this point: ${p.refused}`, run: () => undefined, disabled: true, title: p.refused });
     else items.push({ label: p.excluded ? `Unmask this point (row ${p.row + 1})` : `Mask this point (row ${p.row + 1})`, run: p.toggle });
+    if (p.format && !p.refused) items.push({ label: `Format this point… (row ${p.row + 1})`, run: p.format });
     if (!(ctx.pointMask && (ctx.pointMask.selected > 0 || ctx.pointMask.excluded > 0))) items.push({ separator: true });
   }
   const m = ctx.pointMask;

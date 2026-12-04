@@ -39,11 +39,11 @@ describe("a date column picked as X", () => {
   it("reads the user's Format choice when the caller passes the column properties (a later pick, a second data set)", async () => {
     const { xTimeFlags } = await import("./plotXTime");
     const props = { 0: { format: FORMAT } };
-    expect(xTimeFlags(data(), 0, props)).toEqual({ xIsDate: true });
+    expect(xTimeFlags(data(), 0, props)).toEqual({ xIsDate: true, xTimePattern: "DD.MM.YYYY" });
     expect(xTimeFlags(data(), 1, props)).toEqual({}); // another column is still a number
     expect(xTimeFlags(data(), 0)).toEqual({}); // no format, no flag: as before
     const other = { ...data(), labels: ["Other", "Temp", "Level"] };
-    expect(xTimeFlags(other, 0, { 0: { format: { kind: "time", digits: 0, pattern: "HH:MM" } } })).toEqual({ xIsDate: "clock" });
+    expect(xTimeFlags(other, 0, { 0: { format: { kind: "time", digits: 0, pattern: "HH:MM" } } })).toEqual({ xIsDate: "clock", xTimePattern: "HH:MM" });
   });
 
   it("the figure spec carries the X column's kind and pattern, and nothing for a number column", () => {
@@ -59,17 +59,14 @@ describe("a date on Y", () => {
     useApp.setState({ datasets: [ds({ columnProps: { 0: { format: FORMAT } } })], activeId: "d", yKeys: null, history: [], future: [], status: "" });
   });
 
-  it("is refused with the reason, and the other columns are drawn", () => {
-    useApp.getState().setYKeys([0, 1]);
-    expect(useApp.getState().yKeys).toEqual([1]);
-    expect(useApp.getState().status).toMatch(/not plotted on Y: a date or time column has no Y axis yet, use it as X/);
-  });
-
-  it("alone it changes nothing", () => {
-    useApp.getState().setYKeys([1, 2]);
+  it("a date column alone is a Y curve; one that does not share the first column's kind is refused with the reason", () => {
     useApp.getState().setYKeys([0]);
+    expect(useApp.getState().yKeys).toEqual([0]);
+    useApp.getState().setYKeys([0, 1]);
+    expect(useApp.getState().yKeys).toEqual([0]); // the first pick decides the kind of the axis
+    expect(useApp.getState().status).toMatch(/not plotted on Y: a date, a time of day and numbers do not share a Y axis/);
+    useApp.getState().setYKeys([1, 0, 2]);
     expect(useApp.getState().yKeys).toEqual([1, 2]);
-    expect(useApp.getState().history).toHaveLength(1); // the refused pick is no history entry
   });
 
   it("a null (all columns) and plain numbers are untouched", () => {

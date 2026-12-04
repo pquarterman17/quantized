@@ -66,7 +66,7 @@ export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: 
       <div style={row}>
         <Checkbox
           checked={style.sizeBy != null}
-          onChange={(c) => setSeriesStyle(channel, { sizeBy: c ? (others[0]?.i ?? channel) : undefined, sizeRange: undefined })}
+          onChange={(c) => setSeriesStyle(channel, { sizeBy: c ? (others[0]?.i ?? channel) : undefined, sizeRange: undefined, sizeMin: undefined, sizeMax: undefined, sizeScale: undefined })}
         >
           Size by
         </Checkbox>
@@ -82,6 +82,19 @@ export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: 
           </>
         )}
       </div>
+      {style.sizeBy != null && (
+        <div style={row}>
+          <span className="qzk-field-lbl" style={{ margin: 0 }}>Column range</span>
+          <BufferedNumberField aria-label="Size-by column minimum" width={80} placeholder="column min" value={style.sizeMin} onValue={(v) => setSeriesStyle(channel, { sizeMin: v })} />
+          <span className="qzk-ds-meta">to</span>
+          <BufferedNumberField aria-label="Size-by column maximum" width={80} placeholder="column max" value={style.sizeMax} onValue={(v) => setSeriesStyle(channel, { sizeMax: v })} />
+          <Select
+            aria-label="Size scale" title="How the position along the range sets the size: linear, or through a square root so the area grows with the value"
+            options={[{ value: "linear", label: "Linear" }, { value: "sqrt", label: "Square root" }]} value={style.sizeScale ?? "linear"}
+            onChange={(e) => setSeriesStyle(channel, { sizeScale: e.target.value === "sqrt" ? "sqrt" : undefined })}
+          />
+        </div>
+      )}
       {style.sizeBy != null && (
         <div style={row}>
           <span className="qzk-field-lbl" style={{ margin: 0 }}>Size</span>
