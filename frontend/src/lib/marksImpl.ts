@@ -7,9 +7,11 @@ import { padBubbleScales } from "./bubblePad"; // bubble axis padding
 import { buildSizeKey, sizeDiameter, sizeLegendEntries } from "./sizescatter";
 import type { DataStruct, SeriesStyle } from "./types";
 
-export { SPLINE_PATHS } from "./uplotSpline";
+export { SPLINE_PATHS, connectPathsOf } from "./uplotSpline";
 export { symbolPoints } from "./symbolDetails"; // gap audit 4 G10
 export { lineStylePaths, lineFrontPlugin } from "./uplotLineStyle"; // plan item 17
+export { dashOf, dashSvg } from "./dashList"; // item 55: the kinds beyond dashed / dotted (the eager bundle keeps those two)
+export { fadeLine } from "./uplotLineAlpha"; // item 55
 export { textSymbolSpec } from "./uplotTextSymbols"; // plan item 24
 import { withMarkerTexts as markerTexts } from "./markerTextRows";
 import { histBars } from "./histSeries";

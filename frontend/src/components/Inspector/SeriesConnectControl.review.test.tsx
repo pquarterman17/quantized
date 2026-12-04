@@ -12,7 +12,7 @@ vi.mock("../../lib/marksLoader", async (orig) => ({
 
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
-import SeriesMarkMapControls from "./SeriesMarkMapControls";
+import SeriesConnectControl from "./SeriesConnectControl";
 
 const mk = (n: number, loopCol: boolean): Dataset => ({
   id: "d",
@@ -28,7 +28,7 @@ const mk = (n: number, loopCol: boolean): Dataset => ({
 function Host() {
   const style = useApp((s) => s.seriesStyles[0]) ?? {};
   const set = useApp((s) => s.setSeriesStyle);
-  return <SeriesMarkMapControls channel={0} style={style} setSeriesStyle={set} />;
+  return <SeriesConnectControl channel={0} style={style} setSeriesStyle={set} />;
 }
 
 beforeEach(() => {
@@ -44,7 +44,7 @@ describe("spline notice", () => {
     unmount();
     own = 1; // this curve's own X is column 1, a loop
     render(<Host />);
-    expect(screen.getByRole("status").textContent).toMatch(/not strictly ascending/);
+    expect(screen.getByRole("status").textContent).toMatch(/not strictly monotonic/);
   });
 
   it("names the 20,000-point cap for a long series", () => {
