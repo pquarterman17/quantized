@@ -51,7 +51,7 @@ export default function StatHistOptControls({ st }: { st: StatStageState }) {
           refusal={countRefusal} onValue={size("count")}
         />
       </Picker>
-      <Picker label="begin" title="The left edge of the first bin (blank: the smallest value). Values outside begin and end are left out and counted under the plot; Percent, Probability, Density, the cumulative line and a fitted curve take only the values inside as 100 %">
+      <Picker label="begin" title="The left edge of the first bin (blank: the smallest value); values outside begin and end are left out and counted under the plot">
         <StatOptionField
           value={f?.begin} disabled={!f} label="histogram bin begin" placeholder={first === undefined ? undefined : short(first)}
           refusal={(n) => beginRefusal(n, f?.end)} onValue={edge("begin")}
@@ -69,7 +69,7 @@ export default function StatHistOptControls({ st }: { st: StatStageState }) {
           value={f?.closed ?? "left"} onChange={(ev) => f && set({ ...f, closed: ev.target.value === "right" ? "right" : undefined })}
         />
       </Picker>
-      <Picker label="height" title="What a bar's height is. Default: a count (a density while a fit is drawn). Percent, Probability and Density take the values inside the bins as 100 %">
+      <Picker label="height" title="What a bar's height is (default: a count, or a density while a fit is drawn), with the values inside the bins as 100 %">
         <Select
           options={[{ value: "default", label: "default" }, ...HIST_HEIGHTS.map((h) => ({ value: h, label: HEIGHT_TITLES[h] }))]} aria-label="histogram height"
           value={e.histHeight ?? "default"} onChange={(ev) => st.setDist2Extra({ histHeight: ev.target.value === "default" ? undefined : (ev.target.value as HistHeight) })}

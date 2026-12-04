@@ -103,7 +103,8 @@ PLOT_TYPE_NOT_DRAWN = "plot_type_not_drawn"
 # a column plot over a text X on a sheet the category chart (``opju_category_bars``) does not cover
 TEXT_X_NOT_DRAWN = "text_x_bars_not_drawn"
 BAR_LAYOUT = "bar_layout"  # "grouped" / "stacked": the Stat Stage bar chart
-# drawn, but with quantized's own bar colours, width and gaps (Origin's not decoded)
+# drawn, but with quantized's own bar width and gaps (Origin's not decoded; the fill, border and
+# pattern are: ``curve_style_bar``)
 BAR_MARKS_NOT_DECODED = "bar_marks_not_decoded"
 _TEMPLATES = (
     (re.compile(rb"(?i)stackcolp"), "percent"),

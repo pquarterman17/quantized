@@ -14,6 +14,8 @@
 // statically, or the bundler folds it back into the eager graph
 // (`src/architecture.test.ts`'s SEAMS list is the guard).
 
+import { categoryLookSelection } from "../lib/originBarCategory";
+import { withBarSeriesLooks } from "../lib/originBarLook";
 import { originHiddenChannels } from "../lib/errorbars";
 import { lit } from "../lib/macro";
 import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch, originDataMarkShapes } from "../lib/originDataMarks";
@@ -399,7 +401,7 @@ export function runOriginFigureApply(
   // A pie / doughnut opens the Pie window on its columns; the XY stage draws none of it.
   const pie = libs.queueFigurePie(fig, ds);
   const selection = ds && !pie ? libs.figureChannelSelection(fig, ds) : null;
-  const statState = libs.figureStatState(fig, ds);
+  const statState = withBarSeriesLooks(libs.figureStatState(fig, ds), selection ?? (category ? categoryLookSelection(fig, category.ys) : null), ds); // wave 50: a bar page's series keep the author's fills, patterns and borders
   // A3: curves recorded but none resolved -> an empty plot, never every channel
   // (a Stat Stage figure reads its own column, so it is not that case).
   const failClosed = !pie && !selection && !statState.statMode && libs.figureHasCurveEvidence(fig);

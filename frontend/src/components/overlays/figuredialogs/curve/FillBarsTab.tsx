@@ -3,6 +3,7 @@
 // series above: the draft takes both writes and Apply commits them as one step).
 
 import type { SeriesStyle } from "../../../../lib/types";
+import SeriesBarLookControls from "../../../Inspector/SeriesBarLookControls";
 import SeriesBarsControl from "../../../Inspector/SeriesBarsControl";
 import SeriesFillColorControls from "../../../Inspector/SeriesFillColorControls";
 import type { CurveTabProps } from "./curveTabProps";
@@ -15,6 +16,7 @@ export default function FillBarsTab({
     <div style={{ display: "flex", flexDirection: "column" }}>
       <SeriesFillColorControls channel={channel} style={style} labels={ctx.labels} setSeriesStyle={setSeriesStyle} />
       <SeriesBarsControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} above={ctx.above} aboveStyle={aboveStyle} />
+      <SeriesBarLookControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
       <HistogramBlock channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
     </div>
   );
