@@ -80,7 +80,7 @@ SERIES_STYLES_DOC = (
     "(`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / "
     "`pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a "
     "bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); "
-    "`fill_base` (`\"axis\"` or a Y value a fill-under runs down to), `stack_percent` (a "
+    '`fill_base` (`"axis"` or a Y value a fill-under runs down to), `stack_percent` (a '
     "100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). "
     "An entry is a loose dict (never a strict "
     "pydantic sub-model): a bad or unrecognized value in ANY key degrades "
@@ -173,8 +173,8 @@ WATERFALL_X_OFFSETS_DOC = (
 SVG_TEXT_AS_PATHS_DOC = (
     "SVG only (ignored for pdf/png/tiff): write every glyph -- mathtext "
     "included -- as a path outline instead of live `<text>` (matplotlib "
-    "`svg.fonttype = \"path\"` for this render; the default `false` keeps "
-    "the export-wide `\"none\"`, i.e. editable text). The outlined SVG needs "
+    '`svg.fonttype = "path"` for this render; the default `false` keeps '
+    'the export-wide `"none"`, i.e. editable text). The outlined SVG needs '
     "no installed font, which is what the Copy Figure clipboard SVG asks for: "
     "a paste target lacking the render's fonts (DejaVu Sans, cmsy10) would "
     "otherwise substitute its own. On `/api/export/figure-page` the PAGE "
@@ -464,7 +464,13 @@ def _x_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[
         resolved.x_axis.is_date_only,
     )
     fmt = category_aware_x_fmt(fmt, resolved.x_axis.categories)
-    return dict(fmt) if fmt is not None else None
+    out = dict(fmt) if fmt is not None else None
+    pattern = resolved.x_axis.time_pattern
+    if out is not None and pattern and out.get("mode") in ("date", "time", "datetime", "clock"):
+        # the column's own display pattern decides the tick labels (calc.time_patterns)
+        out["timePattern"] = pattern
+        out["timeKind"] = "time" if resolved.x_axis.is_clock else "date"
+    return out
 
 
 def _tick_fmt(spec: TickFormatSpec | None) -> dict[str, Any] | None:

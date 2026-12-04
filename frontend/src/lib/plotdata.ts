@@ -77,6 +77,8 @@ export interface PlotPayload {
   /** The x column is timestamps (epoch seconds, `metadata.time_is_datetime`) / `"clock"` a time of day (seconds since
    *  midnight, `metadata.time_is_clock`): an `auto` X format draws dates / a clock (`axisFormat.dateAwareXFmt`, audit #7). */
   xIsDate?: boolean | "clock" | "date";
+  /** The X column's own display pattern (a closed list, lib/columnTimeKinds.ts) when the user chose one: its ticks read in it (lib/timeTickLabels.ts). */
+  xTimePattern?: string;
   blockRows?: number; xStep?: number; // waterfall X offset: rows per x block, block b slid by b·xStep (lib/waterfallX.ts)
   yShift?: number[]; // per data column, the waterfall stagger added for display; the cursor readout takes it back off
   rowWindow?: boolean; // hidden rows outside PlotView.rowRange (lib/plotRowWindow.ts): the export holds only the window, so its x is unpadded when ascending

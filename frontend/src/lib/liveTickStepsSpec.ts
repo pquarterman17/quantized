@@ -52,7 +52,7 @@ export function withLiveTickHints(spec: FigureSpec, drawn: LiveTickSteps | null 
     step == null && (scale ?? "linear") === "linear" && !DATE_MODES.has(fmt?.mode ?? "auto") && value !== undefined;
   const out: FigureSpec = { ...spec };
   const mode = spec.x_fmt?.mode ?? "auto";
-  const dated = DATE_MODES.has(mode) || (mode === "auto" && xFlagTime(spec.dataset.metadata)?.kind === "date");
+  const dated = DATE_MODES.has(mode) || (mode === "auto" && (xFlagTime(spec.dataset.metadata)?.kind === "date" || spec.x_time?.kind === "date"));
   const labelChars = Math.max(0, ...(drawn.xLabels ?? []).map((v) => v?.length ?? 0));
   if (dated && labelChars) out.x_fmt = { mode: "auto", digits: 2, ...spec.x_fmt, labelChars };
   if (!catX && auto(spec.x_step, spec.x_scale, spec.x_fmt, drawn.x)) out.x_step_hint = drawn.x;

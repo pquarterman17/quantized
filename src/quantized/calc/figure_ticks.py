@@ -49,6 +49,7 @@ from quantized.calc.number_pattern import ParsedPattern, parse_number_pattern, t
 from quantized.calc.number_pattern import decimals_for_increment as _decimals_for_increment  # noqa: F401 (re-exported)
 from quantized.calc.tick_hint import TickHint
 from quantized.calc.tick_multiplier import install_auto_formatter
+from quantized.calc.time_patterns import format_time_cell, is_known_pattern
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -207,10 +208,13 @@ class _AxisTickFormatter(Formatter):
         thousands: bool = False,
         percent: bool = False,
         pattern: ParsedPattern | None = None,
+        time_pattern: tuple[str, str] | None = None,
     ) -> None:
         self.mode = mode
         # a fixed format with a thousands separator, percent or a pattern (`calc.number_pattern`)
         self.thousands, self.percent, self.pattern = thousands, percent, pattern
+        # (kind, pattern): the date or time column's own display pattern (`calc.time_patterns`)
+        self.time_pattern = time_pattern
         self.digits = max(0, min(20, _js_round(digits)))
         # the screen's drawn label width (a calendar mode's tick spacing)
         self.label_chars = label_chars
@@ -224,11 +228,19 @@ class _AxisTickFormatter(Formatter):
         # the increment floor, same as the "no axis attached yet" case.
         get_locs = getattr(self.axis, "get_majorticklocs", None)
         locs = get_locs() if callable(get_locs) else ()
-        return self.text(x, _splits_increment(locs))
+        label = self.text(x, _splits_increment(locs))
+        if self.time_pattern is not None and label:
+            # a label equal to the one before it (a pattern coarser than the ticks) is left blank
+            before = [v for v in locs if math.isfinite(v) and v < x]
+            if before and self.text(max(before), 0.0) == label:
+                return ""
+        return label
 
     def text(self, x: float, incr: float) -> str:
         """The label for ``x`` with ``incr`` as the precision floor (a log
         axis' ``LogTickLabels`` supplies its own, as the screen does)."""
+        if self.time_pattern is not None and self.mode in (CLOCK_MODE, "date", "time", "datetime"):
+            return format_time_cell(x, *self.time_pattern)
         if self.mode == CLOCK_MODE:  # a time of day, never a date (`clock_ticks`)
             return clock_label(x, incr)
         if self.mode in ("date", "time", "datetime"):
@@ -263,6 +275,18 @@ class _AxisTickFormatter(Formatter):
         return _format_fixed(x, self.digits, incr)
 
 
+def _time_pattern_of(fmt: Mapping[str, Any], mode: str) -> tuple[str, str] | None:
+    """The (kind, pattern) a date or clock format carries from the route, if it is a known one."""
+    kind, pattern = fmt.get("timeKind"), fmt.get("timePattern")
+    if (
+        mode in ("date", "time", "datetime", CLOCK_MODE)
+        and kind in ("date", "time")
+        and is_known_pattern(kind, pattern)
+    ):
+        return (str(kind), str(pattern))
+    return None
+
+
 def axis_tick_formatter(fmt: Mapping[str, Any] | None) -> Formatter | None:
     """Build a matplotlib tick ``Formatter`` from an ``AxisFormat``-shaped
     mapping (``{"mode": ..., "digits": ...}``). ``None``/an ``"auto"`` mode
@@ -287,6 +311,7 @@ def axis_tick_formatter(fmt: Mapping[str, Any] | None) -> Formatter | None:
         thousands=fixed and fmt.get("thousands") is True,
         percent=fixed and fmt.get("percent") is True,
         pattern=parsed if fixed and isinstance(parsed, ParsedPattern) else None,
+        time_pattern=_time_pattern_of(fmt, str(mode)),
     )
 
 
@@ -349,6 +374,7 @@ def apply_tick_steps(
     ``MultipleLocator`` anchors ticks at integer multiples of the step, the
     same convention as the interactive ``fixedLinearAxisSplits`` helper.
     """
+
     def apply_one(
         axis: Any, limits: tuple[float, float], step: float | None, scale: str, label: str
     ) -> None:

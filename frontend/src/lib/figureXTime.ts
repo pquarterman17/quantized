@@ -15,7 +15,8 @@ export interface XTimeWire {
 
 export function xTimeSpec(ds: Dataset | null | undefined, xKey: number | null | undefined): { x_time?: XTimeWire } {
   const col = xKey ?? -1;
-  // An importer-flagged column is read by the server from the same flag: the request stays as it was.
-  const ct = ds && flagKind(ds.data.metadata, ds.data.labels, col) === null ? columnTimeKind(ds, col) : null;
-  return ct && (ct.kind === "date" || ct.kind === "time") ? { x_time: { kind: ct.kind, pattern: ct.pattern === AUTO ? "" : ct.pattern } } : {};
+  // An importer-flagged column is read by the server from the same flag: the request stays as it was, unless the user gave it a pattern.
+  const flagged = !!ds && flagKind(ds.data.metadata, ds.data.labels, col) !== null;
+  const ct = ds ? columnTimeKind(ds, col) : null;
+  return ct && (ct.kind === "date" || ct.kind === "time") && (!flagged || ct.pattern !== AUTO) ? { x_time: { kind: ct.kind, pattern: ct.pattern === AUTO ? "" : ct.pattern } } : {};
 }

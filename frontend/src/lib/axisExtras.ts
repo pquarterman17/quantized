@@ -30,6 +30,7 @@ import { cleanLines, type SpecialTick } from "./axisLines";
 import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type LinesPlan } from "./axisLinesDraw";
 import { equalAspectPlugin } from "./axisEqualAspect";
 import { hasNumberLook, numberLookValues } from "./tickFormats";
+import { timePatternValues } from "./timeTickLabels";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
 
 // Gap audit 4 G11: the Y3+ axis builder rides this chunk (lib/axisExtrasHook.ts).
@@ -107,6 +108,7 @@ export function applyAxisExtras(
   const extras: Extra[] = [];
   axes.forEach((axis, idx) => {
     const fmt = fmts[idx];
+    if (idx === 0 && ctx?.payload.xTimePattern && fmt && /^(date|time|datetime|clock)$/.test(fmt.mode)) axis.values = timePatternValues(ctx.payload.xIsDate === "clock" ? "time" : "date", ctx.payload.xTimePattern); // the column's own pattern
     if (!fmt || !hasAxisExtras(fmt)) return;
     const own = lookFormat(fmt, idx, ctx);
     // G17: log2 and probability scales (a probit axis draws as "probit").
