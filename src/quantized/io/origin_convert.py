@@ -58,6 +58,7 @@ from quantized.io._column_marker import column_marker
 from quantized.io.convert_plan import ALL_FORMATS, plan_outputs, safe_name, write_group
 from quantized.io.datastruct_table import write_table
 from quantized.io.origin_convert_checks import attribute_losses, book_notes, book_problems
+from quantized.io.origin_dates import convert_project
 from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
 from quantized.io.origin_project.fidelity import with_data_diagnostics
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
@@ -216,6 +217,13 @@ def convert_origin_project(
         raw = path.read_bytes()
         primary, books = read_origin_project_all(path, raw=raw)
         figures, fidelity, listed, unowned, notes = _project_checks(raw, suffix, books, primary)
+        dated = convert_project(raw, suffix, primary, books or [], figures)  # io/origin_dates.py
+        shown = {id(b) for b in listed}
+        pairs = zip(books, dated.books, strict=True)
+        listed = [n for o, n in pairs if id(o) in shown] or [dated.primary]
+        primary, books = dated.primary, dated.books
+        notes = [*notes, *dated.notes]
+        figures = dated.figures
     except Exception as exc:  # noqa: BLE001 - one bad file must not stop a batch
         report["error"] = f"{type(exc).__name__}: {exc}"
         return report

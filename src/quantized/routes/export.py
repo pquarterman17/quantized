@@ -36,6 +36,7 @@ from quantized.io.origin import (
 )
 from quantized.io.origin_com import com_available, send_to_origin
 from quantized.io.origin_project.writer import opj_bytes
+from quantized.io.origin_project.writer_dates import dated_columns
 from quantized.io.origin_project.writer_matrix import matrix_fallbacks
 from quantized.io.xrd_csv import format_xrd_csv
 from quantized.routes._errors import CALC_ERRORS, CALC_ERRORS_IO
@@ -277,6 +278,15 @@ def export_opj(req: OpjRequest) -> Response:
     # (percent-encoded; ASCII passes through unchanged).
     if dropped:
         headers["X-Opj-Dropped-Text-Columns"] = quote(dropped, safe=" :,;")
+    # Date and time columns are written as Origin day numbers, without Origin's Date format:
+    # say which (io/origin_project/writer_dates.py).
+    dated = "; ".join(
+        f"{it.name or b.metadata.get('origin_book', 'book')}: {', '.join(cols)}"
+        for it, b in zip(req.datasets, books, strict=True)
+        if (cols := dated_columns(b))
+    )[:1500]
+    if dated:
+        headers["X-Opj-Date-Columns"] = quote(dated, safe=" :,;")
     return Response(content=payload, media_type="application/octet-stream", headers=headers)
 
 

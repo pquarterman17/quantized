@@ -54,6 +54,7 @@ from quantized.io._column_roles import (
 from quantized.io._origin_names import origin_short_name
 from quantized.io.origin_project import writer_blocks as wb
 from quantized.io.origin_project.container import ORIGIN_MISSING
+from quantized.io.origin_project.writer_dates import origin_numbers
 from quantized.io.origin_project.writer_matrix import matrix_grid, matrix_window
 
 __all__ = ["opj_bytes", "write_opj"]
@@ -208,9 +209,7 @@ def opj_bytes(
         for k, (ds, cols) in enumerate(sheets, start=1):
             suffix = f"@{k}" if k > 1 else ""
             # datasets section: [NULL][147B column header][data] per column
-            arrays = [np.asarray(ds.time, dtype=float)] + [
-                np.asarray(ds.values[:, j], dtype=float) for j in range(ds.values.shape[1])
-            ]
+            arrays = origin_numbers(ds)  # date columns as Origin day numbers (writer_dates)
             for (short, _lng, _unit, _desig, _cmt), arr in zip(cols, arrays, strict=True):
                 serial += 1
                 out += _NULL

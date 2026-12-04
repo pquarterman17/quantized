@@ -9254,6 +9254,11 @@ export interface components {
             file_order?: boolean;
             /** Path */
             path?: string | null;
+            /**
+             * Raw Dates
+             * @default false
+             */
+            raw_dates?: boolean;
             /** Token */
             token?: string | null;
         };
