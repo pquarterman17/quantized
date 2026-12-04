@@ -97,6 +97,7 @@ from __future__ import annotations
 
 import struct
 
+from quantized.io.origin_project.curve_style_bar import BAR_PLOT_BYTES, bar_fields
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
 from quantized.io.origin_project.curve_style_unset import draws_no_line
@@ -376,6 +377,9 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
     if shown:
         _split_symbol_colors(record, out)
+    if record[_STYLE_BYTE_OFF] in BAR_PLOT_BYTES:
+        out.pop("color", None)  # a bar's body is its FILL, not the line colour read above (F-650)
+        out.update(bar_fields(record))
     return out
 
 
