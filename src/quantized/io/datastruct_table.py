@@ -106,9 +106,13 @@ def sheet_from_datastruct(ds: DataStruct, name: str) -> ExportSheet:
             cells = levels + [None] * (n_rows - len(levels))
             columns.append(ExportColumn(name=label, unit=unit, kind="text", cells=cells))
         else:
+            dated = (meta.get("time_columns") or {}).get(label) == "datetime"  # io/origin_dates.py
             columns.append(
                 ExportColumn(
-                    name=label, unit=unit, kind="number", cells=_numbers(ds.values[:, c], n_rows)
+                    name=label,
+                    unit=unit,
+                    kind="datetime" if dated else "number",
+                    cells=_numbers(ds.values[:, c], n_rows),
                 )
             )
     for text_name, unit, rows in texts:

@@ -2097,6 +2097,11 @@
             ],
             "title": "Path"
           },
+          "raw_dates": {
+            "default": false,
+            "title": "Raw Dates",
+            "type": "boolean"
+          },
           "token": {
             "anyOf": [
               {
