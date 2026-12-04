@@ -77,6 +77,43 @@ EXPORT_CASES: list[dict[str, Any]] = [
         "axis": "y",
     },
     {
+        "name": "offset reciprocal, c = 300, the percent data of Origin's example",
+        "x": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        "y": [1, 5, 10, 25, 50, 75, 90, 95, 99],
+        "y_fmt": {**AUTO, "recipOffset": 300},
+        "axis": "y",
+    },
+    {
+        "name": "offset reciprocal, c = 0",
+        "x": [1, 2, 3, 4, 5],
+        "y": [2, 4, 9, 20, 50],
+        "y_fmt": {**AUTO, "recipOffset": 0},
+        "axis": "y",
+    },
+    {
+        "name": "offset reciprocal on X, typed view",
+        "x": [10, 20, 40, 80, 120],
+        "y": [1, 2, 3, 4, 5],
+        "x_fmt": {**AUTO, "recipOffset": 5},
+        "view": [10, 80],
+        "axis": "x",
+    },
+    {
+        "name": "offset reciprocal: values at or below -c are not drawn and do not range",
+        "x": [1, 2, 3, 4, 5, 6],
+        "y": [-20, -10, -5, 0, 5, 40],
+        "y_fmt": {**AUTO, "recipOffset": 10},
+        "axis": "y",
+    },
+    {
+        "name": "offset reciprocal: a typed limit off the domain is auto",
+        "x": [1, 2, 3, 4],
+        "y": [5, 10, 20, 40],
+        "y_fmt": {**AUTO, "recipOffset": 10},
+        "view": [-30, 50],
+        "axis": "y",
+    },
+    {
         "name": "probit (z + 5): ticks 3 to 7",
         "x": [1, 2, 3, 4, 5, 6, 7, 8, 9],
         "y": [1, 5, 10, 25, 50, 75, 90, 95, 99],
@@ -239,7 +276,7 @@ def _export_case(case: dict[str, Any]) -> dict[str, Any]:
         "ticks": [_r(v) for v in locs],
         "labels": labels,
     }
-    if fmt.get("prob"):
+    if fmt.get("prob") or fmt.get("recipOffset") is not None:
         # The axis length the export thinned its labels against (px at 96 to the inch).
         out["room"] = _r(_axis_room_px(axis))
     if "cross" in fmt:
@@ -611,3 +648,50 @@ def test_crossing_on_y2_keeps_its_labels_on_the_right() -> None:
     fig.canvas.draw()
     assert artist.drawn["fraction"] == pytest.approx(0.5, abs=0.05)
     plt.close(fig)
+
+
+@pytest.mark.parametrize("unit", ["fraction", "percent", "logit"])
+@pytest.mark.parametrize("room", [120.0, 160.0, 250.0, 400.0])
+def test_thinned_probability_labels_keep_the_middle_and_read_symmetrically(
+    unit: str, room: float
+) -> None:
+    k = 1.0 if unit == "fraction" else 100.0
+    ticks = prob_ticks(0.0001 * k, 0.9999 * k, unit, room)
+    assert 0.5 * k in ticks  # 50 is never the one that gives way
+    shares = sorted(min(t / k, 1 - t / k) for t in ticks)
+    both = [t for t in ticks if t != 0.5 * k]
+    # every label has its mirror unless the mirror is not a major of the scale
+    assert len(both) % 2 == 0, ticks
+    assert shares == sorted(shares)
+
+
+def test_offset_reciprocal_positions_and_refusals() -> None:
+    from quantized.calc.axis_offset_recip import (
+        in_recip_domain,
+        recip_backward,
+        recip_forward,
+        recip_ticks,
+    )
+
+    assert recip_forward(50, 300) == pytest.approx(-1 / 350)
+    assert recip_backward(recip_forward(37.5, 300), 300) == pytest.approx(37.5)
+    assert math.isnan(recip_forward(-300, 300)) and not in_recip_domain(-301, 300)
+    assert recip_forward(80, 300) > recip_forward(20, 300)  # higher stays higher
+    assert recip_ticks(0, 100, 300) == [0, 20, 40, 60, 80, 100]
+    assert recip_ticks(0, 100, 300, 30.0) == [0, 20, 100] or len(recip_ticks(0, 100, 300, 30.0)) < 6
+
+
+def test_offset_reciprocal_is_on_the_wire_and_a_bad_value_is_refused() -> None:
+    assert TickFormatSpec.model_validate({"mode": "auto", "recipOffset": 300}).recipOffset == 300
+    for bad in ("x", float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="recipOffset|valid number|finite"):
+            TickFormatSpec.model_validate({"mode": "auto", "recipOffset": bad})
+    ax = plt.subplots()[1]
+    ax.plot([1, 2, 3], [5, 10, 20])
+    apply_axis_scale(ax, "y", "linear")
+    apply_tick_formats(ax, None, {**AUTO, "recipOffset": 10})
+    lo, hi = drawable_lim(
+        ax, "y", -30.0, 50.0
+    )  # the typed low side is off the domain (v + c <= 0): auto
+    assert lo is None or lo + 10 > 0
+    assert hi == 50

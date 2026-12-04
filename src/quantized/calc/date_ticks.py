@@ -38,16 +38,43 @@ from matplotlib.ticker import Locator
 
 __all__ = ["DateLocator", "date_tick_values", "date_increment"]
 
+#: uPlot's own spacing between the labels of a Y axis, px.
+Y_MIN_SPACE = 30.0
 _MIN, _HOUR, _DAY = 60.0, 3600.0, 86_400.0
 _MONTH, _YEAR = 30 * _DAY, 365 * _DAY
 
 #: uPlot's ``timeIncrsS`` (seconds): sub-second 1/2/2.5/5 steps, then the
 #: minute, hour, day, month and year divisors.
 INCREMENTS: tuple[float, ...] = (
-    0.001, 0.002, 0.0025, 0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5,
-    1, 5, 10, 15, 30,
-    _MIN, _MIN * 5, _MIN * 10, _MIN * 15, _MIN * 30,
-    _HOUR, _HOUR * 2, _HOUR * 3, _HOUR * 4, _HOUR * 6, _HOUR * 8, _HOUR * 12,
+    0.001,
+    0.002,
+    0.0025,
+    0.005,
+    0.01,
+    0.02,
+    0.025,
+    0.05,
+    0.1,
+    0.2,
+    0.25,
+    0.5,
+    1,
+    5,
+    10,
+    15,
+    30,
+    _MIN,
+    _MIN * 5,
+    _MIN * 10,
+    _MIN * 15,
+    _MIN * 30,
+    _HOUR,
+    _HOUR * 2,
+    _HOUR * 3,
+    _HOUR * 4,
+    _HOUR * 6,
+    _HOUR * 8,
+    _HOUR * 12,
     *(_DAY * n for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15)),
     *(_MONTH * n for n in (1, 2, 3, 4, 6)),
     *(_YEAR * n for n in (1, 2, 5, 10, 25, 50, 100)),
@@ -119,15 +146,21 @@ def date_tick_values(
     font_px: float,
     text: Callable[[float, float], str],
     label_chars: int | None = None,
+    vertical: bool = False,
 ) -> list[float]:
     """Round ticks across ``lo..hi`` (epoch seconds). ``text(x, incr)`` labels a
     tick, used only for its length (the screen's minimum spacing follows it);
     ``label_chars``, when given, is the width the screen's labels had and
-    replaces that measurement."""
+    replaces that measurement. On a ``vertical`` (Y) axis the labels lie across it,
+    so the spacing is uPlot's own 30 px between labels, whatever they say."""
     if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo:
         return [lo] if math.isfinite(lo) else []
     chosen: float | None = None
     for cand in INCREMENTS:
+        if vertical:
+            if plot_px * cand / (hi - lo) >= Y_MIN_SPACE:
+                return _splits(lo, hi, cand)
+            continue
         if plot_px * cand / (hi - lo) < 50:
             continue
         if label_chars is not None:
@@ -146,9 +179,15 @@ def date_tick_values(
 class DateLocator(Locator):
     """Major ticks at the screen's round calendar positions."""
 
-    def __init__(self, text: Callable[[float, float], str], label_chars: int | None = None) -> None:
+    def __init__(
+        self,
+        text: Callable[[float, float], str],
+        label_chars: int | None = None,
+        vertical: bool = False,
+    ) -> None:
         self.text = text
         self.label_chars = label_chars
+        self.vertical = vertical
 
     def __call__(self) -> Any:
         if self.axis is None:
@@ -160,12 +199,15 @@ class DateLocator(Locator):
         lo, hi = sorted((float(vmin), float(vmax)))
         axes = getattr(self.axis, "axes", None)  # a placeholder axis has none
         try:
-            plot_px = float(axes.bbox.width)  # type: ignore[union-attr]
+            box = axes.bbox  # type: ignore[union-attr]
+            plot_px = float(box.height if self.vertical else box.width)
             dpi = float(axes.figure.dpi)  # type: ignore[union-attr]
         except AttributeError:
             plot_px, dpi = 480.0, 72.0
         font_px = FontProperties(size=rcParams["xtick.labelsize"]).get_size_in_points() * dpi / 72.0
         try:
-            return date_tick_values(lo, hi, plot_px, font_px, self.text, self.label_chars)
+            return date_tick_values(
+                lo, hi, plot_px, font_px, self.text, self.label_chars, self.vertical
+            )
         except (OSError, OverflowError, ValueError):
             return []  # an out-of-range epoch: no ticks, as the formatter draws a blank

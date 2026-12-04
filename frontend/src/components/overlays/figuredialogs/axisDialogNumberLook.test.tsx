@@ -65,3 +65,25 @@ describe("Axis popup: Probit and Logit types", () => {
     expect(useApp.getState().yFmt).not.toHaveProperty("prob");
   });
 });
+
+describe("Axis popup: Offset reciprocal", () => {
+  it("needs a typed offset, refuses a limit at or below -c, applies in one step and Linear takes it back", () => {
+    openFigureDialog({ kind: "axis", axis: "y" });
+    render(<FigureDialogs />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Y axis Type" }), { target: { value: "offsetRecip" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("needs its offset c as a number");
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Y axis Offset c" }), { target: { value: "300" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Y axis From" }), { target: { value: "-400" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("above -300");
+    fireEvent.change(screen.getByRole("textbox", { name: "Y axis From" }), { target: { value: "0.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useApp.getState()).toMatchObject({ yScale: "linear", yFmt: { recipOffset: 300 }, yLim: [0.5, null] });
+    expect(useApp.getState().history.length).toBe(1);
+    expect(sanitizePlotView({ yFmt: { mode: "auto", digits: 2, recipOffset: 300 } }).yFmt).toMatchObject({ recipOffset: 300 });
+    expect(sanitizePlotView({ yFmt: { mode: "auto", digits: 2, recipOffset: "x" } }).yFmt).toEqual({ mode: "auto", digits: 2 });
+    fireEvent.change(screen.getByRole("combobox", { name: "Y axis Type" }), { target: { value: "linear" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useApp.getState().yFmt).not.toHaveProperty("recipOffset");
+  });
+});
