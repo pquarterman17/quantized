@@ -36,10 +36,13 @@ import { NUM_LOOKS } from "../../../lib/axisNumberLook";
 import { axisColumns, catRefusal } from "../../../lib/catRefusal";
 import { defaultDenseChannels } from "../../../lib/plotdata";
 import { statAxisWhy } from "../../../lib/statAxisFields";
+import { PAGE_AXES } from "../../../lib/pageAxisWhy";
+
 import { spatialPanelsOf } from "../../../lib/composition";
 import { axisDraft } from "../../../lib/axisDialogModel";
 import { commitPanelAxes, currentPanelDraft, currentPanelGrid, panelAxisErrors, panelAxisWhy, type PanelAxisDrafts } from "../../../lib/panelAxisCommit";
-import { resetPanelView } from "../../../store/panelViewSet";
+import { resetAllPanelViews, resetPanelView } from "../../../store/panelViewSet";
+import { APPLY_TO, applyTargets, type ApplyTo } from "../../../lib/panelApplyTo";
 import { usePanelScope } from "./usePanelScope";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
@@ -107,7 +110,6 @@ function Row({ label, children, mark }: { label: string; children: ReactNode; ma
   );
 }
 
-const PAGE_AXES = "This page's panels have their own axes: double-click one to change it.";
 const PANEL_SCALES = ["linear", "log"];
 
 export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; scope?: { panel: string }; onClose: () => void }) {
@@ -129,6 +131,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   };
   const [drafts, setDrafts] = useState<AxisDrafts>(() => ({ [axis]: fresh(axis) }));
   const [grid, setGrid] = useState<boolean>(() => ctx?.grid ?? false);
+  const [applyTo, setApplyTo] = useState<ApplyTo>("panel");
   const draft = drafts[current] ?? fresh(current);
   const setDraft = (f: (d: AxisDraft) => AxisDraft) => setDrafts((all) => ({ ...all, [current]: f(all[current] ?? fresh(current)) }));
   const pickX = useApp((s) => s.xKey), pickY = useApp((s) => s.yKeys), pickY2 = useApp((s) => s.y2Keys); // the plotted columns (a Category axis needs levels in them)
@@ -194,7 +197,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const apply = (): boolean => {
     if (errors.length) return false;
     if (scope) {
-      const done = inSession(() => commitPanelAxes(scope.panel, drafts as PanelAxisDrafts, grid));
+      const done = inSession(() => commitPanelAxes(scope.panel, drafts as PanelAxisDrafts, grid, applyTo));
       if (!done.ok) return false;
     } else inSession(() => commitAxisDrafts(drafts));
     // Show what was applied: each field reads back as a fresh popup would show it.
@@ -340,6 +343,21 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
         </div>
       )}
       <div style={{ display: "flex", gap: 6, justifyContent: ctx ? "space-between" : "flex-end", marginTop: 4 }}>
+        {ctx && (
+          <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <select className="qz-select" aria-label="Apply to" value={applyTo} onChange={(e) => setApplyTo(e.target.value as ApplyTo)} title="The panels this Apply sets what you changed on">
+              {APPLY_TO.map((o) => {
+                const n = applyTargets(ctx, o.value).length;
+                return <option key={o.value} value={o.value} disabled={o.value !== "panel" && n === 0}>{o.value === "panel" ? o.label : `${o.label} (${n + 1})`}</option>;
+              })}
+            </select>
+            <button type="button" className="qz-btn qz-ghost" disabled={!ctx.all.some((p) => p.own)} title="Every panel of this plot back to what the import decoded" onClick={() => {
+              inSession(() => resetAllPanelViews());
+              setGrid(currentPanelGrid(ctx.key));
+              setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
+            }}>Reset all panels</button>
+          </span>
+        )}
         {ctx && (
           <button type="button" className="qz-btn qz-ghost" disabled={!ctx.own && !ctx.run.some((r) => r.key !== ctx.key && (r.own?.xLim || r.own?.xLog !== undefined || r.own?.xStep))} title="Every field of this panel back to what the import decoded" onClick={() => {
             inSession(() => resetPanelView(ctx.key, ctx.run.filter((r) => r.key !== ctx.key).map((r) => r.key)));

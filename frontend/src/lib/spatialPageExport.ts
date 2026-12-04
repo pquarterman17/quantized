@@ -46,6 +46,7 @@ import {
   secondaryAxisWire,
 } from "./axisspec";
 import { readNoteLook } from "./objectLookRead";
+import { regionShadesWire } from "./regionShadeWire";
 import { traceSeriesStyles } from "./exportDefaultTrace";
 import { lineWidthSeriesStyles } from "./exportLineWidth";
 import { buildExportStyles, toWireSeriesStyles, type ExportSeriesStyle } from "./exportStyles";
@@ -116,7 +117,7 @@ function panelOverrides(
   appearance?: SpatialPageAppearance,
 ): FigureOverrides | undefined {
   const labels = panel.seriesLabels ?? {};
-  const hasLegend = Object.keys(labels).length > 0 || !!panel.legendTitle;
+  const hasLegend = (Object.keys(labels).length > 0 || !!panel.legendTitle) && panel.showLegend !== false;
   const annotations = (panel.annotations ?? [])
     // GUI_INTERACTION #12 slice 4c: axis:1 (y2-pinned) annotations are no
     // longer dropped — see the module doc for why rendering them in the
@@ -142,6 +143,7 @@ function panelOverrides(
   }));
   return compactOverrides({
     shapes,
+    region_shades: panel.regionShades?.length ? regionShadesWire(panel.regionShades) : undefined, // the bands the cell draws (they were missing here)
     legend: hasLegend
       ? {
           show: true,
@@ -215,7 +217,7 @@ function spatialPanelFigure(
   });
   const y2Set = new Set(y2Axis?.keys ?? []);
   const decodedLabels = panel.seriesLabels ?? {};
-  const hasLegend = Object.keys(decodedLabels).length > 0 || !!panel.legendTitle;
+  const hasLegend = (Object.keys(decodedLabels).length > 0 || !!panel.legendTitle) && panel.showLegend !== false;
   // BUG-014 review round: a decoded Origin caption is PRESENTATION, so it
   // rides `series_styles[i].legend` (used verbatim by
   // `calc.figure_labels.series_display_name`) instead of being written over
