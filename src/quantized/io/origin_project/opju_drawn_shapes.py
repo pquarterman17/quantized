@@ -7,7 +7,8 @@ reason (``drawn_shapes_refused``), never drawn as something else:
 
 - **Direction.** The two points are in drawing order, so a sloped line has its true diagonal. An
   arrow has ONE head in the app: a head at the end is drawn as is, a head at the start is drawn
-  with the two points swapped, a head at both ends is refused as ``double_head``, no head is a
+  with the two points swapped, a head at both ends is an arrow with ``head: "both"`` (the app draws a head at each end,
+  plan item 56), no head is a
   line, and a curved arrow (four points) is refused as ``curve``. The head's TYPE is not carried
   (one filled head).
 - **Attach.** Data units pass through; layer fractions (attach 0, y from the
@@ -155,14 +156,13 @@ def _line(
     body = line_body(obj.body)
     if body is None:
         return None, "curve" if len(obj.body) == 120 and obj.body[0] & 0x0F > 2 else "undecoded"
-    if body.head_start and body.head_end:
-        return None, "double_head"
+    both = bool(body.head_start and body.head_end)  # the shape popup draws a head at each end
     pts = (body.xs, body.ys)
     p = _to_frame(obj.attach, (pts[0][0], pts[1][0]), geometry, page)
     q = _to_frame(obj.attach, (pts[0][1], pts[1][1]), geometry, page)
     if p is None or q is None:
         return None, "log" if obj.attach != 1 else "page"
-    if body.head_start:  # the app's one head is at the end: swap the points
+    if body.head_start and not both:  # one head is at the end: swap the points
         p, q = q, p
     if abs(p[0] - q[0]) < _TOL and abs(p[1] - q[1]) < _TOL:
         return None, "empty"
@@ -191,6 +191,8 @@ def _line(
         shape["width"] = body.width
     if body.style:
         shape["dash"] = True
+    if both:
+        shape["head"] = "both"
     return shape, ""
 
 

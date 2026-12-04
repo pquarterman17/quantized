@@ -10,6 +10,10 @@ export const ptOfPx = (px: number): string => String(r2(px * 0.75));
 export const pxOfPt = (pt: number): number => r2(pt * PX_PER_PT);
 const num = (s: string): number | undefined => (s.trim() !== "" && Number.isFinite(Number(s)) ? Number(s) : undefined);
 
+/** "Line" (no background) is a clear colour, not "none": an invalid canvas colour is ignored, and v0.46.0 would then fill the
+ *  box with the text colour; a clear one draws no background there too. The export reads it as no background. */
+export const CLEAR = "#00000000";
+
 export type FrameKind = "none" | "line" | "fill";
 
 export interface NoteDraft {
@@ -47,11 +51,11 @@ export function draftFromNote(a: Annotation): NoteDraft {
     italic: !!look.i,
     color: look.color,
     rot: String(look.rot ?? 0),
-    frame: !f ? "none" : f.fill === "none" ? "line" : "fill",
+    frame: !f ? "none" : f.fill === CLEAR || f.fill === "none" ? "line" : "fill",
     frameColor: f?.stroke,
     widthPt: look.bw === undefined ? "0.75" : String(look.bw),
     padPt: ptOfPx(f?.pad ?? 4),
-    bg: f?.fill && f.fill !== "none" ? f.fill : undefined,
+    bg: f?.fill && f.fill !== "none" && f.fill !== CLEAR ? f.fill : undefined,
     opacity: String(Math.round((f?.opacity ?? 1) * 100)),
     pin: a.anchor === "page" ? "page" : "data",
   };
@@ -93,7 +97,7 @@ export function notePatch(
         const padPt = num(d.padPt);
         if (padPt !== undefined && padPt >= 0) frame.pad = pxOfPt(padPt);
         if (d.frameColor) frame.stroke = d.frameColor; else delete frame.stroke;
-        if (d.frame === "line") frame.fill = "none";
+        if (d.frame === "line") frame.fill = CLEAR;
         else if (d.bg) frame.fill = d.bg;
         else delete frame.fill;
         const pct = num(d.opacity);

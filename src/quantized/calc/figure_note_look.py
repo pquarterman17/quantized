@@ -14,6 +14,7 @@ keywords out.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -23,6 +24,7 @@ from quantized.calc.figure_warnings import note_figure_warning
 __all__ = ["frame_bbox", "note_look_kwargs", "rotation_degrees", "validate_note_looks"]
 
 _PX_TO_PT = 0.75  # one CSS px in points
+_CLEAR = re.compile(r"#[0-9a-fA-F]{6}00")  # the popup's "no background": a colour with no alpha
 _MAX_FAMILY = 120
 
 
@@ -78,6 +80,8 @@ def frame_bbox(frame: Mapping[str, Any], fontsize: float) -> dict[str, Any]:
     scales both (the canvas' ``globalAlpha``)."""
     width = frame.get("width")
     fill = frame.get("fill") or "white"
+    if isinstance(fill, str) and (fill == "none" or _CLEAR.fullmatch(fill)):
+        fill = "none"  # no background (matplotlib's alpha would replace a clear colour's own)
     box: dict[str, Any] = {
         "boxstyle": f"square,pad={float(frame.get('pad', 4)) * _PX_TO_PT / fontsize}",
         "fc": fill,

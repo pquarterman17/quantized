@@ -91,7 +91,7 @@ describe("Note popup", () => {
     expect(screen.getByLabelText("Note frame")).toHaveValue("fill");
     fireEvent.change(screen.getByLabelText("Note frame"), { target: { value: "line" } });
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(note().frame?.fill).toBe("none");
+    expect(note().frame?.fill).toBe("#00000000"); // a clear colour: v0.46.0 would paint "none" as the ink
     fireEvent.change(screen.getByLabelText("Note frame"), { target: { value: "none" } });
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(note().frame).toBeUndefined();

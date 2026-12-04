@@ -216,7 +216,10 @@ def test_an_arrow_has_its_head_at_the_end_the_file_says() -> None:
         (60.0, 8.0, 10.0, 2.0), abs=1e-3
     )
     both, refused = _read(_line("Arrow", (10.0, 60.0), (2.0, 8.0), hs=1, he=1))
-    assert both == [] and refused == {"double_head": 1}
+    assert refused == {} and both[0]["kind"] == "arrow" and both[0]["head"] == "both"
+    # the points as the file has them
+    assert _pts(both[0]) == pytest.approx((10.0, 2.0, 60.0, 8.0), abs=1e-3)
+    assert "head" not in at_end[0] and "head" not in at_start[0]
     none, _ = _read(_line("Arrow", (10.0, 60.0), (2.0, 8.0)))
     assert none[0]["kind"] == "line"
 
