@@ -4,6 +4,7 @@
 // is behaviour, this file is contract. `useStatStage` re-exports every name
 // here, so its importers are unchanged.
 
+import type { StatAxisFields } from "../../lib/statAxisView";
 import type { GroupNotice } from "../../lib/groupAxis";
 import type { RowRange } from "../../lib/rowRange";
 import type { StatMarksByMode, StatMarksMode, StatPicks } from "../../lib/plotviewSanitize";
@@ -66,6 +67,8 @@ export interface UseStatStageParams {
    *  and vertical lollipop plot (`lib/statBreaks`). Absent = none. */
   yBreaks?: readonly (readonly [number, number])[] | null;
   onPicksChange?: (update: (p: StatPicks) => StatPicks, label?: string) => void;
+  /** The window's axis fields (`lib/statAxisView`): range, step, format, grid, titles, sizes. Absent = none set. */
+  axes?: StatAxisFields | null;
 }
 
 export interface StatStageState {
