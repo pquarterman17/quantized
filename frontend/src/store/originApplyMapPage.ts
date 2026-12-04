@@ -58,6 +58,19 @@ async function openAndName(
   nameMapWindow(set, get, result.id, many ? figureLabel(layer) : layer.figure.name || figureLabel(layer), ds.name); // a page of several maps names each after its layer
 }
 
+/** One undo step for a page of several maps: each new map window records its own "create map window" step, so the steps
+ *  from index `from` on are folded into the first of them (its snapshot is the state before the page opened anything).
+ *  Only that label is touched; a step of any other kind stays where it is. */
+function foldWindowSteps(set: SliceSet, from: number): void {
+  set((s) => {
+    const mine = (e: AppState["history"][number]): boolean => e.label === "create map window";
+    const keep = s.history.slice(0, from);
+    const rest = s.history.slice(from);
+    const first = rest.findIndex(mine);
+    return first < 0 ? {} : { history: [...keep, ...rest.filter((e, i) => i <= first || !mine(e))] };
+  });
+}
+
 /** The map layers and datasets a heat-map page `entry` opens (one per map layer), or none when `entry` is not such a page
  *  or any of its layers cannot be drawn as a map (all or nothing: a half-opened page is worse than the XY apply). */
 export function mapPageTargets(get: SliceGet, entry: OriginFigureEntry, libs: OriginApplyLibs): { layer: OriginFigureEntry; ds: Dataset }[] {
@@ -94,9 +107,11 @@ export function applyMapPage(set: SliceSet, get: SliceGet, entry: OriginFigureEn
   // windowLayoutMap is the one lazy module that reaches the layout: a static import of the layout ops here would put new
   // window-layout chunks on the eager preload list (bundle budget).
   const many = targets.length > 1;
+  const from = get().history.length;
   void import("./windowLayoutMap")
     .then(async (m) => {
       for (const [i, t] of targets.entries()) await openAndName(m, set, get, t.layer, t.ds, i === 0 ? plot?.id : undefined, many);
+      if (many) foldWindowSteps(set, from);
     })
     .catch(() => toast(`${figureLabel(layer)}: the map window did not open`, "info"));
   get().recordMacro(`Apply figure ${figureLabel(layer)}`, `qz.applyFigure(${lit(entry.id)})`);
