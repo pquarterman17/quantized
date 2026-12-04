@@ -23,6 +23,7 @@ import { classifyLimChange, type Lim } from "../../lib/plotLimApply";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars";
 import type { LivePaintRef } from "../../lib/uplotLivePaint";
 import { buildOpts } from "../../lib/uplotOpts";
+import { fitTickPx } from "../../lib/plotTemplates";
 import { xSortedFast } from "../../lib/uplotXRange";
 import { useStableByEquality } from "../../lib/useStableByEquality";
 import { registerSyncPlot, windowXSyncHook, windowYSyncHook } from "../../lib/windowsync";
@@ -279,6 +280,8 @@ export default function PlotViewport(props: PlotViewportProps) {
       if (width === lastWidth && height === lastHeight) return;
       lastWidth = width;
       lastHeight = height;
+      // The Screen text is fitted to the plot's width (`fitTickPx`): a window that crosses a size step is built again.
+      if (fitTickPx(args.fontSize ?? 12, width) !== fitTickPx(args.fontSize ?? 12, w)) setRebuildEpoch((e) => e + 1);
       plotRef.current?.setSize({ width, height });
     });
     ro.observe(host);
