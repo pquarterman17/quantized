@@ -28,7 +28,8 @@ CASES = {
 
 def _body(kind: str, width_in: float, long_name: bool) -> dict[str, Any]:
     body = json.loads(json.dumps(CASES[kind]["request"]))
-    body.update(width_in=width_in, height_in=min(4.5, width_in * 0.75), fmt="png", dpi=100)
+    # no typed height: a narrow figure may grow in height to give the chart its room
+    body.update(width_in=width_in, fmt="png", dpi=100)
     if long_name:
         if kind == "radar":
             body["polar"]["radar"]["curve_names"][0] = LONG

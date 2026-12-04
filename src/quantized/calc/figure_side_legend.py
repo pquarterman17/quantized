@@ -27,6 +27,8 @@ def side_legend_layout(
     fontsize: float,
     bottom: float = 0.0,
     max_frac: float = 0.42,
+    max_chars: int | None = None,
+    max_h: float = 0.4,
 ) -> None:
     """Put ``ax``'s legend at the figure's top right and lay the chart out in the width left.
 
@@ -35,6 +37,10 @@ def side_legend_layout(
     if not handles:
         fig.tight_layout(rect=(0.0, bottom, 1.0, 1.0))
         return
+    if max_chars is not None:  # a name cut to fit: an ellipsis says so (the caller notes it)
+        labels = [
+            lb if len(lb) <= max_chars else lb[: max_chars - 1] + chr(0x2026) for lb in labels
+        ]
     wrapped = [
         "\n".join(
             textwrap.wrap(label, WRAP, break_long_words=True, break_on_hyphens=False) or [label]
@@ -67,7 +73,7 @@ def side_legend_layout(
                 legend.remove()
                 cols -= 1
             extent = float(legend.get_window_extent().height) / float(fig.bbox.height)
-            ok = extent <= 0.4
+            ok = extent <= max_h
         else:
             legend = fig.legend(
                 handles,

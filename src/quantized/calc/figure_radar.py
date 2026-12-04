@@ -37,6 +37,7 @@ from quantized.calc.figure import _plot_kwargs, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import warn_marks_not_drawn
+from quantized.calc.figure_narrow import Fit, fit_narrow, overlapping
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_side_legend import footer, side_legend_layout
 from quantized.calc.figure_styles import figure_style
@@ -153,10 +154,13 @@ def render_radar_figure(
         series_styles = apply_greyscale(series_styles, m)
     st = figure_style(style)
     resolved_dpi = int(dpi) if dpi is not None else int(st.dpi)
-    figsize = (width_in or st.fig_width_in, height_in or st.fig_height_in)
     th = np.radians(np.asarray(spoke_deg, dtype=float))
-    with render_scope(style_rc(st, {})):
-        fig = new_figure(figsize=figsize)
+    base_pt = float(mpl.rcParams["font.size"])
+
+    def draw(size: tuple[float, float], fit: Fit) -> tuple[Any, float, bool]:
+        """The whole figure at ``size`` with the texts sized as ``fit`` says."""
+        fig = new_figure(figsize=size)
+        texts: list[Any] = []
         ax = cast(PolarAxes, fig.subplots(subplot_kw={"projection": "polar"}))
         ax.set_ylim(0.0, 1.0)
         ax.grid(False)
@@ -194,27 +198,34 @@ def render_radar_figure(
                 )
         for k in range(n):
             c, s = float(np.cos(th[k])), float(np.sin(th[k]))
-            ax.annotate(
-                safe_mathtext_label("\n".join(wrap_name(names[k]))),
-                xy=(th[k], 1.0),
-                xytext=(8 * c, 8 * s),
-                textcoords="offset points",
-                ha="left" if c > 0.25 else "right" if c < -0.25 else "center",
-                va="bottom" if s > 0.25 else "top" if s < -0.25 else "center",
-                annotation_clip=False,
-                multialignment="center",
+            texts.append(
+                ax.annotate(
+                    safe_mathtext_label("\n".join(wrap_name(names[k], fit.wrap or WRAP))),
+                    xy=(th[k], 1.0),
+                    xytext=(8 * c, 8 * s),
+                    textcoords="offset points",
+                    ha="left" if c > 0.25 else "right" if c < -0.25 else "center",
+                    va="bottom" if s > 0.25 else "top" if s < -0.25 else "center",
+                    annotation_clip=False,
+                    multialignment="center",
+                    fontsize=fit.size(base_pt),
+                )
             )
         for i, k in enumerate(label_spokes):
             for j, text in enumerate(ring_labels[i]):
-                ax.annotate(
-                    safe_mathtext_label(text),
-                    xy=(th[k], j / rings),
-                    xytext=(3, -1),
-                    textcoords="offset points",
-                    ha="left",
-                    va="top",
-                    fontsize=max(6.0, st.legend_font_size - 2),
-                    color="0.35",
+                if fit.thin and j % 2 != rings % 2:  # every second ring, counted from the rim
+                    continue
+                texts.append(
+                    ax.annotate(
+                        safe_mathtext_label(text),
+                        xy=(th[k], j / rings),
+                        xytext=(3, -1),
+                        textcoords="offset points",
+                        ha="left",
+                        va="top",
+                        fontsize=fit.pt(max(6.0, st.legend_font_size - 2)),
+                        color="0.35",
+                    )
                 )
         for i in range(m):
             spec = series_styles[i] if series_styles and i < len(series_styles) else None
@@ -261,19 +272,45 @@ def render_radar_figure(
         if title:
             # the normal title gap above the top spoke's name block (its lines and 8 pt)
             top_lines = max(
-                (len(wrap_name(names[k])) for k in range(n) if np.sin(th[k]) > 0.25), default=0
+                (
+                    len(wrap_name(names[k], fit.wrap or WRAP))
+                    for k in range(n)
+                    if np.sin(th[k]) > 0.25
+                ),
+                default=0,
             )
             gap = 6.0 + (
                 8.0 + top_lines * 1.25 * float(mpl.rcParams["font.size"]) if top_lines else 0.0
             )
-            ax.set_title(safe_mathtext_label(title), pad=gap)
+            texts.append(
+                ax.set_title(safe_mathtext_label(title), pad=gap, fontsize=fit.size(base_pt * 1.2))
+            )
         foot = footer(
             fig,
             [safe_mathtext_label(note)] if note else [],
-            fontsize=max(6.0, st.legend_font_size - 2),
+            fontsize=fit.pt(max(6.0, st.legend_font_size - 2)),
         )
         side_legend_layout(
-            fig, ax, frameon=st.legend_box, fontsize=st.legend_font_size, bottom=foot
+            fig,
+            ax,
+            frameon=st.legend_box,
+            fontsize=fit.pt(st.legend_font_size),
+            bottom=foot,
+            max_chars=fit.legend_chars,
+            max_h=fit.legend_max_h,
+        )
+        fig.canvas.draw()
+        centre = ax.transData.transform((0.0, 0.0))
+        vertex = ax.transData.transform((float(th[0]), 1.0))
+        diameter = 2.0 * float(np.hypot(*(vertex - centre))) / float(fig.bbox.width)
+        return fig, diameter, overlapping(fig, texts)
+
+    with render_scope(style_rc(st, {})):
+        fig = fit_narrow(
+            draw,
+            width_in=width_in or st.fig_width_in,
+            height_in=height_in,
+            default_height_in=st.fig_height_in,
         )
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths

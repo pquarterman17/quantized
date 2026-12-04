@@ -25,6 +25,7 @@ from quantized.calc.figure import _plot_kwargs, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import warn_marks_not_drawn
+from quantized.calc.figure_narrow import Fit, fit_narrow, overlapping
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_side_legend import footer, side_legend_layout
 from quantized.calc.figure_styles import figure_style
@@ -83,10 +84,13 @@ def render_smith_figure(
         series_styles = apply_greyscale(series_styles, 1)
     st = figure_style(style)
     resolved_dpi = int(dpi) if dpi is not None else int(st.dpi)
-    figsize = (width_in or st.fig_width_in, height_in or st.fig_height_in)
     spec = series_styles[0] if series_styles else None
-    with render_scope(style_rc(st, {})):
-        fig = new_figure(figsize=figsize)
+    base_pt = float(mpl.rcParams["font.size"])
+
+    def draw(size: tuple[float, float], fit: Fit) -> tuple[Any, float, bool]:
+        """The whole figure at ``size`` with the texts sized as ``fit`` says."""
+        fig = new_figure(figsize=size)
+        texts: list[Any] = []
         ax = fig.subplots()
         ax.set_aspect("equal")
         # a little margin: the rim's own width must not be cut flat by the axes box at +-1
@@ -122,17 +126,24 @@ def render_smith_figure(
                 (0, 0), 1.0, fill=False, ec=web, lw=lw * 1.6, alpha=min(1.0, alpha * 2), gid=WEB_GID
             )
         )
+        on_axis = 0  # the numbers on the real axis; thinned to every second one (0.2, 1, 5)
         for lab in labels:
-            ax.annotate(
-                safe_mathtext_label(str(lab["text"])),
-                xy=(lab["x"], lab["y"]),
-                xytext=(lab["dx"], lab["dy"]),
-                textcoords="offset points",
-                ha=lab["ha"],
-                va=lab["va"],
-                annotation_clip=False,
-                fontsize=max(6.0, st.legend_font_size - 2),
-                color="0.35",
+            if lab["va"] == "top" and lab["dy"] < 0:
+                on_axis += 1
+                if fit.thin and on_axis % 2 == 0:
+                    continue
+            texts.append(
+                ax.annotate(
+                    safe_mathtext_label(str(lab["text"])),
+                    xy=(lab["x"], lab["y"]),
+                    xytext=(lab["dx"], lab["dy"]),
+                    textcoords="offset points",
+                    ha=lab["ha"],
+                    va=lab["va"],
+                    annotation_clip=False,
+                    fontsize=fit.pt(max(6.0, st.legend_font_size - 2)),
+                    color="0.35",
+                )
             )
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
         first = True
@@ -162,27 +173,56 @@ def render_smith_figure(
                 **kw,
             )
             first = False
-        for pl in point_labels:
-            ax.annotate(
-                safe_mathtext_label(str(pl["text"])),
-                xy=(pl["x"], pl["y"]),
-                xytext=(4, 4),
-                textcoords="offset points",
-                ha="left",
-                va="bottom",
-                fontsize=max(6.0, st.legend_font_size - 2),
+        for q, pl in enumerate(point_labels):
+            if fit.thin and q % 2:  # every second point label
+                continue
+            texts.append(
+                ax.annotate(
+                    safe_mathtext_label(str(pl["text"])),
+                    xy=(pl["x"], pl["y"]),
+                    xytext=(4, 4),
+                    textcoords="offset points",
+                    ha="left",
+                    va="bottom",
+                    fontsize=fit.pt(max(6.0, st.legend_font_size - 2)),
+                )
             )
         if title:
             # room for the rim label above the chart (+j1: its 5 pt stand-off and its own height)
-            label_pt = max(6.0, st.legend_font_size - 2)
-            ax.set_title(safe_mathtext_label(title), pad=10.0 + 5.0 + 1.4 * label_pt)
+            label_pt = fit.pt(max(6.0, st.legend_font_size - 2))
+            texts.append(
+                ax.set_title(
+                    safe_mathtext_label(title),
+                    pad=10.0 + 5.0 + 1.4 * label_pt,
+                    fontsize=fit.size(base_pt * 1.2),
+                )
+            )
         foot = footer(
             fig,
             [safe_mathtext_label(t) for t in (caption, note) if t],
-            fontsize=max(6.0, st.legend_font_size - 1),
+            fontsize=fit.pt(max(6.0, st.legend_font_size - 1)),
         )
         side_legend_layout(
-            fig, ax, frameon=st.legend_box, fontsize=st.legend_font_size, bottom=foot
+            fig,
+            ax,
+            frameon=st.legend_box,
+            fontsize=fit.pt(st.legend_font_size),
+            bottom=foot,
+            max_chars=fit.legend_chars,
+            max_h=fit.legend_max_h,
+        )
+        fig.canvas.draw()
+        left = ax.transData.transform((-1.0, 0.0))
+        right = ax.transData.transform((1.0, 0.0))
+        diameter = float(np.hypot(*(right - left))) / float(fig.bbox.width)
+        return fig, diameter, overlapping(fig, texts)
+
+    with render_scope(style_rc(st, {})):
+        fig = fit_narrow(
+            draw,
+            width_in=width_in or st.fig_width_in,
+            height_in=height_in,
+            default_height_in=st.fig_height_in,
         )
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths
