@@ -29,6 +29,13 @@ interface Props {
 
 const lookWith = (look: Annotation["look"] | Shape["look"], pin: string) => ({ ...look, pin });
 
+/** A centred text box under the axis (a typed axis title) stays on the canvas: the room below the plot is the painter's, a title Origin placed
+ *  lower than that is drawn as low as the canvas goes (the figure has the room). */
+function keepInside(n: Annotation, frame: NoteFrame, canvasH: number, px: number): Annotation {
+  const lowest = canvasH - px * 0.75 - 2;
+  return frame.yPx(n.y) > lowest ? { ...n, y: frame.yVal(lowest) } : n;
+}
+
 /** A significance star or "ns" an Origin page anchors at its centre: the page marks' own (`originStatMarks.starSet`). */
 const isStar = (a: Annotation): boolean => (a.corner === "tc" || a.corner === "bc") && STAR_TEXT.test(a.text.trim());
 
@@ -102,7 +109,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       signal: stale.signal,
       host, canvas, frame, w: painted.w, h: painted.h, dpr,
       ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
-      annotations: notes.drawn.map((n) => { const size = n.size ?? noteSizePx(n, frame.title); return size ? { ...n, size: size * dpr } : n; }), shapes: marks.drawn, // a size is in CSS px; the overlay draws in device px
+      annotations: notes.drawn.map((n) => { const size = n.size ?? noteSizePx(n, frame.title); const m = size ? { ...n, size: size * dpr } : n; return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m; }), shapes: marks.drawn, // a size is in CSS px; the overlay draws in device px
       selectedAnnotation: selA, selectedShape: selS,
       annotationEdit: a && {
         ...a,
