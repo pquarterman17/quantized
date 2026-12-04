@@ -31244,6 +31244,29 @@
             ],
             "title": "Offset"
           },
+          "pattern": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
           "prefix": {
             "anyOf": [
               {
@@ -31261,7 +31284,9 @@
               {
                 "enum": [
                   "fraction",
-                  "percent"
+                  "percent",
+                  "probit",
+                  "logit"
                 ],
                 "type": "string"
               },
@@ -31319,6 +31344,17 @@
               }
             ],
             "title": "Suffix"
+          },
+          "thousands": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thousands"
           },
           "ticks": {
             "anyOf": [

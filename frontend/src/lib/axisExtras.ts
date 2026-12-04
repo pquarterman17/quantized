@@ -29,6 +29,7 @@ import { applyLabelsToAxis, drawLabels, drawSpecialGrid, labelPlan, type LabelPl
 import { cleanLines, type SpecialTick } from "./axisLines";
 import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type LinesPlan } from "./axisLinesDraw";
 import { equalAspectPlugin } from "./axisEqualAspect";
+import { hasNumberLook, numberLookValues } from "./tickFormats";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
 
 // Gap audit 4 G11: the Y3+ axis builder rides this chunk (lib/axisExtrasHook.ts).
@@ -115,6 +116,7 @@ export function applyAxisExtras(
       axis.values = lnValues;
       axis.filter = keepEveryLabel; // uPlot's own log filter would blank some powers of e
     }
+    if (hasNumberLook(fmt) && !fmt.prob) axis.values = numberLookValues(fmt); // thousands, percent, a pattern: before divide-by, so those wrap it
     // Before divide-by, so the divided labels wrap the break's own formatter.
     const breaks = activeBreaks(idx, fmt.breaks, scale, ctx, idx === 0 && fmt.breakLook?.one === true);
     if (breaks && ctx) applyAxisBreaks(axis, idx, breaks, ctx, readBreakLook(fmt.breakLook, breaks).rows);

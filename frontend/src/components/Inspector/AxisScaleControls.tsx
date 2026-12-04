@@ -19,7 +19,7 @@ const AXIS_SCALE_OPTIONS: { value: AxisScale; label: string }[] = [
 
 /** A probability type (set in the Axis dialog) is drawn instead of the stored linear scale, so the control
  *  names it: an extra entry while it is active. Picking Linear / Log / Reciprocal replaces it. */
-const PROB_OPTION = { fraction: { value: "probit", label: "Probability (0–1)" }, percent: { value: "probitPct", label: "Probability (%)" } } as const;
+const PROB_OPTION = { fraction: { value: "probit", label: "Probability (0–1)" }, percent: { value: "probitPct", label: "Probability (%)" }, probit: { value: "probitZ", label: "Probit" }, logit: { value: "logit", label: "Logit" } } as const;
 const scaleChoice = (scale: AxisScale, fmt: AxisFormat): string => (fmt.prob ? PROB_OPTION[fmt.prob].value : scale);
 const scaleOptions = (fmt: AxisFormat) => (fmt.prob ? [...AXIS_SCALE_OPTIONS, PROB_OPTION[fmt.prob]] : AXIS_SCALE_OPTIONS);
 

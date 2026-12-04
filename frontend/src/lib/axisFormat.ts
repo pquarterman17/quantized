@@ -43,7 +43,16 @@ export interface AxisFormat {
   /** Gap audit 4 G17 (`lib/axisScales.ts`, `calc/axis_scales.py`): on a
    *  LINEAR axis, Origin's "Probability" scale -- positions by the normal
    *  quantile (probit) of a fraction in (0, 1) or a percent in (0, 100); */
-  prob?: "fraction" | "percent";
+  prob?: "fraction" | "percent" | "probit" | "logit";
+  // (item 54, P5, `lib/axisScales.ts`: "probit" and "logit" are Origin's Probit and Logit scales, values in percent. An older
+  // release drops these two values and draws a plain linear axis with the true tick labels.)
+  /** The decimal ("fixed") format's number looks (`lib/tickFormats.ts`, `calc/number_pattern.py`): commas in the
+   *  integer digits; percent (the value x 100 and a "%": 0.5 reads "50%"); a custom pattern (the worksheet's own
+   *  language, lib/columnProps.ts), which then decides every digit. Ride on mode "fixed", so an older release
+   *  that drops them still draws the true values as plain decimals. */
+  thousands?: boolean;
+  percent?: boolean;
+  pattern?: string;
   /** explicit major tick positions, with an optional label for each (a blank
    *  or missing label keeps the number); */
   custom?: CustomTicks;
@@ -196,7 +205,8 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
     ...(ticks === "in" || ticks === "out" || ticks === "both" ? { ticks } : {}),
     ...(pos(size, 72) ? { size } : {}),
     ...(base === "e" || base === "2" ? { base } : {}),
-    ...(fmt.prob === "fraction" || fmt.prob === "percent" ? { prob: fmt.prob } : {}),
+    ...(/^(fraction|percent|probit|logit)$/.test(fmt.prob ?? "") ? { prob: fmt.prob } : {}),
+    ...(mode === "fixed" && { ...(fmt.thousands === true && { thousands: true }), ...(fmt.percent === true && { percent: true }), ...(typeof fmt.pattern === "string" && fmt.pattern.length <= 40 && { pattern: fmt.pattern }) }),
     ...(cleanAffix(prefix) ? { prefix: cleanAffix(prefix) } : {}),
     ...(cleanAffix(suffix) ? { suffix: cleanAffix(suffix) } : {}),
     ...(custom ? { custom } : {}),
@@ -229,7 +239,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
 /** True when `fmt` carries any Axis-dialog extra (figures-audit #6). */
 export function hasAxisExtras(fmt: AxisFormat | null | undefined): boolean {
   return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length || !!fmt.breakLook
-    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines);
+    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!(fmt.thousands || fmt.percent || fmt.pattern));
 }
 
 /** MAIN #24: an export request's `x_fmt`/`y_fmt` wire field — `undefined`
