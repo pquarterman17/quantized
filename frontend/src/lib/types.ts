@@ -144,6 +144,7 @@ export interface BookSource extends BookSourceRef {
    *  for correctness, and `undefined` means "unknown", which callers must treat as the unsafe case (see
    *  `worksheet/textColumns.ts`). */
   previewSampled?: boolean;
+  rawDates?: boolean; // the stub is from before date columns were converted (`metadata.origin_dates` absent): read them as day numbers
   fileOrder?: boolean; // the stub's channels are in the file's record order (F-590), not the sheet's: read the book that way
 }
 
@@ -349,6 +350,7 @@ export interface Dataset {
    *  stay pinned while scrolling sideways. Sorted unique indices / a count;
    *  absent = none. Round-trips .dwk (lib/worksheetColumnView.ts). */
   hiddenCols?: number[];
+  colFormulas?: import("./columnFormulas").ColumnFormulas; // a data column that keeps its formula (lib/columnFormulas.ts, .dwk v11)
   frozenCols?: number; cellRules?: import("./worksheetRulesModel").CellRules; // cellRules: conditional format (view only, .dwk v7)
   /** Excluded original-row indices (JMP-style row state, #50). Excluded rows
    *  stay visible in the worksheet (greyed) but drop from analysis everywhere.

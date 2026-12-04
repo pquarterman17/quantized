@@ -142,7 +142,7 @@ describe("SnapshotPlotWindow (item 11) — static frozen rendering", () => {
     const afterToggle = created.slice(2);
     for (const c of afterToggle) {
       expect(isFrozenData(c)).toBe(false); // every rebuild is the live window…
-      expect((c.data as (number | null)[][])[1][0]).toBeNull(); // …and it honors the exclusion
+      expect((c.data as (number | null | undefined)[][])[1][0]).toBeUndefined(); // …and it honors the exclusion (undefined: the line joins across the row)
     }
     // The frozen bundle itself is untouched — in the store record and in the
     // one snapshot uPlot instance ever created.

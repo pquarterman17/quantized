@@ -5,6 +5,7 @@
 // refusals apply unchanged) plus the source's unit, and Detach is the only new
 // mutation. Loaded lazily with the worksheet; nothing eager imports it.
 
+import { relabelKept } from "../lib/columnFormulasShift";
 import { remapDatasetChannels, type ColumnMove } from "../lib/channelRemap";
 import { baseColumns } from "../lib/formula";
 import { lit } from "../lib/macro";
@@ -108,7 +109,7 @@ function detached(d: Dataset, index: number, baseCount: number, move: ColumnMove
     data,
     formulaErrors: Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors,
   };
-  return { ...next, ...remapDatasetChannels(next, move) };
+  return relabelKept({ ...next, ...remapDatasetChannels(next, move) }, move);
 }
 
 /** Open the mirror's source worksheet and select its column. From a cell

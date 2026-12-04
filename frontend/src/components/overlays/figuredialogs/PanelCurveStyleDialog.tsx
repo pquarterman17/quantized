@@ -17,7 +17,7 @@ import SymbolTab from "./curve/SymbolTab";
 import type { CurveContext } from "./curve/useCurveContext";
 import { usePanelScope } from "./usePanelScope";
 
-const OFF = ["Error bars", "Fill and bars", "Marks", "Labels"] as const;
+const OFF = ["Error bars", "Fill and bars", "Marks", "Labels", "Rows"] as const;
 const WHY = "Belongs to the imported layer: not editable on a panel of an imported page.";
 
 export default function PanelCurveStyleDialog({ channel, panel, onClose }: { channel: number; panel: string; onClose: () => void }) {

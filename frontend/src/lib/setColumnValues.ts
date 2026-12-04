@@ -10,11 +10,10 @@
 //     that stored formula, spelled out where the user can read it:
 //     `if(row() >= 3 and row() <= 9, <formula>, nan)` — reopening the dialog
 //     reads the range back out of it.
-//   - an existing data column (or X): the worksheet model keeps formulas only
-//     on computed columns, which always sit after the data columns, so a data
-//     column can hold VALUES, not a formula. The formula is evaluated once and
-//     its values written into the rows of the range — one undo step — and the
-//     dialog says so rather than pretending the formula stays attached.
+//   - an existing data column: the formula is kept on it with a recalculation
+//     choice (automatic, when asked, never; lib/columnFormulas.ts), or its
+//     values are written once into the rows of a range — one undo step. X holds
+//     values only.
 //
 // The preview and the apply run the SAME evaluation (`evaluateFormula`), so a
 // value the preview shows is the value that gets written.
@@ -70,7 +69,7 @@ export function targetNote(kind: TargetKind, ds: Dataset): string {
     case "loading":
       return "The full data of this book is still loading, so its rows are not known yet. Apply is available as soon as it has loaded.";
     default:
-      return "Writes values once, into the rows of the range (one undo step). A data column keeps values, not formulas: to keep the formula and recalculate it later, write to a new column.";
+      return "Writes the formula's values into this column (one undo step); choose above whether the formula stays on it and recalculates. Excluded rows are calculated like the others, and a text column cannot hold a formula.";
   }
 }
 

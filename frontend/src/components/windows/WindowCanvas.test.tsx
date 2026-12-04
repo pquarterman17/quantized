@@ -218,7 +218,7 @@ describe("WindowCanvas — ≥2 windows (MDI chrome + focused-window routing)", 
     expect(latest.length).toBeGreaterThanOrEqual(2); // at least one per window
     for (const c of latest) {
       const data = c.data as (number | null)[][];
-      expect(data[1][0]).toBeNull(); // row 0 dropped in every window's payload
+      expect(data[1][0]).toBeUndefined(); // row 0 dropped in every window's payload (undefined: the line joins across it)
     }
   });
 

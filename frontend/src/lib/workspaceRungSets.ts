@@ -130,4 +130,6 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   FILTER_CONDITIONS, // a saved filter with a condition, a switched-off entry or two groups: v0.46.0 would drop or widen it (see FILTER_CONDITIONS)
   // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
   "PlotView.chart",
+  // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
+  "Dataset.colFormulas",
 ]);
