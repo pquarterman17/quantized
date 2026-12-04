@@ -114,7 +114,15 @@ def _draw_stat_panel(fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float 
         from quantized.calc.figure_statplots import draw_statplot_axes
 
     args = dict(p.stat or {})
+    notes = args.pop("notes", None)  # this panel's text and lines, in axes units
+    y_range = args.pop("y_range", None)
     draw_statplot_axes(ax, args.pop("kind"), args.pop("data"), args.pop("labels", None), st, **args)
+    if notes:
+        with heavy_imports("quantized.calc.figure_stat_notes"):
+            from quantized.calc.figure_stat_notes import draw_notes
+        if y_range:  # the span the canvas drew, so a note stands at its value
+            ax.set_ylim(*y_range)
+        draw_notes(fig, ax, notes)
     mark_stat_axes(ax)  # its category labels are fitted into the page last (figure_page_stat)
     scale_glyphs(ax, fig.get_figwidth(), st.fig_width_in)
     if f is not None:

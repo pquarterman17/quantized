@@ -98,6 +98,9 @@ def text_fonts_of(req: Any) -> dict[str, Any] | None:
     axes = getattr(req, "stat_axes", None)  # the statistics requests only
     if axes is not None:
         out["axes"] = axes.model_dump()
+    notes = getattr(req, "stat_notes", None)
+    if notes is not None:
+        out["notes"] = notes.model_dump()
     return out or None
 
 

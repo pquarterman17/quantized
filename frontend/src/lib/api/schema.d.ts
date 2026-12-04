@@ -9552,6 +9552,8 @@ export interface components {
             stacked?: boolean;
             /** @description The page's axis settings as the statistics canvas draws them. */
             stat_axes?: components["schemas"]["StatAxes"] | null;
+            /** @description The plot's notes and shapes, resolved to the axes' units as drawn. */
+            stat_notes?: components["schemas"]["StatNotes"] | null;
             /**
              * Style
              * @default default
@@ -18799,6 +18801,20 @@ export interface components {
                 number
             ];
         };
+        /**
+         * StatNotes
+         * @description The plot's notes and shapes in the axes' own units, as the line figures carry them.
+         */
+        StatNotes: {
+            /** Annotations */
+            annotations?: {
+                [key: string]: unknown;
+            }[];
+            /** Shapes */
+            shapes?: {
+                [key: string]: unknown;
+            }[];
+        };
         /** StationarityRequest */
         StationarityRequest: {
             /**
@@ -18960,6 +18976,8 @@ export interface components {
             show_points?: boolean;
             /** @description The page's axis settings as the statistics canvas draws them. */
             stat_axes?: components["schemas"]["StatAxes"] | null;
+            /** @description The plot's notes and shapes, resolved to the axes' units as drawn. */
+            stat_notes?: components["schemas"]["StatNotes"] | null;
             /**
              * Style
              * @default default
