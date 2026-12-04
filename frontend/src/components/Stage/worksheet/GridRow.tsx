@@ -111,6 +111,8 @@ export interface GridRowProps {
   notes?: Record<string, Record<string, string>>;
   /** The masked-cells sidecar `{ [col]: [number | "" per row] }` (lib/cellMask.ts): a masked cell (blank in the data) shows its number struck through. */
   masked?: Record<string, (number | "")[]>;
+  /** Hidden rows between the row above and this one (W27): drawn as a gap mark on the row number. */
+  hiddenBefore?: number;
   /** The row is inside the focused plot's row window: a bar beside its number (ROW_RANGE_CONTRACT 3.4). */
   inWindow?: boolean;
 }
@@ -161,6 +163,7 @@ export default function GridRow({
   tintOf,
   notes,
   masked,
+  hiddenBefore = 0,
   inWindow = false,
 }: GridRowProps) {
   const editorName = (col: number) => `${colName(col)}, row ${r + 1}`;
@@ -342,7 +345,9 @@ export default function GridRow({
   return (
     <div
       role="row"
-      className={clsx("qzk-grid-row", entry && "qzk-grid-entry")}
+      className={clsx("qzk-grid-row", entry && "qzk-grid-entry", hiddenBefore > 0 && "qzk-row-gap")}
+      data-hidden-before={hiddenBefore > 0 ? hiddenBefore : undefined}
+      title={hiddenBefore > 0 ? `${hiddenBefore} hidden row${hiddenBefore === 1 ? "" : "s"} above (right-click a row > Show all rows)` : undefined}
       onContextMenu={onRowContext ? (e) => onRowContext(r, e) : undefined}
       style={{
         height: rowHeight,

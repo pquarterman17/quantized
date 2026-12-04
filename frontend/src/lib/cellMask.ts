@@ -43,7 +43,7 @@ export function maskOf(metadata: Record<string, unknown> | undefined): CellMask 
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: CellMask = {};
   for (const [col, cells] of Object.entries(raw)) {
-    if (Array.isArray(cells)) out[col] = cells.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : ""));
+    if (Number(col) >= 0 && Array.isArray(cells)) out[col] = cells.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : ""));
   }
   return out;
 }
@@ -139,16 +139,66 @@ export function withMask(data: DataStruct, cells: readonly MaskCell[], mask: boo
     while (kept.length && kept[kept.length - 1] === "") kept.pop();
     if (kept.length) live[col] = kept;
   }
+  const hidden = (data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[HIDDEN_ROWS_CHANNEL];
+  if (hidden) live[HIDDEN_ROWS_CHANNEL] = hidden as CellMask[string]; // the hidden rows ride along untouched
   const metadata = { ...data.metadata };
   if (Object.keys(live).length) metadata[CELL_MASK_KEY] = live;
   else delete metadata[CELL_MASK_KEY];
   return { data: { ...data, values, metadata }, changed, refused };
 }
 
-/** `data` as a FILE should carry it: every masked cell holds its number again and the sidecar is gone. A mask is a
- *  statement about analysis, not about the measurement, so an export writes the number, as it does for an excluded
- *  row (an excluded row is exported too). The same object when nothing is masked. */
-export function unmaskedForExport(data: DataStruct): DataStruct {
-  const cells = allMasked(data);
-  return cells.length === 0 ? data : withMask(data, cells, false, data.labels.length).data;
+// ---- Hidden rows and frozen rows (W27, W31) ---------------------------------------------------------------------
+// How a worksheet lays out its ROWS, saved with the sheet. View only, as hidden and frozen columns are: no value, plot,
+// fit, statistic or export reads it (an export writes hidden rows too and says so), and a release that does not know
+// it shows every row and unfrozen, never a wrong number.
+//
+// HIDDEN ROWS ride this module's sidecar as channel "-2": `[1 where hidden, "" elsewhere]`, dense by SOURCE row. A
+// channel number below zero never moves with a column change (`remapChannel`), and the rows follow the one generic
+// slicer, so a row stays hidden wherever a sort or a delete puts it; a sidecar of its own would have cost one more
+// eager `ROW_INDEXED_SIDECARS` entry. FROZEN ROWS are a count of display rows from the top (`Dataset.frozenRows`).
+
+// `Dataset.frozenRows` is declared HERE (module augmentation) rather than in lib/types.ts, which sits at its size pin.
+declare module "./types" {
+  interface Dataset {
+    /** How many display rows, from the top, stay in view while the sheet scrolls (W31). View only. */
+    frozenRows?: number;
+  }
+}
+
+const HIDDEN_ROWS_CHANNEL = "-2";
+
+/** Most rows that can be frozen: the band must leave room to scroll (the loader's sanitizer holds the same 20). */
+export const MAX_FROZEN_ROWS = 20;
+
+/** The hidden source rows. A malformed sidecar reads as none hidden. */
+export function hiddenRowSet(metadata: Record<string, unknown> | undefined): Set<number> {
+  const out = new Set<number>();
+  const cells = (metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[HIDDEN_ROWS_CHANNEL];
+  if (Array.isArray(cells)) cells.forEach((v, r) => { if (v === 1) out.add(r); });
+  return out;
+}
+
+/** `data` with `rows` hidden (`hide`) or shown; the sidecar entry is removed when no row is hidden any more. The same
+ *  object when nothing changes. */
+export function withHiddenRows(data: DataStruct, rows: Iterable<number>, hide: boolean): DataStruct {
+  const set = hiddenRowSet(data.metadata);
+  const before = set.size;
+  for (const r of rows) {
+    if (!Number.isInteger(r) || r < 0 || r >= data.time.length) continue;
+    if (hide) set.add(r);
+    else set.delete(r);
+  }
+  if (set.size === before) return data; // each add was already hidden, or each removal was already shown
+  const side = { ...(data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined) };
+  if (set.size === 0) delete side[HIDDEN_ROWS_CHANNEL];
+  else side[HIDDEN_ROWS_CHANNEL] = Array.from({ length: Math.max(...set) + 1 }, (_, r) => (set.has(r) ? 1 : ""));
+  const metadata = { ...data.metadata };
+  if (Object.keys(side).length) metadata[CELL_MASK_KEY] = side;
+  else delete metadata[CELL_MASK_KEY];
+  return { ...data, metadata };
+}
+
+/** `order` (display rows) without the hidden ones; the same array when none is hidden. */
+export function withoutHiddenRows(order: number[], hidden: ReadonlySet<number>): number[] {
+  return hidden.size === 0 ? order : order.filter((r) => !hidden.has(r));
 }

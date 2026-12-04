@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { dropGapRows } from "./api/finitePairs";
-import { allMasked, maskedCount, maskedValue, withMask } from "./cellMask";
+import { allMasked, hiddenRowSet, maskedCount, maskedValue, withHiddenRows, withMask } from "./cellMask";
 import { applyFormulas } from "./formula";
 import { buildColumns } from "./plotdata";
 import { analysisData } from "./rowstate";
@@ -122,5 +122,30 @@ describe("consumers leave a masked cell out, in its own column only", () => {
     expect(view.time).toEqual([0, 2, 3, 4]);
     expect(view.values.map((r) => r[0]).map((v) => (Number.isNaN(v) ? "nan" : v))).toEqual([10, 12, 13, "nan"]);
     expect(maskedValue(view, 3, 0)).toBe(14); // the sidecar followed the pruned rows
+  });
+});
+
+describe("hidden rows share the sidecar without touching the masks", () => {
+  it("hiding a row keeps a mask, masking keeps the hidden row, unmasking all keeps it too", () => {
+    const m = withMask(base(), [{ row: 1, col: 0 }], true, BASE).data;
+    const h = withHiddenRows(m, [3], true);
+    expect([...hiddenRowSet(h.metadata)]).toEqual([3]);
+    expect(maskedValue(h, 1, 0)).toBe(11);
+    expect(maskedCount(h)).toBe(1); // the hidden-rows entry is not a masked cell
+    const more = withMask(h, [{ row: 2, col: 1 }], true, BASE).data;
+    expect([...hiddenRowSet(more.metadata)]).toEqual([3]);
+    const cleared = withMask(more, allMasked(more), false, BASE).data;
+    expect([...hiddenRowSet(cleared.metadata)]).toEqual([3]);
+    expect(maskedCount(cleared)).toBe(0);
+    expect(withHiddenRows(cleared, [3], false).metadata).toEqual({}); // the last hidden row goes: no sidecar left
+  });
+
+  it("a hidden row follows its row through a slice and a column removal leaves it", () => {
+    const h = withHiddenRows(base(), [2], true);
+    const order = [4, 2, 0];
+    const cut = { ...h, time: order.map((r) => h.time[r]), values: order.map((r) => h.values[r]), metadata: sliceRowSidecars(h.metadata, order) };
+    expect([...hiddenRowSet(cut.metadata)]).toEqual([1]);
+    const moved = remapDatasetChannels({ data: h }, 0).data ?? h; // delete column 0
+    expect([...hiddenRowSet(moved.metadata)]).toEqual([2]);
   });
 });

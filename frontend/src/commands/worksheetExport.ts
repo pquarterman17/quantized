@@ -15,6 +15,7 @@ import { worksheetTableWire } from "../components/Stage/worksheet/worksheetTable
 import { worksheetNotesWire } from "../components/Stage/worksheet/worksheetNotesWire";
 import { noteCount } from "../lib/cellNotes";
 import { allMasked } from "../lib/cellMask";
+import { hiddenRowSet } from "../lib/cellMask";
 import { toast } from "../store/toasts";
 
 const FORMATS: Record<string, WorksheetExportFormat> = {
@@ -76,11 +77,13 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
   try {
     const sheets = [];
     let hiddenN = 0;
+    let hiddenRowsN = 0;
     let blankedMasks = 0; // masked cells written as blanks (only when masked rows are left out)
     for (const id of ids) {
       const ds = await s().resolveDataset(id);
       if (!ds) continue;
       hiddenN += ds.hiddenCols?.length ?? 0; // hiding is view-only: those columns are written too
+      hiddenRowsN += hiddenRowSet(ds.data.metadata).size; // and so are hidden rows
       const masked = answer.skipMasked === true ? excludedSet(ds) : new Set<number>();
       const rows = (scope.rows?.length && !several ? scope.rows : allRows(ds)).filter((r) => !masked.has(r));
       // A spreadsheet's own sheet name ("Run2") over the dataset's ("run.xlsx:Run2").
@@ -102,7 +105,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       }
     }
     const what = sheets.length === 1 ? `"${sheets[0].name}"` : `${sheets.length} worksheets`;
-    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
+    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
     s().setStatus(msg);
     toast(msg, "ok");
   } catch (e) {

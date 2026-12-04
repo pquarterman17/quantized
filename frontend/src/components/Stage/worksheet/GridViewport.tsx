@@ -40,6 +40,8 @@ import GridHeader from "./GridHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
+import { useRowBand } from "./useRowBand";
+import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
 import GridRow, { type GridRowCursor, type GridRowProps } from "./GridRow";
 import GridStatsFooter from "./GridStatsFooter";
@@ -128,6 +130,8 @@ export interface GridViewportProps {
    *  drawn; the first `frozenCols` columns stay pinned while scrolling sideways.
    *  `onShowCols` un-hides a run from the header's "hidden" marker. */
   hiddenCols?: ReadonlySet<number>;
+  /** Hidden source rows (gap marks) and the frozen display-row count (W27, W31). */
+  rowView?: Pick<RowView, "hiddenRows" | "frozenRows">;
   frozenCols?: number;
   onShowCols?: (cols: number[]) => void;
   tintOf?: CellTint; // conditional format (lib/worksheetRules.ts)
@@ -198,6 +202,7 @@ export default function GridViewport({
   columnProps,
   onHeaderDoubleClick,
   hiddenCols = NO_COLS,
+  rowView = NO_ROW_VIEW,
   frozenCols = 0,
   onShowCols,
   tintOf,
@@ -244,8 +249,9 @@ export default function GridViewport({
     fallbackCount: DEFAULT_FALLBACK_ROWS,
   });
 
-  const visibleRows = order.slice(rowWindow.start, Math.min(rowWindow.end, order.length));
-  const leadingRowSpacer = rowWindow.offset;
+  const band = useRowBand(scrollRef, order, rowView.frozenRows, rowView.hiddenRows, rowWindow, metrics.rowHeight);
+  const visibleRows = order.slice(band.from, Math.min(rowWindow.end, order.length));
+  const leadingRowSpacer = band.leading;
   const trailingRowSpacer = (rowCount - rowWindow.end) * metrics.rowHeight;
   const { anchors: textAnchors, layout: textLayout } = useTextColumnLayout(data, textCols, visibleCols, hiddenCols, pinnedCols);
   const { runs, colPos } = useColumnMarks(colCount, hiddenCols, textCols, textAnchors);
@@ -261,7 +267,7 @@ export default function GridViewport({
     revealed.current = reveal.key;
     const rh = readRowHeight(el);
     const headerH = (el.firstElementChild as HTMLElement | null)?.offsetHeight || rh;
-    const top = revealScrollOffset(reveal.pos * rh, rh, el.scrollTop, el.clientHeight - headerH, true);
+    const top = reveal.pos < band.k ? el.scrollTop : revealScrollOffset((reveal.pos - band.k) * rh, rh, el.scrollTop, el.clientHeight - headerH - band.k * rh, true); // below the frozen band
     const c = reveal.column;
     const start = revealColumnStart({ column: c, textCols, textAnchors, hidden: hiddenCols, pinned: pinnedCols, colCount, textWidth: colWidth, startOfCol: axis.startOfCol, startAfterCol: axis.startAfterCol });
     const value = typeof c === "number" && c >= 0 && c < colCount;
@@ -271,7 +277,7 @@ export default function GridViewport({
     el.scrollTop = top;
     el.scrollLeft = left;
     setScroll({ top, left });
-  }, [reveal, textCols, textAnchors, colCount, colWidth, colWidths, axis, xIsDate, setScroll, hiddenCols, pinnedCols]);
+  }, [reveal, textCols, textAnchors, colCount, colWidth, colWidths, axis, xIsDate, setScroll, hiddenCols, pinnedCols, band.k]);
 
   // The blank entry row (cursor.entryRow) renders at display position
   // `order.length`, past every data row; it has no original row yet.
@@ -312,6 +318,7 @@ export default function GridViewport({
       tintOf={tintOf}
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
       masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
+      hiddenBefore={entry ? 0 : band.gapOf(pos, r)}
       inWindow={!entry && !!plotRows && r >= plotRows.from && r <= plotRows.to}
     />
   );
@@ -364,8 +371,9 @@ export default function GridViewport({
         onShowCols={onShowCols}
         colPos={colPos}
       />
+      {band.frozen((pos, r) => rowAt(pos, r, false))}
       {leadingRowSpacer > 0 && <div style={{ height: leadingRowSpacer }} aria-hidden="true" />}
-      {visibleRows.map((r, i) => rowAt(rowWindow.start + i, r, false))}
+      {visibleRows.map((r, i) => rowAt(band.from + i, r, false))}
       {cursor?.entryRow && rowWindow.end > entryPos && rowAt(entryPos, cursor.entryRowIndex, true)}
       {trailingRowSpacer > 0 && <div style={{ height: trailingRowSpacer }} aria-hidden="true" />}
       {showStats && (

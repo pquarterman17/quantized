@@ -44,6 +44,7 @@ import type { TextColumn } from "../../../lib/originTextColumns";
 import { textColumnRowCount, worksheetTextColumns } from "./textColumns";
 import { autofitColWidth } from "../../../lib/gridwindow";
 import { useColumnWidths } from "./useColumnWidths";
+import { useRowView } from "./useRowView";
 import { excludedSet, filteredOutSet } from "../../../lib/rowstate";
 import { planSelectionPlot } from "../../../lib/plotSelectionX";
 import { useFormulaBar } from "./useFormulaBar";
@@ -90,6 +91,9 @@ export interface WorksheetView {
   filterActive: boolean;
 
   order: number[];
+  /** Hidden source rows and the frozen display-row count (W27, W31). */
+  hiddenRows: ReadonlySet<number>;
+  frozenRows: number;
   filtered: number[];
   analysisRows: number[];
   masked: Set<number>;
@@ -358,7 +362,8 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     () => visibleWorksheetRows(ds.data, ds.pending, { filterCol, filterOp, filterV1, filterV2 }),
     [ds.data, ds.pending, filterCol, filterOp, filterV1, filterV2],
   );
-  const order = useMemo(() => sortWorksheetRows(filtered, ds.data, sort), [filtered, ds.data, sort]);
+  const sorted = useMemo(() => sortWorksheetRows(filtered, ds.data, sort), [filtered, ds.data, sort]);
+  const { order, hiddenRows, frozenRows } = useRowView(ds, sorted); // hidden rows leave the display order only
   const analysisRows = useMemo(() => analysisWorksheetRows(filtered, masked), [filtered, masked]);
   const rowRules = { filterCol, filterOp, filterV1, filterV2, sort };
 
@@ -488,6 +493,8 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     setFilterV2,
     filterActive,
     order,
+    hiddenRows,
+    frozenRows,
     filtered,
     analysisRows,
     masked,

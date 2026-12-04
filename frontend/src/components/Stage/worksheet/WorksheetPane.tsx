@@ -349,6 +349,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         colWidths={view.colWidths}
         onResizeCol={view.setColWidth}
         onResizeEnd={view.commitColWidths}
+        rowView={view}
         onAutofitCol={view.autofitCol}
         modelingTypeOf={(col) => channelModelingType(ds, col)}
         channelTypes={ds.channelTypes}

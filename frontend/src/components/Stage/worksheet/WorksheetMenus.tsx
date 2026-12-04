@@ -36,6 +36,7 @@ import { columnMenuItems, rowMenuItems } from "./worksheetMenuModel";
 import { cellBlockItems } from "./cellMenu";
 import { complexPairItems } from "./complexPairMenu";
 import { rowSelectionItems } from "./rowSelectionMenu";
+import { rowViewItems } from "./rowViewMenu";
 import { cellNoteItems } from "./cellNoteMenu";
 import { cellMaskItems } from "./cellMaskMenu";
 import { mirrorCellItems, mirrorHeaderItems } from "./mirrorMenu";
@@ -216,6 +217,7 @@ function rowItems(ds: Dataset, view: WorksheetView, row: number, readOnly: boole
       copyRow: view.copyRow,
     }),
     ...rowSelectionItems(ds.id, view, row),
+    ...rowViewItems(ds, view, row),
     ...(readOnly
       ? []
       : rowEditItems({

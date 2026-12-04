@@ -59,9 +59,10 @@ __all__ = [
 #: in a dataset's metadata for the project file only, and no export writes it (``io.convert_meta``).
 CELL_NOTES_KEY = "__quantized_cell_notes"
 
-#: The masked-cells sidecar, ``{channel: [the masked cell's number, "" elsewhere]}`` (frontend ``lib/cellMask.ts``):
-#: the number a masked cell hides, whose own cell holds NaN. It is row-indexed (listed in ROW_INDEXED_SIDECARS, so
-#: every slicer carries it) and PRIVATE like the notes: project file only, no export writes it.
+#: The masked-cells sidecar, ``{channel: [the masked cell's number, "" elsewhere]}``
+#: (frontend ``lib/cellMask.ts``): the number a masked cell hides, whose own cell holds NaN.
+#: It is row-indexed (listed in ROW_INDEXED_SIDECARS, so every slicer carries it) and PRIVATE
+#: like the notes: project file only, no export writes it.
 CELL_MASK_KEY = "__quantized_masked_cells"
 
 #: A subset worksheet's link back to its source rows,
@@ -89,7 +90,7 @@ ROW_INDEXED_SIDECARS = (
     "origin_report_sheets",
     "origin_complex_imaginary",
     "origin_masked_cells",
-    "__quantized_masked_cells",  # the worksheet's masked cells, == CELL_MASK_KEY below (keyed by channel index)
+    "__quantized_masked_cells",  # the worksheet's masked cells == CELL_MASK_KEY below
 )
 
 
