@@ -41,6 +41,7 @@ from quantized.routes._export_common import (
 from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC
 from quantized.routes.export_statplots_axes import StatInsetAxesFields
+from quantized.routes.export_statplots_box import BoxLayoutFields, box_layout_wire
 from quantized.routes.export_statplots_cdf import CdfOptions, RugOptions
 from quantized.routes.export_statplots_cdf import dump as _dump
 from quantized.routes.export_statplots_dist2 import MarginalOptions, RidgelineOptions
@@ -161,14 +162,13 @@ class StatplotFigureRequest(StatInsetAxesFields):
     page_stars: list[PageStar] | None = Field(default=None, max_length=400)
     page_brackets: list[PageBracket] | None = Field(default=None, max_length=400)
     x_positions: list[float] | None = Field(default=None, max_length=200)  # box x of an Origin page
+    box_layout: BoxLayoutFields | None = None  # the boxes' looks, the axis span
     legend_loc: LegendLoc | None = None
     legend_at: LegendAt | None = None
     legend_rows: Literal[1, 2] | None = None
     # Per group: lift the connect-means line BEFORE it (the screen's AxisSlot.gapBefore).
     connect_breaks: list[bool] | None = None
-    # P2.6 box 1 (calc.figure_stat_marks): raw-point visibility, jitter width (fraction of the glyph
-    # half-width; 0 = none), the summary marker, the mean's error bars. None = the request before
-    # these fields (`show_points` / `show_mean_ci` keep their meaning).
+    # P2.6 box 1 (calc.figure_stat_marks): raw points, jitter, summary, error bars; None = old.
     points: Literal["all", "outliers", "none"] | None = None
     jitter_width: float | None = Field(default=None, ge=0.0, le=1.0)
     summary: Literal["none", "mean", "median"] | None = None
@@ -315,7 +315,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                     req.color_legend, req.page_stars, req.palette, req.legend_loc,
                     req.page_brackets, req.legend_at, req.legend_rows,
                 ),
-                x_positions=req.x_positions,
+                x_positions=req.x_positions, box_layout=box_layout_wire(req.box_layout),
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)
