@@ -23,7 +23,7 @@ import { analysisSeries, resolveAnalysisInputs, ROW_POLICY, type AnalysisInputRe
 import { fitRowXFingerprint } from "./fitRowFingerprint";
 import { fitRowIdentities, fitRowIdentityFingerprint } from "./fitRowIdentity";
 import type { AnalysisSelectionItem } from "./analysisSelection";
-import { analysisCurveRows, curveRowsRefusal } from "./curveRows";
+import { analysisCurveRowsGate } from "./curveRowsGate";
 import type { Dataset, FitSpec } from "./types";
 import { liveCurveRows } from "../store/curveRowsLive";
 
@@ -122,9 +122,9 @@ export function resolveFitInputs(
   const subsetExplicit = !!subset && (subset.rowIds !== null || subset.range !== null || (subset.rowRange ?? null) !== null);
   // The rows the plot draws for this curve (lib/curveRows.ts): a fit on a limited curve reads exactly those, and so is explicit.
   const live = curveRows === "none" ? null : liveCurveRows();
-  const curve = analysisCurveRows(live, dataset.id, yKey === undefined ? [] : [yKey], dataset.data.time.length);
+  const curve = analysisCurveRowsGate(live, dataset.id, yKey === undefined ? [] : [yKey], dataset.data.time.length);
   if (curve.refusal) return { ok: false, code: "no-rows", reason: curve.refusal };
-  if (curve.span && curveRows === "refuse") return { ok: false, code: "no-rows", reason: `${curveRowsRefusal("This fit")} (${curve.span.label})` };
+  if (curve.span && curveRows === "refuse") return { ok: false, code: "no-rows", reason: `This fit cannot read a curve's own rows (${curve.span.label}): clear them in the curve's popup, or use Curve Fit` };
   const explicit = subsetExplicit || curve.span !== null;
   const inputs = resolveAnalysisInputs({
     datasets: [dataset],

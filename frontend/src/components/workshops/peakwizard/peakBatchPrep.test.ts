@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The batch's client half (audit P2.4 slice 4): channels by name, the
 // working segment (range, exclusions, gaps), and — the claim the split rests
 // on — a prepared item is EXACTLY the body the wizard's own code builds for

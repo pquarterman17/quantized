@@ -5,7 +5,6 @@
 // 5th point on screen and every point in the PDF, whose `calc.figure_symbols`
 // rejects it). Both sides accept exactly what these accept.
 
-import { sanitizeCurveRows } from "./rowRangeSanitize";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
 /** "Symbol every N points": an integer 2..100000 (1 = every point = unset). */
@@ -28,7 +27,6 @@ export function cleanSymbols<S extends SeriesStyle | null | undefined>(style: S)
   if (!validAlpha(out.markerAlpha)) delete out.markerAlpha;
   if (!validText(out.markerText)) delete out.markerText;
   if (!validTextSize(out.markerTextSize)) delete out.markerTextSize;
-  if (out.rows !== undefined && !(out.rows = sanitizeCurveRows(out.rows))) delete out.rows; // C61: a record that is not rows draws every row
   return out;
 }
 

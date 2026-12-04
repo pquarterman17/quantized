@@ -27,9 +27,9 @@ export function maskExcludedPayload(
   const [x0, ...ys] = payload.data as (number | null)[][];
   const x = hidden?.size ? mapColumn(x0, (v, r) => (hidden.has(r) ? null : v)) : x0;
   const keptOnly = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) ? null : v)));
-  if (mode === "hide") return { ...payload, data: [x, ...keptOnly] as uPlot.AlignedData };
-  // The companions are appended whenever rows are dropped, hidden or not (an all-blank one draws nothing): the canvas'
-  // series count, which the export's overlay placement counts, never depends on `hidden`.
+  // No companion when every dropped row is hidden (a blank one would still stand in the legend); the export's overlay placement
+  // counts the canvas' series the same way (`lib/figureSpecOverlays`, `hiddenOnPlot`).
+  if (mode === "hide" || (hidden?.size && ![...dropped].some((r) => !hidden.has(r)))) return { ...payload, data: [x, ...keptOnly] as uPlot.AlignedData };
   const ghosts = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) && !hidden?.has(r) ? v : null)));
   return {
     ...payload,

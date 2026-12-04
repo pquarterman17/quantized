@@ -1,0 +1,28 @@
+// The eager door to the curve-rows resolver (lib/curveRows.ts), which is a lazy chunk: the code that runs on every launch (a fit's
+// inputs, the ROI gadgets, the live reading of the focused plot) only asks THIS module, and only when some curve really has rows of
+// its own, so a plot nobody limited never fetches the resolver. The chunk registers itself here when it loads (the plot loads it as
+// soon as one of its curves has rows, `rowWindowLoader`); a caller that asks before then is REFUSED with a "still loading" line and
+// starts the load, never answered with every row.
+
+import type { CurveRowsInput, CurveSpan } from "./curveRows";
+
+type Impl = Pick<typeof import("./curveRows"), "analysisCurveRows" | "inSpan" | "plotCurveRows" | "curveRowsLayoutRefusal" | "curveRowsRefusal" | "resolveCurveRows">;
+let impl: Impl | undefined;
+
+/** Called by lib/curveRows.ts when it loads. */
+export const provideCurveRows = (m: Impl): void => { impl = m; };
+
+/** The resolver, or undefined while its chunk has not loaded (starts the load). */
+export function curveRowsImpl(): Impl | undefined {
+  if (!impl) void import("./curveRows").catch(() => undefined);
+  return impl;
+}
+
+const LOADING = "The curve's own rows are still loading: try again in a moment.";
+
+/** `analysisCurveRows` through the door: no input means no curve has rows (nothing to load). */
+export function analysisCurveRowsGate(input: CurveRowsInput | undefined, datasetId: string, yKeys: readonly number[], n: number): { span: CurveSpan | null; refusal: string | null } {
+  if (!input) return { span: null, refusal: null };
+  const m = curveRowsImpl();
+  return m && !input.loading ? m.analysisCurveRows(input, datasetId, yKeys, n) : { span: null, refusal: LOADING };
+}

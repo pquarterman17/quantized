@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // P4 phase 3: a per-peak fit sends `rows` + the X/Y channel instead of x/y
 // when the server holds the dataset (usePeaks -> lib/fitSource). One case per
 // selection rule: those rows gather to exactly the x/y peakInputs returns.

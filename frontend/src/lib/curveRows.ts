@@ -48,6 +48,7 @@
 //
 // Pure: no store, no React.
 
+import { provideCurveRows } from "./curveRowsGate";
 import type { PlotView } from "./plotview";
 import type { RowRange } from "./rowRange";
 import type { CurveRows } from "./seriesStyleTypes";
@@ -67,6 +68,8 @@ export interface CurveSpan {
   label: string;
   /** Why the span cannot be used (past the end), or null. A tool refuses with it; the plot draws nothing for the curve. */
   refusal: string | null;
+  /** Is worksheet row `row` one of the span's rows? */
+  has: (row: number) => boolean;
 }
 
 const rowsLabel = (from: number, to: number): string => (from === to ? `row ${from + 1}` : `rows ${from + 1}-${to + 1}`);
@@ -74,28 +77,39 @@ const nth = (every: number): string => `${every}${every % 10 === 1 && every % 10
 
 /** The rows a curve draws on a sheet of `n` rows: its own when it has them, else the plot window when it fits the sheet (an
  *  unfit window is not applied, as the plot has always done), else every row. */
-export function resolveCurveRows(own: CurveRows | undefined, window: RowRange | null | undefined, n: number): CurveSpan {
+export function resolveCurveRows(stored: CurveRows | undefined, window: RowRange | null | undefined, n: number): CurveSpan {
+  const own = stored === undefined ? undefined : sanitizeCurveRows(stored); // validated when READ, never repaired
+  if (stored !== undefined && !own) return span({ from: 0, to: 0, every: 1, count: 0, source: "curve", empty: true, label: "invalid rows", refusal: "The curve's rows are not a valid row range" });
   if (own) {
     const from = own.from ?? 0;
     const every = own.every ?? 1;
     const wanted = rowsLabel(from, own.to ?? Math.max(n - 1, from));
     if (from >= n) {
-      return { from, to: from, every, count: 0, source: "curve", empty: true, label: wanted, refusal: `${wanted} are beyond the worksheet's ${n.toLocaleString()} row${n === 1 ? "" : "s"}` };
+      return span({ from, to: from, every, count: 0, source: "curve", empty: true, label: wanted, refusal: `${wanted} are beyond the worksheet's ${n.toLocaleString()} row${n === 1 ? "" : "s"}` });
     }
     const to = Math.min(own.to ?? n - 1, n - 1);
     const label = every > 1 ? `every ${nth(every)} row of ${rowsLabel(from, to)}` : rowsLabel(from, to);
-    return { from, to, every, count: Math.floor((to - from) / every) + 1, source: "curve", empty: false, label, refusal: null };
+    return span({ from, to, every, count: Math.floor((to - from) / every) + 1, source: "curve", empty: false, label, refusal: null });
   }
   if (window && window.refused === undefined && window.was === undefined && window.to < n && window.from <= window.to) {
-    return { from: window.from, to: window.to, every: 1, count: window.to - window.from + 1, source: "window", empty: false, label: rowsLabel(window.from, window.to), refusal: null };
+    return span({ from: window.from, to: window.to, every: 1, count: window.to - window.from + 1, source: "window", empty: false, label: rowsLabel(window.from, window.to), refusal: null });
   }
-  return { from: 0, to: Math.max(n - 1, 0), every: 1, count: n, source: "all", empty: n === 0, label: "every row", refusal: null };
+  return span({ from: 0, to: Math.max(n - 1, 0), every: 1, count: n, source: "all", empty: n === 0, label: "every row", refusal: null });
 }
 
+const span = (s: Omit<CurveSpan, "has">): CurveSpan => ({ ...s, has: (row) => !s.empty && row >= s.from && row <= s.to && (row - s.from) % s.every === 0 });
+
 /** Is worksheet row `row` one of the span's rows? */
-export function inSpan(span: CurveSpan, row: number): boolean {
-  return !span.empty && row >= span.from && row <= span.to && (row - span.from) % span.every === 0;
-}
+export const inSpan = (s: CurveSpan, row: number): boolean => s.has(row);
+
+/** A persisted or typed per-curve rows record, or undefined when it is not one (a non-integer, a negative, `to` below `from`, `every`
+ *  below 2 or above 100000, no field at all). Never clamped or repaired: an unreadable record is no rows, and the curve says so. */
+export const sanitizeCurveRows = (value: unknown): CurveRows | undefined => {
+  const { from, to, every } = (value ?? {}) as CurveRows;
+  const int = (v: unknown, min: number): boolean => v === undefined || (Number.isInteger(v) && (v as number) >= min);
+  const ok = int(from, 0) && int(to, 0) && int(every, 2) && (every === undefined || every <= 1e5) && (from === undefined || to === undefined || to >= from);
+  return ok && (from !== undefined || to !== undefined || every !== undefined) ? { ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}), ...(every !== undefined ? { every } : {}) } : undefined;
+};
 
 /** The span's rows, ascending. */
 export function spanRows(span: CurveSpan): number[] {
@@ -107,7 +121,7 @@ export const sameSpan = (a: CurveSpan, b: CurveSpan): boolean => a.empty === b.e
 
 /** The curve rows of the FOCUSED plot as an analysis reads them: the plot's worksheet and each channel's own rows. `null` = no
  *  plot is read (a recorded replay): every row of the analysis view. */
-export interface PlotCurveRows { datasetId: string; byChannel: Readonly<Record<number, CurveRows | undefined>> }
+export interface PlotCurveRows { datasetId: string; byChannel: Readonly<Record<number, CurveRows | undefined>>; loading?: true }
 export type CurveRowsInput = PlotCurveRows | null;
 
 /** The rows an analysis of `yKeys` on worksheet `datasetId` (`n` rows) takes from the plot's curves: a span, or none (no
@@ -158,3 +172,5 @@ export function shiftCurveRows(rows: CurveRows, shift: (range: RowRange) => RowR
   if (moved.was !== undefined) return undefined; // every row of it was deleted: the curve draws every row again, and the status line says so
   return { ...(rows.from !== undefined ? { from: moved.from } : {}), ...(rows.to !== undefined ? { to: moved.to } : {}), ...(rows.every !== undefined ? { every: rows.every } : {}) };
 }
+
+provideCurveRows({ analysisCurveRows, inSpan, plotCurveRows, curveRowsLayoutRefusal, curveRowsRefusal, resolveCurveRows }); // the eager door (lib/curveRowsGate.ts) finds the resolver here

@@ -243,7 +243,7 @@ function appendOverlays(
   // their grey companions when any row is greyed, then the overlays. The channel
   // count is the canvas' plotted list (`usePlotPayload.fetchChannels`), hidden ones included.
   const canvasSeries = effectiveChannels(ds.data, view.yKeys, view.xKey, ds.channelRoles, view.seriesOrder).length;
-  const before = canvasSeries * (grey.screen && droppedRows(screenDs).size > 0 ? 2 : 1);
+  const before = canvasSeries * (grey.screen && droppedRows(screenDs).size > hiddenOnPlot(screenDs).size ? 2 : 1);
   const lineKeys = present.map((_p, i) => width + i);
   const base: ExportSeriesStyle[] = present.map(({ legend, points, band }, i) => {
     // A band edge takes its curve's colour (the canvas does the same), though

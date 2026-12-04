@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Peak tools and the batch channel pickers follow a secondary-X Y's OWN X:
 // points, the full-length overlay axis, the recorded x channel and the batch
 // column names (T1,R1,T2,R2 with plot X = T1).

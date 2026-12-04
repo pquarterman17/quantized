@@ -35,7 +35,7 @@ import { weightingNow, weightingOf } from "./fitWeighting";
 import { byColumnOptions } from "./byColumnOptions";
 import { useCurveFitSeed } from "./useCurveFitSeed";
 import { followRefits } from "../../../store/curveFitRefit";
-import { useCurveRows as useCurveRowsLive } from "../../../store/curveRowsLive";
+import { useCurveRows as useCurveRowsLive } from "../../../store/useCurveRows";
 import { removeCurveFit, showRetainedCurve } from "../../../store/curveFitRemove";
 import { fitInputsChanged, onRetainedFitChange, restoreFitted, type Fitted, type FittedData } from "../../../store/curveFitSession";
 

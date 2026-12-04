@@ -4,14 +4,13 @@
 import { describe, expect, it } from "vitest";
 
 import { analysisInputSummary, resolveAnalysisInputs, ROW_POLICY, type AnalysisInputsResolved } from "./analysisInputs";
-import { analysisCurveRows, curveRowsLayoutRefusal, inSpan, plotCurveRows, resolveCurveRows, shiftCurveRows, spanRows } from "./curveRows";
-import { maskCurveRows } from "./figureCurveRows";
+import { analysisCurveRows, curveRowsLayoutRefusal, inSpan, plotCurveRows, resolveCurveRows, sanitizeCurveRows, shiftCurveRows, spanRows } from "./curveRows";
+import { maskCurveRows, rowsSignature } from "./figureCurveRows";
 import { selectedFitData } from "./fitselection";
 import { portableStyle } from "./graphFormat";
 import type { PlotPayload } from "./plotdata";
 import { windowRows } from "./plotRowWindow";
 import { shiftRangeForDelete, shiftRangeForInsert } from "./rowRange";
-import { sanitizeCurveRows } from "./rowRangeSanitize";
 import { defaultPlotView } from "./plotview";
 import type { Dataset } from "./types";
 import { useApp } from "../store/useApp";
@@ -197,5 +196,14 @@ describe("what does not carry a curve's rows", () => {
   it("Copy format and Paste format leave them out (they are one sheet's positions)", () => {
     expect(portableStyle({ width: 2, rows: { from: 1, to: 4 } })).toEqual({ width: 2 });
     expect(portableStyle({ rows: { from: 1 } })).toBeNull();
+  });
+});
+
+describe("the preview's cache key", () => {
+  it("changes with the plot window and with a curve's rows, so a stale wire dataset is never reused", () => {
+    const base = { rowRange: undefined, seriesStyles: {} } as Parameters<typeof rowsSignature>[0];
+    const sig = (over: Partial<typeof base>) => rowsSignature({ ...base, ...over });
+    expect(new Set([sig({}), sig({ rowRange: { from: 1, to: 4 } }), sig({ seriesStyles: { 0: { rows: { from: 2 } } } }), sig({ seriesStyles: { 0: { rows: { from: 3 } } } }), sig({ seriesStyles: { 1: { rows: { from: 2 } } } })]).size).toBe(5);
+    expect(sig({ seriesStyles: { 0: { width: 2 } } })).toBe(sig({})); // a style edit that is not rows keeps the cached dataset
   });
 });

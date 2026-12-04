@@ -14,6 +14,11 @@ type View = Pick<PlotView, "rowRange" | "seriesStyles" | "yKeys" | "xKey" | "ser
 /** Does any curve of the view have rows of its own? */
 export const ownRowsOn = (styles: PlotView["seriesStyles"] | undefined): boolean => !!styles && Object.values(styles).some((st) => st?.rows);
 
+/** The rows the figure keeps, as a string for a cache key: a wire dataset built from the same data is NOT the same dataset once the
+ *  plot window or a curve's own rows changed (the preview's `stableWireDataset` keys on it). Empty when neither is set. */
+export const rowsSignature = (view: Pick<PlotView, "rowRange" | "seriesStyles">): string =>
+  JSON.stringify([view.rowRange ?? null, Object.entries(view.seriesStyles).flatMap(([ch, st]) => (st?.rows ? [[ch, st.rows]] : []))]);
+
 /** `data` with each plotted curve's column blanked outside the rows the curve draws; the same object when nothing is outside. */
 export function maskCurveRows(st: View, data: DataStruct, roles?: Record<number, ChannelRole>): DataStruct {
   const layout = curveRowsLayoutRefusal(st);

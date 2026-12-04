@@ -9,7 +9,7 @@ import { useRowRangeOf } from "./useRowRangeOf";
 import { withSubsetRefusal, type SubsetRule } from "../../../lib/analysisSubset";
 import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
-import { useCurveRows } from "../../../store/curveRowsLive";
+import { useCurveRows } from "../../../store/useCurveRows";
 
 interface Options {
   selection?: AnalysisSelectionItem | null;

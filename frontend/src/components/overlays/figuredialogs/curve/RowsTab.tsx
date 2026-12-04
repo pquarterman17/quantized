@@ -3,8 +3,7 @@
 // blank = every row. It wins over the plot-wide window for this curve, and a fit or statistic on the curve reads the same rows.
 // Disabled, with the reason, on a layout that draws every row of its panels.
 
-import { curveRowsLayoutRefusal, resolveCurveRows, type CurveRows } from "../../../../lib/curveRows";
-import { sanitizeCurveRows } from "../../../../lib/rowRangeSanitize";
+import { curveRowsLayoutRefusal, resolveCurveRows, sanitizeCurveRows, type CurveRows } from "../../../../lib/curveRows";
 import { useApp } from "../../../../store/useApp";
 import BufferedNumberField from "../../../primitives/BufferedNumberField";
 import { tabRow, type CurveTabProps } from "./curveTabProps";
@@ -36,7 +35,7 @@ export default function RowsTab({ channel, style, setSeriesStyle, ctx }: CurveTa
         <BufferedNumberField value={rows?.every} min={2} max={100000} width={56} disabled={!!refusal} placeholder="1" aria-label="Every n-th row of this curve" title="Use every n-th row, counting from the first (blank: every row)" onValue={(v) => put({ every: num(v) })} />
       </div>
       <div className="qzk-ds-meta" role="status">
-        {rows ? `${span.refusal ?? `${span.label} of ${n.toLocaleString()} (${span.count.toLocaleString()} row${span.count === 1 ? "" : "s"})`}. Fits and statistics on this curve read the same rows.` : "Every row (or the plot's own row window, if it has one)."}
+        {rows ? `${span.refusal ?? `${span.label} of ${n.toLocaleString()} (${span.count.toLocaleString()} row${span.count === 1 ? "" : "s"})`}. Fits and statistics on this curve read the same rows.${span.every > 1 ? " With every n-th the curve is drawn as separate points; the line does not join them." : ""}` : "Every row (or the plot's own row window, if it has one)."}
       </div>
       <div>
         <button type="button" className="qz-btn qz-ghost" disabled={!rows || !!refusal} onClick={() => setSeriesStyle(channel, { rows: undefined })}>All rows</button>

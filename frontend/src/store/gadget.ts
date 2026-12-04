@@ -44,7 +44,6 @@ import type { CalcResult, FitOverlay, OverlayBinding } from "../lib/types";
 import type { GadgetRunCtx, GadgetRunner } from "./gadgetRun";
 import { QFIT_RESULT_RESET } from "./qfitResultReset";
 import type { AppState } from "./useApp";
-import { liveCurveRows } from "./curveRowsLive";
 
 /** The FFT preview plus the source it was computed on (stamped by gadgetRun.ts;
  *  `commitGadgetFft` refuses a preview without one, and one whose worksheet changed). */
@@ -335,8 +334,10 @@ export function createGadgetSlice(set: SliceSet, get: SliceGet): GadgetSlice {
         set({ gadgetCursorResult: null });
         return;
       }
+      // A curve with rows of its own (lib/curveRows.ts): the readout would read rows the plot does not draw, so it reads none.
+      if (Object.values(s.seriesStyles).some((st) => st?.rows)) return void set({ gadgetCursorResult: null });
       const curve = gadgetCurve(active, s);
-      const sel = selectRoiRows(active, [-Infinity, Infinity], curve?.yKey ?? null, curve?.xKey ?? null, liveCurveRows());
+      const sel = selectRoiRows(active, [-Infinity, Infinity], curve?.yKey ?? null, curve?.xKey ?? null);
       set({ gadgetCursorResult: computeCursorReadout(sel.x, sel.y, gadgetCursors) });
     },
     clearQfit: () => {

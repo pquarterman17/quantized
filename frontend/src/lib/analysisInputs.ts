@@ -32,7 +32,8 @@
 import type { AnalysisRangeSelection, AnalysisSelectionItem } from "./analysisSelection";
 import { sliceDataStruct } from "./datasetsplit";
 import { magXAxis } from "./magDataKind";
-import { analysisCurveRows, inSpan, type CurveRowsInput, type CurveSpan } from "./curveRows";
+import type { CurveRowsInput, CurveSpan } from "./curveRows";
+import { analysisCurveRowsGate } from "./curveRowsGate";
 import { rowRangeLabel, rowRangeRefusal, type RowRange } from "./rowRange";
 import { analysisView, excludedSet, filteredOutSet } from "./rowstate";
 import { xUnitOf } from "./transformResample";
@@ -234,7 +235,7 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
   const rowRange = policy.rowRange === "narrow" ? setRange : null;
   const rangeWhy = rowRange ? rowRangeRefusal(rowRange, n) : null;
   if (rowRange && rangeWhy) return refuse("no-rows", rangeWhy, dataset);
-  const curve = analysisCurveRows(request.curveRows ?? null, dataset.id, yKeys, n);
+  const curve = analysisCurveRowsGate(request.curveRows, dataset.id, yKeys, n);
   if (curve.refusal && policy.rowRange === "narrow") return refuse("no-rows", curve.refusal, dataset);
   const view = policy.exclusions === "drop" ? analysisView(dataset) : { data: dataset.data, rowIds: null };
   const viewData = view.data ?? dataset.data;
@@ -244,7 +245,7 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
   // are what fits record as `analysisRows`.
   const curveSpan = policy.rowRange === "narrow" ? curve.span : null;
   const windowAt = rowRange || curveSpan
-    ? viewRows.flatMap((row, index) => (!rowRange || (row >= rowRange.from && row <= rowRange.to)) && (!curveSpan || inSpan(curveSpan, row)) ? [index] : [])
+    ? viewRows.flatMap((row, index) => (!rowRange || (row >= rowRange.from && row <= rowRange.to)) && (!curveSpan || curveSpan.has(row)) ? [index] : [])
     : null;
   const baseData = windowAt ? sliceDataStruct(viewData, windowAt) : viewData;
   const baseRows = windowAt ? windowAt.map((index) => viewRows[index]) : viewRows;

@@ -2,27 +2,19 @@
 // store). `liveCurveRows` for a handler or a run, `useCurveRows` for a render: both answer from the focused window's live view
 // (`seriesStyles`, the worksheet it shows, and whether its layout applies curve rows at all).
 
-import { useMemo } from "react";
-
-import { curveRowsLayoutRefusal, plotCurveRows, type CurveRowsInput } from "../lib/curveRows";
+import type { CurveRowsInput } from "../lib/curveRows";
+import { curveRowsImpl } from "../lib/curveRowsGate";
 import { useApp, type AppState } from "./useApp";
 
-type Live = Pick<AppState, "activeId" | "seriesStyles" | "facetKey" | "groupKey" | "polarMode" | "statMode" | "stackMode" | "xFmt">;
+export type Live = Pick<AppState, "activeId" | "seriesStyles" | "facetKey" | "groupKey" | "polarMode" | "statMode" | "stackMode" | "xFmt">;
 
-const of = (s: Live): CurveRowsInput => plotCurveRows(s.activeId, s.seriesStyles, curveRowsLayoutRefusal(s));
+/** null while no curve has rows (nothing is loaded for it); else the resolver's answer, or, until its chunk arrives, an input every
+ *  consumer refuses with "still loading" (`analysisCurveRowsGate` never answers it with every row). */
+export const curveRowsOf = (s: Live): CurveRowsInput => {
+  if (!Object.values(s.seriesStyles).some((st) => st?.rows)) return null;
+  const m = curveRowsImpl();
+  return m ? m.plotCurveRows(s.activeId, s.seriesStyles, m.curveRowsLayoutRefusal(s)) : { datasetId: s.activeId ?? "", byChannel: {}, loading: true };
+};
 
 /** The rows the focused plot gives each of its curves, now. */
-export const liveCurveRows = (): CurveRowsInput => of(useApp.getState());
-
-/** The same, as a render input: recomputed only when the plot's own inputs change. */
-export function useCurveRows(): CurveRowsInput {
-  const activeId = useApp((s) => s.activeId);
-  const seriesStyles = useApp((s) => s.seriesStyles);
-  const facetKey = useApp((s) => s.facetKey);
-  const groupKey = useApp((s) => s.groupKey);
-  const polarMode = useApp((s) => s.polarMode);
-  const statMode = useApp((s) => s.statMode);
-  const stackMode = useApp((s) => s.stackMode);
-  const xFmt = useApp((s) => s.xFmt);
-  return useMemo(() => of({ activeId, seriesStyles, facetKey, groupKey, polarMode, statMode, stackMode, xFmt }), [activeId, seriesStyles, facetKey, groupKey, polarMode, statMode, stackMode, xFmt]);
-}
+export const liveCurveRows = (): CurveRowsInput => curveRowsOf(useApp.getState());

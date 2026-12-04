@@ -11,7 +11,7 @@ import { Button } from "../../primitives";
 import NamedRangeInput from "../namedranges/NamedRangeInput";
 import RowRangeFields from "./RowRangeFields";
 import "./analysisInputReview.css";
-import { useCurveRows } from "../../../store/curveRowsLive";
+import { useCurveRows } from "../../../store/useCurveRows";
 
 interface Props {
   toolId: string;

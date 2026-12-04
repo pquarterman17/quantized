@@ -57,12 +57,12 @@ describe("maskExcludedPayload with hidden rows", () => {
     expect(col(out, 0)).toEqual([null, 1, 2, 3, 4, null]); // ranges no axis
     expect(col(out, 1)).toEqual([null, 16, null, 28, 34, null]);
     expect(col(out, 2)).toEqual([null, null, 22, null, null, null]); // only the manual exclusion
-    expect(out.series).toHaveLength(2); // the companion is still appended: the canvas' series count never depends on the tick
+    expect(out.series).toHaveLength(2); // the manual exclusion still has its companion
   });
-  it("every dropped row hidden: the companion is appended and blank", () => {
+  it("every dropped row hidden: no companion at all (a blank one would still stand in the legend)", () => {
     const out = maskExcludedPayload(payload(), new Set([0, 5]), "grey", new Set([0, 5]));
-    expect(out.series).toHaveLength(2);
-    expect(col(out, 2)).toEqual([null, null, null, null, null, null]);
+    expect(out.series).toHaveLength(1);
+    expect(col(out, 0)).toEqual([null, 1, 2, 3, 4, null]);
   });
   it("hide mode: a hidden row loses its x as well", () => {
     const out = maskExcludedPayload(payload(), dropped, "hide", new Set([0, 5]));

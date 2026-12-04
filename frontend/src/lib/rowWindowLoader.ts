@@ -6,10 +6,9 @@ import { useEffect, useState } from "react";
 
 import type { PlotPayload } from "./plotdata";
 import type { RowRange } from "./rowRange";
-import type { CurveRows } from "./seriesStyleTypes";
 import type { Dataset } from "./types";
 
-type Windowing = (payload: PlotPayload, range: RowRange | undefined, rows: number, curves?: readonly (CurveRows | undefined)[]) => PlotPayload;
+type Windowing = (payload: PlotPayload, range: RowRange | undefined, rows: number, curves?: string) => PlotPayload;
 const same: Windowing = (payload) => payload;
 let loaded: typeof import("./plotRowWindow") | null = null;
 

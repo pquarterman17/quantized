@@ -32,8 +32,9 @@ function sourceRow(payload: PlotPayload, i: number): number {
  *  same object when nothing is outside it or there is no range. A range past the
  *  sheet's `rows` is never clamped: it is not applied and the plot draws every
  *  row (the chip says so, lib/plotRowRangeState.ts). */
-export function windowRows(payload: PlotPayload, range: RowRange | null | undefined, rows = Infinity, curves?: readonly (CurveRows | undefined)[]): PlotPayload {
-  if (curves?.some(Boolean)) return windowCurves(payload, range, rows, curves);
+export function windowRows(payload: PlotPayload, range: RowRange | null | undefined, rows = Infinity, curves?: string | readonly (CurveRows | undefined)[]): PlotPayload {
+  const own = typeof curves === "string" ? (JSON.parse(curves) as (CurveRows | null)[]).map((r) => r ?? undefined) : curves; // the plot passes them by value (a colour edit does not recompose)
+  if (own?.some(Boolean)) return windowCurves(payload, range, rows, own);
   if (!range || range.to >= rows) return payload;
   const cols = payload.data as ArrayLike<number | null>[];
   const n = cols[0]?.length ?? 0;
