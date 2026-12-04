@@ -83,6 +83,20 @@ export function checkSavedRois(list: unknown, found: Set<string>): void {
   }
 }
 
+/** A complex column (lib/complexColumn.ts): a column with `columnProps[c].type = "complex"`, and its imaginary parts in the sidecar
+ *  `__quantized_imaginary`. MEASURED against `git show v0.46.0:frontend/src/lib/columnProps.ts` and `workspaceDatasetParse.ts`:
+ *  v0.46.0 drops the `type` on open and keeps the metadata, so it would show the real part alone, as a plain column, and its
+ *  exports and a re-save would carry on without the imaginary part and without a word. The label `Re(Z)` says what the numbers are,
+ *  but the loss of half the data is not for a release to do quietly: a file holding one is written as v11, which v0.46.0 refuses. */
+export const COMPLEX_COLUMN = "ColumnProps.type=complex";
+
+/** Does serialized dataset `d` hold a complex column (a column type or an imaginary sidecar, in its data or its raw)? */
+export function complexColumnOn(d: unknown): boolean {
+  if (!isObj(d)) return false;
+  if (isObj(d.columnProps) && Object.values(d.columnProps).some((p) => isObj(p) && p.type === "complex")) return true;
+  return [d.data, d.raw].some((part) => isObj(part) && isObj(part.metadata) && isObj(part.metadata.__quantized_imaginary) && Object.keys(part.metadata.__quantized_imaginary).length > 0);
+}
+
 /** Add to `found` the value-level gated features of `o`, an object of `type`. */
 export function checkValueGates(o: Obj, type: string, found: Set<string>): void {
   if ((type === "MapViewState" || type === "RecipeMapView") && isObj(o.view3d)) {

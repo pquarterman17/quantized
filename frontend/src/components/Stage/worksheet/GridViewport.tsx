@@ -40,7 +40,8 @@ import GridHeader from "./GridHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
-import { columnTally, columnTypeOf } from "../../../lib/cellText";
+import { columnTypeOf } from "../../../lib/cellText";
+import { useCellExtras } from "./useCellExtras";
 import { useRowBand } from "./useRowBand";
 import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
@@ -221,8 +222,8 @@ export default function GridViewport({
   const cellEdit = cursor?.cellEdit ?? ownCellEdit;
   // Per-column number precision (each drawn column is scanned once per data change); a user display format wins.
   const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, kindOf), [data.time, data.values, columnProps, kindOf, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
-  const tally = useMemo(() => columnTally(data, columnProps), [data, columnProps]); // text cells and code cells per column, for the footer
   const shownFmt = useMemo(() => withFormulaText(fmtOf, formulaText), [fmtOf, formulaText]);
+  const { tally, complexOf } = useCellExtras(data, columnProps, shownFmt); // text and code counts for the footer, a complex cell as text
   const [colWidth, colCount] = [DEFAULT_COL_WIDTH, data.labels.length];
   const gutterWidth = gutterWidthFor(data.time.length + 1); // the ORIGINAL row numbers: a filter leaves them large
   // Per-column widths (MAIN_PLAN #3): resized columns override the default; -1 (x) too.
@@ -318,6 +319,7 @@ export default function GridViewport({
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
       masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
       codeOf={(c) => columnProps?.[c]?.missing}
+      complexOf={complexOf}
       hiddenBefore={entry ? 0 : band.gapOf(pos, r)}
       inWindow={!entry && !!plotRows && r >= plotRows.from && r <= plotRows.to}
     />

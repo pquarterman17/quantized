@@ -38,6 +38,7 @@ export const ROW_INDEXED_SIDECARS = [
   "origin_complex_imaginary",
   "origin_masked_cells", // Origin's masked cells: the cell's own value where masked, "" elsewhere (lib/originOverlayMask)
   "__quantized_masked_cells", // the worksheet's masked cells, `CELL_MASK_KEY` (lib/cellMask.ts, which owns the model); keyed by channel index
+  "__quantized_imaginary", // a complex column's imaginary part, `IMAG_KEY` (lib/complexColumn.ts); numbers or null per row, keyed by channel index
 ] as const;
 
 /** What a gap in one row-indexed sidecar reads as. The text sidecars hold
@@ -45,7 +46,7 @@ export const ROW_INDEXED_SIDECARS = [
  *  parts are NUMBERS, one per row, where the backend writes a blank as `null`
  *  (JSON's NaN); a `""` there would be a string in a numeric column. */
 export function sidecarBlank(key: string): "" | null {
-  return key === "origin_complex_imaginary" ? null : "";
+  return key === "origin_complex_imaginary" || key === "__quantized_imaginary" ? null : "";
 }
 
 /** Slice ONE column's cells to `rowIndexes`.

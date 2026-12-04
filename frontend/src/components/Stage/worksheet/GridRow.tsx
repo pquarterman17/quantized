@@ -31,6 +31,7 @@ import { REDERIVED_EDIT_NOTICE } from "../../../lib/rederived";
 import { fmtCell, type CellFormatter } from "./cellFormat";
 import type { TextColumnLayout } from "./textColumns";
 import type { CellEditApi } from "./useCellEdit";
+import TextCell from "./GridTextCell";
 
 /** Sentinel `<select>` value meaning "the user wants to type a new level"
  *  (never a real level string — level text is unconstrained, but this one
@@ -113,6 +114,8 @@ export interface GridRowProps {
   masked?: Record<string, (number | string)[]>;
   /** A column's missing-value codes (lib/missingCodes.ts): a masked cell holding one shows it greyed (a code cell), not struck. */
   codeOf?: (col: number) => readonly (number | string)[] | undefined;
+  /** A complex column's cell as text, "a + bi" (`full`: at full precision, for the editor), or undefined for any other column (lib/complexColumn.ts). */
+  complexOf?: (col: number, row: number, full?: boolean) => string | undefined;
   /** Hidden rows between the row above and this one (W27): drawn as a gap mark on the row number. */
   hiddenBefore?: number;
   /** The row is inside the focused plot's row window: a bar beside its number (ROW_RANGE_CONTRACT 3.4). */
@@ -166,6 +169,7 @@ export default function GridRow({
   notes,
   masked,
   codeOf,
+  complexOf,
   hiddenBefore = 0,
   inWindow = false,
 }: GridRowProps) {
@@ -269,7 +273,7 @@ export default function GridRow({
     const sidecar = col >= 0 && !entry ? masked?.[col]?.[r] : undefined;
     const blank = Number.isNaN(value ?? Number.NaN); // a mask or a text counts only while its cell is blank
     const hidden = typeof sidecar === "number" && blank ? sidecar : undefined;
-    const text = typeof sidecar === "string" && sidecar !== "" && blank ? sidecar : undefined; // a Text or Text and numbers cell (lib/cellText.ts)
+    const text = (typeof sidecar === "string" && sidecar !== "" && blank ? sidecar : undefined) ?? (col >= 0 && !entry ? complexOf?.(col, r) : undefined); // a Text or Text and numbers cell (lib/cellText.ts), or a complex one
     const isCode = hidden !== undefined && !!codeOf?.(col)?.includes(hidden);
     const tint = !colSelected && !mark && !entry && !levels && col >= 0 ? tintOf?.(col, value) : undefined;
     return (
@@ -299,7 +303,7 @@ export default function GridRow({
             ? cursor?.onLockedEdit && (() => cursor.onLockedEdit?.(cursor.pos, col))
             : () => {
                 setAddingNew(false); // a fresh double-click always opens the picker, not a stale text box
-                cellEdit.startEdit(r, col, value, undefined, text);
+                cellEdit.startEdit(r, col, value, undefined, complexOf?.(col, r, true) ?? text);
               }
         }
         title={note ?? (isCode ? "missing: this number is the column's missing-value code, left out of plots, fits and statistics (Missing-value code… removes the code)" : hidden !== undefined ? "masked: left out of plots, fits and statistics (right-click > Unmask cell)" : computed ? "computed column — edit the formula" : readOnly ? (typeof readOnly === "string" ? readOnly : REDERIVED_EDIT_NOTICE) : entry ? "type to add a row" : "type or double-click to edit")}
@@ -337,18 +341,7 @@ export default function GridRow({
     );
   };
 
-  const textCell = (t: TextColumn) => (
-    <div
-      key={`text-${t.shortName}`}
-      role="gridcell"
-      aria-colindex={colPos?.text[t.shortName]}
-      className="qzk-grid-cell"
-      style={{ width: colWidth, flexShrink: 0, textAlign: "left", color: "var(--text-dim)" }}
-      title="read-only text column"
-    >
-      {t.rows[r] ?? ""}
-    </div>
-  );
+  const textCell = (t: TextColumn) => <TextCell key={`text-${t.shortName}`} t={t} r={r} width={colWidth} colindex={colPos?.text[t.shortName]} />;
 
   return (
     <div

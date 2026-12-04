@@ -79,7 +79,7 @@ function renumberMetadata(data: DataStruct, keep: readonly number[], drop: Reado
     if (!ok) return null;
     meta["label_rows"] = rows.map((r) => ({ ...(r as object), cells: (r as { cells: unknown[] }).cells.filter((_c, i) => keep.includes(i)) }));
   }
-  for (const key of [CELL_NOTES_KEY, CELL_MASK_KEY]) {
+  for (const key of [CELL_NOTES_KEY, CELL_MASK_KEY, "__quantized_imaginary"]) {
     const sidecar = meta[key];
     if (!sidecar || typeof sidecar !== "object") continue;
     const moved = renumber(sidecar as Record<number, unknown>, (c) => (c < 0 ? c : at(c)));

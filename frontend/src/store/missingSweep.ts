@@ -22,6 +22,7 @@
 // A sweep reads only a dataset whose `data` (or `raw`) object is new and that has a numeric code: one pass over the
 // columns that have one. The same object comes back when nothing changes.
 
+import { complexPart, realLabel } from "../lib/complexColumn";
 import { applyCodes, codesOf } from "../lib/missingCodes";
 import type { DataStruct, Dataset } from "../lib/types";
 import { registerSweep } from "./missingGate";
@@ -43,12 +44,40 @@ function sweepStruct(s: DataStruct, d: Dataset): DataStruct {
 }
 
 /** `d` with its numeric codes applied to `data` and to `raw` (the pre-corrections numbers); the same object when nothing changes. */
-export function sweepDataset(d: Dataset): Dataset {
+function sweepCodes(d: Dataset): Dataset {
   if (!hasNumberCode(d)) return d;
   const data = sweepStruct(d.data, d);
   const raw = d.raw ? sweepStruct(d.raw, d) : d.raw;
   return data === d.data && raw === d.raw ? d : { ...d, data, ...(raw ? { raw } : {}) };
 }
+
+const partsDone = new WeakSet<object>();
+
+/** The part columns of complex columns (store/complexOps.ts), made current: Im, |Z| and the phase of the cells as they are now. */
+function refreshParts(d: Dataset): Dataset {
+  const parts = Object.entries(d.columnProps ?? {}).filter(([, p]) => p.part);
+  if (parts.length === 0 || partsDone.has(d.data)) return d;
+  let values: number[][] | null = null;
+  for (const [k, p] of parts) {
+    const col = Number(k);
+    const src = d.data.labels.indexOf(realLabel(p.part!.of));
+    if (src < 0 || d.columnProps?.[src]?.type !== "complex") continue; // its complex column is gone or renamed: the column stays as it is
+    const now = complexPart(d.data, src, p.part!.part);
+    now.forEach((v, r) => {
+      if (Object.is(d.data.values[r]?.[col], v)) return;
+      values ??= d.data.values.slice();
+      if (values[r] === d.data.values[r]) values[r] = values[r].slice();
+      values[r][col] = v;
+    });
+  }
+  const data = values ? { ...d.data, values } : d.data;
+  partsDone.add(d.data);
+  partsDone.add(data);
+  return data === d.data ? d : { ...d, data };
+}
+
+/** `d` with its missing-value codes applied and its part columns current; the same object when nothing changes. */
+export const sweepDataset = (d: Dataset): Dataset => refreshParts(sweepCodes(d));
 
 /** Freshly read numbers (a re-import) with `d`'s codes applied: staged BEFORE corrections run, which would shift a code's number. */
 export const sweepFresh = (d: Dataset, fresh: DataStruct): DataStruct => (hasNumberCode(d) ? sweepStruct(fresh, d) : fresh);
