@@ -1,14 +1,13 @@
 // Item 53 (S43): "Draw as histogram" in Plot details > Fill and bars, entered the way the user does (a double-click on the
 // curve, a field, OK), then the store, the refusal beside the fields, one undo step, and the screen's own binning of it.
 
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { histCounts } from "../../../lib/histSeries";
 import type uPlot from "uplot";
 
 import { usePlotStageActions } from "../../Stage/usePlotStageActions";
-import { buildExportStyles } from "../../../lib/exportStyles";
 import { defaultPlotView } from "../../../lib/plotview";
 import type { Dataset } from "../../../lib/types";
 import { useFigureDialog } from "../../../store/figureDialogs";
@@ -62,7 +61,6 @@ async function openByDoubleClick(channel: number) {
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
 const styles = () => useApp.getState().seriesStyles;
-const dlg = () => screen.getByRole("dialog", { name: "Plot details" });
 const select = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 
