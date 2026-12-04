@@ -44,7 +44,7 @@ export interface StatMarks {
   summary?: StatSummaryMark;
   errorBars?: StatErrorBars;
   connectMeans?: boolean;
-  labelRotation?: 0 | 45 | 90;
+  labelRotation?: number;
   labelWrap?: boolean;
   /** Significance brackets / compact letters over the groups (opt-in; absent =
    *  "off"). See `lib/statComparisons`. */
@@ -67,7 +67,7 @@ export interface StatMarks {
 
 const STAT_MARK_VALUES: Record<string, readonly unknown[]> = {
   points: ["all", "outliers", "none"], jitter: [true, false], summary: ["none", "mean", "median"],
-  errorBars: ["none", "sd", "se", "ci95", "column"], connectMeans: [true, false], labelRotation: [0, 45, 90],
+  errorBars: ["none", "sd", "se", "ci95", "column"], connectMeans: [true, false],
   labelWrap: [true, false], comparisons: ["off", "brackets", "letters"], compareMethod: ["tukey", "dunnett"],
   compareExact: [true, false],
 };
@@ -81,6 +81,7 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     const o = v as Record<string, unknown>;
     for (const k in STAT_MARK_VALUES) if (STAT_MARK_VALUES[k].includes(o[k])) out[k] = o[k];
     if (typeof o.jitterWidth === "number" && o.jitterWidth > 0 && o.jitterWidth <= 1) out.jitterWidth = o.jitterWidth;
+    if (typeof o.labelRotation === "number" && Math.abs(o.labelRotation) <= 90) out.labelRotation = o.labelRotation; // any angle, degrees
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
     for (const k of ["sig", "boxRule", "seriesLooks", "sigLook"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
   }

@@ -312,7 +312,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
  *  layout's OWN (`fit: "auto"` or the cap may have changed the option),
  *  or null when `data` has no category axis. Published on the canvas host
  *  as `data-axis-rotation` so the DOM (and an e2e run) can read it. */
-export function paintedAxisRotation(w: number, h: number, data: StatDrawData | null): 0 | 45 | 90 | null {
+export function paintedAxisRotation(w: number, h: number, data: StatDrawData | null): number | null {
   const labels = axisLabelsOf(data);
   if (!labels.length) return null;
   const rect = plotRect(w, h, data);

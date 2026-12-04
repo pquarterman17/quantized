@@ -9790,9 +9790,8 @@ export interface components {
             /**
              * Rotation
              * @default 0
-             * @enum {integer}
              */
-            rotation?: 0 | 45 | 90;
+            rotation?: number;
             /**
              * Tiered
              * @default false

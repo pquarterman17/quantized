@@ -3798,13 +3798,10 @@
           },
           "rotation": {
             "default": 0,
-            "enum": [
-              0,
-              45,
-              90
-            ],
+            "maximum": 90.0,
+            "minimum": -90.0,
             "title": "Rotation",
-            "type": "integer"
+            "type": "number"
           },
           "tiered": {
             "default": false,

@@ -40,7 +40,7 @@ export interface ResolvedStatMarks {
   summary: StatSummaryMark;
   errorBars: StatErrorBars;
   connectMeans: boolean;
-  labelRotation: 0 | 45 | 90;
+  labelRotation: number;
   labelWrap: boolean;
   comparisons: ComparisonDisplay;
   compareMethod: ComparisonMethod;
@@ -305,7 +305,7 @@ export function axisStyleWire(
   labels: readonly string[],
   nestLabel: string | null | undefined,
   cells?: readonly string[] | null,
-): { rotation: 0 | 45 | 90; wrap: number | null; tiered: boolean; tiers?: [string, string][]; fit?: "auto" } {
+): { rotation: number; wrap: number | null; tiered: boolean; tiers?: [string, string][]; fit?: "auto" } {
   const tiers = cells?.length === labels.length ? cellTiers(cells) : nestedTiers(labels, nestLabel);
   const auto = !r.labelWrap && r.labelRotation === 0;
   return {
