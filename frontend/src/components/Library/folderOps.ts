@@ -7,6 +7,7 @@
 
 import { xChoiceFromParams, xParamFields } from "../../lib/batchSummaryX";
 import { exportConsolidated } from "../../lib/api";
+import { unmaskedForExport } from "../../lib/cellMask";
 import { subtreeDatasets } from "../../lib/foldertree";
 import {
   extractOutputs,
@@ -103,7 +104,7 @@ export async function exportDatasets(ids: string[], filename: string, label: str
       const resolved = await useApp.getState().resolveDatasets(ids);
       signal.throwIfAborted();
       await exportConsolidated({
-        datasets: resolved.map((d) => ({ dataset: d.data, name: d.name })),
+        datasets: resolved.map((d) => ({ dataset: unmaskedForExport(d.data), name: d.name })),
         filename,
       }, signal);
       return resolved.length;

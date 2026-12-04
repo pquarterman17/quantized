@@ -2,6 +2,7 @@
 // consolidated CSV). Shared by the lazy export command bodies only, so it
 // stays out of the eager bundle.
 
+import { unmaskedForExport } from "./cellMask";
 import type { Dataset, DataStruct } from "./types";
 
 /** The DataStruct an Origin-designating export sends: the user's LIVE error
@@ -16,6 +17,10 @@ import type { Dataset, DataStruct } from "./types";
  *  app export: with no live bindings, a parser-declared `error_roles` list is
  *  kept as is, and a dataset with neither sends `[]` (no error columns). */
 export function withLiveErrorRoles(ds: Dataset): DataStruct {
+  return unmaskedForExport(withRoles(ds)); // a masked cell is exported with its number (lib/cellMask.ts)
+}
+
+function withRoles(ds: Dataset): DataStruct {
   const declared = ds.data.metadata?.error_roles;
   const keepDeclared = !ds.errorRoles && Array.isArray(declared);
   if (keepDeclared && !ds.columnDesignations) return ds.data;

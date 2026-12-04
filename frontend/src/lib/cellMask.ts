@@ -144,3 +144,11 @@ export function withMask(data: DataStruct, cells: readonly MaskCell[], mask: boo
   else delete metadata[CELL_MASK_KEY];
   return { data: { ...data, values, metadata }, changed, refused };
 }
+
+/** `data` as a FILE should carry it: every masked cell holds its number again and the sidecar is gone. A mask is a
+ *  statement about analysis, not about the measurement, so an export writes the number, as it does for an excluded
+ *  row (an excluded row is exported too). The same object when nothing is masked. */
+export function unmaskedForExport(data: DataStruct): DataStruct {
+  const cells = allMasked(data);
+  return cells.length === 0 ? data : withMask(data, cells, false, data.labels.length).data;
+}

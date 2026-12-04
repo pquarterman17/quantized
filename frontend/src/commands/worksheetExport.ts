@@ -14,6 +14,7 @@ import { textColumnRowCount, worksheetTextColumns } from "../components/Stage/wo
 import { worksheetTableWire } from "../components/Stage/worksheet/worksheetTable";
 import { worksheetNotesWire } from "../components/Stage/worksheet/worksheetNotesWire";
 import { noteCount } from "../lib/cellNotes";
+import { allMasked } from "../lib/cellMask";
 import { toast } from "../store/toasts";
 
 const FORMATS: Record<string, WorksheetExportFormat> = {
@@ -75,6 +76,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
   try {
     const sheets = [];
     let hiddenN = 0;
+    let blankedMasks = 0; // masked cells written as blanks (only when masked rows are left out)
     for (const id of ids) {
       const ds = await s().resolveDataset(id);
       if (!ds) continue;
@@ -85,6 +87,10 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       const sheet = ds.data.metadata?.sheet_name;
       const name = typeof sheet === "string" && sheet ? sheet : stemFromName(ds.name);
       const skip = answer.skipDisregard === true;
+      if (answer.skipMasked === true) {
+        const kept = new Set(rows);
+        blankedMasks += allMasked(ds.data).filter((c) => kept.has(c.row)).length;
+      }
       sheets.push({ name, columns: worksheetTableWire(ds, rows, skip, header && answer.comments === true, answer.skipMasked === true), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [] });
     }
     if (sheets.length === 0) throw new Error("the worksheets are no longer loaded");
@@ -96,7 +102,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       }
     }
     const what = sheets.length === 1 ? `"${sheets[0].name}"` : `${sheets.length} worksheets`;
-    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}`;
+    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
     s().setStatus(msg);
     toast(msg, "ok");
   } catch (e) {
