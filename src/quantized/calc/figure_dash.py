@@ -8,6 +8,10 @@ drawing them with matplotlib's ``--`` and ``:`` (scaled by the line width) so no
 changes; the five newer kinds and a custom list are absolute points here. An odd list repeats
 itself (``evenDash``).
 
+The five newer kinds take Origin's OWN lengths (``docs/origin_re/specimens_w52.md`` section 5),
+which grow with the line width (``origin_dash_list``): the same function of the width as the
+canvas's ``originDashList``, so the pattern is looked up at the width of the line it is drawn on.
+
 matplotlib scales a dash tuple by the line width (``lines.scale_dashes``), so an absolute
 pattern is handed over divided by the width; a later ``set_linewidth`` (the page export's scale)
 then scales the dashes with the line, as it does a drawn style.
@@ -23,22 +27,31 @@ from typing import Any
 __all__ = [
     "DASH_PATTERN",
     "LEGACY_KINDS",
+    "ORIGIN_DASH",
     "MAX_DASH_ENTRIES",
     "MAX_DASH_PT",
     "dash_linestyle",
     "dash_pattern",
     "even_dash",
+    "origin_dash_list",
     "valid_dash_list",
 ]
 
-DASH_PATTERN: dict[str, tuple[float, ...]] = {
-    "dashed": (8, 4),
-    "dotted": (2, 4),
-    "dashdot": (8, 4, 2, 4),
-    "dashdotdot": (8, 4, 2, 4, 2, 4),
-    "shortdash": (4, 2),
-    "shortdot": (1, 2),
-    "shortdashdot": (4, 2, 1, 2),
+#: The two kinds that predate the list: fixed lengths (points); the export keeps matplotlib's own.
+DASH_PATTERN: dict[str, tuple[float, ...]] = {"dashed": (8, 4), "dotted": (2, 4)}
+#: Origin's own lengths (points) along a line 1, 2 and 4 pt wide, on / off pairs (specimens_w52 s5).
+ORIGIN_DASH: dict[str, tuple[tuple[float, ...], ...]] = {
+    "dashed": ((5.6, 4.6), (11.2, 10.3), (21.7, 19.9)),
+    "dotted": ((2, 4.1), (3.5, 9.4), (6.8, 18)),
+    "dashdot": ((6.6, 2, 2, 2.1), (13.2, 5.2, 3.5, 5.2), (25.7, 10, 6.8, 10)),
+    "dashdotdot": (
+        (5.2, 2, 2, 2, 2, 2),
+        (10.1, 5.2, 3.5, 5.2, 3.5, 5.2),
+        (19.7, 10, 6.8, 10, 6.8, 10),
+    ),
+    "shortdash": ((3, 1.7), (5.5, 4.2), (10.8, 8)),
+    "shortdot": ((1.6, 0.7), (2.2, 2.2), (4.1, 4.1)),
+    "shortdashdot": ((4.4, 1.2, 1.6, 1.1), (8.5, 3.1, 2.2, 3.2), (16.7, 6, 4.1, 6.1)),
 }
 LEGACY_KINDS = ("solid", "dashed", "dotted")
 MAX_DASH_ENTRIES = 8
@@ -66,12 +79,38 @@ def even_dash(lengths: list[float] | tuple[float, ...]) -> list[float]:
     return out + out if len(out) % 2 else out
 
 
-def dash_pattern(kind: Any, custom: Any = None) -> list[float] | None:
-    """The dash lengths (points) of ``kind``, or None (solid, unknown, invalid custom list)."""
+def origin_dash_list(kind: str, width: float) -> list[float] | None:
+    """Origin's lengths of ``kind`` on a line ``width`` pt wide (``originDashList``): the nearest
+    measured widths blended, the 1 pt set below 1 pt, proportional above 4 pt."""
+    rows = ORIGIN_DASH.get(kind)
+    if rows is None:
+        return None
+    a, b, c = rows
+    w = float(width) if math.isfinite(width) else 1.5
+
+    def mix(p: tuple[float, ...], q: tuple[float, ...], t: float) -> list[float]:
+        return [v + (q[i] - v) * t for i, v in enumerate(p)]
+
+    if w <= 1:
+        out = list(a)
+    elif w >= 4:
+        out = [v * w / 4 for v in c]
+    elif w <= 2:
+        out = mix(a, b, w - 1)
+    else:
+        out = mix(b, c, (w - 2) / 2)
+    return [math.floor(v * 100 + 0.5) / 100 for v in out]
+
+
+def dash_pattern(kind: Any, custom: Any = None, width: float = 1.5) -> list[float] | None:
+    """The dash lengths (points) of ``kind`` on a line ``width`` pt wide, or None (solid, unknown,
+    invalid custom list)."""
     if kind == "custom":
         return even_dash(custom) if valid_dash_list(custom) else None
-    pattern = DASH_PATTERN.get(kind) if isinstance(kind, str) else None
-    return list(pattern) if pattern else None
+    if not isinstance(kind, str):
+        return None
+    pattern = DASH_PATTERN.get(kind)
+    return list(pattern) if pattern else origin_dash_list(kind, width)
 
 
 def dash_linestyle(
@@ -82,8 +121,8 @@ def dash_linestyle(
     kind = spec.get("line")
     if kind in LEGACY_KINDS:
         return None
-    pattern = dash_pattern(kind, spec.get("dash"))
+    lw = max(float(linewidth), 1e-6)
+    pattern = dash_pattern(kind, spec.get("dash"), lw)
     if pattern is None:
         return None
-    lw = max(float(linewidth), 1e-6)
     return (0.0, tuple(d / lw for d in pattern))

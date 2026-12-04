@@ -21,9 +21,11 @@ from quantized.app import app
 from quantized.calc.figure_dash import (
     DASH_PATTERN,
     LEGACY_KINDS,
+    ORIGIN_DASH,
     dash_linestyle,
     dash_pattern,
     even_dash,
+    origin_dash_list,
     valid_dash_list,
 )
 
@@ -35,7 +37,17 @@ CASES = DOC["cases"]
 
 def test_the_table_is_the_canvas_table() -> None:
     assert {k: list(v) for k, v in DASH_PATTERN.items()} == DOC["pattern"]
-    assert set(DOC["kinds"]) == {"solid", "custom", *DASH_PATTERN}
+    assert set(DOC["kinds"]) == {"solid", "custom", *ORIGIN_DASH}
+
+
+def test_origins_lengths_are_the_canvas_lengths_at_every_width() -> None:
+    assert set(DOC["origin"]) == set(ORIGIN_DASH)
+    for kind, by_width in DOC["origin"].items():
+        for width, want in by_width.items():
+            assert origin_dash_list(kind, float(width)) == pytest.approx(want, abs=1e-9), (
+                kind,
+                width,
+            )
 
 
 @pytest.mark.parametrize("row", DOC["lists"], ids=[str(r["list"]) for r in DOC["lists"]])
@@ -91,7 +103,9 @@ def test_legacy_kinds_and_a_bad_list_leave_the_linestyle_alone() -> None:
     assert dash_linestyle({"line": "custom", "dash": [0, 1]}, 1.5) is None
     assert dash_linestyle({"line": "wavy"}, 1.5) is None
     offset, dashes = dash_linestyle({"line": "dashdot"}, 2.0) or (0, ())
-    assert offset == 0 and dashes == (4.0, 2.0, 1.0, 2.0)
+    assert offset == 0 and list(dashes) == pytest.approx(
+        [6.6, 2.6, 1.75, 2.6]
+    )  # Origin's 2 pt lengths / 2
 
 
 def test_a_page_scaled_line_scales_its_dashes_with_it() -> None:
@@ -99,4 +113,6 @@ def test_a_page_scaled_line_scales_its_dashes_with_it() -> None:
     style = dash_linestyle({"line": "shortdash"}, 2.0)
     (line,) = ax.plot([0, 1], [0, 1], linewidth=2.0, linestyle=style)
     line.set_linewidth(4.0)  # figure_page_stat scales widths by k
-    assert list(line._dash_pattern[1]) == pytest.approx([8.0, 4.0])
+    assert list(line._dash_pattern[1]) == pytest.approx(
+        [11.0, 8.4]
+    )  # Origin's 2 pt lengths, scaled by 2

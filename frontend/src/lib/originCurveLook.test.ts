@@ -34,9 +34,11 @@ const ds: Dataset = {
 
 describe("originCurveSeriesStyle: how a curve looks", () => {
   it("draws a decoded dash on a line, never on a scatter", () => {
+    // Origin's dot at 1.5 pt (between its 1 and 2 pt lengths), not the app's own 2 4 (F-710)
     expect(originCurveSeriesStyle({ style: "line", lineStyle: "dotted" })).toEqual({
       width: 1.5,
-      line: "dotted",
+      line: "custom",
+      dash: [2.75, 6.75],
     });
     expect(originCurveSeriesStyle({ style: "scatter", lineStyle: "dashed" })).toEqual({
       marker: true,
@@ -46,7 +48,23 @@ describe("originCurveSeriesStyle: how a curve looks", () => {
 
   it("keeps the dash of a step line", () => {
     const st = originCurveSeriesStyle({ style: "line", plotType: "step", lineStyle: "dashed" });
-    expect(st).toMatchObject({ step: "post", line: "dashed" });
+    expect(st).toMatchObject({ step: "post", line: "custom", dash: [8.4, 7.45] });
+  });
+
+  it("takes Origin's lengths at the curve's own width, and keeps the five newer kinds by name", () => {
+    expect(originCurveSeriesStyle({ style: "line", lineWidth: 2, lineStyle: "dashed" })).toMatchObject({ line: "custom", dash: [11.2, 10.3] });
+    expect(originCurveSeriesStyle({ style: "line", lineWidth: 4, lineStyle: "dotted" })).toMatchObject({ line: "custom", dash: [6.8, 18] });
+    for (const kind of ["dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"] as const) {
+      const st = originCurveSeriesStyle({ style: "line", lineWidth: 2, lineStyle: kind });
+      expect(st).toMatchObject({ line: kind });
+      expect(st).not.toHaveProperty("dash"); // the width-scaled kind draws Origin's lengths itself
+    }
+  });
+
+  it("falls back to the kind's name where Origin's list would not fit a custom list (a line over 9 pt wide)", () => {
+    const st = originCurveSeriesStyle({ style: "line", lineWidth: 10, lineStyle: "dashed" });
+    expect(st).toMatchObject({ line: "dashed" });
+    expect(st).not.toHaveProperty("dash");
   });
 
   it("passes the interior, opacity and edge colour of a symbol curve", () => {
@@ -83,7 +101,8 @@ describe("the apply path: two curves told apart by their look", () => {
     ]);
     const sel = figureChannelSelection(fig, ds);
     expect(sel?.styles[0]?.line).toBe("solid");
-    expect(sel?.styles[1]?.line).toBe("dotted");
+    expect(sel?.styles[1]?.line).toBe("custom"); // Origin's dot lengths as a list
+    expect(sel?.styles[1]?.dash).toEqual([2.75, 6.75]);
   });
 
   it("tells an open marker from a solid one and a line without symbols from both", () => {
@@ -113,7 +132,7 @@ describe("the apply path: two curves told apart by their look", () => {
     ]);
     const sel = figureChannelSelection(fig, ds);
     const wire = buildExportStyles(sel!.yKeys, sel!.styles);
-    expect(wire?.[0]).toMatchObject({ line: "dashed", marker_fill: "hollow", marker_alpha: 0.4 });
+    expect(wire?.[0]).toMatchObject({ line: "custom", dash: [8.4, 7.45], marker_fill: "hollow", marker_alpha: 0.4 });
   });
 });
 

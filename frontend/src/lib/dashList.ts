@@ -7,7 +7,8 @@
 // sizes), so the same list draws the same on screen and in the PDF. One exception, kept so that no existing figure
 // changes: "dashed" and "dotted" are the two kinds that existed before this module; the export still draws them
 // with matplotlib's own `--` and `:` (lengths scaled by the line width), and only the five new kinds and a custom
-// list are absolute points in the export.
+// list are absolute points in the export. The five newer kinds take Origin's own lengths, which GROW with the line width
+// (`originDashList`), so `dashPattern` / `dashOf` / `dashSvg` and the export's `dash_linestyle` read the width of the line.
 //
 // FORWARD COMPATIBILITY (the five newer kinds, `custom` and `SeriesStyle.dash` / `ExportSeriesStyle.dash`): SAFE-DROP, by
 // hand against `git show v0.46.0:frontend/src/lib/seriesStyleCycle.ts` and `publicationStyles.ts`: v0.46.0 looks a kind up
@@ -18,12 +19,33 @@
 
 export type { DashKind } from "./dashListUi";
 
-// The pattern of each kind, points (a string per kind keeps the eager bundle small; `dashPattern` reads them).
+// "dashed" and "dotted" predate the list: fixed lengths (points) that the export still draws with matplotlib's own.
 // `solid` has none, `custom` is the style's own list. The names, the limits' wording and the text parser of the
 // Dash control are `dashListUi.ts` (lazy).
-const PATTERN: Record<string, string> = {
-  dashed: "8 4", dotted: "2 4", dashdot: "8 4 2 4", dashdotdot: "8 4 2 4 2 4", shortdash: "4 2", shortdot: "1 2", shortdashdot: "4 2 1 2",
+const PATTERN: Record<string, string> = { dashed: "8 4", dotted: "2 4" };
+
+// Origin's OWN lengths (docs/origin_re/specimens_w52.md section 5, measured on exports of an Origin line at 1, 2 and 4 pt):
+// on / off pairs along the line, one set per width, separated by "|". They grow with the width (1.9 to 2.0 times from
+// 2 pt to 4 pt) and are floored on thin lines (below 1 pt the 1 pt set holds). A kind not in `PATTERN` draws these.
+const ORIGIN: Record<string, string> = {
+  dashed: "5.6 4.6|11.2 10.3|21.7 19.9",
+  dotted: "2 4.1|3.5 9.4|6.8 18",
+  dashdot: "6.6 2 2 2.1|13.2 5.2 3.5 5.2|25.7 10 6.8 10",
+  dashdotdot: "5.2 2 2 2 2 2|10.1 5.2 3.5 5.2 3.5 5.2|19.7 10 6.8 10 6.8 10",
+  shortdash: "3 1.7|5.5 4.2|10.8 8",
+  shortdot: "1.6 0.7|2.2 2.2|4.1 4.1",
+  shortdashdot: "4.4 1.2 1.6 1.1|8.5 3.1 2.2 3.2|16.7 6 4.1 6.1",
 };
+
+/** Origin's lengths (points) of `kind` on a line `width` pt wide: the nearest measured widths blended, proportional above 4 pt. */
+export function originDashList(kind: string, width: number): number[] | undefined {
+  if (!Object.hasOwn(ORIGIN, kind)) return undefined;
+  const [a, b, c] = ORIGIN[kind].split("|").map((r) => r.split(" ").map(Number));
+  const mix = (p: number[], q: number[], t: number) => p.map((v, i) => v + (q[i] - v) * t);
+  const w = Number.isFinite(width) ? width : 1.5;
+  const out = w <= 1 ? a : w >= 4 ? c.map((v) => (v * w) / 4) : w <= 2 ? mix(a, b, w - 1) : mix(b, c, (w - 2) / 2);
+  return out.map((v) => Math.round(v * 100) / 100);
+}
 
 /** A custom list worth storing: 1 to 8 finite lengths (`MAX_DASH_ENTRIES`), each above 0 and at most 50 points (`MAX_DASH_PT`). */
 export const validDashList = (v: unknown): v is number[] =>
@@ -32,17 +54,19 @@ export const validDashList = (v: unknown): v is number[] =>
 /** `list` as an even list of on / off pairs (an odd list is repeated once). */
 export const evenDash = (list: readonly number[]): number[] => (list.length % 2 ? [...list, ...list] : [...list]);
 
-/** The dash lengths (points) of `kind`, or undefined for a solid line, an unknown kind or an invalid custom list. */
-export function dashPattern(kind: string | undefined, custom?: unknown): number[] | undefined {
+/** The dash lengths (points) of `kind` on a line `width` pt wide (the width matters to the five newer kinds only), or
+ *  undefined for a solid line, an unknown kind or an invalid custom list. */
+export function dashPattern(kind: string | undefined, custom?: unknown, width = 1.5): number[] | undefined {
   if (kind === "custom") return validDashList(custom) ? evenDash(custom) : undefined;
-  return kind && Object.hasOwn(PATTERN, kind) ? PATTERN[kind].split(" ").map(Number) : undefined;
+  if (kind && Object.hasOwn(PATTERN, kind)) return PATTERN[kind].split(" ").map(Number);
+  return kind ? originDashList(kind, width) : undefined;
 }
 
 /** An SVG `stroke-dasharray` for a legend swatch drawn at `scale` of the plot's points (undefined = solid). */
-export function dashSvg(kind: string | undefined, custom?: unknown, scale = 0.75): string | undefined {
-  return dashPattern(kind, custom)?.map((d) => d * scale).join(" ");
+export function dashSvg(kind: string | undefined, custom?: unknown, scale = 0.75, width?: number): string | undefined {
+  return dashPattern(kind, custom, width)?.map((d) => Math.round(d * scale * 100) / 100).join(" ");
 }
 
 /** The canvas dash array of a style: its kind's pattern, or its custom list (undefined = solid). */
-export const dashOf = (style: { line?: string; dash?: unknown } | undefined): number[] | undefined =>
-  style?.line ? dashPattern(style.line, style.dash) : undefined;
+export const dashOf = (style: { line?: string; dash?: unknown } | undefined, width?: number): number[] | undefined =>
+  style?.line ? dashPattern(style.line, style.dash, width) : undefined;

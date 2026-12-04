@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import type uPlot from "uplot";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { dashPattern, dashSvg, evenDash, validDashList } from "./dashList";
+import { dashPattern, dashSvg, evenDash, originDashList, validDashList } from "./dashList";
 import { DASH_KINDS, parseDashText } from "./dashListUi";
 import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
@@ -30,6 +30,9 @@ const X = [0, 1, 2, 3, 4, 5];
 const Y = [1, 2, 1.5, 3, 2.5, 4];
 const DS: Dataset = { id: "d1", name: "dash", data: { time: X, values: X.map((_, r) => [Y[r]]), labels: ["S"], units: ["au"], metadata: {} } };
 
+const LEGACY = ["dashed", "dotted"];
+const ORIGIN_KINDS = DASH_KINDS.filter((k) => k !== "solid" && k !== "custom");
+const WIDTHS = [0.25, 0.75, 1, 1.5, 2, 3, 4, 6];
 const LISTS: unknown[] = [[6, 2], [3, 2, 1], [1], [0], [-1, 2], [1, 2, 3, 4, 5, 6, 7, 8], [1, 2, 3, 4, 5, 6, 7, 8, 9], [51, 1], [Infinity, 1], ["a"], [], "6 2", null];
 
 const CASES: { name: string; style: SeriesStyle }[] = [
@@ -59,14 +62,15 @@ function canvas(style: SeriesStyle) {
     fitOverlay: null, baselineOverlay: null, peakOverlay: null, derivOverlay: null, selection: null,
   });
   const def = buildSeriesDefs(payload, { seriesStyles: [style] }, ["S"], true, COLORS).series[1] as uPlot.Series;
-  return { dash: def.dash ?? null, legend: dashSvg(style.line, style.dash) ?? null };
+  return { dash: def.dash ?? null, legend: dashSvg(style.line, style.dash, 0.75, style.width ?? 1.5) ?? null };
 }
 
 const fresh = () => ({
   rule:
-    "A line's dash is one of Origin's kinds or a custom list of on / off lengths in points (lib/dashList.ts, calc/figure_dash.py). The canvas strokes with exactly these lengths (CSS px read as pt). The legend swatch draws them at 0.75. In the export the five newer kinds and a custom list are absolute points; dashed and dotted, which existed first, keep matplotlib's -- and : so no existing figure changes.",
+    "A line's dash is one of Origin's kinds or a custom list of on / off lengths in points (lib/dashList.ts, calc/figure_dash.py). The canvas strokes with exactly these lengths (CSS px read as pt). The five newer kinds take Origin's own lengths (docs/origin_re/specimens_w52.md section 5), which grow with the line width: `origin` is the table at several widths. The legend swatch draws them at 0.75. In the export the five newer kinds and a custom list are absolute points; dashed and dotted, which existed first, keep matplotlib's -- and : so no existing figure changes.",
   kinds: [...DASH_KINDS],
-  pattern: Object.fromEntries(DASH_KINDS.filter((k) => k !== "solid" && k !== "custom").map((k) => [k, dashPattern(k)])),
+  pattern: Object.fromEntries(LEGACY.map((k) => [k, dashPattern(k)])),
+  origin: Object.fromEntries(ORIGIN_KINDS.map((k) => [k, Object.fromEntries(WIDTHS.map((w) => [String(w), originDashList(k, w)]))])),
   lists: LISTS.map((l) => ({ list: l as never, valid: validDashList(l), even: validDashList(l) ? evenDash(l) : null })),
   cases: CASES.map((c) => ({ name: c.name, request: request(c.style), canvas: canvas(c.style) })),
 });
@@ -82,6 +86,19 @@ describe("dash list, screen == export (shared wire fixture)", () => {
     expect(dashPattern("solid")).toBeUndefined();
     expect(dashSvg("dashed")).toBe("6 3"); // the legend's old literals
     expect(dashSvg("dotted")).toBe("1.5 3");
+    for (const w of [0.5, 2, 5]) expect(dashPattern("dashed", undefined, w)).toEqual([8, 4]); // the width never moves them
+  });
+
+  it("the newer kinds are Origin's measured lengths at 1, 2 and 4 pt, floored below and proportional above", () => {
+    expect(originDashList("dashdot", 1)).toEqual([6.6, 2, 2, 2.1]);
+    expect(originDashList("dashdot", 2)).toEqual([13.2, 5.2, 3.5, 5.2]);
+    expect(originDashList("dashdot", 4)).toEqual([25.7, 10, 6.8, 10]);
+    expect(originDashList("shortdash", 0.25)).toEqual([3, 1.7]); // the floor of a thin line
+    expect(originDashList("shortdash", 8)).toEqual([21.6, 16]); // twice the 4 pt lengths
+    expect(originDashList("shortdot", 3)).toEqual([3.15, 3.15]); // between 2 and 4 pt
+    expect(originDashList("solid", 2)).toBeUndefined();
+    expect(dashPattern("shortdash", undefined, 2)).toEqual([5.5, 4.2]);
+    expect(dashSvg("shortdash", undefined, 0.5, 4)).toBe("5.4 4");
   });
 
   it("a custom list is validated and an odd one repeats", () => {

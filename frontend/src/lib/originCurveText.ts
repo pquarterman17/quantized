@@ -5,6 +5,7 @@
 // from an eagerly-reachable module, and do not re-export it from
 // `./originFigures`: either folds it back into the eager bundle.
 
+import { originDashList, validDashList } from "./dashList";
 import type { Dataset, MarkerShape, OriginCurve, SeriesStyle } from "./types";
 
 const MARKER_SHAPES: ReadonlySet<string> = new Set([
@@ -19,7 +20,14 @@ function originLookFields(
   out: SeriesStyle,
 ): SeriesStyle {
   const look: SeriesStyle = {};
-  if (curve.lineStyle && curve.style !== "scatter") look.line = curve.lineStyle;
+  if (curve.lineStyle && curve.style !== "scatter") {
+    // Origin's dash and dot are longer than the app's own "dashed" / "dotted" (8 4, 2 4 pt) and grow with the width
+    // (specimens_w52 section 5): an imported one carries Origin's lengths at this curve's width as a custom list (F-710),
+    // so it looks like Origin's picture. The default kinds for the user's own figures stay as they were.
+    const lengths = curve.lineStyle === "dashed" || curve.lineStyle === "dotted" ? originDashList(curve.lineStyle, out.width ?? 1.5) : undefined;
+    if (lengths && validDashList(lengths)) Object.assign(look, { line: "custom", dash: lengths });
+    else look.line = curve.lineStyle;
+  }
   if (curve.connect === "spline" && curve.style !== "scatter") look.connect = "spline"; // Origin's cubic Spline connect (F-451)
   if (!out.marker) return look;
   if (curve.markerFill) look.markerFill = curve.markerFill;
@@ -92,7 +100,7 @@ export function originCurveSeriesStyle(
     const kind = curve.plotType === "area" ? { fill: "under" as const } : { step: curve.plotType === "step_pre" ? ("pre" as const) : curve.plotType === "step_mid" ? ("mid" as const) : ("post" as const) };
     const symbols = curve.plotType === "step_mid" && curve.style === "line_symbol"; // the step kinds keep no symbol, but this one
     const stepSized = { ...(origin.width ? { width: origin.width } : {}), ...(symbols && origin.markerSize ? { markerSize: origin.markerSize } : {}) };
-    return { ...(symbols ? out : {}), ...(out.color ? { color: out.color } : {}), ...(out.line ? { line: out.line } : {}), width: out.width ?? 1.5, ...kind, ...(Object.keys(stepSized).length ? { originPt: stepSized } : {}) };
+    return { ...(symbols ? out : {}), ...(out.color ? { color: out.color } : {}), ...(out.line ? { line: out.line } : {}), ...(out.dash ? { dash: out.dash } : {}), width: out.width ?? 1.5, ...kind, ...(Object.keys(stepSized).length ? { originPt: stepSized } : {}) };
   }
   if (curve.plotType === "stacked_area" || curve.plotType === "stacked_bar") {
     // Several stacked plots of one layer (io/origin_project/opju_stack_series.py): each series sits
