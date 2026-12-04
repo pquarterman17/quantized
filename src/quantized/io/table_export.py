@@ -304,7 +304,7 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
             cell = ws.cell(row=first + n.row, column=n.col + 1)
             cell.comment = Comment(_xlsx_text(n.text), _NOTE_AUTHOR)
         if sheet.looks:
-            with heavy_imports("openpyxl.styles"):
+            with heavy_imports("openpyxl"):
                 from openpyxl import styles
             apply_looks(ws, sheet.looks, first, n_rows, len(sheet.columns), styles)
         for k, c in enumerate(sheet.columns, start=1):
