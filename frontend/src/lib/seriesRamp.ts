@@ -21,6 +21,11 @@
 // same reason: their export does not reproduce the flat series list. The gate
 // is `seriesRampImpl.rampApplies`.
 //
+// FORWARD COMPATIBILITY of the nested keys `colors`, `dashes`, `symbols` and `vary` (wave 53): SAFE-DROP, classified by hand against
+// `git show v0.46.0:frontend/src/lib/seriesRamp.ts`: its `sanitizeSeriesRamp` returns null unless `map` is a known map and keeps
+// only `map`, `reverse` and `order`. A file with lists and no gradient opens there with the palette's colours and cycle (the lists
+// are lost, no curve is drawn wrong); a gradient keeps drawing as a gradient. `seriesRamp` is gated already (workspaceForwardCompat).
+//
 // This module is EAGER, small and pure: the type and its sanitizer. The gate,
 // the colormaps and the resolver are `seriesRampImpl.ts`: the canvas reaches it
 // through the lazy marks chunk, the export spec builder imports it.
@@ -28,21 +33,39 @@
 export const RAMP_MAPS = ["viridis", "plasma", "magma", "cividis", "coolwarm", "turbo"] as const;
 export type RampMap = (typeof RAMP_MAPS)[number];
 
-/** A graph's colour gradient. `order: "value"` ranks the curves by the first
- *  number in each legend label (a temperature, a field) instead of their
- *  plotted order — used only when EVERY plotted curve's label has one. */
+/** A graph's colour gradient and the lists its curves take in turn (`PlotView.seriesRamp`; wave 53, Origin's Line > Group).
+ *  `order: "value"` ranks the curves by the first number in each legend label (a temperature, a field) instead of their
+ *  plotted order, used only when EVERY plotted curve's label has one. `colors` (`#rrggbb`), `dashes` and `symbols` (names
+ *  of `seriesRampImpl.LIST_DASHES` and of a shape) are the curves' own lists: the curve at position i takes entry i
+ *  modulo the length; the colour list is used only without a `map`. `vary` is this graph's own answer to the preference
+ *  "Vary dash and marker" (true, false or a subgroup size), absent = the preference decides. A curve's own value always
+ *  wins over every list. Names and colours are checked where they are applied (`seriesRampImpl.cleanLists`, lazy): an
+ *  entry that is not valid is skipped, never drawn. */
 export interface SeriesRamp {
-  map: RampMap;
+  map?: RampMap;
   reverse?: boolean;
   order?: "index" | "value";
+  colors?: string[];
+  dashes?: string[];
+  symbols?: string[];
+  vary?: boolean | number;
 }
 
-/** A valid ramp from untrusted input (a `.dwk`, a template), else null. */
+/** A valid ramp from untrusted input (a `.dwk`, a template), else null. The lists are kept as arrays; their entries and their length (24) are
+ *  checked where they are applied (`seriesRampImpl.cleanLists`), which this eager reader must not import. */
 export function sanitizeSeriesRamp(v: unknown): SeriesRamp | null {
   if (typeof v !== "object" || v === null) return null;
   const o = v as Record<string, unknown>;
-  if (!RAMP_MAPS.includes(o.map as RampMap)) return null;
-  return { map: o.map as RampMap, ...(o.reverse === true ? { reverse: true } : {}), ...(o.order === "value" ? { order: "value" } : {}) };
+  const r: Record<string, unknown> = {};
+  if (RAMP_MAPS.includes(o.map as RampMap)) {
+    r.map = o.map;
+    if (o.reverse === true) r.reverse = true;
+    if (o.order === "value") r.order = "value";
+  }
+  for (const k of ["colors", "dashes", "symbols"]) if (Array.isArray(o[k])) r[k] = o[k]; // a gradient ignores `colors` where they are applied
+  const n = o.vary as number;
+  if (typeof n === "boolean" || (Number.isInteger(n) && n >= 2)) r.vary = n;
+  return Object.keys(r).length ? (r as SeriesRamp) : null;
 }
 
 // Review L6: the canvas reaches the resolver through the lazy marks chunk. If
@@ -58,5 +81,6 @@ export function loseRampResolver(lost = true): void {
   resolverLost = lost;
 }
 
-/** Does `ramp` colour the curves in this session (set, and its resolver reachable)? */
+/** Does `ramp` act in this session (set, and its resolver reachable)? */
 export const rampLive = (ramp: SeriesRamp | null | undefined): boolean => !!ramp && !resolverLost;
+

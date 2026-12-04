@@ -4,14 +4,12 @@
 // picker over the OTHER channels (fill's `vs` target / colorBy's z channel),
 // which is enough extra markup to earn its own file.
 
-import { COLORMAPS, type ColormapName } from "../../lib/colormap";
 import type { SeriesStyle } from "../../lib/types";
 import { Checkbox } from "../primitives/Checkbox";
 import { useApp } from "../../store/useApp";
 import { NumberField } from "../primitives/NumberField";
 import { Select } from "../primitives";
-
-const COLORMAP_NAMES = Object.keys(COLORMAPS) as ColormapName[];
+import ColorScaleControls from "./ColorScaleControls";
 
 type FillMode = "none" | "under" | "axis" | "value" | "between";
 
@@ -119,15 +117,10 @@ export default function SeriesFillColorControls({
               value={String(style.colorBy)}
               onChange={(e) => setSeriesStyle(channel, { colorBy: Number(e.target.value) })}
             />
-            <Select
-              title="Colormap"
-              options={COLORMAP_NAMES.map((c) => ({ value: c, label: c }))}
-              value={style.colormap ?? "viridis"}
-              onChange={(e) => setSeriesStyle(channel, { colormap: e.target.value as ColormapName })}
-            />
           </>
         )}
       </div>
+      {style.colorBy != null && <ColorScaleControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} />}
 
       <div style={{ marginTop: 8 }}>
         <Checkbox

@@ -15,7 +15,7 @@
 // array whose length does not match its rows).
 
 import { resolveToHex } from "./color";
-import { usableRowStyle } from "./rowStyle";
+import { rowSizeOk, usableRowStyle } from "./rowStyle";
 import { activeRowIndices, droppedRows } from "./rowstate";
 import { seriesColor } from "./seriesStyleCycle";
 import type { ExportSeriesStyle } from "./publicationStyles";
@@ -25,6 +25,8 @@ import type { Dataset, SeriesStyle } from "./types";
 export interface RowStateWire {
   row_colors?: (string | null)[];
   row_markers?: (string | null)[];
+  /** Wave 53, "Format this point": a row's own symbol diameter in points (null = the series' own). */
+  row_sizes?: (number | null)[];
 }
 
 /** A row cell as one `#rrggbb` hex (null for "" or an unresolvable token). */
@@ -52,11 +54,12 @@ export function withRowStateWire(
   if (keep.length !== rows) return styles; // the request is not this dataset's pruned view: fail closed
   const colors = rs.color && keep.map((r) => rowHex(rs.color?.[r]));
   const markers = rs.marker && keep.map((r) => rs.marker?.[r] || null);
+  const sizes = rs.size && keep.map((r) => { const t = rs.size?.[r]; return t && rowSizeOk(t) ? Number(t) : null; });
   const base = styles ?? plotted.map(() => null);
   return plotted.map((ch, i) => {
     const st = seriesStyles[ch];
     if (!st?.rowStates) return base[i] ?? null; // a colour-by / size-by series carries them too: its rows with a state override the scale (lib/rowStyleSpecs.ts)
-    const wire: ExportSeriesStyle & RowStateWire = { ...base[i], ...(colors ? { row_colors: colors } : {}), ...(markers ? { row_markers: markers } : {}) };
+    const wire: ExportSeriesStyle & RowStateWire = { ...base[i], ...(colors ? { row_colors: colors } : {}), ...(markers ? { row_markers: markers } : {}), ...(sizes?.some((s) => s !== null) ? { row_sizes: sizes } : {}) };
     return wire;
   });
 }
@@ -67,7 +70,7 @@ export function withRowStateWire(
  *  whose main series are blank): the lost rows hold no state. */
 export function padRowStateWire<T extends ExportSeriesStyle | null>(style: T, lost: number): T {
   const w = style as (ExportSeriesStyle & RowStateWire) | null;
-  if (!w?.row_colors && !w?.row_markers) return style;
+  if (!w?.row_colors && !w?.row_markers && !w?.row_sizes) return style;
   const pad = (a: (string | null)[]): (string | null)[] => [...a, ...Array<null>(lost).fill(null)];
-  return { ...w, ...(w.row_colors ? { row_colors: pad(w.row_colors) } : {}), ...(w.row_markers ? { row_markers: pad(w.row_markers) } : {}) } as T;
+  return { ...w, ...(w.row_colors ? { row_colors: pad(w.row_colors) } : {}), ...(w.row_markers ? { row_markers: pad(w.row_markers) } : {}), ...(w.row_sizes ? { row_sizes: [...w.row_sizes, ...Array<null>(lost).fill(null)] } : {}) } as T;
 }

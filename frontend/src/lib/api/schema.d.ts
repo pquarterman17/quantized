@@ -16556,6 +16556,8 @@ export interface components {
              * @description Radial grid rings; None = matplotlib's own.
              */
             r_ticks?: number[] | null;
+            /** @description Draw a radar chart (spoke per row, polygon per column), not polar lines. */
+            radar?: components["schemas"]["RadarSpec"] | null;
             /**
              * Theta Direction
              * @description Direction the angle increases.
@@ -17015,6 +17017,67 @@ export interface components {
             unit?: string;
             /** Value */
             value?: number | null;
+        };
+        /**
+         * RadarSpec
+         * @description The radar canvas' geometry and texts, all explicit.
+         */
+        RadarSpec: {
+            /**
+             * Curve Names
+             * @description One legend text per curve.
+             */
+            curve_names: string[];
+            /**
+             * Direction
+             * @description Informative: the spoke angles are screen angles already.
+             * @default cw
+             */
+            direction?: string;
+            /**
+             * Fills
+             * @description Per curve: fill the polygon.
+             */
+            fills?: boolean[];
+            /**
+             * Label Spokes
+             * @description The spokes that carry tick labels.
+             */
+            label_spokes?: number[];
+            /**
+             * Names
+             * @description One name per spoke.
+             */
+            names: string[];
+            /**
+             * Note
+             * @description The sentence under the plot.
+             */
+            note?: string | null;
+            /**
+             * Ring Labels
+             * @description Per labelled spoke, the texts of ring 0..rings.
+             */
+            ring_labels?: string[][];
+            /**
+             * Rings
+             * @description Ring intervals; ring j stands at j / rings.
+             * @default 5
+             */
+            rings?: number;
+            /**
+             * Scales
+             * @description Each spoke's [from, to].
+             */
+            scales: [
+                number,
+                number
+            ][];
+            /**
+             * Spoke Deg
+             * @description Each spoke's screen angle, degrees counter-clockwise from 3 o'clock.
+             */
+            spoke_deg: number[];
         };
         /** RecommendRequest */
         RecommendRequest: {

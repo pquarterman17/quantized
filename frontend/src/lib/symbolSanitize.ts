@@ -27,6 +27,8 @@ export function cleanSymbols<S extends SeriesStyle | null | undefined>(style: S)
   if (!validAlpha(out.markerAlpha)) delete out.markerAlpha;
   if (!validText(out.markerText)) delete out.markerText;
   if (!validTextSize(out.markerTextSize)) delete out.markerTextSize;
+  // Wave 53: `colorScale`, `sizeMin`, `sizeMax` and `sizeScale` are validated where they are APPLIED (this module is eager): the colour scale by
+  // `colorScale.cleanColorScale` (the canvas, the colour key and the export wire), the fixed size range by `sizescatter.sizeFixed`.
   return out;
 }
 

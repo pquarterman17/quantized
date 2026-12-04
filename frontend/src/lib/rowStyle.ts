@@ -5,6 +5,10 @@
 // validators. Building a style from a column is `lib/rowStyleBuild.ts`, drawing
 // it is `lib/rowStyleSpecs.ts` and `calc/figure_row_states.py`; all lazy.
 //
+// FORWARD COMPATIBILITY of the nested key `size` (wave 53, "Format this point"): SAFE-DROP, classified by hand against
+// `git show v0.46.0:frontend/src/lib/rowStyle.ts`: its `sanitizeRowStyle` reads `color`, `marker` and `legend` only, so it opens the file
+// and draws the points of a size-only record in the series' own size (and keeps the colours and shapes of the others); no neighbour is lost.
+//
 // A cell is a STRING per row, "" = no state. A colour is a theme slot `s1`..`s8`
 // (resolved through `--series-N` at draw time, so a theme or palette switch
 // follows) or a literal `#rrggbb` (a gradient's fixed hex). A marker is a
@@ -39,11 +43,15 @@ export interface RowStyleLegend {
 export interface RowStyle {
   color?: string[];
   marker?: string[];
+  /** A symbol size per row (wave 53, "Format this point"): the diameter in points as text, "" = the series' own size. */
+  size?: string[];
   legend?: RowStyleLegend;
 }
 
 const SLOT = /^s[1-8]$/;
 const HEX = /^#[0-9a-fA-F]{6}$/;
+/** A row's symbol size: a decimal number of points, 0.5 to 40. */
+export const rowSizeOk = (s: string): boolean => /^\d{1,2}(\.\d{1,3})?$/.test(s) && Number(s) >= 0.5 && Number(s) <= 40;
 
 /** `rowStyle` when its arrays still stand one-for-one against the rows, else
  *  undefined. The one read path for drawing and export. */
@@ -53,7 +61,8 @@ export function usableRowStyle(ds: Pick<Dataset, "rowStyle" | "data"> | null | u
   const n = ds.data.time.length;
   const color = rs.color?.length === n ? rs.color : undefined;
   const marker = rs.marker?.length === n ? rs.marker : undefined;
-  return color || marker ? { ...rs, color, marker } : undefined;
+  const size = rs.size?.length === n ? rs.size : undefined;
+  return color || marker || size ? { ...rs, color, marker, size } : undefined;
 }
 
 /** The row-state patch for a row operation: new row i = old row `rowIndexes[i]`
@@ -80,7 +89,8 @@ export function sliceRowStyle(
   };
   const color = cut(rs.color);
   const marker = cut(rs.marker);
-  return { rowStyle: color || marker ? { ...rs, color, marker } : undefined };
+  const size = cut(rs.size);
+  return { rowStyle: color || marker || size ? { ...rs, color, marker, size } : undefined };
 }
 
 /** Validate a stored `rowStyle` (a .dwk is hand-editable) against `n` rows:
@@ -88,16 +98,17 @@ export function sliceRowStyle(
 export function sanitizeRowStyle(raw: unknown, n: number): RowStyle | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
-  const cells = (v: unknown, ok: (s: string) => boolean): string[] | undefined =>
-    Array.isArray(v) && v.length === n && v.some((s) => typeof s === "string" && s !== "")
-      ? v.map((s) => (typeof s === "string" && ok(s) ? s : ""))
-      : undefined;
+  const cells = (v: unknown, ok: (s: string) => boolean): string[] | undefined => {
+    const out = Array.isArray(v) && v.length === n ? v.map((s) => (typeof s === "string" && ok(s) ? s : "")) : [];
+    return out.some(Boolean) ? out : undefined; // wave 53: an array of only invalid cells holds nothing
+  };
   const color = cells(r.color, (s) => SLOT.test(s) || HEX.test(s));
   const marker = cells(r.marker, (s) => MARKER_SHAPE_VALUES.has(s));
-  if (!color && !marker) return undefined;
+  const size = cells(r.size, rowSizeOk);
+  if (!color && !marker && !size) return undefined;
   const lg = r.legend as Partial<RowStyleLegend> | undefined;
   const legend = lg && typeof lg.column === "string" && Array.isArray(lg.entries) && (lg.kind === "levels" || lg.kind === "gradient")
     ? { ...(lg as RowStyleLegend), entries: lg.entries.filter((e) => e && typeof e.label === "string") }
     : undefined;
-  return { color, marker, ...(legend ? { legend } : {}) };
+  return { color, marker, ...(size ? { size } : {}), ...(legend ? { legend } : {}) };
 }

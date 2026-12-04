@@ -10,6 +10,7 @@
 // export colour a point through ONE rule: `colorScatterFill`.
 
 import type { ColormapName } from "./colormap";
+import type { ResolvedColorScale } from "./colorScale";
 import type { SizeKey } from "./sizescatter";
 import type { DataStruct, MarkerShape, SeriesStyle } from "./types";
 
@@ -30,6 +31,9 @@ export interface ColorScatterSpec {
    *  the per-row marker DIAMETERS in px (null = no point), aligned like `z`. */
   size?: SizeKey;
   diam?: (number | null)[];
+  /** Wave 53 (set by the lazy `marksImpl.withSizes`): the resolved colour scale of `style.colorScale`; it replaces the named-colormap
+   *  rule of `colorScatterFill`, and its `lo` / `hi` are what the key shows. Absent = the older rule. */
+  scale?: ResolvedColorScale;
   /** A size-only series: the points take the series' stroke; no colour scale. */
   flat?: boolean;
   /** G24 row states: explicit per-row fill (`#rrggbb`) and glyph, aligned like
@@ -81,6 +85,8 @@ export interface ColorScaleLegendEntry {
   colormap: ColormapName;
   lo: number;
   hi: number;
+  /** Wave 53: the resolved scale, when the series has one (the key draws its gradient and title). */
+  scale?: ResolvedColorScale;
 }
 
 /** Display-ready colour-scale entries for the colorbar chip — the channel's
@@ -93,8 +99,8 @@ export function colorScaleLegendEntries(
 ): ColorScaleLegendEntry[] {
   const seen = new Set<string>();
   return [...columns.values()].flatMap((spec) => {
-    if (spec.flat) return [];
-    const e = { label: spec.label ?? ds.labels[spec.channel] ?? `channel ${spec.channel}`, colormap: spec.colormap, lo: spec.lo, hi: spec.hi };
+    if (spec.flat || spec.scale?.show === false) return [];
+    const e: ColorScaleLegendEntry = { label: spec.label ?? ds.labels[spec.channel] ?? `channel ${spec.channel}`, colormap: spec.colormap, lo: spec.lo, hi: spec.hi, scale: spec.scale };
     const key = JSON.stringify(e);
     return seen.has(key) ? [] : (seen.add(key), [e]);
   });

@@ -121,4 +121,8 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
  *  with none of them keeps its version, byte for byte. OPEN: the first release that reads v11 freezes this set (RELEASE.md,
  *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
  *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
-export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([CATEGORY_ORDINALS]);
+export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
+  CATEGORY_ORDINALS, // a Category axis with something placed by level (P6)
+  // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
+  "PlotView.chart",
+]);
