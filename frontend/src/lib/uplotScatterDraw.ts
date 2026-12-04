@@ -21,7 +21,7 @@ export function drawColorScatter(u: uPlot, specs: Map<number, ColorScatterSpec>)
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
   const xs = u.data[0];
-  const r = COLOR_SCATTER_SIZE / 2;
+  const k = window.devicePixelRatio || 1; // a chosen size is CSS px, as for the size-by points; the default disc is drawn as ever
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, width, height);
@@ -37,7 +37,7 @@ export function drawColorScatter(u: uPlot, specs: Map<number, ColorScatterSpec>)
       if (x == null || y == null) continue;
       const fill = colorScatterFill(spec, i) ?? flat; // the one colour rule (P1.4 gradient shares it)
       if (fill === null) continue;
-      paintColorPoint(ctx, u.valToPos(x, "x", true), u.valToPos(y, scaleKey, true), r, fill, spec.shapes?.[i] ?? spec.shape, spec.hollow);
+      paintColorPoint(ctx, u.valToPos(x, "x", true), u.valToPos(y, scaleKey, true), spec.px ? (spec.px / 2) * k : COLOR_SCATTER_SIZE / 2, fill, spec.shapes?.[i] ?? spec.shape, spec.hollow);
     }
   }
   ctx.restore();

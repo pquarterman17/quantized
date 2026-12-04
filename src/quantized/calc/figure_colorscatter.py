@@ -24,6 +24,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.figure_bubble_pad import tag_bubbles
+from quantized.calc.figure_scale_bars import add_bar
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_text_symbols import apply_point_texts
@@ -126,7 +127,7 @@ def _draw_gradient(
     sc = ax.scatter(xv[keep], yv[keep], c=colors, marker=marker, s=s_arr, label=label)
     if spec.get("colorbar", True):
         mappable, extend = scale_mappable(spec, lo, hi, stops)
-        fig.colorbar(mappable, ax=ax, label=str(spec.get("colorbar_label") or ""), extend=extend)
+        add_bar(fig, ax, mappable, label=str(spec.get("colorbar_label") or ""), extend=extend)
     return _hollow(sc, spec)
 
 
@@ -187,8 +188,10 @@ def draw_color_scatter(
         out = _draw_gradient(fig, ax, xv[:n], yv[:n], z[:n], label, spec, size)
     else:
         cmap = str(spec.get("colormap") or "viridis")
-        out = ax.scatter(xv[:n], yv[:n], c=z[:n], cmap=cmap, s=size, label=label)
-        fig.colorbar(out, ax=ax)
+        shape = spec.get("marker_shape") if spec.get("marker") else None  # the curve's chosen glyph
+        marker = MARKER_CODES.get(shape, "o") if isinstance(shape, str) else "o"
+        out = ax.scatter(xv[:n], yv[:n], c=z[:n], cmap=cmap, s=size, label=label, marker=marker)
+        add_bar(fig, ax, out)
     if diam is not None:
         if states is None:  # the row-state draw tags each of its own collections
             tag_bubbles(out, diam)
@@ -197,6 +200,9 @@ def draw_color_scatter(
         # Plan item 24: the text replaces the dots, in the series colour as the canvas draws it.
         apply_point_texts(ax, out, xv, yv, spec, spec.get("color") or "0.35")
         return out
-    if states is not None or (spec.get("color_stops") and spec.get("color_lim")):
-        return out
-    return _hollow(out, spec)
+    if not (states is not None or (spec.get("color_stops") and spec.get("color_lim"))):
+        out = _hollow(out, spec)
+    with heavy_imports("quantized.calc.figure_color_swatch"):
+        from quantized.calc.figure_color_swatch import own_swatch
+    own_swatch(out, spec)  # wave 53: a chosen size or shape is the legend row's glyph
+    return out
