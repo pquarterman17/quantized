@@ -18,6 +18,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from matplotlib import rcParams
+from matplotlib.font_manager import FontProperties
 from matplotlib.ticker import Locator
 
 __all__ = ["CLOCK_MODE", "ClockLocator", "clock_label", "clock_step"]
@@ -110,8 +112,11 @@ class ClockLocator(Locator):
     ``nbins`` across the view -- matplotlib's own 1-2-5 locator would put
     them at 5000 s (01:23:20)."""
 
-    def __init__(self, nbins: int = 7, vertical: bool = False) -> None:
+    def __init__(self, nbins: int = 7, vertical: bool = False, chars: int | None = None) -> None:
         self.nbins = nbins
+        # The widest label a column pattern writes (``calc.time_patterns``): ticks then sit
+        # where labels of that width fit, as on the screen (0.6 em a glyph plus 12 px).
+        self.chars = chars
         self.vertical = vertical  # a Y axis: a step wherever labels are 30 px apart (the screen's)
 
     def __call__(self) -> Any:
@@ -126,6 +131,10 @@ class ClockLocator(Locator):
             return [lo]
         bins = float(self.nbins)
         axes = getattr(self.axis, "axes", None)
+        if self.chars and axes is not None and not self.vertical:
+            font = FontProperties(size=rcParams["xtick.labelsize"]).get_size_in_points()
+            slot = self.chars * font * float(axes.figure.dpi) / 72.0 * 0.6 + 12.0
+            bins = max(1.0, float(axes.bbox.width) / slot)
         if self.vertical and axes is not None:
             bins = max(1.0, float(axes.bbox.height) / 30.0)
         step = clock_step((hi - lo) / bins)
