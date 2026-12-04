@@ -64,17 +64,16 @@ import {
   computeStripDraw,
   computeViolinDraw,
 } from "./useStatStageCompute";
-import { computeMarginalDraw, computeRidgelineDraw } from "./statDist2Draw";
-import { computeGroupedDraw, computePairedDraw } from "./statDist3Draw";
+import { computeColumnDraw } from "./statColumnDraw";
+import { computeRidgelineDraw } from "./statDist2Draw";
+import { computeGroupedDraw } from "./statDist3Draw";
 import { isDistGroupMode } from "./statDrawKinds";
 import { useBrokenDraw } from "./statBreakStamp";
 import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
-import { computeParetoDraw } from "./statParetoDraw";
 import { channelTitleOf, titledLabels, withValueRange } from "./statAxisLabels";
 import { drawNote } from "./statDrawNote";
-import { computeSampleDraw } from "./statSampleDraw";
 import { useStatComparisons } from "./useStatComparisons";
 import { useStatMarksState } from "./useStatMarksState";
 import { useStatStageDraws } from "./useStatStageDraws";
@@ -336,13 +335,12 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     } else {
       // Q-Q / histogram / CDF: one backend call for the picked column(s).
       setBusy(true);
-      (mode === "pareto"
-        ? Promise.resolve().then(() => computeParetoDraw(data, { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra }))
-        : mode === "paired"
-        ? Promise.resolve().then(() => computePairedDraw(data, { yCol: valueCol, histCols, ci: dist2.pairedCi }))
-        : mode === "marginal"
-        ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra })
-        : computeSampleDraw(mode, data, { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined }))
+      computeColumnDraw(mode, data, {
+        pareto: { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra },
+        paired: { yCol: valueCol, histCols, ci: dist2.pairedCi },
+        marginal: { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra },
+        sample: { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined },
+      })
         .then((d) => { if (!cancelled) { setDrawData(d); const n = drawNote(d); if (n) setNote(n); } }) // item 20: no server
         .catch(failed)
         .finally(() => !cancelled && setBusy(false));
