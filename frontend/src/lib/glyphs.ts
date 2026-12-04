@@ -126,6 +126,7 @@ export const plotDoubleY = "⇵";
 export const plotPolar = "◴";
 export const plotPolarMap = "◍";
 export const plotRadar = "✵";
+export const plotSmith = "⟳";
 export const plotWaterfall = "≋";
 export const plotTernary = "△";
 export const plotTernaryMap = "◬";

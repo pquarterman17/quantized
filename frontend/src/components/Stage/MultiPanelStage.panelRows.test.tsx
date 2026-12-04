@@ -85,7 +85,7 @@ describe("a panel's own row window", () => {
     await waitFor(() => expect(xsOf(3)).toHaveLength(24));
     const second = drawnFor(3);
     expect(second.data[0]).toEqual(rowsIn(20, 43)); // the x column of the window's rows
-    expect((second.data[1] as (number | null)[]).filter((v) => v !== null)).toEqual(rowsIn(20, 43).filter((r) => r !== 25).map((r) => 3 * r));
+    expect((second.data[1] as (number | null)[]).filter((v) => v != null)).toEqual(rowsIn(20, 43).filter((r) => r !== 25).map((r) => 3 * r));
     expect(xsOf(2)).toHaveLength(N); // the panel of the plot's own sheet: untouched
     const chip = screen.getByRole("button", { name: /panel 2/ });
     expect(chip.textContent).toContain("panel 2 · rows 21-44 of 200");

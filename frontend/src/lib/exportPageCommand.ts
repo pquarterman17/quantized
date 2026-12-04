@@ -174,7 +174,10 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       return;
     }
     const windowed = windowSpatialSheets(st.composition, panels!, loaded, view);
-    const windowedPanels = spatialPanelsOf(windowed.composition) ?? panels!;
+    // a note or shape the stage does not draw (outside its panel's canvas) is not drawn on the page either (lib/spatialMarksOnCanvas)
+    const { withoutOffCanvasMarks } = await import("./spatialMarksOnCanvas");
+    const cells = new Map([...document.querySelectorAll<HTMLElement & { qzPlot?: uPlot; qzIndex?: number }>(".qzk-spatial-panel .uplot")].map((el) => [el.qzIndex, el.qzPlot] as const));
+    const windowedPanels = withoutOffCanvasMarks(spatialPanelsOf(windowed.composition) ?? panels!, (i) => cells.get(i)) as SpatialPanel[];
     const pagePanels = layout ? framedPage(windowedPanels, layout.pageSetup.width, layout.pageSetup.height)!.panels : windowedPanels;
     const full = new Map(windowed.sheets.map((ds) => [ds.id, ds] as const));
     const datasets = new Map([...full].map(([id, ds]) => [id, analysisData(ds) ?? ds.data] as const));

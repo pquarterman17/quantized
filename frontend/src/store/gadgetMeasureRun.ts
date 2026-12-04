@@ -15,6 +15,7 @@ import { gadgetCurve, selectRoiRows } from "../lib/quickfit";
 import { useGadgetMeasureOptions } from "./gadgetMeasureOptions";
 import type { GadgetRunCtx } from "./gadgetRun";
 import type { AppState } from "./useApp";
+import { liveCurveRows } from "./curveRowsLive";
 
 /** One async region-mode request (gadgetRun's `runRegion`). */
 export type RunRegion = <T>(
@@ -28,7 +29,7 @@ export function createMeasureRun({ set, get }: Pick<GadgetRunCtx, "set" | "get">
     const mode = s.gadgetMode;
     if (mode === "interpolate") {
       if (!active || !s.gadgetCursors) return set({ gadgetMeasure: null });
-      return set({ gadgetMeasure: { mode, at: s.gadgetCursors, rows: interpolateRows(active, s, s.gadgetCursors) } });
+      return set({ gadgetMeasure: { mode, at: s.gadgetCursors, rows: interpolateRows(active, s, s.gadgetCursors, liveCurveRows()) } });
     }
     if (!active || !s.qfitRoi) return set({ gadgetBusy: false }); // nothing to compute: never stuck busy
     const a = gadgetCurve(active, s);
@@ -36,7 +37,7 @@ export function createMeasureRun({ set, get }: Pick<GadgetRunCtx, "set" | "get">
     const none = (error: string) => set({ gadgetError: error, gadgetBusy: false, gadgetMeasure: null });
     if (!a) return none("no curve is plotted");
     const opts = useGadgetMeasureOptions.getState().options;
-    const selA = selectRoiRows(active, roi, a.yKey, a.xKey);
+    const selA = selectRoiRows(active, roi, a.yKey, a.xKey, liveCurveRows());
     const stamp = (b: MeasureSource["b"], bSheet: string | null, yB: string) => ({
       units: { x: unitOfColumn(active, a.xKey), y: unitOfColumn(active, null, a.yKey), yB },
       source: { id: active.id, computedOn: analysisDataFingerprint(active), roi, a, b, bSheet, rows: sourceRowSpan(selA.rows) },
@@ -60,7 +61,7 @@ export function createMeasureRun({ set, get }: Pick<GadgetRunCtx, "set" | "get">
     const b = curveBFor(active, s, a, s.gadgetCurveB, other);
     if (!b) return none("plot or pick a second curve to intersect with");
     const bDs = other ?? active;
-    const selB = selectRoiRows(bDs, roi, b.yKey, b.xKey);
+    const selB = selectRoiRows(bDs, roi, b.yKey, b.xKey, liveCurveRows());
     if (selA.x.length < 2 || selB.x.length < 2) return none("not enough points in the selected region");
     const st = stamp(b, other?.id ?? null, unitOfColumn(bDs, null, b.yKey));
     await runRegion(

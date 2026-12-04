@@ -11,6 +11,7 @@ import { resolveAnalysisInputs, ROW_POLICY } from "../../../lib/analysisInputs";
 import type { Dataset, DataStruct } from "../../../lib/types";
 import { rowRangeOn } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
+import { liveCurveRows } from "../../../store/curveRowsLive";
 
 export interface PickColumn {
   index: number;
@@ -75,6 +76,7 @@ export function useLoadColumns(honourRowRange = false): (
       const inputs = resolveAnalysisInputs({
         datasets: [ds], activeId: ds.id, yKeys: picks, noX: true, policy: ROW_POLICY.analysisView,
         rowRange: honourRowRange && ranged ? rowRangeOn(ds.id) : null,
+        curveRows: honourRowRange && ranged ? liveCurveRows() : null, // the rows the plot draws for a limited curve (lib/curveRows.ts)
       });
       if (!inputs.ok) throw new Error(inputs.reason);
       const columns = finiteColumns(inputs.data, picks);

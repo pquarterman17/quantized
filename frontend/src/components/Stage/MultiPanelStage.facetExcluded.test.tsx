@@ -115,8 +115,8 @@ describe("MultiPanelStage — greyed excluded rows on a facet grid", () => {
     render(<MultiPanelStage />);
     await waitFor(() =>
       expect(columnsOf()).toEqual([
-        [[0, 1, 2], [1.0, null, 1.2], [null, 1.5, null]],
-        [[0, 1, 2], [3.0, 2.5, null], [null, null, 2.8]],
+        [[0, 1, 2], [1.0, undefined, 1.2], [null, 1.5, null]],
+        [[0, 1, 2], [3.0, 2.5, undefined], [null, null, 2.8]],
       ]),
     );
     const grid = lastGrid();

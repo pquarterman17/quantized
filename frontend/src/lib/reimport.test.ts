@@ -283,6 +283,27 @@ describe("resolveFreshData", () => {
     expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, fileOrder: true });
   });
 
+  // F-781: a dataset from before date columns were converted holds day numbers: its re-read asks for them.
+  it("asks for the day numbers when an old dataset's book now has converted date columns", async () => {
+    const withDates = (primary: boolean) => {
+      const b = sheetBook(primary, ["B", "C"]);
+      return { ...b, metadata: { ...b.metadata, origin_dates: { converted: ["A"], kept: {} } } };
+    };
+    for (const primary of [false, true]) {
+      fetchBookData.mockClear();
+      const full = struct({ labels: ["B", "C"] });
+      fetchBookData.mockResolvedValueOnce(full);
+      const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [withDates(primary)] });
+      const old = oldDs(["B", "C"], "sheet");
+      expect(await resolveFreshData(old, fresh)).toBe(full);
+      expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, rawDates: true });
+      fetchBookData.mockClear();
+      const current = ds({ data: { ...old.data, metadata: { ...old.data.metadata, origin_dates: { converted: ["A"], kept: {} } } } });
+      await resolveFreshData(current, fresh);
+      expect(fetchBookData.mock.calls.some(([src]) => (src as { rawDates?: boolean }).rawDates)).toBe(false); // this release's dataset is read as it is
+    }
+  });
+
   it("does not ask when the order is the same, or the dataset is already in the sheet's order", async () => {
     const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [sheetBook(true, ["B", "C", "D"])] });
     expect((await resolveFreshData(oldDs(["B", "C", "D"]), fresh)).labels).toEqual(["B", "C", "D"]);

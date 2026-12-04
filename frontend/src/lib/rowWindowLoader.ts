@@ -8,11 +8,11 @@ import type { PlotPayload } from "./plotdata";
 import type { RowRange } from "./rowRange";
 import type { Dataset } from "./types";
 
-type Windowing = (payload: PlotPayload, range: RowRange | undefined, rows: number) => PlotPayload;
+type Windowing = (payload: PlotPayload, range: RowRange | undefined, rows: number, curves?: string) => PlotPayload;
 const same: Windowing = (payload) => payload;
 let loaded: typeof import("./plotRowWindow") | null = null;
 
-function useWindowChunk(range: RowRange | null | undefined): typeof import("./plotRowWindow") | null {
+function useWindowChunk(range: unknown): typeof import("./plotRowWindow") | null {
   const [, bump] = useState(0);
   useEffect(() => {
     if (range && !loaded) void import("./plotRowWindow").then((m) => ((loaded = m), bump((n) => n + 1)), () => undefined);
@@ -20,10 +20,11 @@ function useWindowChunk(range: RowRange | null | undefined): typeof import("./pl
   return loaded;
 }
 
-/** How to apply `range` to a payload: the identity with no range, null until the chunk arrives. */
-export function useRowWindow(range: RowRange | undefined): Windowing | null {
-  const m = useWindowChunk(range);
-  return range ? m?.windowRows ?? null : same;
+/** How to apply `range` (and the curves' own rows, `curves`: true when some curve has them) to a payload: the identity with
+ *  neither, null until the chunk arrives. */
+export function useRowWindow(range: RowRange | undefined, curves = false): Windowing | null {
+  const m = useWindowChunk(range || curves);
+  return range || curves ? m?.windowRows ?? null : same;
 }
 
 /** The sheet a panel set (a facet grid, an axis break) is built from, cut to the plot's window: the sheet itself with no

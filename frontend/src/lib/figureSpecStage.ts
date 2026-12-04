@@ -22,6 +22,7 @@ import { getPlots2Mode } from "./plots2Mode";
 import { getPolarMapMode } from "./polarMapMode";
 import { buildPolarFigureSpec } from "./polarFigureSpec";
 import { buildRadarFigureSpec } from "./radarFigureSpec";
+import { buildSmithFigureSpec } from "./smithFigureSpec";
 import { windowCyclesSeriesStyles } from "./seriesStyleCycle";
 import type { Dataset } from "./types";
 import { readLiveWaterfallSpan } from "./waterfallOffset";
@@ -100,7 +101,7 @@ export function buildStageFigureSpec(
   // The polar canvas (PlotStage's first early return) exports as a polar figure, never as XY.
   if (st.polarMode && getPolarMapMode()) throw new Error(POLAR_MAP_EXPORT_REFUSAL);
   if (st.polarMode) {
-    const polar = st.chart?.kind === "radar" ? buildRadarFigureSpec(st, ds, stem, o) : buildPolarFigureSpec(st, ds, stem, o);
+    const polar = st.chart?.kind === "smith" ? buildSmithFigureSpec(st, ds, stem, o) : st.chart?.kind === "radar" ? buildRadarFigureSpec(st, ds, stem, o) : buildPolarFigureSpec(st, ds, stem, o);
     return extra.transparent === undefined ? polar : { ...polar, transparent: extra.transparent };
   }
   const focused = st.windowsForSave().find((w) => w.id === st.focusedWindowId);

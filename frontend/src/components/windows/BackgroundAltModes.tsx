@@ -36,6 +36,7 @@ import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import PolarStageCore from "../Stage/PolarStageCore";
 import RadarStageCore from "../Stage/RadarStageCore";
+import SmithStageCore from "../Stage/SmithStageCore";
 import StatStagePlot from "../Stage/StatStagePlot";
 import { useBreakSeriesStyles, useWindowCycles } from "../Stage/useBreakSeriesStyles";
 import { useRampedStyles } from "../Stage/useSeriesRamp";
@@ -62,6 +63,9 @@ export interface BackgroundModeProps {
 export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
+  if (view.chart?.kind === "smith") {
+    return <SmithStageCore dataset={dataset} yKeys={view.yKeys} seriesStyles={view.seriesStyles} seriesLabels={view.seriesLabels} showGrid={view.showGrid} chart={view.chart} title={view.plotTitle} rowRange={view.rowRange} theme={theme} accent={accent} />;
+  }
   if (view.chart?.kind === "radar") {
     return (
       <RadarStageCore

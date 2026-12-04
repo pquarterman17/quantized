@@ -12,6 +12,7 @@ import { pageSizeInches } from "./pageGeometry";
 import type { PlotView } from "./plotview";
 import { POLAR_CANVAS, polarLineWidth } from "./polar";
 import { buildPolarFigureSpec } from "./polarFigureSpec";
+import { buildSmithFigureSpec } from "./smithFigureSpec";
 import { radarModel } from "./radarModel";
 import { radarWire } from "./radarOptions";
 import type { DataStruct, Dataset } from "./types";
@@ -75,7 +76,7 @@ export function polarDocumentSpec(
     title: overrides.title ?? view.plotTitle,
     greyscale: overrides.greyscale,
   };
-  const spec = view.chart?.kind === "radar" ? buildRadarFigureSpec(view, ds, stem, opts) : buildPolarFigureSpec(view, ds, stem, opts);
+  const spec = view.chart?.kind === "smith" ? buildSmithFigureSpec(view, ds, stem, opts) : view.chart?.kind === "radar" ? buildRadarFigureSpec(view, ds, stem, opts) : buildPolarFigureSpec(view, ds, stem, opts);
   const filename = overrides.filename === undefined ? document.output.filename : overrides.filename;
   return { ...spec, transparent: overrides.transparent ?? document.output.transparent, filename: filename ?? stem };
 }

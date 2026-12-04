@@ -23,6 +23,7 @@ export interface FormulaText { text: string; from: number; to: number }
 export function formulaTextByColumn(ds: Dataset): Record<number, FormulaText> {
   const base = ds.data.labels.length - (ds.formulas?.length ?? 0);
   const out: Record<number, FormulaText> = {};
+  for (const [c, f] of Object.entries(ds.colFormulas ?? {})) out[Number(c)] = { text: f.expr, from: 1, to: Infinity }; // a data column that keeps its formula
   (ds.formulas ?? []).forEach((f, i) => {
     if (f.expr.trim() && !f.recode) {
       const u = unwrapRange(f.expr);

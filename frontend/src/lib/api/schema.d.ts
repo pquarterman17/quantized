@@ -9254,6 +9254,11 @@ export interface components {
             file_order?: boolean;
             /** Path */
             path?: string | null;
+            /**
+             * Raw Dates
+             * @default false
+             */
+            raw_dates?: boolean;
             /** Token */
             token?: string | null;
         };
@@ -16758,6 +16763,8 @@ export interface components {
             r_ticks?: number[] | null;
             /** @description Draw a radar chart (spoke per row, polygon per column), not polar lines. */
             radar?: components["schemas"]["RadarSpec"] | null;
+            /** @description Draw a Smith chart (reflection coefficient of two columns), not polar lines. */
+            smith?: components["schemas"]["SmithSpec"] | null;
             /**
              * Theta Direction
              * @description Direction the angle increases.
@@ -18798,6 +18805,113 @@ export interface components {
              * @default 1.5418
              */
             xray_wavelength?: number;
+        };
+        /** SmithArc */
+        SmithArc: {
+            /**
+             * A0
+             * @description Start angle, degrees, counter-clockwise.
+             */
+            a0: number;
+            /**
+             * A1
+             * @description End angle, degrees, counter-clockwise (after a0).
+             */
+            a1: number;
+            /** Cx */
+            cx: number;
+            /** Cy */
+            cy: number;
+            /** R */
+            r: number;
+        };
+        /** SmithCircle */
+        SmithCircle: {
+            /** Cx */
+            cx: number;
+            /** Cy */
+            cy: number;
+            /** R */
+            r: number;
+        };
+        /** SmithLabel */
+        SmithLabel: {
+            /**
+             * Dx
+             * @default 0
+             */
+            dx?: number;
+            /**
+             * Dy
+             * @default 0
+             */
+            dy?: number;
+            /**
+             * Ha
+             * @default center
+             * @enum {string}
+             */
+            ha?: "left" | "center" | "right";
+            /** Text */
+            text: string;
+            /**
+             * Va
+             * @default center
+             * @enum {string}
+             */
+            va?: "top" | "center" | "bottom";
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** SmithPointLabel */
+        SmithPointLabel: {
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * SmithSpec
+         * @description The Smith canvas' geometry and texts, all explicit (Gamma coordinates: x right, y UP).
+         */
+        SmithSpec: {
+            /** Arcs */
+            arcs?: components["schemas"]["SmithArc"][];
+            /**
+             * Caption
+             * @description What the two columns were read as.
+             * @default
+             */
+            caption?: string;
+            /** Circles */
+            circles?: components["schemas"]["SmithCircle"][];
+            /**
+             * Gamma
+             * @description Gamma of each row; None where nothing is drawn.
+             */
+            gamma: ([
+                number,
+                number
+            ] | null)[];
+            /** Labels */
+            labels?: components["schemas"]["SmithLabel"][];
+            /**
+             * Name
+             * @description The legend text of the trace.
+             * @default
+             */
+            name?: string;
+            /**
+             * Note
+             * @description The sentence under the chart.
+             */
+            note?: string | null;
+            /** Point Labels */
+            point_labels?: components["schemas"]["SmithPointLabel"][];
         };
         /** SourceStat */
         SourceStat: {

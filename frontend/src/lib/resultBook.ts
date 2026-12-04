@@ -175,6 +175,7 @@ export function resultBookInputs(
     ...(xKey !== undefined ? { xKey } : {}), ...(noX ? { noX: true } : {}),
     // The RECORDED window, never the live one: the book describes what the result read.
     rowRange: recordedRange,
+    curveRows: null, // a result describes the rows it READ when it was saved, never the live plot's (lib/curveRows.ts)
   });
 }
 
