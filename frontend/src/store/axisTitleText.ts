@@ -3,7 +3,8 @@
 // reached from the Titles card, the quick axis fields, the graph builder and the corrections card (one undo step each).
 
 import { isBlankTitle } from "../lib/sharedAxisTitle";
-import { withLook } from "../lib/titleLook";
+import { richFor } from "../lib/richSpans";
+import { lookOf, withLook } from "../lib/titleLook";
 import type { AxisKey } from "../lib/types";
 import { useApp } from "./useApp";
 
@@ -13,7 +14,8 @@ const SETTER: Record<AxisKey, Setter> = { x: "setXAxisLabel", y: "setYAxisLabel"
 export function setAxisTitleText(axis: AxisKey, text: string): void {
   const s = useApp.getState();
   s[SETTER[axis]](text); // records the undo entry
-  const style = withLook(s.axisLabelStyles[axis], { hide: isBlankTitle(text) ? true : undefined }, axis);
+  // The span source is dropped once the text it belongs to is edited here (it would be stale: it is never drawn then).
+  const style = withLook(s.axisLabelStyles[axis], { hide: isBlankTitle(text) ? true : undefined, rich: richFor(lookOf(s.axisLabelStyles[axis]).rich, text) }, axis);
   const styles = { ...useApp.getState().axisLabelStyles };
   if (style) styles[axis] = style;
   else delete styles[axis];
