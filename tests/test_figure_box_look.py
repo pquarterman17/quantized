@@ -175,3 +175,87 @@ def test_the_route_refuses_a_wrong_look_and_draws_a_right_one() -> None:
     assert (
         client.post(URL, json={**body, "box_layout": {"looks": [_look()]}}).status_code == 422
     )  # one entry per box
+
+
+def _points(**kw: Any) -> dict[str, Any]:
+    base = {
+        "where": "over",
+        "jitter": 1.0,
+        "size": 5.0,
+        "shape": "square",
+        "fill": "#ff0000",
+        "edge": "#ff0000",
+        "opacity": 0.4,
+    }
+    return {**base, **kw}
+
+
+def _scatter_x(ax: Any, size: float) -> list[float]:
+    return [
+        float(x)
+        for ln in ax.lines
+        if ln.get_markersize() == size and ln.get_linestyle() == "None"
+        for x in ln.get_xdata()
+    ]
+
+
+def test_points_follow_a_box_the_user_made_wider(monkeypatch: pytest.MonkeyPatch) -> None:
+    marks = {"points": "all", "jitter_width": 1.0, "summary": "none", "error_bars": "ci95"}
+    kw: dict[str, Any] = {"labels": list("abc"), "fmt": "png", "marks": marks}
+    seen: dict[str, Any] = {}
+    real = fs.savefig_bytes
+    monkeypatch.setattr(
+        fs, "savefig_bytes", lambda fig, *a, **k: seen.setdefault("fig", fig) and real(fig, *a, **k)
+    )
+    widths = {}
+    for w in (0.3, 0.9):
+        seen.clear()
+        fs.render_statplot_figure(
+            "box", _groups(), box_layout={"looks": [_look(width=w), None, None]}, **kw
+        )
+        ax = seen["fig"].axes[0]
+        xs = [float(x) for x in ax.collections[0].get_offsets()[:, 0]]  # the first box's points
+        widths[w] = max(abs(x - 1.0) for x in xs)
+    assert widths[0.9] > 2 * widths[0.3]  # the first box's points spread over ITS half width
+
+
+@pytest.mark.parametrize("where", ["left", "right"])
+def test_points_stand_beside_the_box_in_their_own_symbol(
+    monkeypatch: pytest.MonkeyPatch, where: str
+) -> None:
+    marks = {"points": "all", "jitter_width": 0.5, "summary": "none", "error_bars": "ci95"}
+    looks = [_look(width=0.5, points=_points(where=where)), None, None]
+    seen: dict[str, Any] = {}
+    real = fs.savefig_bytes
+    monkeypatch.setattr(
+        fs, "savefig_bytes", lambda fig, *a, **k: seen.setdefault("fig", fig) and real(fig, *a, **k)
+    )
+    fs.render_statplot_figure(
+        "box",
+        _groups(),
+        labels=list("abc"),
+        fmt="png",
+        marks=marks,
+        box_layout={"looks": looks, "span": None},
+    )
+    ax = seen["fig"].axes[0]
+    xs = _scatter_x(ax, 5.0)
+    assert len(xs) == len(
+        _groups()[0]
+    )  # every point of the first box, in the look's own marker line
+    side = 1.0 if where == "right" else -1.0
+    assert all(side * (x - 1.0) > 1.5 * 0.25 - 0.35 * 0.25 - 1e-9 for x in xs)
+    line = next(
+        ln for ln in ax.lines if ln.get_markersize() == 5.0 and ln.get_linestyle() == "None"
+    )
+    assert line.get_alpha() == pytest.approx(0.4)
+
+
+def test_a_point_is_placed_as_the_canvas_places_it() -> None:
+    from quantized.calc.figure_box_look import point_x
+
+    cases = json.loads((WIRE / "box_points.json").read_text(encoding="utf-8"))["cases"]
+    assert len(cases) == 45
+    for c in cases:
+        got = point_x(c["where"], c["unit"], 0.0, c["hw"], c["jitter"])
+        assert got == pytest.approx(c["offset"], abs=1e-9)

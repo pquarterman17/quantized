@@ -42,7 +42,7 @@ import {
 import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
-import { boxLooksOf, paintLookedBox } from "./statBoxLookPaint";
+import { boxLooksOf, paintLookedBox, paintLookedPoints } from "./statBoxLookPaint";
 import { clipToView } from "./statViewClip";
 import { axisDomain, valueY } from "./statAxisPaint";
 import { boxDrawn, stripDrawn } from "./statScaleValues";
@@ -244,10 +244,11 @@ export function drawBoxesWithMarks(
     const slot = slots[i];
     const cx = rect.x + slot.cx * rect.w;
     const wire = looks?.[i] ?? null;
-    const hw = slot.halfWidth * rect.w; // the points' jitter follows the slot, not a box the user made wider
+    const boxHw = wire ? (wire.width / 2) * (rect.w / plan.span) : slot.halfWidth * rect.w;
+    const hw = boxHw; // the points follow the box the user made wider (or narrower)
     const color = glyphColor(d.colorLevels, i);
 
-    if (wire) paintLookedBox(ctx, b, cx, (wire.width / 2) * (rect.w / plan.span), vy, wire, d.points?.[i]?.points.map((p) => p.value) ?? null, m.boxRule?.quantile);
+    if (wire) paintLookedBox(ctx, b, cx, boxHw, vy, wire, d.points?.[i]?.points.map((p) => p.value) ?? null, m.boxRule?.quantile);
     else {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.25;
@@ -294,7 +295,8 @@ export function drawBoxesWithMarks(
     }
 
     const pointsGroup = d.points?.[i];
-    if (pointsGroup && m.points === "all") {
+    if (pointsGroup && m.points === "all" && wire?.points) paintLookedPoints(ctx, pointsGroup, cx, hw, vy, wire.points, d.selectedRows);
+    else if (pointsGroup && m.points === "all") {
       drawJitteredPoints(ctx, pointsGroup, cx, hw, vy, color, m.jitterWidth, d.selectedRows);
     }
     drawSummaryMarker(ctx, cx, b, vy, ink, m);

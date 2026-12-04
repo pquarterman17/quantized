@@ -1,0 +1,319 @@
+{
+ "cases": [
+  {
+   "where": "over",
+   "unit": -1,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0
+  },
+  {
+   "where": "over",
+   "unit": -1,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": -0.15
+  },
+  {
+   "where": "over",
+   "unit": -1,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": -0.3
+  },
+  {
+   "where": "over",
+   "unit": -0.3,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0
+  },
+  {
+   "where": "over",
+   "unit": -0.3,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": -0.045
+  },
+  {
+   "where": "over",
+   "unit": -0.3,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": -0.09
+  },
+  {
+   "where": "over",
+   "unit": 0,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0
+  },
+  {
+   "where": "over",
+   "unit": 0,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": 0
+  },
+  {
+   "where": "over",
+   "unit": 0,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": 0
+  },
+  {
+   "where": "over",
+   "unit": 0.8,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0
+  },
+  {
+   "where": "over",
+   "unit": 0.8,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": 0.12
+  },
+  {
+   "where": "over",
+   "unit": 0.8,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": 0.24
+  },
+  {
+   "where": "over",
+   "unit": 1,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0
+  },
+  {
+   "where": "over",
+   "unit": 1,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": 0.15
+  },
+  {
+   "where": "over",
+   "unit": 1,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": 0.3
+  },
+  {
+   "where": "left",
+   "unit": -1,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": -0.45
+  },
+  {
+   "where": "left",
+   "unit": -1,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": -0.5025
+  },
+  {
+   "where": "left",
+   "unit": -1,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": -0.555
+  },
+  {
+   "where": "left",
+   "unit": -0.3,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": -0.45
+  },
+  {
+   "where": "left",
+   "unit": -0.3,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": -0.46575
+  },
+  {
+   "where": "left",
+   "unit": -0.3,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": -0.4815
+  },
+  {
+   "where": "left",
+   "unit": 0,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": -0.45
+  },
+  {
+   "where": "left",
+   "unit": 0,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": -0.45
+  },
+  {
+   "where": "left",
+   "unit": 0,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": -0.45
+  },
+  {
+   "where": "left",
+   "unit": 0.8,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": -0.45
+  },
+  {
+   "where": "left",
+   "unit": 0.8,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": -0.408
+  },
+  {
+   "where": "left",
+   "unit": 0.8,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": -0.366
+  },
+  {
+   "where": "left",
+   "unit": 1,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": -0.45
+  },
+  {
+   "where": "left",
+   "unit": 1,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": -0.3975
+  },
+  {
+   "where": "left",
+   "unit": 1,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": -0.345
+  },
+  {
+   "where": "right",
+   "unit": -1,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0.45
+  },
+  {
+   "where": "right",
+   "unit": -1,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": 0.3975
+  },
+  {
+   "where": "right",
+   "unit": -1,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": 0.345
+  },
+  {
+   "where": "right",
+   "unit": -0.3,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0.45
+  },
+  {
+   "where": "right",
+   "unit": -0.3,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": 0.43425
+  },
+  {
+   "where": "right",
+   "unit": -0.3,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": 0.4185
+  },
+  {
+   "where": "right",
+   "unit": 0,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0.45
+  },
+  {
+   "where": "right",
+   "unit": 0,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": 0.45
+  },
+  {
+   "where": "right",
+   "unit": 0,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": 0.45
+  },
+  {
+   "where": "right",
+   "unit": 0.8,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0.45
+  },
+  {
+   "where": "right",
+   "unit": 0.8,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": 0.492
+  },
+  {
+   "where": "right",
+   "unit": 0.8,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": 0.534
+  },
+  {
+   "where": "right",
+   "unit": 1,
+   "jitter": 0,
+   "hw": 0.3,
+   "offset": 0.45
+  },
+  {
+   "where": "right",
+   "unit": 1,
+   "jitter": 0.5,
+   "hw": 0.3,
+   "offset": 0.5025
+  },
+  {
+   "where": "right",
+   "unit": 1,
+   "jitter": 1,
+   "hw": 0.3,
+   "offset": 0.555
+  }
+ ]
+}

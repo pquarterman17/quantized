@@ -434,7 +434,10 @@ def _draw_statplot(
         )
         if inner and box_stats_cache is not None:
             draw_violin_inner(ax, ticks, box_stats_cache)
-        scatter_points(ax, groups, filled_labels, ticks, row_indices, mk, box_stats_cache, tint)
+        looks = (box_layout or {}).get("looks") or None  # item 53: points follow the box
+        scatter_points(
+            ax, groups, filled_labels, ticks, row_indices, mk, box_stats_cache, tint, looks
+        )
         # Box, strip AND violin (P2.6 box 1): a legacy violin resolves to no
         # summary, so its output is unchanged.
         overlay_summary(ax, groups, ticks, mk, box_stats_cache)

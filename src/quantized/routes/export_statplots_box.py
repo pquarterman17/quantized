@@ -43,6 +43,18 @@ class PercentileMark(MarkFields):
     p: float | Literal["min", "max"]
 
 
+class PointsFields(BaseModel):
+    """The raw points' own look: where they stand, jitter, symbol, size, colour, opacity."""
+
+    where: Literal["over", "left", "right"]
+    jitter: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
+    size: float = Field(ge=1.0, le=20.0, allow_inf_nan=False)
+    shape: Shape
+    fill: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    edge: str = Hex
+    opacity: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
+
+
 class BoxLookFields(BaseModel):
     style: Literal["box", "ibeam", "diamond", "notched"]
     fill: str = Hex
@@ -60,6 +72,7 @@ class BoxLookFields(BaseModel):
     mean: MarkFields | None = None
     median_mark: MarkFields | None = None
     percentiles: list[PercentileMark] = Field(default=[], max_length=4)
+    points: PointsFields | None = None
 
 
 class BoxLayoutFields(BaseModel):

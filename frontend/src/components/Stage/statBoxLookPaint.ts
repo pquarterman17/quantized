@@ -2,6 +2,7 @@
 // symbols for outliers, mean, median and percentiles. The export twin is `calc/figure_box_look.py`, which reads the SAME wire object
 // (`boxLookWire`). A box with no look is not painted here: `statRenderBox` draws it as it always did.
 
+import { deterministicJitter } from "../../lib/jitter";
 import { boxGlyph, type Pt } from "../../lib/boxGlyph";
 import { boxLooksWire, type BoxLookWire, type MarkWire, type PercentileKey } from "../../lib/boxLook";
 import { resolveToHex } from "../../lib/color";
@@ -20,7 +21,7 @@ type BoxDraw = Extract<StatDrawData, { mode: "box" }>;
 export function boxLooksOf(d: BoxDraw, m: ResolvedStatMarks): (BoxLookWire | null)[] | undefined {
   if (!m.boxLooks) return undefined;
   const bases = d.boxes.map((_, i) => resolveToHex(glyphColor(d.colorLevels, i)) ?? "#000000");
-  return boxLooksWire(m.boxLooks, d.boxes.map((b) => b.label), bases, m.points === "outliers");
+  return boxLooksWire(m.boxLooks, d.boxes.map((b) => b.label), bases, m.points === "outliers", m.jitterWidth);
 }
 
 /** One symbol of `size` px across centred on (x, y): the fill (null = open) and a 1 px edge. */
@@ -99,5 +100,33 @@ export function paintLookedBox(
       const v = percentileValue(sorted, p.p, quantile);
       if (Number.isFinite(v)) drawMarkSymbol(ctx, p, cx, vy(v));
     }
+  }
+}
+
+/** The x offset of a raw point from its box's centre, in the units of `hw` (the box's half width): over the box the jitter spreads across
+ *  it; beside it the points stand in a column 1.5 half widths out, spread over 0.35 half widths. The export twin is `figure_box_look.point_x`. */
+export function pointOffset(where: "over" | "left" | "right", unit: number, hw: number, jitter: number): number {
+  if (where === "over") return unit * hw * jitter;
+  return (where === "left" ? -1 : 1) * 1.5 * hw + unit * 0.35 * hw * jitter;
+}
+
+/** Paints the raw points of one looked box with the look's own symbol, size, colour and opacity; `selected`: rows to ring. */
+export function paintLookedPoints(
+  ctx: CanvasRenderingContext2D, group: { label: string; points: readonly { rowIndex: number; value: number }[] }, cx: number, hw: number,
+  vy: (v: number) => number, w: NonNullable<BoxLookWire["points"]>, selected?: ReadonlySet<number> | null,
+): void {
+  const at = (p: { rowIndex: number }): number => cx + pointOffset(w.where, deterministicJitter(p.rowIndex, group.label), hw, w.jitter);
+  ctx.save();
+  ctx.globalAlpha = w.opacity;
+  for (const p of group.points) drawMarkSymbol(ctx, { shape: w.shape, size: w.size, fill: w.fill, edge: w.edge }, at(p), vy(p.value));
+  ctx.restore();
+  if (!selected?.size) return;
+  ctx.strokeStyle = w.edge;
+  ctx.lineWidth = 1.5;
+  for (const p of group.points) {
+    if (!selected.has(p.rowIndex)) continue;
+    ctx.beginPath();
+    ctx.arc(at(p), vy(p.value), w.size / 2 + 1.5, 0, 2 * Math.PI);
+    ctx.stroke();
   }
 }

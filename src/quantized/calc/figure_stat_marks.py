@@ -36,6 +36,7 @@ mark field at all). GROUPED bars take raw points and the summary marker
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -192,6 +193,7 @@ def scatter_points(
     marks: StatMarks,
     box_stats: list[dict[str, Any]] | None = None,
     colors: list[str | None] | None = None,
+    looks: Sequence[Mapping[str, Any] | None] | None = None,
 ) -> None:
     """The jittered raw-point overlay: ``marks.scatter`` values of each group
     (``"outliers"``: only those outside ``box_stats``' Tukey whiskers -- the
@@ -206,23 +208,33 @@ def scatter_points(
     across all three). ``None`` (default) falls back to computing it here,
     byte-identical to before this fix. ``colors`` (P1.4 Color-by, parallel
     to ``groups``): each group's points in its glyph colour, as the screen
-    draws them; ``None`` = the neutral grey."""
+    draws them; ``None`` = the neutral grey. ``looks`` (parallel to ``groups``, plan item 53): a box
+    with a look spreads its points over ITS half width, and its own points look draws them."""
     if marks.scatter is None:
         return
     spread = marks.half_width * marks.jitter_width
     stats = box_stats if box_stats is not None else [None] * len(groups)
     tints = colors if colors is not None else [None] * len(groups)
     rows = zip(groups, labels, ticks, row_indices, stats, tints, strict=True)
-    for g, lab, tick, idx, cached, tint in rows:
+    for k, (g, lab, tick, idx, cached, tint) in enumerate(rows):
         if g.size == 0:
             continue
+        look = looks[k] if looks else None
         keep = np.ones(g.size, dtype=bool)
         if marks.scatter == "outliers":
             b = cached if cached is not None else _box_stats(g)
             keep = (g < b["whislo"]) | (g > b["whishi"])
         if not keep.any():
             continue
-        xs = [tick + _jitter(i, lab) * spread for i, k in zip(idx, keep, strict=True) if k]
+        if look is not None and look.get("points"):
+            from quantized.calc.figure_box_look import scatter_looked
+
+            kept = [i for i, kp in zip(idx, keep, strict=True) if kp]
+            half = float(look["width"]) / 2.0
+            scatter_looked(ax, g[keep], kept, lab, tick, half, look["points"])
+            continue
+        sp = float(look["width"]) / 2.0 * marks.jitter_width if look is not None else spread
+        xs = [tick + _jitter(i, lab) * sp for i, kp in zip(idx, keep, strict=True) if kp]
         ax.scatter(
             xs, g[keep], s=point_area(ax), color=tint or "0.25", alpha=0.6, zorder=4, linewidths=0,
         )

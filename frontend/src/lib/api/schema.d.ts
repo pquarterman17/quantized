@@ -9379,6 +9379,7 @@ export interface components {
              * @default []
              */
             percentiles?: components["schemas"]["PercentileMark"][];
+            points?: components["schemas"]["PointsFields"] | null;
             /**
              * Style
              * @enum {string}
@@ -16543,6 +16544,32 @@ export interface components {
             x: number[][];
             /** Y */
             y: number[][];
+        };
+        /**
+         * PointsFields
+         * @description The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.
+         */
+        PointsFields: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /** Jitter */
+            jitter: number;
+            /** Opacity */
+            opacity: number;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "over" | "left" | "right";
         };
         /**
          * PoissonRateRequest

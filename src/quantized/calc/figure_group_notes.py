@@ -76,7 +76,9 @@ FOOTNOTE_LINE_PT = 12.0
 
 
 def footnote_text(
-    error_note: str | None, caveat: str | None, comparison_note: str | None = None,
+    error_note: str | None,
+    caveat: str | None,
+    comparison_note: str | None = None,
 ) -> str | None:
     """The figure footnote for a request's ``error_note``, ``comparison_note``
     (the significance marks' test-and-correction sentence) and ``caveat``, in
@@ -84,6 +86,34 @@ def footnote_text(
     without them keeps exactly the footnote (and layout) it always had."""
     lines = [s for s in (error_note, comparison_note, caveat) if s]
     return "\n".join(lines) if lines else None
+
+
+def wrap_footnote(fig: Any, text: str) -> str:
+    """``text`` (lines joined by ``\n``) with every line that is wider than the figure broken at
+    spaces, so a long sentence (the significance marks' test note) is never cut at the edge. A
+    footnote that fits is returned unchanged. The width is measured the way it is drawn: small
+    italic, from x = 0.01 to 0.99 of the figure."""
+    renderer = fig.canvas.get_renderer()
+    room = 0.98 * float(fig.bbox.width)
+    probe = fig.text(0, 0, "", fontsize="small", style="italic")
+
+    def width(line: str) -> float:
+        probe.set_text(safe_mathtext_label(line))
+        return float(probe.get_window_extent(renderer).width)
+
+    out: list[str] = []
+    for line in text.split(chr(10)):
+        words = line.split(" ")
+        cur = words[0]
+        for word in words[1:]:
+            if width(f"{cur} {word}") <= room:
+                cur = f"{cur} {word}"
+            else:
+                out.append(cur)
+                cur = word
+        out.append(cur)
+    probe.remove()
+    return chr(10).join(out)
 
 
 def _band(fig: Any, footnote: str | None, tiered: bool) -> float:
@@ -102,13 +132,24 @@ def mark_empty_slots(ax: Any, ticks: Sequence[float], empty: Sequence[bool]) -> 
     for tick, is_empty in zip(ticks, empty, strict=True):
         if is_empty:
             ax.text(
-                tick, 0.5, EMPTY_MARKER, transform=trans, ha="center", va="center",
-                color=_MUTED, fontsize="small", style="italic", zorder=6,
+                tick,
+                0.5,
+                EMPTY_MARKER,
+                transform=trans,
+                ha="center",
+                va="center",
+                color=_MUTED,
+                fontsize="small",
+                style="italic",
+                zorder=6,
             )
 
 
 def annotate_top_counts(
-    ax: Any, ticks: Sequence[float], counts: Sequence[int], shown: Sequence[str] | None = None,
+    ax: Any,
+    ticks: Sequence[float],
+    counts: Sequence[int],
+    shown: Sequence[str] | None = None,
 ) -> None:
     """The optional ``n=K`` per-group annotation: tick labels on a secondary
     top x-axis, one per category tick (empty slots read ``n=0``). ``shown``
@@ -122,7 +163,9 @@ def annotate_top_counts(
 
 
 def add_caveat(
-    fig: Any, caveat: str | None, tiered: bool = False,
+    fig: Any,
+    caveat: str | None,
+    tiered: bool = False,
 ) -> tuple[float, float, float, float] | None:
     """Place ``caveat`` as an italic footnote at the bottom-left of ``fig`` --
     one text per ``\\n``-separated line (:func:`footnote_text`), the band
@@ -140,6 +183,8 @@ def add_caveat(
     plot's x title instead moves onto the outer axis directly
     (``(outer or ax).set_xlabel``, `figure_statplots.py` /
     `figure_categorical.py`), which needs no extra band here."""
+    if caveat:
+        caveat = wrap_footnote(fig, caveat)  # a line wider than the figure goes on
     band = _band(fig, caveat, tiered)
     if not caveat:
         return (0.0, band, 1.0, 1.0) if tiered else None
@@ -149,14 +194,22 @@ def add_caveat(
     step = FOOTNOTE_LINE_PT / (72.0 * float(fig.get_figheight()))
     for i, line in enumerate(reversed(caveat.split("\n"))):
         fig.text(
-            0.01, 0.01 + i * step, safe_mathtext_label(line), ha="left", va="bottom",
-            fontsize="small", style="italic",
+            0.01,
+            0.01 + i * step,
+            safe_mathtext_label(line),
+            ha="left",
+            va="bottom",
+            fontsize="small",
+            style="italic",
         )
     return (0.0, band, 1.0, 1.0)
 
 
 def supxlabel_above_caveat(
-    fig: Any, x_label: str, caveat: str | None, tiered: bool = False,
+    fig: Any,
+    x_label: str,
+    caveat: str | None,
+    tiered: bool = False,
 ) -> None:
     """A figure-level x title (the faceted grids' ``supxlabel``) that clears
     the caveat footnote. ``supxlabel`` sits at figure y=0.01 by default -- the

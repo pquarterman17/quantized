@@ -2416,6 +2416,16 @@
             "title": "Percentiles",
             "type": "array"
           },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointsFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "style": {
             "enum": [
               "box",
@@ -21988,6 +21998,86 @@
           "y"
         ],
         "title": "PlsRequest",
+        "type": "object"
+      },
+      "PointsFields": {
+        "description": "The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.",
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "jitter": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Jitter",
+            "type": "number"
+          },
+          "opacity": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "type": "number"
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "square",
+              "triangle",
+              "downtriangle",
+              "diamond",
+              "plus",
+              "cross",
+              "star",
+              "hbar",
+              "vbar",
+              "lefttriangle",
+              "righttriangle",
+              "hexagon",
+              "pentagon",
+              "fivestar"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "size": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "number"
+          },
+          "where": {
+            "enum": [
+              "over",
+              "left",
+              "right"
+            ],
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "where",
+          "jitter",
+          "size",
+          "shape",
+          "edge",
+          "opacity"
+        ],
+        "title": "PointsFields",
         "type": "object"
       },
       "PoissonRateRequest": {

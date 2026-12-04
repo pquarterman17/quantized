@@ -13,6 +13,7 @@ import { BOX_STYLES, boxGlyph, notchFolds, notchHalf, type GlyphStat } from "./b
 import { ALL_GROUPS, boxLooksWire, cleanBoxLook, hasGlyphLook, levelKey, lookOf, normalizeBoxLooks } from "./boxLook";
 import { layoutBoxes } from "./boxSpacing";
 import { resolveStatMarks } from "./statMarks";
+import { pointOffset } from "../components/Stage/statBoxLookPaint";
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire");
 const WRITE = process.env.BOX_FIXTURE_WRITE === "1";
@@ -141,5 +142,24 @@ describe("the layout of the boxes", () => {
       { ids: ["a", "b", "b", "c"], w: 0.6, gap: 0, pitch: 0.6 },
     ].map((c) => ({ ...c, layout: round(layoutBoxes(c.ids, c.w, c.gap, c.pitch)) }));
     expect(round({ cases })).toEqual(pinned("box_spacing.json", { cases }));
+  });
+});
+
+describe("the raw points of a box", () => {
+  it("reads place, jitter, size, shape, colour and opacity, and refuses the rest", () => {
+    expect(cleanBoxLook({ points: { where: "left", jitter: 0.5, size: 6, shape: "diamond", fill: "#AA0000", opacity: 0.3, junk: 1 } })).toEqual({
+      points: { where: "left", jitter: 0.5, size: 6, shape: "diamond", fill: "#aa0000", opacity: 0.3 },
+    });
+    expect(cleanBoxLook({ points: { where: "under", jitter: 2, size: 0, shape: "blob", fill: "red", opacity: -1 } })).toBeUndefined();
+    expect(cleanBoxLook({ points: "x" })).toBeUndefined();
+  });
+  it("resolves what the plot draws its points with and counts as a glyph look", () => {
+    const [w] = boxLooksWire({ A: { points: { where: "right" } } }, ["A"], ["#112233"], false, 0.7)!;
+    expect(w!.points).toEqual({ where: "right", jitter: 0.7, size: 4, shape: "circle", fill: "#112233", edge: "#112233", opacity: 0.55 });
+    expect(hasGlyphLook({ points: { size: 5 } })).toBe(true);
+  });
+  it("places a point as the export does (shared fixture)", () => {
+    const cases = (["over", "left", "right"] as const).flatMap((where) => [-1, -0.3, 0, 0.8, 1].flatMap((unit) => [0, 0.5, 1].map((jitter) => ({ where, unit, jitter, hw: 0.3, offset: pointOffset(where, unit, 0.3, jitter) }))));
+    expect(round({ cases })).toEqual(pinned("box_points.json", round({ cases })));
   });
 });

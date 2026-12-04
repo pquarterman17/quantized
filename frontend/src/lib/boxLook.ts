@@ -37,6 +37,19 @@ export interface MarkLook {
   fill?: string;
   edge?: string;
 }
+/** Where the raw points of a box stand: over the box, or in a column beside it (left or right). */
+export const POINT_PLACES = ["over", "left", "right"] as const;
+export type PointPlace = (typeof POINT_PLACES)[number];
+export interface PointsLook {
+  where?: PointPlace;
+  /** The jitter as a share of the spread (0 = on a line); absent = the plot's own jitter width. */
+  jitter?: number;
+  /** Points across. */
+  size?: number;
+  shape?: string;
+  fill?: string;
+  opacity?: number;
+}
 export type PercentileKey = number | "min" | "max";
 export interface PercentileLook extends MarkLook {
   p: PercentileKey;
@@ -64,6 +77,8 @@ export interface BoxLook {
   mean?: MarkLook;
   median?: MarkLook;
   percentiles?: PercentileLook[];
+  /** The raw points of the box (shown by the plot's own Points setting): place, jitter, size, shape, colour, opacity. */
+  points?: PointsLook;
 }
 export type BoxLooks = Record<string, BoxLook>;
 
@@ -87,6 +102,19 @@ function cleanMark(raw: unknown): MarkLook | undefined {
   if (num(o.size, 1, 30)) out.size = o.size;
   if (colour(o.fill)) out.fill = o.fill.toLowerCase();
   if (colour(o.edge)) out.edge = o.edge.toLowerCase();
+  return Object.keys(out).length ? out : undefined;
+}
+
+function cleanPoints(raw: unknown): PointsLook | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const out: PointsLook = {};
+  if ((POINT_PLACES as readonly unknown[]).includes(o.where)) out.where = o.where as PointPlace;
+  if (num(o.jitter, 0, 1)) out.jitter = o.jitter;
+  if (num(o.size, 1, 20)) out.size = o.size;
+  if (typeof o.shape === "string" && MARK_SHAPES.includes(o.shape)) out.shape = o.shape;
+  if (colour(o.fill)) out.fill = o.fill.toLowerCase();
+  if (num(o.opacity, 0, 1)) out.opacity = o.opacity;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -126,6 +154,8 @@ export function cleanBoxLook(raw: unknown): BoxLook | undefined {
   }
   const pcts = cleanPercentiles(o.percentiles);
   if (pcts) out.percentiles = pcts;
+  const pts = cleanPoints(o.points);
+  if (pts) out.points = pts;
   return Object.keys(out).length ? (out as BoxLook) : undefined;
 }
 
@@ -180,6 +210,8 @@ export interface BoxLookWire {
   mean: MarkWire | null;
   median_mark: MarkWire | null;
   percentiles: (MarkWire & { p: PercentileKey })[];
+  /** The raw points' own look, or null: the plot's default points (`jitter`, `size` in points; `opacity` 0 to 1). */
+  points: { where: PointPlace; jitter: number; size: number; shape: string; fill: string | null; edge: string; opacity: number } | null;
 }
 
 const MARK_DEFAULT: Record<"outliers" | "mean" | "median", { shape: string; size: number }> = {
@@ -193,9 +225,15 @@ function markWire(m: MarkLook | undefined, def: { shape: string; size: number },
   return { shape, size: m?.size ?? def.size, fill: OPEN_MARK_SHAPES.has(shape) ? null : (m?.fill ?? base), edge };
 }
 
+/** The raw points' wire object: the unset parts are what the plot draws its points with (a 4 pt circle in the box's colour at 55 % opacity). */
+export function pointsWire(p: PointsLook, base: string, jitter: number): NonNullable<BoxLookWire["points"]> {
+  const shape = p.shape ?? "circle";
+  return { where: p.where ?? "over", jitter: p.jitter ?? jitter, size: p.size ?? 4, shape, fill: OPEN_MARK_SHAPES.has(shape) ? null : (p.fill ?? base), edge: p.fill ?? base, opacity: p.opacity ?? 0.55 };
+}
+
 /** The wire object of a group drawn in `base` (a hex): every unset part takes the screen's long-standing default. `outliersShown`: the
  *  plot's own points setting shows outliers, so the group's outlier symbol is on unless the look says otherwise. */
-export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean): BoxLookWire {
+export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean, jitter = 0.7): BoxLookWire {
   const D = BOX_DEFAULTS;
   const width = (look.width ?? D.width) / 100;
   const edgeW = look.edgeWidth ?? D.edgeWidth;
@@ -217,6 +255,7 @@ export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean)
     outliers: markWire(look.outliers, MARK_DEFAULT.outliers, base, outliersShown),
     mean: markWire(look.mean, MARK_DEFAULT.mean, base, false),
     median_mark: markWire(look.median, MARK_DEFAULT.median, base, false),
+    points: look.points ? pointsWire(look.points, base, jitter) : null,
     percentiles: (look.percentiles ?? []).flatMap((p) => {
       const w = markWire(p, typeof p.p === "number" ? { shape: "cross", size: 6 } : { shape: "hbar", size: 8 }, base, false);
       return w ? [{ ...w, p: p.p }] : [];
@@ -225,11 +264,11 @@ export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean)
 }
 
 /** The export's `box_looks`: one wire object per plotted group (null where the group has no glyph look), or `undefined` when none has. */
-export function boxLooksWire(looks: BoxLooks | undefined, labels: readonly string[], bases: readonly string[], outliersShown: boolean): (BoxLookWire | null)[] | undefined {
+export function boxLooksWire(looks: BoxLooks | undefined, labels: readonly string[], bases: readonly string[], outliersShown: boolean, jitter = 0.7): (BoxLookWire | null)[] | undefined {
   if (!looks) return undefined;
   const rows = labels.map((label, i) => {
     const look = lookOf(looks, label);
-    return hasGlyphLook(look) ? boxLookWire(look, bases[i] ?? "#000000", outliersShown) : null;
+    return hasGlyphLook(look) ? boxLookWire(look, bases[i] ?? "#000000", outliersShown, jitter) : null;
   });
   return rows.some(Boolean) ? rows : undefined;
 }

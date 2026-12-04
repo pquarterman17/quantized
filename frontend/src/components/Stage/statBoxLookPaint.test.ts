@@ -40,3 +40,19 @@ describe("painting a box", () => {
     expect(plain.some((c) => (c as unknown[])[2] === "#112233")).toBe(false);
   });
 });
+
+describe("the value axis holds a notch that leaves the data", () => {
+  it("grows for a notched box, on the domain the screen paints and the export posts", async () => {
+    const { boxValueDomain } = await import("./statDrawMarks");
+    const { canvasYDomain } = await import("./statExportDomain");
+    const small = [boxStatsClient([1, 2, 3, 3.2, 3.4], 1.5, "a")]; // few values: the notch passes the whiskers
+    const plain = draw();
+    const mk = (looks?: unknown) => ({ ...plain, boxes: small, marks: resolveStatMarks("box", looks ? { seriesLooks: looks } : null) });
+    const [lo0, hi0] = boxValueDomain(small, mk().marks!);
+    const notched = mk({ "*": { style: "notched" } });
+    const [lo1, hi1] = boxValueDomain(small, notched.marks!);
+    expect(lo1 < lo0 || hi1 > hi0).toBe(true);
+    expect(canvasYDomain(notched, notched.marks!)).toEqual([lo1, hi1]); // the export posts the screen's own range
+    expect(boxValueDomain(small, mk({ "*": { style: "diamond" } }).marks!)).toEqual([lo0, hi0]);
+  });
+});
