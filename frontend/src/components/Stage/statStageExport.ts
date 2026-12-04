@@ -63,7 +63,6 @@ import type { FacetDraw } from "./useStatStageCompute";
 export { canvasYDomain } from "./statExportDomain";
 export { onAxis } from "./statOnAxis";
 import { onAxis } from "./statOnAxis";
-import { statNoteExport } from "./statNoteWire";
 import { withResolvedAxes } from "./statAxisPaint";
 import { canvasYDomain } from "./statExportDomain";
 import { axisTextOf } from "./statDrawMarks";
@@ -396,7 +395,9 @@ export async function exportStatStage(
   const { mode, draw } = o;
   const axes = (draw ?? o.drawFacets?.[0]?.draw)?.axes; // ONE object: what the painters were given, with the axes as they drew them
   out = { ...out, statAxes: axes ? withResolvedAxes(axes, !!o.drawFacets?.length) : undefined };
-  const notes = o.drawFacets?.length ? null : statNoteExport(draw, o.notes?.annotations ?? [], o.notes?.shapes ?? [], out.statAxes, !!o.notes?.raw);
+  // loaded only for a plot that has notes: the module reaches the store (the X-Y plot's wire mapping), which this one does not
+  const hasNotes = !o.drawFacets?.length && !!(o.notes?.annotations.length || o.notes?.shapes.length);
+  const notes = hasNotes ? (await import("./statNoteWire")).statNoteExport(draw, o.notes?.annotations ?? [], o.notes?.shapes ?? [], out.statAxes, !!o.notes?.raw) : null;
   if (notes) out = { ...out, statAxes: notes.axes, statNotes: notes.notes }; // the figure spans the screen's axis and draws what the canvas draws
   const showN = o.showN ?? false;
   const caveat = o.caveat ?? null;
