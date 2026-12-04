@@ -9,8 +9,9 @@
 // an older release that does not know it simply draws its plainer default
 // map. Lazy: reached only from the map window and the Origin apply chunk.
 //
-// ONE page per matrix: a matrix book plotted by two pages (or twice on one)
-// has no single answer, so it gets none and keeps the default map.
+// A matrix book plotted by two pages (or twice on one) has no answer of its own. The map window then says WHICH page it
+// shows (`PlotWindow.pageId`, the figure entry's id; useMapPage passes it as `figureId`). With no such key the
+// dataset's single page is used, and a dataset with several pages keeps the default map.
 
 import { type CmapSpec, COLORMAPS, type RGB } from "./colormap";
 import type { OriginFigureEntry } from "./originFigures";
@@ -48,13 +49,15 @@ const hexRgb = (hex: string): RGB | null => {
 
 const finite = (...v: number[]): boolean => v.every((n) => Number.isFinite(n));
 
-/** The page view of the map window bound to `datasetId`, or null for a dataset no single decoded page maps. */
-export function mapPageView(entries: readonly OriginFigureEntry[], datasetId: string | null): MapPageView | null {
+/** The page view of the map window bound to `datasetId`: the page `figureId` names when it maps that dataset, else the one
+ *  decoded page that does, else null (a dataset several pages map and the window does not say which). */
+export function mapPageView(entries: readonly OriginFigureEntry[], datasetId: string | null, figureId?: string): MapPageView | null {
   if (!datasetId) return null;
   const own = entries.filter((e) => e.datasetId === datasetId && e.figure.map && e.figure.map.z === undefined);
   const pages = own.filter((e) => e.figure.map_colorbar_of === undefined);
-  if (pages.length !== 1 || own.length !== pages.length + own.filter((e) => e.figure.map_colorbar_of !== undefined).length) return null;
-  const f = pages[0].figure;
+  const named = figureId === undefined ? undefined : pages.find((e) => e.id === figureId);
+  if (!named && (pages.length !== 1 || own.length !== pages.length + own.filter((e) => e.figure.map_colorbar_of !== undefined).length)) return null;
+  const f = (named ?? pages[0]).figure;
   const heat = f.map?.kind === "heatmap";
   const framed = heat && !f.x_log && !f.y_log && finite(f.x_from, f.x_to, f.y_from, f.y_to) && f.x_from !== f.x_to && f.y_from !== f.y_to;
   const step = (s: number | null | undefined): number | null => (typeof s === "number" && Number.isFinite(s) && s !== 0 ? Math.abs(s) : null);

@@ -139,10 +139,10 @@ describe("panel window — chunk-deferred renderer", () => {
     });
 
     const { container } = render(<WindowCanvas />);
-    // The seam itself: the panel's frame is up, its CONTENT is not — the
-    // Suspense fallback is null while the chunk is in flight.
-    expect(container.querySelectorAll(".qzk-plotwin").length).toBeGreaterThan(0);
-    expect(container.querySelector(".qzk-panel-grid")).toBeNull();
+    // The MDI frame is a chunk of its own since slice 38 (see
+    // WindowCanvas.frameSeam.test.tsx), so it lands first; the panel body is the
+    // second chunk and starts loading only once its frame is drawn.
+    await waitFor(() => expect(container.querySelectorAll(".qzk-plotwin").length).toBeGreaterThan(0));
 
     await waitFor(() => expect(container.querySelector(".qzk-panel-grid")).not.toBeNull());
     expect(container.querySelectorAll(".qzk-panel-cell")).toHaveLength(2);
@@ -209,7 +209,8 @@ describe("snapshot window — chunk-deferred renderer (slice 5)", () => {
     const { container } = render(<WindowCanvas />);
     // The seam itself: the frame is up, its CONTENT is not — `fallback={null}`
     // while the chunk is in flight, so no uPlot has been constructed.
-    expect(container.querySelectorAll(".qzk-plotwin").length).toBeGreaterThan(0);
+    // (The MDI frame is a chunk of its own since slice 38, so it lands first.)
+    await waitFor(() => expect(container.querySelectorAll(".qzk-plotwin").length).toBeGreaterThan(0));
     expect(created).toHaveLength(0);
 
     await waitFor(() => expect(created.length).toBeGreaterThan(0));

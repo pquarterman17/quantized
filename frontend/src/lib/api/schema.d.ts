@@ -9223,11 +9223,29 @@ export interface components {
             groups: number[][];
             /** Labels */
             labels?: string[] | null;
+            rule?: components["schemas"]["BoxRuleFields"] | null;
             /**
              * Whis
              * @default 1.5
              */
             whis?: number | string;
+        };
+        /**
+         * BoxRuleFields
+         * @description A box's quantile and whisker rule (``calc.box_rule``); unset fields are the default:
+         *     linear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.
+         */
+        BoxRuleFields: {
+            /** Hi */
+            hi?: number | null;
+            /** K */
+            k?: number | null;
+            /** Lo */
+            lo?: number | null;
+            /** Quantile */
+            quantile?: ("linear" | "avg" | "nearest" | "edf" | "weibull" | "np") | null;
+            /** Whisker */
+            whisker?: ("iqr" | "range" | "pct" | "sd" | "se" | "none") | null;
         };
         /**
          * BoxStatsRequest
@@ -18563,6 +18581,7 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            box_rule?: components["schemas"]["BoxRuleFields"] | null;
             /** Caveat */
             caveat?: string | null;
             cdf?: components["schemas"]["CdfOptions"] | null;

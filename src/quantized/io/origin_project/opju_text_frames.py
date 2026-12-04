@@ -70,6 +70,7 @@ from quantized.io.origin_project.figure_text import (
 )
 from quantized.io.origin_project.opju_axis_frames import _ESCAPE, _SYMBOL_RUN
 from quantized.io.origin_project.opju_figure_text import FigureText, _object_headers
+from quantized.io.origin_project.opju_legend_names import adopted_legends, merge_legend_lines
 from quantized.io.origin_project.opju_text_marks import (
     Geometry,
     framed_mark,
@@ -176,16 +177,32 @@ def _own_layer(lines: list[str], layer: int) -> list[str]:
     return [own.sub(r"\1(\2)", t) for t in lines]
 
 
-def _legend_labels(lines: list[str], layer: int = 0) -> list[str]:
-    """The dense captions of one legend's lines, ``[]`` when any must fail closed."""
+def _legend_labels(lines: list[str], layer: int = 0, gaps: bool = False) -> list[str]:
+    """The dense captions of one legend's lines, ``[]`` when any must fail closed.
+
+    ``gaps`` (a Text object adopted as the legend, F-642) lets the plot numbers skip some: the
+    plots the text does not name get an empty caption, which the legend drops as a row
+    (``opju_legend_presence``, F-501), and a caption that cannot be drawn becomes ``%(n)``. A
+    repeated number still fails closed.
+    """
     lines = _own_layer(lines, layer)
     segs = [s for t in lines for s in _LEGEND_SEG_RE.split(t) if s.strip()]
     entries = list(_iter_legend_entries(lines))
     if not entries or len(entries) != len(segs) or any(e[0] is not None for e in entries):
         return []
     numbers = [n for _, n, _ in entries]
-    if sorted(numbers) != list(range(1, len(numbers) + 1)):
+    if gaps:
+        if len(set(numbers)) != len(numbers):
+            return []
+    elif sorted(numbers) != list(range(1, len(numbers) + 1)):
         return []
+    if gaps:
+        # a caption the sanitiser cannot draw as Origin does (LaTeX, empty, `$(`) falls back to
+        # the plot's own default caption `%(n)`: the row stays, the text is not guessed (F-642)
+        out = [""] * max(numbers)
+        for _, n, raw in entries:
+            out[n - 1] = clean_richtext(raw.strip()) if raw.strip() and _plain(raw) else f"%({n})"
+        return out
     if any(not raw.strip() or not _plain(raw) for _, _, raw in entries):
         return []
     labels = _parse_legend_labels(lines)
@@ -212,6 +229,8 @@ def _framed(
     headers = _object_headers(b, start, end)
     records = text_records(b, start, end)
     names = [n for _, n in headers]
+    adopted_at = {pos for pos, _ in adopted_legends(headers, records)}  # F-640
+    boxes: list[tuple[Any, list[str], bool]] = []  # a legend box: record, lines, adopted
     labels: list[str] = []
     notes: list[str] = []
     legend_lines: list[str] = []
@@ -220,7 +239,7 @@ def _framed(
     legend_pos: dict[str, float] | None = None
     found = False
     for i, (pos, name) in enumerate(headers):
-        legend = name.lower() == "legend"
+        legend = name.lower() == "legend" or pos in adopted_at
         if (not legend and _NOT_TEXT.match(name)) or names.count(name) != 1:
             continue
         stop = headers[i + 1][0] if i + 1 < len(headers) else end
@@ -235,11 +254,7 @@ def _framed(
         found = True
         lines = _lines(raw)
         if legend:
-            labels = _legend_labels(lines, layer)
-            if not labels:
-                legend_lines = [t for t in lines if _plain(t, known_escapes=False)]
-            elif rec is not None and (spot := framed_position(rec, True, geometry)) is not None:
-                legend_pos = {"x": spot[0], "y": spot[1]}
+            boxes.append((rec, lines, pos in adopted_at))
         elif lines and all(_plain(line, known_escapes=False) for line in lines):
             kept = [t for t in lines if not _AUTO_TITLE.match(t) and "\\l(" not in t]
             notes += kept
@@ -255,6 +270,16 @@ def _framed(
             elif where is None and text and len(page_notes) < _MAX_NOTES:
                 if rec is not None and (cand := page_candidate(rec, page)) is not None:
                     page_notes.append({"text": text, **cand, **text_look(rec)})
+    if boxes:  # one legend per layer: a Legend object's box first, the boxes merge (F-641)
+        boxes.sort(key=lambda box: box[2])
+        lines = merge_legend_lines([ln for _, ln, _ in boxes]) if adopted_at else boxes[0][1]
+        labels = _legend_labels(lines, layer, bool(adopted_at))
+        if not labels:
+            legend_lines = [t for t in lines if _plain(t, known_escapes=False)]
+        elif (first := boxes[0][0]) is not None and (
+            spot := framed_position(first, True, geometry)
+        ) is not None:
+            legend_pos = {"x": spot[0], "y": spot[1]}
     if not found:
         # The window's object table was walked to its end (it lists the layer's own axis or 3D
         # objects) and holds no readable Legend or text box: the layer has no text object, so

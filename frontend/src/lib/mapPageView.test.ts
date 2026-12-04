@@ -68,6 +68,16 @@ describe("mapPageView", () => {
     expect(mapPageView(PAGE, "nope")).toBeNull();
     expect(mapPageView(PAGE, null)).toBeNull();
   });
+  it("shows the page the window names when two pages plot the matrix, and the single page when it names none", () => {
+    const two = [...PAGE, entry("L9", "d1", fig({ layer: 1, name: "Other", x_title: "Second", map_scale: { range: [2, 3], colors: ["#000000", "#ffffff"] } }))];
+    expect(mapPageView(two, "d1", "L1")?.xLabel).toBe("Predicted class");
+    expect(mapPageView(two, "d1", "L9")?.xLabel).toBe("Second");
+    expect(mapPageView(two, "d1", "L9")?.palette?.range).toEqual([2, 3]);
+    expect(mapPageView(two, "d1")).toBeNull(); // no key, two pages: the default map (today's rule)
+    expect(mapPageView(two, "d1", "gone")).toBeNull(); // a stale key falls back to the same rule
+    expect(mapPageView(PAGE, "d1", "gone")?.xLabel).toBe("Predicted class"); // ... which still finds a single page
+    expect(mapPageView(two, "d2", "L9")).toBeNull(); // a page that does not map this dataset is never borrowed
+  });
   it("keeps a contour on the data's own axes and the default colours, but still reads its titles and notes", () => {
     const v = mapPageView([entry("L1", "d1", fig({ layer: 1, map: { book: "Matrix01", kind: "contour" } }))], "d1");
     expect(v).toMatchObject({ frame: null, steps: [null, null], palette: null, native: false, xLabel: "Predicted class" });

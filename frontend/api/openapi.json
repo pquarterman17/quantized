@@ -2044,6 +2044,16 @@
             ],
             "title": "Labels"
           },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxRuleFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "whis": {
             "anyOf": [
               {
@@ -2061,6 +2071,90 @@
           "groups"
         ],
         "title": "BoxRequest",
+        "type": "object"
+      },
+      "BoxRuleFields": {
+        "description": "A box's quantile and whisker rule (``calc.box_rule``); unset fields are the default:\nlinear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.",
+        "properties": {
+          "hi": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hi"
+          },
+          "k": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "K"
+          },
+          "lo": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lo"
+          },
+          "quantile": {
+            "anyOf": [
+              {
+                "enum": [
+                  "linear",
+                  "avg",
+                  "nearest",
+                  "edf",
+                  "weibull",
+                  "np"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantile"
+          },
+          "whisker": {
+            "anyOf": [
+              {
+                "enum": [
+                  "iqr",
+                  "range",
+                  "pct",
+                  "sd",
+                  "se",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whisker"
+          }
+        },
+        "title": "BoxRuleFields",
         "type": "object"
       },
       "BoxStatsRequest": {
@@ -26860,6 +26954,16 @@
             ],
             "default": "fd",
             "title": "Bins"
+          },
+          "box_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxRuleFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "caveat": {
             "anyOf": [
