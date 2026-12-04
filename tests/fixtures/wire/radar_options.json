@@ -1,0 +1,1230 @@
+{
+  "cases": [
+    {
+      "name": "defaults: one scale, first spoke up, clockwise",
+      "request": {
+        "dataset": {
+          "time": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "values": [
+            [
+              3,
+              6
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "labels": [
+            "Alpha",
+            "Beta"
+          ],
+          "units": [
+            "kg",
+            ""
+          ],
+          "metadata": {
+            "x_category_labels": [
+              "Strength",
+              "Speed",
+              "Magnetic anisotropy energy density",
+              "Cost",
+              "Reliability",
+              "Noise"
+            ]
+          }
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "grid": true,
+          "radar": {
+            "direction": "cw",
+            "spoke_deg": [
+              90,
+              30,
+              -30,
+              -90,
+              -150,
+              -210
+            ],
+            "scales": [
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ]
+            ],
+            "rings": 5,
+            "label_spokes": [
+              0
+            ],
+            "ring_labels": [
+              [
+                "0",
+                "2",
+                "4",
+                "6",
+                "8",
+                "10"
+              ]
+            ],
+            "names": [
+              "Strength",
+              "Speed",
+              "Magnetic anisotropy energy density",
+              "Cost",
+              "Reliability",
+              "Noise"
+            ],
+            "curve_names": [
+              "Alpha (kg)",
+              "Beta"
+            ],
+            "fills": [
+              false,
+              false
+            ],
+            "note": null
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "radar"
+      },
+      "points": [
+        [
+          [
+            1.8369701987210297e-17,
+            -0.3
+          ],
+          [
+            0.7794228634059949,
+            -0.44999999999999996
+          ],
+          [
+            0.3464101615137755,
+            0.19999999999999998
+          ],
+          [
+            4.286263797015736e-17,
+            0.7
+          ],
+          [
+            -0.43301270189221935,
+            0.24999999999999997
+          ],
+          [
+            -0.17320508075688773,
+            -0.10000000000000003
+          ]
+        ],
+        [
+          [
+            3.6739403974420595e-17,
+            -0.6
+          ],
+          [
+            0.17320508075688776,
+            -0.09999999999999999
+          ],
+          [
+            0.692820323027551,
+            0.39999999999999997
+          ],
+          [
+            6.123233995736766e-18,
+            0.1
+          ],
+          [
+            -0.7794228634059949,
+            0.44999999999999996
+          ],
+          [
+            -0.34641016151377546,
+            -0.20000000000000007
+          ]
+        ]
+      ],
+      "runs": [
+        [
+          {
+            "spokes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "closed": true
+          }
+        ],
+        [
+          {
+            "spokes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "closed": true
+          }
+        ]
+      ],
+      "names": [
+        [
+          "Strength"
+        ],
+        [
+          "Speed"
+        ],
+        [
+          "Magnetic",
+          "anisotropy energy",
+          "density"
+        ],
+        [
+          "Cost"
+        ],
+        [
+          "Reliability"
+        ],
+        [
+          "Noise"
+        ]
+      ],
+      "ring_labels": [
+        [
+          "0",
+          "2",
+          "4",
+          "6",
+          "8",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "each spoke its own scale, counter-clockwise from the right, 4 rings",
+      "request": {
+        "dataset": {
+          "time": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "values": [
+            [
+              3,
+              6
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "labels": [
+            "Alpha",
+            "Beta"
+          ],
+          "units": [
+            "kg",
+            ""
+          ],
+          "metadata": {
+            "x_category_labels": [
+              "Strength",
+              "Speed",
+              "Magnetic anisotropy energy density",
+              "Cost",
+              "Reliability",
+              "Noise"
+            ]
+          }
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "grid": true,
+          "radar": {
+            "direction": "ccw",
+            "spoke_deg": [
+              0,
+              60,
+              120,
+              180,
+              240,
+              300
+            ],
+            "scales": [
+              [
+                0,
+                8
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                4
+              ]
+            ],
+            "rings": 4,
+            "label_spokes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "ring_labels": [
+              [
+                "0",
+                "2",
+                "4",
+                "6",
+                "8"
+              ],
+              [
+                "0",
+                "2.5",
+                "5",
+                "7.5",
+                "10"
+              ],
+              [
+                "0",
+                "2",
+                "4",
+                "6",
+                "8"
+              ],
+              [
+                "0",
+                "2",
+                "4",
+                "6",
+                "8"
+              ],
+              [
+                "0",
+                "2.5",
+                "5",
+                "7.5",
+                "10"
+              ],
+              [
+                "0",
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            ],
+            "names": [
+              "Strength",
+              "Speed",
+              "Magnetic anisotropy energy density",
+              "Cost",
+              "Reliability",
+              "Noise"
+            ],
+            "curve_names": [
+              "Alpha (kg)",
+              "Beta"
+            ],
+            "fills": [
+              false,
+              false
+            ],
+            "note": null
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "radar"
+      },
+      "points": [
+        [
+          [
+            0.375,
+            0
+          ],
+          [
+            0.4500000000000001,
+            -0.7794228634059948
+          ],
+          [
+            -0.2499999999999999,
+            -0.43301270189221935
+          ],
+          [
+            -0.875,
+            -1.071565949253934e-16
+          ],
+          [
+            -0.2500000000000002,
+            0.43301270189221924
+          ],
+          [
+            0.25000000000000006,
+            0.4330127018922193
+          ]
+        ],
+        [
+          [
+            0.75,
+            0
+          ],
+          [
+            0.10000000000000003,
+            -0.17320508075688773
+          ],
+          [
+            -0.4999999999999998,
+            -0.8660254037844387
+          ],
+          [
+            -0.125,
+            -1.5308084989341915e-17
+          ],
+          [
+            -0.4500000000000004,
+            0.7794228634059946
+          ],
+          [
+            0.5000000000000001,
+            0.8660254037844386
+          ]
+        ]
+      ],
+      "runs": [
+        [
+          {
+            "spokes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "closed": true
+          }
+        ],
+        [
+          {
+            "spokes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "closed": true
+          }
+        ]
+      ],
+      "names": [
+        [
+          "Strength"
+        ],
+        [
+          "Speed"
+        ],
+        [
+          "Magnetic",
+          "anisotropy energy",
+          "density"
+        ],
+        [
+          "Cost"
+        ],
+        [
+          "Reliability"
+        ],
+        [
+          "Noise"
+        ]
+      ],
+      "ring_labels": [
+        [
+          "0",
+          "2",
+          "4",
+          "6",
+          "8"
+        ],
+        [
+          "0",
+          "2.5",
+          "5",
+          "7.5",
+          "10"
+        ],
+        [
+          "0",
+          "2",
+          "4",
+          "6",
+          "8"
+        ],
+        [
+          "0",
+          "2",
+          "4",
+          "6",
+          "8"
+        ],
+        [
+          "0",
+          "2.5",
+          "5",
+          "7.5",
+          "10"
+        ],
+        [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      ]
+    },
+    {
+      "name": "a missing cell breaks the line and the fill",
+      "request": {
+        "dataset": {
+          "time": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "values": [
+            [
+              3,
+              6
+            ],
+            [
+              null,
+              2
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              5,
+              null
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "labels": [
+            "Alpha",
+            "Beta"
+          ],
+          "units": [
+            "kg",
+            ""
+          ],
+          "metadata": {
+            "x_category_labels": [
+              "Strength",
+              "Speed",
+              "Magnetic anisotropy energy density",
+              "Cost",
+              "Reliability",
+              "Noise"
+            ]
+          }
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "grid": true,
+          "radar": {
+            "direction": "cw",
+            "spoke_deg": [
+              90,
+              30,
+              -30,
+              -90,
+              -150,
+              -210
+            ],
+            "scales": [
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ],
+              [
+                0,
+                10
+              ]
+            ],
+            "rings": 5,
+            "label_spokes": [
+              0
+            ],
+            "ring_labels": [
+              [
+                "0",
+                "2",
+                "4",
+                "6",
+                "8",
+                "10"
+              ]
+            ],
+            "names": [
+              "Strength",
+              "Speed",
+              "Magnetic anisotropy energy density",
+              "Cost",
+              "Reliability",
+              "Noise"
+            ],
+            "curve_names": [
+              "Alpha (kg)",
+              "Beta"
+            ],
+            "fills": [
+              true,
+              false
+            ],
+            "note": null
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "radar"
+      },
+      "points": [
+        [
+          [
+            1.8369701987210297e-17,
+            -0.3
+          ],
+          null,
+          [
+            0.3464101615137755,
+            0.19999999999999998
+          ],
+          [
+            4.286263797015736e-17,
+            0.7
+          ],
+          [
+            -0.43301270189221935,
+            0.24999999999999997
+          ],
+          [
+            -0.17320508075688773,
+            -0.10000000000000003
+          ]
+        ],
+        [
+          [
+            3.6739403974420595e-17,
+            -0.6
+          ],
+          [
+            0.17320508075688776,
+            -0.09999999999999999
+          ],
+          [
+            0.692820323027551,
+            0.39999999999999997
+          ],
+          [
+            6.123233995736766e-18,
+            0.1
+          ],
+          null,
+          [
+            -0.34641016151377546,
+            -0.20000000000000007
+          ]
+        ]
+      ],
+      "runs": [
+        [
+          {
+            "spokes": [
+              2,
+              3,
+              4,
+              5,
+              0
+            ],
+            "closed": false
+          }
+        ],
+        [
+          {
+            "spokes": [
+              5,
+              0,
+              1,
+              2,
+              3
+            ],
+            "closed": false
+          }
+        ]
+      ],
+      "names": [
+        [
+          "Strength"
+        ],
+        [
+          "Speed"
+        ],
+        [
+          "Magnetic",
+          "anisotropy energy",
+          "density"
+        ],
+        [
+          "Cost"
+        ],
+        [
+          "Reliability"
+        ],
+        [
+          "Noise"
+        ]
+      ],
+      "ring_labels": [
+        [
+          "0",
+          "2",
+          "4",
+          "6",
+          "8",
+          "10"
+        ]
+      ]
+    },
+    {
+      "name": "negative values, a typed range that does not start at zero, labels on every spoke",
+      "request": {
+        "dataset": {
+          "time": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "values": [
+            [
+              -3,
+              6
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              4,
+              8
+            ],
+            [
+              7,
+              1
+            ],
+            [
+              5,
+              9
+            ],
+            [
+              2,
+              -4
+            ]
+          ],
+          "labels": [
+            "Alpha",
+            "Beta"
+          ],
+          "units": [
+            "kg",
+            ""
+          ],
+          "metadata": {
+            "x_category_labels": [
+              "Strength",
+              "Speed",
+              "Magnetic anisotropy energy density",
+              "Cost",
+              "Reliability",
+              "Noise"
+            ]
+          }
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "grid": false,
+          "radar": {
+            "direction": "cw",
+            "spoke_deg": [
+              90,
+              30,
+              -30,
+              -90,
+              -150,
+              -210
+            ],
+            "scales": [
+              [
+                -2,
+                10
+              ],
+              [
+                -2,
+                10
+              ],
+              [
+                -2,
+                10
+              ],
+              [
+                -2,
+                10
+              ],
+              [
+                -2,
+                10
+              ],
+              [
+                -2,
+                10
+              ]
+            ],
+            "rings": 6,
+            "label_spokes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "ring_labels": [
+              [
+                "-2",
+                "0",
+                "2",
+                "4",
+                "6",
+                "8",
+                "10"
+              ],
+              [
+                "-2",
+                "0",
+                "2",
+                "4",
+                "6",
+                "8",
+                "10"
+              ],
+              [
+                "-2",
+                "0",
+                "2",
+                "4",
+                "6",
+                "8",
+                "10"
+              ],
+              [
+                "-2",
+                "0",
+                "2",
+                "4",
+                "6",
+                "8",
+                "10"
+              ],
+              [
+                "-2",
+                "0",
+                "2",
+                "4",
+                "6",
+                "8",
+                "10"
+              ],
+              [
+                "-2",
+                "0",
+                "2",
+                "4",
+                "6",
+                "8",
+                "10"
+              ]
+            ],
+            "names": [
+              "Strength",
+              "Speed",
+              "Magnetic anisotropy energy density",
+              "Cost",
+              "Reliability",
+              "Noise"
+            ],
+            "curve_names": [
+              "Alpha (kg)",
+              "Beta"
+            ],
+            "fills": [
+              false,
+              false
+            ],
+            "note": "2 values outside the range, drawn on its edge"
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "radar"
+      },
+      "points": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            0.7938566201357354,
+            -0.45833333333333326
+          ],
+          [
+            0.43301270189221935,
+            0.24999999999999997
+          ],
+          [
+            4.592425496802574e-17,
+            0.75
+          ],
+          [
+            -0.5051814855409226,
+            0.29166666666666663
+          ],
+          [
+            -0.28867513459481287,
+            -0.16666666666666669
+          ]
+        ],
+        [
+          [
+            4.082155997157844e-17,
+            -0.6666666666666666
+          ],
+          [
+            0.28867513459481287,
+            -0.16666666666666663
+          ],
+          [
+            0.7216878364870323,
+            0.41666666666666663
+          ],
+          [
+            1.5308084989341915e-17,
+            0.25
+          ],
+          [
+            -0.7938566201357354,
+            0.45833333333333326
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "runs": [
+        [
+          {
+            "spokes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "closed": true
+          }
+        ],
+        [
+          {
+            "spokes": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "closed": true
+          }
+        ]
+      ],
+      "names": [
+        [
+          "Strength"
+        ],
+        [
+          "Speed"
+        ],
+        [
+          "Magnetic",
+          "anisotropy energy",
+          "density"
+        ],
+        [
+          "Cost"
+        ],
+        [
+          "Reliability"
+        ],
+        [
+          "Noise"
+        ]
+      ],
+      "ring_labels": [
+        [
+          "-2",
+          "0",
+          "2",
+          "4",
+          "6",
+          "8",
+          "10"
+        ],
+        [
+          "-2",
+          "0",
+          "2",
+          "4",
+          "6",
+          "8",
+          "10"
+        ],
+        [
+          "-2",
+          "0",
+          "2",
+          "4",
+          "6",
+          "8",
+          "10"
+        ],
+        [
+          "-2",
+          "0",
+          "2",
+          "4",
+          "6",
+          "8",
+          "10"
+        ],
+        [
+          "-2",
+          "0",
+          "2",
+          "4",
+          "6",
+          "8",
+          "10"
+        ],
+        [
+          "-2",
+          "0",
+          "2",
+          "4",
+          "6",
+          "8",
+          "10"
+        ]
+      ]
+    }
+  ]
+}

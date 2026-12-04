@@ -93,7 +93,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   seriesLabels: "never",
   // What is plotted, and from where: data, never pasted.
   xKey: "never", yKeys: "never", groupKey: "never", facetKey: "never", errKeys: "never", seriesOrder: "never",
-  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", panelViews: "never", pie: "never", polar: "never", pointLabels: "never", overlays: "never",
+  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", panelViews: "never", pie: "never", polar: "never", chart: "never", pointLabels: "never", overlays: "never",
   // Plot modes, decorations and layout.
   exchangeXY: "never", stackMode: "never", insetMode: "never", inset: "never", layers: "never", polarMode: "never",
   statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "never",
@@ -109,7 +109,7 @@ export const BACKGROUND_PART: FormatPartId = "colorBackground";
 export const AXIS_FMT_OWNER: Record<keyof AxisFormat, "scales" | "fontTicks" | "colorGrid" | "never"> = {
   mode: "scales", digits: "scales", divide: "scales", divideMark: "scales", minor: "scales", ticks: "scales", base: "scales",
   prob: "scales", custom: "scales", prefix: "scales", suffix: "scales", cross: "scales", reverse: "scales", anchor: "scales",
-  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales", thousands: "scales", percent: "scales", pattern: "scales", recipOffset: "scales",
+  equal: "scales", rotate: "scales", offset: "scales", top: "scales", lines: "scales", thousands: "scales", percent: "scales", pattern: "scales", recipOffset: "scales", category: "scales", labelFrom: "scales",
   size: "fontTicks", grid: "colorGrid", breaks: "never", breakLook: "never",
 };
 

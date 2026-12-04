@@ -305,7 +305,7 @@ export function unsortedCursorPlugin(): uPlot.Plugin {
 function timeText(u: uPlot, key: string, v: number): string | undefined {
   const i = (u.axes ?? []).findIndex((a) => a.scale === key);
   const ax = u.axes?.[i];
-  return u.scales?.[key]?.time && typeof ax?.values === "function" ? String(ax.values(u, [v], i, 0, 1)[0]) : undefined;
+  return (u.scales?.[key]?.time || (ax?.values as { text?: boolean } | undefined)?.text) && typeof ax?.values === "function" ? String(ax.values(u, [v], i, 0, 1)[0]) : undefined;
 }
 
 export function readoutPlugin(

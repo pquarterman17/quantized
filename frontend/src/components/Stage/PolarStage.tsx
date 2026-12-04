@@ -17,6 +17,7 @@ import { useActiveDataset, useApp } from "../../store/useApp";
 import PolarMapStage from "../workshops/polarmap/PolarMapStage";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import PolarStageCore from "./PolarStageCore";
+import RadarStageCore from "./RadarStageCore";
 
 export default function PolarStage() {
   const active = useActiveDataset();
@@ -24,6 +25,10 @@ export default function PolarStage() {
   const seriesStyles = useApp((s) => s.seriesStyles);
   const showGrid = useApp((s) => s.showGrid);
   const polar = useApp((s) => s.polar);
+  const chart = useApp((s) => s.chart);
+  const seriesLabels = useApp((s) => s.seriesLabels);
+  const plotTitle = useApp((s) => s.plotTitle);
+  const radar = chart?.kind === "radar";
   const rowRange = useApp((s) => s.rowRange);
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
@@ -32,7 +37,22 @@ export default function PolarStage() {
 
   return (
     <div className="qzk-stage">
-      {mapMode ? (
+      {radar ? (
+        <RadarStageCore
+          dataset={active}
+          yKeys={yKeys}
+          seriesStyles={seriesStyles}
+          seriesLabels={seriesLabels}
+          showGrid={showGrid}
+          chart={chart}
+          title={plotTitle}
+          rowRange={rowRange}
+          onOpenOptions={() => openFigureDialog({ kind: "radar" })}
+          onOpenCurve={(channel) => openFigureDialog({ kind: "radarCurve", channel })}
+          theme={theme}
+          accent={accent}
+        />
+      ) : mapMode ? (
         <PolarMapStage />
       ) : (
         <PolarStageCore
@@ -48,10 +68,10 @@ export default function PolarStage() {
         />
       )}
       <div className="qzk-glass qzk-float-tools">
-        <button aria-label="Polar map" className={`qzk-tool-btn${mapMode ? " active" : ""}`} title="Polar map / pole figure (heatmap of tilt x azimuth)" onClick={() => setPolarMapMode(!mapMode)}>
+        <button aria-label="Polar map" className={`qzk-tool-btn${mapMode ? " active" : ""}`} disabled={radar} title={radar ? "Not for a radar chart" : "Polar map / pole figure (heatmap of tilt x azimuth)"} onClick={() => setPolarMapMode(!mapMode)}>
           ◍
         </button>
-        <button aria-label="Polar options" className="qzk-tool-btn" disabled={mapMode} title={mapMode ? "The polar map has no options here" : "Direction, zero, steps and radius range (or double-click the plot)"} onClick={() => openFigureDialog({ kind: "polar", part: "angle" })}>
+        <button aria-label={radar ? "Radar options" : "Polar options"} className="qzk-tool-btn" disabled={mapMode && !radar} title={radar ? "Direction, first spoke, scale, rings and spoke names (or double-click the chart)" : mapMode ? "The polar map has no options here" : "Direction, zero, steps and radius range (or double-click the plot)"} onClick={() => openFigureDialog(radar ? { kind: "radar" } : { kind: "polar", part: "angle" })}>
           ⚙
         </button>
         <button aria-label="Cartesian plot" className="qzk-tool-btn active" title="Back to a cartesian plot" onClick={() => { setPolarMapMode(false); setPolarMode(false); }}>

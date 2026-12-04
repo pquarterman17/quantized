@@ -9602,6 +9602,17 @@ export interface components {
             ni: number;
         };
         /**
+         * CatAxis
+         * @description The levels of a category axis (``calc.axis_levels``): the values (codes) in axis order, and
+         *     their labels.
+         */
+        CatAxis: {
+            /** Labels */
+            labels: string[];
+            /** Values */
+            values: number[];
+        };
+        /**
          * CategoricalFacet
          * @description One bar-chart small-multiple panel (GUI_INTERACTION #12 slice 4b —
          *     StatStage bar mode's faceted export). Self-contained (own ``groups``):
@@ -12294,6 +12305,7 @@ export interface components {
             waterfall_x_offsets?: number[] | null;
             /** Width In */
             width_in?: number | null;
+            x_cat?: components["schemas"]["CatAxis"] | null;
             x_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** X Key */
             x_key?: number | string | null;
@@ -12327,6 +12339,7 @@ export interface components {
              * @description Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.
              */
             y_axes?: components["schemas"]["ExtraYAxisSpec"][] | null;
+            y_cat?: components["schemas"]["CatAxis"] | null;
             y_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** Y Keys */
             y_keys?: (number | string)[] | null;
@@ -16743,6 +16756,8 @@ export interface components {
              * @description Radial grid rings; None = matplotlib's own.
              */
             r_ticks?: number[] | null;
+            /** @description Draw a radar chart (spoke per row, polygon per column), not polar lines. */
+            radar?: components["schemas"]["RadarSpec"] | null;
             /**
              * Theta Direction
              * @description Direction the angle increases.
@@ -17202,6 +17217,67 @@ export interface components {
             unit?: string;
             /** Value */
             value?: number | null;
+        };
+        /**
+         * RadarSpec
+         * @description The radar canvas' geometry and texts, all explicit.
+         */
+        RadarSpec: {
+            /**
+             * Curve Names
+             * @description One legend text per curve.
+             */
+            curve_names: string[];
+            /**
+             * Direction
+             * @description Informative: the spoke angles are screen angles already.
+             * @default cw
+             */
+            direction?: string;
+            /**
+             * Fills
+             * @description Per curve: fill the polygon.
+             */
+            fills?: boolean[];
+            /**
+             * Label Spokes
+             * @description The spokes that carry tick labels.
+             */
+            label_spokes?: number[];
+            /**
+             * Names
+             * @description One name per spoke.
+             */
+            names: string[];
+            /**
+             * Note
+             * @description The sentence under the plot.
+             */
+            note?: string | null;
+            /**
+             * Ring Labels
+             * @description Per labelled spoke, the texts of ring 0..rings.
+             */
+            ring_labels?: string[][];
+            /**
+             * Rings
+             * @description Ring intervals; ring j stands at j / rings.
+             * @default 5
+             */
+            rings?: number;
+            /**
+             * Scales
+             * @description Each spoke's [from, to].
+             */
+            scales: [
+                number,
+                number
+            ][];
+            /**
+             * Spoke Deg
+             * @description Each spoke's screen angle, degrees counter-clockwise from 3 o'clock.
+             */
+            spoke_deg: number[];
         };
         /** RecommendRequest */
         RecommendRequest: {
