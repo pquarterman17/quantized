@@ -122,7 +122,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       ...(s.width != null ? { width: s.width } : {}),
       ...(s.dash ? { dash: s.dash } : {}),
       ...shapeLookWire(s.look), // heads and dash style (plan item 56)
-      ...(s.pts ? { pts: s.pts } : {}), // a many-point shape (sanitized on load: lib/plotviewDecor cleanPts)
+      pts: s.pts, // a many-point shape (sanitized on load: lib/plotviewDecor cleanPts)
     }));
   // Export-fidelity gap (2026-08-11): fixed X/Y reference lines (Hc/Tc
   // markers…), wire-shaped (no `id` — same reasoning as `shapes` above).

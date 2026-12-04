@@ -70,7 +70,9 @@ describe("the saved list", () => {
     expect(sanitizeShapes([{ ...ok, kind: "spiral" }])).toEqual([]);
     expect(sanitizeShapes([{ ...ok, kind: "line" }])[0]).not.toHaveProperty("pts");
   });
-  it("a page shape's points are clamped into the page", () => {
-    expect(cleanPts([[-1, 2], [0.5, 0.5]], true)).toEqual([[0, 1], [0.5, 0.5]]);
+  it("a point list is read once: pairs copied, anything else refused", () => {
+    expect(cleanPts([[1, 2, 99], [3, 4]])).toEqual([[1, 2], [3, 4]]);
+    expect(cleanPts("12")).toBeUndefined();
+    expect(cleanPts([[0, 0], null])).toBeUndefined();
   });
 });

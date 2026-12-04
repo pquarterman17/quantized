@@ -58,15 +58,6 @@ export interface ShapesSlice {
   ) => void;
 }
 
-/** A many-point shape keeps `x1`..`y2` as its first and last point: an edit of the ends (a coordinate field) moves them in `pts` too. */
-function syncEnds(sh: Shape, patch: Partial<Shape>): Shape {
-  if (!sh.pts || patch.pts || !("x1" in patch || "y1" in patch || "x2" in patch || "y2" in patch)) return sh;
-  const pts = sh.pts.map((p) => [...p] as [number, number]);
-  pts[0] = [sh.x1, sh.y1];
-  pts[pts.length - 1] = [sh.x2, sh.y2];
-  return { ...sh, pts };
-}
-
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
@@ -93,7 +84,7 @@ export function createShapesSlice(set: SliceSet, get: SliceGet): ShapesSlice {
     },
     updateShape: (id, patch) => {
       get().recordHistory(`edit ${noun(id)}`);
-      set((s) => ({ shapes: s.shapes.map((sh) => (sh.id === id ? syncEnds({ ...sh, ...patch }, patch) : sh)) }));
+      set((s) => ({ shapes: s.shapes.map((sh) => (sh.id === id ? { ...sh, ...patch } : sh)) }));
     },
     removeShape: (id) => {
       get().recordHistory(`delete ${noun(id)}`);

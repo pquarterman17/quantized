@@ -87,10 +87,6 @@ export function useShapeEdit(tool: string): ShapeEditResult {
       onContextMenu: openMenu,
       // A double-click formats the shape: its popup.
       onOpen: (id, conv) => openFigureDialog({ kind: "shape", id, conv }),
-      // the many-point kinds (lib/uplotPolyShapes): a drag of a point or of the whole object is one step, and the same menu and popup
-      onReshapePoly: (id, patch) => updateShape(id, patch),
-      onContextMenuPoly: openMenu,
-      onOpenPoly: (id, conv) => openFigureDialog({ kind: "shape", id, conv }),
     };
   }, [tool, hasShapes, selectedShapeId, setSelectedShapeId, updateShape]);
 

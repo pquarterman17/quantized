@@ -69,6 +69,8 @@
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // NESTED KEY `Shape.look.hk` (a line's bar, square, circle or diamond head): SAFE-DROP, `Shape.look` is dropped whole by v0.46.0's sanitizeShapes; the popup
 // writes such a shape as kind "line", so v0.46.0 draws a plain line (git show v0.46.0:frontend/src/lib/plotviewDecor.ts), never an arrowhead where a bar was.
+// NEW KINDS `Shape.kind` = polyline / polygon / curve / freehand and the key `Shape.pts` (their points): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`:
+// its sanitizeShapes `continue`s past a shape whose kind is not in its list, so the whole shape is dropped on open + save: never drawn as a line between its ends, no neighbour lost.
 // NEW VALUE `RefLine.axis = "y2"` (a line on the second Y axis): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`: its
 // sanitizeRefLines `continue`s past an entry whose axis is neither "x" nor "y", so the line is dropped on open + save, never drawn on the first axis, no neighbour lost.
 // NESTED KEYS `color` / `family` / `bold` / `italic` / `rotate` and `frame.width` of an override annotation: SAFE-DROP, see workspaceForwardCompatOverrides.ts.

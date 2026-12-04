@@ -20,7 +20,6 @@ export function shapeToolBlock(aux: boolean, polar: boolean, stat: boolean, pane
 const NOUN: Partial<Record<DrawShapeKind, string>> = {
   arrow: "an arrow", line: "a line", rect: "a rectangle", ellipse: "an ellipse", textbox: "a text box",
   slope: "a slope", distance: "a distance", angle: "an angle", scalebar: "a scale bar",
-  polyline: "a polyline", polygon: "a polygon", curve: "a curve", freehand: "a freehand stroke",
 };
 
 /** The status-line refusal for tool `kind` (the caller disarms the tool and shows it; no hint replaces or withdraws it). */

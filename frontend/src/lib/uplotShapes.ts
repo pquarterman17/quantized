@@ -41,7 +41,6 @@ import { runShapeDraw, type DrawLive } from "./shapeDrawGesture";
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray } from "./shapeLook";
 import { canvasPxToPageXY, clampPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx, shapeOffLog } from "./annotationGeometry";
 
-export { polyShapesPlugin } from "./uplotPolyShapes"; // the many-point kinds ride the same chunk
 export { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray };
 
 /** One shape's on-canvas geometry — the SINGLE implementation shared by the
@@ -88,6 +87,8 @@ export function shapeLayout(
  *  direction matches the requested pin, so the shape's on-screen position
  *  never jumps when the anchor flips. */
 export interface ShapeAnchorConversion {
+  /** A many-point shape's points in this anchor (lib/uplotPolyShapes); absent for the plain kinds. */
+  pts?: [number, number][];
   x1: number;
   y1: number;
   x2: number;
@@ -128,7 +129,7 @@ export interface ShapeEditOpts {
   onMove?: (id: string, x1: number, y1: number, x2: number, y2: number, arm?: { x3: number; y3: number }) => void;
   /** Commit a completed handle-drag reshape (see `shapeHit.shapeReshapeFields`
    *  for which fields a given handle index patches). */
-  onReshape?: (id: string, patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">>) => void;
+  onReshape?: (id: string, patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3" | "pts">>) => void;
   onContextMenu?: (
     id: string,
     clientX: number,
@@ -153,7 +154,7 @@ export interface ShapeEditOpts {
    *  kind, ANY click (including zero movement) for `"textbox"`. */
   onDrawCommit?: (
     kind: Shape["kind"] | "textbox", x1: number, y1: number, x2: number, y2: number,
-    extra?: Partial<Pick<Shape, "x3" | "y3" | "length" | "orient">>,
+    extra?: Partial<Pick<Shape, "x3" | "y3" | "length" | "orient" | "pts">>,
   ) => void;
   /** The plot's base CSS font, for the measurement labels. */
   font?: string;

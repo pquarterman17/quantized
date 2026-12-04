@@ -103,14 +103,12 @@ describe("Shape popup", () => {
     expect(shape()).toEqual(curve);
   });
 
-  it("a polygon has a Fill tab and its fill reaches the shape; editing an end moves the end point of the list", () => {
+  it("a polygon has a Fill tab", () => {
     const poly: Shape = { id: "s1", kind: "polygon", x1: 0, y1: 0, x2: 4, y2: 4, pts: [[0, 0], [4, 0], [4, 4]] };
     useApp.setState({ shapes: [poly] });
     open();
     tab("Fill");
     expect(screen.getByRole("tab", { name: "Fill" })).toBeInTheDocument();
-    st().updateShape("s1", { x2: 9, y2: 9 });
-    expect(shape().pts).toEqual([[0, 0], [4, 0], [9, 9]]);
   });
 
   it("head size and an open head are stored when typed, and the usual size is not stored", () => {

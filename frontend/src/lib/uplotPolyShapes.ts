@@ -14,19 +14,17 @@ import { distToSegment, flatten, insidePolygon, isPolyKind, minPoints, pathSegme
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity } from "./shapeLook";
 import { pointerVal } from "./uplotPointerPx";
 import { overlayFrame } from "./turnedOverlayHit";
-import { shapeLayout, type ShapeEditOpts } from "./uplotShapes";
+import { shapeLayout, type ShapeAnchorConversion, type ShapeEditOpts } from "./uplotShapes";
 import type { Shape } from "./types";
 
-type Conv = { toPage: { x1: number; y1: number; x2: number; y2: number; pts: [number, number][] }; toData: { x1: number; y1: number; x2: number; y2: number; pts: [number, number][] } };
+type Conv = { toPage: ShapeAnchorConversion & { pts: [number, number][] }; toData: ShapeAnchorConversion & { pts: [number, number][] } };
 
-export interface PolyOpts extends Omit<ShapeEditOpts, "onReshape" | "onContextMenu" | "onOpen" | "drawKind" | "onDrawCommit"> {
-  drawKind?: Shape["kind"] | "textbox" | null;
-  /** A finished drawing: the kind and its points (data coordinates). */
-  onDrawPoly?: (kind: PolyKind, pts: [number, number][]) => void;
+export interface PolyOpts extends Omit<ShapeEditOpts, "onReshape" | "onContextMenu" | "onOpen"> {
+  onContextMenu?: (id: string, clientX: number, clientY: number, conv: Conv) => void;
+  /** A double-click on a shape: its popup. */
+  onOpen?: (id: string, conv: Conv) => void;
   /** A finished point drag or body move: the shape's new points (and first / last as `x1`..`y2`). */
   onReshape?: (id: string, patch: Pick<Shape, "pts" | "x1" | "y1" | "x2" | "y2">) => void;
-  onContextMenu?: (id: string, clientX: number, clientY: number, conv: Conv) => void;
-  onOpen?: (id: string, conv: Conv) => void;
 }
 
 const ends = (pts: readonly Pt[]): Pick<Shape, "x1" | "y1" | "x2" | "y2"> => ({ x1: pts[0]![0], y1: pts[0]![1], x2: pts[pts.length - 1]![0], y2: pts[pts.length - 1]![1] });
@@ -90,14 +88,17 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
               const setCursor = (c: string) => { root.style.cursor = c === "default" ? "" : c; over.style.cursor = c; };
 
               // ── drawing ──
+              /** A finished drawing goes out as a plain shape commit whose extra is the points (first and last as its two ends). */
+              const commit = (kind: PolyKind, pts: [number, number][]) => o.onDrawCommit?.(kind, ...[pts[0]![0], pts[0]![1], pts[pts.length - 1]![0], pts[pts.length - 1]![1]] as [number, number, number, number], { pts });
               if (drawKind) {
                 root.style.cursor = over.style.cursor = "crosshair";
                 const finish = () => {
                   const d = drawing;
+                  if (d && d.pts.length > 1 && d.pts[d.pts.length - 1]!.every((v, i) => v === d.pts[d.pts.length - 2]![i])) d.pts.pop(); // a press that repeats the last point
                   if (!d || d.pts.length < minPoints(d.kind)) return; // too few points: the drawing waits for more
                   drawing = null;
                   u.redraw();
-                  o.onDrawPoly?.(d.kind, d.pts);
+                  commit(d.kind, d.pts);
                 };
                 onKey = (e) => { if (e.key === "Enter" && drawing) { e.preventDefault(); finish(); } };
                 document.addEventListener("keydown", onKey);
@@ -137,7 +138,7 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
                         drawing = d;
                         const out = d.pts;
                         drawing = null;
-                        o.onDrawPoly?.("freehand", out);
+                        commit("freehand", out);
                       } else drawing = null;
                       u.redraw();
                       redrawSoon(u);

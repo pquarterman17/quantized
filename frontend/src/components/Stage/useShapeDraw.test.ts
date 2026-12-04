@@ -234,7 +234,7 @@ describe("useShapeDraw — the many-point kinds", () => {
     useApp.setState({ drawShapeKind: "polyline", history: [], future: [] });
     const { result } = renderHook(() => useShapeDraw());
     expect(useApp.getState().status).toMatch(/double-click or Enter/);
-    act(() => result.current.shapeDraw!.onDrawPoly!("polyline", [[1, 2], [3, 5], [6, 4]]));
+    act(() => result.current.shapeDraw!.onDrawCommit!("polyline", 1, 2, 6, 4, { pts: [[1, 2], [3, 5], [6, 4]] }));
     const st = useApp.getState();
     expect(st.shapes).toHaveLength(1);
     expect(st.shapes[0]).toMatchObject({ kind: "polyline", x1: 1, y1: 2, x2: 6, y2: 4, pts: [[1, 2], [3, 5], [6, 4]] });

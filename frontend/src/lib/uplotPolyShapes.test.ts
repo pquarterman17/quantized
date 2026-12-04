@@ -24,6 +24,8 @@ function makeU() {
 }
 const ready = (p: uPlot.Plugin, u: uPlot) => (p.hooks.ready as (u: uPlot) => void)(u);
 const mouse = (type: string, x: number, y: number, extra: MouseEventInit = {}) => new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true, ...extra });
+/** The drawing mode's commit as the stage gets it: a plain shape commit whose extra is the points. */
+const commits = (fn: (kind: string, pts: unknown) => void) => (kind: string, _x1: number, _y1: number, _x2: number, _y2: number, extra?: { pts?: unknown }) => fn(kind, extra?.pts);
 const click = (el: EventTarget, x: number, y: number) => el.dispatchEvent(mouse("mousedown", x, y));
 afterEach(() => { document.body.innerHTML = ""; });
 
@@ -31,7 +33,7 @@ describe("drawing", () => {
   it("a polyline: each click is a point, a second press on the same spot ends it, with the point once", () => {
     const { u, root } = makeU();
     const onDrawPoly = vi.fn();
-    ready(polyShapesPlugin([], "#eee", { drawKind: "polyline", onDrawPoly }), u);
+    ready(polyShapesPlugin([], "#eee", { drawKind: "polyline", onDrawCommit: commits(onDrawPoly) }), u);
     click(root, 10, 10);
     click(root, 50, 10);
     click(root, 50, 60);
@@ -42,7 +44,7 @@ describe("drawing", () => {
   it("Enter ends it; too few points leave the tool waiting; a polygon needs three", () => {
     const { u, root } = makeU();
     const onDrawPoly = vi.fn();
-    ready(polyShapesPlugin([], "#eee", { drawKind: "polygon", onDrawPoly }), u);
+    ready(polyShapesPlugin([], "#eee", { drawKind: "polygon", onDrawCommit: commits(onDrawPoly) }), u);
     click(root, 10, 10);
     click(root, 50, 10);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
@@ -55,7 +57,7 @@ describe("drawing", () => {
   it("Escape (the plugin is torn down) ends a begun drawing without committing anything", () => {
     const { u, root } = makeU();
     const onDrawPoly = vi.fn();
-    const plugin = polyShapesPlugin([], "#eee", { drawKind: "curve", onDrawPoly });
+    const plugin = polyShapesPlugin([], "#eee", { drawKind: "curve", onDrawCommit: commits(onDrawPoly) });
     ready(plugin, u);
     click(root, 10, 10);
     click(root, 50, 10);
@@ -66,7 +68,7 @@ describe("drawing", () => {
   it("freehand: a drag is one stroke, thinned to at most 300 points, the ends kept; a plain click draws nothing", () => {
     const { u, root } = makeU();
     const onDrawPoly = vi.fn();
-    ready(polyShapesPlugin([], "#eee", { drawKind: "freehand", onDrawPoly }), u);
+    ready(polyShapesPlugin([], "#eee", { drawKind: "freehand", onDrawCommit: commits(onDrawPoly) }), u);
     click(root, 20, 20);
     for (let i = 1; i <= 3000; i++) document.dispatchEvent(mouse("mousemove", 20 + (i % 70), 20 + Math.floor(i / 60) + ((i * 7) % 3)));
     document.dispatchEvent(mouse("mouseup", 60, 70));
@@ -137,7 +139,7 @@ describe("selecting and editing", () => {
   it("a press on a shape in draw mode draws, never selects", () => {
     const { u, root } = makeU();
     const onSelect = vi.fn();
-    ready(polyShapesPlugin([poly()], "#eee", { interactive: true, selectedId: null, onSelect, drawKind: "polyline", onDrawPoly: vi.fn() }), u);
+    ready(polyShapesPlugin([poly()], "#eee", { interactive: true, selectedId: null, onSelect, drawKind: "polyline", onDrawCommit: vi.fn() }), u);
     click(root, 30, 10);
     expect(onSelect).not.toHaveBeenCalled();
   });
