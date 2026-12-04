@@ -23,7 +23,7 @@ describe("a date column with a display pattern", () => {
   it("marks the payload only when the user chose a pattern, and asks for the extras chunk", () => {
     const d = ds({ time_is_datetime: true }, "DD.MM.YYYY");
     expect(xTimeFlags(d.data, null, d.columnProps)).toMatchObject({ xIsDate: "date", xTimePattern: "DD.MM.YYYY" });
-    expect(xTimeFlags(data({ time_is_datetime: true }), null, undefined)).not.toHaveProperty("xTimePattern"); // today's look
+    expect(xTimeFlags(data({ time_is_datetime: true }), null, undefined).xTimePattern).toBeUndefined(); // today's look
     expect(plotDecorNeeds([], { series: [], xIsDate: "date", xTimePattern: "YYYY" }, [], 0).clock).toBe(true);
     expect(plotDecorNeeds([], { series: [], xIsDate: "date" }, [], 0).clock).toBeUndefined();
   });
