@@ -26,6 +26,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.axis_lines import without_opposite
 from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.figure import _plot_kwargs, draw_series_axes
 from quantized.calc.figure_axis_titles import apply_axis_titles
@@ -300,7 +301,8 @@ def render_with_secondary_axis(
         st=st, ov=primary_ov, x_log=x_log, y_log=y_log, x_scale=x_scale, y_scale=y_scale,
         title=title, x_label=x_label, y_label=y_label,
         series_styles=primary_styles, error_spans=primary_spans,
-        x_fmt=x_fmt, y_fmt=y_fmt, x_step=x_step, y_step=y_step,
+        x_fmt=x_fmt, y_fmt=without_opposite(y_fmt) if y2_series else y_fmt,
+        x_step=x_step, y_step=y_step,
     )
     ax2 = oriented(ax, series_styles, bool(ov.get("exchange_xy"))).twinx()  # turned: along the top
     # ov["ticks"]["minor"] already covers "is EITHER axis log" (the frontend

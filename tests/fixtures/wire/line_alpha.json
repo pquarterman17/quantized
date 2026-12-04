@@ -1,0 +1,708 @@
+{
+  "rule": "Line transparency is the opacity of the connecting stroke only (line_alpha, 0 <= a < 1). Symbols, fills and error bars keep their own. Bars and a series with no line take none. The canvas strokes with a colour at that opacity; the export puts it in the line's colour and pins the marker colours opaque.",
+  "cases": [
+    {
+      "name": "30 percent transparent line with symbols",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#3366cc",
+            "marker": true,
+            "marker_size": 7,
+            "line_alpha": 0.7,
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 0.7,
+        "symbols_opaque": true
+      }
+    },
+    {
+      "name": "hollow symbols stay opaque",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#cc3311",
+            "marker": true,
+            "marker_size": 7,
+            "marker_fill": "hollow",
+            "line_alpha": 0.35,
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 0.35,
+        "symbols_opaque": true
+      }
+    },
+    {
+      "name": "a line without symbols",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#228833",
+            "line_alpha": 0.5,
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 0.5,
+        "symbols_opaque": true
+      }
+    },
+    {
+      "name": "a spline",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#aa3377",
+            "line_alpha": 0.25,
+            "connect": "spline",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 0.25,
+        "symbols_opaque": true
+      }
+    },
+    {
+      "name": "a step line",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#ee7733",
+            "line_alpha": 0.6,
+            "step": "mid",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 0.6,
+        "symbols_opaque": true
+      }
+    },
+    {
+      "name": "bars have no line to fade",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#009988",
+            "bars": true,
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 1,
+        "symbols_opaque": true
+      }
+    },
+    {
+      "name": "no line, no fade",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#009988",
+            "width": 0,
+            "marker": true,
+            "marker_size": 5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 1,
+        "symbols_opaque": true
+      }
+    },
+    {
+      "name": "opaque is the unset value",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#009988",
+            "marker": true,
+            "marker_size": 5,
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 1,
+        "symbols_opaque": true
+      }
+    },
+    {
+      "name": "an unstyled line is as before",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "values": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1.5
+            ],
+            [
+              3
+            ],
+            [
+              2.5
+            ],
+            [
+              4
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "au"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#009988",
+            "marker": true,
+            "marker_size": 5,
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "line-alpha"
+      },
+      "canvas": {
+        "line_opacity": 1,
+        "symbols_opaque": true
+      }
+    }
+  ]
+}

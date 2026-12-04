@@ -1,6 +1,10 @@
 # Bundle headroom campaign
 
-**Current state (2026-11-28, after slice 37):** main (`e0a8b43ba`) sat at 814,501 B against the 816,042 B pin (1,541 B of
+**Current state (2026-12-04, after slice 38):** the frame around a plot window is a chunk of its own: eager 815,508 -> 804,121 B (-11,387 B), the
+816,042 B pin untouched, so about 11.9 kB are for the lanes of plan items 53 to 60. Next candidates: about 19 kB of store actions without an
+eager caller. See "Slice 38".
+
+**Previous state (2026-11-28, after slice 37):** main (`e0a8b43ba`) sat at 814,501 B against the 816,042 B pin (1,541 B of
 headroom) after waves 15 and 16. Seven worksheet, Library and Quick Plot action bodies that only lazy chunks call
 (Freeze Copy, Separate's commit, Combine, Open figure document in a window, and the Quick Plot template save, duplicate and
 apply), plus two functions that no eager module calls, left the entry chunk. Eager **814,501 -> 809,416 B (-5,085 B)**;
@@ -4239,6 +4243,47 @@ almost nothing to the entry chunk (the largest eager growths were under 60 lines
   check that each of the five reader chunks imports it.
 
 **Pin:** unmoved, as in slices 28-36: the reclaimed bytes are headroom for the queued branches.
+
+### Slice 38 — the MDI window frame as its own chunk, pin UNMOVED — **DONE (2026-12-04)**
+
+**Measured net eager delta -11,387 B (815,508 B -> 804,121 B; 796.4 kB -> 785.3 kB as `check-bundle-size.mjs` prints, `npm ci`-fresh) - budget UNMOVED**
+
+Lane `headroom-38`, parent `c382498df` (main with 534 B under the 816,042 B pin). `npm ci`, then `npm run build`; exact bytes are the entry chunk plus the Rolldown runtime (a script over `dist/index.html` that applies `check-bundle-size.mjs`'s own two regexes). The pin is untouched.
+
+| step | eager B | delta B |
+|---|---:|---:|
+| parent (`c382498df`) | 815,508 | |
+| `PlotWindowFrame` (with `WindowTitleButtons`, `usePlotWindowGesture`, `windowSnap`) -> its own `lazyRegion` chunk | 804,121 | **-11,387** |
+
+#### How it was found
+
+The slice-37 method, plus an edge scan that was not committed: a `--sourcemap` build and `scripts/profile-eager-bundle.mjs` (465 app modules, 511 kB of the 781 kB attributed), the static import graph of the eager modules, and for every import EDGE the profiled bytes that stop being reachable from `main.tsx` if only that edge goes. Waves 17 to 50 had added nothing that sits behind one cheap edge, but the scan put 11.6 kB behind `WindowCanvas -> PlotWindowFrame`: the frame, its gesture hook, its title buttons and the snap math are used by no other eager module. A second scan (per top-level declaration and per store action, bytes by original source line, joined to a word search for callers in eager and lazy modules) listed what the store slices still hold.
+
+#### The move
+
+- `WindowCanvas.tsx` declares `const PlotWindowFrame = lazyRegion(() => import("./PlotWindowFrame"), "Window frame")` beside the other three window renderers and warms it in a mount effect (`PlotWindowFrame.preload()`, a failure is left to the region). `WindowCanvas` already renders a sole maximized window as `PlotStage` alone, with none of the frame in the DOM; the frame draws only with two or more windows, or a sole window restored down. A project restored with several windows, or the first new window, finds the chunk in or waits one chunk fetch with the Suspense fallback `null`; a chunk that will not load shows the region's "Window frame failed to load." card with a Retry (`lib/lazyRegion.tsx`).
+- `lib/windowSnap.ts` is now reachable only through the frame, so its `REEXPORTED_LAZY_HALVES` row (`windowSnapResize`) went: that guard demands an eager parent. `windowSnap.ts` joined `DRAGGED_OUT` with the frame, `WindowTitleButtons.tsx` and `usePlotWindowGesture.ts`.
+
+#### Tried and put back / not taken
+
+- **A `SEAMS` entry for the frame:** refused by the guard, because `components/workshops/windowlayout/FloatLayer.tsx` (itself lazy) imports the frame statically. Held by `DRAGGED_OUT` (reachability) instead, the slice-34 shape.
+- **Store action bodies behind more `lazyActions` proxies** (the slice-37 shape). The scan lists about 19 kB of actions with no eager word match (`rowState` 2.7 kB, `datasetMeta` 1.6 kB, `workbookTransfer` 1.6 kB, `pageDocuments` 1.4 kB, `reportsFigureDocs` 1.2 kB, `mapView` 1.2 kB, `plotViewSettings` 0.9 kB, `plotRecipes` 0.9 kB, `graphBuilder` 0.7 kB), each needing a proxy, a warm point, a cold test and a check of which callers read the result. Not started: one seam met the 10 kB goal. These are the next candidates.
+- **Not taken, kept for first paint or first key:** `PlotLegend` (10.6 kB), `PlotToolbar` (7.7 kB), `Library` (25.9 kB: a late Library would be a visible skeleton), `useGlobalShortcuts` (3.8 kB, keys pressed before the load would be lost), `useWorkspaceAutosave` (4.1 kB, a change before the load must not escape the autosave). `formula.ts` and `formulaParser` (11.6 kB) are held by `recalc`, `bookData` and `computedColumns`, which evaluate formulas synchronously from many roots.
+
+#### The traps
+
+- **A lazy parent changes a guard's premise.** Once the frame left, `windowSnap.ts` was no longer eager and `REEXPORTED_LAZY_HALVES` failed with "these parents are imported by no eager module". After a seam, rerun `architecture.test.ts` and read EVERY entry it lists.
+- **A test that expected a frame on the first flush** (`lazyRenderSeams.test.tsx`, the panel window) now waits for the frame; the panel body is the second chunk and starts only once its frame is drawn, so "content not there yet" can no longer be asserted without a race.
+- **`vi.resetModules` gives a test a second store.** The failure test seeds the fresh `useApp` it imports after the reset; seeding the old one left the canvas on a single window and the frame never drawn.
+- **An orphan e2e server keeps its port.** A Playwright run whose launch failed left `qz --no-browser` listening on the lane's port with another token; the next run reused it and every spec stopped at "needs its launch link". Check the port before a run.
+
+#### Tests and guards
+
+- `components/windows/WindowCanvas.frameSeam.test.tsx` (new): with two windows the first flush has the frames' host and no frame, the frames land once the chunk resolves, and a chunk that will not load says "Window frame failed to load." and recovers on Retry.
+- `architecture.test.ts`: four `DRAGGED_OUT` entries (`PlotWindowFrame`, `windowSnap`, `WindowTitleButtons`, `usePlotWindowGesture`), one `REEXPORTED_LAZY_HALVES` row removed.
+- Whole vitest suite 31,843 passed (2,863 files); `npx tsc -b --force` clean.
+
+**Pin:** unmoved, as in slices 28-37: the reclaimed bytes are headroom for the queued branches.
 
 ## What this does NOT change
 

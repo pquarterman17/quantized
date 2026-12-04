@@ -18,6 +18,7 @@ import type { Accent, Theme } from "../../store/useApp";
 import type { StatDrawData } from "./statRender";
 import StatInsetBox from "./StatInsetBox";
 import { sharedRidgeXTitle, singleRidgeLegend, withoutRidgeXTitle } from "./statFacetRidge";
+import { openFigureDialog } from "../../store/figureDialogs";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
@@ -109,8 +110,11 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
 
   const clickFor = (d: StatDrawData | null, panel?: string) => {
     const slots = drawnSlots(d);
-    if (!sel || !slots.length || slots.some((s) => s.key == null)) return {};
+    // Wave 50: a double-click on a bar opens that series' look (fill, pattern, border), a selection or not.
+    const looks = d?.mode === "bar" ? { onBarDoubleClick: (series: string) => openFigureDialog({ kind: "statBar", series }) } : {};
+    if (!sel || !slots.length || slots.some((s) => s.key == null)) return looks;
     return {
+      ...looks,
       slotCount: slots.length,
       onSlotClick: (i: number, e: MouseEvent) =>
         sel.select(slots[i].key as string, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey }, panel),

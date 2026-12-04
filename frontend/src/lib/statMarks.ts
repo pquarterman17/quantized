@@ -26,6 +26,7 @@ import { tCritical95 } from "./tdist";
 import type { ComparisonDisplay, ComparisonMethod } from "./statComparisons";
 import { type BoxRule, cleanBoxRule } from "./boxRule";
 import { normalizeSig, type SigMarks } from "./sigMarks";
+import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
 
 export type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 
@@ -46,6 +47,8 @@ export interface ResolvedStatMarks {
   compareExact: boolean;
   /** Significance marks from supplied p-values (`lib/sigMarks`); absent = none (or a malformed saved one). */
   sig?: SigMarks;
+  /** The look of each series of a bar chart, by the series' name (`lib/statSeriesLooks`); absent = the palette, as before. */
+  seriesLooks?: SeriesLooks;
   /** A box's quartile and whisker rule (`lib/boxRule`), set only when it differs from the default. */
   boxRule?: BoxRule;
 }
@@ -75,6 +78,11 @@ const sigField = (raw: unknown): { sig?: SigMarks } => {
   return sig ? { sig } : {};
 };
 
+const lookField = (raw: unknown): { seriesLooks?: SeriesLooks } => {
+  const seriesLooks = normalizeSeriesLooks(raw);
+  return seriesLooks ? { seriesLooks } : {};
+};
+
 const boxRuleField = (raw: unknown): { boxRule?: BoxRule } => {
   const boxRule = cleanBoxRule(raw);
   return boxRule ? { boxRule } : {};
@@ -98,6 +106,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     compareControl: marks.compareControl ?? null,
     compareExact: marks.compareExact ?? false,
     ...sigField(marks.sig),
+    ...lookField(marks.seriesLooks),
     ...boxRuleField(marks.boxRule),
   };
 }

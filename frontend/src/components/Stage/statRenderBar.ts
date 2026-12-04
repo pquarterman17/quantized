@@ -26,6 +26,7 @@ import { drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { drawCategoryAxis } from "./statRenderAxes";
 import { drawJitteredPoints, drawSummaryGlyph } from "./statRenderBox";
 import { drawLegendKey } from "./statLegendFont";
+import { paintStatBar } from "./statBarPaint";
 import { drawCountLabel, drawEmptySlotMarkers } from "./statRenderSlots";
 import { axisDomain } from "./statAxisPaint";
 
@@ -119,16 +120,11 @@ export function drawBar(
       const segs = stackedSegments(g.series);
       segs.forEach((seg, si) => {
         if (!Number.isFinite(g.series[si].mean)) return;
-        const color = seriesColor(d.colorLevels?.[gi] ?? si); // Color-by: the category's level
+        const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]; // wave 50: the series' own look
+        const color = d.colorLevels?.[gi] != null || !look?.color ? seriesColor(d.colorLevels?.[gi] ?? si) : seriesColor(0, { color: look.color }); // Color-by: the category's level
         const yTop = vy(seg.top);
         const yBot = vy(seg.base);
-        ctx.globalAlpha = 0.75;
-        ctx.fillStyle = color;
-        ctx.fillRect(cx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(cx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
+        paintStatBar(ctx, color, look, cx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
       });
       const last = g.series[g.series.length - 1];
       const half = last ? barErrorHalf(d, last, m) : NaN;
@@ -145,16 +141,11 @@ export function drawBar(
         const half = barErrorHalf(d, s, m);
         if (showN) drawCountLabel(ctx, barCx, vy(barCountAnchor(s.mean, half)), s.n, muted, rect.t?.note);
         if (!Number.isFinite(s.mean)) return;
-        const color = seriesColor(d.colorLevels?.[gi] ?? si); // Color-by: the category's level
+        const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]; // wave 50: the series' own look
+        const color = d.colorLevels?.[gi] != null || !look?.color ? seriesColor(d.colorLevels?.[gi] ?? si) : seriesColor(0, { color: look.color }); // Color-by: the category's level
         const yTop = vy(Math.max(s.mean, 0));
         const yBot = vy(Math.min(s.mean, 0));
-        ctx.globalAlpha = 0.75;
-        ctx.fillStyle = color;
-        ctx.fillRect(barCx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(barCx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
+        paintStatBar(ctx, color, look, barCx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
         if (Number.isFinite(half)) {
           drawWhisker(ctx, barCx, vy(s.mean + half), vy(s.mean - half), hw * 0.6, ink);
         }
@@ -165,5 +156,5 @@ export function drawBar(
   if (clip) ctx.restore();
   drawComparisons(ctx, rect, slots, vy, d.comparisons, ink);
   // The plot's own legend setting (`showLegend`), the rule the export follows too (calc.figure_categorical).
-  if (d.showLegend && nSeries > 1) drawLegendKey(ctx, rect, d.data.seriesLabels.map((label, k) => ({ label, color: seriesColor(k) })), ink);
+  if (d.showLegend && nSeries > 1) drawLegendKey(ctx, rect, d.data.seriesLabels.map((label, k) => ({ label, color: m.seriesLooks?.[label]?.color ? seriesColor(0, { color: m.seriesLooks[label]!.color }) : seriesColor(k), look: m.seriesLooks?.[label] })), ink);
 }

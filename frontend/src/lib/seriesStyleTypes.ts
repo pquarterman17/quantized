@@ -7,8 +7,12 @@
 
 import type { ColormapName } from "./colormap";
 
-/** Per-channel line style (solid/dashed/dotted) — maps to a uPlot dash array. */
-export type LineStyle = "solid" | "dashed" | "dotted";
+/** The fill patterns of a bar or an area (one list for the canvas, the export and the legend). */
+export type FillPattern = "none" | "forward" | "backward" | "cross" | "horizontal" | "vertical" | "grid" | "dots";
+
+/** Per-channel line style: Origin's dash kinds and `"custom"` (the list in `SeriesStyle.dash`) — a uPlot dash array.
+ *  The lengths of every kind are `lib/dashList.ts`. */
+export type LineStyle = "solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot" | "custom";
 
 /** The app-wide default-trace preference's four values (`store/prefs.ts`'s
  *  `TRACES`, which sanitizes the persisted blob against exactly this list).
@@ -27,6 +31,10 @@ export type DefaultTrace = "Line" | "Line + markers" | "Scatter" | "Step";
  *  `steps-mid`; uPlot has no built-in "mid" align, so the interactive Stage
  *  uses a small hand-rolled path builder — see `lib/uplotPaths.ts`). */
 export type StepMode = "pre" | "post" | "mid";
+/** The values of `SeriesStyle.connect` (`lib/connectKinds.ts` lists them with their names). */
+export type ConnectKind = "spline" | "monotone" | "bspline" | "segments2" | "segments3";
+/** The compound kinds of a double line, left stroke first (the left of the direction of travel). */
+export type DoubleKind = "thin-thin" | "thick-thin" | "thin-thick";
 export type MarkerShape =
   | "circle"
   | "square"
@@ -46,6 +54,8 @@ export interface SeriesStyle {
   color?: string;
   width?: number;
   line?: LineStyle;
+  /** The custom dash list (`line: "custom"`): on / off lengths in points, 1 to 8 of them (`lib/dashList.ts`). */
+  dash?: number[];
   marker?: boolean; // draw markers at each data point
   markerSize?: number; // marker diameter in px (default 5); only when marker
   markerShape?: MarkerShape; // marker glyph (default circle); only when marker
@@ -164,10 +174,13 @@ export interface SeriesStyle {
    *  `"y"` LEFT to the Y axis, `"both"` does both. Canvas:
    *  `uplotOverlays.dropLinesPlugin`; export: `calc/figure_marks.apply_drop_lines`. */
   dropLines?: DropLines;
-  /** Spline line connect (gap audit 3 N6, Origin's "Spline"): a natural cubic
-   *  spline through the points. Only where X is strictly ascending — a loop is
-   *  drawn straight in row order (`lib/cubicSpline.ts`). Absent = straight. */
-  connect?: "spline";
+  /** How the points are joined (gap audit 3 N6, plan item 55's Line tab; absent = straight, a step is `step`):
+   *  `"spline"` a natural cubic spline through the points and `"monotone"` a PCHIP curve through them (no
+   *  overshoot): both only where X is strictly monotonic, else straight in row order; `"bspline"` a clamped
+   *  cubic B-spline over the points as control points (it does not pass through them; any X order);
+   *  `"segments2"` / `"segments3"` join the rows only within their group of 2 or 3 (rows 0-1, 2-3 ...). Every
+   *  kind breaks at a gap. One rule for the canvas and the export: `lib/connectCurve.ts`, `calc/figure_connect.py`. */
+  connect?: ConnectKind;
   /** Rug marks (plan item 20): a short tick per point on the X axis, the Y
    *  axis or both; `rugLength` is a fraction of the plot (0.01-0.25, default
    *  0.04), `rugOpacity` 0.05-1 (default 0.5). Canvas: `uplotRug`; export:
@@ -183,12 +196,34 @@ export interface SeriesStyle {
   symbolGap?: number;
   /** Draw the line IN FRONT of the symbols (wire `line_front`). Absent / false = behind them, today's order. */
   lineFront?: boolean;
+  /** Line transparency (plan item 55, Origin's Line > Transparency): the stroke's opacity, 0..1 (absent = opaque).
+   *  The line only: symbols, fills and error bars keep their own opacity. Canvas `lib/uplotSeries.ts`, legend
+   *  swatch `Stage/LegendSample.tsx`, export `calc/figure_line_alpha.py` (wire `line_alpha`). */
+  lineAlpha?: number;
   /** Double line (Origin's compound line): two parallel strokes this many points apart (wire
    *  `double_line`). Absent = one stroke. */
   doubleLine?: number;
+  /** How the two strokes of a double line differ (Origin's compound kinds; absent = `"thin-thin"`, two equal strokes).
+   *  A thick stroke is two strokes of the line width `THICK_SPREAD` widths apart. Only with `doubleLine`. */
+  doubleKind?: DoubleKind;
   /** A histogram series (F-255): the series bins its OWN Y column on these explicit edges and draws edge-to-edge
    *  bars from zero (`lib/histSeries.ts`, export `calc/figure_hist.py`; one rule, `calc/hist_bins.py`). */
   hist?: HistBins;
+  /** The look of a BAR or an AREA (wave 50, Origin's Plot Details > Pattern; `lib/barLook.ts` on the canvas, `calc/figure_bar_look.py`
+   *  on export, wire keys `fill_color` ... `bar_width`). `color` stays the curve's identity colour; these sit beside it and all are
+   *  absent for a figure saved before them (drawn as ever). `fillColor`: a token or `#rrggbb`, or `"none"` (absent = the curve's
+   *  colour); `fillAlpha` 0..1 (absent = a bar's 0.7, an area's 0.25); `fillPattern` one of `FILL_PATTERNS` with `patternColor`,
+   *  `patternWidth` (pt) and `patternGap` (pt, 2 to 12); `edgeColor` (or `"none"`) and `edgeWidth` (pt) of the border (absent = the
+   *  curve's colour and line width, for a bar; an area has none); `barWidth` the share of the slot a bar fills (0.05 to 1, absent 0.6). */
+  fillColor?: string;
+  fillAlpha?: number;
+  fillPattern?: FillPattern;
+  patternColor?: string;
+  patternWidth?: number;
+  patternGap?: number;
+  edgeColor?: string;
+  edgeWidth?: number;
+  barWidth?: number;
   /** The sizes an imported Origin curve was drawn with, in points of ITS page (F-472), kept beside the live ones so an
    *  export can tell them from a size the user set afterwards: a field is Origin's while it still equals this one, and
    *  the page export draws it times the page scale (`calc/figure_page_scale.py`); an edit replaces the live value and

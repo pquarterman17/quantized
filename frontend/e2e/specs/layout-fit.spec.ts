@@ -199,7 +199,7 @@ async function settledFrame(over: Locator, size: { width: number; height: number
           const root = o.closest<HTMLElement>(".uplot")!;
           return {
             r: o.getBoundingClientRect().toJSON() as DOMRect,
-            synced: root.offsetWidth === root.parentElement!.clientWidth,
+            synced: root.offsetWidth === root.parentElement?.clientWidth, // no parent: the plot was just rebuilt for its new text size
           };
         });
         const same =

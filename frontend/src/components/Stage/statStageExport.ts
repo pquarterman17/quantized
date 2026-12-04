@@ -54,7 +54,7 @@ import { withLegendOff } from "./statLegendWire";
 import { variantFacetSpec } from "./statFacetVariantExport";
 import type { InsetView } from "../../lib/plotview";
 import { statInsetFragment } from "./statInsetDomain";
-import { colorWire, levelsWire, noteWire, paletteWire } from "./statExportWire";
+import { colorWire, levelsWire, looksWire, noteWire, paletteWire } from "./statExportWire";
 import { groupHistogramSpec, histogramColumns, multiHistogramSpec, stackWire } from "./statHistMulti";
 import { qqExportFields, type QQOpts } from "../../lib/statQQOpts";
 import type { StatDrawData } from "./statRender";
@@ -284,7 +284,7 @@ export async function exportFacetedFigure(
       caveat,
       ...noteWire(o.errorNote),
       axis_style: axisWire(m, facets.flatMap((f) => f.groups)),
-      ...paletteWire(),
+      ...paletteWire(), ...looksWire(m, facets[0].series),
     };
     await deliver({ route: "categorical", spec }, signal, out);
     return;
@@ -403,7 +403,7 @@ export async function exportStatStage(
     if (!draw || draw.mode !== "bar" || draw.data.groups.length === 0) return;
     await deliver({ route: "categorical", spec: {
       ...barWire(draw.data, showN && !o.barStack, o.marks ?? null, !o.barStack),
-      ...colorWire(draw.colorLevels),
+      ...colorWire(draw.colorLevels), ...looksWire(o.marks, draw.data.seriesLabels),
       axis_style: axisWire(o.marks, draw.data.groups.map((g) => g.label)),
       stacked: o.barStack,
       ...(draw.valueRange ? { y_domain: draw.valueRange } : {}), // an Origin layer's fixed Y
