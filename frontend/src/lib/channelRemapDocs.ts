@@ -8,6 +8,7 @@
 
 import { type ColumnShift, remapChannel, remapChannelList, remapErrorRoles } from "./channelRemap";
 import type { FigureConfig } from "./figuredoc";
+import { remapExportStyle } from "./styleChannelRemap";
 import type { ChannelRef, PlotSpec, PlotZones } from "./plotspec";
 
 /** Remap a legacy `FigureConfig`. `seriesStyles` is POSITIONAL against the
@@ -31,13 +32,15 @@ export function remapLegacyFigureConfig(c: FigureConfig, removedCol: ColumnShift
     const pos = c.yKeys ? c.yKeys.indexOf(removedCol) : removedCol;
     if (pos >= 0) seriesStyles = styles.filter((_, i) => i !== pos);
   }
+  // The columns a style names (size, colour, labels ...) follow too (`lib/styleChannelRemap.ts`).
+  const named = seriesStyles && seriesStyles.map((s) => (s ? remapExportStyle(s, (ch) => remapChannel(ch, removedCol)) : s));
   return {
     ...c,
     xKey: c.xKey === null ? null : remapChannel(c.xKey, removedCol),
     yKeys: c.yKeys === null ? null : remapChannelList(c.yKeys, removedCol),
     groupCol: c.groupCol == null ? c.groupCol : remapChannel(c.groupCol, removedCol),
     errors: c.errors && remapErrorRoles(c.errors, removedCol),
-    seriesStyles,
+    seriesStyles: named,
   };
 }
 
