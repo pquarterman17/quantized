@@ -9,7 +9,7 @@ import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
 import { validDash, validDashList } from "./dashList";
-import { copyLook } from "./symbolSanitize";
+import { copyLook } from "./symbolLook";
 import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { lookWire } from "./barLookWire";

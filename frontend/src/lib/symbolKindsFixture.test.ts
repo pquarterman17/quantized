@@ -16,6 +16,8 @@ import { symbolPoints } from "./symbolDetails";
 
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
 import { KIND_FALLBACK, KIND_OUTLINE, isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
+import { seriesStyleFromExport } from "./graphFormat";
+import { sanitizeExportSeriesStyles } from "./publicationStyles";
 import { textSymbolSpec } from "./uplotTextSymbols";
 import type { MarkerKind, SeriesStyle } from "./types";
 
@@ -107,6 +109,14 @@ describe("Origin's other symbol shapes, screen == export (shared wire fixture)",
     expect(request(st)).toMatchObject({ marker_text: "A", marker_text_color: "#AA3311", marker_text_bold: true, marker_text_font: "serif" });
     const bad = request({ marker: true, markerText: "A", markerTextColor: "red", markerTextBold: false, markerTextFont: "Comic" as never });
     for (const k of ["marker_text_color", "marker_text_bold", "marker_text_font"]) expect(bad).not.toHaveProperty(k);
+  });
+
+  it("a saved publication style carries the looks as stored, and Copy format reads only the valid ones", () => {
+    const saved = sanitizeExportSeriesStyles([{ marker: true, marker_kind: "bogus", marker_edge_width: 99, marker_text_color: "red", marker_text_bold: false, marker_text_font: "x" }])?.[0];
+    const back = seriesStyleFromExport(saved as never) as SeriesStyle;
+    for (const k of ["markerKind", "markerEdgeWidth", "markerTextColor", "markerTextBold", "markerTextFont"]) expect(back).not.toHaveProperty(k);
+    const ok = seriesStyleFromExport(sanitizeExportSeriesStyles([{ marker: true, marker_kind: "hexagon", marker_edge_width: 2, marker_text_color: "#112233", marker_text_bold: true, marker_text_font: "serif" }])![0] as never);
+    expect(ok).toMatchObject({ markerKind: "hexagon", markerEdgeWidth: 2, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif" });
   });
 
   it("matches the committed wire fixture", () => {

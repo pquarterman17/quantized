@@ -14,7 +14,8 @@
 import type uPlot from "uplot";
 
 import type { SeriesStyle } from "./seriesStyleTypes";
-import { validEvery, validText, validTextColor, validTextFont, validTextSize } from "./symbolSanitize";
+import { validTextColor, validTextFont } from "./symbolLook";
+import { validEvery, validText, validTextSize } from "./symbolSanitize";
 import { seriesStrokeColor } from "./uplotDropLines";
 
 export const TEXT_SYMBOL_PT = 10;

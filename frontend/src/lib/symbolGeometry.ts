@@ -16,7 +16,7 @@
 // Lazy: part of the marks chunk (`marksImpl`).
 
 import type { MarkerKind, MarkerShape } from "./seriesStyleTypes";
-import { validKind } from "./symbolSanitize";
+import { validKind } from "./symbolLook";
 
 export { validKind };
 

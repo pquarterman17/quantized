@@ -27,7 +27,6 @@
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
 import type { ConnectKind, DoubleKind, LineStyle } from "./seriesStyleTypes";
 import { validLength } from "./lineStyleSanitize";
-import { copyLook } from "./symbolSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
 
 /** Every line kind this build draws (`dashListUi.DASH_KINDS`, a test holds them together) and the point-only `none`. */
@@ -240,7 +239,6 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     if (typeof raw.marker_shape === "string" && MARKER_SHAPE_VALUES.has(raw.marker_shape)) {
       style.marker_shape = raw.marker_shape;
     }
-    copyLook(raw, style, "keep"); // item 55
     if (typeof raw.marker_size === "number" && Number.isFinite(raw.marker_size) && raw.marker_size >= 0) style.marker_size = raw.marker_size;
     if (raw.marker_fill === "hollow" || raw.marker_fill === "solid") style.marker_fill = raw.marker_fill;
     for (const k of ["error_cap", "error_width"] as const) {
@@ -258,7 +256,7 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     // N5/N6 marks pass through as stored: the backend validates each one (`calc.figure_marks`,
     // `calc.plotting.resolve_style_channels`), and an invalid one draws nothing, never a 500.
     // So do gap audit 4's error band and symbol details (`calc.figure_errorbars`, `calc.figure_symbols`).
-    for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "dash", "line_alpha", "double_kind"] as const) {
+    for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "marker_kind", "marker_edge_width", "marker_text_color", "marker_text_bold", "marker_text_font", "dash", "line_alpha", "double_kind"] as const) {
       if (raw[k] != null) (style as Record<string, unknown>)[k] = raw[k];
     }
     for (const k in raw) if (/^(fill_[cap]|pattern_|edge_|bar_w)/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 50: the look of a bar / an area

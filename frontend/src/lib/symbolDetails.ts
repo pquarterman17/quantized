@@ -18,7 +18,8 @@ import type uPlot from "uplot";
 import { MIN_MARKER_PX } from "./markers";
 import { plotStyle } from "./plotStylePrefs";
 import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
-import { validAlpha, validEdgeWidth, validEvery, validText } from "./symbolSanitize";
+import { validEdgeWidth } from "./symbolLook";
+import { validAlpha, validEvery, validText } from "./symbolSanitize";
 import type { SeriesStyle } from "./types";
 import { translucent } from "./uplotFill";
 
