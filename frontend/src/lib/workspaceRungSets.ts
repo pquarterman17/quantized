@@ -126,4 +126,6 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   // v0.46.0:frontend/src/lib/symbolSanitize.ts`), so it would draw EVERY row of a curve the author limited, and a fit or statistic
   // on it would then read other rows than the file shows. Gated at v11 like the plot window (`PlotView.rowRange`).
   "SeriesStyle.rows",
+  // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
+  "PlotView.chart",
 ]);

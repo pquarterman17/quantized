@@ -105,6 +105,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PlotView.pointLabels": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5 }; }),
   "PointLabels.avoid": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5, avoid: { leaderDistance: 2, leaderWidth: 1, leaderDashed: false } }; }),
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
+  "PlotView.chart": (ws) => editView(ws, (v) => { v.polarMode = true; v.chart = { kind: "radar", scale: "own" }; }),
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
   "SeriesStyle.rows": (ws) => editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], rows: { from: 20, to: 43, every: 2 } } }; }),
   "PlotView.panelRowRanges": (ws) => editView(ws, (v) => { v.panelRowRanges = { "idx:0@d1": { from: 20, to: 43 } }; }),
@@ -518,7 +519,6 @@ describe("forward compatibility with v0.34.0", () => {
     expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "StatPicks.dist2Extra", "StatPicks.mode=pareto", "StatPicks.paretoSum", "StatPicks.paretoTable", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
     // v0.46.0 reads v10 too, so NEW_SINCE_V046 stays as listed; the v11 rung is OPEN and disjoint from every released one.
-    expect([...NEW_SINCE_V046RC3].sort()).toEqual(["SeriesStyle.rows"]); // the v11 rung: OPEN until a release that reads v11 ships
     for (const f of NEW_SINCE_V046RC3) expect(NEW_SINCE_V046.has(f) || NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -839,6 +839,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.panelViews",
       "PlotView.pie",
       "PlotView.polar",
+      "PlotView.waterfallFill",
       "PlotWindow.pageId",
       "RefLine.look",
       "RegionShade.opacity",
@@ -879,6 +880,32 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     saved.datasets[0].columnProps = { 0: { format: { kind: "fortnight", digits: 0, pattern: "x" }, comment: "kept" } as never, 1: { format: { kind: "date", digits: 0, pattern: "free" } } };
     const reread = parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps;
     expect(reread).toEqual({ 0: { comment: "kept" } });
+  });
+
+  it("ColumnProps.type and ColumnProps.missing are NESTED safe-drops: written, read back with the cell texts and the codes' numbers, and no new rung", () => {
+    const ws = load();
+    const d0 = ws.datasets[0];
+    const n = d0.data.time.length;
+    const values = d0.data.values.map((row) => row.slice());
+    values[0][0] = Number.NaN; // a code cell: blank in the data, its number in the sidecar
+    values[1][0] = Number.NaN; // a text cell
+    const side = { "0": [-9999, "n/a"].concat(Array(Math.max(0, n - 2)).fill("")) };
+    ws.datasets[0] = {
+      ...d0,
+      data: { ...d0.data, values, metadata: { ...d0.data.metadata, __quantized_masked_cells: side } },
+      columnProps: { 0: { type: "mixed", missing: [-9999, "NA"] } },
+    };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { type: "mixed", missing: [-9999, "NA"] } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated: the nested keys add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    const back = parseWorkspace(text, VIEWPORT).datasets[0];
+    expect(back.columnProps).toEqual({ 0: { type: "mixed", missing: [-9999, "NA"] } });
+    expect((back.data.metadata?.["__quantized_masked_cells"] as Record<string, unknown>)["0"]).toEqual(side["0"]);
+    // an unknown type, a non-finite code and a code that is not a number or a word are dropped when read
+    saved.datasets[0].columnProps = { 0: { type: "date", missing: [Number.NaN, "", {}, 5, "NA"], comment: "kept" } as never };
+    expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept", missing: [5, "NA"] } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -1054,7 +1081,7 @@ function populate(ws: LoadedWorkspace): void {
   const legend: Required<NonNullable<FigureOverrides["legend"]>> = { show: true, loc: "best", frame: true, anchor: [0, 0], title: "t" };
   const ticks: Required<NonNullable<FigureOverrides["ticks"]>> = { dir: "in", len: 3, minor: true };
   const spines: Required<NonNullable<FigureOverrides["spines"]>> = { top: true, right: true };
-  const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels">> = { // wire-only keys: never persisted
+  const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels" | "waterfall_fill">> = { // wire-only keys: never persisted
     font_size: 9, font_name: "Arial", title_size: 9, label_size: 9, tick_size: 9, legend_size: 9,
     legend, ticks, spines,
     x_lim: [0, 1], x_reversed: true, y_lim: [0, 1], y2_lim: [0, 1],

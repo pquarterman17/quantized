@@ -37,7 +37,9 @@ import { colorScatterFill, paintColorPoint } from "./colorscatter";
 import { dropLinePlugins, seriesStrokeColor } from "./uplotDropLines";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { rugPlugins } from "./uplotRug";
+import type { PlotPayload } from "./plotdata";
 import { vectorPlugins } from "./uplotVectors";
+import { waterfallFillPlugin } from "./uplotWaterfallFill";
 export { vectorReach } from "./uplotVectors"; // item 55: the arrows' ends in an automatic range
 import { withVectors as vectorRows } from "./vectorRows";
 import { lineFrontPlugin } from "./uplotLineStyle";
@@ -117,11 +119,13 @@ export function marksPlugins(
   styles: readonly (SeriesStyle | undefined)[] | undefined,
   columns?: Map<number, ColorScatterSpec>,
   xFixed?: boolean,
+  fillPayload?: PlotPayload, // set when the view asks for the waterfall fill (lib/uplotWaterfallFill.ts)
 ): uPlot.Plugin[] {
   const sized = new Map([...(columns ?? [])].filter(([, s]) => s.diam));
   const padPlugin: uPlot.Plugin = { hooks: {}, opts: (_u, o) => { padBubbleScales(o.scales ?? {}, sized, xFixed); return o; } };
   const front = styles?.some((s) => lineStyleSpec(s)?.front) ? [lineFrontPlugin()] : []; // plan item 17
-  return [...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
+  const fill = fillPayload && waterfallFillPlugin(fillPayload, styles);
+  return [...(fill ? [fill] : []), ...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
     ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : [])];
 }
 

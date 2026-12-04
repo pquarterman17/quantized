@@ -44,6 +44,7 @@ import { growAndSetCell, liveShape, pasteGrowing } from "../../../store/workshee
 import { editNoteAt } from "./cellNoteMenu";
 import type { GridCursorProps, GridReveal } from "./GridViewport";
 import { useCellEdit } from "./useCellEdit";
+import { cellTextAt, columnTypeOf } from "../../../lib/cellText";
 import { useColumnKinds } from "./useColumnKinds";
 import { useWorksheetBlockOps, type BlockOpsApi } from "./useWorksheetBlockOps";
 import type { WorksheetView } from "./useWorksheetView";
@@ -142,13 +143,14 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
     setReveal((r) => ({ pos: next.focus.pos, column: next.focus.col, key: (r?.key ?? 0) - 1 })); // negative: never a row-reveal key
   };
 
-  const onEditCell = (row: number, col: number, value: number) =>
-    row >= data.time.length ? growAndSetCell(ds.id, row, col, value) : view.onEditCell(row, col, value);
+  const onEditCell = (row: number, col: number, value: number, text?: string) =>
+    row >= data.time.length ? growAndSetCell(ds.id, row, col, value, text) : view.onEditCell(row, col, value, text);
   const kindOf = useColumnKinds(data, ds.columnProps); // a date, time, month or weekday column edits as such
   const cellEdit = useCellEdit(
     onEditCell,
     (text, reason) => setStatus(`"${text}" ${reason ? `was refused: ${reason}` : "is not a number"} — the cell was not changed`),
     kindOf,
+    (c) => columnTypeOf({ data, columnProps: ds.columnProps }, c),
   );
   /** The original row at display `pos`; the entry row's is `order.length`. */
   const rowAt = (pos: number): number => order[pos] ?? order.length + (pos - order.length);
@@ -163,7 +165,7 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
       setStatus(col >= baseCount ? "a computed column is read-only — right-click its header › Set column values… to edit the formula" : ds.linkedCurves || ds.protectedSheet ? editRefusalNotice(ds) : "this worksheet is rebuilt from its source and can't be edited here");
       return;
     }
-    cellEdit.startEdit(rowAt(pos), col, valueAt(rowAt(pos), col), typed);
+    cellEdit.startEdit(rowAt(pos), col, valueAt(rowAt(pos), col), typed, col >= 0 ? cellTextAt(data, rowAt(pos), col) : undefined);
   };
 
   cellEdit.onKey = (e) => {

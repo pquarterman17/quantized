@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { CANCELLED, openProject, pathState, readProject } from "../lib/desktopBridge";
 import { WORKSPACE_FORMAT } from "../lib/workspace";
+import { workspaceCodec } from "../lib/workspaceCodecLazy";
 import { useCommands } from "../store/commands";
 import { useRecentProjects } from "../store/recentProjects";
 import { useToasts } from "../store/toasts";
@@ -29,6 +30,7 @@ vi.mock("../lib/desktopBridge", async (orig) => ({
 // every case below exercises the reopen itself, not a cold chunk fetch.
 beforeAll(async () => {
   await import("./recentProjectReopen");
+  await workspaceCodec(); // the codec and the missing-value sweep it loads with
 });
 
 function action(id: string) {

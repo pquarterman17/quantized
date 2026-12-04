@@ -93,12 +93,12 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   seriesLabels: "never",
   // What is plotted, and from where: data, never pasted.
   xKey: "never", yKeys: "never", groupKey: "never", facetKey: "never", errKeys: "never", seriesOrder: "never",
-  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", panelViews: "never", pie: "never", polar: "never", pointLabels: "never", overlays: "never",
+  hiddenChannels: "never", axesParked: "never", rowRange: "never", panelRowRanges: "never", panelViews: "never", pie: "never", polar: "never", chart: "never", pointLabels: "never", overlays: "never",
   // Plot modes, decorations and layout.
   exchangeXY: "never", stackMode: "never", insetMode: "never", inset: "never", layers: "never", polarMode: "never",
   statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "never",
   statPicks: "never", refLines: "never", annotations: "never", regionShades: "never", shapes: "never",
-  waterfall: "never", waterfallDx: "never", panelFit: "never", pageSetup: "never",
+  waterfall: "never", waterfallDx: "never", waterfallFill: "curveOptions", panelFit: "never", pageSetup: "never",
 };
 
 /** The window's page background lives on the window record, not the view (`PlotWindow.bg`). */

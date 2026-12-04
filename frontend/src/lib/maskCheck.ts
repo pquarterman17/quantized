@@ -49,7 +49,7 @@ export function sealMasks(data: DataStruct): DataStruct {
     if (!Array.isArray(cells)) continue;
     if (c < 0) live[col] = cells; // the hidden rows
     else {
-      const kept = cells.map((v, r) => (typeof v === "number" && Number.isNaN(data.values[r]?.[c] ?? Number.NaN) ? v : ""));
+      const kept = cells.map((v, r) => ((typeof v === "number" || (typeof v === "string" && v !== "")) && Number.isNaN(data.values[r]?.[c] ?? Number.NaN) ? v : ""));
       if (kept.some((v) => v !== "")) live[col] = kept;
     }
   }
@@ -67,10 +67,16 @@ export function verifyMasks(data: DataStruct, label: string, notes?: string[]): 
   if (stamp === checkOf(data, channels(side))) return { ...data, metadata: { ...rest, [KEY]: side } };
   const { [KEY]: _gone, ...without } = rest;
   let n = 0;
-  for (const [col, cells] of Object.entries(side)) if (Number(col) >= 0 && Array.isArray(cells)) n += cells.filter((v) => typeof v === "number").length;
+  let t = 0;
+  for (const [col, cells] of Object.entries(side)) {
+    if (Number(col) < 0 || !Array.isArray(cells)) continue;
+    n += cells.filter((v) => typeof v === "number").length;
+    t += cells.filter((v) => typeof v === "string" && v !== "").length;
+  }
+  const lost = (k: number, what: string) => `${k} ${what} cell${k === 1 ? "" : "s"}`;
   notes?.push(
-    n > 0
-      ? `Sheet ${label}: the numbers of ${n} masked cell${n === 1 ? " was" : "s were"} dropped, because the rows were changed in an older version.`
+    n + t > 0
+      ? `Sheet ${label}: the ${n > 0 ? `numbers of ${lost(n, "masked")}${t > 0 ? " and " : ""}` : ""}${t > 0 ? `text of ${lost(t, "text")}` : ""} ${n + t === 1 ? "was" : "were"} dropped, because the rows were changed in an older version.`
       : `Sheet ${label}: hidden rows were shown again, because the rows were changed in an older version.`,
   );
   return { ...data, metadata: without };

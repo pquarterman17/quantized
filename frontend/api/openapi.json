@@ -21864,6 +21864,17 @@
             "description": "Radial grid rings; None = matplotlib's own.",
             "title": "R Ticks"
           },
+          "radar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RadarSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Draw a radar chart (spoke per row, polygon per column), not polar lines."
+          },
           "theta_direction": {
             "default": "ccw",
             "description": "Direction the angle increases.",
@@ -22888,6 +22899,117 @@
           }
         },
         "title": "QuantityIn",
+        "type": "object"
+      },
+      "RadarSpec": {
+        "description": "The radar canvas' geometry and texts, all explicit.",
+        "properties": {
+          "curve_names": {
+            "description": "One legend text per curve.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Curve Names",
+            "type": "array"
+          },
+          "direction": {
+            "default": "cw",
+            "description": "Informative: the spoke angles are screen angles already.",
+            "pattern": "^(cw|ccw)$",
+            "title": "Direction",
+            "type": "string"
+          },
+          "fills": {
+            "description": "Per curve: fill the polygon.",
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Fills",
+            "type": "array"
+          },
+          "label_spokes": {
+            "description": "The spokes that carry tick labels.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Label Spokes",
+            "type": "array"
+          },
+          "names": {
+            "description": "One name per spoke.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence under the plot.",
+            "title": "Note"
+          },
+          "ring_labels": {
+            "description": "Per labelled spoke, the texts of ring 0..rings.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Ring Labels",
+            "type": "array"
+          },
+          "rings": {
+            "default": 5,
+            "description": "Ring intervals; ring j stands at j / rings.",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Rings",
+            "type": "integer"
+          },
+          "scales": {
+            "description": "Each spoke's [from, to].",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Scales",
+            "type": "array"
+          },
+          "spoke_deg": {
+            "description": "Each spoke's screen angle, degrees counter-clockwise from 3 o'clock.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 60,
+            "minItems": 3,
+            "title": "Spoke Deg",
+            "type": "array"
+          }
+        },
+        "required": [
+          "spoke_deg",
+          "scales",
+          "names",
+          "curve_names"
+        ],
+        "title": "RadarSpec",
         "type": "object"
       },
       "RecommendRequest": {

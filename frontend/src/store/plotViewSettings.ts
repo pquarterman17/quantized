@@ -213,7 +213,7 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
     cyclePanelFit: () => { get().recordHistory("change panel fit"); set((s) => ({ panelFit: nextPanelFit(s.panelFit, s.pageSetup != null) })); },
     setPageSetup: (pageSetup) => { get().recordHistory("change page setup"); set({ pageSetup }); },
     setInsetMode: (insetMode) => { get().recordHistory("toggle inset"); set({ insetMode }); },
-    setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode }); },
+    setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode, chart: undefined }); },
     setStatMode: (statMode) => {
       get().recordHistory("toggle statistics plot");
       const { statMode: was, focusedWindowId: win } = get();

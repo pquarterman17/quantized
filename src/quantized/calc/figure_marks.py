@@ -58,6 +58,7 @@ from quantized.calc.figure_stack_totals import draw_stack_totals
 from quantized.calc.figure_symbols import apply_symbol_details
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR
 from quantized.calc.figure_warnings import note_figure_warning
+from quantized.calc.figure_waterfall_fill import apply_waterfall_fill
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -72,6 +73,7 @@ __all__ = [
     "SUBSTEPS",
     "DropLine",
         "apply_drop_lines",
+    "apply_late_marks",
     "draw_marked_series",
     "size_diameters",
     "spline_dense",
@@ -303,6 +305,14 @@ def _scatter_sized(
 
 
 DropLine = tuple[NDArray[np.float64], NDArray[np.float64], str, Any, Mapping[str, Any]]
+
+
+def apply_late_marks(
+    ax: Any, drops: Sequence[DropLine], overrides: Mapping[str, Any] | None
+) -> None:
+    """What needs the final limits: the drop lines and rug, then the waterfall fill."""
+    apply_drop_lines(ax, drops)
+    apply_waterfall_fill(ax, overrides)
 
 
 def apply_drop_lines(ax: Any, drops: Sequence[DropLine]) -> None:
