@@ -42,7 +42,7 @@ const NEEDS_ACTIVE: readonly string[] = [
   "figure-save-as", "figure-save-recipe",
   // Plot: axes, display, layout, build and export
   "autoscale", "axis-dialog", "xLog", "yLog", "xTickFormat", "yTickFormat", "y-axis-settings", "grid", "legend",
-  "stacked", "panel-fit", "arrange-panels", "page-setup", "statMode", "facet-by-column", "break-x-axis", "break-y-axis",
+  "stacked", "panel-fit", "arrange-panels", "label-panels", "page-setup", "statMode", "facet-by-column", "break-x-axis", "break-y-axis",
   "plot-in-new-window", "plot-setup", "layer-contents", "add-curve-from", "color-gradient", "stack-curves", "legend-format", "link-x-axis",
   "link-y-axis", "plot-type", "graph-template-save", "graph-template-apply", "graph-template-default",
   "graph-template-apply-many", "copy-format", "paste-format", "paste-format-parts", "paste-format-many", "send-figure-to-report",
@@ -100,7 +100,7 @@ const AUX_XY_ONLY: readonly string[] = [
   "link-y-axis", "scale-x-log", "scale-x-linear", "scale-y-log", "scale-y-linear", "view-back", "view-forward", "grid",
   "legend", "legend-format", "statMode", "inset-mode", "color-gradient", "stack-curves", "layer-contents", "add-curve-from", "copy-format",
   "paste-format", "paste-format-parts", "paste-format-many", "graph-template-save", "graph-template-apply", "graph-template-default",
-  "graph-template-apply-many", "stacked", "panel-fit", "arrange-panels", "facet-by-column", "break-x-axis", "break-y-axis", "waterfall",
+  "graph-template-apply-many", "stacked", "panel-fit", "arrange-panels", "label-panels", "facet-by-column", "break-x-axis", "break-y-axis", "waterfall",
   "waterfall-export", "error-bars", "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox",
   "insert-slope", "insert-distance", "insert-angle", "insert-scalebar",
   "insert-inset", "insert-image", "insert-table",
