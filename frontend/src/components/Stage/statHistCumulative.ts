@@ -17,14 +17,11 @@ export const legendRoom = (d: Hist): number => (cumulativeOf(d) && d.showLegend 
 /** The lines to draw: absent for no option or a stacked draw. */
 export const cumulativeOf = (d: Hist) => (d.cumulative && !d.stack ? d.cumulative : null);
 
-/** The legend rows of the lines, in the order of the series: a lone histogram names the line "Cumulative %". */
-export function cumulativeRows(d: Hist, barColors: readonly string[]): { label: string; color: string }[] {
+/** The legend row of the lines: ONE entry "Cumulative %" (a lone histogram's line in its own colour; several series' lines each take their
+ *  series' colour, so the one key is neutral) keeps the one-row legend short. The export's twin is `figure_hist_opts.draw_extras`. */
+export function cumulativeRows(d: Hist, neutral: string): { label: string; color: string }[] {
   const cum = cumulativeOf(d);
-  if (!cum) return [];
-  return cum.names.map((name, k) => ({
-    label: cum.names.length > 1 ? `${name} (cumulative %)` : CUM_TITLE,
-    color: cum.names.length > 1 ? barColors[k] : seriesColor(1),
-  }));
+  return cum ? [{ label: CUM_TITLE, color: cum.names.length > 1 ? neutral : seriesColor(1) }] : [];
 }
 
 export function drawCumulative(

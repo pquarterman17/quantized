@@ -78,7 +78,7 @@ export function drawHistogram(
 
   const barColors = sets.map((_, k) => seriesColor(d.colorLevels?.[k] ?? k));
   drawCumulative(ctx, rect, d, sx, barColors, ink, muted);
-  const lines = cumulativeRows(d, barColors);
+  const lines = cumulativeRows(d, muted);
   const multi = !!d.series && d.series.length > 1;
   if ((multi || lines.length) && d.showLegend !== false) {
     const named = multi ? d.series! : [{ label: d.valueLabel }]; // a lone histogram's bars take its column's name beside the line

@@ -65,7 +65,7 @@ describe("painter and plot area", () => {
     expect(texts).toContain("100%");
     expect(texts).toContain("Cumulative %");
     expect(arcs).toHaveLength(6); // 2 series x (2 bins + the first edge)
-    expect(texts).toContain("b (cumulative %)");
+    expect(texts.filter((t) => t === "Cumulative %")).toHaveLength(2); // the right axis title and ONE legend key for both lines
   });
   it("makes room on the right only when the line is drawn", () => {
     const plain = hist(optionsDraw({ ...RESPONSE, fit: undefined, note: null }, ["a", "b"], "v", { height: "percent" }));

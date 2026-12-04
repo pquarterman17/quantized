@@ -257,12 +257,12 @@ def test_export_bars_and_cumulative_equal_the_screen_result() -> None:
     np.testing.assert_allclose(right.lines[0].get_xdata(), want["edges"])
     leg = ax.get_legend()
     assert leg is not None and not leg.get_frame_on()  # one row above the frame, no box
-    assert leg._ncols == 4 and leg._loc == 3  # one column per entry, anchored lower left
+    assert leg._ncols == 3 and leg._loc == 3  # one column per entry, anchored lower left
     anchor = leg.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
     assert anchor.x0 == 0  # left-aligned with the frame
     assert anchor.y0 > 1.0  # above it
     texts = [t.get_text() for t in ax.get_legend().get_texts()]
-    assert texts == ["v", "w", "v (cumulative %)", "w (cumulative %)"]
+    assert texts == ["v", "w", "Cumulative %"]  # one neutral key: each line has its series' colour
     plt.close(fig)
 
 

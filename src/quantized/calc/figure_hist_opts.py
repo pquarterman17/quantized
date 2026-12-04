@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from matplotlib.lines import Line2D
 
 __all__ = ["CUM_LABEL", "draw_extras", "uses_options"]
 
@@ -50,13 +51,17 @@ def draw_extras(
         for i, s in enumerate(series):
             own = o.get("cum_color") if len(series) == 1 else None
             c = own or (colors[i] if colors and i < len(colors) else None)
-            name = labels[i] if labels and i < len(labels) else f"column {i + 1}"
             (line,) = right.plot(
                 edges, s["cumulative"], color=c, linewidth=line_width, marker="o", markersize=3,
-                label=f"{name} (cumulative %)" if len(series) > 1 else CUM_LABEL,
+                label=CUM_LABEL if len(series) == 1 else "_nolegend_",
             )
-            handles.append(line)
-            names.append(str(line.get_label()))
+            if len(series) == 1:
+                handles.append(line)
+                names.append(CUM_LABEL)
+        if len(series) > 1:  # each line has its series colour: ONE neutral key keeps the row short
+            key = Line2D([], [], color="0.35", marker="o", markersize=3, linewidth=line_width)
+            handles.append(key)
+            names.append(CUM_LABEL)
         right.set_ylim(0, 100)
         right.set_ylabel(CUM_LABEL)
     if (len(series) > 1 or handles) and o.get("legend", True):
