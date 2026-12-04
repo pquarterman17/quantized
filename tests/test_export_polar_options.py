@@ -144,3 +144,22 @@ def test_the_outermost_radius_value_stands_inside_the_circle_when_the_labels_are
     assert not any(t.get_text() == f"{rim:g}" for t in ax.get_yticklabels())
     (note,) = [t for t in ax.texts if isinstance(t, Annotation)]
     assert note.get_text() in {f"{rim:g}", f"{rim:.1f}"} and note.xy[1] == pytest.approx(rim)
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
+def test_every_ring_is_labelled_with_its_own_radius(
+    monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]
+) -> None:
+    """Read by value: matplotlib leaves the ring at the centre out of its ticks, so texts kept as a
+    list named every ring with its inner neighbour's value."""
+    ax = _axes(monkeypatch, case["request"])
+    with render_scope():
+        ax.figure.canvas.draw()
+        named = [
+            (tick.get_loc(), tick.label1.get_text().replace("−", "-"))
+            for tick in ax.yaxis.get_major_ticks()
+        ]
+    read = [(loc, text) for loc, text in named if text]
+    assert bool(read) == (case["label_at"] is not None)
+    for loc, text in read:
+        assert float(text) == pytest.approx(loc, abs=1e-6)
