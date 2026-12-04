@@ -112,10 +112,9 @@ def test_the_contours_have_the_levels_colours_and_widths_the_canvas_draws(
     fig = _figure(monkeypatch, case["request"])
     ax = fig.axes[0]
     want = case["contour"]
-    levels = case["request"]["look"]["contour"]["levels"]
     if want["bands"] is not None:
         faces = np.rint(np.asarray(ax.collections[0].get_facecolor()) * 255)
-        assert len(faces) == len(want["bands"]) == len(levels) - 1
+        assert len(faces) == len(want["bands"]) == len(want["fill"]) - 1
         for got, rgb in zip(faces, want["bands"], strict=True):
             if rgb is None:
                 assert got[3] == 0
@@ -124,12 +123,25 @@ def test_the_contours_have_the_levels_colours_and_widths_the_canvas_draws(
     if want["lineColours"] is not None:
         lines = ax.collections[-1]
         assert np.allclose(lines.get_linewidth(), want["widths"])
+        assert lines.get_alpha() == pytest.approx(want["alpha"])
+        # a dash is absolute points, by the width of the line's tier
+        for style, dash in zip(lines.get_linestyle(), want["dashes"], strict=True):
+            if dash is None:
+                assert style[1] is None
+            else:
+                assert np.allclose(style[1], dash), (style, dash)
         edges = np.rint(np.asarray(lines.get_edgecolor()) * 255)
         for got, rgb in zip(edges, want["lineColours"], strict=True):
             if isinstance(rgb, list):
                 assert np.abs(got[:3] - np.array(rgb)).max() <= 2, (got, rgb)
             elif isinstance(rgb, str):
                 assert tuple(got[:3]) == tuple(int(rgb[i : i + 2], 16) for i in (1, 3, 5))
+    if want["barTickText"] is not None:
+        cax = fig.axes[1]
+        fig.canvas.draw()
+        assert [t.get_text() for t in cax.get_yticklabels()] == want["barTickText"]
+        span = case["request"].get("z_limits") or [want["fill"][0], want["fill"][-1]]
+        assert sorted(cax.get_ylim()) == pytest.approx(sorted(span))
     if want["labels"]:
         shown = {t.get_text() for t in ax.texts}
         assert shown and shown <= set(want["labels"])

@@ -15584,6 +15584,43 @@
       "MapLookContour": {
         "description": "The resolved contours of the map (kind, every level with its tier, the line style, the label\ntexts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).",
         "properties": {
+          "alpha": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "bar_tick_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Tick Text"
+          },
+          "bar_ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Ticks"
+          },
           "colour": {
             "anyOf": [
               {
@@ -15596,20 +15633,45 @@
             ],
             "title": "Colour"
           },
-          "dash": {
+          "dashes": {
             "anyOf": [
               {
                 "items": {
-                  "type": "number"
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
-                "maxItems": 16,
+                "maxItems": 400,
                 "type": "array"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Dash"
+            "title": "Dashes"
+          },
+          "fill_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 402,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Levels"
           },
           "kind": {
             "enum": [

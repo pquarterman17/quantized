@@ -44,7 +44,13 @@ class MapLookContour(BaseModel):
     colour: str | None = Field(default=None, pattern=_HEX)
     palette: bool = False
     width: float = Field(default=1.0, gt=0, le=12, allow_inf_nan=False)
-    dash: list[float] | None = Field(default=None, max_length=16)
+    # the dash of each line in points (None = solid), one per level
+    dashes: list[list[float] | None] | None = Field(default=None, max_length=400)
+    alpha: float = Field(default=1.0, gt=0, le=1, allow_inf_nan=False)
+    # the filled kinds: band edges (the data's extremes included) and the banded colour bar's ticks
+    fill_levels: list[float] | None = Field(default=None, max_length=402)
+    bar_ticks: list[float] | None = Field(default=None, max_length=400)
+    bar_tick_text: list[str] | None = Field(default=None, max_length=400)
     label_text: list[str] | None = Field(default=None, max_length=400)
     label_size_pt: float | None = Field(default=None, gt=0, le=60, allow_inf_nan=False)
     label_colour: str | None = Field(default=None, pattern=_HEX)
