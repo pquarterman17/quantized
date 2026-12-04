@@ -47,7 +47,7 @@ from quantized.calc.figure_map3d_ext_render import figure_rc, render_ext_figure
 from quantized.calc.figure_map3d_layout import axes_3d, colorbar_axes, finish_3d
 from quantized.calc.figure_map3d_scatter import scatter_active
 from quantized.calc.figure_map_look import look_bar, look_centre, look_colormap, place_look_bar
-from quantized.calc.figure_map_marks import draw_marks
+from quantized.calc.figure_map_marks import draw_marks as _draw_marks
 from quantized.calc.figure_map_page import apply_page, page_cmap
 from quantized.calc.figure_map_polygon import check_polygon, draw_polygon
 from quantized.calc.figure_map_scalebar import check_scale_bar, draw_scale_bar
