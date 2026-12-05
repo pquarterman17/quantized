@@ -9,6 +9,7 @@ import { spatialCellStyling, type SpatialPanel } from "../../lib/multipanel";
 import { scalePanelAxes, type BandPlan } from "../../lib/panelBandScale";
 import type { AxisFormat } from "../../lib/types";
 import type { PixelRect } from "../../lib/panelLayout";
+import { frameReadyHook } from "./panelFrameDraw";
 import { scaleFromLog } from "../../lib/plotview";
 import type { PlotPayload } from "../../lib/plotdata";
 import { PATH_BUILDER_OPTS } from "../../lib/uplotPaths";
@@ -111,6 +112,7 @@ export function spatialPanelOpts(
   opts.cursor = { ...opts.cursor, sync: { ...opts.cursor.sync!, scales: [null, null] as unknown as [string, string], filters: { pub: () => false, sub: () => false } } };
   // the cell finds its plot again for a double-click on a curve (`spatialPanelHit`)
   opts.hooks = { ...opts.hooks, ready: [...(opts.hooks?.ready ?? []), (u) => void Object.assign(u.root, { qzPlot: u, qzIndex: i })] };
+  if (p.frame) opts.hooks = { ...opts.hooks, ready: [...(opts.hooks.ready ?? []), frameReadyHook(p.frame)] }; // its own frame (P91)
   // Only a panel that actually owns decoded legend content needs the
   // frame-variable bridge. Keeping it conditional leaves every other
   // spatial uPlot's plugin set byte-for-byte unchanged.

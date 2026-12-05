@@ -67,6 +67,7 @@ import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type Defa
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import type { FigurePageSpec, PagePanelSpec } from "./api";
 import type { FigureSpec, StatplotFigureSpec } from "./api/figures";
+import { FRAME_PT } from "./panelFrame";
 import { statPanelKey } from "./statPanelExport";
 import { withUnit } from "./unitDisplay";
 
@@ -367,6 +368,7 @@ export function buildSpatialPageRequest(
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
       ...(sharedX.has(i) ? { hide_x: true } : {}),
+      ...(p.frame ? { frame: { ...(p.frame.color ? { color: p.frame.color } : {}), width_pt: p.frame.width ?? FRAME_PT } } : {}),
       ...(p.pageLabels?.length
         ? {
             page_labels: p.pageLabels.map(({ text, u, v, figureId, index }) => {

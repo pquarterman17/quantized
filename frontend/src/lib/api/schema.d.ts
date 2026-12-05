@@ -15525,6 +15525,7 @@ export interface components {
              */
             col_span?: number;
             figure?: components["schemas"]["FigureRequest"] | null;
+            frame?: components["schemas"]["PanelFrameSpec"] | null;
             /**
              * Hide X
              * @default false
@@ -15640,6 +15641,19 @@ export interface components {
             x: number[];
             /** Y */
             y?: number[] | null;
+        };
+        /**
+         * PanelFrameSpec
+         * @description A frame of its own round a panel's plot area (calc.figure_page_polish.draw_panel_frame).
+         */
+        PanelFrameSpec: {
+            /** Color */
+            color?: string | null;
+            /**
+             * Width Pt
+             * @default 1
+             */
+            width_pt?: number;
         };
         /**
          * ParetoOptions
