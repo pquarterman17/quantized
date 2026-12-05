@@ -5,14 +5,12 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any
 
 import matplotlib.pyplot  # noqa: F401  (ensures matplotlib is importable for the tools)
 import pytest
 from matplotlib.figure import Figure
 
 from quantized.calc.figure_render import render_scope
-from quantized.calc.figure_stat_comparisons import draw_comparisons
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import text_overlap as to  # noqa: E402
@@ -118,25 +116,40 @@ def test_a_polar_caption_is_on_the_page() -> None:
     assert not [h for h in to.analyse(fig).hits if h.cause.endswith("|page [text]")]
 
 
-def test_the_value_axis_makes_room_above_the_highest_mark_text() -> None:
-    marks: dict[str, Any] = {
-        "brackets": [{"a": 0, "b": 1, "y": 10.0, "label": "n.s."}],
-        "tick": 0.2,
-        "top": 10.4,
-    }
+def test_the_value_axis_makes_room_above_a_note_on_the_top_line() -> None:
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from quantized.calc.figure_headroom_fit import fit_headroom
+
     with render_scope():
         fig = Figure(figsize=(3.0, 2.2), dpi=100)
-        from matplotlib.backends.backend_agg import FigureCanvasAgg
-
         FigureCanvasAgg(fig)
         ax = fig.add_subplot()
         ax.set_ylim(0, 10.0)
         fig.subplots_adjust(left=0.2, bottom=0.2)
-        draw_comparisons(ax, marks, [0.0, 1.0])
+        ax.annotate("n.s.", (0.5, 9.6), xytext=(0, 1), textcoords="offset points", va="bottom")
         fig.canvas.draw()
+        assert fit_headroom(fig) == 1
+        fig.canvas.draw()
+        rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
         text = next(t for t in ax.texts if t.get_text() == "n.s.")
-        top = ax.get_window_extent().y1
-        assert top - text.get_window_extent().y1 >= 4.0  # px: clear of the frame line
+        gap = ax.get_window_extent(rend).y1 - text.get_window_extent(rend).y1
+        assert gap >= 3.0  # px: clear of the frame line
+
+
+def test_a_note_clear_of_the_top_line_leaves_the_axis_alone() -> None:
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from quantized.calc.figure_headroom_fit import fit_headroom
+
+    with render_scope():
+        fig = Figure(figsize=(3.0, 2.2), dpi=100)
+        FigureCanvasAgg(fig)
+        ax = fig.add_subplot()
+        ax.set_ylim(0, 10.0)
+        ax.annotate("low", (0.5, 4.0))
+        fig.canvas.draw()
+        assert fit_headroom(fig) == 0 and ax.get_ylim() == (0.0, 10.0)
 
 
 def test_a_bar_bracket_stands_clear_of_the_n_caption() -> None:

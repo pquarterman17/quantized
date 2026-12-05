@@ -63,7 +63,7 @@ def _kept(cs: Any, rend: Any, dpi: float) -> list[int]:
         t = texts[i]
         bb = t.get_window_extent(rend)
         em = float(t.get_fontsize()) * dpi / 72.0
-        pad = em / 2.0
+        pad = 0.65 * em  # more than half an em: the labels move a little when they are re-placed
         box = (bb.x0 - pad, bb.y0 - pad, bb.x1 + pad, bb.y1 + pad)
         if any(
             min(box[2], o[2]) > max(box[0], o[0]) and min(box[3], o[3]) > max(box[1], o[1])

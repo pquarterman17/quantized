@@ -28,11 +28,9 @@ import math
 from collections.abc import Sequence
 from typing import Any
 
-import matplotlib
-
 from quantized.calc.figure_fonts import resolve_font
 
-__all__ = ["comparison_note", "draw_comparisons", "room_above"]
+__all__ = ["comparison_note", "draw_comparisons"]
 
 
 def comparison_note(comparisons: dict[str, Any] | None) -> str | None:
@@ -135,34 +133,3 @@ def draw_comparisons(
         lo, hi = ax.get_ylim()
         if float(top) > hi:
             ax.set_ylim(lo, float(top))
-    _room_above_text(ax, [float(b["y"]) for b in brackets] + [float(t["y"]) for t in letters], kw)
-
-
-_LINE = 1.3  # a text line is this many font sizes tall
-_ABOVE_PT = 5.0  # clear space the highest text keeps below the top frame line (point)
-
-
-def _room_above_text(ax: Any, ys: list[float], kw: dict[str, Any]) -> None:
-    size = kw["text"]["fontsize"]
-    small = 0.833 * float(matplotlib.rcParams["font.size"])  # matplotlib's "small"
-    room_above(ax, ys, float(size) if isinstance(size, int | float) else small, 1.0)
-
-
-def room_above(ax: Any, ys: list[float], pt: float, offset_pt: float) -> None:
-    """Widen the value axis so the highest mark's TEXT stands clear of the top frame line.
-
-    The layout (``top``) reserves a share of the value span for the text, which is less than the
-    text is tall in a small figure, so a label like ``n.s.`` sat on the frame line."""
-    if not ys:
-        return
-    height_pt = pt * _LINE + offset_pt + _ABOVE_PT  # the line, its offset and the clear space
-    frame = ax.get_position().height * ax.figure.get_figheight() * 72.0
-    share = height_pt / frame if frame > 0 else 0.0
-    if not 0.0 < share < 0.9:
-        return
-    lo, hi = ax.get_ylim()
-    if ax.get_yscale() != "linear" or hi < lo:
-        return
-    need = (max(ys) - lo * share) / (1.0 - share)  # the top at which that text just fits
-    if need > hi:
-        ax.set_ylim(lo, need)
