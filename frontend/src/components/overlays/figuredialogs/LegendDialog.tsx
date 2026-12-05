@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { effectiveChannels } from "../../../lib/plotdata";
+import { polarChannels } from "../../../lib/polar";
 import { nearestLegendCorner } from "../../../lib/plotview";
 import { withUnit } from "../../../lib/unitDisplay";
 import { addMoreLegend, newLegendRefusal } from "../../../store/moreLegends";
@@ -37,11 +38,12 @@ function FirstLegendDialog({ onClose }: { onClose: () => void }) {
     showLegend: s.showLegend, legendPos: s.legendPos, legendXY: s.legendXY, legendFrameXY: s.legendFrameXY, legendTitle: s.legendTitle,
     yKeys: s.yKeys, xKey: s.xKey, seriesOrder: s.seriesOrder, seriesLabels: s.seriesLabels, legendLook: s.legendLook,
     setShowLegend: s.setShowLegend, setLegendPos: s.setLegendPos, setLegendXY: s.setLegendXY,
-    setSeriesLabel: s.setSeriesLabel, recordHistory: s.recordHistory, legendFont: s.legendFont, statMode: s.statMode,
+    setSeriesLabel: s.setSeriesLabel, recordHistory: s.recordHistory, legendFont: s.legendFont, statMode: s.statMode, polarMode: s.polarMode,
   })));
   const channels = useMemo(
-    () => (active ? [...new Set(effectiveChannels(active.data, v.yKeys, v.xKey, active.channelRoles, v.seriesOrder))] : []),
-    [active, v.yKeys, v.xKey, v.seriesOrder],
+    // A polar plot lists the curves it draws, in its columns' order (`polarChannels`), not the X-Y plot's
+    () => (active ? [...new Set(v.polarMode ? polarChannels(v.yKeys, active.data.labels.length) : effectiveChannels(active.data, v.yKeys, v.xKey, active.channelRoles, v.seriesOrder))] : []),
+    [active, v.yKeys, v.xKey, v.seriesOrder, v.polarMode],
   );
   // The legend row's own default text: "label (unit)", as PlotLegend draws it.
   const own = (ch: number) => withUnit(active?.data.labels[ch] ?? `Series ${ch + 1}`, active?.data.units[ch]);

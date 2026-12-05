@@ -60,6 +60,8 @@ export type FigureDialog =
   /** The look of a violin or a strip group (by its name), and of the paired plot (one look for the whole plot). */
   | { kind: "statViolin" | "statStrip"; label: string }
   | { kind: "statPaired" }
+  /** The look of the significance brackets, stars and letters over a statistics plot of this type. */
+  | { kind: "statSig"; mode: "box" | "violin" | "strip" | "bar" }
   | null;
 
 /** `arrange`: the imported page is in Arrange panels (UI state, never saved; it lives here because the command that flips it is eager and this store already is). */

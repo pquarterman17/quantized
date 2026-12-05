@@ -51,7 +51,7 @@ export async function computeSampleDraw(mode: "qq" | "histogram" | "cdf", data: 
   if (mode === "qq") {
     const finite = finiteOf(data, o.valueCol);
     if (finite.length < 3) throw new Error("need ≥ 3 finite values");
-    return qqDraw(await statsQQ(finite, o.dist, o.qq), o.valueLabel, o.qq?.orientation);
+    return { ...qqDraw(await statsQQ(finite, o.dist, o.qq), o.valueLabel, o.qq?.orientation), ...(o.qq?.stats ? { stats: o.qq.stats } : {}) };
   }
   const hist = histOptsOf(o.extra);
   if (o.groups) return computeGroupHistogramDraw(o.groups, o.bins, o.valueLabel, 2, hist);

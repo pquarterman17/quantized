@@ -28,6 +28,10 @@ export interface PolarOptions {
   rLog?: boolean;
   /** Where the radius labels stand, in degrees counter-clockwise from 3 o'clock on the screen, or `"off"`; absent = 90 (top). */
   rLabelAt?: number | "off";
+  /** The unit of the angle column; absent = degrees. A file with radians here is a version-11 file (v0.46.0 would read them as degrees). */
+  unit?: "rad";
+  /** The unit the spoke labels are written in; absent = degrees, `"rad"` = fractions of pi (`radianLabel`). */
+  labelUnit?: "rad";
 }
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -46,6 +50,8 @@ export function readPolarOptions(raw: unknown): PolarOptions {
   if (o.rLog === true) out.rLog = true;
   if (o.rLabelAt === "off") out.rLabelAt = "off";
   else if (finite(o.rLabelAt) && o.rLabelAt >= 0 && o.rLabelAt < 360 && o.rLabelAt !== 90) out.rLabelAt = o.rLabelAt;
+  if (o.unit === "rad") out.unit = "rad";
+  if (o.labelUnit === "rad") out.labelUnit = "rad";
   return out;
 }
 
@@ -62,6 +68,10 @@ export interface PolarGeometry {
   rTicks: number[];
   /** The screen angle of the radius labels; null = none. */
   labelAt: number | null;
+  /** Degrees in one unit of the angle column: 1, or 180 / pi for radians. */
+  toDeg: number;
+  /** The spoke labels are written in radians. */
+  radians: boolean;
 }
 
 /** The ticks of a radius axis: every `step` from the centre, the decades of a log axis, else round numbers. */
@@ -98,11 +108,13 @@ export function resolvePolar(options: unknown, auto: readonly [number, number]):
     rLog: log,
     rTicks: radiusTicks(from, to, o.rStep, log),
     labelAt: o.rLabelAt === "off" ? null : (o.rLabelAt ?? 90),
+    toDeg: o.unit === "rad" ? 180 / Math.PI : 1,
+    radians: o.labelUnit === "rad",
   };
 }
 
-/** The screen angle (degrees counter-clockwise from 3 o'clock) of an angle in degrees. */
-export const screenAngle = (g: PolarGeometry, x: number): number => g.zero + g.sign * x;
+/** The screen angle (degrees counter-clockwise from 3 o'clock) of an angle of the angle column (degrees, or radians when `g.toDeg` says so). */
+export const screenAngle = (g: PolarGeometry, x: number): number => g.zero + g.sign * x * g.toDeg;
 
 /** A value's place on the radius, 0 at the centre and 1 at the rim, clamped; null where a log axis has no place for it. */
 export function radiusPlace(g: PolarGeometry, v: number): number | null {
@@ -117,11 +129,25 @@ export function radiusPlace(g: PolarGeometry, v: number): number | null {
   return t < 0 ? 0 : t > 1 ? 1 : t;
 }
 
-/** The text at a spoke: the angle that stands there. */
-export const angleLabel = (deg: number): string => `${deg}°`;
+/** An angle of `deg` degrees as a fraction of pi: 0, pi/6, pi/4, pi/3, pi/2, 2pi/3 ... The first denominator 1 to 12 that
+ *  names it exactly; an angle no such fraction names is written in radians to 3 significant digits (0.0175). The backend's
+ *  `figure_polar.radian_label` is the same rule; `tests/fixtures/wire/polar_options.json` pins both. */
+export function radianLabel(deg: number): string {
+  for (let q = 1; q <= 12; q++) {
+    const p = (deg * q) / 180;
+    if (Math.abs(p - Math.round(p)) > 1e-9) continue;
+    const n = Math.round(p);
+    if (n === 0) return "0";
+    return `${n === 1 ? "" : n}π${q === 1 ? "" : `/${q}`}`;
+  }
+  return String(Number(((deg * Math.PI) / 180).toPrecision(3)));
+}
+
+/** The text at a spoke: the angle that stands there, in degrees or (`radians`) as a fraction of pi. */
+export const angleLabel = (deg: number, radians = false): string => (radians ? radianLabel(deg) : `${deg}°`);
 
 /** The caption under the circle. */
-export const polarCaption = (): string => "angle (°)  ·  radius = value";
+export const polarCaption = (radians = false): string => `angle (${radians ? "rad" : "°"})  ·  radius = value`;
 
 /** The renderer's own fields for the options (`PolarFigureSpec`): only what differs from the canvas' default is sent, so an
  *  untouched polar plot posts the body it always did. */
@@ -130,6 +156,8 @@ export function polarWire(g: PolarGeometry): Record<string, unknown> {
   if (g.sign === -1) w.theta_direction = "cw";
   if (g.zero !== 0) w.theta_zero_deg = g.zero;
   if (g.stepDeg !== 45) w.theta_step_deg = g.stepDeg;
+  if (g.toDeg !== 1) w.theta_unit = "rad";
+  if (g.radians) w.theta_label_unit = "rad";
   if (g.rLog) w.r_scale = "log";
   if (g.labelAt !== 90) w.r_label_deg = g.labelAt === null ? "off" : g.labelAt;
   return w;

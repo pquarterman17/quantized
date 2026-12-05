@@ -13,6 +13,8 @@ rather than assumed here, so the two sides cannot disagree about it:
   or ``"cw"``;
 * ``zero`` -- where 0 sits: ``"E"`` (the canvas), ``"N"``, ``"W"``, ``"S"``; ``zero_deg``
   puts it at any screen angle (degrees counter-clockwise from east) and wins over ``zero``;
+* ``label_unit`` -- the unit the spoke labels are written in: ``"deg"`` (the canvas) or ``"rad"``,
+  fractions of pi (``radian_label``); the default caption names the same unit;
 * ``spoke_step_deg`` -- the angle between two spokes (the canvas: 45);
 * ``r_scale`` -- ``"linear"`` or ``"log"`` (the centre must then be positive; a value that
   is not positive has no place and breaks the line, as on the canvas);
@@ -35,6 +37,7 @@ Pure layer: ndarray in, bytes out; no fastapi/pydantic.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast
 
@@ -46,9 +49,12 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.figure import _plot_kwargs, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_marks import warn_marks_not_drawn
+from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.figure_text_fonts import apply_text_fonts
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 THETA_UNITS = ("deg", "rad")
@@ -61,6 +67,23 @@ SPOKE_STEP_DEG = 45.0
 CENTRE_LABEL_FMT = "{:.4g}"
 # The canvas' caption under the plot (PolarStageCore's `draw`).
 DEFAULT_CAPTION = "angle (\N{DEGREE SIGN})  \N{MIDDLE DOT}  radius = value"
+RADIAN_CAPTION = "angle (rad)  \N{MIDDLE DOT}  radius = value"
+
+
+def radian_label(deg: float) -> str:
+    """``deg`` degrees as a fraction of pi: 0, pi/6, pi/4 ... The first denominator 1 to 12
+    that names it exactly; any other angle is written in radians to 3 significant digits.
+    The canvas' ``polarOptions.radianLabel`` is the same rule
+    (``tests/fixtures/wire/polar_options.json``)."""
+    for q in range(1, 13):
+        p = deg * q / 180.0
+        if abs(p - round(p)) > 1e-9:
+            continue
+        n = round(p)
+        if n == 0:
+            return "0"
+        return f"{'' if n == 1 else n}\N{GREEK SMALL LETTER PI}{'' if q == 1 else f'/{q}'}"
+    return str(np.format_float_positional(float(f"{deg * math.pi / 180.0:.3g}"), trim="-"))
 
 
 def radial_range(series: Sequence[ArrayLike]) -> tuple[float, float]:
@@ -120,15 +143,43 @@ def _rim_label_inside(
     )
 
 
-def _validate(fmt: str, theta_unit: str, direction: str, zero: str) -> None:
+def _validate(
+    fmt: str, theta_unit: str, direction: str, zero: str, label_unit: str = "deg"
+) -> None:
     if fmt not in _FORMATS:
         raise ValueError(f"fmt must be one of {_FORMATS}")
     if theta_unit not in THETA_UNITS:
         raise ValueError(f"theta_unit must be one of {THETA_UNITS}")
+    if label_unit not in THETA_UNITS:
+        raise ValueError(f"label_unit must be one of {THETA_UNITS}")
     if direction not in DIRECTIONS:
         raise ValueError(f"direction must be one of {DIRECTIONS}")
     if zero not in _ZERO_SCREEN_DEG:
         raise ValueError(f"zero must be one of {tuple(_ZERO_SCREEN_DEG)}")
+
+
+def _draw_legend(
+    fig: Any, ax: PolarAxes, st: Any, legend: Mapping[str, Any] | None,
+    text_fonts: Mapping[str, Any] | None, lines: Sequence[Any],
+) -> None:
+    """The legend as the screen draws it (``legend``: the switch, a corner of the circle's frame, a
+    frame or figure fraction, a title; ``text_fonts["legend"]``: font and look). ``legend`` ``None``
+    is the plain polar figure: one outside right when there are two curves or more. ``auto``
+    stands outside to the right of the circle, where that legend has always stood."""
+    tag_series_slots(lines)
+    if legend is None:
+        if len(lines) > 1:
+            ax.legend(frameon=st.legend_box, fontsize=st.legend_font_size, loc="upper left",
+                      bbox_to_anchor=(1.05, 1.0))
+        return
+    spec = {**legend, "loc": "best" if legend.get("loc", "auto") == "auto" else legend["loc"]}
+    kw = legend_kwargs(fig, ax, st, spec, n_series=len(lines))
+    if kw is None:
+        return
+    if legend.get("loc", "auto") == "auto":
+        kw.update(loc="upper left", bbox_to_anchor=(1.05, 1.0))
+    draw_legend(ax, {"text_fonts": text_fonts}, kw)
+    apply_text_fonts(ax, text_fonts)
 
 
 def render_polar_figure(
@@ -136,6 +187,7 @@ def render_polar_figure(
     series: Sequence[tuple[str, ArrayLike]],
     *,
     theta_unit: str = "deg",
+    label_unit: str = "deg",
     direction: str = "ccw",
     zero: str = "E",
     zero_deg: float | None = None,
@@ -151,6 +203,8 @@ def render_polar_figure(
     fmt: str = "pdf",
     style: str = "default",
     series_styles: Sequence[Mapping[str, Any] | None] | None = None,
+    legend: Mapping[str, Any] | None = None,
+    text_fonts: Mapping[str, Any] | None = None,
     width_in: float | None = None,
     height_in: float | None = None,
     dpi: int | None = None,
@@ -166,7 +220,7 @@ def render_polar_figure(
     _plot_kwargs``); ``greyscale`` is the same print-safe ramp. Raises
     ``ValueError`` on an unknown format/unit/direction/zero or style, or an
     ``r_lim`` whose centre is not below its rim."""
-    _validate(fmt, theta_unit, direction, zero)
+    _validate(fmt, theta_unit, direction, zero, label_unit)
     if r_scale not in ("linear", "log"):
         raise ValueError("r_scale must be 'linear' or 'log'")
     if not 0.0 < spoke_step_deg <= 360.0:
@@ -193,6 +247,7 @@ def render_polar_figure(
         else:
             ax.set_theta_offset(np.radians(zero_deg))
         ax.set_theta_direction(1 if direction == "ccw" else -1)
+        drawn: list[Any] = []
         for i, (label, y) in enumerate(series):
             spec = series_styles[i] if series_styles and i < len(series_styles) else None
             # Clamped like the canvas' radiusNorm; NaN stays NaN (a line break).
@@ -200,7 +255,8 @@ def render_polar_figure(
             if r_scale == "log":  # no place for a value that is not positive: a line break
                 r = np.where(np.asarray(y, dtype=float) > 0, r, np.nan)
             kw = _plot_kwargs(st.line_width, st.marker_size, spec)
-            ax.plot(th, r, label=safe_mathtext_label(label), **kw)
+            (line,) = ax.plot(th, r, label=safe_mathtext_label(label), **kw)
+            drawn.append(line)
         if r_scale == "log":
             ax.set_rscale("log")
         ax.set_rlim(lo, hi)
@@ -224,18 +280,20 @@ def render_polar_figure(
             _rim_label_inside(ax, [float(t) for t in r_ticks if lo <= float(t) <= hi], hi, up, at)
         ax.set_rlabel_position(up)
         spokes = np.arange(0.0, 360.0 - 1e-9, spoke_step_deg)
-        ax.set_thetagrids(spokes, [f"{d:g}\N{DEGREE SIGN}" for d in spokes])
+        ax.set_thetagrids(
+            spokes,
+            [radian_label(d) if label_unit == "rad" else f"{d:g}\N{DEGREE SIGN}" for d in spokes],
+        )
         ax.grid(grid)
         if title:
             ax.set_title(safe_mathtext_label(title))
-        text = DEFAULT_CAPTION if caption is None else caption
+        default = RADIAN_CAPTION if label_unit == "rad" else DEFAULT_CAPTION
+        text = default if caption is None else caption
         if text:
             ax.set_xlabel(safe_mathtext_label(text))
         if r_label:
             ax.set_ylabel(safe_mathtext_label(r_label))
-        if len(series) > 1:
-            ax.legend(frameon=st.legend_box, fontsize=st.legend_font_size, loc="upper left",
-                      bbox_to_anchor=(1.05, 1.0))
+        _draw_legend(fig, ax, st, legend, text_fonts, drawn)
         fig.tight_layout()
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths

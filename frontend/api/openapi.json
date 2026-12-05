@@ -2627,6 +2627,32 @@
       "BoxRuleFields": {
         "description": "A box's quantile and whisker rule (``calc.box_rule``); unset fields are the default:\nlinear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.",
         "properties": {
+          "boxHi": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 50.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boxhi"
+          },
+          "boxLo": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 50.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boxlo"
+          },
           "hi": {
             "anyOf": [
               {
@@ -3772,13 +3798,10 @@
           },
           "rotation": {
             "default": 0,
-            "enum": [
-              0,
-              45,
-              90
-            ],
+            "maximum": 90.0,
+            "minimum": -90.0,
             "title": "Rotation",
-            "type": "integer"
+            "type": "number"
           },
           "tiered": {
             "default": false,
@@ -4470,6 +4493,16 @@
             "maxItems": 400,
             "title": "Letters",
             "type": "array"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SigLookFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "maxLength": 300,
@@ -22516,6 +22549,17 @@
             "title": "Grid",
             "type": "boolean"
           },
+          "legend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolarLegendSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The legend as the screen draws it; absent = one outside right when there are two curves or more."
+          },
           "polar_map": {
             "anyOf": [
               {
@@ -22622,6 +22666,16 @@
             "title": "Theta Direction",
             "type": "string"
           },
+          "theta_label_unit": {
+            "default": "deg",
+            "description": "Unit of the spoke labels: degrees, or fractions of pi (the caption follows).",
+            "enum": [
+              "deg",
+              "rad"
+            ],
+            "title": "Theta Label Unit",
+            "type": "string"
+          },
           "theta_step_deg": {
             "anyOf": [
               {
@@ -22674,6 +22728,67 @@
           }
         },
         "title": "PolarFigureSpec",
+        "type": "object"
+      },
+      "PolarLegendSpec": {
+        "description": "Where the polar legend stands and its title (the vocabulary of ``overrides.legend``).\nThe font and look ride ``text_fonts.legend``, as for every layout.",
+        "properties": {
+          "anchor": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "loc": {
+            "default": "auto",
+            "description": "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.",
+            "enum": [
+              "auto",
+              "upper right",
+              "upper left",
+              "lower right",
+              "lower left",
+              "axes",
+              "custom"
+            ],
+            "title": "Loc",
+            "type": "string"
+          },
+          "show": {
+            "default": true,
+            "description": "The plot's legend switch.",
+            "title": "Show",
+            "type": "boolean"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bold heading above the rows.",
+            "title": "Title"
+          }
+        },
+        "title": "PolarLegendSpec",
         "type": "object"
       },
       "PolarMapSpec": {
@@ -23513,6 +23628,21 @@
             ],
             "title": "Orientation",
             "type": "string"
+          },
+          "stats": {
+            "items": {
+              "enum": [
+                "mean",
+                "sd",
+                "n",
+                "ad",
+                "p"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Stats",
+            "type": "array"
           },
           "type": {
             "const": "qq",
@@ -26891,6 +27021,68 @@
           "sides"
         ],
         "title": "SideViolinOptions",
+        "type": "object"
+      },
+      "SigLookFields": {
+        "description": "The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);\nnull fields are the plain look (the plot's font, black, 1 pt).",
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "line_width": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Width"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "title": "SigLookFields",
         "type": "object"
       },
       "SigopRequest": {
