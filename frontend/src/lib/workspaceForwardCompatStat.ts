@@ -29,6 +29,8 @@
 // RULE, sub-group row, colour-legend entries and bound significance stars; read live, `components/Stage/statLiveText.ts`, `statPageMarks.ts`): SAFE-DROP,
 // checked against `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts`: rc3's cleanDist2Extra drops unknown keys, so an older app draws the column
 // names in one colour per box with no legend or stars and loses nothing else (the same rows, boxes and values; a plainer figure, never a wrong one). Not gated.
+// NEW VALUES of `labelRow` (`units`, `row:<n>`, set from the box popup's Labels tab on any dataset): v0.46.0's `cleanDist2Extra` accepts only `comments` / `long_name` and
+// drops `labelRow` AND `labelPrefix` for any other value (`git show v0.46.0:frontend/src/lib/statDist2Extra.ts`), so it draws the column names: SAFE-DROP, no new key.
 
 import type { StatMarks, StatPicks } from "./plotviewSanitize";
 import type { V034Class } from "./workspaceForwardCompat";

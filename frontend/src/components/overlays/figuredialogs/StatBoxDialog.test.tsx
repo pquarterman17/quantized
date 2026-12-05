@@ -142,4 +142,25 @@ describe("Box look popup", () => {
     expect(useApp.getState().statPicks.dist2Extra).toEqual({ groupRow: "comments", groupPitch: 0.8 });
     expect(useApp.getState().history).toHaveLength(1); // one undo step for the look and the pitch
   });
+
+  it("names the boxes by a label row: one undo step, saved on the page's own fields, and off for a grouped plot with the reason", () => {
+    const ds = { id: "d1", name: "d", data: { time: [0, 1], values: [[1, 2], [3, 4]], labels: ["a", "b"], units: ["mV", "A"], metadata: {} } };
+    useApp.setState({ datasets: [ds], activeId: "d1" } as never);
+    useFigureDialog.setState({ open: { kind: "statBox", label: "B" } });
+    const { unmount } = render(<FigureDialogs />);
+    fireEvent.click(screen.getByRole("tab", { name: "Labels" }));
+    expect(screen.getByLabelText("Label prefix")).toBeDisabled(); // no row chosen yet
+    field("Label row under the axis", "units");
+    field("Label prefix", "unit: ");
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(useApp.getState().statPicks.dist2Extra).toEqual({ labelRow: "units", labelPrefix: "unit: " });
+    expect(useApp.getState().history).toHaveLength(1);
+    unmount();
+    useApp.setState({ statPicks: { cols: { group: 0 } } } as never);
+    useFigureDialog.setState({ open: { kind: "statBox", label: "B" } });
+    render(<FigureDialogs />);
+    fireEvent.click(screen.getByRole("tab", { name: "Labels" }));
+    expect(screen.getByLabelText("Label row under the axis")).toBeDisabled();
+    expect(screen.getByText("A plot grouped by a column names its boxes by group.")).toBeInTheDocument();
+  });
 });

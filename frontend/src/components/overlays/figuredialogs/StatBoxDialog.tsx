@@ -10,6 +10,7 @@ import { useState } from "react";
 import { ALL_GROUPS, levelKey, normalizeBoxLooks, type BoxLook, type BoxLooks } from "../../../lib/boxLook";
 import { resolveToHex } from "../../../lib/color";
 import { seriesColor } from "../../../lib/seriesStyleCycle";
+import { statLabelChoices } from "../../../lib/statLabelChoices";
 import { useApplySession } from "../../../lib/useApplySession";
 import { setStatMarks, setStatPicks } from "../../../store/statLevelOptions";
 import { useApp } from "../../../store/useApp";
@@ -18,11 +19,12 @@ import ApplyButtons from "./ApplyButtons";
 import { ConnectTab, CurveTab } from "./StatBoxConnectTab";
 import { MarksTab } from "./StatBoxMarksTab";
 import { PointsTab } from "./StatBoxPointsTab";
+import { LabelsTab, type LabelRule } from "./StatBoxLabelsTab";
 import { SpacingTab } from "./StatBoxSpacingTab";
 import { BoxTab, WhiskersTab } from "./StatBoxTabs";
 import PopupTabs from "./PopupTabs";
 
-const TABS = ["Box", "Whiskers", "Marks", "Points", "Connect", "Curve", "Spacing"] as const;
+const TABS = ["Box", "Whiskers", "Marks", "Points", "Connect", "Curve", "Spacing", "Labels"] as const;
 type Tab = (typeof TABS)[number];
 
 /** `look` with `patch` laid over it; a key set to undefined is removed. */
@@ -40,6 +42,8 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
   const [scope, setScope] = useState<"group" | "all">("group");
   const [drafts, setDrafts] = useState<{ group: BoxLook; all: BoxLook }>({ group: all0[key] ?? {}, all: all0[ALL_GROUPS] ?? {} });
   const [pitch, setPitch] = useState<number | undefined>(picks.dist2Extra?.groupPitch);
+  const [rule, setRule] = useState<LabelRule>({ row: picks.dist2Extra?.labelRow ?? "", prefix: picks.dist2Extra?.labelPrefix ?? "" });
+  const data = useApp((s) => s.datasets.find((d) => d.id === s.activeId)?.data);
   const [tab, setTab] = useState<Tab>("Box");
   const inSession = useApplySession("box look");
   const base = resolveToHex(seriesColor(0)) ?? "#8b5cf6";
@@ -55,10 +59,13 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
     }
     inSession(() => {
       setStatMarks("box", { seriesLooks: Object.keys(next).length ? next : undefined }, "change box look");
-      if (pitch !== picks.dist2Extra?.groupPitch) {
+      if (pitch !== picks.dist2Extra?.groupPitch || rule.row !== (picks.dist2Extra?.labelRow ?? "") || rule.prefix !== (picks.dist2Extra?.labelPrefix ?? "")) {
         setStatPicks((p) => {
-          const { groupPitch: _old, ...rest } = p.dist2Extra ?? {};
-          const dist2Extra = pitch === undefined ? rest : { ...rest, groupPitch: pitch };
+          const { groupPitch: _old, labelRow: _row, labelPrefix: _prefix, ...rest } = p.dist2Extra ?? {};
+          const dist2Extra = {
+            ...rest, ...(pitch === undefined ? {} : { groupPitch: pitch }),
+            ...(rule.row ? { labelRow: rule.row, ...(rule.prefix ? { labelPrefix: rule.prefix } : {}) } : {}),
+          };
           return { ...p, dist2Extra: Object.keys(dist2Extra).length ? dist2Extra : undefined };
         }, "change box look");
       }
@@ -95,6 +102,7 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
             setGap={(v) => setDrafts((d) => ({ ...d, all: merged(d.all, { gap: v }) }))}
           />
         )}
+        {tab === "Labels" && <LabelsTab rule={rule} setRule={setRule} choices={statLabelChoices(data)} why={picks.cols?.group != null ? "A plot grouped by a column names its boxes by group." : null} />}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
         <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} />
