@@ -28,7 +28,7 @@ import type { StatDrawData } from "./statRender";
 import { slotPlan } from "./statRenderSlots";
 import { curveExtents } from "./statCurveExtent";
 import { GAP_EM, LABEL_EM, occupiedSlots, raiseClear, type Item } from "./statStackRule";
-import { SIG_LINE_EM, SIG_REFERENCE_AXIS_PT, sigLookWire, type SigLook } from "../../lib/sigLook";
+import { SIG_LINE_EM, SIG_REFERENCE_AXIS_PT, SIG_STACK_REFERENCE_AXIS_PT, sigLookWire, type SigLook } from "../../lib/sigLook";
 
 export type CategoricalDraw = Extract<StatDrawData, { mode: "box" | "strip" | "violin" | "bar" }>;
 
@@ -126,7 +126,7 @@ export function layoutMetrics(d: CategoricalDraw, look?: SigLook) {
   const textH = look?.size === undefined ? TEXT * s : Math.max(TEXT * s, ((look.size * SIG_LINE_EM) / SIG_REFERENCE_AXIS_PT) * s);
   const step = look?.size === undefined && look?.tip === undefined ? STEP * s : Math.max(STEP * s, textH + tick + 0.01 * s);
   // a bar's "n=" caption stands above its error bar: every look leaves it room (a line of text and its gap), so the tips and letters do not land on it
-  const em = (((look?.size ?? 9)) / SIG_REFERENCE_AXIS_PT) * s;
+  const em = (((look?.size ?? 9)) / (look?.size === undefined ? SIG_STACK_REFERENCE_AXIS_PT : SIG_REFERENCE_AXIS_PT)) * s; // a size the user typed keeps its own reference
   const caption = d.mode === "bar" && d.showN !== false ? (LABEL_EM + GAP_EM) * em : 0;
   return { s, gap, tick, textH, step, caption, em, px: look?.size === undefined ? 11 : look.size * (4 / 3), bracketGap: Math.max(gap, tick) + caption };
 }

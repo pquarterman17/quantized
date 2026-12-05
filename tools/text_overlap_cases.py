@@ -306,10 +306,12 @@ def _marks(w: float, h: float) -> dict[str, Any]:
         comparisons={
             "note": "Tukey HSD (all pairs, p adjusted), familywise alpha = 0.05; * p<0.05 ** p<0.01 *** p<0.001",
             "brackets": [
-                {"a": 0, "b": 1, "y": 9.0, "label": "***"},
-                {"a": 1, "b": 2, "y": 10.5, "label": "****"},
-                {"a": 0, "b": 2, "y": 12.0, "label": "n.s."},
+                {"a": 0, "b": 1, "y": 3.39048, "label": "***"},
+                {"a": 1, "b": 2, "y": 3.69048, "label": "****"},
+                {"a": 0, "b": 2, "y": 4.224312, "label": "**"},
             ],
+            "tick": 0.06032,
+            "top": 4.749096,
         },
     )
 
@@ -391,10 +393,12 @@ CASES.update(
                 comparisons={
                     "note": "Tukey HSD",
                     "brackets": [
-                        {"a": 0, "b": 1, "y": 9.2, "label": "***"},
-                        {"a": 1, "b": 2, "y": 14.0, "label": "****"},
-                        {"a": 0, "b": 2, "y": 15.1, "label": "**"},
+                        {"a": 0, "b": 1, "y": 10.820096, "label": "***"},
+                        {"a": 1, "b": 2, "y": 15.620096, "label": "****"},
+                        {"a": 0, "b": 2, "y": 18.066944, "label": "**"},
                     ],
+                    "tick": 0.27648,
+                    "top": 20.47232,
                 },
             ),
         ),
