@@ -41,6 +41,13 @@ class HintLocator(Locator):
         )
         self.accepted: bool | None = None
 
+    def fall_back_to(self, locator: Locator) -> None:
+        """The spacing used when the screen's increment does not fit (a calendar or clock axis: its
+        own round steps, not matplotlib's 5000 s)."""
+        self._auto = locator
+        if self.axis is not None:
+            locator.set_axis(self.axis)
+
     def set_axis(self, axis: Any) -> None:
         super().set_axis(axis)
         self._multiple.set_axis(axis)

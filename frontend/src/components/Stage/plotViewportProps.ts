@@ -14,6 +14,9 @@ import type { Accent, AnchorEditBridge, PeakWizardEditBridge, Theme } from "../.
 export interface PlotViewportProps
   extends Omit<BuildOptsArgs, "width" | "height" | "peakWizardEdit" | "anchorEdit" | "xLim" | "yLim"> {
   displayPayload: PlotPayload | null;
+  /** A cell of a panel window: fits the built options to the cell (titles, then numbers, left out when it is too small: `lib/cellBandFit`), and says when a resize changes that. */
+  fitOpts?: (width: number, height: number, opts: uPlot.Options) => uPlot.Options;
+  fitStepped?: (width: number, height: number, width0: number, height0: number) => boolean;
   /** Line of fit / smoother / density ellipse (`PlotView.overlays`); null/absent = off. */
   overlays?: PlotOverlays | null;
   /** The point labels' shared layout (`usePointLabelLayout`); absent = none. */

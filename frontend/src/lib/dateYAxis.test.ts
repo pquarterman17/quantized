@@ -63,7 +63,8 @@ describe("a date column on the left Y axis", () => {
     u.redraw();
     const axis = u.axes[1] as unknown as { _values: (string | null)[]; _splits: number[] };
     expect(axis._values.length).toBeGreaterThan(2);
-    expect(axis._values.every((v) => !v || /2026/.test(v))).toBe(true);
+    expect(axis._values.find((v) => v)).toMatch(/2026/); // the date once, on the first label
+    expect(axis._values.every((v) => !v || /2026|^\d\d:\d\d/.test(v))).toBe(true);
     expect(u.data[1][2]).toBeNull(); // the missing cell stays a gap
     const plain = buildOpts({ ...buildColumns(d, null, null, [1]) }, { ...ARGS, yFmt: { mode: "auto", digits: 2 } });
     expect(plain.scales?.y?.time).toBe(false);

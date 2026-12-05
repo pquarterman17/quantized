@@ -24,8 +24,10 @@ choice, not a data edit.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
+from quantized.calc.axis_categories import XAxisKind
 from quantized.calc.figure_bar_kinds import percent_title
 from quantized.calc.figure_excluded import EXCLUDED_SUFFIX
 from quantized.calc.figure_labels import series_display_name, shared_axis_title
@@ -126,6 +128,15 @@ def apply_offset_disclosure_to_renames(
         if i < len(legends) and legends[i] is not None and i < len(log_offsets)
         else name
         for i, name in enumerate(names)
+    ]
+
+
+def y_title_series(series: Sequence[PlotSeries], kind: XAxisKind) -> list[PlotSeries]:
+    """The left-axis curves as the Y title reads them: on a date or clock Y their raw "s" is no
+    unit of its ticks (as on X, ``x_title_unit``). The legend keeps its own names."""
+    hide = kind.is_datetime or kind.is_clock
+    return [
+        replace(s, unit="") if hide and s.axis == 0 and s.unit == "s" else s for s in series
     ]
 
 

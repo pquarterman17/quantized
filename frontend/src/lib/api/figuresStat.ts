@@ -122,6 +122,7 @@ export interface StatplotFigureSpec {
   jitter_width?: number | null;
   summary?: "none" | "mean" | "median" | null;
   error_bars?: "none" | "sd" | "se" | "ci95" | null;
+  ci_level?: number | null; // percent, for "ci95"; absent: 95
   box_rule?: BoxRule | null; // a box's quartile and whisker rule (lib/boxRule), absent: the default
   axis_style?: CategoryAxisStyleWire | null;
   /** Per group: the connect-means line lifts BEFORE it (a hidden empty level
@@ -150,7 +151,7 @@ export interface StatplotFigureSpec {
   /** Item 20: `kind: "marginal"` (`data` = `[xs, ys]`) draws a histogram / box / rug on each axis;
    *  `kind: "ridgeline"` (`data` = one list per group) takes the row overlap and KDE bandwidth. */
   marginal?: {
-    kind: "histogram" | "box" | "rug";
+    kind: "histogram" | "box" | "rug" | "density" | "violin";
     /** Opt-in encodings, one value per complete row (`calc.statplots_marginal`): a group split
      *  (ids + names), a colour column, a size column. A group split and a colour column are exclusive. */
     group?: number[];
@@ -196,6 +197,10 @@ export interface CategoryAxisStyleWire {
   /** "auto": the figure applies the wrap-or-rotate rule in its own geometry
    *  (`calc.figure_category_axis.fit_category_labels`). */
   fit?: "auto" | null;
+  /** The group table under the axis: the strings the canvas prints (`lib/axisTable`). */
+  table?: { rows: { label: string; cells: string[] }[] };
+  /** Group brackets under a two-tier axis instead of separators. */
+  brackets?: boolean;
 }
 
 /** Render a statistical plot (box/violin/Q-Q/histogram) server-side

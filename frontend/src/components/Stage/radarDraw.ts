@@ -138,8 +138,11 @@ export function drawRadar(
   // Spoke names, outside the rim, by the side the spoke points to.
   ctx.fillStyle = ink;
   ctx.font = monoFont(px);
+  const kept: ReturnType<typeof nameBox>[] = []; // names thin out where they would stand on each other (many spokes)
   for (let k = 0; k < g.n; k++) {
     const b = nameBox(k, lay.R);
+    if (kept.some((o) => b.x0 < o.x1 + 2 && b.x1 > o.x0 - 2 && b.top < o.bottom && b.bottom > o.top)) continue;
+    kept.push(b);
     ctx.textAlign = b.align;
     ctx.textBaseline = "middle";
     b.ls.forEach((l, i) => ctx.fillText(l, b.x, b.y0 + i * lineH));

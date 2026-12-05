@@ -12,7 +12,7 @@ import type { StatMarksByMode } from "./plotviewSanitize";
 const source: StatMarksByMode = {
   box: {
     points: "all", jitterWidth: 0.4, summary: "mean", errorBars: "sd", labelRotation: 45, boxRule: { whisker: "sd" },
-    seriesLooks: { "*": { fillColor: "#112233" }, A: { edgeWidth: 2 } }, sigLook: { size: 9 },
+    seriesLooks: { "*": { fillColor: "#112233" }, A: { edgeWidth: 2 } }, sigLook: { size: 9 }, tierBrackets: true,
     comparisons: "brackets", compareMethod: "dunnett", compareControl: "A", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } },
   },
   violin: { errorBars: "column" }, // a column read and nothing else: no look
@@ -30,7 +30,7 @@ describe("what is captured", () => {
     expect(Object.keys(look).sort()).toEqual(["box", "paired"]);
     expect(look.box).toEqual({
       points: "all", jitterWidth: 0.4, summary: "mean", errorBars: "sd", labelRotation: 45, boxRule: { whisker: "sd" },
-      seriesLooks: { "*": { fillColor: "#112233" }, A: { edgeWidth: 2 } }, sigLook: { size: 9 },
+      seriesLooks: { "*": { fillColor: "#112233" }, A: { edgeWidth: 2 } }, sigLook: { size: 9 }, tierBrackets: true,
     });
   });
   it("a plot nobody styled captures nothing: the format has no key and equals the old one", () => {

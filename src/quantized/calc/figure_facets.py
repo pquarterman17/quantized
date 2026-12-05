@@ -473,7 +473,7 @@ def render_categorical_facets_figure(
         for ax, (label, groups, series, vals, errs, cnts, raw_groups, bar_marks, p) in cat_rows:
             outer = _draw_categorical_bars(
                 ax, groups, series, vals, errs, stacked, cnts, axis_style, raw_groups, bar_marks,
-                p.get("colors"), p.get("palette"), None, p.get("series_looks"),
+                p.get("colors"), p.get("palette"), None, p.get("series_looks"), p.get("geometry"),
             )
             panel_hint(ax, outer)
             ax.set_title(label, fontsize=st.font_size)

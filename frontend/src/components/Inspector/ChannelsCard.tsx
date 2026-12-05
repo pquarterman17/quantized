@@ -13,6 +13,7 @@ import { describeLabelRow, labelRows, labelsFromRow, type LabelRow } from "../..
 import { effectiveYError } from "../../lib/errorRoles";
 import { channelModelingType } from "../../lib/modeling";
 import { defaultDenseChannels } from "../../lib/plotdata";
+import { DATE_Y1_ONLY, isTimeColumn } from "../../lib/dateYAxes";
 import { MAX_EXTRA_Y } from "../../lib/multiY";
 import { setSeriesYAxis } from "../../lib/multiYEdit";
 import type { ChannelRole, Dataset, ModelingType } from "../../lib/types";
@@ -225,14 +226,15 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
             ]}
           />
         );
+        const timeOnly = axisOf(i) === 1 && isTimeColumn(active, i); // a date or a time of day: the left Y only
         const axisSelect = (
           <Select
             style={{ flex: "0 0 auto", width: 64 }}
             aria-label={`${lab} Y axis`}
-            disabled={!visible}
+            disabled={!visible || timeOnly}
             value={String(axisOf(i))}
             onChange={(e) => moveAxis(i, Number(e.target.value))}
-            title="The Y axis this series is drawn on: Y1 left, Y2 right, Y3 and up further right, each pushed out one slot (Plot ▸ Y Axis Settings… sets each one's range, scale, title and color)"
+            title={timeOnly ? `Y1: ${DATE_Y1_ONLY}` : "The Y axis this series is drawn on: Y1 left, Y2 right, Y3 and up further right, each pushed out one slot (Plot ▸ Y Axis Settings… sets each one's range, scale, title and color)"}
             options={axisChoices.map((n) => ({ value: String(n), label: n - 3 === yAxes.length ? `+Y${n}` : `Y${n}` }))}
           />
         );

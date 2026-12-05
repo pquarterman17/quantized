@@ -81,3 +81,18 @@ def test_a_date_y_on_the_second_axis_is_not_the_left_axis(monkeypatch: pytest.Mo
     body = _body({"time_columns": {"Stamp": "datetime"}}, [1, 0], y2_keys=[0])
     labels = _labels(_axes(monkeypatch, body))
     assert labels and not any("2026-" in lbl for lbl in labels), labels  # the left axis holds Temp
+
+
+def test_a_clock_or_date_y_title_has_no_raw_seconds_unit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The importers' "s" is no unit of a clock's or a date's ticks (the screen's title agrees);
+    a number keeps its unit, and a title the user typed is never touched."""
+
+    def title(meta: dict[str, Any], keys: list[int], **extra: Any) -> str:
+        body = _body(meta, keys, **extra)
+        body["dataset"]["units"] = ["s", "C", "s"]
+        return str(_axes(monkeypatch, body).get_ylabel())
+
+    assert title({"time_columns": {"At": "clock"}}, [2]) == "At"
+    assert title({"time_columns": {"Stamp": "datetime"}}, [0]) == "Stamp"
+    assert title({}, [2]) == "At (s)"
+    assert title({"time_columns": {"At": "clock"}}, [2], y_label="Clock (s)") == "Clock (s)"

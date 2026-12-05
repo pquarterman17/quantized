@@ -367,27 +367,20 @@ def test_date_mode_degrades_to_blank_on_out_of_range_epoch(bad: float) -> None:
         plt.close(fig)
 
 
-def test_date_tick_pattern_tracks_the_increment() -> None:
-    """The export formatter must resolve dates at the DRAWN tick spacing.
+def test_date_tick_text_tracks_the_ticks_drawn() -> None:
+    """The export's text follows the ticks' own spacing, as the screen's does."""
+    from quantized.calc.date_tick_text import date_tick_texts
 
-    A fixed template printed one repeated label on a sub-day axis and a
-    day-ambiguous wall clock on a multi-day one. Mirrors the frontend's
-    `dateTickFormatter` table — the two engines must agree or an exported
-    figure reads differently from the plot it was composed in.
-    """
-    from quantized.calc.figure_ticks import _date_tick_pattern
-
-    # No increment available: the historical shapes are preserved exactly.
-    assert _date_tick_pattern("date", 0) == "%Y-%m-%d"
-    assert _date_tick_pattern("time", 0) == "%H:%M:%S"
-    assert _date_tick_pattern("datetime", 0) == "%Y-%m-%d %H:%M"
-
-    # Hourly ticks on a date axis must gain a clock, or they all read alike.
-    assert "%H:%M" in _date_tick_pattern("date", 3_600)
+    day = 86_400.0
+    t0 = 1_772_323_200.0  # 2026-03-01 00:00 UTC
+    # Hourly ticks on a date axis gain a clock, the date once; they never all read alike.
+    hourly = date_tick_texts([t0 + 9 * 3600, t0 + 10 * 3600, t0 + 11 * 3600], "date")
+    assert hourly == ["2026-03-01 09:00", "10:00", "11:00"]
     # Sub-minute ticks need seconds.
-    assert "%S" in _date_tick_pattern("datetime", 30)
-    # Daily ticks on a time axis must gain the calendar date.
-    assert "%Y-%m-%d" in _date_tick_pattern("time", 86_400)
+    assert date_tick_texts([t0, t0 + 30], "datetime") == ["2026-03-01 00:00:00", "00:00:30"]
+    # Daily ticks on a time axis read as dates; ticks all at midnight carry no 00:00.
+    assert date_tick_texts([t0, t0 + day], "time") == ["2026-03-01", "2026-03-02"]
+    assert date_tick_texts([t0, t0 + 5 * day], "datetime") == ["2026-03-01", "2026-03-06"]
 
 
 def test_date_axis_labels_are_unique_across_a_sub_day_span() -> None:

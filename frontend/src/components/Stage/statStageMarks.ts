@@ -80,8 +80,8 @@ export function withNestLabel(d: StatDrawData, nestLabel: string | null): StatDr
  *  includes the connect-means line: each panel joins its own means, and the
  *  faceted export draws it per panel (`show_connect_means`, `connect_breaks`). */
 export function facetMarks(r: ResolvedStatMarks): ResolvedStatMarks {
-  if (!r.boxLooks && !r.modeLooks) return r;
-  const { boxLooks: _flatOnly, modeLooks: _flatToo, ...panel } = r; // plan item 53: the looks and spacing of boxes are a flat plot's; a facet panel (and its export) keep the plain box
+  if (!r.boxLooks && !r.modeLooks && !r.axisTable) return r;
+  const { boxLooks: _flatOnly, modeLooks: _flatToo, axisTable: _noTable, ...panel } = r; // plan item 53: the looks and spacing of boxes and the group table are a flat plot's; a facet panel (and its export) keep the plain box
   return panel;
 }
 

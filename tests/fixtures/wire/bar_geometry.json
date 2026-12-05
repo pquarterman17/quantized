@@ -1,5 +1,5 @@
 {
- "_doc": "The bars of one category of a statistics bar chart, in slots (a bar's centre from the slot's centre, and its width): the canvas (frontend/src/lib/barGeometry.ts, drawn by statRenderBar and hit by statBarHit) and the export (calc/figure_bar_geometry.py, drawn by figure_categorical) both read this rule. cluster 0.8 of the slot, each bar 0.85 of its share, a stack one bar of 0.68; the cap is 0.06 of the slot. Origin's picture of `zongdanbai` (three series): the bars span 0.81 of a slot.",
+ "_doc": "The bars of one category of a statistics bar chart, in slots (a bar's centre from the slot's centre, and its width): the canvas (frontend/src/lib/barGeometry.ts, drawn by statRenderBar and hit by statBarHit) and the export (calc/figure_bar_geometry.py, drawn by figure_categorical) both read this rule. cluster 0.8 of the slot, each bar 0.85 of its share, a stack one bar of 0.68; the cap is 0.06 of the slot. Origin's picture of `zongdanbai` (three series): the bars span 0.81 of a slot. `rule_cases`: a chosen bar width and gap (plan item 53, S58): `cluster` is the share of the slot the bars take together, `fill` the share of its own part each bar fills; worked by hand (share = cluster / n, width = share * fill, offsets (i - (n-1)/2) * share). `percent`: the request's `bar_width` / `bar_gap` (percent; null = the default 80 / 15) as `cluster` / `fill`.",
  "cluster": 0.8,
  "fill": 0.85,
  "cap": 0.06,
@@ -76,6 +76,87 @@
      "offset": 0.0,
      "width": 0.68
     }
+   ]
+  }
+ ],
+ "rule_cases": [
+  {
+   "n_series": 2,
+   "stacked": false,
+   "cluster": 0.6,
+   "fill": 1.0,
+   "bars": [
+    {
+     "offset": -0.15,
+     "width": 0.3
+    },
+    {
+     "offset": 0.15,
+     "width": 0.3
+    }
+   ]
+  },
+  {
+   "n_series": 3,
+   "stacked": false,
+   "cluster": 1.0,
+   "fill": 0.5,
+   "bars": [
+    {
+     "offset": -0.3333333333333333,
+     "width": 0.16666666666666666
+    },
+    {
+     "offset": 0.0,
+     "width": 0.16666666666666666
+    },
+    {
+     "offset": 0.3333333333333333,
+     "width": 0.16666666666666666
+    }
+   ]
+  },
+  {
+   "n_series": 3,
+   "stacked": true,
+   "cluster": 0.5,
+   "fill": 0.5,
+   "bars": [
+    {
+     "offset": 0.0,
+     "width": 0.25
+    }
+   ]
+  }
+ ],
+ "percent": [
+  {
+   "bar_width": null,
+   "bar_gap": null,
+   "rule": null
+  },
+  {
+   "bar_width": 60,
+   "bar_gap": 0,
+   "rule": [
+    0.6,
+    1.0
+   ]
+  },
+  {
+   "bar_width": null,
+   "bar_gap": 30,
+   "rule": [
+    0.8,
+    0.7
+   ]
+  },
+  {
+   "bar_width": 100,
+   "bar_gap": 90,
+   "rule": [
+    1.0,
+    0.1
    ]
   }
  ]
