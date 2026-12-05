@@ -31,6 +31,7 @@ from datetime import UTC, datetime
 from quantized.csv_safe import neutralize_formula
 from quantized.heavy_import import heavy_imports
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
+from quantized.io.table_looks import ExportLooks, apply_looks
 
 __all__ = [
     "COLUMN_KINDS",
@@ -98,6 +99,16 @@ class ExportNote:
 
 
 @dataclass(frozen=True)
+class ExportLabelRow:
+    """One more header row (a user parameter such as Temperature): one text cell per exported
+    column, written under the Comments row. ``name`` is the row's caption in the app and is not
+    written, as the Units and Comments rows carry none."""
+
+    name: str
+    cells: Sequence[str]
+
+
+@dataclass(frozen=True)
 class ExportSheet:
     """One sheet: a name (the Excel tab) and its columns, left to right."""
 
@@ -111,6 +122,11 @@ class ExportSheet:
     preamble: Sequence[str] = ()
     #: Cell notes, written as ``.xlsx`` comments (ignored by CSV and TSV).
     notes: Sequence[ExportNote] = ()
+    #: Fill, font colour, bold, italic, alignment (``io/table_looks.py``); ``.xlsx`` only.
+    looks: ExportLooks | None = None
+    #: Further header rows below the Comments row, in order (CSV, TSV, Excel and PDF). Empty for the
+    #: app's default exports, which are then unchanged byte for byte.
+    label_rows: Sequence[ExportLabelRow] = ()
 
 
 def _check(sheet: ExportSheet) -> int:
@@ -126,6 +142,14 @@ def _check(sheet: ExportSheet) -> int:
                 f"sheet {sheet.name!r}: a note points outside the table "
                 f"(row {n.row}, column {n.col})"
             )
+    for lr in sheet.label_rows:
+        if len(lr.cells) != len(sheet.columns):
+            raise ValueError(
+                f"sheet {sheet.name!r}: label row {lr.name!r} has {len(lr.cells)} cells "
+                f"for {len(sheet.columns)} columns"
+            )
+    if sheet.looks:
+        sheet.looks.check(next(iter(rows)), len(sheet.columns))
     for c in sheet.columns:
         if c.kind not in COLUMN_KINDS:
             raise ValueError(f"column {c.name!r}: unknown kind {c.kind!r}")
@@ -223,13 +247,14 @@ def _cell_text(column: ExportColumn, value: float | str | None, date_only: bool 
 
 
 def _header_rows(sheet: ExportSheet) -> list[list[str]]:
-    """The Long Name row, the Units row when any column has a unit, and the Comments row
-    when any column has a comment."""
+    """The Long Name row, the Units row when any column has a unit, the Comments row
+    when any column has a comment, then each label row."""
     rows = [[neutralize_formula(c.name) for c in sheet.columns]]
     if any(c.unit for c in sheet.columns):
         rows.append([neutralize_formula(c.unit) for c in sheet.columns])
     if any(c.comment for c in sheet.columns):
         rows.append([neutralize_formula(c.comment) for c in sheet.columns])
+    rows.extend([neutralize_formula(cell) for cell in lr.cells] for lr in sheet.label_rows)
     return rows
 
 
@@ -298,6 +323,10 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
         for n in sheet.notes:  # the cell its data landed in, below the header rows
             cell = ws.cell(row=first + n.row, column=n.col + 1)
             cell.comment = Comment(_xlsx_text(n.text), _NOTE_AUTHOR)
+        if sheet.looks:
+            with heavy_imports("openpyxl", "openpyxl.styles"):
+                from openpyxl import styles
+            apply_looks(ws, sheet.looks, first, n_rows, len(sheet.columns), styles)
         for k, c in enumerate(sheet.columns, start=1):
             if c.kind in ("datetime", "time"):
                 for row_cells in ws.iter_rows(min_row=first, min_col=k, max_col=k):

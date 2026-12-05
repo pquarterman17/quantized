@@ -20040,6 +20040,20 @@ export interface components {
             /** Y */
             y?: number[] | null;
         };
+        /** TableCellLook */
+        TableCellLook: {
+            /** Col */
+            col: number;
+            look: components["schemas"]["TableLook"];
+            /** Row */
+            row: number;
+        };
+        /** TableColLook */
+        TableColLook: {
+            /** Col */
+            col: number;
+            look: components["schemas"]["TableLook"];
+        };
         /**
          * TableColumn
          * @description One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)
@@ -20073,6 +20087,50 @@ export interface components {
             unit?: string;
         };
         /**
+         * TableLabelRow
+         * @description One more header row under the Comments row: a caption and one text cell per column.
+         */
+        TableLabelRow: {
+            /** Cells */
+            cells: string[];
+            /** Name */
+            name: string;
+        };
+        /**
+         * TableLook
+         * @description One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments.
+         */
+        TableLook: {
+            /** Align */
+            align?: ("left" | "center" | "right") | null;
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Color */
+            color?: string | null;
+            /** Fill */
+            fill?: string | null;
+            /**
+             * Italic
+             * @default false
+             */
+            italic?: boolean;
+        };
+        /**
+         * TableLooks
+         * @description Looks of one sheet, 0-based exported data row and column numbers (a column is ONE record).
+         */
+        TableLooks: {
+            /** Cells */
+            cells?: components["schemas"]["TableCellLook"][];
+            /** Cols */
+            cols?: components["schemas"]["TableColLook"][];
+            /** Rows */
+            rows?: components["schemas"]["TableRowLook"][];
+        };
+        /**
          * TableNote
          * @description A cell note: 0-based data row and column of the exported table, and its text.
          */
@@ -20084,10 +20142,19 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** TableRowLook */
+        TableRowLook: {
+            look: components["schemas"]["TableLook"];
+            /** Row */
+            row: number;
+        };
         /** TableSheet */
         TableSheet: {
             /** Columns */
             columns: components["schemas"]["TableColumn"][];
+            /** Label Rows */
+            label_rows?: components["schemas"]["TableLabelRow"][];
+            looks?: components["schemas"]["TableLooks"] | null;
             /**
              * Name
              * @default Sheet1

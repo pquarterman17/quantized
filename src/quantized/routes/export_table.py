@@ -16,11 +16,13 @@ from pydantic import BaseModel, Field
 from quantized.csv_safe import with_excel_bom
 from quantized.io.table_export import (
     ExportColumn,
+    ExportLabelRow,
     ExportNote,
     ExportSheet,
     format_delimited,
     format_xlsx,
 )
+from quantized.io.table_looks import ExportLook, ExportLooks
 from quantized.io.table_pdf import format_pdf
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._export_common import _attachment_named
@@ -54,11 +56,56 @@ class TableNote(BaseModel):
     text: str
 
 
+class TableLook(BaseModel):
+    """One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments."""
+
+    fill: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    bold: bool = False
+    italic: bool = False
+    align: Literal["left", "center", "right"] | None = None
+
+
+class TableColLook(BaseModel):
+    col: int = Field(ge=0)
+    look: TableLook
+
+
+class TableRowLook(BaseModel):
+    row: int = Field(ge=0)
+    look: TableLook
+
+
+class TableCellLook(BaseModel):
+    row: int = Field(ge=0)
+    col: int = Field(ge=0)
+    look: TableLook
+
+
+class TableLooks(BaseModel):
+    """Looks of one sheet, 0-based exported data row and column numbers (a column is ONE record)."""
+
+    cols: list[TableColLook] = Field(default_factory=list)
+    rows: list[TableRowLook] = Field(default_factory=list)
+    cells: list[TableCellLook] = Field(default_factory=list)
+
+
+class TableLabelRow(BaseModel):
+    """One more header row under the Comments row: a caption and one text cell per column."""
+
+    name: str
+    cells: list[str]
+
+
 class TableSheet(BaseModel):
     name: str = "Sheet1"
     columns: list[TableColumn] = Field(min_length=1)
     #: Written as Excel comments; CSV and TSV cannot carry them.
     notes: list[TableNote] = Field(default_factory=list)
+    #: Fill, font colour, bold, italic, alignment; written by Excel only (``io/table_looks.py``).
+    looks: TableLooks | None = None
+    #: Further header rows (user parameters) under the Comments row; empty = the usual header.
+    label_rows: list[TableLabelRow] = Field(default_factory=list)
 
 
 class WorksheetExportRequest(BaseModel):
@@ -72,11 +119,25 @@ class WorksheetExportRequest(BaseModel):
     filename: str = "worksheet"
 
 
+def _look(m: TableLook) -> ExportLook:
+    return ExportLook(m.fill, m.color, m.bold, m.italic, m.align)
+
+
+def _looks(m: TableLooks) -> ExportLooks:
+    return ExportLooks(
+        {c.col: _look(c.look) for c in m.cols},
+        {r.row: _look(r.look) for r in m.rows},
+        {(c.row, c.col): _look(c.look) for c in m.cells},
+    )
+
+
 def _sheet(s: TableSheet) -> ExportSheet:
     return ExportSheet(
         s.name,
         [ExportColumn(c.name, c.unit, c.kind, c.cells, c.comment, c.pattern) for c in s.columns],
         notes=[ExportNote(n.row, n.col, n.text) for n in s.notes],
+        looks=_looks(s.looks) if s.looks else None,
+        label_rows=[ExportLabelRow(r.name, r.cells) for r in s.label_rows],
     )
 
 

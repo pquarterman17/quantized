@@ -126,12 +126,14 @@ export function applyHeaderEdit(id: string, col: number, patch: HeaderPatch, edi
     if (userParamValue(now, name, col) !== text.trim()) step(withParamCell(meta, name, col, text, cur.data.labels.length));
   }
   const add = edits.added;
+  let shownKey: string | null = null; // a new parameter joins a sheet whose label rows were chosen, last
   if (add && add.name.trim() && !userParamRows({ metadata: meta, labels: cur.data.labels }).some((r) => r.name === add.name.trim())) {
     step(withParamCell(meta, add.name.trim(), col, add.value, cur.data.labels.length));
+    shownKey = `param:${add.name.trim()}`;
   }
   if (!changed) return;
   if (get().history.length === before) get().recordHistory("edit column header");
-  useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === id ? { ...d, data: { ...d.data, metadata: meta } } : d)) }));
+  useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === id ? { ...d, data: { ...d.data, metadata: meta }, ...(shownKey && d.labelRows && !d.labelRows.includes(shownKey) ? { labelRows: [...d.labelRows, shownKey] } : {}) } : d)) }));
   get().touchDataset(id);
 }
 

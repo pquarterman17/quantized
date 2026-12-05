@@ -94,6 +94,20 @@ export function checkSavedRois(list: unknown, found: Set<string>): void {
   }
 }
 
+/** A complex column (lib/complexColumn.ts): a column with `columnProps[c].type = "complex"`, and its imaginary parts in the sidecar
+ *  `__quantized_imaginary`. MEASURED against `git show v0.46.0:frontend/src/lib/columnProps.ts` and `workspaceDatasetParse.ts`:
+ *  v0.46.0 drops the `type` on open and keeps the metadata, so it would show the real part alone, as a plain column, and its
+ *  exports and a re-save would carry on without the imaginary part and without a word. The label `Re(Z)` says what the numbers are,
+ *  but the loss of half the data is not for a release to do quietly: a file holding one is written as v11, which v0.46.0 refuses. */
+export const COMPLEX_COLUMN = "ColumnProps.type=complex";
+
+/** Does serialized dataset `d` hold a complex column (a column type or an imaginary sidecar, in its data or its raw)? */
+export function complexColumnOn(d: unknown): boolean {
+  if (!isObj(d)) return false;
+  if (isObj(d.columnProps) && Object.values(d.columnProps).some((p) => isObj(p) && p.type === "complex")) return true;
+  return [d.data, d.raw].some((part) => isObj(part) && isObj(part.metadata) && isObj(part.metadata.__quantized_imaginary) && Object.keys(part.metadata.__quantized_imaginary).length > 0);
+}
+
 /** Add to `found` the value-level gated features of `o`, an object of `type`. */
 export function checkValueGates(o: Obj, type: string, found: Set<string>): void {
   if ((type === "MapViewState" || type === "RecipeMapView") && isObj(o.view3d)) {
@@ -105,8 +119,31 @@ export function checkValueGates(o: Obj, type: string, found: Set<string>): void 
   }
   // A curve's own rows (v11): the styles of a plot view are a map by channel, so the nested key is found from the view.
   if (type === "PlotView" && isObj(o.seriesStyles) && Object.values(o.seriesStyles).some((st) => isObj(st) && isObj(st.rows))) found.add("SeriesStyle.rows");
+  if (type === "Dataset" && filterNeedsNewFile(o.filter)) found.add(FILTER_CONDITIONS);
   if (type === "AxisFormat" && o.base !== undefined && o.base !== "e") found.add("AxisFormat.base=2");
   if (type === "StatPicks" && o.mode === "pareto") found.add(STAT_MODE_PARETO);
   // A slope / distance / angle / scale-bar shape: 0.34 drops the whole shape.
   if ((type === "Shape" || type === "OverrideShape") && typeof o.kind === "string" && isMeasureKind(o.kind)) found.add(`${type}.kind=measure`);
+}
+
+/** A dataset's saved filter that holds a condition (not equal, strict bound, empty, a text test), a switched-off entry or two groups
+ *  (`datasets[].filter`, lib/filterEngine.ts). MEASURED by reading v0.46.0's `sanitizeFilter` (`git show v0.46.0:frontend/src/lib/datafilterSanitize.ts`):
+ *  it builds each entry from `range` / `set` by listed keys and skips any other kind, so it would DROP a condition (keeping rows the file
+ *  drops: plots, fits and statistics read other rows) and would apply an entry that is off (`off` is not a listed key). Two groups would
+ *  read as one (`g` is dropped: AND instead of OR). Gated at v11 (NEW_SINCE_V046RC3). A filter the old window could have written is
+ *  written in its old form and keeps its version. */
+export const FILTER_CONDITIONS = "Dataset.filter=conditions";
+
+/** Does this saved filter need the version-11 file? True when it holds a condition, a switched-off entry or two groups: v0.46.0 reads
+ *  `range` and `set` by listed keys, so it would drop a condition (keeping rows the file drops) and apply an entry that is off. */
+export function filterNeedsNewFile(list: unknown): boolean {
+  if (!Array.isArray(list)) return false;
+  const groups = new Set<number>();
+  for (const f of list) {
+    if (!f || typeof f !== "object") continue;
+    const o = f as Record<string, unknown>;
+    if (o.kind === "cond" || o.off === true) return true;
+    groups.add(typeof o.g === "number" ? o.g : 0);
+  }
+  return groups.size > 1;
 }

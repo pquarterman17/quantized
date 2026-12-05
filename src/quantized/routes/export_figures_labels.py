@@ -27,6 +27,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_bar_kinds import percent_title
+from quantized.calc.figure_excluded import EXCLUDED_SUFFIX
 from quantized.calc.figure_labels import series_display_name, shared_axis_title
 from quantized.calc.plot_log_offsets import log_offset_decades, log_offset_suffix
 from quantized.calc.plotting import PlotSeries
@@ -158,7 +159,9 @@ def solo_axis_label(
     flags = list(overlays or [])
     idxs = [
         i for i, s in enumerate(series)
-        if s.axis == axis and not (i < len(flags) and flags[i])
+        if s.axis == axis
+        and not (i < len(flags) and flags[i])
+        and not names[i].endswith(EXCLUDED_SUFFIX)  # a grey companion never names the axis
     ]
     if len(idxs) == 1:
         return names[idxs[0]]

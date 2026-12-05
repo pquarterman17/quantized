@@ -8,10 +8,10 @@
 // of it, otherwise on just that line — the spreadsheet convention, and the one
 // the toolbar's "N selected" buttons follow.
 
+import type { LookMap } from "../../../lib/cellLooks";
 import { isCategoricalChannel } from "../../../lib/categorical";
 import { effectiveDesignations, type OriginDesignation } from "../../../lib/columnmeta";
 import { isRederived } from "../../../lib/rederived";
-import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import type { Dataset } from "../../../lib/types";
 import { openFigureDialog } from "../../../store/figureDialogs";
 import { deleteRowsAt, insertRowsAbove, moveWorksheetRows } from "../../../store/moveRows";
@@ -22,6 +22,7 @@ import { sortWorksheetRows } from "../../../store/sortRows";
 import { deleteColumns, insertColumn, moveColumn } from "../../../store/worksheetColumns";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { CORNER_COL } from "./GridHeader";
+import { labelRowItems } from "./labelRowsMenu";
 import type { WorksheetView } from "./useWorksheetView";
 import type { ScvTarget } from "../../../lib/setColumnValues";
 import { columnFormatDialog } from "./columnFormatDialog";
@@ -31,6 +32,7 @@ import { legendFromParamsDialog, orderByParamDialog } from "./worksheetParamDial
 import { sortColumnsDialog } from "./sortColumnsDialog";
 import { modelingTypeItems } from "./columnTypeMenu";
 import { columnTypeItems } from "./columnTypeItems";
+import { complexItems } from "./complexItems";
 import { cellRulesItems } from "./cellRulesDialog";
 import { rowStyleItems } from "./rowStyleDialog";
 import { columnViewItems, type ColumnViewControls } from "./columnViewMenu";
@@ -42,12 +44,16 @@ import { rowSelectionItems } from "./rowSelectionMenu";
 import { rowViewItems } from "./rowViewMenu";
 import { cellNoteItems } from "./cellNoteMenu";
 import { cellMaskItems } from "./cellMaskMenu";
+import { lookItems } from "./lookMenu";
+import { lookTargetOf, type LookSelection } from "./lookScope";
+import { useCellLooks } from "./useCellLooks";
 import { keptFormulaItems } from "./keptFormulaView";
 import { mirrorCellItems, mirrorHeaderItems } from "./mirrorMenu";
 import { useApp } from "../../../store/useApp";
 import { subsetItems, subsetSourceName } from "./subsetMenu";
 import { editRefusalNotice } from "../../../lib/rederived";
 import type { BlockOpsApi } from "./useWorksheetBlockOps";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 
 export type WorksheetMenu =
   | { kind: "col" | "row" | "cell"; target: number; /** the cell's column */ col?: number; x: number; y: number }
@@ -68,9 +74,12 @@ export interface WorksheetMenusProps {
   onTextToColumns?: (textName: string) => void;
   /** The cell range's block operations (Cut / Copy / Paste / Clear) for the cell menu. */
   blockOps?: BlockOpsApi;
+  /** The grid selection, for the cell menu's Look entries. */
+  look?: LookSelection;
 }
 
-export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, onSetColumnValues, colView, blockOps, onTextToColumns }: WorksheetMenusProps) {
+export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, onSetColumnValues, colView, blockOps, onTextToColumns, look }: WorksheetMenusProps) {
+  const { map: looks } = useCellLooks(ds.data.metadata);
   const subsetSource = useApp((st) => subsetSourceName(ds, st.datasets));
   if (!menu) return null;
   if (menu.kind === "text") {
@@ -101,6 +110,7 @@ export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, 
         onClose={onClose}
         items={[
           { label: "Select all rows", run: () => view.setRowSelection([...view.order]) },
+          ...labelRowItems(ds),
           { label: "Clear selection", disabled: none, title: none ? "Nothing is selected." : undefined, run: () => { view.clearRowSelection(); view.clearColSelection(); } },
         ]}
       />
@@ -110,10 +120,10 @@ export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, 
   const t = menu.target;
   const items =
     menu.kind === "col"
-      ? columnItems(ds, view, t, readOnly, onEditHeader, onSetColumnValues, colView)
+      ? columnItems(ds, view, t, readOnly, onEditHeader, onSetColumnValues, colView, looks)
       : menu.kind === "cell" && blockOps
-        ? [...subsetItems(ds, subsetSource), ...mirrorCellItems(ds, menu.col, t), ...cellBlockItems({ ops: blockOps, readOnlyReason: readOnly ? editRefusalNotice(ds) : null }), ...cellNoteItems(ds, menu.col, t), { separator: true } as const, ...(blockOps.mask ? cellMaskItems(ds, blockOps.mask, blockOps.hasBlock) : []), ...rowItems(ds, view, t, readOnly)]
-        : [...subsetItems(ds, subsetSource), ...rowItems(ds, view, t, readOnly)];
+        ? [...subsetItems(ds, subsetSource), ...mirrorCellItems(ds, menu.col, t), ...cellBlockItems({ ops: blockOps, readOnlyReason: readOnly ? editRefusalNotice(ds) : null }), ...cellNoteItems(ds, menu.col, t), ...lookItems(ds, look ? lookTargetOf(look) : null, looks), { separator: true } as const, ...(blockOps.mask ? cellMaskItems(ds, blockOps.mask, blockOps.hasBlock) : []), ...rowItems(ds, view, t, readOnly, looks)]
+        : [...subsetItems(ds, subsetSource), ...rowItems(ds, view, t, readOnly, looks)];
   return <ContextMenu x={menu.x} y={menu.y} help={{ label: "worksheets", query: "worksheet" }} onClose={onClose} items={items} />;
 }
 
@@ -125,6 +135,7 @@ function columnItems(
   onEditHeader: (col: number) => void,
   onSetColumnValues: (target: ScvTarget) => void,
   colView?: ColumnViewControls,
+  looks: LookMap = {},
 ): ContextMenuItem[] {
   // The header selection when the clicked column is in it, else just the
   // clicked column — never a cell range that merely crosses it, so a header
@@ -171,9 +182,12 @@ function columnItems(
           { separator: true } as const,
           ...modelingTypeItems(targets, ds.channelTypes, (cols, t) => setColumnsModelingType(ds.id, cols, t)),
           ...columnTypeItems(ds, targets),
+          ...complexItems(ds, targets, view),
         ]),
     ...(colView ? [{ separator: true } as const, ...columnViewItems(colView, targets)] : []),
     ...cellRulesItems(ds, targets),
+    ...lookItems(ds, { kind: "cols", cols: targets }, looks),
+    ...labelRowItems(ds),
     ...(readOnly ? [] : rowStyleItems(ds, col)),
     ...(readOnly
       ? []
@@ -184,6 +198,7 @@ function columnItems(
           setColumnValues: (c) => onSetColumnValues({ kind: "column", col: c }),
           fill: (kind) => void fillColumnsDialog(ds, targets, kind),
           setRowCount: () => void setRowCountDialog(ds),
+          samplingInterval: () => void runLazy("Loading…", () => import("./samplingIntervalDialog")).then((m) => m.samplingIntervalDialog(ds, col), onLoadFailure),
           numberFormat: () => void columnFormatDialog(ds, targets),
           legendFromParams: () => void legendFromParamsDialog(ds, targets),
           orderByParam: () => void orderByParamDialog(ds, targets),
@@ -213,7 +228,7 @@ function columnItems(
   ];
 }
 
-function rowItems(ds: Dataset, view: WorksheetView, row: number, readOnly: boolean): ContextMenuItem[] {
+function rowItems(ds: Dataset, view: WorksheetView, row: number, readOnly: boolean, looks: LookMap): ContextMenuItem[] {
   const targets = view.selected.has(row) ? [...view.selected].sort((a, b) => a - b) : [row];
   return [
     ...rowMenuItems(row, {
@@ -224,6 +239,7 @@ function rowItems(ds: Dataset, view: WorksheetView, row: number, readOnly: boole
     }),
     ...rowSelectionItems(ds.id, view, row),
     ...rowViewItems(ds, view, row),
+    ...lookItems(ds, { kind: "rows", rows: targets }, looks),
     ...(readOnly
       ? []
       : rowEditItems({
