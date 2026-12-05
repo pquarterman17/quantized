@@ -1,0 +1,254 @@
+"""An automatic legend that cannot avoid the curves, or that is wider than its frame.
+
+Run on the probe copy of a figure (``figure_probe``) after the titles are fitted; the steps are
+kept as operations (``fig._qz_ops``) the real figure replays. Only a legend placed by the app
+(``loc="best"``) is touched, and only when
+
+* it is wider or taller than its frame, or crosses the page: its text is made smaller (to 70 %),
+  then it is put below the plot in columns (the plot gives up room at its bottom, never more than
+  :data:`FLOOR` of its height), the text still smaller down to 5 pt when that is what it takes,
+  else the smaller text stays inside the frame; or
+* it still lies over a curve (a curve passes through its box): it gets a paper-coloured
+  face at :data:`FACE_ALPHA`, so its text can be read.
+
+A legend with free room, and one the user placed, is not touched, so its bytes do not change.
+Pure layer.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+import numpy as np
+from matplotlib.colors import to_rgba
+from matplotlib.figure import Figure
+from matplotlib.legend import Legend
+from matplotlib.path import Path
+from matplotlib.transforms import Bbox
+
+from quantized.calc.figure_title_fit import FLOOR, MIN_PT, single_frame
+
+__all__ = ["FACE_ALPHA", "curve_hits", "fit_legends"]
+
+FACE_ALPHA = 0.82  # the opacity the app gives a legend's face elsewhere
+_SCALES = (0.9, 0.8, 0.7)
+_BELOW = (0.7, 0.6, 0.5, 0.4)
+_PAD_PX = 3.0
+
+
+def curve_hits(fig: Figure, bb: Any) -> int:
+    """How many curves (lines of seven points or more, of any axes) pass through the box ``bb``."""
+    n = 0
+    box = Bbox.from_extents(bb.x0, bb.y0, bb.x1, bb.y1)
+    for ax in fig.axes:
+        for ln in ax.lines:
+            if not getattr(ln, "_qz_shown", ln.get_visible()):
+                continue
+            xy = np.ma.filled(ln.get_xydata(), np.nan)
+            if len(xy) <= 6 or ln.get_linestyle() in ("None", "", " "):
+                continue
+            pts = np.asarray(ln.get_transform().transform(xy))
+            ok = np.isfinite(pts).all(axis=1)
+            if ok.sum() > 1 and Path(pts[ok]).intersects_bbox(box, filled=False):
+                n += 1
+    return n
+
+
+def _auto(leg: Legend) -> bool:
+    return getattr(leg, "_loc", None) == 0 and getattr(leg, "_bbox_to_anchor", None) is None
+
+
+def _outside(bb: Any, frame: Any, page: Any) -> bool:
+    inside = (
+        bb.x0 >= frame.x0 - 1 and bb.x1 <= frame.x1 + 1 and bb.y0 >= frame.y0 - 1
+    ) and bb.y1 <= frame.y1 + 1
+    on_page = bb.x0 >= -0.5 and bb.y0 >= -0.5 and bb.x1 <= page.x1 + 0.5 and bb.y1 <= page.y1 + 0.5
+    return not (inside and on_page)
+
+
+def _leg(ax: Any) -> Any:
+    found = ax.get_legend()
+    if found is None:
+        found = next((c for c in ax.get_children() if isinstance(c, Legend)), None)
+    return found
+
+
+def _reflow(leg: Legend, size: float, ncol: int) -> None:
+    """The legend's boxes laid out again at ``size`` points in ``ncol`` columns, in place (the
+    legend keeps its owner, its frame and whatever draws it)."""
+    labels = [t.get_text() for t in leg.get_texts()]
+    handles = list(leg.legend_handles)
+    old = float(leg._fontsize)  # type: ignore[attr-defined]
+    title = leg.get_title()
+    tsize = float(title.get_fontsize()) * size / old
+    leg.prop.set_size(size)
+    leg._fontsize = size  # type: ignore[attr-defined]
+    leg._ncols = ncol  # type: ignore[attr-defined]
+    leg._init_legend_box(handles, labels, True)  # type: ignore[attr-defined]
+    leg.get_title().set_fontsize(tsize)
+
+
+def _below_op(ai: int, size: float, ncol: int, y: float) -> Callable[[Figure], None]:
+    def op(fig: Figure) -> None:
+        ax = fig.axes[ai]
+        leg = _leg(ax)
+        assert leg is not None
+        _reflow(leg, size, ncol)
+        leg.set_loc("upper center")
+        leg.set_bbox_to_anchor((0.5, y), transform=ax.transAxes)
+        leg.borderaxespad = 0.0
+
+    return op
+
+
+def _best_op(ai: int, size: float) -> Callable[[Figure], None]:
+    def op(fig: Figure) -> None:
+        leg = _leg(fig.axes[ai])
+        assert leg is not None
+        _reflow(leg, size, 1)
+        leg.set_loc("best")
+        leg.set_bbox_to_anchor(None)
+
+    return op
+
+
+def _room_op(bounds: list[tuple[float, float, float, float]]) -> Callable[[Figure], None]:
+    def op(fig: Figure) -> None:
+        for ax, b in zip(fig.axes, bounds, strict=True):
+            ax.set_position(b)
+
+    return op
+
+
+def _face_op(ai: int, paper: Any, had_frame: bool) -> Callable[[Figure], None]:
+    def op(fig: Figure) -> None:
+        leg = _leg(fig.axes[ai])
+        assert leg is not None
+        leg.set_frame_on(True)
+        frame = leg.get_frame()
+        frame.set_facecolor(paper)
+        frame.set_alpha(FACE_ALPHA)
+        if not had_frame:
+            frame.set_edgecolor("none")
+
+    return op
+
+
+def _paper(fig: Figure, ax: Any) -> Any:
+    for src in (ax.get_facecolor(), fig.get_facecolor()):
+        c = np.asarray(to_rgba(src), dtype=float)
+        if c[3] > 0:
+            return (float(c[0]), float(c[1]), float(c[2]))
+    return (1.0, 1.0, 1.0)
+
+
+class _Run:
+    def __init__(self, fig: Figure) -> None:
+        self.fig = fig
+        self.ops: list[Callable[[Figure], None]] = fig.__dict__.setdefault("_qz_ops", [])
+
+    def do(self, op: Callable[[Figure], None]) -> None:
+        op(self.fig)
+        self.ops.append(op)
+        self.fig.canvas.draw()
+
+    def box(self, ai: int) -> tuple[Any, Any, Any]:
+        rend = self.fig.canvas.get_renderer()  # type: ignore[attr-defined]
+        ax = self.fig.axes[ai]
+        return _leg(ax).get_window_extent(rend), ax.get_window_extent(rend), self.fig.bbox
+
+
+def _smaller(run: _Run, ai: int, size: float) -> bool:
+    """The legend's text at 90 / 80 / 70 % until it is inside its frame and the page."""
+    for s in _SCALES:
+        run.do(_best_op(ai, size * s))
+        if not _outside(*run.box(ai)):
+            return True
+    return False
+
+
+def _below(run: _Run, ai: int, size: float, rend: Any) -> bool:
+    """Below the plot in as few rows as the page's width allows; the plot gives up its bottom."""
+    fig, ax = run.fig, run.fig.axes[ai]
+    if not single_frame(fig, rend):
+        return False
+    base = ax.get_window_extent(rend)
+    start: list[tuple[float, float, float, float]] = [
+        tuple(a.get_position().bounds)  # type: ignore[misc,unused-ignore]
+        for a in fig.axes
+    ]
+    n = len(_leg(ax).get_texts())
+    for s in _BELOW:
+        pt = max(size * s, MIN_PT)
+        for ncol in range(n, 0, -1):
+            run.do(_room_op(start))  # the plot as it was
+            below = float(ax.xaxis.get_tightbbox(rend).y0)  # type: ignore[union-attr]  # under its numbers and title
+            run.do(_below_op(ai, pt, ncol, (below - _PAD_PX - base.y0) / base.height))
+            leg = _leg(ax).get_window_extent(rend)
+            if leg.width > fig.bbox.width - 2 * _PAD_PX:
+                continue
+            need = max(0.0, 2 * _PAD_PX + leg.height - below)
+            if need > (1.0 - FLOOR) * base.height:
+                continue
+            h = fig.bbox.height
+            run.do(
+                _room_op(
+                    [
+                        (b[0], b[1] + need / h, b[2], b[3] - need / h)
+                        for b in (a.get_position().bounds for a in fig.axes)
+                    ]
+                )
+            )
+            run.do(_below_op(ai, pt, ncol, (below - _PAD_PX - base.y0) / (base.height - need)))
+            if not _outside_page(run, ai):
+                return True
+    run.do(_room_op(start))
+    run.do(_best_op(ai, size * _SCALES[-1]))
+    return False
+
+
+def _outside_page(run: _Run, ai: int) -> bool:
+    bb = run.box(ai)[0]
+    page = run.fig.bbox
+    return not (
+        bb.x0 >= -0.5 and bb.y0 >= -0.5 and bb.x1 <= page.x1 + 0.5 and bb.y1 <= page.y1 + 0.5
+    )
+
+
+def _fit_one(run: _Run, ai: int) -> int:
+    fig = run.fig
+    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    leg = _leg(fig.axes[ai])
+    bb, frame, page = run.box(ai)
+    wide = _outside(bb, frame, page)
+    covered = curve_hits(fig, bb) >= 1
+    if not (wide or covered):
+        return 0
+    size = (
+        float(leg.get_texts()[0].get_fontsize())
+        if leg.get_texts()
+        else float(leg.prop.get_size_in_points())
+    )
+    if wide and not _smaller(run, ai, size) and not _below(run, ai, size, rend):
+        for s in (0.6, 0.5, 0.4):  # stays inside its frame, at the smallest legible size
+            run.do(_best_op(ai, max(size * s, MIN_PT)))
+            if not _outside(*run.box(ai)) or size * s <= MIN_PT:
+                break
+    leg = _leg(fig.axes[ai])
+    bb = run.box(ai)[0]
+    if curve_hits(fig, bb) >= 1:
+        run.do(_face_op(ai, _paper(fig, fig.axes[ai]), bool(leg.get_frame_on())))
+    return 1
+
+
+def fit_legends(fig: Figure) -> int:
+    """Fit every automatic legend of ``fig`` (the probe, already drawn); returns how many."""
+    run = _Run(fig)
+    changed = 0
+    for ai, ax in enumerate(list(fig.axes)):
+        leg = _leg(ax)
+        if leg is None or leg.axes is not ax or not leg.get_visible() or not _auto(leg):
+            continue
+        changed += _fit_one(run, ai)
+    return changed
