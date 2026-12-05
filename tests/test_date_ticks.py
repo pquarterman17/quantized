@@ -101,3 +101,26 @@ def test_a_date_y_axis_ticks_where_the_screen_does(case: dict[str, Any]) -> None
         case["lo"], case["hi"], case["plot_px"], 12, formatter.texts, vertical=True
     )
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)
+
+
+def test_a_hint_that_does_not_fit_falls_back_to_round_clock_and_date_steps() -> None:
+    """The screen's step (1800 s) does not fit the export's Y: the axis keeps ITS round steps
+    (30 min, 1 h ...), never matplotlib's 5000 s (08:20:00, 09:43:20)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
+    from quantized.calc.tick_hint import TickHint
+
+    for mode in ("clock", "time"):
+        fig, ax = plt.subplots(figsize=(6, 2.0), dpi=100)
+        ax.plot([0, 1], [8 * 3600.0, 15 * 3600.0])
+        apply_tick_steps(ax, None, TickHint(1800.0), "linear", "linear")
+        apply_tick_formats(ax, None, {"mode": mode, "digits": 2})
+        fig.canvas.draw()
+        labels = [t.get_text() for t in ax.get_yticklabels() if t.get_text()]
+        assert labels and all(lbl.endswith(":00") or lbl.endswith(":30") for lbl in labels), labels
+        assert not any(lbl.count(":") == 2 for lbl in labels), labels
+        plt.close(fig)
