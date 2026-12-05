@@ -384,7 +384,7 @@ export interface PlotWindow {
    *  field; `datasetId` stays `null` on every panel window, matching a
    *  snapshot's "frozen means frozen" convention. Absent on every other
    *  kind. Mirrors `snapshot`'s "kind-specific extra payload" shape. */
-  panel?: { datasetIds: string[]; layout: PanelLayout; /** Each cell's own settings, by `cell:<sheet>#<n>` (lib/panelCells.ts). */ cellViews?: import("./panelViews").PanelViews };
+  panel?: { datasetIds: string[]; layout: PanelLayout; /** Which cells draw a legend (`lib/panelCells.ts`); absent = none. */ legend?: "first" | "all"; /** Each cell's own settings, by `cell:<sheet>#<n>` (lib/panelCells.ts). */ cellViews?: import("./panelViews").PanelViews };
   /** kind:"map" only: the Origin figure entry (`OriginFigureEntry.id`) whose page look this map window shows, for a matrix
    *  that several pages draw (`lib/mapPageView.ts`). Optional: absent, the look is the dataset's single page, if it has one. */
   pageId?: string;

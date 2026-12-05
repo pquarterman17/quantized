@@ -1482,6 +1482,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-panel-cell-export, .qzk-panel-cell-remove { flex-shrink: 0; width: 16px; height: 16px; display: grid; place-items: center; padding: 0; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-faint); font-size: 13px; line-height: 1; cursor: default; }
 .qzk-panel-cell-export:hover, .qzk-panel-cell-remove:hover { background: var(--surface-3); color: var(--text); }
 .qzk-panel-cell-body { position: relative; flex: 1; min-height: 0; }
+.qzk-panel-cell-legend { flex: 0 1 auto; min-width: 24px; text-overflow: ellipsis; height: 18px; max-width: 120px; font-size: var(--type-nano); padding: 0 2px; }
 /* Dragged cell dims; the hovered drop target gets an accent border (same
    inset box-shadow idiom as `.qzk-ds.drop-above/-below`) without perturbing
    layout. */

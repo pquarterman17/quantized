@@ -77,6 +77,8 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
           windowId={win.id}
           index={ids.indexOf(ds.id)}
           exportPage={k === 0}
+          legend={win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0)}
+          legendMode={win.panel?.legend}
           cell={cells.shown[k] ? { panel: cells.shown[k], key: cells.keys[k], edited: cells.shown[k] !== cells.panels[k] } : undefined}
         />
       ))}

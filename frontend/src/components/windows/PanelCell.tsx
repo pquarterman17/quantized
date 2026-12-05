@@ -37,7 +37,7 @@
 // `reorderPanelDatasets` — this component only decides WHEN a drop landed
 // and on which two indices.
 
-import { useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type uPlot from "uplot";
 
 import {
@@ -45,9 +45,11 @@ import {
   encodePanelCellDrag,
   PANEL_CELL_DND,
 } from "../../lib/panelwindow";
+import { cellFitStepped, withCellFit } from "../../lib/cellBandFit";
 import { cellPlotView } from "../../lib/panelCells";
 import { defaultPlotView } from "../../lib/plotview";
 import type { SpatialPanel } from "../../lib/multipanel";
+import { frameRect } from "../../lib/uplotFrameVars";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
@@ -55,6 +57,10 @@ import type { Dataset } from "../../lib/types";
 import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_PATHS_PRE } from "../../lib/uplotPaths";
 import { useApp } from "../../store/useApp";
 import PlotViewport from "../Stage/PlotViewport";
+import SpatialPanelLegend from "../Stage/SpatialPanelLegend";
+import { spatialLegendPx } from "../Stage/spatialLegendSize";
+import PanelLegendSelect from "./PanelLegendSelect";
+import type { PanelLegendMode } from "../../store/panelWindowLegend";
 import { usePlotPayload } from "../Stage/usePlotPayload";
 
 export interface PanelCellProps {
@@ -69,8 +75,13 @@ export interface PanelCellProps {
   cell?: { panel: SpatialPanel; key: string; edited: boolean };
   /** The window's one Export button (the first cell's header): the cells as one page, as shown (lib/panelWindowExport.ts). */
   exportPage?: boolean;
+  /** This cell draws the legend (the window's "Legend" setting), and the window's setting itself for the control in the first cell's header. */
+  legend?: boolean;
+  legendMode?: PanelLegendMode;
 }
 
+/** The cell's body element carries its live plot (for the export, which reads the range the screen draws). */
+export type CellBody = HTMLDivElement & { qzPlotRef?: { current: uPlot | null } };
 const CELL_VIEW = defaultPlotView();
 // One empty list for the overlay props: they are PlotViewport rebuild deps,
 // so a fresh `[]` per render rebuilt every cell's plot on each re-render
@@ -81,9 +92,14 @@ function isPanelCellDrag(dt: DataTransfer | null): boolean {
   return !!dt && Array.from(dt.types).includes(PANEL_CELL_DND);
 }
 
-export default function PanelCell({ dataset, syncKey, windowId, index, cell, exportPage }: PanelCellProps) {
+export default function PanelCell({ dataset, syncKey, windowId, index, cell, exportPage, legend, legendMode }: PanelCellProps) {
   // what the cell overrides over the default view; an untouched cell reads exactly the default view
   const view = useMemo(() => (cell?.edited ? cellPlotView(cell.panel) : CELL_VIEW), [cell?.edited, cell?.panel]);
+  const fontSize = resolveTemplate(view.plotTemplate).fontSize;
+  const fit = useMemo(() => ({
+    opts: (w: number, h: number, o: uPlot.Options) => withCellFit(true, w, h, fontSize, o),
+    stepped: (w: number, h: number, w0: number, h0: number) => cellFitStepped(true, w, h, w0, h0, fontSize, { x: view.xAxisLabel.length || 8, y: view.yAxisLabel.length || 8 }),
+  }), [fontSize, view.xAxisLabel, view.yAxisLabel]);
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const defaultTrace = useApp((s) => s.defaultTrace);
@@ -92,6 +108,17 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
   const reorderPanelDatasets = useApp((s) => s.reorderPanelDatasets);
   const removeFromPanel = useApp((s) => s.removeFromPanel);
   const plotRef = useRef<uPlot | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const [box, setBox] = useState({ w: 999, h: 999 }); // the body's size: the legend is sized with it, as a page panel's is
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // where the plot area stands in the body, for the legend to sit inside it (the CSS vars `.qzk-legend.ne` reads, as on a page panel)
+  const [frame, setFrame] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   // Local drag affordance state (same idiom as ZoneWell's `over` / DatasetRow's
   // `dropEdge`): `dragging` dims THIS cell while ITS header is the drag
   // source; `dragOver` highlights THIS cell while another cell's drag hovers
@@ -123,6 +150,16 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
     selection: null,
     defaultTrace,
   });
+
+  useEffect(() => {
+    if (!legend) return;
+    const id = window.setTimeout(() => { // after the plot has taken its size
+      const u = plotRef.current;
+      const body = bodyRef.current;
+      setFrame(u && body ? frameRect(u.over.getBoundingClientRect(), body.getBoundingClientRect()) : null); // CSS px, as the page's legends read the frame
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [legend, box.w, box.h, view, displayPayload]);
 
   // a double-click on an axis band or a curve opens that cell's own popup (the same ones an imported page's panel opens)
   const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
@@ -171,6 +208,7 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
         <span className="qzk-panel-cell-title" title={dataset.name}>
           {dataset.name}
         </span>
+        {exportPage && <PanelLegendSelect windowId={windowId} value={legendMode ?? "none"} />}
         {exportPage && (
           <button
             type="button"
@@ -198,9 +236,11 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
           {"×"}
         </button>
       </div>
-      <div className="qzk-panel-cell-body" onDoubleClick={cell ? onDoubleClick : undefined}>
+      <div className="qzk-panel-cell-body" data-cell-key={cell?.key} ref={(el) => { bodyRef.current = el; if (el) (el as CellBody).qzPlotRef = plotRef; }} onDoubleClick={cell ? onDoubleClick : undefined}>
         <PlotViewport
           plotRef={plotRef}
+          fitOpts={fit.opts}
+          fitStepped={fit.stepped}
           displayPayload={displayPayload}
           theme={theme}
           accent={accent}
@@ -245,6 +285,14 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
           anchorEdit={null}
           syncKey={syncKey}
         />
+        {legend && displayPayload && box.w >= 90 && (!frame || frame.width >= 64) && (() => { // a cell whose plot area is narrower than its legend draws none (the window's setting stays)
+          const entries = displayPayload.series.flatMap((sr, i) => (hidden?.[i] ? [] : [{ label: labelList?.[i] ?? sr.label, style: styleList?.[i], displayIndex: i }]));
+          return entries.length ? (
+            <div className="qzk-spatial-legend-layer" style={{ ...(frame ? { ["--qz-frame-top" as string]: `${frame.top}px`, ["--qz-frame-left" as string]: `${frame.left}px`, ["--qz-frame-width" as string]: `${frame.width}px` } : {}), ["--lg-fs" as string]: `${spatialLegendPx({ fontSize: resolveTemplate(view.plotTemplate).fontSize, width: box.w || 300, height: box.h || 300, rows: entries.length })}px` }}>
+              <SpatialPanelLegend entries={entries} isDarkBg={theme === "dark"} />
+            </div>
+          ) : null;
+        })()}
       </div>
     </div>
   );

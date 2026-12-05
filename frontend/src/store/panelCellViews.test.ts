@@ -13,6 +13,7 @@ import { defaultPlotView } from "../lib/plotview";
 import type { Dataset } from "../lib/types";
 import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
 import { resetAllPanelViews, resetPanelView } from "./panelViewSet";
+import { setPanelWindowLegend } from "./panelWindowLegend";
 import { useApp } from "./useApp";
 
 const sheet = (id: string): Dataset => ({
@@ -112,5 +113,26 @@ describe("saved form", () => {
     useApp.setState({ plotWindows: useApp.getState().plotWindows.map((x) => (x.id === winId ? { ...x, panel: { ...x.panel!, cellViews: { [cellKey("a", 0)]: { xLim: [9, 1], yLog: "yes" } } as never } } : x)) });
     expect(cells().shown[0].xLim.every(Number.isNaN)).toBe(true);
     expect(cellPlotView(cells().shown[0]).xLim).toBeNull();
+  });
+});
+
+describe("the window's Legend setting", () => {
+  it("is none until set, one undo step, kept by a project file, and a bad value reads as none", () => {
+    expect(win().panel?.legend).toBeUndefined();
+    setPanelWindowLegend(winId, "all");
+    expect(win().panel?.legend).toBe("all");
+    expect(useApp.getState().history.length).toBe(1);
+    setPanelWindowLegend(winId, "all");
+    expect(useApp.getState().history.length).toBe(1);
+    const back = parseWorkspace(serializeWorkspace(useApp.getState()));
+    expect(back.plotWindows?.find((x) => x.id === winId)?.panel?.legend).toBe("all");
+    useApp.getState().undo();
+    expect(win().panel?.legend).toBeUndefined();
+    setPanelWindowLegend(winId, "first");
+    setPanelWindowLegend(winId, "none");
+    expect("legend" in (win().panel ?? {})).toBe(false);
+    useApp.setState({ plotWindows: useApp.getState().plotWindows.map((x) => (x.id === winId ? { ...x, panel: { ...x.panel!, legend: "bogus" as never } } : x)) });
+    const reread = parseWorkspace(serializeWorkspace(useApp.getState()));
+    expect(reread.plotWindows?.find((x) => x.id === winId)?.panel?.legend).toBeUndefined();
   });
 });

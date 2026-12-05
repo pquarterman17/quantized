@@ -337,7 +337,7 @@ export function sanitizePlotWindows(
         : null;
     const panel =
       kind === "panel"
-        ? { datasetIds: sanitizePanelDatasetIds(rawPanel?.datasetIds, dsIds), layout: sanitizePanelLayout(rawPanel?.layout), ...cellViewsOf(rawPanel?.cellViews) }
+        ? { datasetIds: sanitizePanelDatasetIds(rawPanel?.datasetIds, dsIds), layout: sanitizePanelLayout(rawPanel?.layout), ...cellViewsOf(rawPanel?.cellViews), ...(rawPanel?.legend === "first" || rawPanel?.legend === "all" ? { legend: rawPanel.legend as "first" | "all" } : {}) }
         : null;
     const g = (typeof o.geometry === "object" && o.geometry !== null ? o.geometry : {}) as Record<
       string,
