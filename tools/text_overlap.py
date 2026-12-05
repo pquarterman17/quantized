@@ -31,6 +31,7 @@ from typing import Any
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.legend import Legend
+from matplotlib.patheffects import withStroke
 from matplotlib.text import Annotation, Text
 from text_overlap_extra import (
     contour_label_overlaps,
@@ -55,6 +56,7 @@ class Box:
     owner: int | None = None  # id() of the axes it belongs to
     legend: int | None = None  # id() of its legend
     turned: bool = False  # rotated off a right angle: its box is not its ink (a contour label)
+    haloed: bool = False  # drawn with a paper-coloured outline: a line behind it is hidden there
 
     @property
     def w(self) -> float:
@@ -91,6 +93,8 @@ def _kind_of_text(t: Text) -> str:
 
 def _ticks(ax: Axes) -> Iterator[tuple[str, Text]]:
     if ax.name == "3d":  # Axis3D lays its labels out in projected space: not measurable here
+        return
+    if not ax.axison:  # axis("off"): the axes draws no tick number (a Smith chart)
         return
     for name, axis in (("x", ax.xaxis), ("y", ax.yaxis)):
         if not axis.get_visible():
@@ -135,6 +139,7 @@ def collect(fig: Figure) -> tuple[list[Box], list[tuple[Axes, tuple[float, float
                 id(owner) if owner is not None else None,
                 id(legend) if legend is not None else None,
                 round(t.get_rotation()) % 90 != 0,
+                any(isinstance(e, withStroke) for e in t.get_path_effects()),
             )
         )
 
@@ -266,7 +271,7 @@ def analyse(fig: Figure, *, tight: bool = False) -> Report:
                 )
     for seg in _segments(fig):
         for a in boxes:
-            if a.kind in ("note", "panel", "legend"):
+            if a.kind in ("note", "panel", "legend") and not a.haloed:
                 d = _inside(seg, a)
                 if d > EPS:
                     rep.hits.append(
