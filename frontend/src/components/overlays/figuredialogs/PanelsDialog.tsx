@@ -43,7 +43,7 @@ export default function PanelsDialog({ tab: first, panelKey, onClose }: { tab: P
   const index = key === undefined ? -1 : keys.indexOf(key);
   const common = { session };
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 340 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: 440, maxWidth: "100%" }}>
       <PopupTabs tabs={PANELS_TABS} tab={tab} onTab={setTab} label="Panels" idPrefix="panels" />
       {tab !== "Grid" && panels.length > 0 && (
         <label className="qzk-field-lbl" style={{ display: "grid", gridTemplateColumns: "50px 1fr", alignItems: "center", gap: 8 }}>

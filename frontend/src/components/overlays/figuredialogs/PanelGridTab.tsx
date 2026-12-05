@@ -101,7 +101,7 @@ function GridForm({ model, session: inSession, handle }: PanelsTabProps & { mode
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: "100%" }}>
       <div className="qzk-helptext" role="note">Rows and columns of the page with a ratio each; a panel may span several of either. Apply puts every panel's frame (the plot area, axes outside it) where the grid says; insets stay in their panel. Percent are of the page's width (columns, left and right) or height (rows, top and bottom).</div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 130px", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 10 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <label className="qzk-field-lbl" style={{ display: "grid", gridTemplateColumns: "64px 44px 1fr", alignItems: "center", gap: 6 }}>
             <span>Rows</span>
@@ -122,7 +122,7 @@ function GridForm({ model, session: inSession, handle }: PanelsTabProps & { mode
             {field("Margin bottom %", "mb", guess.spec.margin.bottom)}
           </div>
         </div>
-        <svg viewBox="-1 -1 102 102" width={130} height={130} role="img" aria-label="The page with the grid's frames (solid) over where the panels stand now (dashed)" style={{ border: "1px solid var(--text-faint)" }}>
+        <svg viewBox="-1 -1 102 102" width={100} height={100} role="img" aria-label="The page with the grid's frames (solid) over where the panels stand now (dashed)" style={{ border: "1px solid var(--text-faint)" }}>
           {pic(model.map((m) => m.shown), "var(--text-faint)", "2 1.5")}
           {laid && pic(laid, "var(--accent)")}
           {laid && laid.map((r, i) => <text key={i} x={r[0] * 100 + 1.5} y={r[1] * 100 + 6} fontSize={6} fill="var(--accent)">{i + 1}</text>)}
