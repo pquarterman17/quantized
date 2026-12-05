@@ -102,8 +102,8 @@ export function curveStage(
   const yAff = src.map(yOf);
   const xAffs: Aff[] = Array.from({ length: base }, (_, b) => {
     const s = cur.seriesStyles[cur.plotted[b]];
-    if (s?.topX && cur.topAff && !cur.y2Keys?.length) return cur.topAff;
-    return cur.y2Keys?.length || ownsEnds(s) || fillsBetween(cur.seriesStyles, cur.plotted) ? ID : curveAff(s?.xOffset, s?.xFactor, cur.xScale === "log"); // no X part with a second Y axis (the export cannot range x for it)
+    if (cur.y2Keys?.length || ownsEnds(s) || fillsBetween(cur.seriesStyles, cur.plotted)) return ID;
+    return s?.topX && cur.topAff ? cur.topAff : curveAff(s?.xOffset, s?.xFactor, cur.xScale === "log"); // no X part with a second Y axis (the export cannot range x for it)
   });
   const withX = (base > 1 || !!cur.topAff) && xAffs.some(on);
   if (!yAff.some(on) && !withX) return { displayPayload: payload, ...companions };

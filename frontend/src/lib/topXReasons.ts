@@ -3,6 +3,7 @@
 import { topXBlock, type TopXBlock, type TopXView } from "./topXCurves";
 
 const WORDS: Record<TopXBlock, string> = {
+  y2: "A top X axis for curves needs one Y axis: a second Y axis cannot take a per-curve X.",
   off: "Set the top axis to Linear with 'Curves can use it' on (Axis > X > Top axis).",
   zero: "The top axis needs a factor other than 0.",
   log: "A top X axis for curves needs a linear bottom X axis.",
@@ -22,4 +23,8 @@ export const topXRefusal = (v: TopXView): string | null => {
 
 /** Why one curve cannot take the choice, or null (a second-Y curve has its own axes). */
 export const topXCurveRefusal = (v: TopXView, channel: number): string | null =>
-  topXRefusal(v) ?? (v.y2Keys?.length ? "A top X axis for curves needs one Y axis: a second Y axis cannot take a per-curve X." : v.y2Keys?.includes(channel) ? "A curve on the second Y axis cannot use the top X axis." : null);
+  topXRefusal(v) ?? (v.y2Keys?.includes(channel) ? "A curve on the second Y axis cannot use the top X axis." : null);
+
+/** The note a plot shows when flagged curves are left out (lib/topXCurves.ts `topXLeftOut`). */
+export const topXLeftOutNote = (n: number, why: string | null): string =>
+  `${n} curve${n === 1 ? " is" : "s are"} set to the top X axis and not drawn: ${why ?? "this drawing cannot place them there"}`;

@@ -10,6 +10,8 @@ import type { FigureEncoding } from "../../lib/plotEncodingBinding";
 import type { RowRange } from "../../lib/rowRange";
 import type { AxisScale, BaselineOverlay, Dataset, DefaultTrace, FitOverlay, PeakOverlay, SeriesStyle } from "../../lib/types";
 
+import type { TopXPlan } from "../../lib/topXCurves";
+
 export interface PlotPayloadParams {
   active: Dataset | null | undefined;
   yScale: AxisScale;
@@ -17,7 +19,7 @@ export interface PlotPayloadParams {
   y2Scale?: AxisScale | null; // the right axis' own scale: a curve on it reads its offset in decades when it is log (lib/logOffset.curveAff)
   xKey: number | null;
   /** The affine curves flagged `topX` are drawn at (lib/topXCurves.ts `topXAff`), absent where the top axis takes no curves. */
-  topAff?: [number, number];
+  topPlan?: TopXPlan;
   /** The user picked Category (`AxisFormat.category`) for X / the left Y: their columns show their levels (lib/catLevels.ts). */
   xCategory?: boolean;
   yCategory?: boolean;
@@ -79,6 +81,8 @@ export interface PlotPayloadParams {
  *  decimated payload is showing triggers a fresh, full-resolution fetch
  *  instead of leaving the overlay silently unaligned. */
 export interface PlotPayloadResult {
+  /** Channels flagged `topX` that this drawing leaves out (lib/topXCurves.ts `topXLeftOut`). */
+  topLeftOut: number[];
   /** The raw fetched payload (pre-compose) — most consumers want
    *  `displayPayload` instead; kept for anything that needs the un-composed
    *  series (e.g. a future background viewport building its own compose). */

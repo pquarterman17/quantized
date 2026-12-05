@@ -6,6 +6,7 @@
 // Where the map cannot apply, `topXRefusal` says why (the controls show it) and a flagged curve is drawn on the bottom axis as before.
 
 import type { AxisFormat } from "./axisFormat";
+import type { SeriesStyle } from "./seriesStyleTypes";
 
 export interface TopXView {
   xFmt: AxisFormat;
@@ -22,7 +23,7 @@ export interface TopXView {
 }
 
 /** Why curves cannot be drawn against a top X axis in this view, as a key (`lib/topXReasons.ts` words it; the eager canvas only needs "is it null"). */
-export type TopXBlock = "off" | "zero" | "log" | "break" | "date" | "exchange" | "waterfall" | "type" | "group";
+export type TopXBlock = "y2" | "off" | "zero" | "log" | "break" | "date" | "exchange" | "waterfall" | "type" | "group";
 
 export function topXBlock(v: TopXView): TopXBlock | null {
   const t = v.xFmt.top;
@@ -32,6 +33,7 @@ export function topXBlock(v: TopXView): TopXBlock | null {
   if (v.xFmt.breaks?.length || v.xFmt.breakLook?.one) return "break";
   if (/date|time/.test(v.xFmt.mode)) return "date";
   if (v.exchangeXY) return "exchange";
+  if (v.y2Keys?.length) return "y2";
   if (v.waterfall !== 0 || v.waterfallDx) return "waterfall";
   if (v.stackMode || v.polarMode || v.statMode) return "type";
   return v.groupKey !== null || v.facetKey !== null ? "group" : null;
@@ -43,4 +45,19 @@ export function topXAff(v: TopXView): [number, number] | null {
   const { factor = 1, shift = 0 } = v.xFmt.top!;
   const [f, o] = [1 / factor, -shift / factor];
   return Number.isFinite(f) && Number.isFinite(o) ? [f, o] : null;
+}
+
+/** What a view does with flagged curves: the affine where the top axis takes them, and `alone` where the plot type draws each curve on an axis
+ *  of its own (stack, polar, statistics), so the flag has nothing to say there. */
+export interface TopXPlan {
+  aff: [number, number] | null;
+  alone: boolean;
+}
+export const topXPlan = (v: TopXView): TopXPlan => ({ aff: topXAff(v), alone: topXBlock(v) === "type" });
+
+/** The curves flagged `topX` that this drawing cannot place on the top axis: they are LEFT OUT (hidden, with a note), never drawn at their raw X
+ *  against the bottom axis (a wrong value). `placed`: the caller's own gate (no per-series-X blocks, offsets apply, no fill against another column). */
+export function topXLeftOut(plan: TopXPlan | undefined, styles: Readonly<Record<number, SeriesStyle | undefined>>, placed: boolean): number[] {
+  if (plan?.alone) return [];
+  return Object.keys(styles).map(Number).filter((ch) => styles[ch]?.topX && (!plan?.aff || !placed || !!styles[ch]?.vectors));
 }

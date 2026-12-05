@@ -45,6 +45,8 @@ import { useRowStateColumns } from "./useRowStateColumns";
 import { waterfallXFetchWindow, withFullXSpan } from "../../lib/waterfallOffset";
 import { useWaterfallX } from "./useWaterfallX";
 import { anyCurveOffset } from "../../lib/curveOffsetSet";
+import { fillsBetween } from "../../lib/curveOffsets";
+import { topXLeftOut } from "../../lib/topXCurves";
 import { usePerSeriesX } from "./usePerSeriesX";
 import type { PlotPayloadParams, PlotPayloadResult } from "./usePlotPayloadTypes";
 export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./usePlotPayloadTypes
@@ -159,8 +161,11 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
 
   // A curve's own offset / factor (lib/curveStage.ts, lazy): off with a waterfall, a split or a per-series-X sheet, which are in charge.
   const curveOn = offsetsApply && !blockRows && !p.waterfallDx && anyCurveOffset(p.seriesStyles);
+  const topAff = p.topPlan?.aff ?? undefined;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `p` is spread for the fields CurveOpts names; they are the deps
-  const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays } : undefined), [curveOn, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys, p.topAff?.[0], p.topAff?.[1]]);
+  const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays, topAff } : undefined), [curveOn, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys, topAff?.[0], topAff?.[1]]);
+  // Flagged curves this drawing cannot place on the top axis are LEFT OUT (hidden), never drawn at their raw X (a wrong value).
+  const leftOut = useMemo(() => topXLeftOut(p.topPlan, p.seriesStyles, curveOn && !fillsBetween(p.seriesStyles, plotted)), [p.topPlan, p.seriesStyles, curveOn, plotted]);
 
   // Fold overlays + exclusion mask + selection brush in (see composeDisplayPayload).
   const composedPayload = useMemo(
@@ -234,9 +239,9 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // — index ≥ plotted.length — are never hidden).
   const hidden = useMemo(
     () =>
-      displayPayload?.series.map((_, i) => i < plotted.length && p.hiddenChannels.includes(plotted[i])) ??
+      displayPayload?.series.map((_, i) => i < plotted.length && (p.hiddenChannels.includes(plotted[i]) || leftOut.includes(plotted[i]))) ??
       undefined,
-    [displayPayload, plotted, p.hiddenChannels],
+    [displayPayload, plotted, p.hiddenChannels, leftOut],
   );
 
   // Fetch series whenever the request's inputs change: the dataset's `data`,
@@ -439,6 +444,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     labelList: encodedLists?.labelList ?? labelList,
     legendLabels: encodedLists?.labelList,
     hidden,
+    topLeftOut: leftOut,
     ...shown, // displayPayload + errorBars/errorSpans/colorByColumns, X-offset laid out when set
     displayPayload: labelled,
   };
