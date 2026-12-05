@@ -31,6 +31,8 @@ export type FigureDialog =
   | { kind: "panelCurve"; key: string; index: number }
   /** Arrange panels: the numbers of one panel's place on its page (left, top, width, height), by its key (lib/panelKey.ts). */
   | { kind: "panelPlace"; key: string }
+  /** Arrange panels in a grid: spans and ratios of the imported page (lib/panelGridLayout.ts). */
+  | { kind: "panelGrid" }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
   | { kind: "colorMap"; datasetId: string; windowId?: string }
   /** Wave 53: one point's colour, shape and size, by dataset, plotted channel and SOURCE row (`store/pointFormat.ts`). */
