@@ -128,7 +128,8 @@ def test_lying_bar_names_shrink_before_they_drop() -> None:
     ax = fig.add_axes((0.2, 0.1, 0.7, 0.8))
     ax.barh(range(1, case["count"] + 1), [1] * case["count"])
     ax.set_ylim(0.5, case["count"] + 0.5)
-    ax.yaxis.set_major_locator(CategoryLocator(labels, 1, 12.0))  # as a turned plot's X: not flagged vertical
+    # as a turned plot's X: the locator is not told it is vertical
+    ax.yaxis.set_major_locator(CategoryLocator(labels, 1, 12.0))
     fig.canvas.draw()
     shown = [t for t in ax.yaxis.get_major_locator()()]
     # 7 in x 0.8 = 403 pt for 35 names: 11.5 pt a name; type 6 pt..8 pt carries all of them
@@ -140,6 +141,7 @@ def test_lying_bar_names_shrink_before_they_drop() -> None:
     length, span, size = case["length"], case["span"], case["tick_size"]
     assert category_step(labels, length, size, span, True, case["line_factor"]) == 2  # at full size
     fitted = min(size, length / span / case["line_factor"])
-    assert category_step(labels, length, fitted, span, True, case["line_factor"]) == case["shown_step"]
+    fitted_step = category_step(labels, length, fitted, span, True, case["line_factor"])
+    assert fitted_step == case["shown_step"]
     small = category_step(labels, case["small_length"], 6.0, span, True, case["line_factor"])
     assert small == case["small_step_at_min_size"]

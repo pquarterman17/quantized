@@ -83,7 +83,8 @@ class CategoryLocator(Locator):
                 if self.vertical or getattr(axis, "axis_name", "x") == "y"
                 else box.width * ax.figure.get_figwidth() * 72.0
             )
-        lying = not self.vertical and getattr(axis, "axis_name", "x") == "y"  # a turned plot's names
+        # a turned plot's names lie across their (left) axis
+        lying = not self.vertical and getattr(axis, "axis_name", "x") == "y"
         vertical = self.vertical or lying
         font_pt = self.font_pt
         if lying and axis_pt > 0 and len(self.labels) > 1:
@@ -91,7 +92,8 @@ class CategoryLocator(Locator):
             font_pt = max(_MIN_FONT_PT, min(self.font_pt, fit))
             if font_pt < self.font_pt - 1e-6:
                 axis.set_tick_params(which="major", labelsize=font_pt)
-        step = category_step(self.labels, axis_pt, font_pt, hi - lo, vertical, _LINE if lying else 2.0)
+        lines = _LINE if lying else 2.0
+        step = category_step(self.labels, axis_pt, font_pt, hi - lo, vertical, lines)
         first = self.base + max(0, math.ceil((lo - self.base - 1e-9) / step)) * step
         last = min(hi + 1e-9, self.base + len(self.labels) - 1)
         out: list[float] = []
