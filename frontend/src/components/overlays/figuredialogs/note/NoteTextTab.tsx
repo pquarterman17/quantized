@@ -1,4 +1,5 @@
 // The note popup's text tab: the text (with the symbol palette the titles have), size in points, font family, bold, italic, colour, rotation.
+import SizeCombo from "../../../primitives/SizeCombo";
 import { useEffect, useState } from "react";
 
 import { fetchFigureFonts, type FigureFonts } from "../../../../lib/api/figureRenderInfo";
@@ -30,7 +31,7 @@ export default function NoteTextTab({ draft, set }: { draft: NoteDraft; set: Set
       </div>
       <div style={row}>
         <label className="qzk-field-lbl" style={{ margin: 0, minWidth: 96 }} htmlFor="note-size">Size (pt)</label>
-        <input id="note-size" type="text" className="qz-input" style={{ width: 64 }} value={draft.sizePt} onChange={(e) => set("sizePt", e.target.value)} />
+        <SizeCombo presets="font" label="Size" onPick={(v) => set("sizePt", v)}><input id="note-size" type="text" className="qz-input" style={{ width: 64 }} value={draft.sizePt} onChange={(e) => set("sizePt", e.target.value)} /></SizeCombo>
         <Checkbox checked={draft.bold} ariaLabel="Note bold" onChange={(v) => set("bold", v)}>Bold</Checkbox>
         <Checkbox checked={draft.italic} ariaLabel="Note italic" onChange={(v) => set("italic", v)}>Italic</Checkbox>
       </div>

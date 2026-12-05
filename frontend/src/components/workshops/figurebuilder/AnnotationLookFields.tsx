@@ -37,7 +37,7 @@ export default function AnnotationLookFields({ annotation, index, update }: { an
       <Checkbox checked={!!look.i} ariaLabel={`annotation ${n} italic`} onChange={(v) => put("i", v ? true : undefined)}>italic</Checkbox>
       <PropertyNumberField label="rotation (deg)" ariaLabel={`annotation ${n} rotation`} value={look.rot} min={-3600} max={3600} onValue={(r) => put("rot", r ? r : undefined)} />
       {annotation.frame ? (
-        <PropertyNumberField label="frame line (pt)" ariaLabel={`annotation ${n} frame line width`} value={look.bw} min={0} max={50} onValue={(w) => put("bw", w)} />
+        <PropertyNumberField label="frame line (pt)" ariaLabel={`annotation ${n} frame line width`} value={look.bw} min={0} max={50} presets="line" onValue={(w) => put("bw", w)} />
       ) : (
         <span className="qzk-ds-meta">Give the text box a fill or stroke to set its line width.</span>
       )}

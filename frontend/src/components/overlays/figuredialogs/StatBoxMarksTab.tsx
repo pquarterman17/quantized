@@ -26,7 +26,7 @@ export function MarkRow({ name, mark, def, on, base, onChange, head }: { name: s
       <Checkbox checked={on} ariaLabel={`${name} on`} onChange={(c) => patch({ on: c })}>{name}</Checkbox>
       {head}
       <ShapeSelect label={`${name} shape`} value={mark?.shape} fallback={def.shape} onChange={(s) => patch({ shape: s })} />
-      <Num label={`${name} size`} value={mark?.size} lo={1} hi={30} unit="pt" placeholder={String(def.size)} onSet={(v) => patch({ size: v })} />
+      <Num label={`${name} size`} value={mark?.size} lo={1} hi={30} unit="pt" presets="symbol" placeholder={String(def.size)} onSet={(v) => patch({ size: v })} />
       <span title={open ? "This shape has no inside" : undefined} style={open ? { opacity: 0.4 } : undefined}>
         <Well label={`${name} fill`} value={mark?.fill} fallback={base} onChange={(c) => patch({ fill: c })} />
       </span>

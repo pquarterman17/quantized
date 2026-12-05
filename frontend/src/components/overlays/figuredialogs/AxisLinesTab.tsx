@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import type { AxisId } from "../../../store/figureDialogs";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import AxisColorField from "./AxisColorField";
+import AxisTextInput from "./AxisTextInput";
+import type { SizePresetKind } from "../../../lib/sizePresets";
 import IconSelect from "../../primitives/IconSelect";
 import { dashOptions } from "../../primitives/iconPictures";
 import { DASH_NAMES } from "../../../lib/dashListUi";
@@ -40,9 +42,9 @@ interface Props {
 
 export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, blocked }: Props) {
   const n = NAMES[axis];
-  const text = (k: "lineWidth" | "majorLen" | "majorWidth" | "minorLen" | "minorWidth" | "gridWidth" | "gridMinorWidth", label: string, placeholder = "default") => (
+  const text = (k: "lineWidth" | "majorLen" | "majorWidth" | "minorLen" | "minorWidth" | "gridWidth" | "gridMinorWidth", label: string, placeholder = "default", presets?: SizePresetKind) => (
     <Row label={label}>
-      <input className="qz-input qz-num" aria-label={`${n} ${label}`} value={draft[k]} placeholder={placeholder} onChange={(e) => set(k, e.target.value as never)} />
+      <AxisTextInput label={`${n} ${label}`} value={draft[k]} placeholder={placeholder} presets={presets} onText={(v) => set(k, v as never)} />
     </Row>
   );
   const color = (k: "lineColor" | "gridMinorColor", label: string) => (
@@ -88,15 +90,15 @@ export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, bloc
           <option value="hide">Hidden</option>
         </select>
       </Row>
-      {text("lineWidth", "Line width (pt)")}
+      {text("lineWidth", "Line width (pt)", "default", "line")}
       {color("lineColor", "Line color")}
       <h3 style={{ margin: "4px 0" }}>Ticks</h3>
       {dirSelect("ticks", "Major direction")}
-      {text("majorLen", "Major length (pt)")}
-      {text("majorWidth", "Major width (pt)")}
+      {text("majorLen", "Major length (pt)", "default", "tick")}
+      {text("majorWidth", "Major width (pt)", "default", "line")}
       {dirSelect("minorDir", "Minor direction", <option value="same">Same as major</option>)}
-      {text("minorLen", "Minor length (pt)")}
-      {text("minorWidth", "Minor width (pt)")}
+      {text("minorLen", "Minor length (pt)", "default", "tick")}
+      {text("minorWidth", "Minor width (pt)", "default", "line")}
       <div className="qzk-helptext">Minor ticks are drawn on a linear axis with a Minor ticks count (Scale tab). Lengths and widths are in points; left blank, the canvas and the export keep their own. X-break panels keep their plain axes.</div>
       <h3 style={{ margin: "4px 0" }}>Opposite side ({side})</h3>
       {why && <div className="qzk-helptext" role="note">{why}</div>}
@@ -104,12 +106,12 @@ export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, bloc
       {opp("oppTicks", "Ticks")}
       {opp("oppLabels", "Labels")}
       <h3 style={{ margin: "4px 0" }}>Grid</h3>
-      {text("gridWidth", "Grid width (pt)", "1 px")}
+      {text("gridWidth", "Grid width (pt)", "1 px", "line")}
       <Row label="Minor dash">
         <IconSelect aria-label={`${n} Minor grid dash`} value={draft.gridMinorDash} options={GRID_DASH_OPTIONS} onChange={(v) => set("gridMinorDash", v as AxisDraft["gridMinorDash"])} />
       </Row>
       {color("gridMinorColor", "Minor grid color")}
-      {text("gridMinorWidth", "Minor grid width (pt)", "as major")}
+      {text("gridMinorWidth", "Minor grid width (pt)", "as major", "line")}
       <div className="qzk-helptext">Which grid lines show, and the major colour and dash, are on the Scale tab (Line &amp; grid).</div>
     </fieldset>
   );

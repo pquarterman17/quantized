@@ -1,3 +1,4 @@
+import type { SizePresetKind } from "../../../lib/sizePresets";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 
 /** A labelled numeric field that retains valid in-progress typing while
@@ -15,6 +16,7 @@ export default function PropertyNumberField({
   min,
   max,
   required = false,
+  presets,
 }: {
   label: string;
   /** Overrides the accessible name when it must stay fuller/unique than the
@@ -29,6 +31,8 @@ export default function PropertyNumberField({
   max?: number;
   /** Required coordinates retain their last finite value if cleared or invalid. */
   required?: boolean;
+  /** Common values listed under the box (a type-or-pick size box). */
+  presets?: SizePresetKind;
 }) {
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
@@ -41,6 +45,7 @@ export default function PropertyNumberField({
         min={min}
         max={max}
         required={required}
+        presets={presets}
       />
     </span>
   );

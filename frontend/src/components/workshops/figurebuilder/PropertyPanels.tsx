@@ -201,7 +201,7 @@ export default function PropertyPanels({
             onChange={(event) => patch({ ticks: { ...overrides.ticks, dir: (event.target.value || undefined) as "in" | "out" | undefined } })}
           />
         </span>
-        <Num label="tick length" value={overrides.ticks?.len} min={0} onValue={(len) => patch({ ticks: { ...overrides.ticks, len } })} />
+        <Num label="tick length" value={overrides.ticks?.len} min={0} presets="tick" onValue={(len) => patch({ ticks: { ...overrides.ticks, len } })} />
         <Checkbox checked={overrides.ticks?.minor ?? false} onChange={(minor) => patch({ ticks: { ...overrides.ticks, minor: minor || undefined } })}>minor ticks</Checkbox>
         <Checkbox checked={overrides.spines?.top ?? true} onChange={(top) => patch({ spines: { ...overrides.spines, top } })}>top spine</Checkbox>
         <Checkbox checked={overrides.spines?.right ?? true} onChange={(right) => patch({ spines: { ...overrides.spines, right } })}>right spine</Checkbox>

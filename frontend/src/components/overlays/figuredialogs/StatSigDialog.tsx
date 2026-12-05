@@ -51,14 +51,14 @@ export default function StatSigDialog({ mode, onClose }: { mode: Mode; onClose: 
       {note && <div role="status" className="qzk-ds-meta qzk-msg">{note}</div>}
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 92 }}>Size</span>
-        <Num label="Marks font size" value={draft.size} lo={1} hi={200} unit="pt" placeholder="plot's" onSet={(v) => set({ size: v })} />
+        <Num label="Marks font size" value={draft.size} lo={1} hi={200} unit="pt" presets="font" placeholder="plot's" onSet={(v) => set({ size: v })} />
         <Checkbox checked={!!draft.bold} ariaLabel="Marks bold" onChange={(bold) => set({ bold })}>Bold</Checkbox>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Colour</span>
         <Well label="Marks colour" value={draft.color} fallback="#000000" onChange={(c) => set({ color: c })} />
       </div>
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 92 }}>Line width</span>
-        <Num label="Bracket line width" value={draft.lineWidth} lo={0.1} hi={10} unit="pt" placeholder="1" onSet={(v) => set({ lineWidth: v })} />
+        <Num label="Bracket line width" value={draft.lineWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder="1" onSet={(v) => set({ lineWidth: v })} />
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Tip length</span>
         <Num label="Bracket tip length" value={draft.tip} lo={0} hi={10} unit="%" placeholder={String(SIG_TIP_DEFAULT)} title="Length of a bracket's end tips, percent of the value axis, 0 to 10" onSet={(v) => set({ tip: v })} />
       </div>

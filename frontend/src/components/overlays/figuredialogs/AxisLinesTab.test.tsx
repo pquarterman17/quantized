@@ -23,7 +23,7 @@ const open = (axis: "x" | "y" | "y2" = "x") => {
   render(<FigureDialogs />);
   fireEvent.click(screen.getByRole("tab", { name: "Line & ticks" }));
 };
-const type = (name: string, value: string) => fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
 
 describe("Axis popup: Line & ticks", () => {
   it("writes the line, tick look and opposite side into the view in one undo step, and reads them back", () => {
@@ -47,7 +47,7 @@ describe("Axis popup: Line & ticks", () => {
     useFigureDialog.setState({ open: null });
     // Reopened, every field reads back.
     open("x");
-    expect(screen.getByRole("textbox", { name: "X axis Line width (pt)" })).toHaveProperty("value", "2");
+    expect(screen.getByLabelText("X axis Line width (pt)")).toHaveProperty("value", "2");
     expect(screen.getByRole("combobox", { name: "X axis Major direction" })).toHaveProperty("value", "both");
     expect(screen.getByRole("checkbox", { name: "X axis Opposite ticks" })).toHaveProperty("checked", true);
   });
@@ -91,6 +91,15 @@ describe("Axis popup: Line & ticks", () => {
     useApp.setState({ statMode: true });
     open("x");
     expect(screen.getByText(/not on a statistics plot yet/)).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "X axis Line width (pt)" }).matches(":disabled")).toBe(true);
+    expect(screen.getByLabelText("X axis Line width (pt)").matches(":disabled")).toBe(true);
+  });
+  it("takes a tick length picked from the list, through the real popup, and writes it like a typed one", () => {
+    open("x");
+    fireEvent.click(screen.getByRole("button", { name: "X axis Major length (pt), common values" }));
+    fireEvent.click(screen.getByRole("option", { name: "6" }));
+    expect(screen.getByLabelText("X axis Major length (pt)")).toHaveProperty("value", "6");
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useApp.getState().xFmt.lines).toEqual({ major: { length: 6 } });
+    expect(useApp.getState().history.length).toBe(1);
   });
 });

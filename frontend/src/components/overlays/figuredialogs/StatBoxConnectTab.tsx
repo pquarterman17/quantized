@@ -58,7 +58,7 @@ export function ConnectTab({ connect, setConnect, scopeAll, groupColumn, hasSubg
         <span className="qzk-field-lbl" style={label}>Colour</span>
         <Well label="Connect colour" value={connect?.color} fallback="#000000" onChange={(c) => !off && patch({ color: c })} />
         <span className="qzk-ds-meta">width</span>
-        <Num label="Connect width" value={connect?.width} lo={0.1} hi={10} unit="pt" placeholder={String(CONNECT_DEFAULTS.width)} off={off} onSet={(v) => patch({ width: v })} />
+        <Num label="Connect width" value={connect?.width} lo={0.1} hi={10} unit="pt" presets="line" placeholder={String(CONNECT_DEFAULTS.width)} off={off} onSet={(v) => patch({ width: v })} />
       </div>
       {!off && (
         <SeriesDashControl
@@ -90,7 +90,7 @@ export function CurveTab({ look, set, base }: TabProps): ReactNode {
         <span className="qzk-field-lbl" style={label}>Line</span>
         <Well label="Curve colour" value={curve?.color} fallback={base} onChange={(c) => patch({ color: c })} />
         <span className="qzk-ds-meta">width</span>
-        <Num label="Curve width" value={curve?.width} lo={0.1} hi={10} unit="pt" placeholder={String(CURVE_DEFAULTS.width)} off={!curve} onSet={(v) => patch({ width: v })} />
+        <Num label="Curve width" value={curve?.width} lo={0.1} hi={10} unit="pt" presets="line" placeholder={String(CURVE_DEFAULTS.width)} off={!curve} onSet={(v) => patch({ width: v })} />
       </div>
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={label}>Fill</span>

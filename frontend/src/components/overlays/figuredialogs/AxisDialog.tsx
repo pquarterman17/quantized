@@ -51,6 +51,8 @@ import { resetAllPanelViews, resetPanelView } from "../../../store/panelViewSet"
 import { APPLY_TO, applyTargets, type ApplyTo } from "../../../lib/panelApplyTo";
 import { usePanelScope } from "./usePanelScope";
 import PanelLinkRow from "./PanelLinkRow";
+import AxisTextInput from "./AxisTextInput";
+import type { SizePresetKind } from "../../../lib/sizePresets";
 import { linkDraftOf, linkErrors, linkedRange, type LinkDrafts } from "../../../lib/panelLinkEdit";
 import DialogSubject from "./DialogSubject";
 
@@ -170,16 +172,11 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "breakRows" | "breakOne">, label: string, placeholder = "auto") => (
+  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
     <Row label={label} mark={mark(k)}>
-      <input
-        className="qz-input qz-num"
-        aria-label={`${AXIS_NAMES[current]} ${label}`}
-        value={draft[k]}
-        placeholder={placeholder}
-        disabled={!!why(k)}
-        title={why(k) ?? undefined}
-        onChange={(e) => set(k, e.target.value as never)}
+      <AxisTextInput
+        label={`${AXIS_NAMES[current]} ${label}`} value={draft[k]} placeholder={placeholder} disabled={!!why(k)} title={why(k) ?? undefined}
+        presets={presets} onText={(v) => set(k, v as never)}
       />
     </Row>
   );
@@ -323,9 +320,9 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       {text("prefix", "Label prefix", "none, e.g. $")}
       {text("suffix", "Label suffix", "none, e.g. K, %")}
       <div className="qzk-helptext">Prefix and suffix wrap each numeric tick label; tick text you type under Tick positions stays as written.</div>
-      {text("size", "Label size (pt)")}
+      {text("size", "Label size (pt)", "auto", "font")}
       {text("rotate", "Rotation (°)", "0")}
-      {text("titleSize", "Title size (pt)")}
+      {text("titleSize", "Title size (pt)", "auto", "font")}
       <h3 style={{ margin: "4px 0" }}>Line &amp; grid</h3>
       {text("offset", "Offset (pt)", "0")}
       {text("cross", current === "x" ? "Cross Y at" : "Cross X at", "frame")}

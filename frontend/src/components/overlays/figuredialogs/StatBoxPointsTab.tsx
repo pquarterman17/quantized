@@ -32,7 +32,7 @@ export function PointsTab({ look, set, base, pointsShown, jitter }: TabProps & {
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={label}>Symbol</span>
         <ShapeSelect label="Points shape" value={p.shape} fallback="circle" onChange={(s) => patch({ shape: s === "circle" ? undefined : s })} />
-        <Num label="Points size" value={p.size} lo={1} hi={20} unit="pt" placeholder="4" off={!pointsShown} onSet={(v) => patch({ size: v })} />
+        <Num label="Points size" value={p.size} lo={1} hi={20} unit="pt" presets="symbol" placeholder="4" off={!pointsShown} onSet={(v) => patch({ size: v })} />
       </div>
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={label}>Colour</span>

@@ -86,7 +86,7 @@ export default function LineTab({ channel, style, setSeriesStyle, ctx }: CurveTa
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Width</span>
         <NumberField
           value={style.width != null ? String(style.width) : ""} width={52} placeholder="1.5" unit="pt"
-          aria-label="Line width" title={PT_EXPORT_HINT} onChange={setWidth}
+          aria-label="Line width" presets="line" title={PT_EXPORT_HINT} onChange={setWidth}
         />
         {/* The DRAWN dash (the auto cycle resolved), marked "(auto)" when the
             cycle chose it; picking any entry stores it explicitly. */}
