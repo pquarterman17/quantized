@@ -554,3 +554,52 @@ describe("Plot details: the double line's kind (plan item 55)", () => {
     expect(buildExportStyles([0], useApp.getState().seriesStyles)[0]).not.toHaveProperty("double_line");
   });
 });
+
+describe("Plot details: the symbol size of an imported Origin curve", () => {
+  // Origin size 10 on a circle: the app draws 12 (lib/originSymbolRatio.ts); the popup shows Origin's 10.
+  const imported = { marker: true, markerShape: "circle" as const, markerSize: 12, originPt: { markerSize: 12, symbolSize: 10 } };
+
+  it("shows Origin's number, keeps it across shapes and draws each shape at its own ratio (stage and export)", async () => {
+    useApp.setState({ seriesStyles: { 0: imported } });
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol size")).toHaveValue("10");
+    select("Symbol shape", "square");
+    expect(screen.getByLabelText("Symbol size")).toHaveValue("10"); // not 12
+    apply();
+    expect(styles()[0]).toMatchObject({ markerShape: "square", markerSize: 10, originPt: { markerSize: 10, symbolSize: 10 } });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_shape: "square", marker_size: 10 });
+    cleanup();
+    await openByDoubleClick(0);
+    tab("Symbol");
+    select("Symbol shape", "hexagon"); // 1.3
+    fireEvent.change(screen.getByLabelText("Symbol size"), { target: { value: "20" } });
+    apply();
+    expect(styles()[0]).toMatchObject({ markerSize: 26, originPt: { markerSize: 26, symbolSize: 20 } });
+    expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_size: 26 });
+    expect(useApp.getState().history).toHaveLength(2); // one undo step per popup session
+  });
+
+  it("a size that is not Origin's any more, a plot not from Origin and a file saved before keep the number as it is", async () => {
+    useApp.setState({ seriesStyles: { 0: { ...imported, markerSize: 9 } } }); // edited elsewhere
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol size")).toHaveValue("9");
+    select("Symbol shape", "square");
+    apply();
+    expect(styles()[0]?.markerSize).toBe(9);
+    cleanup();
+    useApp.setState({ seriesStyles: { 0: { marker: true, markerShape: "circle", markerSize: 12, originPt: { markerSize: 12 } } } });
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol size")).toHaveValue("12");
+    select("Symbol shape", "square");
+    apply();
+    expect(styles()[0]).toMatchObject({ markerShape: "square", markerSize: 12 });
+    cleanup();
+    useApp.setState({ seriesStyles: { 0: { ...imported, originPt: { markerSize: 12, symbolSize: -3 } } } }); // unreadable value
+    await openByDoubleClick(0);
+    tab("Symbol");
+    expect(screen.getByLabelText("Symbol size")).toHaveValue("12");
+  });
+});

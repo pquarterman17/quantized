@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from functools import cache
 from typing import Any, TypeGuard
 
 from quantized.heavy_import import heavy_imports
@@ -71,10 +72,12 @@ KIND_FALLBACK = {
 _OPEN = ("hbar", "vbar")
 
 
+@cache
 def asterisk_path() -> Any:
     """The older ``star`` as the canvas draws it (``markers.markerSubpaths``): a plus and an X
-    whose arms are 0.7 as long, four open segments. matplotlib's own ``*`` is a FILLED five-point
-    star, a different shape (Origin's kind 18, ``fivestar`` here)."""
+    whose arms are 0.7 as long, four open segments (one shared marker: a scatter groups points by
+    marker identity). matplotlib's own ``*`` is a FILLED five-point star, a different shape
+    (Origin's kind 18, ``fivestar`` here)."""
     with heavy_imports("matplotlib.path"):
         from matplotlib.path import Path
     d = 0.7

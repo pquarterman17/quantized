@@ -85,7 +85,10 @@ export function originCurveSeriesStyle(
   // The sizes the RECORD states (not the 1.5 a line gets undecoded): Origin's, in points of its page (F-472).
   const origin: NonNullable<SeriesStyle["originPt"]> = {};
   if (typeof curve.lineWidth === "number" && curve.lineWidth > 0 && curve.style !== "scatter") origin.width = curve.lineWidth;
-  if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) origin.markerSize = originSymbolSize(curve.symbol, curve.symbolSize);
+  if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) {
+    origin.markerSize = originSymbolSize(curve.symbol, curve.symbolSize);
+    origin.symbolSize = curve.symbolSize; // the number Origin's dialog shows: the curve popup shows and edits this one
+  }
   const sized = Object.keys(origin).length ? { originPt: origin } : {};
   if (curve.plotType === "histogram" && curve.histBins) {
     // Proven bins (F-255): edge-to-edge bars binned from the column; `bars` so every reader of the style treats it as a bar series.
@@ -107,7 +110,7 @@ export function originCurveSeriesStyle(
     // step_mid = "step horizontal centre" (line.connect 9): the riser at the x-midpoint (steps-mid); on a line+symbol plot (style kept) its symbols too.
     const kind = curve.plotType === "area" ? { fill: "under" as const } : { step: curve.plotType === "step_pre" ? ("pre" as const) : curve.plotType === "step_mid" ? ("mid" as const) : ("post" as const) };
     const symbols = curve.plotType === "step_mid" && curve.style === "line_symbol"; // the step kinds keep no symbol, but this one
-    const stepSized = { ...(origin.width ? { width: origin.width } : {}), ...(symbols && origin.markerSize ? { markerSize: origin.markerSize } : {}) };
+    const stepSized = { ...(origin.width ? { width: origin.width } : {}), ...(symbols && origin.markerSize ? { markerSize: origin.markerSize, symbolSize: origin.symbolSize } : {}) };
     return { ...(symbols ? out : {}), ...(out.color ? { color: out.color } : {}), ...(out.line ? { line: out.line } : {}), ...(out.dash ? { dash: out.dash } : {}), width: out.width ?? 1.5, ...kind, ...(Object.keys(stepSized).length ? { originPt: stepSized } : {}) };
   }
   if (curve.plotType === "stacked_area" || curve.plotType === "stacked_bar") {

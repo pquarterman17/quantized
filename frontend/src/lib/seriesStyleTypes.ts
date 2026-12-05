@@ -308,7 +308,9 @@ export interface SeriesStyle {
    *  export can tell them from a size the user set afterwards: a field is Origin's while it still equals this one, and
    *  the page export draws it times the page scale (`calc/figure_page_scale.py`); an edit replaces the live value and
    *  that size is the user's, drawn as typed. Absent = the sizes are the user's (every plot that is not from Origin). */
-  originPt?: { width?: number; markerSize?: number; page?: OriginPageInfo };
+  originPt?: { width?: number; markerSize?: number; symbolSize?: number; page?: OriginPageInfo };
+  // `symbolSize` is the number Origin's own dialog shows for the symbol (before the shape's size ratio);
+  // the curve popup shows and edits it while `markerSize` still equals `originPt.markerSize`. Absent in a file saved before.
   /** The rows this curve draws and analyses (plan item 55, audit row C61): worksheet rows by POSITION, 0-based inclusive, shown 1-based
    *  everywhere. It wins over the plot-wide window (`PlotView.rowRange`) for this curve. ONE resolver, `lib/curveRows.ts`, answers
    *  for the screen, the export and every analysis; its header lists the readers. Absent = as before. Gated at v11. */
