@@ -319,7 +319,7 @@ export default function PlotLegend(props: PlotLegendProps) {
             </span>
             {/* Rich-text rename support (GOTO #5): `$...$` renders as math. */}
             <span className="qzk-legend-label" id={labelId} title={text}>
-              <RichText text={text} />
+              {(isChannel && lm?.legendRowRich(look, channel, text)) || <RichText text={text} />}
             </span>
             {live && plotted.length > 1 && (
               <span className="qzk-legend-reorder" style={{ marginLeft: 6, display: "inline-flex", gap: 2 }}>
