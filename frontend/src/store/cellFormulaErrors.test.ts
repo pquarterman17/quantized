@@ -92,6 +92,13 @@ describe("renaming a worksheet", () => {
     expect(cellFormulaTexts(1)).toBe("=scan!A1+\'My sheet\'!A1+sum(scan!A1:A2)");
     expect(d(0).name).toBe("scan");
   });
+  it("a reason that names the renamed sheet follows the rename", async () => {
+    useApp.setState((s) => ({ datasets: [...s.datasets, sheet("d2", "other")] }));
+    await setCellFormula("d2", 0, 0, "=sum(scan!B1:B2)");
+    expect(err(0, 0, 1)).toMatch(/^#DIV\/0 — from scan!B1: /);
+    st().renameDataset("d1", "Scan 3");
+    expect(err(0, 0, 1)).toMatch(/^#DIV\/0 — from Scan 3!B1: /);
+  });
   it("refuses a name another worksheet carries when a formula reads it, and a name with a quote mark", async () => {
     await two();
     useApp.setState((s) => ({ datasets: [...s.datasets, sheet("d3", "spare")] }));

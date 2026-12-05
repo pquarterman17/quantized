@@ -57,7 +57,8 @@ export function renameInCells(datasets: readonly Dataset[], id: string, oldName:
     }
     if (!any) return d;
     changed.push(d.id);
-    return { ...d, data: { ...d.data, metadata: { ...d.data.metadata, [CELL_FORMULAS_KEY]: next } } };
+    const errors = d.cellFormulaErrors && Object.fromEntries(Object.entries(d.cellFormulaErrors).map(([k, v]) => [k, v.replace(` from ${oldName}!`, ` from ${newName}!`)])); // a reason names the sheet it came from
+    return { ...d, data: { ...d.data, metadata: { ...d.data.metadata, [CELL_FORMULAS_KEY]: next } }, ...(errors ? { cellFormulaErrors: errors } : {}) };
   });
   return { datasets: changed.length ? out : (datasets as Dataset[]), changed };
 }
