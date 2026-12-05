@@ -94,7 +94,7 @@ export function replaceCommittedOutput(
   // Only identity and Library organisation carry over; nothing shaped by the
   // old data does (replaceBlockedReason refused any worksheet edit already).
   const output: Dataset = {
-    ...pick(old, ["notes", "tags", "group", "folderId", "order", "workbookId", "importedAt", "source", "protectedSheet"]),
+    ...pick(old, ["notes", "tags", "group", "folderId", "order", "workbookId", "importedAt", "source", "protectedSheet", "columnProps"]),
     id: old.id, name, data: stampInputRowRanges(built.data, inputRanges), ...(built.errorRoles ? { errorRoles: built.errorRoles } : {}),
     ...(built.derivedFrom ? { derivedFrom: built.derivedFrom } : {}),
   };

@@ -10,7 +10,11 @@
 
 import type { FitReportResult } from "./api/fitReport";
 import type { AnalysisResult, AnalysisResultProducer } from "./analysisResult";
+import type { ColumnProps } from "./columnProps";
 import { COMMIT_KEY_PARAM } from "./committedOutputGraph";
+import { REPORT_SHEET_KIND } from "./reportSheetKind";
+import { CELL_LOOKS_KEY } from "./rowSidecars";
+import { autofitColWidth } from "./gridwindow";
 import type { DataStruct, Dataset } from "./types";
 
 export const FIT_REPORT_PRODUCER: AnalysisResultProducer = { id: "curvefit-report", label: "Fit report sheet", version: 1 };
@@ -20,6 +24,8 @@ const num = (v: number | null | undefined): number => (v == null || !Number.isFi
 
 export interface ReportSheetInput {
   sourceName: string;
+  /** The sheet tab: "Linear fit report". */
+  sheetName: string;
   model: string;
   /** "y = A·exp(−x/τ) + C" or "y = Model(x)". */
   equation: string;
@@ -73,14 +79,36 @@ export function reportSheetData(i: ReportSheetInput): DataStruct {
     return k;
   };
   const values = rows.map((r) => [code(0, r.section), code(1, r.item), code(2, r.text), ...Array.from({ length: 6 }, (_, k) => r.nums[k] ?? NUM)]);
+  const labels = ["Section", "Item", "Text", "Value", "Error", "t-Value", "Prob>|t|", `LCL (${lv})`, `UCL (${lv})`];
   return {
     time: rows.map((_, r) => r + 1),
     values,
-    labels: ["Section", "Item", "Text", "Value", "Error", "t-Value", "Prob>|t|", `LCL (${lv})`, `UCL (${lv})`],
+    labels,
     units: Array.from({ length: 9 }, () => ""),
     cat_levels: { 0: levels[0]!, 1: levels[1]!, 2: levels[2]! },
-    metadata: { x_column_name: "Row", x_column_unit: "" },
+    metadata: {
+      x_column_name: "Row", x_column_unit: "",
+      // The tab reads "Linear fit report", not the first word of the worksheet's name.
+      sheet_name: i.sheetName,
+      sheet_kind: REPORT_SHEET_KIND, // opens as a worksheet from the Library, never as a plot
+      // A plot of this sheet made on purpose offers its number columns (Value to UCL), never the text codes.
+      default_value_channels: [3, 4, 5, 6, 7, 8],
+      // Words read left aligned (a cell look on the whole column); numbers keep the grid's right alignment.
+      [CELL_LOOKS_KEY]: { 0: { "*": { align: "left" } }, 1: { "*": { align: "left" } }, 2: { "*": { align: "left" } } },
+    },
   };
+}
+
+/** Column widths that fit the report's words, and the row number shown whole. Written once, with the sheet, and
+ *  NOT part of "edited since it was added" for this producer (lib/committedOutputReopen.ts), so a user's own
+ *  resize never blocks Update. Keyed by channel (-1 = X). */
+export function reportColumnProps(data: DataStruct): Record<number, ColumnProps> {
+  const out: Record<number, ColumnProps> = { [-1]: { width: 56, format: { kind: "decimal", digits: 0 } } };
+  data.labels.forEach((label, c) => {
+    const levels = data.cat_levels?.[c];
+    out[c] = { width: autofitColWidth(levels ? [label, ...levels] : [label, "-4.06456e-20"]) };
+  });
+  return out;
 }
 
 /** What the report was computed from, recorded with the commit and compared later. */
@@ -88,7 +116,8 @@ export interface ReportFitStamp { model: string; yKey: number; params: number[] 
 
 /** The report result of `source`'s fit of channel `yKey`, if one exists. */
 export function findReportResult(results: readonly AnalysisResult[], sourceId: string, yKey: number): AnalysisResult | null {
-  for (const r of results) {
+  // The newest one: an edited sheet that Update left alone is followed by the new sheet it added.
+  for (const r of [...results].reverse()) {
     if (r.producer.id !== FIT_REPORT_PRODUCER.id || r.sources[0]?.datasetId !== sourceId || typeof r.parameters?.[COMMIT_KEY_PARAM] !== "string") continue;
     const stamp = stampOf(r);
     if (stamp && stamp.yKey === yKey) return r;
