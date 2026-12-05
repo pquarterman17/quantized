@@ -37,7 +37,7 @@ const NUMERIC = new Set(["histogram", "qq", "cdf"]);
 
 /** A slot's identity for the notes: its column (`ch:<n>`, which a rename leaves alone), else its label. The stage's own keys are not used for a
  *  group axis: a bar draw has none until the axis is threaded, and an identity that differs between two draws of one plot would hide every note. */
-const keyOf = (key: string | undefined, label: string): string => (key?.startsWith("ch:") ? key : `label:${label}`);
+export const keyOf = (key: string | undefined, label: string): string => (key?.startsWith("ch:") ? key : `label:${label}`);
 
 /** The key of every slot of the drawn category axis, in axis order: the slot's own key, else its label. */
 function slotKeys(d: Extract<StatDrawData, { mode: "box" | "violin" | "strip" | "bar" }>): { keys: string[]; cx: number[]; span: number; xs?: number[] } {

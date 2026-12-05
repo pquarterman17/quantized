@@ -72,6 +72,8 @@ export function withBarSeriesLooks<S extends StatState>(
     const look: SeriesLook = { ...clean, ...(typeof st.color === "string" && HEX.test(st.color) ? { color: st.color } : {}) };
     if (Object.keys(look).length) looks[name] = look;
   }
-  if (!Object.keys(looks).length) return state;
-  return { ...state, statMarks: { ...state.statMarks, bar: { ...state.statMarks?.bar, seriesLooks: looks } } };
+  // Origin's bars of one category touch (its Overlap is 0 on every column plot read back, and the saved pictures of `zongdanbai`, `Figure_1`
+  // and `Figure_19` draw them so, F-668): the Stat Stage's own 15 percent gap between bars is not Origin's. The width of the group is not read.
+  const bar = { ...state.statMarks?.bar, ...(Object.keys(looks).length ? { seriesLooks: looks } : {}), barGap: 0 };
+  return { ...state, statMarks: { ...state.statMarks, bar } };
 }

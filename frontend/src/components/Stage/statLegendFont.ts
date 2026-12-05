@@ -62,6 +62,7 @@ export function drawLegendKey(
   rect: { x: number; y: number; w: number; h: number },
   rows: readonly { label: string; color: string; look?: SeriesLook }[],
   ink: string,
+  corner?: "upper left" | "upper right" | "lower left" | "lower right" | "outside",
 ): void {
   ctx.font = legendCtxFont();
   ctx.textAlign = "left";
@@ -70,10 +71,12 @@ export function drawLegendKey(
   const widest = Math.max(0, ...rows.map((r) => (ctx.measureText?.(r.label)?.width ?? 0)));
   const text = currentLook?.color ?? ink;
   // The painters' own 120 px inset stays the least; a wide key reaches further left, never past the plot's left edge.
-  const left = Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
-  paintKeyBox(ctx, left - 6, rect.y + 10 - pitch / 2 - 2, SWATCH + 6 + widest + 12, rows.length * pitch + 4);
+  const right = Math.max(rect.x, Math.min(rect.x + rect.w - 120, rect.x + rect.w - 8 - SWATCH - 6 - widest));
+  const left = corner === "outside" ? rect.x + rect.w + 16 : corner === "upper left" || corner === "lower left" ? rect.x + 14 : right; // a corner the plot's own notes left free (`statBarLegendPlace`)
+  const top = corner === "lower left" || corner === "lower right" ? rect.y + rect.h - 10 - (rows.length - 1) * pitch - pitch / 2 : rect.y + 10;
+  paintKeyBox(ctx, left - 6, top - pitch / 2 - 2, SWATCH + 6 + widest + 12, rows.length * pitch + 4);
   rows.forEach((r, k) => {
-    const y = rect.y + 10 + k * pitch;
+    const y = top + k * pitch;
     if (r.look) paintStatBar(ctx, r.color, r.look, left, y - SWATCH / 2, SWATCH, SWATCH); // wave 50: the series' fill, pattern and border
     else {
       ctx.fillStyle = r.color;

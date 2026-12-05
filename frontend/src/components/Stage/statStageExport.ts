@@ -46,6 +46,7 @@ import type { GroupSpec } from "../../lib/statschooser";
 import { finiteOf, type IndexedGroupSpec, type StatMode } from "../../lib/statstage";
 import type { Annotation, DataStruct, Shape } from "../../lib/types";
 import { comparisonWire } from "./statExportDomain";
+import { barLegendWire } from "./statBarLegendPlace";
 import { barMarksWire } from "./statBarMarks";
 import { cdfExportSpec } from "./statCdfExport";
 import { dist2ExportSpec } from "./statDist2Draw";
@@ -419,7 +420,7 @@ export async function exportStatStage(
       ...(draw.valueRange ? { y_domain: draw.valueRange } : {}), // an Origin layer's fixed Y
       caveat,
       ...noteWire(o.errorNote),
-      ...comparisonWire(draw),
+      ...comparisonWire(draw), ...barLegendWire(draw),
       ...inset,
       fmt,
       x_label: o.groupLabel,

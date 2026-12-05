@@ -8,6 +8,7 @@ import type { Annotation, Shape } from "../../lib/types";
 import { useMemo } from "react";
 
 import { useApp } from "../../store/useApp";
+import { withBarLegendObjects } from "./statBarLegendPlace";
 import type { StatDrawData } from "./statRender";
 
 /** An object as the legend sees it: a note at (x, y) of `chars` characters, or a box from (x, y) to (x2, y2). */
@@ -45,5 +46,5 @@ export function withLegendObjects(draw: StatDrawData | null, annotations: readon
 export function useLegendObjects(draw: StatDrawData | null): StatDrawData | null {
   const annotations = useApp((s) => s.annotations);
   const shapes = useApp((s) => s.shapes);
-  return useMemo(() => withLegendObjects(draw, annotations, shapes), [draw, annotations, shapes]);
+  return useMemo(() => (draw?.mode === "bar" ? withBarLegendObjects(draw, annotations, shapes) : withLegendObjects(draw, annotations, shapes)), [draw, annotations, shapes]);
 }
