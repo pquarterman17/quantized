@@ -334,16 +334,18 @@ def render_categorical_figure(
         if n_series > 1 and show_legend:
             # a corner the canvas chose because notes stand on the plot: the legend is the
             # compact key of the canvas, so it keeps off the letters it was moved away from
-            tight = (
+            tight: dict[str, Any] = (
                 {"fontsize": 0.8 * float(st.legend_font_size), "handlelength": 0.9,
                  "handleheight": 0.9, "labelspacing": 0.2, "borderpad": 0.25,
                  "handletextpad": 0.4}
                 if legend_loc
                 else {"fontsize": st.legend_font_size}
             )
-            ax.legend(  # type: ignore[call-overload]
-                frameon=st.legend_box, loc=legend_loc or st.legend_location, **tight,
-            )
+            if legend_loc == "outside":  # no free corner: right of the frame, as the canvas
+                tight.update(loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0)
+            else:
+                tight["loc"] = legend_loc or st.legend_location
+            ax.legend(frameon=st.legend_box, **tight)
         if st.grid_alpha > 0:
             ax.grid(True, alpha=st.grid_alpha, axis="y")
         style_figure(fig, text_fonts)

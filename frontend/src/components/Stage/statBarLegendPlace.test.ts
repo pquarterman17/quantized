@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barLegendCorner, barLegendWire, withBarLegendObjects } from "./statBarLegendPlace";
+import { barLegendBand, barLegendCorner, barLegendWire, withBarLegendObjects } from "./statBarLegendPlace";
 import { FIGURE_NOTE_ID } from "../../lib/statNotePin";
 import type { Annotation } from "../../lib/types";
 import type { StatDrawData } from "./statRender";
@@ -38,5 +38,13 @@ describe("bar legend corner", () => {
   it("ignores a legend that is off or a single series", () => {
     const d = withBarLegendObjects(draw(), [note(3.27, 36)], []);
     expect(barLegendCorner({ ...(d as ReturnType<typeof draw>), showLegend: false })).toBeNull();
+  });
+
+  it("goes outside, right of the frame, when no corner is free of marks and bars", () => {
+    const d = withBarLegendObjects(draw(), [note(3.27, 36), note(0.7, 38, "(b)")], []) as ReturnType<typeof draw>;
+    expect(barLegendCorner(d)).toBe("outside");
+    expect(barLegendWire(d)).toEqual({ legend_loc: "outside" });
+    expect(barLegendBand(d)).toBeGreaterThan(30);
+    expect(barLegendBand(draw())).toBe(0); // a plot nobody touched reserves nothing
   });
 });

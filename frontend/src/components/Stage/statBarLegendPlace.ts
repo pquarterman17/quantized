@@ -13,10 +13,13 @@ import type { Annotation, Shape } from "../../lib/types";
 import { barDomain, barErrorHalf, drawMarks } from "./statDrawMarks";
 import { EDGE, type Corner, type Obstacle } from "./statLegendFit";
 import { keyOf } from "./statNoteFrame";
+import { labelWidth } from "./statLabelMetrics";
 import type { LegendObject } from "./statLegendObjects";
 import type { StatDrawData } from "./statRender";
 
 type Bar = Extract<StatDrawData, { mode: "bar" }>;
+/** A corner of the plot, or the room reserved right of its frame. */
+export type LegendSpot = Corner | "outside";
 
 /** The corners tried, in order: the legend's own place first, so a plot with no collision keeps it. */
 const ORDER: readonly Corner[] = ["upper right", "upper left", "lower right", "lower left"];
@@ -98,9 +101,10 @@ export function barLegendDomain(d: Bar): [number, number] | null {
   return Number.isFinite(domain[0]) && Number.isFinite(domain[1]) && domain[1] > domain[0] ? domain : null;
 }
 
-/** The corner of the legend when a note, a shape or a comparison mark is on the plot, else null (the legend stays as it always was).
- *  `domain` is `barLegendDomain(d)`. */
-export function barLegendCorner(d: Bar, domain: readonly [number, number] | null = barLegendDomain(d)): Corner | null {
+/** Where the legend stands when a note, a shape or a comparison mark is on the plot, else null (the legend stays as it always was).
+ *  The upper right is kept while no mark stands there (as before); otherwise the first corner free of marks AND bars; when there is none the
+ *  legend goes OUTSIDE, right of the frame (`barLegendBand` reserves the room, the export anchors it there). `domain` is `barLegendDomain(d)`. */
+export function barLegendCorner(d: Bar, domain: readonly [number, number] | null = barLegendDomain(d)): LegendSpot | null {
   if (!domain || d.showLegend === false || d.data.seriesLabels.length < 2) return null;
   if (!d.legendObjects?.length && !d.comparisons?.letters.length && !d.comparisons?.brackets.length) return null;
   const { w, h } = barLegendBox(d.data.seriesLabels);
@@ -108,12 +112,21 @@ export function barLegendCorner(d: Bar, domain: readonly [number, number] | null
     "upper left": [EDGE, 1 - EDGE - h], "upper right": [1 - EDGE - w, 1 - EDGE - h], "lower left": [EDGE, EDGE], "lower right": [1 - EDGE - w, EDGE],
   };
   const { marks, bars } = obstacles(d, domain);
-  const cost = (c: Corner) => covered(marks, spot[c][0], spot[c][1], w, h) * 1000 + covered(bars, spot[c][0], spot[c][1], w, h);
-  return ORDER.reduce((best, c) => (cost(c) < cost(best) ? c : best), ORDER[0]!);
+  const hitMarks = (c: Corner) => covered(marks, spot[c][0], spot[c][1], w, h) > 0;
+  const hitBars = (c: Corner) => covered(bars, spot[c][0], spot[c][1], w, h) > 0;
+  if (!hitMarks("upper right")) return "upper right";
+  return ORDER.find((c) => !hitMarks(c) && !hitBars(c)) ?? "outside";
+}
+
+/** The pixels the layout takes right of the frame for a legend that goes outside (0 for any other place). One estimate for the screen's layout. */
+export function barLegendBand(d: StatDrawData | null): number {
+  if (!d || d.mode !== "bar" || barLegendCorner(d) !== "outside") return 0;
+  const widest = Math.max(0, ...d.data.seriesLabels.map((t) => labelWidth(t)));
+  return Math.round(16 + 10 + 6 + 1.3 * widest + 12);
 }
 
 /** The export request's `legend_loc` for `draw`: the corner chosen above, or nothing. */
-export function barLegendWire(draw: StatDrawData | null): { legend_loc?: Corner } {
+export function barLegendWire(draw: StatDrawData | null): { legend_loc?: LegendSpot } {
   if (!draw || draw.mode !== "bar") return {};
   const corner = barLegendCorner(draw);
   return corner ? { legend_loc: corner } : {};

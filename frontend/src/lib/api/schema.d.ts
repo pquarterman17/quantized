@@ -9707,7 +9707,7 @@ export interface components {
             /** Jitter Width */
             jitter_width?: number | null;
             /** Legend Loc */
-            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right") | null;
+            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right" | "outside") | null;
             /** Palette */
             palette?: string[] | null;
             /** Points */

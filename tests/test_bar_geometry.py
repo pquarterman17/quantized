@@ -146,5 +146,6 @@ def test_the_route_takes_the_legends_corner_and_absent_is_the_figure_of_before()
     assert svg(legend_loc=None) == plain
     assert svg(legend_loc="lower right") != plain
     assert svg(legend_loc="upper left") != svg(legend_loc="upper right")
+    assert svg(legend_loc="outside") not in (plain, svg(legend_loc="upper right"))
     r = client.post("/api/export/categorical-figure", json={**body, "legend_loc": "middle"})
     assert r.status_code == 422

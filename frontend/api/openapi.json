@@ -3596,7 +3596,8 @@
                   "upper left",
                   "upper right",
                   "lower left",
-                  "lower right"
+                  "lower right",
+                  "outside"
                 ],
                 "type": "string"
               },

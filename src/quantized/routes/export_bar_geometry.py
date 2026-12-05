@@ -19,7 +19,9 @@ from pydantic import BaseModel, Field
 class BarGeometryFields(BaseModel):
     bar_width: float | None = Field(default=None, ge=10.0, le=100.0)
     bar_gap: float | None = Field(default=None, ge=0.0, le=90.0)
-    legend_loc: Literal["upper left", "upper right", "lower left", "lower right"] | None = None
+    legend_loc: (
+        Literal["upper left", "upper right", "lower left", "lower right", "outside"] | None
+    ) = None
 
     def bar_rule(self) -> tuple[float, float] | None:
         """``(cluster, fill)`` for ``bar_geometry``, or ``None`` when neither is set."""
