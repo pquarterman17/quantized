@@ -1,19 +1,35 @@
-// "Frame" row of a panel's Axis popup: a rectangle of the panel's own round its plot area (on or off, colour, width in points), drawn
-// on screen and in "Export page". Absent = the page as it is.
+// "Frame" rows of a panel's Axis popup: a rectangle of the panel's own round its plot area (on or off, colour, width in points), drawn
+// on screen and in "Export page". Absent = the page as it is. Three rows of the popup's own grid (label, then the field), so none is
+// wider than the popup.
+import type { CSSProperties, ReactNode } from "react";
+
 import { FRAME_PT } from "../../../lib/panelFrame";
 import type { FrameDraft } from "../../../lib/panelFrameEdit";
 import AxisColorField from "./AxisColorField";
 
+const ROW: CSSProperties = { display: "grid", gridTemplateColumns: "130px minmax(0, 1fr)", alignItems: "center", gap: 8 };
+
+function Line({ label, mark, children }: { label: string; mark?: string | null; children: ReactNode }) {
+  return (
+    <label className="qzk-field-lbl" style={ROW} title={mark ?? undefined}>
+      <span>{label}{mark ? <span aria-label={mark} style={{ color: "var(--accent)", marginLeft: 4 }}>●</span> : null}</span>
+      {children}
+    </label>
+  );
+}
+
 export default function PanelFrameRow({ draft, set, mark }: { draft: FrameDraft; set: (d: FrameDraft) => void; mark: string | null }) {
   return (
-    <label className="qzk-field-lbl" style={{ display: "grid", gridTemplateColumns: "130px 1fr", alignItems: "center", gap: 8 }} title={mark ?? "A frame of its own round this panel's plot area"}>
-      <span>{mark ? "Frame •" : "Frame"}</span>
-      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <input type="checkbox" aria-label="Panel frame" checked={draft.on} onChange={(e) => set({ ...draft, on: e.target.checked })} />
+    <>
+      <Line label="Frame" mark={mark}>
+        <input type="checkbox" aria-label="Panel frame" title="A frame of its own round this panel's plot area" checked={draft.on} onChange={(e) => set({ ...draft, on: e.target.checked })} />
+      </Line>
+      <Line label="Frame color">
         <AxisColorField label="Frame color" value={draft.color} disabled={!draft.on} onChange={(v) => set({ ...draft, color: v })} />
-        <input className="qz-input qz-num" style={{ width: 52 }} aria-label="Frame width" disabled={!draft.on} placeholder={String(FRAME_PT)} value={draft.width} onChange={(e) => set({ ...draft, width: e.target.value })} />
-        <span className="qzk-ds-meta">pt</span>
-      </span>
-    </label>
+      </Line>
+      <Line label="Frame width (pt)">
+        <input className="qz-input qz-num" style={{ minWidth: 0, width: "100%" }} aria-label="Frame width" disabled={!draft.on} placeholder={String(FRAME_PT)} value={draft.width} onChange={(e) => set({ ...draft, width: e.target.value })} />
+      </Line>
+    </>
   );
 }

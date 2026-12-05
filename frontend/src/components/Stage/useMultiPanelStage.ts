@@ -229,7 +229,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const h = host.clientHeight || 400;
       const ctx: SpatialCellCtx = {
         xFmt, yFmt, showGrid, axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, tool,
-        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox,
+        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox, onPageBackground: !!pageSetup?.background,
       };
       const suppressed = suppressedXIndices(panels);
       let divs: HTMLDivElement[] = [];
