@@ -159,3 +159,42 @@ def test_a_slot_of_7_4_pt_names_every_category() -> None:
     fig.canvas.draw()
     assert len(ax.yaxis.get_major_locator()()) == 35
     assert ax.get_yticklabels()[0].get_fontsize() >= 5.0
+
+
+def _edge_figure(size: float, x: Any, y: Any, ylim: tuple[float, float] = (0, 4)) -> Any:
+    fig = matplotlib.figure.Figure(figsize=(3, 2), dpi=100)
+    ax = fig.add_axes((0.25, 0.25, 0.5, 0.5))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(*ylim)
+    kw = {"marker": "o", "markersize": size, "color": "#d00000", "linewidth": 1.5}
+    draw_marked_series(ax, np.asarray(x, float), np.asarray(y, float), "s", kw, {"marker": True})
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png")
+    return fig, ax
+
+
+def test_numbers_move_out_where_a_symbol_on_the_frame_reaches_them() -> None:
+    fig, ax = _edge_figure(14, [0.0, 5.0, 10.0], [0.0, 2.0, 4.0])
+    assert ax.xaxis.get_tick_params(which="major")["pad"] > 3.5
+    assert ax.yaxis.get_tick_params(which="major")["pad"] > 3.5
+    fig.canvas.draw()
+    # every number of the axis moved alike, and none overlaps the symbol's box at the corner
+    labels = [t for t in ax.xaxis.get_ticklabels() if t.get_text()]
+    tops = {round(t.get_window_extent().y1, 1) for t in labels}
+    assert len(tops) == 1
+    symbol_bottom = ax.bbox.y0 - 7 * 100 / 72 - 1
+    assert next(iter(tops)) <= symbol_bottom + 1
+
+
+def test_numbers_stay_put_where_no_symbol_reaches_them() -> None:
+    fig, ax = _edge_figure(14, [3.0, 5.0, 7.0], [1.0, 2.0, 3.0])
+    assert ax.xaxis.get_tick_params(which="major")["pad"] == 3.5
+    assert ax.yaxis.get_tick_params(which="major")["pad"] == 3.5
+    assert not ax.xaxis.get_ticklabels()[0].get_path_effects()
+
+
+def test_a_symbol_too_big_to_clear_gets_numbers_with_a_paper_outline() -> None:
+    fig, ax = _edge_figure(40, [0.0, 5.0], [0.0, 2.0])  # 20 pt of reach: more than 8 pt of move
+    assert ax.xaxis.get_tick_params(which="major")["pad"] == 3.5
+    assert ax.xaxis.get_ticklabels()[0].get_path_effects()
+    assert ax.xaxis.get_zorder() > 3

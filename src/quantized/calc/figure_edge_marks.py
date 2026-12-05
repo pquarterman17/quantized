@@ -15,6 +15,8 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_edge_clear import register_edge_line
+
 __all__ = ["whole_at_frame"]
 
 #: Markers that are strokes, not symbols (error-bar caps): left clipped.
@@ -27,6 +29,8 @@ def whole_at_frame(line: Any) -> None:
     if line.get_marker() in _STROKES or line.get_markevery() is not None:
         return
     original = line.draw
+    if line.axes is not None:
+        register_edge_line(line.axes, line)
 
     def draw(renderer: Any) -> None:
         ax = line.axes
