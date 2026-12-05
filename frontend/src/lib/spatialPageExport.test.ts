@@ -50,6 +50,14 @@ describe("canExportSpatialPage", () => {
 });
 
 describe("buildSpatialPageRequest", () => {
+  it("sends the page's background colour only when it has one", () => {
+    const data = new Map([["ds1", ds()]]);
+    const ps = defaultPageSetup();
+    const base = { xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 }, showGrid: false, showAxisBox: true } as const;
+    expect(buildSpatialPageRequest([panel()], data, ps, base)).not.toHaveProperty("background");
+    expect(buildSpatialPageRequest([panel()], data, ps, { ...base, pageBackground: "#ffe4b5" })?.background).toBe("#ffe4b5");
+  });
+
   it("passes each panel's pageRect through untouched as [x, y, w, h]", () => {
     const p = panel({ pageRect: { left: 0.05, top: 0.15, width: 0.4, height: 0.5 } });
     const spec = buildSpatialPageRequest([p], new Map([["ds1", ds()]]), defaultPageSetup());

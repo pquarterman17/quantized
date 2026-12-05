@@ -91,7 +91,7 @@ export async function columnFormatDialog(ds: Dataset, cols: readonly number[]): 
     cols.length > 1 ? `Format — ${cols.length} columns` : "Format",
     [
       { key: "kind", label: "Display", type: "select", options, default: labels[now?.kind ?? current?.kind ?? (origin === "origin-days" ? "date" : origin ? "time" : "auto")] },
-      { key: "digits", label: "Digits", type: "number", default: current?.digits ?? 3, hint: "decimal places, or significant digits", showIf: on("decimal", "sci", "eng", "sig", "percent") },
+      { key: "digits", label: "Digits", type: "number", default: current?.digits ?? 3, hint: "decimal places, or significant digits", showIf: on("decimal", "sci", "eng", "sig", "general", "percent") },
       { key: "thousands", label: "Thousands separators", type: "boolean", default: current?.thousands === true, hint: "Decimal places and Percent only", showIf: on("decimal", "percent") },
       {
         key: "pattern", label: "Custom pattern", type: "text", default: current?.kind === "custom" ? current.pattern ?? "#,##0.00" : "#,##0.00", placeholder: "#,##0.00",

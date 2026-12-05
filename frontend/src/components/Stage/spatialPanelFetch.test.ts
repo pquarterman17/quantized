@@ -110,3 +110,17 @@ describe("spatialEmptyNote", () => {
     expect(note.style.position).toBe("absolute");
   });
 });
+
+describe("fetchSpatialPanel names the levels of a text X", () => {
+  it("an Origin text X column gives the panel its category labels, as the single plot and the export do", async () => {
+    const ds = dataset();
+    ds.data = { ...ds.data, time: [1, 2, 3], metadata: { x_category_labels: ["As deposited", "325 °C", "525 °C"], x_column_name: "Sample" } };
+    const { payload } = await fetchSpatialPanel(PANEL, ds, "Line", "grey");
+    expect(payload.xCategories).toEqual(["As deposited", "325 °C", "525 °C"]);
+    expect(payload.xCategoryBase).toBe(1);
+  });
+  it("a numeric X is left alone", async () => {
+    const { payload } = await fetchSpatialPanel(PANEL, dataset(), "Line", "grey");
+    expect(payload.xCategories).toBeUndefined();
+  });
+});

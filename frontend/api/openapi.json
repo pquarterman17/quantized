@@ -10080,6 +10080,18 @@
             "title": "Align Labels",
             "type": "boolean"
           },
+          "background": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
           "col_gap": {
             "anyOf": [
               {
@@ -19322,6 +19334,16 @@
               }
             ]
           },
+          "frame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanelFrameSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "hide_x": {
             "default": false,
             "title": "Hide X",
@@ -19577,6 +19599,32 @@
           "x"
         ],
         "title": "PairedOrOneSampleRequest",
+        "type": "object"
+      },
+      "PanelFrameSpec": {
+        "description": "A frame of its own round a panel's plot area (calc.figure_page_polish.draw_panel_frame).",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "width_pt": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 12.0,
+            "title": "Width Pt",
+            "type": "number"
+          }
+        },
+        "title": "PanelFrameSpec",
         "type": "object"
       },
       "ParetoOptions": {
@@ -33367,6 +33415,31 @@
       "TopAxisSpec": {
         "description": "A top X axis showing a transform of X (``calc.axis_top``).",
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "digits": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digits"
+          },
           "expr": {
             "anyOf": [
               {
@@ -33410,6 +33483,18 @@
               }
             ],
             "title": "Shift"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
           },
           "title": {
             "anyOf": [
