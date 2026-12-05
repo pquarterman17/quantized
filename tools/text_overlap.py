@@ -82,6 +82,12 @@ class Report:
 _LOCK = threading.Lock()
 
 
+def _tick_halo(t: Any) -> bool:
+    """A tick number the export draws a halo copy under (``calc.figure_text_halo``)."""
+    ax = getattr(t, "axes", None)
+    return any(t in (*a.get_ticklabels(), *a.get_ticklabels(minor=True)) for a in getattr(ax, "_qz_halo_axes", ()))
+
+
 def _kind_of_text(t: Text) -> str:
     s = t.get_text().strip()
     if isinstance(t, Annotation):
@@ -139,7 +145,9 @@ def collect(fig: Figure) -> tuple[list[Box], list[tuple[Axes, tuple[float, float
                 id(owner) if owner is not None else None,
                 id(legend) if legend is not None else None,
                 round(t.get_rotation()) % 90 != 0,
-                any(isinstance(e, withStroke) for e in t.get_path_effects()),
+                any(isinstance(e, withStroke) for e in t.get_path_effects())
+                or bool(getattr(t, "_qz_halo", False))
+                or _tick_halo(t),
             )
         )
 

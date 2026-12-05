@@ -10,6 +10,8 @@ import type uPlot from "uplot";
 
 import { cleanLines, lineShown, withoutOpposite, type AxisLines, type SpecialTick, type TickDir, type TickLook } from "./axisLines";
 import { growSize, ptToPx } from "./axisStyleExtras";
+import { rememberTicks } from "./noteFace";
+import type { Box } from "./noteKeepInFrame";
 
 /** What one kind of tick draws: css px outward and inward of the axis line, and its width. */
 export interface TickExtent {
@@ -154,6 +156,7 @@ function ticks(u: uPlot, e: LinesEdge, values: readonly number[], t: TickExtent,
   const { left, top, width, height } = u.bbox;
   const [lo, hi] = e.horizontal ? [left, left + width] : [top, top + height];
   stroke(u, color, t.width);
+  const marks: Box[] = [];
   for (const v of values) {
     const o = own?.(v);
     if (o) stroke(u, o.color, o.t.width);
@@ -162,6 +165,7 @@ function ticks(u: uPlot, e: LinesEdge, values: readonly number[], t: TickExtent,
     const tk = o?.t ?? t;
     const a = edge - inward * tk.out * pr;
     const b = edge + inward * tk.inn * pr;
+    marks.push(e.horizontal ? { left: p, top: Math.min(a, b), width: 1, height: Math.abs(b - a) } : { left: Math.min(a, b), top: p, width: Math.abs(b - a), height: 1 });
     u.ctx.beginPath();
     if (e.horizontal) {
       u.ctx.moveTo(p, a);
@@ -173,6 +177,7 @@ function ticks(u: uPlot, e: LinesEdge, values: readonly number[], t: TickExtent,
     u.ctx.stroke();
     if (o) stroke(u, color, t.width);
   }
+  rememberTicks(u, `${e.key}:${edge}:${own ? "M" : "m"}`, marks); // where the notes can be crossed by them (lib/noteFace.ts)
 }
 
 /** Draw the axis line, its ticks and the opposite side's line and ticks. Call inside a saved context. */

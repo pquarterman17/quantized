@@ -28,6 +28,8 @@ import {
   type IndexedGroupSpec,
 } from "../../lib/statstage";
 import { legendBand, type PageMarks } from "./statPageMarks";
+import type { LegendObject } from "./statLegendObjects";
+import { barLegendBand } from "./statBarLegendPlace";
 import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawBar } from "./statRenderBar";
@@ -212,6 +214,8 @@ type StatDrawUnion =
       showN?: boolean;
       /** Draw the series legend (several series only): the plot's `showLegend`, stamped by the stage; the export takes the same flag. */
       showLegend?: boolean;
+      /** The plot's notes and shapes its legend must not cover (`statBarLegendPlace`), in slot units; absent = none. */
+      legendObjects?: LegendObject[];
       /** The value axis's fixed range (an Origin layer's Y range), bars
        *  clipped to it; null/absent = autoscale (`statDrawMarks.barDomain`). */
       valueRange?: [number, number] | null;
@@ -291,7 +295,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
   const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
     : data?.mode === "histogram" && data.cumulative && !data.stack ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
-  const rectW = Math.max(1, w - left - pm.right);
+  const rectW = Math.max(1, w - left - pm.right - barLegendBand(data)); // a bar legend with no free corner stands right of the frame
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom

@@ -21,3 +21,10 @@ def test_two_real_series_still_share_a_title() -> None:
     series = [_s("A"), _s("B"), _s("A (excluded)"), _s("B (excluded)")]
     names = ["A", "B", "A (excluded)", "B (excluded)"]
     assert solo_axis_label(None, names, series, 0) == "A, B (mV)"
+
+
+def test_the_companion_with_a_unit_is_not_counted() -> None:
+    # The unit follows the suffix in the companion's legend name ("Signal (excluded) (mV)").
+    series = [_s("Signal"), _s("Signal (excluded)")]
+    names = ["Signal (mV)", "Signal (excluded) (mV)"]
+    assert solo_axis_label(None, names, series, 0) == "Signal (mV)"

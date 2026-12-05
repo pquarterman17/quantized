@@ -3589,6 +3589,24 @@
             ],
             "title": "Jitter Width"
           },
+          "legend_loc": {
+            "anyOf": [
+              {
+                "enum": [
+                  "upper left",
+                  "upper right",
+                  "lower left",
+                  "lower right",
+                  "outside"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legend Loc"
+          },
           "palette": {
             "anyOf": [
               {

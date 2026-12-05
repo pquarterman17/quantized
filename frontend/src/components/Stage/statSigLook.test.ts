@@ -67,8 +67,8 @@ describe("room for a large size", () => {
     const ys = m.brackets.map((b) => b.y).sort((a, b) => a - b);
     const plain = layoutComparisons(draw(), all(), [0, 1, 2]);
     const unit = plain.tick / 0.02; // the value span
-    const textH = (24 * 1.5) / 150;
-    for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual((textH + 0.1) * unit - 1e-9);
+    const textH = Math.max((24 * 1.5) / 150, 1.45 * (24 / 60)); // the larger of the typed line height and the label room on the 60 pt reference of a typed size
+    for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(((24 * 1.5) / 150 + 0.1) * unit - 1e-9);
     expect(m.top).toBeCloseTo(ys[ys.length - 1] + textH * unit, 9);
     expect(span).toBeGreaterThan(0);
     // the tips never hang into the data: the lowest bracket stands at least one tip above what it spans
