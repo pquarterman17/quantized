@@ -82,7 +82,7 @@ export default function TypographyPanel({
   return (
     <>
       {SIZE_FIELDS.map(({ key, label }) => (
-        <Num key={key} label={label} value={overrides[key]} min={1} onValue={(v) => patch({ [key]: v })} />
+        <Num key={key} label={label} value={overrides[key]} min={1} presets="font" onValue={(v) => patch({ [key]: v })} />
       ))}
       <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
         <label className="qzk-field-lbl">font name</label>

@@ -2,6 +2,7 @@
 // angle and "avoid overlaps" with leader lines. Edits the draft's `labels` record; rules `lib/curveLabels.ts`. A plot-wide setting of an older
 // file shows here as the curve's current labels until the curve gets a record of its own (the first edit writes it).
 
+import type { SizePresetKind } from "../../../../lib/sizePresets";
 import { useEffect, useState } from "react";
 
 import { fetchFigureFonts, type FigureFonts } from "../../../../lib/api/figureRenderInfo";
@@ -69,8 +70,9 @@ export default function LabelsTab({ channel, style, setSeriesStyle }: CurveTabPr
   const source = cur?.text !== undefined ? TEXT_PREFIX + cur.text : cur?.key !== undefined ? String(cur.key) : "";
   const numeric = what !== "row" && !(what === "column" && (cur?.text !== undefined || (cur?.key !== undefined && !!data && !!categoricalLevels(data, cur.key))));
   const note = fontNote(fonts, cur?.font);
-  const num = (label: string, title: string, unit: string, value: number | undefined, ok: (n: number) => boolean, key: keyof CurveLabels, ph: string, off?: string) => (
+  const num = (label: string, title: string, unit: string, value: number | undefined, ok: (n: number) => boolean, key: keyof CurveLabels, ph: string, off?: string, presets?: SizePresetKind) => (
     <NumberField
+      presets={presets}
       aria-label={label} title={off ?? title} disabled={!!off} unit={unit} width={52} placeholder={ph} value={value !== undefined ? String(value) : ""}
       onChange={(v) => {
         const n = Number(v);
@@ -130,11 +132,11 @@ export default function LabelsTab({ channel, style, setSeriesStyle }: CurveTabPr
               title={cur.avoid ? "With Avoid overlaps on, the placement picks the slot." : undefined} disabled={!!cur.avoid}
               onChange={(e) => edit({ position: e.target.value === "default" ? undefined : (e.target.value as CurveLabelPosition) })}
             />
-            {num("Label offset", `Distance from the point, points (${LABEL_OFFSET.min} to ${LABEL_OFFSET.max}; ${LABEL_OFFSET.dflt} when empty)`, "pt away", cur.offset, (n) => n >= LABEL_OFFSET.min && n <= LABEL_OFFSET.max, "offset", String(LABEL_OFFSET.dflt))}
+            {num("Label offset", `Distance from the point, points (${LABEL_OFFSET.min} to ${LABEL_OFFSET.max}; ${LABEL_OFFSET.dflt} when empty)`, "pt away", cur.offset, (n) => n >= LABEL_OFFSET.min && n <= LABEL_OFFSET.max, "offset", String(LABEL_OFFSET.dflt), undefined, "gap")}
           </div>
           <div style={tabRow}>
             <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 96 }}>Size and angle</span>
-            {num("Label size", `Text size, points (${LABEL_SIZE.min} to ${LABEL_SIZE.max}; the small label size when empty)`, "pt", cur.size, (n) => n >= LABEL_SIZE.min && n <= LABEL_SIZE.max, "size", "7")}
+            {num("Label size", `Text size, points (${LABEL_SIZE.min} to ${LABEL_SIZE.max}; the small label size when empty)`, "pt", cur.size, (n) => n >= LABEL_SIZE.min && n <= LABEL_SIZE.max, "size", "7", undefined, "font")}
             {num("Label angle", "Rotation in degrees, counter-clockwise (-90 to 90)", "deg", cur.angle, (n) => n >= -90 && n <= 90, "angle", "0", cur.avoid ? "With Avoid overlaps on, the placement picks the slot and the labels stay level." : undefined)}
           </div>
           <div style={tabRow}>

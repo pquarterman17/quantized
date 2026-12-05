@@ -120,7 +120,7 @@ export default function MapLevelsTab({ draft, patch, legacyOn, legacyCount, on3d
         {colourMode === "one" && <input type="color" aria-label="Line colour swatch" disabled={!lines} value={ln.colour ?? "#000000"} onChange={(e) => setLn({ colour: e.target.value })} />}
       </label>
       <label className="qzk-field-lbl" style={row}>Width (pt)
-        <BufferedNumberField aria-label="Line width (pt)" width={64} disabled={!lines} min={LINE_WIDTH_RANGE[0]} max={LINE_WIDTH_RANGE[1]} value={ln.width ?? DEFAULT_LINE_WIDTH} onValue={(v) => lnNum("width", v)} />
+        <BufferedNumberField aria-label="Line width (pt)" presets="line" width={64} disabled={!lines} min={LINE_WIDTH_RANGE[0]} max={LINE_WIDTH_RANGE[1]} value={ln.width ?? DEFAULT_LINE_WIDTH} onValue={(v) => lnNum("width", v)} />
       </label>
       <label className="qzk-field-lbl" style={row}>Dash
         <IconSelect aria-label="Line dash" disabled={!lines} value={ln.dash ?? "solid"} options={DASH_OPTIONS} onChange={(k) => {
@@ -139,7 +139,7 @@ export default function MapLevelsTab({ draft, patch, legacyOn, legacyCount, on3d
           <BufferedNumberField aria-label="Label digits" width={48} disabled={!lines || !ln.labels} min={0} max={BAR_DIGITS_MAX} value={ln.digits ?? DEFAULT_LABEL_DIGITS} onValue={(v) => lnNum("digits", v === undefined ? undefined : Math.round(v))} />
         </label>
         <label className="qzk-field-lbl" style={row}>Size (pt)
-          <BufferedNumberField aria-label="Label size (pt)" width={56} disabled={!lines || !ln.labels} min={Number(pxToPt(LABEL_SIZE_RANGE[0]))} max={Number(pxToPt(LABEL_SIZE_RANGE[1]))} value={Number(pxToPt(ln.size ?? DEFAULT_LABEL_PX))} onValue={(v) => (v === undefined ? dropLn("size" as never) : setLn({ size: ptToPx(String(v)) }))} />
+          <BufferedNumberField aria-label="Label size (pt)" presets="font" width={56} disabled={!lines || !ln.labels} min={Number(pxToPt(LABEL_SIZE_RANGE[0]))} max={Number(pxToPt(LABEL_SIZE_RANGE[1]))} value={Number(pxToPt(ln.size ?? DEFAULT_LABEL_PX))} onValue={(v) => (v === undefined ? dropLn("size" as never) : setLn({ size: ptToPx(String(v)) }))} />
         </label>
       </div>
       {lines && ln.labels && <ColorField label="Label colour" value={ln.labelColour} onChange={(c) => (c === undefined ? dropLn("labelColour") : setLn({ labelColour: c }))} autoLabel="Same as the line" />}

@@ -111,6 +111,7 @@ export default function SeriesPropertiesPanel({
                 ariaLabel={`series ${i + 1} width`}
                 value={style.width}
                 min={0}
+                presets="line"
                 onValue={(width) => onStyle(channel, { width })}
               />
               <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>

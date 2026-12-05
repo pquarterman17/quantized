@@ -802,3 +802,9 @@
 .qz-iconsel-opt.active { background: var(--accent-soft); color: var(--accent-text); }
 .qz-iconsel-opt.active .qz-iconsel-pic { color: var(--accent-text); }
 .qz-iconsel-opt.chosen .qz-iconsel-name { font-weight: 600; }
+
+/* ── Type-or-pick size box (components/primitives/SizeCombo.tsx): the number box with a caret button joined to its right edge. */
+.qz-sizecombo { display: inline-flex; align-items: stretch; flex: none; max-width: 100%; }
+.qz-sizecombo > .qz-input { flex: 1 1 auto; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.qz-sizecombo-btn { width: 20px; min-width: 0; height: var(--row-h); padding: 0; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; font-size: 10px; color: var(--text-faint); justify-content: center; }
+.qz-sizecombo-list .qz-iconsel-opt { justify-content: flex-end; font-family: var(--font-mono); }

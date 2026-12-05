@@ -66,7 +66,7 @@ export default function SeriesBarValueControls({ channel, style, styles, setSeri
               }}
             />
             <NumberField
-              aria-label="Value size" title="Text size, points (4 to 72; 9 when empty)" unit="pt" width={48} placeholder="9"
+              aria-label="Value size" presets="font" title="Text size, points (4 to 72; 9 when empty)" unit="pt" width={48} placeholder="9"
               value={style.barValueSize != null ? String(style.barValueSize) : ""}
               onChange={(v) => {
                 const n = Number(v);

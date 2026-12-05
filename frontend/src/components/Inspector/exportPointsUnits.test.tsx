@@ -19,7 +19,7 @@ const DS: Dataset = {
   data: { time: [0, 1, 2], values: [[1, 5], [2, 6], [3, 7]], labels: ["A", "B"], units: ["", ""], metadata: {} },
 };
 
-const unitOf = (el: HTMLElement) => el.nextElementSibling?.textContent;
+const unitOf = (el: HTMLElement) => (el.parentElement?.classList.contains("qz-sizecombo") ? el.parentElement : el).nextElementSibling?.textContent; // a size box sits in its combo wrapper
 
 beforeEach(() => {
   useFigureDialog.setState({ open: null });

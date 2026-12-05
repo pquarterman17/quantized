@@ -10,6 +10,7 @@ import { seriesColor } from "../../lib/seriesStyleCycle";
 import type { FillPattern, SeriesStyle } from "../../lib/seriesStyleTypes";
 import { Checkbox } from "../primitives/Checkbox";
 import { NumberField } from "../primitives/NumberField";
+import type { SizePresetKind } from "../../lib/sizePresets";
 import IconSelect from "../primitives/IconSelect";
 import { patternOptions } from "../primitives/iconPictures";
 
@@ -44,13 +45,13 @@ function Well({ label, value, fallback, off, onChange }: { label: string; value?
 }
 
 /** A number box for a style key: empty = unset, out of range = ignored (the value stays as it was). */
-function Num({ label, title, value, lo, hi, scale = 1, unit, placeholder, off, onSet }: {
-  label: string; title: string; value: number | undefined; lo: number; hi: number; scale?: number; unit: string; placeholder: string; off?: boolean;
+function Num({ label, title, value, lo, hi, scale = 1, unit, placeholder, off, presets, onSet }: {
+  presets?: SizePresetKind; label: string; title: string; value: number | undefined; lo: number; hi: number; scale?: number; unit: string; placeholder: string; off?: boolean;
   onSet: (v: number | undefined) => void;
 }) {
   return (
     <NumberField
-      value={value != null ? String(Math.round(value * scale * 1000) / 1000) : ""} width={52} placeholder={placeholder} unit={unit}
+      value={value != null ? String(Math.round(value * scale * 1000) / 1000) : ""} width={52} placeholder={placeholder} unit={unit} presets={presets}
       aria-label={label} title={title} disabled={off}
       onChange={(v) => {
         const n = Number(v);
@@ -95,12 +96,12 @@ export default function SeriesBarLookControls({ channel, style, setSeriesStyle, 
         />
         <Well label="Pattern colour" value={style.patternColor} fallback={series} off={!filled || pattern === "none"} onChange={(c) => set({ patternColor: c }, c && `pattern-color:${channel}`)} />
         <Num
-          label="Pattern line width" title={`Width of the pattern's lines, points (default ${DEFAULT_PATTERN_WIDTH})`} unit="pt" placeholder={String(DEFAULT_PATTERN_WIDTH)}
+          label="Pattern line width" presets="line" title={`Width of the pattern's lines, points (default ${DEFAULT_PATTERN_WIDTH})`} unit="pt" placeholder={String(DEFAULT_PATTERN_WIDTH)}
           value={style.patternWidth} lo={0.01} hi={MAX_PATTERN_WIDTH} off={!filled || pattern === "none"} onSet={(v) => set({ patternWidth: v })}
         />
         <span className="qzk-ds-meta">spacing</span>
         <Num
-          label="Pattern spacing" title={`Distance between the pattern's lines, points, ${MIN_PATTERN_GAP} to ${MAX_PATTERN_GAP}; the export draws the nearest 12 / n (default ${DEFAULT_PATTERN_GAP})`}
+          label="Pattern spacing" presets="gap" title={`Distance between the pattern's lines, points, ${MIN_PATTERN_GAP} to ${MAX_PATTERN_GAP}; the export draws the nearest 12 / n (default ${DEFAULT_PATTERN_GAP})`}
           unit="pt" placeholder={String(DEFAULT_PATTERN_GAP)} value={style.patternGap} lo={MIN_PATTERN_GAP} hi={MAX_PATTERN_GAP} off={!filled || pattern === "none"}
           onSet={(v) => set({ patternGap: v })}
         />
@@ -111,7 +112,7 @@ export default function SeriesBarLookControls({ channel, style, setSeriesStyle, 
         <Checkbox checked={noEdge} disabled={!isBar} ariaLabel="No border" onChange={(c) => set({ edgeColor: c ? NONE : undefined })}>None</Checkbox>
         <span className="qzk-ds-meta">width</span>
         <Num
-          label="Border width" title="Border width, points (default: the line width)" unit="pt" placeholder="1.5"
+          label="Border width" presets="line" title="Border width, points (default: the line width)" unit="pt" placeholder="1.5"
           value={style.edgeWidth} lo={0} hi={20} off={!isBar || noEdge} onSet={(v) => set({ edgeWidth: v })}
         />
       </div>

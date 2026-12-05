@@ -92,7 +92,7 @@ export function StatPairedDialog({ onClose }: { onClose: () => void }): ReactNod
       <div style={rowStyle}>
         <Checkbox checked={lines} ariaLabel="Lines on" onChange={(c) => d.set({ lines: c ? undefined : false })}>Lines from before to after</Checkbox>
         <span className="qzk-ds-meta">width</span>
-        <Num label="Line width" value={d.look.lineWidth} lo={0.1} hi={10} unit="pt" placeholder={byDirection ? "1.2" : "1"} off={!lines} onSet={(v) => d.set({ lineWidth: v })} />
+        <Num label="Line width" value={d.look.lineWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder={byDirection ? "1.2" : "1"} off={!lines} onSet={(v) => d.set({ lineWidth: v })} />
       </div>
       <div title={why}>
         {why && <div className="qzk-ds-meta">{why}</div>}

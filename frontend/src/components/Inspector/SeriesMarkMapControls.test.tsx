@@ -40,9 +40,9 @@ describe("SeriesMarkMapControls", () => {
     render(<Host />);
     fireEvent.click(screen.getByRole("checkbox", { name: /Size by/ }));
     expect(useApp.getState().seriesStyles[0]?.sizeBy).toBe(1);
-    fireEvent.change(screen.getByRole("textbox", { name: "Largest marker size" }), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText("Largest marker size"), { target: { value: "20" } });
     expect(useApp.getState().seriesStyles[0]?.sizeRange).toEqual([3, 20]);
-    fireEvent.change(screen.getByRole("textbox", { name: "Smallest marker size" }), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("Smallest marker size"), { target: { value: "30" } });
     expect(useApp.getState().seriesStyles[0]?.sizeRange).toEqual([3, 20]); // min > max is refused
     fireEvent.click(screen.getByRole("checkbox", { name: /Size by/ }));
     expect(useApp.getState().seriesStyles[0]?.sizeBy).toBeUndefined();

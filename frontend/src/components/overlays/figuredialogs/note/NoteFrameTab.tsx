@@ -1,4 +1,5 @@
 // The note popup's frame tab: none, line, or line and fill, with the line's colour and width, the padding, the background colour and opacity.
+import SizeCombo from "../../../primitives/SizeCombo";
 import { Select } from "../../../primitives";
 import ColorField from "../ColorField";
 import type { FrameKind, NoteDraft } from "./noteDraft";
@@ -24,12 +25,12 @@ export default function NoteFrameTab({ draft, set }: { draft: NoteDraft; set: Se
         <ColorField label="Line colour" value={draft.frameColor} onChange={(c) => set("frameColor", c)} autoLabel="Plot's text colour" />
         <div style={row}>
           <label className="qzk-field-lbl" style={lbl} htmlFor="note-bw">Line width (pt)</label>
-          <input id="note-bw" type="text" className="qz-input" style={{ width: 64 }} value={draft.widthPt} onChange={(e) => set("widthPt", e.target.value)} />
+          <SizeCombo presets="line" label="Line width" onPick={(v) => set("widthPt", v)}><input id="note-bw" type="text" className="qz-input" style={{ width: 64 }} value={draft.widthPt} onChange={(e) => set("widthPt", e.target.value)} /></SizeCombo>
           <span className="qzk-helptext">0 draws no line.</span>
         </div>
         <div style={row}>
           <label className="qzk-field-lbl" style={lbl} htmlFor="note-pad">Padding (pt)</label>
-          <input id="note-pad" type="text" className="qz-input" style={{ width: 64 }} value={draft.padPt} onChange={(e) => set("padPt", e.target.value)} />
+          <SizeCombo presets="gap" label="Padding" onPick={(v) => set("padPt", v)}><input id="note-pad" type="text" className="qz-input" style={{ width: 64 }} value={draft.padPt} onChange={(e) => set("padPt", e.target.value)} /></SizeCombo>
         </div>
         <fieldset disabled={draft.frame !== "fill"} style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10, opacity: draft.frame === "fill" ? 1 : 0.6 }}>
           <ColorField label="Background" value={draft.bg} onChange={(c) => set("bg", c)} autoLabel="Plot's background" />

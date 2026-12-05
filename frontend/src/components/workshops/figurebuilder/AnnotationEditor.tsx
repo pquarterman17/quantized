@@ -82,6 +82,7 @@ export default function AnnotationEditor({
             ariaLabel={`annotation ${index + 1} font size`}
             value={annotation.size}
             min={1}
+            presets="font"
             onValue={(size) => updateAnnotation(index, { size })}
           />
           <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>

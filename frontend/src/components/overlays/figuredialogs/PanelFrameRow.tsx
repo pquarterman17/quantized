@@ -1,6 +1,7 @@
 // "Frame" rows of a panel's Axis popup: a rectangle of the panel's own round its plot area (on or off, colour, width in points), drawn
 // on screen and in "Export page". Absent = the page as it is. Three rows of the popup's own grid (label, then the field), so none is
 // wider than the popup.
+import SizeCombo from "../../primitives/SizeCombo";
 import type { CSSProperties, ReactNode } from "react";
 
 import { FRAME_PT } from "../../../lib/panelFrame";
@@ -28,7 +29,7 @@ export default function PanelFrameRow({ draft, set, mark }: { draft: FrameDraft;
         <AxisColorField label="Frame color" value={draft.color} disabled={!draft.on} onChange={(v) => set({ ...draft, color: v })} />
       </Line>
       <Line label="Frame width (pt)">
-        <input className="qz-input qz-num" style={{ minWidth: 0, width: "100%" }} aria-label="Frame width" disabled={!draft.on} placeholder={String(FRAME_PT)} value={draft.width} onChange={(e) => set({ ...draft, width: e.target.value })} />
+        <SizeCombo presets="line" label="Frame width" onPick={(v) => set({ ...draft, width: v })}><input className="qz-input qz-num" style={{ minWidth: 0, width: "100%" }} aria-label="Frame width" disabled={!draft.on} placeholder={String(FRAME_PT)} value={draft.width} onChange={(e) => set({ ...draft, width: e.target.value })} /></SizeCombo>
       </Line>
     </>
   );

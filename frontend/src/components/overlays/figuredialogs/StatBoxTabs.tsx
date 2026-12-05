@@ -39,13 +39,13 @@ export function BoxTab({ look, set, base }: TabProps): ReactNode {
         <span className="qzk-field-lbl" style={label}>Border</span>
         <Well label="Border colour" value={look.edgeColor} fallback={base} onChange={(c) => set({ edgeColor: c })} />
         <span className="qzk-ds-meta">width</span>
-        <Num label="Border width" value={look.edgeWidth} lo={0.1} hi={10} unit="pt" placeholder={String(D.edgeWidth)} onSet={(v) => set({ edgeWidth: v })} />
+        <Num label="Border width" value={look.edgeWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder={String(D.edgeWidth)} onSet={(v) => set({ edgeWidth: v })} />
       </div>
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={label}>Median line</span>
         <Well label="Median colour" value={look.medianColor} fallback={base} onChange={(c) => set({ medianColor: c })} />
         <span className="qzk-ds-meta">width</span>
-        <Num label="Median width" value={look.medianWidth} lo={0.1} hi={10} unit="pt" placeholder={String(D.medianWidth)} onSet={(v) => set({ medianWidth: v })} />
+        <Num label="Median width" value={look.medianWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder={String(D.medianWidth)} onSet={(v) => set({ medianWidth: v })} />
       </div>
     </div>
   );
@@ -60,7 +60,7 @@ export function WhiskersTab({ look, set, base }: TabProps): ReactNode {
         <span className="qzk-field-lbl" style={label}>Whisker</span>
         <Well label="Whisker colour" value={look.whiskerColor} fallback={base} onChange={(c) => set({ whiskerColor: c })} />
         <span className="qzk-ds-meta">width</span>
-        <Num label="Whisker width" value={look.whiskerWidth} lo={0.1} hi={10} unit="pt" placeholder={String(D.whiskerWidth)} onSet={(v) => set({ whiskerWidth: v })} />
+        <Num label="Whisker width" value={look.whiskerWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder={String(D.whiskerWidth)} onSet={(v) => set({ whiskerWidth: v })} />
       </div>
       <SeriesDashControl
         channel={0} style={line} drawnLine={look.whiskerLine ?? "solid"}

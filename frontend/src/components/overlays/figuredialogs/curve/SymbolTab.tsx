@@ -47,14 +47,14 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
         />
         <NumberField
           value={shownSymbolSize(style) != null ? String(shownSymbolSize(style)) : ""} width={44} placeholder="5" unit="pt"
-          aria-label="Symbol size" title={PT_EXPORT_HINT} onChange={setSize}
+          aria-label="Symbol size" presets="symbol" title={PT_EXPORT_HINT} onChange={setSize}
         />
       </div>
       <div style={tabRow}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Edge width</span>
         <NumberField
           value={style.markerEdgeWidth != null ? String(style.markerEdgeWidth) : ""} width={44} placeholder="auto" unit="pt"
-          aria-label="Symbol edge width" title="Width of the symbol's edge in points; empty is the automatic 1 pt" disabled={!on}
+          aria-label="Symbol edge width" presets="line" title="Width of the symbol's edge in points; empty is the automatic 1 pt" disabled={!on}
           onChange={(v) => {
             const n = Number(v);
             if (v.trim() === "") setSeriesStyle(channel, { markerEdgeWidth: undefined });
