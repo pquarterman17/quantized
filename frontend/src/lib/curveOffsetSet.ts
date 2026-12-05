@@ -6,6 +6,6 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 
 /** Does any style of the record hold one? (The eager callers ask this; the lazy ones ask per curve below.) */
 export const anyCurveOffset = (styles: Readonly<Record<number, SeriesStyle | undefined>>): boolean =>
-  Object.values(styles).some((s) => s && (s.xOffset || s.yOffset || s.xFactor || s.yFactor));
+  Object.values(styles).some((s) => s && (s.xOffset || s.yOffset || s.xFactor || s.yFactor || s.topX));
 
 export const hasCurveOffset = (s?: SeriesStyle): boolean => anyCurveOffset([s]);

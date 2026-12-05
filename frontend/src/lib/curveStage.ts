@@ -33,6 +33,8 @@ declare module "./plotdata" {
   interface PlotPayload {
     /** Per x block (`blockRows`): drawn at `x * [0] + [1]`; the cursor read-out takes it back off. */
     xAff?: [number, number][];
+    /** Per x block: the curve reads its X on the top X axis (the cursor read-out names that axis). */
+    xTop?: boolean[];
   }
 }
 
@@ -44,6 +46,8 @@ export interface CurveOpts {
   yScale: string;
   y2Scale?: string | null;
   y2Keys: readonly number[] | null;
+  /** The affine a curve flagged `topX` is drawn at (lib/topXCurves.ts), or absent where the top axis takes no curves. */
+  topAff?: [number, number];
   overlays: Record<"fitOverlay" | "baselineOverlay" | "peakOverlay" | "derivOverlay", { binding?: OverlayBinding | null } | null>;
 }
 
@@ -98,9 +102,10 @@ export function curveStage(
   const yAff = src.map(yOf);
   const xAffs: Aff[] = Array.from({ length: base }, (_, b) => {
     const s = cur.seriesStyles[cur.plotted[b]];
-    return cur.y2Keys?.length || ownsEnds(s) || fillsBetween(cur.seriesStyles, cur.plotted) ? ID : curveAff(s?.xOffset, s?.xFactor, cur.xScale === "log"); // no X part with a second Y axis (the export cannot range x for it)
+    if (cur.y2Keys?.length || ownsEnds(s) || fillsBetween(cur.seriesStyles, cur.plotted)) return ID;
+    return s?.topX && cur.topAff ? cur.topAff : curveAff(s?.xOffset, s?.xFactor, cur.xScale === "log"); // no X part with a second Y axis (the export cannot range x for it)
   });
-  const withX = base > 1 && xAffs.some(on);
+  const withX = (base > 1 || !!cur.topAff) && xAffs.some(on);
   if (!yAff.some(on) && !withX) return { displayPayload: payload, ...companions };
 
   const mapped = ys.map((col, i): Col => (on(yAff[i]) ? col.map((v) => (v == null ? v : v * yAff[i][0] + yAff[i][1])) : col));
@@ -134,7 +139,7 @@ export function curveStage(
     [...companions.colorByColumns].map(([k, spec]): [number, ColorScatterSpec] => [k, { ...spec, z: at(spec.z, k), diam: spec.diam && at(spec.diam, k) }]),
   );
   return {
-    displayPayload: { ...payload, data, series, blockRows: rows, xAff: xAffs },
+    displayPayload: { ...payload, data, series, blockRows: rows, xAff: xAffs, ...(cur.topAff ? { xTop: Array.from({ length: base }, (_, b) => !!cur.seriesStyles[cur.plotted[b]]?.topX) } : {}) },
     errorBars: new Map([...errorBars].map(([k, c]): [number, Col] => [k, at(c, k)])),
     errorSpans: new Map([...errorSpans].map(([k, l]): [number, ErrorSpan[]] => [k, l.map((s) => ({ ...s, plus: at(s.plus, k), minus: at(s.minus, k) }))])),
     colorByColumns,

@@ -14,7 +14,7 @@ export { pickRefLine, type RefLineHit } from "./refLineHit";
 /** Draw a full rectangular frame around the plot area (the "axis box" look that
  *  publications favour, esp. with the grid off). uPlot's per-axis border only
  *  gives an L; this strokes all four sides of u.bbox. (#17) */
-export function axisBoxPlugin(color: string): uPlot.Plugin {
+export function axisBoxPlugin(color: string, topColor?: string): uPlot.Plugin {
   return {
     hooks: {
       draw: (u: uPlot) => {
@@ -25,6 +25,13 @@ export function axisBoxPlugin(color: string): uPlot.Plugin {
         ctx.lineWidth = 1;
         ctx.setLineDash([]); // a dashed series leaves its dash on the shared context
         ctx.strokeRect(left + 0.5, top + 0.5, width - 1, height - 1);
+        if (topColor) { // a coloured second X axis owns the top edge: the frame must not paint over its line
+          ctx.strokeStyle = topColor;
+          ctx.beginPath();
+          ctx.moveTo(left, top + 0.5);
+          ctx.lineTo(left + width, top + 0.5);
+          ctx.stroke();
+        }
         ctx.restore();
       },
     },

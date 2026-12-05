@@ -46,6 +46,7 @@ import { lineWidthSeriesStyles } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import { curveXOn, overlayAffine } from "./curveOffsets";
+import { topXPlan } from "./topXCurves";
 import { exportLogOffsetsApply } from "./logOffsetWire";
 import { effectiveChannels } from "./plotdata";
 import type { PlotView } from "./plotview";
@@ -69,7 +70,7 @@ export type OverlayView = Pick<
   | "xKey" | "yKeys" | "seriesOrder" | "hiddenChannels" | "seriesStyles" | "waterfall"
   | "groupKey" | "facetKey" | "stackMode" | "polarMode" | "statMode" | "plotTemplate"
   | "waterfallDx" | "xScale" | "yScale" | "y2Scale" | "y2Keys" // a curve's own offset reads its axes (lib/curveOffsets.ts)
-> & Partial<Pick<PlotView, "rowRange">>;
+> & Partial<Pick<PlotView, "rowRange" | "xFmt" | "exchangeXY">>;
 
 /** What is not view state: the analysis overlays (store state the canvas reads
  *  too) and the Preferences trace / line width the spec builder was handed. */
@@ -216,7 +217,7 @@ function appendOverlays(
   // same view, the spec's `group_col`), NOT the presence of
   // `spec.log_offsets` (omitted when no LISTED channel is offset).
   const offsetsApply = exportLogOffsetsApply(view, null); // group_col: null (a grouped spec returned above)
-  if (offsetsApply && curveXOn(view, layout.shown)) return spec; // a curve with an X part: the canvas draws no analysis curves either
+  if (offsetsApply && curveXOn({ ...view, topAff: view.xFmt ? topXPlan({ exchangeXY: false, ...view, xFmt: view.xFmt }).aff : null }, layout.shown)) return spec; // a curve with an X part: the canvas draws no analysis curves either
   const affFor = (o: { binding?: OverlayBinding | null }): [number, number] =>
     offsetsApply ? overlayAffine(o.binding, view, layout.shown, []) : [1, 0];
   const present = candidates.flatMap(([label, o, points]) => {

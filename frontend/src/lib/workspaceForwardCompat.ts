@@ -73,6 +73,7 @@
 // NESTED KEYS `ColumnProps.type` ("text" or "mixed": a Text, or Text and numbers, column) and `ColumnProps.missing` (the column's missing-value codes, numbers and words), and the TEXT of a Text cell inside the existing masked-cell sidecar `__quantized_masked_cells` (a non-empty string where a masked cell has its number): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts` and `workspaceDatasetParse.ts`. v0.46.0's sanitizeColumnProps builds each entry from listed keys only, so it drops `type` and `missing` on open and save; it keeps `metadata` whole, so the sidecar stays. What v0.46.0 SHOWS is never a wrong number: a text cell and a code cell are blank in `data.values` (NaN), so it draws a blank where the user's text or code was, and it plots no -9999. A file saved by v0.46.0 after it moved rows is caught by the seal (lib/maskCheck.ts: the check covers text cells too) and the sidecar is dropped with a load warning, so a text is never read against another row. A column holding text cells and no `type` reads as Text and numbers. Not gated.
 // NESTED KEY `ColumnProps.part` (a part column of a complex column: `{ of, part }`): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts` (listed keys only, so it is dropped on open and save). It only ever stands beside a complex column, which is GATED (value `ColumnProps.type=complex`, workspaceValueGates.ts, v11): v0.46.0 never reads such a file. A file whose complex column was Split keeps the part columns as plain real columns named Im(Z), |Z|, arg(Z) (deg): static numbers that say what they are. The metadata sidecar `__quantized_imaginary` rides the same gate.
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
+// NESTED KEYS `AxisFormat.top.step` (the top X axis' tick step), `.digits` (its label decimals) and `.color` (its line, tick and label colour): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/axisFormat.ts`: its sanitizeAxisExtras builds `top` from kind, expr, factor, shift, wavelength and title only, so v0.46.0 draws the same top axis with its automatic ticks, label decimals and the bottom axis' colour; every tick label is still the true value of the formula, so nothing is drawn wrong. `top` itself is already gated. Not gated again.
 // NESTED KEY `Shape.look.hk` (a line's bar, square, circle or diamond head): SAFE-DROP, `Shape.look` is dropped whole by v0.46.0's sanitizeShapes; the popup
 // writes such a shape as kind "line", so v0.46.0 draws a plain line (git show v0.46.0:frontend/src/lib/plotviewDecor.ts), never an arrowhead where a bar was.
 // NEW KINDS `Shape.kind` = polyline / polygon / curve / freehand and the key `Shape.pts` (their points): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`:
@@ -122,7 +123,7 @@ import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045
 export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
-import { categoryOrdinalsOn, CATEGORY_ORDINALS, FILTER_CONDITIONS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, COMPLEX_COLUMN, complexColumnOn, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO, POLAR_RADIANS } from "./workspaceValueGates";
+import { categoryOrdinalsOn, CATEGORY_ORDINALS, TOP_X_CURVES, topXCurvesOn, FILTER_CONDITIONS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, COMPLEX_COLUMN, complexColumnOn, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO, POLAR_RADIANS } from "./workspaceValueGates";
 
 // "safe-drop": v0.34.0 drops the field on open + save, and what is lost is never user data or a view the file
 // depends on (sheet protection: only the lock), so it does not gate the file. Pinned in the test (SAFE_DROP).
@@ -201,7 +202,7 @@ export const SERIES_STYLE: Classify<SeriesStyle> = {
   color: V, width: V, line: V, marker: V, markerSize: V, markerShape: V, fill: V, colorBy: V, colormap: V,
   step: V, logOffset: V, bars: V, explicit: V, stack: K, float: K, rowStates: K,
   markerFill: K, markerKind: K, markerEdgeWidth: K, markerInterior: K, jitterX: K, jitterY: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
-  sizeBy: K, sizeRange: K, colorScale: K, sizeMin: K, sizeMax: K, sizeScale: K, vectors: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K, xOffset: K, yOffset: K, xFactor: K, yFactor: K, // wave 53 offsets (lib/curveOffsets.ts): v0.46.0 keeps and ignores them
+  sizeBy: K, sizeRange: K, colorScale: K, sizeMin: K, sizeMax: K, sizeScale: K, vectors: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K, xOffset: K, yOffset: K, xFactor: K, yFactor: K, topX: K, // topX: kept AND ignored by v0.46.0, which would draw the curve on the bottom axis: a VALUE GATE (TOP_X_CURVES), see workspaceValueGates.ts. wave 53 offsets (lib/curveOffsets.ts): v0.46.0 keeps and ignores them
   symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K, markerTextColor: K, markerTextBold: K, markerTextFont: K,
   hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
@@ -400,7 +401,7 @@ export function featuresV046WouldDrop(doc: unknown): string[] {
 }
 
 /** A field value v0.34.0 drops although the field itself is a v0.34 one. */
-export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", CATEGORY_ORDINALS, FILTER_CONDITIONS, COMPLEX_COLUMN, RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, POLAR_RADIANS, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
+export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", CATEGORY_ORDINALS, TOP_X_CURVES, FILTER_CONDITIONS, COMPLEX_COLUMN, RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, POLAR_RADIANS, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -463,6 +464,7 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
     checkSignalRecipe(v, found);
     if ("seriesStyles" in v && "yFmt" in v) checkType(v, "mark" in v && "axisBreaks" in v ? "RecipeVisual" : "PlotView", found);
     if (key === "xFmt" || key === "yFmt" || key === "y2Fmt") checkType(v, "AxisFormat", found);
+    if (topXCurvesOn(v)) found.add(TOP_X_CURVES);
     if (isObj(v.xFmt) && categoryOrdinalsOn(v)) found.add(CATEGORY_ORDINALS); // P6: positions v0.46.0 would draw as values
     if (key === "overlays" && groupShapesOn(v)) found.add("PlotOverlays.groupShapes");
     if (key === "fitRange" && fitRangePicksOn(v)) found.add(FIT_RANGE_ROW_IDS);

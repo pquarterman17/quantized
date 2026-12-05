@@ -15,6 +15,9 @@ import { setPanelPlaces } from "../../../store/panelArrange";
 import { useApp } from "../../../store/useApp";
 import ApplyButtons from "./ApplyButtons";
 
+/** Gaps under these leave no room for the numbers and titles that stand between two frames (about 6 pt text on a letter page). */
+const MIN_GAP_Y = 0.06;
+const MIN_GAP_X = 0.08;
 const pct = (v: number) => String(Math.round(v * 1e6) / 1e4);
 const list = (a: number[]) => a.map((v) => String(Math.round(v * 1e4) / 1e4)).join(", ");
 const ones = (v: string) => { const k = Number(v); return Number.isInteger(k) && k >= 1 && k <= MAX_TRACKS ? Array(k).fill(1).join(", ") : null; };
@@ -132,6 +135,8 @@ export default function PanelGridDialog({ onClose }: { onClose: () => void }) {
           ))}
         </tbody>
       </table>
+      {typeof got !== "string" && (got.spec.rows > 1 && got.spec.gapY < MIN_GAP_Y ? <div className="qzk-helptext" role="note">{`Rows closer than ${MIN_GAP_Y * 100} % of the page's height leave no room for the upper panel's tick numbers and X title (panels that share one X axis may touch).`}</div> : null)}
+      {typeof got !== "string" && got.spec.cols > 1 && got.spec.gapX < MIN_GAP_X ? <div className="qzk-helptext" role="note">{`Columns closer than ${MIN_GAP_X * 100} % of the page's width leave no room for the right panel's Y title and tick numbers.`}</div> : null}
       {asked && <div className="qzk-helptext" role="note">The grid size changed: check where each panel sits.</div>}
       {typeof got === "string" && <p className="qzk-analysis-input-issue warning" role="status">{`Cannot lay out: ${got}.`}</p>}
       {issue && <p className="qzk-analysis-input-issue warning" role="alert">{issue}</p>}

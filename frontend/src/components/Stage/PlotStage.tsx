@@ -49,7 +49,7 @@ import { usePlotStageActions } from "./usePlotStageActions";
 import { shapeToolBlock, useShapeDraw } from "./useShapeDraw";
 import { useShapeEdit } from "./useShapeEdit";
 import { useStageContextMenu } from "./useStageContextMenu";
-import { useStageMultiY } from "./useMultiY";
+import { useStageMultiY } from "./useMultiY"; import { useTopPlan } from "./useTopAff";
 export type PlotStageProps = { activeDataset?: Dataset | null; rowSelection?: { datasetId: string; rows: number[] } | null; onRowsSelected?: (rows: number[]) => void };
 export default function PlotStage({ activeDataset, rowSelection, onRowsSelected }: PlotStageProps = {}) {
   const liveActive = useActiveDataset(), focusedDocument = useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document);
@@ -159,7 +159,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     errorBars,
     errorSpans,
     colorByColumns,
-    hidden,
+    hidden, topLeftOut,
   } = usePlotPayload({
     active,
     yScale,
@@ -190,7 +190,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     defaultTrace,
     // P3.4 zoom-refetch residual: the committed X window; a zoom/pan on a server-decimated
     // payload triggers a windowed re-fetch (see usePlotPayload's own doc).
-    xLim,
+    xLim, topPlan: useTopPlan(),
   });
   const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });
   useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys });
@@ -370,7 +370,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
       />
 
       <PlotStageOverlays
-        displayPayload={displayPayload} plotRef={plotRef}
+        displayPayload={displayPayload} plotRef={plotRef} topLeftOut={topLeftOut}
         active={active}
         tool={tool}
         insetMode={insetMode}

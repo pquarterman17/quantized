@@ -12106,6 +12106,8 @@ export interface components {
              * @default false
              */
             align_labels?: boolean;
+            /** Background */
+            background?: string | null;
             /** Col Gap */
             col_gap?: number | null;
             /** Cols */
@@ -15527,6 +15529,7 @@ export interface components {
              */
             col_span?: number;
             figure?: components["schemas"]["FigureRequest"] | null;
+            frame?: components["schemas"]["PanelFrameSpec"] | null;
             /**
              * Hide X
              * @default false
@@ -15642,6 +15645,19 @@ export interface components {
             x: number[];
             /** Y */
             y?: number[] | null;
+        };
+        /**
+         * PanelFrameSpec
+         * @description A frame of its own round a panel's plot area (calc.figure_page_polish.draw_panel_frame).
+         */
+        PanelFrameSpec: {
+            /** Color */
+            color?: string | null;
+            /**
+             * Width Pt
+             * @default 1
+             */
+            width_pt?: number;
         };
         /**
          * ParetoOptions
@@ -20740,6 +20756,10 @@ export interface components {
          * @description A top X axis showing a transform of X (``calc.axis_top``).
          */
         TopAxisSpec: {
+            /** Color */
+            color?: string | null;
+            /** Digits */
+            digits?: number | null;
             /** Expr */
             expr?: string | null;
             /** Factor */
@@ -20751,6 +20771,8 @@ export interface components {
             kind: "reciprocal" | "dspacing" | "linear" | "expr";
             /** Shift */
             shift?: number | null;
+            /** Step */
+            step?: number | null;
             /** Title */
             title?: string | null;
             /** Wavelength */
