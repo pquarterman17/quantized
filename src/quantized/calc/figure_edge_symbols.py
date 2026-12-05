@@ -232,10 +232,10 @@ def _restore(axis: Any, base: float) -> None:
 def _outline(ax: Any, axis: Any) -> None:
     """Numbers over the symbols, with a thin outline in the paper colour."""
     with heavy_imports("matplotlib.patheffects"):
-        from matplotlib import patheffects
+        from matplotlib.patheffects import withStroke
 
     paper = ax.figure.get_facecolor()
-    effect = patheffects.withStroke(linewidth=_OUTLINE_PT, foreground=paper)
+    effect = withStroke(linewidth=_OUTLINE_PT, foreground=paper)
     for tick in axis.get_major_ticks():
         tick.label1.set_path_effects([effect])
         tick.label2.set_path_effects([effect])
