@@ -4,6 +4,8 @@
 // general 500-line ceiling), the same way lib/exportFigureCommand.ts
 // already carries a command's body out of the curated command list.
 
+// Slice 40: loadWorkspace's docEpoch and view are read on the next line, so the bodies must be in first.
+import "../store/moreActionsReady";
 import { commitOpened } from "./browserFileHandle";
 import { canRelease } from "../lib/lockState";
 import { rejectIfImportRunning } from "./importRunningGuard";

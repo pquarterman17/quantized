@@ -46,7 +46,6 @@
 
 import {
   EMPTY_MAP_VIEWS,
-  sanitizeMapViews,
   type MapAnnotation,
   type MapSliceDef,
   type MapViewMap,
@@ -168,24 +167,7 @@ export function createMapViewSlice(set: SliceSet, get: SliceGet): MapViewSlice {
   };
 }
 
-/** `.dwk` READ hook — `store/workspaceHydration.ts`'s `loadWorkspace` (P4.1's
- *  fourth domain) restores the map views through this ONE call (re-exported
- *  by `store/rois.ts`, which useApp.ts's store-size pin made the cheaper
- *  import path when this was still inline there; see this file's header).
- *
- *  An absent field (every pre-P2.8 `.dwk`) and a malformed one both give the
- *  empty record, so an old project opens exactly as it did before — the
- *  restore MUST be explicit rather than omitted, or `set()`'s partial merge
- *  would silently leave the PREVIOUS project's map views (their colour limits
- *  and slice positions, in other datasets' units) on the newly opened one.
- *  That cross-project leak is the failure `loadWorkspace`'s own `workbooks`
- *  comment calls out.
- *
- *  `liveDatasetIds` is passed by every caller, `loadWorkspace` included, so a
- *  hand-built `WorkspaceState` cannot install an entry for a dataset this load
- *  does not have. */
-export function loadedMapViews(raw: unknown, liveDatasetIds?: ReadonlySet<string>): MapViewMap {
-  return sanitizeMapViews(raw, liveDatasetIds);
-}
+// The `.dwk` read hook (`loadedMapViews`) moved to the load body (store/workspaceHydrationRun.ts calls
+// lib/mapViewSanitize.ts's `sanitizeMapViews` directly), so the reader stays out of the startup chunk.
 
 export type { MapAnnotation, MapSliceDef, MapViewMap, MapViewState };

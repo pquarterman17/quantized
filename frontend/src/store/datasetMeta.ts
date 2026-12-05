@@ -9,8 +9,6 @@
 // `datasets` stays a plain field on the composed AppState, mutated through
 // set/get like every other slice acting on shared state it does not own.
 
-import { lit } from "../lib/macro";
-import { refuseProtected } from "../lib/sheetProtection";
 import type { ChannelRole, ModelingType } from "../lib/types";
 import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
@@ -113,48 +111,7 @@ export function createDatasetMetaSlice(set: SliceSet, get: SliceGet): DatasetMet
       }));
       return liveCount;
     },
-    // Set (or clear, role=null) a column role on the ACTIVE dataset. Roles live on
-    // the dataset (persist across switches + round-trip .dwk); the map empties to
-    // undefined to keep saved files clean.
-    setChannelRole: (channel, role) => {
-      const id = get().activeId;
-      if (id == null) return;
-      get().recordHistory("channel role");
-      set((s) => ({
-        datasets: s.datasets.map((d) => {
-          if (d.id !== id) return d;
-          const next = { ...(d.channelRoles ?? {}) };
-          if (role == null) delete next[channel];
-          else next[channel] = role;
-          return { ...d, channelRoles: Object.keys(next).length ? next : undefined };
-        }),
-      }));
-      get().recordMacro(`Channel ${channel} role → ${role ?? "data"}`, `qz.setChannelRole(${channel}, ${lit(role)})`);
-    },
-    // Set (or clear, t=null) a modeling-type OVERRIDE on dataset `id`. Takes an
-    // EXPLICIT id (P1.6b: the worksheet's own C/O/N header badge is the first
-    // caller that isn't always the active dataset — GUI_INTERACTION #14's
-    // floating worksheet window can browse a NON-active one) rather than
-    // `get().activeId` — overrides live on the dataset (persist across
-    // switches + round-trip .dwk); absent = auto-inference (lib/modeling).
-    setChannelType: (id, channel, t) => {
-      if (!get().datasets.some((d) => d.id === id)) return;
-      // A column's type changes how its data is read, so a protected sheet (lib/sheetProtection.ts) locks it.
-      if (refuseProtected(get(), [id])) return;
-      get().recordHistory("channel type");
-      set((s) => ({
-        datasets: s.datasets.map((d) => {
-          if (d.id !== id) return d;
-          const next = { ...(d.channelTypes ?? {}) };
-          if (t == null) delete next[channel];
-          else next[channel] = t;
-          return { ...d, channelTypes: Object.keys(next).length ? next : undefined };
-        }),
-      }));
-      get().recordMacro(
-        `Channel ${channel} type → ${t ?? "auto"}`,
-        `qz.setChannelType(${channel}, ${lit(t)})`,
-      );
-    },
+    setChannelRole: lz.setChannelRole,
+    setChannelType: lz.setChannelType,
   };
 }
