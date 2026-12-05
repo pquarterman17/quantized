@@ -167,4 +167,11 @@ describe("resolveDrawColor keeps the hue of a chromatic colour (A4)", () => {
   it("a colour that already contrasts is untouched", () => {
     expect(resolveDrawColor("#00FF00", true)).toBe("#00FF00");
   });
+  it("on the light canvas a bright green line of 1.5 pt or more stays bright green; a thin one is still darkened", () => {
+    expect(resolveDrawColor("#00FF00", false, "#111", 1.5)).toBe("#00FF00");
+    expect(resolveDrawColor("#00FF00", false, "#111", 3)).toBe("#00FF00");
+    expect(resolveDrawColor("#00FF00", false, "#111", 1)).not.toBe("#00FF00");
+    expect(resolveDrawColor("#00FF00", false, "#111")).not.toBe("#00FF00");
+    expect(resolveDrawColor("#FFFF80", false, "#111", 1.5)).not.toBe("#FFFF80"); // a pale yellow is still too faint
+  });
 });

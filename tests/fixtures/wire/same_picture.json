@@ -1,0 +1,31 @@
+{
+ "right_title": {
+  "screen_rotation": 270,
+  "export_rotation": 270,
+  "note": "right Y title reads downward on screen (defaultRot) and in the export"
+ },
+ "error_band": {
+  "screen": "band painted after the grid",
+  "export_zorder": 1.6,
+  "grid_zorder": 1.5
+ },
+ "axis_title_weight": {
+  "screen": "400",
+  "export": "normal"
+ },
+ "edge_symbols": {
+  "screen": "whole",
+  "export": "whole"
+ },
+ "lying_names": {
+  "count": 35,
+  "length": 500,
+  "span": 36,
+  "tick_size": 12,
+  "line_factor": 1.2,
+  "shown_step": 1,
+  "small_length": 200,
+  "small_step_at_min_size": 2,
+  "note": "a lying bar page names every category it can: smaller type first, then an even step"
+ }
+}

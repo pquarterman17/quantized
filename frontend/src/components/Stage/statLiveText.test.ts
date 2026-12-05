@@ -137,7 +137,8 @@ describe("the saved rule", () => {
   it("is kept by the cleaner only when well formed", () => {
     expect(cleanDist2Extra({ labelRow: "comments", labelPrefix: "Clip ", groupRow: "comments" })).toEqual({ labelRow: "comments", labelPrefix: "Clip ", groupRow: "comments" });
     expect(cleanDist2Extra({ labelRow: "long_name" }).labelRow).toBe("long_name");
-    expect(cleanDist2Extra({ labelRow: "units" }).labelRow).toBeUndefined();
+    expect(cleanDist2Extra({ labelRow: "units" }).labelRow).toBe("units");
+    expect(cleanDist2Extra({ labelRow: "colour" }).labelRow).toBeUndefined();
     expect(cleanDist2Extra({ labelPrefix: "Clip " }).labelPrefix).toBeUndefined(); // a prefix needs a row
     expect(cleanDist2Extra({ labelRow: "comments", labelPrefix: "x".repeat(41) }).labelPrefix).toBeUndefined();
     expect(cleanDist2Extra({ groupRow: "units" }).groupRow).toBeUndefined();

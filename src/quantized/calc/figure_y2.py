@@ -29,7 +29,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.axis_lines import without_opposite
 from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.figure import _plot_kwargs, draw_series_axes
-from quantized.calc.figure_axis_titles import apply_axis_titles
+from quantized.calc.figure_axis_titles import apply_axis_titles, read_downward
 from quantized.calc.figure_bar_kinds import (
     PERCENT_LIM,
     apply_axis_fills,
@@ -218,6 +218,7 @@ def draw_secondary_axes(
     )
     if y_label:
         ax2.set_ylabel(y_label)
+        read_downward(ax2.yaxis.label)  # as the canvas draws a right title, and Origin
     # Mirrors calc.figure_overrides._apply_overrides's `if ticks.get("minor"):
     # ax.minorticks_on()` for the primary axes -- the secondary axes gets
     # NO other override, per this function's own "NO overrides sweep" doc.

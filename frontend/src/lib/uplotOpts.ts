@@ -56,7 +56,7 @@ import { loadedShapes } from "./shapesLoader";
 import type { PeakMarkerCandidate } from "./peakMarkerHit";
 import type { AnchorPoint } from "./uplotAnchors";
 import { xLabelRightPad, xTickSpace, yTickSpace } from "./uplotRightPad";
-import { orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
+import { isTurned, orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
 import { withUnit } from "./unitDisplay";
 import { fitTickPx, PLOT_TEMPLATES } from "./plotTemplates";
 import { measuredYAxisSize } from "./uplotAxisSize";
@@ -198,6 +198,15 @@ export function utcTzDate(ts: number): Date {
  *  `fixed`/`sci`/`eng` each floor their configured `digits` at what the
  *  tick increment (`splitsIncrement`) needs — not sci/eng on log decades, whose
  *  mantissa is always 1 — so a dense axis never repeats a label. */
+/** A right axis stands beside the X axis' last number: that number (monospace) is padded with as many no-break spaces as it has
+ *  characters, which turns it inward (its right edge lands on the plot's edge) instead of touching the right axis' first number. */
+export function turnEndIn(f: TickValues): TickValues {
+  return (u, sp, ...rest) => {
+    const max = u.scales.x.max ?? NaN;
+    return f(u, sp, ...rest).map((t, i) => (typeof t === "string" && t.length > 1 && sp[i]! >= max - 1e-9 * (Math.abs(max) + 1) ? t + " ".repeat(t.length) : t));
+  };
+}
+
 /** A date / time / datetime tick mode (`TickMode`). */
 const isDateMode = (mode?: string): mode is "date" | "time" | "datetime" => /date|time/.test(mode ?? "");
 
@@ -673,7 +682,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
   const titlePx = tickPx + 2 + +fit;
   const uiFamily = cssVar("--font-ui") || "system-ui, sans-serif";
-  const labelFont = `600 ${titlePx}px ${uiFamily}`;
+  const labelFont = `${titlePx}px ${uiFamily}`;
   // X-axis label: an explicit override wins; `null` forces blank (item B —
   // an Origin layer's own DECODED-EMPTY title must never be re-synthesized);
   // blank/undefined derives "name (unit)" from the data (today's default).
@@ -896,7 +905,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     plugins.push(
       rl.richLabelsPlugin(
         { x: xRich, y: yRich, y2: y2Rich, title: titleRich },
-        { px: titlePx, family: uiFamily, color: axisColor, weight: "600", titleFont: args.titleFont },
+        { px: titlePx, family: uiFamily, color: axisColor, weight: "400", titleFont: args.titleFont },
         args.axisLabelEdit ?? undefined,
         { x: xDrawn, y: yDrawn, y2: y2Drawn },
       ),
@@ -943,7 +952,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // A categorical x-axis (gap #20) overrides a numeric xFmt: the plotted
   // x values are ordinal positions, not physical quantities, so a fixed/sci
   // number format would show "1.0"/"2.0" instead of the real category names.
-  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
+  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx, false, isTurned(args.seriesStyles, args.exchangeXY) ? height - 80 : 0) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
   const xValues = xCat ? xCat.values : tickFormatter(xFmt, xScale);
   const yCat = payload.yCategories ? categoricalXAxis(payload.yCategories, 0, tickPx, true) : null; // P6: a category Y
   const yValues = yCat ? yCat.values : tickFormatter(yDate, yScale); // a time-of-day Y reads as a clock through the axis extras (lib/axisExtras.ts)
@@ -1006,9 +1015,10 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       // Blank uPlot's own draw only when the plugin draws this title (rich or
       // moved); the labelSize band stays reserved either way.
       label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), // a hidden title gives its band to the plot (null keeps the panels' blank band)
-      ...(xValues ? { values: xValues } : {}),
+      ...(xValues ? { values: hasY2 && !xCat ? turnEndIn(xValues) : xValues } : {}),
       ...(xSplits ? { splits: xSplits } : {}),
       ...(xScale === "log" ? { filter: logMajorTickFilter } : {}),
+      ...(xCat && "px" in xCat ? { font: `${xCat.px}px ${monoFamily}` } : {}),
       ...(xCat ? { space: xCat.space } : xScale === "linear" ? { space: xTickSpace(tickPx, !scales.x.time) } : {}),
     },
     {
