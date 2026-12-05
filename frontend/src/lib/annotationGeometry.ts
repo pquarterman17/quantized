@@ -16,6 +16,7 @@ import { cornerRows, type CornerRow } from "./annotationCorner";
 import { readNoteLook } from "./objectLookRead";
 import { notePivot, noteRotation } from "./noteRotate";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
+import { keepInFrame, settleBox, type Box } from "./noteKeepInFrame";
 import type { Annotation, Shape } from "./types";
 
 export { annotationFont, annotationRichFont, fontFamily, fontPx };
@@ -194,7 +195,59 @@ const withRot = (l: AnnotationLayout, a: Annotation, u: Partial<Pick<uPlot, "sca
   return rot ? { ...l, rot, pivot: notePivot(a.corner, annotationBox(l)) } : l;
 };
 
+/** An imported corner note that crosses its plot frame, drawn moved back inside it (smaller only when it is larger than the frame): drawing only.
+ *  `peers` (the plot's notes) and the panel's legend are what the moved note must not land on: it then goes beside them, or stays where Origin put it. */
 export function annotationLayout(
+  u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
+  a: Annotation,
+  baseFont: string,
+  peers?: readonly Annotation[],
+): AnnotationLayout | null {
+  const l = rawLayout(u, a, baseFont);
+  if (!l?.rows || !a.id.startsWith("figann-") || l.rot || a.corner === "cc" || a.size) return l;
+  const px = l.size ?? fontPx(baseFont);
+  const fit = keepInFrame(annotationBox(l), u.bbox, px);
+  if (!fit) return l;
+  const small = fit.k < 1 ? rawLayout(u, { ...a, size: Math.max(px * fit.k, 6) }, baseFont) : null;
+  const moved = small ? shiftLayout(small, u.bbox) : { ...l, px: l.px + fit.dx, py: l.py + fit.dy, tx: l.tx + fit.dx, ty: l.ty + fit.dy };
+  if (!peers) return moved;
+  const box = annotationBox(moved);
+  const at = settleBox(box, u.bbox, noteObstacles(u, a, baseFont, peers));
+  if (!at) return l; // no place clear of the others: where Origin put it
+  const dx = at.left - box.left, dy = at.top - box.top;
+  return dx || dy ? { ...moved, px: moved.px + dx, py: moved.py + dy, tx: moved.tx + dx, ty: moved.ty + dy } : moved;
+}
+
+/** The boxes a moved note keeps clear of, in canvas px: the panel's legend (DOM) and the first-pass boxes of the other imported notes. */
+function noteObstacles(u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">, a: Annotation, baseFont: string, peers: readonly Annotation[]): Box[] {
+  const out: Box[] = [];
+  for (const p of peers) {
+    if (p.id === a.id || !p.id.startsWith("figann-")) continue;
+    const l = annotationLayoutAlone(u, p, baseFont);
+    if (l?.rows) out.push(annotationBox(l));
+  }
+  const root = (u as Partial<uPlot>).root;
+  const over = (u as Partial<uPlot>).over;
+  if (root && over) {
+    const o = over.getBoundingClientRect();
+    const k = o.width > 0 ? u.bbox.width / o.width : 1;
+    // every legend standing over this plot area, also one of the panel laid over it (an inset layer)
+    root.parentElement?.parentElement?.querySelectorAll(".qzk-spatial-legend").forEach((legend) => {
+      const r = legend.getBoundingClientRect();
+      if (r.width > 0 && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) out.push({ left: u.bbox.left + (r.left - o.left) * k, top: u.bbox.top + (r.top - o.top) * k, width: r.width * k, height: r.height * k });
+    });
+  }
+  return out;
+}
+
+const annotationLayoutAlone = (u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">, a: Annotation, baseFont: string): AnnotationLayout | null => annotationLayout(u, a, baseFont);
+
+function shiftLayout(l: AnnotationLayout, frame: { left: number; top: number; width: number; height: number }): AnnotationLayout {
+  const fit = keepInFrame(annotationBox(l), frame, l.size ?? 12);
+  return fit ? { ...l, px: l.px + fit.dx, py: l.py + fit.dy, tx: l.tx + fit.dx, ty: l.ty + fit.dy } : l;
+}
+
+function rawLayout(
   u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
   a: Annotation,
   baseFont: string,

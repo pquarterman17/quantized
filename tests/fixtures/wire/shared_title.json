@@ -1,0 +1,260 @@
+{
+ "_doc": "Shared Y titles of a page: panels (rect [left, top, width, height] in px, label, px). expect: list of [owner, members, drop, text, scale].",
+ "cases": [
+  {
+   "name": "title fits its panel",
+   "cells": [
+    {
+     "rect": [
+      0,
+      0,
+      300,
+      200
+     ],
+     "label": "Counts",
+     "px": 13.3333,
+     "inset": false
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "lone title over a stack of short panels",
+   "cells": [
+    {
+     "rect": [
+      0,
+      0,
+      500,
+      51
+     ],
+     "label": "",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      51,
+      500,
+      51
+     ],
+     "label": "",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      102,
+      500,
+      51
+     ],
+     "label": "Spin asymmetry",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      153,
+      500,
+      51
+     ],
+     "label": "",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      204,
+      500,
+      51
+     ],
+     "label": "",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      255,
+      500,
+      51
+     ],
+     "label": "",
+     "px": 13.3333,
+     "inset": false
+    }
+   ],
+   "expect": [
+    [
+     2,
+     [
+      1,
+      2,
+      3
+     ],
+     [
+      2
+     ],
+     "Spin asymmetry",
+     1.0
+    ]
+   ]
+  },
+  {
+   "name": "same title shared",
+   "cells": [
+    {
+     "rect": [
+      0,
+      0,
+      500,
+      51
+     ],
+     "label": "SA, T SA (arb. units)",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      51,
+      500,
+      51
+     ],
+     "label": "SA, T SA (arb. units)",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      102,
+      500,
+      51
+     ],
+     "label": "SA, T SA (arb. units)",
+     "px": 13.3333,
+     "inset": false
+    }
+   ],
+   "expect": [
+    [
+     0,
+     [
+      0,
+      1,
+      2
+     ],
+     [
+      0,
+      1,
+      2
+     ],
+     "SA, T SA (arb. units)",
+     0.8
+    ]
+   ]
+  },
+  {
+   "name": "no free neighbour",
+   "cells": [
+    {
+     "rect": [
+      0,
+      0,
+      500,
+      51
+     ],
+     "label": "Spin asymmetry",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      51,
+      500,
+      51
+     ],
+     "label": "Other",
+     "px": 13.3333,
+     "inset": false
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "a gap is not a stack",
+   "cells": [
+    {
+     "rect": [
+      0,
+      0,
+      500,
+      51
+     ],
+     "label": "Spin asymmetry",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      100,
+      500,
+      51
+     ],
+     "label": "",
+     "px": 13.3333,
+     "inset": false
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "room too small: shortened",
+   "cells": [
+    {
+     "rect": [
+      0,
+      0,
+      500,
+      30
+     ],
+     "label": "A very long title indeed",
+     "px": 13.3333,
+     "inset": false
+    },
+    {
+     "rect": [
+      0,
+      30,
+      500,
+      30
+     ],
+     "label": "",
+     "px": 13.3333,
+     "inset": false
+    }
+   ],
+   "expect": [
+    [
+     0,
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ],
+     "A very l\u2026",
+     0.7
+    ]
+   ]
+  }
+ ]
+}

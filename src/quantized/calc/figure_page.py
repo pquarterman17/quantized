@@ -58,6 +58,7 @@ from quantized.calc import figure_page_polish as fpp
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_page_facets import (
     begin_grid_cell_fallback,
     draw_facet_panel_cell,
@@ -73,6 +74,7 @@ from quantized.calc.figure_page_panel_labels import (
 from quantized.calc.figure_page_stat import fit_stat_labels
 from quantized.calc.figure_page_validate import _validate_page, _validate_page_rects
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_shared_title import share_titles
 from quantized.calc.figure_styles import FigureStyle, figure_style
 
 __all__ = ["PagePanel", "panel_label", "render_figure_page"]
@@ -335,8 +337,15 @@ def render_figure_page(
                     ax.tick_params(axis="x", which="both", labelbottom=False)
                     ax.set_xlabel("")
         fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
+        if free_placement:
+            held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one over its stack
+            share_titles(fig, held[0], held[1]) if held else share_titles(fig, fig.axes)
         if f is not None:
             fpf.fit_page(fig)
+        elif free_placement:  # an Origin page without its true size: the same legend fit
+            fpf.fit_legends(fig)
+        if free_placement:
+            keep_notes_in_frame(fig)
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
         face: dict[str, Any] = {}
         if background:  # the page's colour behind the panels (their axes keep theirs)

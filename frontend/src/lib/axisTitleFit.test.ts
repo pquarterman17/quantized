@@ -38,6 +38,15 @@ describe("planAxisTitles", () => {
     planAxisTitles(axes, 60, 90, []); // NEG: 24 px of plot are too few for it
     expect(axes[0].label).toBe("%");
   });
+  it("a Y title of a panel under 80 px that would need more than two lines stays one line, at 70 %, with an ellipsis", () => {
+    const compact = { size: 14, labelSize: 12, labelFont: "10px sans-serif" };
+    const axes = [{ ...compact, label: "" }, { ...compact, side: 3, label: "SA, T SA (arb. units) of the spin channel" }] as Parameters<typeof planAxisTitles>[0];
+    planAxisTitles(axes, 300, 60, []);
+    expect(axes[1].label).toMatch(/…$/);
+    expect(String(axes[1].labelFont)).toContain("7px"); // 70 % of 10 px
+    expect((axes[1] as { _qzLines?: string[] })._qzLines).toBeUndefined(); // one line: nothing wrapped under it
+    expect((axes[1] as { _qzFull?: string })._qzFull).toBe("SA, T SA (arb. units) of the spin channel"); // the page stage shares the whole title
+  });
   it("does nothing without a canvas (jsdom) and never throws", () => {
     const axes = [{ label: "x".repeat(400), labelFont: "600 12px sans", labelSize: 30 }] as never[];
     expect(() => planAxisTitles(axes, 300, 300, [false])).not.toThrow();

@@ -87,7 +87,7 @@ export function annotationPlugin(
                 const fr = overlayFrame(u);
                 return annotations
                   .map((a) => {
-                    const layout = annotationLayout(fr.lu, live(a), font);
+                    const layout = annotationLayout(fr.lu, live(a), font, annotations);
                     return layout ? { id: a.id, layout, hit: annotationHit(layout, fr) } : null;
                   })
                   .filter((v): v is Geom => v != null);
@@ -347,7 +347,7 @@ export function annotationPlugin(
         ctx.textBaseline = "bottom";
         for (const a0 of annotations) {
           const a = live(a0);
-          const layout = annotationLayout(u, a, font);
+          const layout = annotationLayout(u, a, font, annotations);
           if (!layout) continue;
           const { px, py } = layout;
           const ink = readNoteLook(a.look)?.color ?? color; // an imported note's own colour (F-471)
