@@ -15,6 +15,7 @@ import { worksheetTableWire } from "../components/Stage/worksheet/worksheetTable
 import { worksheetNotesWire } from "../components/Stage/worksheet/worksheetNotesWire";
 import { CELL_FORMULAS_KEY } from "../lib/rowSidecars";
 import { worksheetFormulasWire } from "../components/Stage/worksheet/worksheetFormulasWire";
+import { mergeCellCount, mergesOf } from "../lib/cellMerges";
 import { worksheetLooksWire } from "../components/Stage/worksheet/worksheetLooksWire";
 import { worksheetLabelRowsWire } from "../components/Stage/worksheet/worksheetLabelRowsWire";
 import { noteCount } from "../lib/cellNotes";
@@ -74,6 +75,9 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       { key: "header", label: "Long Name and Units rows", type: "boolean", default: true },
       { key: "comments", label: "Comments row", type: "boolean", default: false, hint: "Adds a row of the columns' comments under the units (line breaks kept); needs the header rows" },
       { key: "labelRows", label: "The label rows this sheet shows", type: "boolean", default: false, hint: "Writes the rows chosen in the worksheet's Label rows menu (its parameters too), in that order, instead of Long Name, Units and the Comments row above" },
+      ...(ids.some((id) => mergeCellCount(mergesOf(s().datasets.find((d) => d.id === id)?.data.metadata)) > 0)
+        ? [{ key: "mergeCells", label: "Merge cells as in the worksheet", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only; Excel keeps only the first value of each merged block, so the other cells' values are not in the file" }]
+        : []),
       { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false, hint: "Also writes masked cells as blanks; without it a masked cell is written with its number" },
       { key: "skipDisregard", label: "Leave out Disregard columns", type: "boolean", default: false },
       ...(hasFormulas(s, ids) ? [{ key: "formulas", label: "Formulas instead of values", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only: the file holds no computed values until Excel opens it, so other programs read those cells as empty" }] : []),
@@ -105,7 +109,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       }
       const chosen = header && answer.labelRows === true ? worksheetLabelRowsWire(ds, skip) : null; // null: the usual header rows
       const columns = worksheetTableWire(ds, rows, skip, header && (chosen ? chosen.comments : answer.comments === true), answer.skipMasked === true);
-      sheets.push({ name, columns: chosen && !chosen.units ? columns.map((c) => ({ ...c, unit: "" })) : columns, ...(chosen?.rows.length ? { label_rows: chosen.rows } : {}), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [], formulas: fmt === "xlsx" && answer.formulas === true ? worksheetFormulasWire(ds, rows, skip) : [], looks: fmt === "xlsx" ? worksheetLooksWire(ds, rows, skip) : undefined });
+      sheets.push({ name, columns: chosen && !chosen.units ? columns.map((c) => ({ ...c, unit: "" })) : columns, ...(chosen?.rows.length ? { label_rows: chosen.rows } : {}), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [], formulas: fmt === "xlsx" && answer.formulas === true ? worksheetFormulasWire(ds, rows, skip) : [], looks: fmt === "xlsx" ? worksheetLooksWire(ds, rows, skip, { merges: answer.mergeCells === true }) : undefined });
     }
     if (sheets.length === 0) throw new Error("the worksheets are no longer loaded");
     if (fmt === "xlsx" || fmt === "pdf") {

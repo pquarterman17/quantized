@@ -27,6 +27,7 @@ from quantized.datastruct import DataStruct
 from quantized.row_sidecars import (
     CELL_LOOKS_KEY,
     CELL_MASK_KEY,
+    CELL_MERGES_KEY,
     CELL_NOTES_KEY,
     IMAG_KEY,
     INPUT_ROW_RANGE_KEY,
@@ -52,6 +53,7 @@ PRIVATE_METADATA_KEYS = frozenset(
     {
         CELL_LOOKS_KEY,
         CELL_MASK_KEY,
+        CELL_MERGES_KEY,
         CELL_NOTES_KEY,
         IMAG_KEY,
         INPUT_ROW_RANGE_KEY,

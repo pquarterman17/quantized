@@ -31773,6 +31773,29 @@
             "title": "Cols",
             "type": "array"
           },
+          "merges": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Merges",
+            "type": "array"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/TableRowLook"

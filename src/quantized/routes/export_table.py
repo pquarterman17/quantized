@@ -98,6 +98,9 @@ class TableLooks(BaseModel):
     cols: list[TableColLook] = Field(default_factory=list)
     rows: list[TableRowLook] = Field(default_factory=list)
     cells: list[TableCellLook] = Field(default_factory=list)
+    #: Merged blocks, 0-based exported data coordinates:
+    #: ``[first_row, first_col, last_row, last_col]``.
+    merges: list[tuple[int, int, int, int]] = Field(default_factory=list)
 
 
 class TableLabelRow(BaseModel):
@@ -140,6 +143,7 @@ def _looks(m: TableLooks) -> ExportLooks:
         {c.col: _look(c.look) for c in m.cols},
         {r.row: _look(r.look) for r in m.rows},
         {(c.row, c.col): _look(c.look) for c in m.cells},
+        list(m.merges),
     )
 
 

@@ -22,6 +22,7 @@
 
 import { useEffect } from "react";
 
+import { isCategoricalChannel } from "../../../lib/categorical";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Button } from "../../primitives";
 import { resolvedChannelOf, useLevelOrder } from "../../../store/levelOrder";
@@ -91,7 +92,7 @@ export default function LevelOrderPanel() {
     <ToolWindow id="level-order-workshop" title={`Reorder levels — ${ds.data.labels[live]}`} width={380} onClose={closeBoth}>
       <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
         {draft.length} level{draft.length === 1 ? "" : "s"}. Move up/down to set the display order used everywhere this
-        column is grouped, faceted, or axis-labeled — the underlying codes never change. Double-click a name to rename it.
+        column is grouped, faceted, or axis-labeled — the underlying codes never change.{isCategoricalChannel(ds.data, live) ? " Double-click a name to rename it." : ""}
       </div>
 
       <div style={{ maxHeight: 320, overflowY: "auto", marginTop: 8 }}>

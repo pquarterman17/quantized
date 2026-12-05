@@ -188,8 +188,12 @@ export const cellFormulaHooks: {
  *  below, remapped with the columns, gated at v9; the model and editing live in `lib/cellLooks.ts`. */
 export const CELL_LOOKS_KEY = "__quantized_cell_looks";
 
+/** The private metadata key of the merged-cells sidecar, shaped like the notes (`{ [col]: { [row]: block id } }`, one entry per
+ *  merged cell). Sliced with the rows below, remapped with the columns, gated at v11; the model lives in `lib/cellMerges.ts`. */
+export const CELL_MERGES_KEY = "__quantized_cell_merges";
+
 /** The sidecars keyed by channel, which follow a column change (`lib/channelRemap.ts`, `lib/subsetColumns.ts`). */
-export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, "__quantized_masked_cells", "__quantized_imaginary"] as const;
+export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, "__quantized_masked_cells", "__quantized_imaginary"] as const;
 
 /** The private metadata key an OUTPUT worksheet carries when its tool read a row range of its source:
  *  `[{ datasetId, from, to, rows }]`, one entry per ranged source (`lib/inputRowRange.ts`). It describes the
@@ -313,13 +317,13 @@ export function sliceRowSidecars(
     if (identities === null) delete out[FIT_ROW_IDENTITIES];
     else out[FIT_ROW_IDENTITIES] = identities;
   }
-  for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY]) {
+  for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY]) {
     if (!(key in out)) continue;
     // The notes (text) or looks (records) of the kept rows; a malformed sidecar reads as none, and an emptied result is
     // `{}`, which the v9 gate treats as absent (`lib/workspaceMetadataGate.ts`). A looks column keeps its "*" record.
     const kept: Record<string, unknown> = {};
     for (const [col, rows] of Object.entries(Object(out[key]))) {
-      const part = sliceSparse(rows, rowIndexes, (v) => !!v && typeof v === (key === CELL_NOTES_KEY ? "string" : "object"));
+      const part = sliceSparse(rows, rowIndexes, (v) => !!v && typeof v === (key === CELL_LOOKS_KEY ? "object" : "string"));
       if (part && key === CELL_LOOKS_KEY && Object(rows)["*"]) part["*"] = Object(rows)["*"];
       if (part && Object.keys(part).length) kept[col] = part;
     }

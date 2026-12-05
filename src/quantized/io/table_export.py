@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 from quantized.csv_safe import neutralize_formula
 from quantized.heavy_import import heavy_imports
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
-from quantized.io.table_looks import ExportLooks, apply_looks
+from quantized.io.table_looks import ExportLooks, apply_looks, apply_merges
 
 __all__ = [
     "COLUMN_KINDS",
@@ -390,6 +390,8 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
             if c.kind in ("datetime", "time"):
                 for row_cells in ws.iter_rows(min_row=first, min_col=k, max_col=k):
                     row_cells[0].number_format = excel_format(c.kind, c.pattern)
+        if sheet.looks and sheet.looks.merges:
+            apply_merges(ws, sheet.looks, first)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
