@@ -1141,6 +1141,11 @@ body {
 .qzk-spatial-panel { overflow: visible; }
 .qzk-spatial-legend-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .qzk-spatial-legend { pointer-events: none; max-width: calc(100% - 16px); }
+/* The legend of a panel of an imported page: padding, row gap, swatch and the gap after it follow its text size (--lg-fs, set per panel), as the export's legend box does (matplotlib: borderpad and spacings in font-size units); at 15px they are the 6px 10px, 4px, 24px and 7px of any legend. */
+.qzk-legend.qzk-spatial-legend { padding: calc(var(--lg-fs, 15px) * 0.4) calc(var(--lg-fs, 15px) * 0.6667); gap: calc(var(--lg-fs, 15px) * 0.2667); }
+.qzk-spatial-legend .qzk-legend-content, .qzk-spatial-legend .qzk-legend-col { gap: var(--lg-gap, calc(var(--lg-fs, 15px) * 0.2667)); }
+.qzk-spatial-legend .it, .qzk-spatial-legend .qzk-legend-toggle { gap: calc(var(--lg-fs, 15px) * 0.4667); }
+.qzk-spatial-legend .qzk-legend-sample { width: var(--lg-sw, calc(var(--lg-fs, 15px) * 1.6)); height: var(--lg-sh, calc(var(--lg-fs, 15px) * 0.8)); flex-basis: var(--lg-sw, calc(var(--lg-fs, 15px) * 1.6)); }
 /* Colorbar chip (MAIN #14, color-mapped scatter): a minimal inline legend
    affordance — colormap gradient strip + min/max labels — for each series
    whose points are coloured by a third channel. */
