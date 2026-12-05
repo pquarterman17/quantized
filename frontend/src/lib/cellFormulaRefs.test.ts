@@ -39,7 +39,7 @@ describe("rewriteRows", () => {
     expect(rewriteRows("=A3+A2", next, false)).toBe("=A2+#REF!");
     expect(rewriteRows("=sum(A1:A4)", next, false)).toBe("=sum(A1:A3)");
     expect(rewriteRows("=sum(A2:A2)", next, false)).toBe("=sum(#REF!)");
-    expect(rewriteRows("=sum(A1:A3)", [0, 2, 3], false)).toBe("=sum(A1:A4)".replace("A4", "A4")); // a row inserted at old row 1
+    expect(rewriteRows("=sum(A1:A3)", [0, 2, 3], false)).toBe("=sum(A1:A4)"); // a row inserted at old row 1
   });
   it("a sort keeps a range only when it is permuted within itself", () => {
     const next = [2, 0, 1, 3]; // new row of old rows 0..3
