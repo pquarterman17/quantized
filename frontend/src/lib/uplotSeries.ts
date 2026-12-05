@@ -152,7 +152,7 @@ export function buildSeriesDefs(
       // a theme/background switch re-resolves live. Default palette
       // colours (`--series-N`) pass through unchanged (already
       // theme-designed for contrast; see `resolveDrawColor`'s doc).
-      const stroke = resolveDrawColor(seriesColor(i, style), isDarkBg, inkColor);
+      const stroke = resolveDrawColor(seriesColor(i, style), isDarkBg, inkColor, style?.width ?? args.baseLineWidth ?? 1.5);
       strokes[i] = stroke;
       const label = labels[i];
       const scale = yScaleKey(s.axis); // y, y2, y3 ... (lib/multiY.ts)

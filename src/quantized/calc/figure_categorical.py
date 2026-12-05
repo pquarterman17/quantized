@@ -58,6 +58,7 @@ def _draw_categorical_bars(
     palette: list[str] | None = None,
     comparisons: dict[str, Any] | None = None,
     series_looks: Sequence[Mapping[str, Any] | None] | None = None,
+    geometry: tuple[float, float] | None = None,
 ) -> Any | None:
     """Draw one grouped/stacked bar panel into `ax` — shared by the flat
     single-panel path below and `figure_facets.render_categorical_facets_figure`
@@ -91,7 +92,10 @@ def _draw_categorical_bars(
     the series' own colours otherwise (the canvas' ``seriesColor(i)``).
 
     ``series_looks`` (wave 50, one entry per series or ``None``): the fill, pattern and border of
-    that series' bars and its own ``color`` (``calc.figure_bar_look``); absent = as before."""
+    that series' bars and its own ``color`` (``calc.figure_bar_look``); absent = as before.
+
+    ``geometry`` (plan item 53, S58): ``(cluster, fill)``, the bar width and gap
+    (``calc.figure_bar_geometry.bar_geometry``); ``None`` = the constants."""
     n_groups, n_series = len(groups), len(series)
     check_aligned(colors, n_groups, "category")
     palette = list(series_palette(palette, series_looks, n_series) or []) or None
@@ -99,7 +103,7 @@ def _draw_categorical_bars(
     x = np.arange(n_groups, dtype=float)
     if stacked:
         bottom = np.zeros(n_groups)
-        stack_width = bar_geometry(n_series, True)[0][1]
+        stack_width = bar_geometry(n_series, True, geometry)[0][1]
         for si in range(n_series):
             yerr = errs[:, si] if errs is not None and si == n_series - 1 else None
             bars = ax.bar(
@@ -109,8 +113,8 @@ def _draw_categorical_bars(
             _apply_look(bars, looks, si)
             bottom = bottom + np.nan_to_num(vals[:, si])
     else:
-        width = BAR_CLUSTER / n_series
-        boxes = bar_geometry(n_series, False)
+        width = (geometry[0] if geometry else BAR_CLUSTER) / n_series
+        boxes = bar_geometry(n_series, False, geometry)
         centers = np.zeros((n_groups, n_series))
         for si in range(n_series):
             offset, bar_width = boxes[si]
@@ -220,6 +224,7 @@ def render_categorical_figure(
     colors: list[str | None] | None = None,
     palette: list[str] | None = None,
     series_looks: Sequence[Mapping[str, Any] | None] | None = None,
+    geometry: tuple[float, float] | None = None,
     title: str = "",
     x_label: str = "",
     y_label: str = "",
@@ -299,14 +304,14 @@ def render_categorical_figure(
         ax = fig.subplots()
         outer = _draw_categorical_bars(
             ax, groups, series, vals, errs, stacked, cnts, axis_style, raw_groups, bar_marks,
-            colors, palette, comparisons, series_looks,
+            colors, palette, comparisons, series_looks, geometry,
         )
         if y_domain is not None:
             ax.set_ylim(*y_domain)
         if inset is not None:  # the bars alone: no counts, comparisons or marks in the magnifier
             draw_stat_inset(ax, inset, lambda a: _draw_categorical_bars(
                 a, groups, series, vals, errs, stacked, None, axis_style, raw_groups, None,
-                colors, palette, None, series_looks,
+                colors, palette, None, series_looks, geometry,
             ))
         layout_rect = add_caveat(fig, caveat)
         if title:

@@ -29,6 +29,8 @@
 // RULE, sub-group row, colour-legend entries and bound significance stars; read live, `components/Stage/statLiveText.ts`, `statPageMarks.ts`): SAFE-DROP,
 // checked against `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts`: rc3's cleanDist2Extra drops unknown keys, so an older app draws the column
 // names in one colour per box with no legend or stars and loses nothing else (the same rows, boxes and values; a plainer figure, never a wrong one). Not gated.
+// NEW VALUES of `labelRow` (`units`, `row:<n>`, set from the box popup's Labels tab on any dataset): v0.46.0's `cleanDist2Extra` accepts only `comments` / `long_name` and
+// drops `labelRow` AND `labelPrefix` for any other value (`git show v0.46.0:frontend/src/lib/statDist2Extra.ts`), so it draws the column names: SAFE-DROP, no new key.
 
 import type { StatMarks, StatPicks } from "./plotviewSanitize";
 import type { V034Class } from "./workspaceForwardCompat";
@@ -57,6 +59,20 @@ export const STAT_MARKS: Classify<StatMarks> = {
   // The look of the significance brackets, stars and letters (`statMarks.<mode>.sigLook`, plan item 53): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
   // v0.46.0 draws the same brackets at the same places in the plain font and 1 pt line. Only the look is lost, never a mark.
   sigLook: S,
+  // Group brackets under a two-tier axis (`statMarks.<mode>.tierBrackets`, plan item 53): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks
+  // (`git show v0.46.0:frontend/src/lib/plotviewSanitize.ts`, listed keys only): v0.46.0 draws the same two tiers with separators between the groups.
+  // Only the look of the tier is lost, never a label or a value.
+  tierBrackets: S,
+  // The confidence of the CI error bar (`statMarks.<mode>.ciLevel`, plan item 53): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
+  // v0.46.0 draws the 95 % interval and its footnote says "95% CI of the mean", the same rows and means. A wider or narrower bar, truthfully labelled; never a lost value.
+  ciLevel: S,
+  // A bar chart's width and gap (`statMarks.bar.barWidth` / `barGap`, plan item 53, S58): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
+  // v0.46.0 draws the same bars over the same rows at the default width and gap (80 and 15 percent). Only the spacing is lost, never a bar or a value.
+  barWidth: S,
+  barGap: S,
+  // The group table under the category axis (`statMarks.<mode>.axisTable`, plan item 53, S57): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
+  // v0.46.0 draws the same plot with no table under it. Only the numbers printed under the axis are lost, never a box or a value (the table repeats what the plot summarises).
+  axisTable: S,
 };
 // The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
 // only the keys it lists, so an Origin 100 % stack would reopen as a plain
@@ -66,6 +82,7 @@ export const STAT_PICKS: Classify<StatPicks> = {
   // CDF plot + rug (plan item 20): a cdf-mode save always carries cdfY, so it is never silently a box plot in 0.34.
   cdfY: G, cdfBand: G, rug: G,
   // Marginal + ridgeline (item 20): each such save always carries its own gated field(s), so 0.34 never reopens it as a box plot.
+  // The margin kinds `density` and `violin` (plan item 53, S51) are values of the same gated `marginal` pick; v0.46.0 reads only histogram / box / rug.
   marginal: G, ridgeOverlap: G, ridgeBw: G,
   // Marginal size-by column and the per-ridge scale: v0.45.0's sanitizeStatPicks keeps only the keys it lists, so it drops both.
   ridgeEach: G, marginalSize: G, marginalColor: G, marginalSplit: G,

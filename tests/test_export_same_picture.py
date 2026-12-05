@@ -1,0 +1,112 @@
+"""Screen and export draw the same picture: right Y title, error band, lying names.
+
+The canvas (``lib/titleLook.defaultRot``, ``uplotErrorBand``, ``uplotMarkers``) is the reference.
+Its side is pinned by ``frontend/src/lib/samePicture.test.ts`` against
+``tests/fixtures/wire/same_picture.json``.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.figure  # noqa: E402
+import matplotlib.image  # noqa: E402
+import numpy as np  # noqa: E402
+import pytest  # noqa: E402
+
+from quantized.calc.figure import render_figure  # noqa: E402
+
+WIRE_FILE = Path(__file__).parent / "fixtures" / "wire" / "same_picture.json"
+WIRE = json.loads(WIRE_FILE.read_text("utf-8"))
+
+
+def _kept_figure(monkeypatch: pytest.MonkeyPatch, **kwargs: Any) -> Any:
+    kept: list[Any] = []
+    real = matplotlib.figure.Figure.savefig
+
+    def capturing(self: Any, *a: Any, **kw: Any) -> None:
+        kept.append(self)
+        real(self, *a, **kw)
+
+    monkeypatch.setattr(matplotlib.figure.Figure, "savefig", capturing)
+    x = np.linspace(0, 10, 11)
+    render_figure(x, [("a", x), ("b", x * x / 8)], fmt="png", **kwargs)
+    monkeypatch.undo()
+    return kept[-1]
+
+
+def test_right_title_reads_downward_like_the_canvas(monkeypatch: pytest.MonkeyPatch) -> None:
+    fig = _kept_figure(monkeypatch, y2_mask=[False, True], y_label="L", y2_label="Right title")
+    twin = next(a for a in fig.axes if a.get_ylabel() == "Right title")
+    label = twin.yaxis.label
+    assert label.get_rotation() == WIRE["right_title"]["export_rotation"] == 270
+    assert WIRE["right_title"]["screen_rotation"] == 270
+    fig.canvas.draw()
+    box = label.get_window_extent()
+    assert box.x0 >= twin.bbox.x1  # beside the plot, on its right
+    assert box.x1 <= fig.bbox.x1 + 1  # not cut at the page edge
+    left = next(a for a in fig.axes if a.get_ylabel() == "L")
+    assert left.yaxis.label.get_rotation() == 90  # the left title is untouched
+
+
+def test_error_band_is_over_the_grid_under_the_line() -> None:
+    from quantized.calc import figure_errorbars as eb
+
+    x = np.linspace(0, 10, 11)
+    quads = eb.band_quads(x, x, np.full((2, 11), 0.5))
+    assert quads
+    ax = matplotlib.figure.Figure().subplots()
+    (line,) = ax.plot(x, x)
+    eb._draw_band(ax, quads, "C0")
+    grid_z = 1.5  # the zorder matplotlib gives the grid and ticks (axisbelow "line")
+    band = ax.patches[0]
+    assert grid_z < band.get_zorder() < line.get_zorder()
+    assert band.get_zorder() == WIRE["error_band"]["export_zorder"]
+
+
+def test_lying_bar_names_shrink_before_they_drop() -> None:
+    from quantized.calc.figure_category_ticks import CategoryLocator, category_step
+
+    case = WIRE["lying_names"]
+    labels = [f"Name {i:02d}" for i in range(case["count"])]
+    fig = matplotlib.figure.Figure(figsize=(6, 7), dpi=100)
+    ax = fig.add_axes((0.2, 0.1, 0.7, 0.8))
+    ax.barh(range(1, case["count"] + 1), [1] * case["count"])
+    ax.set_ylim(0.5, case["count"] + 0.5)
+    # as a turned plot's X: the locator is not told it is vertical
+    ax.yaxis.set_major_locator(CategoryLocator(labels, 1, 12.0))
+    fig.canvas.draw()
+    shown = [t for t in ax.yaxis.get_major_locator()()]
+    # 7 in x 0.8 = 403 pt for 35 names: 11.5 pt a name; type 6 pt..8 pt carries all of them
+    assert len(shown) == 35
+    assert [t.get_fontsize() for t in ax.get_yticklabels()][0] < 12.0
+    gaps = {round(b - a) for a, b in zip(shown, shown[1:], strict=False)}
+    assert gaps == {1}
+    # the rule: a name takes 1.2 font sizes (the line height) of its slot; the type shrinks first
+    length, span, size = case["length"], case["span"], case["tick_size"]
+    assert category_step(labels, length, size, span, True, case["line_factor"]) == 2  # at full size
+    fitted = min(size, length / span / case["line_factor"])
+    fitted_step = category_step(labels, length, fitted, span, True, case["line_factor"])
+    assert fitted_step == case["shown_step"]
+    small = category_step(labels, case["small_length"], 5.0, span, True, case["line_factor"])
+    assert small == case["small_step_at_min_size"]
+
+
+def test_a_slot_of_7_4_pt_names_every_category() -> None:
+    from quantized.calc.figure_category_ticks import CategoryLocator
+
+    labels = [f"Name {i:02d}" for i in range(35)]
+    fig = matplotlib.figure.Figure(figsize=(6, 4.8), dpi=100)
+    ax = fig.add_axes((0.2, 0.1, 0.7, 0.8))  # 3.84 in = 276 pt over 36 units: 7.7 pt a name
+    ax.barh(range(1, 36), [1] * 35)
+    ax.set_ylim(0.5, 35.5)
+    ax.yaxis.set_major_locator(CategoryLocator(labels, 1, 12.0))
+    fig.canvas.draw()
+    assert len(ax.yaxis.get_major_locator()()) == 35
+    assert ax.get_yticklabels()[0].get_fontsize() >= 5.0

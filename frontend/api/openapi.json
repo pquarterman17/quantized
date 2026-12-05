@@ -1391,6 +1391,47 @@
         "title": "AxisLinesSpec",
         "type": "object"
       },
+      "AxisTableRow": {
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 400,
+            "title": "Cells",
+            "type": "array"
+          },
+          "label": {
+            "maxLength": 8,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "cells"
+        ],
+        "title": "AxisTableRow",
+        "type": "object"
+      },
+      "AxisTableWire": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AxisTableRow"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "AxisTableWire",
+        "type": "object"
+      },
       "BSplineRequest": {
         "properties": {
           "degree": {
@@ -3368,6 +3409,32 @@
               }
             ]
           },
+          "bar_gap": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Gap"
+          },
+          "bar_width": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Width"
+          },
           "caveat": {
             "anyOf": [
               {
@@ -3784,6 +3851,11 @@
       "CategoryAxisStyle": {
         "description": "P2.6 box 1: how the category tick labels are set -- the SAME options\nthe Canvas stage reads (``statRenderAxes.ts``). ``wrap`` is the line\nwidth in characters (``calc.figure_category_axis.wrap_label``);\n``tiered`` draws a nested axis in two tiers with separators. Defaults =\nthe axis before these options.\n\n``tiers`` (P2.6 review finding 4) is the request's OWN [outer, inner]\npair per label (`lib/statMarks.nestedTiers`, split at the nest column's\nown marker rather than the first ``\" / \"`` in the composite string) --\nwhen given, ``calc.figure_category_axis.style_category_axis`` uses these\npairs directly instead of re-splitting the label text itself, so an\nouter level whose own text contains ``\" / \"`` groups correctly. Only\nmeaningful on the FLAT (non-faceted) request's top-level ``axis_style``\n-- a faceted request's per-panel pairs ride ``StatplotFacet.tiers``\ninstead (a nested axis's pairs are per-panel data).",
         "properties": {
+          "brackets": {
+            "default": false,
+            "title": "Brackets",
+            "type": "boolean"
+          },
           "fit": {
             "anyOf": [
               {
@@ -3802,6 +3874,16 @@
             "minimum": -90.0,
             "title": "Rotation",
             "type": "number"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisTableWire"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tiered": {
             "default": false,
@@ -17431,7 +17513,9 @@
             "enum": [
               "histogram",
               "box",
-              "rug"
+              "rug",
+              "density",
+              "violin"
             ],
             "title": "Kind",
             "type": "string"
@@ -30092,6 +30176,19 @@
               }
             ]
           },
+          "ci_level": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 100.0,
+                "exclusiveMinimum": 50.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci Level"
+          },
           "color_legend": {
             "anyOf": [
               {
@@ -31701,6 +31798,30 @@
         "title": "TableColumn",
         "type": "object"
       },
+      "TableFormula": {
+        "description": "A cell formula: 0-based data row and column of the exported table, and an Excel\nformula whose references number the data rows from 1.",
+        "properties": {
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "col",
+          "text"
+        ],
+        "title": "TableFormula",
+        "type": "object"
+      },
       "TableLabelRow": {
         "description": "One more header row under the Comments row: a caption and one text cell per column.",
         "properties": {
@@ -31881,6 +32002,13 @@
             },
             "minItems": 1,
             "title": "Columns",
+            "type": "array"
+          },
+          "formulas": {
+            "items": {
+              "$ref": "#/components/schemas/TableFormula"
+            },
+            "title": "Formulas",
             "type": "array"
           },
           "label_rows": {

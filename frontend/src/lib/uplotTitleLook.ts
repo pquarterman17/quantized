@@ -16,8 +16,8 @@ const KEYS: readonly AxisKey[] = ["x", "y", "y2"];
 /** `family` of a title's font: its own family first, the plot's own behind it. */
 export const familyOf = (own: string | undefined, plot: string): string => (own ? `${cssFamily(own)}, ${plot}` : plot);
 
-/** The CSS weight of a title. One with a font of its own is regular until "Bold" is ticked, as the export draws it: the plot's
- *  own 600 is full bold in a family without a semi-bold face, and the tick would change nothing. */
+
+/** The CSS weight of a title: regular as the export and Origin draw it, bold once "Bold" is ticked. */
 export const weightOf = (st: AxisLabelStyle | undefined, plot: string): string => (st?.bold ? "700" : lookOf(st).family ? "400" : plot);
 
 /** The angle a title is drawn at, degrees counter-clockwise: its own, else the axis'. */
@@ -51,7 +51,7 @@ export function fitTitleBands(opts: uPlot.Options, asts: (RichNode[] | null | un
     const look = lookOf(st);
     const ctx = look.rot === undefined && !look.rich ? null : measurer();
     if (!ctx) return;
-    const f: RichFont = { ...font, px: st?.size ?? px, family: familyOf(look.family, font.family), weight: weightOf(st, font.weight ?? "600"), italic: st?.italic };
+    const f: RichFont = { ...font, px: st?.size ?? px, family: familyOf(look.family, font.family), weight: weightOf(st, font.weight ?? "400"), italic: st?.italic };
     ctx.save();
     const m = measureRichBox(ctx, ast, f); // a run set larger than the title makes its line taller
     const box = turnedBox(m.width, Math.max(f.px, m.ascent + m.descent), rotOf(key, st));
@@ -128,7 +128,7 @@ export function enableTitleDrag(root: HTMLElement, getStyle: () => AxisLabelStyl
 export function styleTopTitle(opts: uPlot.Options, st: AxisLabelStyle | undefined, plotFamily: string, px: number): void {
   const axis = opts.axes?.find((a) => (a.side as number | undefined) === 0 && a.label);
   if (!axis || !st) return;
-  axis.labelFont = `${st.italic ? "italic " : ""}${weightOf(st, "600")} ${px}px ${familyOf(lookOf(st).family, plotFamily)}`;
+  axis.labelFont = `${st.italic ? "italic " : ""}${weightOf(st, "400")} ${px}px ${familyOf(lookOf(st).family, plotFamily)}`;
 }
 
 /** `ast` as its span version when the style carries span tags for exactly this text, else `ast` as it was. */

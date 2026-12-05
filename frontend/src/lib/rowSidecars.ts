@@ -172,6 +172,17 @@ function sliceSparse(raw: unknown, rowIndexes: readonly number[], ok: (v: unknow
  *  editing live in `lib/cellNotes.ts`. Gated at v9 (`lib/workspaceMetadataGate.ts`). */
 export const CELL_NOTES_KEY = "__quantized_cell_notes";
 
+/** Cell formulas, `{ [col]: { [row]: "=..." } }` (lib/cellFormulaRefs.ts; gated at v11). Rows follow the slicer below, which also rewrites
+ *  the references in the text; columns follow `relabel` (lib/cellFormulaRows.ts). */
+export const CELL_FORMULAS_KEY = "__quantized_cell_formulas";
+
+/** The lazy halves the eager code reaches, registered by lib/formulaRefs.ts when it loads. A slot, not an import of lib/formulaExt: that edge re-split the chunk graph (+1.3 kB of preload map). */
+export const cellFormulaHooks: {
+  rows?: (metadata: Record<string, unknown>, rowIndexes: readonly number[]) => Record<string, unknown>;
+  /** The ids of the worksheets a dataset's cell formulas read. */
+  reads?: (d: Dataset, datasets: readonly Dataset[]) => string[];
+} = {};
+
 /** The private metadata key of the cell-looks sidecar (fill, font colour, bold, italic, alignment), shaped like the notes
  *  (`{ [col]: { [row | "*"]: look } }`; "*" is a whole-column look, channel -3 holds the row looks). Sliced with the rows
  *  below, remapped with the columns, gated at v9; the model and editing live in `lib/cellLooks.ts`. */
@@ -181,8 +192,12 @@ export const CELL_LOOKS_KEY = "__quantized_cell_looks";
  *  merged cell). Sliced with the rows below, remapped with the columns, gated at v11; the model lives in `lib/cellMerges.ts`. */
 export const CELL_MERGES_KEY = "__quantized_cell_merges";
 
+/** The private metadata key of the graphs placed in a sheet (`{ [col]: { [row]: "<rows>x<cols>:<kind>:<id>" } }`, one entry at the anchor cell).
+ *  Sliced with the rows below, remapped with the columns, gated at v11; the model lives in `lib/cellGraphs.ts`. */
+export const CELL_GRAPHS_KEY = "__quantized_cell_graphs";
+
 /** The sidecars keyed by channel, which follow a column change (`lib/channelRemap.ts`, `lib/subsetColumns.ts`). */
-export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, "__quantized_masked_cells", "__quantized_imaginary"] as const;
+export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, CELL_GRAPHS_KEY, "__quantized_masked_cells", "__quantized_imaginary"] as const;
 
 /** The private metadata key an OUTPUT worksheet carries when its tool read a row range of its source:
  *  `[{ datasetId, from, to, rows }]`, one entry per ranged source (`lib/inputRowRange.ts`). It describes the
@@ -300,13 +315,13 @@ export function sliceRowSidecars(
   metadata: Record<string, unknown>,
   rowIndexes: readonly number[],
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...metadata };
+  let out: Record<string, unknown> = { ...metadata };
   if (FIT_ROW_IDENTITIES in out) {
     const identities = sliceSparse(out[FIT_ROW_IDENTITIES], rowIndexes, (v) => typeof v === "string" && /^r1:[0-9a-z]{1,10}$/.test(v));
     if (identities === null) delete out[FIT_ROW_IDENTITIES];
     else out[FIT_ROW_IDENTITIES] = identities;
   }
-  for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY]) {
+  for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, CELL_GRAPHS_KEY]) {
     if (!(key in out)) continue;
     // The notes (text) or looks (records) of the kept rows; a malformed sidecar reads as none, and an emptied result is
     // `{}`, which the v9 gate treats as absent (`lib/workspaceMetadataGate.ts`). A looks column keeps its "*" record.
@@ -318,6 +333,7 @@ export function sliceRowSidecars(
     }
     out[key] = kept;
   }
+  out = cellFormulaHooks.rows?.(out, rowIndexes) ?? out; // the cell formulas of the kept rows, their references following the rows they point at (lib/cellFormulaRows.ts; none until that module has loaded: the values stay)
   if (SOURCE_ROWS_KEY in out) {
     // The link of the kept rows; a link left with none is dropped (a malformed one too).
     const link = Object(out[SOURCE_ROWS_KEY]);

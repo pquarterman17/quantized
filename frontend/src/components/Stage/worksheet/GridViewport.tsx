@@ -40,14 +40,17 @@ import { shortNames } from "../../../lib/columnShortNames";
 import type { LabelHeaderProps } from "./useLabelHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
+import type { CellFx } from "./cellFormulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
 import { typeOfFor, useCellExtras } from "./useCellExtras";
 import { useRowBand } from "./useRowBand";
 import { useCellMerges } from "./useCellMerges";
+import MergeNote from "./MergeNote";
 import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
 import { useCellLooks } from "./useCellLooks";
-import GridRow, { type GridRowCursor, type GridRowProps } from "./GridRow";
+import GridRow from "./GridRow";
+import type { GridRowCursor, GridRowProps } from "./gridRowProps";
 import GridStatsFooter from "./GridStatsFooter";
 import { timeColumnWidth, useColumnKinds } from "./useColumnKinds";
 import { useCellEdit, type CellEditApi } from "./useCellEdit";
@@ -62,6 +65,7 @@ const NO_COLS: ReadonlySet<number> = new Set();
 
 export interface GridViewportProps extends LabelHeaderProps {
   data: DataStruct;
+  datasetId?: string; // the sheet's id: a picture of a graph in it (lib/cellGraphs.ts) edits through it
   xName: string;
   xUnit: string;
   /** Display order (post local-filter + sort) of ORIGINAL row indices. */
@@ -79,10 +83,7 @@ export interface GridViewportProps extends LabelHeaderProps {
   onToggleSelect: (r: number) => void;
   onSelectRange: (rows: number[]) => void;
   onEditCell: (row: number, col: number, value: number, text?: string) => void;
-  /** P1.6b item 7: commit a categorical cell's picked/typed LABEL — see
-   *  GridRow's doc for why this is separate from `onEditCell`. Optional; a
-   *  categorical column still displays/edits via the plain numeric path
-   *  when omitted (every pre-existing caller/test). */
+  /** P1.6b item 7: commit a categorical cell's picked/typed LABEL (GridRow explains why it is not `onEditCell`); optional. */
   onEditCategoricalCell?: (row: number, col: number, label: string) => void;
   /** Channels at index >= baseCount are computed (formula) columns. */
   baseCount: number;
@@ -136,8 +137,8 @@ export interface GridViewportProps extends LabelHeaderProps {
   frozenCols?: number;
   onShowCols?: (cols: number[]) => void;
   tintOf?: CellTint; // conditional format (lib/worksheetRules.ts)
-  /** Show formulas (./formulaView.ts): formula columns draw this text instead of their values. */
-  formulaText?: Record<number, FormulaText>;
+  formulaText?: Record<number, FormulaText>; // Show formulas (./formulaView.ts): formula columns draw this text instead of their values
+  fx?: CellFx; // cell formulas: a corner mark, errors, and their text under Show formulas (./cellFormulaView.ts)
 }
 
 /** What the cursor hook hands the grid: the per-cell marks and handlers
@@ -162,6 +163,7 @@ export interface GridReveal {
 
 export default function GridViewport({
   data,
+  datasetId,
   xName,
   xUnit,
   order,
@@ -208,6 +210,7 @@ export default function GridViewport({
   onShowCols,
   tintOf,
   formulaText,
+  fx,
   labelView,
   onEditLabel,
 }: GridViewportProps) {
@@ -266,7 +269,7 @@ export default function GridViewport({
   const pinnedSet = useMemo(() => new Set(pinnedCols), [pinnedCols]);
   const renderedCols = useMemo(() => [...pinnedCols, ...visibleCols], [pinnedCols, visibleCols]);
   const textBetween = useCallback((c: number) => textLayout.after(c).length > 0, [textLayout]);
-  const merges = useCellMerges({ metadata: data.metadata, order, hiddenRows: rowView.hiddenRows, hiddenCols, textBetween, renderedCols, pinned: pinnedSet, widthOf, rowHeight: metrics.rowHeight, firstPos: band.from });
+  const merges = useCellMerges({ metadata: data.metadata, order, hiddenRows: rowView.hiddenRows, hiddenCols, textBetween, renderedCols, pinned: pinnedSet, widthOf, rowHeight: metrics.rowHeight, firstPos: band.from, sheetRows: data.time.length, sheetCols: data.labels.length });
   const entryPos = order.length;
   const rowAt = (pos: number, r: number, entry: boolean) => (
     <GridRow
@@ -304,12 +307,14 @@ export default function GridViewport({
       tintOf={tintOf}
       lookOf={looks.of}
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
+      fx={fx}
       masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
       codeOf={(c) => columnProps?.[c]?.missing}
       complexOf={complexOf}
       hiddenBefore={entry ? 0 : band.gapOf(pos, r)}
       inWindow={!entry && !!plotRows && r >= plotRows.from && r <= plotRows.to}
       mergeOf={merges.drawn.length ? (col) => merges.of(r, pos, col) : undefined}
+      sheet={datasetId ? { id: datasetId, metadata: data.metadata } : undefined}
     />
   );
 
@@ -365,7 +370,7 @@ export default function GridViewport({
         onShowCols={onShowCols}
         colPos={colPos}
       />
-      {merges.hidden > 0 && <div style={{ position: "sticky", bottom: 0, left: 0, height: 0, zIndex: 3 }}><div className="qzk-merge-note" role="status" style={{ position: "absolute", left: 0, bottom: 0, padding: "2px 10px", fontSize: "var(--font-size-xs)", background: "var(--surface-2)", color: "var(--text-dim)" }}>{merges.hidden} merged block{merges.hidden === 1 ? " is" : "s are"} hidden: the current sort, filter or hidden column separates {merges.hidden === 1 ? "its" : "their"} cells.</div></div>}
+      <MergeNote merged={merges.hidden} pictures={merges.hiddenPictures} />
       {band.frozen((pos, r) => rowAt(pos, r, false))}
       {leadingRowSpacer > 0 && <div style={{ height: leadingRowSpacer }} aria-hidden="true" />}
       {visibleRows.map((r, i) => rowAt(band.from + i, r, false))}

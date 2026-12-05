@@ -58,6 +58,7 @@ import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
 import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_OUTSETS } from "./spatialFrameFit";
 import { panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
+import { panelSeriesStyles } from "./spatialPanelStyles";
 import { spatialPanelOpts, type SpatialCellCtx } from "./spatialPanelOpts";
 import { clampBoxDragToPanel } from "./panelBoxSelect";
 import { renderStackPanels, resizeStackPanels } from "./stackPanelRender";
@@ -208,7 +209,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
 
   // The on-demand axis extras (breaks, divide-by, minor ticks ...) and the
   // startup chunks reach every panel too: rebuild once they land.
-  const lazyEpoch = useLazyPlotEpoch([xFmt, yFmt, ...spatialPanelFmts(panels)], tool, plotDecorNeeds(Object.values(seriesLabels), payload?.payload, null, startupOverlayCount({ refLines, errorRoles: active?.errorRoles, errKeys }), styleList.length ? styleList : Object.values(seriesStyles)));
+  const lazyEpoch = useLazyPlotEpoch([xFmt, yFmt, ...spatialPanelFmts(panels)], tool, plotDecorNeeds(Object.values(seriesLabels), payload?.payload, null, startupOverlayCount({ refLines, errorRoles: active?.errorRoles, errKeys }), [...(styleList.length ? styleList : Object.values(seriesStyles)), ...panelSeriesStyles(panels)]));
   useEffect(() => {
     const host = hostRef.current;
     const destroyAll = () => {
@@ -232,7 +233,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const h = host.clientHeight || 400;
       const ctx: SpatialCellCtx = {
         xFmt, yFmt, showGrid, axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, tool,
-        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox, onPageBackground: !!pageSetup?.background,
+        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox, pageBackground: pageSetup?.background,
       };
       const suppressed = suppressedXIndices(panels);
       let divs: HTMLDivElement[] = [];

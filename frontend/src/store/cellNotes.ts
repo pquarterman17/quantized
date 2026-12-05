@@ -10,6 +10,7 @@ import type { NoteClip } from "../lib/cellNotesClip";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import { sidecarRowCount } from "../lib/rowSidecars";
 import type { Dataset } from "../lib/types";
+import { pasteFormulas } from "./cellFormulaRun";
 import { askParams } from "./paramDialog";
 import { resolvePendingEdit } from "./pendingEdit";
 import { useApp } from "./useApp";
@@ -99,6 +100,7 @@ export function pasteNotes(
   if (clip.rows.length !== grid.length || grid.some((r) => r.length !== clip.cols.length)) return;
   const ds = get().datasets.find((d) => d.id === id);
   if (!ds || ds.pending != null || isRederived(ds)) return;
+  pasteFormulas(id, clip, edits, targets, anchorCol); // the copied cells' cell formulas (store/cellFormulaRun.ts)
   const source = notesOf(clip.metadata);
   const targetIndex = new Map(targets.map((r, i) => [r, i]));
   const changes: NoteChange[] = [];

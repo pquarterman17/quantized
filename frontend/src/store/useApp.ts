@@ -180,6 +180,7 @@ export interface AppState extends WindowsSlice, HistorySlice, ReductionsSlice, R
   // (store/macroPipeline.ts); see AppState's extends list.
   status: string;
   /** `status` text set as a failure (setStatus(msg, "danger")); the dot is red only while status still equals it. */
+  sheetCursor: { id: string; row: number; col: number } | null; // the worksheet cell cursor's top-left cell (source row, channel), for Insert > Graph into sheet: session only, not saved, not in undo
   statusDanger: string | null; statusWarn: string | null; // warn: same marker for setStatus(msg, "warn")
 
   /** `historyToken`: forward the token an enclosing `withHistoryBatch` gave
@@ -330,7 +331,7 @@ export const useApp = create<AppState>()(withMissingCodes((set, get) => ({
   // (macroRecording / macroSteps / pipelineRunning initialized by
   // createMacroPipelineSlice above, spread into this literal.)
   status: "starting…",
-  statusDanger: null, statusWarn: null,
+  sheetCursor: null, statusDanger: null, statusWarn: null,
 
   addDataset: (ds, historyToken, intoFocused) => {
     // MAIN_PLAN #9: the single entry point for import/paste/demo/merge — one

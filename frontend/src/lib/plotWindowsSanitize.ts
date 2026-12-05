@@ -2,9 +2,16 @@
 // slice 40): only the workspace restore calls it, and that runs from a lazy chunk, so the sanitizer
 // and the snapshot / panel sanitizers it pulls in ship with it. Importers name this module directly.
 import { sanitizePanelDatasetIds, sanitizePanelLayout } from "./panelWindowModel";
+import { sanitizePanelViews } from "./panelViewsSanitize";
 import { sanitizeFrozenBundle } from "./plotsnapshotSanitize";
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_LINK_GROUP } from "./plotWindows";
 import { num, sanitizePlotView, strOrDefault, type PlotBg, type PlotWindow, type WindowKind, type WinState } from "./plotview";
+
+/** A panel window's stored cell views, when it holds any (each is validated where it is read, lib/panelViews.ownPanelView). */
+const cellViewsOf = (v: unknown): { cellViews?: import("./panelViews").PanelViews } => {
+  const views = sanitizePanelViews(v);
+  return views ? { cellViews: views } : {};
+};
 
 /** A saved link group, or null: only groups 1..MAX_LINK_GROUP exist. */
 const validLinkGroup = (g: unknown): number | null =>
@@ -77,7 +84,7 @@ export function sanitizePlotWindows(
         : null;
     const panel =
       kind === "panel"
-        ? { datasetIds: sanitizePanelDatasetIds(rawPanel?.datasetIds, dsIds), layout: sanitizePanelLayout(rawPanel?.layout) }
+        ? { datasetIds: sanitizePanelDatasetIds(rawPanel?.datasetIds, dsIds), layout: sanitizePanelLayout(rawPanel?.layout), ...cellViewsOf(rawPanel?.cellViews), ...(rawPanel?.legend === "first" || rawPanel?.legend === "all" ? { legend: rawPanel.legend as "first" | "all" } : {}) }
         : null;
     const g = (typeof o.geometry === "object" && o.geometry !== null ? o.geometry : {}) as Record<
       string,

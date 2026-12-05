@@ -267,9 +267,11 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "Dataset.cellRules": (ws) => { dataset(ws, "c").cellRules = { 0: [{ kind: "value", op: ">", a: 1, tone: "danger" }] }; },
   "Dataset.rowStyle": (ws) => { const d = dataset(ws, "c"); d.rowStyle = { color: d.data.time.map(() => "s1") }; },
   // One case per GATED_METADATA_KEYS entry (a key in the list is gated whether or not code writes it yet).
+  "Dataset.metadata.__quantized_cell_formulas": (ws) => { setMeta(ws, "__quantized_cell_formulas", { 0: { 1: "=A1*2" } }); },
   "Dataset.metadata.__quantized_cell_notes": (ws) => { setMeta(ws, "__quantized_cell_notes", { 0: { 1: "check this" } }); },
   "Dataset.metadata.__quantized_cell_looks": (ws) => { setMeta(ws, "__quantized_cell_looks", { 0: { "*": { fill: "red" } } }); },
   "Dataset.metadata.__quantized_cell_merges": (ws) => { setMeta(ws, "__quantized_cell_merges", { 0: { 0: "m1", 1: "m1" } }); },
+  "Dataset.metadata.__quantized_cell_graphs": (ws) => { setMeta(ws, "__quantized_cell_graphs", { 0: { 1: "4x3:w:win-a1" } }); },
   "Dataset.metadata.__quantized_input_row_range": (ws) => { setMeta(ws, "__quantized_input_row_range", [{ datasetId: "c", from: 20, to: 43, rows: 48 }]); },
   // OG20: a saved snapshot result's recorded window (envelope `parameters.rowRange`).
   "AnalysisResult.parameters.rowRange": (ws) => {
@@ -628,7 +630,7 @@ describe("forward compatibility with v0.34.0", () => {
   });
 
   it("the metadata-key gate: every key is v9, empty or absent is not, a not-gated sidecar stays v4", () => {
-    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range", "__quantized_cell_looks", "__quantized_cell_merges"]); // pinned: a new key is a deliberate edit (and a case above)
+    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range", "__quantized_cell_looks", "__quantized_cell_formulas", "__quantized_cell_merges", "__quantized_cell_graphs"]); // pinned: a new key is a deliberate edit (and a case above)
     for (const k of GATED_METADATA_KEYS) {
       const has = (v: unknown, where: "data" | "raw" = "data"): string[] => {
         const ws = load();
@@ -874,9 +876,14 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Shape.look",
       "Shape.originWidth",
       "Shape.pts",
+      "StatMarks.axisTable",
+      "StatMarks.barGap",
+      "StatMarks.barWidth",
       "StatMarks.boxRule",
+      "StatMarks.ciLevel",
       "StatMarks.seriesLooks",
       "StatMarks.sigLook",
+      "StatMarks.tierBrackets",
       "Workspace.projectComment",
       "Workspace.projectNotes",
       "Workspace.resultsLog",
@@ -1111,7 +1118,7 @@ function populate(ws: LoadedWorkspace): void {
   };
   const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true, opacity: 0.4 };
   const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
-  const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } }, boxRule: { whisker: "sd" }, seriesLooks: { Y: { fillColor: "#ffffff", fillPattern: "cross" } }, sigLook: { size: 9 } };
+  const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } }, boxRule: { whisker: "sd" }, seriesLooks: { Y: { fillColor: "#ffffff", fillPattern: "cross" } }, sigLook: { size: 9 }, tierBrackets: true, ciLevel: 90, barWidth: 70, barGap: 30, axisTable: ["n", "mean"] };
   editView(ws, (v) => {
     v.annotations = [...v.annotations, annotation];
     v.shapes = [...v.shapes, shape];

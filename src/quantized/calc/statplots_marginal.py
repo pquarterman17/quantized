@@ -64,6 +64,7 @@ from quantized.calc.figure_sizes import DEFAULT_SIZE_RANGE
 from quantized.calc.statplots import box_stats, histogram
 from quantized.calc.statplots_binwidth import BinSpec, bin_spec, strip_edges, widen_to_edges
 from quantized.calc.statplots_cdf import padded_domain, rug_ticks
+from quantized.calc.statplots_marginal_kde import kde_peak, kde_polygon
 
 __all__ = [
     "BOX_BAND",
@@ -77,7 +78,7 @@ __all__ = [
     "marginal_series",
 ]
 
-MARGINAL_KINDS = ("histogram", "box", "rug")
+MARGINAL_KINDS = ("histogram", "box", "rug", "density", "violin")
 MARGINAL_RATIO = 0.2
 MARGINAL_GAP = 0.02
 HIST_PEAK = 0.9
@@ -293,6 +294,8 @@ def _strip(
         if n_slots > 1:
             out["band"] = [(slot + BOX_BAND[0]) / n_slots, (slot + BOX_BAND[1]) / n_slots]
         return out
+    if kind in ("density", "violin"):  # a Gaussian density of the values (statplots_marginal_kde)
+        return {"kind": kind, "polygon": kde_polygon(kind, values, slot, n_slots, top)}
     length = RUG_BAND[1] - RUG_BAND[0]
     ticks = [list(t) for t in rug_ticks(values, 0, length)]
     if n_slots > 1:
@@ -307,9 +310,14 @@ def _group_strips(result: dict[str, Any], axis: str) -> list[dict[str, Any] | No
     values = result[axis]
     dists = result["marginals"]["groups"][axis]
     n = result["n_groups"]
-    top = (
-        max((max(d["counts"]) for d in dists if d), default=0.0) if kind == "histogram" else None
-    )
+    top: float | None = None
+    if kind == "histogram":
+        top = max((max(d["counts"]) for d in dists if d), default=0.0)
+    elif kind in ("density", "violin"):  # the groups share the tallest density
+        top = max(
+            (kde_peak([v for v, gi in zip(values, ids, strict=True) if gi == i])
+             for i in range(n)), default=0.0,
+        )
     out: list[dict[str, Any] | None] = []
     for i in range(n):
         mine = [v for v, gi in zip(values, ids, strict=True) if gi == i]

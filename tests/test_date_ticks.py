@@ -25,9 +25,9 @@ CASES = json.loads(FIXTURE.read_text("utf-8"))["cases"]
 def test_the_export_ticks_where_the_screen_does(case: dict[str, Any]) -> None:
     formatter: Any = axis_tick_formatter({"mode": case["mode"], "digits": 2})
     lo, hi, px, font = case["lo"], case["hi"], case["plot_px"], case["font_px"]
-    ticks = date_tick_values(lo, hi, px, font, formatter.text)
+    ticks = date_tick_values(lo, hi, px, font, formatter.texts)
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)
-    labels = [formatter.text(t, ticks[1] - ticks[0]) for t in ticks]
+    labels = [x or "" for x in formatter.texts(ticks)]
     assert any(":" in lbl for lbl in labels) is case["clock"], labels
 
 
@@ -40,24 +40,24 @@ def test_the_screens_label_width_gives_the_same_ticks(case: dict[str, Any]) -> N
         case["hi"],
         case["plot_px"],
         case["font_px"],
-        formatter.text,
+        formatter.texts,
         case["label_chars"],
     )
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)
 
 
 def test_a_wider_screen_label_widens_the_step_and_a_narrower_one_narrows_it() -> None:
-    case = CASES[0]  # an afternoon: the screen stepped 3 h at 19 characters
+    case = CASES[0]  # an afternoon: a date label counts as 10 characters at least
     formatter: Any = axis_tick_formatter({"mode": case["mode"], "digits": 2})
 
     def step(chars: int | None) -> float:
         t = date_tick_values(
-            case["lo"], case["hi"], case["plot_px"], case["font_px"], formatter.text, chars
+            case["lo"], case["hi"], case["plot_px"], case["font_px"], formatter.texts, chars
         )
         return t[1] - t[0]
 
-    assert step(case["label_chars"]) == 3 * 3600
-    assert step(30) == 4 * 3600 and step(8) == 2 * 3600
+    assert step(case["label_chars"]) == 2 * 3600
+    assert step(30) == 4 * 3600 and step(8) == step(10) == 2 * 3600
 
 
 def test_the_label_width_rides_the_export_request_to_the_ticks(
@@ -98,6 +98,29 @@ def test_a_date_y_axis_ticks_where_the_screen_does(case: dict[str, Any]) -> None
     """A date Y axis: the same round ticks as uPlot, which keeps its labels 30 px apart."""
     formatter: Any = axis_tick_formatter({"mode": case["mode"], "digits": 2})
     ticks = date_tick_values(
-        case["lo"], case["hi"], case["plot_px"], 12, formatter.text, vertical=True
+        case["lo"], case["hi"], case["plot_px"], 12, formatter.texts, vertical=True
     )
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)
+
+
+def test_a_hint_that_does_not_fit_falls_back_to_round_clock_and_date_steps() -> None:
+    """The screen's step (1800 s) does not fit the export's Y: the axis keeps ITS round steps
+    (30 min, 1 h ...), never matplotlib's 5000 s (08:20:00, 09:43:20)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
+    from quantized.calc.tick_hint import TickHint
+
+    for mode in ("clock", "time"):
+        fig, ax = plt.subplots(figsize=(6, 2.0), dpi=100)
+        ax.plot([0, 1], [8 * 3600.0, 15 * 3600.0])
+        apply_tick_steps(ax, None, TickHint(1800.0), "linear", "linear")
+        apply_tick_formats(ax, None, {"mode": mode, "digits": 2})
+        fig.canvas.draw()
+        labels = [t.get_text() for t in ax.get_yticklabels() if t.get_text()]
+        assert labels and all(lbl.endswith(":00") or lbl.endswith(":30") for lbl in labels), labels
+        assert not any(lbl.count(":") == 2 for lbl in labels), labels
+        plt.close(fig)

@@ -2387,6 +2387,7 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   status: "status-bar text; transient announcement, not data",
   statusDanger: "status-bar failure marker for the current status text; transient, not data",
   statusWarn: "status-bar warning marker for the current status text; transient, not data",
+  sheetCursor: "the worksheet cell cursor's top-left cell, for Insert > Graph into sheet; session state, never saved, not data",
 
   // persisted user preferences (own localStorage lifecycle via store/prefs.ts, not project edits)
   theme: "prefs",

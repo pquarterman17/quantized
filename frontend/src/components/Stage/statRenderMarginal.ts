@@ -93,6 +93,20 @@ function drawStrip(
       poly(a0, a1, 0, h);
       ctx.fill();
     }
+  } else if (strip.kind === "density" || strip.kind === "violin") {
+    ctx.globalAlpha = STRIP_ALPHA;
+    if (strip.polygon.length) {
+      ctx.beginPath();
+      strip.polygon.forEach(([a, c], i) => {
+        const [px, py] = at(a, c);
+        if (i) ctx.lineTo(px, py);
+        else ctx.moveTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.stroke();
+    }
   } else if (strip.kind === "box") {
     const [lo, hi] = strip.band ?? MARGINAL_BOX_BAND;
     const mid = (lo + hi) / 2;

@@ -95,7 +95,7 @@ async function fresh() {
     const s = await screen(c);
     cases.push({
       name: c.name, mode: c.mode, lo: c.lo, hi: c.hi, plot_px: Math.round(s.plot_px * 100) / 100, font_px: 12,
-      ticks: s.ticks, label_chars: Math.max(...s.labels.map((l) => l?.length ?? 0)), clock: s.labels.some((l) => /\d:\d\d/.test(l ?? "")),
+      ticks: s.ticks, label_chars: Math.max(...s.labels.map((l) => l?.replace(/^[\d-]{10} (?=\d\d:)/, "").length ?? 0)), clock: s.labels.some((l) => /\d:\d\d/.test(l ?? "")),
     });
   }
   const ycases = [];

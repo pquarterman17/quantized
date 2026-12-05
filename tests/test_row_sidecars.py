@@ -537,3 +537,29 @@ class TestHiddenRowsInTheMaskSidecar:
         from quantized.row_sidecars import CELL_MASK_KEY
 
         assert CELL_MASK_KEY in PRIVATE_METADATA_KEYS
+
+
+class TestCellGraphsSidecar:
+    """Pictures of graphs placed in a sheet (``lib/cellGraphs.ts``): one entry at the anchor."""
+
+    def test_the_key_matches_the_typescript_constant(self) -> None:
+        from quantized.row_sidecars import CELL_GRAPHS_KEY
+
+        ts = Path(__file__).resolve().parents[1] / "frontend/src/lib/rowSidecars.ts"
+        assert f'CELL_GRAPHS_KEY = "{CELL_GRAPHS_KEY}"' in ts.read_text(encoding="utf-8")
+
+    def test_the_anchor_follows_its_row_and_goes_with_a_removed_one(self) -> None:
+        from quantized.row_sidecars import CELL_GRAPHS_KEY, slice_row_sidecars
+
+        meta = {CELL_GRAPHS_KEY: {"0": {"4": "3x2:w:win-a"}, "-1": {"1": "2x1:f:fig_1"}}}
+        out = slice_row_sidecars(meta, [2, 3, 4, 5])[CELL_GRAPHS_KEY]
+        # old row 4 is row 2; the anchor on old row 1 was dropped
+        assert out == {"0": {"2": "3x2:w:win-a"}}
+        assert slice_row_sidecars(meta, [0, 1, 2, 3, 5])[CELL_GRAPHS_KEY].get("0") is None
+
+    def test_dropped_by_the_fail_closed_path_and_never_written_to_an_export(self) -> None:
+        from quantized.io.convert_meta import PRIVATE_METADATA_KEYS
+        from quantized.row_sidecars import CELL_GRAPHS_KEY, drop_row_sidecars
+
+        assert CELL_GRAPHS_KEY not in drop_row_sidecars({CELL_GRAPHS_KEY: {"0": {"1": "1x1:w:x"}}})
+        assert CELL_GRAPHS_KEY in PRIVATE_METADATA_KEYS

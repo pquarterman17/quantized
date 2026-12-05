@@ -38,6 +38,9 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes.export_axis_table import AxisTableWire
+from quantized.routes.export_axis_table import axis_style_dict as _axis_style
+from quantized.routes.export_bar_geometry import BarGeometryFields
 from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC
 from quantized.routes.export_statplots_axes import StatInsetAxesFields
@@ -88,20 +91,15 @@ class CategoryAxisStyle(BaseModel):
     wrap: int | None = Field(default=None, ge=4, le=60)
     tiered: bool = False
     tiers: list[tuple[str, str]] | None = None
-    # The long-label leftover: "auto" = with rotation 0 and no wrap, the
-    # figure wraps or rotates labels wider than their slot by the rule it
-    # shares with the canvas (`calc.figure_category_axis.fit_category_labels`),
-    # in its OWN geometry. None (a legacy request) applies the options as given.
+    # "auto": wrap or rotate labels wider than their slot (`fit_category_labels`).
     fit: Literal["auto"] | None = None
+    table: AxisTableWire | None = None  # the group table under the axis (`calc.figure_axis_table`)
+    brackets: bool = False  # group brackets, not separators (`figure_tier_brackets`)
 
 
 def _note(c: ComparisonMarks | None) -> str | None:
     """The significance marks' footnote sentence (``None`` without marks)."""
     return c.note if c else None
-
-
-def _axis_style(style: CategoryAxisStyle | None) -> dict[str, Any] | None:
-    return style.model_dump() if style is not None else None
 
 
 class StatplotFigureRequest(StatInsetAxesFields):
@@ -173,6 +171,7 @@ class StatplotFigureRequest(StatInsetAxesFields):
     jitter_width: float | None = Field(default=None, ge=0.0, le=1.0)
     summary: Literal["none", "mean", "median"] | None = None
     error_bars: Literal["none", "sd", "se", "ci95"] | None = None
+    ci_level: float | None = Field(default=None, gt=50.0, lt=100.0)  # percent, for "ci95"
     box_rule: BoxRuleFields | None = None  # a box's quartile and whisker rule (calc.box_rule)
     axis_style: CategoryAxisStyle | None = None
     # P2.6 review finding 2: an explicit y-axis range (the canvas's own
@@ -200,7 +199,7 @@ class StatplotFigureRequest(StatInsetAxesFields):
     def marks(self) -> dict[str, Any] | None:
         fields = {
             "points": self.points, "jitter_width": self.jitter_width,
-            "summary": self.summary, "error_bars": self.error_bars,
+            "summary": self.summary, "error_bars": self.error_bars, "ci_level": self.ci_level,
             "box_rule": self.box_rule.rule() if self.box_rule else None,
         }
         out = {k: v for k, v in fields.items() if v is not None}
@@ -365,7 +364,7 @@ def _bar_marks(
     return out or None
 
 
-class CategoricalFigureRequest(StatInsetAxesFields):
+class CategoricalFigureRequest(StatInsetAxesFields, BarGeometryFields):
     groups: list[str]  # category tick labels, in axis order
     series: list[str]  # series (legend) labels, in stack/cluster order
     # [group][series] bar height (mean). `null` = no finite value in that
@@ -396,10 +395,8 @@ class CategoricalFigureRequest(StatInsetAxesFields):
     y_label: str = ""
     dpi: int = 200
     filename: str = "bar"
-    # GUI_INTERACTION #12 slice 4b: one bar-chart mini-panel per StatStage
-    # "facet by" level. None/absent = today's single-panel behaviour,
-    # byte-identical; `groups`/`series`/`values` above are still required by
-    # the schema but unused in that case.
+    # One bar-chart mini-panel per StatStage "facet by" level (slice 4b); absent =
+    # the single panel, byte-identical (`groups`/`series`/`values` are then unused).
     facets: list[CategoricalFacet] | None = None
     axis_style: CategoryAxisStyle | None = None  # P2.6 box 1, see StatplotFigureRequest
     # P2.6 box 1 (calc.figure_stat_marks.overlay_bar_marks), GROUPED bars of
@@ -459,6 +456,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                     "values": f.values, "errors": f.errors, "counts": f.counts,
                     "bar_marks": f.bar_marks(), "colors": level_colors(f.color_levels, req.palette),
                     "palette": req.palette, "series_looks": req.series_looks,
+                    "geometry": req.bar_rule(),
                 }
                 for f in req.facets
             ]
@@ -487,7 +485,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 comparisons=req.comparisons.model_dump() if req.comparisons else None,
                 axis_style=_axis_style(req.axis_style), bar_marks=req.bar_marks(),
                 colors=level_colors(req.color_levels, req.palette), palette=req.palette,
-                series_looks=req.series_looks,
+                series_looks=req.series_looks, geometry=req.bar_rule(),
                 svg_text_as_paths=req.svg_text_as_paths, y_domain=req.y_domain,
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(), show_legend=req.show_legend,
             )
