@@ -70,6 +70,7 @@ from quantized.routes.export_figures_facets import (
 )
 from quantized.routes.export_figures_labels import (
     apply_offset_disclosure_to_renames,
+    channel_axis_title,
     derived_axis_label,
     legend_unit_on_axis,
     percent_titles,
@@ -320,18 +321,17 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
                 "series to the primary axis first"
             )
         y_keys = list(req.y_keys) if req.y_keys is not None else list(range(ds.n_channels))
-        # BUG-014: a legend rename rides `series_styles[i].legend`, aligned to
-        # `y_keys`. This branch expands each y channel into one series PER
-        # LEVEL, so the override cannot name a finished series name the way it
-        # does on the flat path -- it replaces the CHANNEL-label half of
-        # `build_grouped_series`' own `"{y_label} ({group}={level})"` template,
-        # byte-for-byte what the pre-BUG-014 wire produced (the rename used to
+        # BUG-014: a legend rename rides `series_styles[i].legend`, aligned to `y_keys`. This
+        # branch expands each y channel into one series PER LEVEL, so the override cannot name
+        # a finished series name the way it does on the flat path -- it replaces the
+        # CHANNEL-label half of `build_grouped_series`' own `"{y_label} ({group}={level})"`
+        # template, byte-for-byte what the pre-BUG-014 wire produced (the rename used to
         # arrive as a rewritten `dataset.labels[ch]`).
         grouped = build_grouped_series(
             ds, req.x_key, y_keys, req.group_col, series_legends(req.series_styles, len(y_keys))
         )
         x_label = derived_axis_label(req.x_label, grouped.x_label, grouped.x_unit)
-        y_label = req.y_label if req.y_label is not None else ""
+        y_label = channel_axis_title(req.y_label, ds, y_keys)
         g_series: list[tuple[str, Any]] = [
             (derived_axis_label(None, s.label, s.unit), s.values) for s in grouped.series
         ]

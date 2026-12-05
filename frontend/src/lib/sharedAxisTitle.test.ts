@@ -98,3 +98,22 @@ describe("clipAxisTitle", () => {
     expect(clipAxisTitle(undefined)).toBeUndefined();
   });
 });
+
+// The screen leg of `tests/fixtures/wire/split_axis_title.json`: a split figure's Y axis is titled from the plotted
+// CHANNELS (`statAxisLabels.channelTitleOf`, `uplotOpts`' solo label), never from the split series' own names.
+interface SplitCase {
+  name: string;
+  y_keys: number[];
+  title: string;
+}
+const SPLIT = JSON.parse(readFileSync(FIXTURE.replace("shared_axis_title", "split_axis_title"), "utf8")) as {
+  dataset: { labels: string[]; units: string[] };
+  cases: SplitCase[];
+};
+
+describe("sharedAxisTitle over a split figure's channels (shared wire fixture)", () => {
+  it.each(SPLIT.cases.map((c) => [c.name, c] as const))("%s", (_name, c) => {
+    const title = sharedAxisTitle(c.y_keys.map((k) => ({ label: SPLIT.dataset.labels[k], unit: SPLIT.dataset.units[k] })));
+    expect(title).toBe(c.title);
+  });
+});
