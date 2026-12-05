@@ -254,3 +254,15 @@ def test_page_omitted_layout_fields_default_to_todays_rendering() -> None:
     )
     assert omitted.status_code == 200 and explicit.status_code == 200
     assert omitted.content == explicit.content
+
+
+def test_page_panel_keeps_the_top_axis_step_digits_and_colour() -> None:
+    """A multi-panel page draws a panel's top X axis with its own colour (second-x)."""
+    top = {"kind": "linear", "factor": 10, "step": 100, "digits": 0, "color": "#cc0000"}
+    body = _page_2x2(fmt="svg")
+    body["panels"][0]["figure"]["x_fmt"] = {"mode": "auto", "digits": 2, "top": top}
+    resp = client.post("/api/export/figure-page", json=body)
+    assert resp.status_code == 200
+    assert b"#cc0000" in resp.content
+    plain = client.post("/api/export/figure-page", json=_page_2x2(fmt="svg"))
+    assert b"#cc0000" not in plain.content

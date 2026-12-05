@@ -20740,6 +20740,10 @@ export interface components {
          * @description A top X axis showing a transform of X (``calc.axis_top``).
          */
         TopAxisSpec: {
+            /** Color */
+            color?: string | null;
+            /** Digits */
+            digits?: number | null;
             /** Expr */
             expr?: string | null;
             /** Factor */
@@ -20751,6 +20755,8 @@ export interface components {
             kind: "reciprocal" | "dspacing" | "linear" | "expr";
             /** Shift */
             shift?: number | null;
+            /** Step */
+            step?: number | null;
             /** Title */
             title?: string | null;
             /** Wavelength */

@@ -71,6 +71,7 @@ import {
   BackgroundStatWindow,
 } from "./BackgroundAltModes";
 import BackgroundLegend from "./BackgroundLegend";
+import { topXPlan } from "../../lib/topXCurves";
 
 const InsetPlot = lazyRegion(() => import("../Stage/InsetPlot"), "Inset");
 const GraphLayers = lazyRegion(() => import("../Stage/GraphLayers"), "Inset");
@@ -238,6 +239,7 @@ function BackgroundXYWindow({
       xScale: view.xScale,
       y2Scale: view.y2Scale,
       xKey: view.xKey,
+      topPlan: topXPlan(view),
       xCategory: view.xFmt.category,
       yCategory: view.yFmt.category,
       yKeys: view.yKeys,
