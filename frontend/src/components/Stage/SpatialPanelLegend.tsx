@@ -3,6 +3,9 @@
 // same swatch primitive as the ordinary PlotLegend, so line+symbol curves do
 // not degrade to a line-only key in multi-panel Origin figures.
 
+import { useLayoutEffect, useRef } from "react";
+
+import { NOTE_PAD_PX, shiftInto } from "../../lib/noteKeepInFrame";
 import { resolveDrawColor } from "../../lib/contrastColor";
 import type { SeriesStyle } from "../../lib/types";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
@@ -44,9 +47,39 @@ export default function SpatialPanelLegend({
 }: SpatialPanelLegendProps) {
   // An empty label has no row, as in PlotLegend and the export's legend.
   const entries = allEntries.filter((entry) => entry.label !== "");
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useRef("");
+  // an Origin legend that starts inside the plot frame and runs over its edge is drawn moved back inside (drawing only)
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const layer = el?.parentElement;
+    const over = layer?.parentElement?.querySelector(".u-over");
+    if (!el || !layer || !over) return;
+    const run = () => {
+      el.style.translate = "";
+      const b = el.getBoundingClientRect();
+      const f = over.getBoundingClientRect();
+      if (b.left < f.left - 1 || b.left > f.right || b.top < f.top - 1 || b.top > f.bottom) return;
+      const dx = shiftInto(b.left, b.width, f.left + NOTE_PAD_PX, f.right - NOTE_PAD_PX);
+      const dy = shiftInto(b.top, b.height, f.top + NOTE_PAD_PX, f.bottom - NOTE_PAD_PX);
+      if (dx || dy) el.style.translate = `${dx}px ${dy}px`;
+      // the plot's notes keep clear of this legend: they are drawn again once it stands (or moves)
+      const key = `${b.left}${b.top}${b.width}${b.height}${dx}${dy}`;
+      if (key !== seen.current) {
+        seen.current = key;
+        layer.parentElement?.parentElement?.querySelectorAll(".uplot").forEach((e) => (e as { qzPlot?: { redraw(r?: boolean): void } }).qzPlot?.redraw(false)); // any panel under this one too
+      }
+    };
+    run();
+    const ro = new ResizeObserver(run);
+    ro.observe(layer);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   if (!title && entries.length === 0) return null;
   return (
     <div
+      ref={ref}
       className={`qzk-glass qzk-legend qzk-spatial-legend ${frameXY ? "" : "ne"}`}
       style={frameXY ? frameAnchorStyle(frameXY) : undefined}
       aria-label="Plot legend"
