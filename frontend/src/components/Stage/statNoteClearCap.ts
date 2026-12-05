@@ -9,8 +9,8 @@
 // (`calc/figure_stat_note_lift.py`). Both are `liftedTop`, pinned by `tests/fixtures/wire/stat_note_lift.json`.
 import { barGeometry, barRule } from "../../lib/barGeometry";
 import { stackedTotal } from "../../lib/barMatrix";
-import { FIGURE_NOTE_ID } from "../../lib/statNotePin";
-import type { Annotation } from "../../lib/types";
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID } from "../../lib/statNotePin";
+import type { Annotation, Shape } from "../../lib/types";
 import { barErrorHalf, drawMarks } from "./statDrawMarks";
 import type { StatDrawData } from "./statRender";
 
@@ -46,7 +46,7 @@ export interface BarCap {
 }
 
 /** The bars of a bar chart, in slot units; none for any other plot. */
-export function barCaps(d: StatDrawData | null): BarCap[] {
+export function barCaps(d: StatDrawData | null, shapes: readonly Shape[] = []): BarCap[] {
   if (!d || d.mode !== "bar") return [];
   const m = drawMarks(d);
   const rule = barRule(m);
@@ -71,6 +71,11 @@ export function barCaps(d: StatDrawData | null): BarCap[] {
       if (Number.isFinite(top)) out.push({ lo: at - share / 2, hi: at + share / 2, top });
     });
   });
+  // an imported horizontal line (Origin's "Stage 1 / Stage 2" brackets) is an obstacle for the text standing over it, as a cap is
+  for (const s of shapes) {
+    if (!s.id.startsWith(FIGURE_MARK_ID) || (s.kind !== "line" && s.kind !== "arrow") || s.anchor === "page" || Math.abs(s.y1 - s.y2) > 1e-9 * Math.max(1, Math.abs(s.y1))) continue;
+    if ([s.x1, s.x2, s.y1, s.y2].every(Number.isFinite)) out.push({ lo: Math.min(s.x1, s.x2), hi: Math.max(s.x1, s.x2), top: Math.max(s.y1, s.y2) });
+  }
   return out;
 }
 
@@ -87,7 +92,8 @@ export function barOver(a: LetterLike, caps: readonly BarCap[]): BarCap | null {
   if (!a.id.startsWith(FIGURE_NOTE_ID) || a.anchor === "page" || a.corner !== true || a.look?.rot) return null;
   const text = a.text.trim();
   if (!text || text.length > MAX_LETTER_CHARS || /[\r\n]/.test(text) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return null;
-  return caps.find((c) => a.x >= c.lo && a.x <= c.hi && a.y >= c.top) ?? null;
+  // the highest thing under the letter: it must clear that one (a line over a bar, a bar under a line)
+  return caps.filter((c) => a.x >= c.lo && a.x <= c.hi && a.y >= c.top).reduce<BarCap | null>((best, c) => (!best || c.top > best.top ? c : best), null);
 }
 
 /** The map of the plot the note stands on (`NoteFrame`'s y). */

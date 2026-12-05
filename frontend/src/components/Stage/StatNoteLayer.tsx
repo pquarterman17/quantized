@@ -101,9 +101,9 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       return;
     }
     const keys = frame.keys;
-    const caps = barCaps(data);
     const notes = placeOnAxis(annotations, fixed ? null : keys, shiftNote, frame?.xs);
     const marks = placeOnAxis(shapes, fixed ? null : keys, shiftShape, frame?.xs);
+    const caps = barCaps(data, marks.drawn);
     setHiddenCount(notes.hidden + marks.hidden);
     const shiftOf = (o: Annotation | Shape): number => (keys ? pinShift(o, keys, frame?.xs) ?? 0 : 0);
     // a moved object stands on the slot where its first point now is (a page-fixed one, outside the axis, keeps its place)

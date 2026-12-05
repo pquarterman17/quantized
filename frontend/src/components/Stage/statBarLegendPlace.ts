@@ -11,11 +11,15 @@ import { placeOnAxis, shiftNote, shiftShape, FIGURE_MARK_ID, FIGURE_NOTE_ID, rea
 import { STAR_TEXT } from "../../lib/statPageMarks";
 import type { Annotation, Shape } from "../../lib/types";
 import { barDomain, barErrorHalf, drawMarks } from "./statDrawMarks";
+import { barCaps, barOver } from "./statNoteClearCap";
 import { EDGE, type Corner, type Obstacle } from "./statLegendFit";
 import { keyOf } from "./statNoteFrame";
 import { labelWidth } from "./statLabelMetrics";
 import type { LegendObject } from "./statLegendObjects";
 import type { StatDrawData } from "./statRender";
+
+/** What a letter over a bar may be lifted by, as a share of the value axis (one line of a small plot and a gap). */
+const LIFT_ALLOWANCE = 0.08;
 
 type Bar = Extract<StatDrawData, { mode: "bar" }>;
 /** A corner of the plot, or the room reserved right of its frame. */
@@ -24,10 +28,11 @@ export type LegendSpot = Corner | "outside";
 /** The corners tried, in order: the legend's own place first, so a plot with no collision keeps it. */
 const ORDER: readonly Corner[] = ["upper right", "upper left", "lower right", "lower left"];
 
-/** The estimated box of the legend of `labels` (fractions of the plot). */
+/** The estimated box of the legend of `labels` (fractions of the plot). The key is pixels (a swatch, a gap, the text, its padding): on a plot of 450 px, the
+ *  smallest window the screen is judged on, that is a share wider than the points of the figure's own key. */
 export function barLegendBox(labels: readonly string[]): { w: number; h: number } {
   const longest = Math.max(0, ...labels.map((t) => t.length));
-  return { w: Math.min(0.5, 0.04 + 0.01 * longest), h: Math.min(0.9, 0.03 + 0.04 * labels.length) };
+  return { w: Math.min(0.5, Math.max(0.04 + 0.01 * longest, (32 + 9 * longest) / 450)), h: Math.min(0.9, 0.03 + 0.04 * labels.length) };
 }
 
 /** `draw` with the plot's notes and shapes in `legendObjects`, in the slot units of the notes layer; `draw` itself when there is nothing to avoid. */
@@ -40,8 +45,9 @@ export function withBarLegendObjects(draw: StatDrawData, annotations: readonly A
   ];
   const notes = onAxis(annotations.filter((a) => !(a.corner === "tc" || a.corner === "bc") || !STAR_TEXT.test(a.text.trim())), FIGURE_NOTE_ID, shiftNote);
   const marks = onAxis(shapes, FIGURE_MARK_ID, shiftShape);
+  const caps = barCaps(draw, marks);
   const objects: LegendObject[] = [
-    ...notes.filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y)).map((a): LegendObject => ({ x: a.x, y: a.y, chars: Math.max(...a.text.split("\n").map((l) => l.length), 1) })),
+    ...notes.filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y)).map((a): LegendObject => ({ x: a.x, y: a.y, chars: Math.max(...a.text.split("\n").map((l) => l.length), 1), ...(barOver(a, caps) ? { up: LIFT_ALLOWANCE } : {}) })), // a letter over a bar or a line is lifted on the plot (`statNoteClearCap`): the legend avoids where it ends up
     ...marks.map((s): LegendObject => {
       const px = [s.x1, s.x2, ...(s.pts ?? []).map((p) => p[0])];
       const py = [s.y1, s.y2, ...(s.pts ?? []).map((p) => p[1])];
@@ -63,7 +69,7 @@ function obstacles(d: Bar, domain: readonly [number, number]): { marks: Weighted
   const marks: Weighted[] = [];
   for (const o of d.legendObjects ?? []) {
     const [x0, y0] = [fx(o.x), fy(o.y)];
-    if (o.chars !== undefined) marks.push({ x0: x0 - 0.015, x1: x0 + 0.012 * o.chars + 0.01, y0: y0 - 0.03, y1: y0 + 0.04, cost: 1000 });
+    if (o.chars !== undefined) marks.push({ x0: x0 - 0.015, x1: x0 + 0.012 * o.chars + 0.01, y0: y0 - 0.03, y1: y0 + 0.04 + (o.up ?? 0), cost: 1000 });
     else marks.push({ x0: Math.min(x0, fx(o.x2 ?? o.x)) - 0.004, x1: Math.max(x0, fx(o.x2 ?? o.x)) + 0.004, y0: Math.min(y0, fy(o.y2 ?? o.y)) - 0.004, y1: Math.max(y0, fy(o.y2 ?? o.y)) + 0.004, cost: 1000 });
   }
   const c = d.comparisons;

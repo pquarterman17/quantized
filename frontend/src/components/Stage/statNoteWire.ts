@@ -67,7 +67,7 @@ export function statNoteExport(
   const finite = notes.filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y)); // `viewOverrides` leaves the others out; the sizes stay aligned
   const w = wire(finite, marks);
   // a letter over a bar stays clear of that bar's cap: the figure raises it in points (`calc.figure_stat_note_lift`), the screen in px (`liftLetters`)
-  const caps = barCaps(data);
+  const caps = barCaps(data, marks.map((s) => (zero && s.anchor !== "page" ? shiftShape(s, -zero) : s))); // the lines in the notes' own slot units
   const clear = (a: Annotation): { clear_cap?: number; clear_at?: number } => {
     const bar = barOver(zero && a.anchor !== "page" ? { ...a, x: a.x - zero } : a, caps);
     return bar === null ? {} : { clear_cap: bar.top, clear_at: (bar.lo + bar.hi) / 2 };

@@ -52,6 +52,28 @@ describe("a letter over a bar clears its cap", () => {
     }
   });
 
+  it("never lets the boxes of a stack intersect, on any plot height", () => {
+    for (const h of [120, 140, 200, 400, 1000]) {
+      const perUnit = h / 40;
+      const k = 4 / 3;
+      const frame = { yPx: (v: number) => (h - v * perUnit) * k, yVal: (px: number) => h / perUnit - px / k / perUnit };
+      const bar = { lo: 0, hi: 3, top: 20 };
+      const sizePx = 8 * k;
+      const ys = liftLetters(frame, [24, 22, 26].map((y) => ({ y, bar, sizePx })));
+      const boxes = ys.map((y) => [-frame.yPx(y) - 1.3 * sizePx, -frame.yPx(y)] as const).sort((a, b) => a[0] - b[0]);
+      boxes.forEach((b, i) => { if (i) expect(b[0], `h=${h}`).toBeGreaterThanOrEqual(boxes[i - 1]![1] - 1e-6); });
+      expect(boxes[0]![0]).toBeGreaterThanOrEqual(-frame.yPx(20) + 4 - 1e-6); // the lowest clears the cap by the gap
+    }
+  });
+
+  it("treats an imported horizontal line as something to clear, the highest thing under the note", () => {
+    const line = { id: "figmark-1", kind: "line", x1: 1.4, y1: 30, x2: 3.0, y2: 30 } as never;
+    const caps = barCaps(BAR, [line]);
+    expect(capOver(note(2.2, 31, "Stage 1"), caps)).toBe(30);
+    expect(capOver(note(2.2, 29, "Stage 1"), caps)).toBe(25); // under the line: the bar's cap
+    expect(capOver(note(3.4, 31, "Stage 1"), caps)).toBeNull(); // beside the line
+  });
+
   it("finds the cap of the bar the anchor stands in", () => {
     const caps = barCaps(BAR);
     expect(caps).toHaveLength(6);
