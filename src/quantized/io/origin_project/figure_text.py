@@ -15,7 +15,7 @@ import re
 from collections.abc import Iterator, Sequence
 from typing import Any
 
-from quantized.io.origin_project.origin_richtext import clean_richtext
+from quantized.io.origin_project.origin_richtext import clean_richtext, display_richtext
 
 __all__ = [
     "_LEGEND_RE",
@@ -119,7 +119,7 @@ def _first_title(texts: Sequence[str]) -> str:
     char, super/subscripts, styling stripped) so it displays as a plain title."""
     for t in texts:
         if t.strip():
-            return clean_richtext(t)
+            return display_richtext(t)
     return ""
 
 

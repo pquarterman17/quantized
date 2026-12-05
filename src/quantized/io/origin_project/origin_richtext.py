@@ -113,7 +113,7 @@ def _apply_run(control: str, inner: str) -> str:
     return inner
 
 
-def _render(s: str) -> str:
+def _render(s: str, cut: bool = False) -> str:
     out: list[str] = []
     i, n = 0, len(s)
     while i < n:
@@ -158,6 +158,9 @@ def _render(s: str) -> str:
                     break
             j += 1
         if depth != 0:
+            if cut:  # a text cut at its record's end: the run takes the rest, its code goes
+                out.append(_apply_run(control, _render(s[k + 1 :], True)))
+                break
             # Unterminated run — malformed; bail so clean_richtext() returns the
             # raw string unchanged rather than Symbol-mapping the rest of the line.
             raise ValueError("unterminated Origin rich-text run")
@@ -167,7 +170,7 @@ def _render(s: str) -> str:
                 out.append(latex)
                 i = j + 1
                 continue
-        out.append(_apply_run(control, _render(s[k + 1 : j])))
+        out.append(_apply_run(control, _render(s[k + 1 : j], cut)))
         i = j + 1
     return "".join(out)
 
@@ -189,3 +192,21 @@ def clean_richtext(s: str) -> str:
         return _render(s)
     except Exception:
         return s
+
+
+def display_richtext(s: str) -> str:
+    r"""``clean_richtext`` for a text that is SHOWN (a title, a note): one whose last run was
+    cut at the end of its record (``\b(\p64(...``) loses the code of that run and keeps its
+    text, so a backslash code is never drawn as it stands. A text ``clean_richtext`` reads is
+    returned as it reads it, so only a string that used to come back raw changes.
+
+    >>> display_richtext(r"\f:Times New Roman(/\(40)mg")
+    '/(mg'
+    """
+    out = clean_richtext(s)
+    if "\\" not in out:
+        return out
+    try:
+        return _render(s, True)
+    except Exception:
+        return out

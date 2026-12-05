@@ -103,7 +103,7 @@ export default function BackgroundLegend({
             >
               <span className="qzk-legend-toggle">
                 <LegendSample color={swatch} style={sample} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />
-                <span className="qzk-legend-label" title={text}><RichText text={text} /></span>
+                <span className="qzk-legend-label" title={text}>{(i < plotted.length && lm?.legendRowRich(look, plotted[i], text)) || <RichText text={text} />}</span>
               </span>
             </div>
           );

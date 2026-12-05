@@ -217,7 +217,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
               exact p
             </Checkbox>
           )}
-          {marks.comparisons !== "off" && comparisons.error && (
+          {(marks.comparisons !== "off" || !!marks.sigHand) && comparisons.error && (
             <span data-testid="stat-compare-error" role="status" style={{ fontSize: 11, color: "var(--text-dim)" }}>
               {comparisons.error}
             </span>

@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { effectiveChannels } from "../../../lib/plotdata";
+import { stripSpans } from "../../../lib/richSpans";
 import { polarChannels } from "../../../lib/polar";
 import { nearestLegendCorner } from "../../../lib/plotview";
 import { withUnit } from "../../../lib/unitDisplay";
@@ -80,7 +81,8 @@ function FirstLegendDialog({ onClose }: { onClose: () => void }) {
         useApp.setState({ legendLook: look });
       }
       for (const r of draft.rows) {
-        if (r.text.trim() !== (v.seriesLabels[r.channel] ?? "")) v.setSeriesLabel(r.channel, r.text);
+        const plain = stripSpans(r.text.trim()); // the plain key never holds a tag: release v0.46.0 would print it
+        if (plain !== (v.seriesLabels[r.channel] ?? "")) v.setSeriesLabel(r.channel, plain);
       }
     }));
   };
@@ -105,7 +107,7 @@ function FirstLegendDialog({ onClose }: { onClose: () => void }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 380 }}>
       <Section title="Box"><LegendBoxTab draft={draft} set={set} layoutOff={layoutOff} /></Section>
       <Section title="Text"><LegendTextTab draft={draft} set={set} /></Section>
-      <Section title="Rows"><LegendRowsTab draft={draft} set={set} own={own} natural={channels} off={layoutOff} /></Section>
+      <Section title="Rows"><LegendRowsTab draft={draft} set={set} own={own} natural={channels} off={layoutOff} spans /></Section>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <span style={{ display: "flex", gap: 6 }}>
           <button type="button" className="qz-btn qz-ghost" disabled={!free} onClick={resetPosition}>Reset position</button>

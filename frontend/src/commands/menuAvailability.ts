@@ -50,7 +50,7 @@ const NEEDS_ACTIVE: readonly string[] = [
   "graph-builder", "ternary-figure", "field-figure", "contour-scattered",
   "plot-parallel", "plot-hexbin", "plot-kde2d", "plot-pareto", "plot-blandAltman",
   // Insert: a drawing tool or layer needs a plot to draw on
-  "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox", "insert-slope", "insert-distance", "insert-angle", "insert-scalebar", "insert-inset", "insert-image",
+  "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox", "insert-slope", "insert-distance", "insert-angle", "insert-scalebar", "insert-sig-bracket", "insert-inset", "insert-image",
   "insert-table",
   // Edit
   "rename-dataset",

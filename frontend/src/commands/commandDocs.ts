@@ -327,6 +327,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   "insert-rect": { description: "Draw a rectangular region or callout on the active plot." },
   "insert-ellipse": { description: "Draw an elliptical region or callout on the active plot." },
   "insert-textbox": { description: "Place a movable rich-text annotation box on the active plot.", keywords: "annotate label note caption" },
+  "insert-sig-bracket": { description: "Click two groups of a box, violin, strip or bar plot to put a significance bracket between them." },
   "insert-inset": { description: "A small graph of any data, on its own axes, over the plot." },
   "insert-image": { description: "A PNG, JPEG or SVG image on the plot." },
   "insert-table": { description: "A small table, typed or from worksheet rows, on the plot." },

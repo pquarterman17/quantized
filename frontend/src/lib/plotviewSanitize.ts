@@ -73,6 +73,8 @@ export interface StatMarks {
   boxRule?: unknown;
   /** The look of the significance brackets, stars and letters (`lib/sigLook`). Held as saved; `cleanSigLook` validates it where it is read. */
   sigLook?: unknown;
+  /** Significance brackets placed by hand (`lib/sigHand`). Held as saved; `cleanSigHand` validates it where it is read. */
+  sigHand?: unknown;
 }
 
 const STAT_MARK_VALUES: Record<string, readonly unknown[]> = {
@@ -98,7 +100,7 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     for (const [k, lo, hi] of STAT_MARK_RANGES) if (typeof o[k] === "number" && o[k] >= lo && o[k] <= hi) out[k] = o[k];
     if (cleanTableRows(o.axisTable).length) out.axisTable = cleanTableRows(o.axisTable);
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
-    for (const k of ["sig", "boxRule", "seriesLooks", "sigLook"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
+    for (const k of ["sig", "boxRule", "seriesLooks", "sigLook", "sigHand"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
   }
   return out as StatMarks;
 }

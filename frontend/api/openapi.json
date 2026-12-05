@@ -4511,10 +4511,44 @@
             "title": "B",
             "type": "integer"
           },
+          "hand": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand"
+          },
           "label": {
             "maxLength": 40,
             "title": "Label",
             "type": "string"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SigLookFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tick": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tick"
           },
           "y": {
             "title": "Y",
@@ -32877,6 +32911,22 @@
             ],
             "description": "Ems of the legend font.",
             "title": "Row Gap"
+          },
+          "row_rich": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "maxProperties": 500,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first legend's row texts with colour / size / font / underline span tags (`calc.figure_legend_rich`), by position in the series list; a source is used only while it is that row's text.",
+            "title": "Row Rich"
           },
           "rows": {
             "anyOf": [

@@ -42,19 +42,33 @@ function nearSegment(px: number, py: number, x1: number, y1: number, x2: number,
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)) <= NEAR;
 }
 
-/** True when `(x, y)` of a `width` x `height` canvas is on a bracket (its line, tips or label) or a letter of the plot. */
-export function sigMarkAt(data: StatDrawData | null, width: number, height: number, x: number, y: number): boolean {
+/** The mark under `(x, y)` of a `width` x `height` canvas: `{ hand }` a bracket placed by hand (its record's id), `{ bracket }` an automatic one, `{}` a letter, null none. */
+export function sigMarkHit(data: StatDrawData | null, width: number, height: number, x: number, y: number): { hand?: string; bracket?: { a: number; b: number; y: number; label: string } } | null {
   const c = data && "comparisons" in data ? data.comparisons : null;
-  if (!data || !c || (!c.brackets.length && !c.letters.length)) return false;
+  if (!data || !c || (!c.brackets.length && !c.letters.length)) return null;
   const rect = plotRect(width, height, data);
   const f = frame(data, rect);
-  if (!f) return false;
-  const px = c.look?.size == null ? (rect.t?.legend ?? 11) : c.look.size * (4 / 3);
-  const textHit = (cx: number, base: number, text: string): boolean => Math.abs(x - cx) <= (text.length * px * 0.62) / 2 + 2 && y <= base + 2 && y >= base - px - 3;
-  for (const b of c.brackets) {
+  if (!f) return null;
+  const plain = rect.t?.legend ?? 11;
+  const textHit = (cx: number, base: number, text: string, size?: number | null): boolean => {
+    const px = (size ?? c.look?.size) == null ? plain : ((size ?? c.look?.size) as number) * (4 / 3);
+    return Math.abs(x - cx) <= (text.length * px * 0.62) / 2 + 2 && y <= base + 2 && y >= base - px - 3;
+  };
+  for (const b of [...c.brackets].reverse()) { // the one drawn last is the one on top
     const [x1, x2] = [f.cx(b.a), f.cx(b.b)];
-    const [yb, yt] = [f.vy(b.y), f.vy(b.y - c.tick)];
-    if (nearSegment(x, y, x1, yt, x1, yb) || nearSegment(x, y, x1, yb, x2, yb) || nearSegment(x, y, x2, yb, x2, yt) || textHit((x1 + x2) / 2, yb - 1, b.label)) return true;
+    const [yb, yt] = [f.vy(b.y), f.vy(b.y - (b.tick ?? c.tick))];
+    if (nearSegment(x, y, x1, yt, x1, yb) || nearSegment(x, y, x1, yb, x2, yb) || nearSegment(x, y, x2, yb, x2, yt) || textHit((x1 + x2) / 2, yb - 1, b.label, b.look?.size)) return b.hand ? { hand: b.hand } : { bracket: b };
   }
-  return c.letters.some((l) => textHit(f.cx(l.slot), f.vy(l.y), l.text));
+  return c.letters.some((l) => textHit(f.cx(l.slot), f.vy(l.y), l.text)) ? {} : null;
+}
+
+/** True when `(x, y)` is on a bracket (its line, tips or label) or a letter of the plot. */
+export const sigMarkAt = (data: StatDrawData | null, width: number, height: number, x: number, y: number): boolean => sigMarkHit(data, width, height, x, y) !== null;
+
+/** The frame of a categorical draw's painter, for the gestures that stand on its groups: the pixel of a slot and of a value. */
+export function sigFrame(data: StatDrawData | null, width: number, height: number): { cx: (slot: number) => number; vy: (v: number) => number; rect: { x: number; y: number; w: number; h: number } } | null {
+  if (!data) return null;
+  const rect = plotRect(width, height, data);
+  const f = frame(data, rect);
+  return f ? { ...f, rect } : null;
 }

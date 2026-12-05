@@ -59,6 +59,10 @@ export const STAT_MARKS: Classify<StatMarks> = {
   // The look of the significance brackets, stars and letters (`statMarks.<mode>.sigLook`, plan item 53): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
   // v0.46.0 draws the same brackets at the same places in the plain font and 1 pt line. Only the look is lost, never a mark.
   sigLook: S,
+  // Significance brackets placed by hand (`statMarks.<mode>.sigHand`, plan item 53, S25): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
+  // v0.46.0 drops the list on open and draws the automatic brackets of the test again (a detached one included, with the test's own text at its own height).
+  // Never a wrong statement, never a lost neighbour; only the hand brackets are lost.
+  sigHand: S,
   // Group brackets under a two-tier axis (`statMarks.<mode>.tierBrackets`, plan item 53): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks
   // (`git show v0.46.0:frontend/src/lib/plotviewSanitize.ts`, listed keys only): v0.46.0 draws the same two tiers with separators between the groups.
   // Only the look of the tier is lost, never a label or a value.
