@@ -26,3 +26,18 @@ describe("a saved radar figure exported without being opened", () => {
     expect(spec.polar?.radar?.note).toMatch(/1 row left out/);
   });
 });
+
+describe("the legend switch on a radar and a Smith chart, saved figure and request", () => {
+  const off = (chart: { kind: "radar" } | { kind: "smith" }) =>
+    createFigureDocument({ id: "f", name: "C", datasetId: "d1", view: { ...defaultPlotView(), polarMode: true, chart, showLegend: false } });
+  const two = (): Dataset => ({ id: "d1", name: "s.dat", data: { time: [0, 1, 2], values: [[0.2, 0.1], [0.3, 0.2], [0.1, 0.4]], labels: ["re", "im"], units: ["", ""], metadata: {} } });
+  it("a radar chart with the switch off sends no curve text; on, it sends the names", () => {
+    expect(buildFigureSpecFromDocument(off({ kind: "radar" }), ds(), "x", opts).polar?.radar?.curve_names).toEqual([""]);
+    expect(buildFigureSpecFromDocument(doc({ kind: "radar" }), ds(), "x", opts).polar?.radar?.curve_names).toEqual(["A"]);
+  });
+  it("a Smith chart with the switch off sends an empty trace name; on, its name", () => {
+    expect(buildFigureSpecFromDocument(off({ kind: "smith" }), two(), "x", opts).polar?.smith?.name).toBe("");
+    const on = createFigureDocument({ id: "f", name: "C", datasetId: "d1", view: { ...defaultPlotView(), polarMode: true, chart: { kind: "smith" } } });
+    expect(buildFigureSpecFromDocument(on, two(), "x", opts).polar?.smith?.name).not.toBe("");
+  });
+});

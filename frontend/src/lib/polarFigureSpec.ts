@@ -15,7 +15,7 @@
 //   - per-series COLOUR, at the canvas' palette positions, the canvas' width (`polarLineWidth`: the Series card's
 //     width, else `POLAR_LINE_PX`), its dash and its symbols (shape, size) — the style preset's `line_width`
 //     never applies (`exportLineWidth`'s rule);
-//   - the grid toggle; legend renames.
+//   - the grid toggle; legend renames; the legend itself, as the screen draws it (`lib/polarLegendWire.ts`).
 // Imported only by lazily-loaded export modules (via figureSpecStage).
 
 import type { FigureSpec } from "./api/figures";
@@ -24,11 +24,13 @@ import type { FigureRenderOpts } from "./figureSpec";
 import { pageSizeInches } from "./pageGeometry";
 import type { PlotView } from "./plotview";
 import { POLAR_CANVAS, polarChannels, polarLineWidth, polarRadialRange } from "./polar";
+import { type PolarLegendView } from "./polarLegend";
+import { polarLegendWire } from "./polarLegendWire";
 import { polarWire, resolvePolar } from "./polarOptions";
 import { rangedAnalysisView } from "./rangedView";
 import type { Dataset } from "./types";
 
-export type PolarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange" | "polar">;
+export type PolarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange" | "polar"> & PolarLegendView;
 
 export function buildPolarFigureSpec(
   st: PolarSpecView,
@@ -54,10 +56,12 @@ export function buildPolarFigureSpec(
       ...(own?.marker ? { marker: true, marker_size: own.markerSize ?? 5, ...(own.markerShape ? { marker_shape: own.markerShape } : {}) } : {}),
     };
   });
+  const { legend, text_fonts } = polarLegendWire(st, channels); // where the screen's legend stands, its title, font and look
   return {
     dataset: data,
     y_keys: channels,
-    polar: { ...POLAR_CANVAS, r_lim: [geo.rFrom, geo.rTo], r_ticks: geo.rTicks, grid: st.showGrid, ...polarWire(geo) },
+    polar: { ...POLAR_CANVAS, r_lim: [geo.rFrom, geo.rTo], r_ticks: geo.rTicks, grid: st.showGrid, ...polarWire(geo), legend },
+    ...(text_fonts ? { text_fonts } : {}),
     fmt: o.fmt,
     style: o.style,
     dpi: o.dpi,
