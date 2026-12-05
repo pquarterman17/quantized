@@ -14,6 +14,9 @@ import { ownXLabelOf } from "../../../lib/plotSetupLabels";
 import { ROW_NUMBER_LABEL, rowNumberChannel } from "../../../lib/rowNumberColumn";
 import { useApp } from "../../../store/useApp";
 import PlotListTab from "./PlotListTab";
+import PopupTabs from "./PopupTabs";
+
+const SETUP_TABS = ["roles", "plots"] as const;
 
 const ROLES: readonly [PlotRole, string][] = [["x", "X"], ["y", "Y"], ["yErr", "Y err"], ["xErr", "X err"], ["label", "Label"]];
 const ROW_NUMBER_ROW = -2; // the virtual "Row number" row of a sheet that has no such column yet
@@ -26,7 +29,7 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
   const yKeys = useApp((s) => s.yKeys);
   const pointLabels = useApp((s) => s.pointLabels);
   const ds = datasets.find((d) => d.id === (seed?.datasetId ?? activeId)) ?? null;
-  const [tab, setTab] = useState<"roles" | "plots">("roles");
+  const [tab, setTab] = useState<(typeof SETUP_TABS)[number]>("roles");
   const [roles, setRoles] = useState<Record<number, PlotRole>>(() => {
     if (!ds) return {};
     const live = { xKey, yKeys, pointLabels };
@@ -40,13 +43,10 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
   const planRoles = wantsRows ? withRole(Object.fromEntries(Object.entries(roles).filter(([c]) => Number(c) !== ROW_NUMBER_ROW)), OWN_X, "x") : roles;
   const result = ds ? planPlotSetup(ds, planRoles, pointLabels) : { plan: null, problems: ["No dataset to plot."] };
   const rows = ds ? [OWN_X, ...(virtualRows ? [ROW_NUMBER_ROW] : []), ...ds.data.labels.keys()] : [];
-  const tabBtn = (id: "roles" | "plots", text: string) => (
-    <button type="button" className="qz-btn" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>
-  );
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      <div style={{ display: "flex", gap: 6 }}>{tabBtn("roles", "Roles")}{tabBtn("plots", "Plot list")}</div>
+      <PopupTabs tabs={SETUP_TABS} tab={tab} onTab={setTab} label="Plot setup" idPrefix="setup" labels={{ roles: "Roles", plots: "Plot list" }} />
       {tab === "plots" ? (
         <PlotListTab onShow={onClose} />
       ) : !ds ? (

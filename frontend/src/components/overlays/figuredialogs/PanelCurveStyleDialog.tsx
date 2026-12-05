@@ -12,6 +12,7 @@ import { useApplySession } from "../../../lib/useApplySession";
 import { useApp } from "../../../store/useApp";
 import type { DraftSetStyle } from "../../../store/commitCurveDraft";
 import ApplyButtons from "./ApplyButtons";
+import PopupTabs from "./PopupTabs";
 import LineTab from "./curve/LineTab";
 import SymbolTab from "./curve/SymbolTab";
 import type { CurveContext } from "./curve/useCurveContext";
@@ -19,6 +20,8 @@ import { usePanelScope } from "./usePanelScope";
 
 const OFF = ["Error bars", "Fill and bars", "Marks", "Labels", "Rows"] as const;
 const WHY = "Belongs to the imported layer: not editable on a panel of an imported page.";
+const TABS = ["Line", "Symbol", ...OFF] as const;
+const OFF_WHY = Object.fromEntries(OFF.map((t) => [t, WHY])) as Partial<Record<(typeof TABS)[number], string>>;
 
 export default function PanelCurveStyleDialog({ channel, panel, onClose }: { channel: number; panel: string; onClose: () => void }) {
   const ctx = usePanelScope({ panel });
@@ -48,13 +51,8 @@ export default function PanelCurveStyleDialog({ channel, panel, onClose }: { cha
         <span>Name</span>
         <input className="qz-input" aria-label="Curve name" value={name} placeholder={label} title="The text of this curve's legend row; empty draws no row" onChange={(e) => setName(e.target.value)} />
       </label>
-      <div role="tablist" aria-label="Curve settings" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-        {(["Line", "Symbol"] as const).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "qz-btn qz-primary" : "qz-btn"} onClick={() => setTab(t)}>{t}</button>
-        ))}
-        {OFF.map((t) => <button key={t} type="button" role="tab" aria-selected={false} className="qz-btn" disabled title={WHY}>{t}</button>)}
-      </div>
-      <div role="tabpanel" style={{ minHeight: 160 }}>{tab === "Line" ? <LineTab {...props} /> : <SymbolTab {...props} />}</div>
+      <PopupTabs tabs={TABS} tab={tab} onTab={(t) => setTab(t as "Line" | "Symbol")} label="Curve settings" idPrefix="panelcurve" disabled={OFF_WHY} />
+      <div role="tabpanel" id="panelcurve-panel" aria-labelledby={`panelcurve-tab-${tab}`} style={{ minHeight: 160 }}>{tab === "Line" ? <LineTab {...props} /> : <SymbolTab {...props} />}</div>
       {issue && <p className="qzk-analysis-input-issue warning" role="alert">{issue}</p>}
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <button type="button" className="qz-btn qz-ghost" title="This curve back to what the import decoded (applies on Apply)" onClick={() => { setStyle({ ...importStyle }); setName(ctx.base.seriesLabels?.[channel] ?? ""); }}>Reset style</button>

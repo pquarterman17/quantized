@@ -12,7 +12,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { onTabListKeyDown } from "../../../lib/tabListKeys";
 import { openFigureDialog } from "../../../store/figureDialogs";
 import { useApp } from "../../../store/useApp";
 import { commitCurveDraft } from "../../../store/commitCurveDraft";
@@ -28,6 +27,7 @@ import VectorsTab from "./curve/VectorsTab";
 import { useCurveContext } from "./curve/useCurveContext";
 import { useCurveDraft } from "./curve/useCurveDraft";
 import ApplyButtons from "./ApplyButtons";
+import PopupTabs from "./PopupTabs";
 import { useApplySession } from "../../../lib/useApplySession";
 
 const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Vectors", "Offset", "Rows"] as const;
@@ -61,23 +61,7 @@ export default function PlotDetailsDialog({ channel, onClose }: { channel: numbe
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 360 }}>
       <div className="qzk-ds-meta">{name}</div>
-      <div role="tablist" aria-label="Curve settings" style={{ display: "flex", gap: 4, flexWrap: "wrap" }} onKeyDown={(e) => onTabListKeyDown(e, true)}>
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            id={`plot-details-tab-${t}`}
-            aria-selected={tab === t}
-            aria-controls="plot-details-panel"
-            tabIndex={tab === t ? 0 : -1}
-            className={tab === t ? "qz-btn qz-primary" : "qz-btn"}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <PopupTabs tabs={TABS} tab={tab} onTab={setTab} label="Curve settings" idPrefix="plot-details" />
       <div ref={panel} role="tabpanel" id="plot-details-panel" aria-labelledby={`plot-details-tab-${tab}`} style={{ minHeight: 160 }}>
         {tab === "Line" && <LineTab {...props} />}
         {tab === "Symbol" && <SymbolTab {...props} />}

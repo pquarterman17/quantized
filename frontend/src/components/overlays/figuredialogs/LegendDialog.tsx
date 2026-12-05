@@ -26,7 +26,8 @@ import LegendBoxTab, { type SetLegend } from "./legend/LegendBoxTab";
 import LegendRowsTab from "./legend/LegendRowsTab";
 import LegendTextTab from "./legend/LegendTextTab";
 import MoreLegendDialog from "./legend/MoreLegendDialog";
-import Section from "./legend/Section";
+import PopupTabs from "./PopupTabs";
+import { LEGEND_TABS } from "./legend/legendTabs";
 
 /** The popup of the box that was double-clicked: a legend after the first has its own (`id`). */
 export default function LegendDialog({ id, onClose }: { id?: string; onClose: () => void }) {
@@ -49,6 +50,7 @@ function FirstLegendDialog({ onClose }: { onClose: () => void }) {
   // The legend row's own default text: "label (unit)", as PlotLegend draws it.
   const own = (ch: number) => withUnit(active?.data.labels[ch] ?? `Series ${ch + 1}`, active?.data.units[ch]);
   const [draft, setDraft] = useState<LegendDraft>(() => draftFromView(v, channels));
+  const [tab, setTab] = useState<(typeof LEGEND_TABS)[number]>("Box");
   const free = !!v.legendXY || !!v.legendFrameXY;
   const set: SetLegend = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
   const layoutOff = v.statMode ? "A statistics plot's legend keeps its own layout." : null;
@@ -105,9 +107,12 @@ function FirstLegendDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 380 }}>
-      <Section title="Box"><LegendBoxTab draft={draft} set={set} layoutOff={layoutOff} /></Section>
-      <Section title="Text"><LegendTextTab draft={draft} set={set} /></Section>
-      <Section title="Rows"><LegendRowsTab draft={draft} set={set} own={own} natural={channels} off={layoutOff} spans /></Section>
+      <PopupTabs tabs={LEGEND_TABS} tab={tab} onTab={setTab} label="Legend settings" idPrefix="legend" />
+      <div role="tabpanel" id="legend-panel" aria-labelledby={`legend-tab-${tab}`}>
+        <div hidden={tab !== "Box"}><LegendBoxTab draft={draft} set={set} layoutOff={layoutOff} /></div>
+        <div hidden={tab !== "Text"}><LegendTextTab draft={draft} set={set} /></div>
+        <div hidden={tab !== "Rows"}><LegendRowsTab draft={draft} set={set} own={own} natural={channels} off={layoutOff} spans /></div>
+      </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <span style={{ display: "flex", gap: 6 }}>
           <button type="button" className="qz-btn qz-ghost" disabled={!free} onClick={resetPosition}>Reset position</button>

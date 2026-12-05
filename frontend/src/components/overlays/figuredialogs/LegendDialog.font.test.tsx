@@ -15,7 +15,7 @@ beforeEach(() => {
   useFigureDialog.setState({ open: null });
   useApp.setState({ datasets: [ds], activeId: "d", yKeys: null, xKey: null, seriesLabels: {}, showLegend: true, legendPos: "sw", legendXY: null, legendFrameXY: null, legendFont: undefined, history: [], future: [] });
 });
-const open = () => { openFigureDialog({ kind: "legend" }); render(<FigureDialogs />); };
+const open = () => { openFigureDialog({ kind: "legend" }); render(<FigureDialogs />); fireEvent.click(screen.getByRole("tab", { name: "Text" })); };
 
 describe("Legend popup: font", () => {
   it("Apply stores the size in px (pt x 4/3), bold and italic, as one undo step", () => {

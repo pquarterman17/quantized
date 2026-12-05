@@ -105,7 +105,7 @@ describe("Axis popup: Category and labels from a column", () => {
     expect(useApp.getState().xFmt).not.toHaveProperty("category");
     // two text columns on the left Y have codes that mean different texts
     useApp.setState({ yKeys: [0, 0] });
-    fireEvent.click(screen.getByRole("tab", { name: "Y" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Y" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Y axis Type" }), { target: { value: "category" } });
     expect(screen.getByRole("alert")).toHaveTextContent("one text column");
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
