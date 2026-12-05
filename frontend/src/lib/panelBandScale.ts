@@ -261,6 +261,7 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   drop: number,
   chars: number | null = null,
   k: number = SCREEN_K,
+  horizontal = false,
 ): A {
   const r = bandRatio(s, k);
   const size = typeof axis.size === "number" ? axis.size : null;
@@ -275,6 +276,8 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const labelFont = scaleFont(axis.labelFont, s);
   if (labelFont) out.labelFont = labelFont;
   if (axis.ticks) out.ticks = { ...axis.ticks, size: Math.round((axis.ticks.size ?? UPLOT_TICK) * s) };
+  // a bottom or top band keeps the room its own tick numbers take (tick, gap, text height) and 3 px clear of the title under them: the band shrinks by a ratio, the text by another
+  if (horizontal && out.size !== undefined && !(drop & DROP_TICKS)) out.size = Math.max(out.size as number, Math.ceil((out.ticks?.size ?? UPLOT_TICK) + (out.gap ?? 0) + (px(out.font) ?? 12) + 3));
   if (drop & DROP_TICKS) (out as { values?: unknown }).values = (_u: unknown, splits: unknown[]) => splits.map(() => "");
   if (drop & DROP_TITLE) out.label = undefined;
   else if (chars !== null && typeof axis.label === "string" && axis.label) out.label = ellipsize(axis.label, chars);
@@ -289,6 +292,6 @@ export function scalePanelAxes<O extends { axes?: unknown[] }>(
   y: { drop: number; chars: number | null },
 ): O {
   if (!opts.axes || (s >= 1 && !x.drop && !y.drop && x.chars === null && y.chars === null)) return opts;
-  opts.axes = opts.axes.map((a, i) => scaledAxis(a as Parameters<typeof scaledAxis>[0], s, i === 0 ? x.drop : y.drop, i === 0 ? x.chars : y.chars));
+  opts.axes = opts.axes.map((a, i) => scaledAxis(a as Parameters<typeof scaledAxis>[0], s, i === 0 ? x.drop : y.drop, i === 0 ? x.chars : y.chars, undefined, i === 0));
   return opts;
 }
