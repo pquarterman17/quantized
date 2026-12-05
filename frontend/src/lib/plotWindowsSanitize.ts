@@ -2,7 +2,7 @@
 // slice 40): only the workspace restore calls it, and that runs from a lazy chunk, so the sanitizer
 // and the snapshot / panel sanitizers it pulls in ship with it. Importers name this module directly.
 import { sanitizePanelDatasetIds, sanitizePanelLayout } from "./panelWindowModel";
-import { sanitizeFrozenBundle } from "./plotsnapshot";
+import { sanitizeFrozenBundle } from "./plotsnapshotSanitize";
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_LINK_GROUP } from "./plotWindows";
 import { num, sanitizePlotView, strOrDefault, type PlotBg, type PlotWindow, type WindowKind, type WinState } from "./plotview";
 

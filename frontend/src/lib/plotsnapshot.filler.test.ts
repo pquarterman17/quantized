@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import { encodePersistedCells } from "./nonFiniteCells";
-import { freezePlotSnapshot, sanitizeFrozenBundle } from "./plotsnapshot";
+import { freezePlotSnapshot } from "./plotsnapshot";
+import { sanitizeFrozenBundle } from "./plotsnapshotSanitize";
 import { ungap } from "./plotUngap";
 
 const frozen = (col: (number | null | undefined)[]) =>

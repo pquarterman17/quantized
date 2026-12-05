@@ -25,7 +25,8 @@ import { COLUMNS_ROW_THRESHOLD } from "./plot";
 import { payloadToTSV } from "../clipboard";
 import { composeDisplayPayload, fetchPlot, type PlotPayload } from "../plotdata";
 import { applyGroupSplit } from "../plotGroupSplit";
-import { freezePlotSnapshot, sanitizeFrozenBundle } from "../plotsnapshot";
+import { freezePlotSnapshot } from "../plotsnapshot";
+import { sanitizeFrozenBundle } from "../plotsnapshotSanitize";
 import type { DataStruct, PlotSeriesResponse } from "../types";
 
 type Json = PlotSeriesResponse;
