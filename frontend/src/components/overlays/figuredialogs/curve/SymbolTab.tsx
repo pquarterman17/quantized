@@ -3,7 +3,8 @@
 
 import { drawnSeriesStyle } from "../../../../lib/drawnSeriesStyle";
 import { PT_EXPORT_HINT } from "../../../../lib/exportPoints";
-import { shownSymbolSize, sizeEditPatch, withShapeSize } from "../../../../lib/originSymbolPopup";
+import { sizeEditPatch, withShapeSize } from "../../../../lib/originSymbolPopup";
+import { shownSymbolSize } from "../../../../lib/originSymbolShown";
 import { MARKER_SHAPES } from "../../../../lib/markerShapes";
 import type { MarkerShape } from "../../../../lib/types";
 import SeriesSymbolErrorControls from "../../../Inspector/SeriesSymbolErrorControls";

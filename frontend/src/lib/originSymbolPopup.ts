@@ -10,26 +10,11 @@
 //   - editing the shown number, or picking another shape, re-derives `markerSize` from the number and the shape's ratio.
 // A curve saved before this (no `symbolSize`) is never managed: it keeps the number it was drawn with.
 //
-// Lazy: read by the curve popup only.
+// Lazy: the edits load it when the popup or the Inspector card changes a size or a shape; `originSymbolShown.ts` is the eager read.
 
+import { originSymbolNumber } from "./originSymbolShown";
 import { originSymbolSize } from "./originSymbolRatio";
 import type { SeriesStyle } from "./types";
-
-const MAX_SIZE = 1000;
-
-/** Origin's own number for the curve when its size is still Origin's (validated: a saved value of another type, zero, a
- *  negative or an absurd number is not trusted), else undefined. */
-export function originSymbolNumber(style: SeriesStyle): number | undefined {
-  const o = style.originPt;
-  const n = o?.symbolSize;
-  if (typeof n !== "number" || !Number.isFinite(n) || n <= 0 || n > MAX_SIZE) return undefined;
-  return o?.markerSize !== undefined && style.markerSize === o.markerSize ? n : undefined;
-}
-
-/** The number the popup's size field shows: Origin's while the size is Origin's, else the style's own `markerSize`. */
-export function shownSymbolSize(style: SeriesStyle): number | undefined {
-  return originSymbolNumber(style) ?? style.markerSize;
-}
 
 /** The patch for a size typed into the popup (`n` finite and positive; undefined = the field was emptied). */
 export function sizeEditPatch(style: SeriesStyle, shape: string, n: number | undefined): Partial<SeriesStyle> {
