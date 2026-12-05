@@ -148,8 +148,8 @@ def date_tick_values(
 ) -> list[float]:
     """Round ticks across ``lo..hi`` (epoch seconds). ``text(ticks)`` labels the ticks, used only
     for their length (the screen's spacing follows it); ``label_chars``, when given, is the width
-    the screen's labels had and replaces that measurement. On a ``vertical`` (Y) axis the labels lie across it,
-    so the spacing is uPlot's own 30 px between labels, whatever they say."""
+    the screen's labels had and replaces that measurement. On a ``vertical`` (Y) axis the labels
+    lie across it, so the spacing is uPlot's own 30 px between labels, whatever they say."""
     if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo:
         return [lo] if math.isfinite(lo) else []
     chosen: float | None = None

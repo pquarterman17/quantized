@@ -693,7 +693,9 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     if (which === 1 && args.y2AxisLabel?.trim()) return args.y2AxisLabel.trim();
     if (which === 0 && payload.yTitle) return payload.yTitle; // an all-histogram plot: the bar height
     const idxs = drawnOnAxis(payload.series, args.hidden, which);
-    return idxs.length === 1 ? labels[idxs[0]] : sharedAxisTitle(idxs.map((i) => payload.series[i]));
+    // a date or clock Y: the raw "s" is no unit of its ticks, as on X
+    const bare = (i: number) => (!which && payload.yIsDate && payload.series[i].unit === "s" ? { ...payload.series[i], unit: "" } : payload.series[i]);
+    return idxs.length === 1 ? (args.seriesLabels?.[idxs[0]] ?? withUnit(bare(idxs[0]).label, bare(idxs[0]).unit)) : sharedAxisTitle(idxs.map(bare));
   };
   const hasY2 = payload.series.some((s) => (s.axis ?? 0) === 1);
 

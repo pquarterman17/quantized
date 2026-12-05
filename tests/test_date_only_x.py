@@ -30,7 +30,7 @@ def test_the_export_follows_the_shared_rule(case: dict[str, Any]) -> None:
     assert fmt is not None and fmt["mode"] == ("date" if case["date_only"] else "datetime")
     if case["tick"]:
         formatter: Any = axis_tick_formatter(fmt)
-        shown = [t for t in time if t == t]  # the ticks the axis would carry: the column's own values
+        shown = [t for t in time if t == t]  # the ticks the axis would carry: the column's values
         assert formatter.texts(shown)[0] == case["tick"]
 
 
