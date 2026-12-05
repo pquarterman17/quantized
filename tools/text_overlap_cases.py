@@ -155,7 +155,7 @@ CASES: dict[str, Case] = {
             polar={
                 "theta_unit": "rad",
                 "theta_label_unit": "rad",
-                "legend": {"show": True, "loc": "lower left"},
+                "legend": {"show": True},
             },
         ),
     ),

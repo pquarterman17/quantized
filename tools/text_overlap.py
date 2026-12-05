@@ -242,6 +242,44 @@ def _inside(seg: tuple[float, float, float, float], b: Box) -> float:
     return max(0.0, t1 - t0) * (dx * dx + dy * dy) ** 0.5
 
 
+def _legend_on_curves(fig: Figure) -> list[Hit]:
+    """A legend box that covers vertices of a data curve of ANY axes (twins included)."""
+    import numpy as np
+
+    out: list[Hit] = []
+    k = 72.0 / fig.dpi
+    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    legs = [lg for ax in fig.axes for lg in ax.get_children() if isinstance(lg, Legend)]
+    for lg in legs:
+        bb = lg.get_window_extent(rend)
+        n = 0
+        for ax in fig.axes:
+            for ln in ax.lines:
+                xy = ln.get_xydata()
+                if not ln.get_visible() or len(xy) <= 6:
+                    continue
+                pts = ln.get_transform().transform(np.ma.filled(xy, np.nan))
+                ok = np.isfinite(pts).all(axis=1)
+                inside = (
+                    ok
+                    & (pts[:, 0] > bb.x0)
+                    & (pts[:, 0] < bb.x1)
+                    & (pts[:, 1] > bb.y0)
+                    & (pts[:, 1] < bb.y1)
+                )
+                n += int(inside.sum())
+        if n >= 3:
+            out.append(
+                Hit(
+                    "legend|curve [text]",
+                    min(bb.width, bb.height) * k,
+                    "legend",
+                    f"{n} curve points",
+                )
+            )
+    return out
+
+
 def analyse(fig: Figure, *, tight: bool = False) -> Report:
     """Every text-against-something overlap of ``fig`` as drawn."""
     with _LOCK:
@@ -275,6 +313,7 @@ def analyse(fig: Figure, *, tight: bool = False) -> Report:
                             "bracket / whisker / error bar",
                         )
                     )
+    rep.hits.extend(_legend_on_curves(fig))
     own = {id(ax): fr for ax, fr in frames}
     for a in boxes:
         if a.turned:  # a rotated label's box is not its ink
