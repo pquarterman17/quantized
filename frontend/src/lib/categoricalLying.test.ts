@@ -20,8 +20,8 @@ describe("category names on a turned axis", () => {
   });
   it("keep to the smallest type, then thin evenly", () => {
     const r = stepAt(200, 12);
-    expect(r.px).toBe(8);
-    expect(r.step).toBe(3); // 11.2 px a name over 5.5 px a category
+    expect(r.px).toBeCloseTo(20 / 3, 5);
+    expect(r.step).toBe(2); // 9.3 px a name over 5.5 px a category
   });
   it("leave an upright category axis as it was", () => {
     expect(categoricalXAxis(names, 1, 12).px).toBeUndefined();

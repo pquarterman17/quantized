@@ -143,5 +143,19 @@ def test_lying_bar_names_shrink_before_they_drop() -> None:
     fitted = min(size, length / span / case["line_factor"])
     fitted_step = category_step(labels, length, fitted, span, True, case["line_factor"])
     assert fitted_step == case["shown_step"]
-    small = category_step(labels, case["small_length"], 6.0, span, True, case["line_factor"])
+    small = category_step(labels, case["small_length"], 5.0, span, True, case["line_factor"])
     assert small == case["small_step_at_min_size"]
+
+
+def test_a_slot_of_7_4_pt_names_every_category() -> None:
+    from quantized.calc.figure_category_ticks import CategoryLocator
+
+    labels = [f"Name {i:02d}" for i in range(35)]
+    fig = matplotlib.figure.Figure(figsize=(6, 4.8), dpi=100)
+    ax = fig.add_axes((0.2, 0.1, 0.7, 0.8))  # 3.84 in = 276 pt over 36 units: 7.7 pt a name
+    ax.barh(range(1, 36), [1] * 35)
+    ax.set_ylim(0.5, 35.5)
+    ax.yaxis.set_major_locator(CategoryLocator(labels, 1, 12.0))
+    fig.canvas.draw()
+    assert len(ax.yaxis.get_major_locator()()) == 35
+    assert ax.get_yticklabels()[0].get_fontsize() >= 5.0

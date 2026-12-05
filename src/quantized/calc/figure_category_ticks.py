@@ -21,7 +21,7 @@ _GAP_PT = 8.0
 #: A name on an axis it lies across takes this many font sizes of its slot; the type shrinks to
 #: ``_MIN_FONT_PT`` before a name is dropped (the screen's ``categoricalXAxis`` with ``lying``).
 _LINE = 1.4
-_MIN_FONT_PT = 6.0
+_MIN_FONT_PT = 5.0
 
 
 class CategoryFormatter(Formatter):
