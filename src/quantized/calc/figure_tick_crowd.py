@@ -23,6 +23,8 @@ from matplotlib.figure import Figure
 from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter
 
+from quantized.heavy_import import heavy_imports
+
 __all__ = ["MAX_LINES", "MAX_NAMES", "SCALES", "crowd_axis"]
 
 MAX_LINES = 3
@@ -82,7 +84,8 @@ def _set_names(axis: Any, mapping: dict[str, str]) -> None:
 def _fit_names(
     fig: Figure, ax: Axes, axis: Any, labs: list[Text], horizontal: bool, rend: Any
 ) -> int:
-    from quantized.calc.figure_title_fit import wrap_title
+    with heavy_imports("quantized.calc.figure_title_fit"):
+        from quantized.calc.figure_title_fit import wrap_title
 
     box = ax.get_window_extent(rend)
     slot = (box.width if horizontal else box.height) / len(labs)
@@ -142,7 +145,8 @@ def _thin_turned(labs: list[Text], slot: float, line: float) -> int:
 
 
 def drawn_labels(axis: Any) -> list[Text]:
-    from quantized.calc.figure_tick_fit import drawn_ticks
+    with heavy_imports("quantized.calc.figure_tick_fit"):
+        from quantized.calc.figure_tick_fit import drawn_ticks
 
     def start(t: Text) -> float:
         return float(t.get_position()[0] if axis.axis_name == "x" else t.get_position()[1])
