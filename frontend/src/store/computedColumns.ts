@@ -118,9 +118,9 @@ export function refreshFitRefsLater(id: string, get: SliceGet): void {
 /** `expr` with col("Long Name") stored as the column's letter
  *  (lib/formulaRefs.ts) — or null, with the reason in the status bar, when a
  *  name is ambiguous (zero mutation, like a refused cycle). */
-function resolvedNames(expr: string, labels: readonly string[], get: SliceGet): string | null {
+function resolvedNames(expr: string, labels: readonly string[], get: SliceGet, props?: Dataset["columnProps"]): string | null {
   try {
-    return formulaExtension()?.resolveColumnNames(expr, labels) ?? expr;
+    return formulaExtension()?.resolveColumnNames(expr, labels, props) ?? expr;
   } catch (e) {
     get().setStatus(e instanceof Error ? e.message : "formula error");
     return null;
@@ -173,7 +173,7 @@ export function createComputedColumnsSlice(set: SliceSet, get: SliceGet): Comput
       if (refuseLinkedGraph(get, ds)) return false;
       if (resolvePendingEdit(get, ds, "adding a column", () => get().addFormula(id, name, rawExpr))) return true;
       // col("Long Name") is stored as the column's letter (lib/formulaRefs.ts).
-      const expr = resolvedNames(rawExpr, ds.data.labels, get);
+      const expr = resolvedNames(rawExpr, ds.data.labels, get, ds.columnProps);
       if (expr === null) return false;
       const target = formulaLetter(ds.data.labels.length, ds.formulas?.length ?? 0, ds.formulas?.length ?? 0);
       const linked = linkSheets(get, id, expr, undefined, undefined, target);
@@ -220,7 +220,7 @@ export function createComputedColumnsSlice(set: SliceSet, get: SliceGet): Comput
         return true;
       }
       const name = patch.name?.trim() || current.name;
-      const expr = patch.expr === undefined ? current.expr : resolvedNames(patch.expr, ds.data.labels, get);
+      const expr = patch.expr === undefined ? current.expr : resolvedNames(patch.expr, ds.data.labels, get, ds.columnProps);
       if (expr === null) return false;
       // An unchanged formula keeps its links; an edited one is re-linked,
       // each name it already used staying on the worksheet it was bound to.

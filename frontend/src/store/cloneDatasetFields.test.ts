@@ -9,7 +9,7 @@ describe("the copy of a worksheet (Duplicate, Duplicate sheet)", () => {
   it("keeps every setting of how the sheet is shown", () => {
     const src = {
       id: "a", name: "A", data: DATA,
-      hiddenCols: [1], frozenCols: 2, frozenRows: 3, columnProps: { 0: { width: 90 } }, channelTypes: { 0: "numeric" }, notes: "n", tags: ["t"],
+      hiddenCols: [1], frozenCols: 2, frozenRows: 3, labelRows: ["longName", "param:T"], columnProps: { 0: { width: 90 } }, channelTypes: { 0: "numeric" }, notes: "n", tags: ["t"],
     } as unknown as Dataset;
     const copy = cloneDatasetFields(src, "b", "B");
     expect(copy).toEqual({ ...src, id: "b", name: "B" });

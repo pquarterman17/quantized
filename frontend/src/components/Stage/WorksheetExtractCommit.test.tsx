@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataStruct } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import Worksheet from "./Worksheet";
+import { addCondition } from "./worksheet/filterBarTestkit";
 
 vi.mock("../../lib/api", () => ({ applyCorrections: vi.fn(), uploadFile: vi.fn() }));
 vi.mock("../../lib/api/statsDescriptive", () => ({ statsDescriptive: vi.fn(async () => ({ mean: 0, std: 0, min: 0, max: 0, median: 0, N: 0 })) }));
@@ -22,8 +23,7 @@ beforeEach(() => {
 });
 
 const extract = () => {
-  fireEvent.change(screen.getByLabelText("filter column"), { target: { value: "0" } });
-  fireEvent.change(screen.getByLabelText("filter value"), { target: { value: "15" } });
+  addCondition("0", "15");
   fireEvent.click(screen.getByRole("button", { name: /Extract/ }));
 };
 
@@ -46,8 +46,7 @@ describe("Extract rows through the result contract", () => {
     render(<Worksheet />);
     extract();
     act(() => useApp.getState().setActive("d1"));
-    fireEvent.change(screen.getByLabelText("filter column"), { target: { value: "0" } });
-    fireEvent.change(screen.getByLabelText("filter value"), { target: { value: "15" } });
+    addCondition("0", "15");
     fireEvent.click(screen.getByRole("button", { name: /Extract/ }));
     expect(useApp.getState().datasets).toHaveLength(2);
     expect(useApp.getState().analysisResults).toHaveLength(1);
