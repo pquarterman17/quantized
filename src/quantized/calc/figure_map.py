@@ -25,6 +25,7 @@ from mpl_toolkits.mplot3d import Axes3D  # noqa: F401  (registers the 3d project
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.figure_cell_labels import check_cell_labels, draw_cell_labels
+from quantized.calc.figure_clabel import label_contours as clabel_kept
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_map3d import (
     MAX_SCATTER_POINTS,
@@ -463,7 +464,7 @@ def _draw(
             return ax.tricontourf(tri, z, levels=lv, cmap=cmap)
         cs = ax.tricontour(tri, z, levels=lv, cmap=cmap)
         if label_contours:
-            ax.clabel(cs, inline=True, fontsize=7, fmt="%.3g")
+            clabel_kept(ax, cs, inline=True, fontsize=7, fmt="%.3g")
         return cs
 
     if kind == "heatmap":
@@ -478,7 +479,7 @@ def _draw(
             return ax.contourf(x, y, z, levels=lv, cmap=cmap)
         cs = ax.contour(x, y, z, levels=lv, cmap=cmap)
         if label_contours:
-            ax.clabel(cs, inline=True, fontsize=7, fmt="%.3g")
+            clabel_kept(ax, cs, inline=True, fontsize=7, fmt="%.3g")
         return cs
 
     # 3-D kinds (the camera is set once, by set_view, after drawing)

@@ -25,6 +25,8 @@ from matplotlib.cm import ScalarMappable
 from matplotlib.colors import BoundaryNorm, Colormap, ListedColormap, Normalize, TwoSlopeNorm
 from numpy.typing import NDArray
 
+from quantized.calc.figure_clabel import label_contours
+
 __all__ = ["band_bar_kwargs", "draw_look_contours", "look_contour", "style_band_bar"]
 
 _TIER_SCALE = {0: 0.5, 1: 1.0, 2: 2.0}
@@ -96,7 +98,8 @@ def draw_look_contours(
         if texts:
             keep = [i for i, t in enumerate(texts) if t]
             if keep:
-                ax.clabel(
+                label_contours(
+                    ax,
                     cs,
                     levels=[float(levels[i]) for i in keep],
                     fmt={float(levels[i]): str(texts[i]) for i in keep},
