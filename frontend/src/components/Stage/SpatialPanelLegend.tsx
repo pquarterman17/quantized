@@ -48,6 +48,7 @@ export default function SpatialPanelLegend({
   // An empty label has no row, as in PlotLegend and the export's legend.
   const entries = allEntries.filter((entry) => entry.label !== "");
   const ref = useRef<HTMLDivElement>(null);
+  const seen = useRef("");
   // an Origin legend that starts inside the plot frame and runs over its edge is drawn moved back inside (drawing only)
   useLayoutEffect(() => {
     const el = ref.current;
@@ -62,10 +63,17 @@ export default function SpatialPanelLegend({
       const dx = shiftInto(b.left, b.width, f.left + NOTE_PAD_PX, f.right - NOTE_PAD_PX);
       const dy = shiftInto(b.top, b.height, f.top + NOTE_PAD_PX, f.bottom - NOTE_PAD_PX);
       if (dx || dy) el.style.translate = `${dx}px ${dy}px`;
+      // the plot's notes keep clear of this legend: they are drawn again once it stands (or moves)
+      const key = `${b.left}${b.top}${b.width}${b.height}${dx}${dy}`;
+      if (key !== seen.current) {
+        seen.current = key;
+        layer.parentElement?.parentElement?.querySelectorAll(".uplot").forEach((e) => (e as { qzPlot?: { redraw(r?: boolean): void } }).qzPlot?.redraw(false)); // any panel under this one too
+      }
     };
     run();
     const ro = new ResizeObserver(run);
     ro.observe(layer);
+    ro.observe(el);
     return () => ro.disconnect();
   });
   if (!title && entries.length === 0) return null;

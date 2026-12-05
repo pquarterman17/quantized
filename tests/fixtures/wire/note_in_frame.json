@@ -120,5 +120,118 @@
     0.5
    ]
   }
+ ],
+ "settle": [
+  {
+   "name": "Graph27: a moved note and the legend in one corner",
+   "box": [
+    170,
+    10,
+    22,
+    15
+   ],
+   "obstacles": [
+    [
+     150,
+     5,
+     45,
+     40
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "expect": [
+    170,
+    48
+   ]
+  },
+  {
+   "name": "clear of every box: stays",
+   "box": [
+    10,
+    10,
+    22,
+    15
+   ],
+   "obstacles": [
+    [
+     150,
+     5,
+     45,
+     40
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "expect": [
+    10,
+    10
+   ]
+  },
+  {
+   "name": "below is taken by a second note: goes beside the legend",
+   "box": [
+    170,
+    10,
+    22,
+    15
+   ],
+   "obstacles": [
+    [
+     150,
+     5,
+     45,
+     40
+    ],
+    [
+     150,
+     46,
+     50,
+     50
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "expect": [
+    125,
+    10
+   ]
+  },
+  {
+   "name": "no place at all: null (the note stays where Origin put it)",
+   "box": [
+    5,
+    5,
+    190,
+    90
+   ],
+   "obstacles": [
+    [
+     90,
+     40,
+     20,
+     20
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "expect": null
+  }
  ]
 }

@@ -14,7 +14,14 @@ from __future__ import annotations
 import math
 from typing import Any
 
-__all__ = ["MIN_PX", "keep_in_frame", "keep_notes_in_frame", "mark_corner_note", "shift_into"]
+__all__ = [
+    "MIN_PX",
+    "keep_in_frame",
+    "keep_notes_in_frame",
+    "mark_corner_note",
+    "settle_box",
+    "shift_into",
+]
 
 MIN_PX = 6.0  # the smallest text size (CSS px) a note is shrunk to
 _EPS = 0.5
@@ -57,12 +64,64 @@ def keep_in_frame(
     return (dx, dy, k) if (dx or dy or k < 1.0) else None
 
 
+Box = tuple[float, float, float, float]  # left, top, width, height (y down)
+
+
+def _hits(a: Box, b: Box) -> bool:
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def settle_box(
+    box: Box, edge: Box, obstacles: list[Box], pad: float = 0.0
+) -> tuple[float, float] | None:
+    """Where ``box`` (already moved into ``edge``) stands when it must also keep clear of
+    ``obstacles`` (a legend, other notes): itself when it meets none; else the nearest place beside
+    the obstacle it meets (left, right, above, below) that is inside the frame less ``pad`` and
+    clear of all of them; else ``None``. A move never creates a new overlap."""
+    hit = [o for o in obstacles if _hits(box, o)]
+    if not hit:
+        return (box[0], box[1])
+    w, h = box[2], box[3]
+    tries: list[tuple[float, float]] = []
+    for o in hit:
+        tries += [
+            (o[0] - w - pad, box[1]),
+            (o[0] + o[2] + pad, box[1]),
+            (box[0], o[1] - h - pad),
+            (box[0], o[1] + o[3] + pad),
+        ]
+    f = (edge[0] + pad, edge[1] + pad, edge[2] - 2 * pad, edge[3] - 2 * pad)
+    ok = [
+        t
+        for t in tries
+        if t[0] >= f[0] - 0.01
+        and t[1] >= f[1] - 0.01
+        and t[0] + w <= f[0] + f[2] + 0.01
+        and t[1] + h <= f[1] + f[3] + 0.01
+        and not any(_hits((t[0], t[1], w, h), o) for o in obstacles)
+    ]
+    ok.sort(key=lambda t: math.hypot(t[0] - box[0], t[1] - box[1]))
+    return ok[0] if ok else None
+
+
+def _top_down(box: Any, frame: Any) -> Box:
+    return (float(box.x0), float(frame.y1 - box.y1), float(box.width), float(box.height))
+
+
 def keep_notes_in_frame(fig: Any) -> int:
-    """Move every tagged note of ``fig`` that crosses its axes' frame; returns how many moved."""
+    """Move every tagged note of ``fig`` that crosses its axes' frame, then keep each clear of the
+    legend and of the other notes: beside them, else the LEGEND moves clear (inside its frame),
+    else the note goes back where Origin put it (counted in ``fig._qz_notes_refused``). Returns
+    how many notes moved."""
     renderer = fig.canvas.get_renderer()
+    pad = PAD_PT * fig.dpi / 72.0
+    scale = 72.0 / fig.dpi
     moved = 0
+    refused = 0
     for ax in fig.axes:
         frame = ax.get_window_extent(renderer)
+        edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
+        done: list[tuple[Any, tuple[float, float], float, Box]] = []  # note, xyann, size, box
         for note in ax.texts:
             if not getattr(note, "_qz_corner", False) or not note.get_visible():
                 continue
@@ -71,18 +130,41 @@ def keep_notes_in_frame(fig: Any) -> int:
                 continue
             size = float(note.get_fontsize())
             fit = keep_in_frame(
-                (box.x0, frame.y1 - box.y1, box.width, box.height),
-                (frame.x0, 0.0, frame.width, frame.height),
-                size * 96.0 / 72.0,
-                PAD_PT * fig.dpi / 72.0,
+                _top_down(box, frame), edge, size * 96.0 / 72.0, pad
             )
             if fit is None:
                 continue
             dx, dy, k = fit
+            before = (tuple(note.xyann), size)
             if k < 1.0:
                 note.set_fontsize(size * k)
             x0, y0 = note.xyann
-            scale = 72.0 / fig.dpi
             note.xyann = (x0 + dx * scale, y0 - dy * scale)  # y of the box is DOWN, the offset UP
+            done.append((note, before[0], size, _top_down(note.get_window_extent(renderer), frame)))
+        legend = ax.get_legend()
+        for note, old_xy, old_size, mine in done:
+            others = [d[3] for d in done if d[0] is not note]
+            legend_box: Box | None = None
+            if legend is not None and legend.get_visible():
+                legend_box = _top_down(legend.get_window_extent(renderer), frame)
+            obstacles = others + ([legend_box] if legend_box else [])
+            at = settle_box(mine, edge, obstacles, pad)
+            if at is None and legend_box is not None:  # rule 2: the legend moves clear of the note
+                lg = settle_box(legend_box, edge, others + [mine], pad)
+                if lg is not None:
+                    gx, gy = lg[0] - frame.x0, frame.y1 - (lg[1] + legend_box[3])
+                    legend.set_bbox_to_anchor((0, 0, 1, 1), transform=ax.transAxes)
+                    legend.set_loc((gx / frame.width, gy / frame.height))
+                    at = (mine[0], mine[1])
+            if at is None:  # rule 3: where Origin put it
+                note.xyann = old_xy
+                note.set_fontsize(old_size)
+                refused += 1
+                continue
+            ddx, ddy = at[0] - mine[0], at[1] - mine[1]
+            if ddx or ddy:
+                x0, y0 = note.xyann
+                note.xyann = (x0 + ddx * scale, y0 - ddy * scale)
             moved += 1
+    fig._qz_notes_refused = refused
     return moved

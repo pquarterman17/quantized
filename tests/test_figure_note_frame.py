@@ -11,7 +11,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytest
 
-from quantized.calc.figure_note_frame import keep_in_frame, keep_notes_in_frame
+from quantized.calc.figure_note_frame import (
+    keep_in_frame,
+    keep_notes_in_frame,
+    settle_box,
+)
 from quantized.calc.figure_notes import apply_annotations
 
 FX = json.loads((Path(__file__).parent / "fixtures/wire/note_in_frame.json").read_text("utf8"))
@@ -51,3 +55,26 @@ def test_note_that_fits_or_starts_outside_is_untouched() -> None:
     assert keep_notes_in_frame(fig) == 0
     fig2, _ = _axes_with_note(-0.2)  # its corner is below the frame: where Origin put it
     assert keep_notes_in_frame(fig2) == 0
+
+
+@pytest.mark.parametrize("case", FX["settle"], ids=lambda c: c["name"])
+def test_settle_wire_cases(case: dict) -> None:
+    got = settle_box(
+        tuple(case["box"]), tuple(case["frame"]), [tuple(o) for o in case["obstacles"]], FX["pad"]
+    )
+    assert (list(got) if got else None) == case["expect"]
+
+
+def test_a_note_and_the_legend_in_one_corner_do_not_overlap() -> None:
+    fig = plt.figure(figsize=(3, 1.6), dpi=100)
+    ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.plot([0, 1], [0, 1], label="40 Oe")
+    ax.legend(loc="upper right")
+    apply_annotations(fig, ax, [{"x": 0.9, "y": 0.995, "text": "Air", "corner": True}], 10.0)
+    fig.canvas.draw()
+    keep_notes_in_frame(fig)
+    r = fig.canvas.get_renderer()
+    assert not ax.texts[0].get_window_extent(r).overlaps(ax.get_legend().get_window_extent(r))
+    assert getattr(fig, "_qz_notes_refused", 0) == 0

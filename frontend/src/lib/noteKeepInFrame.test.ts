@@ -50,3 +50,16 @@ describe("annotationLayout: an imported corner note over the frame edge", () => 
     expect(annotationLayout(u(10), note("figann-x-0-0"), "12px monospace")!.py).toBe(10);
   });
 });
+
+import { settleBox } from "./noteKeepInFrame";
+
+describe("settleBox: a moved note never lands on a legend or another note (shared wire cases)", () => {
+  const S = (FX as unknown as { settle: { name: string; box: number[]; frame: number[]; obstacles: number[][]; expect: number[] | null }[] }).settle;
+  for (const c of S) {
+    it(c.name, () => {
+      const got = settleBox(rect(c.box), rect(c.frame), c.obstacles.map(rect));
+      if (c.expect === null) expect(got).toBeNull();
+      else expect([got!.left, got!.top]).toEqual(c.expect);
+    });
+  }
+});
