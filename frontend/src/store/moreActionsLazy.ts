@@ -77,6 +77,15 @@ const KEYS = [
   // workbookTransfer
   "canPasteWorkbook",
   "duplicateWorkbook",
+  // reportsFigureDocs
+  "removeReport",
+  "renameReport",
+  "addFigureDoc",
+  "removeFigureDoc",
+  "renameFigureDoc",
+  "duplicateFigureDoc",
+  "openFigureDraft",
+  "openFigureDoc",
   // workspaceHydration
   "loadWorkspace",
   "clearAll",

@@ -3876,6 +3876,7 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     "/store/plotRecipeApplyLazy.ts",
     // SLICE 40: the load / Remove all bodies (a part of the same seam).
     "/store/workspaceHydrationRun.ts",
+    "/store/reportsFigureDocsRun.ts",
   ];
 
   /** The eager chunk's module set, computed the way Rollup computes it: walk
