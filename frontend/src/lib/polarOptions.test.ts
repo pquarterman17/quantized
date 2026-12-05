@@ -4,6 +4,7 @@ import { angleLabel, polarCaption, polarWire, radiusPlace, readPolarOptions, res
 import { niceTicks } from "./niceTicks";
 import { radiusNorm } from "./polar";
 import { sanitizePlotView } from "./plotview";
+import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
 
 describe("readPolarOptions: a saved value is validated when it is read", () => {
   it("keeps a well-formed set", () => {
@@ -12,7 +13,7 @@ describe("readPolarOptions: a saved value is validated when it is read", () => {
     expect(readPolarOptions({ rLabelAt: "off" })).toEqual({ rLabelAt: "off" });
   });
   it("drops every field that is the wrong type, out of range or an unknown word", () => {
-    const bad = { clockwise: "yes", zero: 400, step: 0, rFrom: "1", rTo: Infinity, rStep: -1, rLog: 1, rLabelAt: "side", unit: "rad" };
+    const bad = { clockwise: "yes", zero: 400, step: 0, rFrom: "1", rTo: Infinity, rStep: -1, rLog: 1, rLabelAt: "side", unit: "turns", labelUnit: 1 };
     expect(readPolarOptions(bad)).toEqual({});
     expect(readPolarOptions(null)).toEqual({});
     expect(readPolarOptions([1])).toEqual({});
@@ -22,8 +23,9 @@ describe("readPolarOptions: a saved value is validated when it is read", () => {
     expect(readPolarOptions({ rFrom: 5, rTo: 5 })).toEqual({ rFrom: 5 });
     expect(readPolarOptions({ zero: 0, step: 45, rLabelAt: 90, clockwise: false })).toEqual({});
   });
-  it("the angle's unit is not a saved option (an older release would read radians as degrees)", () => {
-    expect(readPolarOptions({ unit: "rad" })).toEqual({});
+  it("the angle's unit and the label unit are saved options; any other word is dropped", () => {
+    expect(readPolarOptions({ unit: "rad", labelUnit: "rad" })).toEqual({ unit: "rad", labelUnit: "rad" });
+    expect(readPolarOptions({ unit: "deg", labelUnit: "gon" })).toEqual({});
   });
   it("survives the workspace sanitizer untouched and a non-object is dropped there", () => {
     expect(sanitizePlotView({ polar: { zero: 90 } }).polar).toEqual({ zero: 90 });
@@ -76,5 +78,24 @@ describe("resolvePolar", () => {
   });
   it("spoke labels", () => {
     expect(angleLabel(270)).toBe("270°");
+  });
+});
+
+describe("radianLabel", () => {
+  it("names an angle as a fraction of pi where a denominator up to 12 does, else in radians to 3 digits", () => {
+    const l = (d: number) => angleLabel(d, true);
+    expect([0, 30, 45, 60, 90, 120, 135, 180, 270, 330].map(l)).toEqual(["0", "π/6", "π/4", "π/3", "π/2", "2π/3", "3π/4", "π", "3π/2", "11π/6"]);
+    expect([22.5, 36, 15].map(l)).toEqual(["π/8", "π/5", "π/12"]);
+    expect([10, 1, 5].map(l)).toEqual(["0.175", "0.0175", "0.0873"]);
+    expect(angleLabel(45)).toBe("45°");
+  });
+});
+
+describe("the radian unit and the file version", () => {
+  const view = (polar: unknown) => ({ plotWindows: [{ view: { seriesStyles: {}, yFmt: {}, polar } }] });
+  it("a radian angle column needs the v11 rung; the label unit alone and the other options do not", () => {
+    expect(featuresV046Rc3WouldDrop(view({ unit: "rad", step: 30 }))).toEqual(["PolarOptions.unit=rad"]);
+    expect(featuresV046Rc3WouldDrop(view({ labelUnit: "rad", zero: 90, clockwise: true }))).toEqual([]);
+    expect(featuresV046Rc3WouldDrop(view({ unit: "deg" }))).toEqual([]);
   });
 });

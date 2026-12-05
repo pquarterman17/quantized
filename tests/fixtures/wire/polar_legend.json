@@ -1,0 +1,806 @@
+{
+  "cases": [
+    {
+      "name": "the legend as it always was: auto, outside right of the circle",
+      "screen": {
+        "place": "out",
+        "rows": [
+          "R1 (V)",
+          "R2",
+          "R3 (A)"
+        ],
+        "title": null,
+        "columns": null
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            60,
+            120,
+            180,
+            240,
+            300
+          ],
+          "values": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              2.5,
+              2.6666666666666665
+            ],
+            [
+              3,
+              3,
+              2.3333333333333335
+            ],
+            [
+              4,
+              3.5,
+              2
+            ],
+            [
+              5,
+              4,
+              1.6666666666666667
+            ],
+            [
+              6,
+              4.5,
+              1.3333333333333333
+            ]
+          ],
+          "labels": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "units": [
+            "V",
+            "",
+            "A"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "r_lim": [
+            1,
+            6
+          ],
+          "r_ticks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "polar"
+      }
+    },
+    {
+      "name": "one curve still has its legend",
+      "screen": {
+        "place": "out",
+        "rows": [
+          "R2"
+        ],
+        "title": null,
+        "columns": null
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            60,
+            120,
+            180,
+            240,
+            300
+          ],
+          "values": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              2.5,
+              2.6666666666666665
+            ],
+            [
+              3,
+              3,
+              2.3333333333333335
+            ],
+            [
+              4,
+              3.5,
+              2
+            ],
+            [
+              5,
+              4,
+              1.6666666666666667
+            ],
+            [
+              6,
+              4.5,
+              1.3333333333333333
+            ]
+          ],
+          "labels": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "units": [
+            "V",
+            "",
+            "A"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          1
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "r_lim": [
+            2,
+            4.5
+          ],
+          "r_ticks": [
+            2,
+            2.5,
+            3,
+            3.5,
+            4,
+            4.5
+          ],
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "polar"
+      }
+    },
+    {
+      "name": "the legend switched off",
+      "screen": null,
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            60,
+            120,
+            180,
+            240,
+            300
+          ],
+          "values": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              2.5,
+              2.6666666666666665
+            ],
+            [
+              3,
+              3,
+              2.3333333333333335
+            ],
+            [
+              4,
+              3.5,
+              2
+            ],
+            [
+              5,
+              4,
+              1.6666666666666667
+            ],
+            [
+              6,
+              4.5,
+              1.3333333333333333
+            ]
+          ],
+          "labels": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "units": [
+            "V",
+            "",
+            "A"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "r_lim": [
+            1,
+            6
+          ],
+          "r_ticks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "grid": true,
+          "legend": {
+            "show": false
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "polar"
+      }
+    },
+    {
+      "name": "a corner of the frame, and a title",
+      "screen": {
+        "place": "sw",
+        "rows": [
+          "R1 (V)",
+          "R2",
+          "R3 (A)"
+        ],
+        "title": "Runs",
+        "columns": null
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            60,
+            120,
+            180,
+            240,
+            300
+          ],
+          "values": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              2.5,
+              2.6666666666666665
+            ],
+            [
+              3,
+              3,
+              2.3333333333333335
+            ],
+            [
+              4,
+              3.5,
+              2
+            ],
+            [
+              5,
+              4,
+              1.6666666666666667
+            ],
+            [
+              6,
+              4.5,
+              1.3333333333333333
+            ]
+          ],
+          "labels": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "units": [
+            "V",
+            "",
+            "A"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "r_lim": [
+            1,
+            6
+          ],
+          "r_ticks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "lower left",
+            "title": "Runs"
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "polar"
+      }
+    },
+    {
+      "name": "a position on the frame",
+      "screen": {
+        "place": "free",
+        "rows": [
+          "R1 (V)",
+          "R2",
+          "R3 (A)"
+        ],
+        "title": null,
+        "columns": null
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            60,
+            120,
+            180,
+            240,
+            300
+          ],
+          "values": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              2.5,
+              2.6666666666666665
+            ],
+            [
+              3,
+              3,
+              2.3333333333333335
+            ],
+            [
+              4,
+              3.5,
+              2
+            ],
+            [
+              5,
+              4,
+              1.6666666666666667
+            ],
+            [
+              6,
+              4.5,
+              1.3333333333333333
+            ]
+          ],
+          "labels": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "units": [
+            "V",
+            "",
+            "A"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "r_lim": [
+            1,
+            6
+          ],
+          "r_ticks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "axes",
+            "anchor": [
+              0.1,
+              0.2
+            ]
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "polar"
+      }
+    },
+    {
+      "name": "a rename, a row left out and the legend's own order",
+      "screen": {
+        "place": "out",
+        "rows": [
+          "R3 (A)",
+          "second"
+        ],
+        "title": null,
+        "columns": null
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            60,
+            120,
+            180,
+            240,
+            300
+          ],
+          "values": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              2.5,
+              2.6666666666666665
+            ],
+            [
+              3,
+              3,
+              2.3333333333333335
+            ],
+            [
+              4,
+              3.5,
+              2
+            ],
+            [
+              5,
+              4,
+              1.6666666666666667
+            ],
+            [
+              6,
+              4.5,
+              1.3333333333333333
+            ]
+          ],
+          "labels": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "units": [
+            "V",
+            "",
+            "A"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "r_lim": [
+            1,
+            6
+          ],
+          "r_ticks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "rows": [
+              2,
+              1,
+              0
+            ],
+            "hide": [
+              0
+            ]
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "legend": "second",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "polar"
+      }
+    },
+    {
+      "name": "two columns of rows in a bold font",
+      "screen": {
+        "place": "out",
+        "rows": [
+          "R1 (V)",
+          "R2",
+          "R3 (A)"
+        ],
+        "title": null,
+        "columns": [
+          2,
+          1
+        ]
+      },
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            60,
+            120,
+            180,
+            240,
+            300
+          ],
+          "values": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              2,
+              2.5,
+              2.6666666666666665
+            ],
+            [
+              3,
+              3,
+              2.3333333333333335
+            ],
+            [
+              4,
+              3.5,
+              2
+            ],
+            [
+              5,
+              4,
+              1.6666666666666667
+            ],
+            [
+              6,
+              4.5,
+              1.3333333333333333
+            ]
+          ],
+          "labels": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "units": [
+            "V",
+            "",
+            "A"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "polar": {
+          "theta_unit": "deg",
+          "theta_direction": "ccw",
+          "theta_zero": "E",
+          "r_lim": [
+            1,
+            6
+          ],
+          "r_ticks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "bold": true,
+            "columns": 2
+          }
+        },
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "filename": "polar"
+      }
+    }
+  ]
+}

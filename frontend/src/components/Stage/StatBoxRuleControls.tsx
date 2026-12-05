@@ -47,7 +47,7 @@ export default function StatBoxRuleControls({ rule, setMarks }: { rule: BoxRule 
         quartiles
         <Select aria-label="box quartile rule" options={QUARTILES} value={rule?.quantile ?? "linear"} onChange={(e) => put({ ...rule, quantile: e.target.value as BoxQuantile })} />
       </label>
-      <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }} title="The box edges, as percentiles: the box, the IQR the whiskers are measured from and the outliers follow them. The line inside stays the median.">
+      <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }} title="The box edges as percentiles: the whiskers and the outliers are measured from them, the median line stays">
         box
         <Select
           aria-label="box edges"
