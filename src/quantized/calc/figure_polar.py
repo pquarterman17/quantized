@@ -64,6 +64,8 @@ DIRECTIONS = ("ccw", "cw")
 _ZERO_SCREEN_DEG = {"E": 0.0, "N": 90.0, "W": 180.0, "S": 270.0}
 SPOKE_STEP_DEG = 45.0
 # The canvas' ring-label format (PolarStageCore's `fmt`: 4 significant digits).
+#: Points between the circle and the angle numbers (matplotlib's own pad is 6).
+ANGLE_PAD_PT = 10.0
 CENTRE_LABEL_FMT = "{:.4g}"
 # The canvas' caption under the plot (PolarStageCore's `draw`).
 DEFAULT_CAPTION = "angle (\N{DEGREE SIGN})  \N{MIDDLE DOT}  radius = value"
@@ -284,6 +286,9 @@ def render_polar_figure(
             spokes,
             [radian_label(d) if label_unit == "rad" else f"{d:g}\N{DEGREE SIGN}" for d in spokes],
         )
+        # the angle numbers stand clear of the circle: at the 45-degree spokes the corner of a
+        # label's box reaches in by 1 to 3 pt at matplotlib's own pad
+        ax.tick_params(axis="x", pad=ANGLE_PAD_PT)
         ax.grid(grid)
         if title:
             ax.set_title(safe_mathtext_label(title))

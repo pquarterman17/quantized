@@ -264,7 +264,7 @@ type Frac = (x: number) => number;
  *  the two labels (+1), so labels never touch. Mirrors `_select` in Python. */
 function selectTicks(top: TopAxis, valid: [number, number], values: [number, number], levels: number[], span: number, typed: boolean, fr: Frac): TopTick[] {
   const [lo, hi] = valid;
-  const decimals = top.digits ?? (typed ? stepPlaces(levels[0]) : stepDecimals(levels[levels.length - 1]));
+  const decimals = top.digits ?? (typed ? stepPlaces(levels[0]) : Math.max(...levels.map(stepDecimals)) /* every step in play, so 0.25 never reads 0.2 */);
   const ranked = new Map<number, number>();
   levels.forEach((step, rank) => {
     for (let k = Math.ceil(Math.min(...values) / step - 1e-9); k <= Math.floor(Math.max(...values) / step + 1e-9); k++) {

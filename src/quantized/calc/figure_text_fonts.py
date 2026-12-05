@@ -63,6 +63,7 @@ def _style(artist: Any, entry: Mapping[str, Any]) -> None:
     size = entry.get("size")
     if size is not None:
         artist.set_fontsize(float(size))
+        artist._qz_user_size = True  # the title fit (figure_title_fit) only wraps a set size
     if entry.get("bold"):
         artist.set_fontweight("bold")
     if entry.get("italic"):

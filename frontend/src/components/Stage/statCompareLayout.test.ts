@@ -142,6 +142,14 @@ describe("bar", () => {
     const m = layoutComparisons(bar, result([pair(0, 2, 0.001)]), [0, 1, 2]);
     expect(m.brackets[0].y).toBeGreaterThan(tops[2]);
   });
+
+  it("a bracket clears the n= caption of a bar with the plain look, and not when the captions are off", () => {
+    const tops = groupTops(bar as CategoricalDraw);
+    const shown = layoutComparisons(bar, result([pair(0, 2, 0.001)]), [0, 1, 2]);
+    const hidden = layoutComparisons({ ...bar, showN: false }, result([pair(0, 2, 0.001)]), [0, 1, 2]);
+    expect(shown.brackets[0].y).toBeGreaterThan(hidden.brackets[0].y);
+    expect(shown.brackets[0].y - tops[2]).toBeGreaterThan(hidden.brackets[0].y - tops[2]);
+  });
 });
 
 describe("painting and the export wire", () => {

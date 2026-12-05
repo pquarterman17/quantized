@@ -41,7 +41,7 @@ from quantized.calc.figure_legend_order import (
 from quantized.calc.figure_origin_page import finish_origin, parse_origin_figure, prepare
 from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides
 from quantized.calc.figure_paint_order import CurveOrder
-from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes, typed_text
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_step import drawstyle as step_drawstyle
 from quantized.calc.figure_styles import FigureStyle, figure_style
@@ -362,7 +362,7 @@ def _render_impl(
     if has_y2 and x_breaks:
         which = "y2_keys" if any(y2_mask_list) else "y_axes"  # name what the request carried
         raise ValueError(f"{which} is not supported together with x_breaks")
-    with render_scope(rc):
+    with render_scope(rc), typed_text(ov, pg):
         # Rich-text labels (GOTO #5): valid $...$ mathtext passes through to
         # matplotlib untouched; INVALID mathtext is de-mathed here so it
         # renders literally instead of raising inside savefig (an export
