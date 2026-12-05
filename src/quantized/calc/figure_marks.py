@@ -46,7 +46,6 @@ from quantized.calc.figure_connect import (
 )
 from quantized.calc.figure_connect_stroke import stroke_with_curve
 from quantized.calc.figure_drop_look import keeps, linestyle, read_drop_look
-from quantized.calc.figure_edge_marks import whole_at_frame
 from quantized.calc.figure_hist import draw_hist
 from quantized.calc.figure_line_alpha import apply_line_alpha
 from quantized.calc.figure_line_style import apply_line_style
@@ -102,8 +101,6 @@ def draw_marked_series(
     host = getattr(ax, "real", ax)  # a turned plot's real Axes holds the artists
     before = len(host.collections)
     artist, color = _draw_marked(ax, xv, yv, label, kw, spec, bars=bars)
-    if hasattr(artist, "get_markevery"):
-        whole_at_frame(artist)  # a symbol on the frame is whole, as on the canvas
     for drawn in [artist, *host.collections[before:]]:  # the line, and any size-by scatter
         tag_overlay(drawn, spec)
     if spec and spec.get("stack_total"):
