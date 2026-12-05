@@ -65,7 +65,8 @@ class ExportLooks:
     cols: Mapping[int, ExportLook] = field(default_factory=dict)
     rows: Mapping[int, ExportLook] = field(default_factory=dict)
     cells: Mapping[tuple[int, int], ExportLook] = field(default_factory=dict)
-    #: Merged blocks ``(first_row, first_col, last_row, last_col)``, 0-based exported data coordinates
+    #: Merged blocks ``(first_row, first_col, last_row, last_col)``, 0-based exported data
+    #: coordinates
     #: (``.xlsx`` merges them: Excel keeps only the first cell's value in a merged range).
     merges: Sequence[tuple[int, int, int, int]] = ()
 
@@ -74,8 +75,14 @@ class ExportLooks:
 
     def check(self, n_rows: int, n_cols: int) -> None:
         for r0, c0, r1, c1 in self.merges:
-            if not (0 <= r0 <= r1 < n_rows and 0 <= c0 <= c1 < n_cols and (r1 - r0 + 1) * (c1 - c0 + 1) >= 2):
-                raise ValueError("a merged block points outside the table or holds fewer than two cells")
+            if not (
+                0 <= r0 <= r1 < n_rows
+                and 0 <= c0 <= c1 < n_cols
+                and (r1 - r0 + 1) * (c1 - c0 + 1) >= 2
+            ):
+                raise ValueError(
+                    "a merged block points outside the table or holds fewer than two cells"
+                )
         for look in (*self.cols.values(), *self.rows.values(), *self.cells.values()):
             look.check()
         if any(not 0 <= c < n_cols for c in self.cols) or any(
@@ -152,7 +159,8 @@ def apply_looks(
 
 
 def apply_merges(ws: Any, looks: ExportLooks, first_row: int) -> None:
-    """Merge the blocks of ``looks`` in ``ws``. Called AFTER every cell is formatted: a merged range's
+    """Merge the blocks of ``looks`` in ``ws``. Called AFTER every cell is formatted: a merged
+    range's
     other cells are read-only to openpyxl, and Excel keeps only the first cell's value."""
     for r0, c0, r1, c1 in looks.merges:
         ws.merge_cells(

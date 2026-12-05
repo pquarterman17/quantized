@@ -1,5 +1,5 @@
-"""Merged cells in the Excel export (io/table_looks.py ``apply_merges``): the wire fixture the frontend
-also reads, a sheet without merges staying byte-identical, bounds, and the sidecar slicer."""
+"""Merged cells in the Excel export (io/table_looks.py ``apply_merges``): the wire fixture the
+frontend also reads, a sheet without merges staying byte-identical, bounds, and the slicer."""
 
 from __future__ import annotations
 
@@ -47,7 +47,9 @@ def test_a_sheet_without_merges_is_byte_identical() -> None:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             return z.read("xl/worksheets/sheet1.xml")
 
-    assert sheet_xml(_xlsx({"cols": [], "rows": [], "cells": [], "merges": []})) == sheet_xml(_xlsx(None))
+    assert sheet_xml(_xlsx({"cols": [], "rows": [], "cells": [], "merges": []})) == sheet_xml(
+        _xlsx(None)
+    )
 
 
 @pytest.mark.parametrize("merge", [[0, 0, 0, 0], [0, 0, 9, 0], [0, 0, 1, 5], [2, 0, 1, 0]])

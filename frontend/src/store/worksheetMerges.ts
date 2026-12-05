@@ -2,10 +2,9 @@
 // the looks: values, plots, fits and formulas never read a merge, so there is no `touchDataset`; only the private sidecar moves, in
 // ONE undo step. Refused on a re-derived sheet and deferred on a lazy (pending) book, as a cell edit is. Loaded with the pane.
 
-import { categoricalLevels } from "../lib/categorical";
+import { categoricalLevels, labelForCode } from "../lib/categorical";
 import { withEqualNeighbours, withMerge, withoutMerge, type MergeResult } from "../lib/cellMerges";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
-import { shownText } from "../components/Stage/worksheet/MergedCellBox";
 import { resolvePendingEdit } from "./pendingEdit";
 import { useApp } from "./useApp";
 
@@ -41,8 +40,13 @@ export function mergeEqualNeighbours(id: string, col: number): number {
     "merge equal neighbours",
     (m, ds) => {
       const levels = col >= 0 ? categoricalLevels(ds.data, col) : null;
-      const src = { time: ds.data.time, values: ds.data.values, catLevels: () => levels };
-      return withEqualNeighbours(m, col, ds.data.time.map((_, r) => (Number.isNaN((col < 0 ? ds.data.time[r] : ds.data.values[r]?.[col]) ?? Number.NaN) ? "" : shownText(src, col, r))));
+      // Equal means the same shown value: a level's name, else the stored number (a blank cell never merges).
+      const text = (r: number): string => {
+        const v = col < 0 ? ds.data.time[r] : ds.data.values[r]?.[col];
+        if (v === undefined || Number.isNaN(v)) return "";
+        return levels ? (labelForCode(levels, v) ?? "") : String(v);
+      };
+      return withEqualNeighbours(m, col, ds.data.time.map((_, r) => text(r)));
     },
     () => void mergeEqualNeighbours(id, col),
     (n) => `${n} block${n === 1 ? "" : "s"} of equal neighbours merged — display only, every cell keeps its value`,
