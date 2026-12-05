@@ -1,0 +1,18 @@
+{
+  "about": "Auto Y title of a figure whose series are split per level (a Color / Symbol encoding or a group column): the plotted CHANNELS name the axis, never the split series' own names or a grey (excluded) companion. Both legs read this table: frontend/src/lib/sharedAxisTitle.test.ts (the canvas rule) and tests/test_export_split_axis_title.py (the flat route and a figure-page panel).",
+  "dataset": {
+    "time": [0, 1, 2, 3, 4, 5],
+    "values": [[1, 5, 1, 2], [2, 6, 2, 1], [3, 7, 1, 2], [4, 8, 2, 1], [5, 9, 1, 2], [6, 10, 2, 1]],
+    "labels": ["Rxy", "Rxx", "sample", "T"],
+    "units": ["Ohm", "Ohm", "", "K"],
+    "metadata": {}
+  },
+  "cases": [
+    { "name": "one channel, symbol split", "y_keys": [0], "encoding": { "symbol_col": 2 }, "title": "Rxy (Ohm)" },
+    { "name": "one channel, colour gradient", "y_keys": [0], "encoding": { "gradient_col": 3 }, "title": "Rxy (Ohm)" },
+    { "name": "two channels of one unit", "y_keys": [0, 1], "encoding": { "symbol_col": 2 }, "title": "Rxy, Rxx (Ohm)" },
+    { "name": "one channel, group column", "y_keys": [0], "group_col": 2, "title": "Rxy (Ohm)" },
+    { "name": "two units, group column", "y_keys": [0, 3], "group_col": 2, "title": "Rxy (Ohm) / T (K)" },
+    { "name": "a greyed companion does not count", "y_keys": [0], "encoding": { "symbol_col": 2 }, "excluded_rows": [1], "grey_excluded": true, "title": "Rxy (Ohm)" }
+  ]
+}
