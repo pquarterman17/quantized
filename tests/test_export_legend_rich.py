@@ -1,4 +1,4 @@
-"""Colour, size, font and underline runs inside a legend row's text: screen == export, the BACKEND half.
+"""Colour, size, font and underline runs inside a legend row's text: screen == export (backend).
 
 ``frontend/src/lib/legendRichFixture.test.tsx`` pins, per case, the request the live Stage export
 sends (``text_fonts.legend.row_rich``) beside ``drawn``, the runs the canvas draws in each row.
@@ -44,11 +44,13 @@ def _figure(monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> tuple[Any,
 
 
 def _overlays(fig: Any) -> list[Any]:
-    return [a for a in fig.artists if type(a).__name__ == "RunsOverlay"]
+    return [a for a in fig.artists if type(a).__name__ == "_LegendRunsOverlay"]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_the_runs_are_the_canvas_runs(monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]) -> None:
+def test_the_runs_are_the_canvas_runs(
+    monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]
+) -> None:
     fig, _ = _figure(monkeypatch, case["request"])
     legend = fig.axes[0].get_legend()
     drawn_rows = case["drawn"]
@@ -99,3 +101,21 @@ def test_a_malformed_row_rich_is_refused() -> None:
     for bad in ({"x": "<u>a</u>"}, {"0": 5}, {"0": "x" * 601}, [1]):
         with pytest.raises(ValueError):
             validate_legend_look({"row_rich": bad})
+
+
+def test_a_legend_built_and_replaced_by_the_layout_draws_no_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A second axis builds its legend again: the first one's rows draw no stray runs."""
+    body = copy.deepcopy(CASES[1]["request"])
+    body["y2_keys"] = [1]
+    fig, _ = _figure(monkeypatch, body)
+    live = [
+        o
+        for o in _overlays(fig)
+        if o.legend is not None
+        and o.legend.axes is not None
+        and o.legend in o.legend.axes.get_children()
+    ]
+    assert len(live) == 1
+    assert live[0]._anchor.get_text() == "Fe film"

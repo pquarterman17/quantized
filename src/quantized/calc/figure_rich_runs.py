@@ -115,8 +115,12 @@ class RunsOverlay(Artist):
 
 
 def attach_runs(
-    anchor: Text, runs: list[Run], thick_is_height: bool = True, edge_align: bool = False
-) -> None:
+    anchor: Text,
+    runs: list[Run],
+    thick_is_height: bool = True,
+    edge_align: bool = False,
+    overlay_type: type[RunsOverlay] = RunsOverlay,
+) -> RunsOverlay:
     """Draw ``runs`` in place of ``anchor``'s text: the anchor keeps its plain text for the layout
     but is not drawn.
 
@@ -131,9 +135,10 @@ def attach_runs(
         reserve = max(s for _, s in sizes)
     else:
         reserve = sum(n * s for n, s in sizes) / sum(n for n, _ in sizes)
-    overlay = RunsOverlay(anchor, runs, base, edge_align)
+    overlay = overlay_type(anchor, runs, base, edge_align)
     anchor.set_fontsize(reserve)
     anchor.set_alpha(0.0)
     fig = figure_of(anchor)
     overlay.set_zorder(10)
     fig.add_artist(overlay)
+    return overlay
