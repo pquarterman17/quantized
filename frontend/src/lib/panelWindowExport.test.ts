@@ -1,0 +1,56 @@
+// "Export page" of a panel window (docs/panels_own_contract.md, step 6): the request is built from the SAME resolved cell the screen draws
+// (`cellPlotView`), in the grid the screen lays out, with no legend and the sheet's name as each panel's title.
+import { describe, expect, it } from "vitest";
+
+import { cellPlotView, resolvedCells } from "./panelCells";
+import { buildPanelWindowPage, panelWindowExportRefusal } from "./panelWindowExport";
+import { panelGridShape } from "./panelwindow";
+import type { Dataset } from "./types";
+
+const sheet = (id: string): Dataset => ({
+  id, name: `${id}.csv`,
+  data: { time: [1, 2, 3, 4], values: [[1, 4], [2, 3], [3, 2], [4, 1]], labels: ["u", "w"], units: ["V", "V"], metadata: {} },
+});
+const sheets = [sheet("a"), sheet("b"), sheet("c")];
+const win = {
+  id: "w9",
+  panel: {
+    datasetIds: ["a", "b", "c"], layout: "grid" as const,
+    cellViews: { "cell:b#0": { xLim: [2, 3] as [number, number], yLog: true, yAxisLabel: "Own", showGrid: false, seriesStyles: { 0: { color: "#ff0000" } }, seriesLabels: { 0: "Hot" } } },
+  },
+};
+
+const page = () => {
+  const { shown } = resolvedCells(win, sheets);
+  const views = shown.map((p, k) => ({ sheet: sheets[k], view: cellPlotView(p), row: p.row, col: p.col }));
+  return buildPanelWindowPage(win, views, panelGridShape("grid", 3), {});
+};
+
+describe("the page of a panel window", () => {
+  it("lays the cells out as the screen does and names each by its sheet, with no letters", () => {
+    const p = page();
+    expect([p.rows, p.cols]).toEqual([2, 2]);
+    expect(p.panels.map((x) => [x.row, x.col, x.title])).toEqual([[0, 0, "a.csv"], [0, 1, "b.csv"], [1, 0, "c.csv"]]);
+    expect(p.label_format).toBe("none");
+  });
+
+  it("carries a cell's own range, scale, title, grid and curve look, and leaves the others as the default view", () => {
+    const [a, b] = page().panels.map((x) => x.figure);
+    expect(b.overrides).toMatchObject({ x_lim: [2, 3], grid: false });
+    expect(b.y_scale).toBe("log");
+    expect(b.y_label).toBe("Own");
+    expect(JSON.stringify(b)).toContain("#ff0000");
+    expect(a.overrides?.x_lim).toBeUndefined();
+    expect(a.overrides?.y_log).toBeFalsy();
+  });
+
+  it("draws no legend: the screen's cell has none", () => {
+    for (const x of page().panels) expect(x.figure.overrides?.legend?.show).toBe(false);
+  });
+
+  it("refuses an overlay window and an empty one, with the reason", () => {
+    expect(panelWindowExportRefusal("overlay", 3)).toMatch(/overlay/);
+    expect(panelWindowExportRefusal("grid", 0)).toMatch(/no datasets/);
+    expect(panelWindowExportRefusal("grid", 2)).toBeNull();
+  });
+});
