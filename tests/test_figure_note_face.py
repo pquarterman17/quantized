@@ -1,4 +1,4 @@
-"""An imported note or legend that data or a tick crosses is drawn on a paper face; one nobody
+"""An imported note or legend that data or a tick crosses is drawn on a paper halo; one nobody
 crosses is not touched (``calc.figure_note_face``, ``calc.figure_ink_hits``)."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
-from quantized.calc.figure_note_face import FACE_ALPHA, face_notes
+from quantized.calc.figure_note_face import HALO_PT, face_notes
 from quantized.calc.figure_notes import apply_annotations
 
 
@@ -38,21 +38,22 @@ def _fig(note: dict[str, Any], *, symbols: bool, tick_in: float = 0.0) -> tuple[
 NOTE = {"x": 0.0, "y": 1.0, "text": "T = 1.3 K", "corner": True}
 
 
-def test_a_note_over_symbols_gets_the_paper_face() -> None:
+def test_a_note_over_symbols_gets_the_paper_halo() -> None:
     fig, ax = _fig(NOTE, symbols=True)
     assert marker_hits(fig, ax.texts[0].get_window_extent(fig.canvas.get_renderer())) == 1
     assert len(face_notes(fig)) == 1
-    patch = ax.texts[0].get_bbox_patch()
-    assert patch is not None and patch.get_alpha() == FACE_ALPHA
+    assert ax.texts[0].get_bbox_patch() is None  # a halo round the glyphs, never a box
+    (fx,) = ax.texts[0].get_path_effects()
+    assert fx._gc["linewidth"] == HALO_PT
 
 
 def test_a_note_nobody_crosses_is_not_touched() -> None:
     fig, ax = _fig(NOTE, symbols=False)
     assert face_notes(fig) == []
-    assert ax.texts[0].get_bbox_patch() is None
+    assert ax.texts[0].get_path_effects() == []
 
 
-def test_a_tick_mark_across_the_note_gives_it_the_face() -> None:
+def test_a_tick_mark_across_the_note_gives_it_the_halo() -> None:
     note = {"x": 0.05, "y": 0.55, "text": "T = 1.3 K", "corner": True}
     fig, ax = _fig(note, symbols=False, tick_in=40.0)  # a long inward tick at y = 0.5
     box = ax.texts[0].get_window_extent(fig.canvas.get_renderer())
@@ -60,7 +61,7 @@ def test_a_tick_mark_across_the_note_gives_it_the_face() -> None:
     assert len(face_notes(fig)) == 1
     short, ax2 = _fig(note, symbols=False, tick_in=2.0)
     assert face_notes(short) == []
-    assert ax2.texts[0].get_bbox_patch() is None
+    assert ax2.texts[0].get_path_effects() == []
 
 
 def test_a_note_with_a_frame_of_its_own_keeps_it() -> None:
@@ -100,5 +101,5 @@ def test_export_route_faces_a_crossed_note_and_leaves_a_free_one_alone(
     with_face = (_png(client, crossed), _png(client, free))
     monkeypatch.setattr(figure_render, "face_notes", lambda fig: [])
     without = (_png(client, crossed), _png(client, free))
-    assert not np.array_equal(with_face[0], without[0])  # the crossed note got its face
+    assert not np.array_equal(with_face[0], without[0])  # the crossed note got its halo
     assert np.array_equal(with_face[1], without[1])  # a note nobody crosses: the same pixels

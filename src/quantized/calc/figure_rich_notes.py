@@ -84,6 +84,7 @@ class NoteRunsOverlay(Artist):
             rotation_mode="anchor", ha="left", va="baseline", transform=IdentityTransform(),
         )
         child.set_figure(figure_of(self))
+        child.set_path_effects(self._anchor.get_path_effects())  # a halo of the note (note face)
         return child
 
     def draw(self, renderer: Any) -> None:

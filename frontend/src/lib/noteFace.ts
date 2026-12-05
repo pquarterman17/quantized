@@ -1,10 +1,10 @@
-// An imported note (an Origin text box without a box of its own) that data or a tick mark crosses is drawn on the plot's paper
-// colour at 0.82, as every legend is: its text stays readable. A note nobody crosses is drawn exactly as before. Drawing only: the
+// An imported note (an Origin text box without a box of its own) that data or a tick mark crosses gets a paper-coloured halo round its glyphs (a box would cut a peak's tip): its text stays readable and the data is hidden only at
+// the strokes. A note nobody crosses is drawn exactly as before. Drawing only: the
 // note keeps its place. The export does the same (`calc/figure_note_face.py`, symbols and ticks by `calc/figure_ink_hits.py`).
 import type uPlot from "uplot";
 import type { Box } from "./noteKeepInFrame";
 
-export const NOTE_FACE_ALPHA = 0.82;
+export const NOTE_HALO_PX = 4; // 3 pt: the stroke width the export gives the same note
 const MAX_POINTS = 3000; // points tested per series: a longer one is sampled (a segment still counts)
 
 /** The tick marks a plot's axes drew last, in canvas px, kept on the plot instance itself (it dies with the plot). */
@@ -53,13 +53,5 @@ export function noteCrossed(u: uPlot, box: Box): boolean {
   return false;
 }
 
-/** The face of a crossed imported note, drawn before its text. `box` is the note's text box (`annotationBox`). */
-export function drawNoteFace(ctx: CanvasRenderingContext2D, u: uPlot, box: Box, paper: string | undefined): void {
-  if (!paper || !(box.width > 0) || !noteCrossed(u, box)) return;
-  const pad = 2 * (devicePixelRatio || 1);
-  ctx.save();
-  ctx.globalAlpha = NOTE_FACE_ALPHA;
-  ctx.fillStyle = paper;
-  ctx.fillRect(box.left - pad, box.top - pad, box.width + 2 * pad, box.height + 2 * pad);
-  ctx.restore();
-}
+/** The halo colour of an imported note (its box `box`, canvas px): the paper colour when data or a tick crosses it, else undefined. */
+export const noteHalo = (u: uPlot, box: Box, paper: string | undefined): string | undefined => (paper && box.width > 0 && noteCrossed(u, box) ? paper : undefined);

@@ -1,4 +1,4 @@
-// An imported note that data or a tick mark crosses is drawn on the plot's paper colour at 0.82; one nobody crosses, and a note the user
+// An imported note that data or a tick mark crosses is drawn with a paper-coloured halo round its glyphs (never a box); one nobody crosses, and a note the user
 // wrote, is drawn exactly as before (the same canvas calls). The export twin is `tests/test_figure_note_face.py`.
 
 import { describe, expect, it } from "vitest";
@@ -18,6 +18,8 @@ function draw(id: string, ys: number[], opts: { frame?: boolean; ticks?: boolean
     measureText: (t: string) => ({ width: t.length * 6 }) as TextMetrics,
     fillText(...a: unknown[]) { calls.push(["text", ...a]); },
     fillRect(...a: unknown[]) { calls.push(["rect", ctx.fillStyle, ctx.globalAlpha, ...a]); },
+    strokeText(...a: unknown[]) { calls.push(["halo", ctx.strokeStyle, ctx.lineWidth, ...a]); },
+    lineJoin: "miter",
     strokeRect() {},
     fillStyle: "" as string, strokeStyle: "" as string, font: "", lineWidth: 1, globalAlpha: 1,
     textBaseline: "" as CanvasTextBaseline, textAlign: "left" as CanvasTextAlign,
@@ -37,13 +39,16 @@ function draw(id: string, ys: number[], opts: { frame?: boolean; ticks?: boolean
   return calls;
 }
 
-const faces = (c: Call[]) => c.filter((x) => x[0] === "rect");
+const faces = (c: Call[]) => c.filter((x) => x[0] === "halo");
 
-describe("the face of an imported note", () => {
-  it("is the paper colour at 0.82 when a curve passes through the note", () => {
-    const c = faces(draw("figann-a", Array(11).fill(9.8)));
-    expect(c).toHaveLength(1);
-    expect(c[0].slice(1, 3)).toEqual(["#fafafa", 0.82]);
+describe("the halo of an imported note", () => {
+  it("is a paper-coloured stroke of 4 px under the text when a curve passes through the note, and no box", () => {
+    const all = draw("figann-a", Array(11).fill(9.8));
+    const c = faces(all);
+    expect(c).toHaveLength(1); // one stroke per row of the note
+    expect(c[0].slice(1, 3)).toEqual(["#fafafa", 4]);
+    expect(all.filter((x) => x[0] === "rect")).toHaveLength(0);
+    expect(all.findIndex((x) => x[0] === "halo")).toBeLessThan(all.findIndex((x) => x[0] === "text")); // stroked before filled
   });
 
   it("is drawn when a tick mark crosses the note, though no curve does", () => {
@@ -58,6 +63,6 @@ describe("the face of an imported note", () => {
 
   it("is not given to a note the user wrote, nor to one with a frame of its own", () => {
     expect(faces(draw("note-1", Array(11).fill(9.8)))).toHaveLength(0);
-    expect(faces(draw("figann-a", Array(11).fill(9.8), { frame: true })).every((r) => r[2] !== 0.82)).toBe(true);
+    expect(faces(draw("figann-a", Array(11).fill(9.8), { frame: true }))).toHaveLength(0);
   });
 });
