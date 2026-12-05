@@ -1,4 +1,4 @@
-// The Labels tab of the box-look popup (plan item 53, S22): which row of the columns' labels names each box under the axis (Comments, Long
+// The Labels tab of the box, violin and strip look popups (plan item 53, S22): which row of the columns' labels names each box under the axis (Comments, Long
 // name, Units, or a label row of the file) and a prefix before it. The rule is the plot's: `StatPicks.dist2Extra.labelRow` / `labelPrefix`,
 // the fields an imported Origin page already sets, read live by the stage and the export.
 

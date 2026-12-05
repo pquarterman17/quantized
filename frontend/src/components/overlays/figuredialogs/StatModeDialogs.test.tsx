@@ -118,6 +118,21 @@ describe("Violin look popup", () => {
   });
 });
 
+describe("the label row under the axis (S22) from the violin and strip popups", () => {
+  const ds = { id: "d1", name: "d", data: { time: [0, 1], values: [[1, 2], [3, 4]], labels: ["a", "b"], units: ["mV", "A"], metadata: {} } };
+  it.each([["statViolin", "Violin look"], ["statStrip", "Strip look"]] as const)("%s: the rule and the look are ONE undo step", (kind) => {
+    useApp.setState({ datasets: [ds], activeId: "d1" } as never);
+    useFigureDialog.setState({ open: { kind, label: "A" } });
+    render(<FigureDialogs />);
+    fireEvent.click(screen.getByRole("tab", { name: "Labels" }));
+    fireEvent.change(screen.getByLabelText("Label row under the axis"), { target: { value: "units" } });
+    fireEvent.change(screen.getByLabelText("Label prefix"), { target: { value: "in " } });
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(useApp.getState().statPicks.dist2Extra).toEqual({ labelRow: "units", labelPrefix: "in " });
+    expect(useApp.getState().history).toHaveLength(1);
+  });
+});
+
 describe("Strip and paired popups", () => {
   it("saves a strip group's points look; the fields say why they are off while points are hidden", () => {
     useApp.setState({ statMarks: { strip: { points: "none" } } });

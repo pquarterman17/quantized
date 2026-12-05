@@ -18,7 +18,8 @@ export function mergedLook(look: BoxLook, patch: Partial<BoxLook>): BoxLook {
   return out as BoxLook;
 }
 
-export function useModeLookDraft(mode: LookMode, label: string, undoLabel: string) {
+/** `extra` runs inside the same apply session (the Labels tab's rule), so the look and it are one undo step. */
+export function useModeLookDraft(mode: LookMode, label: string, undoLabel: string, extra?: (undoLabel: string) => void) {
   const stored = useApp((s) => s.statMarks[mode]);
   const all0 = normalizeBoxLooks(stored?.seriesLooks) ?? {};
   const key = mode === "paired" ? ALL_GROUPS : levelKey(label);
@@ -35,7 +36,10 @@ export function useModeLookDraft(mode: LookMode, label: string, undoLabel: strin
       if (Object.keys(d).length) next[k] = d;
       else delete next[k];
     }
-    inSession(() => setStatMarks(mode, { seriesLooks: Object.keys(next).length ? next : undefined }, undoLabel));
+    inSession(() => {
+      setStatMarks(mode, { seriesLooks: Object.keys(next).length ? next : undefined }, undoLabel);
+      extra?.(undoLabel);
+    });
     return true;
   };
   return { scope, setScope, look, drafts, set, setAll, apply, stored };

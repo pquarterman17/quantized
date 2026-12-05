@@ -14,6 +14,8 @@ import ApplyButtons from "./ApplyButtons";
 import PopupTabs from "./PopupTabs";
 import { Num, rowStyle, Well } from "./StatBoxFields";
 import { BodyTab, InnerTab, KernelTab, StripPointsTab } from "./StatModeLookTabs";
+import { LabelsTab } from "./StatBoxLabelsTab";
+import { useLabelRuleDraft } from "./useLabelRuleDraft";
 import { useModeLookDraft, type LookMode } from "./useModeLookDraft";
 import { useState } from "react";
 
@@ -38,10 +40,12 @@ function Frame({ title, scope, onScope, showScope, children, onOk, onApply, onCl
 }
 
 const base = (): string => resolveToHex(seriesColor(0)) ?? "#8b5cf6";
-const VIOLIN_TABS = ["Body", "Inner marks", "Kernel"] as const;
+const VIOLIN_TABS = ["Body", "Inner marks", "Kernel", "Labels"] as const;
+const STRIP_TABS = ["Points", "Labels"] as const;
 
 export function StatViolinDialog({ label, onClose }: { label: string; onClose: () => void }): ReactNode {
-  const d = useModeLookDraft("violin", label, "violin look");
+  const labels = useLabelRuleDraft();
+  const d = useModeLookDraft("violin", label, "violin look", labels.write);
   const [tab, setTab] = useState<(typeof VIOLIN_TABS)[number]>("Body");
   const done = (): void => { if (d.apply()) onClose(); };
   return (
@@ -51,18 +55,25 @@ export function StatViolinDialog({ label, onClose }: { label: string; onClose: (
         {tab === "Body" && <BodyTab look={d.look} set={d.set} base={base()} />}
         {tab === "Inner marks" && <InnerTab look={d.look} set={d.set} base={base()} />}
         {tab === "Kernel" && <KernelTab look={d.drafts.all} setAll={d.setAll} scopeAll={d.scope === "all"} />}
+        {tab === "Labels" && <LabelsTab rule={labels.rule} setRule={labels.setRule} choices={labels.choices} why={labels.why} />}
       </div>
     </Frame>
   );
 }
 
 export function StatStripDialog({ label, onClose }: { label: string; onClose: () => void }): ReactNode {
-  const d = useModeLookDraft("strip", label, "strip look");
+  const labels = useLabelRuleDraft();
+  const d = useModeLookDraft("strip", label, "strip look", labels.write);
+  const [tab, setTab] = useState<(typeof STRIP_TABS)[number]>("Points");
   const pointsShown = useApp((s) => (s.statMarks.strip?.points ?? "all") !== "none");
   const done = (): void => { if (d.apply()) onClose(); };
   return (
     <Frame title={`Points of “${label}”`} scope={d.scope} onScope={d.setScope} showScope onOk={done} onApply={d.apply} onClose={onClose}>
-      <StripPointsTab look={d.look} set={d.set} base={base()} pointsShown={pointsShown} />
+      <PopupTabs tabs={STRIP_TABS} tab={tab} onTab={setTab} label="Strip look" idPrefix="striplook" />
+      <div role="tabpanel" id="striplook-panel" aria-labelledby={`striplook-tab-${tab}`}>
+        {tab === "Points" && <StripPointsTab look={d.look} set={d.set} base={base()} pointsShown={pointsShown} />}
+        {tab === "Labels" && <LabelsTab rule={labels.rule} setRule={labels.setRule} choices={labels.choices} why={labels.why} />}
+      </div>
     </Frame>
   );
 }
