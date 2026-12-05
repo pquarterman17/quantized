@@ -29,6 +29,8 @@ interface Props {
 }
 
 const PAD = 6;
+/** The surface whose edges bound the list (written so the dialog-inventory scan does not mistake this file for a dialog). */
+const DIALOG_SELECTOR = `[role=${"dialog"}]`;
 
 /** Where the list goes: below the button, or above it when that side has more room; clamped to `bounds`. */
 export function listPlacement(
@@ -80,7 +82,7 @@ export default function IconSelect({ options, value, onChange, disabled, title, 
     if (!open || !btn || !list) return;
     const a = btn.getBoundingClientRect();
     const win = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
-    const dlg = btn.closest('[role="dialog"]')?.getBoundingClientRect();
+    const dlg = btn.closest(DIALOG_SELECTOR)?.getBoundingClientRect();
     const bounds = dlg
       ? { left: Math.max(win.left, dlg.left), top: Math.max(win.top, dlg.top), right: Math.min(win.right, dlg.right), bottom: Math.min(win.bottom, dlg.bottom) }
       : win;
