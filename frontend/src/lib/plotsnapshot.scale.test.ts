@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { resolveColorScale } from "./colorScale";
 import { colorScatterFill } from "./colorscatter";
-import { freezePlotSnapshot, sanitizeFrozenBundle, thawEntries, thawScales, type LivePlotSnapshot } from "./plotsnapshot";
+import { freezePlotSnapshot, thawEntries, thawScales, type LivePlotSnapshot } from "./plotsnapshot";
+import { sanitizeFrozenBundle } from "./plotsnapshotSanitize";
 
 const scale = resolveColorScale({ levels: 3, min: 0, max: 3, palette: { over: "#ff0000" } }, "viridis", 0, 3);
 const live = (): LivePlotSnapshot => ({
