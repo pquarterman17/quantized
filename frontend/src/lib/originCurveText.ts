@@ -6,6 +6,7 @@
 // `./originFigures`: either folds it back into the eager bundle.
 
 import { originBarLookFields } from "./originBarLook";
+import { originSymbolSize } from "./originSymbolRatio";
 import { KIND_FALLBACK, validKind } from "./symbolGeometry";
 import type { Dataset, MarkerShape, OriginCurve, SeriesStyle } from "./types";
 
@@ -78,13 +79,13 @@ export function originCurveSeriesStyle(
     out.width = curve.lineWidth;
   }
   if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) {
-    out.markerSize = curve.symbolSize;
+    out.markerSize = originSymbolSize(curve.symbol, curve.symbolSize); // Origin's size in the app's glyph (F-740)
   }
   Object.assign(out, originLookFields(curve, out));
   // The sizes the RECORD states (not the 1.5 a line gets undecoded): Origin's, in points of its page (F-472).
   const origin: NonNullable<SeriesStyle["originPt"]> = {};
   if (typeof curve.lineWidth === "number" && curve.lineWidth > 0 && curve.style !== "scatter") origin.width = curve.lineWidth;
-  if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) origin.markerSize = curve.symbolSize;
+  if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) origin.markerSize = originSymbolSize(curve.symbol, curve.symbolSize);
   const sized = Object.keys(origin).length ? { originPt: origin } : {};
   if (curve.plotType === "histogram" && curve.histBins) {
     // Proven bins (F-255): edge-to-edge bars binned from the column; `bars` so every reader of the style treats it as a bar series.

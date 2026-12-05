@@ -35,6 +35,7 @@ from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
+from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
 from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
@@ -162,7 +163,8 @@ def _draw_first(
     swatched = any(_own_swatch(h) for h in (found if explicit else getattr(host, "lines", ())))
     mixed = any(_is_bar(h) for h in found) and not all(_is_bar(h) for h in found)
     if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip):
-        return ax.legend(**{**kw, **look_kwargs(look, len(found))})
+        merged = {**kw, **look_kwargs(look, len(found))}
+        return ax.legend(**{**merged, **fit_kwargs(found, merged)})
     listed = [area_swatch(look_swatch(text_swatch(h))) for h in found] if swatched else found
     if not listed and (swatched or not explicit):
         return ax.legend(**kw)
@@ -178,6 +180,7 @@ def _draw_first(
         listed = [h for h in listed if getattr(h, _SLOT_ATTR, None) not in skip]
         if not listed and not kw.get("title"):
             return None  # every row is left out: no box, as on the canvas
+    merged = {**kw, **look_kwargs(look, len(listed))}
     return ax.legend(
-        listed, [h.get_label() for h in listed], **{**kw, **look_kwargs(look, len(listed))}
+        listed, [h.get_label() for h in listed], **{**merged, **fit_kwargs(listed, merged)}
     )

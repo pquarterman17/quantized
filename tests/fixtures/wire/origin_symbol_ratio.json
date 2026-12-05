@@ -1,0 +1,237 @@
+{
+  "rule": "An imported Origin curve's symbol size is Origin's size times the ratio of its shape: Origin's picture of the shape over the app's glyph at the same number (geometric mean of width and height, the longer side for a bar). originPx are measured on Origin's picture (its square is squarePx); ours are the app's glyph extents over the size. The canvas and the export read the converted markerSize, so a plot that did not come from Origin is drawn as before.",
+  "squarePx": 15,
+  "originPx": {
+    "square": [
+      15,
+      15
+    ],
+    "circle": [
+      18.13,
+      18
+    ],
+    "triangle": [
+      20,
+      17.53
+    ],
+    "downtriangle": [
+      20.25,
+      17.75
+    ],
+    "diamond": [
+      22.03,
+      22.06
+    ],
+    "plus": [
+      17,
+      17
+    ],
+    "cross": [
+      14.37,
+      14.25
+    ],
+    "star": [
+      19.03,
+      19.06
+    ],
+    "hbar": [
+      17,
+      1
+    ],
+    "vbar": [
+      1,
+      17
+    ],
+    "lefttriangle": [
+      17.72,
+      19.97
+    ],
+    "righttriangle": [
+      17.72,
+      19.94
+    ],
+    "hexagon": [
+      17,
+      19.5
+    ],
+    "pentagon": [
+      19.41,
+      18.35
+    ],
+    "fivestar": [
+      18.5,
+      17.13
+    ]
+  },
+  "ours": {
+    "circle": [
+      1,
+      1
+    ],
+    "square": [
+      1,
+      1
+    ],
+    "triangle": [
+      1,
+      1
+    ],
+    "downtriangle": [
+      1,
+      1
+    ],
+    "diamond": [
+      1.414214,
+      1.414214
+    ],
+    "plus": [
+      1,
+      1
+    ],
+    "cross": [
+      1,
+      1
+    ],
+    "star": [
+      1,
+      1
+    ],
+    "hbar": [
+      1,
+      0
+    ],
+    "vbar": [
+      0,
+      1
+    ],
+    "lefttriangle": [
+      1,
+      1
+    ],
+    "righttriangle": [
+      1,
+      1
+    ],
+    "hexagon": [
+      0.866025,
+      1
+    ],
+    "pentagon": [
+      0.951057,
+      0.904508
+    ],
+    "fivestar": [
+      0.951057,
+      0.904508
+    ]
+  },
+  "ratio": {
+    "square": 1,
+    "circle": 1.2,
+    "triangle": 1.25,
+    "downtriangle": 1.25,
+    "diamond": 1.04,
+    "plus": 1.13,
+    "cross": 0.95,
+    "star": 1.27,
+    "hbar": 1.13,
+    "vbar": 1.13,
+    "lefttriangle": 1.25,
+    "righttriangle": 1.25,
+    "hexagon": 1.3,
+    "pentagon": 1.36,
+    "fivestar": 1.28
+  },
+  "cases": [
+    {
+      "symbol": "square",
+      "symbolSize": 10,
+      "markerSize": 10,
+      "originPt": 10
+    },
+    {
+      "symbol": "circle",
+      "symbolSize": 10,
+      "markerSize": 12,
+      "originPt": 12
+    },
+    {
+      "symbol": "triangle",
+      "symbolSize": 10,
+      "markerSize": 12.5,
+      "originPt": 12.5
+    },
+    {
+      "symbol": "downtriangle",
+      "symbolSize": 10,
+      "markerSize": 12.5,
+      "originPt": 12.5
+    },
+    {
+      "symbol": "diamond",
+      "symbolSize": 10,
+      "markerSize": 10.4,
+      "originPt": 10.4
+    },
+    {
+      "symbol": "plus",
+      "symbolSize": 10,
+      "markerSize": 11.3,
+      "originPt": 11.3
+    },
+    {
+      "symbol": "cross",
+      "symbolSize": 10,
+      "markerSize": 9.5,
+      "originPt": 9.5
+    },
+    {
+      "symbol": "star",
+      "symbolSize": 10,
+      "markerSize": 12.7,
+      "originPt": 12.7
+    },
+    {
+      "symbol": "hbar",
+      "symbolSize": 10,
+      "markerSize": 11.3,
+      "originPt": 11.3
+    },
+    {
+      "symbol": "vbar",
+      "symbolSize": 10,
+      "markerSize": 11.3,
+      "originPt": 11.3
+    },
+    {
+      "symbol": "lefttriangle",
+      "symbolSize": 10,
+      "markerSize": 12.5,
+      "originPt": 12.5
+    },
+    {
+      "symbol": "righttriangle",
+      "symbolSize": 10,
+      "markerSize": 12.5,
+      "originPt": 12.5
+    },
+    {
+      "symbol": "hexagon",
+      "symbolSize": 10,
+      "markerSize": 13,
+      "originPt": 13
+    },
+    {
+      "symbol": "pentagon",
+      "symbolSize": 10,
+      "markerSize": 13.6,
+      "originPt": 13.6
+    },
+    {
+      "symbol": "fivestar",
+      "symbolSize": 10,
+      "markerSize": 12.8,
+      "originPt": 12.8
+    }
+  ]
+}
