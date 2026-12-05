@@ -1,13 +1,14 @@
 """A vector figure with very many point markers (SOP_meas Graph57: 107,473 rows
 x 13 series, over a million markers) writes every marker as its own path: a
-200 MB SVG, a 21 MB PDF, and a file no viewer opens. Above
-:data:`HEAVY_MARKERS` markers in one figure the marker series of an SVG, PDF or
-EPS figure are rasterized (``Artist.set_rasterized``): the markers and the line
-of each such series become one picture inside the otherwise vector page (axes,
-ticks, text and every other curve stay vector), drawn at :data:`RASTER_DPI`.
-The figure says so in its notes (``note_figure_warning``, shown by the export
-dialog). A PNG or TIFF is a picture already and is left alone. Only the
-drawing changes; the data never does.
+200 MB SVG, a 21 MB PDF, and a file no viewer opens. Vector stays the default:
+such a figure is exported whole and says in its notes that the file will be
+large. When the request sets ``rasterize_dense_markers`` (the export dialog's
+"Rasterize dense markers") and one SVG, PDF or EPS figure has more than
+:data:`HEAVY_MARKERS` markers, the marker series are rasterized
+(``Artist.set_rasterized``): the markers and the line of each such series become
+one picture inside the otherwise vector page (axes, ticks, text and every other
+curve stay vector), drawn at :data:`RASTER_DPI`. A PNG or TIFF is a picture
+already and is left alone. Only the drawing changes; the data never does.
 
 The canvas twin is ``frontend/src/lib/uplotPixelThin.ts`` (one marker per device
 pixel above 20,000 markers); the two thresholds agree.
@@ -22,6 +23,7 @@ from matplotlib.collections import PathCollection
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
+from quantized.calc.figure_dense_choice import rasterize_dense_chosen
 from quantized.calc.figure_warnings import note_figure_warning
 
 HEAVY_MARKERS = 20_000
@@ -44,7 +46,8 @@ def _marker_artists(fig: Figure) -> list[tuple[Any, int]]:
 
 
 def rasterize_heavy_markers(fig: Figure, fmt: str, kwargs: dict[str, Any]) -> int:
-    """Rasterize the marker artists of ``fig`` when they draw more than
+    """Rasterize the marker artists of ``fig`` when the request asked for it
+    (``figure_dense_choice``), they draw more than
     :data:`HEAVY_MARKERS` markers in all and ``fmt`` is a vector format; raise
     the save ``dpi`` in ``kwargs`` to :data:`RASTER_DPI` for that picture.
     Returns the number of artists rasterized (0 = nothing changed)."""
@@ -53,6 +56,12 @@ def rasterize_heavy_markers(fig: Figure, fmt: str, kwargs: dict[str, Any]) -> in
     artists = _marker_artists(fig)
     total = sum(n for _, n in artists)
     if total <= HEAVY_MARKERS:
+        return 0
+    if not rasterize_dense_chosen():
+        note_figure_warning(
+            f"{total:,} point markers: this {fmt.upper()} stays fully vector and will be large; "
+            "tick Rasterize dense markers in the export dialog to make it small"
+        )
         return 0
     for artist, _ in artists:
         artist.set_rasterized(True)
