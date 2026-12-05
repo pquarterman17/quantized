@@ -32,6 +32,7 @@ const REP: FitReportResult = {
 };
 
 const RESULT = { params: [2], errors: [0.1], covar: [[0.01]], residuals: [0.1, -0.1, 0.2, -0.2], nFree: 1 };
+const DS = { id: "d1", name: "run.dat", data: { time: [0, 1, 2, 3], values: [[1], [2], [3], [4]], labels: ["M"], units: [""], metadata: {} } };
 const FIT = { x: [0, 1, 2, 3], y: [1, 2, 3, 4], xKey: null, yKey: 0, dy: [0.5, 0.5, 0.5, 0.5] };
 
 beforeEach(() => {
@@ -41,7 +42,7 @@ beforeEach(() => {
 });
 
 function open() {
-  render(<FitReportSection result={RESULT} fitData={FIT} paramNames={["A"]} fileStem="run-Linear" />);
+  render(<FitReportSection result={RESULT} fitData={FIT} paramNames={["A"]} fileStem="run-Linear" dataset={DS} model="Linear" />);
   fireEvent.click(screen.getByText("Fit report"));
 }
 
@@ -58,7 +59,7 @@ describe("FitReportSection", () => {
 
   it("a direct-weighted fit posts its weights, not 1-sigma errors", async () => {
     const direct = { ...FIT, dy: null, weights: [1, 0, 2, 2] };
-    render(<FitReportSection result={RESULT} fitData={direct} paramNames={["A"]} fileStem="run-Linear" />);
+    render(<FitReportSection result={RESULT} fitData={direct} paramNames={["A"]} fileStem="run-Linear" dataset={DS} model="Linear" />);
     fireEvent.click(screen.getByText("Fit report"));
     expect(await screen.findByText("Statistics (weighted)")).toBeInTheDocument();
     const req = vi.mocked(fitReport).mock.calls[0]![0];
