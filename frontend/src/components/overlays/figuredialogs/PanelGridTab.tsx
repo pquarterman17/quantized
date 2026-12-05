@@ -1,6 +1,6 @@
-// "Arrange panels in a grid" (plan item 57, row P85): the rows and columns of an imported page with a width / height ratio each, the
+// The "Grid" tab of the Panels window, "Arrange panels in a grid" (plan item 57, row P85): the rows and columns of an imported page with a width / height ratio each, the
 // gaps and margins, and for every panel its row, column and how many rows and columns it spans. A small picture of the page shows
-// the result before Apply; Apply writes the frames as places (`PanelView.place`), one undo step, so the screen, the export and
+// the result before Apply; Apply writes the frames as places (`PanelView.place`), the window's one undo step, so the screen, the export and
 // "Origin's place" treat them like any dragged panel. The grid itself is not saved; the places are. Mounted in the lazy host.
 
 import { useMemo, useState } from "react";
@@ -10,10 +10,9 @@ import { gridIssue, guessGrid, layoutGrid, MAX_TRACKS, parseRatios, type GridCel
 import { panelRangeKey } from "../../../lib/panelKey";
 import { arrangeRefusal, placeOfRect, type PlaceRect } from "../../../lib/panelPlace";
 import { resolveSpatialViews } from "../../../lib/panelViews";
-import { useApplySession } from "../../../lib/useApplySession";
 import { setPanelPlaces } from "../../../store/panelArrange";
 import { useApp } from "../../../store/useApp";
-import ApplyButtons from "./ApplyButtons";
+import { usePanelsTabHandle, type PanelsTabProps } from "./panelsTabHandle";
 
 /** Gaps under these leave no room for the numbers and titles that stand between two frames (about 6 pt text on a letter page). */
 const MIN_GAP_Y = 0.06;
@@ -23,20 +22,26 @@ const list = (a: number[]) => a.map((v) => String(Math.round(v * 1e4) / 1e4)).jo
 const ones = (v: string) => { const k = Number(v); return Number.isInteger(k) && k >= 1 && k <= MAX_TRACKS ? Array(k).fill(1).join(", ") : null; };
 const cell = (c: GridCell) => [c.row + 1, c.col + 1, c.rowSpan, c.colSpan].map(String);
 
-export default function PanelGridDialog({ onClose }: { onClose: () => void }) {
+type Model = { key: string; index: number; base: PlaceRect; shown: PlaceRect }[];
+
+export default function PanelGridTab(props: PanelsTabProps) {
   const composition = useApp((s) => s.composition);
   const panelViews = useApp((s) => s.panelViews);
   const datasets = useApp((s) => s.datasets);
-  const inSession = useApplySession("arrange panels in a grid");
   // the panels that stand on their own (an inset keeps its place inside its parent's frame), as drawn now
-  const model = useMemo(() => {
+  const model = useMemo((): Model | null => {
     const base = spatialPanelsOf(composition);
     if (!base || arrangeRefusal(base)) return null;
     const shown = resolveSpatialViews(base, panelViews);
     const items = base.flatMap((p, i) => (p.inset || !datasets.some((d) => d.id === p.datasetId) || !shown[i].pageRect ? [] : [{ key: panelRangeKey(p, i), index: i, base: placeOfRect(p.pageRect!), shown: placeOfRect(shown[i].pageRect!) }]));
     return items.length ? items : null;
   }, [composition, panelViews, datasets]);
-  const guess = useMemo(() => guessGrid((model ?? []).map((m) => m.shown)), [model]);
+  if (!model) return <p className="qzk-analysis-input-issue warning" role="status">Arrange panels in a grid needs an imported page whose panels all have a decoded place.</p>;
+  return <GridForm model={model} {...props} />;
+}
+
+function GridForm({ model, session: inSession, handle }: PanelsTabProps & { model: Model }) {
+  const guess = useMemo(() => guessGrid(model.map((m) => m.shown)), [model]);
   const [colRatios, setColRatios] = useState<string | null>(null);
   const [rowRatios, setRowRatios] = useState<string | null>(null);
   const [rows, setRows] = useState<string | null>(null);
@@ -44,7 +49,6 @@ export default function PanelGridDialog({ onClose }: { onClose: () => void }) {
   const [num, setNum] = useState<Record<string, string>>({});
   const [cells, setCells] = useState<string[][] | null>(null);
   const [issue, setIssue] = useState("");
-  if (!model) return <p className="qzk-analysis-input-issue warning" role="status">Arrange panels in a grid needs an imported page whose panels all have a decoded place.</p>;
 
   const n = (name: string, g: number) => num[name] ?? pct(g);
   const nRows = Number(rows ?? guess.spec.rows);
@@ -76,13 +80,15 @@ export default function PanelGridDialog({ onClose }: { onClose: () => void }) {
   };
   const got = read();
   const laid = typeof got === "string" ? null : layoutGrid(got.spec, got.cells);
+  const reset = () => { setRows(null); setCols(null); setRowRatios(null); setColRatios(null); setNum({}); setCells(null); setIssue(""); };
   const apply = (): boolean => {
     if (typeof got === "string" || !laid) { setIssue(`Not applied: ${got as string}.`); return false; }
     const r = inSession(() => setPanelPlaces(model.map((m, i) => ({ key: m.key, rect: laid[i], base: m.base })), "arrange panels in a grid"));
     if (!r.ok) { setIssue(`Not applied: ${r.reason}.`); return false; }
-    setIssue("");
+    reset();
     return true;
   };
+  usePanelsTabHandle(handle, apply, rows !== null || cols !== null || rowRatios !== null || colRatios !== null || cells !== null || Object.keys(num).length > 0);
   const setCell = (i: number, j: number, v: string) => setCells(cellRows.map((c, a) => (a === i ? c.map((x, b) => (b === j ? v : x)) : c)));
   const asked = (nRows !== guess.spec.rows || nCols !== guess.spec.cols) && cells === null;
   const field = (label: string, name: string, g: number) => (
@@ -93,7 +99,7 @@ export default function PanelGridDialog({ onClose }: { onClose: () => void }) {
   );
   const pic = (rects: readonly PlaceRect[], color: string, dash?: string) => rects.map((r, i) => <rect key={i} x={r[0] * 100} y={r[1] * 100} width={r[2] * 100} height={r[3] * 100} fill="none" stroke={color} strokeWidth={0.6} strokeDasharray={dash} />);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: 440, maxWidth: "100%" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: "100%" }}>
       <div className="qzk-helptext" role="note">Rows and columns of the page with a ratio each; a panel may span several of either. Apply puts every panel's frame (the plot area, axes outside it) where the grid says; insets stay in their panel. Percent are of the page's width (columns, left and right) or height (rows, top and bottom).</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 130px", gap: 10 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -140,9 +146,8 @@ export default function PanelGridDialog({ onClose }: { onClose: () => void }) {
       {asked && <div className="qzk-helptext" role="note">The grid size changed: check where each panel sits.</div>}
       {typeof got === "string" && <p className="qzk-analysis-input-issue warning" role="status">{`Cannot lay out: ${got}.`}</p>}
       {issue && <p className="qzk-analysis-input-issue warning" role="alert">{issue}</p>}
-      <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn" title="Read the grid off where the panels stand now" onClick={() => { setRows(null); setCols(null); setRowRatios(null); setColRatios(null); setNum({}); setCells(null); setIssue(""); }}>From the page</button>
-        <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} />
+      <div>
+        <button type="button" className="qz-btn" title="Read the grid off where the panels stand now" onClick={reset}>From the page</button>
       </div>
     </div>
   );

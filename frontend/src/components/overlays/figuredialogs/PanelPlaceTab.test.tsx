@@ -1,4 +1,4 @@
-// The "Panel place" popup through the real store: typed numbers in percent and in the page's unit reach `panelViews[key].place`,
+// The Place tab of the Panels window through the real store: typed numbers in percent and in the page's unit reach `panelViews[key].place`,
 // a refused place says why and writes nothing, one Apply is one undo step, and "Origin's place" takes it away.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import { spatialComposition } from "../../../lib/composition";
 import type { SpatialPanel } from "../../../lib/multipanel";
 import { panelRangeKey } from "../../../lib/panelKey";
 import { useApp } from "../../../store/useApp";
-import PanelPlaceDialog from "./PanelPlaceDialog";
+import PanelsDialog from "./PanelsDialog";
 
 const PANEL: SpatialPanel = {
   datasetId: "d", xKey: null, yKeys: [0], xLim: [0, 10], yLim: [0, 1], xLog: false, yLog: false, row: 0, col: 0, sourceFigureIds: ["a"],
@@ -27,9 +27,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("Panel place popup", () => {
+describe("Place tab of the Panels window", () => {
   it("shows Origin's frame in percent and applies typed numbers as one undo step", () => {
-    render(<PanelPlaceDialog panel={KEY} onClose={() => undefined} />);
+    render(<PanelsDialog tab="Place" panelKey={KEY} onClose={() => undefined} />);
     expect((screen.getByLabelText("Left") as HTMLInputElement).value).toBe("10");
     expect((screen.getByLabelText("Width") as HTMLInputElement).value).toBe("40");
     type("Left", "25");
@@ -42,7 +42,7 @@ describe("Panel place popup", () => {
   });
 
   it("takes numbers in the page's unit, and keeps what was typed when the unit is switched", () => {
-    render(<PanelPlaceDialog panel={KEY} onClose={() => undefined} />);
+    render(<PanelsDialog tab="Place" panelKey={KEY} onClose={() => undefined} />);
     fireEvent.change(screen.getByLabelText("Units"), { target: { value: "unit" } });
     expect((screen.getByLabelText("Left") as HTMLInputElement).value).toBe("20"); // 0.1 of 200 mm
     expect((screen.getByLabelText("Top") as HTMLInputElement).value).toBe("20"); // 0.2 of 100 mm
@@ -53,7 +53,7 @@ describe("Panel place popup", () => {
   });
 
   it("refuses a place that is not valid, with the reason, and writes nothing", () => {
-    render(<PanelPlaceDialog panel={KEY} onClose={() => undefined} />);
+    render(<PanelsDialog tab="Place" panelKey={KEY} onClose={() => undefined} />);
     type("Width", "0");
     fireEvent.click(screen.getByRole("button", { name: /^Apply$/ }));
     expect(screen.getByRole("alert").textContent).toMatch(/at least 0.5 % of the page/);
@@ -66,14 +66,14 @@ describe("Panel place popup", () => {
 
   it("Origin's place takes the place away and keeps the panel's other settings", () => {
     useApp.setState({ panelViews: { [KEY]: { place: [0.2, 0.2, 0.4, 0.3], showGrid: false } } });
-    render(<PanelPlaceDialog panel={KEY} onClose={() => undefined} />);
+    render(<PanelsDialog tab="Place" panelKey={KEY} onClose={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: /Origin.s place/ }));
     expect(useApp.getState().panelViews).toEqual({ [KEY]: { showGrid: false } });
   });
 
   it("an Apply that lands on Origin's own frame leaves no override", () => {
     useApp.setState({ panelViews: { [KEY]: { place: [0.2, 0.2, 0.4, 0.3] } } });
-    render(<PanelPlaceDialog panel={KEY} onClose={() => undefined} />);
+    render(<PanelsDialog tab="Place" panelKey={KEY} onClose={() => undefined} />);
     type("Left", "10");
     type("Top", "20");
     fireEvent.click(screen.getByRole("button", { name: /^Apply$/ }));

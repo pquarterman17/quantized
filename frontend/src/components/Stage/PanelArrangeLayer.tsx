@@ -99,7 +99,7 @@ export default function PanelArrangeLayer({ panels, keys, frames, bases, onDone 
       else onDone();
     } else if (e.key === "Enter" || e.key === "F2") {
       e.preventDefault();
-      openFigureDialog({ kind: "panelPlace", key: keys[i] });
+      openFigureDialog({ kind: "panels", tab: "Place", key: keys[i] });
     } else if (r) {
       const next = nudge(r, e.key, NUDGE * (e.shiftKey ? 10 : 1), aspect);
       if (!next) return;
@@ -114,7 +114,7 @@ export default function PanelArrangeLayer({ panels, keys, frames, bases, onDone 
   const pickedIndex = picked ? keys.indexOf(picked) : -1;
   return (
     <div data-testid="panel-arrange" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }}>
-      <button type="button" className="qz-btn" style={{ position: "absolute", right: 6, top: 6, pointerEvents: "auto" }} title="Rows and columns with ratios and spans" onClick={() => openFigureDialog({ kind: "panelGrid" })}>Grid…</button>
+      <button type="button" className="qz-btn" style={{ position: "absolute", right: 6, top: 6, pointerEvents: "auto" }} title="Rows and columns with ratios and spans" onClick={() => openFigureDialog({ kind: "panels", tab: "Grid" })}>Grid…</button>
       {order.map((i) => {
         const rect = drag?.i === i && drag.now ? drag.now.rect : rects[i];
         if (!rect) return null;
@@ -134,7 +134,7 @@ export default function PanelArrangeLayer({ panels, keys, frames, bases, onDone 
             onPointerCancel={() => set(null)}
             onFocus={() => setPicked(keys[i])}
             onKeyDown={(e) => key(e, i)}
-            onDoubleClick={() => openFigureDialog({ kind: "panelPlace", key: keys[i] })}
+            onDoubleClick={() => openFigureDialog({ kind: "panels", tab: "Place", key: keys[i] })}
           >
             <span className="qzk-ds-meta" style={{ position: "absolute", left: 4, top: 2, pointerEvents: "none" }}>{i + 1}</span>
             {on && HANDLES.map((h) => (
@@ -155,7 +155,7 @@ export default function PanelArrangeLayer({ panels, keys, frames, bases, onDone 
       {drag?.now?.guides.y.map((g) => <div key={`y${g}`} style={{ position: "absolute", top: oy + g * sy, left: 0, right: 0, height: 0, borderTop: "1px solid var(--accent)" }} />)}
       <div className="qzk-glass" style={{ position: "absolute", left: 8, bottom: 8, display: "flex", gap: 6, alignItems: "center", padding: "4px 8px", pointerEvents: "auto" }}>
         <span className="qzk-ds-meta" title="Drag a frame to move it and a handle to resize it; Shift while dragging: no snapping; arrow keys nudge the picked frame">Arrange panels</span>
-        <button className="qzk-tool-btn" disabled={pickedIndex < 0} title="Type the left, top, width and height of the picked panel" onClick={() => picked && openFigureDialog({ kind: "panelPlace", key: picked })}>Place…</button>
+        <button className="qzk-tool-btn" disabled={pickedIndex < 0} title="Type the left, top, width and height of the picked panel" onClick={() => picked && openFigureDialog({ kind: "panels", tab: "Place", key: picked })}>Place…</button>
         <button className="qzk-tool-btn" disabled={pickedIndex < 0} title="Put the picked panel back where Origin has it" onClick={() => picked && clearPanelPlace(picked)}>Origin’s place</button>
         <button className="qzk-tool-btn" title="Leave Arrange panels" onClick={onDone}>Done</button>
       </div>

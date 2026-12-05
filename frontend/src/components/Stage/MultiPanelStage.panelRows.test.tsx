@@ -70,7 +70,7 @@ async function setViaPopup(cellIndex: number, from: string, to: string): Promise
   const cells = document.querySelectorAll(".qzk-spatial-panel");
   fireEvent.doubleClick(cells[cellIndex]);
   const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByRole("heading").textContent).toBe("Panel curve");
+  expect(within(dialog).getByRole("heading").textContent).toBe("Panels");
   fireEvent.change(within(dialog).getByLabelText(/Rows from/), { target: { value: from } });
   fireEvent.change(within(dialog).getByLabelText(/^to/), { target: { value: to } });
   fireEvent.click(within(dialog).getByRole("button", { name: "OK" }));

@@ -94,7 +94,7 @@ describe("a violin layer beside an XY panel", () => {
     expect(stat.contains(cell)).toBe(true);
     expect(useFigureDialog.getState().open).toBeNull();
     fireEvent.doubleClick(xy);
-    expect(useFigureDialog.getState().open).toMatchObject({ kind: "panelCurve", index: 0 });
+    expect(useFigureDialog.getState().open).toMatchObject({ kind: "panels", tab: "Row range" });
   });
 
   it("the page export asks the mounted cell for the request the full-page view sends, and sends it as `stat`", async () => {

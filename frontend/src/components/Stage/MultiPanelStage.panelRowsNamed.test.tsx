@@ -91,7 +91,8 @@ describe("a panel's window that follows a named range", () => {
     render(<App composition={composition} />);
     await waitFor(() => expect(created.length).toBe(2));
     fireEvent.doubleClick(document.querySelectorAll(".qzk-spatial-panel")[1]);
-    const options = within(await screen.findByRole("dialog")).getAllByRole("option").map((o) => o.textContent);
+    await screen.findByRole("dialog");
+    const options = within(screen.getByLabelText(/Named range/)).getAllByRole("option").map((o) => o.textContent);
     expect(options).toEqual(["(rows typed below)", "Base"]);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     await pickNamed(1, rangeId);
