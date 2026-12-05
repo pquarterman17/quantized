@@ -218,6 +218,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       label: "Arrange panels",
       run: () => (s().composition?.kind === "spatial" ? useFigureDialog.setState((d) => ({ arrange: !d.arrange })) : s().setStatus("Arrange panels needs an imported page")),
     },
+    { id: "arrange-panels-grid", group: "Plot", section: "Layout", label: "Arrange panels in a grid…", run: () => (s().composition?.kind === "spatial" ? openFigureDialog({ kind: "panelGrid" }) : s().setStatus("Arrange panels needs an imported page")) },
     {
       id: "label-panels",
       group: "Plot",
