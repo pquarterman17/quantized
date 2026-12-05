@@ -21,7 +21,7 @@ export default function PanelRowChips({ windows, panelSheet, lifted }: { windows
             className="qzk-glass qzk-result-chip"
             style={{ pointerEvents: "auto", cursor: "default" }}
             title={refusal ?? `Panel ${w.index + 1} draws only these worksheet rows. Click to edit`}
-            onClick={() => openFigureDialog({ kind: "panelCurve", key: w.key, index: w.index })}
+            onClick={() => openFigureDialog({ kind: "panels", tab: "Row range", key: w.key })}
           >
             <span className="g">{plotRowWindow}</span>
             <span className="v">{`panel ${w.index + 1} · ${text}`}</span>

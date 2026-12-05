@@ -9,7 +9,7 @@ export default function PopupTabs<T extends string>({ tabs, tab, onTab, label, i
   idPrefix: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} style={{ display: "flex", gap: 4, flexWrap: "wrap" }} onKeyDown={(e) => onTabListKeyDown(e, true)}>
+    <div role="tablist" aria-label={label} style={{ display: "flex", gap: 4, flexWrap: "wrap", position: "sticky", top: 0, zIndex: 1, background: "var(--surface-1)", paddingBottom: 4 }} onKeyDown={(e) => onTabListKeyDown(e, true)}>
       {tabs.map((t) => (
         <button
           key={t}

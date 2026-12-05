@@ -1,4 +1,4 @@
-// The "Panels in a grid" popup through the real store: the grid read off the page, a spanning panel and ratios reach each panel's
+// The Grid tab of the Panels window through the real store: the grid read off the page, a spanning panel and ratios reach each panel's
 // place as ONE undo step, an overlap is refused with the reason and writes nothing, and an inset is left to its parent.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import { spatialComposition } from "../../../lib/composition";
 import type { SpatialPanel } from "../../../lib/multipanel";
 import { panelRangeKey } from "../../../lib/panelKey";
 import { useApp } from "../../../store/useApp";
-import PanelGridDialog from "./PanelGridDialog";
+import PanelsDialog from "./PanelsDialog";
 
 const mk = (id: string, row: number, col: number, r: [number, number, number, number], more: Partial<SpatialPanel> = {}): SpatialPanel => ({
   datasetId: "d", xKey: null, yKeys: [0], xLim: [0, 10], yLim: [0, 1], xLog: false, yLog: false, row, col, sourceFigureIds: [id],
@@ -28,9 +28,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("Panels in a grid popup", () => {
+describe("Grid tab of the Panels window", () => {
   it("reads the page's own grid and changes nothing when applied untouched", () => {
-    render(<PanelGridDialog onClose={() => undefined} />);
+    render(<PanelsDialog tab="Grid" onClose={() => undefined} />);
     expect((screen.getByLabelText("Rows") as HTMLInputElement).value).toBe("2");
     expect((screen.getByLabelText("Column widths") as HTMLInputElement).value).toBe("1, 1");
     expect(screen.queryByLabelText(/Panel 5 /)).toBeNull(); // the inset is no grid cell
@@ -39,7 +39,7 @@ describe("Panels in a grid popup", () => {
   });
 
   it("spans a panel over a column and applies the width ratios as one undo step", () => {
-    render(<PanelGridDialog onClose={() => undefined} />);
+    render(<PanelsDialog tab="Grid" onClose={() => undefined} />);
     type("Panel 4 column", "1"); // d moves under c: overlap, refused first
     expect(screen.getByRole("status").textContent).toMatch(/overlaps/);
     expect(screen.getByRole("status").textContent).toBeTruthy();
@@ -61,7 +61,7 @@ describe("Panels in a grid popup", () => {
   });
 
   it("refuses ratios that do not read, with the reason, and writes nothing", () => {
-    render(<PanelGridDialog onClose={() => undefined} />);
+    render(<PanelsDialog tab="Grid" onClose={() => undefined} />);
     type("Column widths", "1, x");
     expect(screen.getByRole("status").textContent).toMatch(/column ratios/);
     apply();
@@ -70,9 +70,9 @@ describe("Panels in a grid popup", () => {
   });
 });
 
-describe("Panels in a grid popup: room for the text", () => {
+describe("Grid tab of the Panels window: room for the text", () => {
   it("warns when the gaps leave no room for tick numbers and titles", () => {
-    render(<PanelGridDialog onClose={() => undefined} />);
+    render(<PanelsDialog tab="Grid" onClose={() => undefined} />);
     type("Gap, rows %", "2");
     expect(screen.getByText(/Rows closer than 6 %/)).toBeTruthy();
     type("Gap, rows %", "8");

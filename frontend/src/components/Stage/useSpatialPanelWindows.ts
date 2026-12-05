@@ -58,7 +58,7 @@ export function useSpatialPanelWindows(composition: Composition | null, spatialP
     const { clientX, clientY } = e;
     const panel = spatialPanels[index];
     const open = (hit: PanelHit) =>
-      openFigureDialog(!hit ? { kind: "panelCurve", key, index } : "axis" in hit ? { kind: "axis", axis: hit.axis, scope: { panel: key } } : { kind: "plotDetails", channel: hit.channel, scope: { panel: key } });
+      openFigureDialog(!hit ? { kind: "panels", tab: "Row range", key } : "axis" in hit ? { kind: "axis", axis: hit.axis, scope: { panel: key } } : { kind: "plotDetails", channel: hit.channel, scope: { panel: key } });
     if (!over || !root) return open(null);
     void runLazy("Opening the panel…", () => import("./spatialPanelHit")).then((m) => m.spatialPanelHit(uEl?.qzPlot, panel, over, root, clientX, clientY)).then(open, onLoadFailure);
   }, [spatialPanels, datasets]);

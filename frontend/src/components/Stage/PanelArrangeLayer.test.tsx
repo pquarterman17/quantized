@@ -109,7 +109,7 @@ describe("Arrange panels: the layer", () => {
     fireEvent.keyDown(el, { key: "ArrowDown", shiftKey: true });
     expect(place(0)![1]).toBeCloseTo(0.1 + 0.01 * (W / H), 9); // the same length on both axes
     fireEvent.keyDown(el, { key: "Enter" });
-    expect(useFigureDialog.getState().open).toEqual({ kind: "panelPlace", key: KEYS[0] });
+    expect(useFigureDialog.getState().open).toEqual({ kind: "panels", tab: "Place", key: KEYS[0] });
   });
 
   it("a frame dragged back onto Origin's own leaves no override; Escape leaves the mode", () => {

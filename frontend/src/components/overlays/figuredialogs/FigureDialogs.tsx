@@ -4,7 +4,7 @@
 // mounted by AppOverlays only while `store/figureDialogs.ts` has one open.
 // A modal on the app's escape stack, focus-trapped like every other modal.
 
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { sanitizeLayers } from "../../../lib/graphLayers";
@@ -24,9 +24,8 @@ import NoteDialog from "./NoteDialog";
 import ShapeDialog from "./ShapeDialog";
 import RefLineDialog from "./RefLineDialog";
 import RegionShadeDialog from "./RegionShadeDialog";
-import PanelCurveDialog from "./PanelCurveDialog";
-import PanelGridDialog from "./PanelGridDialog";
-import PanelPlaceDialog from "./PanelPlaceDialog";
+import { FooterSlot } from "./ApplyButtons";
+import PanelsDialog from "./PanelsDialog";
 import PieDialog from "./PieDialog";
 import PointFormatDialog from "./PointFormatDialog";
 import PolarDialog from "./PolarDialog";
@@ -56,9 +55,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   colorGradient: "Color gradient and curve lists",
   stackCurves: "Stack curves",
   legend: "Legend",
-  panelCurve: "Panel curve",
-  panelPlace: "Panel place",
-  panelGrid: "Panels in a grid",
+  panels: "Panels",
   note: "Note",
   shape: "Shape",
   refLine: "Reference line",
@@ -85,6 +82,7 @@ export default function FigureDialogs() {
   const close = () => useFigureDialog.setState({ open: null });
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
   const layers = useApp((s) => s.layers);
   const guard = useDiscardGuard(open, close);
   useEscapeSurface("modal", () => { close(); return true; }, open !== null);
@@ -102,13 +100,15 @@ export default function FigureDialogs() {
         aria-labelledby={titleId}
         ref={dialogRef}
         tabIndex={-1}
-        style={{ maxWidth: open.kind === "plotSetup" ? 640 : 480, maxHeight: "78vh", display: "flex", flexDirection: "column", overflow: "hidden" }}
+        style={{ maxWidth: open.kind === "plotSetup" ? 640 : 480, maxHeight: "min(78vh, calc(82vh - 16px))", display: "flex", flexDirection: "column", overflow: "hidden" }}
         onMouseDown={(e) => e.stopPropagation()}
         {...guard.editProps}
       >
-        {/* The fields scroll; the "Discard your changes?" bar sits below them, so it never covers a row. */}
+        {/* The title stays on top, the fields scroll, and the OK / Cancel / Apply footer stays below them (the buttons are portaled into it),
+            so a tall popup in a small window never hides its buttons; the "Discard your changes?" bar sits under the footer. */}
+        <h2 id={titleId} style={{ flex: "0 0 auto" }}>{title}</h2>
+        <FooterSlot.Provider value={footer}>
         <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }} data-testid="figure-dialog-body">
-        <h2 id={titleId}>{title}</h2>
         <AppliedContext.Provider value={guard.markApplied}>
         {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}`} axis={open.axis} scope={open.scope} onClose={close} />
           : open.kind === "plotDetails" ? (open.scope ? <PanelCurveStyleDialog key={`${open.scope.panel}#${open.channel}`} channel={open.channel} panel={open.scope.panel} onClose={close} /> : <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />)
@@ -119,9 +119,7 @@ export default function FigureDialogs() {
           : open.kind === "regionShade" ? <RegionShadeDialog key={open.id} id={open.id} onClose={close} />
           : open.kind === "shape" ? <ShapeDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
           : open.kind === "note" ? <NoteDialog key={open.id} id={open.id} conv={open.conv} onClose={close} />
-          : open.kind === "panelCurve" ? <PanelCurveDialog key={open.key} panelKey={open.key} index={open.index} onClose={close} />
-          : open.kind === "panelPlace" ? <PanelPlaceDialog key={open.key} panel={open.key} onClose={close} />
-          : open.kind === "panelGrid" ? <PanelGridDialog onClose={close} />
+          : open.kind === "panels" ? <PanelsDialog key={`${open.tab}:${open.key ?? ""}`} tab={open.tab} panelKey={open.key} onClose={close} />
           : open.kind === "colorMap" ? <MapColourDialog key={open.datasetId} datasetId={open.datasetId} windowId={open.windowId} onClose={close} />
           : open.kind === "pointFormat" ? <PointFormatDialog key={`${open.datasetId}:${open.channel}:${open.row}`} datasetId={open.datasetId} channel={open.channel} row={open.row} onClose={close} />
           : open.kind === "statBar" ? <StatBarDialog key={open.series} series={open.series} onClose={close} />
@@ -143,6 +141,8 @@ export default function FigureDialogs() {
           : <PlotTypeGallery onClose={close} />}
         </AppliedContext.Provider>
         </div>
+        </FooterSlot.Provider>
+        <div ref={setFooter} data-dialog-footer style={{ flex: "0 0 auto", display: "flex", justifyContent: "flex-end" }} />
         {guard.asking && <DiscardBar onKeep={guard.keepEditing} onDiscard={close} />}
       </div>
     </div>

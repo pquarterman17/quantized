@@ -11,6 +11,9 @@ export type AxisId = "x" | "y" | "y2";
 /** `plotDetails` (gap audit 2 #8): one curve's colour, line, symbol and error
  *  bars, by dataset channel index — opened by double-clicking the curve or
  *  from its right-click menu. */
+/** The tabs of the "Panels" window. */
+export type PanelsTab = "Row range" | "Place" | "Grid";
+
 export type FigureDialog =
   /** `scope`: one panel of an imported page (its key, lib/panelKey.ts); the popup then reads and writes that panel's own view. */
   | { kind: "axis"; axis: AxisId; scope?: { panel: string } }
@@ -27,12 +30,8 @@ export type FigureDialog =
   | { kind: "stackCurves" }
   /** Audit 6 M: legend formatting, from a double-click on the legend box. */
   | { kind: "legend"; id?: string; scope?: { panel: string } } // `id`: a legend after the first (`PlotView.moreLegends`)
-  /** Plan item 31 (ROW_RANGE_CONTRACT 3.6): one panel of a spatial page, by its key (lib/panelRowRanges) and place on the page. */
-  | { kind: "panelCurve"; key: string; index: number }
-  /** Arrange panels: the numbers of one panel's place on its page (left, top, width, height), by its key (lib/panelKey.ts). */
-  | { kind: "panelPlace"; key: string }
-  /** Arrange panels in a grid: spans and ratios of the imported page (lib/panelGridLayout.ts). */
-  | { kind: "panelGrid" }
+  /** The "Panels" window of a spatial page: its tab and, for the Row range and Place tabs, the panel by its key (lib/panelKey.ts; unset = the first). */
+  | { kind: "panels"; tab: PanelsTab; key?: string }
   /** The 2-D map's colours and colour bar (double-click the colour bar, the map toolbar or its menu): the dataset it shows and, in a map window, the window. */
   | { kind: "colorMap"; datasetId: string; windowId?: string }
   /** Wave 53: one point's colour, shape and size, by dataset, plotted channel and SOURCE row (`store/pointFormat.ts`). */
