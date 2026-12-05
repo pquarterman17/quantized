@@ -43,6 +43,18 @@ describe("StatDist2Controls", () => {
     expect(st.setBins).toHaveBeenCalledWith("sturges");
   });
 
+  it("marginal: density and violin margins are picked like the others and offer no bin rule", () => {
+    const st = state({});
+    render(<StatDist2Controls st={st} />);
+    fireEvent.click(screen.getByText("density"));
+    expect(st.setDist2).toHaveBeenLastCalledWith({ marginal: "density" });
+    fireEvent.click(screen.getByText("violin"));
+    expect(st.setDist2).toHaveBeenLastCalledWith({ marginal: "violin" });
+    const dens = { ...state({}).dist2, marginal: "violin" as const };
+    render(<StatDist2Controls st={state({ dist2: dens })} />);
+    expect(screen.queryAllByLabelText("bins")).toHaveLength(1); // the histogram render's, not the violin one's
+  });
+
   it("marginal: the bin rule only shows for histogram margins", () => {
     render(<StatDist2Controls st={state({ dist2: { marginal: "rug", ridgeOverlap: 1, ridgeBw: "scott", violinSide: "half", pairedCi: false, lollipopStat: "mean", lollipopSort: "none", histStack: false, violinMarks: "none", pairedDirection: false, lollipopHoriz: false, histSplit: false, violinMean: false, violinRain: false, pairedTol: 0, histPercent: false, lollipopWhisker: "none", lollipopCaps: false, ridgeShared: false, ridgeEach: false, marginalSplit: false, paretoSum: false, paretoTable: false, extra: {} } })} />);
     expect(screen.queryByLabelText("bins")).toBeNull();

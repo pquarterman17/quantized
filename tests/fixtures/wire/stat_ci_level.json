@@ -1,0 +1,44 @@
+{
+  "_comment": "The CI error bar at a settable confidence level (plan item 53, S53), shared by calc.statplots.error_bar_bounds and frontend lib/statMarks.errorBounds / errorHalfWidth: mean -/+ t((1+level/100)/2, n-1) * se for the eight values 2,4,4,4,5,5,7,9 (n 8, mean 5, se = sd/sqrt(8)). `t` is scipy.stats.t.ppf; `t_table` is the standard printed two-sided table value (3 decimals) it must agree with.",
+  "values": [
+    2,
+    4,
+    4,
+    4,
+    5,
+    5,
+    7,
+    9
+  ],
+  "mean": 5.0,
+  "se": 0.7559289460184544,
+  "cases": [
+    {
+      "level": 80,
+      "t_table": 1.415,
+      "t": 1.4149239276505086,
+      "bounds": [
+        3.930418046674859,
+        6.069581953325141
+      ]
+    },
+    {
+      "level": 90,
+      "t_table": 1.895,
+      "t": 1.8945786050900062,
+      "bounds": [
+        3.5678331919051978,
+        6.432166808094802
+      ]
+    },
+    {
+      "level": 99,
+      "t_table": 3.499,
+      "t": 3.4994832973504924,
+      "bounds": [
+        2.354639279424657,
+        7.6453607205753435
+      ]
+    }
+  ]
+}

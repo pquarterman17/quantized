@@ -186,10 +186,14 @@ def box_stats(
 ERROR_BAR_KINDS = ("sd", "se", "ci95")
 
 
-def error_bar_bounds(stats: dict[str, Any], kind: str) -> tuple[float, float] | None:
+def error_bar_bounds(
+    stats: dict[str, Any], kind: str, level: float | None = None,
+) -> tuple[float, float] | None:
     """``(lo, hi)`` of ``kind``'s error bar around ``stats["mean"]`` (one
     ``box_stats`` result), or ``None`` when there is none to draw: ``kind`` is
-    ``"none"``, or n < 2 so the spread is undefined."""
+    ``"none"``, or n < 2 so the spread is undefined. ``level`` (percent, 50 to
+    100 exclusive) sets the confidence of ``ci95``: mean +/- t((1+level/100)/2,
+    n-1) * sem; ``None`` or 95 is the interval ``box_stats`` carries."""
     if kind == "none":
         return None
     if kind not in ERROR_BAR_KINDS:
@@ -198,6 +202,10 @@ def error_bar_bounds(stats: dict[str, Any], kind: str) -> tuple[float, float] | 
         return None
     mean = float(stats["mean"])
     if kind == "ci95":
+        if level is not None and level != 95:
+            t_crit = float(sps.t.ppf((1 + level / 100) / 2, int(stats["n"]) - 1))
+            half = t_crit * float(stats["sem"])
+            return mean - half, mean + half
         return float(stats["ci_lo"]), float(stats["ci_hi"])
     half = float(stats["sd"] if kind == "sd" else stats["sem"])
     return mean - half, mean + half

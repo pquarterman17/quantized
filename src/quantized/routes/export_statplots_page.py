@@ -11,7 +11,8 @@ from typing import Any
 from fastapi import HTTPException
 
 from quantized.heavy_import import heavy_imports
-from quantized.routes.export_statplots import StatplotFigureRequest, _axis_style
+from quantized.routes.export_axis_table import axis_style_dict as _axis_style
+from quantized.routes.export_statplots import StatplotFigureRequest
 from quantized.routes.export_statplots_box import box_layout_wire
 from quantized.routes.export_statplots_marks import page_marks_of
 

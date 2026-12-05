@@ -14,11 +14,16 @@ BAR_FILL = 0.85
 BAR_CAP = 0.06
 
 
-def bar_geometry(n_series: int, stacked: bool) -> list[tuple[float, float]]:
+def bar_geometry(
+    n_series: int, stacked: bool, rule: tuple[float, float] | None = None,
+) -> list[tuple[float, float]]:
     """``(offset, width)`` of each bar of one category, in slots (``offset``: from the slot's
-    centre). One bar when stacked."""
+    centre). One bar when stacked. ``rule`` is ``(cluster, fill)``: the share of the slot the bars
+    take together, and of its own share each bar fills (the user's bar width and gap, plan item 53,
+    S58); ``None`` is the constants above."""
+    cluster, fill = rule if rule is not None else (BAR_CLUSTER, BAR_FILL)
     if stacked:
-        return [(0.0, BAR_CLUSTER * BAR_FILL)]
+        return [(0.0, cluster * fill)]
     n = max(0, n_series)
-    share = BAR_CLUSTER / max(1, n)
-    return [((i - (n - 1) / 2) * share, share * BAR_FILL) for i in range(n)]
+    share = cluster / max(1, n)
+    return [((i - (n - 1) / 2) * share, share * fill) for i in range(n)]

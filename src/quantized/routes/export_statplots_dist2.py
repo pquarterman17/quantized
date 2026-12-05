@@ -35,7 +35,7 @@ class MarginalOptions(BaseModel):
     column; ``color_label`` / ``size_label`` title their keys. A group split and a colour
     column are mutually exclusive (refused by the calc)."""
 
-    kind: Literal["histogram", "box", "rug"] = "histogram"
+    kind: Literal["histogram", "box", "rug", "density", "violin"] = "histogram"
     group: list[int] | None = Field(default=None, max_length=1_000_000)
     group_labels: list[str] | None = Field(default=None, max_length=64)
     color: list[float] | None = Field(default=None, max_length=1_000_000)
