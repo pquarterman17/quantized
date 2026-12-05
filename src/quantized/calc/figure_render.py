@@ -72,6 +72,7 @@ from matplotlib.figure import Figure
 
 from quantized.calc.figure_axes3d_fit import fit_axes3d
 from quantized.calc.figure_clabel import thin_contour_labels
+from quantized.calc.figure_headroom_fit import fit_headroom
 from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_probe import probe_of
@@ -221,6 +222,7 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
         n += fit_legends(probe)
         n += thin_contour_labels(probe)
         n += fit_axes3d(probe)
+        n += fit_headroom(probe)
         ops = list(probe.__dict__.get("_qz_ops", ()))
         if not (n or ops):
             return

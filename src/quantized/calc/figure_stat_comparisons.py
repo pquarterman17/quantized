@@ -32,7 +32,7 @@ import matplotlib
 
 from quantized.calc.figure_fonts import resolve_font
 
-__all__ = ["comparison_note", "draw_comparisons"]
+__all__ = ["comparison_note", "draw_comparisons", "room_above"]
 
 
 def comparison_note(comparisons: dict[str, Any] | None) -> str | None:
@@ -143,19 +143,19 @@ _ABOVE_PT = 5.0  # clear space the highest text keeps below the top frame line (
 
 
 def _room_above_text(ax: Any, ys: list[float], kw: dict[str, Any]) -> None:
+    size = kw["text"]["fontsize"]
+    small = 0.833 * float(matplotlib.rcParams["font.size"])  # matplotlib's "small"
+    room_above(ax, ys, float(size) if isinstance(size, int | float) else small, 1.0)
+
+
+def room_above(ax: Any, ys: list[float], pt: float, offset_pt: float) -> None:
     """Widen the value axis so the highest mark's TEXT stands clear of the top frame line.
 
     The layout (``top``) reserves a share of the value span for the text, which is less than the
     text is tall in a small figure, so a label like ``n.s.`` sat on the frame line."""
     if not ys:
         return
-    size = kw["text"]["fontsize"]
-    pt = (
-        float(size)
-        if isinstance(size, int | float)
-        else 0.833 * float(matplotlib.rcParams["font.size"])
-    )  # "small"
-    height_pt = pt * _LINE + 1.0 + _ABOVE_PT  # the line, its 1 pt offset and the clear space
+    height_pt = pt * _LINE + offset_pt + _ABOVE_PT  # the line, its offset and the clear space
     frame = ax.get_position().height * ax.figure.get_figheight() * 72.0
     share = height_pt / frame if frame > 0 else 0.0
     if not 0.0 < share < 0.9:

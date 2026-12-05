@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import matplotlib
 import numpy as np
 
 from quantized.calc.figure_bar_geometry import BAR_CLUSTER, bar_geometry
@@ -24,7 +25,7 @@ from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_stat_colors import BAR_ALPHA, bar_colors, check_aligned
-from quantized.calc.figure_stat_comparisons import draw_comparisons
+from quantized.calc.figure_stat_comparisons import draw_comparisons, room_above
 from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import overlay_bar_marks
 from quantized.calc.figure_styles import figure_style
@@ -131,6 +132,10 @@ def _draw_categorical_bars(
         if stacked:
             raise ValueError("significance marks need grouped bars, not stacked")
         draw_comparisons(ax, comparisons, list(x))
+    if counts is not None and not stacked:  # the n= captions stand clear of the top frame line
+        err = np.nan_to_num(errs) if errs is not None else 0.0
+        top = float(np.max(np.where(np.isfinite(vals), vals + err, 0.0), initial=0.0))
+        room_above(ax, [max(top, 0.0)], 0.694 * float(matplotlib.rcParams["font.size"]), 2.0)
     ax.set_xticks(x)
     ax.set_xticklabels(groups)
     ax.axhline(0, color="0.3", linewidth=0.8)  # baseline, visible for mixed-sign data
