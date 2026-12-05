@@ -9,7 +9,7 @@ import {
   type FigureDocument,
 } from "./figureDocument";
 import type { PlotWindow } from "./plotview";
-import { sanitizePlotWindows } from "./plotWindows";
+import { sanitizePlotWindows } from "./plotWindowsSanitize";
 
 function rawDocumentsByWindowId(value: unknown): Map<string, unknown> {
   const out = new Map<string, unknown>();

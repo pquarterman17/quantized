@@ -5,7 +5,7 @@
 // `workbooks` already rides HistorySnapshot (added ahead of any mutator in
 // PR A2, see history.ts), so every action here inherits undo for free.
 
-import { pruneDanglingWorkbookScopeTemplates } from "../lib/quickPlotTemplates";
+import { pruneDanglingWorkbookScopeTemplates } from "../lib/quickPlotTemplatePrune";
 import { refuseProtected } from "../lib/sheetProtection";
 import { removeDatasetsPatch } from "./removeDatasets";
 import type { AppState } from "./useApp";

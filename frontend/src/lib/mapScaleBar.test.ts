@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { niceLength, resolveScaleBar, scaleBarLayout } from "./mapScaleBar";
 import { cleanScaleBars, scaleBarField, type ScaleBarCorner } from "./mapScaleBarOptions";
-import { sanitizeMapViews } from "./mapView";
+import { sanitizeMapViews } from "./mapViewSanitize";
 import { serializeMapViews } from "./mapViewSerialize";
 
 const F = JSON.parse(
