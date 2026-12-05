@@ -220,3 +220,68 @@ def test_a_colour_bar_with_crowded_numbers_is_thinned() -> None:
     row = gal.run_case(c, "contour-labels", "small", None)
     assert row["status"] == 200
     assert not [h for h in row["hits"] if h["cause"].startswith("tick-y|tick-y")], row["hits"]
+
+
+def _names_of_x_axis(name: str, size: str = "mid") -> list[str]:
+    c = gal.client()
+    with to.capture() as caps:
+        r = c.post(
+            f"/api/export/{gal.CASES[name][0]}",
+            json={**gal.CASES[name][1](*gal.SIZES[size]), "fmt": "png", "dpi": 100},
+        )
+    assert r.status_code == 200
+    ax = caps[-1][0].axes[0]
+    ax.figure.canvas.draw()
+    return [t.get_text().replace("\n", " ") for t in ax.get_xticklabels() if t.get_visible()]
+
+
+@pytest.mark.parametrize("name", ["stat-box-longnames", "stat-violin-longnames"])
+@pytest.mark.parametrize("size", ["small", "mid", "large"])
+def test_category_names_are_never_dropped(name: str, size: str) -> None:
+    shown = _names_of_x_axis(name, size)
+    for want in gal.LONGNAMES:
+        assert want in shown, (want, shown)
+
+
+def test_every_piece_of_a_broken_axis_keeps_a_number() -> None:
+    c = gal.client()
+    with to.capture() as caps:
+        c.post(
+            "/api/export/figure",
+            json={**gal.CASES["xy-ybreak"][1](5.0, 3.6), "fmt": "png", "dpi": 100},
+        )
+    fig = caps[-1][0]
+    fig.canvas.draw()
+    texts = [t.get_text() for ax in fig.axes for t in ax.get_yticklabels() if t.get_visible()]
+    assert "340" in texts or any(float(t.replace("\u2212", "-")) >= 330 for t in texts if t), texts
+
+
+def test_a_long_title_gets_room_before_it_is_shrunk() -> None:
+    c = gal.client()
+    with to.capture() as caps:
+        c.post(
+            "/api/export/figure",
+            json={**gal.CASES["xy-longtitle"][1](5.0, 3.6), "fmt": "png", "dpi": 100},
+        )
+    ax = caps[-1][0].axes[0]
+    assert ax.yaxis.label.get_fontsize() == 10.0  # not shrunk
+    assert ax.get_position().x0 > 0.125 + 0.01  # the plot's left edge moved inward
+
+
+def test_top_axis_neighbours_never_read_the_same() -> None:
+    c = gal.client()
+    with to.capture() as caps:
+        c.post(
+            "/api/export/figure",
+            json={**gal.CASES["xy-top-axis"][1](5.0, 3.6), "fmt": "png", "dpi": 100},
+        )
+    fig = caps[-1][0]
+    fig.canvas.draw()
+    top = [
+        t.get_text()
+        for ax in fig.axes
+        for ch in ax.child_axes
+        for t in ch.xaxis.get_ticklabels(which="both")
+        if t.get_text()
+    ]
+    assert len(top) >= 3 and len(set(top)) == len(top), top

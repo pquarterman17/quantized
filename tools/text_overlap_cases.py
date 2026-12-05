@@ -314,7 +314,7 @@ def _marks(w: float, h: float) -> dict[str, Any]:
     )
 
 
-_LONGNAMES = [
+LONGNAMES = [
     "As deposited at room temperature",
     "Annealed 325 C for one hour",
     "Annealed 525 C for two hours",
@@ -326,11 +326,11 @@ CASES.update(
         "stat-box-marks": ("statplot-figure", _marks),
         "stat-box-longnames": (
             "statplot-figure",
-            lambda w, h: stat("box", labels=_LONGNAMES, width_in=w, height_in=h),
+            lambda w, h: stat("box", labels=LONGNAMES, width_in=w, height_in=h),
         ),
         "stat-violin-longnames": (
             "statplot-figure",
-            lambda w, h: stat("violin", labels=_LONGNAMES, width_in=w, height_in=h, show_n=True),
+            lambda w, h: stat("violin", labels=LONGNAMES, width_in=w, height_in=h, show_n=True),
         ),
         "stat-hist-fit": (
             "statplot-figure",

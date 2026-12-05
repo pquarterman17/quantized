@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import text_overlap as to  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from text_overlap_cases import CASES, LONG, ds, page, stat, xy  # noqa: E402,F401
+from text_overlap_cases import CASES, LONG, LONGNAMES, ds, page, stat, xy  # noqa: E402,F401
 
 from quantized.app import create_app  # noqa: E402
 from quantized.auth import TOKEN_HEADER  # noqa: E402
