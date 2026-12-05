@@ -25,6 +25,7 @@ from quantized.calc.figure_bubble_pad import tag_bubbles
 from quantized.calc.figure_color_scale import with_scale
 from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow
 from quantized.calc.figure_colorscatter_rows import _scale_fills
+from quantized.calc.figure_scale_bars import bar_title
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
 from quantized.heavy_import import heavy_imports
 
@@ -150,7 +151,7 @@ def finish_marks(
         if mk.mappable is not None:
             gradient = bool(spec.get("color_stops") and spec.get("color_lim"))
             if not gradient or spec.get("colorbar", True):
-                text = str(spec.get("colorbar_label") or "") if gradient else ""
+                text = bar_title(spec)
                 fig.colorbar(mk.mappable, ax=list(axes), label=text)
         if mk.diam is not None:
             add_size_legend(axes[-1], spec, color if mk.base is None else "0.35", "o")

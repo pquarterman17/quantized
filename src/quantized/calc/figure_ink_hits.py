@@ -44,6 +44,34 @@ def marker_hits(fig: Any, bb: Any) -> int:
                     & (pts[:, 1] < bb.y1 + r)
                 ).any()
             )
+    return n + scatter_hits(fig, bb)
+
+
+def scatter_hits(fig: Any, bb: Any) -> int:
+    """How many scatter collections (colour-by, size-by, row states; shown) have a symbol touching
+    the box. A legend over such a point reads on a face, as over a line's symbol."""
+    n = 0
+    for ax in fig.axes:
+        for sc in ax.collections:
+            if not hasattr(sc, "get_sizes") or not getattr(sc, "_qz_shown", sc.get_visible()):
+                continue
+            off: Any = np.ma.filled(np.ma.asarray(sc.get_offsets(), dtype=float), np.nan)
+            if not len(off):
+                continue
+            pts = np.asarray(sc.get_offset_transform().transform(off))
+            sizes = np.asarray(sc.get_sizes(), dtype=float)
+            widths = np.asarray(sc.get_linewidths(), dtype=float)
+            half = float(np.sqrt(max(sizes.max(), 0.0))) / 2.0 if sizes.size else 0.0
+            r = (half + (float(widths.max()) / 2.0 if widths.size else 0.0)) * fig.dpi / 72.0
+            n += bool(
+                (
+                    np.isfinite(pts).all(axis=1)
+                    & (pts[:, 0] > bb.x0 - r)
+                    & (pts[:, 0] < bb.x1 + r)
+                    & (pts[:, 1] > bb.y0 - r)
+                    & (pts[:, 1] < bb.y1 + r)
+                ).any()
+            )
     return n
 
 

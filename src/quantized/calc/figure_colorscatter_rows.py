@@ -24,7 +24,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.figure_bubble_pad import tag_bubbles
 from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow
-from quantized.calc.figure_scale_bars import add_bar
+from quantized.calc.figure_scale_bars import add_bar, bar_title
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["draw_row_state_scatter"]
@@ -99,7 +99,7 @@ def draw_row_state_scatter(
     if first is None:  # nothing drawable: an empty artist keeps the legend entry and hitmap
         first = ax.scatter([], [], label=label)
     if not gradient or spec.get("colorbar", True):
-        text = str(spec.get("colorbar_label") or "") if gradient else ""
+        text = bar_title(spec)
         extend = "neither"
         if gradient:
             with heavy_imports("quantized.calc.figure_color_scale"):
