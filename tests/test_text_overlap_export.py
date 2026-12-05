@@ -139,3 +139,35 @@ def test_exported_figures_have_no_tick_collision(name: str) -> None:
     assert row["status"] == 200
     bad = [h for h in row["hits"] if h["cause"].startswith("tick-x|tick")]
     assert not bad, bad
+
+
+def _fonts_of_labels(body: dict[str, Any]) -> list[tuple[str, float]]:
+    """(text, font size) of every title the route draws, read from the figure it saved."""
+    c = gal.client()
+    with to.capture() as caps:
+        r = c.post("/api/export/figure", json={**body, "fmt": "png", "dpi": 100})
+    assert r.status_code == 200, r.text[:200]
+    fig = caps[-1][0]
+    ax = fig.axes[0]
+    return [(t.get_text(), t.get_fontsize()) for t in (ax.yaxis.label, ax.title)]
+
+
+def test_a_set_title_size_is_wrapped_and_never_shrunk() -> None:
+    body = gal.xy(
+        width_in=3.0,
+        height_in=2.2,
+        y_label=LONG,
+        title="A long title of the figure that goes on and on and on and on",
+        axis_label_styles={"y": {"size": 12}},
+        text_fonts={"title": {"size": 14}},
+    )
+    (ylabel, ysize), (title, tsize) = _fonts_of_labels(body)
+    assert ysize == 12 and tsize == 14  # a size the user set is kept
+    assert "\n" in ylabel  # and it is wrapped instead
+    assert LONG.replace(",", "").split() == ylabel.replace("\n", " ").replace(",", "").split()
+
+
+def test_an_automatic_title_size_is_shrunk_when_wrapping_is_not_enough() -> None:
+    body = gal.xy(width_in=3.0, height_in=2.2, y_label=LONG, x_label="Q (1/nm)")
+    (ylabel, ysize), _ = _fonts_of_labels(body)
+    assert ysize < 10 and "\n" in ylabel

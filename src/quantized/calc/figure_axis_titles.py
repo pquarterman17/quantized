@@ -114,6 +114,7 @@ def apply_axis_titles(fig: Any, axes: Mapping[str, Any], spec: Any) -> None:
         size = entry.get("size")
         if size is not None:
             label.set_fontsize(float(size))
+            label._qz_user_size = True  # type: ignore[attr-defined]  # the title fit only wraps it
         if entry.get("bold"):
             label.set_fontweight("bold")
         if entry.get("italic"):
