@@ -15,27 +15,13 @@ import type { ComparisonMarks } from "../../lib/statComparisons";
 import { sigLookWire, type SigLook } from "../../lib/sigLook";
 import type { HandBracket } from "../../lib/sigHand";
 import { groupSlots, groupTops, layoutMetrics, type CategoricalDraw } from "./statCompareLayout";
+import { GAP_EM, LABEL_EM, occupiedSlots, raiseClear, type Item } from "./statStackRule";
 
 /** The label of each drawn group, in the draw's group order (a hand bracket's identity of a group). */
 export function groupLabels(d: CategoricalDraw): string[] {
   return d.mode === "box" ? d.boxes.map((b) => b.label) : d.mode === "strip" ? d.points.map((g) => g.label)
     : d.mode === "violin" ? d.violins.map((v) => v.label) : d.data.groups.map((g) => g.label);
 }
-
-/** The reference width of the plot used to reserve the room a label takes along the axis (a window is wider and an export figure about as wide). */
-const REFERENCE_WIDTH_PX = 500;
-const CHAR_EM = 0.62;
-
-interface Placed { lo: number; hi: number; y: number }
-
-/** The slots a bracket and its label occupy: the span, widened to the label's width. */
-function occupied(lo: number, hi: number, chars: number, px: number, slotCount: number): [number, number] {
-  const half = (chars * px * CHAR_EM) / 2 / (REFERENCE_WIDTH_PX / Math.max(1, slotCount));
-  const mid = (lo + hi) / 2;
-  return [Math.min(lo, mid - half), Math.max(hi, mid + half)];
-}
-
-const px = (look: SigLook | undefined): number => (look?.size === undefined ? 11 : look.size * (4 / 3));
 
 /** `auto` with the hand brackets added, and how many hand brackets were not drawn because a group they name is not on the plot. */
 export function applyHand(
@@ -57,34 +43,32 @@ export function applyHand(
   const skipped = hand.length - mine.length;
   const kept = (auto?.brackets ?? []).filter((b) => !mine.some((m) => m.lo === b.a && m.hi === b.b));
   const letters = auto?.letters ?? [];
-  const placed: Placed[] = kept.map((b) => {
-    const [lo, hi] = occupied(b.a, b.b, b.label.length, px(look), slotCount);
-    return { lo, hi, y: b.y };
-  });
+  const item = (lo: number, hi: number, y: number, tick: number, text: string, mt: ReturnType<typeof layoutMetrics>, lk: SigLook | undefined, letter = false): Item =>
+    ({ lo, hi, y, tick: letter ? 0 : tick, chars: text.length, em: mt.em, px: lk?.size === undefined ? 11 : lk.size * (4 / 3), ...(letter ? { letter } : {}) });
+  // every bracket and letter already there is an obstacle, with its own tip and label
+  const placed: Item[] = [
+    ...kept.map((b) => item(b.a, b.b, b.y, b.tick ?? auto?.tick ?? base.tick, b.label, base, b.look ? { size: b.look.size ?? undefined } : look)),
+    ...letters.map((l) => item(l.slot, l.slot, l.y, 0, l.text, base, look, true)),
+  ];
   const order = [...mine].sort((p, q) => (p.h.y === undefined ? -Infinity : p.h.y) - (q.h.y === undefined ? -Infinity : q.h.y));
   const added: ComparisonMarks["brackets"] = [];
   let top = auto && Number.isFinite(auto.top) ? auto.top : -Infinity;
   for (const m of order) {
     const lk: SigLook | undefined = m.h.size === undefined && m.h.tip === undefined ? look : { ...look, ...(m.h.size === undefined ? {} : { size: m.h.size }), ...(m.h.tip === undefined ? {} : { tip: m.h.tip }) };
     const mt = lk === look ? base : layoutMetrics(d, lk);
-    const spanned = slots.flatMap((sl, g) => (sl >= m.lo && sl <= m.hi && Number.isFinite(tops[g]) ? [tops[g]] : []));
+    const probe = item(m.lo, m.hi, 0, mt.tick, m.h.text, mt, lk);
+    const [o0, o1] = occupiedSlots(probe, slotCount); // a label wider than its span stands over the groups beside it too
+    const spanned = slots.flatMap((sl, g) => (sl >= o0 && sl <= o1 && Number.isFinite(tops[g]) ? [tops[g]] : []));
     if (!spanned.length) continue;
-    let floor = Math.max(...spanned) + mt.bracketGap;
-    for (const l of letters) if (l.slot >= m.lo && l.slot <= m.hi) floor = Math.max(floor, l.y + mt.textH + mt.tick);
-    let y = Math.max(floor, m.h.y ?? -Infinity);
-    const [lo, hi] = occupied(m.lo, m.hi, m.h.text.length, px(lk), slotCount);
-    for (let n = 0; n < 400; n++) {
-      const hit = placed.find((o) => o.lo <= hi && lo <= o.hi && Math.abs(y - o.y) < mt.step * (1 - 1e-9));
-      if (!hit) break;
-      y = hit.y + mt.step;
-    }
-    placed.push({ lo, hi, y });
-    const textLook = m.h.family !== undefined || m.h.size !== undefined || m.h.bold || m.h.color !== undefined || m.h.lineWidth !== undefined;
+    const floor = Math.max(...spanned) + mt.bracketGap;
+    const y = raiseClear({ ...probe, y: Math.max(floor, m.h.y ?? -Infinity) }, placed, slotCount);
+    placed.push({ ...probe, y });
+  const textLook = m.h.family !== undefined || m.h.size !== undefined || m.h.bold || m.h.color !== undefined || m.h.lineWidth !== undefined;
     const wire = textLook
       ? sigLookWire({ ...look, ...(m.h.family === undefined ? {} : { family: m.h.family }), ...(m.h.size === undefined ? {} : { size: m.h.size }), ...(m.h.bold ? { bold: true } : {}), ...(m.h.color === undefined ? {} : { color: m.h.color }), ...(m.h.lineWidth === undefined ? {} : { lineWidth: m.h.lineWidth }) })
       : null;
     added.push({ a: m.lo, b: m.hi, y, label: m.h.text, hand: m.h.id, ...(m.h.tip === undefined ? {} : { tick: mt.tick }), ...(wire ? { look: wire } : {}) });
-    top = Math.max(top, y + mt.textH);
+    top = Math.max(top, y + Math.max(mt.textH, (LABEL_EM + GAP_EM) * mt.em));
   }
   const marks: ComparisonMarks = {
     note: auto?.note ?? "", brackets: [...kept, ...added], letters: [...letters], tick: auto?.tick ?? base.tick,

@@ -27,6 +27,7 @@ import {
 import type { StatDrawData } from "./statRender";
 import { slotPlan } from "./statRenderSlots";
 import { curveExtents } from "./statCurveExtent";
+import { GAP_EM, LABEL_EM, occupiedSlots, raiseClear, type Item } from "./statStackRule";
 import { SIG_LINE_EM, SIG_REFERENCE_AXIS_PT, sigLookWire, type SigLook } from "../../lib/sigLook";
 
 export type CategoricalDraw = Extract<StatDrawData, { mode: "box" | "strip" | "violin" | "bar" }>;
@@ -124,16 +125,19 @@ export function layoutMetrics(d: CategoricalDraw, look?: SigLook) {
   // a bracket stacked over another clears that one's label and its own tips. An untouched look keeps the shares above.
   const textH = look?.size === undefined ? TEXT * s : Math.max(TEXT * s, ((look.size * SIG_LINE_EM) / SIG_REFERENCE_AXIS_PT) * s);
   const step = look?.size === undefined && look?.tip === undefined ? STEP * s : Math.max(STEP * s, textH + tick + 0.01 * s);
-  // a bar's "n=" caption stands above its error bar: a chosen look leaves it room, so the tips and letters do not land on it
-  const caption = d.mode === "bar" && d.showN !== false && look && (look.gap !== undefined || look.tip !== undefined || look.size !== undefined) ? 0.05 * s : 0;
-  return { s, gap, tick, textH, step, caption, bracketGap: Math.max(gap, tick) + caption };
+  // a bar's "n=" caption stands above its error bar: every look leaves it room (a line of text and its gap), so the tips and letters do not land on it
+  const em = (((look?.size ?? 9)) / SIG_REFERENCE_AXIS_PT) * s;
+  const caption = d.mode === "bar" && d.showN !== false ? (LABEL_EM + GAP_EM) * em : 0;
+  return { s, gap, tick, textH, step, caption, em, px: look?.size === undefined ? 11 : look.size * (4 / 3), bracketGap: Math.max(gap, tick) + caption };
 }
 
 /** Brackets / letters for `r`, `idx[g]` being compared group g's drawn-group index. */
 export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, idx: readonly number[], look?: SigLook): ComparisonMarks {
   const tops = groupTops(d);
   const slots = groupSlots(d);
-  const { gap, tick, textH, step, caption, bracketGap } = layoutMetrics(d, look);
+  const { gap, tick, textH, step, caption, bracketGap, em, px } = layoutMetrics(d, look);
+  const slotCount = Math.max(0, ...slots) + 1;
+  const labelTop = Math.max(textH, (LABEL_EM + GAP_EM) * em);
   const brackets: ComparisonMarks["brackets"] = [];
   const letters: ComparisonMarks["letters"] = [];
   let top = -Infinity;
@@ -145,22 +149,25 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
       .map((p) => ({ text: p.text as string, lo: Math.min(slots[idx[p.a]], slots[idx[p.b]]), hi: Math.max(slots[idx[p.a]], slots[idx[p.b]]) }))
       .filter((p, i, all) => p.lo !== p.hi && all.findIndex((q) => q.lo === p.lo && q.hi === p.hi) === i) // no flat or doubled brackets
       .sort((x, y) => x.hi - x.lo - (y.hi - y.lo) || x.lo - y.lo || x.hi - y.hi);
-    const placed: { lo: number; hi: number; y: number }[] = [];
+    const placed: Item[] = [];
     for (const p of sig) {
-      const spanned = slots.flatMap((sl, g) => (sl >= p.lo && sl <= p.hi && Number.isFinite(tops[g]) ? [tops[g]] : []));
+      const item: Item = { lo: p.lo, hi: p.hi, y: 0, tick, chars: p.text.length, em, px };
+      const [o0, o1] = occupiedSlots(item, slotCount); // a label wider than its span stands over the groups beside it too
+      const spanned = slots.flatMap((sl, g) => (sl >= o0 && sl <= o1 && Number.isFinite(tops[g]) ? [tops[g]] : []));
       if (!spanned.length) continue;
       let y = Math.max(...spanned) + bracketGap;
       for (const o of placed) if (o.lo <= p.hi && p.lo <= o.hi) y = Math.max(y, o.y + step);
-      placed.push({ lo: p.lo, hi: p.hi, y });
+      y = raiseClear({ ...item, y }, placed, slotCount); // the label of the level below, and every tip, stay clear (`statStackRule`)
+      placed.push({ ...item, y });
       brackets.push({ a: p.lo, b: p.hi, y, label: p.text });
-      top = Math.max(top, y + textH);
+      top = Math.max(top, y + labelTop);
     }
   } else if (r.letters) {
     r.letters.forEach((text, g) => {
       const t = tops[idx[g]];
       if (!Number.isFinite(t)) return;
       letters.push({ slot: slots[idx[g]], y: t + gap + caption, text });
-      top = Math.max(top, t + gap + caption + textH);
+      top = Math.max(top, t + gap + caption + labelTop);
     });
   }
   const none = r.display === "brackets" && !brackets.length ? "; no pair significant" : "";

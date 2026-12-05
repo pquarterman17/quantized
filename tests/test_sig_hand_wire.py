@@ -112,3 +112,29 @@ def test_the_export_route_draws_a_hand_bracket(path: str, body: dict[str, Any]) 
     assert "#aa0000" not in plain
     assert "#aa0000" in with_hand
     assert "stroke-width: 3" in with_hand
+
+
+@pytest.mark.parametrize("case", FIX["cases"], ids=lambda c: c["name"][:24])
+def test_in_the_drawn_figure_no_label_meets_a_line_or_a_tip(case: dict[str, Any]) -> None:
+    """The figure re-places nothing: drawn as posted, no label's box is crossed by any bracket's
+    line or end tip (the owner's text rule), whichever bracket stands above which."""
+    fig = Figure(figsize=(6.4, 4.0))
+    ax = fig.subplots()
+    ax.set_xlim(-0.5, 3.5)
+    ax.set_ylim(0, case["top"])
+    fc.draw_comparisons(ax, _marks(case), POS)
+    fig.canvas.draw()
+    texts = [t for t in ax.texts if t.get_gid() == "significance-label"]
+    lines = [a for a in ax.lines if a.get_gid() == "significance-bracket"]
+    assert len(texts) == len(lines) == len(case["brackets"])
+    for i, t in enumerate(texts):
+        box = t.get_window_extent()
+        for j, line in enumerate(lines):
+            if i == j:
+                continue
+            pts = ax.transData.transform(list(zip(line.get_xdata(), line.get_ydata(), strict=True)))
+            for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:], strict=True):
+                crosses = max(min(x0, x1), box.x0) <= min(max(x0, x1), box.x1) and max(
+                    min(y0, y1), box.y0
+                ) <= min(max(y0, y1), box.y1)
+                assert not crosses, (t.get_text(), case["brackets"][j]["label"])
