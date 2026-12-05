@@ -24,6 +24,8 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.text import Text
 
+from quantized.calc.figure_tick_crowd import crowd_axis
+
 __all__ = ["fit_ticks"]
 
 _EPS_PX = 1.0
@@ -55,7 +57,7 @@ def _meets(lab: Text, others: list[Text], rend: Any) -> bool:
     return any(_overlap(bb, o.get_window_extent(rend)) for o in others if o is not lab)
 
 
-def _fit_axes(ax: Axes, rend: Any, fig_dpi: float) -> int:
+def _fit_axes(ax: Axes, rend: Any) -> int:
     changed = 0
     xs, ys = drawn_ticks(ax.xaxis), drawn_ticks(ax.yaxis)
     box = ax.get_window_extent(rend)
@@ -71,30 +73,7 @@ def _fit_axes(ax: Axes, rend: Any, fig_dpi: float) -> int:
             lab.set_verticalalignment("bottom" if (y.y0 + y.y1) / 2 < cy else "top")
             changed += 1
     for horizontal, axis in ((True, ax.xaxis), (False, ax.yaxis)):
-
-        def start(t: Text, h: bool = horizontal) -> float:
-            bb = t.get_window_extent(rend)
-            return float(bb.x0 if h else bb.y0)
-
-        labs = sorted(drawn_ticks(axis), key=start)
-        crowded = any(
-            _overlap(a.get_window_extent(rend), b.get_window_extent(rend))
-            for a, b in zip(labs, labs[1:], strict=False)
-        )
-        if not crowded:  # only a real overlap is touched: a figure that has none stays as it was
-            continue
-        gap = 0.35 * float(labs[0].get_fontsize()) * fig_dpi / 72.0  # a third of an em
-        boxes = [t.get_window_extent(rend) for t in labs]
-        step = len(labs)  # the smallest every-k-th that leaves a gap between the kept numbers
-        for k in range(2, len(labs)):
-            kept = boxes[::k]
-            if not any(_overlap(a, b, gap) for a, b in zip(kept, kept[1:], strict=False)):
-                step = k
-                break
-        for idx, lab in enumerate(labs):
-            if idx % step:
-                lab.set_visible(False)
-                changed += 1
+        changed += crowd_axis(ax.figure, ax, axis, horizontal, rend)  # type: ignore[arg-type]
     return changed
 
 
@@ -109,5 +88,5 @@ def fit_ticks(fig: Figure, *, draw: bool = True) -> int:
     total = 0
     for ax in fig.axes:
         if ax.get_visible() and ax.axison and ax.name not in ("3d", "polar"):
-            total += _fit_axes(ax, rend, fig.dpi)
+            total += _fit_axes(ax, rend)
     return total

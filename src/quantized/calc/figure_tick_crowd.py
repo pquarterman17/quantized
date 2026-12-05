@@ -1,0 +1,161 @@
+"""Crowded tick labels of one axis: numbers are thinned, names are never dropped.
+
+* **Numbers** (and dates, powers of ten): every k-th from the first is kept, k the smallest that
+  leaves a third of an em between the kept ones; then any hidden number that clears all the
+  visible ones comes back (a lone number on one piece of a broken axis, the last one at the end).
+* **Names** (category names, group names): never hidden for being long. On an X axis each name is
+  wrapped at its spaces into at most :data:`MAX_LINES` lines inside its slot, then drawn smaller
+  (:data:`SCALES`, down to 70 %), then turned 45 degrees (90 when the slot is under one and a half
+  line heights). A name is left out only when more than :data:`MAX_NAMES` of them stand on one axis
+  and still do not fit, as an even step.
+
+The labels are the figure's own artists, so the wrapped text is installed as the axis' formatter
+(a tick label's text is rewritten from the formatter at every draw). Pure layer.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+from matplotlib.text import Text
+from matplotlib.ticker import FuncFormatter
+
+__all__ = ["MAX_LINES", "MAX_NAMES", "SCALES", "crowd_axis"]
+
+MAX_LINES = 3
+MAX_NAMES = 30
+SCALES = (1.0, 0.9, 0.8, 0.7)
+_NUMBERS = re.compile(r"^[\d\s\-\u2212+.,:/eE%\u00b0$()\u00d7\u00b7^]+$|mathdefault")
+_EPS_PX = 1.0
+
+
+def is_numbers(labs: list[Text]) -> bool:
+    return all(bool(_NUMBERS.search(t.get_text().strip())) for t in labs)
+
+
+def _overlap(a: Any, b: Any, gap: float = 0.0) -> bool:
+    return bool(
+        min(a.x1, b.x1) - max(a.x0, b.x0) > _EPS_PX - gap
+        and min(a.y1, b.y1) - max(a.y0, b.y0) > _EPS_PX - gap
+    )
+
+
+def _crowded(labs: list[Text], rend: Any, gap: float = 0.0) -> bool:
+    boxes = [t.get_window_extent(rend) for t in labs]
+    return any(_overlap(a, b, gap) for a, b in zip(boxes, boxes[1:], strict=False))
+
+
+def _thin(labs: list[Text], rend: Any, gap: float) -> int:
+    """Hide all but every k-th, then bring back each hidden one that clears the visible ones."""
+    boxes = [t.get_window_extent(rend) for t in labs]
+    step = len(labs)
+    for k in range(2, len(labs)):
+        kept = boxes[::k]
+        if not any(_overlap(a, b, gap) for a, b in zip(kept, kept[1:], strict=False)):
+            step = k
+            break
+    shown = {i for i in range(len(labs)) if i % step == 0}
+    for i in sorted(set(range(len(labs))) - shown, key=lambda i: (i not in (len(labs) - 1,), i)):
+        if not any(_overlap(boxes[i], boxes[j], gap) for j in shown):
+            shown.add(i)
+    changed = 0
+    for i, lab in enumerate(labs):
+        if i not in shown:
+            lab.set_visible(False)
+            changed += 1
+    return changed
+
+
+def _set_names(axis: Any, mapping: dict[str, str]) -> None:
+    old = axis.get_major_formatter()
+
+    def fmt(v: float, pos: int | None) -> str:
+        s = str(old(v, pos))
+        return mapping.get(s, s)
+
+    axis.set_major_formatter(FuncFormatter(fmt))
+
+
+def _fit_names(
+    fig: Figure, ax: Axes, axis: Any, labs: list[Text], horizontal: bool, rend: Any
+) -> int:
+    from quantized.calc.figure_title_fit import wrap_title
+
+    box = ax.get_window_extent(rend)
+    slot = (box.width if horizontal else box.height) / len(labs)
+    gap = 0.35 * float(labs[0].get_fontsize()) * fig.dpi / 72.0
+    texts = [t.get_text() for t in labs]
+    sizes = [float(t.get_fontsize()) for t in labs]
+    changed = 0
+    if horizontal:
+        for scale in SCALES:
+            for t, s in zip(labs, sizes, strict=True):
+                t.set_fontsize(s * scale)
+            props = labs[0].get_fontproperties()
+
+            def measure(s: str, props: Any = props) -> float:
+                return float(rend.get_text_width_height_descent(s, props, False)[0])
+
+            _set_names(axis, {x: wrap_title(x, slot * 0.95, measure) for x in texts})
+            fig.canvas.draw()
+            now = drawn_labels(axis)
+            if len(now) == len(labs) and not _crowded(now, rend):
+                return len(labs)
+        # turned: the wrapping is undone, the pitch decides 45 or 90
+        _set_names(axis, {})
+        for t, s in zip(labs, sizes, strict=True):
+            t.set_fontsize(s * SCALES[-1])
+        line = 1.5 * float(labs[0].get_fontsize()) * fig.dpi / 72.0
+        angle = 45.0 if slot >= line else 90.0
+        for t in labs:
+            t.set_rotation(angle)
+            t.set_horizontalalignment("right")
+            t.set_rotation_mode("anchor")
+        fig.canvas.draw()
+        changed = len(labs)
+        if len(labs) > MAX_NAMES and slot < line * 0.7:
+            return changed + _thin_turned(labs, slot, line)
+        return changed
+    # a vertical axis: smaller, not wrapped
+    for scale in SCALES[1:]:
+        for t, s in zip(labs, sizes, strict=True):
+            t.set_fontsize(s * scale)
+        fig.canvas.draw()
+        if not _crowded(drawn_labels(axis), rend):
+            return len(labs)
+    if len(labs) > MAX_NAMES:
+        return _thin(drawn_labels(axis), rend, gap)
+    return len(labs)
+
+
+def _thin_turned(labs: list[Text], slot: float, line: float) -> int:
+    step = max(2, int(line * 0.7 / max(slot, 1.0)) + 1)
+    n = 0
+    for i, t in enumerate(labs):
+        if i % step:
+            t.set_visible(False)
+            n += 1
+    return n
+
+
+def drawn_labels(axis: Any) -> list[Text]:
+    from quantized.calc.figure_tick_fit import drawn_ticks
+
+    def start(t: Text) -> float:
+        return float(t.get_position()[0] if axis.axis_name == "x" else t.get_position()[1])
+
+    return sorted(drawn_ticks(axis), key=start)
+
+
+def crowd_axis(fig: Figure, ax: Axes, axis: Any, horizontal: bool, rend: Any) -> int:
+    """Fix the crowded labels of one axis; returns how many labels it changed."""
+    labs = drawn_labels(axis)
+    if len(labs) < 2 or not _crowded(labs, rend):
+        return 0  # a real overlap is the only trigger: a figure that has none stays as it was
+    if is_numbers(labs):
+        gap = 0.35 * float(labs[0].get_fontsize()) * fig.dpi / 72.0
+        return _thin(labs, rend, gap)
+    return _fit_names(fig, ax, axis, labs, horizontal, rend)
