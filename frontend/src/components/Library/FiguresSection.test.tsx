@@ -5,6 +5,7 @@ import type { Dataset } from "../../lib/types";
 import { loadOriginApplyLibs } from "../../store/originApplyLibs";
 import { useApp } from "../../store/useApp";
 import { pressEscape } from "../../test/pressEscape";
+import { pageOpened } from "../../test/pageOpened";
 import FiguresSection from "./FiguresSection";
 
 const d1: Dataset = {
@@ -39,7 +40,7 @@ describe("FiguresSection", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("lists a resolved figure and applies its plot-state snapshot on click", () => {
+  it("lists a resolved figure and applies its plot-state snapshot on click", async () => {
     useApp.setState({
       originFigures: [
         {
@@ -66,6 +67,7 @@ describe("FiguresSection", () => {
     expect(item).not.toBeDisabled();
 
     fireEvent.click(item);
+    await pageOpened();
     const s = useApp.getState();
     expect(s.activeId).toBe("d1");
     expect(s.xLim).toEqual([18, 100]);
@@ -136,7 +138,7 @@ describe("FiguresSection", () => {
     expect(item.title).toContain("Sheet9");
   });
 
-  it("'Open in a new graph window' (item 9) opens + focuses a new window instead of the active one", () => {
+  it("'Open in a new graph window' (item 9) opens + focuses a new window instead of the active one", async () => {
     useApp.setState({
       originFigures: [
         {
@@ -161,6 +163,7 @@ describe("FiguresSection", () => {
     const before = useApp.getState().plotWindows.length;
     render(<FiguresSection />);
     fireEvent.click(screen.getByTitle("Open in a new graph window"));
+    await pageOpened();
     const s = useApp.getState();
     expect(s.plotWindows).toHaveLength(before + 1);
     expect(s.plotWindows.find((w) => w.id === s.focusedWindowId)?.datasetId).toBe("d1");

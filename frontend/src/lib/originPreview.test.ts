@@ -24,4 +24,17 @@ describe("originPreviewDataUrl", () => {
     expect(originPreviewDataUrl({ ...preview, data: "not base64!" })).toBeNull();
     expect(originPreviewDataUrl({ ...preview, width: 0 })).toBeNull();
   });
+
+  // A Library row asks on every render, and the check scans up to 14 MB of base64: it is done once per preview object.
+  it("checks a preview object once, whether it is usable or not", () => {
+    for (const base of [preview, { ...preview, sha256: "bad" }]) {
+      let reads = 0;
+      const counted = { ...base, get data() { reads += 1; return base.data; } } as OriginSavedPreview;
+      const first = originPreviewDataUrl(counted);
+      const readsAfterFirst = reads;
+      expect(originPreviewDataUrl(counted)).toBe(first);
+      expect(originPreviewDataUrl(counted)).toBe(first);
+      expect(reads).toBe(readsAfterFirst);
+    }
+  });
 });

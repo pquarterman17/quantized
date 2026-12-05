@@ -8,7 +8,7 @@
 // instead of overwriting the focused one — the payoff for an `.opj` import
 // with many graph windows.
 
-import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { plural } from "../../lib/plural";
 
 import { openOriginFigure, recordWorkbookOpen } from "./libraryOpen";
@@ -56,7 +56,6 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
    *  are owned by their treeitem rather than sitting loose between items. */
   treeItem?: TreeItemProps;
 }) {
-  const applyOriginFigure = useApp((s) => s.applyOriginFigure);
   const openOriginFigureSource = useApp((s) => s.openOriginFigureSource);
   const remakeOriginFigure = useApp((s) => s.remakeOriginFigure);
   const figures = useApp((s) => s.originFigures);
@@ -66,15 +65,16 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
   const selected = treeMode && selection?.kind === "origin-figure" && selection.id === entry.id && !page?.expanded;
   const label = page?.name ?? figureLabel(entry);
   const select = () => useApp.getState().setLibrarySelection({ kind: "origin-figure", id: entry.id });
-  const sourceResolution = resolveOriginFigureSources(entry, figures, datasets);
-  const rowResolution = resolveOriginFigureSources(entry, [entry], datasets);
+  // Every store change re-renders each row: resolving a page's sources scans the figures and datasets, so it is redone
+  // only when one of them changed (opening a large page re-rendered the tree for seconds).
+  const sourceResolution = useMemo(() => resolveOriginFigureSources(entry, figures, datasets), [entry, figures, datasets]);
+  const rowResolution = useMemo(() => resolveOriginFigureSources(entry, [entry], datasets), [entry, datasets]);
   // PR C: the workbook owning this figure's bound dataset, for L0.6's
   // remembered-child recording — undefined when unresolved or unowned
   // (a cross-workbook/root placement never "remembers" a single workbook).
   const ownerWorkbookId = datasets.find((ds) => ds.id === entry.datasetId)?.workbookId;
   const openAndRemember = (opts?: { newWindow?: boolean }) => {
-    if (opts) applyOriginFigure(entry.id, opts);
-    else openOriginFigure(entry.id); // figures audit B1: a new window when the focused one has edits; a page already open is focused
+    openOriginFigure(entry.id, opts); // figures audit B1: a new window when the focused one has edits; a page already open is focused
     recordWorkbookOpen(ownerWorkbookId, `origin-figure:${entry.id}`);
   };
   const [showSavedPreview, setShowSavedPreview] = useState(false);

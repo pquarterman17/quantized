@@ -13,6 +13,7 @@ import { defaultVisibleDetailsColumnKeys } from "../../lib/libraryDetailsColumns
 import type { OriginFigureEntry } from "../../lib/originFigures";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { pageOpened } from "../../test/pageOpened";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
@@ -80,6 +81,7 @@ describe("Details: one row per page", () => {
     expect(row).toHaveAttribute("data-lib-lead", "origin-figure:p4a");
     expect(row).toHaveAttribute("data-lib-wb", "origin-figure:p4a");
     await userEvent.dblClick(row);
+    await pageOpened();
     expect(apply.mock.calls[0][0]).toBe("p4a");
   });
 
@@ -140,6 +142,7 @@ describe("Tiles: one tile per page", () => {
     render(<LibraryWorkspace onClose={vi.fn()} />);
     expect(screen.getByLabelText("Graph4, Origin figure")).toHaveClass("selected");
     await userEvent.dblClick(screen.getByLabelText("Graph4, Origin figure"));
+    await pageOpened();
     expect(apply.mock.calls[0][0]).toBe("p4a");
   });
 });

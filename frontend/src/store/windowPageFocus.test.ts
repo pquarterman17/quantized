@@ -12,6 +12,7 @@ import { plotWindowView } from "./windowDocuments";
 import type { Dataset, DataStruct } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
+import { pageOpened } from "../test/pageOpened";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
@@ -150,22 +151,24 @@ describe("re-opening an open figure from the Library (pass 23 W1)", () => {
     expect(spatialPanelsOf(app().composition)).toHaveLength(2);
   });
 
-  it("does not focus a window rebound to another sheet since its page was kept: the figure is applied", () => {
+  it("does not focus a window rebound to another sheet since its page was kept: the figure is applied", async () => {
     const { page, other } = seed();
     app().focusWindow(other);
     app().rebindWindow(page, "o2"); // the page window is in the background and now shows o2
     openOriginFigure("fig-1");
+    await pageOpened();
     const shown = app().plotWindows.find((w) => w.id === app().focusedWindowId)!;
     expect(shown.datasetId).not.toBe("o2");
     expect(spatialPanelsOf(app().composition)).toHaveLength(2);
   });
 
-  it("opens the figure normally when no window shows it", () => {
+  it("opens the figure normally when no window shows it", async () => {
     seed();
     useApp.setState({ windowArrangements: {} });
     const count = app().plotWindows.length;
     app().focusWindow(app().plotWindows[1].id);
     openOriginFigure("fig-1");
+    await pageOpened();
     expect(app().plotWindows.length).toBeGreaterThanOrEqual(count); // the existing new-window rule decides
     expect(spatialPanelsOf(app().composition)).toHaveLength(2);
   });

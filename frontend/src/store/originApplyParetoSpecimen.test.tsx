@@ -21,6 +21,7 @@ import type { Dataset, OriginFigure } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
 import { mainWindow } from "./windowDefaults";
+import { pageOpened } from "../test/pageOpened";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
@@ -82,6 +83,7 @@ describe.skipIf(!existsSync(SPECIMEN))("Origin Pareto specimen, real importer ou
     const row = render(<FigureRow entry={entry} treeMode />);
     expect(row.container.querySelector(".unresolved")).toBeNull();
     fireEvent.doubleClick(row.container.querySelector(`[data-lib-row="origin-figure:${entry.id}"]`) as Element);
+    await pageOpened();
     const after = useApp.getState();
     expect(after.statMode).toBe(true);
     expect(after.statPicks).toMatchObject({ mode: "pareto", paretoSum: true });
