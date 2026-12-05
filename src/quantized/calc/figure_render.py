@@ -77,7 +77,7 @@ from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_tick_fit import fit_ticks
-from quantized.calc.figure_title_fit import fit_titles
+from quantized.calc.figure_title_fit import TYPED_SIZE, fit_titles
 from quantized.calc.render_lock import (
     RENDER_LOCK,
     RENDER_LOCK_TIMEOUT_S,
@@ -144,6 +144,19 @@ def render_scope(rc: Mapping[str, Any] | None = None) -> Iterator[None]:
     # every placement (5 per export; see calc/figure_legend_memo.py).
     with acquire_render_lock(), matplotlib.rc_context(merged), memoize_best_legends():  # type: ignore[arg-type]
         yield
+
+
+@contextmanager
+def typed_text(ov: Mapping[str, Any], page: Any = None) -> Iterator[None]:
+    """For one render: a text size the request typed (``font_size`` / ``label_size``) is the
+    user's, so the title fit wraps such titles and never shrinks them. An Origin page scales its
+    own ``label_size`` (``page.ticks`` is True then): that one is not typed."""
+    typed = any(k in ov for k in ("font_size", "label_size")) and not (page and page.ticks)
+    token = TYPED_SIZE.set(typed)
+    try:
+        yield
+    finally:
+        TYPED_SIZE.reset(token)
 
 
 def in_render_scope(fn: Callable[P, R]) -> Callable[P, R]:

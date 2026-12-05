@@ -24,6 +24,7 @@ Pure layer: mutates the given figure's title artists and axes positions.
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
@@ -35,6 +36,10 @@ from quantized.calc.figure_title_score import managed, score, title_artists
 from quantized.calc.figure_title_wrap import cut_end, wrap_lines, wrap_title
 
 __all__ = ["FLOOR", "MAX_LINES", "MIN_PT", "SCALES", "fit_titles", "single_frame", "wrap_title"]
+
+#: True for one render whose request typed a text size (``font_size`` or ``label_size``): its
+#: titles keep their size, as one sized in its own popup does (``figure_render.typed_text``).
+TYPED_SIZE: ContextVar[bool] = ContextVar("qz_typed_title_size", default=False)
 
 MAX_LINES = 3  # lines of a wrapped title, whatever the room
 MIN_PT = 5.0  # the smallest size a title is shrunk to
@@ -293,7 +298,7 @@ def _context(
         base,
         float(room),
         float(lab._qz_size0),  # type: ignore[attr-defined]
-        bool(getattr(lab, "_qz_user_size", False)),
+        bool(getattr(lab, "_qz_user_size", False)) or TYPED_SIZE.get(),
         can_room,
         _positions(fig),
     )
