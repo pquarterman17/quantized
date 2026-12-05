@@ -29,6 +29,8 @@ export interface WorksheetExportSheet {
   /** Further header rows under the Comments row (routes/export_table.py `TableLabelRow`); absent = the usual header. */
   label_rows?: { name: string; cells: string[] }[];
   looks?: import("../../components/Stage/worksheet/worksheetLooksWire").TableLooksWire;
+  /** Cell formulas, sent ONLY on the export dialog's "Formulas instead of values" choice and written as Excel formulas only where Excel computes the same (components/Stage/worksheet/worksheetFormulasWire.ts); without them, and for CSV, TSV and PDF, the values are written. */
+  formulas?: { row: number; col: number; text: string }[];
 }
 
 export function exportWorksheetTable(

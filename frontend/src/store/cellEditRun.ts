@@ -90,8 +90,8 @@ function noted(d: Dataset, next: Dataset): Dataset {
   return next;
 }
 
-function recomputeAfterCellEdit(d: Dataset, row: number): Dataset {
-  if (d.colFormulas) return recompute(d); // a kept column formula reads any column: the full pass
+function recomputeAfterCellEdit(d: Dataset, row: number, col: number): Dataset {
+  if (d.colFormulas) return recompute({ ...d, dirtyCells: [{ row, col }] }); // a kept formula reads any column; `dirtyCells`: the cell formulas that depend on this one
   if (!d.formulas?.length) return d;
   const incremental = computeFormulasIncremental(asAlreadyComputed(d.data), d.formulas, [row], d.formulaErrors);
   if (!incremental) return recompute(d);
@@ -333,7 +333,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
         // peakTable (audit P2.1 review round 2): a typed-over value is a
         // change to the data any saved fit was measured from, so the durable
         // table goes with it — the same rule store/corrections.ts applies.
-        return noted(d, recomputeAfterCellEdit({ ...d, data, peakTable: undefined }, row));
+        return noted(d, recomputeAfterCellEdit({ ...d, data, peakTable: undefined }, row, col));
       }),
     }));
     get().recordMacro(
@@ -417,7 +417,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
         // (2θ) cell in particular moved the fit's own abscissa.
         const grid = catLevels ? { ...d.data, time, values, cat_levels: catLevels } : { ...d.data, time, values };
         const data = withEditTexts(grid, usable, d.columnProps); // Text cells (lib/cellText.ts): `text` is written, any other write ends a cell's text
-        return noted(d, recompute({ ...d, data, peakTable: undefined }));
+        return noted(d, recompute({ ...d, data, peakTable: undefined, ...(d.colFormulas && { dirtyCells: usable }) }));
       }),
     }));
     get().recordMacro(`${label} on ${ds.name}`, `qz.setCells(${lit(ds.name)}, ${usable.length})`);
@@ -473,7 +473,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
         // peakTable: the third cell writer, cleared for the same reason as the
         // two above — a level code IS a number in `values`, so a fit measured
         // from this worksheet is measured from data this just rewrote.
-        return noted(d, recomputeAfterCellEdit({ ...d, data, peakTable: undefined }, row));
+        return noted(d, recomputeAfterCellEdit({ ...d, data, peakTable: undefined }, row, col));
       }),
     }));
     get().recordMacro(

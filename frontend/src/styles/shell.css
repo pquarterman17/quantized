@@ -1247,6 +1247,10 @@ body {
 .qzk-grid-row.qzk-row-gap { box-shadow: inset 0 2px 0 var(--accent); }
 .qzk-has-note { position: relative; }
 .qzk-has-note::after { content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 7px 7px 0; border-color: transparent var(--warn) transparent transparent; pointer-events: none; }
+/* A cell with a formula (lib/cellFormulaRefs.ts): a corner mark at the bottom left; an error shows its short form in the danger colour. */
+.qzk-has-formula { position: relative; }
+.qzk-has-formula::before { content: ""; position: absolute; bottom: 0; left: 0; border-style: solid; border-width: 7px 0 0 7px; border-color: transparent transparent transparent var(--accent); pointer-events: none; }
+.qzk-formula-error { color: var(--danger); }
 .qzk-grid-row.qzk-grid-entry .qzk-grid-rownum { font-style: italic; }
 .qzk-grid[aria-multiselectable] .qzk-grid-cell { user-select: none; }
 /* The header-row editor (HeaderEditor.tsx): a popover on the header cell. */

@@ -68,8 +68,8 @@ function letterIndex(letter: string): number {
 
 /** A worksheet that was waiting for the formula module (an error on it): its kept formulas calculated, then its computed
  *  columns, each column's error from its own pass. Called once, when the module has loaded (lib/formulaRefs.ts). */
-export function recalcAfterLoad(d: Dataset): Dataset {
-  const k = calcColumnFormulas(d);
+export function recalcAfterLoad(d: Dataset, calc: (d: Dataset) => Dataset = calcColumnFormulas): Dataset {
+  const k = calc(d);
   if (!k.formulas?.length) return k;
   const { data, errors } = applyFormulasWithErrors(baseColumns(k.data, k.formulas.length), k.formulas);
   const all = { ...(d.colFormulas ? k.formulaErrors : undefined), ...errors }; // without kept formulas `k` is `d`, whose errors are the old waiting ones

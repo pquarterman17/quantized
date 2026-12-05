@@ -20145,6 +20145,19 @@ export interface components {
             unit?: string;
         };
         /**
+         * TableFormula
+         * @description A cell formula: 0-based data row and column of the exported table, and an Excel
+         *     formula whose references number the data rows from 1.
+         */
+        TableFormula: {
+            /** Col */
+            col: number;
+            /** Row */
+            row: number;
+            /** Text */
+            text: string;
+        };
+        /**
          * TableLabelRow
          * @description One more header row under the Comments row: a caption and one text cell per column.
          */
@@ -20217,6 +20230,8 @@ export interface components {
         TableSheet: {
             /** Columns */
             columns: components["schemas"]["TableColumn"][];
+            /** Formulas */
+            formulas?: components["schemas"]["TableFormula"][];
             /** Label Rows */
             label_rows?: components["schemas"]["TableLabelRow"][];
             looks?: components["schemas"]["TableLooks"] | null;

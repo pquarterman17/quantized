@@ -20,6 +20,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 
 import { categoricalLevels } from "../../../lib/categorical";
+import { formulaTextAt } from "../../../lib/cellFormulaText";
 import { parseClipboardGrid } from "../../../lib/clipboardGrid";
 import { trimClipboardText } from "../../../lib/clipboardTrim";
 import { useEscapeSurface } from "../../../lib/escapeStack";
@@ -168,7 +169,7 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
       setStatus(col >= baseCount ? "a computed column is read-only — right-click its header › Set column values… to edit the formula" : ds.linkedCurves || ds.protectedSheet ? editRefusalNotice(ds) : "this worksheet is rebuilt from its source and can't be edited here");
       return;
     }
-    cellEdit.startEdit(rowAt(pos), col, valueAt(rowAt(pos), col), typed, col >= 0 ? cellTextAt(data, rowAt(pos), col) : undefined);
+    cellEdit.startEdit(rowAt(pos), col, valueAt(rowAt(pos), col), typed, col >= 0 ? cellTextAt(data, rowAt(pos), col) ?? formulaTextAt(data.metadata, rowAt(pos), col) : undefined);
   };
 
   cellEdit.onKey = (e) => {

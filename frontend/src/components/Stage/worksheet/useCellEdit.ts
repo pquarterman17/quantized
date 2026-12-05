@@ -115,6 +115,12 @@ export function useCellEdit(
         return true;
       }
       const ct = kindOf?.(at.col);
+      // `=` starts a cell formula (lib/cellFormulaRefs.ts): it goes to the owner as text, with a missing value, and is read there.
+      if (!ct && at.col >= 0 && draft.trimStart().startsWith("=")) {
+        close();
+        onCommit(at.row, at.col, Number.NaN, draft.trim());
+        return true;
+      }
       const read = ct ? parseTimeCell(draft, ct) : null;
       const v = read ? ("value" in read ? read.value : null) : parseCell(draft);
       if (v === null) {
