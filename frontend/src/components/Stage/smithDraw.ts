@@ -34,7 +34,7 @@ export function drawSmith(
   host: HTMLElement,
   model: SmithModel,
   style: PolarCurveStyle | undefined,
-  opts: { showGrid: boolean; title: string; hover: number | null; readout: string },
+  opts: { showGrid: boolean; title: string; hover: number | null; readout: string; showLegend?: boolean },
 ): SmithLayout | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
@@ -58,7 +58,8 @@ export function drawSmith(
   }
   const top = 52 + (opts.title ? t.title + 12 : 0);
   const bottom = 12 + t.note + (model.note ? t.note + 4 : 0) + (t.tick + 6) + (opts.readout ? t.note + 4 : 0);
-  const legendW = Math.min(Math.max(ctx.measureText(model.name).width, 0) + 40 + model.name.length * 0.4 * t.legend, Math.max(70, W * 0.3));
+  const legendOn = opts.showLegend !== false; // the plot's legend switch: off, the chart takes the room
+  const legendW = legendOn ? Math.min(Math.max(ctx.measureText(model.name).width, 0) + 40 + model.name.length * 0.4 * t.legend, Math.max(70, W * 0.3)) : 0;
   const m = Math.round(t.tick * 3.4) + 4; // room for the reactance labels round the rim
   const areaW = W - legendW - 8, areaH = H - top - bottom;
   const R = Math.max(20, Math.min(areaW / 2, areaH / 2) - m);
@@ -131,11 +132,13 @@ export function drawSmith(
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const lx = W - legendW, ly = top + t.legend / 2;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = polarLineWidth(style);
-  ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 20, ly); ctx.stroke();
-  ctx.fillStyle = ink;
-  ctx.fillText(model.name, lx + 26, ly, Math.max(10, legendW - 34));
+  if (legendOn) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = polarLineWidth(style);
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 20, ly); ctx.stroke();
+    ctx.fillStyle = ink;
+    ctx.fillText(model.name, lx + 26, ly, Math.max(10, legendW - 34));
+  }
   let y = H - 6;
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";

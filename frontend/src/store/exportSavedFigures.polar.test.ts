@@ -25,7 +25,7 @@ beforeEach(() => {
   sent.specs = [];
   useApp.setState({
     datasets: [ds],
-    editableFigures: [fig("plain", {}), fig("polar", { polarMode: true, polar: { clockwise: true, zero: 90 } }), fig("radar", { polarMode: true, chart: { kind: "radar" } })],
+    editableFigures: [fig("plain", {}), fig("polar", { polarMode: true, polar: { clockwise: true, zero: 90, unit: "rad", labelUnit: "rad" } }), fig("radar", { polarMode: true, chart: { kind: "radar" } })],
   });
 });
 
@@ -34,7 +34,7 @@ describe("the Library's Export PDF of saved figures", () => {
     await exportSavedFiguresPdf(["plain", "polar", "radar"]);
     const [plain, polar, radar] = sent.specs as { polar?: Record<string, unknown> }[];
     expect(plain.polar).toBeUndefined();
-    expect(polar.polar).toMatchObject({ theta_direction: "cw", theta_zero_deg: 90 });
+    expect(polar.polar).toMatchObject({ theta_direction: "cw", theta_zero_deg: 90, theta_unit: "rad", theta_label_unit: "rad" });
     expect(polar.polar?.radar).toBeUndefined();
     expect((radar.polar?.radar as { names: string[] }).names).toEqual(["n", "e", "s", "w"]);
   });

@@ -66,6 +66,9 @@ interface PlotLegendProps {
    *  (`waterfallStaggeredRows` of the display payload); 0/absent = none. Those
    *  rows list the TOP trace first, as the export legend does. */
   staggeredRows?: number;
+  /** The polar plot's legend: its rows are not hidden, moved or sent to an axis (it draws every curve, in its columns' order), and an
+   *  auto legend stands beside the circle (the export's "outside right"). Absent everywhere else. */
+  polar?: boolean;
 }
 
 export default function PlotLegend(props: PlotLegendProps) {
@@ -81,6 +84,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   inkColor,
   defaultTrace,
   staggeredRows = 0,
+  polar,
   } = props;
   const active = useActiveDataset();
   const hiddenChannels = useApp((s) => s.hiddenChannels);
@@ -165,7 +169,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   const visibleCount = plotted.filter((c) => !hiddenChannels.includes(c)).length;
   // "auto" past the palette's eight shown series: a column outside the frame
   // (shell.css; the export's "outside right"). Else lib/legendAutoPlace's corner.
-  const pos = legendBox.legendPos === "auto" && visibleCount > SERIES_VARS.length ? "out" : legendBox.legendPos;
+  const pos = legendBox.legendPos === "auto" && (polar || visibleCount > SERIES_VARS.length) ? "out" : legendBox.legendPos;
 
   return (
     <>
@@ -227,7 +231,8 @@ export default function PlotLegend(props: PlotLegendProps) {
         // legend is a faithful read-only Origin block. `interactive` gates
         // every handler + the reorder arrows below in one place.
         const interactive = isChannel && !legendStatic;
-        const onToggle = interactive
+        const live = interactive && !polar; // a polar plot draws every curve in its columns' order: no hide, no move, no axis
+        const onToggle = live
           ? () => {
               if (!isHidden && visibleCount <= 1) return;
               toggleHidden(channel);
@@ -236,13 +241,13 @@ export default function PlotLegend(props: PlotLegendProps) {
         // UX-A: with the Pointer tool a row click SELECTS its curve (the lazy
         // PlotSelectionLayer reads `data-channel`); visibility is the swatch's
         // own toggle, or Alt+click on the row. Other tools keep click-toggles.
-        const onClick = interactive
+        const onClick = live
           ? (e: React.MouseEvent) => {
               if (tool !== "pointer" || e.altKey) onToggle?.();
             }
           : undefined;
         const labelId = `${titleId}-r${i}`;
-        const draggable = interactive && !!active;
+        const draggable = live && !!active;
         return (
           <div
             className="it"
@@ -263,7 +268,7 @@ export default function PlotLegend(props: PlotLegendProps) {
             onClick={onClick}
             onDoubleClick={interactive ? (e) => onRowDoubleClick(e, channel) : undefined}
             onContextMenu={
-              interactive
+              live
                 ? (e) => {
                     e.preventDefault();
                     e.stopPropagation(); // don't fall through to the stage axes menu
@@ -272,7 +277,9 @@ export default function PlotLegend(props: PlotLegendProps) {
                 : undefined
             }
             title={
-              interactive
+              polar && interactive
+                ? "Double-click: swatch edits, label renames"
+                : interactive
                 ? tool === "pointer"
                   ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag onto an axis band · right-click for more"
                   : "Click to hide/show · double-click: swatch edits, label renames · drag onto an axis band · right-click for more"
@@ -288,14 +295,14 @@ export default function PlotLegend(props: PlotLegendProps) {
                 Shift+F10 opens the row's menu, where Rename lives. */}
             <span
               className="qzk-legend-toggle"
-              role={interactive ? "checkbox" : undefined}
-              aria-checked={interactive ? !isHidden : undefined}
-              aria-labelledby={interactive ? labelId : undefined}
+              role={live ? "checkbox" : undefined}
+              aria-checked={live ? !isHidden : undefined}
+              aria-labelledby={live ? labelId : undefined}
               // Fallback name when the label span renders empty (UX8-I).
-              aria-label={interactive ? defaultLabel(s) : undefined}
-              tabIndex={interactive ? 0 : undefined}
+              aria-label={live ? defaultLabel(s) : undefined}
+              tabIndex={live ? 0 : undefined}
               onClick={
-                interactive
+                live
                   ? (e) => {
                       e.stopPropagation(); // the row's own click must not toggle again
                       onToggle?.();
@@ -314,7 +321,7 @@ export default function PlotLegend(props: PlotLegendProps) {
             <span className="qzk-legend-label" id={labelId} title={text}>
               <RichText text={text} />
             </span>
-            {interactive && plotted.length > 1 && (
+            {live && plotted.length > 1 && (
               <span className="qzk-legend-reorder" style={{ marginLeft: 6, display: "inline-flex", gap: 2 }}>
                 {/* ▲ always moves the row UP the list: earlier in draw order,
                     or under a waterfall (rows listed top trace first) later. */}
