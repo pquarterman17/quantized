@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "BoxRuleFields", "ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "LegendAt",
-    "LegendLoc", "PageBracket", "PageStar", "page_marks_of",
+    "LegendLoc", "PageBracket", "PageStar", "SigLookFields", "page_marks_of",
 ]
 
 # where the client put the colour legend: a corner, Origin's own place (``legend_at``) or outside
@@ -28,6 +28,12 @@ class BoxRuleFields(BaseModel):
     k: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
     lo: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
     hi: float | None = Field(default=None, ge=0.0, le=100.0, allow_inf_nan=False)
+    # the box edges as percentiles (``calc.box_rule``); the wire names are ``boxLo`` / ``boxHi``
+    box_lo: float | None = Field(default=None, ge=0.0, lt=50.0, allow_inf_nan=False, alias="boxLo")
+    box_hi: float | None = Field(
+        default=None, gt=50.0, le=100.0, allow_inf_nan=False, alias="boxHi"
+    )
+    model_config = ConfigDict(populate_by_name=True)
 
     def rule(self) -> dict[str, Any] | None:
         out = {k: v for k, v in self.model_dump().items() if v is not None}
@@ -47,6 +53,17 @@ class ComparisonLetter(BaseModel):
     text: str = Field(max_length=40)
 
 
+class SigLookFields(BaseModel):
+    """The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);
+    null fields are the plain look (the plot's font, black, 1 pt)."""
+
+    family: str | None = Field(default=None, max_length=80)
+    size: float | None = Field(default=None, ge=1.0, le=200.0, allow_inf_nan=False)
+    bold: bool = False
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    line_width: float | None = Field(default=None, ge=0.1, le=10.0, allow_inf_nan=False)
+
+
 class ComparisonMarks(BaseModel):
     """Significance brackets / compact letters, ALREADY laid out by the client
     (``lib/statComparisons.ComparisonMarks``): the figure draws them and names
@@ -58,6 +75,7 @@ class ComparisonMarks(BaseModel):
     letters: list[ComparisonLetter] = Field(default=[], max_length=400)
     tick: float = Field(default=0.0, allow_inf_nan=False)
     top: float | None = Field(default=None, allow_inf_nan=False)
+    look: SigLookFields | None = None
 
 
 class PageStar(BaseModel):

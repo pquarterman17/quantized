@@ -2627,6 +2627,32 @@
       "BoxRuleFields": {
         "description": "A box's quantile and whisker rule (``calc.box_rule``); unset fields are the default:\nlinear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.",
         "properties": {
+          "boxHi": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 50.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boxhi"
+          },
+          "boxLo": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 50.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boxlo"
+          },
           "hi": {
             "anyOf": [
               {
@@ -3772,13 +3798,10 @@
           },
           "rotation": {
             "default": 0,
-            "enum": [
-              0,
-              45,
-              90
-            ],
+            "maximum": 90.0,
+            "minimum": -90.0,
             "title": "Rotation",
-            "type": "integer"
+            "type": "number"
           },
           "tiered": {
             "default": false,
@@ -4470,6 +4493,16 @@
             "maxItems": 400,
             "title": "Letters",
             "type": "array"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SigLookFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "maxLength": 300,
@@ -23513,6 +23546,21 @@
             "title": "Orientation",
             "type": "string"
           },
+          "stats": {
+            "items": {
+              "enum": [
+                "mean",
+                "sd",
+                "n",
+                "ad",
+                "p"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Stats",
+            "type": "array"
+          },
           "type": {
             "const": "qq",
             "title": "Type",
@@ -26890,6 +26938,68 @@
           "sides"
         ],
         "title": "SideViolinOptions",
+        "type": "object"
+      },
+      "SigLookFields": {
+        "description": "The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);\nnull fields are the plain look (the plot's font, black, 1 pt).",
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "line_width": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Width"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "title": "SigLookFields",
         "type": "object"
       },
       "SigopRequest": {

@@ -10,15 +10,17 @@
 
 /** The smallest step (in categories) at which labels turned by `rotation` clear each other in slots `pitch` wide.
  *  `widest` is the widest drawn line, used only upright (a wrapped label). Step 1 when nothing overlaps. */
-export function categoryLabelStep(rotation: 0 | 45 | 90, widest: number, pitch: number, lineHeight: number): number {
+export function categoryLabelStep(rotation: number, widest: number, pitch: number, lineHeight: number): number {
   if (!(pitch > 0)) return 1;
-  const need = rotation === 0 ? widest : rotation === 45 ? lineHeight * Math.SQRT2 : lineHeight;
+  const turn = Math.abs(rotation);
+  // parallel lines of thickness `lineHeight` one pitch apart along the axis are pitch x sin(angle) apart
+  const need = rotation === 0 ? widest : turn === 45 ? lineHeight * Math.SQRT2 : turn === 90 ? lineHeight : lineHeight / Math.sin((turn * Math.PI) / 180);
   return Math.max(1, Math.ceil(need / pitch - 1e-9));
 }
 
 /** The Pareto's tick labels: upright when the widest fits its slot, else 45 degrees (90 when the slot is narrower
  *  than 45-degree lines need), plus the step that keeps the rotated ones apart. */
-export function categoryLabelPlan(widest: number, pitch: number, lineHeight: number): { rotation: 0 | 45 | 90; step: number } {
+export function categoryLabelPlan(widest: number, pitch: number, lineHeight: number): { rotation: number; step: number } {
   if (!(pitch > 0) || widest <= pitch) return { rotation: 0, step: 1 };
   const rotation = pitch >= lineHeight * Math.SQRT2 ? 45 : 90;
   return { rotation, step: categoryLabelStep(rotation, widest, pitch, lineHeight) };
