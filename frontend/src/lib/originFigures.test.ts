@@ -170,7 +170,7 @@ describe("originCurveSeriesStyle", () => {
     ).toEqual({ width: 3, originPt: { width: 3 } });
     expect(
       originCurveSeriesStyle({ style: "scatter", symbol: "circle", symbolSize: 9 }),
-    ).toEqual({ marker: true, width: 0, markerShape: "circle", markerSize: 10.8, originPt: { markerSize: 10.8 } }); // Origin's circle is 1.2 times its square (F-785)
+    ).toEqual({ marker: true, width: 0, markerShape: "circle", markerSize: 10.8, originPt: { markerSize: 10.8, symbolSize: 9 } }); // Origin's circle is 1.2 times its square (F-785)
     // symbolSize without any marker means nothing to size — ignored
     expect(originCurveSeriesStyle({ style: "line", symbolSize: 9 })).toEqual({ width: 1.5 });
     expect(
@@ -180,7 +180,7 @@ describe("originCurveSeriesStyle", () => {
         lineWidth: 2,
         symbolSize: 7,
       }),
-    ).toEqual({ marker: true, width: 2, markerShape: "triangle", markerSize: 8.75, originPt: { width: 2, markerSize: 8.75 } });
+    ).toEqual({ marker: true, width: 2, markerShape: "triangle", markerSize: 8.75, originPt: { width: 2, markerSize: 8.75, symbolSize: 7 } });
   });
 
   it("never lets the latent stored lineWidth draw a line on a scatter plot", () => {
@@ -188,11 +188,11 @@ describe("originCurveSeriesStyle", () => {
     // must keep width 0 or the restored figure grows lines Origin never drew.
     expect(
       originCurveSeriesStyle({ style: "scatter", lineWidth: 0.5, symbolSize: 9, symbol: "square" }),
-    ).toEqual({ marker: true, width: 0, markerShape: "square", markerSize: 9, originPt: { markerSize: 9 } });
+    ).toEqual({ marker: true, width: 0, markerShape: "square", markerSize: 9, originPt: { markerSize: 9, symbolSize: 9 } });
     // undetermined plot family: decoded width still applies
     expect(
       originCurveSeriesStyle({ lineWidth: 2, symbol: "circle", symbolSize: 6 }),
-    ).toEqual({ width: 2, marker: true, markerShape: "circle", markerSize: 7.2, originPt: { width: 2, markerSize: 7.2 } });
+    ).toEqual({ width: 2, marker: true, markerShape: "circle", markerSize: 7.2, originPt: { width: 2, markerSize: 7.2, symbolSize: 6 } });
   });
 });
 
@@ -1611,7 +1611,7 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
     expect(originCurveSeriesStyle(curve("step_pre"))).toEqual({ color: "#ff0000", width: 1, step: "pre", originPt: { width: 1 } });
     expect(originCurveSeriesStyle(curve("step_mid"))).toEqual({ color: "#ff0000", width: 1, step: "mid", originPt: { width: 1 } });
     // a centred step on a line+symbol plot keeps its symbols (ledger F-220); a plain one has none
-    expect(originCurveSeriesStyle({ ...curve("step_mid"), style: "line_symbol", symbol: "circle", symbolSize: 7 })).toEqual({ color: "#ff0000", width: 1, step: "mid", marker: true, markerShape: "circle", markerSize: 8.4, originPt: { width: 1, markerSize: 8.4 } });
+    expect(originCurveSeriesStyle({ ...curve("step_mid"), style: "line_symbol", symbol: "circle", symbolSize: 7 })).toEqual({ color: "#ff0000", width: 1, step: "mid", marker: true, markerShape: "circle", markerSize: 8.4, originPt: { width: 1, markerSize: 8.4, symbolSize: 7 } });
   });
 
   it("stacked area / stacked bar curves are the gallery's stacked series styles", () => {

@@ -34,6 +34,8 @@ import SeriesSymbolErrorControls from "./SeriesSymbolErrorControls";
 import { DASH_NAMES } from "../../lib/dashListUi";
 import SeriesDashControl from "./SeriesDashControl";
 import { PT_EXPORT_HINT } from "../../lib/exportPoints";
+import { originSymbolNumber, shownSymbolSize } from "../../lib/originSymbolShown";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];
 const LINE_NAMES: Record<LineStyle, string> = { ...DASH_NAMES, dashed: "Dashed", dotted: "Dotted" };
@@ -281,11 +283,16 @@ function StyleRow({
                 value={autoShape ? "" : (style.markerShape ?? "circle")}
                 title="Marker shape"
                 onChange={(e) => {
-                  if (e.target.value) setSeriesStyle(channel, { markerShape: e.target.value as MarkerShape });
+                  const shape = e.target.value;
+                  if (!shape) return;
+                  const patch = { markerShape: shape as MarkerShape, markerKind: undefined };
+                  if (originSymbolNumber(style) === undefined) return setSeriesStyle(channel, { markerShape: shape as MarkerShape });
+                  // an imported curve: the new shape draws Origin's number at its own ratio, as the popup does
+                  void runLazy("Loading the symbol sizes…", () => import("../../lib/originSymbolPopup")).then((m) => setSeriesStyle(channel, m.withShapeSize(style, shape, patch)), onLoadFailure);
                 }}
               />
               <NumberField
-                value={style.markerSize != null ? String(style.markerSize) : ""}
+                value={shownSymbolSize(style) != null ? String(shownSymbolSize(style)) : ""}
                 width={44}
                 placeholder="5"
                 unit="pt"
@@ -293,7 +300,9 @@ function StyleRow({
                 onChange={(v) => {
                   if (v.trim() === "") return setSeriesStyle(channel, { markerSize: undefined });
                   const n = Number(v);
-                  if (Number.isFinite(n) && n > 0) setSeriesStyle(channel, { markerSize: n });
+                  if (!Number.isFinite(n) || n <= 0) return;
+                  if (originSymbolNumber(style) === undefined) return setSeriesStyle(channel, { markerSize: n });
+                  void runLazy("Loading the symbol sizes…", () => import("../../lib/originSymbolPopup")).then((m) => setSeriesStyle(channel, m.sizeEditPatch(style, style.markerKind ?? style.markerShape ?? "circle", n)), onLoadFailure);
                 }}
               />
             </>
