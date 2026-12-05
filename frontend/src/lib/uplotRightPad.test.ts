@@ -68,8 +68,9 @@ describe("x ticks are spaced by their drawn labels", () => {
     expect(at(space, [])).toBeCloseTo(75, 3);
   });
 
-  it("keeps uPlot's 50 px floor on a date x axis", () => {
-    expect(at(spaceOf({ fontSize: 12, xFmt: { mode: "date", digits: 0 } }), ["0", "5"])).toBe(50);
+  it("counts a date label as ten characters at least on a date x axis, whatever is drawn", () => {
+    expect(at(spaceOf({ fontSize: 12, xFmt: { mode: "date", digits: 0 } }), ["0", "5"])).toBe(Math.ceil((10 + 2) * 12 * 0.6));
+    expect(at(spaceOf({ fontSize: 12, xFmt: { mode: "date", digits: 0 } }), ["2026-03-01 09:00", "10:00"])).toBe(87); // the date once above a clock is no width
   });
 
   it("leaves a log x axis to its own tick rule, and a categorical one to its label width", () => {

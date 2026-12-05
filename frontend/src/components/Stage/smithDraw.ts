@@ -3,6 +3,7 @@
 // (`smithWire`); only the layout in pixels is this file's: a square chart with room for the reactance labels round the rim, the
 // title above, the legend at the right, the caption (what the two columns were read as), the note and the cursor readout below.
 
+import { wrapWords } from "./canvasWrap";
 import { dashOf } from "../../lib/dashList";
 import { monoFont, textSizes } from "../../lib/niceTicks";
 import { polarLineWidth } from "../../lib/polar";
@@ -57,7 +58,13 @@ export function drawSmith(
     return null;
   }
   const top = 52 + (opts.title ? t.title + 12 : 0);
-  const bottom = 12 + t.note + (model.note ? t.note + 4 : 0) + (t.tick + 6) + (opts.readout ? t.note + 4 : 0);
+  // the caption, note and readout under the chart: broken into lines that fit the width, each block taking the room of its lines
+  ctx.font = monoFont(t.tick);
+  const capLines = wrapWords(ctx, model.caption, W - 16);
+  ctx.font = monoFont(t.note);
+  const noteLines = model.note ? wrapWords(ctx, model.note, W - 16) : [];
+  const readLines = opts.readout ? wrapWords(ctx, opts.readout, W - 16) : [];
+  const bottom = 12 + t.note + (noteLines.length ? noteLines.length * (t.note + 4) : 0) + (capLines.length * (t.tick + 4) + 2) + (readLines.length ? readLines.length * (t.note + 4) : 0);
   const legendOn = opts.showLegend !== false; // the plot's legend switch: off, the chart takes the room
   const legendW = legendOn ? Math.min(Math.max(ctx.measureText(model.name).width, 0) + 40 + model.name.length * 0.4 * t.legend, Math.max(70, W * 0.3)) : 0;
   const m = Math.round(t.tick * 3.4) + 4; // room for the reactance labels round the rim
@@ -143,10 +150,10 @@ export function drawSmith(
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   ctx.font = monoFont(t.note);
-  if (opts.readout) { ctx.fillStyle = ink; ctx.fillText(opts.readout, W / 2, y, W - 16); y -= t.note + 4; }
-  if (model.note) { ctx.fillStyle = muted; ctx.fillText(model.note, W / 2, y, W - 16); y -= t.note + 4; }
+  for (const l of readLines.slice().reverse()) { ctx.fillStyle = ink; ctx.fillText(l, W / 2, y); y -= t.note + 4; }
+  for (const l of noteLines.slice().reverse()) { ctx.fillStyle = muted; ctx.fillText(l, W / 2, y); y -= t.note + 4; }
   ctx.fillStyle = ink;
   ctx.font = monoFont(t.tick);
-  ctx.fillText(model.caption, W / 2, y, W - 16);
+  for (const l of capLines.slice().reverse()) { ctx.fillText(l, W / 2, y); y -= t.tick + 4; }
   return lay;
 }

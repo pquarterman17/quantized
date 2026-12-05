@@ -63,7 +63,8 @@ def test_a_flagged_second_date_column_picked_as_x_draws_dates(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     labels = _labels(_axes(monkeypatch, _body({"time_columns": {"Stamp": "datetime"}})))
-    assert labels and all(lbl.startswith("2026-03-01") for lbl in labels), labels
+    assert labels and labels[0].startswith("2026-03-01"), labels  # the date once, then a clock
+    assert all(":" in lbl for lbl in labels), labels
 
 
 def test_the_kind_a_request_carries_wins_over_the_flags(monkeypatch: pytest.MonkeyPatch) -> None:

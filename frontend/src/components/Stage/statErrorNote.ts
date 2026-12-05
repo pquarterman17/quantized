@@ -42,7 +42,7 @@ function errorBarFootnote(draw: StatDrawData | null, facets: readonly FacetDraw[
   const shown = facets ? facets.map((f) => f.draw).find(drawsErrorBars) : drawsErrorBars(draw) ? draw : null;
   if (!shown || isPlainDraw(shown)) return null;
   const column = shown.mode === "bar" ? shown.data.errorColumn ?? null : null;
-  return errorBarNote(drawMarks(shown).errorBars, column);
+  return errorBarNote(drawMarks(shown).errorBars, column, drawMarks(shown).ciLevel);
 }
 
 /** The footnote of a box's non-default rule ("Whiskers: mean +/- 1 x SD."), null for the default or a mode with no box. */

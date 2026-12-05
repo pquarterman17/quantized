@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { BAR_CAP, BAR_CLUSTER, BAR_FILL, barGeometry } from "../../lib/barGeometry";
+import { BAR_CAP, BAR_CLUSTER, BAR_FILL, barGeometry, barRule, barRuleWire } from "../../lib/barGeometry";
 import { resolveStatMarks } from "../../lib/statMarks";
 import { barSeriesAt } from "./statBarHit";
 import { drawBar } from "./statRenderBar";
@@ -15,6 +15,8 @@ import { plotRect, type StatDrawData } from "./statRender";
 const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../tests/fixtures/wire/bar_geometry.json"), "utf-8")) as {
   cluster: number; fill: number; cap: number;
   cases: { n_series: number; stacked: boolean; bars: { offset: number; width: number }[] }[];
+  rule_cases: { n_series: number; stacked: boolean; cluster: number; fill: number; bars: { offset: number; width: number }[] }[];
+  percent: { bar_width: number | null; bar_gap: number | null; rule: [number, number] | null }[];
 };
 
 const barDraw = (n: number, stacked: boolean): Extract<StatDrawData, { mode: "bar" }> => ({
@@ -76,5 +78,36 @@ describe("the shared bar rule", () => {
   it("draws a stack as one bar of the stack width", () => {
     const { rects, rect } = paint(barDraw(2, true));
     expect(rects[0]!.w / (rect.w / 3)).toBeCloseTo(BAR_CLUSTER * BAR_FILL, 6);
+  });
+});
+
+describe("a chosen bar width and gap (S58)", () => {
+  it("follows the fixture", () => {
+    for (const c of FIX.rule_cases) {
+      const got = barGeometry(c.n_series, c.stacked, { cluster: c.cluster, fill: c.fill });
+      got.forEach((b, i) => {
+        expect(b.offset).toBeCloseTo(c.bars[i]!.offset, 12);
+        expect(b.width).toBeCloseTo(c.bars[i]!.width, 12);
+      });
+    }
+    for (const c of FIX.percent) {
+      const marks = { ...(c.bar_width !== null ? { barWidth: c.bar_width } : {}), ...(c.bar_gap !== null ? { barGap: c.bar_gap } : {}) };
+      const r = barRule(marks);
+      if (c.rule) expect([r.cluster, r.fill]).toEqual([expect.closeTo(c.rule[0], 12), expect.closeTo(c.rule[1], 12)]);
+      else expect(r).toEqual({ cluster: BAR_CLUSTER, fill: BAR_FILL });
+      expect(Object.keys(barRuleWire(marks)).length).toBe(Object.keys(marks).length);
+    }
+  });
+  it("is what the canvas draws and the double-click finds; the untouched chart is the same as before", () => {
+    const d = { ...barDraw(2, false), marks: resolveStatMarks("bar", { barWidth: 60, barGap: 0 }) };
+    const { rects, rect } = paint(d);
+    const slotW = rect.w / 3;
+    expect(rects[0]!.w / slotW).toBeCloseTo(0.3, 6);
+    const centre = rect.x + 0.5 * slotW;
+    expect(barSeriesAt(d, 600, 400, centre - 0.15 * slotW, rect.y + rect.h - 3)).toBe("s0");
+    expect(barSeriesAt(d, 600, 400, centre - 0.34 * slotW, rect.y + rect.h - 3)).toBeNull(); // outside the narrower cluster
+    const plain = paint(barDraw(2, false)).rects.map((r) => [r.x, r.w]);
+    const same = paint({ ...barDraw(2, false), marks: resolveStatMarks("bar", { barWidth: 80, barGap: 15 }) }).rects.map((r) => [r.x, r.w]);
+    expect(same).toEqual(plain); // the defaults typed in are no change
   });
 });

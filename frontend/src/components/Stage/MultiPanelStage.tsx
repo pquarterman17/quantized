@@ -76,6 +76,7 @@ import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import { droppedRows } from "../../lib/rowstate";
 import { windowedDataset } from "../../lib/rowWindowDataset";
 import { canExportSpatialPage } from "../../lib/spatialPageExport";
+import { pageInkColor } from "../../lib/pageInk";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { canvasGroupCol } from "../../lib/plotGroupSplit";
@@ -252,7 +253,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
       {pageText && labelled.length
-        ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} target={pageText.target} typing={{ key: typingLabel, set: setTypingLabel }} inkColor={inkColor} fontSize={template.fontSize} />, pageText.target)
+        ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} target={pageText.target} typing={{ key: typingLabel, set: setTypingLabel }} inkColor={pageInkColor(pageSetup?.background, true) ?? inkColor} fontSize={template.fontSize} />, pageText.target)
         : null}
       {arranging && pageText && labelled.length
         ? createPortal(

@@ -875,9 +875,14 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Shape.look",
       "Shape.originWidth",
       "Shape.pts",
+      "StatMarks.axisTable",
+      "StatMarks.barGap",
+      "StatMarks.barWidth",
       "StatMarks.boxRule",
+      "StatMarks.ciLevel",
       "StatMarks.seriesLooks",
       "StatMarks.sigLook",
+      "StatMarks.tierBrackets",
       "Workspace.projectComment",
       "Workspace.projectNotes",
       "Workspace.resultsLog",
@@ -1112,7 +1117,7 @@ function populate(ws: LoadedWorkspace): void {
   };
   const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true, opacity: 0.4 };
   const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
-  const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } }, boxRule: { whisker: "sd" }, seriesLooks: { Y: { fillColor: "#ffffff", fillPattern: "cross" } }, sigLook: { size: 9 } };
+  const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } }, boxRule: { whisker: "sd" }, seriesLooks: { Y: { fillColor: "#ffffff", fillPattern: "cross" } }, sigLook: { size: 9 }, tierBrackets: true, ciLevel: 90, barWidth: 70, barGap: 30, axisTable: ["n", "mean"] };
   editView(ws, (v) => {
     v.annotations = [...v.annotations, annotation];
     v.shapes = [...v.shapes, shape];

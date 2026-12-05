@@ -1,0 +1,268 @@
+{
+  "_comment": "Where each group bracket under a two-tier category axis starts and ends: shared by calc.figure_tier_brackets and frontend lib/tierBrackets. A run reaches half way to each neighbouring slot (half the first / last spacing at the ends, half of pitch for a lone slot); each end is then pulled in by 8 percent of the run's width. Worked by hand. `names` (measure 1 per character, line height `lineH`): each name whole when it fits its bracket, else broken at word breaks into at most 3 lines; when any cannot be, ALL are turned (`turned`) and drawn whole up to 14 characters, cut in the middle past that; when even a turned line is wider than the narrowest bracket no name is drawn. `cuts`: the middle cut (head and tail kept, so names that differ at their end stay different). `strip`: the repeated column prefix of a tier.",
+  "inset": 0.08,
+  "cases": [
+    {
+      "centers": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "runs": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "pitch": 1,
+      "spans": [
+        [
+          -0.34,
+          1.34
+        ],
+        [
+          1.66,
+          3.34
+        ]
+      ]
+    },
+    {
+      "centers": [
+        5
+      ],
+      "runs": [
+        [
+          0,
+          0
+        ]
+      ],
+      "pitch": 20,
+      "spans": [
+        [
+          -3.4,
+          13.4
+        ]
+      ]
+    },
+    {
+      "centers": [
+        0,
+        1,
+        3
+      ],
+      "runs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "pitch": 1,
+      "spans": [
+        [
+          -0.42,
+          0.42
+        ],
+        [
+          0.78,
+          3.72
+        ]
+      ]
+    }
+  ],
+  "names": [
+    {
+      "texts": [
+        "lot = Lot 01",
+        "lot = Lot 02"
+      ],
+      "widths": [
+        20,
+        20
+      ],
+      "lineH": 1,
+      "lines": [
+        [
+          "lot = Lot 01"
+        ],
+        [
+          "lot = Lot 02"
+        ]
+      ],
+      "turned": false
+    },
+    {
+      "texts": [
+        "lot = Lot 01",
+        "lot = Lot 02"
+      ],
+      "widths": [
+        8,
+        8
+      ],
+      "lineH": 1,
+      "lines": [
+        [
+          "lot =",
+          "Lot 01"
+        ],
+        [
+          "lot =",
+          "Lot 02"
+        ]
+      ],
+      "turned": false
+    },
+    {
+      "texts": [
+        "lot = Lot 01",
+        "lot = Lot 02"
+      ],
+      "widths": [
+        5,
+        5
+      ],
+      "lineH": 1,
+      "lines": [
+        [
+          "lot =",
+          "Lot",
+          "01"
+        ],
+        [
+          "lot =",
+          "Lot",
+          "02"
+        ]
+      ],
+      "turned": false
+    },
+    {
+      "texts": [
+        "Anneal 450 C",
+        "Anneal 600 C"
+      ],
+      "widths": [
+        3,
+        3
+      ],
+      "lineH": 1,
+      "lines": [
+        [
+          "Anneal 450 C"
+        ],
+        [
+          "Anneal 600 C"
+        ]
+      ],
+      "turned": true
+    },
+    {
+      "texts": [
+        "Anneal 450 C",
+        "Anneal 600 C"
+      ],
+      "widths": [
+        0.5,
+        0.5
+      ],
+      "lineH": 1,
+      "lines": [
+        [
+          ""
+        ],
+        [
+          ""
+        ]
+      ],
+      "turned": false
+    },
+    {
+      "texts": [
+        "Anneal 450 C for two hours"
+      ],
+      "widths": [
+        3
+      ],
+      "lineH": 1,
+      "lines": [
+        [
+          "Anneal … hours"
+        ]
+      ],
+      "turned": true
+    }
+  ],
+  "strip": [
+    {
+      "texts": [
+        "lot = A",
+        "lot = B"
+      ],
+      "out": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "texts": [
+        "lot = A",
+        "lot = B = 1"
+      ],
+      "out": [
+        "A",
+        "B = 1"
+      ]
+    },
+    {
+      "texts": [
+        "lot = A",
+        "run = B"
+      ],
+      "out": [
+        "lot = A",
+        "run = B"
+      ]
+    },
+    {
+      "texts": [
+        "A",
+        "B"
+      ],
+      "out": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "texts": [
+        "lot = A",
+        "lot = "
+      ],
+      "out": [
+        "lot = A",
+        "lot = "
+      ]
+    }
+  ],
+  "cuts": [
+    {
+      "text": "lot = Lot 01",
+      "width": 3,
+      "out": "l…1"
+    },
+    {
+      "text": "Anneal",
+      "width": 4,
+      "out": "An…l"
+    }
+  ]
+}

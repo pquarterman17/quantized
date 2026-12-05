@@ -8978,6 +8978,18 @@ export interface components {
             /** Special */
             special?: components["schemas"]["SpecialTickSpec"][] | null;
         };
+        /** AxisTableRow */
+        AxisTableRow: {
+            /** Cells */
+            cells: string[];
+            /** Label */
+            label: string;
+        };
+        /** AxisTableWire */
+        AxisTableWire: {
+            /** Rows */
+            rows: components["schemas"]["AxisTableRow"][];
+        };
         /** BSplineRequest */
         BSplineRequest: {
             /**
@@ -9657,6 +9669,10 @@ export interface components {
         /** CategoricalFigureRequest */
         CategoricalFigureRequest: {
             axis_style?: components["schemas"]["CategoryAxisStyle"] | null;
+            /** Bar Gap */
+            bar_gap?: number | null;
+            /** Bar Width */
+            bar_width?: number | null;
             /** Caveat */
             caveat?: string | null;
             /** Color Levels */
@@ -9785,6 +9801,11 @@ export interface components {
          *     instead (a nested axis's pairs are per-panel data).
          */
         CategoryAxisStyle: {
+            /**
+             * Brackets
+             * @default false
+             */
+            brackets?: boolean;
             /** Fit */
             fit?: "auto" | null;
             /**
@@ -9792,6 +9813,7 @@ export interface components {
              * @default 0
              */
             rotation?: number;
+            table?: components["schemas"]["AxisTableWire"] | null;
             /**
              * Tiered
              * @default false
@@ -14793,7 +14815,7 @@ export interface components {
              * @default histogram
              * @enum {string}
              */
-            kind?: "histogram" | "box" | "rug";
+            kind?: "histogram" | "box" | "rug" | "density" | "violin";
             /** Size */
             size?: number[] | null;
             /**
@@ -19608,6 +19630,8 @@ export interface components {
             /** Caveat */
             caveat?: string | null;
             cdf?: components["schemas"]["CdfOptions"] | null;
+            /** Ci Level */
+            ci_level?: number | null;
             /** Color Legend */
             color_legend?: string[] | null;
             /** Color Levels */

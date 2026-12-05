@@ -94,6 +94,8 @@ class StatMarks:
     violin_quartiles: bool = False
     #: box: the quantile and whisker rule (``calc.box_rule``); ``None``: linear, 1.5 x IQR.
     box_rule: dict[str, Any] | None = None
+    #: the confidence of a ``ci95`` error bar, percent (``None``: 95).
+    ci_level: float | None = None
 
 
 def resolve_marks(
@@ -106,6 +108,7 @@ def resolve_marks(
     summary: str | None = None,
     error_bars: str | None = None,
     box_rule: dict[str, Any] | None = None,
+    ci_level: float | None = None,
 ) -> StatMarks:
     """Resolve a request's mark fields for ``kind`` (box / strip / violin).
 
@@ -128,6 +131,8 @@ def resolve_marks(
         raise ValueError(f"summary must be one of {SUMMARY_MARKS}")
     if jitter_width is not None and not 0.0 <= float(jitter_width) <= 1.0:
         raise ValueError("jitter_width must be within [0, 1]")
+    if ci_level is not None and not 50.0 < float(ci_level) < 100.0:
+        raise ValueError("ci_level must be a percentage above 50 and below 100")
     new_style = any(v is not None for v in (points, jitter_width, summary, error_bars))
     legacy_points = points is None
     if legacy_points:
@@ -167,6 +172,7 @@ def resolve_marks(
         box_width=SLOT_WIDTH if new_geometry else None,
         violin_quartiles=new_style,
         box_rule=check_rule(box_rule) if box_rule else None,
+        ci_level=None if ci_level is None else float(ci_level),
     )
 
 
@@ -263,7 +269,7 @@ def overlay_summary(
         if marks.summary == "median":
             ax.plot([tick], [b["median"]], marker="s", color="black", markersize=5, zorder=5)
             continue
-        bounds = error_bar_bounds(b, marks.error_bars)
+        bounds = error_bar_bounds(b, marks.error_bars, marks.ci_level)
         mean = b["mean"]
         yerr = [[mean - bounds[0]], [bounds[1] - mean]] if bounds else None
         ax.errorbar(
