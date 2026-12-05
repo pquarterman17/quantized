@@ -34,6 +34,8 @@ import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import type { PlotBg, PlotView } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { polarLegendRows } from "../../lib/polarLegend";
+import BackgroundLegend from "./BackgroundLegend";
 import PolarStageCore from "../Stage/PolarStageCore";
 import RadarStageCore from "../Stage/RadarStageCore";
 import SmithStageCore from "../Stage/SmithStageCore";
@@ -64,7 +66,7 @@ export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   if (view.chart?.kind === "smith") {
-    return <SmithStageCore dataset={dataset} yKeys={view.yKeys} seriesStyles={view.seriesStyles} seriesLabels={view.seriesLabels} showGrid={view.showGrid} chart={view.chart} title={view.plotTitle} rowRange={view.rowRange} theme={theme} accent={accent} />;
+    return <SmithStageCore dataset={dataset} yKeys={view.yKeys} seriesStyles={view.seriesStyles} seriesLabels={view.seriesLabels} showGrid={view.showGrid} showLegend={view.showLegend} chart={view.chart} title={view.plotTitle} rowRange={view.rowRange} theme={theme} accent={accent} />;
   }
   if (view.chart?.kind === "radar") {
     return (
@@ -74,6 +76,7 @@ export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
         seriesStyles={view.seriesStyles}
         seriesLabels={view.seriesLabels}
         showGrid={view.showGrid}
+        showLegend={view.showLegend}
         chart={view.chart}
         title={view.plotTitle}
         rowRange={view.rowRange}
@@ -82,17 +85,22 @@ export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
       />
     );
   }
+  const legend = view.showLegend ? polarLegendRows(dataset, view.yKeys, view.seriesStyles) : null;
+  const { inkColor, isDark } = resolvePlotBg();
   return (
-    <PolarStageCore
-      dataset={dataset}
-      yKeys={view.yKeys}
-      seriesStyles={view.seriesStyles}
-      showGrid={view.showGrid}
-      options={view.polar}
-      rowRange={view.rowRange}
-      theme={theme}
-      accent={accent}
-    />
+    <div className="qzk-bg-stage">
+      <PolarStageCore
+        dataset={dataset}
+        yKeys={view.yKeys}
+        seriesStyles={view.seriesStyles}
+        showGrid={view.showGrid}
+        options={view.polar}
+        rowRange={view.rowRange}
+        theme={theme}
+        accent={accent}
+      />
+      {legend && <BackgroundLegend dataset={dataset} view={view} {...legend} isDarkBg={isDark} inkColor={inkColor} staggeredRows={0} polar />}
+    </div>
   );
 }
 

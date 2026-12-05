@@ -22,6 +22,7 @@
 //              a raw value has no place inside a stack);
 //   * all    — label rotation and wrapping.
 
+import StatLabelAngle from "./StatLabelAngle";
 import type { ReactNode } from "react";
 
 import type { StatMode } from "../../lib/statstage";
@@ -58,11 +59,6 @@ const COMPARE = [
 const METHODS = [
   { value: "tukey", label: "Tukey HSD" },
   { value: "dunnett", label: "Dunnett" },
-];
-const ROTATIONS = [
-  { value: "0", label: "0°" },
-  { value: "45", label: "45°" },
-  { value: "90", label: "90°" },
 ];
 
 const ERROR_HINT =
@@ -228,14 +224,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
         </>
       )}
       <Picker label="labels">
-        <Select
-          aria-label="label rotation"
-          options={ROTATIONS}
-          value={String(marks.labelRotation)}
-          onChange={(e) =>
-            setMarks({ labelRotation: Number(e.target.value) as 0 | 45 | 90 }, "rotate category labels")
-          }
-        />
+        <StatLabelAngle angle={marks.labelRotation} setMarks={setMarks} />
       </Picker>
       <Checkbox
         checked={marks.labelWrap}

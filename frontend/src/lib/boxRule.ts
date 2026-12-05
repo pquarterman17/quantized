@@ -11,6 +11,9 @@ export interface BoxRule {
   k?: number;
   lo?: number;
   hi?: number;
+  /** The box edges as percentiles (25 and 75 by default): the box, the IQR the whiskers are measured from, and the outlier fences follow them. */
+  boxLo?: number;
+  boxHi?: number;
 }
 export type FullBoxRule = Required<BoxRule>;
 
@@ -22,10 +25,11 @@ export function defaultK(whisker: BoxWhisker): number {
 }
 
 export function checkBoxRule(r: BoxRule | undefined): FullBoxRule {
-  const out = { quantile: "linear", whisker: "iqr", lo: 5, hi: 95, ...r } as FullBoxRule;
+  const out = { quantile: "linear", whisker: "iqr", lo: 5, hi: 95, boxLo: 25, boxHi: 75, ...r } as FullBoxRule;
   out.k = r?.k ?? defaultK(out.whisker);
   if (!(Number.isFinite(out.k) && out.k >= 0)) throw new Error("whisker coefficient must be a finite number >= 0");
   if (!(out.lo >= 0 && out.lo < out.hi && out.hi <= 100)) throw new Error("whisker percentiles need 0 <= lo < hi <= 100");
+  if (!(out.boxLo >= 0 && out.boxLo < 50 && out.boxHi > 50 && out.boxHi <= 100)) throw new Error("box edge percentiles need 0 <= low < 50 < high <= 100");
   return out;
 }
 
@@ -83,6 +87,7 @@ export function cleanBoxRule(v: unknown): BoxRule | undefined {
   const num = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
   if (num(o.k) && o.k >= 0 && o.k <= 100 && (whisker === "iqr" || whisker === "sd" || whisker === "se") && o.k !== defaultK(whisker)) out.k = o.k;
   if (whisker === "pct" && num(o.lo) && num(o.hi) && o.lo >= 0 && o.lo < o.hi && o.hi <= 100 && (o.lo !== 5 || o.hi !== 95)) Object.assign(out, { lo: o.lo, hi: o.hi });
+  if (num(o.boxLo) && num(o.boxHi) && o.boxLo >= 0 && o.boxLo < 50 && o.boxHi > 50 && o.boxHi <= 100 && (o.boxLo !== 25 || o.boxHi !== 75)) Object.assign(out, { boxLo: o.boxLo, boxHi: o.boxHi });
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -114,6 +119,7 @@ export function boxRuleNote(rule: BoxRule | undefined): string | null {
     linear: "linear", avg: "Origin's rule (averaged ranks)", nearest: "nearest rank", edf: "empirical distribution",
     weibull: "weighted (n+1)p", np: "weighted np",
   };
-  const parts = [r.quantile ? `Quartiles: ${quartiles[r.quantile]}.` : null, w !== "iqr" || r.k !== undefined ? `Whiskers: ${whiskers[w]}.` : null];
+  const edges = r.boxLo !== undefined ? `Box: ${ordinal(r.boxLo)} to ${ordinal(r.boxHi ?? 75)} percentile.` : null;
+  const parts = [edges, r.quantile ? `Quartiles: ${quartiles[r.quantile]}.` : null, w !== "iqr" || r.k !== undefined ? `Whiskers: ${whiskers[w]}.` : null];
   return parts.filter((p) => p).join(" ");
 }
