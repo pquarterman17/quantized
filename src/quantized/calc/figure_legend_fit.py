@@ -35,6 +35,7 @@ FACE_ALPHA = 0.82  # the opacity the app gives a legend's face elsewhere
 _SCALES = (0.9, 0.8, 0.7)
 _BELOW = (0.7, 0.6, 0.5, 0.4)
 _PAD_PX = 3.0
+_DENSE = 2000  # vertices: above this a curve is tested by its points alone
 _MAX_ENTRIES = 24  # a legend of hundreds of entries is only given its face, never laid out again
 
 
@@ -47,12 +48,27 @@ def curve_hits(fig: Figure, bb: Any) -> int:
             if not getattr(ln, "_qz_shown", ln.get_visible()):
                 continue
             xy = np.ma.filled(ln.get_xydata(), np.nan)
+            if len(xy) > 4 * _DENSE:  # a dense curve: every k-th point tells where it passes
+                xy = xy[:: len(xy) // (4 * _DENSE) + 1]
             if len(xy) <= 6 or ln.get_linestyle() in ("None", "", " "):
                 continue
             pts = np.asarray(ln.get_transform().transform(xy))
             ok = np.isfinite(pts).all(axis=1)
-            if ok.sum() > 1 and Path(pts[ok]).intersects_bbox(box, filled=False):
-                n += 1
+            if ok.sum() < 2:
+                continue
+            if len(pts) > _DENSE:  # segments are tiny: a point in the box is a curve in the box
+                hit = bool(
+                    (
+                        ok
+                        & (pts[:, 0] > bb.x0)
+                        & (pts[:, 0] < bb.x1)
+                        & (pts[:, 1] > bb.y0)
+                        & (pts[:, 1] < bb.y1)
+                    ).any()
+                )
+            else:
+                hit = bool(Path(pts[ok]).intersects_bbox(box, filled=False))
+            n += hit
     return n
 
 
@@ -149,10 +165,11 @@ class _Run:
         self.fig = fig
         self.ops: list[Callable[[Figure], None]] = fig.__dict__.setdefault("_qz_ops", [])
 
-    def do(self, op: Callable[[Figure], None]) -> None:
+    def do(self, op: Callable[[Figure], None], *, draw: bool = True) -> None:
         op(self.fig)
         self.ops.append(op)
-        self.fig.canvas.draw()
+        if draw:
+            self.fig.canvas.draw()
 
     def box(self, ai: int) -> tuple[Any, Any, Any]:
         rend = self.fig.canvas.get_renderer()  # type: ignore[attr-defined]
@@ -241,7 +258,7 @@ def _fit_one(run: _Run, ai: int) -> int:
     leg = _leg(fig.axes[ai])
     bb = run.box(ai)[0]
     if curve_hits(fig, bb) >= 1:
-        run.do(_face_op(ai, _paper(fig, fig.axes[ai]), bool(leg.get_frame_on())))
+        run.do(_face_op(ai, _paper(fig, fig.axes[ai]), bool(leg.get_frame_on())), draw=False)
     return 1
 
 

@@ -214,11 +214,14 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
             (float(a.get_window_extent(rend0).width), float(a.get_window_extent(rend0).height))
             for a in probe.axes
         ]  # the plots as laid out, before any fit (the detector's 60 % floor reads it)
-        n = fit_ticks(probe, draw=False)
-        if n:
+        ticks = fit_ticks(probe, draw=False)
+        n = ticks
+        if ticks:
             probe.canvas.draw()
-        n += fit_titles(probe, tight=tight, draw=False)
-        probe.canvas.draw()
+        moved = fit_titles(probe, tight=tight, draw=False)
+        n += moved
+        if moved:
+            probe.canvas.draw()
         n += fit_legends(probe)
         n += thin_contour_labels(probe)
         n += fit_axes3d(probe)
@@ -228,7 +231,8 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
             return
     except Exception:
         return
-    fit_ticks(fig)
+    if ticks:  # the real figure is measured (drawn with its data) only for what ticks need
+        fit_ticks(fig)
     for op in ops:
         op(fig)
 
