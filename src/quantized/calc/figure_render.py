@@ -59,6 +59,7 @@ block only imports, and no module takes ``RENDER_LOCK`` at import time --
 
 from __future__ import annotations
 
+import copy
 import functools
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -71,6 +72,8 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from quantized.calc.figure_legend_memo import memoize_best_legends
+from quantized.calc.figure_tick_fit import fit_ticks
+from quantized.calc.figure_title_fit import fit_titles
 from quantized.calc.render_lock import (
     RENDER_LOCK,
     RENDER_LOCK_TIMEOUT_S,
@@ -189,6 +192,27 @@ def new_figure(**kwargs: Any) -> Figure:
     return fig
 
 
+def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
+    """Tick numbers and titles that collide are fitted (``figure_tick_fit``, ``figure_title_fit``).
+
+    A measuring draw is not neutral (a second layout pass can move a legend or a tick), and a
+    figure with no collision must be written byte for byte as before. So the collision is looked
+    for on a COPY of the figure; only when the copy needed a fix is the same fix made on the real
+    figure, which is then written from its (already changed) layout. A figure that cannot be
+    copied is written as it is.
+    """
+    tight = kwargs.get("bbox_inches") == "tight"
+    try:
+        probe = copy.deepcopy(fig)
+        FigureCanvasAgg(probe)
+        if not (fit_ticks(probe) + fit_titles(probe, tight=tight)):
+            return
+    except Exception:
+        return
+    fit_ticks(fig)
+    fit_titles(fig, tight=tight)
+
+
 def savefig_bytes(
     fig: Figure, fmt: str, *, svg_text_as_paths: bool = False, **kwargs: Any
 ) -> bytes:
@@ -209,6 +233,7 @@ def savefig_bytes(
     so scoping it here is enough. Ignored for every other format (raster and
     PDF bytes are unchanged). Default ``False``: live, editable ``<text>``.
     """
+    _fit_text(fig, fmt, kwargs)
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":
         pages.savefig(fig, **kwargs)

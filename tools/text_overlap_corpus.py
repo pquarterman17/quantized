@@ -49,7 +49,10 @@ def main() -> None:
     ap.add_argument("dir", type=Path)
     ap.add_argument("--png", type=Path)
     ap.add_argument("--json", type=Path)
+    ap.add_argument("--no-fix", action="store_true", help="the table before the fixes")
     a = ap.parse_args()
+    if a.no_fix:
+        to.disable_fixes()
     c = client()
     rows = [replay(c, p, a.png) for p in sorted(a.dir.glob("*.json"))]
     if a.json:

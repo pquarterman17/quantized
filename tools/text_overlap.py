@@ -288,3 +288,11 @@ def capture() -> Iterator[list[tuple[Figure, bool]]]:
         yield out
     finally:
         Figure.savefig = orig  # type: ignore[method-assign]
+
+
+def disable_fixes() -> None:
+    """Switch the export's own overlap fixes off (for a "before" table of the same code)."""
+    import quantized.calc.figure_render as fr
+
+    fr.fit_titles = lambda *a, **k: 0  # type: ignore[assignment]
+    fr.fit_ticks = lambda *a, **k: 0  # type: ignore[assignment]
