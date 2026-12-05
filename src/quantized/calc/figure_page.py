@@ -203,7 +203,7 @@ def render_figure_page(
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
     stack: bool = False,
     origin_page: Mapping[str, Any] | None = None,  # Origin's page scale, figure_page_scale
-    background: str | None = None,  # the page's own background colour (#rrggbb); None = the figure's
+    background: str | None = None,  # the page's background colour (#rrggbb); None = the figure's
 ) -> bytes:
     """Compose ``panels`` onto one rows x cols page and render to image bytes.
 
@@ -332,7 +332,7 @@ def render_figure_page(
             fpf.fit_page(fig)
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
         face: dict[str, Any] = {}
-        if background:  # the page's own colour behind the panels (their axes keep theirs)
+        if background:  # the page's colour behind the panels (their axes keep theirs)
             fig.patch.set_facecolor(background)
             face = {"facecolor": background}
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths, **face)
