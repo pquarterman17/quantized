@@ -57,7 +57,7 @@ import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
 import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_OUTSETS } from "./spatialFrameFit";
-import { panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
+import { DROP_TITLE, panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
 import { panelSeriesStyles } from "./spatialPanelStyles";
 import { spatialPanelOpts, type SpatialCellCtx } from "./spatialPanelOpts";
 import { clampBoxDragToPanel } from "./panelBoxSelect";
@@ -307,14 +307,15 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         place(width, height);
       };
       build(null, w, h);
-      shared = decideSharedTitles(panels, rects, baseInfo, yTitles);
-      if (shared.length) { shared.forEach((t) => t.drop.forEach((j) => sharedDrop.add(j))); build(null, w, h); }
       // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
       const baseOut = byPanel().map((u) => (u ? plotOutsets(u) : STAT_OUTSETS));
       const replan = (width: number, height: number) =>
         framedBandPlanFor(width, height, panels, panelFit, pageSetup, baseOut, baseInfo, suppressed);
       const first = replan(w, h);
-      if (first) build(first, w, h);
+      // a group is made only where the band plan kept every title it would take over (a dropped title had no room in the gap)
+      shared = decideSharedTitles(panels, rects, baseInfo, yTitles).filter((t) => t.drop.every((j) => !((first?.yDrop[j] ?? 0) & DROP_TITLE)));
+      shared.forEach((t) => t.drop.forEach((j) => sharedDrop.add(j)));
+      if (first || shared.length) build(first, w, h);
       const ro = new ResizeObserver(() => {
         const width = host.clientWidth || w;
         const height = host.clientHeight || h;
