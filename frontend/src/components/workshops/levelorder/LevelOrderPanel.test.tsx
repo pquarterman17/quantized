@@ -129,7 +129,8 @@ describe("LevelOrderPanel", () => {
   // opens — a silent, permanently-stuck menu action otherwise).
   it("a heavy-store refusal on seed (column no longer categorical) closes the tiny flag too, with no stuck panel", () => {
     useApp.setState({
-      datasets: [{ ...catDataset(), data: { ...catDataset().data, cat_levels: undefined } }],
+      // a column of one value: no level table and nothing to order
+      datasets: [{ ...catDataset(), data: { ...catDataset().data, values: catDataset().data.values.map(() => [7]), cat_levels: undefined } }],
       activeId: "d1",
     });
     useLevelOrderPanel.getState().openPanel("d1", 0);

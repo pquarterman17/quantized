@@ -20185,6 +20185,13 @@ export interface components {
             cells?: components["schemas"]["TableCellLook"][];
             /** Cols */
             cols?: components["schemas"]["TableColLook"][];
+            /** Merges */
+            merges?: [
+                number,
+                number,
+                number,
+                number
+            ][];
             /** Rows */
             rows?: components["schemas"]["TableRowLook"][];
         };

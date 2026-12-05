@@ -6,6 +6,7 @@
 // either way.
 
 import { DataTable } from "../../primitives/DataTable";
+import { isCategoricalChannel } from "../../../lib/categorical";
 import type { ColumnProps } from "../../../lib/columnProps";
 import { levelLabelIn } from "../../../lib/columnTimeLabel";
 import type { DataStruct } from "../../../lib/types";
@@ -43,6 +44,7 @@ export default function LevelOrderTable({
 }) {
   const moveUp = useLevelOrder((s) => s.moveUp);
   const moveDown = useLevelOrder((s) => s.moveDown);
+  const renamable = isCategoricalChannel(data, channel);
   const byLabel = new Map<string, number>();
   for (const code of draft) {
     const l = levelLabelIn(data, channel, code, columnProps);
@@ -62,6 +64,7 @@ export default function LevelOrderTable({
             code={code}
             label={label}
             ariaLabel={nameFor(label, code, byLabel)}
+            renamable={renamable}
           />,
           <div key="order" style={{ display: "flex", gap: 4 }}>
             <button
