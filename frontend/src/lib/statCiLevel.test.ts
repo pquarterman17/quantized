@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { sanitizeStatMarks } from "./plotviewSanitize";
-import { ciWire, errorBarNote, errorBounds, errorHalfWidth, resolveStatMarks } from "./statMarks";
+import { ciWire } from "../components/Stage/statExportWire";
+import { errorBarNote, errorBounds, errorHalfWidth, resolveStatMarks } from "./statMarks";
 
 const FIX = JSON.parse(readFileSync(join(__dirname, "../../../tests/fixtures/wire/stat_ci_level.json"), "utf-8")) as {
   mean: number; se: number; cases: { level: number; t_table: number; bounds: [number, number] }[];

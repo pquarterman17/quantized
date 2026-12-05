@@ -38,6 +38,8 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes.export_axis_table import AxisTableWire
+from quantized.routes.export_axis_table import axis_style_dict as _axis_style
 from quantized.routes.export_bar_geometry import BarGeometryFields
 from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC
@@ -89,19 +91,15 @@ class CategoryAxisStyle(BaseModel):
     wrap: int | None = Field(default=None, ge=4, le=60)
     tiered: bool = False
     tiers: list[tuple[str, str]] | None = None
-    # "auto": with rotation 0 and no wrap, labels wider than their slot wrap or rotate by the
-    # canvas's own rule (`calc.figure_category_axis.fit_category_labels`), in the figure's geometry.
+    # "auto": wrap or rotate labels wider than their slot (`fit_category_labels`).
     fit: Literal["auto"] | None = None
+    table: AxisTableWire | None = None  # the group table under the axis (`calc.figure_axis_table`)
     brackets: bool = False  # group brackets, not separators (`figure_tier_brackets`)
 
 
 def _note(c: ComparisonMarks | None) -> str | None:
     """The significance marks' footnote sentence (``None`` without marks)."""
     return c.note if c else None
-
-
-def _axis_style(style: CategoryAxisStyle | None) -> dict[str, Any] | None:
-    return style.model_dump() if style is not None else None
 
 
 class StatplotFigureRequest(StatInsetAxesFields):

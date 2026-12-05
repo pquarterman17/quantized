@@ -22,6 +22,7 @@
 //              a raw value has no place inside a stack);
 //   * all    — label rotation and wrapping.
 
+import StatAxisTableRows from "./StatAxisTableRows";
 import StatBarGeometry from "./StatBarGeometry";
 import StatCiLevel from "./StatCiLevel";
 import { DEFAULT_BAR_GAP, DEFAULT_BAR_WIDTH } from "../../lib/barGeometry";
@@ -90,11 +91,13 @@ export interface StatMarksControlsProps {
   /** Significance marks: why none are drawn (null: fine), and the compared
    *  groups' labels (the Dunnett control picker). Absent: no such controls. */
   comparisons?: { error: string | null; labels: string[] };
+  /** A facet grid is drawn: it has no group table. */
+  faceted?: boolean;
 }
 
 const STACKED_HINT = "Stacked bars carry no raw points or summary marker — switch the layout to grouped";
 
-export default function StatMarksControls({ mode, marks, setMarks, grouped, stacked = false, errorColumn = null, comparisons }: StatMarksControlsProps) {
+export default function StatMarksControls({ mode, marks, setMarks, grouped, stacked = false, errorColumn = null, comparisons, faceted = false }: StatMarksControlsProps) {
   const boxFamily = mode === "box" || mode === "strip";
   const categorical = boxFamily || mode === "violin" || mode === "bar";
   const off = mode === "bar" && stacked;
@@ -167,6 +170,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
         </Picker>
       )}
       {mode === "bar" && <StatBarGeometry width={marks.barWidth ?? DEFAULT_BAR_WIDTH} gap={marks.barGap ?? DEFAULT_BAR_GAP} setMarks={setMarks} />}
+      {categorical && mode !== "bar" && <StatAxisTableRows rows={marks.axisTable ?? []} faceted={faceted} setMarks={setMarks} />}
       {/* Connect-means "interaction plot" line (JMP_GAP J5 residual): only
           meaningful once a categorical "group by" column picks the
           categories -- hidden under the per-plotted-channel fallback. */}

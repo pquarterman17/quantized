@@ -15,6 +15,7 @@
 import type { PlotView } from "./plotview";
 import { sanitizeRugPick, type CdfY, type RugPick } from "./statCdf";
 import type { Dist2Extra } from "./statDist2Extra";
+import { cleanTableRows } from "./axisTableRows";
 import type { StatMode } from "./statstage";
 import type { RegionShade } from "./types";
 
@@ -53,6 +54,8 @@ export interface StatMarks {
   /** Bar chart: percent of a category's slot its bars take together (10 to 100) and percent of each bar's part left empty (0 to 90); absent: 80 and 15. */
   barWidth?: number;
   barGap?: number;
+  /** The group table under the category axis: which of n / mean / sd / se / median (`lib/axisTable`), in that order; absent: no table. */
+  axisTable?: string[];
   /** Significance brackets / compact letters over the groups (opt-in; absent =
    *  "off"). See `lib/statComparisons`. */
   comparisons?: "off" | "brackets" | "letters";
@@ -79,6 +82,9 @@ const STAT_MARK_VALUES: Record<string, readonly unknown[]> = {
   compareExact: [true, false],
 };
 
+/** Numbers a saved choice keeps inside [low, high]: the bar chart's width and gap (percent), the CI level (a hair inside 50..100). */
+const STAT_MARK_RANGES = [["barWidth", 10, 100], ["barGap", 0, 90], ["ciLevel", 50.000001, 99.999999]] as const;
+
 /** A persisted `statMarks`, keeping only well-formed fields (an unknown or
  *  out-of-range value falls back to the mode default by being dropped).
  *  Never throws. */
@@ -89,9 +95,8 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     for (const k in STAT_MARK_VALUES) if (STAT_MARK_VALUES[k].includes(o[k])) out[k] = o[k];
     if (typeof o.jitterWidth === "number" && o.jitterWidth > 0 && o.jitterWidth <= 1) out.jitterWidth = o.jitterWidth;
     if (typeof o.labelRotation === "number" && Math.abs(o.labelRotation) <= 90) out.labelRotation = o.labelRotation; // any angle, degrees
-    if (typeof o.barWidth === "number" && o.barWidth >= 10 && o.barWidth <= 100) out.barWidth = o.barWidth;
-    if (typeof o.barGap === "number" && o.barGap >= 0 && o.barGap <= 90) out.barGap = o.barGap;
-    if (typeof o.ciLevel === "number" && o.ciLevel > 50 && o.ciLevel < 100) out.ciLevel = o.ciLevel;
+    for (const [k, lo, hi] of STAT_MARK_RANGES) if (typeof o[k] === "number" && o[k] >= lo && o[k] <= hi) out[k] = o[k];
+    if (cleanTableRows(o.axisTable).length) out.axisTable = cleanTableRows(o.axisTable);
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
     for (const k of ["sig", "boxRule", "seriesLooks", "sigLook"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
   }

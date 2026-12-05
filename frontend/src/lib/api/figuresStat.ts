@@ -197,6 +197,8 @@ export interface CategoryAxisStyleWire {
   /** "auto": the figure applies the wrap-or-rotate rule in its own geometry
    *  (`calc.figure_category_axis.fit_category_labels`). */
   fit?: "auto" | null;
+  /** The group table under the axis: the strings the canvas prints (`lib/axisTable`). */
+  table?: { rows: { label: string; cells: string[] }[] };
   /** Group brackets under a two-tier axis instead of separators. */
   brackets?: boolean;
 }

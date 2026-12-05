@@ -41,7 +41,7 @@ import {
 import type { BarChartData } from "../../lib/barlayout";
 import { resolveRug, rugWire, type CdfY, type RugPick } from "../../lib/statCdf";
 import type { StatExportOut, StatStageRequest } from "../../lib/statStageBridge";
-import { axisStyleWire, categoricalErrorWire, ciWire, errorHalfWidth, nestedTiers, type ResolvedStatMarks } from "../../lib/statMarks";
+import { axisStyleWire, categoricalErrorWire, errorHalfWidth, nestedTiers, type ResolvedStatMarks } from "../../lib/statMarks";
 import type { GroupSpec } from "../../lib/statschooser";
 import { finiteOf, type IndexedGroupSpec, type StatMode } from "../../lib/statstage";
 import type { Annotation, DataStruct, Shape } from "../../lib/types";
@@ -54,7 +54,7 @@ import { withLegendOff } from "./statLegendWire";
 import { variantFacetSpec } from "./statFacetVariantExport";
 import type { InsetView } from "../../lib/plotview";
 import { statInsetFragment } from "./statInsetDomain";
-import { colorWire, levelsWire, looksWire, noteWire, paletteWire } from "./statExportWire";
+import { bracketTiers, ciWire, colorWire, levelsWire, looksWire, noteWire, paletteWire } from "./statExportWire";
 import { groupHistogramSpec, histogramColumns, multiHistogramSpec, stackWire } from "./statHistMulti";
 import { qqExportFields, type QQOpts } from "../../lib/statQQOpts";
 import type { StatDrawData } from "./statRender";
@@ -68,6 +68,7 @@ import { withResolvedAxes } from "./statAxisPaint";
 import { canvasYDomain } from "./statExportDomain";
 import { axisTextOf } from "./statDrawMarks";
 import { facetTiers } from "../../lib/tierBrackets";
+import { withTable } from "./statAxisTable";
 
 /** Review finding 4: `draw.nestLabel` when `draw` carries one (box/violin/
  *  strip/bar all share `CategoryAxisMarks`), else null — never guessed from
@@ -220,7 +221,7 @@ function axisWire(
   nestLabel: string | null | undefined = null,
   cells: readonly string[] | null | undefined = null,
 ) {
-  return m ? axisStyleWire(m, labels, nestLabel, cells) : null;
+  return m ? bracketTiers(axisStyleWire(m, labels, nestLabel, cells), m, cells) : null;
 }
 
 /** Hand one built request to `out.deliver` (the app commands' copy / report,
@@ -479,6 +480,7 @@ export async function exportStatStage(
     if (o.errorNote) spec.error_note = o.errorNote;
     Object.assign(spec, comparisonWire(draw));
     spec.axis_style = axisWire(m, spec.labels ?? [], o.nestLabel !== undefined ? o.nestLabel : nestLabelOf(draw), draw && "tickMerge" in draw && draw.tickMerge && "tickText" in draw ? draw.tickText : null);
+    withTable(spec.axis_style, draw);
     // Review finding 2: send the canvas's own y-domain so matplotlib's
     // autoscale-to-drawn-artists can never disagree with it (points/fliers
     // hidden by the current marks would otherwise narrow the export's range).

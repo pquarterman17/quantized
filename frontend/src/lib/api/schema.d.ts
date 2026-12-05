@@ -8978,6 +8978,18 @@ export interface components {
             /** Special */
             special?: components["schemas"]["SpecialTickSpec"][] | null;
         };
+        /** AxisTableRow */
+        AxisTableRow: {
+            /** Cells */
+            cells: string[];
+            /** Label */
+            label: string;
+        };
+        /** AxisTableWire */
+        AxisTableWire: {
+            /** Rows */
+            rows: components["schemas"]["AxisTableRow"][];
+        };
         /** BSplineRequest */
         BSplineRequest: {
             /**
@@ -9801,6 +9813,7 @@ export interface components {
              * @default 0
              */
             rotation?: number;
+            table?: components["schemas"]["AxisTableWire"] | null;
             /**
              * Tiered
              * @default false

@@ -1391,6 +1391,47 @@
         "title": "AxisLinesSpec",
         "type": "object"
       },
+      "AxisTableRow": {
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 400,
+            "title": "Cells",
+            "type": "array"
+          },
+          "label": {
+            "maxLength": 8,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "cells"
+        ],
+        "title": "AxisTableRow",
+        "type": "object"
+      },
+      "AxisTableWire": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AxisTableRow"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "AxisTableWire",
+        "type": "object"
+      },
       "BSplineRequest": {
         "properties": {
           "degree": {
@@ -3833,6 +3874,16 @@
             "minimum": -90.0,
             "title": "Rotation",
             "type": "number"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisTableWire"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tiered": {
             "default": false,

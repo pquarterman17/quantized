@@ -236,6 +236,7 @@ def style_category_axis(
     raw_labels: Sequence[str] | None = None,
     fit: str | None = None,
     brackets: bool = False,
+    table: Any = None,  # the group table: drawn by ``figure_axis_table`` from the caller, not here
 ) -> Any | None:
     """Apply the category-axis options to ``ax`` (whose ticks sit at
     ``ticks``, labelled ``labels``). Returns the outer-tier secondary axis

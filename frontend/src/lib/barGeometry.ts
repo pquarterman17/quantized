@@ -46,11 +46,3 @@ export function barRule(m: { barWidth?: number; barGap?: number } | null | undef
 export function barRuleWire(m: { barWidth?: number; barGap?: number } | null | undefined): { bar_width?: number; bar_gap?: number } {
   return { ...(m?.barWidth !== undefined ? { bar_width: m.barWidth } : {}), ...(m?.barGap !== undefined ? { bar_gap: m.barGap } : {}) };
 }
-
-/** `barWidth` / `barGap` of the marks `m`, as the resolved marks carry them: only a value other than the default. */
-export function barRuleFields(m: { barWidth?: number; barGap?: number }): { barWidth?: number; barGap?: number } {
-  return {
-    ...(m.barWidth !== undefined && m.barWidth !== DEFAULT_BAR_WIDTH ? { barWidth: m.barWidth } : {}),
-    ...(m.barGap !== undefined && m.barGap !== DEFAULT_BAR_GAP ? { barGap: m.barGap } : {}),
-  };
-}

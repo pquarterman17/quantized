@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
+from quantized.calc.figure_axis_table import set_x_title
 from quantized.calc.figure_box_draw import draw_boxes
 from quantized.calc.figure_box_looked import curved_boxes, looked_boxes, point_looks
 from quantized.calc.figure_category_axis import style_category_axis
@@ -31,7 +32,6 @@ from quantized.calc.figure_group_notes import (
 )
 from quantized.calc.figure_hist_multi import draw_histogram_multi, draw_histogram_one, is_multi
 from quantized.calc.figure_hist_opts import legend_row_pad, lift_title, uses_options
-from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_qq import QQ_KINDS, draw_qq, qq_options_apply
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -312,8 +312,8 @@ def draw_statplot_axes(
             ax.set_title(title)
         else:
             ax.set_title(title, pad=pad)
-    if x_label or label_hint(ax):  # a thinned category axis says so in its title
-        (outer or ax).set_xlabel(hinted_label(ax, x_label))
+    table = (draw.get("axis_style") or {}).get("table")
+    set_x_title(ax, outer, x_label, table)  # a thinned axis says so
     if y_label:
         ax.set_ylabel(y_label)
     if not st.box_on:
@@ -455,6 +455,7 @@ def _draw_statplot(
             annotate_top_counts(
                 ax, all_ticks, [g.size for g in all_groups], thinned_counts(ax, captions),
             )
+        ax._qz_slot_ticks = all_ticks  # the group table's columns (figure_axis_table)
         return style_category_axis(
             ax, all_ticks, cat_labels, raw_labels=raw_labels or cat_labels, **(axis_style or {}),
         )

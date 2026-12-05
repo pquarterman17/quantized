@@ -29,8 +29,7 @@ import { normalizeSig, type SigMarks } from "./sigMarks";
 import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
 import { normalizeBoxLooks, type BoxLooks } from "./boxLook";
 import { cleanSigLook, type SigLook } from "./sigLook";
-import { bracketPairs } from "./tierBrackets";
-import { barRuleFields } from "./barGeometry";
+import { cleanTableRows, type TableRow } from "./axisTableRows";
 
 export type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 
@@ -51,6 +50,8 @@ export interface ResolvedStatMarks {
   /** Bar chart width and gap, percent (present only when not the defaults 80 and 15). */
   barWidth?: number;
   barGap?: number;
+  /** The group table rows under the category axis (present only when some are chosen). */
+  axisTable?: TableRow[];
   comparisons: ComparisonDisplay;
   compareMethod: ComparisonMethod;
   /** Dunnett's control group label; null = the first group. */
@@ -120,6 +121,17 @@ const sigLookField = (mode: StatMode, raw: unknown): { sigLook?: SigLook } => {
   return sigLook ? { sigLook } : {};
 };
 
+/** A bar chart's width and gap, percent, only when not the defaults 80 and 15. */
+const barFields = (m: StatMarks): { barWidth?: number; barGap?: number } => ({
+  ...(m.barWidth !== undefined && m.barWidth !== 80 ? { barWidth: m.barWidth } : {}),
+  ...(m.barGap !== undefined && m.barGap !== 15 ? { barGap: m.barGap } : {}),
+});
+
+const tableField = (m: StatMarks): { axisTable?: TableRow[] } => {
+  const axisTable = cleanTableRows(m.axisTable);
+  return axisTable.length ? { axisTable } : {};
+};
+
 /** Resolve the persisted (sparse) marks for `mode`. Bar's error bars
  *  default to SE (its long-standing mean +/- SEM); box / strip's to the 95% CI
  *  (the mean marker's long-standing interval). */
@@ -135,7 +147,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     labelWrap: marks.labelWrap ?? false,
     ...(marks.tierBrackets ? { tierBrackets: true as const } : {}),
     ...(marks.ciLevel !== undefined && marks.ciLevel !== 95 ? { ciLevel: marks.ciLevel } : {}),
-    ...(mode === "bar" ? barRuleFields(marks) : {}),
+    ...(mode === "bar" ? barFields(marks) : tableField(marks)),
     comparisons: marks.comparisons ?? "off",
     compareMethod: marks.compareMethod ?? "tukey",
     compareControl: marks.compareControl ?? null,
@@ -164,10 +176,6 @@ export function errorHalfWidth(kind: StatErrorBars, sem: number, n: number, err?
   if (kind === "sd") return sem * Math.sqrt(n);
   return (level === undefined ? tCritical95(n - 1) : tCriticalTwoSided(n - 1, 1 - level / 100)) * sem;
 }
-
-/** The export's `ci_level` for these marks: only a CI error bar at a level other than 95 carries one. */
-export const ciWire = (m: Pick<ResolvedStatMarks, "errorBars" | "ciLevel">): { ci_level?: number } =>
-  m.errorBars === "ci95" && m.ciLevel !== undefined ? { ci_level: m.ciLevel } : {};
 
 /** A group's error bar `[lo, hi]` about its mean, or null (none to draw).
  *  Reads the box stats' own `sd` / `sem` / `ciLo` / `ciHi` when present (the
@@ -326,7 +334,7 @@ export function axisStyleWire(
   const auto = !r.labelWrap && r.labelRotation === 0;
   return {
     rotation: r.labelRotation, wrap: r.labelWrap ? LABEL_WRAP_WIDTH : null, tiered: tiers !== null,
-    ...(tiers ? { tiers: r.tierBrackets && !cells ? bracketPairs(tiers.pairs) : tiers.pairs } : {}),
+    ...(tiers ? { tiers: tiers.pairs } : {}),
     ...(auto ? { fit: "auto" as const } : {}),
     ...(tiers && r.tierBrackets ? { brackets: true as const } : {}),
   };

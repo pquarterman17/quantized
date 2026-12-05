@@ -50,6 +50,8 @@ import { axisCaption, axisSide } from "./statAxisPaint";
 import { bracketNames, bracketNameWidth, bracketPairs } from "../../lib/tierBrackets";
 import { BRACKET_GAP, BRACKET_TIP, drawTierBrackets } from "./statTierBrackets";
 import { canvasCssWidth, fitCaption } from "./statCaptionFit";
+import { drawAxisTable } from "./statAxisTable";
+import { tableHint, tableStep, widestCell, type AxisTable } from "../../lib/axisTable";
 import type { Rect } from "./statRender";
 
 export { labelWidth } from "./statLabelMetrics";
@@ -75,6 +77,8 @@ export interface CategoryAxisStyle {
   fit?: "auto";
   /** Draw the outer tier as group brackets (`statTierBrackets`), not separators. */
   brackets?: boolean;
+  /** The group table under the labels (`lib/axisTable`, drawn by `statAxisTable`). */
+  table?: AxisTable | null;
 }
 
 const LINE = 11; // px per 10px label line (at `tick` px: LINE * grow(tick))
@@ -99,6 +103,10 @@ export interface CategoryAxisLayout {
   outerLines: string[][] | null;
   /** The names under the brackets read upward (`bracketNames`: one of them could not be wrapped under its bracket). */
   outerTurned: boolean;
+  /** The group table, how many of its columns are drawn (every `tableStep`-th) and where its first row starts, px below the plot's bottom edge. */
+  table: AxisTable | null;
+  tableStep: number;
+  tableTop: number;
   /** The tiers are Origin's merged cells (`style.cells`): a cell's text is cut to its run's width, never over a neighbour's. */
   fitCells: boolean;
   /** How far below the rect the tick labels reach, px. */
@@ -141,7 +149,7 @@ function buildLayout(
   fit: number | undefined,
   slot: SlotWrap | undefined,
   tick: number,
-): Omit<CategoryAxisLayout, "tiers" | "step" | "fitCells" | "outerLines" | "outerTurned"> {
+): Omit<CategoryAxisLayout, "tiers" | "step" | "fitCells" | "outerLines" | "outerTurned" | "table" | "tableStep" | "tableTop"> {
   const labelWidth = widthAt(tick), g = grow(tick), lineBase = Math.round(LINE * g);
   const one = (t: string) => [fit === undefined ? t : truncateLabel(t, fit)];
   const scale = wrap && slot ? slot.scale : 1;
@@ -189,7 +197,11 @@ function computeCategoryAxisLayout(
   const outerLines = names?.lines ?? null;
   const outerTurned = names?.turned ?? false;
   const tierRoom = !outerLines ? 0 : outerTurned ? Math.max(0, Math.max(...outerLines.flat().map(labelWidth)) - LINE_PX) : (Math.max(1, ...outerLines.map((l) => l.length)) - 1) * LINE_PX;
-  const tierPx = tiered ? Math.round(TIER * grow(tick)) + tierRoom + (outerLines ? BRACKET_TIP : 0) : 0; // brackets: the tips stand clear of the labels above
+  const tierOnly = tiered ? Math.round(TIER * grow(tick)) + tierRoom + (outerLines ? BRACKET_TIP : 0) : 0; // brackets: the tips stand clear of the labels above
+  // The group table takes its rows under the labels and the second tier (when the slots are measured: the layout without a pitch has none).
+  const table = style.table && pitch !== undefined ? style.table : null;
+  const tierPx = tierOnly + (table ? table.rows.length * LINE_PX + 4 : 0);
+  const tStep = table && pitch !== undefined ? tableStep(widestCell(table), CHAR_W * grow(tick), pitch) : 1;
   // The long-label rule, over THIS canvas's slot pitch and text widths.
   const fit = style.fit === "auto" && pitch !== undefined
     ? fitCategoryLabels(texts, style.rotation ?? 0, style.wrap ?? false, labelWidth, pitch - air, LINE_PX)
@@ -228,7 +240,7 @@ function computeCategoryAxisLayout(
   const turned = built.rotation !== 0 || built.wrap;
   const widest = Math.max(0, ...built.lines.flat().map(labelWidth)) * built.scale;
   const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE_PX) : 1;
-  return { ...built, tiers: tiered?.runs ?? null, outerLines, outerTurned, fitCells: style.cells?.length === labels.length, step };
+  return { ...built, tiers: tiered?.runs ?? null, outerLines, outerTurned, table, tableStep: tStep, tableTop: built.depth + tierOnly + 4, fitCells: style.cells?.length === labels.length, step };
 }
 
 // Review finding 10: a size-1 memo keyed on the layout's own inputs. Every
@@ -266,7 +278,7 @@ export function categoryAxisLayout(
   // The measured widths are inputs too: a font that finishes loading
   // between two paints changes the depth, and must change the key.
   const key = JSON.stringify([
-    labels, style.rotation, style.wrap, style.nestLabel, style.cells, style.fit, style.brackets, maxBottom, pitch, tick, labels.map(labelWidth10),
+    labels, style.rotation, style.wrap, style.nestLabel, style.cells, style.fit, style.brackets, style.table?.rows.length, style.table ? widestCell(style.table) : 0, maxBottom, pitch, tick, labels.map(labelWidth10),
   ]);
   if (key === lastLayoutKey && lastLayoutResult) return lastLayoutResult;
   const result = computeCategoryAxisLayout(labels, style, maxBottom, pitch, tick);
@@ -322,12 +334,20 @@ export function drawCategoryAxis(
   });
   if (layout.tiers) drawOuterTier(ctx, rect, slots, layout, muted, t.tick, style.brackets === true);
   ctx.fillStyle = ink;
+  let tableNote: string | null = null;
+  if (layout.table) {
+    ctx.font = monoFont(t.tick);
+    const drawn = drawAxisTable(ctx, rect, slots, { table: layout.table, step: layout.tableStep, lineH: Math.round(LINE * grow(t.tick)), top: TOP + layout.tableTop }, ink, muted);
+    tableNote = drawn ? tableHint(layout.tableStep) : "table: no room";
+  }
   const typed = axisSide("x"); // the page's own title for this axis, if it typed one
   ctx.font = monoFont(t.title, typed?.titleStyle);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const cx = rect.x + rect.w / 2;
-  ctx.fillText(fitCaption(ctx, withLabelHint(axisCaption(typed, caption), layout.step), cx, canvasCssWidth(ctx)), cx, rect.y + rect.h + layout.captionY);
+  const noted = withLabelHint(axisCaption(typed, caption), layout.step);
+  const titled = tableNote ? (noted ? `${noted} · ${tableNote}` : tableNote) : noted;
+  ctx.fillText(fitCaption(ctx, titled, cx, canvasCssWidth(ctx)), cx, rect.y + rect.h + layout.captionY);
 }
 
 /** `text` cut with an ellipsis until it is no wider than `max` px (one character at least): a merged cell stays in its run. */
