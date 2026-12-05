@@ -47,6 +47,7 @@ from typing import Any
 __all__ = [
     "CELL_MASK_KEY",
     "CELL_LOOKS_KEY",
+    "CELL_GRAPHS_KEY",
     "CELL_MERGES_KEY",
     "CELL_NOTES_KEY",
     "IMAG_KEY",
@@ -72,6 +73,11 @@ CELL_LOOKS_KEY = "__quantized_cell_looks"
 #: like the notes, one entry per merged cell. PRIVATE: project file only (the Excel export gets the
 #: merged ranges through its own wire).
 CELL_MERGES_KEY = "__quantized_cell_merges"
+
+#: The graphs placed in a sheet, ``{channel: {row: "<rows>x<cols>:<kind>:<id>"}}`` (frontend
+#: ``lib/cellGraphs.ts``): one entry at the anchor cell, sliced with the rows like the notes.
+#: PRIVATE: project file only.
+CELL_GRAPHS_KEY = "__quantized_cell_graphs"
 
 #: The masked-cells sidecar, ``{channel: [the masked cell's number, "" elsewhere]}``
 #: (frontend ``lib/cellMask.ts``): the number a masked cell hides, whose own cell holds NaN.
@@ -331,6 +337,8 @@ def slice_row_sidecars(metadata: Mapping[str, Any], row_indexes: Iterable[Any]) 
         out[CELL_LOOKS_KEY] = _slice_looks(out[CELL_LOOKS_KEY], rows)
     if CELL_MERGES_KEY in out:
         out[CELL_MERGES_KEY] = _slice_notes(out[CELL_MERGES_KEY], rows)
+    if CELL_GRAPHS_KEY in out:
+        out[CELL_GRAPHS_KEY] = _slice_notes(out[CELL_GRAPHS_KEY], rows)
     if SOURCE_ROWS_KEY in out:
         link = _slice_source_rows(out[SOURCE_ROWS_KEY], rows)
         if link is None:
@@ -412,5 +420,6 @@ def drop_row_sidecars(metadata: Mapping[str, Any]) -> dict[str, Any]:
     out.pop(CELL_NOTES_KEY, None)
     out.pop(CELL_LOOKS_KEY, None)
     out.pop(CELL_MERGES_KEY, None)
+    out.pop(CELL_GRAPHS_KEY, None)
     out.pop(SOURCE_ROWS_KEY, None)
     return out

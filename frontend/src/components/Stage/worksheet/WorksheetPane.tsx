@@ -48,6 +48,7 @@ import { useAddColumnRefusal } from "./useAddColumnRefusal";
 import { useCellRules } from "./useCellRules";
 import LookButton from "./LookButton";
 import { lookSelectionOf } from "./lookScope";
+import { useSheetCursorSeam } from "./useSheetCursorSeam";
 import { useShowFormulas } from "./formulaView";
 import { useColumnVisibility } from "./useColumnVisibility";
 import { useGridCursor } from "./useGridCursor";
@@ -133,6 +134,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
     // A live graph's sheet has no formula column (see WorksheetMenus): Ctrl+Q is inert there.
     onSetColumnValues: (col) => !ds.linkedCurves && setScv(col < 0 ? { kind: "new" } : { kind: "column", col }),
   });
+  useSheetCursorSeam(ds.id, cursor.range, view.order); // the Insert menu's anchor cell
   const blockOpsRef = useRef(cursor.blockOps);
   blockOpsRef.current = cursor.blockOps;
   useEffect(() => publishSheetBlockOps(rootRef.current, () => blockOpsRef.current), []); // Edit > Cut / Copy / Delete (lib/editTargets)
@@ -298,6 +300,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
 
       <GridViewport
         data={view.data}
+        datasetId={ds.id}
         xName={view.xName}
         xUnit={view.xUnit}
         order={view.order}

@@ -6,6 +6,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset } from "../../../lib/types";
+import { serializeWorkspace } from "../../../lib/workspace";
 import { useApp } from "../../../store/useApp";
 import { clickMenuItem } from "../../../test/contextMenuNav";
 import WorksheetPane from "./WorksheetPane";
@@ -110,5 +111,29 @@ describe("sparkline row", () => {
     rerender(<WorksheetPane datasetId="w" />);
     await settle();
     expect(log.length).toBe(painted);
+  });
+  it("the header's own Sparklines item switches it on and off in one undo step each, per sheet, and the choice is saved with the sheet", async () => {
+    fakeContext();
+    render(<WorksheetPane datasetId="w" />);
+    fireEvent.contextMenu(document.querySelector(".qzk-grid-header")!.firstElementChild!, { clientX: 5, clientY: 5 });
+    clickMenuItem(/^Sparklines✓?$/);
+    await settle();
+    expect(canvases()).toHaveLength(3);
+    expect(st().datasets[0].labelRows).toContain("spark");
+    expect(JSON.parse(serializeWorkspace({ ...st(), plotWindows: st().windowsForSave() })).datasets[0].labelRows).toContain("spark");
+    fireEvent.contextMenu(document.querySelector(".qzk-grid-header")!.firstElementChild!, { clientX: 5, clientY: 5 });
+    clickMenuItem(/^Sparklines✓?$/);
+    expect(canvases()).toHaveLength(0);
+    expect(st().history).toHaveLength(2);
+  });
+
+  it("is redrawn when a value is edited", async () => {
+    const log = fakeContext();
+    render(<WorksheetPane datasetId="w" />);
+    await turnOn();
+    const painted = log.length;
+    act(() => useApp.setState((s) => ({ datasets: s.datasets.map((d) => ({ ...d, data: { ...d.data, values: d.data.values.map((v, r) => (r === 2 ? [9, 9] : v)) } })) })));
+    await settle();
+    expect(log.length).toBeGreaterThan(painted);
   });
 });

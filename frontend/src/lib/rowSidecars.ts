@@ -192,8 +192,12 @@ export const CELL_LOOKS_KEY = "__quantized_cell_looks";
  *  merged cell). Sliced with the rows below, remapped with the columns, gated at v11; the model lives in `lib/cellMerges.ts`. */
 export const CELL_MERGES_KEY = "__quantized_cell_merges";
 
+/** The private metadata key of the graphs placed in a sheet (`{ [col]: { [row]: "<rows>x<cols>:<kind>:<id>" } }`, one entry at the anchor cell).
+ *  Sliced with the rows below, remapped with the columns, gated at v11; the model lives in `lib/cellGraphs.ts`. */
+export const CELL_GRAPHS_KEY = "__quantized_cell_graphs";
+
 /** The sidecars keyed by channel, which follow a column change (`lib/channelRemap.ts`, `lib/subsetColumns.ts`). */
-export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, "__quantized_masked_cells", "__quantized_imaginary"] as const;
+export const CHANNEL_KEYED_SIDECARS = [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, CELL_GRAPHS_KEY, "__quantized_masked_cells", "__quantized_imaginary"] as const;
 
 /** The private metadata key an OUTPUT worksheet carries when its tool read a row range of its source:
  *  `[{ datasetId, from, to, rows }]`, one entry per ranged source (`lib/inputRowRange.ts`). It describes the
@@ -317,7 +321,7 @@ export function sliceRowSidecars(
     if (identities === null) delete out[FIT_ROW_IDENTITIES];
     else out[FIT_ROW_IDENTITIES] = identities;
   }
-  for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY]) {
+  for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, CELL_GRAPHS_KEY]) {
     if (!(key in out)) continue;
     // The notes (text) or looks (records) of the kept rows; a malformed sidecar reads as none, and an emptied result is
     // `{}`, which the v9 gate treats as absent (`lib/workspaceMetadataGate.ts`). A looks column keeps its "*" record.
