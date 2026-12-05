@@ -222,6 +222,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   if (scope && !ctx) return <p className="qzk-analysis-input-issue warning" role="status">This panel is no longer on the page.</p>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 360 }}>
+      <div style={{ position: "sticky", top: 0, zIndex: 1, background: "var(--surface-1)", display: "flex", flexDirection: "column", gap: 6 }}>
       {ctx && <div className="qzk-ds-meta">{`Panel ${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""}${ctx.own ? " · has settings of its own" : ""}`}</div>}
       <SegmentedControl
         className="qz-seg-fit"
@@ -230,6 +231,9 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
         onChange={switchAxis}
         options={(hasY2 ? ["x", "y", "y2"] as const : ["x", "y"] as const).map((a) => ({ value: a, label: a === "y2" ? "Y2" : a.toUpperCase(), ariaLabel: a === "y2" ? "Y2" : a.toUpperCase() }))}
       />
+      <PopupTabs tabs={SECTIONS} tab={section} onTab={setSection} label="Axis section" idPrefix="axis" labels={SECTION_NAMES} />
+      </div>
+      <div role="tabpanel" id="axis-panel" aria-labelledby={`axis-tab-${section}`} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {!hasY2 && (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           No Y2 axis yet: put a series on the right axis (Channels ▸ Y2) to edit it here.
@@ -238,8 +242,6 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         Every field here, the scale Type included, takes effect when you press Apply or OK. Cancel or Esc closes the dialog and keeps what you already applied.
       </div>
-      <PopupTabs tabs={SECTIONS} tab={section} onTab={setSection} label="Axis section" idPrefix="axis" labels={SECTION_NAMES} />
-      <div role="tabpanel" id="axis-panel" aria-labelledby={`axis-tab-${section}`} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {section === "labels" ? (
         <AxisLabelsTab axis={current} draft={draft} set={set} blocked={blocked} />
       ) : section === "lines" ? (

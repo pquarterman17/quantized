@@ -46,13 +46,14 @@ export default function PanelCurveStyleDialog({ channel, panel, onClose }: { cha
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 360 }}>
       <div className="qzk-ds-meta">{`Panel ${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""} · ${name || label}`}</div>
-      {own.length > 0 && <div className="qzk-helptext" role="note">{`Set on this panel: ${own.filter((k) => k === "name" || (PANEL_STYLE_KEYS as readonly string[]).includes(k)).join(", ")}.`}</div>}
-      <label className="qzk-field-lbl" style={{ display: "grid", gridTemplateColumns: "70px 1fr", alignItems: "center", gap: 8 }}>
+      <PopupTabs tabs={TABS} tab={tab} onTab={(t) => setTab(t as "Line" | "Symbol")} label="Curve settings" idPrefix="panelcurve" disabled={OFF_WHY} />
+      <div role="tabpanel" id="panelcurve-panel" aria-labelledby={`panelcurve-tab-${tab}`} style={{ minHeight: 160 }}>
+        {own.length > 0 && <div className="qzk-helptext" role="note">{`Set on this panel: ${own.filter((k) => k === "name" || (PANEL_STYLE_KEYS as readonly string[]).includes(k)).join(", ")}.`}</div>}
+        <label className="qzk-field-lbl" style={{ display: "grid", gridTemplateColumns: "70px 1fr", alignItems: "center", gap: 8 }}>
         <span>Name</span>
         <input className="qz-input" aria-label="Curve name" value={name} placeholder={label} title="The text of this curve's legend row; empty draws no row" onChange={(e) => setName(e.target.value)} />
       </label>
-      <PopupTabs tabs={TABS} tab={tab} onTab={(t) => setTab(t as "Line" | "Symbol")} label="Curve settings" idPrefix="panelcurve" disabled={OFF_WHY} />
-      <div role="tabpanel" id="panelcurve-panel" aria-labelledby={`panelcurve-tab-${tab}`} style={{ minHeight: 160 }}>{tab === "Line" ? <LineTab {...props} /> : <SymbolTab {...props} />}</div>
+      {tab === "Line" ? <LineTab {...props} /> : <SymbolTab {...props} />}</div>
       {issue && <p className="qzk-analysis-input-issue warning" role="alert">{issue}</p>}
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <button type="button" className="qz-btn qz-ghost" title="This curve back to what the import decoded (applies on Apply)" onClick={() => { setStyle({ ...importStyle }); setName(ctx.base.seriesLabels?.[channel] ?? ""); }}>Reset style</button>

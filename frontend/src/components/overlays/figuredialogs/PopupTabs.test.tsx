@@ -32,11 +32,15 @@ describe("PopupTabs", () => {
     const row = container.querySelector<HTMLElement>(".qz-ptabs-row")!;
     Object.defineProperty(row, "clientWidth", { configurable: true, value: 100 });
     Object.defineProperty(row, "scrollWidth", { configurable: true, value: 300 });
-    row.scrollBy = vi.fn() as unknown as typeof row.scrollBy;
+    Array.from(row.children).forEach((c, i) => {
+      Object.defineProperty(c, "offsetLeft", { configurable: true, value: i * 100 });
+      Object.defineProperty(c, "offsetWidth", { configurable: true, value: 100 });
+    });
+    row.scrollTo = vi.fn() as unknown as typeof row.scrollTo;
     fireEvent.scroll(row);
     rerender(<Host />);
     fireEvent.click(screen.getByLabelText("Scroll the tabs right"));
-    expect(row.scrollBy).toHaveBeenCalled();
+    expect(row.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ left: 100 })); // the second tab, whole, ends at the right edge
   });
 
   it("a disabled tab is off, with its reason, and is never selected", () => {

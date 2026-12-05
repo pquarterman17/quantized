@@ -24,22 +24,48 @@ export default function PopupTabs<T extends string>({ tabs, tab, onTab, label, i
     const l = el.scrollLeft > 1;
     const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
     setMore((p) => (p[0] === l && p[1] === r ? p : [l, r]));
+    el.style.setProperty("--qz-fl", l ? "18px" : "0px");
+    el.style.setProperty("--qz-fr", r ? "18px" : "0px");
+  }, []);
+  // The window asks for the whole row's width (the CSS caps it at the browser window), so the row scrolls only in a window too narrow for it.
+  const size = useCallback(() => {
+    const el = row.current;
+    const dlg = el?.closest<HTMLElement>(".qz-dialog");
+    if (!el || !dlg) return;
+    const cs = getComputedStyle(dlg);
+    const own = Array.from(el.children).reduce((w, c) => w + (c as HTMLElement).offsetWidth, 0);
+    const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+    dlg.style.setProperty("--qz-tabs-w", `${Math.ceil(own + pad + 2 * 22)}px`);
   }, []);
   useEffect(() => {
+    size();
     measure();
     const el = row.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
+    const dlg = el?.closest<HTMLElement>(".qz-dialog");
+    if (!el || typeof ResizeObserver === "undefined") return () => dlg?.style.removeProperty("--qz-tabs-w");
+    const ro = new ResizeObserver(() => { size(); measure(); });
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [measure, tabs]);
+    for (const c of Array.from(el.children)) ro.observe(c);
+    return () => { ro.disconnect(); dlg?.style.removeProperty("--qz-tabs-w"); };
+  }, [measure, size, tabs]);
   useEffect(() => {
     row.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [tab]);
-  const by = (dx: number) => row.current?.scrollBy?.({ left: dx, behavior: "smooth" });
+  // Whole tabs: the arrow brings the first tab cut off at that end fully into view.
+  const by = (dir: 1 | -1) => {
+    const el = row.current;
+    if (!el) return;
+    const tabsEls = Array.from(el.children) as HTMLElement[];
+    const target = dir > 0
+      ? tabsEls.find((t) => t.offsetLeft + t.offsetWidth > el.scrollLeft + el.clientWidth + 1)
+      : [...tabsEls].reverse().find((t) => t.offsetLeft < el.scrollLeft - 1);
+    if (!target) return;
+    const left = dir > 0 ? target.offsetLeft + target.offsetWidth - el.clientWidth : target.offsetLeft;
+    el.scrollTo?.({ left, behavior: "smooth" });
+  };
   return (
     <div className="qz-ptabs">
-      {more[0] && <button type="button" className="qz-ptabs-arrow" aria-label="Scroll the tabs left" tabIndex={-1} onClick={() => by(-120)}>‹</button>}
+      {more[0] && <button type="button" className="qz-ptabs-arrow" aria-label="Scroll the tabs left" tabIndex={-1} onClick={() => by(-1)}>‹</button>}
       <div ref={row} role="tablist" aria-label={label} className="qz-ptabs-row" onScroll={measure} onKeyDown={(e) => onTabListKeyDown(e, true)}>
         {tabs.map((t) => (
           <button
@@ -59,7 +85,7 @@ export default function PopupTabs<T extends string>({ tabs, tab, onTab, label, i
           </button>
         ))}
       </div>
-      {more[1] && <button type="button" className="qz-ptabs-arrow" aria-label="Scroll the tabs right" tabIndex={-1} onClick={() => by(120)}>›</button>}
+      {more[1] && <button type="button" className="qz-ptabs-arrow" aria-label="Scroll the tabs right" tabIndex={-1} onClick={() => by(1)}>›</button>}
     </div>
   );
 }

@@ -100,7 +100,7 @@ export default function FigureDialogs() {
         aria-labelledby={titleId}
         ref={dialogRef}
         tabIndex={-1}
-        style={{ maxWidth: open.kind === "plotSetup" ? 640 : 480, maxHeight: "min(78vh, calc(82vh - 16px))", display: "flex", flexDirection: "column", overflow: "hidden" }}
+        style={{ maxWidth: `max(${open.kind === "plotSetup" ? 640 : 480}px, min(var(--qz-tabs-w, 0px), 96vw))`, maxHeight: "min(78vh, calc(82vh - 16px))", display: "flex", flexDirection: "column", overflow: "hidden" }}
         onMouseDown={(e) => e.stopPropagation()}
         {...guard.editProps}
       >
