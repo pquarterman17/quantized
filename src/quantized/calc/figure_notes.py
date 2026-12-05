@@ -16,6 +16,7 @@ from matplotlib.lines import Line2D
 
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_logguard import off_log
+from quantized.calc.figure_note_frame import mark_corner_note
 from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, with_look
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
 from quantized.calc.figure_page_note import keep_on_page
@@ -92,6 +93,8 @@ def apply_annotations(
             **note_look_kwargs(ann),
             **ann_kw,
         )
+        if corner:
+            mark_corner_note(note)
         if ann.get("anchor") == "page":
             keep_on_page(fig, note, x, y)
         if run_lines:
