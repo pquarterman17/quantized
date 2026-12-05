@@ -40,6 +40,8 @@ export interface CurveWireView {
   yScale: string;
   y2Scale?: string | null;
   y2Keys: readonly number[] | null;
+  /** The affine of a curve flagged `topX` (lib/topXCurves.ts), where the top axis takes curves. */
+  topAff?: readonly [number, number] | null;
 }
 
 /** Why a curve's own offset does not apply, or null: the popup says it, the wire stays silent. */
@@ -74,7 +76,7 @@ export const fillsBetween = (styles: Styles, channels: readonly number[]): boole
 export function curveEntry(v: CurveWireView, ch: number, xOn: boolean): CurveOffsetWire {
   const s = v.seriesStyles[ch];
   if (ownsEnds(s)) return {};
-  const [xf, xo] = xOn ? curveAff(s?.xOffset, s?.xFactor, v.xScale === "log") : [1, 0];
+  const [xf, xo] = xOn ? (s?.topX && v.topAff ? v.topAff : curveAff(s?.xOffset, s?.xFactor, v.xScale === "log")) : [1, 0];
   const [yf, yo] = logOffsetDecades(s?.logOffset) ? [1, 0] : curveAff(s?.yOffset, s?.yFactor, yLogOf(v, ch));
   return { ...(xf !== 1 ? { x_factor: xf } : {}), ...(xo ? { x_offset: xo } : {}), ...(yf !== 1 ? { y_factor: yf } : {}), ...(yo ? { y_offset: yo } : {}) };
 }
