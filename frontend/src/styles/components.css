@@ -792,7 +792,7 @@
 .qzk-map3d-host:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ── Popup tabs: one underlined row, scrolls sideways with arrows ──────── */
-.qz-ptabs { display: flex; align-items: stretch; position: sticky; top: 0; z-index: 1; background: var(--surface-1); border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.qz-ptabs { contain: inline-size; display: flex; align-items: stretch; position: sticky; top: 0; z-index: 1; background: var(--surface-1); border-bottom: 1px solid var(--border); margin-bottom: 4px; }
 .qz-ptabs-row { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .qz-ptabs-row::-webkit-scrollbar { display: none; }
 .qz-ptab { flex: 0 0 auto; white-space: nowrap; background: transparent; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 5px 10px; font-family: var(--font-ui); font-size: var(--font-size-sm); color: var(--text-dim); cursor: default; }
@@ -800,5 +800,6 @@
 .qz-ptab[aria-selected="true"] { color: var(--accent-text); border-bottom-color: var(--accent); }
 .qz-ptab:disabled { color: var(--text-faint); opacity: 0.6; }
 .qz-ptab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.qz-ptabs-arrow { flex: 0 0 auto; width: 20px; border: none; background: var(--surface-1); color: var(--text-dim); font-size: 16px; line-height: 1; cursor: default; }
+.qz-ptabs-arrow { flex: 0 0 auto; width: 22px; font-weight: 700; border: none; background: var(--surface-1); color: var(--text); font-size: 18px; line-height: 1; cursor: default; }
 .qz-ptabs-arrow:hover { color: var(--text); }
+.qz-seg-fit { align-self: flex-start; }

@@ -224,6 +224,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 360 }}>
       {ctx && <div className="qzk-ds-meta">{`Panel ${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""}${ctx.own ? " · has settings of its own" : ""}`}</div>}
       <SegmentedControl
+        className="qz-seg-fit"
         aria-label="Axis"
         value={current}
         onChange={switchAxis}
