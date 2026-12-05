@@ -122,14 +122,18 @@ export function topAxis(top: TopAxis, base: uPlot.Axis): uPlot.Axis {
   return {
     scale: "x",
     side: 0,
-    stroke: base.stroke,
+    stroke: top.color ?? base.stroke,
     font: base.font,
     labelFont: base.labelFont,
+    ...(top.color ? { border: { show: true, stroke: top.color, width: 1 } } : {}),
     ...(top.title ? { label: top.title, labelSize: base.labelSize } : {}),
     size: Math.ceil(px + 20),
     grid: { show: false },
-    ...(base.ticks ? { ticks: { ...base.ticks, show: true } } : {}),
-    splits: (_u, _i, min, max) => (last = topTicks(top, min, max)).map((t) => t.pos),
+    ...(base.ticks ? { ticks: { ...base.ticks, show: true, ...(top.color ? { stroke: top.color } : {}) } } : {}),
+    splits: (u, _i, min, max) => {
+      const len = Math.abs(u.valToPos(max, "x") - u.valToPos(min, "x"));
+      return (last = topTicks(top, min, max, len > 0 ? (x) => u.valToPos(x, "x") / len : undefined)).map((t) => t.pos);
+    },
     values: () => last.map((t) => t.label),
   };
 }
