@@ -152,10 +152,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
     return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true)].filter((m): m is string => !!m);
   }, [catData, xCat, yCat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
   const probUnit = probOf(draft.scale);
-  const probNote = useMemo(() => {
-    if (!catData || !probUnit || (current !== "x" && current !== "y")) return null;
-    return probOutsideNote(catData, axisColumns({ xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, current, defaultDenseChannels(catData, pickX)), probUnit);
-  }, [catData, probUnit, current, pickX, pickY, pickY2]); // P4: values a probability axis cannot place are counted, not drawn
+  const probNote = useMemo(() => (!catData || !probUnit || (current !== "x" && current !== "y") ? null : probOutsideNote(catData, axisColumns({ xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, current, defaultDenseChannels(catData, pickX)), probUnit)), [catData, probUnit, current, pickX, pickY, pickY2]); // P4: values a probability axis cannot place are counted, not drawn
   const errors = [...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links), ...frameErrors(panelFrame)] : axisDraftsErrors(drafts)), ...catErrors];
   // a field the panel overrides: marked, with the import's value in its tooltip
   const mark = (k: keyof AxisDraft): string | null => {

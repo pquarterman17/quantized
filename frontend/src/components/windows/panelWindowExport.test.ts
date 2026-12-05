@@ -2,10 +2,10 @@
 // (`cellPlotView`), in the grid the screen lays out, with no legend and the sheet's name as each panel's title.
 import { describe, expect, it } from "vitest";
 
-import { cellPlotView, resolvedCells } from "./panelCells";
+import { cellPlotView, resolvedCells } from "../../lib/panelCells";
 import { buildPanelWindowPage, panelWindowExportRefusal } from "./panelWindowExport";
-import { panelGridShape } from "./panelwindow";
-import type { Dataset } from "./types";
+import { panelGridShape } from "../../lib/panelwindow";
+import type { Dataset } from "../../lib/types";
 
 const sheet = (id: string): Dataset => ({
   id, name: `${id}.csv`,
@@ -41,7 +41,7 @@ describe("the page of a panel window", () => {
     expect(b.y_label).toBe("Own");
     expect(JSON.stringify(b)).toContain("#ff0000");
     expect(a.overrides?.x_lim).toBeUndefined();
-    expect(a.overrides?.y_log).toBeFalsy();
+    expect(a.y_scale).not.toBe("log");
   });
 
   it("draws no legend: the screen's cell has none", () => {

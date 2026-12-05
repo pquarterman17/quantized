@@ -174,12 +174,12 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
         {exportPage && (
           <button
             type="button"
-            className="qzk-panel-cell-remove"
+            className="qzk-panel-cell-export"
             title="Export page… (all the cells of this window as one page, as shown)"
             aria-label="Export panel window as a page"
             onClick={(e) => {
               e.stopPropagation();
-              void runLazy("Preparing the export…", () => import("../../lib/panelWindowExport")).then((m) => m.runExportPanelWindowCommand(useApp.getState, windowId), onLoadFailure);
+              void runLazy("Preparing the export…", () => import("./panelWindowExport")).then((m) => m.runExportPanelWindowCommand(useApp.getState, windowId), onLoadFailure);
             }}
           >
             {"⤓"}

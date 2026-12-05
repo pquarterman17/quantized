@@ -6,21 +6,21 @@
 // carries no legend and the name as the panel's title. An overlay window is one merged set of axes, not panels, and is refused.
 // Lazy: the window's Export button imports it on first click.
 
-import { askParams } from "../components/overlays/ParamDialog";
-import { pagePanelSpec } from "../components/workshops/figurepage/panelResolve";
-import { exportFigurePage } from "./api";
-import type { FigurePageSpec } from "./api/figurePage";
-import { cancelled, type StoreGet } from "./exportActive";
-import { GREYSCALE_FIELD } from "./exportFigureCommand";
-import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsChoice";
-import { createFigureDocument } from "./figureDocument";
-import { buildFigureSpecFromDocument, type ExcludedRowsGhoster } from "./figureSpec";
-import { resolvedCells, cellPlotView } from "./panelCells";
-import { withPageGreyscale } from "./pageGreyscale";
-import { panelGridShape } from "./panelwindow";
-import { beginOp, endOp } from "../store/pendingOps";
-import { toast } from "../store/toasts";
-import type { Dataset, DefaultTrace } from "./types";
+import { askParams } from "../overlays/ParamDialog";
+import { pagePanelSpec } from "../workshops/figurepage/panelResolve";
+import { exportFigurePage } from "../../lib/api";
+import type { FigurePageSpec } from "../../lib/api/figurePage";
+import { cancelled, type StoreGet } from "../../lib/exportActive";
+import { GREYSCALE_FIELD } from "../../lib/exportFigureCommand";
+import { chooseExcludedRows, pageExcludedChoiceMatters } from "../../lib/excludedRowsChoice";
+import { createFigureDocument } from "../../lib/figureDocument";
+import { buildFigureSpecFromDocument, type ExcludedRowsGhoster } from "../../lib/figureSpec";
+import { resolvedCells, cellPlotView } from "../../lib/panelCells";
+import { withPageGreyscale } from "../../lib/pageGreyscale";
+import { panelGridShape } from "../../lib/panelwindow";
+import { beginOp, endOp } from "../../store/pendingOps";
+import { toast } from "../../store/toasts";
+import type { Dataset, DefaultTrace } from "../../lib/types";
 
 /** Why a window cannot be exported as a page, or null. */
 export function panelWindowExportRefusal(layout: string | undefined, cells: number): string | null {
