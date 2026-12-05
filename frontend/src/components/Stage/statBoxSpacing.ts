@@ -41,6 +41,8 @@ export function withBoxSpacing(draw: StatDrawData | null, marks: ResolvedStatMar
   return { ...draw, slots: draw.slots.map((s, i) => ({ ...s, x: layout.xs[i], span: layout.span })), ...(pageMarks ? { pageMarks } : {}) };
 }
 
+export { useLegendObjects } from "./statLegendObjects"; // the stage stamps the plot's notes and shapes after the layout (the legend's place avoids them)
+
 /** `withLiveText`, then the spacing: one call for the stage hook. */
 export function withLiveLayout(
   draw: StatDrawData | null, data: DataStruct | null | undefined, axes: LevelAxes | null, extra: Dist2Extra | undefined, dsId: string | undefined, marks: ResolvedStatMarks | null | undefined,

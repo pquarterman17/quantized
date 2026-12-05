@@ -4,12 +4,13 @@
 // and undo are the X-Y plot's, and the popups are the same two. A category axis keeps each object on its slot (`lib/statNotePin`).
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { FIGURE_MARK_ID, FIGURE_NOTE_ID, noteConvRaw, pinAt, pinShift, placeOnAxis, shapeConvRaw, shiftNote, shiftShape, unshiftAll } from "../../lib/statNotePin";
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID, noteConvRaw, pinAt, pinShift, placeOnAxis, readPin, shapeConvRaw, shiftNote, shiftShape, unshiftAll } from "../../lib/statNotePin";
 import { STAR_TEXT } from "../../lib/statPageMarks";
 import type { Annotation, Shape } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenuLazy";
 import { loadObjectMenus } from "./objectMenusLoader";
+import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
 import { mountNoteHost } from "./statNoteHost";
@@ -53,6 +54,9 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
   const annotations = (fixed?.annotations ?? storeNotes).filter((a) => !isStar(a)) as Annotation[];
   const shapes = (fixed?.shapes ?? storeShapes) as Shape[];
   const tool = useApp((s) => s.plotTool);
+  const armed = useApp((s) => s.drawShapeKind);
+  const updateAnnotation = useApp((s) => s.updateAnnotation);
+  const updateShape = useApp((s) => s.updateShape);
   const selA = useApp((s) => s.selectedAnnotationId);
   const selS = useApp((s) => s.selectedShapeId);
   const aEdit = useAnnotationEdit(tool);
@@ -74,7 +78,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     // written for the axis the page drew, 0.5 to N + 0.5; another axis than that one is not the page's
     if (xLim && (Math.abs((xLim[0] ?? NaN) - 0.5) > 1e-6 || Math.abs((xLim[1] ?? NaN) - (keys.length + 0.5)) > 1e-6)) return;
     // outside the axis (a panel letter) and a text box centred on the axis (a typed axis title, `corner` "cc") belong to no slot
-    const fix = (x: number, corner?: unknown): string => (corner === "cc" || x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys, frame.xs));
+    const fix = (x: number, corner?: unknown): string => (corner === "cc" ? `0|mid:${keys.length}` : x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys, frame.xs));
     const notes = annotations.some((a) => adoptable(a, FIGURE_NOTE_ID));
     const marks = shapes.some((s) => adoptable(s, FIGURE_MARK_ID));
     if (!notes && !marks) return;
@@ -97,6 +101,12 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     const marks = placeOnAxis(shapes, fixed ? null : keys, shiftShape, frame?.xs);
     setHiddenCount(notes.hidden + marks.hidden);
     const shiftOf = (o: Annotation | Shape): number => (keys ? pinShift(o, keys, frame?.xs) ?? 0 : 0);
+    // a moved object stands on the slot where its first point now is (a page-fixed one, outside the axis, keeps its place)
+    const repin = (o: Annotation | Shape | undefined, drawnX: number): { pin: string; by: number } | null => {
+      if (!keys || !o || o.anchor === "page" || readPin(o.look)?.at === 0) return null;
+      const pin = pinAt(drawnX, keys, frame?.xs);
+      return { pin, by: pinShift({ id: "", anchor: "data", look: { pin } }, keys, frame?.xs) ?? 0 };
+    };
     const rawBy = (id: string, kind: "n" | "s"): number => {
       const o = kind === "n" ? live.current.annotations.find((n) => n.id === id) : live.current.shapes.find((n) => n.id === id);
       return o ? shiftOf(o) : 0;
@@ -105,8 +115,22 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     const s = fixed ? null : sEdit.bridge;
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     const stale = new AbortController();
+    // an armed Insert tool: the gesture lands on the slot under its first point, stored in the even layout's units like "Add note here"
+    const commit = (kind: DrawShapeKind, x1: number, y1: number, x2: number, y2: number, extra?: Parameters<typeof commitDrawn>[5]) => {
+      touched.current();
+      // a gesture starts inside the plot (over the axes, the captions and the titles nothing is drawn); the far end stays inside it too
+      const r = frame.rect;
+      if (frame.xPx(x1) < r.x || frame.xPx(x1) > r.x + r.w || frame.yPx(y1) < r.y || frame.yPx(y1) > r.y + r.h) return;
+      const [cx, cy] = [(px: number) => Math.min(r.x + r.w, Math.max(r.x, px)), (py: number) => Math.min(r.y + r.h, Math.max(r.y, py))];
+      if (kind !== "textbox" && !extra?.pts) { x2 = frame.xVal(cx(frame.xPx(x2))); y2 = frame.yVal(cy(frame.yPx(y2))); }
+      const pin = keys ? pinAt(x1, keys, frame.xs) : undefined;
+      const by = pin && keys ? pinShift({ id: "", anchor: "data", look: { pin } }, keys, frame.xs) ?? 0 : 0;
+      const q = unshiftAll({ x1, x2, ...(extra?.x3 !== undefined ? { x3: extra.x3 } : {}), ...(extra?.pts ? { pts: extra.pts } : {}) }, by);
+      commitDrawn(kind, q.x1, y1, q.x2, y2, { ...extra, ...(q.x3 !== undefined ? { x3: q.x3 } : {}), ...(q.pts ? { pts: q.pts } : {}) }, pin);
+    };
     const mount = mountNoteHost({
       signal: stale.signal,
+      ...(armed && !fixed ? { draw: { kind: armed, commit } } : {}),
       host, canvas, frame, w: painted.w, h: painted.h, dpr,
       ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
       annotations: notes.drawn.map((n) => { const size = n.size ?? noteSizePx(n, frame.title); const m = size ? { ...n, size: size * dpr } : n; return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m; }), shapes: marks.drawn, // a size is in CSS px; the overlay draws in device px
@@ -116,7 +140,9 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
         onSelect: (id) => { touched.current(); a.onSelect?.(id); },
         onMove: (id, x, y) => {
           const o = live.current.annotations.find((n) => n.id === id);
-          a.onMove?.(id, x - (o ? shiftOf(o) : 0), y);
+          const rp = repin(o, x);
+          if (rp && o) updateAnnotation(id, { x: x - rp.by, y, look: { ...o.look, pin: rp.pin } });
+          else a.onMove?.(id, x - (o ? shiftOf(o) : 0), y);
         },
         onResize: (id, size) => a.onResize?.(id, size / dpr),
         // "Pin to page / data" and the popup convert through the DRAWN place; the stored x is that place less the slot's move
@@ -128,6 +154,11 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
         onSelect: (id) => { touched.current(); s.onSelect?.(id); },
         onMove: (id, x1, y1, x2, y2, arm) => {
           const o = live.current.shapes.find((n) => n.id === id);
+          const rp = repin(o, x1);
+          if (rp && o) {
+            updateShape(id, { x1: x1 - rp.by, y1, x2: x2 - rp.by, y2, ...(arm ? { x3: (arm as { x3: number }).x3 - rp.by, y3: (arm as { y3: number }).y3 } : {}), look: { ...o.look, pin: rp.pin } });
+            return;
+          }
           const by = o ? shiftOf(o) : 0;
           s.onMove?.(id, x1 - by, y1, x2 - by, y2, arm && { ...arm, x3: (arm as { x3: number }).x3 - by } as typeof arm);
         },
@@ -143,7 +174,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       stale.abort();
       void mount.then((m) => m?.dispose());
     };
-  }, [hostRef, frame, painted, annotations, shapes, aEdit.bridge, sEdit.bridge, selA, selS, theme, fixed]);
+  }, [hostRef, frame, painted, annotations, shapes, aEdit.bridge, sEdit.bridge, selA, selS, theme, fixed, armed, updateAnnotation, updateShape]);
 
   // right-click on the empty plot: "Add note here"
   useEffect(() => {
@@ -173,7 +204,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
 
   return (
     <>
-      {(annotations.length > 0 || shapes.length > 0) && ( // a plot with no objects keeps the one canvas it always had
+      {(annotations.length > 0 || shapes.length > 0 || (armed && !fixed)) && ( // a plot with no objects keeps the one canvas it always had (until a tool is armed)
         <canvas ref={canvasRef} data-testid="stat-note-canvas" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
       )}
       {line && <div data-testid="stat-notes-note" role="note" style={{ position: "absolute", left: 16, bottom: 2, fontSize: 10, fontStyle: "italic", color: "var(--text-dim)", pointerEvents: "none" }}>{line}</div>}
