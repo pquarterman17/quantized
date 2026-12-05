@@ -60,6 +60,9 @@ export function buildPanelWindowPage(
     const spec = pagePanelSpec(buildFigureSpecFromDocument(document, sheet, sheet.name, { greyExcluded, defaultTrace: opts.defaultTrace }));
     // the screen's cell draws a legend only where the window's "Legend" setting says so, and its header is the sheet's name
     const figure = { ...spec, overrides: { ...spec.overrides, legend: { ...spec.overrides?.legend, show: !!legend, ...(legend ? { loc: "upper right" } : {}) } } };
+    // as on the screen, where the legend's face hides the curves under it: the plot's background at 0.82 unless the user set one
+    const own = spec.text_fonts?.legend;
+    if (legend) figure.text_fonts = { ...spec.text_fonts, legend: { ...own, bg: own?.bg ?? "axes", bg_alpha: own?.bg_alpha ?? 0.82 } };
     return { figure, row, col, label: "", title: sheet.name };
   });
   return withPageGreyscale({ rows: grid.rows, cols: grid.cols, panels, label_format: "none" }, opts.greyscale);
