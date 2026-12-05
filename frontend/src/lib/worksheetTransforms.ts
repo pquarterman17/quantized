@@ -1,4 +1,4 @@
-import { CELL_LOOKS_KEY, PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS } from "./rowSidecars";
+import { CELL_LOOKS_KEY, CELL_MERGES_KEY, PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS } from "./rowSidecars";
 import { stackLooks, transposeLooks } from "./looksReshape";
 import type { DataStruct } from "./types";
 import { joinKeyColumn, type JoinKey } from "./worksheetJoin";
@@ -64,6 +64,7 @@ function provenance(ds: DataStruct, operation: string): Record<string, unknown> 
     "x_column_unit",
     "x_category_labels", // an Origin text X's cells name the OLD axis's positions
     PREVIEW_SOURCE_ROWS,
+    CELL_MERGES_KEY, // a merged block does not survive a reshape
     CELL_LOOKS_KEY, // rebuilt by transpose and stack (lib/looksReshape.ts); dropped by the others
     ...ROW_INDEXED_SIDECARS,
   ]) {
