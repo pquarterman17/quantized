@@ -17,6 +17,7 @@ matplotlib Axes. Pure: mapping in, matplotlib objects mutated.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Mapping
 from functools import lru_cache
 from typing import Any
@@ -51,6 +52,9 @@ _MANTISSAS = (1.0, 2.0, 2.5, 5.0)
 # 0 or 180 deg), the lower end of the drawn part starts this fraction of the
 # upper end above it. Mirrors TOP_SPAN_FLOOR in frontend/src/lib/axisTop.ts.
 TOP_SPAN_FLOOR = 0.01
+# A typed ``step`` that would draw more ticks than this is ignored (the
+# automatic steps apply). Mirrors TOP_MAX_TICKS in axisTop.ts.
+TOP_MAX_TICKS = 200
 _DEG = math.pi / 180
 _DSPACING_MAX = 179.99
 # An ``expr`` axis samples the bottom axis this many times to find its valid,
@@ -249,6 +253,18 @@ def _levels(step: float, finer: int) -> list[float]:
     return out
 
 
+def _step_places(step: float) -> int:
+    """The decimals a typed step needs (0.25 -> 2, 2e-7 -> 7); mirrors ``stepPlaces``."""
+    mant, exp = f"{step:.11e}".split("e")
+    frac = mant.rstrip("0").partition(".")[2]
+    return min(12, max(0, len(frac) - int(exp)))
+
+
+def _typed_step(top: Mapping[str, Any], values: tuple[float, float]) -> float | None:
+    step = _f(top, "step", 0.0)
+    return step if step > 0 and abs(values[1] - values[0]) / step <= TOP_MAX_TICKS else None
+
+
 def _step_decimals(step: float) -> int:
     exp, idx = _step_parts(step)
     return min(12, max(0, -exp + (1 if _MANTISSAS[idx] == 2.5 else 0)))
@@ -260,6 +276,8 @@ def _select(
     values: tuple[float, float],
     levels: list[float],
     span: float,
+    typed: bool,
+    fr: Callable[[float], float],
 ) -> list[tuple[float, float, str]]:
     """Ticks from the nice multiples of every step in ``levels``. The coarsest
     step a value is a multiple of is its rank; candidates are taken nicest first
@@ -267,7 +285,14 @@ def _select(
     least TOP_MIN_GAP of the axis, and TOP_GAP_PER_CHAR per character of the
     wider of the two labels (+1), so labels never touch."""
     lo, hi = valid
-    decimals = _step_decimals(levels[-1])
+    digits = top.get("digits")
+    decimals = (
+        digits
+        if isinstance(digits, int) and not isinstance(digits, bool) and 0 <= digits <= 12
+        else _step_places(levels[0])
+        if typed
+        else _step_decimals(levels[-1])
+    )
     ranked: dict[float, int] = {}
     for rank, step in enumerate(levels):
         first = math.ceil(min(values) / step - 1e-9)
@@ -284,9 +309,9 @@ def _select(
     kept: list[tuple[float, float, str]] = []
     for _rank, pos, value, label in cands:
         ok = True
-        for kpos, _kv, klabel in kept:
+        for kpos, _kv, klabel in [] if typed else kept:
             gap = max(TOP_MIN_GAP, TOP_GAP_PER_CHAR * (max(len(label), len(klabel)) + 1))
-            if abs(pos - kpos) < span * gap - span * 1e-9:
+            if abs(fr(pos) - fr(kpos)) < gap - 1e-9:
                 ok = False
                 break
         if ok:
@@ -295,7 +320,12 @@ def _select(
     return kept
 
 
-def top_ticks(top: Mapping[str, Any], lo: float, hi: float) -> list[tuple[float, float, str]]:
+def top_ticks(
+    top: Mapping[str, Any],
+    lo: float,
+    hi: float,
+    along: Callable[[float], float] | None = None,
+) -> list[tuple[float, float, str]]:
     """``(position in x, value, label)`` per tick for a bottom axis showing
     [lo, hi]; only the part of the axis inside the transform's domain gets ticks, and
     none when no part does. Where the nice-step ticks bunch up (1/T), finer steps
@@ -305,17 +335,33 @@ def top_ticks(top: Mapping[str, Any], lo: float, hi: float) -> list[tuple[float,
     if valid is None:
         return []
     span = hi - lo  # label spacing is measured on the whole axis
+    fr = along or (lambda x: (x - lo) / span)  # where x sits along the drawn axis, 0 to 1
     values = (top_forward(top, valid[0]), top_forward(top, valid[1]))
     step = _nice_step(values[0], values[1], TOP_TICK_TARGET)
     if step is None:
         return []
-    levels = _levels(step, 2)
+    typed = _typed_step(top, values)
+    levels = [typed] if typed else _levels(step, 2)
     kept: list[tuple[float, float, str]] = []
-    for n in (1, 2, 3):
-        kept = _select(top, valid, values, levels[:n], span)
+    for n in (1,) if typed else (1, 2, 3):
+        kept = _select(top, valid, values, levels[:n], span, typed is not None, fr)
         if len(kept) >= TOP_MIN_TICKS:
             break
     return kept
+
+
+def _along(ax: Any, lo: float, hi: float) -> Callable[[float], float] | None:
+    """Where x sits along the drawn axis (0 to 1) when its scale is not linear
+    (log, reciprocal): the label gap is a share of the axis as DRAWN."""
+    if ax.get_xscale() == "linear":
+        return None
+    tr = ax.xaxis.get_transform()
+
+    def pos(x: float) -> float:
+        return float(tr.transform(np.array([x], dtype=float))[0])
+
+    span = abs(pos(hi) - pos(lo))
+    return (lambda x: pos(x) / span) if math.isfinite(span) and span > 0 else None
 
 
 class _TopLocator(Locator):
@@ -329,7 +375,7 @@ class _TopLocator(Locator):
 
     def __call__(self) -> list[float]:
         lo, hi = self.ax.get_xlim()
-        ticks = top_ticks(self.top, lo, hi)
+        ticks = top_ticks(self.top, lo, hi, _along(self.ax, lo, hi))
         if self.sec is not None:  # nothing valid to show: no axis, no title
             self.sec.set_visible(top_span(self.top, lo, hi) is not None)
         self.labels = {value: label for _pos, value, label in ticks}
@@ -396,6 +442,8 @@ def apply_top_axis(
             _vectorize(_clamped(ax, top, inverse, forward=False)),
         ),
     )
+    # The bottom axis' ticks repeated along the top edge would read as ticks of this axis.
+    ax.tick_params(axis="x", which="both", top=False)
     locator = _TopLocator(ax, top)
     locator.sec = sec
     sec.xaxis.set_major_locator(locator)
@@ -406,7 +454,16 @@ def apply_top_axis(
         sec.set_xlabel(title)
     if label_size is not None:
         sec.tick_params(labelsize=label_size)
+    color = top.get("color")
+    if isinstance(color, str) and _HEX.fullmatch(color):
+        sec.tick_params(colors=color)
+        sec.xaxis.label.set_color(color)
+        sec.spines["top"].set_color(color)
+        ax.spines["top"].set_color(color)  # the frame's line lies over it
     return sec
+
+
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 class _NoTicks(Locator):
