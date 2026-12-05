@@ -9706,6 +9706,8 @@ export interface components {
             inset?: components["schemas"]["StatInset"] | null;
             /** Jitter Width */
             jitter_width?: number | null;
+            /** Legend Loc */
+            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right") | null;
             /** Palette */
             palette?: string[] | null;
             /** Points */

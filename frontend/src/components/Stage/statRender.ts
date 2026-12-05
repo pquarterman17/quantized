@@ -28,6 +28,7 @@ import {
   type IndexedGroupSpec,
 } from "../../lib/statstage";
 import { legendBand, type PageMarks } from "./statPageMarks";
+import type { LegendObject } from "./statLegendObjects";
 import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawBar } from "./statRenderBar";
@@ -212,6 +213,8 @@ type StatDrawUnion =
       showN?: boolean;
       /** Draw the series legend (several series only): the plot's `showLegend`, stamped by the stage; the export takes the same flag. */
       showLegend?: boolean;
+      /** The plot's notes and shapes its legend must not cover (`statBarLegendPlace`), in slot units; absent = none. */
+      legendObjects?: LegendObject[];
       /** The value axis's fixed range (an Origin layer's Y range), bars
        *  clipped to it; null/absent = autoscale (`statDrawMarks.barDomain`). */
       valueRange?: [number, number] | null;

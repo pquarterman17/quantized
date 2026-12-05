@@ -76,7 +76,13 @@ describe("withBarSeriesLooks", () => {
     const box = { statMode: true as const, statPicks: { mode: "box" as const } };
     expect(withBarSeriesLooks(box, selection, ds)).toBe(box);
     const bar = { statMode: true as const, statPicks: { mode: "bar" as const } };
-    expect(withBarSeriesLooks(bar, { yKeys: [0], styles: { 0: { bars: true as const } }, labels: {} }, ds)).toBe(bar);
     expect(withBarSeriesLooks(bar, null, ds)).toBe(bar);
+  });
+
+  it("makes an Origin bar chart's bars touch (gap 0), with or without a look of its own", () => {
+    const bar: { statMode?: true; statPicks?: StatPicks; statMarks?: StatMarksByMode } = { statMode: true, statPicks: { mode: "bar" } };
+    const plain = withBarSeriesLooks(bar, { yKeys: [0], styles: { 0: { bars: true as const } }, labels: {} }, ds);
+    expect(plain.statMarks?.bar).toEqual({ barGap: 0 });
+    expect(withBarSeriesLooks(bar, selection, ds).statMarks?.bar?.barGap).toBe(0);
   });
 });

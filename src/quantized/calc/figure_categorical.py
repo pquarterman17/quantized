@@ -237,6 +237,7 @@ def render_categorical_figure(
     y_domain: tuple[float, float] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     show_legend: bool = True,  # the plot's own legend setting (PlotView.showLegend)
+    legend_loc: str | None = None,  # the canvas's corner for it; None = the preset's own
     comparisons: dict[str, Any] | None = None,
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
 ) -> bytes:
@@ -332,7 +333,8 @@ def render_categorical_figure(
             ax.spines["right"].set_visible(False)
         if n_series > 1 and show_legend:
             ax.legend(  # type: ignore[call-overload]
-                frameon=st.legend_box, fontsize=st.legend_font_size, loc=st.legend_location,
+                frameon=st.legend_box, fontsize=st.legend_font_size,
+                loc=legend_loc or st.legend_location,
             )
         if st.grid_alpha > 0:
             ax.grid(True, alpha=st.grid_alpha, axis="y")

@@ -122,3 +122,29 @@ def test_the_route_takes_width_and_gap_and_default_is_unchanged() -> None:
     for bad in ({"bar_width": 5}, {"bar_gap": 95}):
         r = client.post("/api/export/categorical-figure", json={**body, **bad})
         assert r.status_code == 422
+
+
+def test_the_route_takes_the_legends_corner_and_absent_is_the_figure_of_before() -> None:
+    import re
+
+    from fastapi.testclient import TestClient
+
+    from quantized.app import app
+
+    client = TestClient(app)
+    body = {
+        "groups": ["a", "b"], "series": ["x", "y"], "values": [[1.0, 2.0], [2.0, 3.0]],
+        "fmt": "svg",
+    }
+
+    def svg(**extra: Any) -> str:
+        r = client.post("/api/export/categorical-figure", json={**body, **extra})
+        assert r.status_code == 200, r.text
+        return re.sub(r"<dc:date>[^<]*</dc:date>|[mp][0-9a-f]{10}", "", r.text)
+
+    plain = svg()
+    assert svg(legend_loc=None) == plain
+    assert svg(legend_loc="lower right") != plain
+    assert svg(legend_loc="upper left") != svg(legend_loc="upper right")
+    r = client.post("/api/export/categorical-figure", json={**body, "legend_loc": "middle"})
+    assert r.status_code == 422
