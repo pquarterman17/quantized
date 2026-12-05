@@ -162,6 +162,8 @@ class FigurePageRequest(BaseModel):
     # Imported Origin page: every size that is Origin's is drawn at its points times
     # width / true width (calc.figure_page_scale). None = a page that is not Origin's, as before.
     origin_page: OriginPageSpec | None = None
+    # The page's background colour, `#rrggbb`; None = the figure's own, as before.
+    background: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 @router.post("/figure-page")
@@ -305,6 +307,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
             svg_text_as_paths=req.svg_text_as_paths,
             stack=req.stack,
             origin_page=req.origin_page.model_dump() if req.origin_page else None,
+            background=req.background,
         )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

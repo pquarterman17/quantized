@@ -10047,6 +10047,18 @@
             "title": "Align Labels",
             "type": "boolean"
           },
+          "background": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
           "col_gap": {
             "anyOf": [
               {

@@ -80,6 +80,8 @@ export interface FigurePageSpec {
   /** An imported Origin page: every size that is Origin's is drawn at its points times
    *  `ref_frac * width / ref_width_in` (`calc.figure_page_scale`, `lib/originPageScale.ts`). */
   origin_page?: { ref_width_in: number; ref_frac?: number };
+  /** The page's background colour (`#rrggbb`, `PageSetup.background`); absent = the figure's own (white). */
+  background?: string;
 }
 
 /** Compose N plots onto one publication page server-side and download it.

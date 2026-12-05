@@ -8,7 +8,7 @@
 import { askParams, type ParamField } from "../components/overlays/ParamDialog";
 import { defaultPageSetup } from "./pageGeometry";
 import { pageSetupFromFields, pageSizeFields } from "./pageSizeFields";
-import type { PageSetup } from "./pagesetup";
+import { HEX, type PageSetup } from "./pagesetup";
 import type { StoreGet } from "./exportActive";
 
 /** Open the Page Setup dialog for the focused window, seeded from its current
@@ -28,9 +28,15 @@ export async function runPageSetupDialog(s: StoreGet): Promise<void> {
     { key: "mright", label: "Margin right", type: "number", default: r3(ps.margins.right) },
     { key: "mtop", label: "Margin top", type: "number", default: r3(ps.margins.top) },
     { key: "mbottom", label: "Margin bottom", type: "number", default: r3(ps.margins.bottom) },
+    { key: "background", label: "Page background", type: "text", default: ps.background ?? "", placeholder: "none", hint: "#rrggbb, drawn behind the page on screen and in Export page; blank = none" },
   ];
   const v = await askParams("Page setup", fields, { confirmLabel: "Apply" }); // live check: it read "Run"
   if (!v) return;
+  const bg = String(v.background ?? "").trim();
+  if (bg !== "" && !HEX.test(bg)) {
+    s().setStatus(`Page setup not applied: the background must be #rrggbb (like #fffbe6) or blank, not "${bg}".`);
+    return;
+  }
   const nonneg = (x: unknown) => {
     const n = Number(x);
     return Number.isFinite(n) && n > 0 ? n : 0;
@@ -48,5 +54,7 @@ export async function runPageSetupDialog(s: StoreGet): Promise<void> {
     // The user has confirmed explicit dimensions — no longer aspect-derived.
     aspectDerived: false,
   };
+  delete next.background;
+  if (bg !== "") next.background = bg.toLowerCase();
   s().setPageSetup(next);
 }

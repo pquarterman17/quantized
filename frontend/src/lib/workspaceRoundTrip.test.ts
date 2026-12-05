@@ -75,7 +75,7 @@ function everyFieldChanged(): PlotView {
     pie: { startAngle: 30, clockwise: false, labelPlace: "beside", labelParts: ["name", "value"], size: 80, slices: { "a": { color: "#123456", pull: 10 } } },
     chart: { kind: "radar", counterClockwise: true, start: 30, scale: "own", rings: 4, labels: -1, tickLabels: "all" },
     polar: { clockwise: true, zero: 90, step: 30, rFrom: -1, rTo: 8, rStep: 3, rLog: false, rLabelAt: 0 },
-    pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true },
+    pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true, background: "#ffe4b5" },
   };
 }
 

@@ -12102,6 +12102,8 @@ export interface components {
              * @default false
              */
             align_labels?: boolean;
+            /** Background */
+            background?: string | null;
             /** Col Gap */
             col_gap?: number | null;
             /** Cols */

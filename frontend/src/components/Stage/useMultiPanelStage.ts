@@ -48,6 +48,7 @@ import {
 } from "../../lib/panelLayout";
 import type { Readout } from "../../lib/uplotTools";
 import { renderBreakPanels, resizeBreakPanels } from "./breakPanelRender";
+import { addPageBackdrop } from "./pageBackdrop";
 import { spatialLegendPx } from "./spatialLegendSize";
 import { fetchSpatialPanel, spatialEmptyNote, type SpatialFetch } from "./spatialPanelFetch";
 import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
@@ -251,6 +252,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const build = (next: BandPlan | null, width: number, height: number) => {
         destroyAll();
         host.replaceChildren();
+        addPageBackdrop(host, panels, pageSetup, panelFit === "page", width, height);
         divs = [];
         textLayer = newPageTextLayer(host);
         slot.length = 0;
