@@ -76,6 +76,20 @@ describe("Box look popup", () => {
     await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "statBox", label: "B" }));
   });
 
+  it("the first click of the double-click selected every row (the groups share them): the popup drops that selection", async () => {
+    const d = draw();
+    const clear = vi.fn();
+    const sel = { clear, select: vi.fn(), decorate: undefined, decorateFacets: undefined } as never;
+    render(<StatStagePlot draw={d} drawFacets={null} theme="dark" accent="violet" sel={sel} right={0} />);
+    const host = document.querySelector("canvas")!.parentElement as HTMLElement;
+    fireEvent.doubleClick(host, { clientX: 1, clientY: 1 }); // blank plot: nothing opens, nothing is cleared
+    expect(clear).not.toHaveBeenCalled();
+    const at = centre(d, "B");
+    fireEvent.doubleClick(host, { clientX: at.x, clientY: at.y });
+    await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "statBox", label: "B" }));
+    expect(clear).toHaveBeenCalledTimes(1);
+  });
+
   it("edits the group, OK is one undo step, and nothing is saved before OK", () => {
     useFigureDialog.setState({ open: { kind: "statBox", label: "B" } });
     render(<FigureDialogs />);
