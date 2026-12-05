@@ -175,6 +175,8 @@ export interface FigureSpec {
    *  needs no installed font (Copy Figure's clipboard SVG — see
    *  lib/officeClipboard.ts). Omitted/`false` = editable text, the default. */
   svg_text_as_paths?: boolean;
+  /** SVG / PDF / EPS of over 20,000 markers: draw the markers as one picture inside the vector page (the export dialog's "Rasterize dense markers"). Omitted = fully vector. */
+  rasterize_dense_markers?: boolean;
   /** An imported single-panel Origin page (F-530, `lib/originPageScale.ts`): its true width in inches and its decoded text
    *  sizes; every size that is Origin's is drawn at its points times export width / `ref_width_in`. Omitted = not Origin's. */
   origin_page?: { ref_width_in: number; ref_frac?: number; text?: Record<string, number>; frame?: number[] };

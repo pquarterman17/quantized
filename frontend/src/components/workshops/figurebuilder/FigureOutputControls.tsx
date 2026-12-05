@@ -13,6 +13,7 @@ import { presetOptions } from "../../../lib/figurePresets";
 import { NumberField } from "../../primitives/NumberField";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { Button, Select } from "../../primitives";
+import { Checkbox } from "../../primitives/Checkbox";
 import { toInches } from "../../../lib/pageGeometry";
 
 /** The control's left-to-right order: the vector formats a journal wants
@@ -23,7 +24,7 @@ const NOTE = { fontSize: "var(--font-size-sm)", color: "var(--text-dim)" } as co
 const MONO = { ...NOTE, fontFamily: "var(--font-mono)" } as const;
 
 export default function FigureOutputControls({
-  fmt, setFmt, style, setStyle, dpi, setDpi, sizeCm = null,
+  fmt, setFmt, style, setStyle, dpi, setDpi, rasterDense = false, setRasterDense, sizeCm = null,
 }: {
   fmt: string;
   setFmt: (next: string) => void;
@@ -32,6 +33,9 @@ export default function FigureOutputControls({
   setStyle: (next: string, keepDpi?: boolean) => void;
   dpi: number;
   setDpi: (next: number) => void;
+  /** "Rasterize dense markers" (a per-export choice, off by default). */
+  rasterDense?: boolean;
+  setRasterDense?: (next: boolean) => void;
   /** The rendered figure's physical size (null until a settled preview). */
   sizeCm?: { widthCm: number; heightCm: number } | null;
 }) {
@@ -103,6 +107,16 @@ export default function FigureOutputControls({
         </>
       ) : (
         <span style={NOTE}>Vector: lines and text stay sharp at any size.</span>
+      )}
+      {setRasterDense && (
+        <Checkbox
+          checked={rasterDense && !raster}
+          disabled={raster}
+          onChange={setRasterDense}
+          title={raster ? "Only SVG, PDF and EPS have vector markers to rasterize." : "Over 20,000 point markers, each one is a vector path and the file gets huge: this draws the markers and their lines as one picture instead."}
+        >
+          Rasterize dense markers (keeps text and axes as vector)
+        </Checkbox>
       )}
     </div>
   );

@@ -10633,6 +10633,11 @@
             ],
             "description": "Render a polar figure (x = angle, y = radius) instead of an XY plot. Only `/api/export/figure` renders it; XY-only fields are refused with it."
           },
+          "rasterize_dense_markers": {
+            "default": false,
+            "title": "Rasterize Dense Markers",
+            "type": "boolean"
+          },
           "series_styles": {
             "anyOf": [
               {

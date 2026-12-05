@@ -72,7 +72,7 @@ export function useFigureBuilder() {
   const [out0] = useState(() => { const p = exportPrefs(); return { style: p.stylePreset, dpi: exportDpiFor(p.stylePreset) ?? FIGURE_STYLE_DPI.default }; }); // Preferences ▸ Export
   const [fmt, setFmt] = useState<string>(() => exportFormatFor());
   const [style, setStyleRaw] = useState(out0.style);
-  const [dpi, setDpi] = useState(out0.dpi);
+  const [dpi, setDpi] = useState(out0.dpi); const [rasterDense, setRasterDense] = useState(false); // dense markers: per export, never saved
   const [title, setTitle] = useState("");
   const [xLabel, setXLabel] = useState("");
   const [yLabel, setYLabel] = useState("");
@@ -394,7 +394,7 @@ export function useFigureBuilder() {
    *  live state. */
   const exportNow = (): Promise<void> =>
     exportPreviewFigure({
-      canonicalDocument, canonicalReadiness, canonicalDataset, spec, legacyState, frozenData, active, fmt, dpi, autoSeriesStyles: cyclesStyles, tickHints: sessionTickHints(useApp.getState()), setStatus,
+      canonicalDocument, canonicalReadiness, canonicalDataset, spec, legacyState, frozenData, active, fmt, dpi, rasterDense, autoSeriesStyles: cyclesStyles, tickHints: sessionTickHints(useApp.getState()), setStatus,
     });
 
   return {
@@ -412,7 +412,7 @@ export function useFigureBuilder() {
     setXLabel: canonical ? (next: string) => setCanonicalView({ xAxisLabel: next }) : setXLabel,
     yLabel: canonicalView?.yAxisLabel ?? yLabel,
     setYLabel: canonical ? (next: string) => setCanonicalView({ yAxisLabel: next }) : setYLabel,
-    preview, previewDpi,
+    preview, previewDpi, rasterDense, setRasterDense,
     error: canonicalReadiness?.state === "ready" || !canonicalReadiness
       ? error
       : canonicalReadiness.error,

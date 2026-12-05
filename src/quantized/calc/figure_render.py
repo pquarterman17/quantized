@@ -73,6 +73,7 @@ from matplotlib.figure import Figure
 from quantized.calc.figure_axes3d_fit import fit_axes3d
 from quantized.calc.figure_clabel import thin_contour_labels
 from quantized.calc.figure_headroom_fit import fit_headroom
+from quantized.calc.figure_heavy_markers import rasterize_heavy_markers
 from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_note_frame import keep_notes_in_frame
@@ -277,6 +278,7 @@ def savefig_bytes(
     PDF bytes are unchanged). Default ``False``: live, editable ``<text>``.
     """
     _fit_text(fig, fmt, kwargs)
+    rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":
         pages.savefig(fig, **kwargs)

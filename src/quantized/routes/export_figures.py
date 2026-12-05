@@ -25,6 +25,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import Field, StrictBool, field_validator, model_validator
 
+from quantized.calc.figure_dense_choice import dense_markers_rasterized as rasterized
 from quantized.calc.figure_group_styles import expand_grouped_series_styles
 from quantized.calc.figure_hist import hist_axis_titles
 from quantized.calc.figure_overlay_scale import mark_overlay_styles
@@ -249,6 +250,7 @@ class FigureRequest(
         default=None, description=ANALYSIS_OVERLAYS_DOC
     )
     svg_text_as_paths: bool = Field(default=False, description=SVG_TEXT_AS_PATHS_DOC)
+    rasterize_dense_markers: bool = False
     # Property-panel overrides (gap #11): fonts / legend / ticks / spines /
     # limits / margins / grid / annotations — validated in calc.
     overrides: dict[str, Any] | None = None
@@ -424,7 +426,7 @@ def export_figure(req: FigureRequest) -> Response:
             status_code=422, detail=f"fmt must be one of {sorted(_FIGURE_MIME)}"
         )
     try:
-        with collect_figure_warnings() as notes:
+        with collect_figure_warnings() as notes, rasterized(req.rasterize_dense_markers):
             data = render_figure_request(req, fmt=req.fmt, dpi=req.dpi)
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

@@ -11,6 +11,8 @@
 
 import type uPlot from "uplot";
 
+import { thinPoints } from "./uplotPixelThin";
+
 export function edgeClip(r: uPlot.Series.Points.Paths | null, u: uPlot, size = 5): uPlot.Series.Points.Paths | null {
   if (!r || r.clip) return r;
   const { left, top, width, height } = u.bbox;
@@ -37,6 +39,7 @@ function fullPoints(b: Builder): Builder {
  *  `circles`) with the unsorted-x fix and the edge clip. A sorted circle keeps uPlot's own builder. */
 export function loopPoints(p: uPlot.Series.Points, ascending: boolean, circles?: Builder): uPlot.Series.Points {
   if (!p.show) return p;
+  p = thinPoints(p); // one marker per device pixel on a plot of very many markers (lib/uplotPixelThin.ts)
   const own = (b: Builder): Builder => (u, ...a) => edgeClip((ascending ? b : fullPoints(b))(u, ...a), u, p.size);
   if (p.paths) return { ...p, paths: own(p.paths) };
   return !ascending && circles ? { ...p, paths: own(circles) } : p;
