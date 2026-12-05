@@ -8,7 +8,8 @@ import { MARKER_SHAPES } from "../../../lib/markerShapes";
 import { MARK_SHAPES } from "../../../lib/boxLook";
 import type { MarkerKind } from "../../../lib/seriesStyleTypes";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
-import { Select } from "../../primitives";
+import IconSelect from "../../primitives/IconSelect";
+import { symbolOptions } from "../../primitives/iconPictures";
 
 export const rowStyle = { display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" } as const;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -39,8 +40,8 @@ export function Num({ label, value, lo, hi, unit, placeholder, scale = 1, off, t
   );
 }
 
-const SHAPE_OPTIONS = MARK_SHAPES.map((value) => ({ value, label: MARKER_SHAPES.find((s) => s.value === value)?.label ?? KIND_NAMES[value as MarkerKind] ?? value }));
+const SHAPE_OPTIONS = symbolOptions(MARK_SHAPES.map((value) => ({ value, label: MARKER_SHAPES.find((s) => s.value === value)?.label ?? KIND_NAMES[value as MarkerKind] ?? value })));
 
 export function ShapeSelect({ label, value, fallback, onChange }: { label: string; value: string | undefined; fallback: string; onChange: (s: string) => void }): ReactNode {
-  return <Select aria-label={label} options={SHAPE_OPTIONS} value={value ?? fallback} onChange={(e) => onChange(e.target.value)} />;
+  return <IconSelect aria-label={label} options={SHAPE_OPTIONS} value={value ?? fallback} onChange={onChange} />;
 }

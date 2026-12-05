@@ -4,6 +4,7 @@
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { iconSelect, pickIcon } from "../../../test/iconSelect";
 
 import { defaultPlotView } from "../../../lib/plotview";
 import { normalizeSeriesLooks } from "../../../lib/statSeriesLooks";
@@ -63,7 +64,7 @@ describe("Stat bar look popup", () => {
     expect(screen.getByRole("dialog", { name: "Bar look" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Series colour"), { target: { value: "#112233" } });
     fireEvent.change(screen.getByLabelText("Fill colour"), { target: { value: "#ffffff" } });
-    field("Fill pattern", "forward");
+    pickIcon("Fill pattern", "forward");
     field("Border width", "2");
     fireEvent.change(screen.getByLabelText("Border colour"), { target: { value: "#000000" } });
     expect(looks()).toBeUndefined(); // the draft only
@@ -79,6 +80,6 @@ describe("Stat bar look popup", () => {
     render(<FigureDialogs />);
     expect(screen.getByLabelText("Bar width")).toBeDisabled();
     expect(screen.getAllByTitle(/layout sets the width/).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Fill pattern")).not.toBeDisabled();
+    expect(iconSelect("Fill pattern")).not.toBeDisabled();
   });
 });

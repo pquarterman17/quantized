@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
 import { DASH_KINDS, DASH_NAMES, parseDashText } from "../../../lib/dashListUi";
 import { BAR_DIGITS_MAX } from "../../../lib/mapLook";
 import { DEFAULT_LABEL_DIGITS, DEFAULT_LABEL_PX, DEFAULT_LINE_WIDTH, EVERY_RANGE, LABEL_SIZE_RANGE, LEVEL_COUNT_RANGE, LINE_WIDTH_RANGE, MAP_KINDS, MAX_MINOR, type MapKind, type MapLevelsLook, type MapLinesLook, hasLinesOf } from "../../../lib/mapLookContour";
+import IconSelect from "../../primitives/IconSelect";
+import { dashOptions } from "../../primitives/iconPictures";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Checkbox } from "../../primitives/Checkbox";
 import ColorField from "./ColorField";
@@ -31,6 +33,7 @@ interface Props {
   on3d: boolean;
 }
 
+const DASH_OPTIONS = dashOptions(DASH_KINDS, DASH_NAMES);
 const row = { margin: 0, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
 
 export default function MapLevelsTab({ draft, patch, legacyOn, legacyCount, on3d }: Props) {
@@ -120,13 +123,10 @@ export default function MapLevelsTab({ draft, patch, legacyOn, legacyCount, on3d
         <BufferedNumberField aria-label="Line width (pt)" width={64} disabled={!lines} min={LINE_WIDTH_RANGE[0]} max={LINE_WIDTH_RANGE[1]} value={ln.width ?? DEFAULT_LINE_WIDTH} onValue={(v) => lnNum("width", v)} />
       </label>
       <label className="qzk-field-lbl" style={row}>Dash
-        <select className="qz-select" aria-label="Line dash" disabled={!lines} value={ln.dash ?? "solid"} onChange={(e) => {
-          const k = e.target.value;
+        <IconSelect aria-label="Line dash" disabled={!lines} value={ln.dash ?? "solid"} options={DASH_OPTIONS} onChange={(k) => {
           const { dash: _d, dashList: _l, ...rest } = ln;
           patch({ lines: k === "solid" ? rest : k === "custom" ? { ...rest, dash: "custom", dashList: ln.dashList ?? [6, 3] } : { ...rest, dash: k } });
-        }}>
-          {DASH_KINDS.map((k) => <option key={k} value={k}>{DASH_NAMES[k]}</option>)}
-        </select>
+        }} />
         {ln.dash === "custom" && <input type="text" className="qz-input qz-num" style={{ width: 110 }} aria-label="Dash lengths" aria-invalid={dashDraft.trim() !== "" && parseDashText(dashDraft) === null} placeholder="6 3 1 3" disabled={!lines} value={dashDraft}
           onChange={(e) => { setDashDraft(e.target.value); const l = parseDashText(e.target.value); if (l) setLn({ dashList: l }); }} />}
       </label>

@@ -9,12 +9,13 @@ import { MARKER_SHAPES } from "../../../../lib/markerShapes";
 import type { MarkerShape } from "../../../../lib/types";
 import SeriesSymbolErrorControls from "../../../Inspector/SeriesSymbolErrorControls";
 import { Select } from "../../../primitives";
+import { symbolLabel } from "../../../primitives/iconPictures";
 import { Checkbox } from "../../../primitives/Checkbox";
 import { NumberField } from "../../../primitives/NumberField";
 import { isClosedShape } from "../../../../lib/symbolPainter";
 import type { MarkerInterior } from "../../../../lib/types";
 import { tabRow, type CurveTabProps } from "./curveTabProps";
-import SymbolShapePicker, { SHAPE_OPTIONS, chosenShape, shapePatch } from "./SymbolShapePicker";
+import SymbolShapePicker, { chosenShape, shapePatch } from "./SymbolShapePicker";
 
 const INSIDES: { value: string; label: string }[] = [
   { value: "", label: "Plain" }, { value: "dot", label: "Dot" }, { value: "plus", label: "Plus" }, { value: "cross", label: "Cross" },
@@ -40,17 +41,9 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={tabRow}>
         <Checkbox checked={on} onChange={(c) => setSeriesStyle(channel, { marker: c })}>Show symbols</Checkbox>
-        {/* An auto glyph gets its own leading "(auto)" entry, so picking that
-            same shape below still stores it explicitly. */}
-        <Select
-          options={autoShape ? [{ value: "", label: `${shapeLabel(autoShape)} (auto)` }, ...SHAPE_OPTIONS] : SHAPE_OPTIONS}
-          aria-label="Symbol shape"
-          value={autoShape ? "" : chosenShape(style)}
-          disabled={!on}
-          title={on ? "Symbol shape" : "Turn on Show symbols to pick a shape"}
-          onChange={(e) => {
-            if (e.target.value) pickShape(e.target.value);
-          }}
+        <SymbolShapePicker
+          value={chosenShape(style)} disabled={!on} autoLabel={autoShape ? `${symbolLabel(shapeLabel(autoShape))} (auto)` : undefined}
+          title={on ? "Symbol shape" : "Turn on Show symbols to pick a shape"} onPick={pickShape}
         />
         <NumberField
           value={shownSymbolSize(style) != null ? String(shownSymbolSize(style)) : ""} width={44} placeholder="5" unit="pt"
@@ -93,7 +86,6 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
           );
         })}
       </div>
-      <SymbolShapePicker value={chosenShape(style)} disabled={!on} onPick={pickShape} />
       <SeriesSymbolErrorControls
         channel={channel} style={style} setSeriesStyle={setSeriesStyle} markers={on} errors={false}
         drawnColor={ctx.drawnColor} parts="symbol"

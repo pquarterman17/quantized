@@ -5,12 +5,13 @@
 // has neither (its line is the series' stroke), and a series that is neither has nothing to fill.
 
 import { resolveToHex } from "../../lib/color";
-import { DEFAULT_PATTERN_GAP, DEFAULT_PATTERN_WIDTH, DRAWN_PATTERNS, MAX_PATTERN_GAP, MAX_PATTERN_WIDTH, MIN_PATTERN_GAP } from "../../lib/fillPattern";
+import { DEFAULT_PATTERN_GAP, DEFAULT_PATTERN_WIDTH, MAX_PATTERN_GAP, MAX_PATTERN_WIDTH, MIN_PATTERN_GAP } from "../../lib/fillPattern";
 import { seriesColor } from "../../lib/seriesStyleCycle";
 import type { FillPattern, SeriesStyle } from "../../lib/seriesStyleTypes";
 import { Checkbox } from "../primitives/Checkbox";
 import { NumberField } from "../primitives/NumberField";
-import { Select } from "../primitives";
+import IconSelect from "../primitives/IconSelect";
+import { patternOptions } from "../primitives/iconPictures";
 
 interface Props {
   channel: number;
@@ -22,6 +23,7 @@ interface Props {
   statBar?: boolean;
 }
 
+const PATTERN_OPTIONS = patternOptions();
 const row = { display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" } as const;
 const swatch = { width: 24, height: 22, padding: 0, border: "1px solid var(--border)" } as const;
 const NONE = "none";
@@ -87,10 +89,9 @@ export default function SeriesBarLookControls({ channel, style, setSeriesStyle, 
       </div>
       <div style={row}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Pattern</span>
-        <Select
-          aria-label="Fill pattern" disabled={!filled} value={pattern}
-          options={[{ value: "none", label: "None" }, ...DRAWN_PATTERNS.map((p) => ({ value: p, label: p[0]!.toUpperCase() + p.slice(1) }))]}
-          onChange={(e) => set({ fillPattern: e.target.value === "none" ? undefined : (e.target.value as FillPattern) })}
+        <IconSelect
+          aria-label="Fill pattern" disabled={!filled} value={pattern} options={PATTERN_OPTIONS}
+          onChange={(v) => set({ fillPattern: v === "none" ? undefined : (v as FillPattern) })}
         />
         <Well label="Pattern colour" value={style.patternColor} fallback={series} off={!filled || pattern === "none"} onChange={(c) => set({ patternColor: c }, c && `pattern-color:${channel}`)} />
         <Num

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Dataset, SeriesStyle } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import SeriesStyleCard from "./SeriesStyleCard";
+import { pickIcon } from "../../test/iconSelect";
 
 const DS: Dataset = {
   id: "d1",
@@ -15,7 +16,6 @@ const DS: Dataset = {
 };
 const IMPORTED: SeriesStyle = { marker: true, markerShape: "circle", markerSize: 12, originPt: { markerSize: 12, symbolSize: 10 } };
 const size = () => screen.getAllByPlaceholderText("5")[0] as HTMLInputElement;
-const shape = () => screen.getAllByTitle("Marker shape")[0] as HTMLSelectElement;
 const style = () => useApp.getState().seriesStyles[0];
 
 describe("Inspector card: Origin symbol size", () => {
@@ -24,11 +24,11 @@ describe("Inspector card: Origin symbol size", () => {
   it("shows Origin's number; a shape change and a typed size draw it at the shape's ratio", async () => {
     render(<SeriesStyleCard active={DS} />);
     expect(size().value).toBe("10");
-    fireEvent.change(shape(), { target: { value: "square" } });
+    pickIcon("Marker shape", "square");
     await waitFor(() => expect(style()?.markerSize).toBe(10));
     expect(style()).toMatchObject({ markerShape: "square", originPt: { markerSize: 10, symbolSize: 10 } });
     expect(size().value).toBe("10");
-    fireEvent.change(shape(), { target: { value: "circle" } });
+    pickIcon("Marker shape", "circle");
     await waitFor(() => expect(style()?.markerSize).toBe(12));
     fireEvent.change(size(), { target: { value: "20" } });
     await waitFor(() => expect(style()?.markerSize).toBe(24));
@@ -39,7 +39,7 @@ describe("Inspector card: Origin symbol size", () => {
     useApp.setState({ seriesStyles: { 0: { marker: true, markerShape: "circle", markerSize: 8 } } });
     render(<SeriesStyleCard active={DS} />);
     expect(size().value).toBe("8");
-    fireEvent.change(shape(), { target: { value: "square" } });
+    pickIcon("Marker shape", "square");
     expect(style()).toMatchObject({ markerShape: "square", markerSize: 8 });
     fireEvent.change(size(), { target: { value: "9" } });
     expect(style()?.markerSize).toBe(9);

@@ -21,8 +21,9 @@ import { Checkbox } from "../primitives/Checkbox";
 import { IconButton } from "../primitives/IconButton";
 import { NumberField } from "../primitives/NumberField";
 import { SegmentedControl } from "../primitives/SegmentedControl";
-import { Select } from "../primitives";
 import Card from "../primitives/Card";
+import IconSelect from "../primitives/IconSelect";
+import { symbolLabel, symbolOptions } from "../primitives/iconPictures";
 import { pickSeriesYError } from "../../store/pickSeriesYError";
 import SeriesFillColorControls from "./SeriesFillColorControls";
 import SeriesMarkMapControls from "./SeriesMarkMapControls";
@@ -44,6 +45,7 @@ const LINE_OPTS: { value: LineStyle; label: string; ariaLabel: string }[] = [
   { value: "dashed", label: "╌╌", ariaLabel: LINE_NAMES.dashed },
   { value: "dotted", label: "···", ariaLabel: LINE_NAMES.dotted },
 ];
+const MARKER_ICONS = symbolOptions(MARKER_SHAPES);
 const shapeLabel = (s: MarkerShape) => MARKER_SHAPES.find((m) => m.value === s)?.label ?? s;
 
 /** Where the focused canvas draws each channel: its position in the plotted
@@ -274,16 +276,12 @@ function StyleRow({
             <>
               {/* An auto glyph gets its own leading "(auto)" entry, so picking
                   that same shape below still stores it explicitly. */}
-              <Select
-                options={
-                  autoShape
-                    ? [{ value: "", label: `${shapeLabel(autoShape)} (auto)` }, ...MARKER_SHAPES]
-                    : MARKER_SHAPES
-                }
+              <IconSelect
+                aria-label="Marker shape"
+                options={autoShape ? [{ value: "", label: `${symbolLabel(shapeLabel(autoShape))} (auto)`, icon: null }, ...MARKER_ICONS] : MARKER_ICONS}
                 value={autoShape ? "" : (style.markerShape ?? "circle")}
-                title="Marker shape"
-                onChange={(e) => {
-                  const shape = e.target.value;
+                onChange={(v) => {
+                  const shape = v;
                   if (!shape) return;
                   const patch = { markerShape: shape as MarkerShape, markerKind: undefined };
                   if (originSymbolNumber(style) === undefined) return setSeriesStyle(channel, { markerShape: shape as MarkerShape });

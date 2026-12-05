@@ -9,6 +9,8 @@ import type { VectorSpec } from "../../../../lib/types";
 import BufferedNumberField from "../../../primitives/BufferedNumberField";
 import { Checkbox } from "../../../primitives/Checkbox";
 import { Select } from "../../../primitives";
+import IconSelect from "../../../primitives/IconSelect";
+import { headOptions } from "../../../primitives/iconPictures";
 import { tabRow, type CurveTabProps } from "./curveTabProps";
 
 const FORMS = [{ value: "xyxy", label: "XYXY: end X and end Y columns" }, { value: "xyam", label: "XYAM: angle and magnitude columns" }];
@@ -78,7 +80,7 @@ export default function VectorsTab({ channel, style, setSeriesStyle, ctx }: Curv
           )}
           <div style={tabRow}>{num("width", "Line width", 0.25, 20, 1.5)}{num("headLen", "Head length", 1, 60, 9)}{num("headWid", "Head width", 1, 60, 6)}</div>
           <div style={tabRow}>
-            <Select aria-label="Head shape" options={HEADS} value={v.head ?? "tri"} onChange={(e) => set({ head: e.target.value as VectorSpec["head"] })} />
+            <IconSelect aria-label="Head shape" options={headOptions(HEADS)} value={v.head ?? "tri"} onChange={(h) => set({ head: h as VectorSpec["head"] })} />
             <Checkbox checked={!!v.open} onChange={(c) => set({ open: c || undefined })}>Open head</Checkbox>
           </div>
           <div style={tabRow}>

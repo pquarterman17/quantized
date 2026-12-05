@@ -3,6 +3,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { pickIcon } from "../../../test/iconSelect";
 
 import FigureDialogs from "./FigureDialogs";
 import { defaultPlotView } from "../../../lib/plotview";
@@ -55,7 +56,7 @@ describe("Axis popup: Line & ticks", () => {
     useApp.setState({ xFmt: { mode: "auto", digits: 2, grid: { major: true, minor: true } } });
     open("x");
     type("X axis Grid width (pt)", "1.5");
-    fireEvent.change(screen.getByRole("combobox", { name: "X axis Minor grid dash" }), { target: { value: "dashdot" } });
+    pickIcon("X axis Minor grid dash", "dashdot");
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(useApp.getState().xFmt.grid).toEqual({ major: true, minor: true, width: 1.5, minorDash: "dashdot" });
     // Apply again with nothing edited: no history entry, no rebuilt format.

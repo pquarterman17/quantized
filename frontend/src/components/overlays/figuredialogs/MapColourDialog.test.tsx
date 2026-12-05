@@ -3,6 +3,7 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { pickIcon } from "../../../test/iconSelect";
 
 import { DEFAULT_MAP_VIEW, mapViewFor } from "../../../lib/mapView";
 import type { Dataset } from "../../../lib/types";
@@ -175,7 +176,7 @@ describe("Colour map popup: Levels and lines", () => {
     fireEvent.blur(screen.getByLabelText("Levels step"));
     fireEvent.change(screen.getByLabelText("Minor levels"), { target: { value: "1" } });
     fireEvent.blur(screen.getByLabelText("Minor levels"));
-    fireEvent.change(screen.getByLabelText("Line dash"), { target: { value: "dashdot" } });
+    pickIcon("Line dash", "dashdot");
     fireEvent.change(screen.getByLabelText("Line colour"), { target: { value: "one" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Label the lines" }));
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
@@ -216,7 +217,7 @@ describe("Colour map popup: Levels and lines", () => {
   it("a custom dash takes a list of lengths", () => {
     open({ look: { kind: "lines" } });
     tab();
-    fireEvent.change(screen.getByLabelText("Line dash"), { target: { value: "custom" } });
+    pickIcon("Line dash", "custom");
     fireEvent.change(screen.getByLabelText("Dash lengths"), { target: { value: "4 2 1 2" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(view().look?.lines).toEqual({ dash: "custom", dashList: [4, 2, 1, 2] });
