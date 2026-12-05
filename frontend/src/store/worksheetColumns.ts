@@ -150,6 +150,8 @@ export function deleteColumns(id: string, cols: readonly number[]): void {
     ),
   );
   const skippedX = cols.includes(-1) ? " (the X column stays)" : "";
+  const lost = (ds.filter ?? []).filter((f) => targets.includes(f.col)).length; // conditions follow their column; one on a deleted column goes with it
+  const filterNote = lost ? `; ${lost} filter condition${lost > 1 ? "s" : ""} went too` : "";
   // A kept formula that read a deleted column keeps its values and its text, set to never: say so.
   const after = get().datasets.find((d) => d.id === id);
   const frozen = Object.entries(ds.colFormulas ?? {})
@@ -157,7 +159,7 @@ export function deleteColumns(id: string, cols: readonly number[]): void {
     .map(([c]) => columnName(ds, Number(c)))
     .filter((n) => after?.colFormulas?.[after.data.labels.indexOf(n)]?.mode === "never");
   const kept = frozen.length ? `; ${frozen.map((n) => `"${n}"`).join(", ")} read${frozen.length === 1 ? "s" : ""} a deleted column, so ${frozen.length === 1 ? "its" : "their"} values stay and the formula is set to never recalculate` : "";
-  get().setStatus(`deleted ${names.join(", ")}${skippedX}${kept} — Undo restores ${targets.length === 1 ? "it" : "them"}`);
+  get().setStatus(`deleted ${names.join(", ")}${skippedX}${filterNote}${kept} — Undo restores ${targets.length === 1 ? "it" : "them"}`);
   get().recordMacro(
     `Delete ${targets.length} column(s) from ${ds.name}`,
     `qz.deleteColumns(${lit(ds.name)}, ${lit(targets)})`,

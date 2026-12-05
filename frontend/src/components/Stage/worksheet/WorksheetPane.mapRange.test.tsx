@@ -8,6 +8,7 @@ import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { askParams } from "../../../store/paramDialog";
 import WorksheetPane from "./WorksheetPane";
+import { addCondition } from "./filterBarTestkit";
 
 vi.mock("../../../store/paramDialog", () => ({ askParams: vi.fn() }));
 
@@ -66,9 +67,7 @@ describe("Map from this range on the worksheet's cell menu", () => {
     vi.mocked(askParams).mockResolvedValueOnce({ across: "name", down: "column", downCol: "-1", transposed: false, acrossFrom: 0, acrossTo: 1, downFrom: 0, downTo: 1 });
     render(<WorksheetPane datasetId="d1" />);
     // the filter bar hides source row 1 (value 200): the grid shows source rows 0, 2, 3 at positions 0, 1, 2
-    fireEvent.change(screen.getByLabelText("filter column"), { target: { value: "0" } });
-    fireEvent.change(screen.getByLabelText("filter operator"), { target: { value: "!=" } });
-    fireEvent.change(screen.getByLabelText("filter value"), { target: { value: "200" } });
+    addCondition("0", "200", "!=");
     fireEvent.mouseDown(cell(0, 0), { button: 0 });
     fireEvent.mouseDown(cell(2, 2), { button: 0, shiftKey: true });
     fireEvent.contextMenu(cell(1, 1), { clientX: 40, clientY: 40 });

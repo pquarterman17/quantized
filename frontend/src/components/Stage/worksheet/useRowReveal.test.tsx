@@ -12,6 +12,7 @@ import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { useWorksheetReveal } from "../../../store/worksheetReveal";
 import WorksheetPane from "./WorksheetPane";
+import { addCondition } from "./filterBarTestkit";
 
 function makeDs(id: string, nRows: number): Dataset {
   return {
@@ -107,8 +108,7 @@ describe("worksheet row reveal", () => {
 
   it("says in one sentence that the worksheet filter hides the row, and does not scroll", async () => {
     render(<WorksheetPane datasetId="big" />);
-    fireEvent.change(screen.getByLabelText("filter column"), { target: { value: "-1" } });
-    fireEvent.change(screen.getByLabelText("filter value"), { target: { value: "100" } });
+    addCondition("-1", "100");
     act(() => useWorksheetReveal.getState().requestRowReveal({ datasetId: "big", row: 5 }));
     const notice = await screen.findByText("Row 6 is hidden by the worksheet filter.");
     expect(notice).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("worksheet row reveal", () => {
     expect(gutter(102)).not.toBeNull(); // still at the top of the filtered view
     expect(useApp.getState().selection).toBeNull();
     // Clearing the filter retires the notice.
-    fireEvent.change(screen.getByLabelText("filter column"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.queryByText(/hidden by the worksheet filter/)).toBeNull();
   });
 

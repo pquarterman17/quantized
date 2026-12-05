@@ -23,6 +23,7 @@ import { decodeDataStruct, isWireCellArray, type WireDataStruct } from "./nonFin
 import { noteLegacyNulls, readLegacyNullStruct, type LegacyNullTally } from "./legacyNullCells";
 import { parseDatasetSource } from "./datasetSource";
 import { sanitizeFilter } from "./datafilter";
+import "./filterEngine"; // a project can hold conditions: the engine registers itself with the plot path (lib/filterEngineSlot.ts)
 import { sanitizeColumnDesignations } from "./columnDesignationsSanitize";
 import { sanitizeColumnProps } from "./columnProps";
 import { sanitizeColumnFormulas } from "./columnFormulas";

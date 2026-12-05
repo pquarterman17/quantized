@@ -57,7 +57,6 @@ import { useSelectionStatsPublisher } from "./useSelectionStatsPublisher";
 import { useWorksheetView } from "./useWorksheetView";
 import DerivedWorksheetBanner from "./DerivedWorksheetBanner";
 import WorksheetFilterBar from "./WorksheetFilterBar";
-import { filterTimeHint } from "./worksheetRows";
 import { useBookLoad } from "./useBookLoad";
 import WorksheetMenus, { type WorksheetMenu } from "./WorksheetMenus";
 import WorksheetToolbar from "./WorksheetToolbar";
@@ -244,23 +243,14 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         <NameBox ds={ds} view={view} cursorRange={cursor.range} hidden={colVis.hiddenSet} onClearCursor={cursor.clear} windowId={windowId} />
       )}
       <WorksheetFilterBar
-        xName={view.xName}
-        labels={view.data.labels}
-        filterCol={view.filterCol}
-        filterOp={view.filterOp}
-        filterV1={view.filterV1}
-        filterV2={view.filterV2}
-        setFilterCol={view.setFilterCol}
-        setFilterOp={view.setFilterOp}
-        setFilterV1={view.setFilterV1}
-        setFilterV2={view.setFilterV2}
-        filterActive={view.filterActive}
-        keptCount={view.filtered.length}
+        ds={ds}
+        filter={view.sheetFilter}
+        shownCount={view.filtered.length}
+        droppedBySaved={view.droppedBySaved}
         totalCount={view.data.time.length}
         maskedCount={view.masked.size}
         canExtract={view.canExtract}
         onExtract={view.extractSubset}
-        time={filterTimeHint(ds, view)}
       />
       {find && (
         <FindReplaceBar
