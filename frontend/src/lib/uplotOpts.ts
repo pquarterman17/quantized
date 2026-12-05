@@ -36,6 +36,7 @@ import { ERROR_CAP_HALF_PX, errorRange, errorReach, fullYExtents, withXBarRows }
 import { marks } from "./marksLoader";
 import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
 export { xIsAscending }; // its home moved to ./uplotXRange; PlotViewport and the tests still import it from here
+import { dateTickTexts } from "./dateTickText";
 import { dateAwareXFmt, type Annotation, type AxisFormat, type AxisLabelStyle, type AxisScale, type DefaultTrace, type RefLine, type RegionShade, type SeriesStyle, type Shape } from "./types";
 import {
   axisBoxPlugin,
@@ -192,50 +193,6 @@ export function utcTzDate(ts: number): Date {
   return new Date(at.getTime() + at.getTimezoneOffset() * 60_000);
 }
 
-const SECONDS_PER_DAY = 86_400;
-const SECONDS_PER_MINUTE = 60;
-const _dateFormatters = new Map<string, Intl.DateTimeFormat>();
-
-/** Pick the date/time resolution from the ACTUAL tick spacing, so a date axis
- *  obeys the same "two different ticks can never share a label" guarantee the
- *  numeric modes get by flooring `digits` at the increment.
- *
- *  A fixed template broke it in both directions: `date` over an hourly span
- *  printed the same "Jan 01, 2026" on every tick, and `time` over a multi-day
- *  span printed a wall clock that silently jumped between days. So widen when
- *  the ticks are closer together than the template resolves, and add the
- *  calendar date when they are further apart than a day. */
-function dateTickFormatter(
-  mode: "date" | "time" | "datetime",
-  incr: number,
-): Intl.DateTimeFormat {
-  const step = Number.isFinite(incr) && incr > 0 ? incr : 0;
-  const wantDate = mode !== "time" || step >= SECONDS_PER_DAY;
-  const wantClock = mode !== "date" || (step > 0 && step < SECONDS_PER_DAY);
-  // `time` keeps seconds by default (its historical shape); the others only
-  // add them once the ticks are closer together than a minute.
-  const wantSeconds = wantClock
-    && (mode === "time" ? step === 0 || step < SECONDS_PER_MINUTE : step > 0 && step < SECONDS_PER_MINUTE);
-  const key = `${wantDate}|${wantClock}|${wantSeconds}`;
-  const cached = _dateFormatters.get(key);
-  if (cached) return cached;
-  const options: Intl.DateTimeFormatOptions = { timeZone: "UTC" };
-  if (wantDate) {
-    options.year = "numeric";
-    options.month = "short";
-    options.day = "2-digit";
-  }
-  if (wantClock) {
-    options.hour = "2-digit";
-    options.minute = "2-digit";
-    options.hour12 = false;
-  }
-  if (wantSeconds) options.second = "2-digit";
-  const built = new Intl.DateTimeFormat(undefined, options);
-  _dateFormatters.set(key, built);
-  return built;
-}
-
 /** Build a uPlot axis `values` formatter for a tick mode. `auto` no longer
  *  defers to uPlot's own formatter (see `autoTickValues`'s doc for why);
  *  `fixed`/`sci`/`eng` each floor their configured `digits` at what the
@@ -251,23 +208,8 @@ export function tickFormatter(fmt?: AxisFormat, scale: AxisScale = "linear", fac
     return factor && autoMultiplierAllowed(fmt) ? autoTickValues : autoPlainValues; // UX audit 8 #8: ×10ⁿ
   }
   if (isDateMode(mode)) {
-    // `Intl.DateTimeFormat.format(new Date(x))` throws RangeError ("Invalid
-    // time value") for NaN AND for any FINITE value beyond the ECMA-262 Date
-    // range (±8.64e15 ms, i.e. |seconds| > 8.64e12) — which a date format
-    // applied to a physics/epoch-ms axis easily exceeds. uPlot has no error
-    // boundary, so an uncaught throw here breaks the whole draw. Degrade to a
-    // blank tick, mirroring the backend's `_AxisTickFormatter` exactly.
-    return (_u, splits, _axisIdx, _foundSpace, foundIncr) => {
-      const formatter = dateTickFormatter(mode, splitsIncrement(splits, foundIncr));
-      return splits.map((value) => {
-        if (value == null || !Number.isFinite(value)) return null;
-        try {
-          return formatter.format(new Date(value * 1_000));
-        } catch {
-          return null;
-        }
-      });
-    };
+    // A value past the range of a Date (a physics or epoch-ms axis given a date format) or NaN reads blank (`iso`), as in the export.
+    return (_u, splits) => dateTickTexts(splits.map((v) => (v == null ? NaN : v)), mode);
   }
   const digits = fmt ? Math.max(0, Math.min(20, Math.round(fmt.digits))) : 2;
   const mantissaIncr = (splits: number[], foundIncr: number) =>
@@ -751,7 +693,9 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     if (which === 1 && args.y2AxisLabel?.trim()) return args.y2AxisLabel.trim();
     if (which === 0 && payload.yTitle) return payload.yTitle; // an all-histogram plot: the bar height
     const idxs = drawnOnAxis(payload.series, args.hidden, which);
-    return idxs.length === 1 ? labels[idxs[0]] : sharedAxisTitle(idxs.map((i) => payload.series[i]));
+    // a date or clock Y: the raw "s" is no unit of its ticks, as on X
+    const bare = (i: number) => (!which && payload.yIsDate && payload.series[i].unit === "s" ? { ...payload.series[i], unit: "" } : payload.series[i]);
+    return idxs.length === 1 ? (args.seriesLabels?.[idxs[0]] ?? withUnit(bare(idxs[0]).label, bare(idxs[0]).unit)) : sharedAxisTitle(idxs.map(bare));
   };
   const hasY2 = payload.series.some((s) => (s.axis ?? 0) === 1);
 

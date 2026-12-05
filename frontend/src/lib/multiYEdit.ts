@@ -3,6 +3,7 @@
 // Plot ▸ Y Axis Settings… run. Loaded with them, never eagerly.
 
 import { useApp } from "../store/useApp";
+import { DATE_Y1_ONLY, isTimeColumn } from "./dateYAxes";
 import { MAX_EXTRA_Y, newExtraYAxis, type ExtraYAxis } from "./multiY";
 
 export interface MultiYState {
@@ -65,6 +66,8 @@ function commit(get: () => MultiYStore, label: string, patch: Partial<MultiYStat
  *  move then lands in that one undo step. */
 export function setSeriesYAxis(get: () => MultiYStore, ch: number, n: number): void {
   const before = get();
+  const app = useApp.getState();
+  if (n > 1 && isTimeColumn(app.datasets.find((d) => d.id === app.activeId), ch)) return before.setStatus(`not plotted on Y${n}: ${DATE_Y1_ONLY}`);
   const patch = assignYAxis(before, ch, n);
   if (!patch) return before.setStatus(`Y${n}: at most ${MAX_EXTRA_Y + 2} Y axes, numbered in order`);
   const { y2Keys, ...rest } = patch;
