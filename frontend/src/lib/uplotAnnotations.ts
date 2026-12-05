@@ -15,6 +15,7 @@ import {
 import { CLICK_PX } from "./pointGesture";
 import { readNoteLook } from "./objectLookRead";
 import { drawNoteBody, withNoteTurn } from "./annotationNoteDraw";
+import { drawNoteFace } from "./noteFace";
 
 import type { Annotation } from "./types";
 import {
@@ -363,6 +364,7 @@ export function annotationPlugin(
             ctx.arc(px, py, 3, 0, Math.PI * 2);
             ctx.fill();
           }
+          if (a0.id.startsWith("figann-") && a.text && !a.frame && !layout.rot) drawNoteFace(ctx, u, annotationBox(layout), opts?.paperColor); // an imported note that data or a tick crosses
           drawNoteBody(ctx, a, layout, { font, ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned });
           // Selection outline + resize handle (pointer mode only).
           if (opts?.interactive && opts.selectedId === a0.id) {

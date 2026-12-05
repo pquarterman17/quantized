@@ -34,6 +34,8 @@ import { hasNumberLook, numberLookValues } from "./tickFormats";
 import { fitDateAxis } from "./dateLabelAxis";
 import { timePatternValues } from "./timeTickLabels";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
+import { rememberTicks } from "./noteFace";
+import type { Box } from "./noteKeepInFrame";
 
 // Gap audit 4 G11: the Y3+ axis builder rides this chunk (lib/axisExtrasHook.ts).
 export { pushExtraYAxes } from "./uplotMultiY";
@@ -212,9 +214,12 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
           // An offset axis (gap #5) sits `look.offset` css px outside the frame.
           const off = (look?.offset ?? 0) * pr;
           const edge = (side === 2 ? top + height : side === 3 ? left : side === 1 ? left + width : top) - inward * off;
+          const tickBoxes: Box[] = [];
           const tick = (v: number, len: number, dir: number) => {
             const p = u.valToPos(v, key, true);
             if (!Number.isFinite(p)) return;
+            const q = edge + dir * len * pr;
+            tickBoxes.push(horizontal ? { left: p, top: Math.min(edge, q), width: 1, height: Math.abs(q - edge) } : { left: Math.min(edge, q), top: p, width: Math.abs(q - edge), height: 1 });
             ctx.beginPath();
             if (horizontal) {
               ctx.moveTo(p, edge);
@@ -229,6 +234,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
           const wantIn = !cross && !pen && (fmt.ticks === "in" || fmt.ticks === "both");
           const wantOut = fmt.ticks !== "in";
           if (wantIn) for (const v of majors) tick(v, 6, inward);
+          rememberTicks(u, `${key}:in`, tickBoxes); // where the notes can be crossed by them (lib/noteFace.ts)
           if (off && look) {
             // uPlot's own ticks are hidden on an offset axis: redraw them here (a styled axis, below, its own).
             if (!pen || pen.show === undefined) drawSpine(u, horizontal, edge, ink);
