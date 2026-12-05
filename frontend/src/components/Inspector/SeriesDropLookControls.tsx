@@ -4,7 +4,8 @@
 import { DROP_DASHES, DROP_EVERY_MAX, DROP_WIDTH, type DropDash } from "../../lib/symbolSanitize";
 import type { SeriesStyle } from "../../lib/types";
 import { NumberField } from "../primitives/NumberField";
-import { Select } from "../primitives";
+import IconSelect from "../primitives/IconSelect";
+import { dashOptions } from "../primitives/iconPictures";
 
 interface Props {
   style: SeriesStyle;
@@ -34,9 +35,9 @@ export default function SeriesDropLookControls({ style, set }: Props) {
           else if (Number.isFinite(n) && n >= DROP_WIDTH.min && n <= DROP_WIDTH.max) set({ dropWidth: n });
         }}
       />
-      <Select
-        aria-label="Drop line dash" value={style.dropDash ?? "dotted"} options={DROP_DASHES.map((d) => ({ value: d, label: DASH_NAMES[d] }))}
-        onChange={(e) => set({ dropDash: e.target.value === "dotted" ? undefined : (e.target.value as DropDash) })}
+      <IconSelect
+        aria-label="Drop line dash" value={style.dropDash ?? "dotted"} options={dashOptions(DROP_DASHES, DASH_NAMES)}
+        onChange={(v) => set({ dropDash: v === "dotted" ? undefined : (v as DropDash) })}
       />
       <NumberField
         aria-label="Drop line every" title={`Draw a drop line at the first point and then every n-th (2 to ${DROP_EVERY_MAX}; every point when empty)`} unit="every" width={56} placeholder="1"

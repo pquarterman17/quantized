@@ -1,3 +1,4 @@
+import { pickIcon } from "../../../test/iconSelect";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -83,7 +84,7 @@ describe("ShapePropertiesPanel", () => {
     const { onStyle } = renderPanel([ARROW, RECT]);
     fireEvent.change(screen.getByLabelText("arrow 1 heads"), { target: { value: "both" } });
     expect(onStyle).toHaveBeenLastCalledWith("s1", { kind: "arrow", look: { hd: "se" } });
-    fireEvent.change(screen.getByLabelText("arrow 1 head shape"), { target: { value: "bar" } });
+    pickIcon("arrow 1 head shape", "bar");
     expect(onStyle).toHaveBeenLastCalledWith("s1", { kind: "line", look: { hd: "e", hk: "bar" } });
     expect(screen.queryByLabelText("rect 1 heads")).toBeNull();
   });

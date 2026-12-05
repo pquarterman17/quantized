@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { SHAPE_DASHES } from "../../../lib/shapeStyle";
 import type { Shape } from "../../../lib/types";
 import { Select } from "../../primitives";
+import IconSelect from "../../primitives/IconSelect";
+import { headOptions } from "../../primitives/iconPictures";
 import { draftFromShape, isHeadKind, shapePatch, type HeadChoice, type ShapeDraft } from "../../overlays/figuredialogs/shape/shapeDraft";
 
 const HEADS: { value: HeadChoice; label: string }[] = [
@@ -34,7 +36,7 @@ export default function ShapeLookFields({ shape, label, onStyle }: { shape: Shap
     <>
       {field("dash", <Select aria-label={`${label} dash`} value={draft.dash} options={SHAPE_DASHES.map((d) => ({ value: d.id, label: d.label }))} onChange={(e) => write({ dash: e.target.value as ShapeDraft["dash"] })} />)}
       {isHeadKind(shape.kind) && field("heads", <Select aria-label={`${label} heads`} value={draft.heads} options={HEADS} onChange={(e) => write({ heads: e.target.value as HeadChoice })} />)}
-      {isHeadKind(shape.kind) && field("head shape", <Select aria-label={`${label} head shape`} value={draft.headShape} disabled={draft.heads === "none"} title={draft.heads === "none" ? "Pick where the head goes first." : undefined} options={SHAPES} onChange={(e) => write({ headShape: e.target.value as ShapeDraft["headShape"] })} />)}
+      {isHeadKind(shape.kind) && field("head shape", <IconSelect aria-label={`${label} head shape`} value={draft.headShape} disabled={draft.heads === "none"} title={draft.heads === "none" ? "Pick where the head goes first." : undefined} options={headOptions(SHAPES)} onChange={(v) => write({ headShape: v as ShapeDraft["headShape"] })} />)}
     </>
   );
 }

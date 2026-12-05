@@ -3,6 +3,7 @@
 
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { iconSelect, pickIcon } from "../../../test/iconSelect";
 
 import { seriesKeys } from "../../../lib/formatParts";
 import { portableStyle } from "../../../lib/graphFormat";
@@ -155,12 +156,12 @@ describe("Plot details: Draw as histogram", () => {
     expect(screen.getByText(/Turn on Bars or a Fill above/)).toBeInTheDocument(); // a plain line: nothing to fill yet
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw as histogram" }));
     expect(screen.queryByText(/Turn on Bars or a Fill above/)).toBeNull();
-    expect(screen.getByLabelText("Fill pattern")).toBeEnabled();
+    expect(iconSelect("Fill pattern")).toBeEnabled();
     expect(screen.getByLabelText("Border width")).toBeEnabled();
     expect(screen.getByLabelText("Fill colour")).toBeEnabled();
     expect(screen.getByLabelText("Bar width")).toBeDisabled();
     expect(screen.getByLabelText("Bar width").closest("div")).toHaveAttribute("title", expect.stringMatching(/as wide as their bins/));
-    select("Fill pattern", "forward");
+    pickIcon("Fill pattern", "forward");
     fireEvent.change(screen.getByLabelText("Border width"), { target: { value: "2" } });
     apply();
     expect(styles()[0]).toMatchObject({ fillPattern: "forward", edgeWidth: 2 });

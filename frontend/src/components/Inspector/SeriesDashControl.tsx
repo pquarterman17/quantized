@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 
 import { DASH_KINDS, DASH_NAMES, MAX_DASH_ENTRIES, MAX_DASH_PT, parseDashText } from "../../lib/dashListUi";
 import type { LineStyle, SeriesStyle } from "../../lib/types";
-import { Select } from "../primitives";
+import IconSelect from "../primitives/IconSelect";
+import { dashOptions } from "../primitives/iconPictures";
 
 interface Props {
   channel: number;
@@ -16,6 +17,7 @@ interface Props {
   setSeriesStyle: (channel: number, patch: Partial<SeriesStyle>, coalesce?: string) => void;
 }
 
+const DASH_OPTIONS = dashOptions(DASH_KINDS, DASH_NAMES);
 const row = { display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" } as const;
 
 export default function SeriesDashControl({ channel, style, drawnLine, setSeriesStyle }: Props) {
@@ -29,12 +31,12 @@ export default function SeriesDashControl({ channel, style, drawnLine, setSeries
   return (
     <div style={row}>
       <span className="qzk-field-lbl" style={{ margin: 0 }}>Dash</span>
-      <Select
+      <IconSelect
         aria-label="Dash pattern"
-        options={DASH_KINDS.map((k) => ({ value: k, label: DASH_NAMES[k] }))}
+        options={DASH_OPTIONS}
         value={drawnLine}
-        onChange={(e) => {
-          const kind = e.target.value as LineStyle;
+        onChange={(v) => {
+          const kind = v as LineStyle;
           // Custom starts from a visible list so the choice shows at once.
           setSeriesStyle(channel, kind === "custom" ? { line: "custom", dash: list ?? [6, 3] } : { line: kind, dash: list }); // any kind drops the marker of Origin's lengths; an own list waits for Custom
         }}

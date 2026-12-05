@@ -8,6 +8,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type uPlot from "uplot";
+import { iconSelect, pickIcon } from "../../../test/iconSelect";
 
 import { usePlotStageActions } from "../../Stage/usePlotStageActions";
 import { dashPattern } from "../../../lib/dashList";
@@ -153,9 +154,9 @@ describe("Plot details: the Symbol tab", () => {
   it("edits symbols, fill, edge, opacity, every-N and the text symbol", async () => {
     await openByDoubleClick(0);
     tab("Symbol");
-    expect(screen.getByLabelText("Symbol shape")).toBeDisabled();
+    expect(iconSelect("Symbol shape")).toBeDisabled();
     fireEvent.click(screen.getByText("Show symbols"));
-    select("Symbol shape", "square");
+    pickIcon("Symbol shape", "square");
     fireEvent.change(screen.getByLabelText("Symbol size"), { target: { value: "8" } });
     fireEvent.click(screen.getByRole("radio", { name: "Open symbol" }));
     fireEvent.change(screen.getByLabelText("Symbol edge color"), { target: { value: "#ff0000" } });
@@ -175,9 +176,11 @@ describe("Plot details: the Symbol tab", () => {
     await openByDoubleClick(0);
     tab("Symbol");
     fireEvent.click(screen.getByText("Show symbols"));
-    fireEvent.click(screen.getByRole("radio", { name: "Hexagon symbol" }));
-    expect(screen.getByLabelText("Symbol shape")).toHaveValue("hexagon");
-    expect(screen.getByRole("radio", { name: "Hexagon symbol" })).toHaveAttribute("aria-checked", "true");
+    pickIcon("Symbol shape", "hexagon");
+    expect(iconSelect("Symbol shape")).toHaveAttribute("data-value", "hexagon");
+    fireEvent.click(iconSelect("Symbol shape"));
+    expect(screen.getByRole("option", { name: "Hexagon" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(iconSelect("Symbol shape"), { key: "Escape" });
     apply();
     expect(styles()[0]).toMatchObject({ marker: true, markerKind: "hexagon", markerShape: "circle" });
     expect(buildExportStyles([0], styles())[0]).toMatchObject({ marker_kind: "hexagon", marker_shape: "circle" });
@@ -187,7 +190,7 @@ describe("Plot details: the Symbol tab", () => {
     useApp.setState({ seriesStyles: { 0: { marker: true, markerKind: "fivestar", markerShape: "star" } } });
     await openByDoubleClick(0);
     tab("Symbol");
-    select("Symbol shape", "square");
+    pickIcon("Symbol shape", "square");
     apply();
     expect(styles()[0]?.markerShape).toBe("square");
     expect(styles()[0]?.markerKind).toBeUndefined();
@@ -238,7 +241,7 @@ describe("Plot details: the Symbol tab", () => {
     tab("Symbol");
     expect(screen.getByLabelText("Symbol inside")).toBeDisabled();
     fireEvent.click(screen.getByText("Show symbols"));
-    select("Symbol shape", "square");
+    pickIcon("Symbol shape", "square");
     select("Symbol inside", "halfleft");
     fireEvent.change(screen.getByLabelText("Symbol jitter X"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText("Symbol jitter Y"), { target: { value: "40" } }); // refused: over 25 %
@@ -255,7 +258,7 @@ describe("Plot details: the Symbol tab", () => {
     tab("Symbol");
     expect(screen.getByLabelText("Symbol inside")).toBeDisabled();
     expect(screen.getByLabelText("Symbol inside")).toHaveAttribute("title", "Only a closed shape has an inside");
-    select("Symbol shape", "hexagon");
+    pickIcon("Symbol shape", "hexagon");
     expect(screen.getByLabelText("Symbol inside")).toBeEnabled();
     fireEvent.change(screen.getByLabelText("Symbol jitter X"), { target: { value: "" } });
     select("Symbol inside", "");
@@ -267,9 +270,8 @@ describe("Plot details: the Symbol tab", () => {
     useApp.setState({ autoSeriesStyles: true, seriesStyles: { 1: { marker: true } } });
     await openByDoubleClick(1);
     tab("Symbol");
-    const sel = screen.getByLabelText("Symbol shape") as HTMLSelectElement;
-    expect(sel.selectedOptions[0].textContent).toMatch(/square \(auto\)/);
-    select("Symbol shape", "square");
+    expect(iconSelect("Symbol shape")).toHaveTextContent(/square \(auto\)/);
+    pickIcon("Symbol shape", "square");
     apply();
     expect(styles()[1]?.markerShape).toBe("square");
   });
@@ -417,9 +419,9 @@ describe("Plot details: the Line tab's transparency and connect (plan item 55)",
 describe("Plot details: the dash list (plan item 55)", () => {
   it("picks one of Origin's kinds and a custom list, in one undo step, and the request carries the lengths", async () => {
     await openByDoubleClick(0);
-    select("Dash pattern", "dashdot");
+    pickIcon("Dash pattern", "dashdot");
     expect(screen.queryByLabelText("Dash lengths")).toBeNull();
-    select("Dash pattern", "custom");
+    pickIcon("Dash pattern", "custom");
     expect(screen.getByLabelText("Dash lengths")).toHaveValue("6 3"); // a visible start
     fireEvent.change(screen.getByLabelText("Dash lengths"), { target: { value: "6 2 1 2" } });
     fireEvent.change(screen.getByLabelText("Dash lengths"), { target: { value: "6 x" } }); // refused: keeps the last good list
@@ -436,16 +438,16 @@ describe("Plot details: the dash list (plan item 55)", () => {
     useApp.setState({ seriesStyles: { 0: { line: "custom", dash: [6, 2, 1, 2] } } });
     await openByDoubleClick(0);
     fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
-    select("Dash pattern", "shortdot");
-    select("Dash pattern", "custom");
+    pickIcon("Dash pattern", "shortdot");
+    pickIcon("Dash pattern", "custom");
     expect(screen.getByLabelText("Dash lengths")).toHaveValue("6 2 1 2");
   });
 
   it("the quick buttons and the list are one key: Dashed shows in the list", async () => {
     await openByDoubleClick(0);
     fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
-    expect(screen.getByLabelText("Dash pattern")).toHaveValue("dashed");
-    select("Dash pattern", "shortdot");
+    expect(iconSelect("Dash pattern")).toHaveAttribute("data-value", "dashed");
+    pickIcon("Dash pattern", "shortdot");
     expect(screen.getByRole("radio", { name: "Dashed" })).not.toBeChecked();
     apply();
     expect(styles()[0]).toMatchObject({ line: "shortdot" });
@@ -459,7 +461,7 @@ describe("Plot details: an imported dash keeps its name and Origin's lengths", (
   it("shows Dashed, follows a width change on screen and in the request, and any kind drops the marker", async () => {
     useApp.setState({ seriesStyles: { 0: imported } });
     await openByDoubleClick(0);
-    expect(screen.getByLabelText("Dash pattern")).toHaveValue("dashed");
+    expect(iconSelect("Dash pattern")).toHaveAttribute("data-value", "dashed");
     expect(screen.getByRole("radio", { name: "Dashed" })).toBeChecked();
     expect(screen.getByText("Origin's lengths")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Line width"), { target: { value: "4" } });
@@ -480,14 +482,14 @@ describe("Plot details: an imported dash keeps its name and Origin's lengths", (
   it("choosing a kind in the Dash list drops the marker, and a list is not offered the marker's text", async () => {
     useApp.setState({ seriesStyles: { 0: imported } });
     await openByDoubleClick(0);
-    select("Dash pattern", "custom");
+    pickIcon("Dash pattern", "custom");
     expect(screen.getByLabelText("Dash lengths")).toHaveValue("6 3"); // not "origin"
     apply();
     expect(styles()[0]).toMatchObject({ line: "custom", dash: [6, 3] });
     cleanup();
     useApp.setState({ seriesStyles: { 0: imported } });
     await openByDoubleClick(0);
-    select("Dash pattern", "shortdash");
+    pickIcon("Dash pattern", "shortdash");
     apply();
     expect(styles()[0]?.line).toBe("shortdash");
     expect(styles()[0]?.dash).toBeUndefined();

@@ -2,6 +2,7 @@
 // fill, pin; Apply keeps it open, OK closes, Cancel keeps what was applied, one undo step; an untouched popup writes nothing.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { pickIcon } from "../../../test/iconSelect";
 
 import { viewOverrides } from "../../../lib/figureViewOverrides";
 import type { Shape } from "../../../lib/types";
@@ -71,12 +72,12 @@ describe("Shape popup", () => {
   it("a head of another shape is stored with its end, the kind is line, the wire carries it, and undo takes it back", () => {
     open();
     tab("Heads");
-    fireEvent.change(screen.getByLabelText("Head shape"), { target: { value: "bar" } });
+    pickIcon("Head shape", "bar");
     expect(screen.getByLabelText("Length (pt)")).toBeDisabled(); // a bar has no length
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(shape()).toMatchObject({ kind: "line", look: { hd: "e", hk: "bar" } });
     expect(viewOverrides(st())!.shapes![0]).toMatchObject({ kind: "line", heads: "e", head_kind: "bar" });
-    fireEvent.change(screen.getByLabelText("Head shape"), { target: { value: "arrow" } });
+    pickIcon("Head shape", "arrow");
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(shape()).toMatchObject({ kind: "arrow" });
     expect(shape().look).toBeUndefined();
@@ -92,7 +93,7 @@ describe("Shape popup", () => {
     expect(screen.queryByRole("tab", { name: "Fill" })).toBeNull();
     tab("Heads");
     fireEvent.change(screen.getByLabelText("Arrow head"), { target: { value: "both" } });
-    fireEvent.change(screen.getByLabelText("Head shape"), { target: { value: "ci" } });
+    pickIcon("Head shape", "ci");
     tab("Position");
     fireEvent.change(screen.getByLabelText("Shape pinned to"), { target: { value: "page" } });
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
