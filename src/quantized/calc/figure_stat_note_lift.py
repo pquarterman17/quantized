@@ -28,16 +28,24 @@ def lifted_top(top: float, cap: float, size: float, gap: float) -> float:
     return max(top, cap + gap + CORNER_LINE_SPACING * size)
 
 
-def lifted_stack(tops: list[float], cap: float, sizes: list[float], gap: float) -> list[float]:
+def lifted_stack(
+    tops: list[float], cap: float, sizes: list[float], gap: float, others: list[float] | None = None
+) -> list[float]:
     """``lifted_top`` for letters stacked over one bar: they keep their order, the lowest clears
-    ``cap`` and each next one clears the one under it. Returned in the order given."""
+    ``cap``, each next one clears the one under it, and none crosses a line of ``others`` (a
+    bracket, the frame's top edge): a box a line would cross is lifted to sit over it. One unit,
+    y up; returned in the order given."""
     out = list(tops)
+    lines = sorted(o for o in (others or []) if o > cap)
     prev: float | None = None
     for i in sorted(range(len(tops)), key=lambda j: tops[j]):
         h = CORNER_LINE_SPACING * sizes[i]
-        need = cap + gap + h if prev is None else max(cap + gap + h, prev + h)
-        out[i] = max(tops[i], need)
-        prev = out[i]
+        t = max(tops[i], cap + gap + h, prev + h if prev is not None else -math.inf)
+        for o in lines:
+            if o < t and t - h < o + gap:
+                t = o + gap + h
+        out[i] = t
+        prev = t
     return out
 
 
@@ -48,24 +56,63 @@ def _cap_of(n: Mapping[str, Any]) -> float | None:
     return float(cap) if ok else None  # type: ignore[arg-type]
 
 
-def lift_clear_of_caps(fig: Any, ax: Any, notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """``notes`` with ``clear_cap`` / ``clear_at`` taken off and the ``y`` of a letter raised where
-    it must be (letters of one bar, ``clear_at``, are lifted as a stack)."""
-    k = 72.0 / fig.dpi  # display px to points
-    out = [{key: v for key, v in n.items() if key not in ("clear_cap", "clear_at")} for n in notes]
+def _lines_of(n: Mapping[str, Any]) -> list[float]:
+    over = n.get("clear_over")
+    if not isinstance(over, list):
+        return []
+    return [float(v) for v in over if isinstance(v, (int, float)) and math.isfinite(v)]
+
+
+def _lift(fig: Any, ax: Any, notes: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], float]:
+    """The notes lifted on the axes as they stand, and how far (points) the highest box rises
+    above the frame's top edge."""
+    k: float = 72.0 / fig.dpi  # display px to points
+    out = [{key: v for key, v in n.items() if key not in _KEYS} for n in notes]
     groups: dict[tuple[float, float], list[int]] = {}
     for i, n in enumerate(notes):
         cap = _cap_of(n)
         if cap is not None:
             groups.setdefault((cap, float(n.get("clear_at") or 0.0)), []).append(i)
+    ylim = ax.get_ylim()
+    frame_value = max(ylim)
+    rise = 0.0
     for (cap, _), idx in groups.items():
         xs = [float(notes[i].get("x") or 0.0) for i in idx]
-        ys = [float(notes[i]["y"]) for i in idx]
-        tops = [ax.transData.transform((x, y))[1] * k for x, y in zip(xs, ys, strict=True)]
-        base = ax.transData.transform((xs[0], cap))[1] * k
+        x0 = xs[0]
+
+        def up(v: float, x: float = x0) -> float:
+            return float(ax.transData.transform((x, v))[1]) * k
+
+        tops = [up(float(notes[i]["y"]), x) for x, i in zip(xs, idx, strict=True)]
+        lines = sorted({v for i in idx for v in _lines_of(notes[i])} | {frame_value})
         sizes = [float(notes[i].get("size") or mpl.rcParams["font.size"]) for i in idx]
-        lifted = lifted_stack(tops, base, sizes, CAP_GAP_PT)
+        lifted = lifted_stack(tops, up(cap), sizes, CAP_GAP_PT, [up(v) for v in lines])
         for i, x, t, to in zip(idx, xs, tops, lifted, strict=True):
+            rise = max(rise, to - up(frame_value, x))
             if to > t:
                 out[i]["y"] = float(ax.transData.inverted().transform((x, to / k))[1])
+    return out, rise
+
+
+_KEYS = ("clear_cap", "clear_at", "clear_over")
+_EDGE_PT = 2.0  # the room kept between a letter over the frame and the figure's edge
+
+
+def lift_clear_of_caps(fig: Any, ax: Any, notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``notes`` with the ``clear_*`` keys taken off and the ``y`` of a letter raised where it must
+    be (letters of one bar, ``clear_at``, are lifted as a stack; a box the frame's top edge or a
+    bracket would cross is lifted over it). A letter standing over the frame needs room in the top
+    margin: the axes' top is lowered by what the figure lacks, the axis range is left alone."""
+    if not any(_cap_of(n) is not None for n in notes):
+        return [{key: v for key, v in n.items() if key not in _KEYS} for n in notes]
+    out, rise = _lift(fig, ax, notes)
+    for _ in range(3):
+        pos = ax.get_position()
+        room = (1.0 - pos.y1) * fig.get_figheight() * 72.0
+        short = rise + _EDGE_PT - room
+        if short <= 0.5:
+            break
+        cut = min(short / (fig.get_figheight() * 72.0), pos.height * 0.5)
+        ax.set_position((pos.x0, pos.y0, pos.width, pos.height - cut))
+        out, rise = _lift(fig, ax, notes)
     return out

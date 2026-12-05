@@ -54,7 +54,7 @@ export function withBarLegendObjects(draw: StatDrawData, annotations: readonly A
       return { x: Math.min(...px), y: Math.min(...py), x2: Math.max(...px), y2: Math.max(...py) };
     }),
   ];
-  return objects.length ? { ...draw, legendObjects: objects } : draw;
+  return objects.length ? { ...draw, legendObjects: objects, letterSrc: { notes, marks } } : draw;
 }
 
 type Weighted = Obstacle & { cost: number };

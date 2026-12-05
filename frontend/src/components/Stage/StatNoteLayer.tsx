@@ -14,7 +14,7 @@ import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
 import { mountNoteHost } from "./statNoteHost";
-import { barCaps, barOver, liftLetters } from "./statNoteClearCap";
+import { barCaps, barOver, liftLetters, linesOver } from "./statNoteClearCap";
 import { inkedNote, inkedShape } from "./statNoteInk";
 import { useAnnotationEdit } from "./useAnnotationEdit";
 import { useShapeEdit } from "./useShapeEdit";
@@ -137,7 +137,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     const inkC = cssVar("--text", "#e6e6e6");
     const inked = notes.drawn.map((n0) => { const n = inkedNote(n0, theme === "dark", inkC); return { n, size: n.size ?? noteSizePx(n, frame.title) }; });
     const over = inked.map(({ n, size }) => (size ? barOver(n, caps) : null));
-    const ys = liftLetters(frame, inked.flatMap(({ n, size }, i) => (over[i] ? [{ y: n.y, bar: over[i]!, sizePx: size! }] : [])));
+    const { ys } = liftLetters(frame, inked.flatMap(({ n, size }, i) => (over[i] ? [{ y: n.y, bar: over[i]!, sizePx: size!, others: linesOver(n, caps, over[i]!) }] : [])), frame.yVal(frame.rect.y));
     let k = 0;
     const lifted = inked.map(({ n, size }, i) => ({ n: over[i] ? { ...n, y: ys[k++]! } : n, size }));
     const mount = mountNoteHost({

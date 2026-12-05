@@ -12,7 +12,7 @@ import type { StatDrawData } from "./statRender";
 
 const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../tests/fixtures/wire/stat_note_lift.json"), "utf-8")) as {
   gap_pt: number;
-  stacks: { name: string; h: number; lo: number; hi: number; cap: number; size: number; y: number[]; expect: number[] }[];
+  stacks: { name: string; h: number; lo: number; hi: number; cap: number; size: number; y: number[]; others?: number[]; expect: number[]; rise?: number }[];
   cases: { name: string; h: number; lo: number; hi: number; cap: number; y: number; size: number; expect: number }[];
 };
 
@@ -36,19 +36,21 @@ describe("a letter over a bar clears its cap", () => {
       const k = 4 / 3;
       const frame = { yPx: (v: number) => (c.h - (v - c.lo) * perUnit) * k, yVal: (px: number) => c.lo + (c.h - px / k) / perUnit };
       const bar = { lo: 0, hi: 3, top: c.cap };
-      expect(liftLetters(frame, [{ y: c.y, bar, sizePx: c.size * k }])[0], c.name).toBeCloseTo(c.expect, 6);
+      expect(liftLetters(frame, [{ y: c.y, bar, sizePx: c.size * k, others: [] }], c.hi).ys[0], c.name).toBeCloseTo(c.expect, 6);
     }
   });
 
-  it("keeps letters stacked over one bar apart, as the export does", () => {
+  it("keeps letters stacked over one bar apart, over a bracket and below the frame's edge, as the export does", () => {
     for (const c of FIX.stacks) {
       const perUnit = c.h / (c.hi - c.lo);
-      const up = liftedStack(c.y.map((y) => y * perUnit), c.cap * perUnit, c.y.map(() => c.size), FIX.gap_pt);
-      up.forEach((t, i) => expect(t / perUnit, c.name).toBeCloseTo(c.expect[i]!, 6));
       const k = 4 / 3;
       const frame = { yPx: (v: number) => (c.h - (v - c.lo) * perUnit) * k, yVal: (px: number) => c.lo + (c.h - px / k) / perUnit };
       const bar = { lo: 0, hi: 3, top: c.cap };
-      liftLetters(frame, c.y.map((y) => ({ y, bar, sizePx: c.size * k }))).forEach((y, i) => expect(y, c.name).toBeCloseTo(c.expect[i]!, 6));
+      const out = liftLetters(frame, c.y.map((y) => ({ y, bar, sizePx: c.size * k, others: c.others ?? [] })), c.hi);
+      out.ys.forEach((y, i) => expect(y, c.name).toBeCloseTo(c.expect[i]!, 6));
+      expect(out.rise / k, c.name).toBeCloseTo(c.rise ?? 0, 6);
+      const up = liftedStack(c.y.map((y) => y * perUnit), c.cap * perUnit, c.y.map(() => c.size), FIX.gap_pt, [...(c.others ?? []), c.hi].map((v) => v * perUnit));
+      up.forEach((v, i) => expect(v / perUnit, c.name).toBeCloseTo(c.expect[i]!, 6));
     }
   });
 
@@ -59,10 +61,12 @@ describe("a letter over a bar clears its cap", () => {
       const frame = { yPx: (v: number) => (h - v * perUnit) * k, yVal: (px: number) => h / perUnit - px / k / perUnit };
       const bar = { lo: 0, hi: 3, top: 20 };
       const sizePx = 8 * k;
-      const ys = liftLetters(frame, [24, 22, 26].map((y) => ({ y, bar, sizePx })));
+      const ys = liftLetters(frame, [24, 22, 26].map((y) => ({ y, bar, sizePx, others: [] })), 40).ys;
       const boxes = ys.map((y) => [-frame.yPx(y) - 1.3 * sizePx, -frame.yPx(y)] as const).sort((a, b) => a[0] - b[0]);
       boxes.forEach((b, i) => { if (i) expect(b[0], `h=${h}`).toBeGreaterThanOrEqual(boxes[i - 1]![1] - 1e-6); });
       expect(boxes[0]![0]).toBeGreaterThanOrEqual(-frame.yPx(20) + 4 - 1e-6); // the lowest clears the cap by the gap
+      const edge = -frame.yPx(40); // no box crosses the frame's top edge: each is wholly under it or wholly over it
+      boxes.forEach((b) => expect(b[1] <= edge + 1e-6 || b[0] >= edge + 4 - 1e-6, `h=${h} frame`).toBe(true));
     }
   });
 

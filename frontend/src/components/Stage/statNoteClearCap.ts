@@ -25,15 +25,18 @@ const MAX_LETTER_CHARS = 8;
 export const liftedTop = (top: number, cap: number, size: number, gap: number): number => Math.max(top, cap + gap + NOTE_LINE * size);
 
 /** Letters stacked over one bar (Origin writes "b" above "A") keep their order and stay apart: the lowest clears the cap, each next one clears the
- *  one under it. `tops` and `sizes` in one unit, y up; the lifted tops come back in the order given. */
-export function liftedStack(tops: readonly number[], cap: number, sizes: readonly number[], gap: number): number[] {
+ *  one under it, and none of them crosses `others` (lines of the plot over the same bar: a bracket, the frame's top edge): a box a line would cross
+ *  is lifted to sit over that line, by the gap. `tops`, `sizes`, `cap` and `others` in one unit, y up; the lifted tops come back in the order given. */
+export function liftedStack(tops: readonly number[], cap: number, sizes: readonly number[], gap: number, others: readonly number[] = []): number[] {
   const out = [...tops];
+  const lines = others.filter((o) => o > cap).sort((x, y) => x - y);
   let prev: number | null = null;
   [...tops.keys()].sort((a, b) => tops[a]! - tops[b]!).forEach((i) => {
     const h = NOTE_LINE * sizes[i]!;
-    const need = Math.max(cap + gap + h, prev === null ? -Infinity : prev + h);
-    out[i] = Math.max(tops[i]!, need);
-    prev = out[i]!;
+    let t = Math.max(tops[i]!, cap + gap + h, prev === null ? -Infinity : prev + h);
+    for (const o of lines) if (o < t && t - h < o + gap) t = o + gap + h;
+    out[i] = t;
+    prev = t;
   });
   return out;
 }
@@ -96,22 +99,31 @@ export function barOver(a: LetterLike, caps: readonly BarCap[]): BarCap | null {
   return caps.filter((c) => a.x >= c.lo && a.x <= c.hi && a.y >= c.top).reduce<BarCap | null>((best, c) => (!best || c.top > best.top ? c : best), null);
 }
 
+/** What a letter must clear on its way up: the lines (bracket, other caps) over the same x above the bar it stands on. */
+export function linesOver(a: Pick<Annotation, "x">, caps: readonly BarCap[], bar: BarCap): number[] {
+  return caps.filter((c) => c !== bar && a.x >= c.lo && a.x <= c.hi && c.top > bar.top).map((c) => c.top);
+}
+
 /** The map of the plot the note stands on (`NoteFrame`'s y). */
 interface YMap {
   yPx: (v: number) => number;
   yVal: (px: number) => number;
 }
 
-/** The data y of each letter after the lift, in the order given: `at` is the letter's bar (letters over one bar are lifted as a stack). The
- *  screen's unit is px, the gap CAP_GAP_PT at 4/3 px a point. `sizePx` is the font px of each. */
-export function liftLetters(frame: YMap, items: readonly { y: number; bar: BarCap; sizePx: number }[]): number[] {
-  const out = items.map((i) => i.y);
+/** The data y of each letter after the lift, in the order given, and how far the highest box rises above the frame's top edge (px, 0 when none does:
+ *  the layout then makes the top margin that much taller). `at` is the letter's bar (letters over one bar are lifted as a stack), `others` the value of
+ *  every line it must clear, `top` the value at the frame's top edge. The screen's unit is px, the gap CAP_GAP_PT at 4/3 px a point. */
+export function liftLetters(frame: YMap, items: readonly { y: number; bar: BarCap; sizePx: number; others: readonly number[] }[], top: number): { ys: number[]; rise: number } {
+  const ys = items.map((i) => i.y);
   const groups = new Map<BarCap, number[]>();
   items.forEach((it, i) => groups.set(it.bar, [...(groups.get(it.bar) ?? []), i]));
+  const ceiling = -frame.yPx(top);
+  let rise = 0;
   for (const [bar, idx] of groups) {
     const tops = idx.map((i) => -frame.yPx(items[i]!.y)); // px with y up
-    const to = liftedStack(tops, -frame.yPx(bar.top), idx.map((i) => items[i]!.sizePx), (CAP_GAP_PT * 4) / 3);
-    idx.forEach((i, k) => { if (to[k]! > tops[k]!) out[i] = frame.yVal(-to[k]!); });
+    const lines = [...new Set(idx.flatMap((i) => items[i]!.others)), top].map((v) => -frame.yPx(v));
+    const to = liftedStack(tops, -frame.yPx(bar.top), idx.map((i) => items[i]!.sizePx), (CAP_GAP_PT * 4) / 3, lines);
+    idx.forEach((i, k) => { if (to[k]! > tops[k]!) ys[i] = frame.yVal(-to[k]!); rise = Math.max(rise, to[k]! - ceiling); });
   }
-  return out;
+  return { ys, rise };
 }
