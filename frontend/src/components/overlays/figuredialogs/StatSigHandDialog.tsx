@@ -15,6 +15,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import { fontNote, fontOptions } from "../../workshops/figurebuilder/TypographyPanel";
 import ApplyButtons from "./ApplyButtons";
 import { Num, rowStyle, Well } from "./StatBoxFields";
+import DialogSubject from "./DialogSubject";
 
 type Draft = Pick<HandBracket, "text" | "family" | "size" | "bold" | "color" | "lineWidth" | "tip">;
 const pick = (h: HandBracket): Draft => ({ text: h.text, family: h.family, size: h.size, bold: h.bold, color: h.color, lineWidth: h.lineWidth, tip: h.tip });
@@ -41,7 +42,7 @@ export default function StatSigHandDialog({ mode, id, onClose }: { mode: HandMod
   const note = fontNote(fonts, draft.family);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 420 }}>
-      <div className="qzk-ds-meta">{`Between "${saved.a}" and "${saved.b}"`}</div>
+      <DialogSubject kind="Bracket" name={`${saved.a} – ${saved.b}`} />
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 92 }}>Text</span>
         <input aria-label="Bracket text" className="qz-input" maxLength={MAX_HAND_TEXT} value={draft.text} style={{ width: 200 }} onChange={(e) => set({ text: e.target.value })} />

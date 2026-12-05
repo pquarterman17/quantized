@@ -13,6 +13,7 @@ import ApplyButtons from "./ApplyButtons";
 import ColorField from "./ColorField";
 import PopupTabs from "./PopupTabs";
 import { draftFromRefLine, refLinePatch, type RefDash, type RefLineDraft } from "./refline/refLineDraft";
+import DialogSubject from "./DialogSubject";
 
 const TABS = ["Line", "Label"] as const;
 const row = { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
@@ -36,7 +37,7 @@ export default function RefLineDialog({ id, onClose }: { id: string; onClose: ()
   const noLabel = draft.label.trim() === "" && !draft.showValue;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 380 }}>
-      <div className="qzk-ds-meta">{line.axis.toUpperCase()} = {line.value}</div>
+      <DialogSubject name={`${line.axis.toUpperCase()} = ${line.value}`} />
       <PopupTabs tabs={TABS} tab={tab} onTab={setTab} label="Reference line settings" idPrefix="refline" />
       <div role="tabpanel" id="refline-panel" aria-labelledby={`refline-tab-${tab}`} style={{ minHeight: 170 }}>
         {tab === "Line" && (

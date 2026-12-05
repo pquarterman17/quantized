@@ -17,6 +17,7 @@ import LineTab from "./curve/LineTab";
 import SymbolTab from "./curve/SymbolTab";
 import type { CurveContext } from "./curve/useCurveContext";
 import { usePanelScope } from "./usePanelScope";
+import DialogSubject from "./DialogSubject";
 
 const OFF = ["Error bars", "Fill and bars", "Marks", "Labels", "Rows"] as const;
 const WHY = "Belongs to the imported layer: not editable on a panel of an imported page.";
@@ -45,7 +46,7 @@ export default function PanelCurveStyleDialog({ channel, panel, onClose }: { cha
   const props = { channel, style, setSeriesStyle, ctx: curve };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 360 }}>
-      <div className="qzk-ds-meta">{`Panel ${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""} · ${name || label}`}</div>
+      <DialogSubject kind="Curve" name={`${name || label} (panel ${ctx.index + 1}${ctx.sheet ? `, “${ctx.sheet}”` : ""})`} />
       <PopupTabs tabs={TABS} tab={tab} onTab={(t) => setTab(t as "Line" | "Symbol")} label="Curve settings" idPrefix="panelcurve" disabled={OFF_WHY} />
       <div role="tabpanel" id="panelcurve-panel" aria-labelledby={`panelcurve-tab-${tab}`} style={{ minHeight: 160 }}>
         {own.length > 0 && <div className="qzk-helptext" role="note">{`Set on this panel: ${own.filter((k) => k === "name" || (PANEL_STYLE_KEYS as readonly string[]).includes(k)).join(", ")}.`}</div>}

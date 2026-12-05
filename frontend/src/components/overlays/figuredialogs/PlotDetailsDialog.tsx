@@ -29,6 +29,7 @@ import { useCurveDraft } from "./curve/useCurveDraft";
 import ApplyButtons from "./ApplyButtons";
 import PopupTabs from "./PopupTabs";
 import { useApplySession } from "../../../lib/useApplySession";
+import DialogSubject from "./DialogSubject";
 
 const TABS = ["Line", "Symbol", "Error bars", "Fill and bars", "Marks", "Labels", "Vectors", "Offset", "Rows"] as const;
 type Tab = (typeof TABS)[number];
@@ -60,7 +61,7 @@ export default function PlotDetailsDialog({ channel, onClose }: { channel: numbe
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 360 }}>
-      <div className="qzk-ds-meta">{name}</div>
+      <DialogSubject kind="Curve" name={name} />
       <PopupTabs tabs={TABS} tab={tab} onTab={setTab} label="Curve settings" idPrefix="plot-details" />
       <div ref={panel} role="tabpanel" id="plot-details-panel" aria-labelledby={`plot-details-tab-${tab}`} style={{ minHeight: 160 }}>
         {tab === "Line" && <LineTab {...props} />}

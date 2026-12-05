@@ -19,6 +19,7 @@ import MapColoursTab from "./MapColoursTab";
 import MapLevelsTab from "./MapLevelsTab";
 import { draftOf, storeOf, type ColourDraft } from "./mapColourDraft";
 import { applyMapLook } from "../../../store/mapLookApply";
+import DialogSubject from "./DialogSubject";
 
 const TABS = ["Colours", "Levels and lines", "Colour bar"] as const;
 
@@ -48,7 +49,7 @@ export default function MapColourDialog({ datasetId, windowId, onClose }: { data
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 380 }}>
-      <div className="qzk-ds-meta">{name}</div>
+      <DialogSubject kind="Dataset" name={name} />
       <PopupTabs tabs={TABS} tab={tab} onTab={setTab} label="Colour map settings" idPrefix="mapcolour" />
       <div role="tabpanel" id="mapcolour-panel" aria-labelledby={`mapcolour-tab-${tab}`} style={{ minHeight: 220 }}>
         {tab === "Colours" && <MapColoursTab draft={draft} patch={patch} colormap={view.colormap} pageStops={pageStops} on3d={view.view3d !== undefined} />}

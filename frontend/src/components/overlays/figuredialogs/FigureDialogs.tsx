@@ -25,6 +25,7 @@ import ShapeDialog from "./ShapeDialog";
 import RefLineDialog from "./RefLineDialog";
 import RegionShadeDialog from "./RegionShadeDialog";
 import { FooterSlot } from "./ApplyButtons";
+import { SubjectSlot } from "./DialogSubject";
 import PanelsDialog from "./PanelsDialog";
 import PieDialog from "./PieDialog";
 import PointFormatDialog from "./PointFormatDialog";
@@ -83,6 +84,7 @@ export default function FigureDialogs() {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const [footer, setFooter] = useState<HTMLElement | null>(null);
+  const [subject, setSubject] = useState<HTMLElement | null>(null);
   const layers = useApp((s) => s.layers);
   const guard = useDiscardGuard(open, close);
   useEscapeSurface("modal", () => { close(); return true; }, open !== null);
@@ -106,7 +108,8 @@ export default function FigureDialogs() {
       >
         {/* The title stays on top, the fields scroll, and the OK / Cancel / Apply footer stays below them (the buttons are portaled into it),
             so a tall popup in a small window never hides its buttons; the "Discard your changes?" bar sits under the footer. */}
-        <h2 id={titleId} style={{ flex: "0 0 auto" }}>{title}</h2>
+        <h2 style={{ flex: "0 0 auto" }}><span id={titleId} style={{ flex: "0 0 auto" }}>{title}</span><span ref={setSubject} className="qz-dialog-subject" /></h2>
+        <SubjectSlot.Provider value={subject}>
         <FooterSlot.Provider value={footer}>
         <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }} data-testid="figure-dialog-body">
         <AppliedContext.Provider value={guard.markApplied}>
@@ -142,6 +145,7 @@ export default function FigureDialogs() {
         </AppliedContext.Provider>
         </div>
         </FooterSlot.Provider>
+        </SubjectSlot.Provider>
         <div ref={setFooter} data-dialog-footer style={{ flex: "0 0 auto", display: "flex", justifyContent: "flex-end" }} />
         {guard.asking && <DiscardBar onKeep={guard.keepEditing} onDiscard={close} />}
       </div>

@@ -815,3 +815,8 @@
 .qz-iconsel-opt.active { background: var(--accent-soft); color: var(--accent-text); }
 .qz-iconsel-opt.active .qz-iconsel-pic { color: var(--accent-text); }
 .qz-iconsel-opt.chosen .qz-iconsel-name { font-weight: 600; }
+
+/* The popup's title row carries the edited object's name; a long name is cut with an ellipsis. */
+.qz-dialog h2 { display: flex; gap: 6px; min-width: 0; }
+.qz-dialog-subject { display: flex; flex: 1 1 auto; min-width: 0; font-weight: 400; color: var(--text-dim); }
+.qz-dialog-subject-in { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

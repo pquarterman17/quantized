@@ -52,6 +52,7 @@ import { APPLY_TO, applyTargets, type ApplyTo } from "../../../lib/panelApplyTo"
 import { usePanelScope } from "./usePanelScope";
 import PanelLinkRow from "./PanelLinkRow";
 import { linkDraftOf, linkErrors, linkedRange, type LinkDrafts } from "../../../lib/panelLinkEdit";
+import DialogSubject from "./DialogSubject";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 const SECTIONS = ["scale", "lines", "labels"] as const;
@@ -223,7 +224,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 360 }}>
       <div style={{ position: "sticky", top: 0, zIndex: 1, background: "var(--surface-1)", display: "flex", flexDirection: "column", gap: 6 }}>
-      {ctx && <div className="qzk-ds-meta">{`Panel ${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""}${ctx.own ? " · has settings of its own" : ""}`}</div>}
+      {ctx && <DialogSubject kind="Panel" name={`${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""}${ctx.own ? " · has settings of its own" : ""}`} />}
       <SegmentedControl
         className="qz-seg-fit"
         aria-label="Axis"
