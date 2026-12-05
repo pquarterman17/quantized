@@ -5,7 +5,7 @@
 import { placeIssue, samePlace, type PlaceRect } from "../lib/panelPlace";
 import type { PanelView } from "../lib/panelViews";
 import { useFigureDialog } from "./figureDialogs";
-import { setPanelView } from "./panelViewSet";
+import { setPanelView, setPanelViews } from "./panelViewSet";
 import { useApp } from "./useApp";
 
 /** The mode's switch, `useFigureDialog().arrange` (see there); `leaveArrange` ends it. */
@@ -33,4 +33,22 @@ export function clearPanelPlace(key: string): boolean {
   const { place: _old, ...rest } = held;
   void _old;
   return setPanelView(key, Object.keys(rest).length ? rest : undefined, "reset panel place").ok;
+}
+
+/** Put several panels at their places as ONE undo step ("Arrange panels in a grid"); a place equal to its `base` is no override.
+ *  Nothing is changed when any place is not valid. */
+export function setPanelPlaces(items: readonly { key: string; rect: PlaceRect; base: PlaceRect | undefined }[], label: string): { ok: true } | { ok: false; reason: string } {
+  for (const it of items) {
+    const issue = placeIssue(it.rect);
+    if (issue) return { ok: false, reason: issue };
+  }
+  const held = useApp.getState().panelViews ?? {};
+  const entries: Record<string, PanelView | undefined> = {};
+  for (const { key, rect, base } of items) {
+    const { place: _old, ...rest } = (held[key] ?? {}) as PanelView;
+    void _old;
+    const next: PanelView = base && samePlace(rect, base) ? rest : { ...rest, place: rect };
+    entries[key] = Object.keys(next).length ? next : undefined;
+  }
+  return setPanelViews(entries, label);
 }
