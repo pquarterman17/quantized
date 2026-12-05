@@ -126,8 +126,8 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
   // a bracket stacked over another clears that one's label and its own tips. An untouched look keeps the shares above.
   const textH = look?.size === undefined ? TEXT * s : Math.max(TEXT * s, ((look.size * SIG_LINE_EM) / SIG_REFERENCE_AXIS_PT) * s);
   const step = look?.size === undefined && look?.tip === undefined ? STEP * s : Math.max(STEP * s, textH + tick + 0.01 * s);
-  // a bar's "n=" caption stands above its error bar: a chosen look leaves it room, so the tips and letters do not land on it
-  const caption = d.mode === "bar" && d.showN !== false && look && (look.gap !== undefined || look.tip !== undefined || look.size !== undefined) ? 0.05 * s : 0;
+  // a bar's "n=" caption stands above its error bar: every look leaves it room, so the tips and letters do not land on it
+  const caption = d.mode === "bar" && d.showN !== false ? 0.05 * s : 0;
   const bracketGap = Math.max(gap, tick) + caption;
   const brackets: ComparisonMarks["brackets"] = [];
   const letters: ComparisonMarks["letters"] = [];
