@@ -41,6 +41,7 @@ import PlotTypeGallery from "./PlotTypeGallery";
 import StatBarDialog from "./StatBarDialog";
 import StatBoxDialog from "./StatBoxDialog";
 import StatSigDialog from "./StatSigDialog";
+import StatSigHandDialog from "./StatSigHandDialog";
 import { StatPairedDialog, StatStripDialog, StatViolinDialog } from "./StatModeDialogs";
 
 const LAYER_TITLES = { inset: "Inset graph", image: "Image", table: "Table" } as const;
@@ -68,6 +69,7 @@ const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, s
   statStrip: "Strip look",
   statPaired: "Paired plot look",
   statSig: "Significance marks",
+  statSigHand: "Significance bracket",
   colorMap: "Colour map",
   pointFormat: "Format point",
   pie: "Pie chart",
@@ -126,6 +128,7 @@ export default function FigureDialogs() {
           : open.kind === "statViolin" ? <StatViolinDialog key={open.label} label={open.label} onClose={close} />
           : open.kind === "statStrip" ? <StatStripDialog key={open.label} label={open.label} onClose={close} />
           : open.kind === "statSig" ? <StatSigDialog mode={open.mode} onClose={close} />
+          : open.kind === "statSigHand" ? <StatSigHandDialog key={open.id} mode={open.mode} id={open.id} onClose={close} />
           : open.kind === "statPaired" ? <StatPairedDialog onClose={close} />
           : open.kind === "statBox" ? <StatBoxDialog key={open.label} label={open.label} onClose={close} />
           : open.kind === "polar" ? <PolarDialog part={open.part} onClose={close} />

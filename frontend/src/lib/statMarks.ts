@@ -69,6 +69,8 @@ export interface ResolvedStatMarks {
   boxRule?: BoxRule;
   /** The look of the significance brackets, stars and letters (`lib/sigLook`); absent = as drawn before. */
   sigLook?: SigLook;
+  /** Brackets placed by hand, as saved (`lib/sigHand.cleanSigHand` validates where read). */
+  sigHand?: unknown;
 }
 
 /** Characters per line when category labels wrap (screen and export). With
@@ -156,6 +158,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     ...(mode === "box" ? boxLookField(marks.seriesLooks) : mode === "bar" ? lookField(marks.seriesLooks) : mode === "violin" || mode === "strip" || mode === "paired" ? modeLookField(marks.seriesLooks) : {}),
     ...boxRuleField(marks.boxRule),
     ...sigLookField(mode, marks.sigLook),
+    ...(marks.sigHand && (mode === "box" || mode === "violin" || mode === "strip" || mode === "bar") ? { sigHand: marks.sigHand } : {}),
   };
 }
 

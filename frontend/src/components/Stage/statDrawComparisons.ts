@@ -40,12 +40,18 @@ export function drawComparisons(
   ctx.font = sigFont((rect.t ?? LEGACY_TEXT).legend, look);
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
+  const plainPx = (rect.t ?? LEGACY_TEXT).legend;
   for (const b of c.brackets) {
     if (!slots[b.a] || !slots[b.b]) continue;
     const x1 = sx(b.a);
     const x2 = sx(b.b);
     const y = vy(b.y);
-    const yt = vy(b.y - c.tick);
+    const yt = vy(b.y - (b.tick ?? c.tick));
+    if (b.look) { // a bracket placed by hand with a look of its own (`lib/sigHand`)
+      ctx.strokeStyle = ctx.fillStyle = b.look.color ?? ink;
+      ctx.lineWidth = b.look.line_width ?? 1;
+      ctx.font = sigFont(plainPx, b.look);
+    }
     ctx.beginPath();
     ctx.moveTo(x1, yt);
     ctx.lineTo(x1, y);
@@ -53,6 +59,11 @@ export function drawComparisons(
     ctx.lineTo(x2, yt);
     ctx.stroke();
     ctx.fillText(b.label, (x1 + x2) / 2, y - 1);
+    if (b.look) { // back to the marks' own look for the next bracket
+      ctx.strokeStyle = ctx.fillStyle = color;
+      ctx.lineWidth = look?.line_width ?? 1;
+      ctx.font = sigFont(plainPx, look);
+    }
   }
   for (const l of c.letters) {
     if (slots[l.slot]) ctx.fillText(l.text, sx(l.slot), vy(l.y));
