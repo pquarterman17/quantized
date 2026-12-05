@@ -14,6 +14,7 @@ import types
 from typing import Any
 
 import numpy as np
+from matplotlib import patheffects
 
 __all__ = ["MAX_MOVE_PT", "register_edge_line"]
 
@@ -120,7 +121,6 @@ def _restore(axis: Any, base: float) -> None:
 
 def _outline(ax: Any, axis: Any) -> None:
     """Numbers over the symbols, with a thin outline in the paper colour."""
-    from matplotlib import patheffects
 
     paper = ax.figure.get_facecolor()
     effect = patheffects.withStroke(linewidth=_OUTLINE_PT, foreground=paper)

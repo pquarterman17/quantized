@@ -14,6 +14,7 @@ import types
 from typing import Any
 
 import numpy as np
+from matplotlib.transforms import Bbox
 
 from quantized.calc.figure_edge_clear import register_edge_line
 
@@ -38,7 +39,6 @@ def whole_at_frame(line: Any) -> None:
         if ax is None or marker_size <= 0 or line.get_clip_box() is None or not line.get_visible():
             original(renderer)
             return
-        from matplotlib.transforms import Bbox
 
         scale = line.figure.dpi / 72.0
         pad = (marker_size / 2.0 + float(line.get_markeredgewidth() or 0)) * scale + 1.0
