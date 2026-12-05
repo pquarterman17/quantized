@@ -120,7 +120,7 @@ describe("Violin look popup", () => {
 
 describe("the label row under the axis (S22) from the violin and strip popups", () => {
   const ds = { id: "d1", name: "d", data: { time: [0, 1], values: [[1, 2], [3, 4]], labels: ["a", "b"], units: ["mV", "A"], metadata: {} } };
-  it.each([["statViolin", "Violin look"], ["statStrip", "Strip look"]] as const)("%s: the rule and the look are ONE undo step", (kind) => {
+  it.each(["statViolin", "statStrip"] as const)("%s: the rule and the look are ONE undo step", (kind) => {
     useApp.setState({ datasets: [ds], activeId: "d1" } as never);
     useFigureDialog.setState({ open: { kind, label: "A" } });
     render(<FigureDialogs />);

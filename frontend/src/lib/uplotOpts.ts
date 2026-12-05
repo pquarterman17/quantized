@@ -241,6 +241,15 @@ function dateTickFormatter(
  *  `fixed`/`sci`/`eng` each floor their configured `digits` at what the
  *  tick increment (`splitsIncrement`) needs — not sci/eng on log decades, whose
  *  mantissa is always 1 — so a dense axis never repeats a label. */
+/** A right axis stands beside the X axis' last number: that number (monospace) is padded with as many no-break spaces as it has
+ *  characters, which turns it inward (its right edge lands on the plot's edge) instead of touching the right axis' first number. */
+export function turnEndIn(f: TickValues): TickValues {
+  return (u, sp, ...rest) => {
+    const max = u.scales.x.max ?? NaN;
+    return f(u, sp, ...rest).map((t, i) => (typeof t === "string" && t.length > 1 && sp[i]! >= max - 1e-9 * (Math.abs(max) + 1) ? t + " ".repeat(t.length) : t));
+  };
+}
+
 /** A date / time / datetime tick mode (`TickMode`). */
 const isDateMode = (mode?: string): mode is "date" | "time" | "datetime" => /date|time/.test(mode ?? "");
 
@@ -1062,7 +1071,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       // Blank uPlot's own draw only when the plugin draws this title (rich or
       // moved); the labelSize band stays reserved either way.
       label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), // a hidden title gives its band to the plot (null keeps the panels' blank band)
-      ...(xValues ? { values: xValues } : {}),
+      ...(xValues ? { values: hasY2 && !xCat ? turnEndIn(xValues) : xValues } : {}),
       ...(xSplits ? { splits: xSplits } : {}),
       ...(xScale === "log" ? { filter: logMajorTickFilter } : {}),
       ...(xCat && "px" in xCat ? { font: `${xCat.px}px ${monoFamily}` } : {}),
