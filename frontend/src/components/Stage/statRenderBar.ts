@@ -16,7 +16,7 @@
 //     `statBarMarks`' and the export draws them identically.
 
 import type { BarSeriesStat } from "../../lib/barlayout";
-import { BAR_CAP, barGeometry } from "../../lib/barGeometry";
+import { BAR_CAP, barGeometry, barRule } from "../../lib/barGeometry";
 import { stackedSegments, stackedTotal } from "../../lib/barMatrix";
 import { barCountAnchor } from "../../lib/groupAxis";
 import { categorySlots } from "../../lib/statstage";
@@ -97,8 +97,9 @@ export function drawBar(
   const domain = d.view?.y ?? axisDomain("y", barDomain(d, m), barDrawn(d, m));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const slots = categorySlots(groups.length);
-  const boxes = barGeometry(nSeries, false);
-  const stackBar = barGeometry(nSeries, true)[0]!;
+  const rule = barRule(m);
+  const boxes = barGeometry(nSeries, false, rule);
+  const stackBar = barGeometry(nSeries, true, rule)[0]!;
   drawCategoryAxis(ctx, rect, slots, groups.map((g) => g.label), d.groupLabel, ink, muted, axisStyleOf(d));
   const empty = groups.flatMap((g, i) => (g.series.every((s) => s.n === 0) ? [i] : []));
   drawEmptySlotMarkers(ctx, rect, slots, empty, muted);

@@ -9657,6 +9657,10 @@ export interface components {
         /** CategoricalFigureRequest */
         CategoricalFigureRequest: {
             axis_style?: components["schemas"]["CategoryAxisStyle"] | null;
+            /** Bar Gap */
+            bar_gap?: number | null;
+            /** Bar Width */
+            bar_width?: number | null;
             /** Caveat */
             caveat?: string | null;
             /** Color Levels */

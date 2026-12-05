@@ -30,6 +30,7 @@ import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
 import { normalizeBoxLooks, type BoxLooks } from "./boxLook";
 import { cleanSigLook, type SigLook } from "./sigLook";
 import { bracketPairs } from "./tierBrackets";
+import { barRuleFields } from "./barGeometry";
 
 export type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 
@@ -47,6 +48,9 @@ export interface ResolvedStatMarks {
   tierBrackets?: true;
   /** The confidence of the CI error bar, percent (present only when not 95). */
   ciLevel?: number;
+  /** Bar chart width and gap, percent (present only when not the defaults 80 and 15). */
+  barWidth?: number;
+  barGap?: number;
   comparisons: ComparisonDisplay;
   compareMethod: ComparisonMethod;
   /** Dunnett's control group label; null = the first group. */
@@ -131,6 +135,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     labelWrap: marks.labelWrap ?? false,
     ...(marks.tierBrackets ? { tierBrackets: true as const } : {}),
     ...(marks.ciLevel !== undefined && marks.ciLevel !== 95 ? { ciLevel: marks.ciLevel } : {}),
+    ...(mode === "bar" ? barRuleFields(marks) : {}),
     comparisons: marks.comparisons ?? "off",
     compareMethod: marks.compareMethod ?? "tukey",
     compareControl: marks.compareControl ?? null,

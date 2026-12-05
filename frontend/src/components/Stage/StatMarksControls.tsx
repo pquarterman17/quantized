@@ -22,7 +22,9 @@
 //              a raw value has no place inside a stack);
 //   * all    — label rotation and wrapping.
 
+import StatBarGeometry from "./StatBarGeometry";
 import StatCiLevel from "./StatCiLevel";
+import { DEFAULT_BAR_GAP, DEFAULT_BAR_WIDTH } from "../../lib/barGeometry";
 import StatLabelAngle from "./StatLabelAngle";
 import type { ReactNode } from "react";
 
@@ -164,6 +166,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
           {marks.errorBars === "ci95" && <StatCiLevel level={marks.ciLevel ?? 95} live={errorsLive} setMarks={setMarks} />}
         </Picker>
       )}
+      {mode === "bar" && <StatBarGeometry width={marks.barWidth ?? DEFAULT_BAR_WIDTH} gap={marks.barGap ?? DEFAULT_BAR_GAP} setMarks={setMarks} />}
       {/* Connect-means "interaction plot" line (JMP_GAP J5 residual): only
           meaningful once a categorical "group by" column picks the
           categories -- hidden under the per-plotted-channel fallback. */}

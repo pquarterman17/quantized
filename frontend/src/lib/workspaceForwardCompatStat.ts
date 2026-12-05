@@ -64,6 +64,10 @@ export const STAT_MARKS: Classify<StatMarks> = {
   // The confidence of the CI error bar (`statMarks.<mode>.ciLevel`, plan item 53): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
   // v0.46.0 draws the 95 % interval and its footnote says "95% CI of the mean", the same rows and means. A wider or narrower bar, truthfully labelled; never a lost value.
   ciLevel: S,
+  // A bar chart's width and gap (`statMarks.bar.barWidth` / `barGap`, plan item 53, S58): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
+  // v0.46.0 draws the same bars over the same rows at the default width and gap (80 and 15 percent). Only the spacing is lost, never a bar or a value.
+  barWidth: S,
+  barGap: S,
 };
 // The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
 // only the keys it lists, so an Origin 100 % stack would reopen as a plain

@@ -3368,6 +3368,32 @@
               }
             ]
           },
+          "bar_gap": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Gap"
+          },
+          "bar_width": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Width"
+          },
           "caveat": {
             "anyOf": [
               {

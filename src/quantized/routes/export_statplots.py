@@ -38,6 +38,7 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes.export_bar_geometry import BarGeometryFields
 from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC
 from quantized.routes.export_statplots_axes import StatInsetAxesFields
@@ -365,7 +366,7 @@ def _bar_marks(
     return out or None
 
 
-class CategoricalFigureRequest(StatInsetAxesFields):
+class CategoricalFigureRequest(StatInsetAxesFields, BarGeometryFields):
     groups: list[str]  # category tick labels, in axis order
     series: list[str]  # series (legend) labels, in stack/cluster order
     # [group][series] bar height (mean). `null` = no finite value in that
@@ -396,10 +397,8 @@ class CategoricalFigureRequest(StatInsetAxesFields):
     y_label: str = ""
     dpi: int = 200
     filename: str = "bar"
-    # GUI_INTERACTION #12 slice 4b: one bar-chart mini-panel per StatStage
-    # "facet by" level. None/absent = today's single-panel behaviour,
-    # byte-identical; `groups`/`series`/`values` above are still required by
-    # the schema but unused in that case.
+    # One bar-chart mini-panel per StatStage "facet by" level (slice 4b); absent =
+    # the single panel, byte-identical (`groups`/`series`/`values` are then unused).
     facets: list[CategoricalFacet] | None = None
     axis_style: CategoryAxisStyle | None = None  # P2.6 box 1, see StatplotFigureRequest
     # P2.6 box 1 (calc.figure_stat_marks.overlay_bar_marks), GROUPED bars of
@@ -459,6 +458,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                     "values": f.values, "errors": f.errors, "counts": f.counts,
                     "bar_marks": f.bar_marks(), "colors": level_colors(f.color_levels, req.palette),
                     "palette": req.palette, "series_looks": req.series_looks,
+                    "geometry": req.bar_rule(),
                 }
                 for f in req.facets
             ]
@@ -487,7 +487,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 comparisons=req.comparisons.model_dump() if req.comparisons else None,
                 axis_style=_axis_style(req.axis_style), bar_marks=req.bar_marks(),
                 colors=level_colors(req.color_levels, req.palette), palette=req.palette,
-                series_looks=req.series_looks,
+                series_looks=req.series_looks, geometry=req.bar_rule(),
                 svg_text_as_paths=req.svg_text_as_paths, y_domain=req.y_domain,
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(), show_legend=req.show_legend,
             )

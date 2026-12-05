@@ -20,8 +20,37 @@ export interface BarBox {
 }
 
 /** The bars of one category: one per series side by side, or a single bar when stacked. */
-export function barGeometry(nSeries: number, stacked: boolean): BarBox[] {
-  if (stacked) return [{ offset: 0, width: BAR_CLUSTER * BAR_FILL }];
-  const share = BAR_CLUSTER / Math.max(1, nSeries);
-  return Array.from({ length: Math.max(0, nSeries) }, (_, i) => ({ offset: (i - (nSeries - 1) / 2) * share, width: share * BAR_FILL }));
+export function barGeometry(nSeries: number, stacked: boolean, rule: BarRule = DEFAULT_BAR_RULE): BarBox[] {
+  if (stacked) return [{ offset: 0, width: rule.cluster * rule.fill }];
+  const share = rule.cluster / Math.max(1, nSeries);
+  return Array.from({ length: Math.max(0, nSeries) }, (_, i) => ({ offset: (i - (nSeries - 1) / 2) * share, width: share * rule.fill }));
+}
+
+/** The bar width and gap a plot chose (S58): `cluster` is the share of the slot a category's bars take together, `fill` the share of its
+ *  own part each bar fills. The defaults are the constants above (80 percent, 15 percent gap). */
+export interface BarRule {
+  cluster: number;
+  fill: number;
+}
+export const DEFAULT_BAR_RULE: BarRule = { cluster: BAR_CLUSTER, fill: BAR_FILL };
+export const DEFAULT_BAR_WIDTH = 80; // percent of the slot (BAR_CLUSTER)
+export const DEFAULT_BAR_GAP = 15; // percent of a bar's part (1 - BAR_FILL)
+
+/** The rule for a plot's marks (`barWidth` and `barGap` in percent; absent = the defaults). */
+export function barRule(m: { barWidth?: number; barGap?: number } | null | undefined): BarRule {
+  if (!m || (m.barWidth === undefined && m.barGap === undefined)) return DEFAULT_BAR_RULE;
+  return { cluster: (m.barWidth ?? DEFAULT_BAR_WIDTH) / 100, fill: 1 - (m.barGap ?? DEFAULT_BAR_GAP) / 100 };
+}
+
+/** The export request's `bar_width` / `bar_gap`: only what the plot chose. */
+export function barRuleWire(m: { barWidth?: number; barGap?: number } | null | undefined): { bar_width?: number; bar_gap?: number } {
+  return { ...(m?.barWidth !== undefined ? { bar_width: m.barWidth } : {}), ...(m?.barGap !== undefined ? { bar_gap: m.barGap } : {}) };
+}
+
+/** `barWidth` / `barGap` of the marks `m`, as the resolved marks carry them: only a value other than the default. */
+export function barRuleFields(m: { barWidth?: number; barGap?: number }): { barWidth?: number; barGap?: number } {
+  return {
+    ...(m.barWidth !== undefined && m.barWidth !== DEFAULT_BAR_WIDTH ? { barWidth: m.barWidth } : {}),
+    ...(m.barGap !== undefined && m.barGap !== DEFAULT_BAR_GAP ? { barGap: m.barGap } : {}),
+  };
 }
