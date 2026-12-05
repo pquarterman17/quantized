@@ -5,7 +5,7 @@
 // stands over a bar (its anchor inside the bar's share of the slot) and whose anchor is at or above the bar's cap is raised, never lowered,
 // until the bottom of its box clears the cap by CAP_GAP_PT. A note anywhere else, and a letter that is clear already, stays where it is.
 //
-// The screen lifts in px (`liftNoteY`); the export gets the cap's value (`clear_cap`, `statNoteWire`) and lifts in points
+// The screen lifts in px (`liftLetters`); the export gets the cap's value (`clear_cap`, `statNoteWire`) and lifts in points
 // (`calc/figure_stat_note_lift.py`). Both are `liftedTop`, pinned by `tests/fixtures/wire/stat_note_lift.json`.
 import { barGeometry, barRule } from "../../lib/barGeometry";
 import { stackedTotal } from "../../lib/barMatrix";
@@ -23,6 +23,20 @@ const MAX_LETTER_CHARS = 8;
 
 /** The top of the note's box with its bottom `gap` over the cap, all in one unit with y UP: the note's top, or higher when it must be. */
 export const liftedTop = (top: number, cap: number, size: number, gap: number): number => Math.max(top, cap + gap + NOTE_LINE * size);
+
+/** Letters stacked over one bar (Origin writes "b" above "A") keep their order and stay apart: the lowest clears the cap, each next one clears the
+ *  one under it. `tops` and `sizes` in one unit, y up; the lifted tops come back in the order given. */
+export function liftedStack(tops: readonly number[], cap: number, sizes: readonly number[], gap: number): number[] {
+  const out = [...tops];
+  let prev: number | null = null;
+  [...tops.keys()].sort((a, b) => tops[a]! - tops[b]!).forEach((i) => {
+    const h = NOTE_LINE * sizes[i]!;
+    const need = Math.max(cap + gap + h, prev === null ? -Infinity : prev + h);
+    out[i] = Math.max(tops[i]!, need);
+    prev = out[i]!;
+  });
+  return out;
+}
 
 /** One bar of a bar chart: its share of the category's slot (slot k stands at x = k) and the value of its cap (the top of the bar or of its whisker). */
 export interface BarCap {
@@ -65,11 +79,15 @@ type LetterLike = Pick<Annotation, "id" | "x" | "y" | "text" | "corner" | "ancho
 /** The cap an imported letter stands over: the cap of the bar whose share of its slot holds the note's anchor, when the note's anchor is at or
  *  above it (Origin put it over the cap). Null for every other note: a page-anchored one, a title, a text of any length, a turned one. */
 export function capOver(a: LetterLike, caps: readonly BarCap[]): number | null {
+  return barOver(a, caps)?.top ?? null;
+}
+
+/** The bar a letter stands over (see `capOver`). */
+export function barOver(a: LetterLike, caps: readonly BarCap[]): BarCap | null {
   if (!a.id.startsWith(FIGURE_NOTE_ID) || a.anchor === "page" || a.corner !== true || a.look?.rot) return null;
   const text = a.text.trim();
   if (!text || text.length > MAX_LETTER_CHARS || /[\r\n]/.test(text) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return null;
-  const bar = caps.find((c) => a.x >= c.lo && a.x <= c.hi && a.y >= c.top);
-  return bar ? bar.top : null;
+  return caps.find((c) => a.x >= c.lo && a.x <= c.hi && a.y >= c.top) ?? null;
 }
 
 /** The map of the plot the note stands on (`NoteFrame`'s y). */
@@ -78,9 +96,16 @@ interface YMap {
   yVal: (px: number) => number;
 }
 
-/** `y` (the note's top, data units) raised on the screen so that a note of font `sizePx` clears `cap` by CAP_GAP_PT; `y` itself when it is clear. */
-export function liftNoteY(frame: YMap, y: number, cap: number, sizePx: number): number {
-  const top = -frame.yPx(y); // px with y up
-  const to = liftedTop(top, -frame.yPx(cap), sizePx, (CAP_GAP_PT * 4) / 3);
-  return to > top ? frame.yVal(-to) : y;
+/** The data y of each letter after the lift, in the order given: `at` is the letter's bar (letters over one bar are lifted as a stack). The
+ *  screen's unit is px, the gap CAP_GAP_PT at 4/3 px a point. `sizePx` is the font px of each. */
+export function liftLetters(frame: YMap, items: readonly { y: number; bar: BarCap; sizePx: number }[]): number[] {
+  const out = items.map((i) => i.y);
+  const groups = new Map<BarCap, number[]>();
+  items.forEach((it, i) => groups.set(it.bar, [...(groups.get(it.bar) ?? []), i]));
+  for (const [bar, idx] of groups) {
+    const tops = idx.map((i) => -frame.yPx(items[i]!.y)); // px with y up
+    const to = liftedStack(tops, -frame.yPx(bar.top), idx.map((i) => items[i]!.sizePx), (CAP_GAP_PT * 4) / 3);
+    idx.forEach((i, k) => { if (to[k]! > tops[k]!) out[i] = frame.yVal(-to[k]!); });
+  }
+  return out;
 }

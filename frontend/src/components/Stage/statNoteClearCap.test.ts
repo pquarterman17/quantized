@@ -6,12 +6,13 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { Annotation } from "../../lib/types";
-import { barCaps, capOver, CAP_GAP_PT, liftedTop, liftNoteY } from "./statNoteClearCap";
+import { barCaps, capOver, CAP_GAP_PT, liftedStack, liftedTop, liftLetters } from "./statNoteClearCap";
 import { inkedNote, inkedShape } from "./statNoteInk";
 import type { StatDrawData } from "./statRender";
 
 const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../tests/fixtures/wire/stat_note_lift.json"), "utf-8")) as {
   gap_pt: number;
+  stacks: { name: string; h: number; lo: number; hi: number; cap: number; size: number; y: number[]; expect: number[] }[];
   cases: { name: string; h: number; lo: number; hi: number; cap: number; y: number; size: number; expect: number }[];
 };
 
@@ -29,12 +30,25 @@ describe("a letter over a bar clears its cap", () => {
     expect(FIX.gap_pt).toBe(CAP_GAP_PT);
     for (const c of FIX.cases) {
       const perUnit = c.h / (c.hi - c.lo);
-      const up = liftedTop(c.y * perUnit, c.cap * perUnit, c.size, c.gap_pt ?? FIX.gap_pt);
+      const up = liftedTop(c.y * perUnit, c.cap * perUnit, c.size, FIX.gap_pt);
       expect(up / perUnit, c.name).toBeCloseTo(c.expect, 6);
       // the screen: px are 4/3 of a point, y runs down
       const k = 4 / 3;
       const frame = { yPx: (v: number) => (c.h - (v - c.lo) * perUnit) * k, yVal: (px: number) => c.lo + (c.h - px / k) / perUnit };
-      expect(liftNoteY(frame, c.y, c.cap, c.size * k), c.name).toBeCloseTo(c.expect, 6);
+      const bar = { lo: 0, hi: 3, top: c.cap };
+      expect(liftLetters(frame, [{ y: c.y, bar, sizePx: c.size * k }])[0], c.name).toBeCloseTo(c.expect, 6);
+    }
+  });
+
+  it("keeps letters stacked over one bar apart, as the export does", () => {
+    for (const c of FIX.stacks) {
+      const perUnit = c.h / (c.hi - c.lo);
+      const up = liftedStack(c.y.map((y) => y * perUnit), c.cap * perUnit, c.y.map(() => c.size), FIX.gap_pt);
+      up.forEach((t, i) => expect(t / perUnit, c.name).toBeCloseTo(c.expect[i]!, 6));
+      const k = 4 / 3;
+      const frame = { yPx: (v: number) => (c.h - (v - c.lo) * perUnit) * k, yVal: (px: number) => c.lo + (c.h - px / k) / perUnit };
+      const bar = { lo: 0, hi: 3, top: c.cap };
+      liftLetters(frame, c.y.map((y) => ({ y, bar, sizePx: c.size * k }))).forEach((y, i) => expect(y, c.name).toBeCloseTo(c.expect[i]!, 6));
     }
   });
 

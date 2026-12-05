@@ -14,7 +14,7 @@ import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
 import { mountNoteHost } from "./statNoteHost";
-import { barCaps, capOver, liftNoteY } from "./statNoteClearCap";
+import { barCaps, barOver, liftLetters } from "./statNoteClearCap";
 import { inkedNote, inkedShape } from "./statNoteInk";
 import { useAnnotationEdit } from "./useAnnotationEdit";
 import { useShapeEdit } from "./useShapeEdit";
@@ -133,17 +133,19 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       const q = unshiftAll({ x1, x2, ...(extra?.x3 !== undefined ? { x3: extra.x3 } : {}), ...(extra?.pts ? { pts: extra.pts } : {}) }, by);
       commitDrawn(kind, q.x1, y1, q.x2, y2, { ...extra, ...(q.x3 !== undefined ? { x3: q.x3 } : {}), ...(q.pts ? { pts: q.pts } : {}) }, pin);
     };
+    // letters over a bar clear the bar's cap by a gap in points (`statNoteClearCap`); the stack of letters over one bar keeps its order
+    const inkC = cssVar("--text", "#e6e6e6");
+    const inked = notes.drawn.map((n0) => { const n = inkedNote(n0, theme === "dark", inkC); return { n, size: n.size ?? noteSizePx(n, frame.title) }; });
+    const over = inked.map(({ n, size }) => (size ? barOver(n, caps) : null));
+    const ys = liftLetters(frame, inked.flatMap(({ n, size }, i) => (over[i] ? [{ y: n.y, bar: over[i]!, sizePx: size! }] : [])));
+    let k = 0;
+    const lifted = inked.map(({ n, size }, i) => ({ n: over[i] ? { ...n, y: ys[k++]! } : n, size }));
     const mount = mountNoteHost({
       signal: stale.signal,
       ...(armed && !fixed ? { draw: { kind: armed, commit } } : {}),
       host, canvas, frame, w: painted.w, h: painted.h, dpr,
       ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
-      annotations: notes.drawn.map((n0) => {
-        const inkC = cssVar("--text", "#e6e6e6");
-        const n1 = inkedNote(n0, theme === "dark", inkC);
-        const size = n1.size ?? noteSizePx(n1, frame.title);
-        const cap = size ? capOver(n1, caps) : null; // a letter over a bar clears the bar's cap by a gap in points
-        const n = cap !== null && size ? { ...n1, y: liftNoteY(frame, n1.y, cap, size) } : n1;
+      annotations: lifted.map(({ n, size }) => {
         const m = size ? { ...n, size: size * dpr } : n;
         return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m;
       }), shapes: marks.drawn.map((o) => inkedShape(o, theme === "dark", cssVar("--text", "#e6e6e6"))), // a size is in CSS px; the overlay draws in device px

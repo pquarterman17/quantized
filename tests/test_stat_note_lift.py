@@ -1,5 +1,6 @@
-"""A letter over a bar stays clear of the bar's error cap (``calc.figure_stat_note_lift``); the lift is pinned by
-``fixtures/wire/stat_note_lift.json``, which ``components/Stage/statNoteClearCap.test.ts`` loads too."""
+"""A letter over a bar stays clear of the bar's error cap (``calc.figure_stat_note_lift``).
+
+The lift is pinned by ``fixtures/wire/stat_note_lift.json``, which the stage test loads too."""
 
 from __future__ import annotations
 
@@ -14,7 +15,8 @@ import pytest  # noqa: E402
 
 from quantized.calc.figure_stat_note_lift import CAP_GAP_PT, lift_clear_of_caps  # noqa: E402
 
-FIX = json.loads((Path(__file__).parent / "fixtures" / "wire" / "stat_note_lift.json").read_text(encoding="utf-8"))
+WIRE = Path(__file__).parent / "fixtures" / "wire" / "stat_note_lift.json"
+FIX = json.loads(WIRE.read_text(encoding="utf-8"))
 
 
 def _axes(h_pt: float, lo: float, hi: float):
@@ -46,3 +48,15 @@ def test_a_note_without_a_cap_is_untouched() -> None:
     page = {**note, "anchor": "page", "clear_cap": 19.0}
     assert lift_clear_of_caps(fig, ax, [page])[0]["y"] == 20.0
     plt.close(fig)
+
+
+@pytest.mark.parametrize("case", FIX["stacks"], ids=lambda c: c["name"])
+def test_letters_over_one_bar_stay_apart(case: dict) -> None:
+    fig, ax = _axes(case["h"], case["lo"], case["hi"])
+    notes = [
+        {"x": 1.0, "y": y, "size": case["size"], "clear_cap": case["cap"], "clear_at": 1.0}
+        for y in case["y"]
+    ]
+    out = lift_clear_of_caps(fig, ax, notes)
+    plt.close(fig)
+    assert [n["y"] for n in out] == pytest.approx(case["expect"], abs=1e-6)
