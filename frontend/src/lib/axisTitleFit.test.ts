@@ -30,6 +30,14 @@ describe("planTitle", () => {
 });
 
 describe("planAxisTitles", () => {
+  it("a short title of a compact panel stays whole: its room is the panel less its own narrow bands", () => {
+    const compact = { size: 14, labelSize: 12, labelFont: "10px sans-serif" };
+    const axes = [{ ...compact, label: "% error" }, { ...compact, side: 3, label: "Count" }] as Parameters<typeof planAxisTitles>[0];
+    planAxisTitles(axes, 120, 90, []);
+    expect(axes.map((a) => a.label)).toEqual(["% error", "Count"]);
+    planAxisTitles(axes, 60, 90, []); // NEG: 24 px of plot are too few for it
+    expect(axes[0].label).toBe("%");
+  });
   it("does nothing without a canvas (jsdom) and never throws", () => {
     const axes = [{ label: "x".repeat(400), labelFont: "600 12px sans", labelSize: 30 }] as never[];
     expect(() => planAxisTitles(axes, 300, 300, [false])).not.toThrow();

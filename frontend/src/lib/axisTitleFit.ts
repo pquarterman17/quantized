@@ -69,17 +69,24 @@ const measurer = (): CanvasRenderingContext2D | null => {
   return probe;
 };
 
+/** The px an axis takes beside the plot: its tick band (uPlot's 50 when a function decides) and its title. */
+const band = (a: uPlot.Axis | undefined): number =>
+  !a || a.show === false ? 0 : (typeof a.size === "number" ? a.size : 50) + (a.label ? (a.labelSize ?? 30) : 0);
+
 /** Before uPlot lays out: wrap / shrink the first three axes' plain titles (x, y, y2) that are longer than the plot is wide or high.
  *  `sized` says per axis whether the user set the title's size. */
 export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number, sized: (boolean | undefined)[]): void {
   const ctx = measurer();
   if (!ctx) return;
+  // the plot's own length: the page minus the bands around it (a compact panel of a page has narrow ones)
+  const bands = (across: boolean): number => axes.reduce((n, a, i) => ((a.side ?? (i ? 3 : 2)) % 2 === (across ? 1 : 0) ? n + band(a) : n), 10);
+  const rooms = [width - bands(true), height - bands(false)];
   axes.slice(0, 3).forEach((axis, i) => {
     const label = axis.label;
     const font = typeof axis.labelFont === "string" ? axis.labelFont : "";
     const px = Number(/([\d.]+)px/.exec(font)?.[1]);
     if (typeof label !== "string" || !label || !px) return;
-    const room = i === 0 ? width - 110 : height - 90; // the plot's own length: the page minus the bands around it
+    const room = rooms[i === 0 ? 0 : 1];
     ctx.font = font;
     const plan = planTitle(label, room, (s) => ctx.measureText(s).width, !!sized[i]);
     if (!plan) return;
