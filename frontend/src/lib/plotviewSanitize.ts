@@ -46,6 +46,8 @@ export interface StatMarks {
   connectMeans?: boolean;
   labelRotation?: number;
   labelWrap?: boolean;
+  /** A two-tier axis draws each outer level under a bracket spanning its run, not separators (`lib/tierBrackets`). */
+  tierBrackets?: boolean;
   /** Significance brackets / compact letters over the groups (opt-in; absent =
    *  "off"). See `lib/statComparisons`. */
   comparisons?: "off" | "brackets" | "letters";
@@ -68,7 +70,7 @@ export interface StatMarks {
 const STAT_MARK_VALUES: Record<string, readonly unknown[]> = {
   points: ["all", "outliers", "none"], jitter: [true, false], summary: ["none", "mean", "median"],
   errorBars: ["none", "sd", "se", "ci95", "column"], connectMeans: [true, false],
-  labelWrap: [true, false], comparisons: ["off", "brackets", "letters"], compareMethod: ["tukey", "dunnett"],
+  labelWrap: [true, false], tierBrackets: [true, false], comparisons: ["off", "brackets", "letters"], compareMethod: ["tukey", "dunnett"],
   compareExact: [true, false],
 };
 

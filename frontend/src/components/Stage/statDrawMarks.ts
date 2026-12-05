@@ -50,7 +50,7 @@ export function axisStyleOf(d: StatDrawData | null): CategoryAxisStyle {
   const cells = d && "tickMerge" in d && d.tickMerge && "tickText" in d ? d.tickText : null;
   if (!d || !("marks" in d) || !d.marks) return { nestLabel, cells };
   const auto = d.marks.labelRotation === 0 && !d.marks.labelWrap;
-  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, cells, ...(auto ? { fit: "auto" as const } : {}) };
+  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, cells, ...(auto ? { fit: "auto" as const } : {}), ...(d.marks.tierBrackets ? { brackets: true } : {}) };
 }
 
 /** The tick labels `d` draws, one per AXIS slot (empty slots included). */

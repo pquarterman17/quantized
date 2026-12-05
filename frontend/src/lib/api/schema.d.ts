@@ -9785,6 +9785,11 @@ export interface components {
          *     instead (a nested axis's pairs are per-panel data).
          */
         CategoryAxisStyle: {
+            /**
+             * Brackets
+             * @default false
+             */
+            brackets?: boolean;
             /** Fit */
             fit?: "auto" | null;
             /**

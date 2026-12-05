@@ -88,11 +88,10 @@ class CategoryAxisStyle(BaseModel):
     wrap: int | None = Field(default=None, ge=4, le=60)
     tiered: bool = False
     tiers: list[tuple[str, str]] | None = None
-    # The long-label leftover: "auto" = with rotation 0 and no wrap, the
-    # figure wraps or rotates labels wider than their slot by the rule it
-    # shares with the canvas (`calc.figure_category_axis.fit_category_labels`),
-    # in its OWN geometry. None (a legacy request) applies the options as given.
+    # "auto": with rotation 0 and no wrap, labels wider than their slot wrap or rotate by the
+    # canvas's own rule (`calc.figure_category_axis.fit_category_labels`), in the figure's geometry.
     fit: Literal["auto"] | None = None
+    brackets: bool = False  # group brackets, not separators (`figure_tier_brackets`)
 
 
 def _note(c: ComparisonMarks | None) -> str | None:

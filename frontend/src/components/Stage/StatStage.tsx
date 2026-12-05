@@ -31,6 +31,7 @@ import StatFacetPicker from "./StatFacetPicker";
 import { isDistGroupMode } from "./statDrawKinds";
 import StatDistControls from "./StatDistControls";
 import StatMarksControls from "./StatMarksControls";
+import StatGroupBrackets from "./StatGroupBrackets";
 import StatPageMarksControls from "./StatPageMarksControls";
 import { starsNoteOf } from "./statPageMarks";
 import StatStagePlot from "./StatStagePlot";
@@ -258,6 +259,9 @@ export default function StatStage() {
                   }
                 />
               </Picker>
+            )}
+            {st.groupCol != null && st.group2Col != null && st.mode !== "bar" && (
+              <StatGroupBrackets on={st.marks.tierBrackets === true} setMarks={st.setMarks} />
             )}
             {st.groupCol != null && st.mode !== "bar" && (
               <Picker label="value">

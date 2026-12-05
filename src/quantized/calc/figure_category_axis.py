@@ -47,6 +47,11 @@ from quantized.calc.figure_label_fit import (
 )
 from quantized.calc.figure_label_step import category_label_step, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_tier_brackets import (
+    bracket_name_lines,
+    bracket_name_width,
+    draw_tier_brackets,
+)
 
 __all__ = [
     "LABEL_ROTATIONS",
@@ -229,6 +234,7 @@ def style_category_axis(
     tiers: Sequence[Sequence[str]] | None = None,
     raw_labels: Sequence[str] | None = None,
     fit: str | None = None,
+    brackets: bool = False,
 ) -> Any | None:
     """Apply the category-axis options to ``ax`` (whose ticks sit at
     ``ticks``, labelled ``labels``). Returns the outer-tier secondary axis
@@ -240,6 +246,9 @@ def style_category_axis(
     own text metrics and slot pitch (:func:`_axis_metrics`); a set that
     fits upright leaves the axis untouched exactly as before. ``None`` (a
     legacy request) applies the options as given.
+
+    ``brackets`` (plan item 53, S24) draws each outer level under a bracket spanning its run
+    instead of the separators between runs (``figure_tier_brackets``); a flat axis ignores it.
 
     ``tiered`` only takes effect when every label is nested; a flat axis
     ignores it. P2.6 review finding 4: ``tiers`` (``[[outer, inner], ...]``,
@@ -338,11 +347,15 @@ def style_category_axis(
     # Separators: major ticks at each run boundary, pointing UP through the
     # inner-label band to the axis line.
     bounds = [(ticks[last] + ticks[last + 1]) / 2 for _, _, last in runs[:-1]]
-    outer.set_xticks(bounds)
-    outer.set_xticklabels([""] * len(bounds))
-    outer.tick_params(
-        axis="x", which="major", direction="in", length=depth, width=0.8, color=_SEPARATOR,
-    )
+    if brackets:
+        outer.set_xticks([])
+        draw_tier_brackets(ax, ticks, runs, depth)
+    else:
+        outer.set_xticks(bounds)
+        outer.set_xticklabels([""] * len(bounds))
+        outer.tick_params(
+            axis="x", which="major", direction="in", length=depth, width=0.8, color=_SEPARATOR,
+        )
     # The outer level, once, centred under its run.
     centers = [(ticks[first] + ticks[last]) / 2 for _, first, last in runs]
     outer.set_xticks(centers, minor=True)
@@ -350,11 +363,24 @@ def style_category_axis(
     # (a latent gap, not this finding's own bug) -- fixed here alongside it,
     # since `runs` is now built from the SAME raw pipeline either way.
     cells = not any(inner_raw)  # Origin's merged cells (blank inner tier)
-    texts = [
-        _fit_cell(r[0], (r[2] - r[1] + 1) * line_pitch, line_measure) if cells else r[0]
-        for r in runs
-    ]
-    outer.set_xticklabels([safe_mathtext_label(t) for t in texts], minor=True)
+    if brackets:  # a name too wide for its bracket wraps (or is cut), never runs past it
+        texts = [
+            "\n".join(
+                safe_mathtext_label(ln)
+                for ln in bracket_name_lines(
+                    r[0], bracket_name_width(r[2] - r[1] + 1, line_pitch), line_measure,
+                    lambda t, w: _fit_cell(t, w, line_measure),
+                )
+            )
+            for r in runs
+        ]
+        outer.set_xticklabels(texts, minor=True)
+    else:
+        texts = [
+            _fit_cell(r[0], (r[2] - r[1] + 1) * line_pitch, line_measure) if cells else r[0]
+            for r in runs
+        ]
+        outer.set_xticklabels([safe_mathtext_label(t) for t in texts], minor=True)
     outer.tick_params(axis="x", which="minor", length=0)
     return outer
 

@@ -1,0 +1,121 @@
+{
+  "_comment": "Where each group bracket under a two-tier category axis starts and ends: shared by calc.figure_tier_brackets and frontend lib/tierBrackets. A run reaches half way to each neighbouring slot (half the first / last spacing at the ends, half of pitch for a lone slot); each end is then pulled in by 8 percent of the run's width. Worked by hand. `names`: a level's name under its bracket with a measure of 1 per character: whole when it fits, else broken at word breaks into at most 3 lines, else one line cut with an ellipsis to the width.",
+  "inset": 0.08,
+  "cases": [
+    {
+      "centers": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "runs": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "pitch": 1,
+      "spans": [
+        [
+          -0.34,
+          1.34
+        ],
+        [
+          1.66,
+          3.34
+        ]
+      ]
+    },
+    {
+      "centers": [
+        5
+      ],
+      "runs": [
+        [
+          0,
+          0
+        ]
+      ],
+      "pitch": 20,
+      "spans": [
+        [
+          -3.4,
+          13.4
+        ]
+      ]
+    },
+    {
+      "centers": [
+        0,
+        1,
+        3
+      ],
+      "runs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "pitch": 1,
+      "spans": [
+        [
+          -0.42,
+          0.42
+        ],
+        [
+          0.78,
+          3.72
+        ]
+      ]
+    }
+  ],
+  "names": [
+    {
+      "text": "lot = Lot 01",
+      "width": 20,
+      "lines": [
+        "lot = Lot 01"
+      ]
+    },
+    {
+      "text": "lot = Lot 01",
+      "width": 8,
+      "lines": [
+        "lot =",
+        "Lot 01"
+      ]
+    },
+    {
+      "text": "lot = Lot 01",
+      "width": 5,
+      "lines": [
+        "lot =",
+        "Lot",
+        "01"
+      ]
+    },
+    {
+      "text": "lot = Lot 01",
+      "width": 3,
+      "lines": [
+        "lo…"
+      ]
+    },
+    {
+      "text": "Anneal",
+      "width": 4,
+      "lines": [
+        "Ann…"
+      ]
+    }
+  ]
+}

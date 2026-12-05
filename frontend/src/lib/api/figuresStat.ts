@@ -196,6 +196,8 @@ export interface CategoryAxisStyleWire {
   /** "auto": the figure applies the wrap-or-rotate rule in its own geometry
    *  (`calc.figure_category_axis.fit_category_labels`). */
   fit?: "auto" | null;
+  /** Group brackets under a two-tier axis instead of separators. */
+  brackets?: boolean;
 }
 
 /** Render a statistical plot (box/violin/Q-Q/histogram) server-side

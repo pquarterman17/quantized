@@ -42,6 +42,8 @@ export interface ResolvedStatMarks {
   connectMeans: boolean;
   labelRotation: number;
   labelWrap: boolean;
+  /** Group brackets under a two-tier axis (present only when chosen). */
+  tierBrackets?: true;
   comparisons: ComparisonDisplay;
   compareMethod: ComparisonMethod;
   /** Dunnett's control group label; null = the first group. */
@@ -124,6 +126,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     connectMeans: marks.connectMeans ?? false,
     labelRotation: marks.labelRotation ?? 0,
     labelWrap: marks.labelWrap ?? false,
+    ...(marks.tierBrackets ? { tierBrackets: true as const } : {}),
     comparisons: marks.comparisons ?? "off",
     compareMethod: marks.compareMethod ?? "tukey",
     compareControl: marks.compareControl ?? null,
@@ -305,12 +308,13 @@ export function axisStyleWire(
   labels: readonly string[],
   nestLabel: string | null | undefined,
   cells?: readonly string[] | null,
-): { rotation: number; wrap: number | null; tiered: boolean; tiers?: [string, string][]; fit?: "auto" } {
+): { rotation: number; wrap: number | null; tiered: boolean; tiers?: [string, string][]; fit?: "auto"; brackets?: true } {
   const tiers = cells?.length === labels.length ? cellTiers(cells) : nestedTiers(labels, nestLabel);
   const auto = !r.labelWrap && r.labelRotation === 0;
   return {
     rotation: r.labelRotation, wrap: r.labelWrap ? LABEL_WRAP_WIDTH : null, tiered: tiers !== null,
     ...(tiers ? { tiers: tiers.pairs } : {}),
     ...(auto ? { fit: "auto" as const } : {}),
+    ...(tiers && r.tierBrackets ? { brackets: true as const } : {}),
   };
 }
