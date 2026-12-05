@@ -236,10 +236,10 @@ describe("sanitizeStatMarks (the .dwk boundary)", () => {
     expect(
       sanitizeStatMarks({
         points: "some", jitter: false, jitterWidth: 2, summary: "median", errorBars: "sd",
-        connectMeans: "yes", labelRotation: 30, labelWrap: true, extra: 1,
+        connectMeans: "yes", labelRotation: 130, labelWrap: true, extra: 1,
       }),
     ).toEqual({ jitter: false, summary: "median", errorBars: "sd", labelWrap: true });
-    expect(sanitizeStatMarks({ jitterWidth: 0.4, labelRotation: 90 })).toEqual({ jitterWidth: 0.4, labelRotation: 90 });
+    expect(sanitizeStatMarks({ jitterWidth: 0.4, labelRotation: 30 })).toEqual({ jitterWidth: 0.4, labelRotation: 30 });
     expect(sanitizeStatMarks(null)).toEqual({});
     expect(sanitizeStatMarks("x")).toEqual({});
   });

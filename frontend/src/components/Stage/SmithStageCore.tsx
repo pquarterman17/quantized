@@ -19,6 +19,8 @@ export interface SmithStageCoreProps {
   seriesStyles: Record<number, PolarCurveStyle>;
   seriesLabels: Record<number, string>;
   showGrid: boolean;
+  /** The plot's legend switch (`PlotView.showLegend`); absent = on. */
+  showLegend?: boolean;
   /** `PlotView.chart`, as saved: validated where it is read (`lib/smithOptions`). */
   chart?: unknown;
   title: string;
@@ -31,7 +33,7 @@ export interface SmithStageCoreProps {
 
 const PICK_PX = 10;
 
-export default function SmithStageCore({ dataset, yKeys, seriesStyles, seriesLabels, showGrid, chart, title, rowRange, onOpenOptions, onOpenCurve, theme, accent }: SmithStageCoreProps) {
+export default function SmithStageCore({ dataset, yKeys, seriesStyles, seriesLabels, showGrid, showLegend, chart, title, rowRange, onOpenOptions, onOpenCurve, theme, accent }: SmithStageCoreProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const layout = useRef<SmithLayout | null>(null);
@@ -44,10 +46,10 @@ export default function SmithStageCore({ dataset, yKeys, seriesStyles, seriesLab
   useEffect(() => {
     const host = hostRef.current, canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => { layout.current = drawSmith(canvas, host, model, style, { showGrid, title, hover, readout }); };
+    const paint = () => { layout.current = drawSmith(canvas, host, model, style, { showGrid, title, hover, readout, showLegend }); };
     paint();
     return observeResizePaint(host, paint);
-  }, [model, style, showGrid, title, hover, readout, theme, accent]);
+  }, [model, style, showGrid, showLegend, title, hover, readout, theme, accent]);
 
   /** The drawn point nearest the pointer within `PICK_PX`, or null. */
   const nearest = (e: React.MouseEvent): number | null => {

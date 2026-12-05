@@ -14,7 +14,8 @@ Payload (``comparisons``)::
     {"note": str,
      "brackets": [{"a": slot, "b": slot, "y": value, "label": str}, ...],
      "letters":  [{"slot": slot, "y": value, "text": str}, ...],
-     "tick": value-units, "top": value}
+     "tick": value-units, "top": value,
+     "look": {"family", "size", "bold", "color", "line_width"}}   # optional, see ``_look``
 
 Slots index the axis's category positions (``positions[slot]`` is the x of that
 slot: box/violin/strip ticks, or a bar's category centre). Anything out of range
@@ -26,6 +27,8 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from typing import Any
+
+from quantized.calc.figure_fonts import resolve_font
 
 __all__ = ["comparison_note", "draw_comparisons"]
 
@@ -51,8 +54,31 @@ def _finite(v: Any, what: str) -> float:
     return f
 
 
+def _look(comparisons: dict[str, Any]) -> dict[str, Any]:
+    """The text and line kwargs of the payload's ``look`` (empty = the plain look: the
+    ``small`` font, black, 1 pt). ``size`` is in points, as the screen's popup reads it."""
+    look = comparisons.get("look") or {}
+    text: dict[str, Any] = {"fontsize": "small", "color": look.get("color") or "black"}
+    if look.get("size") is not None:
+        text["fontsize"] = float(look["size"])
+    if look.get("bold"):
+        text["fontweight"] = "bold"
+    if look.get("family"):
+        res = resolve_font(str(look["family"]), "sans-serif")
+        text["fontfamily"] = (
+            [res.family] if res.family == "DejaVu Sans" else [res.family, "DejaVu Sans"]
+        )
+    line = {
+        "color": look.get("color") or "black",
+        "linewidth": float(look.get("line_width") or 1.0),
+    }
+    return {"text": text, "line": line}
+
+
 def draw_comparisons(
-    ax: Any, comparisons: dict[str, Any] | None, positions: Sequence[float],
+    ax: Any,
+    comparisons: dict[str, Any] | None,
+    positions: Sequence[float],
 ) -> None:
     """Draw the payload's brackets (a line with two end ticks, its label above)
     and letters into ``ax``, then widen the y-limits to hold ``top`` (label
@@ -64,25 +90,43 @@ def draw_comparisons(
     if not brackets and not letters:
         return
     tick = _finite(comparisons.get("tick", 0.0), "tick")
+    kw = _look(comparisons)
     for b in brackets:
         x1, x2 = _slot(positions, b["a"], "bracket"), _slot(positions, b["b"], "bracket")
         y = _finite(b["y"], "bracket y")
         ax.plot(
-            [x1, x1, x2, x2], [y - tick, y, y, y - tick],
-            color="black", linewidth=1.0, solid_joinstyle="miter", zorder=6,
+            [x1, x1, x2, x2],
+            [y - tick, y, y, y - tick],
+            **kw["line"],
+            solid_joinstyle="miter",
+            zorder=6,
             gid="significance-bracket",
         )
         ax.annotate(
-            str(b["label"]), ((x1 + x2) / 2, y), xytext=(0, 1), textcoords="offset points",
-            ha="center", va="bottom", fontsize="small", color="black", annotation_clip=False,
-            zorder=6, gid="significance-label",
+            str(b["label"]),
+            ((x1 + x2) / 2, y),
+            xytext=(0, 1),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            **kw["text"],
+            annotation_clip=False,
+            zorder=6,
+            gid="significance-label",
         )
     for t in letters:
         x = _slot(positions, t["slot"], "letter")
         ax.annotate(
-            str(t["text"]), (x, _finite(t["y"], "letter y")), xytext=(0, 1),
-            textcoords="offset points", ha="center", va="bottom", fontsize="small",
-            color="black", annotation_clip=False, zorder=6, gid="significance-letter",
+            str(t["text"]),
+            (x, _finite(t["y"], "letter y")),
+            xytext=(0, 1),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            **kw["text"],
+            annotation_clip=False,
+            zorder=6,
+            gid="significance-letter",
         )
     top = comparisons.get("top")
     if top is not None and math.isfinite(float(top)):
