@@ -25,7 +25,7 @@ export const INIT = `(() => {
       const c = this.canvas; if (!(c instanceof HTMLCanvasElement)) return;
       const t = String(a[0]); if (!t.trim()) return;
       const m = this.measureText(t);
-      const x0 = a[1] - m.actualBoundingBoxLeft, x1 = a[1] + m.actualBoundingBoxRight, y0 = a[2] - m.actualBoundingBoxAscent, y1 = a[2] + m.actualBoundingBoxDescent;
+      const sc = typeof a[3] === "number" && a[3] > 0 && m.width > a[3] ? a[3] / m.width : 1; const x0 = a[1] - m.actualBoundingBoxLeft * sc, x1 = a[1] + m.actualBoundingBoxRight * sc, y0 = a[2] - m.actualBoundingBoxAscent, y1 = a[2] + m.actualBoundingBoxDescent;
       if (!(x1 > x0 && y1 > y0)) return;
       const q = [dev(this, x0, y0), dev(this, x1, y0), dev(this, x1, y1), dev(this, x0, y1)].flat();
       fr(c).calls.push({ t, q, clip: S(this).clip ? S(this).clip.slice() : null, font: this.font, fn });
@@ -91,7 +91,10 @@ export function analyze(col, o = {}) {
   for (let i = 0; i < uniq.length; i++) for (let j = i + 1; j < uniq.length; j++) {
     const a = uniq[i], b = uniq[j];
     const d = depth(a.q, b.q);
-    if (d >= minD) out.push({ kind: "text-text", a: a.t, b: b.t, pt: +d.toFixed(1), at: a.src + "/" + b.src, box: aabb(a.q).map(Math.round) });
+    const A = aabb(a.q), B = aabb(b.q);
+    const gap = Math.max(B[0] - A[2], A[0] - B[2], B[1] - A[3], A[1] - B[3]); // a text TOUCHING another (under 1.2 px apart) reads as one: tick numbers against the title under them
+    if (d < minD && axisAligned(a.q) && axisAligned(b.q) && gap < 1.2 && Math.min(A[2], B[2]) - Math.max(A[0], B[0]) > 2 && !(a.src === "dom" && b.src === "dom")) out.push({ kind: "text-text", a: a.t, b: b.t, pt: +Math.max(d, -gap).toFixed(1), at: a.src + "/" + b.src, box: A.map(Math.round) });
+    else if (d >= minD) out.push({ kind: "text-text", a: a.t, b: b.t, pt: +d.toFixed(1), at: a.src + "/" + b.src, box: aabb(a.q).map(Math.round) });
   }
   for (const L of col.legends) for (const it of uniq) {
     const bb = aabb(it.q);
