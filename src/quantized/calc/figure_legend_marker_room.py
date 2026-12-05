@@ -17,6 +17,8 @@ from typing import Any
 
 import numpy as np
 
+from quantized.heavy_import import heavy_imports
+
 __all__ = ["fit_kwargs", "marker_extent"]
 
 _TEXT_EM = 1.0  # height of one legend text line in ems, a little under matplotlib's (1.0 to 1.1)
@@ -25,8 +27,9 @@ _MIN_GAP_EM = 0.3  # the least clear space kept between two markers of neighbour
 
 def marker_extent(handle: Any) -> tuple[float, float] | None:
     """Width and height in points of ``handle``'s marker with its edge, or ``None`` without one."""
-    from matplotlib.lines import Line2D  # lazy: the app's start-up imports no matplotlib
-    from matplotlib.markers import MarkerStyle
+    with heavy_imports("matplotlib.lines", "matplotlib.markers"):
+        from matplotlib.lines import Line2D
+        from matplotlib.markers import MarkerStyle
 
     if not isinstance(handle, Line2D):
         return None
@@ -50,8 +53,9 @@ def marker_extent(handle: Any) -> tuple[float, float] | None:
 
 
 def _font_points(kw: Mapping[str, Any]) -> float:
-    import matplotlib as mpl
-    from matplotlib.font_manager import FontProperties
+    with heavy_imports("matplotlib", "matplotlib.font_manager"):
+        import matplotlib as mpl
+        from matplotlib.font_manager import FontProperties
 
     size = kw.get("fontsize")
     if size is None:
@@ -62,7 +66,8 @@ def _font_points(kw: Mapping[str, Any]) -> float:
 def fit_kwargs(handles: Sequence[Any], kw: Mapping[str, Any]) -> dict[str, Any]:
     """``handlelength`` and ``labelspacing`` that keep the largest marker of ``handles`` inside its
     handle box and clear of its neighbours; empty when the defaults (or ``kw``) already do."""
-    import matplotlib as mpl
+    with heavy_imports("matplotlib"):
+        import matplotlib as mpl
 
     extents = [e for e in (marker_extent(h) for h in handles) if e is not None]
     if not extents:
