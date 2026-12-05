@@ -15,6 +15,7 @@ export default function LevelNameCell({
   code,
   label,
   ariaLabel,
+  renamable = true,
 }: {
   datasetId: string;
   channel: number;
@@ -22,6 +23,8 @@ export default function LevelNameCell({
   label: string;
   /** The label as screen readers should hear it (disambiguated by code when two levels share it). */
   ariaLabel: string;
+  /** False for a number column: its levels are its values, not names, so there is nothing to rename. */
+  renamable?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(label);
@@ -41,6 +44,7 @@ export default function LevelNameCell({
     if (renameLevel(datasetId, channel, code, text) || !keepOpenOnRefusal) finish();
   };
 
+  if (!renamable) return <span>{label}</span>;
   if (editing) {
     return (
       <input

@@ -173,7 +173,16 @@ describe("WorksheetPane column context menu — Reorder levels entry (Group O-2b
     expect(useLevelOrderPanel.getState().channel).toBe(1);
   });
 
-  it("offers no Reorder levels… entry on a plain (non-categorical) column header", () => {
+  it("offers Reorder levels… (but not Recode…) on a number column with few distinct values", () => {
+    render(<WorksheetPane datasetId="cat1" />);
+    fireEvent.contextMenu(headerFor("Field"));
+    expect(screen.getByText("Reorder levels…")).toBeInTheDocument();
+    expect(screen.queryByText("Recode…")).not.toBeInTheDocument();
+  });
+
+  it("offers no Reorder levels… entry on a measurement column (many distinct values)", () => {
+    const many = Array.from({ length: 40 }, (_, i) => i);
+    useApp.setState({ datasets: [{ ...withCategorical, data: { ...withCategorical.data, time: many, values: many.map((v) => [v * 1.5, v % 2]) } }], activeId: "cat1" });
     render(<WorksheetPane datasetId="cat1" />);
     fireEvent.contextMenu(headerFor("Field"));
     expect(screen.queryByText("Reorder levels…")).not.toBeInTheDocument();

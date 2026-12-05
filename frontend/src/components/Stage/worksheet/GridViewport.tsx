@@ -18,7 +18,7 @@
 // for shift-range extension. Text columns (item 8) are unvirtualized — always
 // rendered in full, never part of the row/column windowing math — but
 // POSITIONED per the file's own column order, not always trailing (`useTextColumnLayout`).
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import { categoricalLevels } from "../../../lib/categorical";
 import type { TextColumn } from "../../../lib/originTextColumns";
@@ -43,6 +43,7 @@ import { withFormulaText, type FormulaText } from "./formulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
 import { typeOfFor, useCellExtras } from "./useCellExtras";
 import { useRowBand } from "./useRowBand";
+import { useCellMerges } from "./useCellMerges";
 import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
 import { useCellLooks } from "./useCellLooks";
@@ -262,6 +263,10 @@ export default function GridViewport({
 
   // The blank entry row (cursor.entryRow) renders at display position
   // `order.length`, past every data row; it has no original row yet.
+  const pinnedSet = useMemo(() => new Set(pinnedCols), [pinnedCols]);
+  const renderedCols = useMemo(() => [...pinnedCols, ...visibleCols], [pinnedCols, visibleCols]);
+  const textBetween = useCallback((c: number) => textLayout.after(c).length > 0, [textLayout]);
+  const merges = useCellMerges({ metadata: data.metadata, order, hiddenRows: rowView.hiddenRows, hiddenCols, textBetween, renderedCols, pinned: pinnedSet, widthOf, rowHeight: metrics.rowHeight, firstPos: band.from });
   const entryPos = order.length;
   const rowAt = (pos: number, r: number, entry: boolean) => (
     <GridRow
@@ -304,6 +309,7 @@ export default function GridViewport({
       complexOf={complexOf}
       hiddenBefore={entry ? 0 : band.gapOf(pos, r)}
       inWindow={!entry && !!plotRows && r >= plotRows.from && r <= plotRows.to}
+      mergeOf={merges.drawn.length ? (col) => merges.of(r, pos, col) : undefined}
     />
   );
 
@@ -359,6 +365,7 @@ export default function GridViewport({
         onShowCols={onShowCols}
         colPos={colPos}
       />
+      {merges.hidden > 0 && <div style={{ position: "sticky", bottom: 0, left: 0, height: 0, zIndex: 3 }}><div className="qzk-merge-note" role="status" style={{ position: "absolute", left: 0, bottom: 0, padding: "2px 10px", fontSize: "var(--font-size-xs)", background: "var(--surface-2)", color: "var(--text-dim)" }}>{merges.hidden} merged block{merges.hidden === 1 ? " is" : "s are"} hidden: the current sort, filter or hidden column separates {merges.hidden === 1 ? "its" : "their"} cells.</div></div>}
       {band.frozen((pos, r) => rowAt(pos, r, false))}
       {leadingRowSpacer > 0 && <div style={{ height: leadingRowSpacer }} aria-hidden="true" />}
       {visibleRows.map((r, i) => rowAt(band.from + i, r, false))}
