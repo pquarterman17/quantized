@@ -137,7 +137,7 @@ def test_lying_bar_names_shrink_before_they_drop() -> None:
     assert [t.get_fontsize() for t in ax.get_yticklabels()][0] < 12.0
     gaps = {round(b - a) for a, b in zip(shown, shown[1:], strict=False)}
     assert gaps == {1}
-    # the rule itself: one line takes 1.2 font sizes (the line height) of its slot, the type shrinks first
+    # the rule: a name takes 1.2 font sizes (the line height) of its slot; the type shrinks first
     length, span, size = case["length"], case["span"], case["tick_size"]
     assert category_step(labels, length, size, span, True, case["line_factor"]) == 2  # at full size
     fitted = min(size, length / span / case["line_factor"])
