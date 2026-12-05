@@ -15,11 +15,11 @@ Pure ``io`` layer; ``openpyxl`` is imported by the caller (``table_export.format
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-__all__ = ["ExportLook", "ExportLooks", "apply_looks", "ink_for", "resolve_look"]
+__all__ = ["ExportLook", "ExportLooks", "apply_looks", "apply_merges", "ink_for", "resolve_look"]
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _ALIGNS = ("left", "center", "right")
@@ -65,11 +65,17 @@ class ExportLooks:
     cols: Mapping[int, ExportLook] = field(default_factory=dict)
     rows: Mapping[int, ExportLook] = field(default_factory=dict)
     cells: Mapping[tuple[int, int], ExportLook] = field(default_factory=dict)
+    #: Merged blocks ``(first_row, first_col, last_row, last_col)``, 0-based exported data coordinates
+    #: (``.xlsx`` merges them: Excel keeps only the first cell's value in a merged range).
+    merges: Sequence[tuple[int, int, int, int]] = ()
 
     def __bool__(self) -> bool:
-        return bool(self.cols or self.rows or self.cells)
+        return bool(self.cols or self.rows or self.cells or self.merges)
 
     def check(self, n_rows: int, n_cols: int) -> None:
+        for r0, c0, r1, c1 in self.merges:
+            if not (0 <= r0 <= r1 < n_rows and 0 <= c0 <= c1 < n_cols and (r1 - r0 + 1) * (c1 - c0 + 1) >= 2):
+                raise ValueError("a merged block points outside the table or holds fewer than two cells")
         for look in (*self.cols.values(), *self.rows.values(), *self.cells.values()):
             look.check()
         if any(not 0 <= c < n_cols for c in self.cols) or any(
@@ -143,3 +149,12 @@ def apply_looks(
         cell.font = font
         if align is not None:
             cell.alignment = align
+
+
+def apply_merges(ws: Any, looks: ExportLooks, first_row: int) -> None:
+    """Merge the blocks of ``looks`` in ``ws``. Called AFTER every cell is formatted: a merged range's
+    other cells are read-only to openpyxl, and Excel keeps only the first cell's value."""
+    for r0, c0, r1, c1 in looks.merges:
+        ws.merge_cells(
+            start_row=first_row + r0, start_column=c0 + 1, end_row=first_row + r1, end_column=c1 + 1
+        )

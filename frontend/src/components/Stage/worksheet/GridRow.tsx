@@ -32,6 +32,8 @@ import { fmtCell, type CellFormatter } from "./cellFormat";
 import type { TextColumnLayout } from "./textColumns";
 import type { CellEditApi } from "./useCellEdit";
 import TextCell from "./GridTextCell";
+import MergedCellBox from "./MergedCellBox";
+import type { MergeDraw } from "./useCellMerges";
 
 /** Sentinel `<select>` value meaning "type a new level": reserved, checked as an exact `<option value>`, never parsed from level text. */
 const ADD_NEW = "__new__";
@@ -119,6 +121,8 @@ export interface GridRowProps {
   hiddenBefore?: number;
   /** The row is inside the focused plot's row window: a bar beside its number (ROW_RANGE_CONTRACT 3.4). */
   inWindow?: boolean;
+  /** The merged block a cell of this row belongs to (lib/cellMerges.ts): covered cells show no value, one cell draws the block. */
+  mergeOf?: (col: number) => MergeDraw | undefined;
 }
 
 export interface GridRowCursor {
@@ -171,6 +175,7 @@ export default function GridRow({
   complexOf,
   hiddenBefore = 0,
   inWindow = false,
+  mergeOf,
 }: GridRowProps) {
   const editorName = (col: number) => `${colName(col)}, row ${r + 1}`;
   const rowTitle = isMasked
@@ -271,6 +276,7 @@ export default function GridRow({
     const hidden = typeof sidecar === "number" && blank ? sidecar : undefined;
     const text = (typeof sidecar === "string" && sidecar !== "" && blank ? sidecar : undefined) ?? (col >= 0 && !entry ? complexOf?.(col, r) : undefined); // a Text or Text and numbers cell (lib/cellText.ts), or a complex one
     const isCode = hidden !== undefined && !!codeOf?.(col)?.includes(hidden);
+    const merge = editing || entry ? undefined : mergeOf?.(col);
     const tint = !colSelected && !mark && !entry && !levels && col >= 0 ? tintOf?.(col, value) : undefined;
     return (
       <div
@@ -294,6 +300,7 @@ export default function GridRow({
             : {}),
           ...(entry ? {} : lookStyle(lookOf?.(col, r), colSelected || mark !== null)),
           ...(tint ? { background: tint } : {}),
+          ...(merge?.box ? { overflow: "visible", ...(pinnedLeft == null ? { position: "relative" as const } : {}) } : {}),
         }}
         onDoubleClick={
           locked
@@ -327,6 +334,8 @@ export default function GridRow({
           />
         ) : entry ? (
           ""
+        ) : merge ? (
+          merge.box ? <MergedCellBox box={merge.box} source={{ time, values, catLevels, masked, complexOf, fmtOf }} selected={colSelected || mark !== null} look={lookStyle(lookOf?.(merge.box.col, merge.box.row), false)} /> : null
         ) : levels ? (
           labelForCode(levels, value ?? Number.NaN) ?? "—"
         ) : text !== undefined ? (
