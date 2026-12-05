@@ -16,5 +16,16 @@
  "edge_symbols": {
   "screen": "whole",
   "export": "whole"
+ },
+ "lying_names": {
+  "count": 35,
+  "length": 500,
+  "span": 36,
+  "tick_size": 12,
+  "line_factor": 1.4,
+  "shown_step": 1,
+  "small_length": 200,
+  "small_step_at_min_size": 2,
+  "note": "a lying bar page names every category it can: smaller type first, then an even step"
  }
 }

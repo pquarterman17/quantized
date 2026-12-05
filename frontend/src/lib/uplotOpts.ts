@@ -55,7 +55,7 @@ import { loadedShapes } from "./shapesLoader";
 import type { PeakMarkerCandidate } from "./peakMarkerHit";
 import type { AnchorPoint } from "./uplotAnchors";
 import { xLabelRightPad, xTickSpace, yTickSpace } from "./uplotRightPad";
-import { orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
+import { isTurned, orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
 import { withUnit } from "./unitDisplay";
 import { fitTickPx, PLOT_TEMPLATES } from "./plotTemplates";
 import { measuredYAxisSize } from "./uplotAxisSize";
@@ -999,7 +999,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // A categorical x-axis (gap #20) overrides a numeric xFmt: the plotted
   // x values are ordinal positions, not physical quantities, so a fixed/sci
   // number format would show "1.0"/"2.0" instead of the real category names.
-  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
+  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx, false, isTurned(args.seriesStyles, args.exchangeXY) ? height - 80 : 0) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
   const xValues = xCat ? xCat.values : tickFormatter(xFmt, xScale);
   const yCat = payload.yCategories ? categoricalXAxis(payload.yCategories, 0, tickPx, true) : null; // P6: a category Y
   const yValues = yCat ? yCat.values : tickFormatter(yDate, yScale); // a time-of-day Y reads as a clock through the axis extras (lib/axisExtras.ts)
@@ -1065,6 +1065,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(xValues ? { values: xValues } : {}),
       ...(xSplits ? { splits: xSplits } : {}),
       ...(xScale === "log" ? { filter: logMajorTickFilter } : {}),
+      ...(xCat && "px" in xCat ? { font: `${xCat.px}px ${monoFamily}` } : {}),
       ...(xCat ? { space: xCat.space } : xScale === "linear" ? { space: xTickSpace(tickPx, !scales.x.time) } : {}),
     },
     {

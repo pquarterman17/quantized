@@ -117,3 +117,29 @@ def test_a_point_outside_the_limits_stays_out() -> None:
     left_edge = int(0.25 * img.shape[1])
     red = (img[..., 0] > 0.7) & (img[..., 1] < 0.3) & (img[..., 2] < 0.3)
     assert not red[:, : left_edge - 3].any()
+
+
+def test_lying_bar_names_shrink_before_they_drop() -> None:
+    from quantized.calc.figure_category_ticks import CategoryLocator, category_step
+
+    case = WIRE["lying_names"]
+    labels = [f"Name {i:02d}" for i in range(case["count"])]
+    fig = matplotlib.figure.Figure(figsize=(6, 7), dpi=100)
+    ax = fig.add_axes((0.2, 0.1, 0.7, 0.8))
+    ax.barh(range(1, case["count"] + 1), [1] * case["count"])
+    ax.set_ylim(0.5, case["count"] + 0.5)
+    ax.yaxis.set_major_locator(CategoryLocator(labels, 1, 12.0))  # as a turned plot's X: not flagged vertical
+    fig.canvas.draw()
+    shown = [t for t in ax.yaxis.get_major_locator()()]
+    # 7 in x 0.8 = 403 pt for 35 names: 11.5 pt a name; type 6 pt..8 pt carries all of them
+    assert len(shown) == 35
+    assert [t.get_fontsize() for t in ax.get_yticklabels()][0] < 12.0
+    gaps = {round(b - a) for a, b in zip(shown, shown[1:], strict=False)}
+    assert gaps == {1}
+    # the rule itself: one line takes 1.4 font sizes of its slot, the type shrinks first
+    length, span, size = case["length"], case["span"], case["tick_size"]
+    assert category_step(labels, length, size, span, True, case["line_factor"]) == 2  # at full size
+    fitted = min(size, length / span / case["line_factor"])
+    assert category_step(labels, length, fitted, span, True, case["line_factor"]) == case["shown_step"]
+    small = category_step(labels, case["small_length"], 6.0, span, True, case["line_factor"])
+    assert small == case["small_step_at_min_size"]

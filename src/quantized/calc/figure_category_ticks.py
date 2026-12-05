@@ -18,6 +18,10 @@ __all__ = ["CategoryFormatter", "CategoryLocator", "apply_category_axis", "categ
 #: ``categoricalXAxis`` estimate), plus the gap kept between labels, in points.
 _GLYPH_EM = 0.6
 _GAP_PT = 8.0
+#: A name on an axis it lies across takes this many font sizes of its slot; the type shrinks to
+#: ``_MIN_FONT_PT`` before a name is dropped (the screen's ``categoricalXAxis`` with ``lying``).
+_LINE = 1.4
+_MIN_FONT_PT = 6.0
 
 
 class CategoryFormatter(Formatter):
@@ -41,6 +45,7 @@ def category_step(
     font_pt: float,
     span: float | None = None,
     vertical: bool = False,
+    lines: float = 2.0,
 ) -> int:
     """Smallest integer step (in categories) at which labels of the longest
     text's width fit side by side across ``axis_pt`` points showing ``span``
@@ -48,7 +53,7 @@ def category_step(
     ``ceil(slot / pitch)`` from uPlot's px per unit (``categoricalXAxis``)."""
     longest = max((len(s) for s in labels), default=1)
     # a Y label lies across its axis: two font sizes a level (the screen's `categoricalXAxis`)
-    slot = 2 * font_pt if vertical else longest * font_pt * _GLYPH_EM + _GAP_PT
+    slot = lines * font_pt if vertical else longest * font_pt * _GLYPH_EM + _GAP_PT
     pitch = axis_pt / (span if span and span > 0 else max(len(labels), 1))
     return max(1, math.ceil(slot / pitch - 1e-9)) if pitch > 0 else 1
 
@@ -75,10 +80,18 @@ class CategoryLocator(Locator):
         if box is not None:
             axis_pt = float(
                 box.height * ax.figure.get_figheight() * 72.0
-                if self.vertical
+                if self.vertical or getattr(axis, "axis_name", "x") == "y"
                 else box.width * ax.figure.get_figwidth() * 72.0
             )
-        step = category_step(self.labels, axis_pt, self.font_pt, hi - lo, self.vertical)
+        lying = not self.vertical and getattr(axis, "axis_name", "x") == "y"  # a turned plot's names
+        vertical = self.vertical or lying
+        font_pt = self.font_pt
+        if lying and axis_pt > 0 and len(self.labels) > 1:
+            fit = axis_pt / max(hi - lo, 1.0) / _LINE
+            font_pt = max(_MIN_FONT_PT, min(self.font_pt, fit))
+            if font_pt < self.font_pt - 1e-6:
+                axis.set_tick_params(which="major", labelsize=font_pt)
+        step = category_step(self.labels, axis_pt, font_pt, hi - lo, vertical, _LINE if lying else 2.0)
         first = self.base + max(0, math.ceil((lo - self.base - 1e-9) / step)) * step
         last = min(hi + 1e-9, self.base + len(self.labels) - 1)
         out: list[float] = []
