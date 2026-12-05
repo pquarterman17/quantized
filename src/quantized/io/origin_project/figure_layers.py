@@ -47,7 +47,7 @@ from quantized.io.origin_project.figure_text import (
 from quantized.io.origin_project.opj_curves import extract_curves
 from quantized.io.origin_project.opj_shapes import SHAPE_TYPE, build_region_shade
 from quantized.io.origin_project.opj_tick_divide import opj_tick_divide
-from quantized.io.origin_project.origin_richtext import clean_richtext
+from quantized.io.origin_project.origin_richtext import display_richtext
 from quantized.io.origin_project.windows import _cstring
 
 __all__ = [
@@ -355,7 +355,9 @@ def _build_layer(
         "y_step": y_step if math.isfinite(y_step) and y_step > 0 else None,
         "source_hint": hint,
         "n_curves": max(legend_ns) if legend_ns else n_curves,
-        "annotations": [clean_richtext(a) for a in _clean_annotations(titles)[:12]],
+        "annotations": [
+            t for t in map(display_richtext, _clean_annotations(titles)[:12]) if t.strip()
+        ],
         # Positioned floating text (box top-left, data coords) — only objects
         # whose header fractions decoded; the rest stay text-only above.
         "annotation_marks": marks,
