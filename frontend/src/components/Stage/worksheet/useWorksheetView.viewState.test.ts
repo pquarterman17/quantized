@@ -56,20 +56,16 @@ afterEach(() => {
 });
 
 describe("sort and filter reset on a dataset switch", () => {
-  it("clears the sort, the filter column/operator and both filter values", () => {
+  it("clears the sort and the view-only conditions", () => {
     const { result, rerender } = renderHook(({ d }) => useWorksheetView(d), { initialProps: { d: a } });
     act(() => {
       result.current.setSort({ col: 0, dir: -1 });
-      result.current.setFilterCol("0");
-      result.current.setFilterOp("between");
-      result.current.setFilterV1("25");
-      result.current.setFilterV2("45");
+      result.current.sheetFilter.add({ col: 0, kind: "range", min: 25, max: 45 }, "and", "view");
     });
     expect(result.current.filtered).toEqual([2, 4]); // 40 and 30
     rerender({ d: b });
     expect(result.current.sort).toBeNull();
-    expect([result.current.filterCol, result.current.filterOp]).toEqual(["", ">"]);
-    expect([result.current.filterV1, result.current.filterV2]).toEqual(["", ""]);
+    expect(result.current.sheetFilter.view).toEqual([]);
     expect(result.current.order).toEqual([0, 1, 2]); // not zero rows
     expect(result.current.filterActive).toBe(false);
   });
