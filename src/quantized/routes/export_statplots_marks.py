@@ -10,8 +10,16 @@ from pydantic import BaseModel, ConfigDict, Field
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
-    "BoxRuleFields", "ComparisonBracket", "ComparisonLetter", "ComparisonMarks", "LegendAt",
-    "LegendLoc", "PageBracket", "PageStar", "SigLookFields", "page_marks_of",
+    "BoxRuleFields",
+    "ComparisonBracket",
+    "ComparisonLetter",
+    "ComparisonMarks",
+    "LegendAt",
+    "LegendLoc",
+    "PageBracket",
+    "PageStar",
+    "SigLookFields",
+    "page_marks_of",
 ]
 
 # where the client put the colour legend: a corner, Origin's own place (``legend_at``) or outside
@@ -56,7 +64,7 @@ class ComparisonBracket(BaseModel):
     b: int = Field(ge=0)
     y: float = Field(allow_inf_nan=False)
     label: str = Field(max_length=40)
-    # a bracket placed by hand (``lib/sigHand``): its own end-tick length and its own, fully resolved look
+    # a bracket placed by hand (``lib/sigHand``): its own tip length and its own resolved look
     tick: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
     look: SigLookFields | None = None
     hand: str | None = Field(default=None, max_length=40)
@@ -111,9 +119,13 @@ class LegendAt(BaseModel):
 
 
 def page_marks_of(
-    legend: list[str] | None, stars: list[PageStar] | None, palette: list[str] | None,
-    legend_loc: str | None = None, brackets: list[PageBracket] | None = None,
-    legend_at: LegendAt | None = None, legend_rows: int | None = None,
+    legend: list[str] | None,
+    stars: list[PageStar] | None,
+    palette: list[str] | None,
+    legend_loc: str | None = None,
+    brackets: list[PageBracket] | None = None,
+    legend_at: LegendAt | None = None,
+    legend_rows: int | None = None,
 ) -> dict[str, Any] | None:
     """The request's legend (coloured from its palette) and stars as ``render_statplot_figure``'s
     ``page_marks``, or None."""

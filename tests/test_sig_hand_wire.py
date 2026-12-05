@@ -1,6 +1,6 @@
-"""Brackets placed by hand (``frontend/src/lib/sigHand.ts``): the export draws the laid-out brackets the
-canvas side computes (``tests/fixtures/wire/sig_hand.json``, which ``statHandLayout.test.ts`` loads too),
-each with its own tip length and look, and a plot without a hand bracket is drawn as before."""
+"""Brackets placed by hand (``frontend/src/lib/sigHand.ts``): the export draws the laid-out
+brackets the canvas side computes (``tests/fixtures/wire/sig_hand.json``, which
+``statHandLayout.test.ts`` loads too), each with its own tip length and look."""
 
 from __future__ import annotations
 
@@ -93,7 +93,12 @@ def test_the_export_route_draws_a_hand_bracket(path: str, body: dict[str, Any]) 
     client = TestClient(app)
     auto = {"a": 0, "b": 2, "y": 12.0, "label": "**"}
     hand = {
-        "a": 0, "b": 1, "y": 13.0, "label": "ns", "hand": "h1", "tick": 0.5,
+        "a": 0,
+        "b": 1,
+        "y": 13.0,
+        "label": "ns",
+        "hand": "h1",
+        "tick": 0.5,
         "look": {"family": None, "size": 9, "bold": True, "color": "#aa0000", "line_width": 3},
     }
 

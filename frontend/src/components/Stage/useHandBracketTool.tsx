@@ -29,10 +29,11 @@ const DRAG_MIN = 3;
 
 export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched }: Args): { extraItems: (clientX: number, clientY: number) => ContextMenuItem[]; overlay: ReactNode } {
   const tool = useSigBracketTool();
+  const setStatus = useApp((s) => s.setStatus);
   const [ghost, setGhost] = useState<{ x1: number; x2: number; y: number } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null);
-  const live = useRef({ data, painted, tool, onTouched });
-  live.current = { data, painted, tool, onTouched };
+  const live = useRef({ data, painted, tool, onTouched, setStatus });
+  live.current = { data, painted, tool, onTouched, setStatus };
   const mode = data && isCategorical(data) ? (data.mode as HandMode) : null;
 
   const size = (host: HTMLElement): [number, number] => [host.clientWidth || 600, host.clientHeight || 400];
@@ -46,7 +47,7 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
     const esc = (e: KeyboardEvent): void => {
       if (e.key !== "Escape") return;
       disarmSigBracket();
-      useApp.getState().setStatus("");
+      live.current.setStatus("");
     };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
@@ -65,7 +66,7 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
       live.current.onTouched();
       const g = groupAt(d, w, h, x, y);
       if (!g || g.label === t.first) return;
-      const st = useApp.getState();
+      const st = { setStatus: live.current.setStatus };
       if (t.first === null) {
         armSigBracket(g.label);
         st.setStatus(`Significance bracket: "${g.label}" and ... click the second group (Esc cancels)`);
@@ -135,7 +136,7 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
           title: ends ? "Keeps its text and height, and stops following the test: you can edit and move it" : "Its two groups are not on the plot",
           run: () => {
             const r = ends ? addHandBracket(mode, ends[0], ends[1], b.label, b.y) : { error: "Its two groups are not on the plot" };
-            if ("error" in r) useApp.getState().setStatus(r.error);
+            if ("error" in r) live.current.setStatus(r.error);
           },
         });
       }
@@ -162,15 +163,15 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
     if (!g) return [];
     const first = tool.armed ? tool.first : null;
     if (first !== null && first !== g.label) {
-      return [{ label: `Bracket from "${first}" to "${g.label}"`, run: () => { const r = addHandBracket(mode, first, g.label); disarmSigBracket(); if ("error" in r) useApp.getState().setStatus(r.error); } }];
+      return [{ label: `Bracket from "${first}" to "${g.label}"`, run: () => { const r = addHandBracket(mode, first, g.label); disarmSigBracket(); if ("error" in r) setStatus(r.error); } }];
     }
-    return [{ label: `Significance bracket from "${g.label}"…`, run: () => { armSigBracket(g.label); useApp.getState().setStatus(`Significance bracket from "${g.label}": click or right-click the second group (Esc cancels)`); } }];
+    return [{ label: `Significance bracket from "${g.label}"…`, run: () => { armSigBracket(g.label); setStatus(`Significance bracket from "${g.label}": click or right-click the second group (Esc cancels)`); } }];
   };
 
   const overlay = (
     <>
       {ghost && <div data-testid="hand-bracket-ghost" style={{ position: "absolute", left: Math.min(ghost.x1, ghost.x2), width: Math.abs(ghost.x2 - ghost.x1), top: ghost.y, borderTop: "1px dashed var(--accent)", pointerEvents: "none" }} />}
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} help={{ label: "significance marks", query: "significance" }} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} help={{ label: "plot series", query: "plot" }} onClose={() => setMenu(null)} />}
     </>
   );
   return { extraItems, overlay };
