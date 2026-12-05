@@ -18,11 +18,13 @@ import ApplyButtons from "./ApplyButtons";
 import { ConnectTab, CurveTab } from "./StatBoxConnectTab";
 import { MarksTab } from "./StatBoxMarksTab";
 import { PointsTab } from "./StatBoxPointsTab";
+import { LabelsTab } from "./StatBoxLabelsTab";
+import { useLabelRuleDraft } from "./useLabelRuleDraft";
 import { SpacingTab } from "./StatBoxSpacingTab";
 import { BoxTab, WhiskersTab } from "./StatBoxTabs";
 import PopupTabs from "./PopupTabs";
 
-const TABS = ["Box", "Whiskers", "Marks", "Points", "Connect", "Curve", "Spacing"] as const;
+const TABS = ["Box", "Whiskers", "Marks", "Points", "Connect", "Curve", "Spacing", "Labels"] as const;
 type Tab = (typeof TABS)[number];
 
 /** `look` with `patch` laid over it; a key set to undefined is removed. */
@@ -40,6 +42,7 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
   const [scope, setScope] = useState<"group" | "all">("group");
   const [drafts, setDrafts] = useState<{ group: BoxLook; all: BoxLook }>({ group: all0[key] ?? {}, all: all0[ALL_GROUPS] ?? {} });
   const [pitch, setPitch] = useState<number | undefined>(picks.dist2Extra?.groupPitch);
+  const labels = useLabelRuleDraft();
   const [tab, setTab] = useState<Tab>("Box");
   const inSession = useApplySession("box look");
   const base = resolveToHex(seriesColor(0)) ?? "#8b5cf6";
@@ -55,6 +58,7 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
     }
     inSession(() => {
       setStatMarks("box", { seriesLooks: Object.keys(next).length ? next : undefined }, "change box look");
+      labels.write("change box look");
       if (pitch !== picks.dist2Extra?.groupPitch) {
         setStatPicks((p) => {
           const { groupPitch: _old, ...rest } = p.dist2Extra ?? {};
@@ -95,6 +99,7 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
             setGap={(v) => setDrafts((d) => ({ ...d, all: merged(d.all, { gap: v }) }))}
           />
         )}
+        {tab === "Labels" && <LabelsTab rule={labels.rule} setRule={labels.setRule} choices={labels.choices} why={labels.why} />}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
         <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} />

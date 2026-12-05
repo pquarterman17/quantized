@@ -15,7 +15,8 @@
 //  - Only a per-channel plot reads it: a "group by" pick wins and the draw is returned as it was. Facet panels keep column names.
 
 import { columnMetaList } from "../../lib/columnmeta";
-import type { Dist2Extra } from "../../lib/statDist2Extra";
+import { labelRows } from "../../lib/labelRows";
+import type { Dist2Extra, StatLabelRow } from "../../lib/statDist2Extra";
 import type { DataStruct } from "../../lib/types";
 import { groupPositions, withPositions } from "../../lib/statGroupPositions";
 import { boundLegend, withPageMarks } from "./statPageMarks";
@@ -25,12 +26,14 @@ import type { LevelAxes } from "./statStageLevels";
 /** The channel of a per-channel slot key (-1: the sheet's X column, `statXColumnBox`); NaN for any other slot (a group level). */
 const channelOf = (key: string | undefined): number => (key?.startsWith("ch:") ? Number(key.slice(3)) : NaN);
 
-type Row = "comments" | "long_name";
+type Row = StatLabelRow;
 type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "groupRow" | "legendLabels" | "legendBind" | "stars" | "starsHidden" | "groupPitch">;
 
 /** One column's text in `row` ("" when it has none). A long name counts only where it differs from the short name. */
 function textOf(data: DataStruct, metas: ReturnType<typeof columnMetaList>, row: Row, ch: number): string {
   if (ch === -1) return xText(data, row); // the sheet's X column drawn as a box
+  if (row === "units") return data.units[ch] ?? "";
+  if (row.startsWith("row:")) return labelRows(data).find((r) => r.index === Number(row.slice(4)))?.cells[ch] ?? ""; // a label row of the file
   const meta = metas[ch];
   if (!meta) return "";
   if (row === "comments") return meta.comment ?? "";
@@ -40,6 +43,8 @@ function textOf(data: DataStruct, metas: ReturnType<typeof columnMetaList>, row:
 
 /** The sheet's X column's text in `row` (its comment, or its long name where that differs from its short name). */
 function xText(data: DataStruct, row: Row): string {
+  if (row.startsWith("row:")) return labelRows(data).find((r) => r.index === Number(row.slice(4)))?.x ?? "";
+  if (row === "units") return "";
   const meta = (data.metadata ?? {}) as Record<string, unknown>;
   const name = String(meta.x_column_name ?? "");
   if (row === "comments") return String((meta.column_comments as Record<string, unknown> | undefined)?.[name] ?? "");

@@ -16,6 +16,11 @@ import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, type LegendB
 import { cleanHistOpts, type HistFixed, type HistHeight } from "./statHistOpts";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 
+/** The row of a column's labels that names its box: Origin's Comments or Long name, the Units, or a label row of the file
+ *  (`row:<index>`, `lib/labelRows`). Unknown names are dropped where read (an older release draws the column names). */
+export type StatLabelRow = "comments" | "long_name" | "units" | `row:${number}`;
+export const isStatLabelRow = (v: unknown): v is StatLabelRow => v === "comments" || v === "long_name" || v === "units" || (typeof v === "string" && /^row:\d{1,4}$/.test(v));
+
 export interface BinSpec {
   width: number;
   /** The left edge of the first bin; absent = the axis's smallest value. */
@@ -54,7 +59,7 @@ export interface Dist2Extra {
   /** An Origin box / violin / strip page's tick-label RULE (`OriginFigure.stat_label_row` / `stat_label_prefix`): the stage reads each
    *  drawn column's text LIVE (`statLiveText`), so a reordered, removed, renamed or swapped column keeps its own name. A "group by" pick
    *  or a column with no text in that row drops it (the column names for all). Absent = the column names. */
-  labelRow?: "comments" | "long_name";
+  labelRow?: StatLabelRow;
   labelPrefix?: string;
   /** "comments": the columns of a run of equal comments are one group, and the box colours repeat by a column's place in its run. */
   groupRow?: "comments";
@@ -113,7 +118,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
   for (const k of ["xTitle", "yTitle"] as const) if (typeof o[k] === "string" && (o[k] as string).length <= MAX_TITLE) out[k] = o[k] as string;
-  if (o.labelRow === "comments" || o.labelRow === "long_name") out.labelRow = o.labelRow;
+  if (isStatLabelRow(o.labelRow)) out.labelRow = o.labelRow;
   if (out.labelRow && typeof o.labelPrefix === "string" && o.labelPrefix !== "" && o.labelPrefix.length <= 40) out.labelPrefix = o.labelPrefix;
   if (o.groupRow === "comments") out.groupRow = "comments";
   const legend = cleanLegendLabels(o.legendLabels);

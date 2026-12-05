@@ -26,6 +26,9 @@ __all__ = ["apply_error_bars", "band_quads", "box_rects", "error_bar_style"]
 # Gap audit 4 G8: the band's translucency -- the canvas' FILL_ALPHA_PCT (25 %,
 # `lib/uplotFill.ts`), the same as a fill under a curve (`calc.figure._FILL_ALPHA`).
 _BAND_ALPHA = 0.25
+# Over the grid (zorder 1.5), under every line (2): the canvas paints the band after its grid, and
+# Origin keeps the grid under all data.
+_BAND_Z = 1.6
 
 # The defaults every bound bar used before per-series styling (gap audit 2
 # #6), and still uses when a series sets none: the canvas' 1 px bar and
@@ -164,7 +167,7 @@ def _draw_band(ax: Any, quads: Sequence[tuple[float, ...]], color: Any) -> None:
     codes = quad_codes * len(quads)
     ax.add_patch(PathPatch(
         Path(verts, codes), facecolor=color, edgecolor="none", linewidth=0,
-        alpha=_BAND_ALPHA, zorder=1,
+        alpha=_BAND_ALPHA, zorder=_BAND_Z,
     ))
 
 

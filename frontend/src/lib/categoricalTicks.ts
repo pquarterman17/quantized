@@ -36,12 +36,16 @@ export function categoricalXAxis(
   base: number,
   tickPx: number,
   vertical = false,
-): { values: ValuesFn; splits: uPlot.Axis.Splits; space: number } {
+  lying = 0,
+): { values: ValuesFn; splits: uPlot.Axis.Splits; space: number; px?: number } {
   const longest = categories.reduce((m, s) => Math.max(m, s.length), 1);
-  const space = vertical ? tickPx * 2 : longest * tickPx * 0.6 + 8; // a Y label lies across the axis: two font sizes a level
+  // A lying plot's X is the left axis (`lying` = the plot's height in px): smaller type, down to 6.7 px (5 pt, the export's floor), before a name is dropped.
+  const px = lying > 0 ? Math.max(20 / 3, Math.min(tickPx, lying / (categories.length + 1) / 1.2)) : 0;
+  const space = px ? px * 1.2 : vertical ? tickPx * 2 : longest * tickPx * 0.6 + 8; // a Y label lies across the axis: two font sizes a level
   return {
     values: categoricalTickFormatter(categories, base),
     space,
+    ...(px && px < tickPx ? { px } : {}),
     // The step is the export's `category_step` (slot / pitch, rounded up),
     // NOT uPlot's 1-2-5 increment rounded up (every 5th where the export drew
     // every 4th). uPlot's found space / increment IS its px per unit.

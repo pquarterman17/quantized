@@ -129,6 +129,10 @@ function contrastRatio(l1: number, l2: number): number {
  *  curves that stand behind the others. */
 const MIN_CONTRAST_ON_DARK = 2.2;
 const MIN_CONTRAST_ON_LIGHT = 1.5;
+/** A line of 1.5 pt or more is read at 1.25 on the light canvas: Origin's bright green (#00ff00, 1.29) stays the bright green
+ *  it is in the file and in the export, instead of being darkened onto the dark green beside it. */
+const MIN_CONTRAST_THICK_LINE = 1.25;
+const THICK_LINE_PT = 1.5;
 
 /** How far past the legibility limit a shifted colour may go, as a share of the
  *  room left: shifted colours stay in this narrow band, so a light green does
@@ -219,12 +223,12 @@ function shiftKeepingHue(rgb: [number, number, number], isDarkBg: boolean, bgL: 
  *    light canvas) → keep its hue and saturation and darken it (lighten it on
  *    a dark canvas) just far enough to reach the contrast threshold; returned
  *    as `#rrggbb`. */
-export function resolveDrawColor(color: string, isDarkBg: boolean, inkColor?: string): string {
+export function resolveDrawColor(color: string, isDarkBg: boolean, inkColor?: string, lineWidth?: number): string {
   const rgb = parseColor(color);
   if (!rgb) return color;
   const fgL = relativeLuminance(rgb);
   const bgL = isDarkBg ? DARK_BG_LUMINANCE : LIGHT_BG_LUMINANCE;
-  const min = isDarkBg ? MIN_CONTRAST_ON_DARK : MIN_CONTRAST_ON_LIGHT;
+  const min = isDarkBg ? MIN_CONTRAST_ON_DARK : (lineWidth ?? 0) >= THICK_LINE_PT ? MIN_CONTRAST_THICK_LINE : MIN_CONTRAST_ON_LIGHT;
   if (contrastRatio(fgL, bgL) >= min) return color;
   const mx = Math.max(...rgb), mn = Math.min(...rgb);
   if (mx - mn < ACHROMATIC_SPREAD && (isDarkBg || (mx + mn) / 510 > NEAR_WHITE_L)) {
