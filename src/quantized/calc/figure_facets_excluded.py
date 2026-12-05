@@ -38,7 +38,7 @@ def channel_companions(
 ) -> list[dict[str, Any]]:
     """A SPLIT facet panel's greyed rows (``calc.plotting_encoded_facets``):
     ONE companion per Y channel holding the panel's ``dropped`` rows of every
-    level, named as the screen names it (``"<label> (excluded) (<unit>)"``,
+    level, named as the screen names it (``"<label> (<unit>) (excluded)"``,
     ``lib/facetEncodedExcluded.ts``) and styled
     :data:`~quantized.calc.figure_excluded.EXCLUDED_GHOST_STYLE` -- never a
     level's colour. ``rows[j]`` is the dataset row behind panel position j."""

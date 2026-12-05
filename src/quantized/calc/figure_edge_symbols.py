@@ -20,10 +20,11 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_edge_scatter import subset_of
 from quantized.calc.figure_text_halo import add_halo
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["MAX_MOVE_PT", "note_marked_line"]
+__all__ = ["MAX_MOVE_PT", "note_marked_line", "note_marked_scatter"]
 
 MAX_MOVE_PT = 8.0
 _GAP_PT = 1.5  # clear space kept between a symbol and a number
@@ -50,42 +51,81 @@ def note_marked_line(line: Any) -> None:
         or line.get_markevery() is not None
     ):
         return
+    _register(ax, line)
+
+
+def note_marked_scatter(sc: Any) -> None:
+    """Register a scatter collection (colour-by, size-by, row states): its symbols are drawn whole
+    on the frame as a line's are. A text-symbol series never gets here."""
+    ax = sc.axes
+    if ax is not None and getattr(ax, "name", "") == "rectilinear":
+        _register(ax, sc)
+
+
+def _register(ax: Any, art: Any) -> None:
     lines = getattr(ax, "_qz_edge_lines", None)
     if lines is not None:
-        lines.append(line)
+        lines.append(art)
         return
-    ax._qz_edge_lines = [line]
-    draw, tight = ax.draw, ax.get_tightbbox
+    ax._qz_edge_lines = [art]
+    # The wrappers read `self`, never the axes they were made on: the title fit measures a deep
+    # COPY of the figure, whose bound methods are re-bound to the copy but whose closures are not.
+    draw, tight = ax.draw.__func__, ax.get_tightbbox.__func__
 
     def drawn(self: Any, renderer: Any = None, *a: Any, **kw: Any) -> Any:
-        _clear_numbers(ax)
-        undo = _prepare(ax)
+        _clear_numbers(self)
+        undo = _prepare(self)
         try:
-            return draw(renderer, *a, **kw)
+            return draw(self, renderer, *a, **kw)
         finally:
             for step in reversed(undo):
                 step()
 
     def boxed(self: Any, renderer: Any = None, *a: Any, **kw: Any) -> Any:
-        _clear_numbers(ax)
-        return tight(renderer, *a, **kw)
+        _clear_numbers(self)
+        return tight(self, renderer, *a, **kw)
 
     ax.draw = types.MethodType(drawn, ax)
     ax.get_tightbbox = types.MethodType(boxed, ax)
 
 
-def _radius_px(ax: Any, line: Any) -> float:
-    size = float(line.get_markersize() or 0)
-    if not line.get_visible() or size <= 0:
-        return 0.0
-    return float((size / 2.0 + float(line.get_markeredgewidth() or 0)) * ax.figure.dpi / 72.0)
+def _is_scatter(art: Any) -> bool:
+    return hasattr(art, "get_offsets")
 
 
-def _positions(ax: Any, line: Any) -> Any:
-    """Display positions of the line's points, and the mask of those inside the axes."""
+def _count(art: Any) -> int:
+    return len(art.get_offsets()) if _is_scatter(art) else len(art.get_xdata(orig=False))
+
+
+def _radii_px(ax: Any, art: Any) -> Any:
+    """Each point's symbol radius in px (zeros while the artist is hidden or has no size)."""
+    n = _count(art)
+    scale = ax.figure.dpi / 72.0
+    if not art.get_visible():
+        return np.zeros(n)
+    if _is_scatter(art):
+        sizes = np.asarray(art.get_sizes(), dtype=float)
+        widths = np.asarray(art.get_linewidths(), dtype=float)
+        half = np.sqrt(np.clip(sizes, 0.0, None)) / 2.0 if sizes.size else np.zeros(1)
+        edge = float(widths.max()) / 2.0 if widths.size else 0.0
+        if half.size not in (1, n):
+            return np.zeros(n)
+        return np.broadcast_to((half + edge) * scale, (n,)).copy()
+    size = float(art.get_markersize() or 0)
+    if size <= 0:
+        return np.zeros(n)
+    return np.full(n, (size / 2.0 + float(art.get_markeredgewidth() or 0)) * scale)
+
+
+def _positions(ax: Any, art: Any) -> Any:
+    """Display positions of the artist's points, and the mask of those inside the axes."""
     x0, y0, x1, y1 = ax.bbox.extents
-    data = np.column_stack([line.get_xdata(orig=False), line.get_ydata(orig=False)])
-    xy = line.get_transform().transform(data)
+    if _is_scatter(art):
+        data: Any = np.ma.filled(np.ma.asarray(art.get_offsets(), dtype=float), np.nan)
+        xy = art.get_offset_transform().transform(data)
+    else:
+        data = np.column_stack([art.get_xdata(orig=False), art.get_ydata(orig=False)])
+        xy = art.get_transform().transform(data)
     inside = np.isfinite(xy).all(axis=1)
     inside &= (xy[:, 0] >= x0 - _EPS) & (xy[:, 0] <= x1 + _EPS)
     inside &= (xy[:, 1] >= y0 - _EPS) & (xy[:, 1] <= y1 + _EPS)
@@ -94,8 +134,8 @@ def _positions(ax: Any, line: Any) -> Any:
 
 def _edge_mask(ax: Any, line: Any) -> Any:
     """Mask of the points whose symbol reaches the frame (``None`` when none does)."""
-    r = _radius_px(ax, line)
-    if r <= 0 or len(line.get_xdata(orig=False)) == 0:
+    r = _radii_px(ax, line)
+    if _count(line) == 0 or not (r > 0).any():
         return None
     xy, inside = _positions(ax, line)
     x0, y0, x1, y1 = ax.bbox.extents
@@ -128,10 +168,32 @@ def _prepare(ax: Any) -> list[Callable[[], None]]:
             at = ax._children.index(line)
         except ValueError:
             continue  # the line was removed from the axes
+        if _is_scatter(line):
+            undo.append(_split_scatter(ax, line, at, mask))
+            continue
         copy = _copy_of(ax, line, mask)
         ax._children.insert(at + 1, copy)
         line.set_markevery(~mask)
         undo.append(_drop_copy(ax, line, copy))
+    return undo
+
+
+def _split_scatter(ax: Any, sc: Any, at: int, mask: Any) -> Callable[[], None]:
+    """Draw a scatter as two copies behind each other: the frame points whole (unclipped), the
+    rest as before (clipped). The scatter itself is hidden for the length of the draw."""
+    sc.update_scalarmappable()
+    parts = [subset_of(sc, mask, clip=False), subset_of(sc, ~mask, clip=True)]
+    for k, part in enumerate(parts):
+        part.axes = ax
+        part.set_figure(sc.figure)
+        ax._children.insert(at + 1 + k, part)
+    sc.set_visible(False)
+
+    def undo() -> None:
+        for part in parts:
+            ax._children.remove(part)
+        sc.set_visible(True)
+
     return undo
 
 
@@ -146,7 +208,7 @@ def _drop_copy(ax: Any, line: Any, copy: Any) -> Callable[[], None]:
 def _pad_clip(ax: Any, line: Any, box: Any) -> Callable[[], None]:
     with heavy_imports("matplotlib.transforms"):
         from matplotlib.transforms import Bbox
-    pad = _radius_px(ax, line) + 1.0
+    pad = float(_radii_px(ax, line).max()) + 1.0
     x0, y0, x1, y1 = ax.bbox.extents
     line.set_clip_box(Bbox.from_extents(x0 - pad, y0 - pad, x1 + pad, y1 + pad))
     return lambda: line.set_clip_box(box)
@@ -174,13 +236,13 @@ def _reach(ax: Any, axis_index: int, low: bool) -> list[tuple[float, float, floa
     edge = (x0 if low else x1) if axis_index == 0 else (y0 if low else y1)
     out: list[tuple[float, float, float]] = []
     for line in ax._qz_edge_lines:
-        r = _radius_px(ax, line)
-        if r <= 0 or len(line.get_xdata(orig=False)) == 0:
+        r = _radii_px(ax, line)
+        if _count(line) == 0 or not (r > 0).any():
             continue
         xy, ok = _positions(ax, line)
         dist = np.abs(xy[:, axis_index] - edge)
         for k in np.flatnonzero(ok & (dist < r)):
-            out.append((float(xy[k, 1 - axis_index]), float(r - dist[k]), float(r)))
+            out.append((float(xy[k, 1 - axis_index]), float(r[k] - dist[k]), float(r[k])))
     return out
 
 

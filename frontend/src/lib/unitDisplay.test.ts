@@ -27,6 +27,9 @@ describe("displayUnit (shared wire fixture)", () => {
   it("withUnit composes the display spelling", () => {
     expect(withUnit("Wavenumber", "cm^-1")).toBe("Wavenumber (cm⁻¹)");
     expect(withUnit("Transmittance", "")).toBe("Transmittance");
+    // a greyed companion keeps its suffix last, as the export's legend reads it (tests/test_unit_display.py)
+    expect(withUnit("Signal (excluded)", "mV")).toBe("Signal (mV) (excluded)");
+    expect(withUnit("Signal (excluded)", "")).toBe("Signal (excluded)");
   });
 });
 
