@@ -14,6 +14,8 @@ import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
 import { mountNoteHost } from "./statNoteHost";
+import { barCaps, capOver, liftNoteY } from "./statNoteClearCap";
+import { inkedNote, inkedShape } from "./statNoteInk";
 import { useAnnotationEdit } from "./useAnnotationEdit";
 import { useShapeEdit } from "./useShapeEdit";
 
@@ -99,6 +101,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       return;
     }
     const keys = frame.keys;
+    const caps = barCaps(data);
     const notes = placeOnAxis(annotations, fixed ? null : keys, shiftNote, frame?.xs);
     const marks = placeOnAxis(shapes, fixed ? null : keys, shiftShape, frame?.xs);
     setHiddenCount(notes.hidden + marks.hidden);
@@ -135,7 +138,15 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       ...(armed && !fixed ? { draw: { kind: armed, commit } } : {}),
       host, canvas, frame, w: painted.w, h: painted.h, dpr,
       ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
-      annotations: notes.drawn.map((n) => { const size = n.size ?? noteSizePx(n, frame.title); const m = size ? { ...n, size: size * dpr } : n; return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m; }), shapes: marks.drawn, // a size is in CSS px; the overlay draws in device px
+      annotations: notes.drawn.map((n0) => {
+        const inkC = cssVar("--text", "#e6e6e6");
+        const n1 = inkedNote(n0, theme === "dark", inkC);
+        const size = n1.size ?? noteSizePx(n1, frame.title);
+        const cap = size ? capOver(n1, caps) : null; // a letter over a bar clears the bar's cap by a gap in points
+        const n = cap !== null && size ? { ...n1, y: liftNoteY(frame, n1.y, cap, size) } : n1;
+        const m = size ? { ...n, size: size * dpr } : n;
+        return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m;
+      }), shapes: marks.drawn.map((o) => inkedShape(o, theme === "dark", cssVar("--text", "#e6e6e6"))), // a size is in CSS px; the overlay draws in device px
       selectedAnnotation: selA, selectedShape: selS,
       annotationEdit: a && {
         ...a,
@@ -176,7 +187,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       stale.abort();
       void mount.then((m) => m?.dispose());
     };
-  }, [hostRef, frame, painted, annotations, shapes, aEdit.bridge, sEdit.bridge, selA, selS, theme, fixed, armed, updateAnnotation, updateShape]);
+  }, [hostRef, frame, painted, data, annotations, shapes, aEdit.bridge, sEdit.bridge, selA, selS, theme, fixed, armed, updateAnnotation, updateShape]);
 
   // right-click on the empty plot: "Add note here"
   useEffect(() => {

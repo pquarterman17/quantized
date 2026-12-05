@@ -23,6 +23,7 @@ from quantized.calc.figure_note_look import validate_note_looks
 from quantized.calc.figure_notes import apply_annotations
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
 from quantized.calc.figure_stat_axes import _main_axes
+from quantized.calc.figure_stat_note_lift import lift_clear_of_caps
 
 __all__ = ["apply_stat_notes", "draw_notes"]
 
@@ -67,6 +68,6 @@ def draw_notes(fig: Any, ax: Any, spec: Mapping[str, Any]) -> None:
     # a note drawn at a size of its own keeps its share of the plot's width (the axes as they stand)
     width_pt = ax.get_position().width * fig.get_figwidth() * 72.0
     title_pt = float(ax.xaxis.label.get_fontsize())
-    notes = [_sized(n, width_pt, title_pt) for n in notes]
+    notes = lift_clear_of_caps(fig, ax, [_sized(n, width_pt, title_pt) for n in notes])
     apply_annotations(fig, ax, notes, size)  # shapes paint last, over the notes
     _apply_shapes(fig, ax, shapes, size)

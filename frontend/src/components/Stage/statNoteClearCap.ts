@@ -1,0 +1,86 @@
+// A significance letter Origin put over a bar stays clear of that bar's error-bar cap at any plot height, on the screen and in the export.
+//
+// Origin writes the letter's place in data units (a little above the cap of ITS picture); the text itself has a size in points. On a short plot
+// the same data distance is fewer pixels than the letter is tall, so the letter's box reaches down over the cap. The rule: a letter that
+// stands over a bar (its anchor inside the bar's share of the slot) and whose anchor is at or above the bar's cap is raised, never lowered,
+// until the bottom of its box clears the cap by CAP_GAP_PT. A note anywhere else, and a letter that is clear already, stays where it is.
+//
+// The screen lifts in px (`liftNoteY`); the export gets the cap's value (`clear_cap`, `statNoteWire`) and lifts in points
+// (`calc/figure_stat_note_lift.py`). Both are `liftedTop`, pinned by `tests/fixtures/wire/stat_note_lift.json`.
+import { barGeometry, barRule } from "../../lib/barGeometry";
+import { stackedTotal } from "../../lib/barMatrix";
+import { FIGURE_NOTE_ID } from "../../lib/statNotePin";
+import type { Annotation } from "../../lib/types";
+import { barErrorHalf, drawMarks } from "./statDrawMarks";
+import type { StatDrawData } from "./statRender";
+
+/** The clear gap between the cap and the bottom of a letter's box, points (the export's unit; the screen draws it at 4/3 px a point). */
+export const CAP_GAP_PT = 3;
+/** The line height of a corner note, in its font size (`calc.figure_note_text.CORNER_LINE_SPACING`, the canvas' fontPx * 1.3). */
+export const NOTE_LINE = 1.3;
+/** A "letter" is a short single line (A, b, ab, AB, a*); a longer note is text, not a significance letter. */
+const MAX_LETTER_CHARS = 8;
+
+/** The top of the note's box with its bottom `gap` over the cap, all in one unit with y UP: the note's top, or higher when it must be. */
+export const liftedTop = (top: number, cap: number, size: number, gap: number): number => Math.max(top, cap + gap + NOTE_LINE * size);
+
+/** One bar of a bar chart: its share of the category's slot (slot k stands at x = k) and the value of its cap (the top of the bar or of its whisker). */
+export interface BarCap {
+  lo: number;
+  hi: number;
+  top: number;
+}
+
+/** The bars of a bar chart, in slot units; none for any other plot. */
+export function barCaps(d: StatDrawData | null): BarCap[] {
+  if (!d || d.mode !== "bar") return [];
+  const m = drawMarks(d);
+  const rule = barRule(m);
+  const nSeries = Math.max(1, d.data.seriesLabels.length);
+  const out: BarCap[] = [];
+  d.data.groups.forEach((g, gi) => {
+    const slot = gi + 1;
+    if (d.stacked) {
+      const last = g.series[g.series.length - 1];
+      const total = stackedTotal(g.series);
+      const half = last ? barErrorHalf(d, last, m) : NaN;
+      const top = Math.max(total, Number.isFinite(half) ? total + half : total);
+      if (Number.isFinite(top)) out.push({ lo: slot - rule.cluster / 2, hi: slot + rule.cluster / 2, top });
+      return;
+    }
+    const boxes = barGeometry(nSeries, false, rule);
+    const share = rule.cluster / nSeries;
+    g.series.forEach((s, si) => {
+      const half = barErrorHalf(d, s, m);
+      const top = Math.max(s.mean, Number.isFinite(half) ? s.mean + half : s.mean);
+      const at = slot + (boxes[si]?.offset ?? 0);
+      if (Number.isFinite(top)) out.push({ lo: at - share / 2, hi: at + share / 2, top });
+    });
+  });
+  return out;
+}
+
+type LetterLike = Pick<Annotation, "id" | "x" | "y" | "text" | "corner" | "anchor" | "look">;
+
+/** The cap an imported letter stands over: the cap of the bar whose share of its slot holds the note's anchor, when the note's anchor is at or
+ *  above it (Origin put it over the cap). Null for every other note: a page-anchored one, a title, a text of any length, a turned one. */
+export function capOver(a: LetterLike, caps: readonly BarCap[]): number | null {
+  if (!a.id.startsWith(FIGURE_NOTE_ID) || a.anchor === "page" || a.corner !== true || a.look?.rot) return null;
+  const text = a.text.trim();
+  if (!text || text.length > MAX_LETTER_CHARS || /[\r\n]/.test(text) || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return null;
+  const bar = caps.find((c) => a.x >= c.lo && a.x <= c.hi && a.y >= c.top);
+  return bar ? bar.top : null;
+}
+
+/** The map of the plot the note stands on (`NoteFrame`'s y). */
+interface YMap {
+  yPx: (v: number) => number;
+  yVal: (px: number) => number;
+}
+
+/** `y` (the note's top, data units) raised on the screen so that a note of font `sizePx` clears `cap` by CAP_GAP_PT; `y` itself when it is clear. */
+export function liftNoteY(frame: YMap, y: number, cap: number, sizePx: number): number {
+  const top = -frame.yPx(y); // px with y up
+  const to = liftedTop(top, -frame.yPx(cap), sizePx, (CAP_GAP_PT * 4) / 3);
+  return to > top ? frame.yVal(-to) : y;
+}

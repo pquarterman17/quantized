@@ -101,7 +101,7 @@ export async function mountNoteHost(a: NoteHostArgs): Promise<NoteHost | null> {
     root, over, ctx,
     bbox: { left: r.x * dpr, top: r.y * dpr, width: r.w * dpr, height: r.h * dpr },
     scales: { x: { ori: 0, distr: frame.xLog ? 3 : 1 }, y: { ori: 1, distr: frame.yLog ? 3 : 1 } },
-    data: [[]], setData: () => {},
+    data: [[]], series: [] as unknown[], setData: () => {}, // no series: an imported note crossed by no data (`noteFace`) gets no halo here
     valToPos: pos, posToVal: val,
     redraw: () => redraw(),
   } as unknown as uPlot;
