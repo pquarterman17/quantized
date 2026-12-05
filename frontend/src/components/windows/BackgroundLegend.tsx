@@ -44,11 +44,13 @@ export interface BackgroundLegendProps {
   staggeredRows: number;
   /** A panel of a facet grid or an axis break: one legend per panel, so no legend after the first. */
   noMore?: boolean;
+  /** A polar plot: an auto legend stands beside the circle (`PlotLegend`'s `polar`). */
+  polar?: boolean;
 }
 
 export default function BackgroundLegend({
   dataset, view, series, styleList, labels, seriesCycle, plotted, hidden, colorByColumns,
-  isDarkBg, inkColor, defaultTrace, staggeredRows, noMore,
+  isDarkBg, inkColor, defaultTrace, staggeredRows, noMore, polar,
 }: BackgroundLegendProps) {
   const nonCurves = useMemo(() => legendNonCurves(dataset, view.errKeys), [dataset, view.errKeys]);
   // The box look and rows, as the live legend reads them (through the marks chunk a view with a look loads).
@@ -70,7 +72,7 @@ export default function BackgroundLegend({
   if (!anyRow && !legendTitle && colorScales.length === 0) return more;
   if (view.legendLook && marksPending()) return null;
   const visibleCount = plotted.filter((c) => !view.hiddenChannels.includes(c)).length;
-  const pos = view.legendPos === "auto" && visibleCount > SERIES_VARS.length ? "out" : view.legendPos;
+  const pos = view.legendPos === "auto" && (polar || visibleCount > SERIES_VARS.length) ? "out" : view.legendPos;
   const isFree = !!view.legendFrameXY || !!view.legendXY;
   return (
     <>

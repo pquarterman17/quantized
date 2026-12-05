@@ -258,8 +258,16 @@ def test_rotation_and_wrap_set_the_tick_labels() -> None:
     assert [t.get_text() for t in texts] == ["Anneal\ntemperature\n450 C", "B"]
     assert {t.get_rotation() for t in texts} == {45.0}
     assert {t.get_horizontalalignment() for t in texts} == {"right"}
-    with pytest.raises(ValueError):
-        style_category_axis(ax, [0, 1], ["x", "y"], rotation=30)
+    for bad in (120, -91, float("nan")):  # S23: any angle from -90 to 90 is drawn, nothing else
+        with pytest.raises(ValueError):
+            style_category_axis(ax, [0, 1], ["x", "y"], rotation=bad)
+    for angle, align in ((30, "right"), (-30, "left"), (60, "right"), (-90, "center")):
+        fig2 = Figure()
+        ax2 = fig2.subplots()
+        style_category_axis(ax2, [0, 1], ["Anneal", "B"], rotation=angle)
+        got = ax2.get_xticklabels()
+        assert {t.get_rotation() % 360 for t in got} == {float(angle) % 360}
+        assert {t.get_horizontalalignment() for t in got} == {align}
 
 
 # Review finding 8: wrap on the RAW label (before `safe_mathtext_label`
@@ -414,7 +422,7 @@ def test_route_renders_every_new_option() -> None:
 def test_route_rejects_bad_option_values() -> None:
     base = {"kind": "box", "data": _GROUPS, "labels": _LABELS}
     for bad in ({"points": "some"}, {"summary": "mode"}, {"error_bars": "iqr"},
-                {"jitter_width": 2}, {"axis_style": {"rotation": 30}},
+                {"jitter_width": 2}, {"axis_style": {"rotation": 100}},
                 {"axis_style": {"wrap": 1}}):
         r = client.post("/api/export/statplot-figure", json={**base, **bad})
         assert r.status_code == 422, bad

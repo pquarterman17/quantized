@@ -74,7 +74,7 @@ function everyFieldChanged(): PlotView {
     waterfall: 0.3, waterfallDx: 0.1, waterfallFill: true, rowRange: { from: 20, to: 43 }, panelRowRanges: { "idx:0@d": { from: 3, to: 9 } }, panelViews: { "fig:fig-d-0@d": { xLim: [1, 5], yLog: true, yLim: [1, 100], xAxisLabel: "Q", fmt: { x: { digits: 3 } }, showGrid: false } }, panelFit: "window",
     pie: { startAngle: 30, clockwise: false, labelPlace: "beside", labelParts: ["name", "value"], size: 80, slices: { "a": { color: "#123456", pull: 10 } } },
     chart: { kind: "radar", counterClockwise: true, start: 30, scale: "own", rings: 4, labels: -1, tickLabels: "all" },
-    polar: { clockwise: true, zero: 90, step: 30, rFrom: -1, rTo: 8, rStep: 3, rLog: false, rLabelAt: 0 },
+    polar: { clockwise: true, zero: 90, step: 30, rFrom: -1, rTo: 8, rStep: 3, rLog: false, rLabelAt: 0, unit: "rad", labelUnit: "rad" },
     pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true },
   };
 }

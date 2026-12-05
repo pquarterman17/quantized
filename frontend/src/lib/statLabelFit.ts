@@ -58,14 +58,14 @@ function wordsKeepMath(text: string): string[] {
 /** How a category axis's labels are drawn: the rotation, whether they are broken to the slot's width (`wrapToWidth` at
  *  `pitch / scale`, which cannot fail for it), and the share of the tick font. */
 export interface LabelFit {
-  rotation: 0 | 45 | 90;
+  rotation: number;
   wrap: boolean;
   scale: number;
 }
 
 export function fitCategoryLabels(
   labels: readonly string[],
-  rotation: 0 | 45 | 90,
+  rotation: number,
   wrap: boolean,
   measure: (text: string) => number,
   pitch: number,
