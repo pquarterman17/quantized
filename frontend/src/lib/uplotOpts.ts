@@ -1,6 +1,7 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import { axisTitleFitPlugin } from "./axisTitleFit";
 import type { ShapePluginArgs } from "./uplotShapePlugins";
 import { thinnedStep } from "./thinFixedStep";
 import type { ErrorSpan } from "./errorbars";
@@ -806,6 +807,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   };
 
   const plugins: uPlot.Plugin[] = [];
+  plugins.push(axisTitleFitPlugin());
   // The tool-dock plugins below load on demand (axisExtrasHook.ts, warmed once the toolbar mounts): until
   // the chunk arrives none is pushed; the viewport rebuilds when it lands (Stage/useLazyPlotParts.ts).
   const t = toolPlugins();
