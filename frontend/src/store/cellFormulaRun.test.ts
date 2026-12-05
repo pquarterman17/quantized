@@ -98,6 +98,8 @@ describe("a cell holds a formula", () => {
     useApp.setState({ datasets: [{ ...sheet(), columnProps: { 0: { type: "text" } } }] });
     expect(await setCellFormula("d1", 0, 0, "=1")).toMatchObject({ ok: false, error: expect.stringMatching(/Text/) });
     expect(await setCellFormula("d1", 0, -1, "=1")).toMatchObject({ ok: false, error: expect.stringMatching(/X column/) });
+    useApp.setState({ datasets: [{ ...sheet(), columnProps: { 0: { type: "complex" } } }] });
+    expect(await setCellFormula("d1", 0, 0, "=1")).toMatchObject({ ok: false, error: expect.stringMatching(/Complex/) });
     useApp.setState({ datasets: [{ ...sheet(), protectedSheet: true }] });
     expect(await setCellFormula("d1", 0, 1, "=1")).toMatchObject({ ok: false, error: expect.stringMatching(/protected/) });
   });

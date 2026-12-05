@@ -39,6 +39,7 @@ export function cellFormulaRefusal(ds: Dataset, row: number, col: number): strin
   if (isCategoricalChannel(ds.data, col)) return "A categorical column holds level codes; a formula cannot write one.";
   const type = ds.columnProps?.[col]?.type;
   if (type === "text" || type === "mixed") return "A Text column cannot hold a formula.";
+  if (type === "complex") return "A Complex column holds a real and an imaginary part: type the number as \"a + bi\", or calculate the parts in new columns.";
   if (columnTimeKind(ds, col)) return "A date or time column cannot hold a cell formula: type the date, or calculate the column from a formula (Set Column Values).";
   const imag = ds.data.metadata?.["origin_complex_imaginary"] as Record<string, unknown> | undefined;
   if (imag && imag[ds.data.labels[col]] !== undefined) return "This is the real part of a complex column: a cell formula cannot write one half.";
