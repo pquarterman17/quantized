@@ -6,6 +6,10 @@
 // (1-based), columns the letters the header shows, and a lowercase single `x` names the X column (`x3`): an uppercase `X`
 // is the 24th data column, as everywhere in the formula language. Everything else (functions, operators) is the existing
 // formula parser's: the evaluator rewrites a reference to the parser's own `A[3]` / `sum(A[1:10])` form and never evals.
+// SHORT NAMES (lib/columnShortNames.ts) and references: a cell reference ALWAYS names the column by its LETTER, whatever the
+// header shows; a short name is never read inside a cell formula (a bare `Temp` is `#NAME`). A short name cannot look like a
+// reference (one to three letters then digits is refused when it is set), and the scanner takes `T1` as column T, row 1 first,
+// so giving a column a short name never changes what a stored reference means.
 // This module is pure text work and lazy (lib/cellFormulaRun.ts evaluates; store/cellFormulaRun.ts writes).
 
 /** A worksheet's cell formulas, `{ [col]: { [row]: "=..." } }`: sparse, in the metadata sidecar `CELL_FORMULAS_KEY` (lib/rowSidecars.ts). */

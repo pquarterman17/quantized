@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { rewriteCellRows } from "./cellFormulaRows";
+import { shortNameRefusal } from "./columnShortNames";
 import { rewriteCols, rewriteRows, scanRefs, shiftFormula } from "./cellFormulaRefs";
 
 describe("scanRefs", () => {
@@ -60,5 +61,14 @@ describe("rewriteCols and the sidecar slice", () => {
     const out = rewriteCellRows({ 1: { 0: "=A1", 2: "=A3+A1" } }, [2, 0]);
     expect(out).toEqual({ 1: { 0: "=A1+A2", 1: "=A2" } });
     expect(rewriteCellRows({ 1: { 0: "=A1" } }, [1])).toBeUndefined();
+  });
+});
+
+describe("short names never change a reference", () => {
+  it("a short name shaped like a cell reference is refused, and T1 stays column T, row 1 when a file holds one", () => {
+    const data = { labels: ["a", "b"] };
+    for (const name of ["T1", "AB12", "A1"]) expect(shortNameRefusal(data, {}, 0, name)).toMatch(/cell reference/);
+    expect(shortNameRefusal(data, {}, 0, "Temp")).toBeNull();
+    expect(scanRefs("T1+Temp1+Temp").map((r) => [r.col, r.row])).toEqual([[19, 0]]); // Temp1 and Temp are names, not references
   });
 });
