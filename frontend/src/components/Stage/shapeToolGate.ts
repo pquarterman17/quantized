@@ -6,16 +6,16 @@
 // (`useShapeDraw`: the menu, the palette, the toolbar flyout, a measurement tool). Editing shapes already on such a
 // page is a different path and stays open.
 
-import { useApp } from "../../store/useApp";
 import type { DrawShapeKind } from "./useShapeDraw";
 
 /** The statistics modes whose plot has a map from its axes to pixels (`statNoteFrame`): a slot axis or a numeric one. */
 const STAT_FLAT = ["box", "violin", "strip", "bar", "histogram", "qq", "cdf"];
+/** The part of `PlotView.statPicks` the gate reads. */
+export type StatPicksLike = { mode?: string; cols?: { facet?: unknown } | null };
 const MEASURES = ["slope", "distance", "angle", "scalebar"];
 
 /** Why a statistics plot takes no `kind` of Insert tool, or null: it draws the other tools on its flat plots (`StatNoteLayer`). */
-function statBlock(kind: DrawShapeKind | undefined): string | null {
-  const { statPicks: p } = useApp.getState();
+function statBlock(p: StatPicksLike, kind: DrawShapeKind | undefined): string | null {
   const mode = p.mode ?? "box";
   if (!STAT_FLAT.includes(mode)) return `the ${mode} plot has no axes the tools can stand on`;
   if (p.cols?.facet) return "a faceted plot draws its panels itself";
@@ -24,9 +24,9 @@ function statBlock(kind: DrawShapeKind | undefined): string | null {
 }
 
 /** Why the stage on screen takes no Insert tool, or null when it is the XY canvas (or a flat statistics plot that takes `kind`). */
-export function shapeToolBlock(aux: boolean, polar: boolean, stat: boolean, panels: boolean, kind?: DrawShapeKind): string | null {
+export function shapeToolBlock(aux: boolean, polar: boolean, stat: false | StatPicksLike, panels: boolean, kind?: DrawShapeKind): string | null {
   if (panels) return "this page is drawn as several panels, and the tools cannot draw on them (shapes already on it can still be edited)";
-  if (stat) return statBlock(kind);
+  if (stat) return statBlock(stat, kind);
   if (polar) return "the Polar stage draws its own axes";
   if (aux) return "this view draws its own plot, not the XY canvas";
   return null;

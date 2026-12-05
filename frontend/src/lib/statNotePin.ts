@@ -32,7 +32,12 @@ export function pinAt(x: number, keys: readonly string[], xs?: readonly number[]
 export function pinShift(o: Obj, keys: readonly string[], xs?: readonly number[]): number | null {
   const pin = readPin(o.look);
   if (!pin) return null;
-  if (pin.at === 0) return 0; // `0|-`: written outside the axis (a panel letter): fixed in axis units, on no slot
+  if (pin.at === 0) {
+    // `0|-`: written outside the axis (a panel letter): fixed in axis units, on no slot. `0|mid:<n>`: centred on an axis of n slots (a typed
+    // axis title): it stays at the middle when a level is hidden or added, half the change in slots.
+    const mid = /^mid:(\d+)$/.exec(pin.key);
+    return mid ? (keys.length - Number(mid[1])) / 2 : 0;
+  }
   const now = keys.indexOf(pin.key);
   return now < 0 ? null : (xs?.[now] ?? now + 1) - pin.at;
 }

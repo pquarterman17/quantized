@@ -113,7 +113,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   // MAIN #27: pointer-mode shape select/move/reshape/menu bridge + the
   // drag-to-draw-a-new-shape mode bridge.
   const { bridge: shapeEdit, menu: shapeMenu, closeMenu: closeShapeMenu } = useShapeEdit(tool);
-  const { shapeDraw } = useShapeDraw((kind) => shapeToolBlock(!!plots2 && !!active, polarMode && !!active, statMode && !!active, multiPanelShowing(composition, stackMode, plotted.length), kind));
+  const { shapeDraw } = useShapeDraw((kind) => shapeToolBlock(!!plots2 && !!active, polarMode && !!active, statMode && !!active && useApp.getState().statPicks, multiPanelShowing(composition, stackMode, plotted.length), kind));
   const integral = useApp((s) => s.integral);
   const fwhmResult = useApp((s) => s.fwhmResult);
   const setIntegral = useApp((s) => s.setIntegral);

@@ -83,6 +83,22 @@ describe("drawing on a statistics plot", () => {
     rerender(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
   });
 
+  it("a shape moved over another slot is pinned to that slot, still one undo step", async () => {
+    const host = await armed("rect");
+    drag(host, [440, 120], [500, 200]);
+    expect(useApp.getState().shapes[0]?.look?.pin).toBe("2|label:b");
+    await waitFor(() => expect(host.style.cursor).toBe(""));
+    await new Promise((r) => setTimeout(r, 50));
+    const id = useApp.getState().shapes[0]!.id;
+    drag(host, [470, 160], [200, 160]); // the body of the rectangle, dragged to the first slot
+    await waitFor(() => expect(useApp.getState().shapes[0]?.look?.pin).toBe("1|label:a"));
+    const s = useApp.getState();
+    expect(s.shapes[0]?.id).toBe(id);
+    expect(s.shapes[0]!.x1).toBeLessThan(1.5);
+    act(() => s.undo());
+    expect(useApp.getState().shapes[0]?.look?.pin).toBe("2|label:b"); // the move was one step
+  });
+
   it("a text box commits through the same pin and opens the same dialog", async () => {
     const { commitDrawn } = await import("./useShapeDraw");
     act(() => commitDrawn("textbox", 1.9, 6, 1.9, 6, undefined, "2|label:b"));
