@@ -22,6 +22,7 @@
 //              a raw value has no place inside a stack);
 //   * all    — label rotation and wrapping.
 
+import StatCiLevel from "./StatCiLevel";
 import StatLabelAngle from "./StatLabelAngle";
 import type { ReactNode } from "react";
 
@@ -160,6 +161,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
             value={marks.errorBars}
             onChange={(e) => setMarks({ errorBars: e.target.value as StatMarks["errorBars"] }, "set error bars")}
           />
+          {marks.errorBars === "ci95" && <StatCiLevel level={marks.ciLevel ?? 95} live={errorsLive} setMarks={setMarks} />}
         </Picker>
       )}
       {/* Connect-means "interaction plot" line (JMP_GAP J5 residual): only

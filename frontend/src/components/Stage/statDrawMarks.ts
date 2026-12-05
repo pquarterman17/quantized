@@ -79,7 +79,7 @@ export function comparisonExtent(d: Categorical): number[] {
 
 /** The summary marker's error bar for one group, or null. */
 export function summaryErrorBounds(b: BoxStat, m: ResolvedStatMarks): [number, number] | null {
-  return m.summary === "mean" ? errorBounds(b, m.errorBars) : null;
+  return m.summary === "mean" ? errorBounds(b, m.errorBars, m.ciLevel) : null;
 }
 
 /** Every value the summary marker reaches for one group (its centre and its
@@ -138,7 +138,7 @@ export function violinValueDomain(
 export function barErrorHalf(
   d: Extract<StatDrawData, { mode: "bar" }>, s: BarSeriesStat, m: DrawMarks = drawMarks(d),
 ): number {
-  return errorHalfWidth(m.errorBars, s.sem, s.n, s.err);
+  return errorHalfWidth(m.errorBars, s.sem, s.n, s.err, m.ciLevel);
 }
 
 /** Every extent bar mode draws (bar tops/bottoms, error whiskers, 0, and a

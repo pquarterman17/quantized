@@ -122,6 +122,7 @@ export interface StatplotFigureSpec {
   jitter_width?: number | null;
   summary?: "none" | "mean" | "median" | null;
   error_bars?: "none" | "sd" | "se" | "ci95" | null;
+  ci_level?: number | null; // percent, for "ci95"; absent: 95
   box_rule?: BoxRule | null; // a box's quartile and whisker rule (lib/boxRule), absent: the default
   axis_style?: CategoryAxisStyleWire | null;
   /** Per group: the connect-means line lifts BEFORE it (a hidden empty level

@@ -12,7 +12,7 @@
 import { sanitizeStatMarks, type StatMarks, type StatMarksByMode, type StatMarksMode } from "./plotviewSanitize";
 
 export const STAT_LOOK_MODES: readonly StatMarksMode[] = ["box", "violin", "strip", "bar", "paired"];
-const LOOK_KEYS = ["points", "jitter", "jitterWidth", "summary", "errorBars", "connectMeans", "labelRotation", "labelWrap", "seriesLooks", "boxRule", "sigLook", "tierBrackets"] as const;
+const LOOK_KEYS = ["points", "jitter", "jitterWidth", "summary", "errorBars", "connectMeans", "labelRotation", "labelWrap", "seriesLooks", "boxRule", "sigLook", "tierBrackets", "ciLevel"] as const;
 
 export type StatLookFormat = { [K in StatMarksMode]?: StatMarks };
 

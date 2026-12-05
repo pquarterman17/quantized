@@ -29966,6 +29966,19 @@
               }
             ]
           },
+          "ci_level": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 100.0,
+                "exclusiveMinimum": 50.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci Level"
+          },
           "color_legend": {
             "anyOf": [
               {

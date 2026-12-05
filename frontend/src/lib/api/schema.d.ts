@@ -19555,6 +19555,8 @@ export interface components {
             /** Caveat */
             caveat?: string | null;
             cdf?: components["schemas"]["CdfOptions"] | null;
+            /** Ci Level */
+            ci_level?: number | null;
             /** Color Legend */
             color_legend?: string[] | null;
             /** Color Levels */

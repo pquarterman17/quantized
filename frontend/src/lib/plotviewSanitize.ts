@@ -48,6 +48,8 @@ export interface StatMarks {
   labelWrap?: boolean;
   /** A two-tier axis draws each outer level under a bracket spanning its run, not separators (`lib/tierBrackets`). */
   tierBrackets?: boolean;
+  /** Confidence of the "95% CI" error bar, percent above 50 and below 100 (absent: 95). */
+  ciLevel?: number;
   /** Significance brackets / compact letters over the groups (opt-in; absent =
    *  "off"). See `lib/statComparisons`. */
   comparisons?: "off" | "brackets" | "letters";
@@ -84,6 +86,7 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     for (const k in STAT_MARK_VALUES) if (STAT_MARK_VALUES[k].includes(o[k])) out[k] = o[k];
     if (typeof o.jitterWidth === "number" && o.jitterWidth > 0 && o.jitterWidth <= 1) out.jitterWidth = o.jitterWidth;
     if (typeof o.labelRotation === "number" && Math.abs(o.labelRotation) <= 90) out.labelRotation = o.labelRotation; // any angle, degrees
+    if (typeof o.ciLevel === "number" && o.ciLevel > 50 && o.ciLevel < 100) out.ciLevel = o.ciLevel;
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
     for (const k of ["sig", "boxRule", "seriesLooks", "sigLook"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
   }

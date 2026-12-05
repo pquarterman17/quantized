@@ -172,6 +172,7 @@ class StatplotFigureRequest(StatInsetAxesFields):
     jitter_width: float | None = Field(default=None, ge=0.0, le=1.0)
     summary: Literal["none", "mean", "median"] | None = None
     error_bars: Literal["none", "sd", "se", "ci95"] | None = None
+    ci_level: float | None = Field(default=None, gt=50.0, lt=100.0)  # percent, for "ci95"
     box_rule: BoxRuleFields | None = None  # a box's quartile and whisker rule (calc.box_rule)
     axis_style: CategoryAxisStyle | None = None
     # P2.6 review finding 2: an explicit y-axis range (the canvas's own
@@ -199,7 +200,7 @@ class StatplotFigureRequest(StatInsetAxesFields):
     def marks(self) -> dict[str, Any] | None:
         fields = {
             "points": self.points, "jitter_width": self.jitter_width,
-            "summary": self.summary, "error_bars": self.error_bars,
+            "summary": self.summary, "error_bars": self.error_bars, "ci_level": self.ci_level,
             "box_rule": self.box_rule.rule() if self.box_rule else None,
         }
         out = {k: v for k, v in fields.items() if v is not None}

@@ -603,3 +603,18 @@ def test_box_stats_skipped_entirely_when_nothing_needs_it(monkeypatch: pytest.Mo
     assert calls == []
     _draw("violin", {"points": "outliers", "summary": "mean", "error_bars": "se"})
     assert len(calls) == len(_GROUPS)
+
+
+_CI_LEVEL = _load("stat_ci_level.json")
+
+
+@pytest.mark.parametrize("case", _CI_LEVEL["cases"], ids=lambda c: f"{c['level']}pct")
+def test_ci_level_matches_the_fixture_and_the_printed_table(case: dict[str, Any]) -> None:
+    from quantized.calc.statplots import box_stats, error_bar_bounds
+
+    stats = box_stats(_CI_LEVEL["values"])
+    lo, hi = error_bar_bounds(stats, "ci95", case["level"]) or (math.nan, math.nan)
+    assert (lo, hi) == pytest.approx(tuple(case["bounds"]), rel=1e-12)
+    half = (hi - lo) / 2 / _CI_LEVEL["se"]
+    assert half == pytest.approx(case["t_table"], abs=5e-4)  # the printed table, 3 decimals
+    assert error_bar_bounds(stats, "ci95", 95) == error_bar_bounds(stats, "ci95")

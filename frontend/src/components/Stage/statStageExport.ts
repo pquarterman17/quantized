@@ -41,7 +41,7 @@ import {
 import type { BarChartData } from "../../lib/barlayout";
 import { resolveRug, rugWire, type CdfY, type RugPick } from "../../lib/statCdf";
 import type { StatExportOut, StatStageRequest } from "../../lib/statStageBridge";
-import { axisStyleWire, categoricalErrorWire, errorHalfWidth, nestedTiers, type ResolvedStatMarks } from "../../lib/statMarks";
+import { axisStyleWire, categoricalErrorWire, ciWire, errorHalfWidth, nestedTiers, type ResolvedStatMarks } from "../../lib/statMarks";
 import type { GroupSpec } from "../../lib/statschooser";
 import { finiteOf, type IndexedGroupSpec, type StatMode } from "../../lib/statstage";
 import type { Annotation, DataStruct, Shape } from "../../lib/types";
@@ -157,7 +157,7 @@ export function buildExportSpec(
  *  flags and connect-means are box / strip only. */
 function marksWire(mode: StatMode, m: ResolvedStatMarks, rows: number[][] | null) {
   const pts = {
-    points: m.points, jitter_width: m.jitterWidth, point_row_indices: rows, summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), box_rule: m.boxRule,
+    points: m.points, jitter_width: m.jitterWidth, point_row_indices: rows, summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), box_rule: m.boxRule, ...ciWire(m),
   };
   if (mode === "violin") return pts;
   return {
@@ -199,7 +199,7 @@ export interface FacetedExportInputs {
  *  (`statBarMarks.barMarksWire`; `marksOn` false for stacked). */
 function barWire(d: BarChartData, showN: boolean, m: ResolvedStatMarks | null = null, marksOn = false) {
   const kind = m?.errorBars ?? "se";
-  const half = (s: { sem: number; n: number; err?: number }) => errorHalfWidth(kind, s.sem, s.n, s.err);
+  const half = (s: { sem: number; n: number; err?: number }) => errorHalfWidth(kind, s.sem, s.n, s.err, m?.ciLevel);
   return {
     groups: d.groups.map((g) => g.label),
     series: d.seriesLabels,
@@ -343,7 +343,7 @@ export async function exportFacetedFigure(
     show_n: showN,
     caveat,
     ...noteWire(o.errorNote),
-    ...(m ? { summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), points: m.points, jitter_width: m.jitterWidth, box_rule: m.boxRule } : {}),
+    ...(m ? { summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), points: m.points, jitter_width: m.jitterWidth, box_rule: m.boxRule, ...ciWire(m) } : {}),
     ...(m?.connectMeans ? { show_connect_means: true } : {}),
     ...paletteWire(),
     // `tiered` (whether nesting is active) is shared; `tiers` itself is

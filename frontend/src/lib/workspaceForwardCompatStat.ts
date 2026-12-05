@@ -61,6 +61,9 @@ export const STAT_MARKS: Classify<StatMarks> = {
   // (`git show v0.46.0:frontend/src/lib/plotviewSanitize.ts`, listed keys only): v0.46.0 draws the same two tiers with separators between the groups.
   // Only the look of the tier is lost, never a label or a value.
   tierBrackets: S,
+  // The confidence of the CI error bar (`statMarks.<mode>.ciLevel`, plan item 53): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
+  // v0.46.0 draws the 95 % interval and its footnote says "95% CI of the mean", the same rows and means. A wider or narrower bar, truthfully labelled; never a lost value.
+  ciLevel: S,
 };
 // The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
 // only the keys it lists, so an Origin 100 % stack would reopen as a plain
