@@ -70,6 +70,9 @@ import matplotlib
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from quantized.calc.figure_axes3d_fit import fit_axes3d
+from quantized.calc.figure_clabel import thin_contour_labels
+from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_tick_fit import fit_ticks
@@ -205,12 +208,27 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
     try:
         probe = probe_of(fig)
         probe.canvas.draw()
-        if not (fit_ticks(probe, draw=False) + fit_titles(probe, tight=tight, draw=False)):
+        rend0 = probe.canvas.get_renderer()  # type: ignore[attr-defined]
+        fig.__dict__["_qz_plot_sizes"] = [
+            (float(a.get_window_extent(rend0).width), float(a.get_window_extent(rend0).height))
+            for a in probe.axes
+        ]  # the plots as laid out, before any fit (the detector's 60 % floor reads it)
+        n = fit_ticks(probe, draw=False)
+        if n:
+            probe.canvas.draw()
+        n += fit_titles(probe, tight=tight, draw=False)
+        probe.canvas.draw()
+        n += fit_legends(probe)
+        n += thin_contour_labels(probe)
+        n += fit_axes3d(probe)
+        ops = list(probe.__dict__.get("_qz_ops", ()))
+        if not (n or ops):
             return
     except Exception:
         return
     fit_ticks(fig)
-    fit_titles(fig, tight=tight)
+    for op in ops:
+        op(fig)
 
 
 def savefig_bytes(

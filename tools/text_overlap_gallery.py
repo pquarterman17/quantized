@@ -10,8 +10,10 @@ end. ``--png DIR`` also writes each figure's PNG (for looking at the pictures).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +38,24 @@ def client() -> TestClient:
     return c
 
 
+@contextlib.contextmanager
+def sized(route: str, w: float, h: float) -> Iterator[None]:
+    """The statistics routes take no width / height (the style preset sets the page): for them the
+    size of the case is put into the preset for the duration of the request."""
+    if route not in ("statplot-figure", "categorical-figure"):
+        yield
+        return
+    from quantized.calc.figure_styles import FigureStyle
+
+    old = (FigureStyle.fig_width_in, FigureStyle.fig_height_in)
+    FigureStyle.fig_width_in = property(lambda self: w)  # type: ignore[method-assign,assignment]
+    FigureStyle.fig_height_in = property(lambda self: h)  # type: ignore[method-assign,assignment]
+    try:
+        yield
+    finally:
+        FigureStyle.fig_width_in, FigureStyle.fig_height_in = old  # type: ignore[method-assign,assignment]
+
+
 def run_case(c: TestClient, name: str, size: str, png: Path | None) -> dict[str, Any]:
     route, build = CASES[name]
     w, h = SIZES[size]
@@ -43,7 +63,7 @@ def run_case(c: TestClient, name: str, size: str, png: Path | None) -> dict[str,
     body.setdefault("fmt", "png")
     body["fmt"] = "png"
     body.setdefault("dpi", 100)
-    with to.capture() as caps:
+    with to.capture() as caps, sized(route, w, h):
         r = c.post(f"/api/export/{route}", json=body)
     row: dict[str, Any] = {"figure": name, "size": size, "route": route, "status": r.status_code}
     if r.status_code != 200:
