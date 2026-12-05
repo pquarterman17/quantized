@@ -22,7 +22,7 @@
 //     apart.) The only cut left is
 //     the screen's own canvas cap (`categoryAxisLayout`), which the export —
 //     whose `tight_layout` shrinks the axes instead — never needs;
-//   * `rotation` 45 / 90 turns the labels, anchored at their END on the tick,
+//   * `rotation` (any angle, -90 to 90, counter-clockwise) turns the labels, anchored at their END on the tick (their START when negative),
 //     as matplotlib's `ha="right"` + `rotation_mode="anchor"` (45) and
 //     centred rotation (90) do;
 //   * `fit: "auto"` (the long-label leftover): with neither chosen, a label
@@ -58,7 +58,7 @@ const grow = (tick: number): number => tick / 10;
 
 /** Label options, as the draw carries them (absent = none). */
 export interface CategoryAxisStyle {
-  rotation?: 0 | 45 | 90;
+  rotation?: number;
   wrap?: boolean;
   /** Review finding 4: the nest column's display name when the axis IS
    *  structurally nested (`StatDrawData.nestLabel`), null/absent otherwise
@@ -103,7 +103,7 @@ export interface CategoryAxisLayout {
    *  The painter reads THIS, never `style.rotation` directly, so a degraded
    *  layout's `depth`/`captionY` and its own rotated-text drawing can never
    *  disagree about which rotation the numbers above describe. */
-  rotation: 0 | 45 | 90;
+  rotation: number;
   /** Whether the labels are wrapped — `style.wrap`, or `fit: "auto"`'s choice. */
   wrap: boolean;
   /** The share of the tick font the labels are drawn at (`fit: "auto"` made them smaller rather than turn or cut them); 1 = full size. */
@@ -127,7 +127,7 @@ function buildLayout(
   texts: readonly string[],
   wrap: boolean,
   maxLines: number,
-  rot: 0 | 45 | 90,
+  rot: number,
   tiered: boolean,
   fit: number | undefined,
   slot: SlotWrap | undefined,
@@ -141,7 +141,7 @@ function buildLayout(
   const nLines = Math.max(1, ...lines.map((l) => l.length));
   // Measured, not counted: the widest line's own text width.
   const longest = rot === 0 ? 0 : Math.max(0, ...lines.flat().map(labelWidth)) * scale;
-  const theta = (rot * Math.PI) / 180;
+  const theta = (Math.abs(rot) * Math.PI) / 180;
   const line = lineBase * scale;
   const depth =
     rot === 0 ? nLines * line : Math.ceil(longest * Math.sin(theta) + nLines * line * Math.cos(theta));
@@ -153,9 +153,9 @@ function buildLayout(
 /** The longest single line (in characters) a label rotated by `rot` can
  *  keep and still fit under `maxBottom` — null when upright (depth does not
  *  grow with length) or when fewer than `MIN_FIT_CHARS` would fit. */
-function fitChars(maxBottom: number, rot: 0 | 45 | 90, tiered: boolean, tick: number): number | null {
+function fitChars(maxBottom: number, rot: number, tiered: boolean, tick: number): number | null {
   if (rot === 0) return null;
-  const theta = (rot * Math.PI) / 180;
+  const theta = (Math.abs(rot) * Math.PI) / 180;
   // `buildLayout`'s bottom, solved for `longest` (less 1 px for its ceil).
   const g = grow(tick);
   const room = maxBottom - (tick === 10 ? 11 : tick + 3) - 7 - Math.round(CAPTION * g) - (tiered ? Math.round(TIER * g) : 0) - TOP - 1 - Math.round(LINE * g) * Math.cos(theta);
@@ -183,7 +183,7 @@ function computeCategoryAxisLayout(
     // Shorter wraps first, then ONE line cut to the characters the cap
     // leaves room for at this rotation, then no rotation (an unwrapped
     // upright label is one line deep however long it is).
-    type Attempt = [boolean, number, 0 | 45 | 90, number | undefined];
+    type Attempt = [boolean, number, number, number | undefined];
     const fit = fitChars(maxBottom, rot, tiered != null, tick);
     const attempts: Attempt[] = wrap ? [[true, 2, rot, undefined], [true, 1, rot, undefined]] : [];
     if (fit !== null) attempts.push([false, 1, rot, fit]);
@@ -290,11 +290,11 @@ export function drawCategoryAxis(
       lines.forEach((line, li) => ctx.fillText(line, sx, base + li * lineH));
       return;
     }
-    // Rotated: the label's END sits on the tick (matplotlib ha="right").
+    // Rotated: the label's END sits on the tick (matplotlib ha="right"); turned the other way (a negative angle) its START does.
     ctx.save();
     ctx.translate(sx, base);
     ctx.rotate((-rot * Math.PI) / 180);
-    ctx.textAlign = "right";
+    ctx.textAlign = rot > 0 ? "right" : "left";
     ctx.textBaseline = "middle";
     lines.forEach((line, li) => ctx.fillText(line, 0, (li - (lines.length - 1) / 2) * lineH));
     ctx.restore();

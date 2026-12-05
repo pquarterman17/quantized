@@ -98,3 +98,26 @@ describe("the coefficient a rule draws with is the one it says", () => {
     expect(boxRuleNote({ whisker: "pct", lo: 2, hi: 98 })).toContain("2nd to 98th percentile");
   });
 });
+
+describe("the box edges (S4)", () => {
+  it("are validated, the default pair is dropped, and a half pair is dropped", () => {
+    expect(cleanBoxRule({ boxLo: 10, boxHi: 90 })).toEqual({ boxLo: 10, boxHi: 90 });
+    expect(cleanBoxRule({ boxLo: 25, boxHi: 75 })).toBeUndefined();
+    expect(cleanBoxRule({ boxLo: 10 })).toBeUndefined();
+    expect(cleanBoxRule({ boxLo: 60, boxHi: 90 })).toBeUndefined(); // the median must stand inside the box
+    expect(cleanBoxRule({ boxLo: -1, boxHi: 90 })).toBeUndefined();
+    expect(() => checkBoxRule({ boxLo: 50, boxHi: 80 })).toThrow(/box edge/);
+  });
+  it("move the box, the IQR and the fences; the median stays", () => {
+    const v = [2.1, 2.5, 3.0, 3.2, 3.9, 4.4, 4.5, 5.1, 5.8, 6.0, 6.6, 7.3, 7.4, 8.8, 9.5, 11.0, 15.0, 0.4];
+    const a = boxStatsClient(v, 1.5, "", {});
+    const b = boxStatsClient(v, 1.5, "", { boxLo: 10, boxHi: 90 });
+    expect(b.q1).toBeLessThan(a.q1);
+    expect(b.q3).toBeGreaterThan(a.q3);
+    expect(b.median).toBe(a.median);
+  });
+  it("say themselves in the footnote", () => {
+    expect(boxRuleNote({ boxLo: 10, boxHi: 90 })).toBe("Box: 10th to 90th percentile.");
+    expect(boxRuleNote({ boxLo: 5, boxHi: 95, whisker: "range" })).toBe("Box: 5th to 95th percentile. Whiskers: min to max.");
+  });
+});

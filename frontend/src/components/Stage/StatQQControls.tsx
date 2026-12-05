@@ -8,6 +8,8 @@ import {
   type QQBandMethod, type QQLine, type QQOpts,
 } from "../../lib/statQQOpts";
 import { levelFraction, levelPercent, qqLevelRefusal } from "../../lib/statOptionRules";
+import { Checkbox } from "../primitives/Checkbox";
+import { cleanQQStats, QQ_STAT_LABELS, QQ_STAT_ROWS, type QQStatRow } from "../../lib/statQQBox";
 import StatOptionField from "./StatOptionField";
 import type { StatStageState } from "./useStatStageTypes";
 
@@ -51,6 +53,22 @@ export default function StatQQControls({ st }: { st: StatStageState }) {
           }}
         />
       </label>
+      <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11 }} role="group" aria-label="Statistics box">
+        box
+        {QQ_STAT_ROWS.map((row: QQStatRow) => {
+          const off = (row === "ad" || row === "p") && st.dist !== "norm"; // the test is the normality test
+          return (
+            <span key={row} title={off ? "The Anderson-Darling test is the test of normality: pick the normal distribution" : undefined}>
+              <Checkbox
+                checked={!!qq.stats?.includes(row) && !off} disabled={off} ariaLabel={`Statistics box: ${QQ_STAT_LABELS[row]}`}
+                onChange={(on) => set({ ...qq, stats: cleanQQStats(on ? [...(qq.stats ?? []), row] : (qq.stats ?? []).filter((r) => r !== row)) })}
+              >
+                {row === "ad" ? "A-D" : row === "p" ? "p" : QQ_STAT_LABELS[row]}
+              </Checkbox>
+            </span>
+          );
+        })}
+      </span>
       {qq.band && (
         <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
           level %
