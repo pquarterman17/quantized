@@ -77,6 +77,9 @@ const KEYS = [
   // workbookTransfer
   "canPasteWorkbook",
   "duplicateWorkbook",
+  // workspaceHydration
+  "loadWorkspace",
+  "clearAll",
 ] as const satisfies readonly (keyof MoreActionsRun)[];
 
 let loader: ReturnType<typeof lazyActions<MoreActionsRun, (typeof KEYS)[number]>> | null = null;

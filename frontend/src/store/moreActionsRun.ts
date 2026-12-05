@@ -12,6 +12,7 @@ import { createQuickPlotActionRun, type QuickPlotActionRun } from "./quickPlotAc
 import { createRowStateRun, type RowStateRun } from "./rowStateRun";
 import { createViewAppliersRun, type ViewAppliersRun } from "./viewAppliersRun";
 import { createWorkbookTransferMoreRun, type WorkbookTransferMoreRun } from "./workbookTransferMoreRun";
+import { createWorkspaceHydrationRun, type WorkspaceHydrationRun } from "./workspaceHydrationRun";
 import type { AppState } from "./useApp";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
@@ -26,7 +27,8 @@ export type MoreActionsRun = DatasetMetaRun &
   QuickPlotActionRun &
   RowStateRun &
   ViewAppliersRun &
-  WorkbookTransferMoreRun;
+  WorkbookTransferMoreRun &
+  WorkspaceHydrationRun;
 
 export function createMoreActionsRun(set: SliceSet, get: SliceGet): MoreActionsRun {
   return {
@@ -40,5 +42,6 @@ export function createMoreActionsRun(set: SliceSet, get: SliceGet): MoreActionsR
     ...createRowStateRun(set, get),
     ...createViewAppliersRun(set, get),
     ...createWorkbookTransferMoreRun(set, get),
+    ...createWorkspaceHydrationRun(set, get),
   };
 }
