@@ -44,6 +44,9 @@ def fitted_labels(
         box = axes.bbox
         length = float(box.height if vertical else box.width)
         dpi = float(axes.figure.dpi)
+        edge = float(box.y0 if vertical else box.x0)  # the figure's edges along the axis
+        end = axes.figure.bbox.height if vertical else axes.figure.bbox.width
+        room = (-edge, float(end) - edge)
     except (AttributeError, TypeError, ValueError):
         return None
     if not (math.isfinite(lo) and math.isfinite(hi) and hi != lo and length > 0):
@@ -68,5 +71,6 @@ def fitted_labels(
         lambda t: (t - lo) / (hi - lo) * length,
         char,
         mode,
+        room,
     )
     return {float(t): g or "" for t, g in zip(locs, got, strict=True)}

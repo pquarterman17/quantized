@@ -32,6 +32,7 @@ def test_labels_match_the_screen(case: dict[str, Any]) -> None:
         lambda s: len(s) * CHAR,
         lambda t: (t - t0) / DAY * case["px_per_day"],
         CHAR,
+        span=tuple(case["span"]) if case.get("span") else None,
     )
     assert got == case["labels"]
 

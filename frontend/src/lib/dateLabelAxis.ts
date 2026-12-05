@@ -29,6 +29,7 @@ export function fitDateAxis(axis: uPlot.Axis, vertical: boolean, auto: boolean, 
       full: full.map((l) => (l == null ? null : String(l))),
       auto,
       mode,
+      span: [0, vertical ? ctx.canvas.height : ctx.canvas.width], // `valToPos` counts from the canvas edge: the label stays on the canvas
       size,
       pos: (t) => u.valToPos(t, key, true),
       gap: ctx.measureText("0").width,

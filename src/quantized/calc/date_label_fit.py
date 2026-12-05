@@ -54,6 +54,28 @@ def fit_date_labels(
     pos: Callable[[float], float],
     gap: float,
     mode: str = "datetime",
+    span: tuple[float, float] | None = None,
+) -> list[str | None]:
+    """The labels of ``ticks`` (module docstring); ``size``: a label's extent along the axis;
+    ``span``: where text may be (the figure), a label that would cross it is left out."""
+    got = _thin(ticks, full, auto, size, pos, gap, mode)
+    lo, hi = span if span is not None else (-math.inf, math.inf)
+    return [
+        None
+        if g is not None and (pos(t) - size(g) / 2 < lo or pos(t) + size(g) / 2 > hi)
+        else g
+        for t, g in zip(ticks, got, strict=True)
+    ]
+
+
+def _thin(
+    ticks: Sequence[float],
+    full: Sequence[str | None],
+    auto: bool,
+    size: Callable[[str], float],
+    pos: Callable[[float], float],
+    gap: float,
+    mode: str = "datetime",
 ) -> list[str | None]:
     """The labels of ``ticks`` (module docstring); ``size``: a label's extent along the axis."""
     order = sorted(

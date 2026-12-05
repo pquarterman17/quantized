@@ -28,6 +28,8 @@ export interface FitInput {
   gap: number;
   /** The tick format (default `datetime`): thinned labels are written again for the ticks that remain. */
   mode?: DateMode;
+  /** Where the text may be, along the axis in the unit of `pos` (the canvas or the figure): a label that would cross it is left out. */
+  span?: readonly [number, number];
 }
 
 const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
@@ -47,8 +49,14 @@ export function shortDateLabels(ticks: readonly number[]): string[] | null {
   });
 }
 
-/** The labels of `inp.ticks`, in the order given: the first form of the module's list that fits. */
+/** The labels of `inp.ticks`, in the order given: the first form of the module's list that fits, and none that crosses the edge. */
 export function fitDateLabels(inp: FitInput): (string | null)[] {
+  const got = thin(inp);
+  const [lo, hi] = inp.span ?? [-Infinity, Infinity];
+  return got.map((l, i) => (l != null && (inp.pos(inp.ticks[i]) - inp.size(l) / 2 < lo || inp.pos(inp.ticks[i]) + inp.size(l) / 2 > hi) ? null : l));
+}
+
+function thin(inp: FitInput): (string | null)[] {
   const order = inp.ticks.map((t, i) => [t, i] as const).filter(([t, i]) => Number.isFinite(t) && inp.full[i] != null && inp.full[i] !== "").sort((a, b) => a[0] - b[0]);
   const out = (shown: readonly number[], text: (k: number) => string | null) => {
     const r: (string | null)[] = inp.ticks.map(() => null);

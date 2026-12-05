@@ -20,7 +20,7 @@ const CHAR = 7; // a synthetic font: every character is 7 px wide, the gap one c
 const longText = (t: number): string => new Date(t * 1000).toISOString().slice(0, 10);
 const days = (start: number, step: number, n: number) => Array.from({ length: n }, (_, i) => start + i * step * DAY);
 
-interface Case { name: string; ticks: number[]; full: string[]; auto: boolean; px_per_day: number }
+interface Case { name: string; ticks: number[]; full: string[]; auto: boolean; px_per_day: number; span?: [number, number] }
 const CASES: Case[] = [
   { name: "ten-day ticks of a three-month page", ticks: days(at(2022, 6, 7), 10, 9), full: days(at(2022, 6, 7), 10, 9).map(longText), auto: true, px_per_day: 6.5 },
   { name: "two-day ticks of a month", ticks: days(at(2026, 1, 1), 2, 15), full: days(at(2026, 1, 1), 2, 15).map(longText), auto: true, px_per_day: 26.5 },
@@ -30,6 +30,8 @@ const CASES: Case[] = [
   { name: "a column's own pattern is only thinned", ticks: days(at(2026, 1, 1), 2, 15), full: days(at(2026, 1, 1), 2, 15).map((t) => new Date(t * 1000).toISOString().slice(0, 10)), auto: false, px_per_day: 26.5 },
   { name: "ticks at a time of day are only thinned", ticks: Array.from({ length: 12 }, (_, i) => at(2026, 3, 1, 9, 10 * i)), full: dateTickTexts(Array.from({ length: 12 }, (_, i) => at(2026, 3, 1, 9, 10 * i)), "datetime") as string[], auto: true, px_per_day: 4000 },
   { name: "the year changes on a day axis", ticks: days(at(2022, 12, 20), 5, 6), full: days(at(2022, 12, 20), 5, 6).map(longText), auto: true, px_per_day: 16 },
+  { name: "the last label would be cut at the edge", ticks: days(at(2026, 3, 1), 2, 8), full: days(at(2026, 3, 1), 2, 8).map(longText), auto: true, px_per_day: 40, span: [-40, 590] },
+  { name: "the first label would be cut at the edge", ticks: days(at(2026, 3, 1), 2, 8), full: days(at(2026, 3, 1), 2, 8).map(longText), auto: true, px_per_day: 40, span: [-20, 700] },
   { name: "a blank label has no place", ticks: days(at(2026, 1, 1), 2, 6), full: ["2026-01-01", "", "2026-01-05", "", "2026-01-09", ""], auto: true, px_per_day: 40 },
 ];
 
@@ -51,7 +53,7 @@ const TEXT_CASES: TextCase[] = [
 ];
 const textsOf = TEXT_CASES.map((c) => ({ ...c, texts: dateTickTexts(c.ticks, c.mode) }));
 
-const run = (c: Case) => fitDateLabels({ ticks: c.ticks, full: c.full.map((l) => (l === "" ? null : l)), auto: c.auto, size: (l) => l.length * CHAR, pos: (t) => ((t - c.ticks[0]) / DAY) * c.px_per_day, gap: CHAR });
+const run = (c: Case) => fitDateLabels({ ticks: c.ticks, full: c.full.map((l) => (l === "" ? null : l)), auto: c.auto, size: (l) => l.length * CHAR, pos: (t) => ((t - c.ticks[0]) / DAY) * c.px_per_day, gap: CHAR, span: c.span });
 const computed = CASES.map((c) => ({ ...c, labels: run(c) }));
 
 describe("date label wire fixture", () => {
@@ -82,12 +84,16 @@ describe("date label wire fixture", () => {
     expect(by("a column's own").labels.every((l) => l === null || /^2026-01-\d\d$/.test(l))).toBe(true); // never reworded
     expect(by("the year changes").labels).toContain("2023-01-04");
     expect(by("a blank").labels[1]).toBeNull();
+    expect(by("last label").labels.at(-1)).toBeNull(); // 560 px + half of ten characters is past 590
+    expect(by("last label").labels.at(-2)).not.toBeNull();
+    expect(by("first label").labels[0]).toBeNull(); // 0 px less half of ten characters is before -20
+    expect(by("first label").labels.at(-1)).not.toBeNull();
   });
 
   it("never drops a tick, only its text, and keeps the first label", () => {
     for (const c of computed) {
       expect(c.labels.length).toBe(c.ticks.length);
-      if (c.full[0]) expect(c.labels[0]).not.toBeNull();
+      if (c.full[0] && !c.span) expect(c.labels[0]).not.toBeNull(); // unless the edge cuts it
     }
   });
 
