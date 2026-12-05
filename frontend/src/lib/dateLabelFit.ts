@@ -6,7 +6,8 @@
 //   1. the labels as they are (an axis whose labels already fit stays as it is);
 //   2. when the labels are automatic and every tick lies at a whole day, month or year: a shorter form, the year only on the first
 //      label and where it changes ("2022-06-07", "06-17", ..., "2023-01-06");
-//   3. every 2nd, 5th, 10th, 20th ... label of the same text (the first label stays), the rest blank.
+//   3. every 2nd, 5th, 10th, 20th ... label of the same text, the rest blank; of each `step` ticks the one that labels the most
+//      calendar boundaries stays (a midnight before a noon, a January before a March), the first on a tie.
 // A label the user typed, or a date format the user chose (`auto` false), keeps its form and is only thinned.
 
 import { type DateMode, dateTickTexts, iso } from "./dateTickText";
@@ -49,6 +50,17 @@ export function shortDateLabels(ticks: readonly number[]): string[] | null {
   });
 }
 
+/** How much a tick is a boundary of the calendar: January 1st 16, the first of a month 4, a midnight 1, anything else 0. */
+const rank = (t: number): number => (t % DAY ? 0 : iso(t)!.slice(5, 10) === "01-01" ? 16 : iso(t)![8] + iso(t)![9] === "01" ? 4 : 1);
+
+/** Which of every `step` ticks keeps its label: the one that labels the most calendar boundaries (midnights, firsts of months, Januaries); the first on a tie. */
+function phase(ticks: readonly number[], step: number): number {
+  const score = (o: number) => ticks.reduce((s, t, k) => s + (k % step === o && Number.isFinite(t) ? rank(t) : 0), 0);
+  let best = 0;
+  for (let o = 1; o < step; o++) if (score(o) > score(best)) best = o;
+  return best;
+}
+
 /** The labels of `inp.ticks`, in the order given: the first form of the module's list that fits, and none that crosses the edge. */
 export function fitDateLabels(inp: FitInput): (string | null)[] {
   const got = thin(inp);
@@ -77,7 +89,7 @@ function thin(inp: FitInput): (string | null)[] {
   const short = inp.auto ? shortDateLabels(order.map((o) => o[0])) : null;
   if (short && fits(out(all, (k) => short[k]), all)) return out(all, (k) => short[k]);
   for (const step of STEPS.slice(1)) {
-    const shown = all.filter((k) => k % step === 0);
+    const shown = all.filter((k) => k % step === phase(order.map((o) => o[0]), step));
     const left = shown.map((k) => order[k][0]);
     const sub = inp.auto ? shortDateLabels(left) ?? (dateTickTexts(left, inp.mode ?? "datetime") as string[]) : null;
     const text = (k: number) => (sub ? sub[shown.indexOf(k)] : inp.full[order[k][1]]);

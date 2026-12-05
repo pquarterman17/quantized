@@ -32,6 +32,8 @@ const CASES: Case[] = [
   { name: "the year changes on a day axis", ticks: days(at(2022, 12, 20), 5, 6), full: days(at(2022, 12, 20), 5, 6).map(longText), auto: true, px_per_day: 16 },
   { name: "the last label would be cut at the edge", ticks: days(at(2026, 3, 1), 2, 8), full: days(at(2026, 3, 1), 2, 8).map(longText), auto: true, px_per_day: 40, span: [-40, 590] },
   { name: "the first label would be cut at the edge", ticks: days(at(2026, 3, 1), 2, 8), full: days(at(2026, 3, 1), 2, 8).map(longText), auto: true, px_per_day: 40, span: [-20, 700] },
+  { name: "thinned twelve-hour ticks keep the midnights", ticks: Array.from({ length: 8 }, (_, i) => at(2026, 3, 1, 12) + i * 43200), full: dateTickTexts(Array.from({ length: 8 }, (_, i) => at(2026, 3, 1, 12) + i * 43200), "datetime") as string[], auto: true, px_per_day: 120 },
+  { name: "thinned months keep a January", ticks: Array.from({ length: 17 }, (_, i) => at(2025 + Math.floor((i + 1) / 12), ((i + 1) % 12) + 1, 1)), full: Array.from({ length: 17 }, (_, i) => longText(at(2025 + Math.floor((i + 1) / 12), ((i + 1) % 12) + 1, 1))), auto: true, px_per_day: 0.9 },
   { name: "a blank label has no place", ticks: days(at(2026, 1, 1), 2, 6), full: ["2026-01-01", "", "2026-01-05", "", "2026-01-09", ""], auto: true, px_per_day: 40 },
 ];
 
@@ -84,6 +86,10 @@ describe("date label wire fixture", () => {
     expect(by("a column's own").labels.every((l) => l === null || /^2026-01-\d\d$/.test(l))).toBe(true); // never reworded
     expect(by("the year changes").labels).toContain("2023-01-04");
     expect(by("a blank").labels[1]).toBeNull();
+    const kept = (n: string) => by(n).labels.flatMap((l, i) => (l ? [by(n).ticks[i]] : []));
+    expect(kept("twelve-hour").length).toBeGreaterThan(0);
+    expect(kept("twelve-hour").every((t) => t % 86400 === 0)).toBe(true); // the midnights, never the noons between
+    expect(by("thinned months").labels.some((l) => l?.startsWith("2026-01"))).toBe(true);
     expect(by("last label").labels.at(-1)).toBeNull(); // 560 px + half of ten characters is past 590
     expect(by("last label").labels.at(-2)).not.toBeNull();
     expect(by("first label").labels[0]).toBeNull(); // 0 px less half of ten characters is before -20
@@ -93,7 +99,7 @@ describe("date label wire fixture", () => {
   it("never drops a tick, only its text, and keeps the first label", () => {
     for (const c of computed) {
       expect(c.labels.length).toBe(c.ticks.length);
-      if (c.full[0] && !c.span) expect(c.labels[0]).not.toBeNull(); // unless the edge cuts it
+      if (c.full[0] && !c.span && !c.name.startsWith("thinned")) expect(c.labels[0]).not.toBeNull(); // unless the edge cuts it
     }
   });
 

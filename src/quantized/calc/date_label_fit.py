@@ -68,6 +68,23 @@ def fit_date_labels(
     ]
 
 
+def _rank(t: float) -> int:
+    """How much a tick is a boundary of the calendar: January 1st 16, the first of a month 4, a
+    midnight 1, anything else 0."""
+    s = iso(t)
+    if s is None or t % 86_400:
+        return 0
+    return 16 if s[5:10] == "01-01" else 4 if s[8:10] == "01" else 1
+
+
+def _phase(ticks: Sequence[float], step: int) -> int:
+    """Which of every ``step`` ticks keeps its label: the one that labels the most calendar
+    boundaries (midnights, firsts of months, Januaries); the first on a tie."""
+    ranks = [_rank(t) for t in ticks]
+    scores = [sum(r for k, r in enumerate(ranks) if k % step == o) for o in range(step)]
+    return scores.index(max(scores))
+
+
 def _thin(
     ticks: Sequence[float],
     full: Sequence[str | None],
@@ -111,7 +128,8 @@ def _thin(
         if fits(with_short, all_k):
             return with_short
     for step in _STEPS:
-        shown = [k for k in all_k if k % step == 0]
+        keep = _phase([o[0] for o in order], step)
+        shown = [k for k in all_k if k % step == keep]
         left = [order[k][0] for k in shown]
         sub = (
             (short_date_labels(left) or [x or "" for x in date_tick_texts(left, mode)])
