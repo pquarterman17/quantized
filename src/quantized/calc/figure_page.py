@@ -335,7 +335,8 @@ def render_figure_page(
         if background:  # the page's colour behind the panels (their axes keep theirs)
             fig.patch.set_facecolor(background)
             face = {"facecolor": background}
-        return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths, **face)
+        as_paths = svg_text_as_paths
+        return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=as_paths, **face)
 
 
 def _build_page_figure(

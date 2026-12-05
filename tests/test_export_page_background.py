@@ -1,7 +1,7 @@
 """A page background colour on "Export page".
 
-``background`` of the figure-page request paints the page behind the panels (``PageSetup.background``
-on screen, ``lib/spatialPageExport.ts`` on the wire). Absent = the figure's own white."""
+``background`` of the figure-page request paints the page behind the panels
+(``PageSetup.background`` on screen, ``lib/spatialPageExport.ts`` on the wire). Absent = the figure's own white."""
 
 from __future__ import annotations
 
