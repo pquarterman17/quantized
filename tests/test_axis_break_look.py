@@ -190,7 +190,11 @@ def test_a_finely_stepped_part_keeps_its_decimals(monkeypatch: pytest.MonkeyPatc
     fig, ax = _render_x(monkeypatch, fmt)
     fig.canvas.draw()
     labels = [t.get_text() for t in ax.get_xticklabels()]
-    assert "999.5" in labels and "1000.0" in labels
+    # the half-step numbers of the far piece stand on each other in a figure this size, so the
+    # export thins them to an even step (never two on the same place); each keeps its decimal
+    far = [t for t in labels if float(t) >= 999]
+    assert len(far) >= 2 and all("." in t for t in far)
+    assert set(far) <= {"999.5", "1000.0", "1000.5", "1001.0", "1001.5", "1002.0"}
 
 
 # -- the export reads as the canvas does: range, drawn rows, bars ----------------------------
