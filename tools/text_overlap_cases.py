@@ -12,6 +12,8 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+from text_overlap_marks import bar_marks, box_marks
+
 LONG = "Book7: Nuclear, Book2: Nuclear, Book6: Nuclear, Book10: Nuclear, Book11: Nuclear"
 
 
@@ -297,25 +299,6 @@ def _many(kind: str, **kw: Any) -> dict[str, Any]:
     return stat(kind, **kw)
 
 
-def _marks(w: float, h: float) -> dict[str, Any]:
-    return stat(
-        "box",
-        width_in=w,
-        height_in=h,
-        show_n=True,
-        comparisons={
-            "note": "Tukey HSD (all pairs, p adjusted), familywise alpha = 0.05; * p<0.05 ** p<0.01 *** p<0.001",
-            "brackets": [
-                {"a": 0, "b": 1, "y": 3.39048, "label": "***"},
-                {"a": 1, "b": 2, "y": 3.69048, "label": "****"},
-                {"a": 0, "b": 2, "y": 4.224312, "label": "**"},
-            ],
-            "tick": 0.06032,
-            "top": 4.749096,
-        },
-    )
-
-
 LONGNAMES = [
     "As deposited at room temperature",
     "Annealed 325 C for one hour",
@@ -325,7 +308,8 @@ _HIST = [[1.0 + (i % 7) * 0.4 + (i % 3) * 0.2 for i in range(60)]]
 
 CASES.update(
     {
-        "stat-box-marks": ("statplot-figure", _marks),
+        "stat-box-marks": ("statplot-figure", lambda w, h: box_marks(stat, w, h)),
+        "stat-box-marks-size": ("statplot-figure", lambda w, h: box_marks(stat, w, h, True)),
         "stat-box-longnames": (
             "statplot-figure",
             lambda w, h: stat("box", labels=LONGNAMES, width_in=w, height_in=h),
@@ -381,27 +365,8 @@ CASES.update(
                 ],
             ),
         ),
-        "bar-valuelabels": (
-            "categorical-figure",
-            lambda w, h: cat(
-                width_in=w,
-                height_in=h,
-                series=["Hex"],
-                values=[[4.8], [7.8], [12.5]],
-                errors=[[0.7], [0.2], [0.3]],
-                counts=[[10], [10], [10]],
-                comparisons={
-                    "note": "Tukey HSD",
-                    "brackets": [
-                        {"a": 0, "b": 1, "y": 10.820096, "label": "***"},
-                        {"a": 1, "b": 2, "y": 15.620096, "label": "****"},
-                        {"a": 0, "b": 2, "y": 18.066944, "label": "**"},
-                    ],
-                    "tick": 0.27648,
-                    "top": 20.47232,
-                },
-            ),
-        ),
+        "bar-valuelabels": ("categorical-figure", lambda w, h: bar_marks(cat, w, h)),
+        "bar-valuelabels-size": ("categorical-figure", lambda w, h: bar_marks(cat, w, h, True)),
         "colorbar-title": (
             "map-figure",
             lambda w, h: grid_map(

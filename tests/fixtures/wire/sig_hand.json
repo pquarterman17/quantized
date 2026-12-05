@@ -123,7 +123,7 @@
     {
      "a": 2,
      "b": 3,
-     "y": 11.464,
+     "y": 16.162,
      "label": "p = 0.03",
      "hand": "h2",
      "tick": 0.464,
@@ -138,12 +138,12 @@
     {
      "a": 0,
      "b": 2,
-     "y": 15.892,
+     "y": 16.7272,
      "label": "**",
      "hand": "h1"
     }
    ],
-   "top": 17.9104
+   "top": 18.7456
   },
   {
    "name": "dense: every pair significant, a hand bracket over them (stacked labels met lines before)",

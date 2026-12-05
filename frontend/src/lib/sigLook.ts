@@ -36,6 +36,9 @@ export const SIG_REFERENCE_AXIS_PT = 150;
  *  100 pt tall and the brackets stacked above the data take a third of the value axis, so a label needs 75 pt of reference to keep its
  *  line height clear of the bracket above it there; a taller figure or window only carries more air. */
 export const SIG_STACK_REFERENCE_AXIS_PT = 75;
+/** The same for a size the user typed: the plot draws it at exactly that size (the default is a size smaller than its 9 pt), so the frame
+ *  and the bracket above need a little more. */
+export const SIG_TYPED_STACK_REFERENCE_AXIS_PT = 60;
 /** Line height of the mark's text as a multiple of its size. */
 export const SIG_LINE_EM = 1.5;
 
