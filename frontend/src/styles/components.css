@@ -820,3 +820,20 @@
 .qz-dialog h2 { display: flex; gap: 6px; min-width: 0; }
 .qz-dialog-subject { display: flex; flex: 1 1 auto; min-width: 0; font-weight: 400; color: var(--text-dim); }
 .qz-dialog-subject-in { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The popup body: a visible themed scrollbar, a soft shadow at the edge that has more behind it (scroll-attached, so no script), and bottom
+   room when it overflows so the last whole row is not jammed against the footer. */
+.qz-dialog-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-faint) transparent;
+  --qz-fade-t: 0px;
+  --qz-fade-b: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--qz-fade-t), #000 calc(100% - var(--qz-fade-b)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--qz-fade-t), #000 calc(100% - var(--qz-fade-b)), transparent 100%);
+}
+.qz-dialog-body[data-below] { --qz-fade-b: 26px; }
+.qz-dialog-body[data-above] { --qz-fade-t: 18px; }
+.qz-dialog-body::-webkit-scrollbar { width: 10px; }
+.qz-dialog-body::-webkit-scrollbar-thumb { background: var(--text-faint); border-radius: 5px; border: 2px solid var(--surface-1); }
+.qz-dialog-body[data-overflow] { padding-bottom: 14px; }
+.qz-dialog-body[data-overflow]:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
