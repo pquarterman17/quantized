@@ -90,7 +90,7 @@ test("Origin worksheet I/O: [DATA] header, date X, export + re-import, files as 
   await waitForDatasetCount(page, 2);
   await expect.poll(async () => (await shown(page)).isDate).toBe(true);
   await runPaletteCommand(page, "Show plot");
-  await expect.poll(async () => (await canvasTexts(page)).some((t) => /Mar 0?1, 2026/.test(t))).toBe(true);
+  await expect.poll(async () => (await canvasTexts(page)).some((t) => /2026-03-01/.test(t))).toBe(true);
   expect((await canvasTexts(page)).some((t) => /^1,?77\d/.test(t))).toBe(false); // no epoch seconds
   await runPaletteCommand(page, "Show worksheet");
   const grid = page.locator(".qzk-sheet");
