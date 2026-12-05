@@ -16,6 +16,7 @@ import { cornerRows, type CornerRow } from "./annotationCorner";
 import { readNoteLook } from "./objectLookRead";
 import { notePivot, noteRotation } from "./noteRotate";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
+import { keepInFrame } from "./noteKeepInFrame";
 import type { Annotation, Shape } from "./types";
 
 export { annotationFont, annotationRichFont, fontFamily, fontPx };
@@ -194,7 +195,30 @@ const withRot = (l: AnnotationLayout, a: Annotation, u: Partial<Pick<uPlot, "sca
   return rot ? { ...l, rot, pivot: notePivot(a.corner, annotationBox(l)) } : l;
 };
 
+/** An imported corner note that crosses its plot frame, drawn moved back inside it (smaller only when it is larger than the frame): drawing only. */
 export function annotationLayout(
+  u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
+  a: Annotation,
+  baseFont: string,
+): AnnotationLayout | null {
+  const l = rawLayout(u, a, baseFont);
+  if (!l?.rows || !a.id.startsWith("figann-") || l.rot || a.corner === "cc" || a.size) return l;
+  const px = l.size ?? fontPx(baseFont);
+  const fit = keepInFrame(annotationBox(l), u.bbox, px);
+  if (!fit) return l;
+  if (fit.k < 1) {
+    const small = rawLayout(u, { ...a, size: Math.max(px * fit.k, 6) }, baseFont);
+    if (small) return shiftLayout(small, u.bbox);
+  }
+  return { ...l, px: l.px + fit.dx, py: l.py + fit.dy, tx: l.tx + fit.dx, ty: l.ty + fit.dy };
+}
+
+function shiftLayout(l: AnnotationLayout, frame: { left: number; top: number; width: number; height: number }): AnnotationLayout {
+  const fit = keepInFrame(annotationBox(l), frame, l.size ?? 12);
+  return fit ? { ...l, px: l.px + fit.dx, py: l.py + fit.dy, tx: l.tx + fit.dx, ty: l.ty + fit.dy } : l;
+}
+
+function rawLayout(
   u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
   a: Annotation,
   baseFont: string,

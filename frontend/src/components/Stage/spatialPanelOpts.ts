@@ -43,7 +43,9 @@ export function spatialPanelOpts(
   suppressedX: boolean,
   ctx: SpatialCellCtx,
   band: BandPlan | null,
-): { opts: uPlot.Options; legendEntries: ReturnType<typeof spatialCellStyling>["legendEntries"] } {
+  /** The panel's Y title is drawn by the page text layer, over a group of panels (`lib/panelSharedTitle.ts`). */
+  sharedTitle = false,
+): { opts: uPlot.Options; legendEntries: ReturnType<typeof spatialCellStyling>["legendEntries"]; yTitle: string } {
   const { payload: pp, errorBars, errorSpans } = entry;
   const { baseLineWidth } = ctx;
   // Item A: styles/labels line up with the SAME hidden-filtered channel
@@ -98,7 +100,7 @@ export function spatialPanelOpts(
     // Item B: faithful per-layer x title (null = Origin decoded an
     // explicitly blank title — force blank, never synthesize).
     xAxisLabel: p.xAxisLabel,
-    yAxisLabel: p.yAxisLabel,
+    yAxisLabel: sharedTitle ? null : p.yAxisLabel,
     // Each panel's OWN layer's floating text (fix #5 — a multi-panel
     // apply used to drop every layer's annotations).
     annotations: p.annotations,
@@ -110,6 +112,8 @@ export function spatialPanelOpts(
     pageInk: pageInkColor(ctx.pageBackground),
     ...PATH_BUILDER_OPTS,
   }, !!p.inset);
+  const yAx = opts.axes?.[1] as { label?: unknown; _qzFull?: string } | undefined; // the title as drawn, before the fit wrapped it (axisTitleFit)
+  const yTitle = yAx?._qzFull ?? (typeof yAx?.label === "string" ? yAx.label : "");
   opts.cursor = boxCursor(opts, ctx.tool, { key: ctx.syncKey }); // a Select rows box belongs to its own panel
   // uPlot's sync mirrors a zoom of one panel's X and Y scale onto every panel of the group, and (with its scales off) still moves every panel's
   // crosshair to the same pixel: these are independent panels of other data, so it is off. The panels that share a range (a flush stack, a link)
@@ -136,5 +140,5 @@ export function spatialPanelOpts(
   if (suppressedX && opts.axes?.[0]) {
     opts.axes[0] = { ...opts.axes[0], label: undefined, values: (_u, splits) => splits.map(() => "") };
   }
-  return { opts, legendEntries };
+  return { opts, legendEntries, yTitle };
 }

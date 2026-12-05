@@ -42,7 +42,7 @@ import {
   columnWidths,
   cumulativeOffsets,
   rowBoundaryGaps,
-  rowHeights,
+  rowHeights, type PixelRect,
   spatialPixelRects,
   suppressedXIndices,
 } from "../../lib/panelLayout";
@@ -66,6 +66,10 @@ import { plotDecorNeeds, startupOverlayCount, useLazyPlotEpoch } from "./useLazy
 import type { MultiPanelStageParams, MultiPanelStageState, PageTextTarget, SpatialLegendPortal, SpatialStatPortal } from "./useMultiPanelStageTypes";
 import { newPageTextLayer, publishPageFrames } from "./pageTextHost";
 import { linkPanelZoom } from "./spatialLinkSync";
+import { decideSharedTitles, drawSharedTitles } from "./spatialSharedTitles";
+import { pageInkColor } from "../../lib/pageInk";
+import { resolvePlotBg } from "../../lib/uplotOpts";
+import type { SharedTitle } from "../../lib/panelSharedTitle";
 
 export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
 
@@ -165,25 +169,11 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     active, spatial, facet, breakMode, yKeys, xKey, y2Keys, seriesOrder, hiddenChannels, yScale, xScale,
     defaultTrace, errKeys, seriesStyles, seriesLabels, ensureBookData,
   });
-  // BREAK: nothing to project here — each `BreakPanel` carries its OWN
-  // `channels` list (resolved over that panel's x-slice, which with a null
-  // `yKeys` can differ panel to panel), so `breakPanelRender` projects the
-  // channel-keyed map per panel exactly as the facet leg does. Round 4
-  // re-derived one list over the WHOLE dataset instead and guarded it with a
-  // series-COUNT check, which equal-count/different-membership panels walked
-  // straight through (BUG-014 round 5).
-
-
+  // BREAK: each `BreakPanel` carries its OWN `channels` (resolved over its x-slice), projected per panel in `breakPanelRender`.
   useEffect(() => {
     let cancelled = false;
     if (!spatial) {
-      // Functional update that keeps the SAME [] reference when already
-      // empty: a fresh `[]` literal here would be referentially unequal to
-      // the prior empty state on every non-spatial render, triggering a
-      // pointless extra render that re-runs (and re-builds) the uPlot
-      // instances in the render effect below (it depends on
-      // `spatialPayloads`) a second time on every facet/break/plain-stack
-      // mount or mode switch.
+      // keep the SAME [] reference when already empty: a fresh [] would re-run the build effect on every non-spatial render
       setSpatialPayloads((prev) => (prev.length === 0 ? prev : []));
       return;
     }
@@ -241,18 +231,23 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const slot: number[] = [];
       const byPanel = () => panels.map((_, i) => (slot[i] >= 0 ? plotsRef.current[slot[i]] : undefined));
       let textLayer: HTMLDivElement | null = null;
+      let shared: SharedTitle[] = []; // Y titles drawn once over a group of panels (lib/panelSharedTitle)
+      const sharedDrop = new Set<number>();
+      const rects: PixelRect[] = [], yTitles: string[] = [];
       // A frame is the PLOT area, axes outside it; the page text layer follows the frames (lib/pageLabels).
       const place = (width: number, height: number) => {
         const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg);
-        if (frames && textLayer) publishPageFrames(setPageText, textLayer, frames);
+        if (frames && textLayer) {
+          publishPageFrames(setPageText, textLayer, frames);
+          const ink = pageInkColor(pageSetup?.background) ?? resolvePlotBg(bg).inkDimColor;
+          drawSharedTitles(textLayer, shared, frames, byPanel().map((u) => (u ? plotOutsets(u).l : 0)), baseInfo.map((b) => b?.yTitlePx ?? 14), ink);
+        }
         return !!frames;
       };
       let plan: BandPlan | null = null;
       const baseInfo: ReturnType<typeof panelBandInfo>[] = []; // each panel's bands at scale 1 (the first build)
       // (Re)build every panel in a `width` x `height` host under band plan `next` (null = the default bands).
-      // Item B (decode-plan #36 residual, PNR.opj Graph11): row boundaries vary per-pair (0 = flush shared-x
-      // "wall" seam, GRID_GAP otherwise) — CSS Grid's `gap` is one uniform value, so the grid switched to
-      // explicit pixel placement (`panelLayout`'s column/row math + cumulative offsets). Columns stay uniform.
+      // Item B (PNR.opj Graph11): row gaps vary per pair (0 = a flush shared-x seam), so the grid is placed in explicit pixels (`panelLayout`).
       const build = (next: BandPlan | null, width: number, height: number) => {
         destroyAll();
         host.replaceChildren();
@@ -275,6 +270,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           const rect = decodedRects?.[i] ?? {
             left: colLefts[p.col], top: rowTops[p.row], width: colW[p.col], height: rowH[p.row],
           };
+          rects[i] = rect;
           const div = document.createElement("div");
           div.className = "qzk-spatial-panel";
           placeSpatialPanel(div, rect, !!p.inset, bg);
@@ -286,8 +282,9 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
             return;
           }
           slot[i] = plotsRef.current.length;
-          const { opts, legendEntries } = spatialPanelOpts(p, entry, i, rect, suppressed.has(i), ctx, next);
+          const { opts, legendEntries, yTitle } = spatialPanelOpts(p, entry, i, rect, suppressed.has(i), ctx, next, sharedDrop.has(i));
           if (!next) baseInfo[i] = panelBandInfo(opts);
+          yTitles[i] = yTitle;
           plotsRef.current.push(clampBoxDragToPanel(new uPlot(opts, entry.payload.data, div), tool));
           if (p.emptyNote) div.appendChild(spatialEmptyNote(p.emptyNote));
           if ((legendEntries.length > 0 || p.legendTitle) && p.showLegend !== false) {
@@ -310,6 +307,8 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         place(width, height);
       };
       build(null, w, h);
+      shared = decideSharedTitles(panels, rects, baseInfo, yTitles);
+      if (shared.length) { shared.forEach((t) => t.drop.forEach((j) => sharedDrop.add(j))); build(null, w, h); }
       // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
       const baseOut = byPanel().map((u) => (u ? plotOutsets(u) : STAT_OUTSETS));
       const replan = (width: number, height: number) =>

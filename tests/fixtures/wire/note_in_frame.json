@@ -1,0 +1,124 @@
+{
+ "_doc": "Imported note boxes against a plot frame. box/frame are [left, top, width, height] (y down); px the note's text size. expect null = not moved, else [dx, dy, k] (TS pad 3 px; the export's pad is 2.25 pt at 96 dpi = 3 px, so both read pad=3 here).",
+ "pad": 3,
+ "cases": [
+  {
+   "name": "inside",
+   "box": [
+    10,
+    10,
+    50,
+    15
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "px": 12,
+   "expect": null
+  },
+  {
+   "name": "hangs over the bottom",
+   "box": [
+    10,
+    90,
+    50,
+    15
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "px": 12,
+   "expect": [
+    0,
+    -8,
+    1
+   ]
+  },
+  {
+   "name": "runs over the right edge",
+   "box": [
+    170,
+    10,
+    65,
+    15
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "px": 12,
+   "expect": [
+    -38,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "corner off the frame stays",
+   "box": [
+    10,
+    130,
+    50,
+    15
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "px": 12,
+   "expect": null
+  },
+  {
+   "name": "larger than the frame shrinks",
+   "box": [
+    10,
+    5,
+    300,
+    15
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "px": 12,
+   "expect": [
+    -6.999999999999972,
+    0,
+    0.6466666666666666
+   ]
+  },
+  {
+   "name": "never below 6 px",
+   "box": [
+    5,
+    5,
+    300,
+    15
+   ],
+   "frame": [
+    0,
+    0,
+    20,
+    100
+   ],
+   "px": 12,
+   "expect": [
+    -2,
+    0,
+    0.5
+   ]
+  }
+ ]
+}

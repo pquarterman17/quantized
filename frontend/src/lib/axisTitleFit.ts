@@ -5,6 +5,8 @@
 // `drawExtraTitleLines` (a `draw` hook) paints them. A title that fits is not touched at all.
 import type uPlot from "uplot";
 
+import { ellipsize } from "./panelBandScale";
+
 export const MAX_TITLE_LINES = 4;
 export const TITLE_SCALES = [1, 0.9, 0.8, 0.7] as const;
 const LINE_EM = 1.25;
@@ -60,7 +62,7 @@ export function planTitle(text: string, room: number, measure: Measure, sized: b
   return best;
 }
 
-interface Planned { _qzLines?: string[] }
+interface Planned { _qzLines?: string[]; _qzFull?: string }
 let probe: CanvasRenderingContext2D | null | undefined;
 const measurer = (): CanvasRenderingContext2D | null => {
   if (probe === undefined) {
@@ -86,10 +88,18 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
     const font = typeof axis.labelFont === "string" ? axis.labelFont : "";
     const px = Number(/([\d.]+)px/.exec(font)?.[1]);
     if (typeof label !== "string" || !label || !px) return;
+    (axis as Planned)._qzFull = label;
     const room = rooms[i === 0 ? 0 : 1];
     ctx.font = font;
-    const plan = planTitle(label, room, (s) => ctx.measureText(s).width, !!sized[i]);
+    const measure = (s: string) => ctx.measureText(s).width;
+    let plan = planTitle(label, room, measure, !!sized[i]);
     if (!plan) return;
+    // a Y title of a panel under 80 px that would need more than two lines stays ONE line at 70 %, shortened with an ellipsis
+    if (i > 0 && height < 80 && plan.lines.length > 2 && !sized[i] && !label.includes("$")) {
+      let n = label.length;
+      while (n > 3 && measure(ellipsize(label, n)) * 0.7 > room) n--;
+      plan = { lines: [ellipsize(label, n)], scale: 0.7 };
+    }
     const lines = plan.lines;
     if (plan.scale < 1) axis.labelFont = font.replace(/([\d.]+)px/, `${+(px * plan.scale).toFixed(2)}px`);
     // the line nearest the ticks is uPlot's; the rest stand further out (a Y title: the first line is the outer one)
