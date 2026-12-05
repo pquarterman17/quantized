@@ -488,6 +488,7 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 series_looks=req.series_looks, geometry=req.bar_rule(),
                 svg_text_as_paths=req.svg_text_as_paths, y_domain=req.y_domain,
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(), show_legend=req.show_legend,
+                legend_loc=req.legend_loc,
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

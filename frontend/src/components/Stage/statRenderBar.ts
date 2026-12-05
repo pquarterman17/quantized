@@ -27,6 +27,7 @@ import { drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { drawCategoryAxis } from "./statRenderAxes";
 import { drawJitteredPoints, drawSummaryGlyph } from "./statRenderBox";
 import { drawLegendKey } from "./statLegendFont";
+import { barLegendCorner } from "./statBarLegendPlace";
 import { paintStatBar } from "./statBarPaint";
 import { drawCountLabel, drawEmptySlotMarkers } from "./statRenderSlots";
 import { axisDomain, axisSide, valueY } from "./statAxisPaint";
@@ -162,5 +163,5 @@ export function drawBar(
   if (clip) ctx.restore();
   drawComparisons(ctx, rect, slots, vy, d.comparisons, ink);
   // The plot's own legend setting (`showLegend`), the rule the export follows too (calc.figure_categorical).
-  if (d.showLegend && nSeries > 1) drawLegendKey(ctx, rect, d.data.seriesLabels.map((label, k) => ({ label, color: m.seriesLooks?.[label]?.color ? seriesColor(0, { color: m.seriesLooks[label]!.color }) : seriesColor(k), look: m.seriesLooks?.[label] })), ink);
+  if (d.showLegend && nSeries > 1) drawLegendKey(ctx, rect, d.data.seriesLabels.map((label, k) => ({ label, color: m.seriesLooks?.[label]?.color ? seriesColor(0, { color: m.seriesLooks[label]!.color }) : seriesColor(k), look: m.seriesLooks?.[label] })), ink, barLegendCorner(d) ?? undefined);
 }

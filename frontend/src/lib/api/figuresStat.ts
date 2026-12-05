@@ -249,7 +249,9 @@ export interface CategoricalFigureSpec {
   text_fonts?: Partial<Record<"legend" | "title", TextFontWire>>;
   /** `PlotView.showLegend`: a multi-series bar draws its series legend only while it is on (absent = on). */
   show_legend?: boolean;
-  groups: string[]; // category tick labels, in axis order
+  /** The corner the canvas put that legend in when a note or a significance mark stands where it would be (`statBarLegendPlace`); absent = the preset's place. */
+  legend_loc?: string;
+  groups: string[]; // category tick labels, in axis order, in axis order
   series: string[]; // series (legend) labels, in stack/cluster order
   values: (number | null)[][]; // [group][series] bar height (mean); null = no data (P2.6 box 2)
   errors: (number | null)[][]; // [group][series] error half-width: SEM, or SD / 95% CI (P2.6 box 1); null = no whisker
