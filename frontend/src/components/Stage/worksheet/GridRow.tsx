@@ -30,6 +30,7 @@ import { fmtCell } from "./cellFormat";
 import { fxCell } from "./cellFormulaView";
 import type { GridRowProps } from "./gridRowProps";
 import TextCell from "./GridTextCell";
+import CellGraphLazy from "./CellGraphLazy";
 import MergedCellBox from "./MergedCellBox";
 
 /** Sentinel `<select>` value meaning "type a new level": reserved, checked as an exact `<option value>`, never parsed from level text. */
@@ -77,6 +78,7 @@ export default function GridRow({
   hiddenBefore = 0,
   inWindow = false,
   mergeOf,
+  sheet,
 }: GridRowProps) {
   const editorName = (col: number) => `${colName(col)}, row ${r + 1}`;
   const rowTitle = isMasked
@@ -237,7 +239,7 @@ export default function GridRow({
         ) : entry ? (
           ""
         ) : merge ? (
-          merge.box ? <MergedCellBox box={merge.box} source={{ time, values, catLevels, masked, complexOf, fmtOf }} selected={colSelected || mark !== null} look={lookStyle(lookOf?.(merge.box.col, merge.box.row), false)} /> : null
+          merge.box?.picture && sheet ? <CellGraphLazy box={merge.box} sheet={sheet} /> : merge.box ? <MergedCellBox box={merge.box} source={{ time, values, catLevels, masked, complexOf, fmtOf }} selected={colSelected || mark !== null} look={lookStyle(lookOf?.(merge.box.col, merge.box.row), false)} /> : null
         ) : levels ? (
           labelForCode(levels, value ?? Number.NaN) ?? "—"
         ) : f?.shown !== undefined ? (

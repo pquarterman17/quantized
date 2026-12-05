@@ -25,6 +25,7 @@ import numpy as np
 
 from quantized.datastruct import DataStruct
 from quantized.row_sidecars import (
+    CELL_GRAPHS_KEY,
     CELL_LOOKS_KEY,
     CELL_MASK_KEY,
     CELL_MERGES_KEY,
@@ -51,6 +52,7 @@ __all__ = [
 #: subset's link to its source rows (R3).
 PRIVATE_METADATA_KEYS = frozenset(
     {
+        CELL_GRAPHS_KEY,
         CELL_LOOKS_KEY,
         CELL_MASK_KEY,
         CELL_MERGES_KEY,

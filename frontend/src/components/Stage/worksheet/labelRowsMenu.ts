@@ -28,5 +28,7 @@ export function labelRowItems(ds: Dataset): ContextMenuItem[] {
     { separator: true },
     { label: "Default rows", disabled: ds.labelRows === undefined, title: "Show the header as it was before the rows were chosen", run: () => setLabelRows(ds.id, null) },
   ];
-  return [{ label: "Label rows", title: "Choose which rows show under the column names, and their order (this sheet only)", submenu: body }];
+  // Origin's right-click on the header > Sparklines: one tiny line per column, from its own values (the "Sparkline" label row, switched in one click).
+  const spark: ContextMenuItem = { label: "Sparklines", checked: on.has("spark"), title: "Draw a tiny line of each column under its name (this sheet only; the same row as Label rows > Sparkline)", run: () => toggleLabelRow(ds.id, "spark") };
+  return [spark, { label: "Label rows", title: "Choose which rows show under the column names, and their order (this sheet only)", submenu: body }];
 }

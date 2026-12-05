@@ -95,6 +95,8 @@ export interface GridRowProps {
   inWindow?: boolean;
   /** The merged block a cell of this row belongs to (lib/cellMerges.ts): covered cells show no value, one cell draws the block. */
   mergeOf?: (col: number) => MergeDraw | undefined;
+  /** The sheet's id and metadata, for the pictures of graphs it holds (lib/cellGraphs.ts). */
+  sheet?: { id: string; metadata: Record<string, unknown> | undefined };
 }
 
 export interface GridRowCursor {

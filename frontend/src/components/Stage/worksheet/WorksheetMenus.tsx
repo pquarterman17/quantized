@@ -47,6 +47,7 @@ import { rowViewItems } from "./rowViewMenu";
 import { cellNoteItems } from "./cellNoteMenu";
 import { cellMaskItems } from "./cellMaskMenu";
 import { lookItems } from "./lookMenu";
+import { graphItems } from "./cellGraphMenu";
 import { mergeItems } from "./cellMergeMenu";
 import { lookTargetOf, type LookSelection } from "./lookScope";
 import { useCellLooks } from "./useCellLooks";
@@ -126,7 +127,7 @@ export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, 
     menu.kind === "col"
       ? columnItems(ds, view, t, readOnly, onEditHeader, onSetColumnValues, colView, looks)
       : menu.kind === "cell" && blockOps
-        ? [...subsetItems(ds, subsetSource), ...mirrorCellItems(ds, menu.col, t), ...cellBlockItems({ ops: blockOps, readOnlyReason: readOnly ? editRefusalNotice(ds) : null }), ...cellNoteItems(ds, menu.col, t), ...lookItems(ds, look ? lookTargetOf(look) : null, looks), ...mergeItems(ds, look), { separator: true } as const, ...(blockOps.mask ? cellMaskItems(ds, blockOps.mask, blockOps.hasBlock) : []), ...rowItems(ds, view, t, readOnly, looks)]
+        ? [...subsetItems(ds, subsetSource), ...mirrorCellItems(ds, menu.col, t), ...cellBlockItems({ ops: blockOps, readOnlyReason: readOnly ? editRefusalNotice(ds) : null }), ...cellNoteItems(ds, menu.col, t), ...lookItems(ds, look ? lookTargetOf(look) : null, looks), ...mergeItems(ds, look), ...graphItems(ds, t, menu.col ?? 0), { separator: true } as const, ...(blockOps.mask ? cellMaskItems(ds, blockOps.mask, blockOps.hasBlock) : []), ...rowItems(ds, view, t, readOnly, looks)]
         : [...subsetItems(ds, subsetSource), ...rowItems(ds, view, t, readOnly, looks)];
   return <ContextMenu x={menu.x} y={menu.y} help={{ label: "worksheets", query: "worksheet" }} onClose={onClose} items={items} />;
 }
