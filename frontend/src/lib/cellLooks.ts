@@ -83,6 +83,21 @@ export function sanitizeLook(raw: unknown): Look | undefined {
 }
 
 /** The sidecar read defensively (a hand-edited file may hold anything): well-formed records only. */
+/** The alignment of every column that has a whole-column look (`side[col]["*"]`), by channel (-1 = X): what a header
+ *  follows so it stands over its own text. Reads only those records, however many cell looks the sheet holds. */
+export function columnAligns(metadata: Record<string, unknown> | undefined): Record<number, LookAlign> {
+  const raw = metadata?.[CELL_LOOKS_KEY];
+  const out: Record<number, LookAlign> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [chan, rows] of Object.entries(raw)) {
+    const c = Number(chan);
+    if (!Number.isInteger(c) || !rows || typeof rows !== "object" || Array.isArray(rows)) continue;
+    const align = sanitizeLook((rows as Record<string, unknown>)[WHOLE])?.align;
+    if (align) out[c] = align;
+  }
+  return out;
+}
+
 export function looksOf(metadata: Record<string, unknown> | undefined): LookMap {
   const raw = metadata?.[CELL_LOOKS_KEY];
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};

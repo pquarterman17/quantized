@@ -194,7 +194,7 @@ export default function CurveFitResults(p: Props) {
           {!p.stale && (
             <>
               <FitBandsSection target={{ dataset: active, model: modelName, result, fitData }} />
-              <FitReportSection result={result} fitData={fitData} paramNames={names} fileStem={`${stemFromName(active.name)}-${modelName}`} />
+              <FitReportSection result={result} fitData={fitData} paramNames={names} fileStem={`${stemFromName(active.name)}-${modelName}`} dataset={active} model={modelName} />
               <FitOutputSection dataset={active} model={modelName} paramNames={names} result={result} fitData={fitData} />
             </>
           )}

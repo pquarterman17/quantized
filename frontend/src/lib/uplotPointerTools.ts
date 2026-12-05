@@ -314,7 +314,7 @@ export function readoutPlugin(
   blockRows?: number,
   xStep?: number,
   stacks?: readonly (readonly number[])[],
-  disp?: Pick<PlotPayload, "series" | "xAff">, // per-curve offsets and factors (lib/curveOffsets.ts), taken back off like the waterfall's
+  disp?: Pick<PlotPayload, "series" | "xAff" | "xTop">, // per-curve offsets and factors (lib/curveOffsets.ts), taken back off like the waterfall's
 ): uPlot.Plugin {
   return {
     hooks: {
@@ -357,7 +357,7 @@ export function readoutPlugin(
         }
         const xText = timeText(u, "x", x);
         const xa = blockRows ? disp?.xAff?.[Math.floor(idx / blockRows)] : undefined;
-        onReadout({ x: xa ? (x - xa[1]) / xa[0] : blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, ...(xText ? { xText } : {}), rows, idx });
+        onReadout({ x: xa ? (x - xa[1]) / xa[0] : blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, ...(xText ? { xText } : {}), ...(blockRows && disp?.xTop?.[Math.floor(idx / blockRows)] ? { onTop: true } : {}), rows, idx });
       },
     },
   };

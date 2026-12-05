@@ -17,13 +17,14 @@ import { csvBlob } from "../../../lib/csvCell";
 import { saveBlob } from "../../../lib/download";
 import { fmtNum } from "../../../lib/format";
 import { tablesToCSV, tablesToTSV, type ResultTable } from "../../../lib/statsTestsResults";
-import type { CalcResult } from "../../../lib/types";
+import type { CalcResult, Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { parameterTable, pctLabel, REPORT_LEVELS, reportTables } from "./fitReportTables";
 import { fitIsWeighted, reportPrefs, type FittedData } from "../../../store/curveFitSession";
 import { useFullFitResult } from "./useFullFitResult";
+import FitReportSheetAction from "./FitReportSheetAction";
 
 interface Props {
   result: CalcResult;
@@ -31,6 +32,9 @@ interface Props {
   paramNames: readonly string[];
   /** The CSV file name's stem (dataset name without extension + model). */
   fileStem: string;
+  /** The fitted worksheet and model, for "Report sheet". */
+  dataset: Dataset;
+  model: string;
 }
 
 const cellText = (v: string | number | null): string => (typeof v === "number" ? fmtNum(v) : v ?? "—");
@@ -44,7 +48,7 @@ function TableView({ table }: { table: ResultTable }) {
   );
 }
 
-export default function FitReportSection({ result, fitData, paramNames, fileStem }: Props) {
+export default function FitReportSection({ result, fitData, paramNames, fileStem, dataset, model }: Props) {
   const [open, setOpen] = useState(false);
   const [level, setLevelState] = useState(reportPrefs.level);
   const setLevel = (v: number) => setLevelState((reportPrefs.level = v));
@@ -121,6 +125,7 @@ export default function FitReportSection({ result, fitData, paramNames, fileStem
         <Button size="sm" disabled={!rep} onClick={save} title="Save every report table as a CSV file">
           Save report CSV
         </Button>
+        <FitReportSheetAction dataset={dataset} model={model} paramNames={paramNames} result={result} fitData={fitData} rep={rep} weighted={weighted} />
       </div>
       {error && (
         <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--danger)" }}>

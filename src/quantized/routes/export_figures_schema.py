@@ -358,6 +358,9 @@ class TopAxisSpec(BaseModel):
     shift: float | None = None
     wavelength: float | None = Field(default=None, gt=0, le=100)
     title: str | None = Field(default=None, max_length=200)
+    step: float | None = Field(default=None, gt=0)
+    digits: int | None = Field(default=None, ge=0, le=12)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 class CustomTicksSpec(BaseModel):

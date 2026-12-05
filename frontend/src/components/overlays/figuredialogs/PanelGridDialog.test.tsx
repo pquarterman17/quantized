@@ -69,3 +69,15 @@ describe("Panels in a grid popup", () => {
     expect(useApp.getState().history.length).toBe(0);
   });
 });
+
+describe("Panels in a grid popup: room for the text", () => {
+  it("warns when the gaps leave no room for tick numbers and titles", () => {
+    render(<PanelGridDialog onClose={() => undefined} />);
+    type("Gap, rows %", "2");
+    expect(screen.getByText(/Rows closer than 6 %/)).toBeTruthy();
+    type("Gap, rows %", "8");
+    expect(screen.queryByText(/Rows closer than/)).toBeNull();
+    type("Gap, columns %", "3");
+    expect(screen.getByText(/Columns closer than 8 %/)).toBeTruthy();
+  });
+});

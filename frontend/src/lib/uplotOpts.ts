@@ -860,7 +860,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   if (args.colorByColumns && args.colorByColumns.size > 0) plugins.push(colorScatterPlugin(args.colorByColumns));
   plugins.push(...(marks()?.marksPlugins(args.seriesStyles, args.colorByColumns, !!xLim, args.waterfallFill ? payload : undefined) ?? [])); // N5/N6 (lazy; buildSeriesDefs asks for the load)
   if (args.axisBox) {
-    plugins.push(axisBoxPlugin(inkDimColor));
+    plugins.push(axisBoxPlugin(inkDimColor, xFmt?.top?.color));
   }
   // View history is pushed BEFORE wheel-zoom so its `wheel` listener on `u.over`
   // is registered first and therefore fires first: at the event target,

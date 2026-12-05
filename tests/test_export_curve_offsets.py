@@ -117,3 +117,36 @@ def test_drop_lines_and_rug_of_a_shifted_curve_sit_at_the_shifted_place(
     ys = _ys(fig.axes[0])
     assert {7.0, 9.0, 11.0} <= ys  # the curve and its drop lines end at the drawn values
     assert not ({1.0, 2.0, 3.0} & ys)  # nothing is left at the true place
+
+
+def test_a_curve_on_the_top_x_axis_reads_back_at_its_top_position_and_the_axis_labels_agree(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The flagged curve's line sits at x = (v - shift) / factor and the top axis shows v there."""
+    data = {
+        "time": [10.0, 20.0, 30.0],
+        "values": [[1.0, 10.0], [2.0, 20.0], [3.0, 30.0]],
+        "labels": ["A", "B"],
+        "units": ["", ""],
+        "metadata": {},
+    }
+    top = {"kind": "linear", "factor": 2, "shift": 10, "own": True}
+    body = {
+        "dataset": data,
+        "fmt": "svg",
+        "x_fmt": {"mode": "auto", "digits": 2, "top": top},
+        "curve_offsets": [{}, {"x_factor": 0.5, "x_offset": -5.0}],
+    }
+    fig = _rendered(monkeypatch, body)
+    lines = [
+        ln
+        for ax in fig.axes
+        for ln in ax.get_lines()
+        if _points(ln)[0] in ([0.0, 5.0, 10.0], [10.0, 20.0, 30.0])
+    ]
+    xs = sorted(_points(ln)[0] for ln in lines)
+    assert xs[0] == pytest.approx([0.0, 5.0, 10.0])  # B: top values 10, 20, 30
+    assert xs[1] == pytest.approx([10.0, 20.0, 30.0])  # A stays on the bottom axis
+    from quantized.calc.axis_top import top_forward
+
+    assert top_forward(top, 5.0) == pytest.approx(20.0)  # the top axis reads B's value there

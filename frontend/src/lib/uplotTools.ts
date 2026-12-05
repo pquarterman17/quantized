@@ -44,6 +44,8 @@ export interface Readout {
   x: number;
   /** The cursor x as the X axis writes it, on a date or time-of-day X. */
   xText?: string;
+  /** The hovered curve reads its X on the second (top) X axis: `x` is a value of that axis. */
+  onTop?: boolean;
   /** The cursor's index into the aligned data (the point labels' row number reads it). */
   idx?: number;
   rows: ReadoutRow[];

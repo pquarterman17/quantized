@@ -20,7 +20,7 @@ import { cleanInterval, type SamplingInterval } from "./samplingInterval";
  *  Display): fixed decimal places, scientific, or significant digits. Only
  *  the grid's text changes, never the stored number. */
 export interface NumberFormat {
-  kind: "decimal" | "sci" | "sig" | "eng" | "percent" | "custom" | TimeKind;
+  kind: "decimal" | "sci" | "sig" | "general" | "eng" | "percent" | "custom" | TimeKind;
   /** Digits for the numeric kinds; 0 for a date, time, month or weekday (whose `pattern` is one of lib/columnTime.ts's closed lists). */
   digits: number;
   /** Thousands separators: kind "decimal" and "percent" only (lib/numberFormatCustom.ts). */
@@ -58,7 +58,7 @@ export interface ColumnProps {
 /** Origin's three numeric display choices; `null` is "Auto" (the grid's own
  *  per-column precision, components/Stage/worksheet/cellFormat.ts). */
 export type NumericFormatKind = Exclude<NumberFormat["kind"], TimeKind>;
-export const NUMBER_FORMAT_KINDS: readonly NumericFormatKind[] = ["decimal", "sci", "eng", "sig", "percent", "custom"];
+export const NUMBER_FORMAT_KINDS: readonly NumericFormatKind[] = ["decimal", "sci", "eng", "sig", "general", "percent", "custom"];
 
 /** The largest digit count any kind accepts (toFixed/toPrecision's own limit
  *  is higher, but no lab number has more than double precision's 17). */
@@ -68,7 +68,16 @@ export const MAX_FORMAT_DIGITS = 17;
  *  0..17 mantissa decimals, 1..17 significant digits. */
 export function clampDigits(kind: NumberFormat["kind"], digits: number): number {
   const d = Number.isFinite(digits) ? Math.round(digits) : 0;
-  return Math.max(kind === "sig" ? 1 : 0, Math.min(MAX_FORMAT_DIGITS, d));
+  return Math.max(kind === "sig" || kind === "general" ? 1 : 0, Math.min(MAX_FORMAT_DIGITS, d));
+}
+
+/** "General": `digits` significant digits with trailing zeros dropped, plain from 1e-3 up to 1e5 and an exponent outside
+ *  it (the Inspector's and the fit panel's rule, fixed here so a saved sheet reads the same everywhere): 13, 1.98735,
+ *  0.0199978, 1.973e-23. Display only. An older release does not know the kind and draws the default. */
+export function formatGeneral(v: number, digits: number): string {
+  const a = Math.abs(v);
+  if (a !== 0 && (a < 1e-3 || a >= 1e5)) return v.toExponential(digits - 1).replace(/\.?0+e/, "e");
+  return String(Number(v.toPrecision(digits)));
 }
 
 /** Format one cell under an explicit format; em-dash for missing, like the
@@ -79,6 +88,7 @@ export function formatNumber(v: number | undefined, f: NumberFormat): string {
   if (f.kind === "decimal") return v.toFixed(digits);
   if (f.kind === "sci") return v.toExponential(digits);
   if (f.kind === "sig") return v.toPrecision(digits);
+  if (f.kind === "general") return formatGeneral(v, digits);
   return "—"; // eng, percent and custom are drawn by lib/numberFormatCustom.ts (the grid's formatter)
 }
 
@@ -170,6 +180,7 @@ export const NUMBER_FORMAT_LABELS: Record<NumericFormatKind | "auto", string> = 
   sci: "Scientific",
   eng: "Engineering",
   sig: "Significant digits",
+  general: "General",
   percent: "Percent",
   custom: "Custom pattern",
 };
