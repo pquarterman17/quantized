@@ -15,6 +15,7 @@ import type { Dataset, LinkedCurve } from "../../../lib/types";
 import { activeLayerCurves, applyLayerContents } from "../../../store/layerContentsApply";
 import { useApp } from "../../../store/useApp";
 import CurveSourcePicker, { type CurveBinding } from "./CurveSourcePicker";
+import DialogSubject from "./DialogSubject";
 
 /** What the list shows for a curve: its legend text, from the source's
  *  current name where the curve follows it. */
@@ -93,7 +94,7 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 420 }}>
-      <div className="qzk-ds-meta">{target.name}</div>
+      <DialogSubject kind="Layer" name={target.name} />
       <h3 style={{ margin: "4px 0" }}>Curves</h3>
       {rows.length === 0 && <p className="qzk-helptext">No curves — add one below.</p>}
       <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6 }}>

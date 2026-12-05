@@ -33,6 +33,7 @@ const open = () => {
   openFigureDialog({ kind: "legend" });
   render(<FigureDialogs />);
 };
+const openRows = () => { open(); fireEvent.click(screen.getByRole("tab", { name: "Rows" })); };
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 
@@ -94,7 +95,7 @@ describe("Legend popup: the rows", () => {
   const legend = () => render(<PlotLegend series={[{ label: "a", unit: "" }, { label: "b", unit: "" }, { label: "c", unit: "" }]} plotted={[0, 1, 2]} hidden={[false, false, false]} />).container;
 
   it("a ticked-off row leaves the box and keeps its curve", () => {
-    open();
+    openRows();
     fireEvent.click(screen.getByRole("checkbox", { name: "Show row for b" }));
     apply();
     expect(st().legendLook).toEqual({ hide: [1] });
@@ -104,7 +105,7 @@ describe("Legend popup: the rows", () => {
   });
 
   it("the legend's own order, set by the arrows, is saved by channel and drawn", () => {
-    open();
+    openRows();
     fireEvent.click(screen.getByRole("button", { name: "Move c up" }));
     fireEvent.click(screen.getByRole("button", { name: "Move c up" }));
     apply();
@@ -114,7 +115,7 @@ describe("Legend popup: the rows", () => {
   });
 
   it("the order is the legend's, not the drawing's: the curves keep their own order", () => {
-    open();
+    openRows();
     fireEvent.click(screen.getByRole("button", { name: "Move b up" }));
     apply();
     expect(st().seriesOrder).toBeNull();
@@ -122,7 +123,7 @@ describe("Legend popup: the rows", () => {
 
   it("Reset to curves puts every row back, listed, in drawing order, with the curve's own text", () => {
     useApp.setState({ legendLook: { hide: [0], order: [2, 1, 0], frameWidth: 2 }, seriesLabels: { 1: "Bee" } });
-    open();
+    openRows();
     fireEvent.click(screen.getByRole("button", { name: "Reset to curves" }));
     apply();
     expect(st().legendLook).toEqual({ frameWidth: 2 }); // the box look stays
@@ -146,7 +147,7 @@ describe("Legend popup: the rows", () => {
 
   it("greys the row list with a reason on a statistics plot, but not the entry texts", () => {
     useApp.setState({ statMode: true });
-    open();
+    openRows();
     expect(screen.getByRole("button", { name: "Reset to curves" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Show row for a" })).toBeDisabled();
     expect(screen.getByLabelText("Legend entry for a")).not.toBeDisabled(); // a statistics bar chart names its series by these texts (statRenderBar)

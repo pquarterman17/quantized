@@ -31,7 +31,7 @@
   top: 18%;
   left: 50%;
   transform: translateX(-50%);
-  width: min(460px, 90vw);
+  width: max(min(460px, 90vw), min(var(--qz-tabs-w, 0px), 96vw)); /* a tabbed popup is as wide as its tab row, up to the window */
   display: flex;
   flex-direction: column;
   gap: var(--pad);

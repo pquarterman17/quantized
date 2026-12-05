@@ -65,7 +65,7 @@ test("Axis dialog: a reciprocal top axis and a reversed Y axis, matched on scree
   await runPaletteCommand(page, "X axis settings…");
   dialog = page.getByRole("dialog", { name: "Axis" });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("tab", { name: "Y" }).click();
+  await dialog.getByRole("radio", { name: "Y" }).click();
   await dialog.getByRole("checkbox", { name: "Y axis Reverse" }).check();
   await dialog.getByRole("button", { name: "OK" }).click();
   await expect(dialog).not.toBeVisible();

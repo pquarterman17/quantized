@@ -66,7 +66,7 @@ describe("Plot setup dialog", () => {
       useApp.setState({ xKey: 0, yKeys: [1, 4], rowRange: { from: 1, to: 2 } });
     });
     render(<PlotSetupDialog onClose={() => undefined} />);
-    fireEvent.click(screen.getByRole("button", { name: "Plot list" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Plot list" }));
     expect(screen.getByText("Y1, Y2")).toBeTruthy();
     expect(screen.getByText("rows 2-3 of 3")).toBeTruthy();
   });

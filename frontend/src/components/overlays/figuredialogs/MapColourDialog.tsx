@@ -4,7 +4,7 @@
 // open; OK applies and closes; Cancel closes and keeps what was applied (useApplySession). Mounted in the lazy FigureDialogs host.
 
 import "../../../store/moreActionsWarm";
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useState } from "react";
 
 import { mapPageView } from "../../../lib/mapPageView";
 import { cleanMapLook } from "../../../lib/mapLook";
@@ -13,11 +13,13 @@ import { useApplySession } from "../../../lib/useApplySession";
 import { asOneEditStep } from "../../../store/undoStep";
 import { useApp } from "../../../store/useApp";
 import ApplyButtons from "./ApplyButtons";
+import PopupTabs from "./PopupTabs";
 import MapBarTab from "./MapBarTab";
 import MapColoursTab from "./MapColoursTab";
 import MapLevelsTab from "./MapLevelsTab";
 import { draftOf, storeOf, type ColourDraft } from "./mapColourDraft";
 import { applyMapLook } from "../../../store/mapLookApply";
+import DialogSubject from "./DialogSubject";
 
 const TABS = ["Colours", "Levels and lines", "Colour bar"] as const;
 
@@ -44,22 +46,12 @@ export default function MapColourDialog({ datasetId, windowId, onClose }: { data
       applyMapLook(datasetId, next.look);
     }));
   };
-  const onTabKey = (e: KeyboardEvent) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    setTab((t) => TABS[(TABS.indexOf(t) + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length]);
-  };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 380 }}>
-      <div className="qzk-ds-meta">{name}</div>
-      <div role="tablist" aria-label="Colour map settings" style={{ display: "flex", gap: 4 }} onKeyDown={onTabKey}>
-        {TABS.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} className={tab === t ? "qz-btn qz-primary" : "qz-btn"} onClick={() => setTab(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" aria-label={tab} style={{ minHeight: 220 }}>
+      <DialogSubject kind="Dataset" name={name} />
+      <PopupTabs tabs={TABS} tab={tab} onTab={setTab} label="Colour map settings" idPrefix="mapcolour" />
+      <div role="tabpanel" id="mapcolour-panel" aria-labelledby={`mapcolour-tab-${tab}`} style={{ minHeight: 220 }}>
         {tab === "Colours" && <MapColoursTab draft={draft} patch={patch} colormap={view.colormap} pageStops={pageStops} on3d={view.view3d !== undefined} />}
         {tab === "Levels and lines" && <MapLevelsTab draft={draft} patch={patch} legacyOn={contourOn} legacyCount={contourCount} on3d={view.view3d !== undefined} />}
         {tab === "Colour bar" && <MapBarTab draft={draft} patch={patch} logZ={view.logZ} on3d={view.view3d !== undefined} titleHint={page?.zLabel} />}

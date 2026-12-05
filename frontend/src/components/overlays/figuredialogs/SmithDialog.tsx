@@ -18,6 +18,7 @@ import { Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import ApplyButtons from "./ApplyButtons";
 import { Num, parse, txt } from "./NumField";
+import DialogSubject from "./DialogSubject";
 
 const INPUTS: { value: SmithInput; label: string }[] = [
   { value: "rx", label: "R and X in ohm, divided by Z0" },
@@ -87,7 +88,7 @@ export default function SmithDialog({ onClose }: { onClose: () => void }) {
         </label>
       )}
       <Num label="Reference impedance Z0" value={input === "rx" ? z0 : ""} set={setZ0} lo={1e-12} hi={ANY} placeholder={input === "rx" ? String(SMITH_Z0) : "not used"} unit="ohm" hint="a number above 0" />
-      <div className="qzk-ds-meta">{shown.caption}</div>
+      <DialogSubject name={shown.caption} />
       <div className="qzk-field-lbl" style={{ margin: "6px 0 0" }}>Grid</div>
       <label className="qzk-field-lbl" style={row}>
         <span style={{ minWidth: 150 }}>Grid</span>

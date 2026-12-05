@@ -25,6 +25,8 @@ import ShapeDialog from "./ShapeDialog";
 import RefLineDialog from "./RefLineDialog";
 import RegionShadeDialog from "./RegionShadeDialog";
 import { FooterSlot } from "./ApplyButtons";
+import { SubjectSlot } from "./DialogSubject";
+import { useDialogFit } from "./useDialogFit";
 import PanelsDialog from "./PanelsDialog";
 import PieDialog from "./PieDialog";
 import PointFormatDialog from "./PointFormatDialog";
@@ -83,10 +85,13 @@ export default function FigureDialogs() {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const [footer, setFooter] = useState<HTMLElement | null>(null);
+  const [subject, setSubject] = useState<HTMLElement | null>(null);
   const layers = useApp((s) => s.layers);
   const guard = useDiscardGuard(open, close);
   useEscapeSurface("modal", () => { close(); return true; }, open !== null);
   useDialogFocus(dialogRef, open !== null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  useDialogFit(dialogRef, bodyRef, open !== null);
   if (!open) return null;
   // UX10-D: a layer dialog is named for what the Insert command made ("Table",
   // like Insert ▸ Table…), not the generic "Layer properties".
@@ -100,15 +105,16 @@ export default function FigureDialogs() {
         aria-labelledby={titleId}
         ref={dialogRef}
         tabIndex={-1}
-        style={{ maxWidth: open.kind === "plotSetup" ? 640 : 480, maxHeight: "min(78vh, calc(82vh - 16px))", display: "flex", flexDirection: "column", overflow: "hidden" }}
+        style={{ maxWidth: `max(${open.kind === "plotSetup" ? 640 : 480}px, min(var(--qz-tabs-w, 0px), 96vw))`, maxHeight: "calc(100vh - 32px)", display: "flex", flexDirection: "column", overflow: "hidden" }}
         onMouseDown={(e) => e.stopPropagation()}
         {...guard.editProps}
       >
         {/* The title stays on top, the fields scroll, and the OK / Cancel / Apply footer stays below them (the buttons are portaled into it),
             so a tall popup in a small window never hides its buttons; the "Discard your changes?" bar sits under the footer. */}
-        <h2 id={titleId} style={{ flex: "0 0 auto" }}>{title}</h2>
+        <h2 style={{ flex: "0 0 auto" }}><span id={titleId} style={{ flex: "0 0 auto" }}>{title}</span><span ref={setSubject} className="qz-dialog-subject" /></h2>
+        <SubjectSlot.Provider value={subject}>
         <FooterSlot.Provider value={footer}>
-        <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }} data-testid="figure-dialog-body">
+        <div ref={bodyRef} className="qz-dialog-body" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }} data-testid="figure-dialog-body">
         <AppliedContext.Provider value={guard.markApplied}>
         {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}`} axis={open.axis} scope={open.scope} onClose={close} />
           : open.kind === "plotDetails" ? (open.scope ? <PanelCurveStyleDialog key={`${open.scope.panel}#${open.channel}`} channel={open.channel} panel={open.scope.panel} onClose={close} /> : <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />)
@@ -142,6 +148,7 @@ export default function FigureDialogs() {
         </AppliedContext.Provider>
         </div>
         </FooterSlot.Provider>
+        </SubjectSlot.Provider>
         <div ref={setFooter} data-dialog-footer style={{ flex: "0 0 auto", display: "flex", justifyContent: "flex-end" }} />
         {guard.asking && <DiscardBar onKeep={guard.keepEditing} onDiscard={close} />}
       </div>

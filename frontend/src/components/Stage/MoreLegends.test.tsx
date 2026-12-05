@@ -62,6 +62,7 @@ describe("a second legend", () => {
     expect(screen.queryByRole("checkbox", { name: "Show legend" })).toBeNull(); // the first legend's own switch is not here
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Second" } });
     fireEvent.change(screen.getByLabelText("Frame width (px)"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Rows" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Show row for c" }));
     fireEvent.click(screen.getByRole("button", { name: "Move c up" })); // the list reads b, a, c: two steps put c first
     fireEvent.click(screen.getByRole("button", { name: "Move c up" }));
@@ -120,6 +121,7 @@ describe("a second legend", () => {
     openFigureDialog({ kind: "legend", id: "legend1" });
     render(<FigureDialogs />);
     expect(screen.getByText(/goes back to the first legend/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Rows" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Show row for b" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(st().moreLegends?.[0]?.rows).toEqual([]);
@@ -170,6 +172,7 @@ describe("a second legend", () => {
   it("the first legend's popup makes a new legend of its unticked rows, in one step", async () => {
     openFigureDialog({ kind: "legend" });
     render(<FigureDialogs />);
+    fireEvent.click(screen.getByRole("tab", { name: "Rows" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Show row for a" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Show row for c" }));
     fireEvent.click(screen.getByRole("button", { name: "New legend" }));

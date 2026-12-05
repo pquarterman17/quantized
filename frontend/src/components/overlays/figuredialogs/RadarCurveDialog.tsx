@@ -21,6 +21,7 @@ import ApplyButtons from "./ApplyButtons";
 import { tabRow } from "./curve/curveTabProps";
 import { useCurveContext } from "./curve/useCurveContext";
 import { useCurveDraft } from "./curve/useCurveDraft";
+import DialogSubject from "./DialogSubject";
 
 const SHAPE_ICONS = symbolOptions(MARKER_SHAPES);
 const PALETTE = [
@@ -52,7 +53,7 @@ export default function RadarCurveDialog({ channel, fill = true, onClose }: { ch
   const line = style.line ?? "solid";
   return (
     <div ref={panel} style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 360 }}>
-      <div className="qzk-ds-meta">{name}</div>
+      <DialogSubject kind="Curve" name={name} />
       <h3 style={{ margin: "4px 0" }}>Color</h3>
       <div style={tabRow}>
         {PALETTE.map((c) => (

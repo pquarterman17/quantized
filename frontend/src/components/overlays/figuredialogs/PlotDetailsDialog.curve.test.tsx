@@ -72,7 +72,7 @@ const select = (label: string, value: string) => fireEvent.change(screen.getByLa
 describe("Plot details: the Line tab", () => {
   it("edits trace, colour, width, dash, gap and double line; Apply is one undo step", async () => {
     await openByDoubleClick(0);
-    expect(screen.getByText("Y")).toBeInTheDocument();
+    expect(screen.getByText("Curve: Y")).toBeInTheDocument();
     fireEvent.click(within(dlg()).getByRole("radio", { name: "Both" }));
     fireEvent.click(screen.getByRole("button", { name: "Black" }));
     fireEvent.change(screen.getByLabelText("Line width"), { target: { value: "3" } });

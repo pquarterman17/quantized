@@ -11,6 +11,7 @@ import { useApplySession } from "../../../lib/useApplySession";
 import { useApp } from "../../../store/useApp";
 import ApplyButtons from "./ApplyButtons";
 import { usePanelScope } from "./usePanelScope";
+import DialogSubject from "./DialogSubject";
 
 const WHY = "An imported panel's legend takes its box and text look from the page.";
 
@@ -32,7 +33,7 @@ export default function PanelLegendDialog({ panel, onClose }: { panel: string; o
   };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 360 }}>
-      <div className="qzk-ds-meta">{`Panel ${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""} · legend`}</div>
+      <DialogSubject kind="Panel" name={`${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""}`} />
       <label className="qzk-field-lbl" style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <input type="checkbox" aria-label="Show this panel's legend" checked={show && pageOn} disabled={!pageOn} title={pageOn ? undefined : "The page's legend is off (Plot > Legend)."} onChange={(e) => setShow(e.target.checked)} />
         Show legend on this panel
