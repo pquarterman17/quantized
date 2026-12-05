@@ -47,5 +47,6 @@ def probe_of(fig: Figure) -> Figure:
     FigureCanvasAgg(probe)
     for ax in probe.axes:
         for art in (*ax.lines, *ax.collections, *ax.images, *ax.patches):
+            art._qz_shown = art.get_visible()  # type: ignore[attr-defined]  # what the real figure draws (the legend fit asks)
             art.set_visible(False)
     return probe

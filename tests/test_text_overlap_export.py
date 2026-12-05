@@ -164,7 +164,10 @@ def test_a_set_title_size_is_wrapped_and_never_shrunk() -> None:
     (ylabel, ysize), (title, tsize) = _fonts_of_labels(body)
     assert ysize == 12 and tsize == 14  # a size the user set is kept
     assert "\n" in ylabel  # and it is wrapped instead
-    assert LONG.replace(",", "").split() == ylabel.replace("\n", " ").replace(",", "").split()
+    kept = ylabel.replace("\n", " ").replace(",", "").replace("…", "").split()
+    want = LONG.replace(",", "").split()
+    assert kept[:-1] == want[: len(kept) - 1]  # if it is cut, only its end goes
+    assert want[len(kept) - 1].startswith(kept[-1])
 
 
 def test_an_automatic_title_size_is_shrunk_when_wrapping_is_not_enough() -> None:

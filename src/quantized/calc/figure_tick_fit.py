@@ -74,6 +74,9 @@ def _fit_axes(ax: Axes, rend: Any) -> int:
             changed += 1
     for horizontal, axis in ((True, ax.xaxis), (False, ax.yaxis)):
         changed += crowd_axis(ax.figure, ax, axis, horizontal, rend)  # type: ignore[arg-type]
+    for child in ax.child_axes:  # a top axis (a secondary X axis) is thinned like the others
+        if child.get_visible() and child.axison and child.name == "rectilinear":
+            changed += crowd_axis(ax.figure, child, child.xaxis, True, rend)  # type: ignore[arg-type]
     return changed
 
 
