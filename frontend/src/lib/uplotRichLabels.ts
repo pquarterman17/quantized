@@ -183,7 +183,7 @@ export function richLabelsPlugin(
   return {
     // Before uPlot lays out: a hidden title gives its band back, a turned one widens it (lib/uplotTitleLook.ts).
     opts: (_u: uPlot, o: uPlot.Options): uPlot.Options => {
-      fitTitleBands(o, byAxis, edit?.styles ?? {}, drawn ?? {}, { family: style.family, weight: style.weight ?? "600" }, style.px);
+      fitTitleBands(o, byAxis, edit?.styles ?? {}, drawn ?? {}, { family: style.family, weight: style.weight ?? "400" }, style.px);
       styleTopTitle(o, edit?.styles.top, style.family, style.px);
       return o;
     },
@@ -238,7 +238,7 @@ export function richLabelsPlugin(
           const font = {
             px,
             family: familyOf(look.family, style.family),
-            weight: weightOf(st, style.weight ?? "600"),
+            weight: weightOf(st, style.weight ?? "400"),
             italic: st?.italic,
           };
           const vertical = side % 2 === 1;

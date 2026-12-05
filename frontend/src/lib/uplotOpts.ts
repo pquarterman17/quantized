@@ -731,7 +731,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
   const titlePx = tickPx + 2 + +fit;
   const uiFamily = cssVar("--font-ui") || "system-ui, sans-serif";
-  const labelFont = `600 ${titlePx}px ${uiFamily}`;
+  const labelFont = `${titlePx}px ${uiFamily}`;
   // X-axis label: an explicit override wins; `null` forces blank (item B —
   // an Origin layer's own DECODED-EMPTY title must never be re-synthesized);
   // blank/undefined derives "name (unit)" from the data (today's default).
@@ -952,7 +952,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     plugins.push(
       rl.richLabelsPlugin(
         { x: xRich, y: yRich, y2: y2Rich, title: titleRich },
-        { px: titlePx, family: uiFamily, color: axisColor, weight: "600", titleFont: args.titleFont },
+        { px: titlePx, family: uiFamily, color: axisColor, weight: "400", titleFont: args.titleFont },
         args.axisLabelEdit ?? undefined,
         { x: xDrawn, y: yDrawn, y2: y2Drawn },
       ),

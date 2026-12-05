@@ -39,7 +39,7 @@ from matplotlib.transforms import ScaledTranslation
 from quantized.calc.figure_rich_runs import attach_runs
 from quantized.calc.rich_spans import RICH_MAX, parse_spans
 
-__all__ = ["apply_axis_titles", "validate_axis_titles"]
+__all__ = ["apply_axis_titles", "read_downward", "validate_axis_titles"]
 
 _AXES = ("x", "y", "y2")
 #: CSS px -> points: 1:1 (see the module doc), 72 points per inch.
@@ -82,6 +82,15 @@ def _validate_look(entry: Mapping[str, Any]) -> None:
 #: Where a turned title is anchored: the middle of the box's edge that faces the plot (the screen
 #: centres it in the same band).
 _ANCHOR = {"x": ("center", "top"), "y": ("right", "center"), "y2": ("left", "center")}
+
+
+def read_downward(label: Any) -> None:
+    """A right-hand Y title reads top to bottom, as the canvas draws it and Origin's own right title
+    does (the canvas' ``defaultRot``: 270). Matplotlib's own right title reads upward. The anchor
+    is the bottom of the unturned text, which this turn puts on the plot's side."""
+    label.set_rotation(270)
+    label.set_rotation_mode("anchor")
+    label.set_verticalalignment("bottom")
 
 
 def _turn(label: Any, key: str, rotation: float) -> None:

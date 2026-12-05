@@ -1,0 +1,20 @@
+{
+ "right_title": {
+  "screen_rotation": 270,
+  "export_rotation": 270,
+  "note": "right Y title reads downward on screen (defaultRot) and in the export"
+ },
+ "error_band": {
+  "screen": "band painted after the grid",
+  "export_zorder": 1.6,
+  "grid_zorder": 1.5
+ },
+ "axis_title_weight": {
+  "screen": "400",
+  "export": "normal"
+ },
+ "edge_symbols": {
+  "screen": "whole",
+  "export": "whole"
+ }
+}
