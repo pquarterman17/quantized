@@ -7,7 +7,8 @@ import { measureShapeActions } from "../components/Stage/annotationShapeActions"
 import { newMeasureFields } from "../lib/annotationMeasure";
 import { sanitizeFigureOverrides } from "../lib/figureOverridesSanitize";
 import { liveViewOverrides } from "../lib/figureViewOverrides";
-import { mapViewFor, sanitizeMapViews } from "../lib/mapView";
+import { mapViewFor } from "../lib/mapView";
+import { sanitizeMapViews } from "../lib/mapViewSanitize";
 import { serializeMapViews } from "../lib/mapViewSerialize";
 import { sanitizeShapes } from "../lib/plotviewDecor";
 import { useApp } from "./useApp";

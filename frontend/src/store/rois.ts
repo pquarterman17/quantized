@@ -217,8 +217,3 @@ export function createRoisSlice(set: SliceSet, get: SliceGet): RoisSlice {
     },
   };
 }
-
-// Re-exported for store/workspaceHydration.ts's `loadWorkspace` (P4.1's
-// fourth domain) — see store/mapView.ts's header for why the restore rides
-// this module's existing export rather than a new one straight off mapView.ts.
-export { loadedMapViews } from "./mapView";
