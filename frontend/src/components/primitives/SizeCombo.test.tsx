@@ -65,6 +65,39 @@ describe("SizeCombo on a plain number box", () => {
   });
 });
 
+describe("SizeCombo opens on the current value", () => {
+  const optionsOf = () => screen.getAllByRole("option");
+  const activeText = () => optionsOf().find((o) => o.id === box().getAttribute("aria-activedescendant"))?.textContent;
+
+  it("marks the row equal to the box's value, makes it active, and scrolls it into view", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<NumberField aria-label="Size" presets="font" value="14" onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Size, common values" }));
+    expect(optionsOf().filter((o) => o.getAttribute("aria-selected") === "true").map((o) => o.textContent)).toEqual(["14"]);
+    expect(activeText()).toBe("14");
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it("with a value that is not in the list, activates the nearest one and selects none", () => {
+    render(<NumberField aria-label="Size" presets="font" value="7.4" onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Size, common values" }));
+    expect(optionsOf().some((o) => o.getAttribute("aria-selected") === "true")).toBe(false);
+    expect(activeText()).toBe("7");
+  });
+
+  it("with a blank box, goes by its default shown as the placeholder, and with a word, by nothing", () => {
+    const { rerender } = render(<NumberField aria-label="Size" presets="font" value="" placeholder="5" onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Size, common values" }));
+    expect(optionsOf().some((o) => o.getAttribute("aria-selected") === "true")).toBe(false);
+    expect(activeText()).toBe("6");
+    fireEvent.keyDown(box(), { key: "Escape" });
+    rerender(<NumberField aria-label="Size" presets="font" value="auto" onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Size, common values" }));
+    expect(box().getAttribute("aria-activedescendant")).toBeNull();
+  });
+});
+
 describe("SizeCombo on a committed box", () => {
   it("writes a picked value once, within the range check", () => {
     const onValue = vi.fn();

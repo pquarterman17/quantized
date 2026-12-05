@@ -16,6 +16,7 @@ import { listPlacement } from "./IconSelect";
 
 interface ChildProps {
   value?: string | number;
+  placeholder?: string;
   disabled?: boolean;
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
 }
@@ -40,11 +41,14 @@ export default function SizeCombo({ presets, onPick, label, children }: Props) {
   const [active, setActive] = useState(-1);
   const [pos, setPos] = useState<{ left: number; top: number; maxHeight: number; width: number } | null>(null);
   const disabled = !!children.props.disabled;
-  const current = (() => {
-    const v = children.props.value;
-    return v === undefined || v === "" || (typeof v === "string" && v.trim() === "") ? NaN : Number(v);
-  })();
+  const numberOf = (v: unknown): number => (v === undefined || v === null || String(v).trim() === "" ? NaN : Number(v));
+  const current = numberOf(children.props.value);
   const at = values.indexOf(current);
+  // The row the list opens on: the box's value when it is in the list; else the nearest list value to what the box shows (its
+  // value, or the default it holds as a placeholder), highlighted but not selected.
+  const shown = Number.isFinite(current) ? current : numberOf(children.props.placeholder);
+  const nearest = Number.isFinite(shown) ? values.reduce((best, v, i) => (Math.abs(v - shown) < Math.abs(values[best]! - shown) ? i : best), 0) : -1;
+  const start = at >= 0 ? at : nearest;
   const input = () => wrapRef.current?.querySelector("input") ?? null;
 
   const close = () => {
@@ -53,7 +57,7 @@ export default function SizeCombo({ presets, onPick, label, children }: Props) {
   };
   const openList = () => {
     if (disabled) return;
-    setActive(at);
+    setActive(start);
     setOpen(true);
   };
   const take = (i: number) => {
@@ -106,7 +110,7 @@ export default function SizeCombo({ presets, onPick, label, children }: Props) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         claim();
         if (!open) {
-          setActive(at >= 0 ? at : e.key === "ArrowDown" ? 0 : n - 1);
+          setActive(start >= 0 ? start : e.key === "ArrowDown" ? 0 : n - 1);
           setOpen(true);
         } else setActive(Math.min(n - 1, Math.max(0, active + (e.key === "ArrowDown" ? 1 : -1))));
         return;
