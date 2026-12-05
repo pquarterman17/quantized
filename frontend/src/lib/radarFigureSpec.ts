@@ -17,7 +17,7 @@ import { radarModel } from "./radarModel";
 import { radarWire } from "./radarOptions";
 import type { DataStruct, Dataset } from "./types";
 
-export type RadarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange" | "chart">;
+export type RadarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "showLegend" | "pageSetup" | "rowRange" | "chart">;
 
 export function buildRadarFigureSpec(st: RadarSpecView, ds: Dataset, stem: string, o: FigureRenderOpts): FigureSpec {
   if (st.rowRange && ds.pending != null) throw new Error("Plot row range: the worksheet's full data is still loading.");
@@ -37,7 +37,7 @@ export function buildRadarFigureSpec(st: RadarSpecView, ds: Dataset, stem: strin
     polar: {
       ...POLAR_CANVAS, grid: st.showGrid,
       radar: {
-        ...radarWire(m.g), names: m.names, curve_names: m.curves.map((c) => c.name),
+        ...radarWire(m.g), names: m.names, curve_names: m.curves.map((c) => (st.showLegend ? c.name : "")), // a legend switched off: no row has text, so the renderer draws none
         fills: m.channels.map((ch) => st.seriesStyles[ch]?.fill === "under"), note: m.note,
       },
     },

@@ -9437,6 +9437,10 @@ export interface components {
          *     linear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.
          */
         BoxRuleFields: {
+            /** Boxhi */
+            boxHi?: number | null;
+            /** Boxlo */
+            boxLo?: number | null;
             /** Hi */
             hi?: number | null;
             /** K */
@@ -9786,9 +9790,8 @@ export interface components {
             /**
              * Rotation
              * @default 0
-             * @enum {integer}
              */
-            rotation?: 0 | 45 | 90;
+            rotation?: number;
             /**
              * Tiered
              * @default false
@@ -10078,6 +10081,7 @@ export interface components {
              * @default []
              */
             letters?: components["schemas"]["ComparisonLetter"][];
+            look?: components["schemas"]["SigLookFields"] | null;
             /** Note */
             note: string;
             /**
@@ -14997,7 +15001,10 @@ export interface components {
                 number,
                 number
             ];
-            /** Bg */
+            /**
+             * Bg
+             * @description A #rrggbb colour, or `axes`: the plot's own background.
+             */
             bg?: string | null;
             /** Bg Alpha */
             bg_alpha?: number | null;
@@ -16734,6 +16741,8 @@ export interface components {
              * @default true
              */
             grid?: boolean;
+            /** @description The legend as the screen draws it; absent = one outside right when there are two curves or more. */
+            legend?: components["schemas"]["PolarLegendSpec"] | null;
             /** @description Draw a polar heatmap/contour (pole figure) instead of polar lines. */
             polar_map?: components["schemas"]["PolarMapSpec"] | null;
             /**
@@ -16773,6 +16782,13 @@ export interface components {
              */
             theta_direction?: "ccw" | "cw";
             /**
+             * Theta Label Unit
+             * @description Unit of the spoke labels: degrees, or fractions of pi (the caption follows).
+             * @default deg
+             * @enum {string}
+             */
+            theta_label_unit?: "deg" | "rad";
+            /**
              * Theta Step Deg
              * @description Degrees between two spokes (45 when absent).
              */
@@ -16796,6 +16812,36 @@ export interface components {
              * @description Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.
              */
             theta_zero_deg?: number | null;
+        };
+        /**
+         * PolarLegendSpec
+         * @description Where the polar legend stands and its title (the vocabulary of ``overrides.legend``).
+         *     The font and look ride ``text_fonts.legend``, as for every layout.
+         */
+        PolarLegendSpec: {
+            /** Anchor */
+            anchor?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Loc
+             * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.
+             * @default auto
+             * @enum {string}
+             */
+            loc?: "auto" | "upper right" | "upper left" | "lower right" | "lower left" | "axes" | "custom";
+            /**
+             * Show
+             * @description The plot's legend switch.
+             * @default true
+             */
+            show?: boolean;
+            /**
+             * Title
+             * @description A bold heading above the rows.
+             */
+            title?: string | null;
         };
         /**
          * PolarMapSpec
@@ -17165,6 +17211,8 @@ export interface components {
              * @enum {string}
              */
             orientation?: "theory" | "data";
+            /** Stats */
+            stats?: ("mean" | "sd" | "n" | "ad" | "p")[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -18425,6 +18473,26 @@ export interface components {
              * @enum {string}
              */
             type: "sideviolin";
+        };
+        /**
+         * SigLookFields
+         * @description The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);
+         *     null fields are the plain look (the plot's font, black, 1 pt).
+         */
+        SigLookFields: {
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Line Width */
+            line_width?: number | null;
+            /** Size */
+            size?: number | null;
         };
         /** SigopRequest */
         SigopRequest: {
@@ -20434,7 +20502,10 @@ export interface components {
              * @description The plot title's alignment over the axes (absent: centred).
              */
             align?: ("left" | "right") | null;
-            /** Bg */
+            /**
+             * Bg
+             * @description A #rrggbb colour, or `axes`: the plot's own background.
+             */
             bg?: string | null;
             /** Bg Alpha */
             bg_alpha?: number | null;

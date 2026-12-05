@@ -226,6 +226,10 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Drag and resize the frames of an imported multi-panel page, with snapping to the others; the page export places them as shown.",
     keywords: "move resize layout frames position panels snap",
   },
+  "label-panels": {
+    description: "Give every panel of an imported page its label ((a), A, i, 1 ...) in reading order, inside or outside a corner of its frame; labels the page has are kept or replaced, never doubled.",
+    keywords: "panel letters (a) (b) numbering figure labels corner",
+  },
   "page-setup": {
     description: "Set publication-page dimensions and margins for layout and export.",
     keywords: "page size margins width height print export #54",

@@ -9,6 +9,9 @@ A rule is a dict ``{"quantile": ..., "whisker": ..., "k": ..., "lo": ..., "hi": 
 key is optional and the empty rule is today's default (``linear`` quartiles, 1.5 x IQR
 whiskers), so a user's own data keep their numbers.
 
+The box edges are the ``box_lo`` and ``box_hi`` percentiles (25 and 75 by default); the box, the
+IQR the ``iqr`` whiskers and the outlier fences are measured from them; the median stays the 50th.
+
 Quantile rules (``p`` percent of ``n`` sorted values ``x``; ``t = n p / 100``, ``j = floor(t)``,
 ``g = t - j``, ranks clamped to ``1..n``):
 
@@ -60,7 +63,21 @@ def check_rule(rule: dict[str, Any] | None) -> dict[str, Any]:
         raise ValueError("whisker coefficient must be a finite number >= 0")
     if not (0 <= lo < hi <= 100):
         raise ValueError("whisker percentiles need 0 <= lo < hi <= 100")
-    return {"quantile": q, "whisker": w, "k": k, "lo": lo, "hi": hi}
+    box_lo = float(
+        r.get("box_lo", r.get("boxLo", 25.0))
+    )  # both spellings: the wire's and the dict's
+    box_hi = float(r.get("box_hi", r.get("boxHi", 75.0)))
+    if not (0 <= box_lo < 50 < box_hi <= 100):
+        raise ValueError("box edge percentiles need 0 <= low < 50 < high <= 100")
+    return {
+        "quantile": q,
+        "whisker": w,
+        "k": k,
+        "lo": lo,
+        "hi": hi,
+        "box_lo": box_lo,
+        "box_hi": box_hi,
+    }
 
 
 def _rank(x: NDArray[np.float64], i: int) -> float:

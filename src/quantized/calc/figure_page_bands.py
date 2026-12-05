@@ -278,6 +278,29 @@ def ellipsize(text: str, chars: int) -> str:
     return text if len(text) <= chars else text[: max(0, chars - 1)] + "…"
 
 
+def _twin_axes(ax: Any) -> list[Any]:
+    """The axes drawn over ``ax`` in its very same box (a second, third ... Y axis)."""
+    box = ax.get_position().bounds
+    return [o for o in ax.figure.axes if o is not ax and o.get_position().bounds == box]
+
+
+def _shrink_y_axis(ax: Any, s: float) -> None:
+    """The tick numbers, tick marks and title of ``ax``'s Y axis at ``s`` times their size, as
+    :func:`scale_axes` shrinks the first Y axis: both take the panel's text size."""
+    axis = ax.yaxis
+    ticks = axis.get_ticklabels()
+    size = float(ticks[0].get_fontsize()) if ticks else 8.0
+    lines = axis.get_majorticklines()
+    ax.tick_params(
+        axis="y",
+        labelsize=size * s,
+        length=lines[0].get_markersize() * s if lines else 3.0,
+        pad=3.5 * s,
+    )
+    axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
+    axis.labelpad = float(axis.labelpad) * s
+
+
 def scale_axes(
     ax: Any,
     s: float,
@@ -291,14 +314,19 @@ def scale_axes(
     are what each axis drops (``DROP_*`` bits) and the most characters its
     title may keep (None = all of it)."""
     m = marker_scale(*frame_px) * (s if s < 1.0 else 1.0)
+    twins = _twin_axes(ax)  # a second Y axis' curves and numbers shrink with the panel
     if markers and m < 1.0:
-        for line in ax.get_lines():
-            if line.get_marker() not in (None, "None", "", " "):
-                line.set_markersize(max(2.0, line.get_markersize() * m))
-        for coll in ax.collections:
-            sizes: Any = getattr(coll, "get_sizes", lambda: [])()
-            if len(sizes):
-                coll.set_sizes([float(v) * m * m for v in sizes])
+        for target in (ax, *twins):
+            for line in target.get_lines():
+                if line.get_marker() not in (None, "None", "", " "):
+                    line.set_markersize(max(2.0, line.get_markersize() * m))
+            for coll in target.collections:
+                sizes: Any = getattr(coll, "get_sizes", lambda: [])()
+                if len(sizes):
+                    coll.set_sizes([float(v) * m * m for v in sizes])
+    if s < 1.0:
+        for twin in twins:
+            _shrink_y_axis(twin, s)
     if s >= 1.0 and not x[0] and not y[0] and x[1] is None and y[1] is None:
         return
     for axis, (drop, chars) in ((ax.xaxis, x), (ax.yaxis, y)):

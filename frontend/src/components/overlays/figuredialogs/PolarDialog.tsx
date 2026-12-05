@@ -30,6 +30,7 @@ const LABEL_AT = [
   { value: "315", label: "Lower right" }, { value: "270", label: "Bottom" }, { value: "225", label: "Lower left" },
   { value: "180", label: "Left" }, { value: "135", label: "Upper left" }, { value: "off", label: "None" },
 ];
+const UNITS = [{ value: "deg", label: "Degrees" }, { value: "rad", label: "Radians" }];
 const ANY = 1e12;
 const WHOLE = "a number";
 
@@ -110,6 +111,17 @@ export default function PolarDialog({ part, onClose }: { part: "angle" | "radius
         />
       </label>
       {zeroOther && <Num label="Zero angle" value={zero} set={setZero} lo={0} hi={359.999999} placeholder="0" unit="degrees, from 3 o'clock" />}
+      <label className="qzk-field-lbl" style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
+        <span style={{ minWidth: 150 }}>Angle column in</span>
+        <Select aria-label="Angle column in" options={UNITS} value={opts.unit ?? "deg"} onChange={(e) => setOpts((o) => ({ ...o, unit: e.target.value === "rad" ? "rad" : undefined }))} />
+      </label>
+      {opts.unit !== "rad" && /^rad/i.test(String(active?.data.metadata?.x_column_unit ?? "").trim()) && (
+        <div className="qzk-ds-meta">The angle column's unit is rad: choose Radians if its values are radians.</div>
+      )}
+      <label className="qzk-field-lbl" style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
+        <span style={{ minWidth: 150 }}>Label angles in</span>
+        <Select aria-label="Label angles in" options={UNITS} value={opts.labelUnit ?? "deg"} onChange={(e) => setOpts((o) => ({ ...o, labelUnit: e.target.value === "rad" ? "rad" : undefined }))} />
+      </label>
       <Num label="Angle step" value={step} set={setStep} lo={0.001} hi={360} placeholder="45" unit="degrees" />
       <Checkbox checked={grid} onChange={setGrid}>Grid</Checkbox>
     </div>

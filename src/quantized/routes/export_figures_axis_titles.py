@@ -20,9 +20,14 @@ from pydantic import BaseModel, Field
 from quantized.calc.figure_legend_order import with_waterfall_legend
 
 __all__ = [
-    "AxisLabelStyle", "AxisTitleFields", "LegendBoxLook", "MoreLegendWire",
-    "TextFontFields", "TextFontStyle",
-    "request_overrides", "text_fonts_of",
+    "AxisLabelStyle",
+    "AxisTitleFields",
+    "LegendBoxLook",
+    "MoreLegendWire",
+    "TextFontFields",
+    "TextFontStyle",
+    "request_overrides",
+    "text_fonts_of",
 ]
 
 TextPart = Literal["legend", "title"]
@@ -36,26 +41,34 @@ class AxisLabelStyle(BaseModel):
     """One axis title's Format choices; an absent field keeps the preset's."""
 
     size: float | None = Field(
-        default=None, gt=0, le=200,
+        default=None,
+        gt=0,
+        le=200,
         description="Font size in points (the Stage sends canvas px x 0.75, as for an annotation).",
     )
     bold: bool | None = None
     italic: bool | None = None
     family: str | None = Field(
-        default=None, pattern=r"^[\w .,()+-]{1,64}$",
+        default=None,
+        pattern=r"^[\w .,()+-]{1,64}$",
         description="Font family name (the export's font list); absent keeps the preset's.",
     )
     color: str | None = Field(
-        default=None, pattern=r"^#[0-9a-fA-F]{6}$",
+        default=None,
+        pattern=r"^#[0-9a-fA-F]{6}$",
         description="Title colour `#rrggbb`; absent keeps the axis ink.",
     )
     rotation: float | None = Field(
-        default=None, ge=-360, le=360,
+        default=None,
+        ge=-360,
+        le=360,
         description="An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); "
         "absent keeps the axis' own.",
     )
     rich: str | None = Field(
-        default=None, min_length=1, max_length=600,
+        default=None,
+        min_length=1,
+        max_length=600,
         description="An axis title's text with colour / size / font / underline span tags "
         "(`calc.rich_spans`), beside the plain label; used only while it is the same text.",
     )
@@ -64,7 +77,8 @@ class AxisLabelStyle(BaseModel):
         description="An axis title that is not shown: no text, its room goes to the plot.",
     )
     align: Literal["left", "right"] | None = Field(
-        default=None, description="The plot title's alignment over the axes (absent: centred).",
+        default=None,
+        description="The plot title's alignment over the axes (absent: centred).",
     )
     offset: tuple[float, float] | None = Field(
         default=None,
@@ -80,7 +94,11 @@ class LegendBoxLook(BaseModel):
     color: str | None = Field(default=None, pattern=_HEX)
     frame_color: str | None = Field(default=None, pattern=_HEX)
     frame_width: float | None = Field(default=None, ge=0, le=20, description="Points.")
-    bg: str | None = Field(default=None, pattern=_HEX)
+    bg: str | None = Field(
+        default=None,
+        pattern=r"^(#[0-9a-fA-F]{6}|axes)$",
+        description="A #rrggbb colour, or `axes`: the plot's own background.",
+    )
     bg_alpha: float | None = Field(default=None, ge=0, le=1)
     columns: int | None = Field(default=None, ge=1, le=6)
     one_row: bool | None = None

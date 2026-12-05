@@ -291,9 +291,9 @@ export function boxStatsClient(
   const sorted = [...v].sort((a, b) => a - b);
   const r = rule ? checkBoxRule(rule) : null;
   const pick = (p: number) => (r ? percentileBy(sorted, p, r.quantile) : percentileLinear(sorted, p));
-  const q1 = pick(25);
+  const q1 = pick(r?.boxLo ?? 25);
   const median = pick(50);
-  const q3 = pick(75);
+  const q3 = pick(r?.boxHi ?? 75);
   const iqr = q3 - q1;
   const mean = v.reduce((a, b) => a + b, 0) / v.length;
   const sdAll = v.length >= 2 ? Math.sqrt(v.reduce((acc, x) => acc + (x - mean) ** 2, 0) / (v.length - 1)) : NaN;

@@ -134,6 +134,7 @@ export function useStatComparisons(p: StatComparisonsParams): StatComparisonsSta
       : given ? (tested.length < 2 ? "Significance marks need at least 2 groups" : null)
       : refusal(marks.compareMethod, marks.comparisons) ?? groupsRefusal(tested);
 
+  const lookKey = JSON.stringify(marks.sigLook ?? null); // the look changes the layout, not the test
   const key = `${marks.compareMethod}|${marks.comparisons}|${marks.compareControl}|${marks.compareExact}`;
   const [done, setDone] = useState<{ groups: readonly GroupSpec[]; key: string; out: StatComparisonsResult | { error: string } } | null>(null);
   useEffect(() => {
@@ -160,7 +161,7 @@ export function useStatComparisons(p: StatComparisonsParams): StatComparisonsSta
     if (!isCategorical(draw)) return { draw, note: null, error: null, labels };
     const idx = alignGroups(draw, tested);
     if (!idx) return { draw, note: null, error: "The plotted groups changed; comparison skipped", labels };
-    const comparisons = layoutComparisons(draw, out, idx);
+    const comparisons = layoutComparisons(draw, out, idx, marks.sigLook);
     // An Origin page's fixed value range (`view.y`) would hold the brackets outside the window, drawing nothing (pass 30
     // U2). While they are on the window grows to take them, and the footnote says so; `draw` itself keeps the page's range,
     // so switching comparisons off gives it back. The export reads `view.y` too (`canvasYDomain`), so it grows with it.
@@ -170,5 +171,5 @@ export function useStatComparisons(p: StatComparisonsParams): StatComparisonsSta
     const grownNote = grown ? `Value axis extended to ${comparisons.top.toPrecision(3)} to fit them (off restores the page's).` : null;
     return { draw: { ...draw, comparisons, ...view } as StatDrawData, note: joinSentences([out.note, grownNote]), error: null, labels };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, blocked, done, tested, key, draw, given, sigKey, results, datasets]);
+  }, [on, blocked, done, tested, key, draw, given, sigKey, results, datasets, lookKey]);
 }

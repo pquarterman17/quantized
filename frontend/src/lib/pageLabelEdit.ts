@@ -11,7 +11,7 @@ export type PageLabelPatch = { text?: string; u?: number; v?: number };
 
 /** Replace the page notes of figure entry `figureId` with `next(notes)`, and re-derive the panels' labels: the part both the edit and
  *  the add share. One undo step; the caller has recorded it. */
-function setNotes(figureId: string, next: (notes: NonNullable<OriginFigure["page_notes"]>) => NonNullable<OriginFigure["page_notes"]>): void {
+export function setNotes(figureId: string, next: (notes: NonNullable<OriginFigure["page_notes"]>) => NonNullable<OriginFigure["page_notes"]>): void {
   const st = useApp.getState();
   const originFigures = st.originFigures.map((e) => (e.id === figureId ? { ...e, figure: { ...e.figure, page_notes: next(e.figure.page_notes ?? []) } } : e));
   const panels = spatialPanelsOf(st.composition);

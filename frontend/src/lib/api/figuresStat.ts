@@ -190,7 +190,7 @@ export interface StatplotFigureSpec {
  *  CategoryAxisStyle) — rotation, wrap width in characters, two-tier nested
  *  axis. Built by `lib/statMarks.axisStyleWire` from the screen's options. */
 export interface CategoryAxisStyleWire {
-  rotation: 0 | 45 | 90;
+  rotation: number;
   wrap: number | null;
   tiered: boolean;
   /** "auto": the figure applies the wrap-or-rotate rule in its own geometry
