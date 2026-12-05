@@ -23,6 +23,8 @@ const KEYS = [
   "addDatasetTag",
   "removeDatasetTag",
   "setDatasetGroup",
+  "setChannelRole",
+  "setChannelType",
   // graphBuilder
   "savePlotSpec",
   "saveAsPlotSpec",
