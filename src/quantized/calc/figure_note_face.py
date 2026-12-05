@@ -14,7 +14,7 @@ from typing import Any
 
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_fit import _paper, curve_hits
-from quantized.heavy_import import heavy_imports
+from quantized.calc.figure_text_halo import add_halo
 
 __all__ = ["HALO_PT", "face_notes"]
 
@@ -23,10 +23,17 @@ HALO_PT = 3.0  # the paper-coloured stroke round every glyph; the canvas strokes
 
 def _op(ai: int, ti: int, paper: Any) -> Callable[[Any], None]:
     def op(fig: Any) -> None:
-        with heavy_imports("matplotlib.patheffects"):
-            from matplotlib.patheffects import withStroke
-        note = fig.axes[ai].texts[ti]
-        note.set_path_effects([withStroke(linewidth=HALO_PT, foreground=paper)])
+        ax = fig.axes[ai]
+        note = ax.texts[ti]
+        note._qz_halo = True  # the overlap checks read it
+        if getattr(note, "_qz_runs", False):  # a rich note: its overlay draws a halo per run
+            note._qz_halo_rich = (paper, HALO_PT)
+            return
+
+        def targets(_renderer: Any) -> list[Any]:
+            return [note]
+
+        add_halo(ax, targets, paper, HALO_PT, note.get_zorder())
 
     return op
 

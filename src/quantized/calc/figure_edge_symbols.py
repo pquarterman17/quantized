@@ -20,6 +20,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_text_halo import add_halo
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["MAX_MOVE_PT", "note_marked_line"]
@@ -231,12 +232,14 @@ def _restore(axis: Any, base: float) -> None:
 
 def _outline(ax: Any, axis: Any) -> None:
     """Numbers over the symbols, with a thin outline in the paper colour."""
-    with heavy_imports("matplotlib.patheffects"):
-        from matplotlib.patheffects import withStroke
-
     paper = ax.figure.get_facecolor()
-    effect = withStroke(linewidth=_OUTLINE_PT, foreground=paper)
-    for tick in axis.get_major_ticks():
-        tick.label1.set_path_effects([effect])
-        tick.label2.set_path_effects([effect])
     axis.set_zorder(max(axis.get_zorder(), 3.5))
+    add_halo(  # a copy under the numbers: they stay text in SVG and PDF (calc.figure_text_halo)
+        ax,
+        lambda _r: [lab for t in axis.get_major_ticks() for lab in (t.label1, t.label2)],
+        paper,
+        _OUTLINE_PT,
+        axis.get_zorder(),
+        axis,
+    )
+    ax.__dict__.setdefault("_qz_halo_axes", []).append(axis)  # the overlap checks read it

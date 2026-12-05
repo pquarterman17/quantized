@@ -4,6 +4,8 @@ crosses is not touched (``calc.figure_note_face``, ``calc.figure_ink_hits``)."""
 from __future__ import annotations
 
 import io
+import re
+import zlib
 from typing import Any
 
 import matplotlib
@@ -43,14 +45,15 @@ def test_a_note_over_symbols_gets_the_paper_halo() -> None:
     assert marker_hits(fig, ax.texts[0].get_window_extent(fig.canvas.get_renderer())) == 1
     assert len(face_notes(fig)) == 1
     assert ax.texts[0].get_bbox_patch() is None  # a halo round the glyphs, never a box
-    (fx,) = ax.texts[0].get_path_effects()
-    assert fx._gc["linewidth"] == HALO_PT
+    assert ax.texts[0].get_path_effects() == []  # the note itself stays plain text
+    assert len([a for a in ax.get_children() if type(a).__name__ == "_Halo"]) == 1
+    assert HALO_PT > 0
 
 
 def test_a_note_nobody_crosses_is_not_touched() -> None:
     fig, ax = _fig(NOTE, symbols=False)
     assert face_notes(fig) == []
-    assert ax.texts[0].get_path_effects() == []
+    assert not [a for a in ax.get_children() if type(a).__name__ == "_Halo"]
 
 
 def test_a_tick_mark_across_the_note_gives_it_the_halo() -> None:
@@ -61,7 +64,7 @@ def test_a_tick_mark_across_the_note_gives_it_the_halo() -> None:
     assert len(face_notes(fig)) == 1
     short, ax2 = _fig(note, symbols=False, tick_in=2.0)
     assert face_notes(short) == []
-    assert ax2.texts[0].get_path_effects() == []
+    assert not [a for a in ax2.get_children() if type(a).__name__ == "_Halo"]
 
 
 def test_a_note_with_a_frame_of_its_own_keeps_it() -> None:
@@ -103,3 +106,57 @@ def test_export_route_faces_a_crossed_note_and_leaves_a_free_one_alone(
     without = (_png(client, crossed), _png(client, free))
     assert not np.array_equal(with_face[0], without[0])  # the crossed note got its halo
     assert np.array_equal(with_face[1], without[1])  # a note nobody crosses: the same pixels
+
+
+STREAM = re.compile(rb"stream\r?\n(.*?)endstream", re.S)
+TEXT_OPS = re.compile(rb"\b(?:Tj|TJ)\b")
+
+
+def _vector(fmt: str, halo: bool) -> bytes:
+    """A crossed imported note exported to SVG / PDF with the render scope's base rc."""
+    from quantized.calc.figure_render import BASE_RC, render_scope
+
+    with render_scope():
+        fig, ax = _fig(NOTE, symbols=True)
+        if halo:
+            for op in face_notes(fig):
+                op(fig)
+        buf = io.BytesIO()
+        fig.savefig(buf, format=fmt, metadata={"Date": None} if fmt == "svg" else None)
+    assert BASE_RC["svg.fonttype"] == "none"
+    return buf.getvalue()
+
+
+def test_a_haloed_note_stays_a_text_element_in_svg() -> None:
+    svg = _vector("svg", True).decode("utf8")
+    assert re.search(r"<text[^>]*>T = 1\.3 K</text>", svg)  # editable text, not outlines
+    assert svg.count("T = 1.3 K") == 1  # the halo is paths: no second copy of the words
+
+
+def test_a_haloed_note_stays_text_in_pdf() -> None:
+    def shown(pdf: bytes) -> int:  # text-showing operators of every content stream
+        n = 0
+        for m in STREAM.finditer(pdf):
+            try:
+                n += len(TEXT_OPS.findall(zlib.decompress(m.group(1))))
+            except zlib.error:
+                pass
+        return n
+
+    assert shown(_vector("pdf", False)) > 0
+    assert shown(_vector("pdf", True)) == shown(_vector("pdf", False))  # the halo adds paths only
+
+
+def test_a_rich_note_gets_its_halo_per_run_and_keeps_its_text() -> None:
+    from quantized.calc.figure_render import render_scope
+
+    note = {**NOTE, "text": "Tc = 7 K", "rich": "<u>Tc</u> = 7 K"}
+    with render_scope():
+        fig, ax = _fig(note, symbols=True)
+        for op in face_notes(fig):
+            op(fig)
+        assert ax.texts[0]._qz_halo_rich[1] == HALO_PT  # the overlay strokes each run first
+        buf = io.BytesIO()
+        fig.savefig(buf, format="svg", metadata={"Date": None})
+    svg = buf.getvalue().decode("utf8")
+    assert re.search(r"<text[^>]*>Tc</text>", svg)  # the run stays a text element

@@ -144,11 +144,7 @@ def test_a_page_that_is_not_origins_is_unchanged() -> None:
     assert _data_line_width(keyed_svg) == pytest.approx(1.5)
 
 
-def test_notes_and_shapes_marked_origin_pt_are_scaled_and_others_are_not(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # the note sits on the data: a halo would turn its text into paths, and the size is the point
-    monkeypatch.setattr("quantized.calc.figure_render.face_notes", lambda fig: [])
+def test_notes_and_shapes_marked_origin_pt_are_scaled_and_others_are_not() -> None:
     ov = {
         "annotations": [
             {"x": 1.0, "y": 0.0, "text": "Delay", "size": 18, "origin_pt": True, "corner": True},
