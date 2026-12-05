@@ -32,8 +32,15 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.legend import Legend
 from matplotlib.text import Annotation, Text
+from text_overlap_extra import (
+    contour_label_overlaps,
+    labels_3d,
+    legend_on_curves,
+    plot_shrunk,
+    tick_findings,
+)
+from text_overlap_hit import EPS, Hit
 
-EPS = 1.0  # points: an overlap thinner than this (glyph-box slack) is not reported
 PANEL_RE = re.compile(r"^\(?[A-Za-z]\)$|^\([A-Za-z]\)$")
 
 
@@ -56,15 +63,6 @@ class Box:
     @property
     def h(self) -> float:
         return self.y1 - self.y0
-
-
-@dataclass
-class Hit:
-    cause: str
-    pt: float
-    a: str
-    b: str
-    where: str = ""
 
 
 @dataclass
@@ -246,161 +244,6 @@ def _inside(seg: tuple[float, float, float, float], b: Box) -> float:
     return max(0.0, t1 - t0) * (dx * dx + dy * dy) ** 0.5
 
 
-def _legend_on_curves(fig: Figure) -> list[Hit]:
-    """A legend box that a data curve of ANY axes passes through (twins included), unless the
-    legend has a face (opaque enough) that keeps its text readable."""
-    import numpy as np
-    from matplotlib.path import Path
-    from matplotlib.transforms import Bbox
-
-    face_alpha = 0.82  # the app's legend face (figure_legend_fit.FACE_ALPHA)
-
-    def curve_hits(box: Any) -> int:
-        n = 0
-        bx = Bbox.from_extents(box.x0, box.y0, box.x1, box.y1)
-        for ax in fig.axes:
-            for ln in ax.lines:
-                if not getattr(ln, "_qz_shown", ln.get_visible()):
-                    continue
-                xy = ln.get_xydata()
-                if len(xy) <= 6 or ln.get_linestyle() in ("None", "", " "):
-                    continue
-                pts = np.asarray(ln.get_transform().transform(np.ma.filled(xy, np.nan)))
-                ok = np.isfinite(pts).all(axis=1)
-                if ok.sum() > 1 and Path(pts[ok]).intersects_bbox(bx, filled=False):
-                    n += 1
-        return n
-
-    out: list[Hit] = []
-    k = 72.0 / fig.dpi
-    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
-    legs = [lg for ax in fig.axes for lg in ax.get_children() if isinstance(lg, Legend)]
-    for lg in legs:
-        alpha = lg.get_frame().get_alpha()
-        if lg.get_frame_on() and alpha is not None and alpha >= face_alpha - 1e-9:
-            continue
-        bb = lg.get_window_extent(rend)
-        n = curve_hits(bb)
-        if n >= 1:
-            out.append(
-                Hit("legend|curve [text]", min(bb.width, bb.height) * k, "legend", f"{n} curves")
-            )
-    return out
-
-
-def _tick_findings(fig: Figure) -> list[Hit]:
-    """Two equal tick texts on one axis; names missing from a category axis (a tick that keeps its
-    mark and name but whose name is hidden)."""
-    out: list[Hit] = []
-    for ax in fig.axes:
-        if not ax.get_visible() or ax.name in ("3d", "polar"):
-            continue
-        for name, axis in (("x", ax.xaxis), ("y", ax.yaxis)):
-            try:
-                ticks = axis._update_ticks()  # type: ignore[attr-defined]
-            except Exception:
-                continue
-            shown = [
-                t.get_text().strip()
-                for tk in ticks
-                for t in (tk.label1, tk.label2)
-                if t.get_visible() and t.get_text().strip()
-            ]
-            dup = {s for s in shown if shown.count(s) > 1}
-            for s in sorted(dup):
-                out.append(
-                    Hit(f"tick-{name}|same [text]", 1.0, f"tick-{name}:{s}", "same text twice")
-                )
-            hidden = [
-                tk.label1.get_text().strip()
-                for tk in ticks
-                if not tk.label1.get_visible() and tk.label1.get_text().strip()
-            ]
-            if (
-                hidden
-                and len(ax.get_xticks() if name == "x" else ax.get_yticks())
-                and not any(c.isdigit() for h in hidden for c in h)
-            ):
-                out.append(
-                    Hit(
-                        f"tick-{name}|missing [names]",
-                        float(len(hidden)),
-                        "names",
-                        ", ".join(hidden)[:40],
-                    )
-                )
-    return out
-
-
-def _plot_shrunk(fig: Figure) -> list[Hit]:
-    """A plot whose width or height is under 60 % of what the layout gave it before the fit."""
-    sizes = fig.__dict__.get("_qz_plot_sizes")
-    if not sizes or len(sizes) != len(fig.axes):
-        return []
-    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
-    out: list[Hit] = []
-    for ax, (w0, h0) in zip(fig.axes, sizes, strict=True):
-        if (
-            not ax.get_visible()
-            or not ax.axison
-            or ax.name in ("3d", "polar")
-            or w0 <= 0
-            or h0 <= 0
-        ):
-            continue
-        bb = ax.get_window_extent(rend)
-        share = min(bb.width / w0, bb.height / h0)
-        if share < 0.6 - 1e-3:
-            out.append(
-                Hit("plot|small [area]", (0.6 - share) * 100, "plot", f"{share:.0%} of its size")
-            )
-    return out
-
-
-def _contour_label_overlaps(fig: Figure) -> list[Hit]:
-    """Numbers on contour lines that stand within 1 em of each other."""
-    out: list[Hit] = []
-    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
-    k = 72.0 / fig.dpi
-    for ax in fig.axes:
-        for cs in ax.collections:
-            texts = [t for t in getattr(cs, "labelTexts", []) if t.get_visible()]
-            boxes = []
-            for t in texts:
-                bb = t.get_window_extent(rend)
-                pad = 0.5 * float(t.get_fontsize()) / k  # half an em in pixels
-                boxes.append((bb.x0 - pad, bb.y0 - pad, bb.x1 + pad, bb.y1 + pad, t.get_text()))
-            for i, a in enumerate(boxes):
-                for b in boxes[i + 1 :]:
-                    w = min(a[2], b[2]) - max(a[0], b[0])
-                    h = min(a[3], b[3]) - max(a[1], b[1])
-                    if w > 0 and h > 0:
-                        out.append(Hit("contour|label [text]", min(w, h) * k, a[4], b[4]))
-    return out
-
-
-def _labels_3d(fig: Figure, tight: bool) -> list[Hit]:
-    """A 3-D axes' titles that are cut by the page edge."""
-    if tight:
-        return []
-    out: list[Hit] = []
-    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
-    k = 72.0 / fig.dpi
-    for ax in fig.axes:
-        if ax.name != "3d" or not ax.get_visible():
-            continue
-        for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
-            bb = axis.label.get_window_extent(rend)
-            if not axis.label.get_text().strip():
-                continue
-            over = max(-bb.x0, -bb.y0, bb.x1 - fig.bbox.width, bb.y1 - fig.bbox.height) * k
-            if over > EPS:
-                out.append(
-                    Hit("xlabel|page [text]", over, f"3d:{axis.label.get_text()}", "page edge")
-                )
-    return out
-
-
 def analyse(fig: Figure, *, tight: bool = False) -> Report:
     """Every text-against-something overlap of ``fig`` as drawn."""
     with _LOCK:
@@ -434,10 +277,10 @@ def analyse(fig: Figure, *, tight: bool = False) -> Report:
                             "bracket / whisker / error bar",
                         )
                     )
-    rep.hits.extend(_legend_on_curves(fig))
-    rep.hits.extend(_tick_findings(fig))
-    rep.hits.extend(_contour_label_overlaps(fig))
-    rep.hits.extend(_labels_3d(fig, tight))
+    rep.hits.extend(legend_on_curves(fig))
+    rep.hits.extend(tick_findings(fig))
+    rep.hits.extend(contour_label_overlaps(fig))
+    rep.hits.extend(labels_3d(fig, tight))
     own = {id(ax): fr for ax, fr in frames}
     for a in boxes:  # a typed or drawn note that rests on its own frame's top line
         if a.kind != "note" or a.turned:
@@ -455,7 +298,7 @@ def analyse(fig: Figure, *, tight: bool = False) -> Report:
                     "note|frame-edge [text]", a.y1 - fr[3] + 1.5, f"note:{a.text}", "top frame line"
                 )
             )
-    rep.hits.extend(_plot_shrunk(fig))
+    rep.hits.extend(plot_shrunk(fig))
     own = {id(ax): fr for ax, fr in frames}
     for a in boxes:
         if a.turned:  # a rotated label's box is not its ink
