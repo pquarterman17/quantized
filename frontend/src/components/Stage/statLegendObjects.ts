@@ -12,7 +12,7 @@ import { withBarLegendObjects } from "./statBarLegendPlace";
 import type { StatDrawData } from "./statRender";
 
 /** An object as the legend sees it: a note at (x, y) of `chars` characters, or a box from (x, y) to (x2, y2). */
-export type LegendObject = { x: number; y: number; x2?: number; y2?: number; chars?: number };
+export type LegendObject = { x: number; y: number; x2?: number; y2?: number; chars?: number; up?: number };
 
 const isStar = (a: Annotation): boolean => (a.corner === "tc" || a.corner === "bc") && STAR_TEXT.test(a.text.trim());
 

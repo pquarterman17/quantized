@@ -7,6 +7,7 @@ import { readNoteLook } from "../../lib/objectLookRead";
 import type { StatAxisSide, StatAxisView } from "../../lib/statAxisView";
 import { placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
+import { barCaps, barOver, linesOver } from "./statNoteClearCap";
 import { hasFrame, noteFrame, noteSizePx } from "./statNoteFrame";
 import { draw, type StatDrawData } from "./statRender";
 
@@ -65,5 +66,12 @@ export function statNoteExport(
   };
   const finite = notes.filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y)); // `viewOverrides` leaves the others out; the sizes stay aligned
   const w = wire(finite, marks);
-  return { notes: { ...w, annotations: w.annotations.map((a, i) => ({ ...a, ...sizeFrac(finite[i]!, painted.rect.w, frame.tick) })) }, axes: { ...base, x: side("x"), y: side("y") } };
+  // a letter over a bar stays clear of that bar's cap: the figure raises it in points (`calc.figure_stat_note_lift`), the screen in px (`liftLetters`)
+  const caps = barCaps(data, marks.map((s) => (zero && s.anchor !== "page" ? shiftShape(s, -zero) : s))); // the lines in the notes' own slot units
+  const clear = (a: Annotation): { clear_cap?: number; clear_at?: number; clear_over?: number[] } => {
+    const at = zero && a.anchor !== "page" ? { ...a, x: a.x - zero } : a;
+    const bar = barOver(at, caps);
+    return bar === null ? {} : { clear_cap: bar.top, clear_at: (bar.lo + bar.hi) / 2, clear_over: linesOver(at, caps, bar) };
+  };
+  return { notes: { ...w, annotations: w.annotations.map((a, i) => ({ ...a, ...sizeFrac(finite[i]!, painted.rect.w, frame.tick), ...clear(finite[i]!) })) }, axes: { ...base, x: side("x"), y: side("y") } };
 }

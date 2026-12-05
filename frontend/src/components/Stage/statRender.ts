@@ -30,6 +30,7 @@ import {
 import { legendBand, type PageMarks } from "./statPageMarks";
 import type { LegendObject } from "./statLegendObjects";
 import { barLegendBand } from "./statBarLegendPlace";
+import { letterRoom, type LetterSource } from "./statLetterRoom";
 import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawBar } from "./statRenderBar";
@@ -216,6 +217,8 @@ type StatDrawUnion =
       showLegend?: boolean;
       /** The plot's notes and shapes its legend must not cover (`statBarLegendPlace`), in slot units; absent = none. */
       legendObjects?: LegendObject[];
+      /** The plot's notes and shapes the layout reads the significance letters from, for the top margin they need (`statLetterRoom`); absent = none. */
+      letterSrc?: LetterSource;
       /** The value axis's fixed range (an Origin layer's Y range), bars
        *  clipped to it; null/absent = autoscale (`statDrawMarks.barDomain`). */
       valueRange?: [number, number] | null;
@@ -300,7 +303,8 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
     : pm.bottom + (data?.mode === "histogram" ? noteBand(data.note, w, t) : 0); // a histogram's note sits under its X title
-  const top = MARGIN.top + legendBand(data, rectW) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
+  const top0 = MARGIN.top + legendBand(data, rectW) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
+  const top = top0 + letterRoom(data, h - top0 - bottom, t.title, MARGIN.top); // a letter lifted over the frame needs the room above it
   return {
     x: left,
     y: top,

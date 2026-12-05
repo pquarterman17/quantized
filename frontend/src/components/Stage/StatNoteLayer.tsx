@@ -14,6 +14,8 @@ import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
 import { mountNoteHost } from "./statNoteHost";
+import { barCaps, barOver, liftLetters, linesOver } from "./statNoteClearCap";
+import { inkedNote, inkedShape } from "./statNoteInk";
 import { useAnnotationEdit } from "./useAnnotationEdit";
 import { useShapeEdit } from "./useShapeEdit";
 
@@ -101,6 +103,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     const keys = frame.keys;
     const notes = placeOnAxis(annotations, fixed ? null : keys, shiftNote, frame?.xs);
     const marks = placeOnAxis(shapes, fixed ? null : keys, shiftShape, frame?.xs);
+    const caps = barCaps(data, marks.drawn);
     setHiddenCount(notes.hidden + marks.hidden);
     const shiftOf = (o: Annotation | Shape): number => (keys ? pinShift(o, keys, frame?.xs) ?? 0 : 0);
     // a moved object stands on the slot where its first point now is (a page-fixed one, outside the axis, keeps its place)
@@ -130,12 +133,22 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       const q = unshiftAll({ x1, x2, ...(extra?.x3 !== undefined ? { x3: extra.x3 } : {}), ...(extra?.pts ? { pts: extra.pts } : {}) }, by);
       commitDrawn(kind, q.x1, y1, q.x2, y2, { ...extra, ...(q.x3 !== undefined ? { x3: q.x3 } : {}), ...(q.pts ? { pts: q.pts } : {}) }, pin);
     };
+    // letters over a bar clear the bar's cap by a gap in points (`statNoteClearCap`); the stack of letters over one bar keeps its order
+    const inkC = cssVar("--text", "#e6e6e6");
+    const inked = notes.drawn.map((n0) => { const n = inkedNote(n0, theme === "dark", inkC); return { n, size: n.size ?? noteSizePx(n, frame.title) }; });
+    const over = inked.map(({ n, size }) => (size ? barOver(n, caps) : null));
+    const { ys } = liftLetters(frame, inked.flatMap(({ n, size }, i) => (over[i] ? [{ y: n.y, bar: over[i]!, sizePx: size!, others: linesOver(n, caps, over[i]!) }] : [])), frame.yVal(frame.rect.y));
+    let k = 0;
+    const lifted = inked.map(({ n, size }, i) => ({ n: over[i] ? { ...n, y: ys[k++]! } : n, size }));
     const mount = mountNoteHost({
       signal: stale.signal,
       ...(armed && !fixed ? { draw: { kind: armed, commit } } : {}),
       host, canvas, frame, w: painted.w, h: painted.h, dpr,
       ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
-      annotations: notes.drawn.map((n) => { const size = n.size ?? noteSizePx(n, frame.title); const m = size ? { ...n, size: size * dpr } : n; return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m; }), shapes: marks.drawn, // a size is in CSS px; the overlay draws in device px
+      annotations: lifted.map(({ n, size }) => {
+        const m = size ? { ...n, size: size * dpr } : n;
+        return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m;
+      }), shapes: marks.drawn.map((o) => inkedShape(o, theme === "dark", cssVar("--text", "#e6e6e6"))), // a size is in CSS px; the overlay draws in device px
       selectedAnnotation: selA, selectedShape: selS,
       annotationEdit: a && {
         ...a,
@@ -176,7 +189,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       stale.abort();
       void mount.then((m) => m?.dispose());
     };
-  }, [hostRef, frame, painted, annotations, shapes, aEdit.bridge, sEdit.bridge, selA, selS, theme, fixed, armed, updateAnnotation, updateShape]);
+  }, [hostRef, frame, painted, data, annotations, shapes, aEdit.bridge, sEdit.bridge, selA, selS, theme, fixed, armed, updateAnnotation, updateShape]);
 
   // right-click on the empty plot: "Add note here"
   useEffect(() => {
