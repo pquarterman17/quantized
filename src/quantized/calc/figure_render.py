@@ -76,6 +76,7 @@ from quantized.calc.figure_headroom_fit import fit_headroom
 from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_probe import probe_of
+from quantized.calc.figure_ring_fit import fit_ring_numbers
 from quantized.calc.figure_tick_fit import fit_ticks
 from quantized.calc.figure_title_fit import TYPED_SIZE, fit_titles
 from quantized.calc.render_lock import (
@@ -238,6 +239,7 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
         n += fit_legends(probe)
         n += thin_contour_labels(probe)
         n += fit_axes3d(probe)
+        n += fit_ring_numbers(probe)
         n += fit_headroom(probe)
         ops = list(probe.__dict__.get("_qz_ops", ()))
         if not (n or ops):

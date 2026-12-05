@@ -27,6 +27,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_narrow import Fit, fit_narrow, overlapping
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_ring_fit import paper_halo
 from quantized.calc.figure_side_legend import footer, side_legend_layout
 from quantized.calc.figure_styles import figure_style
 
@@ -143,6 +144,7 @@ def render_smith_figure(
                     annotation_clip=False,
                     fontsize=fit.pt(max(6.0, st.legend_font_size - 2)),
                     color="0.35",
+                    path_effects=paper_halo(fig),
                 )
             )
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)

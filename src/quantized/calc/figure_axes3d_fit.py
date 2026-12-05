@@ -16,12 +16,24 @@ from matplotlib.figure import Figure
 __all__ = ["fit_axes3d"]
 
 _STEPS = 6
-_MARGIN_PX = 0.0
 _LEAST = 0.5  # the box is never made smaller than this share of its size
 
 
-def _overflow(ax: Any, rend: Any, page: Any) -> tuple[float, float]:
-    """The most a label of ``ax`` is out of the page horizontally and vertically (px)."""
+def _room(fig: Figure) -> tuple[float, float, float, float]:
+    """The rectangle (px) the axis text must stay in: the 3-D layout's plot column (the title,
+    the note and the colour bar are masked over everything outside it), else the page."""
+    w, h = float(fig.bbox.width), float(fig.bbox.height)
+    col = fig.__dict__.get("_qz_col3d")
+    if col is None:
+        return 0.0, 0.0, w, h
+    right, bottom, top = col
+    return 0.0, bottom * h, right * w, top * h
+
+
+def _overflow(
+    ax: Any, rend: Any, page: Any, room: tuple[float, float, float, float]
+) -> tuple[float, float]:
+    """The most a label of ``ax`` is out of ``room`` horizontally and vertically (px)."""
     dx = dy = 0.0
     for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
         for t in [axis.label, *axis.get_ticklabels()]:
@@ -35,9 +47,8 @@ def _overflow(ax: Any, rend: Any, page: Any) -> tuple[float, float]:
                 -page.x1 < cx < 2 * page.x1 and -page.y1 < cy < 2 * page.y1
             ):
                 continue
-                continue
-            dx = max(dx, _MARGIN_PX - bb.x0, bb.x1 - page.x1 + _MARGIN_PX)
-            dy = max(dy, _MARGIN_PX - bb.y0, bb.y1 - page.y1 + _MARGIN_PX)
+            dx = max(dx, room[0] - bb.x0, bb.x1 - room[2])
+            dy = max(dy, room[1] - bb.y0, bb.y1 - room[3])
     return max(dx, 0.0), max(dy, 0.0)
 
 
@@ -59,7 +70,7 @@ def fit_axes3d(fig: Figure) -> int:
         x0, y0, w, h = ax.get_position().bounds
         start = (x0, y0, w, h)
         for _ in range(_STEPS):
-            dx, dy = _overflow(ax, rend, fig.bbox)
+            dx, dy = _overflow(ax, rend, fig.bbox, _room(fig))
             if dx <= 0.5 and dy <= 0.5:
                 break
             fw, fh = fig.bbox.width, fig.bbox.height

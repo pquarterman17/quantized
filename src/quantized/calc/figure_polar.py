@@ -53,6 +53,7 @@ from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_ring_fit import RIM_GID
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import apply_text_fonts
 
@@ -142,6 +143,7 @@ def _rim_label_inside(
         sf(hi), xy=(np.radians(theta_deg), hi), xytext=(-4.0 if c > 1e-9 else 4.0, 0.0),
         textcoords="offset points", ha="right" if c > 1e-9 else "left",
         va="top" if s >= 0 else "bottom",
+        gid=RIM_GID,
     )
 
 
@@ -278,8 +280,9 @@ def render_polar_figure(
             ax.yaxis.set_major_formatter(NullFormatter())
         elif r_scale == "log":  # plain numbers, as the canvas writes them, not powers of ten
             ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _pos: CENTRE_LABEL_FMT.format(v)))
-        if labelled and r_ticks is not None:
-            _rim_label_inside(ax, [float(t) for t in r_ticks if lo <= float(t) <= hi], hi, up, at)
+        if labelled:  # the rim's number inside the circle, not across it (automatic rings too)
+            auto = r_ticks if r_ticks is not None else ax.get_yticks()
+            _rim_label_inside(ax, [float(t) for t in auto if lo <= float(t) <= hi], hi, up, at)
         ax.set_rlabel_position(up)
         spokes = np.arange(0.0, 360.0 - 1e-9, spoke_step_deg)
         ax.set_thetagrids(
