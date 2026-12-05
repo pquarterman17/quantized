@@ -36,6 +36,8 @@
 // Origin-graph object literal, resolveDatasets/toast calls) leaves the
 // eager bundle.
 
+// Slice 40: Remove all records its undo toast right after clearAll, so the bodies must be in first.
+import "../store/moreActionsReady";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { exportActive, type StoreGet } from "../lib/exportActive";
 import { splitPick, type ImportPick } from "../lib/importEntry";

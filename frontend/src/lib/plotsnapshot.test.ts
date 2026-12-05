@@ -9,11 +9,11 @@ import {
   freezePlotSnapshot,
   publishLivePlotSnapshot,
   readLivePlotSnapshot,
-  sanitizeFrozenBundle,
   thawEntries,
   thawList,
   type LivePlotSnapshot,
 } from "./plotsnapshot";
+import { sanitizeFrozenBundle } from "./plotsnapshotSanitize";
 import type { SeriesStyle } from "./types";
 import { encodePersistedCells } from "./nonFiniteCells";
 

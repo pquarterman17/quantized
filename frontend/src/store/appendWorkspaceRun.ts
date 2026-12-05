@@ -16,7 +16,7 @@ import { grownCarry } from "./recipeFidelity";
 import { notifyMigrationWarnings, toast } from "./toasts";
 import type { AppState } from "./useApp";
 import { nextWorkbookId } from "./workbookIds";
-import { adoptFitModels } from "./workspaceHydration";
+import { adoptFitModels } from "./workspaceHydrationRun";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;

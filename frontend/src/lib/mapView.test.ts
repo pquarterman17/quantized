@@ -12,11 +12,10 @@ import {
   DEFAULT_MAP_VIEW,
   isDefaultMapView,
   mapViewFor,
-  sanitizeMapView,
-  sanitizeMapViews,
   type MapViewMap,
   type MapViewState,
 } from "./mapView";
+import { sanitizeMapView, sanitizeMapViews } from "./mapViewSanitize";
 import { isDefaultMapViews, serializeMapViews } from "./mapViewSerialize";
 
 const VIEW: MapViewState = {
