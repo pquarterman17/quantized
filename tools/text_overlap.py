@@ -368,3 +368,6 @@ def disable_fixes() -> None:
 
     fr.fit_titles = lambda *a, **k: 0  # type: ignore[assignment]
     fr.fit_ticks = lambda *a, **k: 0  # type: ignore[assignment]
+    import quantized.calc.figure_polar as fp
+
+    fp.ANGLE_PAD_PT = 6.0  # matplotlib's own pad
