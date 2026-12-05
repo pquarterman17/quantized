@@ -39,6 +39,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_narrow import Fit, fit_narrow, overlapping
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_ring_fit import paper_halo, ring_number_place
 from quantized.calc.figure_side_legend import footer, side_legend_layout
 from quantized.calc.figure_styles import figure_style
 
@@ -215,16 +216,19 @@ def render_radar_figure(
             for j, text in enumerate(ring_labels[i]):
                 if fit.thin and j % 2 != rings % 2:  # every second ring, counted from the rim
                     continue
+                ring_pt = fit.pt(max(6.0, st.legend_font_size - 2))
+                offset, ha, va = ring_number_place(float(th[k]), n, ring_pt, text)
                 texts.append(
                     ax.annotate(
                         safe_mathtext_label(text),
                         xy=(th[k], j / rings),
-                        xytext=(3, -1),
+                        xytext=offset,
                         textcoords="offset points",
-                        ha="left",
-                        va="top",
-                        fontsize=fit.pt(max(6.0, st.legend_font_size - 2)),
+                        ha=ha,
+                        va=va,
+                        fontsize=ring_pt,
                         color="0.35",
+                        path_effects=paper_halo(fig),
                     )
                 )
         for i in range(m):

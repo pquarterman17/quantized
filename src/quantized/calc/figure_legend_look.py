@@ -235,6 +235,7 @@ def style_look(legend: Any, look: Mapping[str, Any]) -> None:
     if edge is not None and (line is None or line > 0):
         frame.set_edgecolor(edge)
     if bg is not None:
+        legend._qz_own_face = True  # the export fit leaves it alone
         with heavy_imports("matplotlib.colors"):
             from matplotlib.colors import to_rgba
 

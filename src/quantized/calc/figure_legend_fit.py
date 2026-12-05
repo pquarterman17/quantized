@@ -11,7 +11,10 @@ kept as operations (``fig._qz_ops``) the real figure replays. Only a legend plac
 * it still lies over a curve (a curve passes through its box): it gets a paper-coloured
   face at :data:`FACE_ALPHA`, so its text can be read.
 
-A legend with free room, and one the user placed, is not touched, so its bytes do not change.
+A legend with free room is not touched, so its bytes do not change. A legend placed at a corner
+(an imported Origin legend, one the user placed) keeps its text and place; with no face of its own
+(``legend look`` background, or a frame the preset draws) it gets the paper face too when a curve
+passes through its box.
 Pure layer.
 """
 
@@ -191,7 +194,7 @@ def _below(run: _Run, ai: int, size: float, rend: Any) -> bool:
     fig, ax = run.fig, run.fig.axes[ai]
     if not single_frame(fig, rend):
         return False
-    base = ax.get_window_extent(rend)
+    base = ax.get_window_extent(rend).frozen()  # a copy: the room taken below moves the live box
     start: list[tuple[float, float, float, float]] = [
         tuple(a.get_position().bounds)  # type: ignore[misc,unused-ignore]
         for a in fig.axes
@@ -199,6 +202,7 @@ def _below(run: _Run, ai: int, size: float, rend: Any) -> bool:
     n = len(_leg(ax).get_texts())
     if n > _MAX_ENTRIES:
         return False
+    off0 = _texts_off_page(run)
     for s in _BELOW:
         pt = max(size * s, MIN_PT)
         for ncol in sorted({n, -(-n // 2), -(-n // 3), -(-n // 4), 1}, reverse=True):
@@ -221,11 +225,27 @@ def _below(run: _Run, ai: int, size: float, rend: Any) -> bool:
                 )
             )
             run.do(_below_op(ai, pt, ncol, (below - _PAD_PX - base.y0) / (base.height - need)))
-            if not _outside_page(run, ai):
+            if not _outside_page(run, ai) and _texts_off_page(run) <= off0:  # no title pushed off
                 return True
     run.do(_room_op(start))
     run.do(_best_op(ai, size * _SCALES[-1]))
     return False
+
+
+def _texts_off_page(run: _Run) -> int:
+    """How many axis titles and plot titles of the figure lie (partly) off the page."""
+    rend = run.fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    page = run.fig.bbox
+    n = 0
+    for ax in run.fig.axes:
+        if not ax.get_visible():
+            continue
+        for t in (ax.xaxis.label, ax.yaxis.label, ax.title):
+            if not t.get_visible() or not t.get_text().strip():
+                continue
+            bb = t.get_window_extent(rend)
+            n += bb.x0 < -0.5 or bb.y0 < -0.5 or bb.x1 > page.x1 + 0.5 or bb.y1 > page.y1 + 0.5
+    return n
 
 
 def _outside_page(run: _Run, ai: int) -> bool:
@@ -262,13 +282,30 @@ def _fit_one(run: _Run, ai: int) -> int:
     return 1
 
 
+def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
+    """A legend put at a corner (an imported Origin legend, or one the user placed) that has no
+    face of its own and that a curve passes through gets the paper face: only drawn, the text and
+    the place stay. The screen draws every legend on such a face; the export drew none."""
+    if getattr(leg, "_qz_own_face", False) or leg.get_frame_on():
+        return 0
+    bb = run.box(ai)[0]
+    if curve_hits(run.fig, bb) < 1:
+        return 0
+    rend = run.fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    notes = [t for t in run.fig.axes[ai].texts if t.get_visible() and t.get_text().strip()]
+    if any(bb.overlaps(t.get_window_extent(rend)) for t in notes):
+        return 0  # the face would hide a note that lies under the legend
+    run.do(_face_op(ai, _paper(run.fig, run.fig.axes[ai]), False), draw=False)
+    return 1
+
+
 def fit_legends(fig: Figure) -> int:
     """Fit every automatic legend of ``fig`` (the probe, already drawn); returns how many."""
     run = _Run(fig)
     changed = 0
     for ai, ax in enumerate(list(fig.axes)):
         leg = _leg(ax)
-        if leg is None or leg.axes is not ax or not leg.get_visible() or not _auto(leg):
+        if leg is None or leg.axes is not ax or not leg.get_visible():
             continue
-        changed += _fit_one(run, ai)
+        changed += _fit_one(run, ai) if _auto(leg) else _face_placed(run, ai, leg)
     return changed
