@@ -32,6 +32,13 @@ export const SIG_TIP_DEFAULT = 2;
  *  figure's value axis is about 190 pt tall and a window's far taller, so the share is taken of a deliberately small reference axis:
  *  the room is then enough in either, and a window only carries more air than it needs. An untouched look keeps the layout's own shares. */
 export const SIG_REFERENCE_AXIS_PT = 150;
+/** The axis the stacking of the labels (their level spacing and an "n=" caption) is reserved for: a single-column figure's plot is about
+ *  100 pt tall and the brackets stacked above the data take a third of the value axis, so a label needs 75 pt of reference to keep its
+ *  line height clear of the bracket above it there; a taller figure or window only carries more air. */
+export const SIG_STACK_REFERENCE_AXIS_PT = 75;
+/** The same for a size the user typed: the plot draws it at exactly that size (the default is a size smaller than its 9 pt), so the frame
+ *  and the bracket above need a little more. */
+export const SIG_TYPED_STACK_REFERENCE_AXIS_PT = 60;
 /** Line height of the mark's text as a multiple of its size. */
 export const SIG_LINE_EM = 1.5;
 

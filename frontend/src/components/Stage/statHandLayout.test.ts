@@ -42,7 +42,7 @@ function expectNoText(m: ReturnType<typeof applyHand>["marks"], d: Extract<StatD
   const boxes = m.brackets.map((b) => {
     const half = (b.label.length * 0.62 * (b.look?.size ? b.look.size * (4 / 3) : 11)) / 2 / (500 / slotCount);
     const mid = (b.a + b.b) / 2;
-    return { x0: mid - half, x1: mid + half, y0: b.y, y1: b.y + 1.45 * (b.look?.size ? (b.look.size / 150) * layoutMetrics(d).s : em) };
+    return { x0: mid - half, x1: mid + half, y0: b.y, y1: b.y + 1.45 * (b.look?.size ? (b.look.size / 60) * layoutMetrics(d).s : em) };
   });
   m.brackets.forEach((q, j) => boxes.forEach((bx, i) => {
     if (i === j) return;
