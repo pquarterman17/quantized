@@ -7,7 +7,7 @@
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import type { FitReportResult } from "../../../lib/api/fitReport";
 import { dataFingerprint } from "../../../lib/dataFingerprint";
-import { FIT_REPORT_PRODUCER, findReportResult, reportColumnProps, reportSheetData } from "../../../lib/fitReportSheet";
+import { FIT_REPORT_PRODUCER, findReportResult, localDate, reportColumnProps, reportSheetData } from "../../../lib/fitReportSheet";
 import type { CalcResult, Dataset } from "../../../lib/types";
 import { replaceBlockedReason } from "../../../lib/committedOutputReopen";
 import { commitAnalysisOutput } from "../../../store/analysisOutputCommit";
@@ -37,7 +37,7 @@ export default function FitReportSheetAction({ dataset, model, paramNames, resul
       sourceName: dataset.name, sheetName: `${model} fit report${d.labels.length > 1 ? ` (${d.labels[fitData.yKey] ?? "y"})` : ""}`, model, equation: equationPlain(model, paramNames), paramNames, weighted, rep,
       xName: fitData.xKey == null ? String(d.metadata?.["x_column_name"] || "x") : (d.labels[fitData.xKey] ?? "x"),
       yName: d.labels[fitData.yKey] ?? "y",
-      date: new Date().toISOString().slice(0, 10),
+      date: localDate(),
     });
     const replace = existing && !blocked ? existing.id : null;
     commitAnalysisOutput({

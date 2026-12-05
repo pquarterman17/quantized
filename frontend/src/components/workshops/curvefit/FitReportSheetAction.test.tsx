@@ -120,6 +120,18 @@ describe("Fit report sheet", () => {
     expect(useApp.getState().plotWindows).toHaveLength(0);
   });
 
+  it("dates the report with the local calendar day (late evening)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 4, 23, 45));
+    try {
+      render(<FitReportSection result={RESULT} fitData={FIT} paramNames={["m", "b"]} fileStem="s" dataset={DS} model="Linear" />);
+      await openAndPress("Report sheet");
+      expect(categoricalLevels(reportDs()!.data, 2)).toContain("2026-12-04");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("a changed CELL still blocks an in-place update: a new sheet is added instead", async () => {
     const section = (result: typeof RESULT) => <FitReportSection result={result} fitData={FIT} paramNames={["m", "b"]} fileStem="s" dataset={DS} model="Linear" />;
     const { rerender } = render(section(RESULT));

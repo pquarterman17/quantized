@@ -17,6 +17,12 @@ import { CELL_LOOKS_KEY } from "./rowSidecars";
 import { autofitColWidth } from "./gridwindow";
 import type { DataStruct, Dataset } from "./types";
 
+/** The calendar date on the user's clock (not UTC: a report written at 23:30 is that day's), YYYY-MM-DD. */
+export function localDate(d: Date = new Date()): string {
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
 export const FIT_REPORT_PRODUCER: AnalysisResultProducer = { id: "curvefit-report", label: "Fit report sheet", version: 1 };
 
 const NUM = Number.NaN;
@@ -106,7 +112,9 @@ export function reportColumnProps(data: DataStruct): Record<number, ColumnProps>
   const out: Record<number, ColumnProps> = { [-1]: { width: 56, format: { kind: "decimal", digits: 0 } } };
   data.labels.forEach((label, c) => {
     const levels = data.cat_levels?.[c];
-    out[c] = { width: autofitColWidth(levels ? [label, ...levels] : [label, "-4.06456e-20"]) };
+    // The number columns read like the fit panel's table: 6 significant digits, plain in the usual range (the stored
+    // values keep full precision). An older release does not know the kind and draws the default.
+    out[c] = { width: autofitColWidth(levels ? [label, ...levels] : [label, "-4.06456e-20"]), ...(levels ? {} : { format: { kind: "general", digits: 6 } as const }) };
   });
   return out;
 }
