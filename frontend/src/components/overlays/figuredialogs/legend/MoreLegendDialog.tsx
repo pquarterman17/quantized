@@ -17,7 +17,8 @@ import { draftFromMore, moreFromDraft, sameDraft, type LegendDraft } from "./leg
 import LegendBoxTab, { type SetLegend } from "./LegendBoxTab";
 import LegendRowsTab from "./LegendRowsTab";
 import LegendTextTab from "./LegendTextTab";
-import Section from "./Section";
+import PopupTabs from "../PopupTabs";
+import { LEGEND_TABS } from "./legendTabs";
 
 export default function MoreLegendDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const active = useActiveDataset();
@@ -30,6 +31,7 @@ export default function MoreLegendDialog({ id, onClose }: { id: string; onClose:
   );
   const own = (ch: number) => withUnit(active?.data.labels[ch] ?? `Series ${ch + 1}`, active?.data.units[ch]);
   const [draft, setDraft] = useState<LegendDraft | null>(() => (m ? draftFromMore(m, channels, v.seriesLabels) : null));
+  const [tab, setTab] = useState<(typeof LEGEND_TABS)[number]>("Box");
   const inSession = useApplySession("legend formatting");
   if (!m || !draft) return <div className="qzk-ds-meta">This legend no longer exists.</div>;
   const set: SetLegend = (key, value) => setDraft((d) => (d ? { ...d, [key]: value } : d));
@@ -42,9 +44,12 @@ export default function MoreLegendDialog({ id, onClose }: { id: string; onClose:
   };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 380 }}>
-      <Section title="Box"><LegendBoxTab draft={draft} set={set} layoutOff={null} extra /></Section>
-      <Section title="Text"><LegendTextTab draft={draft} set={set} extra /></Section>
-      <Section title="Rows"><LegendRowsTab draft={draft} set={set} own={own} natural={channels} off={null} extra /></Section>
+      <PopupTabs tabs={LEGEND_TABS} tab={tab} onTab={setTab} label="Legend settings" idPrefix="legend" />
+      <div role="tabpanel" id="legend-panel" aria-labelledby={`legend-tab-${tab}`}>
+        <div hidden={tab !== "Box"}><LegendBoxTab draft={draft} set={set} layoutOff={null} extra /></div>
+        <div hidden={tab !== "Text"}><LegendTextTab draft={draft} set={set} extra /></div>
+        <div hidden={tab !== "Rows"}><LegendRowsTab draft={draft} set={set} own={own} natural={channels} off={null} extra /></div>
+      </div>
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
         <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} />
       </div>

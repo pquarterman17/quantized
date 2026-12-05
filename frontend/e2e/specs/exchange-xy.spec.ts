@@ -139,7 +139,7 @@ test("Exchange X-Y axes: the screen and the exported SVG put the same title on t
   await page.mouse.dblclick(over.x - 25, over.y + over.height / 2);
   const dialog = page.getByRole("dialog", { name: "Axis" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("tab", { name: "X", exact: true, selected: true })).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: "X", exact: true, checked: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   // ...and right-clicking the BOTTOM gutter (Y now) offers Y axis entries, not X's.
   await page.mouse.click(over.x + over.width / 2, over.y + over.height + 25, { button: "right" });

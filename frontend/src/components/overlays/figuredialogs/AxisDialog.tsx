@@ -21,6 +21,8 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import type { TickMode } from "../../../lib/types";
 import { editsY2Format, followYFormat, pickY2Scale, tickModeOptions } from "../../../lib/axisDialogParity";
 import ApplyButtons from "./ApplyButtons";
+import PopupTabs from "./PopupTabs";
+import { SegmentedControl } from "../../primitives/SegmentedControl";
 import AxisLabelsTab from "./AxisLabelsTab";
 import AxisLinesTab from "./AxisLinesTab";
 import AxisBreakTable from "./AxisBreakTable";
@@ -50,8 +52,11 @@ import { APPLY_TO, applyTargets, type ApplyTo } from "../../../lib/panelApplyTo"
 import { usePanelScope } from "./usePanelScope";
 import PanelLinkRow from "./PanelLinkRow";
 import { linkDraftOf, linkErrors, linkedRange, type LinkDrafts } from "../../../lib/panelLinkEdit";
+import DialogSubject from "./DialogSubject";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
+const SECTIONS = ["scale", "lines", "labels"] as const;
+const SECTION_NAMES = { scale: "Scale & text", lines: "Line & ticks", labels: "Labels" } as const;
 
 const SCALES: { value: AxisDraft["scale"]; label: string }[] = [
   { value: "linear", label: "Linear" },
@@ -129,7 +134,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const lookWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleLookWhy(s)));
   const styleWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleStyleWhy(s)));
   const rightTaken = useApp((s) => (s.y2Keys?.length ?? 0) > 0 || (s.yAxes?.length ?? 0) > 0);
-  const [section, setSection] = useState<"scale" | "lines" | "labels">("scale");
+  const [section, setSection] = useState<(typeof SECTIONS)[number]>("scale");
   const [current, setCurrent] = useState<AxisId>(axis);
   // One draft per axis tab, made the first time the tab is shown.
   const fresh = (a: AxisId): AxisDraft => {
@@ -218,21 +223,18 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   if (scope && !ctx) return <p className="qzk-analysis-input-issue warning" role="status">This panel is no longer on the page.</p>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 360 }}>
-      {ctx && <div className="qzk-ds-meta">{`Panel ${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""}${ctx.own ? " · has settings of its own" : ""}`}</div>}
-      <div role="tablist" aria-label="Axis" style={{ display: "flex", gap: 4 }}>
-        {(hasY2 ? (["x", "y", "y2"] as const) : (["x", "y"] as const)).map((a) => (
-          <button
-            key={a}
-            type="button"
-            role="tab"
-            aria-selected={current === a}
-            className={current === a ? "qz-btn qz-primary" : "qz-btn"}
-            onClick={() => switchAxis(a)}
-          >
-            {a === "y2" ? "Y2" : a.toUpperCase()}
-          </button>
-        ))}
+      <div style={{ position: "sticky", top: 0, zIndex: 1, background: "var(--surface-1)", display: "flex", flexDirection: "column", gap: 6 }}>
+      {ctx && <DialogSubject kind="Panel" name={`${ctx.index + 1}${ctx.sheet ? ` · “${ctx.sheet}”` : ""}${ctx.own ? " · has settings of its own" : ""}`} />}
+      <SegmentedControl
+        className="qz-seg-fit"
+        aria-label="Axis"
+        value={current}
+        onChange={switchAxis}
+        options={(hasY2 ? ["x", "y", "y2"] as const : ["x", "y"] as const).map((a) => ({ value: a, label: a === "y2" ? "Y2" : a.toUpperCase(), ariaLabel: a === "y2" ? "Y2" : a.toUpperCase() }))}
+      />
+      <PopupTabs tabs={SECTIONS} tab={section} onTab={setSection} label="Axis section" idPrefix="axis" labels={SECTION_NAMES} />
       </div>
+      <div role="tabpanel" id="axis-panel" aria-labelledby={`axis-tab-${section}`} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       {!hasY2 && (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           No Y2 axis yet: put a series on the right axis (Channels ▸ Y2) to edit it here.
@@ -240,11 +242,6 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       )}
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         Every field here, the scale Type included, takes effect when you press Apply or OK. Cancel or Esc closes the dialog and keeps what you already applied.
-      </div>
-      <div role="tablist" aria-label="Axis section" style={{ display: "flex", gap: 4 }}>
-        {([["scale", "Scale & text"], ["lines", "Line & ticks"], ["labels", "Labels"]] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={section === id} className={section === id ? "qz-btn qz-primary" : "qz-btn"} onClick={() => setSection(id)}>{label}</button>
-        ))}
       </div>
       {section === "labels" ? (
         <AxisLabelsTab axis={current} draft={draft} set={set} blocked={blocked} />
@@ -358,6 +355,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
         </>
       )}
       </>)}
+      </div>
       {errors.length > 0 && (
         <div role="alert" className="qzk-ds-meta qzk-msg" style={{ color: "var(--danger)" }}>
           {errors.join(" ")}

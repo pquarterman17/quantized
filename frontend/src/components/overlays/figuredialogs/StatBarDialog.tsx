@@ -15,6 +15,7 @@ import { setStatMarks } from "../../../store/statLevelOptions";
 import { useApp } from "../../../store/useApp";
 import SeriesBarLookControls from "../../Inspector/SeriesBarLookControls";
 import ApplyButtons from "./ApplyButtons";
+import DialogSubject from "./DialogSubject";
 
 /** `look` with `patch` laid over it; a key set to undefined is removed. */
 function merged(look: SeriesLook, patch: Partial<SeriesStyle>): SeriesLook {
@@ -45,7 +46,7 @@ export default function StatBarDialog({ series, onClose }: { series: string; onC
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 360 }}>
-      <div className="qzk-ds-meta">{`Bars of “${series}”`}</div>
+      <DialogSubject kind="Series" name={series} />
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Series colour</span>
         <input

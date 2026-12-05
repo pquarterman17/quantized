@@ -23,6 +23,7 @@ import { useLabelRuleDraft } from "./useLabelRuleDraft";
 import { SpacingTab } from "./StatBoxSpacingTab";
 import { BoxTab, WhiskersTab } from "./StatBoxTabs";
 import PopupTabs from "./PopupTabs";
+import DialogSubject from "./DialogSubject";
 
 const TABS = ["Box", "Whiskers", "Marks", "Points", "Connect", "Curve", "Spacing", "Labels"] as const;
 type Tab = (typeof TABS)[number];
@@ -72,7 +73,7 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 420 }}>
-      <div className="qzk-ds-meta">{`Boxes of “${label}”`}</div>
+      <DialogSubject kind="Group" name={label} />
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Apply to</span>
         <Select

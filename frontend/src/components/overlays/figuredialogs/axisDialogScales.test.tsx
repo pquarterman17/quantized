@@ -158,7 +158,7 @@ describe("Axis dialog while X and Y are exchanged", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Y axis Break to" }), { target: { value: "20" } });
     expect(screen.getByRole("alert")).toHaveTextContent("can't be set while X and Y are exchanged");
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("tab", { name: "X" }));
+    fireEvent.click(screen.getByRole("radio", { name: "X" }));
     fireEvent.change(screen.getByRole("combobox", { name: "X axis Shows" }), { target: { value: "reciprocal" } });
     expect(screen.getByRole("alert")).toHaveTextContent("exchanged");
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();

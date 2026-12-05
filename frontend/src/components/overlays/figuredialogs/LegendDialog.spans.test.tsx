@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const open = () => { openFigureDialog({ kind: "legend" }); render(<FigureDialogs />); };
+const open = () => { openFigureDialog({ kind: "legend" }); render(<FigureDialogs />); fireEvent.click(screen.getByRole("tab", { name: "Rows" })); };
 const field = (n: string) => screen.getByLabelText(`Legend entry for ${n}`) as HTMLInputElement;
 const select = (n: string, a: number, b: number) => { fireEvent.focus(field(n)); field(n).setSelectionRange(a, b); };
 
