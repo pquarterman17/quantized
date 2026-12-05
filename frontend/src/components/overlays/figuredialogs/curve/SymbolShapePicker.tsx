@@ -1,9 +1,10 @@
-// The shapes of a symbol as PICTURES (plan item 55, audit C14): the eight older glyphs and Origin's other seven,
+// The shape of a symbol as a PICTURE dropdown (plan item 55, audit C14): the eight older glyphs and Origin's other seven,
 // drawn from the outlines the canvas and the export use (`lib/markers.markerSubpaths`, `lib/symbolGeometry`).
 
-import { markerSubpaths } from "../../../../lib/markers";
 import { MARKER_SHAPES } from "../../../../lib/markerShapes";
-import { KIND_FALLBACK, KIND_NAMES, KIND_OUTLINE, isOpenKind, validKind } from "../../../../lib/symbolGeometry";
+import { KIND_FALLBACK, KIND_NAMES, KIND_OUTLINE, validKind } from "../../../../lib/symbolGeometry";
+import IconSelect from "../../../primitives/IconSelect";
+import { symbolOptions } from "../../../primitives/iconPictures";
 import type { MarkerKind, MarkerShape, SeriesStyle } from "../../../../lib/types";
 
 export type ShapeChoice = { shape: MarkerShape; kind?: undefined } | { kind: MarkerKind; shape: MarkerShape };
@@ -21,49 +22,18 @@ export const shapePatch = (value: string): Partial<SeriesStyle> =>
 /** The shape a style draws now: its kind when it has a valid one, else its glyph (default circle). */
 export const chosenShape = (style: SeriesStyle): string => (validKind(style.markerKind) ? style.markerKind : (style.markerShape ?? "circle"));
 
-const R = 7;
-const C = 10;
-const pts = (sub: [number, number][]) => sub.map(([x, y]) => `${x},${y}`).join(" ");
-
-/** The SVG of one choice, 20 x 20. */
-function Swatch({ value }: { value: string }) {
-  const common = { stroke: "currentColor", strokeWidth: 1.4, strokeLinejoin: "round" as const };
-  if (validKind(value)) {
-    const sub = KIND_OUTLINE[value].map(([x, y]): [number, number] => [C + x * R, C + y * R]);
-    return isOpenKind(value) ? <polyline points={pts(sub)} fill="none" {...common} /> : <polygon points={pts(sub)} fill="currentColor" {...common} />;
-  }
-  const shape = value as MarkerShape;
-  if (shape === "circle") return <circle cx={C} cy={C} r={R} fill="currentColor" {...common} />;
-  const subs = markerSubpaths(shape, C, C, R);
-  const closed = shape === "square" || shape === "triangle" || shape === "downtriangle" || shape === "diamond";
-  return <>{subs.map((s, i) => (closed ? <polygon key={i} points={pts(s)} fill="currentColor" {...common} /> : <polyline key={i} points={pts(s)} fill="none" {...common} />))}</>;
-}
+const OPTIONS = symbolOptions(SHAPE_OPTIONS);
 
 interface Props {
   value: string;
   disabled?: boolean;
+  /** The glyph the automatic cycle draws: it gets its own leading "(auto)" entry, so picking the same shape stores it explicitly. */
+  autoLabel?: string;
+  title?: string;
   onPick: (value: string) => void;
 }
 
-export default function SymbolShapePicker({ value, disabled, onPick }: Props) {
-  return (
-    <div role="radiogroup" aria-label="Symbol shapes" style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-      {SHAPE_OPTIONS.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          aria-label={`${o.label.replace(/^\S+ /, "")} symbol`}
-          title={o.label.replace(/^\S+ /, "")}
-          disabled={disabled}
-          className="qz-btn"
-          style={{ width: 28, height: 28, padding: 3, outline: value === o.value ? "2px solid var(--accent)" : undefined }}
-          onClick={() => onPick(o.value)}
-        >
-          <svg viewBox="0 0 20 20" width={20} height={20} aria-hidden="true"><Swatch value={o.value} /></svg>
-        </button>
-      ))}
-    </div>
-  );
+export default function SymbolShapePicker({ value, disabled, autoLabel, title, onPick }: Props) {
+  const options = autoLabel ? [{ value: "", label: autoLabel, icon: null }, ...OPTIONS] : OPTIONS;
+  return <IconSelect aria-label="Symbol shape" options={options} value={autoLabel ? "" : value} disabled={disabled} title={title} onChange={(v) => v && onPick(v)} />;
 }

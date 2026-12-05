@@ -5,6 +5,7 @@
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type uPlot from "uplot";
+import { iconSelect, pickIcon } from "../../../test/iconSelect";
 
 import { usePlotStageActions } from "../../Stage/usePlotStageActions";
 import { buildExportStyles } from "../../../lib/exportStyles";
@@ -61,7 +62,6 @@ async function openByDoubleClick(channel: number) {
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
 const styles = () => useApp.getState().seriesStyles;
-const select = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 const num = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
@@ -72,7 +72,7 @@ describe("Plot details: the look of a bar", () => {
     tab("Fill and bars");
     fireEvent.change(screen.getByLabelText("Fill colour"), { target: { value: "#ffffff" } });
     num("Fill opacity", "100");
-    select("Fill pattern", "forward");
+    pickIcon("Fill pattern", "forward");
     fireEvent.change(screen.getByLabelText("Pattern colour"), { target: { value: "#00aa44" } });
     num("Pattern line width", "1.5");
     num("Pattern spacing", "4");
@@ -111,7 +111,7 @@ describe("Plot details: the look of a bar", () => {
     useApp.setState({ seriesStyles: { 0: { fill: "under" } } });
     await openByDoubleClick(0);
     tab("Fill and bars");
-    expect(screen.getByLabelText("Fill pattern")).not.toBeDisabled();
+    expect(iconSelect("Fill pattern")).not.toBeDisabled();
     expect(screen.getByLabelText("Border width")).toBeDisabled();
     expect(screen.getByLabelText("Bar width")).toBeDisabled();
     expect(screen.getAllByTitle(/belong to bars/).length).toBeGreaterThan(0);

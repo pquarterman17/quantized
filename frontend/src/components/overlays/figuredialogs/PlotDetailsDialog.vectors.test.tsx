@@ -5,6 +5,7 @@
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type uPlot from "uplot";
+import { pickIcon } from "../../../test/iconSelect";
 
 import { usePlotStageActions } from "../../Stage/usePlotStageActions";
 import { buildExportStyles } from "../../../lib/exportStyles";
@@ -71,7 +72,7 @@ describe("Plot details: vectors", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw this curve as arrows" }));
     select("End X", "2");
     select("End Y", "3");
-    select("Head shape", "ci");
+    pickIcon("Head shape", "ci");
     fireEvent.click(screen.getByRole("checkbox", { name: "Open head" }));
     fireEvent.change(screen.getByLabelText("Head length"), { target: { value: "12" } });
     fireEvent.blur(screen.getByLabelText("Head length"));

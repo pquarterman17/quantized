@@ -4,6 +4,7 @@
 // carried by Create Editable Figure and Save Quick Plot Template. The pure look
 // is pinned in lib/quickFigureSetup.test.ts and the store merge in
 // store/quickFigureSetup.test.ts.
+import { pickIcon } from "../../../test/iconSelect";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,7 +59,7 @@ describe("Quick Figure Builder — concise setup panel", () => {
     change("Color preset", "okabe-ito");
     change("Line width", "2");
     change("Line style", "dotted");
-    change("Marker", "triangle");
+    pickIcon("Marker", "triangle");
     change("Marker size", "9");
     change("X axis", "log");
     change("Y axis", "log");

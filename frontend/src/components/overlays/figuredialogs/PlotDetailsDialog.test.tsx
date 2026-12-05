@@ -3,6 +3,7 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { pickIcon } from "../../../test/iconSelect";
 
 import FigureDialogs from "./FigureDialogs";
 import { defaultPlotView } from "../../../lib/plotview";
@@ -30,7 +31,7 @@ describe("Plot Details (#8)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
     fireEvent.click(screen.getByRole("tab", { name: "Symbol" }));
     fireEvent.click(screen.getByText("Show symbols"));
-    fireEvent.change(screen.getByLabelText("Symbol shape"), { target: { value: "square" } });
+    pickIcon("Symbol shape", "square");
     fireEvent.click(screen.getByRole("radio", { name: "Open symbol" }));
     fireEvent.click(screen.getByRole("tab", { name: "Error bars" }));
     fireEvent.change(screen.getByLabelText("Error bar cap size"), { target: { value: "4" } });

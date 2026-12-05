@@ -4,6 +4,7 @@
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type uPlot from "uplot";
+import { pickIcon } from "../../../test/iconSelect";
 
 import { usePlotStageActions } from "../../Stage/usePlotStageActions";
 import { buildExportStyles } from "../../../lib/exportStyles";
@@ -71,7 +72,7 @@ describe("Plot details: the drop line look", () => {
     select("Drop lines", "both");
     fireEvent.change(screen.getByLabelText("Drop line colour"), { target: { value: "#aa0000" } });
     fireEvent.change(screen.getByLabelText("Drop line width"), { target: { value: "2" } });
-    select("Drop line dash", "dashed");
+    pickIcon("Drop line dash", "dashed");
     fireEvent.change(screen.getByLabelText("Drop line every"), { target: { value: "3" } });
     expect(styles()[0]).toBeUndefined(); // the draft only
     apply();

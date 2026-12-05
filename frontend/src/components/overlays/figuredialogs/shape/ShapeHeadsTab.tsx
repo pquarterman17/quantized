@@ -1,5 +1,7 @@
 // The shape popup's heads tab (arrow and line): which ends carry a head, its length and width in points, filled or open.
 import { Select } from "../../../primitives";
+import IconSelect from "../../../primitives/IconSelect";
+import { headOptions } from "../../../primitives/iconPictures";
 import { Checkbox } from "../../../primitives/Checkbox";
 import type { HeadChoice, ShapeDraft } from "./shapeDraft";
 import type { SetShape } from "./ShapeLineTab";
@@ -19,6 +21,8 @@ const SHAPES: { value: ShapeDraft["headShape"]; label: string }[] = [
   { value: "di", label: "Diamond" },
 ];
 
+const SHAPE_ICONS = headOptions(SHAPES);
+
 export default function ShapeHeadsTab({ draft, set }: { draft: ShapeDraft; set: SetShape }) {
   const bar = draft.headShape === "bar";
   const dashed = draft.dash !== "solid" && draft.headShape === "arrow";
@@ -33,7 +37,7 @@ export default function ShapeHeadsTab({ draft, set }: { draft: ShapeDraft; set: 
       </div>
       <div style={row}>
         <label className="qzk-field-lbl" style={lbl} htmlFor="shape-hshape">Head shape</label>
-        <Select id="shape-hshape" aria-label="Head shape" disabled={off} options={SHAPES} value={draft.headShape} onChange={(e) => set("headShape", e.target.value as ShapeDraft["headShape"])} />
+        <IconSelect id="shape-hshape" aria-label="Head shape" disabled={off} options={SHAPE_ICONS} value={draft.headShape} onChange={(v) => set("headShape", v as ShapeDraft["headShape"])} />
       </div>
       <fieldset disabled={off} style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10, opacity: off ? 0.5 : 1 }}>
         <div style={row}>

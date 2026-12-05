@@ -4,6 +4,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
+import { pickIcon } from "../../test/iconSelect";
 
 import PlotContextMenu from "./PlotContextMenu";
 import FigureDialogs from "../overlays/figuredialogs/FigureDialogs";
@@ -72,7 +73,7 @@ describe("PlotContextMenu: Format this point", () => {
     render(<FigureDialogs />);
     fireEvent.click(screen.getByLabelText("Own color"));
     fireEvent.change(screen.getByLabelText("Point color"), { target: { value: "#00aa55" } });
-    fireEvent.change(screen.getByLabelText("Point shape"), { target: { value: "square" } });
+    pickIcon("Point shape", "square");
     fireEvent.change(screen.getByLabelText("Point size"), { target: { value: "11" } });
     expect(useApp.getState().datasets[0].rowStyle).toBeUndefined(); // nothing before OK
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
