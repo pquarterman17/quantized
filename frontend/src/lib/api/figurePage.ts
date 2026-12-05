@@ -48,6 +48,8 @@ export interface PagePanelSpec {
   /** Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn times the page's scale
    *  when the request has `origin_page` (`calc.figure_page_scale`). */
   origin_text?: Record<string, number>;
+  /** A frame of its own round the panel's plot area (`PanelView.frame`): `#rrggbb` (absent = black) and points. */
+  frame?: { color?: string; width_pt: number };
 }
 
 /** Multi-panel figure page request (GOTO #4): N plots -> ONE exported page. */
@@ -80,6 +82,8 @@ export interface FigurePageSpec {
   /** An imported Origin page: every size that is Origin's is drawn at its points times
    *  `ref_frac * width / ref_width_in` (`calc.figure_page_scale`, `lib/originPageScale.ts`). */
   origin_page?: { ref_width_in: number; ref_frac?: number };
+  /** The page's background colour (`#rrggbb`, `PageSetup.background`); absent = the figure's own (white). */
+  background?: string;
 }
 
 /** Compose N plots onto one publication page server-side and download it.

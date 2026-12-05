@@ -42,6 +42,7 @@
 // kicks. Written green against the pre-extraction useApp.ts and unchanged by
 // the move.
 
+import { isReportSheet } from "../lib/reportSheetKind";
 import { isOriginBookDataset, isOriginMatrixBook } from "../lib/grouping";
 import { is2DMap } from "../lib/mapdata";
 import { openMapFromLibrary } from "./libraryMapOpen";
@@ -188,7 +189,8 @@ export function createDatasetSelectionSlice(set: SliceSet, get: SliceGet): Datas
         set({ stageTab: "map" });
         return;
       }
-      if (ds && isOriginBookDataset(ds) && s.originBookClickOpens === "worksheet") {
+      // A fit report sheet always opens as a worksheet: a plot of its text codes is junk (lib/reportSheetKind.ts).
+      if (ds && ((isOriginBookDataset(ds) && s.originBookClickOpens === "worksheet") || isReportSheet(ds))) {
         set({
           worksheetId: id,
           selectedIds: [id], // plain click collapses the selection, same as setActive
@@ -222,7 +224,7 @@ export function createDatasetSelectionSlice(set: SliceSet, get: SliceGet): Datas
       get().activateFromLibrary(id);
       const s = get();
       const ds = s.datasets.find((d) => d.id === id);
-      if (!ds || s.activeId === id || s.stageTab !== "worksheet" || s.worksheetId !== id) return;
+      if (!ds || isReportSheet(ds) || s.activeId === id || s.stageTab !== "worksheet" || s.worksheetId !== id) return;
       if (!focusWindowShowing(s, id)) retargetPassiveRebind(s, id, undefined, { protectEdits: true });
       get().setActive(id);
       set({ worksheetId: id, stageTab: "worksheet" });
