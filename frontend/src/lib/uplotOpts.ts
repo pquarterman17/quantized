@@ -436,7 +436,7 @@ export function reciprocalAxisSplits(min: number, max: number, targetTicks = 5):
 }
 
 export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: the click-gesture tools' callbacks
-  width: number;
+  width: number; pageInk?: string; // pageInk: the axis text's ink on a page colour of its own (lib/pageInk); absent = the plot background's
   height: number;
   /** Axis scale (MAIN #12 — linear/log/reciprocal), replacing the old
    *  `yLog`/`xLog` booleans as the source of truth. `"reciprocal"` positions
@@ -709,7 +709,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // (`resolveDrawColor`, via buildSeriesDefs) — NOT the app's global theme,
   // since a per-window override can disagree with the surrounding chrome.
   const { axesBg, gridColor, inkColor, inkDimColor } = resolvePlotBg(args.bg);
-  const axisColor = inkDimColor;
+  const axisColor = args.pageInk ?? inkDimColor; // text outside the plot area on a page colour of its own (lib/pageInk)
   const accentColor = cssVar("--accent") || "#8b5cf6";
   const accentSoftColor = cssVar("--accent-soft") || "rgba(139,92,246,0.18)";
   const captureSoftColor = cssVar("--capture-soft") || "rgba(200,160,80,0.16)";

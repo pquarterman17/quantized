@@ -1,0 +1,59 @@
+// A plot in a small cell (a panel window's cell): below the size at which its frame, its tick numbers and its titles all fit, the titles
+// are left out first, then the numbers; text never stands over the frame or over other text. The same order as the page panels' band
+// rule (`lib/panelBandScale.ts`: tick labels, then the title, are dropped when a band does not fit), judged here against the cell's own
+// size, since a cell has neighbours only through the window's grid and its bands are measured, not planned. Pure.
+
+import { fitTickPx, SCREEN_TICK_PX } from "./plotTemplates";
+
+// (the drop bits and glyph width are those of `lib/panelBandScale.ts`, repeated here: that module is lazy, this one rides the plot viewport)
+const DROP_TICKS = 1;
+const DROP_TITLE = 2;
+const GLYPH_EM = 0.58;
+/** The frame must keep at least this many px each way. */
+export const MIN_FRAME_PX = 48;
+/** Pad above the frame (the plot's own top margin). */
+const TOP_PX = 10;
+
+/** What the X (bottom) and Y (left) axes of a cell `width` x `height` px drop: `DROP_TITLE`, then `DROP_TICKS` with it. */
+export function cellDrops(width: number, height: number, fontSize: number | undefined, titles: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+  const tick = fitTickPx(fontSize ?? SCREEN_TICK_PX, width);
+  const yNums = Math.max(tick * 2 + 16, Math.ceil(tick * 0.62 * 5) + 17); // about five characters and the tick marks
+  const yTitle = 30;
+  const xNums = Math.max(50, tick + 42) - 20;
+  const xTitle = 30;
+  const pick = (room: number, nums: number, title: number): number => (room >= nums + title ? 0 : room >= nums ? DROP_TITLE : DROP_TITLE | DROP_TICKS);
+  const x = pick(height - MIN_FRAME_PX - TOP_PX, xNums, xTitle);
+  const y = pick(width - MIN_FRAME_PX, yNums, yTitle);
+  // a title longer than the side it runs along (about the title font, 14 px) is left out: it would be cut at the cell's edge
+  return { x: titles.x * GLYPH_EM * 14 > width - 8 ? x | DROP_TITLE : x, y: titles.y * GLYPH_EM * 14 > height - 8 ? y | DROP_TITLE : y };
+}
+
+/** `opts` with what a cell of this size cannot hold left out; the very same object when everything fits. */
+export function withCellFit<O extends { axes?: unknown[] }>(on: boolean, width: number, height: number, fontSize: number | undefined, opts: O): O {
+  const [ax, ay] = (opts.axes ?? []) as { label?: string }[];
+  const d = on ? cellDrops(width, height, fontSize, { x: ax?.label?.length ?? 0, y: ay?.label?.length ?? 0 }) : { x: 0, y: 0 };
+  if (!opts.axes || (!d.x && !d.y)) return opts;
+  opts.axes = opts.axes.map((a, i) => {
+    const drop = i === 0 ? d.x : i === 1 ? d.y : 0;
+    if (!drop) return a;
+    const out = { ...(a as Record<string, unknown>) };
+    if (drop & DROP_TITLE) {
+      out.label = undefined;
+      out.labelSize = 0;
+    }
+    if (drop & DROP_TICKS) {
+      out.size = 4; // a measured band is a function: a dropped one takes (almost) no room
+      out.values = (_u: unknown, splits: unknown[]) => splits.map(() => "");
+    }
+    return out;
+  });
+  return opts;
+}
+
+/** Whether a resize from `a` to `b` changes what the cell drops (the plot is then rebuilt). */
+export const cellFitStepped = (on: boolean, w: number, h: number, w0: number, h0: number, fontSize: number | undefined, titles?: { x: number; y: number }): boolean => {
+  if (!on) return false;
+  const a = cellDrops(w, h, fontSize, titles);
+  const b = cellDrops(w0, h0, fontSize, titles);
+  return a.x !== b.x || a.y !== b.y;
+};

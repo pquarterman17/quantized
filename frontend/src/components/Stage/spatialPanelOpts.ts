@@ -14,6 +14,7 @@ import { plotAreaFillHook } from "./pageBackdrop";
 import { scaleFromLog } from "../../lib/plotview";
 import type { PlotPayload } from "../../lib/plotdata";
 import { PATH_BUILDER_OPTS } from "../../lib/uplotPaths";
+import { pageInkColor } from "../../lib/pageInk";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars";
 import { resolvePlotBg, type BuildOptsArgs } from "../../lib/uplotOpts";
 import { boxCursor, panelRangeSelect } from "./panelBoxSelect";
@@ -31,7 +32,7 @@ export type SpatialCellCtx = Pick<
   syncKey: string;
   onPanelBox?: Parameters<typeof panelRangeSelect>[0];
   /** The page has a background colour: each plot area is painted with the plot background over it, as the export does. */
-  onPageBackground?: boolean;
+  pageBackground?: string;
 };
 
 export function spatialPanelOpts(
@@ -106,6 +107,7 @@ export function spatialPanelOpts(
     regionShades: p.regionShades,
     shapes: p.shapes,
     bg: ctx.bg,
+    pageInk: pageInkColor(ctx.pageBackground),
     ...PATH_BUILDER_OPTS,
   }, !!p.inset);
   opts.cursor = boxCursor(opts, ctx.tool, { key: ctx.syncKey }); // a Select rows box belongs to its own panel
@@ -115,7 +117,7 @@ export function spatialPanelOpts(
   opts.cursor = { ...opts.cursor, sync: { ...opts.cursor.sync!, scales: [null, null] as unknown as [string, string], filters: { pub: () => false, sub: () => false } } };
   // the cell finds its plot again for a double-click on a curve (`spatialPanelHit`)
   opts.hooks = { ...opts.hooks, ready: [...(opts.hooks?.ready ?? []), (u) => void Object.assign(u.root, { qzPlot: u, qzIndex: i })] };
-  if (ctx.onPageBackground) opts.hooks = { ...opts.hooks, drawClear: [plotAreaFillHook(resolvePlotBg(ctx.bg).axesBg), ...(opts.hooks.drawClear ?? [])] }; // P82: a plot area lies over the page colour
+  if (ctx.pageBackground) opts.hooks = { ...opts.hooks, drawClear: [plotAreaFillHook(resolvePlotBg(ctx.bg).axesBg), ...(opts.hooks.drawClear ?? [])] }; // P82: a plot area lies over the page colour
   if (p.frame) opts.hooks = { ...opts.hooks, ready: [...(opts.hooks.ready ?? []), frameReadyHook(p.frame)] }; // its own frame (P91)
   // Only a panel that actually owns decoded legend content needs the
   // frame-variable bridge. Keeping it conditional leaves every other

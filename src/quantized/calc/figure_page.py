@@ -63,6 +63,7 @@ from quantized.calc.figure_page_facets import (
     draw_facet_panel_cell,
     finish_grid_cell_fallback,
 )
+from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
 from quantized.calc.figure_page_panel import draw_panel
 from quantized.calc.figure_page_panel_labels import (
     _LABEL_TEMPLATES,
@@ -320,7 +321,12 @@ def render_figure_page(
         align_labels=align_labels,
         resize_mode=resize_mode,
     )
-    with render_scope({**style_rc(st_page, page_ov), **fps.page_rc(st, st_page, f or 1.0)}):
+    rc = {
+        **style_rc(st_page, page_ov),
+        **fps.page_rc(st, st_page, f or 1.0),
+        **page_ink_rc(background),
+    }
+    with render_scope(rc):
         fig = build()
         if stack:  # x on the bottom panel only, as the canvas stack draws it
             for ax in fig.axes:
@@ -336,6 +342,7 @@ def render_figure_page(
         if background:  # the page's colour behind the panels (their axes keep theirs)
             fig.patch.set_facecolor(background)
             face = {"facecolor": background}
+            ink_page_labels(fig, background)
         as_paths = svg_text_as_paths
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=as_paths, **face)
 

@@ -1488,9 +1488,10 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-panel-cell-hd { display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 4px 0 6px; flex-shrink: 0; background: var(--surface-2); border-bottom: 1px solid var(--border-soft); cursor: grab; }
 .qzk-panel-cell-hd:active { cursor: grabbing; }
 .qzk-panel-cell-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-nano); font-weight: var(--weight-semibold); color: var(--text-dim); }
-.qzk-panel-cell-remove { flex-shrink: 0; width: 16px; height: 16px; display: grid; place-items: center; padding: 0; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-faint); font-size: 13px; line-height: 1; cursor: default; }
-.qzk-panel-cell-remove:hover { background: var(--surface-3); color: var(--text); }
+.qzk-panel-cell-export, .qzk-panel-cell-remove { flex-shrink: 0; width: 16px; height: 16px; display: grid; place-items: center; padding: 0; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-faint); font-size: 13px; line-height: 1; cursor: default; }
+.qzk-panel-cell-export:hover, .qzk-panel-cell-remove:hover { background: var(--surface-3); color: var(--text); }
 .qzk-panel-cell-body { position: relative; flex: 1; min-height: 0; }
+.qzk-panel-cell-legend { flex: 0 1 auto; min-width: 24px; text-overflow: ellipsis; height: 18px; max-width: 120px; font-size: var(--type-nano); padding: 0 2px; }
 /* Dragged cell dims; the hovered drop target gets an accent border (same
    inset box-shadow idiom as `.qzk-ds.drop-above/-below`) without perturbing
    layout. */

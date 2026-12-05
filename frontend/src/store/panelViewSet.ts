@@ -3,13 +3,50 @@
 
 import type { SpatialPanel } from "../lib/multipanel";
 import { panelRangeKey } from "../lib/panelKey";
+import { cellPanelViews, parseCellPanelKey } from "../lib/panelCells";
 import { MAX_PANEL_VIEWS } from "../lib/panelViewsSanitize";
 import { staleViewKeys, type PanelView, type PanelViews } from "../lib/panelViews";
 import { useApp } from "./useApp";
 
 /** Put each view of `entries` (an undefined or empty one: nothing) under its key, as ONE undo step. Refused, with nothing changed,
  *  past the most panels one plot holds. */
+/** The views `key` is held in: the plot's, or (a cell of a panel window) that window's, under each cell panel's own key. */
+function heldViews(key: string): PanelViews {
+  const s = useApp.getState();
+  const cell = parseCellPanelKey(key);
+  const win = cell ? s.plotWindows.find((w) => w.id === cell.winId) : undefined;
+  return (win ? cellPanelViews(win) : s.panelViews) ?? {};
+}
+
+/** The same write for the cells of one panel window: each key is a cell panel's key, stored under its cell key (lib/panelCells.ts). */
+function setCellViews(winId: string, entries: Record<string, PanelView | undefined>, label: string): { ok: true } | { ok: false; reason: string } {
+  const s = useApp.getState();
+  const win = s.plotWindows.find((w) => w.id === winId && w.kind === "panel" && w.panel);
+  if (!win?.panel) return { ok: false, reason: "this window is no longer open" };
+  const next: PanelViews = { ...(win.panel.cellViews ?? {}) };
+  for (const [key, view] of Object.entries(entries)) {
+    const cell = parseCellPanelKey(key)?.cell;
+    if (!cell) continue;
+    if (view && Object.keys(view).length) {
+      if (!(cell in next) && Object.keys(next).length >= MAX_PANEL_VIEWS) return { ok: false, reason: `a window holds the settings of at most ${MAX_PANEL_VIEWS} cells` };
+      next[cell] = view;
+    } else delete next[cell];
+  }
+  s.recordHistory(label);
+  useApp.setState((st) => ({
+    plotWindows: st.plotWindows.map((w) => {
+      if (w.id !== winId || !w.panel) return w;
+      const { cellViews: _old, ...panel } = w.panel;
+      void _old;
+      return { ...w, panel: Object.keys(next).length ? { ...panel, cellViews: next } : panel };
+    }),
+  }));
+  return { ok: true };
+}
+
 export function setPanelViews(entries: Record<string, PanelView | undefined>, label: string): { ok: true } | { ok: false; reason: string } {
+  const cellWin = Object.keys(entries).map((k) => parseCellPanelKey(k)?.winId).find((id) => id !== undefined);
+  if (cellWin !== undefined) return setCellViews(cellWin, entries, label);
   const s = useApp.getState();
   const next: PanelViews = { ...(s.panelViews ?? {}) };
   for (const [key, view] of Object.entries(entries)) {
@@ -29,7 +66,7 @@ export const setPanelView = (key: string, view: PanelView | undefined, label: st
  *  as one: their X range, scale and step go back too, or the axis under the run would no longer fit the panels above it.
  *  Returns whether anything was reset. */
 export function resetPanelView(key: string, sharing: readonly string[] = []): boolean {
-  const held = useApp.getState().panelViews ?? {};
+  const held = heldViews(key);
   const entries: Record<string, PanelView | undefined> = {};
   if (key in held) entries[key] = undefined;
   for (const k of sharing) {
@@ -45,8 +82,13 @@ export function resetPanelView(key: string, sharing: readonly string[] = []): bo
 }
 
 /** "Reset all panels": every panel of every page of this plot back to its import, one undo step. Returns how many panels had settings. */
-export function resetAllPanelViews(): number {
+export function resetAllPanelViews(key?: string): number {
   const s = useApp.getState();
+  const cell = key ? parseCellPanelKey(key) : null;
+  if (cell) {
+    const held = Object.keys(heldViews(key!));
+    return held.length && setCellViews(cell.winId, Object.fromEntries(held.map((k) => [k, undefined])), "reset all panels").ok ? held.length : 0;
+  }
   const n = Object.keys(s.panelViews ?? {}).length;
   if (!n) return 0;
   s.recordHistory("reset all panels");
