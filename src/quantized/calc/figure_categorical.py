@@ -237,6 +237,7 @@ def render_categorical_figure(
     y_domain: tuple[float, float] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     show_legend: bool = True,  # the plot's own legend setting (PlotView.showLegend)
+    legend_loc: str | None = None,  # the canvas's corner for it; None = the preset's own
     comparisons: dict[str, Any] | None = None,
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
 ) -> bytes:
@@ -331,9 +332,20 @@ def render_categorical_figure(
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
         if n_series > 1 and show_legend:
-            ax.legend(  # type: ignore[call-overload]
-                frameon=st.legend_box, fontsize=st.legend_font_size, loc=st.legend_location,
+            # a corner the canvas chose because notes stand on the plot: the legend is the
+            # compact key of the canvas, so it keeps off the letters it was moved away from
+            tight: dict[str, Any] = (
+                {"fontsize": 0.8 * float(st.legend_font_size), "handlelength": 0.9,
+                 "handleheight": 0.9, "labelspacing": 0.2, "borderpad": 0.25,
+                 "handletextpad": 0.4}
+                if legend_loc
+                else {"fontsize": st.legend_font_size}
             )
+            if legend_loc == "outside":  # no free corner: right of the frame, as the canvas
+                tight.update(loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0)
+            else:
+                tight["loc"] = legend_loc or st.legend_location
+            ax.legend(frameon=st.legend_box, **tight)
         if st.grid_alpha > 0:
             ax.grid(True, alpha=st.grid_alpha, axis="y")
         style_figure(fig, text_fonts)

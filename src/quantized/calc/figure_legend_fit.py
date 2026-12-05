@@ -30,6 +30,7 @@ from matplotlib.legend import Legend
 from matplotlib.path import Path
 from matplotlib.transforms import Bbox
 
+from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_title_fit import FLOOR, MIN_PT, single_frame
 
 __all__ = ["FACE_ALPHA", "curve_hits", "fit_legends"]
@@ -284,12 +285,12 @@ def _fit_one(run: _Run, ai: int) -> int:
 
 def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
     """A legend put at a corner (an imported Origin legend, or one the user placed) that has no
-    face of its own and that a curve passes through gets the paper face: only drawn, the text and
-    the place stay. The screen draws every legend on such a face; the export drew none."""
+    face of its own and that a curve, a symbol or a tick crosses gets the paper face: only drawn,
+    the text and the place stay. The screen draws every legend on such a face."""
     if getattr(leg, "_qz_own_face", False) or leg.get_frame_on():
         return 0
     bb = run.box(ai)[0]
-    if curve_hits(run.fig, bb) < 1:
+    if curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + tick_hits(run.fig, bb) < 1:
         return 0
     rend = run.fig.canvas.get_renderer()  # type: ignore[attr-defined]
     notes = [t for t in run.fig.axes[ai].texts if t.get_visible() and t.get_text().strip()]

@@ -14,6 +14,7 @@ import {
   type AnnotationLayout,
 } from "./annotationGeometry";
 import { readNoteLook } from "./objectLookRead";
+import { NOTE_HALO_PX } from "./noteFace";
 import { notePivot } from "./noteRotate";
 import { DESCENT_EM, drawRich } from "./richtextCanvas";
 import type { Annotation } from "./types";
@@ -70,7 +71,7 @@ export function drawNoteBody(
   ctx: CanvasRenderingContext2D,
   a: Annotation,
   layout: AnnotationLayout,
-  o: { font: string; ink: string; frameInk: string; paper: string; turn?: boolean },
+  o: { font: string; ink: string; frameInk: string; paper: string; turn?: boolean; halo?: string },
 ): void {
   const look = readNoteLook(a.look);
   withNoteTurn(ctx, layout, a.corner, () => {
@@ -95,6 +96,14 @@ export function drawNoteBody(
         ctx.font = annotationFont(o.font, layout.size ?? a.size, look);
         ctx.fillStyle = o.ink;
         ctx.textAlign = turned ? "left" : align;
+        if (o.halo) { // a crossed imported note: a paper stroke round the glyphs (lib/noteFace.ts)
+          ctx.save();
+          ctx.strokeStyle = o.halo;
+          ctx.lineWidth = NOTE_HALO_PX * (devicePixelRatio || 1);
+          ctx.lineJoin = "round";
+          ctx.strokeText(row.text, turned ? left : tx, lineY);
+          ctx.restore();
+        }
         ctx.fillText(row.text, turned ? left : tx, lineY);
       }
     });

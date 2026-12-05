@@ -25,6 +25,7 @@ from matplotlib.transforms import IdentityTransform
 
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_rich_runs import figure_of
+from quantized.calc.figure_text_halo import halo_run
 from quantized.calc.rich_spans import RICH_MAX, Run, parse_spans, strip_spans
 
 __all__ = ["NoteRunsOverlay", "attach_note_runs", "note_run_lines"]
@@ -117,6 +118,7 @@ class NoteRunsOverlay(Artist):
         if self._frame is not None:
             self._draw_frame(renderer, at, (left, top, block_w, block_h), px_per_pt)
         multi = getattr(anchor, "_multialignment", None) or ha
+        halo = getattr(anchor, "_qz_halo_rich", None)
         for k, line in enumerate(self._lines):
             slack = block_w - line_w[k]
             x = left + {"left": 0.0, "center": slack / 2, "right": slack}.get(multi, 0.0)
@@ -124,6 +126,8 @@ class NoteRunsOverlay(Artist):
             for run, width in zip(line, widths[k], strict=True):
                 child = self._child(run, deg)
                 child.set_position(at(x, base))
+                if halo is not None:  # a crossed imported note: its halo, a copy
+                    halo_run(child, halo[0], halo[1], renderer)
                 child.draw(renderer)
                 if run.st.get("u"):
                     size_px = run.st.get("pt", self._base_pt) * px_per_pt
@@ -170,6 +174,7 @@ class NoteRunsOverlay(Artist):
 def attach_note_runs(anchor: Any, lines: list[list[Run]], frame: Mapping[str, Any] | None) -> None:
     """Draw ``lines`` in place of the annotation's text (kept, undrawn, so its place and the
     figure's layout do not change)."""
+    anchor._qz_runs = True  # its text is drawn by the overlay, and so is its halo
     overlay = NoteRunsOverlay(anchor, lines, float(anchor.get_fontsize()), frame)
     anchor.set_alpha(0.0)
     fig = figure_of(anchor)
