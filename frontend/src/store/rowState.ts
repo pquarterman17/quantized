@@ -86,18 +86,14 @@ export interface RowStateSlice {
  *  constraint" — `setDatasetFilter` stores `undefined` for an empty list). */
 function sameFilter(a: DataFilter | undefined, b: readonly ColumnFilter[]): boolean {
   const left = a ?? [];
-  if (left.length !== b.length) return false;
-  return left.every((p, i) => {
-    const q = b[i];
-    return (
-      p.col === q.col &&
-      p.kind === q.kind &&
-      p.min === q.min &&
-      p.max === q.max &&
-      (p.values?.length ?? -1) === (q.values?.length ?? -1) &&
-      (p.values ?? []).every((v, k) => v === (q.values ?? [])[k])
-    );
-  });
+  const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y); // per KEY, so key order cannot matter; every field counts (op, text, off, group ...)
+  return (
+    left.length === b.length &&
+    left.every((p, i) => {
+      const k = Object.keys(p) as (keyof ColumnFilter)[];
+      return k.length === Object.keys(b[i]).length && k.every((key) => same(p[key], b[i][key]));
+    })
+  );
 }
 
 export function createRowStateSlice(

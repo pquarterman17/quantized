@@ -17,6 +17,7 @@ from quantized.csv_safe import with_excel_bom
 from quantized.io.table_export import (
     ExportColumn,
     ExportFormula,
+    ExportLabelRow,
     ExportNote,
     ExportSheet,
     format_delimited,
@@ -99,6 +100,13 @@ class TableLooks(BaseModel):
     cells: list[TableCellLook] = Field(default_factory=list)
 
 
+class TableLabelRow(BaseModel):
+    """One more header row under the Comments row: a caption and one text cell per column."""
+
+    name: str
+    cells: list[str]
+
+
 class TableSheet(BaseModel):
     name: str = "Sheet1"
     columns: list[TableColumn] = Field(min_length=1)
@@ -108,6 +116,8 @@ class TableSheet(BaseModel):
     formulas: list[TableFormula] = Field(default_factory=list)
     #: Fill, font colour, bold, italic, alignment; written by Excel only (``io/table_looks.py``).
     looks: TableLooks | None = None
+    #: Further header rows (user parameters) under the Comments row; empty = the usual header.
+    label_rows: list[TableLabelRow] = Field(default_factory=list)
 
 
 class WorksheetExportRequest(BaseModel):
@@ -140,6 +150,7 @@ def _sheet(s: TableSheet) -> ExportSheet:
         notes=[ExportNote(n.row, n.col, n.text) for n in s.notes],
         formulas=[ExportFormula(x.row, x.col, x.text) for x in s.formulas],
         looks=_looks(s.looks) if s.looks else None,
+        label_rows=[ExportLabelRow(r.name, r.cells) for r in s.label_rows],
     )
 
 

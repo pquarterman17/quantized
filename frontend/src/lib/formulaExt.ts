@@ -34,6 +34,9 @@ export interface ComplexOps {
   ops(base: ParserOps, name: string): ParserOps;
 }
 
+/** The sheet's `columnProps`, of which name resolution reads only the short names (lib/columnShortNames.ts). */
+export type ColumnShorts = Readonly<Record<number, { short?: string } | undefined>>;
+
 export interface FormulaExtension {
   complex: ComplexOps;
   /** After `cond`, with `?` next: `cond ? a : b`. */
@@ -43,7 +46,7 @@ export interface FormulaExtension {
   /** cumsum / sheet / col / an aggregate over a range — undefined when
    *  `fname(` is none of them. */
   tryParseCall(fname: string, ops: ParserOps, consts: Record<string, number>): FormulaFn | undefined;
-  resolveColumnNames(expr: string, labels: readonly string[]): string;
+  resolveColumnNames(expr: string, labels: readonly string[], props?: ColumnShorts): string;
   rowContextExtras(
     metadata: DataStruct["metadata"],
     labels: readonly string[],

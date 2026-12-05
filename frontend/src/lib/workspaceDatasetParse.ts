@@ -23,6 +23,7 @@ import { decodeDataStruct, isWireCellArray, type WireDataStruct } from "./nonFin
 import { noteLegacyNulls, readLegacyNullStruct, type LegacyNullTally } from "./legacyNullCells";
 import { parseDatasetSource } from "./datasetSource";
 import { sanitizeFilter } from "./datafilter";
+import "./filterEngine"; // a project can hold conditions: the engine registers itself with the plot path (lib/filterEngineSlot.ts)
 import { sanitizeColumnDesignations } from "./columnDesignationsSanitize";
 import { sanitizeColumnProps } from "./columnProps";
 import { sanitizeColumnFormulas } from "./columnFormulas";
@@ -271,6 +272,7 @@ export function parseWorkspaceDataset(
   if (frozenCols) ds.frozenCols = frozenCols;
   const frozenRows = sanitizeFrozenRows(dd.frozenRows);
   if (frozenRows) ds.frozenRows = frozenRows;
+  if (Array.isArray(dd.labelRows)) ds.labelRows = dd.labelRows.filter((k): k is string => typeof k === "string"); // validated again where it is read (lib/labelRowsView.ts)
   const colFormulas = sanitizeColumnFormulas(dd.colFormulas, ds.data.labels.length - (ds.formulas?.length ?? 0));
   if (colFormulas) ds.colFormulas = colFormulas;
   if (ds.data.metadata?.[CELL_FORMULAS_KEY]) ds.colFormulas ??= {}; // cell formulas (lib/cellFormulaRefs.ts; read defensively where they are used): `{}` is the marker the eager recalculation gates on

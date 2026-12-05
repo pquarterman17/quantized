@@ -30,6 +30,11 @@ export const COL_FORMULA_MODES: readonly { value: ColFormulaMode; label: string 
   { value: "never", label: "Never" },
 ];
 
+/** The header text of a kept formula: `ƒ = expr · automatic` (the first line of the Comments row, and the F(x) label row). */
+export function keptFormulaText(f: ColumnFormula): string {
+  return `ƒ = ${f.expr} · ${COL_FORMULA_MODES.find((m) => m.value === f.mode)?.label.toLowerCase() ?? f.mode}`;
+}
+
 /** What a saved file holds, kept when it is well formed: in-range channels only, a known mode, a non-empty text. */
 export function sanitizeColumnFormulas(raw: unknown, width: number): ColumnFormulas | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;

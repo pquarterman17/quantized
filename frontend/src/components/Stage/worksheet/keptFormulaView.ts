@@ -1,7 +1,7 @@
 // How a data column's kept formula (lib/columnFormulas.ts) shows in the worksheet header: the first line of its
 // Comments row reads "ƒ = <formula> · automatic"; the user's own comment follows, and the tooltip holds both.
 
-import { COL_FORMULA_MODES, formulaColumnsAmong } from "../../../lib/columnFormulas";
+import { COL_FORMULA_MODES, formulaColumnsAmong, keptFormulaText } from "../../../lib/columnFormulas";
 import type { ColumnProps } from "../../../lib/columnProps";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import { historyMark, mergeHistorySince } from "../../../store/worksheetGrow";
@@ -14,8 +14,7 @@ export function withKeptFormulas(props: Dataset["columnProps"], kept: Dataset["c
   if (!kept) return props;
   const out: Record<number, ColumnProps> = { ...props };
   for (const [c, f] of Object.entries(kept)) {
-    const mode = COL_FORMULA_MODES.find((m) => m.value === f.mode)?.label.toLowerCase() ?? f.mode;
-    out[Number(c)] = { ...out[Number(c)], formula: `ƒ = ${f.expr} · ${mode}` };
+    out[Number(c)] = { ...out[Number(c)], formula: keptFormulaText(f) };
   }
   return out;
 }

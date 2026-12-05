@@ -20074,6 +20074,16 @@ export interface components {
             text: string;
         };
         /**
+         * TableLabelRow
+         * @description One more header row under the Comments row: a caption and one text cell per column.
+         */
+        TableLabelRow: {
+            /** Cells */
+            cells: string[];
+            /** Name */
+            name: string;
+        };
+        /**
          * TableLook
          * @description One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments.
          */
@@ -20131,6 +20141,8 @@ export interface components {
             columns: components["schemas"]["TableColumn"][];
             /** Formulas */
             formulas?: components["schemas"]["TableFormula"][];
+            /** Label Rows */
+            label_rows?: components["schemas"]["TableLabelRow"][];
             looks?: components["schemas"]["TableLooks"] | null;
             /**
              * Name
