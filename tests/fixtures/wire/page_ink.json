@@ -1,0 +1,18 @@
+{
+ "_doc": "The ink of the text outside the plot areas of a page that has a background colour (screen: frontend/src/lib/pageInk.ts, export: calc/figure_page_ink.py). dark = dark text on a light page, light = light text on a dark page; the cells' contrast rule (white at a relative luminance of 0.179 or less). Asserted by tests/test_figure_page_ink.py and frontend/src/lib/pageInk.test.ts. A malformed or missing colour = no change (null).",
+ "cases": [
+  {"background": "#ffffff", "ink": "dark"},
+  {"background": "#f4f4f8", "ink": "dark"},
+  {"background": "#c8c8c8", "ink": "dark"},
+  {"background": "#808080", "ink": "dark"},
+  {"background": "#707070", "ink": "light"},
+  {"background": "#13131a", "ink": "light"},
+  {"background": "#000000", "ink": "light"},
+  {"background": "#1f3a5f", "ink": "light"},
+  {"background": "#ffe9a8", "ink": "dark"},
+  {"background": "#FFFFFF", "ink": "dark"},
+  {"background": "red", "ink": null},
+  {"background": "#fff", "ink": null},
+  {"background": null, "ink": null}
+ ]
+}

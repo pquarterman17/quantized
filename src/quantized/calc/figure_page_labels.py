@@ -56,7 +56,7 @@ def draw_page_labels(
         if not (math.isfinite(u) and math.isfinite(v)) or not text.strip():
             continue
         x, y = page_label_xy(rect, u, v)
-        fig.text(
+        t = fig.text(
             x,
             1.0 - y,  # matplotlib's figure y grows upward
             safe_mathtext_label(text),
@@ -66,3 +66,4 @@ def draw_page_labels(
             **({"color": colour} if isinstance(colour, str) and _HEX.fullmatch(colour) else {}),
             gid="page_label",
         )
+        t.own_colour = isinstance(colour, str) and bool(_HEX.fullmatch(colour))
