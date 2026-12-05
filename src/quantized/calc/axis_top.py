@@ -291,7 +291,7 @@ def _select(
         if isinstance(digits, int) and not isinstance(digits, bool) and 0 <= digits <= 12
         else _step_places(levels[0])
         if typed
-        else _step_decimals(levels[-1])
+        else max(_step_decimals(step) for step in levels)  # all steps: 0.25 never reads 0.2
     )
     ranked: dict[float, int] = {}
     for rank, step in enumerate(levels):
