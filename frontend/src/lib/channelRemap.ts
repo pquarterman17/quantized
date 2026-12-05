@@ -77,8 +77,8 @@ import { remapStyleChannels } from "./styleChannelRemap";
 import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
-import { CHANNEL_KEYED_SIDECARS } from "./rowSidecars";
 import type { ColumnFormulas } from "./columnFormulas";
+import { CHANNEL_KEYED_SIDECARS } from "./rowSidecars";
 import { TEXT_FACET_BASE } from "./textFacet";
 import type { ChannelRole, ColumnFilter, DataStruct, Dataset, FitSpec, LinkedCurve, ModelingType, SeriesStyle } from "./types";
 

@@ -129,7 +129,9 @@ describe("DataFilterPanel — incompatible saved rules (BUG-003)", () => {
     });
 
     render(<DataFilterPanel />);
-    expect(screen.getByRole("status")).toHaveTextContent("1 saved filter rule is paused because the column type changed");
+    const notes = screen.getAllByRole("status").map((n) => n.textContent);
+    expect(notes[0]).toContain("1 saved filter rule is paused because the column type changed");
+    expect(notes.join(" ")).toMatch(/not used: the column is continuous now.*set its type back to Category/); // and its chip says so too
     expect(screen.getByText("showing 4 of 4 rows")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear" })).toBeEnabled();
   });
