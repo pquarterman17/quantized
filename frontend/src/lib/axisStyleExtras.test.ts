@@ -75,9 +75,14 @@ describe("axis look on the canvas", () => {
     expect(axes).toHaveLength(3);
     const t = axes[2];
     expect(t).toMatchObject({ side: 0, scale: "x", label: "1000/T" });
-    const splits = (t.splits as (u: uPlot, i: number, min: number, max: number) => number[])({} as uPlot, 2, 100, 300);
+    const splits = (t.splits as (u: uPlot, i: number, min: number, max: number) => number[])({ valToPos: (v: number) => v * 2 } as unknown as uPlot, 2, 100, 300);
     expect(splits).toEqual(topTicks(top, 100, 300).map((k) => k.pos));
     expect((t.values as () => string[])()).toEqual(["10", "9", "8", "7", "6", "5", "4"]);
+    // the label gap is a share of the axis AS DRAWN: on a log bottom axis the same range keeps different ticks
+    const logged = (t.splits as (u: uPlot, i: number, min: number, max: number) => number[])({ valToPos: (v: number) => Math.log10(v) * 100 } as unknown as uPlot, 2, 1, 1000);
+    expect(logged).toEqual(topTicks(top, 1, 1000, (x) => Math.log10(x) / 3).map((k) => k.pos));
+    expect(logged).not.toEqual(topTicks(top, 1, 1000).map((k) => k.pos));
+    expect((t.values as () => string[])()).toEqual(["1000", "400", "200", "100", "50"]);
   });
 });
 

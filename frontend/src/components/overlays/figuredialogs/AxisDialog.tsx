@@ -25,6 +25,7 @@ import AxisLabelsTab from "./AxisLabelsTab";
 import AxisLinesTab from "./AxisLinesTab";
 import AxisBreakTable from "./AxisBreakTable";
 import AxisColorField from "./AxisColorField";
+import AxisTopOwn from "./AxisTopOwn";
 import AxisTitleField from "./AxisTitleField";
 import AxisTitleLook, { TopTitleLook } from "./AxisTitleLook";
 import { titleLookWhy, titleStyleWhy } from "../../../lib/titleLookWhy";
@@ -39,7 +40,8 @@ import { statAxisWhy } from "../../../lib/statAxisFields";
 import { PAGE_AXES } from "../../../lib/pageAxisWhy";
 
 import { spatialPanelsOf } from "../../../lib/composition";
-import { axisDraft } from "../../../lib/axisDialogModel";
+import { axisDraft, probOf } from "../../../lib/axisDialogModel";
+import { probOutsideNote } from "../../../lib/probOutside";
 import { commitPanelAxes, currentPanelDraft, currentPanelGrid, panelAxisErrors, panelAxisWhy, type PanelAxisDrafts } from "../../../lib/panelAxisCommit";
 import { resetAllPanelViews, resetPanelView } from "../../../store/panelViewSet";
 import { APPLY_TO, applyTargets, type ApplyTo } from "../../../lib/panelApplyTo";
@@ -146,6 +148,11 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
     const view = { xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, all = defaultDenseChannels(catData, pickX);
     return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true)].filter((m): m is string => !!m);
   }, [catData, xCat, yCat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
+  const probUnit = probOf(draft.scale);
+  const probNote = useMemo(() => {
+    if (!catData || !probUnit || (current !== "x" && current !== "y")) return null;
+    return probOutsideNote(catData, axisColumns({ xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, current, defaultDenseChannels(catData, pickX)), probUnit);
+  }, [catData, probUnit, current, pickX, pickY, pickY2]); // P4: values a probability axis cannot place are counted, not drawn
   const errors = [...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links)] : axisDraftsErrors(drafts)), ...catErrors];
   // a field the panel overrides: marked, with the import's value in its tooltip
   const mark = (k: keyof AxisDraft): string | null => {
@@ -159,7 +166,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "breakRows" | "breakOne">, label: string, placeholder = "auto") => (
+  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "breakRows" | "breakOne">, label: string, placeholder = "auto") => (
     <Row label={label} mark={mark(k)}>
       <input
         className="qz-input qz-num"
@@ -253,6 +260,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
           {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && !(current === "y2" && o.value === "category") && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </Row>
+      {probNote && <span role="note" className="qzk-field-lbl" style={{ margin: 0 }}>{probNote}</span>}
       {draft.scale === "offsetRecip" && text("recipOffset", "Offset c", "e.g. 300: 1 / (y + c)")}
       {text("from", "From")}
       {text("to", "To")}
@@ -342,6 +350,10 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
           {draft.topKind === "linear" && text("topShift", "Shift", "0")}
           {draft.topKind === "dspacing" && text("topWavelength", "Wavelength (Å)", CU_KALPHA)}
           {draft.topKind !== "none" && text("topTitle", "Title", draft.topKind === "dspacing" ? "d (Å)" : "none")}
+          {draft.topKind === "linear" && <AxisTopOwn draft={draft} set={set} />}
+          {draft.topKind !== "none" && text("topStep", "Tick step", "auto")}
+          {draft.topKind !== "none" && text("topDigits", "Decimals", "auto")}
+          {draft.topKind !== "none" && <Row label="Top axis color"><AxisColorField label="Top axis color" value={draft.topColor} onChange={(v) => set("topColor", v)} /></Row>}
           {draft.topKind !== "none" && <TopTitleLook draft={draft} set={set} why={lookWhy} />}
         </>
       )}

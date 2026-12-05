@@ -131,6 +131,8 @@ export interface SeriesStyle {
   yOffset?: number;
   xFactor?: number;
   yFactor?: number;
+  /** Read this curve's X on the SECOND (top) X axis: drawn at the bottom coordinate of its top value (`lib/topXCurves.ts`). */
+  topX?: boolean;
   /** Draw the series as bars from zero at each X (an Origin column / bar
    *  graph, `OriginCurve.plotType`): `lib/uplotBars.ts` on the canvas,
    *  `calc/figure_bars.py` on export. Markers and the connector are off.

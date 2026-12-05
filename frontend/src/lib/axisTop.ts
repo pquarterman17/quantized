@@ -243,19 +243,28 @@ function stepLevels(step: number, finer: number): number[] {
   return out;
 }
 
+/** The decimals a typed step needs (0.25 -> 2, 2e-7 -> 7). Mirrors `_step_places` in Python. */
+function stepPlaces(step: number): number {
+  const [m, e] = Number(step.toPrecision(12)).toExponential(11).split("e");
+  return Math.min(12, Math.max(0, (m.replace(/0+$/, "").split(".")[1] ?? "").length - Number(e)));
+}
+
 function stepDecimals(step: number): number {
   const [exp, idx] = stepParts(step);
   return Math.min(12, Math.max(0, -exp + (MANTISSAS[idx] === 2.5 ? 1 : 0)));
 }
+
+/** Where `x` sits along the drawn axis, 0 at its low end to 1 at its high end (a log, reciprocal or probit axis bunches the ends). */
+type Frac = (x: number) => number;
 
 /** Ticks from the nice multiples of every step in `levels`. The coarsest step a
  *  value is a multiple of is its rank; candidates are taken nicest first and
  *  kept only when their centre sits far enough from every kept one: at least
  *  TOP_MIN_GAP of the axis, and TOP_GAP_PER_CHAR per character of the wider of
  *  the two labels (+1), so labels never touch. Mirrors `_select` in Python. */
-function selectTicks(top: TopAxis, valid: [number, number], values: [number, number], levels: number[], span: number): TopTick[] {
+function selectTicks(top: TopAxis, valid: [number, number], values: [number, number], levels: number[], span: number, typed: boolean, fr: Frac): TopTick[] {
   const [lo, hi] = valid;
-  const decimals = stepDecimals(levels[levels.length - 1]);
+  const decimals = top.digits ?? (typed ? stepPlaces(levels[0]) : stepDecimals(levels[levels.length - 1]));
   const ranked = new Map<number, number>();
   levels.forEach((step, rank) => {
     for (let k = Math.ceil(Math.min(...values) / step - 1e-9); k <= Math.floor(Math.max(...values) / step + 1e-9); k++) {
@@ -271,27 +280,34 @@ function selectTicks(top: TopAxis, valid: [number, number], values: [number, num
   cands.sort((p, q) => p.rank - q.rank || p.tick.pos - q.tick.pos);
   const kept: TopTick[] = [];
   for (const { tick } of cands) {
-    const clear = kept.every((k) => Math.abs(tick.pos - k.pos) >= span * Math.max(TOP_MIN_GAP, TOP_GAP_PER_CHAR * (Math.max(tick.label.length, k.label.length) + 1)) - span * 1e-9);
+    const clear = typed || kept.every((k) => Math.abs(fr(tick.pos) - fr(k.pos)) >= Math.max(TOP_MIN_GAP, TOP_GAP_PER_CHAR * (Math.max(tick.label.length, k.label.length) + 1)) - 1e-9);
     if (clear) kept.push(tick);
   }
   return kept.sort((p, q) => p.pos - q.pos);
 }
 
+/** A typed tick step, unless it would draw more than TOP_MAX_TICKS ticks (then the automatic steps apply). */
+export const TOP_MAX_TICKS = 200;
+const typedStep = (top: TopAxis, values: [number, number]): number | null => (top.step && Math.abs(values[1] - values[0]) / top.step <= TOP_MAX_TICKS ? top.step : null);
+
 /** The top axis' ticks for a bottom axis showing [min, max]: only the part of
  *  the axis inside the transform's domain gets ticks, none when no part does.
  *  Where the nice-step ticks bunch up (1/T), finer steps are added, nicest
  *  first, until TOP_MIN_TICKS fit without touching. */
-export function topTicks(top: TopAxis, min: number, max: number): TopTick[] {
+export function topTicks(top: TopAxis, min: number, max: number, along?: Frac): TopTick[] {
   const valid = topSpan(top, min, max);
   if (!valid) return [];
   const span = Math.max(min, max) - Math.min(min, max); // label spacing is measured on the whole axis
+  const lo = Math.min(min, max);
+  const fr = along ?? ((x: number) => (x - lo) / span);
   const values: [number, number] = [topForward(top, valid[0]), topForward(top, valid[1])];
   const { step } = niceStep(values[0], values[1]);
   if (step === null) return [];
-  const levels = stepLevels(step, 2);
+  const typed = typedStep(top, values);
+  const levels = typed ? [typed] : stepLevels(step, 2);
   let kept: TopTick[] = [];
-  for (const n of [1, 2, 3]) {
-    kept = selectTicks(top, valid, values, levels.slice(0, n), span);
+  for (const n of typed ? [1] : [1, 2, 3]) {
+    kept = selectTicks(top, valid, values, levels.slice(0, n), span, !!typed, fr);
     if (kept.length >= TOP_MIN_TICKS) break;
   }
   return kept;
@@ -308,6 +324,24 @@ export function topAxisProblem(top: TopAxis): string | null {
   return null;
 }
 
+/** Where an `expr` axis turns round (its value rises, then falls, or the reverse) between `lo` and `hi`, or null. A pole is not a turn:
+ *  its step is far larger than the usual one. */
+export function exprTurn(top: TopAxis, lo: number, hi: number): number | null {
+  const f = exprFnOf(top);
+  if (!f || !(hi > lo)) return null;
+  const xs = Array.from({ length: EXPR_SAMPLES }, (_, i) => lo + ((hi - lo) * i) / (EXPR_SAMPLES - 1));
+  const ys = xs.map(f);
+  const steps = ys.slice(1).map((y, i) => y - ys[i]);
+  const usual = steps.map(Math.abs).filter(Number.isFinite).sort((a, b) => a - b)[Math.floor(EXPR_SAMPLES / 2)] ?? 0;
+  let dir = 0;
+  for (let i = 0; i < steps.length; i++) {
+    const d = Number.isFinite(steps[i]) && Math.abs(steps[i]) <= 100 * usual ? Math.sign(steps[i]) : 0;
+    if (d && dir && d !== dir) return Number(xs[i].toPrecision(4));
+    dir = d || dir;
+  }
+  return null;
+}
+
 /** Why `top` shows nothing over the X limits typed so far, or null. Only a
  *  range with no valid part at all is a problem; a range that merely touches
  *  the singularity draws its valid side. */
@@ -317,6 +351,8 @@ export function topRangeProblem(top: TopAxis, min: number | null, max: number | 
   const lo = min ?? max ?? hi;
   if (top.kind === "reciprocal" && topSpan(top, lo, hi) === null) return "1/T needs X > 0.";
   if (top.kind === "dspacing" && topSpan(top, lo, hi) === null) return "d-spacing needs 0 < 2θ < 180°.";
+  const turn = top.kind === "expr" ? exprTurn(top, lo, hi) : null;
+  if (turn !== null) return `The expression turns round near x = ${turn}, so it cannot label the top axis: narrow the X limits.`;
   if (top.kind === "expr" && exprFnOf(top) && topSpan(top, lo, hi) === null) return "The expression has no finite, monotonic part over these limits.";
   return null;
 }
