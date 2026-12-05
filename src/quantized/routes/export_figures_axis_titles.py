@@ -125,6 +125,13 @@ class TextFontStyle(AxisLabelStyle, LegendBoxLook):
     rows: list[int] | None = Field(default=None, max_length=500)
     hide: list[int] | None = Field(default=None, max_length=500)
     more: list[MoreLegendWire] | None = Field(default=None, max_length=6)
+    row_rich: dict[str, str] | None = Field(
+        default=None,
+        max_length=500,
+        description="The first legend's row texts with colour / size / font / underline span tags "
+        "(`calc.figure_legend_rich`), by position in the series list; a source is used only "
+        "while it is that row's text.",
+    )
 
 
 class TextFontFields(BaseModel):

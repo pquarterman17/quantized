@@ -20613,6 +20613,13 @@ export interface components {
              * @description Ems of the legend font.
              */
             row_gap?: number | null;
+            /**
+             * Row Rich
+             * @description The first legend's row texts with colour / size / font / underline span tags (`calc.figure_legend_rich`), by position in the series list; a source is used only while it is that row's text.
+             */
+            row_rich?: {
+                [key: string]: string;
+            } | null;
             /** Rows */
             rows?: number[] | null;
             /**

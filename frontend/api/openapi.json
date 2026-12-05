@@ -32878,6 +32878,22 @@
             "description": "Ems of the legend font.",
             "title": "Row Gap"
           },
+          "row_rich": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "maxProperties": 500,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first legend's row texts with colour / size / font / underline span tags (`calc.figure_legend_rich`), by position in the series list; a source is used only while it is that row's text.",
+            "title": "Row Rich"
+          },
           "rows": {
             "anyOf": [
               {

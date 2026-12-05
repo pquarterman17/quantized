@@ -23,6 +23,9 @@ export interface LegendLook {
   /** Channels whose row is left out of the box (the curve stays drawn), and the user's own order of the rows (channels). */
   hide?: number[];
   order?: number[];
+  /** Colour, size, font and underline spans of a row's text, by the curve's channel: the tagged source (`lib/richSpans.ts`), used
+   *  only while its text without the tags is exactly the row's text (a renamed row ignores a stale source). */
+  rich?: Record<number, string>;
 }
 
 const NUM: Record<string, readonly [number, number]> = { frameWidth: [0, 20], bgOpacity: [0, 1], swatch: [0.5, 10], gap: [0, 3] };
@@ -43,6 +46,8 @@ export function readLegendLook(raw: unknown): LegendLook | undefined {
     const a = Array.isArray(o[k]) ? [...new Set((o[k] as unknown[]).filter((n) => Number.isInteger(n) && (n as number) >= 0))].slice(0, 500) : [];
     if (a.length) out[k] = a;
   }
+  const r = Object.entries(o.rich && typeof o.rich === "object" ? o.rich : {}).filter(([k, v]) => /^\d{1,4}$/.test(k) && typeof v === "string" && v.length <= 600).slice(0, 500);
+  if (r.length) out.rich = Object.fromEntries(r);
   return Object.keys(out).length ? (out as LegendLook) : undefined;
 }
 
