@@ -24,7 +24,11 @@ from quantized.calc.plotting_encoded import (
     gradient_spec,
 )
 from quantized.datastruct import DataStruct
-from quantized.routes.export_figures_labels import derived_axis_label, series_legends
+from quantized.routes.export_figures_labels import (
+    channel_axis_title,
+    derived_axis_label,
+    series_legends,
+)
 from quantized.routes.export_figures_schema import _ResolvedFigure
 from quantized.unit_display import with_unit
 
@@ -202,7 +206,7 @@ def resolve_encoded_figure(
         plot.x,
         series,
         derived_axis_label(x_label, plot.x_label, plot.x_unit),
-        y_label if y_label is not None else "",
+        channel_axis_title(y_label, ds, keys),
         styles,
         [False] * len(series),
         "",

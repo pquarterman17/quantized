@@ -32,13 +32,15 @@ from quantized.calc.figure_bar_kinds import percent_title
 from quantized.calc.figure_excluded import EXCLUDED_SUFFIX
 from quantized.calc.figure_labels import series_display_name, shared_axis_title
 from quantized.calc.plot_log_offsets import log_offset_decades, log_offset_suffix
-from quantized.calc.plotting import PlotSeries
+from quantized.calc.plotting import PlotSeries, _resolve
+from quantized.datastruct import DataStruct
 
 __all__ = [
     "derived_axis_label",
     "legend_unit_on_axis",
     "series_legends",
     "series_names",
+    "channel_axis_title",
     "solo_axis_label",
 ]
 
@@ -172,11 +174,34 @@ def solo_axis_label(
         i for i, s in enumerate(series)
         if s.axis == axis
         and not (i < len(flags) and flags[i])
-        and not names[i].endswith(EXCLUDED_SUFFIX)  # a grey companion never names the axis
+        # a grey companion never names the axis: by its channel label (the unit follows the
+        # suffix in its legend name) or by a renamed legend that carries the suffix
+        and not s.label.endswith(EXCLUDED_SUFFIX)
+        and not names[i].endswith(EXCLUDED_SUFFIX)
     ]
     if len(idxs) == 1:
         return names[idxs[0]]
     return shared_axis_title([series[i] for i in idxs])
+
+
+class _Channel:
+    """A plotted channel as ``shared_axis_title`` reads it: the data's label and unit."""
+
+    def __init__(self, label: str, unit: str) -> None:
+        self.label = label
+        self.unit = unit
+
+
+def channel_axis_title(explicit: str | None, ds: DataStruct, keys: Sequence[int | str]) -> str:
+    """The Y title of a figure whose series are split per level (a colour / symbol encoding or a
+    group column): the caller's title, else what the plotted CHANNELS share
+    (``calc.figure_labels.shared_axis_title``), as the canvas titles that axis. The split
+    series' own names ("Rxy (T=10)") and a legend rename never count."""
+    if explicit is not None:
+        return explicit
+    idx = [_resolve(ds, k) for k in keys]
+    chans = [_Channel(ds.labels[i], str(ds.units[i] or "")) for i in idx]
+    return shared_axis_title(chans)
 
 
 def percent_titles(
