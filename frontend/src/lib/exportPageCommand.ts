@@ -206,6 +206,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
               statSpecs: statSpecs.specs,
               legendLook: live.legendLook,
               originRef,
+              ...(live.pageSetup?.background ? { pageBackground: live.pageSetup.background } : {}),
               pageNote: (id, i) => live.originFigures.find((e) => e.id === id)?.figure.page_notes?.[i],
             },
             greyExcluded && ((figure, id) => withSpatialGhosts(figure, full.get(id)!, greyExcluded)),

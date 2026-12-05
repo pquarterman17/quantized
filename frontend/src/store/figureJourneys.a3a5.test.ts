@@ -55,7 +55,7 @@ function everyFieldChanged(): PlotView {
     seriesOrder: [1], hiddenChannels: [2],
     chart: { kind: "radar", counterClockwise: true, start: 30, rings: 4 },
     waterfall: 0.3, waterfallDx: 0.1, waterfallFill: true, rowRange: { from: 20, to: 43 }, panelViews: { "fig:fig-d-0@d": { xLim: [1, 5], yLog: true, yLim: [1, 100], xAxisLabel: "Q", fmt: { x: { digits: 3 } }, showGrid: false } }, panelFit: "window",
-    pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true },
+    pageSetup: { width: 5, height: 4, unit: "cm", margins: { left: 1, right: 1, top: 1, bottom: 1 }, aspectDerived: true, background: "#ffe4b5" },
   };
 }
 
