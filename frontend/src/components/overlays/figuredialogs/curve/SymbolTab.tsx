@@ -3,6 +3,8 @@
 
 import { drawnSeriesStyle } from "../../../../lib/drawnSeriesStyle";
 import { PT_EXPORT_HINT } from "../../../../lib/exportPoints";
+import { sizeEditPatch, withShapeSize } from "../../../../lib/originSymbolPopup";
+import { shownSymbolSize } from "../../../../lib/originSymbolShown";
 import { MARKER_SHAPES } from "../../../../lib/markerShapes";
 import type { MarkerShape } from "../../../../lib/types";
 import SeriesSymbolErrorControls from "../../../Inspector/SeriesSymbolErrorControls";
@@ -29,20 +31,22 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
   const closed = isClosedShape(chosenShape(style));
   const texted = !!style.markerText || !!style.markerTextFrom;
   const setSize = (v: string) => {
-    if (v.trim() === "") return setSeriesStyle(channel, { markerSize: undefined });
+    if (v.trim() === "") return setSeriesStyle(channel, sizeEditPatch(style, chosenShape(style), undefined));
     const n = Number(v);
-    if (Number.isFinite(n) && n >= 0.1) setSeriesStyle(channel, { markerSize: n });
+    if (Number.isFinite(n) && n >= 0.1) setSeriesStyle(channel, sizeEditPatch(style, chosenShape(style), n));
   };
+  // a shape pick re-applies the new shape's Origin ratio to an imported curve's own number (lib/originSymbolPopup.ts)
+  const pickShape = (value: string) => setSeriesStyle(channel, withShapeSize(style, value, shapePatch(value)));
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={tabRow}>
         <Checkbox checked={on} onChange={(c) => setSeriesStyle(channel, { marker: c })}>Show symbols</Checkbox>
         <SymbolShapePicker
           value={chosenShape(style)} disabled={!on} autoLabel={autoShape ? `${symbolLabel(shapeLabel(autoShape))} (auto)` : undefined}
-          title={on ? "Symbol shape" : "Turn on Show symbols to pick a shape"} onPick={(v) => setSeriesStyle(channel, shapePatch(v))}
+          title={on ? "Symbol shape" : "Turn on Show symbols to pick a shape"} onPick={pickShape}
         />
         <NumberField
-          value={style.markerSize != null ? String(style.markerSize) : ""} width={44} placeholder="5" unit="pt"
+          value={shownSymbolSize(style) != null ? String(shownSymbolSize(style)) : ""} width={44} placeholder="5" unit="pt"
           aria-label="Symbol size" title={PT_EXPORT_HINT} onChange={setSize}
         />
       </div>

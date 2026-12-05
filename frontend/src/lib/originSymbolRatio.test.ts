@@ -93,7 +93,7 @@ describe("Origin's symbol sizes (shared wire fixture)", () => {
   it("only the Origin apply reads the table: a size typed in the app, a template or a saved plot never meets it", () => {
     const dir = dirname(fileURLToPath(import.meta.url));
     const readers = readdirSync(dir).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\./.test(f) && /originSymbolRatio/.test(readFileSync(join(dir, f), "utf-8")));
-    expect(readers.sort()).toEqual(["originCurveText.ts", "originSymbolRatio.ts"]);
+    expect(readers.sort()).toEqual(["originCurveText.ts", "originSymbolPopup.ts", "originSymbolRatio.ts"]);
   });
 
   it("matches the committed wire fixture", () => {

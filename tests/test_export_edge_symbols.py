@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 from typing import Any
 
 import matplotlib
@@ -13,6 +14,7 @@ from matplotlib.lines import Line2D
 
 import quantized.calc.figure_marks as fm
 from quantized.calc.figure_marks import draw_marked_series
+from quantized.calc.figure_render import render_scope
 
 matplotlib.rcParams["svg.hashsalt"] = "edge"
 
@@ -108,7 +110,11 @@ def test_a_symbol_too_big_to_clear_gets_numbers_with_a_paper_outline() -> None:
     fig, ax = _figure(40, [0.0, 5.0], [0.0, 2.0])
     _bytes(fig, "png")
     assert ax.xaxis.get_tick_params(which="major").get("pad", 3.5) == 3.5
-    assert ax.xaxis.get_ticklabels()[0].get_path_effects()
+    assert not ax.xaxis.get_ticklabels()[0].get_path_effects()  # the numbers stay plain text
+    assert ax.xaxis in ax._qz_halo_axes  # their outline is a copy under them
+    with render_scope():  # the export's base rc: svg.fonttype none
+        svg = _bytes(fig, "svg").decode("utf8")
+    assert re.search(r"<text[^>]*>[0-9]+</text>", svg)  # the numbers are text, not outlines
 
 
 def test_a_polar_axes_is_left_alone() -> None:

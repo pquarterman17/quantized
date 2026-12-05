@@ -44,8 +44,28 @@ GRADIENT_STOPS = (
 
 # 8 `MarkerShape` glyphs -> matplotlib codes; wire key `marker_shape` (sent by
 # `lib/exportStyles`; was hardcoded "o", so every shape exported as a circle).
-MARKER_CODES = {"circle": "o", "square": "s", "triangle": "^", "downtriangle": "v",
-                "diamond": "D", "plus": "+", "cross": "x", "star": "*"}
+class _MarkerCodes(dict[str, str]):
+    """The glyph names -> matplotlib codes. ``star`` is the canvas's asterisk (four open segments),
+    NOT matplotlib's filled ``*`` (Origin's kind ``fivestar`` is that one): its lookup returns the
+    shared asterisk path, built on first use so that importing this module still loads no
+    matplotlib. Membership and iteration keep the plain names."""
+
+    def __getitem__(self, key: str) -> Any:
+        if key == "star":
+            with heavy_imports("quantized.calc.figure_symbol_kinds"):
+                from quantized.calc.figure_symbol_kinds import asterisk_path
+
+            return asterisk_path()
+        return super().__getitem__(key)
+
+    def get(self, key: Any, default: Any = None) -> Any:
+        return self[key] if key in self else default
+
+
+MARKER_CODES = _MarkerCodes(
+    {"circle": "o", "square": "s", "triangle": "^", "downtriangle": "v",
+     "diamond": "D", "plus": "+", "cross": "x", "star": "*"}
+)
 
 
 def _hollow(sc: Any, spec: Mapping[str, Any]) -> Any:

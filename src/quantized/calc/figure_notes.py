@@ -95,6 +95,7 @@ def apply_annotations(
         )
         if corner:
             mark_corner_note(note)
+            note._qz_framed = bool(frame)  # a note with a box of its own keeps it
         if ann.get("anchor") == "page":
             keep_on_page(fig, note, x, y)
         if run_lines:
