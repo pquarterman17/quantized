@@ -122,10 +122,17 @@ def _frames_other(fig: Figure, rend: Any, own: Axes) -> list[Box4]:
     return out
 
 
-def _over(box: Box4, others: list[Box4], frames: list[Box4], page: tuple[float, float]) -> float:
-    """How far ``box`` is out of the page plus how deep it sits in other text and frames (px)."""
+def _over(
+    box: Box4,
+    others: list[Box4],
+    frames: list[Box4],
+    page: tuple[float, float],
+    margin: float = 0.0,
+) -> float:
+    """How far ``box`` is out of the page (or inside its ``margin`` of white) plus how deep it
+    sits in other text and frames (px)."""
     x0, y0, x1, y1 = box
-    total = max(0.0, -x0, -y0, x1 - page[0], y1 - page[1])
+    total = max(0.0, margin - x0, margin - y0, x1 - page[0] + margin, y1 - page[1] + margin)
     total = total if total > _SLACK_PX else 0.0
     for o in [*others, *frames]:
         w = min(x1, o[2]) - max(x0, o[0])
@@ -146,50 +153,122 @@ def _score(fig: Figure, rend: Any, ax: Axes, lab: Text, page: tuple[float, float
         _boxes(fig, rend, lab),
         _frames_other(fig, rend, ax),
         page,
+        PAGE_MARGIN_PT * fig.dpi / 72.0,
     )
+
+
+PAGE_MARGIN_PT = 2.5  # a title this close to the page edge counts as cut
+ROOM_SHARE = 0.15  # the most the plot's edge moves inward for a title, as a share of the figure
+
+
+def _single_frame(fig: Figure, rend: Any) -> bool:
+    """Every visible axes shares one frame (twins, a plot with its extra Y axes): the app lays
+    this figure out, and one edge can move without shearing a neighbour. A page of panels, a plot
+    with a colour bar or an imported page (axes at fixed places) is not."""
+    boxes = {
+        tuple(round(v, 1) for v in ax.get_window_extent(rend).extents)
+        for ax in fig.axes
+        if ax.get_visible()
+    }
+    return len(boxes) == 1 and all(
+        ax.get_subplotspec() is not None for ax in fig.axes if ax.get_visible()
+    )
+
+
+def _side(ax: Axes, role: str, lab: Text) -> str:
+    if role == "y":
+        return "right" if str(ax.yaxis.get_label_position()) == "right" else "left"
+    if role == "x":
+        return "top" if str(ax.xaxis.get_label_position()) == "top" else "bottom"
+    return "top"
+
+
+def _give_room(fig: Figure, rend: Any, side: str, px: float) -> bool:
+    """Move the plot's ``side`` edge inward by ``px`` (to ``ROOM_SHARE`` of the figure in all)."""
+    w, h = fig.bbox.width, fig.bbox.height
+    used = fig.__dict__.setdefault("_qz_room", {})
+    cap = ROOM_SHARE * (w if side in ("left", "right") else h)
+    step = min(px, cap - used.get(side, 0.0))
+    if step < 0.5:
+        return False
+    used[side] = used.get(side, 0.0) + step
+    for ax in fig.axes:
+        x0, y0, bw, bh = ax.get_position().bounds
+        dx, dy = step / w, step / h
+        if side == "left":
+            ax.set_position((x0 + dx, y0, bw - dx, bh))
+        elif side == "right":
+            ax.set_position((x0, y0, bw - dx, bh))
+        elif side == "bottom":
+            ax.set_position((x0, y0 + dy, bw, bh - dy))
+        else:
+            ax.set_position((x0, y0, bw, bh - dy))
+    return True
+
+
+def _try(
+    fig: Figure, rend: Any, ax: Axes, role: str, lab: Text, page: tuple[float, float], scale: float
+) -> tuple[float, str]:
+    """The wrapping (none, or 2 to 4 lines) of ``lab`` at ``scale`` that collides least."""
+    text = lab.get_text() if "\n" not in lab.get_text() else lab.get_text().replace("\n", " ")
+    span = ax.get_window_extent(rend)
+    room = span.height if role == "y" else span.width
+    if role == "title":
+        room = min(room, page[0])
+    lab.set_fontsize(float(getattr(lab, "_qz_size0", lab.get_fontsize())) * scale)
+    props = lab.get_fontproperties()
+
+    def measure(s: str) -> float:
+        return float(rend.get_text_width_height_descent(s, props, False)[0])
+
+    total = measure(text)
+    best = (1e18, text)
+    tried: set[str] = set()
+    for width in [room, *(max(total / n * 1.08, 1.0) for n in range(2, MAX_LINES + 2))]:
+        wrapped = text if width == room and total <= room else wrap_title(text, width, measure)
+        if wrapped in tried:
+            continue
+        tried.add(wrapped)
+        lab.set_text(wrapped)
+        fig.canvas.draw()
+        score = _score(fig, rend, ax, lab, page)
+        if score < best[0] - 0.5:
+            best = (score, wrapped)
+        if score == 0:
+            break
+    return best
 
 
 def _fit_one(
     fig: Figure, rend: Any, ax: Axes, role: str, lab: Text, page: tuple[float, float]
 ) -> bool:
-    """Wrap / shrink ``lab`` when it collides (see the module doc); True when it was changed."""
-    text = lab.get_text()
+    """Wrap, then give room, then shrink ``lab`` when it collides; True when it was changed."""
     if _score(fig, rend, ax, lab, page) == 0:
         return False
-    span = ax.get_window_extent(rend)
-    room = span.height if role == "y" else span.width
-    if role == "title":
-        room = min(room, page[0])
-    size0 = float(lab.get_fontsize())
+    lab._qz_size0 = float(lab.get_fontsize())  # type: ignore[attr-defined]
     sized = bool(getattr(lab, "_qz_user_size", False))
-    best: tuple[float, float, str] | None = None  # (overlap, scale, text)
-    for scale in (1.0,) if sized else SCALES:
-        lab.set_fontsize(size0 * scale)
-        props = lab.get_fontproperties()
-
-        def measure(s: str, props: Any = props) -> float:
-            return float(rend.get_text_width_height_descent(s, props, False)[0])
-
-        total = measure(text)
-        tried: set[str] = set()
-        widths = [room, *(max(total / n * 1.08, 1.0) for n in range(2, MAX_LINES + 2))]
-        for width in widths:
-            wrapped = text if width == room and total <= room else wrap_title(text, width, measure)
-            if wrapped in tried:
-                continue
-            tried.add(wrapped)
-            lab.set_text(wrapped)
-            fig.canvas.draw()
-            score = _score(fig, rend, ax, lab, page)
-            if best is None or score < best[0] - 0.5:
-                best = (score, scale, wrapped)
-            if score == 0:
-                break
-        if best is not None and best[0] == 0:
+    score, text = _try(fig, rend, ax, role, lab, page, 1.0)
+    lab.set_text(text)
+    for _ in range(3):  # give room: the plot's edge moves in by what is still in the way
+        if score == 0 or not _single_frame(fig, rend):
             break
-    if best is not None:  # the clearest try: the first of equals, the largest and plainest
-        lab.set_fontsize(size0 * best[1])
+        if not _give_room(fig, rend, _side(ax, role, lab), score + 2.0):
+            break
+        fig.canvas.draw()
+        score, text = _try(fig, rend, ax, role, lab, page, 1.0)
+        lab.set_text(text)
+    if score > 0 and not sized:
+        best = (score, 1.0, text)
+        for scale in SCALES[1:]:
+            sc, tx = _try(fig, rend, ax, role, lab, page, scale)
+            if sc < best[0] - 0.5:
+                best = (sc, scale, tx)
+            if sc == 0:
+                break
+        lab.set_fontsize(float(lab._qz_size0) * best[1])  # type: ignore[attr-defined]
         lab.set_text(best[2])
+    else:
+        lab.set_fontsize(float(lab._qz_size0))  # type: ignore[attr-defined]
     return True
 
 
