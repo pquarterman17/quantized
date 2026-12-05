@@ -11,6 +11,7 @@ import { openOriginFigure } from "../components/Library/libraryOpen";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
 import { mainWindow } from "./windowDefaults";
+import { pageOpened } from "../test/pageOpened";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 beforeAll(async () => { await loadOriginApplyLibs(); });
@@ -75,9 +76,10 @@ describe("applyOriginFigure: a violin page that plots a text column", () => {
     expect(stage.data.values.map((r) => r[0])).toEqual([1, 1, 1, 2, 2, 3, NaN]);
     expect(s.plotWindows).toHaveLength(1);
   });
-  it("a Library open (the double-click path) makes exactly one new window and opens the Stat Stage", () => {
+  it("a Library open (the double-click path) makes exactly one new window and opens the Stat Stage", async () => {
     const before = useApp.getState().plotWindows.length;
     openOriginFigure("three");
+    await pageOpened();
     const s = useApp.getState();
     expect(s.plotWindows).toHaveLength(before + 1); // the focused window holds other data: exactly one new window
     expect(s.statMode).toBe(true);
