@@ -13,7 +13,7 @@ draws the same axis in both places:
   and ``statMarks.test.ts`` hold them together.
 * :func:`nested_tiers` -- a NESTED axis (every label ``A = a / B = b``) split
   into its inner tick labels and the runs of equal outer levels.
-* :func:`style_category_axis` -- applies rotation (0 / 45 / 90), wrapping, and
+* :func:`style_category_axis` -- applies rotation (any angle from -90 to 90), wrapping, and
   the two-tier nested layout: inner labels at the ticks, each outer level
   centred once under its run on a second tier, and a separator between runs.
   With every option off it touches nothing -- byte-identical output.
@@ -201,7 +201,7 @@ def _axis_metrics(ax: Any, n_slots: int) -> tuple[Callable[[str], float], float,
 
 
 def _label_depth_pt(
-    labels: Sequence[str], rotation: int, fontsize: float, measure: Callable[[str], float],
+    labels: Sequence[str], rotation: float, fontsize: float, measure: Callable[[str], float],
 ) -> float:
     """How far below the axis line the (possibly wrapped / rotated) tick
     labels reach, in points -- where the outer tier starts. The widest line
@@ -213,7 +213,7 @@ def _label_depth_pt(
     if rotation == 0:
         return pad + max(len(ls) for ls in lines) * fontsize * 1.25
     longest = max(measure(line) for ls in lines for line in ls)
-    theta = math.radians(rotation)
+    theta = math.radians(abs(rotation))
     tall = max(len(ls) for ls in lines) * fontsize * 1.25
     return pad + longest * math.sin(theta) + tall * math.cos(theta)
 
@@ -223,7 +223,7 @@ def style_category_axis(
     ticks: Sequence[float],
     labels: Sequence[str],
     *,
-    rotation: int = 0,
+    rotation: float = 0,
     wrap: int | None = None,
     tiered: bool = False,
     tiers: Sequence[Sequence[str]] | None = None,
@@ -266,8 +266,9 @@ def style_category_axis(
     of ``raw_labels``/``labels`` fed it: never before wrapping, so wrapping
     always sees the true character count. Omitted (``None``) falls back to
     ``labels`` for the wrap too, byte-identical to before this fix."""
-    if rotation not in LABEL_ROTATIONS:
-        raise ValueError(f"label rotation must be one of {LABEL_ROTATIONS}")
+    angle_ok = isinstance(rotation, int | float) and math.isfinite(rotation)
+    if not (angle_ok and -90 <= rotation <= 90):
+        raise ValueError("label rotation must be an angle from -90 to 90 degrees")
     if fit not in _FITS:
         raise ValueError(f"label fit must be one of {_FITS}")
     raw = [str(s) for s in raw_labels] if raw_labels is not None else [str(s) for s in labels]
@@ -319,8 +320,10 @@ def style_category_axis(
     if rotation:
         for text in ax.get_xticklabels():
             text.set_rotation(rotation)
-            text.set_horizontalalignment("right" if rotation == 45 else "center")
-            text.set_rotation_mode("anchor" if rotation == 45 else "default")
+            turned = abs(rotation) != 90  # other angles end on the tick; 90 is centred under it
+            end = "right" if rotation > 0 else "left"
+            text.set_horizontalalignment(end if turned else "center")
+            text.set_rotation_mode("anchor" if turned else "default")
     if tiers_result is None:
         return None
     runs = tiers_result[1]

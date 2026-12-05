@@ -120,7 +120,9 @@ def box_stats(
         raise ValueError("box_stats needs at least one finite value")
     if rule is not None:
         r = check_rule(rule)
-        q1, med, q3 = (percentile(v, p, r["quantile"]) for p in (25, 50, 75))
+        q1, med, q3 = (
+            percentile(v, p, r["quantile"]) for p in (r["box_lo"], 50, r["box_hi"])
+        )
     else:
         r = None
         q1, med, q3 = (float(x) for x in np.percentile(v, [25, 50, 75]))

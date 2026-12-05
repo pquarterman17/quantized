@@ -7,6 +7,7 @@
 // `calc/figure_qq.qq_geometry`, pinned by `tests/fixtures/wire/stat_qq.json`).
 
 import { qqLevelRefusal } from "./statOptionRules";
+import { cleanQQStats, type QQStatRow } from "./statQQBox";
 
 export type QQLine = "ls" | "quartile" | "moment";
 export type QQBandMethod = "order" | "wald";
@@ -16,6 +17,8 @@ export interface QQOpts {
   /** Absent = least squares. */
   line?: "quartile" | "moment";
   band?: { method: QQBandMethod; level: number };
+  /** The statistics box (`lib/statQQBox`): which rows, in the canonical order; absent = no box. */
+  stats?: QQStatRow[];
 }
 
 export const QQ_LINE_LABELS: Record<QQLine, string> = { ls: "least squares", quartile: "quartile (Q1-Q3)", moment: "mean and SD" };
@@ -33,6 +36,8 @@ export function cleanQQOpts(v: unknown): QQOpts | undefined {
   if (b && (b.method === "order" || b.method === "wald") && typeof b.level === "number" && qqLevelRefusal(b.level) === null) {
     out.band = { method: b.method, level: b.level };
   }
+  const stats = cleanQQStats(o.stats);
+  if (stats) out.stats = stats;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -88,6 +93,7 @@ export function qqExportFields(o: QQOpts | undefined, dist: string, valueLabel: 
       orientation: data ? ("data" as const) : ("theory" as const),
       line: o?.line ?? ("ls" as const),
       ...(o?.band ? { band: o.band.method, level: o.band.level } : {}),
+      ...(o?.stats ? { stats: o.stats } : {}),
     },
     x_label: data ? sample : theory,
     y_label: data ? theory : sample,

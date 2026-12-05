@@ -84,7 +84,7 @@ class CategoryAxisStyle(BaseModel):
     -- a faceted request's per-panel pairs ride ``StatplotFacet.tiers``
     instead (a nested axis's pairs are per-panel data)."""
 
-    rotation: Literal[0, 45, 90] = 0
+    rotation: float = Field(default=0, ge=-90, le=90, allow_inf_nan=False)  # degrees, ccw
     wrap: int | None = Field(default=None, ge=4, le=60)
     tiered: bool = False
     tiers: list[tuple[str, str]] | None = None

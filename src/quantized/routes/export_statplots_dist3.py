@@ -155,6 +155,8 @@ class QQOptions(BaseModel):
     line: Literal["ls", "quartile", "moment"] = "ls"
     band: Literal["order", "wald"] | None = None
     level: float = Field(default=0.95, allow_inf_nan=False)
+    # the statistics box (``calc.figure_qq_stats``): which rows; empty = no box
+    stats: list[Literal["mean", "sd", "n", "ad", "p"]] = Field(default_factory=list, max_length=5)
 
 
 class StackOptions(HistOptionFields):
