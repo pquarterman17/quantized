@@ -12,7 +12,7 @@ import { CELL_FORMULAS_KEY } from "./rowSidecars";
 import { type CellFormulas, scanRefs, sheetPrefix } from "./cellFormulaRefs";
 import type { Dataset } from "./types";
 
-const formulasOf = (d: Dataset): CellFormulas | undefined => d.data.metadata?.[CELL_FORMULAS_KEY] as CellFormulas | undefined;
+const formulasOf = (d: Dataset): CellFormulas | undefined => d.data?.metadata?.[CELL_FORMULAS_KEY] as CellFormulas | undefined;
 
 /** Does any cell formula of any worksheet read the sheet name `name`? */
 export function nameIsRead(datasets: readonly Dataset[], name: string): boolean {
