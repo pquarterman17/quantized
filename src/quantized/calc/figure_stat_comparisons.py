@@ -57,7 +57,11 @@ def _finite(v: Any, what: str) -> float:
 def _look(comparisons: dict[str, Any]) -> dict[str, Any]:
     """The text and line kwargs of the payload's ``look`` (empty = the plain look: the
     ``small`` font, black, 1 pt). ``size`` is in points, as the screen's popup reads it."""
-    look = comparisons.get("look") or {}
+    return _look_of(comparisons.get("look"))
+
+
+def _look_of(look: dict[str, Any] | None) -> dict[str, Any]:
+    look = look or {}
     text: dict[str, Any] = {"fontsize": "small", "color": look.get("color") or "black"}
     if look.get("size") is not None:
         text["fontsize"] = float(look["size"])
@@ -92,12 +96,15 @@ def draw_comparisons(
     tick = _finite(comparisons.get("tick", 0.0), "tick")
     kw = _look(comparisons)
     for b in brackets:
+        # a bracket placed by hand carries its own tip length and its own resolved look
+        bk = _look_of(b["look"]) if b.get("look") else kw
+        bt = _finite(b["tick"], "bracket tick") if b.get("tick") is not None else tick
         x1, x2 = _slot(positions, b["a"], "bracket"), _slot(positions, b["b"], "bracket")
         y = _finite(b["y"], "bracket y")
         ax.plot(
             [x1, x1, x2, x2],
-            [y - tick, y, y, y - tick],
-            **kw["line"],
+            [y - bt, y, y, y - bt],
+            **bk["line"],
             solid_joinstyle="miter",
             zorder=6,
             gid="significance-bracket",
@@ -109,7 +116,7 @@ def draw_comparisons(
             textcoords="offset points",
             ha="center",
             va="bottom",
-            **kw["text"],
+            **bk["text"],
             annotation_clip=False,
             zorder=6,
             gid="significance-label",

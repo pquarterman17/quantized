@@ -8,7 +8,7 @@ import { FIGURE_MARK_ID, FIGURE_NOTE_ID, noteConvRaw, pinAt, pinShift, placeOnAx
 import { STAR_TEXT } from "../../lib/statPageMarks";
 import type { Annotation, Shape } from "../../lib/types";
 import { useApp } from "../../store/useApp";
-import ContextMenu from "../overlays/ContextMenuLazy";
+import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { loadObjectMenus } from "./objectMenusLoader";
 import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
@@ -26,6 +26,8 @@ interface Props {
   onObjectTouched: () => void;
   /** A page panel's own objects: drawn where the page put them, not editable, no menu. Absent = the window's (the store's). */
   fixed?: { annotations: readonly Annotation[]; shapes: readonly Shape[] };
+  /** Entries a right-click on the empty plot adds to its menu (the significance-bracket tool's, on a group). */
+  extraMenuItems?: (clientX: number, clientY: number) => ContextMenuItem[];
 }
 
 const lookWith = (look: Annotation["look"] | Shape["look"], pin: string) => ({ ...look, pin });
@@ -45,7 +47,7 @@ function adoptable(o: { id: string; anchor?: string; look?: { pin?: string } }, 
   return o.id.startsWith(prefix) && o.anchor !== "page" && !o.look?.pin;
 }
 
-export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectTouched, fixed }: Props) {
+export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectTouched, fixed, extraMenuItems }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const storeNotes = useApp((s) => s.annotations);
   const storeShapes = useApp((s) => s.shapes);
@@ -214,7 +216,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
         <ContextMenu
           x={here.x}
           y={here.y}
-          items={[{ label: "Add note here…", run: addHere }]}
+          items={[{ label: "Add note here…", run: addHere }, ...(extraMenuItems?.(here.x, here.y) ?? [])]}
           help={{ label: "annotations", query: "text box" }}
           onClose={() => setHere(null)}
         />
