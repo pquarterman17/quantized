@@ -118,6 +118,11 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     // an armed Insert tool: the gesture lands on the slot under its first point, stored in the even layout's units like "Add note here"
     const commit = (kind: DrawShapeKind, x1: number, y1: number, x2: number, y2: number, extra?: Parameters<typeof commitDrawn>[5]) => {
       touched.current();
+      // a gesture starts inside the plot (over the axes, the captions and the titles nothing is drawn); the far end stays inside it too
+      const r = frame.rect;
+      if (frame.xPx(x1) < r.x || frame.xPx(x1) > r.x + r.w || frame.yPx(y1) < r.y || frame.yPx(y1) > r.y + r.h) return;
+      const [cx, cy] = [(px: number) => Math.min(r.x + r.w, Math.max(r.x, px)), (py: number) => Math.min(r.y + r.h, Math.max(r.y, py))];
+      if (kind !== "textbox" && !extra?.pts) { x2 = frame.xVal(cx(frame.xPx(x2))); y2 = frame.yVal(cy(frame.yPx(y2))); }
       const pin = keys ? pinAt(x1, keys, frame.xs) : undefined;
       const by = pin && keys ? pinShift({ id: "", anchor: "data", look: { pin } }, keys, frame.xs) ?? 0 : 0;
       const q = unshiftAll({ x1, x2, ...(extra?.x3 !== undefined ? { x3: extra.x3 } : {}), ...(extra?.pts ? { pts: extra.pts } : {}) }, by);

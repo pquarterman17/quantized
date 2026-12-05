@@ -69,6 +69,12 @@ describe("drawing on a statistics plot", () => {
     expect(useApp.getState().shapes).toHaveLength(0); // one gesture, one step
   });
 
+  it("draws nothing from a press over the axes or the captions (outside the plot)", async () => {
+    const host = await armed("line");
+    drag(host, [5, 5], [200, 150]); // the corner of the host: the margin, not the plot
+    expect(useApp.getState().shapes).toHaveLength(0);
+  });
+
   it("a drag that starts over the first slot pins to it", async () => {
     const host = await armed("line");
     drag(host, [130, 150], [260, 150]);
