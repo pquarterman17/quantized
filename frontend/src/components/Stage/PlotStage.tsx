@@ -49,7 +49,7 @@ import { usePlotStageActions } from "./usePlotStageActions";
 import { shapeToolBlock, useShapeDraw } from "./useShapeDraw";
 import { useShapeEdit } from "./useShapeEdit";
 import { useStageContextMenu } from "./useStageContextMenu";
-import { useStageMultiY } from "./useMultiY";
+import { useStageMultiY } from "./useMultiY"; import { useTopPlan } from "./useTopAff";
 export type PlotStageProps = { activeDataset?: Dataset | null; rowSelection?: { datasetId: string; rows: number[] } | null; onRowsSelected?: (rows: number[]) => void };
 export default function PlotStage({ activeDataset, rowSelection, onRowsSelected }: PlotStageProps = {}) {
   const liveActive = useActiveDataset(), focusedDocument = useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document);
@@ -113,7 +113,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   // MAIN #27: pointer-mode shape select/move/reshape/menu bridge + the
   // drag-to-draw-a-new-shape mode bridge.
   const { bridge: shapeEdit, menu: shapeMenu, closeMenu: closeShapeMenu } = useShapeEdit(tool);
-  const { shapeDraw } = useShapeDraw(() => shapeToolBlock(!!plots2 && !!active, polarMode && !!active, statMode && !!active, multiPanelShowing(composition, stackMode, plotted.length)));
+  const { shapeDraw } = useShapeDraw((kind) => shapeToolBlock(!!plots2 && !!active, polarMode && !!active, statMode && !!active && useApp.getState().statPicks, multiPanelShowing(composition, stackMode, plotted.length), kind));
   const integral = useApp((s) => s.integral);
   const fwhmResult = useApp((s) => s.fwhmResult);
   const setIntegral = useApp((s) => s.setIntegral);
@@ -159,7 +159,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     errorBars,
     errorSpans,
     colorByColumns,
-    hidden,
+    hidden, topLeftOut,
   } = usePlotPayload({
     active,
     yScale,
@@ -190,7 +190,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     defaultTrace,
     // P3.4 zoom-refetch residual: the committed X window; a zoom/pan on a server-decimated
     // payload triggers a windowed re-fetch (see usePlotPayload's own doc).
-    xLim,
+    xLim, topPlan: useTopPlan(),
   });
   const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });
   useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys });
@@ -370,7 +370,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
       />
 
       <PlotStageOverlays
-        displayPayload={displayPayload} plotRef={plotRef}
+        displayPayload={displayPayload} plotRef={plotRef} topLeftOut={topLeftOut}
         active={active}
         tool={tool}
         insetMode={insetMode}

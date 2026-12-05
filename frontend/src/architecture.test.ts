@@ -3874,6 +3874,9 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     "/lib/quickFigureMapping.ts",
     "/lib/quickFigureSeriesX.ts",
     "/store/plotRecipeApplyLazy.ts",
+    // SLICE 40: the load / Remove all bodies (a part of the same seam).
+    "/store/workspaceHydrationRun.ts",
+    "/store/reportsFigureDocsRun.ts",
   ];
 
   /** The eager chunk's module set, computed the way Rollup computes it: walk
@@ -3971,6 +3974,10 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     "/components/workshops/recipemanager/recipeManagerActions.ts",
     // The Quick Plot template apply (a seam body) reads the Quick Figure create result.
     "/store/miscActionsRun.ts",
+    // SLICE 40: Open, the autosave restore and Remove all read what loadWorkspace / clearAll leave on the next line.
+    "/lib/openWorkspaceReplace.ts",
+    "/lib/autosaveRestoreApply.ts",
+    "/commands/fileCommandsLazy.ts",
   ];
   const MISC_ACTIONS_READERS = [
     "/components/overlays/SeparateWorksheetsDialog.tsx",

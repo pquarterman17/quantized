@@ -79,7 +79,11 @@
             1.5,
             2
           ],
-          "grid": true
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -234,7 +238,11 @@
             8,
             9
           ],
-          "grid": false
+          "grid": false,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",
@@ -316,7 +324,11 @@
             0.8,
             1
           ],
-          "grid": true
+          "grid": true,
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          }
         },
         "fmt": "svg",
         "style": "default",

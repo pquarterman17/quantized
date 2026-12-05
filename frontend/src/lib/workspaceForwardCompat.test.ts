@@ -47,6 +47,7 @@ import {
 } from "./workspaceForwardCompat";
 import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
+import { POLAR_RADIANS } from "./workspaceValueGates";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
 const VIEWPORT = { width: 1600, height: 900 };
@@ -106,6 +107,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PointLabels.avoid": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5, avoid: { leaderDistance: 2, leaderWidth: 1, leaderDashed: false } }; }),
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
   "PlotView.chart": (ws) => editView(ws, (v) => { v.polarMode = true; v.chart = { kind: "radar", scale: "own" }; }),
+  [POLAR_RADIANS]: (ws) => editView(ws, (v) => { v.polarMode = true; v.polar = { unit: "rad" }; }),
   "Dataset.filter=conditions": (ws) => { dataset(ws, "c").filter = [{ col: 0, kind: "cond", op: "gt", a: 2 }]; },
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
   "SeriesStyle.rows": (ws) => editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], rows: { from: 20, to: 43, every: 2 } } }; }),
@@ -255,6 +257,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   },
   "Map3dView.ext": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "bars3d", ext: { barW: 0.5 } } } }; },
   "Map3dView.kind=bars_vectors": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "vectors3d" } } }; },
+  "SeriesStyle.topX": (ws) => editView(ws, (v) => { v.xFmt = { ...v.xFmt, top: { kind: "linear", factor: 2, own: true } } as View["xFmt"]; v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], topX: true } }; }), // a curve v0.46.0 would draw against the bottom axis
   "AxisFormat.category=ordinals": (ws) => editView(ws, (v) => { v.yFmt = { ...v.yFmt, category: true }; v.yLim = [0, 3]; }), // positions v0.46.0 would draw as values
   "PlotOverlays.groupShapes": (ws) => editView(ws, (v) => { v.overlays = { line: null, smoother: null, ellipse: { level: 0.95, kind: "mean" }, hull: true }; }),
   "Dataset.columnProps": (ws) => { dataset(ws, "c").columnProps = { 0: { comment: "note" } }; },
@@ -266,6 +269,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   // One case per GATED_METADATA_KEYS entry (a key in the list is gated whether or not code writes it yet).
   "Dataset.metadata.__quantized_cell_notes": (ws) => { setMeta(ws, "__quantized_cell_notes", { 0: { 1: "check this" } }); },
   "Dataset.metadata.__quantized_cell_looks": (ws) => { setMeta(ws, "__quantized_cell_looks", { 0: { "*": { fill: "red" } } }); },
+  "Dataset.metadata.__quantized_cell_merges": (ws) => { setMeta(ws, "__quantized_cell_merges", { 0: { 0: "m1", 1: "m1" } }); },
   "Dataset.metadata.__quantized_input_row_range": (ws) => { setMeta(ws, "__quantized_input_row_range", [{ datasetId: "c", from: 20, to: 43, rows: 48 }]); },
   // OG20: a saved snapshot result's recorded window (envelope `parameters.rowRange`).
   "AnalysisResult.parameters.rowRange": (ws) => {
@@ -624,7 +628,7 @@ describe("forward compatibility with v0.34.0", () => {
   });
 
   it("the metadata-key gate: every key is v9, empty or absent is not, a not-gated sidecar stays v4", () => {
-    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range", "__quantized_cell_looks"]); // pinned: a new key is a deliberate edit (and a case above)
+    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range", "__quantized_cell_looks", "__quantized_cell_merges"]); // pinned: a new key is a deliberate edit (and a case above)
     for (const k of GATED_METADATA_KEYS) {
       const has = (v: unknown, where: "data" | "raw" = "data"): string[] => {
         const ws = load();
@@ -728,7 +732,7 @@ describe("forward compatibility with v0.34.0", () => {
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
       fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
-      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, // wave 53 (curve offsets)
+      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, topX: true, // wave 53 (curve offsets); topX gates only with a top axis that takes curves (TOP_X_CURVES)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -883,6 +887,19 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Workspace.resultsLog",
       "Workspace.windowPages",
     ]);
+  });
+
+  it("AxisFormat.top.step, .digits and .color are NESTED safe-drops: written, read back, and the file keeps the version a plain top axis has", () => {
+    const withTop = (top: Record<string, unknown>): string => {
+      const ws = load();
+      editView(ws, (v) => { v.xFmt = { ...v.xFmt, top } as unknown as View["xFmt"]; });
+      return serializeWorkspace(ws);
+    };
+    const plain = withTop({ kind: "linear", factor: 2 });
+    const styled = withTop({ kind: "linear", factor: 2, step: 5, digits: 1, color: "#cc0000" });
+    expect(version(styled)).toBe(version(plain));
+    const back = parseWorkspace(styled, VIEWPORT);
+    expect((plotWindow(back).view.xFmt as { top?: unknown }).top).toEqual({ kind: "linear", factor: 2, step: 5, digits: 1, color: "#cc0000" });
   });
 
   it("ColumnProps.width and the new number formats are NESTED safe-drops: written, and they do not gate the file", () => {

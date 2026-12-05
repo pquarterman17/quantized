@@ -10162,6 +10162,18 @@
             "title": "Align Labels",
             "type": "boolean"
           },
+          "background": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
           "col_gap": {
             "anyOf": [
               {
@@ -18067,13 +18079,14 @@
           "bg": {
             "anyOf": [
               {
-                "pattern": "^#[0-9a-fA-F]{6}$",
+                "pattern": "^(#[0-9a-fA-F]{6}|axes)$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "A #rrggbb colour, or `axes`: the plot's own background.",
             "title": "Bg"
           },
           "bg_alpha": {
@@ -19405,6 +19418,16 @@
               }
             ]
           },
+          "frame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanelFrameSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "hide_x": {
             "default": false,
             "title": "Hide X",
@@ -19660,6 +19683,32 @@
           "x"
         ],
         "title": "PairedOrOneSampleRequest",
+        "type": "object"
+      },
+      "PanelFrameSpec": {
+        "description": "A frame of its own round a panel's plot area (calc.figure_page_polish.draw_panel_frame).",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "width_pt": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 12.0,
+            "title": "Width Pt",
+            "type": "number"
+          }
+        },
+        "title": "PanelFrameSpec",
         "type": "object"
       },
       "ParetoOptions": {
@@ -22632,6 +22681,17 @@
             "title": "Grid",
             "type": "boolean"
           },
+          "legend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolarLegendSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The legend as the screen draws it; absent = one outside right when there are two curves or more."
+          },
           "polar_map": {
             "anyOf": [
               {
@@ -22738,6 +22798,16 @@
             "title": "Theta Direction",
             "type": "string"
           },
+          "theta_label_unit": {
+            "default": "deg",
+            "description": "Unit of the spoke labels: degrees, or fractions of pi (the caption follows).",
+            "enum": [
+              "deg",
+              "rad"
+            ],
+            "title": "Theta Label Unit",
+            "type": "string"
+          },
           "theta_step_deg": {
             "anyOf": [
               {
@@ -22790,6 +22860,67 @@
           }
         },
         "title": "PolarFigureSpec",
+        "type": "object"
+      },
+      "PolarLegendSpec": {
+        "description": "Where the polar legend stands and its title (the vocabulary of ``overrides.legend``).\nThe font and look ride ``text_fonts.legend``, as for every layout.",
+        "properties": {
+          "anchor": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "loc": {
+            "default": "auto",
+            "description": "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.",
+            "enum": [
+              "auto",
+              "upper right",
+              "upper left",
+              "lower right",
+              "lower left",
+              "axes",
+              "custom"
+            ],
+            "title": "Loc",
+            "type": "string"
+          },
+          "show": {
+            "default": true,
+            "description": "The plot's legend switch.",
+            "title": "Show",
+            "type": "boolean"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bold heading above the rows.",
+            "title": "Title"
+          }
+        },
+        "title": "PolarLegendSpec",
         "type": "object"
       },
       "PolarMapSpec": {
@@ -31763,6 +31894,29 @@
             "title": "Cols",
             "type": "array"
           },
+          "merges": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Merges",
+            "type": "array"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/TableRowLook"
@@ -32466,13 +32620,14 @@
           "bg": {
             "anyOf": [
               {
-                "pattern": "^#[0-9a-fA-F]{6}$",
+                "pattern": "^(#[0-9a-fA-F]{6}|axes)$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "A #rrggbb colour, or `axes`: the plot's own background.",
             "title": "Bg"
           },
           "bg_alpha": {
@@ -33326,6 +33481,31 @@
       "TopAxisSpec": {
         "description": "A top X axis showing a transform of X (``calc.axis_top``).",
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "digits": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digits"
+          },
           "expr": {
             "anyOf": [
               {
@@ -33369,6 +33549,18 @@
               }
             ],
             "title": "Shift"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
           },
           "title": {
             "anyOf": [

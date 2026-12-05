@@ -20,6 +20,13 @@ export const groupShapesOn = (o: Obj): boolean => !!o.centroid || !!o.hull || (i
  *  would draw against the raw values (a numeric column picked as Category, or a text column whose level order is not its codes'):
  *  a wrong picture. So such a file is v11 (`NEW_SINCE_V046RC3`). A Category axis with none of them reads as plain numbers there. */
 export const CATEGORY_ORDINALS = "AxisFormat.category=ordinals";
+/** A curve read on the SECOND X axis (`SeriesStyle.topX` with `AxisFormat.top.own`, lib/topXCurves.ts). v0.46.0 keeps the style key and ignores it, and
+ *  its sanitizer drops `own`, so it would draw the curve against the BOTTOM axis, at positions the top axis labels contradict: a wrong picture.
+ *  So such a file is v11 (`NEW_SINCE_V046RC3`). A top axis with `own` and no flagged curve draws the same there. */
+export const TOP_X_CURVES = "SeriesStyle.topX";
+export const topXCurvesOn = (v: Obj): boolean =>
+  isObj(v.xFmt) && isObj(v.xFmt.top) && v.xFmt.top.own === true && isObj(v.seriesStyles) && Object.values(v.seriesStyles).some((s) => isObj(s) && s.topX === true);
+
 export const categoryOrdinalsOn = (v: Obj): boolean => {
   const on = (f: unknown, lim: unknown, step: unknown): boolean => isObj(f) && f.category === true && (lim != null || step != null || isObj(f.custom));
   const placed = [v.annotations, v.shapes, v.refLines].some((l) => Array.isArray(l) && l.length > 0);
@@ -86,6 +93,12 @@ export const SAVED_ROI_PLAIN_BOX = "RoiDef.rect.space=map";
  *  gate. Gated at v10 (NEW_SINCE_V046). */
 export const STAT_MODE_PARETO = "StatPicks.mode=pareto";
 
+/** A polar plot whose angle column is in RADIANS (`PlotView.polar.unit`, lib/polarOptions.ts). MEASURED by reading v0.46.0's
+ *  `sanitizePlotView` (`git show v0.46.0:frontend/src/lib/plotview.ts`, no `polar` key) and its `PolarStageCore` (`polarToXY(angle[k], ...)`
+ *  reads the column as degrees): it would open the file with every angle 57 times too small, a wrong picture. So such a file is v11
+ *  (`NEW_SINCE_V046RC3`). The label unit alone (`polar.labelUnit`) is a safe drop: v0.46.0 writes the same angles in degrees. */
+export const POLAR_RADIANS = "PolarOptions.unit=rad";
+
 export function checkSavedRois(list: unknown, found: Set<string>): void {
   for (const r of Array.isArray(list) ? list : []) {
     if (!isObj(r)) continue;
@@ -119,6 +132,7 @@ export function checkValueGates(o: Obj, type: string, found: Set<string>): void 
   }
   // A curve's own rows (v11): the styles of a plot view are a map by channel, so the nested key is found from the view.
   if (type === "PlotView" && isObj(o.seriesStyles) && Object.values(o.seriesStyles).some((st) => isObj(st) && isObj(st.rows))) found.add("SeriesStyle.rows");
+  if (type === "PlotView" && isObj(o.polar) && o.polar.unit === "rad") found.add(POLAR_RADIANS);
   if (type === "Dataset" && filterNeedsNewFile(o.filter)) found.add(FILTER_CONDITIONS);
   if (type === "AxisFormat" && o.base !== undefined && o.base !== "e") found.add("AxisFormat.base=2");
   if (type === "StatPicks" && o.mode === "pareto") found.add(STAT_MODE_PARETO);

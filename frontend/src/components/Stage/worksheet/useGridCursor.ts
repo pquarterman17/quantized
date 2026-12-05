@@ -41,6 +41,7 @@ import type { Dataset } from "../../../lib/types";
 import { mirrorEditWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
 import { useApp } from "../../../store/useApp";
 import { growAndSetCell, liveShape, pasteGrowing } from "../../../store/worksheetGrow";
+import { growRangeToMerges } from "../../../lib/cellMerges";
 import { editNoteAt } from "./cellNoteMenu";
 import type { GridCursorProps, GridReveal } from "./GridViewport";
 import { useCellEdit } from "./useCellEdit";
@@ -107,6 +108,8 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
   // The entry row only where display position = row index (no view filter or
   // view sort) and the data is fully loaded and editable.
   const entryRow = !readOnly && !view.filterActive && !view.sort && ds.pending == null;
+  // A merged block (lib/cellMerges.ts) selects as one: a mouse selection grows to cover every block it touches.
+  const grown = (r: CellRange): CellRange => growRangeToMerges(r, data.metadata, order, hidden);
   const cellId = (pos: number, col: number) => `${gridId}-r${pos}-c${col + 1}`;
 
   useEffect(() => setRange(null), [ds.id]);
@@ -323,14 +326,14 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
       if (e.button !== 0) return;
       if (e.shiftKey && range) {
         e.preventDefault(); // no text selection on a shift-click
-        setRange({ anchor: range.anchor, focus: { pos, col } });
-      } else setRange({ anchor: { pos, col }, focus: { pos, col } });
+        setRange(grown({ anchor: range.anchor, focus: { pos, col } }));
+      } else setRange(grown({ anchor: { pos, col }, focus: { pos, col } }));
       if (view.selectedCols.size) view.clearColSelection();
     },
     // A double-click on a locked cell says why, as F2 does (startEdit's refusals).
     onLockedEdit: (pos, col) => startEdit(undefined, { anchor: { pos, col }, focus: { pos, col } }),
     onCellEnter: (pos, col, e) => {
-      if (e.buttons === 1 && range) setRange({ anchor: range.anchor, focus: { pos, col } });
+      if (e.buttons === 1 && range) setRange(grown({ anchor: range.anchor, focus: { pos, col } }));
     },
     // A right-click inside the current range keeps it (so Copy takes the whole
     // block); outside it, the cell is selected first, as in every spreadsheet.
@@ -340,7 +343,7 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
           if (row === undefined) return; // the blank entry row: the row menu handles it
           e.preventDefault();
           e.stopPropagation();
-          if (!range || !inRange(range, pos, col)) setRange({ anchor: { pos, col }, focus: { pos, col } });
+          if (!range || !inRange(range, pos, col)) setRange(grown({ anchor: { pos, col }, focus: { pos, col } }));
           if (view.selectedCols.size) view.clearColSelection();
           hooks.onCellMenu?.(row, e.clientX, e.clientY, col);
         }

@@ -104,6 +104,15 @@ describe("a category slot keeps its notes", () => {
     expect(placeOnAxis([{ ...note(0.3, undefined), anchor: "page" }], keys, shiftNote).drawn).toHaveLength(1);
   });
 
+  it("keeps a note centred on the axis at the middle when a level is hidden or added", () => {
+    const centred = note(2, "0|mid:3"); // centred on the middle of a three-slot axis (x = 2)
+    expect(pinShift(centred, ["a", "b", "c"])).toBe(0);
+    const two = placeOnAxis([centred], ["a", "b"], shiftNote).drawn[0]!;
+    expect(two.x).toBe(1.5); // the middle of 0.5 .. 2.5 is 1.5
+    expect(placeOnAxis([centred], ["a", "b", "c", "d", "e"], shiftNote).drawn[0]!.x).toBe(3); // the middle of 0.5 .. 5.5
+    expect(placeOnAxis([note(0.6, "0|-")], ["a", "b"], shiftNote).drawn[0]!.x).toBe(0.6); // a panel letter stays put
+  });
+
   it("moves a path's points with its slot", () => {
     const path: Shape = { id: "p", kind: "polyline", x1: 1, y1: 2, x2: 3, y2: 4, pts: [[1, 2], [2, 3], [3, 4]] };
     const moved = shiftShape(path, 1);

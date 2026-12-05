@@ -114,6 +114,7 @@ export default function PanelArrangeLayer({ panels, keys, frames, bases, onDone 
   const pickedIndex = picked ? keys.indexOf(picked) : -1;
   return (
     <div data-testid="panel-arrange" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }}>
+      <button type="button" className="qz-btn" style={{ position: "absolute", right: 6, top: 6, pointerEvents: "auto" }} title="Rows and columns with ratios and spans" onClick={() => openFigureDialog({ kind: "panelGrid" })}>Grid…</button>
       {order.map((i) => {
         const rect = drag?.i === i && drag.now ? drag.now.rect : rects[i];
         if (!rect) return null;

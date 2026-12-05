@@ -30,7 +30,7 @@ import {
   type PlotView,
   type PlotWindow,
 } from "./plotview";
-import { sanitizePlotWindows } from "./plotWindows";
+import { sanitizePlotWindows } from "./plotWindowsSanitize";
 
 describe("defaultPlotView", () => {
   it("matches the store's own initial singleton-field values", () => {

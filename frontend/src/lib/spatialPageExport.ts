@@ -55,6 +55,8 @@ import { exportErrorSpans, withSeriesLegends } from "./figureSpecSeries";
 import { annotationSizePt, compactOverrides, gateY2Overrides, type FigureOverrides } from "./figureOverrides";
 import { spatialGridSize, spatialPlottedChannels, type SpatialPanel } from "./multipanel";
 import { pageValidRects, suppressedXIndices } from "./panelLayout";
+import { lookKeys } from "./legendLookWire";
+import { readLegendLook } from "./legendLookRead";
 import { originTextWire, withOriginSized, type OriginPageRef } from "./originPageScale";
 import { withPageGreyscale } from "./pageGreyscale";
 import { pageSizeInches } from "./pageGeometry";
@@ -65,6 +67,7 @@ import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type Defa
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import type { FigurePageSpec, PagePanelSpec } from "./api";
 import type { FigureSpec, StatplotFigureSpec } from "./api/figures";
+import { FRAME_PT } from "./panelFrame";
 import { statPanelKey } from "./statPanelExport";
 import { withUnit } from "./unitDisplay";
 
@@ -106,10 +109,23 @@ export interface SpatialPageAppearance {
    *  reference the backend scales by. Absent = every size as before (a plot that is not Origin's, or a page without a
    *  proven size). */
   originRef?: OriginPageRef | null;
+  /** The page's background colour (`PageSetup.background`); absent = none. */
+  pageBackground?: string;
   /** The request body of each statistics panel (`lib/statPanelExport`), by panel key: such a panel is sent as `stat`, not as a figure. */
   statSpecs?: ReadonlyMap<string, StatplotFigureSpec>;
+  /** The page's own legend look (`PlotView.legendLook`): its frame and background are the panels' legends' where it sets them. */
+  legendLook?: unknown;
   /** A page label's own size and colour (`figure.page_notes[index]`), for a page that has an `originRef`. */
   pageNote?: (figureId: string, index: number) => { font?: number; color?: string } | undefined;
+}
+
+/** The look of a panel legend's box on the page: the page's own frame and background where it sets them, else the plot's background
+ *  (`"axes"`, the face of the panel's axes) at the screen legend's opacity (the glass, 0.82) and no border. */
+function legendFace(look: unknown): Record<string, unknown> {
+  const own = readLegendLook(look);
+  const keys = own ? lookKeys(own) : {};
+  const pick = (k: string) => (keys[k] !== undefined ? { [k]: keys[k] } : {});
+  return { bg: "axes", bg_alpha: 0.82, frame_width: 0, ...pick("bg"), ...pick("bg_alpha"), ...pick("frame_color"), ...pick("frame_width") };
 }
 
 function panelOverrides(
@@ -286,6 +302,8 @@ function spatialPanelFigure(
         ) ?? null,
         legends,
       ) ?? undefined,
+    // a panel's legend sits on a background, so a row over a curve of its own colour stays readable (`legendFace`)
+    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: legendFace(appearance?.legendLook) } } : {}),
     // The bars the cell canvas draws (`spatialPanelFetch`): Origin's
     // asymmetric / X spans and the symmetric `errKeys` whiskers.
     ...(errors.length ? { error_spans: exportErrorSpans(dataset, plotted, errors) } : {}),
@@ -350,6 +368,7 @@ export function buildSpatialPageRequest(
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
       ...(sharedX.has(i) ? { hide_x: true } : {}),
+      ...(p.frame ? { frame: { ...(p.frame.color ? { color: p.frame.color } : {}), width_pt: p.frame.width ?? FRAME_PT } } : {}),
       ...(p.pageLabels?.length
         ? {
             page_labels: p.pageLabels.map(({ text, u, v, figureId, index }) => {
@@ -364,6 +383,7 @@ export function buildSpatialPageRequest(
   const { rows, cols } = spatialGridSize(panels);
   const { width_in, height_in } = pageSizeInches(pageSetup);
   const spec: FigurePageSpec = {
+    ...(appearance?.pageBackground ? { background: appearance.pageBackground } : {}),
     rows,
     cols,
     panels: panelSpecs,

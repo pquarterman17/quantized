@@ -6,6 +6,8 @@
 //
 // The rules (soak-fix reviews 2 to 4) are documented in that module's header.
 
+// Slice 40: the restore reads the loaded layout right after loadWorkspace, so the bodies must be in first.
+import "../store/moreActionsReady";
 import { reportAutosaveHealth } from "../store/autosaveStatus";
 import { useRecentProjects } from "../store/recentProjects";
 import { useRecoveryChoice } from "../store/recoveryChoice";
