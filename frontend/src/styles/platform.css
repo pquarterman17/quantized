@@ -45,6 +45,7 @@
   background: var(--surface-1);
   backdrop-filter: none;
 }
+[data-dialog-footer]:empty { display: none !important; }
 .qz-dialog h2 {
   margin: 0 0 var(--pad);
   font-size: var(--font-size);
