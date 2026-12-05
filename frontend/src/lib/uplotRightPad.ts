@@ -66,9 +66,9 @@ export const xTickSpace =
   (px: number, auto: boolean) =>
   (u: uPlot, _i: number, lo: number, hi: number, dim: number): number => {
     const prev = (u.axes[0] as { _values?: (string | null)[] | null })._values;
-    // A date label is never shorter than ~12 characters: with none drawn yet (the first size pass of a new plot, which
-    // does not always get a second one) the date axis would take uPlot's 50 px and print its labels over each other.
-    let n = prev || auto ? 0 : 12;
-    for (const v of prev ?? []) n = Math.max(n, v?.length ?? 0);
+    // A date label counts as ten characters at least, whatever is drawn: the labels of a whole-day axis and of a clock axis
+    // differ in width, and a spacing that followed them would flip between the two at every draw.
+    let n = auto ? 0 : 10;
+    for (const v of prev ?? []) n = Math.max(n, v?.replace(/^[\d-]{10} (?=\d\d:)/, "").length ?? 0); // the date once above a clock reads as one more line, not width
     return Math.max(Math.ceil((n + 2) * px * 0.6), auto ? autoSpace(lo, hi, dim, px, 3, 2) : 50);
   };

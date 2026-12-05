@@ -4,12 +4,12 @@
 
 import type uPlot from "uplot";
 
-import { fitDateLabels } from "./dateLabelFit";
+import { type DateMode, fitDateLabels } from "./dateLabelFit";
 
 type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) => unknown>;
 
 /** `axis` with its labels fitted. `auto`: the labels are the automatic ones (a shorter form is allowed). */
-export function fitDateAxis(axis: uPlot.Axis, vertical: boolean, auto: boolean): void {
+export function fitDateAxis(axis: uPlot.Axis, vertical: boolean, auto: boolean, mode: DateMode): void {
   const inner = axis.values;
   if (typeof inner !== "function") return;
   const values = inner as ValuesFn;
@@ -28,6 +28,7 @@ export function fitDateAxis(axis: uPlot.Axis, vertical: boolean, auto: boolean):
       ticks: splits.map((v) => (v == null ? NaN : v)),
       full: full.map((l) => (l == null ? null : String(l))),
       auto,
+      mode,
       size,
       pos: (t) => u.valToPos(t, key, true),
       gap: ctx.measureText("0").width,

@@ -15,37 +15,34 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+
+from quantized.calc.date_tick_text import date_tick_texts, iso
 
 __all__ = ["fit_date_labels", "short_date_labels"]
 
-_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _STEPS = (2, 5, 10, 20, 50, 100, 200, 500, 1000)
 
 
 def short_date_labels(ticks: Sequence[float]) -> list[str] | None:
-    """The shorter form of ``ticks`` (axis order) when every one is at a whole day, else None."""
-    try:
-        d = [datetime.fromtimestamp(t, tz=UTC) for t in ticks]
-    except (OSError, OverflowError, ValueError):
+    """The shorter form of ``ticks`` (axis order) when every one is at a whole day, else None: the
+    year only on the first label and where it changes."""
+    s = [iso(t) for t in ticks]
+    if not s or any(x is None or t % 86_400 for x, t in zip(s, ticks, strict=True)):
         return None
-    if not d or any(x.hour or x.minute or x.second or x.microsecond for x in d):
-        return None
-    years = all(x.month == 1 and x.day == 1 for x in d)
-    months = all(x.day == 1 for x in d)
+    stamps = [x or "" for x in s]
+    years = all(x[5:10] == "01-01" for x in stamps)
+    months = all(x[8:10] == "01" for x in stamps)
     out: list[str] = []
-    before = -1
-    for x in d:
-        show = x.year != before
-        before = x.year
-        mon = _MONTHS[x.month - 1]
+    before = ""
+    for x in stamps:
+        show = x[:4] != before
+        before = x[:4]
         if years:
-            out.append(str(x.year))
+            out.append(x[:4])
         elif months:
-            out.append(f"{mon} {x.year}" if show else mon)
+            out.append(x[:7] if show else x[5:7])
         else:
-            day = f"{mon} {x.day:02d}"
-            out.append(f"{day}, {x.year}" if show else day)
+            out.append(x[:10] if show else x[5:10])
     return out
 
 
@@ -56,6 +53,7 @@ def fit_date_labels(
     size: Callable[[str], float],
     pos: Callable[[float], float],
     gap: float,
+    mode: str = "datetime",
 ) -> list[str | None]:
     """The labels of ``ticks`` (module docstring); ``size``: a label's extent along the axis."""
     order = sorted(
@@ -92,7 +90,12 @@ def fit_date_labels(
             return with_short
     for step in _STEPS:
         shown = [k for k in all_k if k % step == 0]
-        sub = short_date_labels([order[k][0] for k in shown]) if auto else None
+        left = [order[k][0] for k in shown]
+        sub = (
+            (short_date_labels(left) or [x or "" for x in date_tick_texts(left, mode)])
+            if auto
+            else None
+        )
 
         def text(k: int, shown: list[int] = shown, sub: list[str] | None = sub) -> str | None:
             return sub[shown.index(k)] if sub is not None else full[order[k][1]]

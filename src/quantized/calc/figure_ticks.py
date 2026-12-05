@@ -33,8 +33,7 @@ matplotlib recomputing ticks between attachment and draw.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
-from datetime import UTC, datetime
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from matplotlib.ticker import AutoLocator, Formatter, MultipleLocator
@@ -43,6 +42,7 @@ from quantized.calc.axis_categories import CATEGORY_MODE
 from quantized.calc.axis_extras import apply_axis_extras
 from quantized.calc.clock_ticks import CLOCK_MODE, ClockLocator, clock_label
 from quantized.calc.date_label_axis import fitted_labels
+from quantized.calc.date_tick_text import date_tick_texts
 from quantized.calc.date_ticks import DateLocator
 from quantized.calc.figure_category_ticks import CategoryFormatter, apply_category_axis
 from quantized.calc.figure_tick_hint import HintLocator
@@ -164,38 +164,6 @@ def _format_eng(v: float, digits: int, incr: float) -> str:
     return _strip_neg_zero(f"{sign}{m_str}e{exp_str}")
 
 
-_SECONDS_PER_DAY = 86_400
-_SECONDS_PER_MINUTE = 60
-
-
-def _date_tick_pattern(mode: str, incr: float) -> str:
-    """Pick the ``strftime`` resolution from the ACTUAL tick spacing, so a
-    date axis obeys the same "two different ticks can never share a label"
-    guarantee the numeric modes get by flooring ``digits`` at the increment.
-
-    Mirrors the frontend's ``dateTickFormatter`` decision table exactly (the
-    two engines must agree, or an exported figure's date ticks read
-    differently from the interactive plot they were composed in). A fixed
-    template broke it both ways: ``date`` over an hourly span repeated one
-    label, and ``time`` over a multi-day span showed a wall clock that
-    silently jumped between days.
-    """
-    step = incr if math.isfinite(incr) and incr > 0 else 0.0
-    want_date = mode != "time" or step >= _SECONDS_PER_DAY
-    want_clock = mode != "date" or 0 < step < _SECONDS_PER_DAY
-    want_seconds = want_clock and (
-        (step == 0 or step < _SECONDS_PER_MINUTE)
-        if mode == "time"
-        else 0 < step < _SECONDS_PER_MINUTE
-    )
-    parts = []
-    if want_date:
-        parts.append("%Y-%m-%d")
-    if want_clock:
-        parts.append("%H:%M:%S" if want_seconds else "%H:%M")
-    return " ".join(parts) if parts else "%Y-%m-%d"
-
-
 class _AxisTickFormatter(Formatter):
     """A ``matplotlib.ticker.Formatter`` for one non-``auto`` ``AxisFormat``
     mode. See the module doc for why this is a ``Formatter`` subclass
@@ -256,10 +224,24 @@ class _AxisTickFormatter(Formatter):
             return None
         key = (locs, tuple(axis.get_view_interval()), tuple(axes.bbox.bounds), axes.figure.dpi)
         if self._fit_key != key:
-            full = [self._label(x, locs) if math.isfinite(x) else "" for x in locs]
+            if self.time_pattern is None:  # the automatic text of the ticks in view
+                lo, hi = sorted(float(v) for v in axis.get_view_interval())
+                shown = [x for x in locs if math.isfinite(x) and lo <= x <= hi]
+                text = dict(zip(shown, date_tick_texts(shown, self.mode), strict=True))
+                full = [text.get(x) or "" for x in locs]
+            else:
+                full = [self._label(x, locs) if math.isfinite(x) else "" for x in locs]
             self._fit_key = key
-            self._fit = fitted_labels(self.axis, locs, full, auto=self.time_pattern is None)
+            self._fit = fitted_labels(
+                self.axis, locs, full, auto=self.time_pattern is None, mode=self.mode
+            )
         return self._fit
+
+    def texts(self, ticks: Sequence[float]) -> list[str | None]:
+        """The labels of ``ticks`` as one axis' set (a calendar axis' spacing measures them)."""
+        if self.time_pattern is not None:
+            return [self.text(x, 0.0) for x in ticks]
+        return date_tick_texts(ticks, self.mode)
 
     def text(self, x: float, incr: float) -> str:
         """The label for ``x`` with ``incr`` as the precision floor (a log
@@ -269,21 +251,9 @@ class _AxisTickFormatter(Formatter):
         if self.mode == CLOCK_MODE:  # a time of day, never a date (`clock_ticks`)
             return clock_label(x, incr)
         if self.mode in ("date", "time", "datetime"):
-            # `datetime.fromtimestamp` raises OSError/OverflowError for an
-            # out-of-range epoch and ValueError for NaN. That happens when a
-            # date tick format is applied to a NON-time axis (huge physics
-            # values) -- the UI now gates against that (TickFormat only offers
-            # date modes on date-recognized columns), but a hand-authored spec
-            # or a stray non-finite tick could still reach here, and this
-            # Formatter runs deep enough that the exception escaped the routes'
-            # `except (ValueError, KeyError, IndexError)` as an OSError -> HTTP
-            # 500 (the narrow-except class fixed repo-wide 2026-07-19). Degrade
-            # to a blank tick instead of crashing the whole export.
-            try:
-                stamp = datetime.fromtimestamp(x, tz=UTC)
-            except (OSError, OverflowError, ValueError):
-                return ""
-            return stamp.strftime(_date_tick_pattern(self.mode, incr))
+            # this tick and the one `incr` after it (`calc.date_tick_text`); a non-date reads blank
+            pair = [x, x + incr] if math.isfinite(incr) and incr > 0 else [x]
+            return date_tick_texts(pair, self.mode)[0] or ""
         if self.mode == "sci":
             return _format_sci(x, self.digits, incr)
         if self.mode == "eng":
@@ -388,7 +358,7 @@ def apply_tick_formats(
             auto = type(locator) is AutoLocator
             if is_date and auto and isinstance(formatter, _AxisTickFormatter):
                 axis.set_major_locator(
-                    DateLocator(formatter.text, formatter.label_chars, vertical=axis is ax.yaxis)
+                    DateLocator(formatter.texts, formatter.label_chars, vertical=axis is ax.yaxis)
                 )
     # Figures-audit #6: the Axis dialog's extras ride the same mapping.
     apply_axis_extras(ax, x_fmt, y_fmt)

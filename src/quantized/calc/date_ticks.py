@@ -18,8 +18,7 @@ uPlot's own rule, ported here in UTC (the screen pins ``tzDate`` to UTC):
 The label width in that rule is what the screen DREW. An export request may
 carry it (``label_chars``, the longest drawn tick label, from the screen's
 ``TickFormatSpec.labelChars``); the step then follows it exactly. Without it
-the export measures its own label text, widened by :func:`_screen_width`'s
-allowance for the screen's longer date spelling.
+the export measures its own label text (the screen writes the same text, `calc.date_tick_text`).
 
 Pinned to the screen by ``tests/fixtures/wire/date_ticks.json``. Pure:
 the matplotlib ``Locator`` class below is the only matplotlib touch.
@@ -28,7 +27,8 @@ the matplotlib ``Locator`` class below is the only matplotlib touch.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -40,6 +40,7 @@ __all__ = ["DateLocator", "date_tick_values", "date_increment"]
 
 #: uPlot's own spacing between the labels of a Y axis, px.
 Y_MIN_SPACE = 30.0
+_MIN_CHARS = 10  # a date label counts as this many characters at least (`xTickSpace`)
 _MIN, _HOUR, _DAY = 60.0, 3600.0, 86_400.0
 _MONTH, _YEAR = 30 * _DAY, 365 * _DAY
 
@@ -81,13 +82,10 @@ INCREMENTS: tuple[float, ...] = (
 )
 
 
-def _screen_width(label: str) -> int:
-    """The label's length as the SCREEN draws it: its date reads "Mar 01, 2026"
-    (12 characters, not "2026-03-01"), and ", " (not " ") joins it to the clock.
-    The minimum tick spacing follows the drawn label, so the export measures the
-    screen's text, not its own."""
-    has_date = label.count("-") >= 2
-    return len(label) + (2 if has_date else 0) + (1 if has_date and ":" in label else 0)
+def _width(label: str) -> int:
+    """The label's width in characters for the tick spacing: the screen leaves the date that sits
+    once before a clock (``2026-03-01 09:00``) out (``uplotRightPad.xTickSpace``)."""
+    return len(re.sub(r"^[\d-]{10} (?=\d\d:)", "", label))
 
 
 def _stamp(secs: float) -> datetime:
@@ -144,14 +142,13 @@ def date_tick_values(
     hi: float,
     plot_px: float,
     font_px: float,
-    text: Callable[[float, float], str],
+    text: Callable[[Sequence[float]], Sequence[str | None]],
     label_chars: int | None = None,
     vertical: bool = False,
 ) -> list[float]:
-    """Round ticks across ``lo..hi`` (epoch seconds). ``text(x, incr)`` labels a
-    tick, used only for its length (the screen's minimum spacing follows it);
-    ``label_chars``, when given, is the width the screen's labels had and
-    replaces that measurement. On a ``vertical`` (Y) axis the labels lie across it,
+    """Round ticks across ``lo..hi`` (epoch seconds). ``text(ticks)`` labels the ticks, used only
+    for their length (the screen's spacing follows it); ``label_chars``, when given, is the width
+    the screen's labels had and replaces that measurement. On a ``vertical`` (Y) axis the labels lie across it,
     so the spacing is uPlot's own 30 px between labels, whatever they say."""
     if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo:
         return [lo] if math.isfinite(lo) else []
@@ -164,10 +161,10 @@ def date_tick_values(
         if plot_px * cand / (hi - lo) < 50:
             continue
         if label_chars is not None:
-            n = label_chars
+            n = max(label_chars, _MIN_CHARS)
         else:
             sample = _splits(lo, hi, cand)[:60] or [lo]
-            n = max(_screen_width(text(x, cand)) for x in sample)
+            n = max(_MIN_CHARS, *(_width(s or "") for s in text(sample)))
         if plot_px * cand / (hi - lo) >= max(math.ceil((n + 2) * font_px * 0.6), 50):
             chosen = cand
             break
@@ -181,7 +178,7 @@ class DateLocator(Locator):
 
     def __init__(
         self,
-        text: Callable[[float, float], str],
+        text: Callable[[Sequence[float]], Sequence[str | None]],
         label_chars: int | None = None,
         vertical: bool = False,
     ) -> None:

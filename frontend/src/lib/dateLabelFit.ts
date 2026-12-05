@@ -5,9 +5,13 @@
 // that fits (a label fits when it clears its neighbour by one character):
 //   1. the labels as they are (an axis whose labels already fit stays as it is);
 //   2. when the labels are automatic and every tick lies at a whole day, month or year: a shorter form, the year only on the first
-//      label and where it changes ("Jun 07, 2022", "Jun 17", ..., "Jan 06, 2023");
+//      label and where it changes ("2022-06-07", "06-17", ..., "2023-01-06");
 //   3. every 2nd, 5th, 10th, 20th ... label of the same text (the first label stays), the rest blank.
 // A label the user typed, or a date format the user chose (`auto` false), keeps its form and is only thinned.
+
+import { type DateMode, dateTickTexts, iso } from "./dateTickText";
+
+export type { DateMode };
 
 export interface FitInput {
   /** The ticks (epoch seconds, UTC), any order; a non-finite one carries no label. */
@@ -22,27 +26,24 @@ export interface FitInput {
   pos: (tick: number) => number;
   /** One character, px. */
   gap: number;
+  /** The tick format (default `datetime`): thinned labels are written again for the ticks that remain. */
+  mode?: DateMode;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
-const p2 = (n: number): string => String(n).padStart(2, "0");
+const DAY = 86_400;
 
-/** The shorter form of `ticks` (in axis order) when every one lies at a whole day, else null. */
+/** The shorter form of `ticks` (in axis order) when every one lies at a whole day, else null: the year only on the first label and where it changes. */
 export function shortDateLabels(ticks: readonly number[]): string[] | null {
-  const d = ticks.map((t) => new Date(t * 1000));
-  if (!d.length || d.some((x) => Number.isNaN(x.getTime()) || x.getUTCHours() + x.getUTCMinutes() + x.getUTCSeconds() + x.getUTCMilliseconds() !== 0)) return null;
-  const years = d.every((x) => x.getUTCMonth() === 0 && x.getUTCDate() === 1);
-  const months = d.every((x) => x.getUTCDate() === 1);
-  let before = NaN;
-  return d.map((x) => {
-    const year = x.getUTCFullYear();
-    const show = year !== before;
-    before = year;
-    const mon = MONTHS[x.getUTCMonth()];
-    if (years) return String(year);
-    if (months) return show ? `${mon} ${year}` : mon;
-    return show ? `${mon} ${p2(x.getUTCDate())}, ${year}` : `${mon} ${p2(x.getUTCDate())}`;
+  const s = ticks.map(iso);
+  if (!s.length || s.some((x, i) => !x || ticks[i] % DAY)) return null;
+  const years = s.every((x) => x!.slice(5, 10) === "01-01");
+  const months = s.every((x) => x![8] === "0" && x![9] === "1");
+  let before = "";
+  return s.map((x) => {
+    const show = x!.slice(0, 4) !== before;
+    before = x!.slice(0, 4);
+    return years ? x!.slice(0, 4) : months ? (show ? x!.slice(0, 7) : x!.slice(5, 7)) : show ? x!.slice(0, 10) : x!.slice(5, 10);
   });
 }
 
@@ -69,7 +70,8 @@ export function fitDateLabels(inp: FitInput): (string | null)[] {
   if (short && fits(out(all, (k) => short[k]), all)) return out(all, (k) => short[k]);
   for (const step of STEPS.slice(1)) {
     const shown = all.filter((k) => k % step === 0);
-    const sub = inp.auto ? shortDateLabels(shown.map((k) => order[k][0])) : null;
+    const left = shown.map((k) => order[k][0]);
+    const sub = inp.auto ? shortDateLabels(left) ?? (dateTickTexts(left, inp.mode ?? "datetime") as string[]) : null;
     const text = (k: number) => (sub ? sub[shown.indexOf(k)] : inp.full[order[k][1]]);
     if (fits(out(shown, text), shown) || shown.length === 1) return out(shown, text);
   }

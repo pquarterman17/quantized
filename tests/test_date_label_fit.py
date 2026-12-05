@@ -72,8 +72,8 @@ def test_the_export_labels_of_a_dense_step_do_not_touch_and_keep_every_tick_mark
     labels, marks, boxes, _ax, fig = _drawn(JAN1, JAN1 + 30 * DAY, 2)
     assert marks >= 15 and len(labels) < marks  # every tick stays, some text is dropped
     assert not _touching(boxes)
-    assert labels[0].endswith(", 2026") and "2026" not in labels[1]  # the year, on the first label
-    assert sum(len(x) > 7 for x in labels) <= 2  # the year only on the first and where it changes
+    assert labels[0] == "2026-01-01"  # the year, on the first label
+    assert sum(len(x) > 5 for x in labels) <= 2  # the year only on the first and where it changes
     fig.clf()
 
 

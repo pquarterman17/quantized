@@ -25,9 +25,9 @@ CASES = json.loads(FIXTURE.read_text("utf-8"))["cases"]
 def test_the_export_ticks_where_the_screen_does(case: dict[str, Any]) -> None:
     formatter: Any = axis_tick_formatter({"mode": case["mode"], "digits": 2})
     lo, hi, px, font = case["lo"], case["hi"], case["plot_px"], case["font_px"]
-    ticks = date_tick_values(lo, hi, px, font, formatter.text)
+    ticks = date_tick_values(lo, hi, px, font, formatter.texts)
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)
-    labels = [formatter.text(t, ticks[1] - ticks[0]) for t in ticks]
+    labels = [x or "" for x in formatter.texts(ticks)]
     assert any(":" in lbl for lbl in labels) is case["clock"], labels
 
 
@@ -40,24 +40,24 @@ def test_the_screens_label_width_gives_the_same_ticks(case: dict[str, Any]) -> N
         case["hi"],
         case["plot_px"],
         case["font_px"],
-        formatter.text,
+        formatter.texts,
         case["label_chars"],
     )
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)
 
 
 def test_a_wider_screen_label_widens_the_step_and_a_narrower_one_narrows_it() -> None:
-    case = CASES[0]  # an afternoon: the screen stepped 3 h at 19 characters
+    case = CASES[0]  # an afternoon: a date label counts as 10 characters at least
     formatter: Any = axis_tick_formatter({"mode": case["mode"], "digits": 2})
 
     def step(chars: int | None) -> float:
         t = date_tick_values(
-            case["lo"], case["hi"], case["plot_px"], case["font_px"], formatter.text, chars
+            case["lo"], case["hi"], case["plot_px"], case["font_px"], formatter.texts, chars
         )
         return t[1] - t[0]
 
-    assert step(case["label_chars"]) == 3 * 3600
-    assert step(30) == 4 * 3600 and step(8) == 2 * 3600
+    assert step(case["label_chars"]) == 2 * 3600
+    assert step(30) == 4 * 3600 and step(8) == step(10) == 2 * 3600
 
 
 def test_the_label_width_rides_the_export_request_to_the_ticks(
@@ -98,6 +98,6 @@ def test_a_date_y_axis_ticks_where_the_screen_does(case: dict[str, Any]) -> None
     """A date Y axis: the same round ticks as uPlot, which keeps its labels 30 px apart."""
     formatter: Any = axis_tick_formatter({"mode": case["mode"], "digits": 2})
     ticks = date_tick_values(
-        case["lo"], case["hi"], case["plot_px"], 12, formatter.text, vertical=True
+        case["lo"], case["hi"], case["plot_px"], 12, formatter.texts, vertical=True
     )
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)

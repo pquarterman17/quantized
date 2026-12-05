@@ -31,7 +31,7 @@ def _font_points(axis: Any, vertical: bool) -> float:
 
 
 def fitted_labels(
-    axis: Any, locs: Sequence[float], full: Sequence[str], *, auto: bool
+    axis: Any, locs: Sequence[float], full: Sequence[str], *, auto: bool, mode: str = "datetime"
 ) -> dict[float, str] | None:
     """``{tick: label}`` for every tick of ``locs`` (blank where the text was dropped), or None when
     the axis cannot be measured (a detached placeholder axis, an empty view)."""
@@ -67,5 +67,6 @@ def fitted_labels(
         size,
         lambda t: (t - lo) / (hi - lo) * length,
         char,
+        mode,
     )
     return {float(t): g or "" for t, g in zip(locs, got, strict=True)}
