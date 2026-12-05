@@ -297,27 +297,3 @@ def test_top_axis_neighbours_never_read_the_same() -> None:
         if t.get_text()
     ]
     assert len(top) >= 3 and len(set(top)) == len(top), top
-
-
-def test_the_two_axis_titles_of_one_frame_read_at_one_size() -> None:
-    """A long Y title that must shrink takes the short X title down with it (and the reverse), so
-    the plot does not read as two text sizes; a title the user sized stays as set."""
-    for kw, small in (
-        ({"y_label": LONG, "x_label": "Q (1/nm)"}, True),
-        ({"x_label": LONG, "y_label": "I"}, False),  # wrapped, not shrunk: still one size
-    ):
-        body = gal.xy(width_in=3.0, height_in=2.2, **kw)
-        c = gal.client()
-        with to.capture() as caps:
-            r = c.post("/api/export/figure", json={**body, "fmt": "png", "dpi": 100})
-        assert r.status_code == 200, r.text[:200]
-        ax = caps[-1][0].axes[0]
-        sizes = {ax.xaxis.label.get_fontsize(), ax.yaxis.label.get_fontsize()}
-        assert len(sizes) == 1 and (sizes.pop() < 10 or not small), kw
-    body = gal.xy(
-        width_in=3.0, height_in=2.2, y_label=LONG, x_label="Q (1/nm)",
-        axis_label_styles={"x": {"size": 12}},
-    )
-    with to.capture() as caps:
-        gal.client().post("/api/export/figure", json={**body, "fmt": "png", "dpi": 100})
-    assert caps[-1][0].axes[0].xaxis.label.get_fontsize() == 12

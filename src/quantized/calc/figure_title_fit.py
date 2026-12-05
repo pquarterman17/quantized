@@ -349,35 +349,6 @@ def _alike(fig: Figure, rend: Any, page: tuple[float, float], base: Any, can_roo
             fig.canvas.draw()
 
 
-def _pair(fig: Figure, rend: Any, page: tuple[float, float]) -> None:
-    """The X and Y titles of ONE frame read at one size: the smaller of the two fitted sizes.
-
-    A long X title can need 70 % where the short Y title needs nothing, and the plot then reads
-    as two different text sizes. A title the user sized, or two that began at different sizes, is
-    left alone; the change is undone when it would make a title collide or take the plot under
-    the floor."""
-    for ax in fig.axes:
-        if not ax.get_visible() or not ax.axison or ax.name in ("3d", "polar"):
-            continue
-        labs = [ax.xaxis.label, ax.yaxis.label]
-        if not all(lab.get_visible() and lab.get_text().strip() for lab in labs):
-            continue
-        if any(getattr(lab, "_qz_user_size", False) for lab in labs) or TYPED_SIZE.get():
-            continue
-        sizes = [float(getattr(lab, "_qz_size0", lab.get_fontsize())) for lab in labs]
-        now = [float(lab.get_fontsize()) for lab in labs]
-        if abs(sizes[0] - sizes[1]) > 1e-6 or abs(now[0] - now[1]) < 1e-6:
-            continue
-        for lab in labs:
-            lab.set_fontsize(min(now))
-        fig.canvas.draw()
-        ctx = _context(fig, rend, list(fig.axes).index(ax), 0, page, _dims(fig, rend), False)
-        if any(score(fig, rend, ax, lab, page) > 0 for lab in labs) or not _floor_ok(ctx):
-            for lab, size in zip(labs, now, strict=True):
-                lab.set_fontsize(size)
-            fig.canvas.draw()
-
-
 def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
     """Fit every colliding title of ``fig`` (see the module doc); returns how many it changed.
 
@@ -404,7 +375,6 @@ def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
             if lab.get_text().strip() and lab.get_visible():
                 _fit_one(_context(fig, rend, ai, k, page, base, can_room))
     _alike(fig, rend, page, base, can_room)
-    _pair(fig, rend, page)
     after, pos_after = _state(fig), _positions(fig)
     ops: list[Any] = [_label_op(ai, k, *v) for (ai, k), v in after.items() if v != before[ai, k]]
     if not managed(fig):

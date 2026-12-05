@@ -94,3 +94,18 @@ def test_the_whole_symbol_test_fails_without_the_fix(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(fcs, "note_marked_scatter", lambda sc: None)
     png, fig = _export(_request(14, None))
     assert _dark_left_of_frame(png, fig) == 0
+
+
+def test_an_automatic_legend_keeps_clear_of_a_scatter_symbol() -> None:
+    """A point at the legend's corner is text on data: the legend takes a free place."""
+    _, fig = _export(_request(14, None))
+    ax = fig.axes[0]
+    leg = ax.get_legend()
+    box = leg.get_window_extent()
+    pts = ax.collections[0].get_offset_transform().transform(ax.collections[0].get_offsets())
+    r = 7.0 * fig.dpi / 72.0
+    hit = (
+        (pts[:, 0] > box.x0 - r) & (pts[:, 0] < box.x1 + r)
+        & (pts[:, 1] > box.y0 - r) & (pts[:, 1] < box.y1 + r)
+    )
+    assert not hit.any()
