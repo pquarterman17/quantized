@@ -64,6 +64,22 @@ function excelText(ds: Dataset, text: string, rowAt: Map<number, number>, colAt:
   out += body.slice(at);
   const rest = out.replace(/\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?/g, "__0__"); // references are checked; what is left must be numbers, operators and the closed functions
   if (!OUTSIDE.test(rest)) return null;
+  if (powersDiffer(rest)) return null;
   for (const name of rest.match(/[a-z]+(?=\()/g) ?? []) if (!(name in FUNCTIONS)) return null;
   return "=" + out.replace(/[a-z]+(?=\()/g, (n) => FUNCTIONS[n]);
+}
+
+/** True when Excel could group the powers of `rest` otherwise than the app does (it reads -2^2 as (-2)^2 and 2^3^2 as
+ *  (2^3)^2); errs on the side of true. */
+function powersDiffer(rest: string): boolean {
+  if (!rest.includes("^")) return false;
+  let flat = rest.replace(/\s+/g, "").replace(/[eE][-+]/g, "e");
+  if (/(?:^|[-+*/^(,])-/.test(flat)) return true;
+  const chain = /\^[^-+*/^(),]*\^/;
+  const group = /[a-z]*\(([^()]*)\)/;
+  for (let m = group.exec(flat); m; m = group.exec(flat)) {
+    if (chain.test(m[1])) return true;
+    flat = flat.replace(m[0], "g");
+  }
+  return chain.test(flat);
 }

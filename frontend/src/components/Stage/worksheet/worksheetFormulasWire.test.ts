@@ -30,4 +30,11 @@ describe("worksheetFormulasWire", () => {
     }
     expect(worksheetFormulasWire(sheet({ 1: { 3: "=A1+1" } }, [[Number.NaN, 0], [2, 0], [3, 0], [4, 5]]), all)).toEqual([]); // a blank source: Excel reads 0
   });
+  it("refuses powers Excel groups differently (-2^2 is 4 there, 2^3^2 is 64), and keeps plain ones", () => {
+    const text = (t: string) => worksheetFormulasWire(sheet({ 1: { 3: t } }), all)[0]?.text;
+    for (const t of ["=-A1^2", "=3*(-A1^2)", "=A1^-2", "=A1^A2^A3", "=A1^(A2+1)^2", "=2^1e-5^2", "=sum(A1:A2)^2^3", "=sqrt(A1^2^3)"]) expect(text(t), t).toBeUndefined();
+    expect(text("=A1^2+A2^2-A3")).toBe("=B1^2+B2^2-B3");
+    expect(text("=A1^(A2^2)")).toBe("=B1^(B2^2)");
+    expect(text("=-A1+2")).toBe("=-B1+2");
+  });
 });
