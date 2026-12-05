@@ -8,9 +8,9 @@
 // store/workspaceHydration.ts keeps the interface, the doc comments and `docEpoch`.
 import { bookDefaultHiddenChannels, defaultErrKeys } from "../lib/errorbars";
 import { migrateGroupsToFolders } from "../lib/foldertree";
-import { sanitizeVisibleDetailsColumns } from "../lib/libraryDetailsColumns";
+import { sanitizeVisibleDetailsColumns } from "../lib/libraryDetailsColumnsSanitize";
 import { hydrateView } from "../lib/plotview";
-import { sanitizeTechniqueViewMemory } from "../lib/techniqueViewMemory";
+import { sanitizeTechniqueViewMemory } from "../lib/techniqueViewMemorySanitize";
 import { nextStageTab } from "../lib/stagetab";
 import { sanitizeDocumentBackedPlotWindows } from "../lib/windowDocumentPersistence";
 import { workspaceCodecOrReport } from "../lib/workspaceCodecLazy";

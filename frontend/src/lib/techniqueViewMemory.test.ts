@@ -9,10 +9,10 @@ import type { Dataset } from "./types";
 import {
   applyTechniqueMemory,
   captureTechniqueView,
-  sanitizeTechniqueViewMemory,
   type LiveViewSource,
   type TechniqueViewMemoryMap,
 } from "./techniqueViewMemory";
+import { sanitizeTechniqueViewMemory } from "./techniqueViewMemorySanitize";
 
 /** The field names `LiveViewSource` declares, read out of the module's own
  *  source — the `PlotView` precedent in `architecture.test.ts`, for the same
