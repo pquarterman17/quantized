@@ -19,6 +19,7 @@ import {
   framedBandPlan,
   markerScale,
   panelBandInfo,
+  scaledAxis,
   scaledOuts,
   scalePanelAxes,
   type BandFrame,
@@ -157,5 +158,14 @@ describe("scalePanelAxes", () => {
     expect(info.xTick).toBeCloseTo(54 / 84, 9);
     expect(info.yTitleLen).toBeCloseTo(4 * 0.58 * 14, 9);
     expect(info.xTitlePx).toBe(14);
+  });
+});
+
+describe("a scaled bottom band keeps the room of its own tick numbers", () => {
+  it("is at least tick + gap + text height + 3 px, so the title under it does not touch", () => {
+    const a = { size: 20, gap: 5, font: "10px mono", ticks: { size: 10 }, labelSize: 26, label: "H (mT)" };
+    const x = scaledAxis(a, 0.7, 0, null, undefined, true);
+    expect(x.size).toBeGreaterThanOrEqual(Math.round(10 * 0.7) + Math.round(5 * 0.7) + 7 + 3);
+    expect(scaledAxis(a, 0.7, 0).size).toBeLessThan(x.size as number);
   });
 });
