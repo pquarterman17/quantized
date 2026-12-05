@@ -224,7 +224,12 @@ def _try(
     total = measure(text)
     best = (1e18, text)
     tried: set[str] = set()
-    for width in [room, *(max(total / n * 1.08, 1.0) for n in range(2, MAX_LINES + 2))]:
+    widths = (
+        [room]
+        if total <= room
+        else [room, *(max(total / n * 1.08, 1.0) for n in range(2, MAX_LINES + 2))]
+    )
+    for width in widths:
         wrapped = text if width == room and total <= room else wrap_title(text, width, measure)
         if wrapped in tried:
             continue

@@ -142,7 +142,8 @@ def test_route_takes_fit_auto_and_rotates_the_figure_it_draws() -> None:
     assert "rotate(-45" in r.text
     plain = client.post("/api/export/statplot-figure", json=base)
     assert plain.status_code == 200
-    assert "rotate(-45" not in plain.text  # a legacy request: the options as given
+    # a legacy request no longer keeps names that stand on each other: figure_tick_crowd turns them
+    assert "rotate(-45" in plain.text
     r = client.post("/api/export/statplot-figure", json={**base, "axis_style": {"fit": "always"}})
     assert r.status_code == 422
 
