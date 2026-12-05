@@ -22,24 +22,9 @@ from collections.abc import Mapping
 from typing import Any
 
 from quantized.calc.figure_rich_runs import RunsOverlay, attach_runs
-from quantized.calc.rich_spans import RICH_MAX, parse_spans, strip_spans
+from quantized.calc.rich_spans import parse_spans, strip_spans
 
-__all__ = ["attach_legend_runs", "validate_rich"]
-
-_MAX_ROWS = 500
-
-
-def validate_rich(rich: Any) -> None:
-    """Raise ``ValueError`` on a malformed ``rich`` map (a source that is no text, a bad key)."""
-    if rich is None:
-        return
-    if not isinstance(rich, Mapping) or len(rich) > _MAX_ROWS:
-        raise ValueError("legend row_rich must be a map of series positions to span sources")
-    for key, src in rich.items():
-        if not (isinstance(key, str) and key.isascii() and key.isdigit() and len(key) <= 4):
-            raise ValueError("legend row_rich keys must be series positions")
-        if not (isinstance(src, str) and len(src) <= RICH_MAX):
-            raise ValueError("legend row_rich values must be span sources")
+__all__ = ["attach_legend_runs"]
 
 
 class _LegendRunsOverlay(RunsOverlay):

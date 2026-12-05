@@ -34,9 +34,25 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_fonts import resolve_font
-from quantized.calc.figure_legend_rich import attach_legend_runs, validate_rich
 from quantized.calc.figure_warnings import note_figure_warning
+from quantized.calc.rich_spans import RICH_MAX
 from quantized.heavy_import import heavy_imports
+
+_MAX_RICH_ROWS = 500
+
+
+def validate_rich(rich: Any) -> None:
+    """Raise ``ValueError`` on a malformed ``rich`` map (a source that is no text, a bad key)."""
+    if rich is None:
+        return
+    if not isinstance(rich, Mapping) or len(rich) > _MAX_RICH_ROWS:
+        raise ValueError("legend row_rich must be a map of series positions to span sources")
+    for key, src in rich.items():
+        if not (isinstance(key, str) and key.isascii() and key.isdigit() and len(key) <= 4):
+            raise ValueError("legend row_rich keys must be series positions")
+        if not (isinstance(src, str) and len(src) <= RICH_MAX):
+            raise ValueError("legend row_rich values must be span sources")
+
 
 __all__ = [
     "column_sizes",
@@ -193,7 +209,10 @@ def style_look(legend: Any, look: Mapping[str, Any]) -> None:
     if look.get("color"):
         for text in texts:
             text.set_color(look["color"])
-    attach_legend_runs(legend, look)  # after the colour: the runs take the text's ink
+    if look.get("row_rich"):
+        with heavy_imports("quantized.calc.figure_legend_rich"):
+            from quantized.calc.figure_legend_rich import attach_legend_runs
+        attach_legend_runs(legend, look)  # after the colour: the runs take the text's ink
     width, edge, bg = look.get("frame_width"), look.get("frame_color"), look.get("bg")
     if width is None and edge is None and bg is None:
         return
