@@ -172,7 +172,9 @@ def test_a_set_title_size_is_wrapped_and_never_shrunk() -> None:
 
 def test_a_typed_figure_text_size_keeps_its_titles_unshrunk() -> None:
     """A ``label_size`` typed for the whole figure is the user's, as a title's own size is."""
-    body = gal.xy(width_in=3.0, height_in=2.2, y_label=LONG, x_label="Q (1/nm)", overrides={"label_size": 11})
+    body = gal.xy(
+        width_in=3.0, height_in=2.2, y_label=LONG, x_label="Q (1/nm)", overrides={"label_size": 11}
+    )
     (ylabel, ysize), _ = _fonts_of_labels(body)
     assert ysize == 11 and "\n" in ylabel
 
