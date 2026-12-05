@@ -22,7 +22,7 @@
   "length": 500,
   "span": 36,
   "tick_size": 12,
-  "line_factor": 1.4,
+  "line_factor": 1.2,
   "shown_step": 1,
   "small_length": 200,
   "small_step_at_min_size": 2,
