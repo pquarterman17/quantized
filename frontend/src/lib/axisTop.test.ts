@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { axisDraft, axisDraftErrors } from "./axisDialogModel";
 import { sanitizeAxisExtras, type TopAxis } from "./axisFormat";
-import { niceTicks, TOP_GAP_PER_CHAR, TOP_MIN_GAP, topAxisProblem, topForward, topInverse, topRangeProblem, topSpan, topTicks } from "./axisTop";
+import { exprTurn, niceTicks, TOP_GAP_PER_CHAR, TOP_MIN_GAP, topAxisProblem, topForward, topInverse, topRangeProblem, topSpan, topTicks } from "./axisTop";
 
 const TOP_TABLE: [TopAxis, [number, number], string[]][] = [
   [{ kind: "reciprocal", factor: 1000 }, [100, 300], ["10", "9", "8", "7", "6", "5", "4"]],
@@ -24,7 +24,40 @@ const TOP_TABLE: [TopAxis, [number, number], string[]][] = [
   [{ kind: "expr", expr: "1240/x" }, [0, 20], ["1200", "400", "250", "200", "150", "100"]],
 ];
 
+// Typed step / digits (second-x): the SAME rows as tests/test_axis_style.py's TYPED_TOP_TABLE. A typed step is never thinned.
+const TYPED_TOP_TABLE: [TopAxis, [number, number], string[]][] = [
+  [{ kind: "linear", factor: 2, shift: 1, step: 5 }, [0, 10], ["5", "10", "15", "20"]],
+  [{ kind: "linear", factor: 2, shift: 1, step: 4, digits: 1 }, [0, 10], ["4.0", "8.0", "12.0", "16.0", "20.0"]],
+  [{ kind: "reciprocal", step: 0.25 }, [2, 10], ["0.50", "0.25"]],
+  [{ kind: "linear", factor: -1, digits: 2 }, [-5, 5], ["4.00", "2.00", "0.00", "-2.00", "-4.00"]],
+  [{ kind: "reciprocal", factor: 1000, step: 0.5 }, [100, 300], ["10.0", "9.5", "9.0", "8.5", "8.0", "7.5", "7.0", "6.5", "6.0", "5.5", "5.0", "4.5", "4.0", "3.5"]],
+  // a step that would draw over 200 ticks is ignored: the automatic ticks apply
+  [{ kind: "linear", factor: 2, shift: 1, step: 0.01 }, [0, 10], ["2.5", "5.0", "7.5", "10.0", "12.5", "15.0", "17.5", "20.0"]],
+];
+
 describe("top X axis", () => {
+  it.each(TYPED_TOP_TABLE)("%o over %o: typed step and digits match the export's labels", (top, [lo, hi], labels) => {
+    const ticks = topTicks(top, lo, hi);
+    expect(ticks.map((t) => t.label)).toEqual(labels);
+    for (const t of ticks) expect(topForward(top, t.pos)).toBeCloseTo(t.value, 9);
+  });
+
+  it("refuses an expression that turns round over the limits, with the reason, and not one with a pole", () => {
+    const sq: TopAxis = { kind: "expr", expr: "x^2" };
+    expect(exprTurn(sq, -5, 5)).toBeCloseTo(0, 0);
+    expect(topRangeProblem(sq, -5, 5)).toMatch(/turns round near x = .*narrow the X limits/);
+    expect(topRangeProblem(sq, 1, 5)).toBeNull();
+    expect(exprTurn({ kind: "expr", expr: "sin(x)" }, 0, 3.5)).toBeCloseTo(1.6, 0);
+    expect(exprTurn({ kind: "expr", expr: "1240/x" }, -5, 5)).toBeNull();
+  });
+
+  it("keeps a valid step, digits and colour and drops the rest", () => {
+    const fmt = (top: unknown) => sanitizeAxisExtras({ mode: "auto", digits: 3, top } as never).top;
+    expect(fmt({ kind: "linear", step: 2, digits: 0, color: "#AA0000" })).toEqual({ kind: "linear", step: 2, digits: 0, color: "#aa0000" });
+    expect(fmt({ kind: "linear", step: -1, digits: 13, color: "red" })).toEqual({ kind: "linear" });
+    expect(fmt({ kind: "linear", digits: 1.5 })).toEqual({ kind: "linear" });
+  });
+
   it.each(TOP_TABLE)("%o over %o matches the export's ticks", (top, [lo, hi], labels) => {
     const ticks = topTicks(top, lo, hi);
     expect(ticks.map((t) => t.label)).toEqual(labels);
