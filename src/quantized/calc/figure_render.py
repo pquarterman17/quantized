@@ -59,7 +59,6 @@ block only imports, and no module takes ``RENDER_LOCK`` at import time --
 
 from __future__ import annotations
 
-import copy
 import functools
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -72,6 +71,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from quantized.calc.figure_legend_memo import memoize_best_legends
+from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_tick_fit import fit_ticks
 from quantized.calc.figure_title_fit import fit_titles
 from quantized.calc.render_lock import (
@@ -203,9 +203,9 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
     """
     tight = kwargs.get("bbox_inches") == "tight"
     try:
-        probe = copy.deepcopy(fig)
-        FigureCanvasAgg(probe)
-        if not (fit_ticks(probe) + fit_titles(probe, tight=tight)):
+        probe = probe_of(fig)
+        probe.canvas.draw()
+        if not (fit_ticks(probe, draw=False) + fit_titles(probe, tight=tight, draw=False)):
             return
     except Exception:
         return

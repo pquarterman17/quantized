@@ -193,10 +193,11 @@ def _fit_one(
     return True
 
 
-def fit_titles(fig: Figure, *, tight: bool = False) -> int:
+def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
     """Fit every colliding title of ``fig`` (see the module doc); returns how many it changed."""
     try:
-        fig.canvas.draw()
+        if draw:
+            fig.canvas.draw()
         rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
     except Exception:
         return 0

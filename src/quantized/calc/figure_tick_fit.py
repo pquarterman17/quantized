@@ -100,10 +100,11 @@ def _fit_axes(ax: Axes, rend: Any, fig_dpi: float) -> int:
     return changed
 
 
-def fit_ticks(fig: Figure) -> int:
+def fit_ticks(fig: Figure, *, draw: bool = True) -> int:
     """Fix every colliding tick label of ``fig``; returns how many it changed (0 = untouched)."""
     try:
-        fig.canvas.draw()
+        if draw:
+            fig.canvas.draw()
         rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
     except Exception:
         return 0
