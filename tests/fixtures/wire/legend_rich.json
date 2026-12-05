@@ -1,0 +1,479 @@
+{
+  "cases": [
+    {
+      "name": "no spans: the legend as it always was",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "rich"
+      },
+      "drawn": [
+        {
+          "text": "A",
+          "runs": null
+        },
+        {
+          "text": "B",
+          "runs": null
+        },
+        {
+          "text": "C",
+          "runs": null
+        }
+      ]
+    },
+    {
+      "name": "a colour run and an underlined run in one row, the others plain",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "legend": "Fe film",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "row_rich": {
+              "0": "<color=#cc0000>Fe</color> <u>film</u>"
+            }
+          }
+        },
+        "transparent": false,
+        "filename": "rich"
+      },
+      "drawn": [
+        {
+          "text": "Fe film",
+          "runs": [
+            {
+              "text": "Fe",
+              "color": "#cc0000",
+              "pt": null,
+              "family": null,
+              "u": false
+            },
+            {
+              "text": " ",
+              "color": null,
+              "pt": null,
+              "family": null,
+              "u": false
+            },
+            {
+              "text": "film",
+              "color": null,
+              "pt": null,
+              "family": null,
+              "u": true
+            }
+          ]
+        },
+        {
+          "text": "B",
+          "runs": null
+        },
+        {
+          "text": "C",
+          "runs": null
+        }
+      ]
+    },
+    {
+      "name": "a larger run, a run in another font, and a row that is not the first",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "legend": "x big serif",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "row_rich": {
+              "1": "x <size=20>big</size> <font=DejaVu Serif>serif</font>"
+            }
+          }
+        },
+        "transparent": false,
+        "filename": "rich"
+      },
+      "drawn": [
+        {
+          "text": "A",
+          "runs": null
+        },
+        {
+          "text": "x big serif",
+          "runs": [
+            {
+              "text": "x ",
+              "color": null,
+              "pt": null,
+              "family": null,
+              "u": false
+            },
+            {
+              "text": "big",
+              "color": null,
+              "pt": 20,
+              "family": null,
+              "u": false
+            },
+            {
+              "text": " ",
+              "color": null,
+              "pt": null,
+              "family": null,
+              "u": false
+            },
+            {
+              "text": "serif",
+              "color": null,
+              "pt": null,
+              "family": "DejaVu Serif",
+              "u": false
+            }
+          ]
+        },
+        {
+          "text": "C",
+          "runs": null
+        }
+      ]
+    },
+    {
+      "name": "a source of a text the row no longer has is ignored (a renamed row)",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "values": [
+            [
+              1,
+              5,
+              9
+            ],
+            [
+              2,
+              6,
+              8
+            ],
+            [
+              3,
+              5,
+              9
+            ],
+            [
+              4,
+              7,
+              8
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "units": [
+            "",
+            "",
+            ""
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1,
+          2
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 100,
+        "title": "A title",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "legend": "renamed",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "text_fonts": {
+          "legend": {
+            "row_rich": {
+              "0": "<u>old</u>"
+            }
+          }
+        },
+        "transparent": false,
+        "filename": "rich"
+      },
+      "drawn": [
+        {
+          "text": "renamed",
+          "runs": null
+        },
+        {
+          "text": "B",
+          "runs": null
+        },
+        {
+          "text": "C",
+          "runs": null
+        }
+      ]
+    }
+  ]
+}

@@ -34,6 +34,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_fonts import resolve_font
+from quantized.calc.figure_legend_rich import attach_legend_runs, validate_rich
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
 
@@ -121,6 +122,7 @@ def validate_legend_look(entry: Mapping[str, Any]) -> None:
         raise ValueError("legend columns must be a whole number from 1 to 6")
     if entry.get("one_row") is not None and not isinstance(entry["one_row"], bool):
         raise ValueError("legend one_row must be true or false")
+    validate_rich(entry.get("row_rich"))
     for key in ("rows", "hide"):
         rows = entry.get(key)
         if rows is not None and not (
@@ -191,6 +193,7 @@ def style_look(legend: Any, look: Mapping[str, Any]) -> None:
     if look.get("color"):
         for text in texts:
             text.set_color(look["color"])
+    attach_legend_runs(legend, look)  # after the colour: the runs take the text's ink
     width, edge, bg = look.get("frame_width"), look.get("frame_color"), look.get("bg")
     if width is None and edge is None and bg is None:
         return

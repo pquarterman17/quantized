@@ -3,9 +3,11 @@
 // drafts are compared BY VALUE (`sameDraft`), never by identity. Rows are held by the curve's own key (its channel).
 import { legendRowOrder, readLegendLook, type LegendLook } from "../../../../lib/legendLookRead";
 import type { MoreLegend } from "../../../../lib/moreLegends";
+import { hasSpans, richFor } from "../../../../lib/richSpans";
 import type { AxisLabelStyle } from "../../../../lib/types";
 import type { LegendPos } from "../../../../store/useApp";
 
+/** `text` is the row's SOURCE: its plain text, with span tags where the row has spans (`lib/richSpans.ts`). */
 export interface DraftRow { channel: number; text: string; listed: boolean }
 
 export interface LegendDraft {
@@ -40,7 +42,7 @@ export function draftFromView(v: View, channels: readonly number[]): LegendDraft
     show: v.showLegend, pos: v.legendPos, title: v.legendTitle ?? "", font: v.legendFont,
     family: l?.family ?? "", color: l?.color, frameColor: l?.frameColor, frameWidth: str(l?.frameWidth),
     bg: l?.bg, bgOpacity: str(l?.bgOpacity, 100), columns: l?.oneRow ? "row" : str(l?.columns), swatch: str(l?.swatch), gap: str(l?.gap),
-    rows: order.map((channel) => ({ channel, text: v.seriesLabels[channel] ?? "", listed: !l?.hide?.includes(channel) })),
+    rows: order.map((channel) => ({ channel, text: richFor(l?.rich?.[channel], v.seriesLabels[channel] ?? "") ?? v.seriesLabels[channel] ?? "", listed: !l?.hide?.includes(channel) })),
   };
 }
 
@@ -53,6 +55,7 @@ export function lookFromDraft(d: LegendDraft, channels: readonly number[]): Lege
     family: d.family || undefined, color: d.color, frameColor: d.frameColor, frameWidth: num(d.frameWidth),
     bg: d.bg, bgOpacity: num(d.bgOpacity, 100), columns: d.columns === "row" ? undefined : num(d.columns), oneRow: d.columns === "row" || undefined,
     swatch: num(d.swatch), gap: num(d.gap), hide, order: natural ? undefined : d.rows.map((r) => r.channel),
+    rich: Object.fromEntries(d.rows.filter((r) => hasSpans(r.text.trim())).map((r) => [r.channel, r.text.trim()])),
   });
 }
 
