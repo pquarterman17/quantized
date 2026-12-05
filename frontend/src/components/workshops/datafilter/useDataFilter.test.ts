@@ -307,3 +307,30 @@ describe("useDataFilter — honours a stored level_order (Group O-2b)", () => {
     expect(group.levelLabels).toEqual(["High", "Low", "Mid"]);
   });
 });
+
+describe("useDataFilter beside the worksheet bar's conditions (one filter)", () => {
+  const cond = { col: 1, kind: "cond" as const, op: "gt" as const, a: 15 };
+
+  it("a range edit keeps every condition, and a second range on the same column is the bar's", () => {
+    useApp.setState({ datasets: [{ id: "d1", name: "run.dat", data: DATA, filter: [cond, { col: 1, kind: "range", max: 38 }] }], activeId: "d1" });
+    const { result } = renderHook(() => useDataFilter());
+    expect(result.current.entries).toHaveLength(2);
+    act(() => result.current.setRange(1, undefined, 36)); // the window's own entry of the column is the range one
+    expect(filterOf("d1")).toEqual([cond, { col: 1, kind: "range", max: 36 }]);
+    act(() => result.current.setRange(1, undefined, undefined)); // cleared: only that entry goes
+    expect(filterOf("d1")).toEqual([cond]);
+  });
+
+  it("switching a chip off keeps it and frees its rows; the window's 'active' follows what is on", () => {
+    useApp.setState({ datasets: [{ id: "d1", name: "run.dat", data: DATA, filter: [cond] }], activeId: "d1" });
+    const { result } = renderHook(() => useDataFilter());
+    expect(result.current.active).toBe(true);
+    expect(result.current.kept).toBe(9);
+    act(() => result.current.toggleEntry(0));
+    expect(filterOf("d1")).toEqual([{ ...cond, off: true }]);
+    expect(result.current.active).toBe(false);
+    expect(result.current.kept).toBe(12);
+    act(() => result.current.removeEntry(0));
+    expect(filterOf("d1")).toBeUndefined();
+  });
+});

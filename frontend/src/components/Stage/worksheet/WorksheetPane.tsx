@@ -39,7 +39,9 @@ import { warmRemoveFormula } from "../../../store/removeFormulaLazy";
 import { consumeSetColumnValuesRequest, onSetColumnValuesRequest } from "../../../store/setColumnValuesRequest";
 import { useApp } from "../../../store/useApp";
 import GridViewport from "./GridViewport";
-import HeaderEditor, { type HeaderEditTarget } from "./HeaderEditor";
+import HeaderEditor from "./HeaderEditor";
+import { useHeaderEdit } from "./useHeaderEdit";
+import { useLabelHeader } from "./useLabelHeader";
 import SheetTabs from "./SheetTabs";
 import { exportSheet } from "./exportSheetLaunch";
 import { useAddColumnRefusal } from "./useAddColumnRefusal";
@@ -55,7 +57,6 @@ import { useSelectionStatsPublisher } from "./useSelectionStatsPublisher";
 import { useWorksheetView } from "./useWorksheetView";
 import DerivedWorksheetBanner from "./DerivedWorksheetBanner";
 import WorksheetFilterBar from "./WorksheetFilterBar";
-import { filterTimeHint } from "./worksheetRows";
 import { useBookLoad } from "./useBookLoad";
 import WorksheetMenus, { type WorksheetMenu } from "./WorksheetMenus";
 import WorksheetToolbar from "./WorksheetToolbar";
@@ -105,10 +106,10 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
   const rowRangeBlock = useMemo(() => (view.selected.size ? contiguousRowRange(view.selected) : null), [view.selected]);
   const reveal = useRowReveal(ds, view, windowId);
   const mirrorBadges = useMirrorBadges(ds);
+  const labelHeader = useLabelHeader(ds); // the label rows under the column names (lib/labelRowsView.ts)
   const plotWindow = useApp((s) => (s.activeId === ds.id ? s.rowRange : undefined)); // the focused plot's row window on this sheet: a bar beside its rows
   // The right-click menus (./WorksheetMenus.tsx) and the header-row editor.
   const [menu, setMenu] = useState<WorksheetMenu | null>(null);
-  const [headerEdit, setHeaderEdit] = useState<HeaderEditTarget | null>(null);
   const [scv, setScv] = useState<ScvTarget | null>(null); // Set Column Values (G3)
   const [textToCols, setTextToCols] = useState<string | null>(null); // Text to columns: the text column's short name
   const rootRef = useRef<HTMLDivElement>(null);
@@ -120,13 +121,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
     open();
     return onSetColumnValuesRequest(open);
   }, [ds.linkedCurves]);
-  /** Open the header editor ON column `col`'s header cell. */
-  const editHeader = (col: number) => {
-    const cells = rootRef.current?.querySelectorAll<HTMLElement>("[data-col]") ?? [];
-    const cell = [...cells].find((el) => el.dataset.col === String(col));
-    const box = cell?.getBoundingClientRect();
-    setHeaderEdit({ col, x: box?.left ?? 80, y: box?.bottom ?? 80 }); // just under the header
-  };
+  const { headerEdit, editHeader, closeHeaderEdit } = useHeaderEdit(rootRef); // opens the header editor ON a column's header cell
   const colVis = useColumnVisibility(ds, view.selectedCols, view.clearColSelection);
   const addRefusal = useAddColumnRefusal(ds, useApp((s) => s.datasets), view.formula); // the formula bar's Add column, disabled as Set Column Values is
   const formulas = useShowFormulas(ds, windowId); // view only: formula cells draw their text (./formulaView.ts)
@@ -140,7 +135,6 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
   const blockOpsRef = useRef(cursor.blockOps);
   blockOpsRef.current = cursor.blockOps;
   useEffect(() => publishSheetBlockOps(rootRef.current, () => blockOpsRef.current), []); // Edit > Cut / Copy / Delete (lib/editTargets)
-  const closeHeaderEdit = useCallback(() => setHeaderEdit(null), []);
   const [find, setFind] = useState<{ replace: boolean; tick: number } | null>(null);
   const closeFind = useCallback(() => setFind(null), []);
   const findSelection = useMemo(() => {
@@ -249,23 +243,14 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         <NameBox ds={ds} view={view} cursorRange={cursor.range} hidden={colVis.hiddenSet} onClearCursor={cursor.clear} windowId={windowId} />
       )}
       <WorksheetFilterBar
-        xName={view.xName}
-        labels={view.data.labels}
-        filterCol={view.filterCol}
-        filterOp={view.filterOp}
-        filterV1={view.filterV1}
-        filterV2={view.filterV2}
-        setFilterCol={view.setFilterCol}
-        setFilterOp={view.setFilterOp}
-        setFilterV1={view.setFilterV1}
-        setFilterV2={view.setFilterV2}
-        filterActive={view.filterActive}
-        keptCount={view.filtered.length}
+        ds={ds}
+        filter={view.sheetFilter}
+        shownCount={view.filtered.length}
+        droppedBySaved={view.droppedBySaved}
         totalCount={view.data.time.length}
         maskedCount={view.masked.size}
         canExtract={view.canExtract}
         onExtract={view.extractSubset}
-        time={filterTimeHint(ds, view)}
       />
       {find && (
         <FindReplaceBar
@@ -361,6 +346,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         onShowCols={colVis.controls.show}
         tintOf={useCellRules(ds)}
         formulaText={formulas.cells}
+        {...labelHeader}
       />
 
       <WorksheetMenus

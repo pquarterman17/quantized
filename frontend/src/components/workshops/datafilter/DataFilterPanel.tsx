@@ -7,6 +7,7 @@
 import { useState } from "react";
 
 import { fmtNum } from "../../../lib/format";
+import FilterChips from "../../Stage/worksheet/FilterChips";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
@@ -80,6 +81,18 @@ export default function DataFilterPanel() {
             <div role="status" className="qzk-ds-meta" style={{ marginBottom: 10, color: "var(--warn)" }}>
               {f.mismatched} saved filter {f.mismatched === 1 ? "rule is" : "rules are"} paused because the column type changed.
               Change the type back to restore {f.mismatched === 1 ? "it" : "them"}, edit that column to replace it, or Clear all filters.
+            </div>
+          )}
+          {f.sheet && f.entries.length > 0 && (
+            // The conditions of the worksheet's filter bar are this filter too: switch one off or delete it here.
+            <div data-filter-chips style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 10 }}>
+              <FilterChips
+                ds={f.sheet}
+                entries={f.entries}
+                listName="saved"
+                onToggle={(i) => { endHistoryRun(); f.toggleEntry(i); endHistoryRun(); }}
+                onRemove={(i) => { endHistoryRun(); f.removeEntry(i); endHistoryRun(); }}
+              />
             </div>
           )}
           <div style={{ maxHeight: 320, overflowY: "auto", display: "grid", gap: 10 }}>

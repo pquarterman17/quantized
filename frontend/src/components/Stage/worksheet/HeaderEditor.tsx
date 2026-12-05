@@ -13,6 +13,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { columnMetaAt } from "../../../lib/columnmeta";
 import { cleanSpec, cleanTags, type SpecLimits } from "../../../lib/columnSpecs";
+import { shortNameRefusal } from "../../../lib/columnShortNames";
+import { loadFormulaExtension } from "../../../lib/formulaExt";
+import { channelLetter } from "../../../lib/formula";
 import type { Dataset } from "../../../lib/types";
 import { userParamRows, userParamValue } from "../../../lib/userParams";
 import { applyHeaderEdit } from "../../../store/userParamActions";
@@ -57,6 +60,12 @@ export default function HeaderEditor({
       : nextSpec?.lsl != null && nextSpec.usl != null && nextSpec.lsl > nextSpec.usl
         ? "LSL must not exceed USL."
         : "";
+  // The short name (lib/columnShortNames.ts): the letter stays valid beside it. The rules include "not a function of the formula
+  // language", which the parser answers once its module is loaded.
+  const oldShort = ds.columnProps?.[col]?.short ?? "";
+  const [short, setShort] = useState(oldShort);
+  useEffect(() => void loadFormulaExtension().catch(() => undefined), []);
+  const shortError = col >= 0 && short !== oldShort ? shortNameRefusal(ds.data, ds.columnProps, col, short) : null;
   const params = col >= 0 ? userParamRows(ds.data) : [];
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(params.map((p) => [p.name, userParamValue(params, p.name, col)])),
@@ -87,7 +96,7 @@ export default function HeaderEditor({
 
   const name = col < 0 ? xName : (ds.data.labels[col] ?? `column ${col + 1}`);
   const apply = () => {
-    if (specError) return;
+    if (specError || shortError) return;
     const specChanged = JSON.stringify(nextSpec ?? null) !== JSON.stringify(oldSpec ?? null);
     const nextTags = cleanTags(tagText);
     const tagsChanged = JSON.stringify(nextTags ?? null) !== JSON.stringify(oldTags ?? null);
@@ -97,6 +106,7 @@ export default function HeaderEditor({
       ...(note !== comment ? { comment: note } : {}),
       ...(specChanged ? { spec: nextSpec ?? null } : {}),
       ...(tagsChanged ? { tags: nextTags ?? null } : {}),
+      ...(col >= 0 && short.trim() !== oldShort ? { short } : {}),
     }, {
       values,
       removed,
@@ -172,6 +182,8 @@ export default function HeaderEditor({
       <div className="qzk-ds-meta">Column header — {name}</div>
       {field("Long name", label, setLabel, first)}
       {field("Units", unit, setUnit)}
+      {col >= 0 && field("Short name", short, setShort, undefined, `Short name, ${name}`, `${channelLetter(col)} (the letter works too)`)}
+      {shortError && <div role="alert" className="qzk-ds-meta" style={{ color: "var(--danger)" }}>{shortError}</div>}
       {comments}
       {field("Tags", tagText, setTagText, undefined, `Tags, ${name}`, "comma-separated")}
       <div className="qzk-ds-meta">Spec limits (optional)</div>

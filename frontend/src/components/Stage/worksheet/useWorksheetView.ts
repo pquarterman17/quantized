@@ -67,6 +67,7 @@ import {
   sortWorksheetRows,
   visibleWorksheetRows,
 } from "./worksheetRows";
+import { type SheetFilter, useSheetFilter } from "./useSheetFilter";
 import { worksheetTsvTable } from "./worksheetTable";
 import { useXHead } from "./useXHead";
 
@@ -83,14 +84,10 @@ export interface WorksheetView {
   toggleSort: (col: number) => void;
   sortMark: (col: number) => string;
 
-  filterCol: string;
-  filterOp: string;
-  filterV1: string;
-  filterV2: string;
-  setFilterCol: (v: string) => void;
-  setFilterOp: (v: string) => void;
-  setFilterV1: (v: string) => void;
-  setFilterV2: (v: string) => void;
+  /** The ONE filter the bar edits (./useSheetFilter): the saved conditions and the view-only ones. */
+  sheetFilter: SheetFilter;
+  /** Rows the saved filter drops (greyed in the grid). */
+  droppedBySaved: number;
   filterActive: boolean;
 
   order: number[];
@@ -236,10 +233,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
   const { formula, setFormula, colName, setColName, addColumn, addColumnPending, err } = useFormulaBar(ds, setStatus);
   const [showStats, setShowStats] = useState(false);
-  const [filterCol, setFilterCol] = useState("");
-  const [filterOp, setFilterOp] = useState(">");
-  const [filterV1, setFilterV1] = useState("");
-  const [filterV2, setFilterV2] = useState("");
+  const sheetFilter = useSheetFilter(ds);
   const [pickedCols, setSelectedCols] = useState<Set<number>>(new Set());
   const selectedCols = useShownSelection(pickedCols, ds.hiddenCols); // hidden columns are never selected
   const { colWidths, setColWidth, commitColWidths } = useColumnWidths(ds);
@@ -250,10 +244,6 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   useEffect(() => {
     setSelectedCols(new Set());
     setSort(null);
-    setFilterCol("");
-    setFilterOp(">");
-    setFilterV1("");
-    setFilterV2("");
   }, [ds.id]);
 
   // Origin #50 one-shot: select the exact decoded X/Y/error columns after
@@ -362,13 +352,13 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   // Memoised on the data and the rules only, never the whole Dataset: a rename
   // or an exclusion toggle must not re-sort 1M rows (audit, 1M x 6).
   const filtered = useMemo(
-    () => visibleWorksheetRows(ds.data, ds.pending, { filterCol, filterOp, filterV1, filterV2 }, ds.columnProps),
-    [ds.data, ds.pending, ds.columnProps, filterCol, filterOp, filterV1, filterV2],
+    () => visibleWorksheetRows({ data: ds.data, pending: ds.pending, channelTypes: ds.channelTypes }, sheetFilter.view),
+    [ds.data, ds.pending, ds.channelTypes, sheetFilter.view],
   );
   const sorted = useMemo(() => sortWorksheetRows(filtered, ds.data, sort), [filtered, ds.data, sort]);
   const { order, hiddenRows, frozenRows } = useRowView(ds, sorted); // hidden rows leave the display order only
   const analysisRows = useMemo(() => analysisWorksheetRows(filtered, masked), [filtered, masked]);
-  const rowRules = { filterCol, filterOp, filterV1, filterV2, sort };
+  const rowRules = { view: sheetFilter.view, sort };
 
   // Per-column stats footer over the ANALYSIS rows; only changed columns are
   // re-requested (./useWorksheetStats).
@@ -485,14 +475,8 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     setSort,
     toggleSort,
     sortMark,
-    filterCol,
-    filterOp,
-    filterV1,
-    filterV2,
-    setFilterCol,
-    setFilterOp,
-    setFilterV1,
-    setFilterV2,
+    sheetFilter,
+    droppedBySaved: filteredOut.size,
     filterActive,
     order,
     hiddenRows,
