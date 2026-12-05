@@ -45,7 +45,6 @@ import { useRowStateColumns } from "./useRowStateColumns";
 import { waterfallXFetchWindow, withFullXSpan } from "../../lib/waterfallOffset";
 import { useWaterfallX } from "./useWaterfallX";
 import { anyCurveOffset } from "../../lib/curveOffsetSet";
-import { fillsBetween } from "../../lib/curveOffsets";
 import { topXLeftOut } from "../../lib/topXCurves";
 import { usePerSeriesX } from "./usePerSeriesX";
 import type { PlotPayloadParams, PlotPayloadResult } from "./usePlotPayloadTypes";
@@ -165,7 +164,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `p` is spread for the fields CurveOpts names; they are the deps
   const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays, topAff } : undefined), [curveOn, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys, topAff?.[0], topAff?.[1]]);
   // Flagged curves this drawing cannot place on the top axis are LEFT OUT (hidden), never drawn at their raw X (a wrong value).
-  const leftOut = useMemo(() => topXLeftOut(p.topPlan, p.seriesStyles, curveOn && !fillsBetween(p.seriesStyles, plotted)), [p.topPlan, p.seriesStyles, curveOn, plotted]);
+  const leftOut = useMemo(() => topXLeftOut(p.topPlan, p.seriesStyles, curveOn && !Object.values(p.seriesStyles).some((st) => typeof st?.fill === "object")), [p.topPlan, p.seriesStyles, curveOn, plotted]);
 
   // Fold overlays + exclusion mask + selection brush in (see composeDisplayPayload).
   const composedPayload = useMemo(

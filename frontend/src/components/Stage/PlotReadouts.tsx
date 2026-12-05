@@ -2,6 +2,9 @@
 // region/measure hints, and the region-stats summary panel. Pure presentational
 // (the live values are owned by PlotStage); extracted to keep PlotStage lean.
 
+import { useEffect } from "react";
+
+import { topXLeftOutNote, topXRefusal } from "../../lib/topXReasons";
 import { useApp } from "../../store/useApp";
 import { topForward } from "../../lib/axisTop";
 import { formatMeasurement, type Measurement } from "../../lib/measure";
@@ -20,11 +23,19 @@ interface Props {
   stats: RegionStats | null;
   /** The hovered point's worksheet row (1-based) and its label value, when a label column is set. */
   pointRow?: { row: number; label: string | null } | null;
+  /** Curves flagged `topX` that the plot leaves out: named in the status line, never silent. */
+  topLeftOut?: readonly number[];
 }
 
 /** The readouts, then the row-range chip (it draws only while the plot has a row range: it lives in this lazy chunk,
  *  which every plot mounts, so no eager line gates it). */
 export default function PlotReadouts(props: Props) {
+  const n = props.topLeftOut?.length ?? 0;
+  const setStatus = useApp((s) => s.setStatus);
+  const why = useApp((s) => (n ? topXRefusal(s) : null)); // a string: a stable snapshot
+  useEffect(() => {
+    if (n) setStatus(topXLeftOutNote(n, why));
+  }, [n, why, setStatus]);
   return (
     <>
       <Readouts {...props} />

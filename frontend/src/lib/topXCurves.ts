@@ -42,9 +42,8 @@ export function topXBlock(v: TopXView): TopXBlock | null {
 /** The affine `[factor, offset]` a flagged curve is drawn at (`x * factor + offset`), or null where the top axis takes no curves. */
 export function topXAff(v: TopXView): [number, number] | null {
   if (topXBlock(v) !== null) return null;
-  const { factor = 1, shift = 0 } = v.xFmt.top!;
-  const [f, o] = [1 / factor, -shift / factor];
-  return Number.isFinite(f) && Number.isFinite(o) ? [f, o] : null;
+  const { factor = 1, shift = 0 } = v.xFmt.top!; // finite and non-zero: the sanitizer and `topXBlock` ("zero") see to it
+  return [1 / factor, -shift / factor];
 }
 
 /** What a view does with flagged curves: the affine where the top axis takes them, and `alone` where the plot type draws each curve on an axis

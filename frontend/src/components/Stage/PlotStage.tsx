@@ -49,7 +49,7 @@ import { usePlotStageActions } from "./usePlotStageActions";
 import { shapeToolBlock, useShapeDraw } from "./useShapeDraw";
 import { useShapeEdit } from "./useShapeEdit";
 import { useStageContextMenu } from "./useStageContextMenu";
-import { useStageMultiY } from "./useMultiY"; import { useTopPlan } from "./useTopAff"; import { useTopXNotice } from "./useTopXNotice";
+import { useStageMultiY } from "./useMultiY"; import { useTopPlan } from "./useTopAff";
 export type PlotStageProps = { activeDataset?: Dataset | null; rowSelection?: { datasetId: string; rows: number[] } | null; onRowsSelected?: (rows: number[]) => void };
 export default function PlotStage({ activeDataset, rowSelection, onRowsSelected }: PlotStageProps = {}) {
   const liveActive = useActiveDataset(), focusedDocument = useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document);
@@ -193,7 +193,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     xLim, topPlan: useTopPlan(),
   });
   const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });
-  useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys }); useTopXNotice(topLeftOut);
+  useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys });
 
   // Right-click state (menu position + the gesture-cancel-then-open handler)
   // lives in useStageContextMenu — kept PlotStage at its line-ceiling pin
@@ -370,7 +370,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
       />
 
       <PlotStageOverlays
-        displayPayload={displayPayload} plotRef={plotRef}
+        displayPayload={displayPayload} plotRef={plotRef} topLeftOut={topLeftOut}
         active={active}
         tool={tool}
         insetMode={insetMode}
