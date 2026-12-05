@@ -16,10 +16,10 @@ their own data with a control in quantized.
 
 | Verdict | Meaning | Rows |
 |---|---|---|
-| Have | A control with the same reach | 286 |
+| Have | A control with the same reach | 287 |
 | Partial | A control with a smaller range, or in only some places | 18 |
 | Import only | An imported page draws it; no control sets it | 0 |
-| Missing | No control and, in most cases, no drawing | 1 |
+| Missing | No control and, in most cases, no drawing | 0 |
 | Unsure | Origin has to be asked first | 0 |
 | Not applicable | Nothing a user would set | 6 |
 | **All** | | **311** |
@@ -77,7 +77,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 | ID | Option | Verdict | Control |
 |---|---|---|---|
-| C15 | Symbol > Size | Have | PD > Symbol > "Symbol size", `SymbolTab.tsx:41` |
+| C15 | Symbol > Size | Have | PD > Symbol > "Symbol size", `SymbolTab.tsx:41`; an imported curve takes Origin's size times a per-shape ratio (2026-12-05, #1564) |
 | C17 | Symbol > Edge colour | Have | PD > Symbol > "edge" colour well, `SeriesSymbolErrorControls.tsx:165` |
 | C18 | Symbol > Fill colour | Have | same row, "fill" well, `:166` |
 | C19 | Symbol > Fill opacity (transparency) | Have | same row, "%" field, `:167` |
@@ -220,7 +220,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | P43 | Title colour | Have | 54 | no | The same > colour (2026-12-04, #1497) | closed |
 | P44 | Title rotation | Have | 54 | no | The same > angle (2026-12-04, #1497) | closed |
 | P45 | Title position | Have | 54 | no | The same > distance and place (2026-12-04, #1497); the plot title can stand anywhere | closed |
-| P47 | Rich text: colour, font, size, underline inside one text | Partial | 54 | no | The text popups (2026-12-04, #1500, #1507, #1516): colour, size, font and underline for a part of an axis title, the plot title or a note | Legend rows; Origin's codes for font, colour, size and underline (`\c`, `\f`, `\p`, `\u`) are not read. |
+| P47 | Rich text: colour, font, size, underline inside one text | Have | 54 | no | The text popups (2026-12-04, #1500, #1507, #1516): colour, size, font and underline for a part of an axis title, the plot title or a note; the Legend popup > Rows has the same toolbar for one row (2026-12-05, #1558, kept in `legendLook.rich`, drawn the same on screen and in the export) | closed (Origin's own codes `\c`, `\f`, `\p`, `\u` are not read as spans: shown as plain text without the code, ledger F-784, until a file and Origin's picture prove them). |
 | P48 | Titles on the Stat stage | Have | 53 | partly (some stat kinds seed `xTitle`/`yTitle`) | The same popup > Title (2026-12-04, #1484) | closed |
 
 | ID | Option | Verdict | Control |
@@ -279,7 +279,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | P75 | Curve, polygon, freehand, polyline | Have | 56 | no (`drawn_shapes_refused.curve`) | Drawing tools (2026-12-04, #1498): polyline, polygon, curve and freehand | closed |
 | P76 | Region shades / bands | Have | 56 | yes (`region_shades`, `.opj`) | Shaded region popup (from its card) (2026-12-04, #1474): colour, opacity, label; not by double-click on the plot yet | closed |
 | P77 | Reference lines | Have | 56 | no | Reference line popup (2026-12-04, #1474, #1488): colour, width, dash, opacity, label; first or second Y axis | closed |
-| P78 | Brackets and significance marks | Partial | 53 | yes (`stat_brackets`, F-427; `stat_box`) | Stat stage only: `components/Stage/StatSigControls.tsx` ("p-values from": a statistics result or a worksheet); Double-click a bracket, a star or a letter > "Significance marks" popup (2026-12-05, #1541); drawing tools on a statistics plot (2026-12-05, #1546) | Add, drag or move a bracket by hand as a bracket; a look for Origin's imported stars. |
+| P78 | Brackets and significance marks | Partial | 53 | yes (`stat_brackets`, F-427; `stat_box`) | Stat stage only: `components/Stage/StatSigControls.tsx` ("p-values from": a statistics result or a worksheet); Double-click a bracket, a star or a letter > "Significance marks" popup (2026-12-05, #1541); drawing tools on a statistics plot (2026-12-05, #1546) | A look for Origin's imported stars (they can only be hidden or deleted). Hand brackets are done (2026-12-05, #1563). |
 | P79 | Any drawn object on the Stat stage | Partial | 53 | - | Toolbar flyout, Insert menu and command palette on a flat statistics plot (2026-12-05, #1546): arrow, line, shapes, polyline, polygon, curve, freehand and text; a note pins to its level | Refused on facets and on paired, ridgeline, marginal, lollipop, Pareto and half or split violin plots; Slope, Distance, Angle and Scale bar on a category axis; reference line and shaded band have no drawing gesture on any plot. |
 
 | ID | Option | Verdict | Control |
@@ -349,7 +349,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | S22 | Label row under the axis (Comments or Long name) and prefix | Have | 53 | yes `stat_label_row`, `stat_label_prefix` (F-387) | Double-click a box, violin or strip > Labels tab > "Label row under the axis" and "Label prefix" (2026-12-05, #1554): Comments, Long name, Units or a label row of the file | closed |
 | S23 | Category label rotation, wrapping | Have | 53 | located (axis tick label options) | Statistics marks bar > "label angle" (2026-12-05, #1541): any angle from -90 to 90 beside 0 / 45 / 90, and wrap | closed |
 | S24 | Two-tier group labels / group brackets under the axis | Have | 53 | partial (`groupRow`) | Statistics marks bar > "group brackets" beside "then by" (2026-12-05, #1555): each outer level under a bracket that spans its boxes | closed |
-| S25 | Significance brackets and stars from a test | Partial | 53 | yes `stat_brackets`, annotation stars (F-422, F-461) | "compare" off / brackets / letters, "test" Tukey HSD or Dunnett, "control", "exact p" (`StatMarksControls.tsx:178-210`); "p-values from" a result or three worksheet columns, thresholds, "show p", "show ns" (`StatSigControls.tsx:96-139`); The "Significance marks" popup sets the look (2026-12-05, #1541); the drawing tools add lines and text by hand (2026-12-05, #1546) | Brackets placed by the app; cannot place or drag one bracket as a bracket (lines and text can be drawn). Imported stars: only hide or delete. |
+| S25 | Significance brackets and stars from a test | Partial | 53 | yes `stat_brackets`, annotation stars (F-422, F-461) | "compare" off / brackets / letters, "test" Tukey HSD or Dunnett, "control", "exact p" (`StatMarksControls.tsx:178-210`); "p-values from" a result or three worksheet columns, thresholds, "show p", "show ns" (`StatSigControls.tsx:96-139`); The "Significance marks" popup sets the look (2026-12-05, #1541); the drawing tools add lines and text by hand (2026-12-05, #1546) | Brackets by hand (2026-12-05, #1563): Insert > Significance bracket, then two groups; drag it (it is lifted to the first free height); double-click for text, font, size, colour, line width and tip length; right-click to reset, delete or detach an automatic one. One stacking rule keeps every label clear of lines and tips. | Not on facets, stacked or multi-series bars or X-Y plots; hand brackets are not carried by copy format or templates. Imported stars: only hide or delete. |
 | S27 | Bracket or star font, line width, colour | Partial | 53 | located (ledger F-422 notes; no oracle leaf) | Double-click a bracket, a star or a letter > "Significance marks" popup (2026-12-05, #1541): font, size, bold, colour, line width, gap and tips | A look for Origin's imported stars. |
 | S28 | Value-axis range and axis titles (box, violin, bar) | Have | 53 | yes `y_from/y_to`, `x_title`, `y_title` (`valueRange`, `dist2Extra.xTitle/yTitle`) | Double-click the value axis (2026-12-04, #1484) | closed |
 
@@ -530,7 +530,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 | W38 | Several matrix objects (matrix sheets) | Have | 58 | yes | Matrix worksheets (2026-12-04, #1515): several per book | closed |
 | W39 | Convert worksheet <-> matrix | Have | 58 | n/a (action) | "XYZ columns to a matrix..." and, on a matrix, "Convert to XYZ columns" (2026-12-04, #1515) | closed |
 | W40 | Virtual matrix (map over a worksheet range) | Have | 58 | located (`VM...` records, 195 to 206, reported undecoded, docs line 1078) | Worksheet cell menu > "Map from this range..." (2026-12-04, #1515), linked to it | closed |
-| W41 | Embedded graph in a sheet or cell | Missing | 61 | located (`opju_embedded_pages.py`; `FitLine*` and `Residual*` graphs and 39 stored sparklines have headers, 528 sparklines have none) | none: a graph is its own page; no way to embed one in a sheet | Search: `embedded graph`, `in-cell`, `incell`, `graph in cell`. |
+| W41 | Embedded graph in a sheet or cell | Partial | 61 | located (`opju_embedded_pages.py`; `FitLine*` and `Residual*` graphs and 39 stored sparklines have headers, 528 sparklines have none) | Insert > Graph into sheet... and the cell menu (2026-12-05, #1560): a live picture of an open graph or saved figure over a block of cells (default at most 10 x 4), open, resize and remove from its own menu; it follows its row through sort, insert and delete; a one-click Sparklines switch in the column header menu | Display only: no export draws it and CSV, HDF5 and Excel never hold it; the file is v11 (v0.46.0 refuses it); not placed from an importer (no proven anchor); a view sort, filter or hidden column inside the block hides it; a reshape drops it. |
 | W42 | Report sheets (fit report with `cell://` links) | Partial | 61 | yes (`origin_report_sheets`) | read only in Inspector (`components/Inspector/OriginProvenanceCard.tsx:135`). A user's own fit report: Curve fit > "Fit report" (`components/workshops/curvefit/FitReportSection.tsx`) and result books (`components/workshops/resultbook/`); Curve fit > Fit report > "Report sheet" / "Update report sheet" (2026-12-05, #1550): a protected worksheet with notes, parameters, statistics and ANOVA, and a banner when it is out of date | No automatic refresh when the fit is recalculated (one click on Update report sheet); an imported Origin report sheet is still the Inspector card; covariance and correlation matrices are not in the sheet. |
 | W44 | Notes windows | Have | 61 | yes (`origin_notes`, `src/quantized/io/origin_project/notes.py`) | Library > Notes; File > Project > New note (2026-12-04, #1472); the notes of an Origin project are copied into it | closed |
 | W45 | Results log | Have | 61 | yes (`origin_results_log`, `origin_results_log_records`) | Library > Results log (2026-12-04, #1472): the user's analyses after the imported log | closed |
