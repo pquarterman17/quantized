@@ -32,7 +32,7 @@ export default function MergedCellBox({ box, source, selected, look }: { box: No
     <div
       className="qzk-merged"
       data-merged-rows={Math.round(box.height)}
-      style={{ position: "absolute", left: -1, top: -1, width: box.width, height: box.height, zIndex: 1, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "3px 10px", border: "1px solid var(--border)", background: selected ? "var(--accent-soft)" : "var(--surface-0)", ...look, ...(selected ? { background: "var(--accent-soft)" } : {}) }}
+      style={{ position: "absolute", left: -1, top: -1, width: box.width, height: box.height, zIndex: 1, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "flex-end", padding: "3px 10px", border: "1px solid var(--border)", background: "var(--surface-0)", ...look, ...(selected ? { backgroundImage: "linear-gradient(var(--accent-soft), var(--accent-soft))" } : {}) }}
       title="merged cells: the first cell's value is shown, every cell keeps its own"
     >
       {shownText(source, box.col, box.row)}
