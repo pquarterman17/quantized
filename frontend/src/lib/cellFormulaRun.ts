@@ -277,7 +277,10 @@ export function calcAll(d: Dataset, manual = false, only?: number): Dataset {
       if (plan.cyclic.has(n.key)) keptErrors[d.data.labels[n.col]] = `circular: ${d.data.labels[n.col]} and a cell it reads depend on each other`;
       else {
         const spread = propagateIntoColumn(d, work, values, n.col, errIndex, manual); // a formula that combines rows over error cells is that error
-        if (spread) (values = spread.values), (keptErrors[d.data.labels[n.col]] = spread.why);
+        if (spread) {
+          values = spread.values;
+          keptErrors[d.data.labels[n.col]] = spread.why;
+        }
       }
       continue;
     }

@@ -19,7 +19,11 @@ export function propagateIntoColumn(d: Dataset, work: Dataset, values: number[][
   if (!read.length) return undefined;
   const bad = new Set<number>();
   const alt = values.map((row) => row.slice());
-  for (const c of read) for (const r of errors.rowsOf(c)) (alt[r][c] = 0), bad.add(r);
+  for (const c of read)
+    for (const r of errors.rowsOf(c)) {
+      alt[r][c] = 0;
+      bad.add(r);
+    }
   const again = calcColumnFormulas({ ...work, data: { ...work.data, values: alt } }, manual, col).data.values;
   const moved = values.some((row, r) => !bad.has(r) && !Object.is(row[col], again[r][col]) && !(Number.isNaN(row[col]) && Number.isNaN(again[r][col])));
   if (!moved) return undefined;
