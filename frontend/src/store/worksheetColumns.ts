@@ -39,6 +39,7 @@ import {
 } from "../lib/worksheetColumnOps";
 import { columnRemovalRefsPatch } from "./columnRemovalRefs";
 import { withRecomputedFormulas } from "./computedColumns";
+import { CELL_FORMULAS_KEY } from "../lib/rowSidecars";
 import { relabelKept } from "../lib/columnFormulasShift";
 import { recompute } from "./recompute";
 import { resolvePendingEdit } from "./pendingEdit";
@@ -72,8 +73,17 @@ export function withColumnEdit(d: Dataset, edit: ColumnEdit, label?: string): Da
   const { data, formulaErrors } = withRecomputedFormulas(base, formulas);
   const errors = Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors;
   const next: Dataset = { ...d, formulas: formulas.length ? formulas : undefined, data, formulaErrors: errors };
-  const shifted = relabelKept({ ...next, ...remapDatasetChannels(next, edit.shift) }, edit.shift); // from `next`: the notes remap returns `data`
+  const shifted = relabelCells(relabelKept({ ...next, ...remapDatasetChannels(next, edit.shift) }, edit.shift), edit.shift); // from `next`: the notes remap returns `data`
   return shifted.colFormulas ? recompute(shifted) : shifted; // a kept formula that read the removed column now blanks its own
+}
+
+/** `d`'s cell formulas after a column change (lib/cellFormulaRows.ts through the formula module); without the module they cannot be re-lettered, so they go and the values stay. */
+function relabelCells(d: Dataset, shift: ColumnShift): Dataset {
+  if (!d.data.metadata?.[CELL_FORMULAS_KEY]) return d;
+  const x = formulaExtension();
+  if (x) return x.cells.relabel(d, shift);
+  const { [CELL_FORMULAS_KEY]: _gone, ...metadata } = d.data.metadata;
+  return { ...d, data: { ...d.data, metadata } };
 }
 
 /** Dataset `d` with the computed column at full index `col` removed — the
@@ -85,7 +95,7 @@ function withoutFormula(d: Dataset, col: number): Dataset {
   const { data, formulaErrors } = withRecomputedFormulas(baseColumns(d.data, formulaCount(d)), formulas);
   const errors = Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors;
   const next: Dataset = { ...d, formulas: formulas.length ? formulas : undefined, data, formulaErrors: errors };
-  const shifted = relabelKept({ ...next, ...remapDatasetChannels(next, col) }, col);
+  const shifted = relabelCells(relabelKept({ ...next, ...remapDatasetChannels(next, col) }, col), col);
   return shifted.colFormulas ? recompute(shifted) : shifted;
 }
 

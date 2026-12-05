@@ -23,6 +23,8 @@ const KEYS = [
   "addDatasetTag",
   "removeDatasetTag",
   "setDatasetGroup",
+  "setChannelRole",
+  "setChannelType",
   // graphBuilder
   "savePlotSpec",
   "saveAsPlotSpec",
@@ -77,6 +79,18 @@ const KEYS = [
   // workbookTransfer
   "canPasteWorkbook",
   "duplicateWorkbook",
+  // reportsFigureDocs
+  "removeReport",
+  "renameReport",
+  "addFigureDoc",
+  "removeFigureDoc",
+  "renameFigureDoc",
+  "duplicateFigureDoc",
+  "openFigureDraft",
+  "openFigureDoc",
+  // workspaceHydration
+  "loadWorkspace",
+  "clearAll",
 ] as const satisfies readonly (keyof MoreActionsRun)[];
 
 let loader: ReturnType<typeof lazyActions<MoreActionsRun, (typeof KEYS)[number]>> | null = null;

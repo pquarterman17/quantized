@@ -156,7 +156,7 @@ function mergeFmt(base: Partial<AxisFormat> | undefined, own: PanelFmt | undefin
 }
 
 /** A log axis cannot start at or below zero: such an override is not applied (the popup refuses to write one). */
-const logOk = (log: boolean | undefined, range: [number, number]): boolean => !log || (range[0] > 0 && range[1] > 0);
+const logOk = (log: boolean | undefined, range: [number, number]): boolean => !log || !Number.isFinite(range[0] + range[1]) || (range[0] > 0 && range[1] > 0); // a cell of a panel window has no range of its own (NaN = autoscale)
 
 /** The import's curve styles with each curve's override over them; a null takes that key away. */
 function mergeStyles(base: Record<number, SeriesStyle> | undefined, own: Record<number, PanelStyle>): Record<number, SeriesStyle> {

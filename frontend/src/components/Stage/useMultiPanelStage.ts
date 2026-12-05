@@ -48,6 +48,7 @@ import {
 } from "../../lib/panelLayout";
 import type { Readout } from "../../lib/uplotTools";
 import { renderBreakPanels, resizeBreakPanels } from "./breakPanelRender";
+import { withOp } from "../../store/pendingOps";
 import { addPageBackdrop } from "./pageBackdrop";
 import { spatialLegendPx } from "./spatialLegendSize";
 import { fetchSpatialPanel, spatialEmptyNote, type SpatialFetch } from "./spatialPanelFetch";
@@ -186,7 +187,9 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       setSpatialPayloads((prev) => (prev.length === 0 ? prev : []));
       return;
     }
-    void Promise.all(
+    // The panels' own fetches can take seconds on a large imported page: the status bar's busy sign (shown once an
+    // operation is older than its 250 ms gate) says so instead of leaving the stage blank and silent.
+    void withOp("Loading page…", () => Promise.all(
       panels.map((p) => {
         const ds = datasets.find((d) => d.id === p.datasetId);
         // Each panel owns its OWN dataset (decode-plan #36) — a spatial
@@ -196,7 +199,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         if (ds?.pending) ensureBookData(ds.id);
         return ds ? fetchSpatialPanel(p, ds, defaultTrace, excludedDisplay) : Promise.resolve(null);
       }),
-    ).then((ps) => {
+    )).then((ps) => {
       if (!cancelled) setSpatialPayloads(ps);
     });
     return () => {
@@ -230,7 +233,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const h = host.clientHeight || 400;
       const ctx: SpatialCellCtx = {
         xFmt, yFmt, showGrid, axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, tool,
-        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox, onPageBackground: !!pageSetup?.background,
+        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox, pageBackground: pageSetup?.background,
       };
       const suppressed = suppressedXIndices(panels);
       let divs: HTMLDivElement[] = [];

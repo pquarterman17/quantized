@@ -1,0 +1,16 @@
+{
+  "_comment": "The group table under a category axis (plan item 53, S57). `step`: how many columns are drawn in a row of slots, shared by calc.figure_axis_table.table_step and frontend lib/axisTable.tableStep: every step-th column shows when the widest cell (`chars` characters) plus one character of air is wider than a slot: step = ceil((chars + 1) * char_w / pitch). Worked by hand. `hints`: the caption's note.",
+  "step": [
+    { "chars": 4, "char_w": 6, "pitch": 60, "step": 1 },
+    { "chars": 4, "char_w": 6, "pitch": 30, "step": 1 },
+    { "chars": 4, "char_w": 6, "pitch": 29, "step": 2 },
+    { "chars": 4, "char_w": 6, "pitch": 15, "step": 2 },
+    { "chars": 4, "char_w": 6, "pitch": 14, "step": 3 },
+    { "chars": 7, "char_w": 6, "pitch": 10, "step": 5 },
+    { "chars": 1, "char_w": 6, "pitch": 0, "step": 1 }
+  ],
+  "hints": [
+    { "step": 1, "hint": null },
+    { "step": 3, "hint": "table: 1 in 3 groups" }
+  ]
+}

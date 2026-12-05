@@ -14,7 +14,7 @@ export interface SheetViewControls {
 }
 
 export function sheetViewItems({ ds, showFormulas, toggleFormulas }: SheetViewControls): ContextMenuItem[] {
-  const hasFormulas = (ds.formulas?.length ?? 0) > 0;
+  const hasFormulas = (ds.formulas?.length ?? 0) > 0 || !!ds.colFormulas; // computed columns, kept column formulas, cell formulas
   return [
     { separator: true },
     {

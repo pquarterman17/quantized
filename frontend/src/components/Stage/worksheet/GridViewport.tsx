@@ -40,6 +40,7 @@ import { shortNames } from "../../../lib/columnShortNames";
 import type { LabelHeaderProps } from "./useLabelHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
+import type { CellFx } from "./cellFormulaView";
 import { CELL_MASK_KEY } from "../../../lib/cellMask";
 import { typeOfFor, useCellExtras } from "./useCellExtras";
 import { useRowBand } from "./useRowBand";
@@ -47,7 +48,8 @@ import { useCellMerges } from "./useCellMerges";
 import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
 import { useCellLooks } from "./useCellLooks";
-import GridRow, { type GridRowCursor, type GridRowProps } from "./GridRow";
+import GridRow from "./GridRow";
+import type { GridRowCursor, GridRowProps } from "./gridRowProps";
 import GridStatsFooter from "./GridStatsFooter";
 import { timeColumnWidth, useColumnKinds } from "./useColumnKinds";
 import { useCellEdit, type CellEditApi } from "./useCellEdit";
@@ -79,10 +81,7 @@ export interface GridViewportProps extends LabelHeaderProps {
   onToggleSelect: (r: number) => void;
   onSelectRange: (rows: number[]) => void;
   onEditCell: (row: number, col: number, value: number, text?: string) => void;
-  /** P1.6b item 7: commit a categorical cell's picked/typed LABEL — see
-   *  GridRow's doc for why this is separate from `onEditCell`. Optional; a
-   *  categorical column still displays/edits via the plain numeric path
-   *  when omitted (every pre-existing caller/test). */
+  /** P1.6b item 7: commit a categorical cell's picked/typed LABEL (GridRow explains why it is not `onEditCell`); optional. */
   onEditCategoricalCell?: (row: number, col: number, label: string) => void;
   /** Channels at index >= baseCount are computed (formula) columns. */
   baseCount: number;
@@ -136,8 +135,8 @@ export interface GridViewportProps extends LabelHeaderProps {
   frozenCols?: number;
   onShowCols?: (cols: number[]) => void;
   tintOf?: CellTint; // conditional format (lib/worksheetRules.ts)
-  /** Show formulas (./formulaView.ts): formula columns draw this text instead of their values. */
-  formulaText?: Record<number, FormulaText>;
+  formulaText?: Record<number, FormulaText>; // Show formulas (./formulaView.ts): formula columns draw this text instead of their values
+  fx?: CellFx; // cell formulas: a corner mark, errors, and their text under Show formulas (./cellFormulaView.ts)
 }
 
 /** What the cursor hook hands the grid: the per-cell marks and handlers
@@ -208,6 +207,7 @@ export default function GridViewport({
   onShowCols,
   tintOf,
   formulaText,
+  fx,
   labelView,
   onEditLabel,
 }: GridViewportProps) {
@@ -304,6 +304,7 @@ export default function GridViewport({
       tintOf={tintOf}
       lookOf={looks.of}
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
+      fx={fx}
       masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
       codeOf={(c) => columnProps?.[c]?.missing}
       complexOf={complexOf}

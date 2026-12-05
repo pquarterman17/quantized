@@ -42,7 +42,6 @@ import { NO_LABELS } from "../../lib/pointLabelText";
 import { titleBandPx } from "../../lib/textFontCss";
 import { useResolvedLims } from "./useResolvedLims";
 import { usePlotKeyboard } from "./usePlotKeyboard";
-
 // The props interface lives in plotViewportProps.ts (moved verbatim to keep
 // this component under its 400-line ceiling); re-exported for importers.
 import type { PlotViewportProps } from "./plotViewportProps";
@@ -161,7 +160,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     // current view instead of whatever lim happened to be true the last time
     // THIS effect ran.
     const curLims = limsRef.current;
-    const opts = buildOpts(displayPayload, {
+    const opts = (args.fitOpts ?? ((_w: number, _h: number, o: uPlot.Options) => o))(w, h, buildOpts(displayPayload, {
       ...args,
       seriesLabels,
       errorBars,
@@ -183,7 +182,7 @@ export default function PlotViewport(props: PlotViewportProps) {
         onMove: anchorEdit.moveAnchor,
         onRemove: anchorEdit.removeAnchor,
       },
-    });
+    }));
     paintRef.current = args; // what useLivePaint patches from
     // Frame-rect bridge (decode #52): publish the plotting-area rect as CSS
     // vars on `.qzk-stage` so a frame-anchored PlotLegend can place itself via
@@ -279,7 +278,7 @@ export default function PlotViewport(props: PlotViewportProps) {
       if (width === lastWidth && height === lastHeight) return;
       lastWidth = width;
       lastHeight = height;
-      if (fontStepped(args.fontSize, width, w)) setRebuildEpoch((e) => e + 1);
+      if (fontStepped(args.fontSize, width, w) || args.fitStepped?.(width, height, w, h)) setRebuildEpoch((e) => e + 1);
       plotRef.current?.setSize({ width, height });
     });
     ro.observe(host);
