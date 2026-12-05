@@ -151,7 +151,7 @@ export interface StatplotFigureSpec {
   /** Item 20: `kind: "marginal"` (`data` = `[xs, ys]`) draws a histogram / box / rug on each axis;
    *  `kind: "ridgeline"` (`data` = one list per group) takes the row overlap and KDE bandwidth. */
   marginal?: {
-    kind: "histogram" | "box" | "rug";
+    kind: "histogram" | "box" | "rug" | "density" | "violin";
     /** Opt-in encodings, one value per complete row (`calc.statplots_marginal`): a group split
      *  (ids + names), a colour column, a size column. A group split and a colour column are exclusive. */
     group?: number[];

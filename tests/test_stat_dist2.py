@@ -89,7 +89,7 @@ def test_marginal_needs_paired_complete_points() -> None:
     with pytest.raises(ValueError, match="at least 2"):
         marginal_series([1, float("nan")], [1, 2])
     with pytest.raises(ValueError, match="kind"):
-        marginal_series([1, 2], [1, 2], kind="violin")
+        marginal_series([1, 2], [1, 2], kind="pie")
 
 
 def test_histogram_marginal_is_the_histogram_of_that_axis() -> None:
@@ -187,7 +187,7 @@ def test_ridgeline_refusals() -> None:
 # -- the matplotlib export draws the fixture geometry --------------------------
 
 
-@pytest.mark.parametrize("kind", ["histogram", "box", "rug"])
+@pytest.mark.parametrize("kind", ["histogram", "box", "rug", "density", "violin"])
 def test_export_draws_the_marginal_fixture(kind: str) -> None:
     case = _marginal_fx()[kind]
     req, geo = case["request"], case["geometry"]
@@ -220,6 +220,9 @@ def test_export_draws_the_marginal_fixture(kind: str) -> None:
             assert len(by_gid[f"marginal-{axis}-whiskers"].get_segments()) == 2
             fl = by_gid[f"marginal-{axis}-fliers"]
             assert len(fl.get_offsets()) == len(strip["fliers"]) >= 1
+        elif kind in ("density", "violin"):
+            got = by_gid[f"marginal-{axis}-{kind}"].get_paths()[0].vertices[:-1].tolist()  # closed
+            _close(got, [list(t(a, c)) for a, c in strip["polygon"]])
         else:
             segs = [s.tolist() for s in by_gid[f"marginal-{axis}-rug"].get_segments()]
             assert segs == [[list(t(x, y0)), list(t(x, y1))] for x, y0, y1 in strip["ticks"]]
@@ -267,7 +270,7 @@ def test_export_draws_the_ridgeline_fixture() -> None:
 # -- routes ---------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("kind", ["histogram", "box", "rug"])
+@pytest.mark.parametrize("kind", ["histogram", "box", "rug", "density", "violin"])
 def test_marginal_route_response_matches_the_fixture(kind: str) -> None:
     case = _marginal_fx()[kind]
     x, y = case["request"]["data"]
@@ -306,7 +309,7 @@ def _svg_ids(text: str) -> set[str]:
     return {e.get("id") or "" for e in ET.fromstring(text).iter()}
 
 
-@pytest.mark.parametrize("kind", ["histogram", "box", "rug"])
+@pytest.mark.parametrize("kind", ["histogram", "box", "rug", "density", "violin"])
 def test_export_route_renders_each_marginal_kind(kind: str) -> None:
     r = client.post("/api/export/statplot-figure", json=_marginal_fx()[kind]["request"])
     assert r.status_code == 200, r.text
@@ -333,3 +336,27 @@ def test_export_refusals() -> None:
     assert code({**dict(_ridge_fx()["request"]), "ridgeline": {"overlap": 9}}) == 422
     with pytest.raises(ValueError, match="do not apply"):
         render_statplot_figure("qq", [1, 2, 3, 4], dist2={"kind": "box"})
+
+
+def test_marginal_density_and_violin_strips_follow_the_fixture_and_scipy() -> None:
+    import numpy as np
+    from scipy import stats
+
+    from quantized.calc.statplots_marginal_kde import kde_curve, kde_polygon
+
+    fx = json.loads((WIRE / "stat_marginal_kde.json").read_text(encoding="utf-8"))
+    curve = kde_curve(fx["values"])
+    assert curve is not None
+    grid, dens = curve
+    ref = stats.gaussian_kde(fx["values"], bw_method="scott")(np.asarray(grid))
+    assert np.allclose(dens, ref, rtol=1e-9, atol=1e-12)
+    for k, g, d in zip(fx["index"], fx["grid"], fx["density"], strict=True):
+        assert grid[k] == pytest.approx(g) and dens[k] == pytest.approx(d)
+    for kind, args in (("density", (0, 1)), ("violin", (1, 2))):
+        poly = kde_polygon(kind, fx["values"], *args)
+        want = fx["polygon"][kind]
+        assert len(poly) == want["length"]
+        for k, vertex in zip(want["at"], want["vertices"], strict=True):
+            assert poly[k] == pytest.approx(vertex)
+    for values in fx["none"]:
+        assert kde_polygon("density", values) == []

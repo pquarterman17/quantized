@@ -80,6 +80,14 @@ def _draw_strip(ax: Any, axis: str, strip: dict[str, Any], color: str, tag: str 
                            gid=f"{gid}-bars"),
             autolim=False,
         )
+    elif kind in ("density", "violin"):
+        if strip["polygon"]:
+            poly = [_pair(axis, a, c) for a, c in strip["polygon"]]
+            ax.add_collection(
+                PolyCollection([poly], facecolors=[color], alpha=STRIP_ALPHA, edgecolors=[color],
+                               linewidths=1.0, gid=f"{gid}-{kind}"),
+                autolim=False,
+            )
     elif kind == "box":
         q1, q3 = strip["box"]
         lo, hi = strip.get("band", BOX_BAND)

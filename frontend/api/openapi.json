@@ -17450,7 +17450,9 @@
             "enum": [
               "histogram",
               "box",
-              "rug"
+              "rug",
+              "density",
+              "violin"
             ],
             "title": "Kind",
             "type": "string"

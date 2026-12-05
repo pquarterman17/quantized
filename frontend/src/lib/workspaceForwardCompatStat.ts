@@ -77,6 +77,7 @@ export const STAT_PICKS: Classify<StatPicks> = {
   // CDF plot + rug (plan item 20): a cdf-mode save always carries cdfY, so it is never silently a box plot in 0.34.
   cdfY: G, cdfBand: G, rug: G,
   // Marginal + ridgeline (item 20): each such save always carries its own gated field(s), so 0.34 never reopens it as a box plot.
+  // The margin kinds `density` and `violin` (plan item 53, S51) are values of the same gated `marginal` pick; v0.46.0 reads only histogram / box / rug.
   marginal: G, ridgeOverlap: G, ridgeBw: G,
   // Marginal size-by column and the per-ridge scale: v0.45.0's sanitizeStatPicks keeps only the keys it lists, so it drops both.
   ridgeEach: G, marginalSize: G, marginalColor: G, marginalSplit: G,

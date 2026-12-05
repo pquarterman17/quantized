@@ -160,7 +160,7 @@ export const DISTRIBUTIONS = ["norm", "logistic", "laplace", "uniform"] as const
 export const BIN_RULES = ["fd", "sturges", "scott", "rice", "sqrt", "auto"] as const;
 /** The marginal plot's strips, and the ridgeline's row overlap and KDE bandwidth
  *  (a rule, or scipy's numeric factor as text) — the Stat Stage's option lists. */
-export const MARGINAL_KINDS = ["histogram", "box", "rug"] as const;
+export const MARGINAL_KINDS = ["histogram", "box", "rug", "density", "violin"] as const;
 export const RIDGE_OVERLAPS = [0.8, 1, 1.5, 2, 3] as const;
 export const RIDGE_BWS = ["scott", "silverman", "0.15", "0.3", "0.6"] as const;
 /** Half / split violin, paired and lollipop options (item 20). */

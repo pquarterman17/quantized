@@ -19,9 +19,10 @@
 // sizes (size), and the key names the levels. Never a gradient over codes.
 
 import { colormap, normalize } from "./colormap";
+import { kdePeak, kdePolygon } from "./statMarginalKde";
 import { DEFAULT_SIZE_RANGE, sizeDiameter, type SizeKey } from "./sizescatter";
 
-export type MarginalKind = "histogram" | "box" | "rug";
+export type MarginalKind = "histogram" | "box" | "rug" | "density" | "violin";
 
 /** The strips' share of the plot area (each way) and the gap, as in the export. */
 export const MARGINAL_RATIO = 0.2;
@@ -83,7 +84,9 @@ export interface MarginalWire {
 export type MarginalStrip =
   | { kind: "histogram"; bars: [number, number, number][] }
   | { kind: "box"; box: [number, number]; median: number; whiskers: [number, number]; fliers: number[]; band?: [number, number] }
-  | { kind: "rug"; ticks: [number, number, number][] };
+  | { kind: "rug"; ticks: [number, number, number][] }
+  | { kind: "density"; polygon: [number, number][] }
+  | { kind: "violin"; polygon: [number, number][] }; // `lib/statMarginalKde`: a filled density curve, or one mirrored about the centre line
 export interface MarginalKey {
   groups?: { ids: number[]; labels: string[]; more: number };
   color?: { label: string; lo: number; hi: number };
@@ -118,6 +121,7 @@ function strip(kind: MarginalKind, m: MarginalDistribution, values: number[], sl
       slots > 1 ? [(slot + MARGINAL_BOX_BAND[0]) / slots, (slot + MARGINAL_BOX_BAND[1]) / slots] : undefined;
     return { kind, box: [m.q1!, m.q3!], median: m.median!, whiskers: [m.whislo!, m.whishi!], fliers: m.fliers ?? [], ...(band ? { band } : {}) };
   }
+  if (kind === "density" || kind === "violin") return { kind, polygon: kdePolygon(kind, values, slot, slots, top) };
   const [y0, y1] = slots > 1 ? [(slot + RUG_BAND[0]) / slots, (slot + RUG_BAND[1]) / slots] : RUG_BAND;
   return { kind, ticks: values.map((v): [number, number, number] => [v, y0, y1]) };
 }
@@ -126,7 +130,8 @@ function groupStrips(r: MarginalWire, axis: "x" | "y"): (MarginalStrip | null)[]
   const dists = r.marginals.groups![axis];
   const ids = r.group!;
   const n = r.n_groups!;
-  const top = r.kind === "histogram" ? Math.max(0, ...dists.map((d) => (d.counts ? Math.max(...d.counts) : 0))) : undefined;
+  const top = r.kind === "histogram" ? Math.max(0, ...dists.map((d) => (d.counts ? Math.max(...d.counts) : 0)))
+    : r.kind === "density" || r.kind === "violin" ? Math.max(0, ...Array.from({ length: n }, (_, i) => kdePeak(r[axis].filter((_v, k) => ids[k] === i)))) : undefined;
   return Array.from({ length: n }, (_, i) => {
     const mine = r[axis].filter((_, k) => ids[k] === i);
     return mine.length ? strip(r.kind, dists[i], mine, i, n, top) : null;

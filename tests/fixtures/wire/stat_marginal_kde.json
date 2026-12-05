@@ -1,0 +1,109 @@
+{
+ "_comment": "The density and violin strips of a marginal plot (plan item 53, S51), shared by calc.statplots_marginal_kde and frontend lib/statMarginalKde: a Gaussian kernel density (Scott's rule, 96 points over the data plus two bandwidths either side) of the values, `density` the scipy.stats.gaussian_kde values at the listed grid indices. `polygon`: the strip polygon (along, across) for a density strip (tallest = 0.9) and a violin strip in slot 1 of 2 (half-width 0.45/2 about the centre 0.75), at the listed vertex indices; `lengths` the polygon sizes. `none`: values with no density (one value, constant).",
+ "values": [
+  1,
+  2,
+  2,
+  3,
+  5,
+  8
+ ],
+ "index": [
+  0,
+  24,
+  48,
+  72,
+  95
+ ],
+ "grid": [
+  -2.6177382939814384,
+  0.9785926335039203,
+  4.574923560989279,
+  8.171254488474638,
+  11.61773829398144
+ ],
+ "density": [
+  0.008102057088724822,
+  0.12224962906788929,
+  0.09894490281876328,
+  0.045348982976263844,
+  0.005020735728408578
+ ],
+ "polygon": {
+  "density": {
+   "length": 98,
+   "at": [
+    0,
+    1,
+    50,
+    97,
+    97
+   ],
+   "vertices": [
+    [
+     -2.6177382939814384,
+     0.0
+    ],
+    [
+     -2.6177382939814384,
+     0.04949838027169135
+    ],
+    [
+     4.724770682967836,
+     0.5794965481109529
+    ],
+    [
+     11.61773829398144,
+     0.0
+    ],
+    [
+     11.61773829398144,
+     0.0
+    ]
+   ]
+  },
+  "violin": {
+   "length": 192,
+   "at": [
+    0,
+    48,
+    95,
+    96,
+    191
+   ],
+   "vertices": [
+    [
+     -2.6177382939814384,
+     0.7376254049320772
+    ],
+    [
+     4.574923560989279,
+     0.5988775019715541
+    ],
+    [
+     11.61773829398144,
+     0.7423316299920213
+    ],
+    [
+     11.61773829398144,
+     0.7576683700079787
+    ],
+    [
+     -2.6177382939814384,
+     0.7623745950679228
+    ]
+   ]
+  }
+ },
+ "none": [
+  [
+   3
+  ],
+  [
+   2,
+   2,
+   2
+  ],
+  []
+ ]
+}

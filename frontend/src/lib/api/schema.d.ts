@@ -14800,7 +14800,7 @@ export interface components {
              * @default histogram
              * @enum {string}
              */
-            kind?: "histogram" | "box" | "rug";
+            kind?: "histogram" | "box" | "rug" | "density" | "violin";
             /** Size */
             size?: number[] | null;
             /**
