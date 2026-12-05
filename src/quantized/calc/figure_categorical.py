@@ -332,9 +332,17 @@ def render_categorical_figure(
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
         if n_series > 1 and show_legend:
+            # a corner the canvas chose because notes stand on the plot: the legend is the
+            # compact key of the canvas, so it keeps off the letters it was moved away from
+            tight = (
+                {"fontsize": 0.8 * float(st.legend_font_size), "handlelength": 0.9,
+                 "handleheight": 0.9, "labelspacing": 0.2, "borderpad": 0.25,
+                 "handletextpad": 0.4}
+                if legend_loc
+                else {"fontsize": st.legend_font_size}
+            )
             ax.legend(  # type: ignore[call-overload]
-                frameon=st.legend_box, fontsize=st.legend_font_size,
-                loc=legend_loc or st.legend_location,
+                frameon=st.legend_box, loc=legend_loc or st.legend_location, **tight,
             )
         if st.grid_alpha > 0:
             ax.grid(True, alpha=st.grid_alpha, axis="y")

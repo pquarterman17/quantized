@@ -31,7 +31,7 @@ describe("bar legend corner", () => {
   });
 
   it("avoids the comparison letters of the stage too", () => {
-    const d = draw({ data: { seriesLabels: ["Control", "Medium", "Low group"], groups: [0, 1, 2].map((i) => ({ label: `g${i}`, series: [cell(10 + i), cell(12 + i), cell(14 + i)] })) }, comparisons: { note: "", tick: 1, brackets: [], letters: [{ slot: 2, y: 36, text: "a" }] } });
+    const d = draw({ data: { seriesLabels: ["Control", "Medium", "Low group of mice"], groups: [0, 1, 2].map((i) => ({ label: `g${i}`, series: [cell(10 + i), cell(12 + i), cell(14 + i)] })) }, comparisons: { note: "", tick: 1, brackets: [], letters: [{ slot: 2, y: 36, text: "a" }] } });
     expect(barLegendCorner(d)).toBe("upper left");
   });
 

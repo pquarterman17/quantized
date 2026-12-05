@@ -3,7 +3,7 @@
 // significance mark of the plot stands where it would be, then it takes the corner that covers the least (the marks first, then bars).
 // A plot with nothing of the kind decides nothing: the legend is drawn as it always was and the request carries no corner.
 //
-// "Covers" is judged on an estimated box (the screen's legend is pixels, the figure's is points): a note's box is estimated from its length,
+// "Covers" is judged on an estimated box (the screen's legend is pixels, the figure's is points: the larger of the two): a note's box is estimated from its length,
 // a bracket by its bar and arms, a letter by its text. Plot fractions: x from the left, y UP from the bottom.
 import { barGeometry, barRule } from "../../lib/barGeometry";
 import { mergeLim } from "../../lib/statAxisView";
@@ -24,7 +24,7 @@ const ORDER: readonly Corner[] = ["upper right", "upper left", "lower right", "l
 /** The estimated box of the legend of `labels` (fractions of the plot). */
 export function barLegendBox(labels: readonly string[]): { w: number; h: number } {
   const longest = Math.max(0, ...labels.map((t) => t.length));
-  return { w: Math.min(0.5, 0.06 + 0.012 * longest), h: Math.min(0.9, 0.04 + 0.05 * labels.length) };
+  return { w: Math.min(0.5, 0.04 + 0.01 * longest), h: Math.min(0.9, 0.03 + 0.04 * labels.length) };
 }
 
 /** `draw` with the plot's notes and shapes in `legendObjects`, in the slot units of the notes layer; `draw` itself when there is nothing to avoid. */
