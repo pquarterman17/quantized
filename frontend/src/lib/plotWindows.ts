@@ -6,8 +6,15 @@
 
 import { figureLabel, type OriginFigureEntry } from "./originFigures";
 import { sanitizePanelDatasetIds, sanitizePanelLayout } from "./panelWindowModel";
+import { sanitizePanelViews } from "./panelViewsSanitize";
 import { sanitizeFrozenBundle } from "./plotsnapshot";
 import { num, sanitizePlotView, snapshotView, strOrDefault, type PlotBg, type PlotView, type PlotWindow, type WindowGeometry, type WindowKind, type WinState } from "./plotview";
+
+/** A panel window's stored cell views, when it holds any (each is validated where it is read, lib/panelViews.ownPanelView). */
+const cellViewsOf = (v: unknown): { cellViews?: import("./panelViews").PanelViews } => {
+  const views = sanitizePanelViews(v);
+  return views ? { cellViews: views } : {};
+};
 
 const PLOT_BG_CYCLE: readonly PlotBg[] = ["theme", "light", "dark"];
 
@@ -330,7 +337,7 @@ export function sanitizePlotWindows(
         : null;
     const panel =
       kind === "panel"
-        ? { datasetIds: sanitizePanelDatasetIds(rawPanel?.datasetIds, dsIds), layout: sanitizePanelLayout(rawPanel?.layout) }
+        ? { datasetIds: sanitizePanelDatasetIds(rawPanel?.datasetIds, dsIds), layout: sanitizePanelLayout(rawPanel?.layout), ...cellViewsOf(rawPanel?.cellViews) }
         : null;
     const g = (typeof o.geometry === "object" && o.geometry !== null ? o.geometry : {}) as Record<
       string,

@@ -259,7 +259,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       {draft.scale === "offsetRecip" && text("recipOffset", "Offset c", "e.g. 300: 1 / (y + c)")}
       {text("from", "From")}
       {text("to", "To")}
-      {ctx && (current === "x" || current === "y") && <PanelLinkRow ctx={ctx} axis={current} draft={links[current] ?? { to: "", factor: "", offset: "" }} onChange={(d) => {
+      {ctx && !ctx.inWindow && (current === "x" || current === "y") && <PanelLinkRow ctx={ctx} axis={current} draft={links[current] ?? { to: "", factor: "", offset: "" }} onChange={(d) => {
         setLinks((l) => ({ ...l, [current]: d }));
         const [lo, hi] = linkedRange(ctx, current, d); // the popup shows the range the panel will draw
         setDraft((x) => ({ ...x, from: String(Number(lo.toPrecision(12))), to: String(Number(hi.toPrecision(12))) }));
@@ -292,7 +292,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
           <input type="checkbox" aria-label="Panel grid" checked={grid} onChange={(e) => setGrid(e.target.checked)} />
         </Row>
       )}
-      {ctx && <PanelFrameRow draft={panelFrame} set={setFrame} mark={ctx.own?.frame ? "Set on this panel" : null} />}
+      {ctx && !ctx.inWindow && <PanelFrameRow draft={panelFrame} set={setFrame} mark={ctx.own?.frame ? "Set on this panel" : null} />}
       {ctx && ctx.sharesX && current === "x" && <div className="qzk-helptext" role="note">{panelAxisWhy("title", "x", ctx)}</div>}
       {ctx && ctx.run.length > 1 && current === "x" && <div className="qzk-helptext" role="note">{`This X axis is drawn once for panels ${ctx.run.map((r) => r.index + 1).join(", ")}: a change of its range, scale or step applies to all of them.`}</div>}
       <h3 style={{ margin: "4px 0" }}>Ticks</h3>
@@ -365,7 +365,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
               })}
             </select>
             <button type="button" className="qz-btn qz-ghost" disabled={!ctx.all.some((p) => p.own)} title="Every panel of this plot back to what the import decoded" onClick={() => {
-              inSession(() => resetAllPanelViews());
+              inSession(() => resetAllPanelViews(ctx.key));
               setGrid(currentPanelGrid(ctx.key));
               setFrame(frameDraftOf(currentPanelFrame(ctx.key)));
               setLinks({ x: { to: "", factor: "", offset: "" }, y: { to: "", factor: "", offset: "" } });

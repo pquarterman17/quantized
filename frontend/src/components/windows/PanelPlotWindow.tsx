@@ -23,6 +23,9 @@
 // a stale id sits between two live cells mid-render (see the file-header
 // comment above on why a stale id can transiently survive one render).
 
+import { useMemo } from "react";
+
+import { resolvedCells } from "../../lib/panelCells";
 import { panelGridShape, panelsShareX, panelSyncKey } from "../../lib/panelwindow";
 import type { PanelLayout, PlotWindow } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
@@ -39,6 +42,8 @@ function PanelEmptyState({ text }: { text: string }) {
 }
 
 export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps) {
+  // each cell with its own settings over the default view (an untouched window: the cells' defaults, nothing else)
+  const cells = useMemo(() => resolvedCells(win, datasets), [win.id, win.panel, datasets]); // eslint-disable-line react-hooks/exhaustive-deps -- a window that only moves keeps its cells
   const layout: PanelLayout = win.panel?.layout ?? "grid";
   const ids = win.panel?.datasetIds ?? [];
   // Preserve the picked order; a stale id (dataset removed) is dropped —
@@ -64,13 +69,15 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
       className="qzk-panel-grid"
       style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}
     >
-      {resolved.map((ds) => (
+      {resolved.map((ds, k) => (
         <PanelCell
           key={ds.id}
           dataset={ds}
           syncKey={syncKey}
           windowId={win.id}
           index={ids.indexOf(ds.id)}
+          exportPage={k === 0}
+          cell={cells.shown[k] ? { panel: cells.shown[k], key: cells.keys[k], edited: cells.shown[k] !== cells.panels[k] } : undefined}
         />
       ))}
     </div>

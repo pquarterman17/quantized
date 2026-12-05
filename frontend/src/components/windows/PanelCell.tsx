@@ -37,7 +37,7 @@
 // `reorderPanelDatasets` — this component only decides WHEN a drop landed
 // and on which two indices.
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState, type MouseEvent } from "react";
 import type uPlot from "uplot";
 
 import {
@@ -45,7 +45,11 @@ import {
   encodePanelCellDrag,
   PANEL_CELL_DND,
 } from "../../lib/panelwindow";
+import { cellPlotView } from "../../lib/panelCells";
 import { defaultPlotView } from "../../lib/plotview";
+import type { SpatialPanel } from "../../lib/multipanel";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import type { Dataset } from "../../lib/types";
 import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_PATHS_PRE } from "../../lib/uplotPaths";
@@ -61,6 +65,10 @@ export interface PanelCellProps {
   /** This cell's position in `win.panel.datasetIds` — see PanelPlotWindow's
    *  header comment on why it's the RAW array index, not a render-order one. */
   index: number;
+  /** This cell as a panel with its own settings over it, and the key its popups carry (lib/panelCells.ts). */
+  cell?: { panel: SpatialPanel; key: string; edited: boolean };
+  /** The window's one Export button (the first cell's header): the cells as one page, as shown (lib/panelWindowExport.ts). */
+  exportPage?: boolean;
 }
 
 const CELL_VIEW = defaultPlotView();
@@ -73,7 +81,9 @@ function isPanelCellDrag(dt: DataTransfer | null): boolean {
   return !!dt && Array.from(dt.types).includes(PANEL_CELL_DND);
 }
 
-export default function PanelCell({ dataset, syncKey, windowId, index }: PanelCellProps) {
+export default function PanelCell({ dataset, syncKey, windowId, index, cell, exportPage }: PanelCellProps) {
+  // what the cell overrides over the default view; an untouched cell reads exactly the default view
+  const view = useMemo(() => (cell?.edited ? cellPlotView(cell.panel) : CELL_VIEW), [cell?.edited, cell?.panel]);
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const defaultTrace = useApp((s) => s.defaultTrace);
@@ -93,15 +103,15 @@ export default function PanelCell({ dataset, syncKey, windowId, index }: PanelCe
 
   const { displayPayload, plotted, styleList, labelList, errorBars, colorByColumns, hidden } = usePlotPayload({
     active: dataset,
-    yScale: CELL_VIEW.yScale,
-    xScale: CELL_VIEW.xScale,
+    yScale: view.yScale,
+    xScale: view.xScale,
     xKey: CELL_VIEW.xKey,
     yKeys: CELL_VIEW.yKeys,
     groupKey: CELL_VIEW.groupKey,
     y2Keys: CELL_VIEW.y2Keys,
     seriesOrder: CELL_VIEW.seriesOrder,
-    seriesStyles: CELL_VIEW.seriesStyles,
-    seriesLabels: CELL_VIEW.seriesLabels,
+    seriesStyles: view.seriesStyles,
+    seriesLabels: view.seriesLabels,
     errKeys: CELL_VIEW.errKeys,
     hiddenChannels: CELL_VIEW.hiddenChannels,
     waterfall: CELL_VIEW.waterfall,
@@ -113,6 +123,21 @@ export default function PanelCell({ dataset, syncKey, windowId, index }: PanelCe
     selection: null,
     defaultTrace,
   });
+
+  // a double-click on an axis band or a curve opens that cell's own popup (the same ones an imported page's panel opens)
+  const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
+    const u = plotRef.current;
+    if (!cell || !u) return;
+    const over = u.over.getBoundingClientRect();
+    const root = u.root.getBoundingClientRect();
+    const { clientX, clientY } = e;
+    void runLazy("Opening the cell…", () => import("../Stage/spatialPanelHit"))
+      .then((m) => m.spatialPanelHit(u, cell.panel, over, root, clientX, clientY))
+      .then((hit) => {
+        if (!hit) return;
+        openFigureDialog("axis" in hit ? { kind: "axis", axis: hit.axis, scope: { panel: cell.key } } : { kind: "plotDetails", channel: hit.channel, scope: { panel: cell.key } });
+      }, onLoadFailure);
+  };
 
   return (
     <div
@@ -146,6 +171,20 @@ export default function PanelCell({ dataset, syncKey, windowId, index }: PanelCe
         <span className="qzk-panel-cell-title" title={dataset.name}>
           {dataset.name}
         </span>
+        {exportPage && (
+          <button
+            type="button"
+            className="qzk-panel-cell-remove"
+            title="Export page… (all the cells of this window as one page, as shown)"
+            aria-label="Export panel window as a page"
+            onClick={(e) => {
+              e.stopPropagation();
+              void runLazy("Preparing the export…", () => import("../../lib/panelWindowExport")).then((m) => m.runExportPanelWindowCommand(useApp.getState, windowId), onLoadFailure);
+            }}
+          >
+            {"⤓"}
+          </button>
+        )}
         <button
           type="button"
           className="qzk-panel-cell-remove"
@@ -159,24 +198,24 @@ export default function PanelCell({ dataset, syncKey, windowId, index }: PanelCe
           {"×"}
         </button>
       </div>
-      <div className="qzk-panel-cell-body">
+      <div className="qzk-panel-cell-body" onDoubleClick={cell ? onDoubleClick : undefined}>
         <PlotViewport
           plotRef={plotRef}
           displayPayload={displayPayload}
           theme={theme}
           accent={accent}
-          yScale={CELL_VIEW.yScale}
-          xScale={CELL_VIEW.xScale}
-          xLim={null}
-          yLim={null}
-          xStep={null}
-          yStep={null}
+          yScale={view.yScale}
+          xScale={view.xScale}
+          xLim={view.xLim}
+          yLim={view.yLim}
+          xStep={view.xStep}
+          yStep={view.yStep}
           y2Lim={null}
           y2Scale={null}
           y2Step={null}
-          xFmt={CELL_VIEW.xFmt}
-          yFmt={CELL_VIEW.yFmt}
-          showGrid={CELL_VIEW.showGrid}
+          xFmt={view.xFmt}
+          yFmt={view.yFmt}
+          showGrid={view.showGrid}
           axisBox={CELL_VIEW.showAxisBox}
           fontSize={resolveTemplate(CELL_VIEW.plotTemplate).fontSize}
           baseLineWidth={canvasLineWidth(CELL_VIEW.plotTemplate, defaultLineWidth)}
@@ -188,8 +227,8 @@ export default function PanelCell({ dataset, syncKey, windowId, index }: PanelCe
           pointsPaths={POINTS_PATHS}
           wheelZoom={false}
           title=""
-          xAxisLabel={CELL_VIEW.xAxisLabel}
-          yAxisLabel={CELL_VIEW.yAxisLabel}
+          xAxisLabel={view.xAxisLabel}
+          yAxisLabel={view.yAxisLabel}
           y2AxisLabel={CELL_VIEW.y2AxisLabel}
           refLines={NONE}
           annotations={NONE}
