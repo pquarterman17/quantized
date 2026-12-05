@@ -11,6 +11,7 @@ import { useLibraryHierarchyRows } from "./useLibraryHierarchyRows";
 import type { OriginFigureEntry } from "../../lib/originFigures";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { pageOpened } from "../../test/pageOpened";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
@@ -85,10 +86,12 @@ describe("one Library row per Origin page", () => {
     render(<Harness />);
     const header = screen.getByRole("treeitem", { name: "Graph4" });
     await userEvent.dblClick(header.querySelector(".qzk-fig-item")!);
+    await pageOpened();
     expect(apply).toHaveBeenLastCalledWith("p4a", undefined);
     expect(useApp.getState().workbookLastChild.wA).toBe("origin-figure:p4a");
     await userEvent.click(header.querySelector(".qzk-page-caret")!);
     await userEvent.dblClick(screen.getByRole("treeitem", { name: "Graph4 — third · layer 3" }).querySelector(".qzk-fig-item")!);
+    await pageOpened();
     expect(apply).toHaveBeenLastCalledWith("p4c", undefined); // the apply then opens the whole family from it
   });
 
@@ -106,6 +109,7 @@ describe("one Library row per Origin page", () => {
     expect(screen.getByRole("treeitem", { name: "Graph4", selected: true })).toBeInTheDocument();
     header.focus();
     await userEvent.keyboard("{Enter}");
+    await pageOpened();
     expect(apply).toHaveBeenLastCalledWith("p4a", undefined);
     expect(useApp.getState().workbookLastChild.wA).toBe("origin-figure:p4a");
   });
