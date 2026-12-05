@@ -62,7 +62,7 @@ export function scanRefs(body: string): CellRef[] {
   return out;
 }
 
-const sheetPrefix = (s: string | undefined): string => (s === undefined ? "" : /^[A-Za-z_][A-Za-z0-9_.]*$/.test(s) ? `${s}!` : `'${s}'!`);
+export const sheetPrefix = (s: string | undefined): string => (s === undefined ? "" : /^[A-Za-z_][A-Za-z0-9_.]*$/.test(s) ? `${s}!` : `'${s}'!`);
 const cellText = (c: number, r: number, ca: boolean, ra: boolean): string => `${ca ? "$" : ""}${colToLetters(c)}${ra ? "$" : ""}${r + 1}`;
 
 /** `ref` as the user would type it. */

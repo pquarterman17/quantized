@@ -53,6 +53,7 @@ function formulaRefusal(ext: NonNullable<ReturnType<typeof formulaExtension>>, d
   if (bad) return bad.replace(/^#[A-Z/0]+:?\s*/, "");
   const datasets = get().datasets;
   for (const r of ext.cells.refs(text)) {
+    if (r.sheet !== undefined && datasets.filter((d) => d.name === r.sheet).length > 1) return `More than one worksheet is named "${r.sheet}", so a reference to it is ambiguous. Rename one of them first.`;
     if (r.sheet !== undefined && r.sheet !== ds.name && !datasets.some((d) => d.name === r.sheet)) return `There is no worksheet named "${r.sheet}" in this project.`;
     if (r.col >= 0 && r.sheet === undefined && r.col >= baseCountOf(ds)) return `Column ${r.text.replace(/[^A-Za-z]/g, "")} is a computed column or does not exist; a cell formula reads data columns.`;
   }

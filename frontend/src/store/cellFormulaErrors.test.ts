@@ -72,3 +72,40 @@ describe("a formula that reads an error cell is that error", () => {
     expect(d().formulaErrors?.C).toMatch(/^#DIV\/0 — from B1: .*combines rows/);
   });
 });
+
+describe("renaming a worksheet", () => {
+  const two = async () => {
+    useApp.setState((s) => ({ datasets: [...s.datasets, sheet("d2", "other")] }));
+    await setCellFormula("d2", 0, 0, "=scan!A1");
+  };
+  it("rewrites the readers in the same undo step, quoting a name that needs it", async () => {
+    useApp.setState((s) => ({ datasets: [...s.datasets, sheet("d2", "other"), sheet("d3", "My sheet")] }));
+    await setCellFormula("d2", 0, 0, "=scan!A1+'My sheet'!A1+sum(scan!A1:A2)");
+    st().renameDataset("d1", "Scan 2");
+    expect(cellFormulaTexts(1)).toBe("=\'Scan 2\'!A1+\'My sheet\'!A1+sum(\'Scan 2\'!A1:A2)");
+    expect(at(0, 0, 1)).toBe(3 + 3 + 4);
+    st().renameDataset("d3", "mine");
+    expect(cellFormulaTexts(1)).toBe("=\'Scan 2\'!A1+mine!A1+sum(\'Scan 2\'!A1:A2)");
+    st().undo();
+    expect(cellFormulaTexts(1)).toBe("=\'Scan 2\'!A1+\'My sheet\'!A1+sum(\'Scan 2\'!A1:A2)");
+    st().undo();
+    expect(cellFormulaTexts(1)).toBe("=scan!A1+\'My sheet\'!A1+sum(scan!A1:A2)");
+    expect(d(0).name).toBe("scan");
+  });
+  it("refuses a name another worksheet carries when a formula reads it, and a name with a quote mark", async () => {
+    await two();
+    useApp.setState((s) => ({ datasets: [...s.datasets, sheet("d3", "spare")] }));
+    st().renameDataset("d3", "scan");
+    expect(d(2).name).toBe("spare"); // would make `scan!A1` ambiguous
+    st().renameDataset("d1", "Bob's");
+    expect(d(0).name).toBe("scan");
+    st().renameDataset("d3", "free"); // nothing reads "spare": fine
+    expect(d(2).name).toBe("free");
+  });
+  it("refuses to type a formula that names a sheet carried twice", async () => {
+    useApp.setState((s) => ({ datasets: [...s.datasets, sheet("d2", "other"), sheet("d3", "scan")] }));
+    expect(await setCellFormula("d2", 0, 0, "=scan!A1")).toMatchObject({ ok: false, error: expect.stringMatching(/more than one worksheet/i) });
+  });
+});
+
+const cellFormulaTexts = (i: number): string => Object.values(d(i).data.metadata?.__quantized_cell_formulas as Record<string, Record<string, string>>)[0]["0"];

@@ -78,7 +78,7 @@ import { tryParseStatCall } from "./formulaStatCalls";
 import { tryParseTextCall } from "./formulaText";
 import { tryParseWave2Call, WAVE2_FUNCS } from "./formulaWave2";
 import { textColumnEntries } from "./originTextColumnCells";
-import { linkSheets, REMOVED_COLUMN, renameRefusal, renameSheetRefs, sheetColumnsRead, shiftSheetRefs } from "./sheetRefs";
+import { linkSheets, REMOVED_COLUMN, sheetColumnsRead, shiftSheetRefs } from "./sheetRefs";
 import { rangeReader, refreshReaders, tryParseRangeCall } from "./formulaRanges";
 import { installRangeSource } from "./rangeRefs";
 import type { NamedRange } from "./namedRanges";
@@ -487,8 +487,6 @@ registerFormulaExtension({
   argumentRefusal,
   funcs: { ...REAL_COMPLEX_FUNCS, ...ROW_FUNCS, ...MATH_FUNCS, ...DATE_FUNCS, ...DIST_FUNCS, ...WAVE2_FUNCS },
   linkSheets,
-  renameSheetRefs,
-  renameRefusal,
   shiftSheetRefs,
   sheetColumnsRead,
   withSheetDatasets,

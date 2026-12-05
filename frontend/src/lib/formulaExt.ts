@@ -63,7 +63,8 @@ export interface FormulaExtension {
     priorRanges?: readonly SheetBinding[],
     target?: string,
   ): { sheets: SheetBinding[] | undefined; ranges?: SheetBinding[] } | { error: string };
-  renameSheetRefs(datasets: readonly Dataset[], id: string, newName: string): { datasets: Dataset[]; changed: string[] };
+  /** `oldName`: the name the worksheet had, which the cell formulas that read it by name (lib/cellFormulaRename.ts) still hold. */
+  renameSheetRefs(datasets: readonly Dataset[], id: string, newName: string, oldName?: string): { datasets: Dataset[]; changed: string[] };
   renameRefusal(datasets: readonly Dataset[], id: string, newName: string): string | null;
   shiftSheetRefs(datasets: readonly Dataset[], id: string, shift: ColumnShift): { datasets: Dataset[]; changed: string[] };
   /** The level table of the categorical column a mirror column (lib/mirrorColumn.ts)

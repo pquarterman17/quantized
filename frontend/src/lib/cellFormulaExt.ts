@@ -3,6 +3,8 @@
 // recalculation graph reach the row rewrite and the sheets a worksheet reads (lib/rowSidecars.ts).
 
 import { calcAll, cellCycleReason, formulaProblem, sheetsReadBy } from "./cellFormulaRun";
+import { cellRenameRefusal, renameInCells } from "./cellFormulaRename";
+import { renameRefusal, renameSheetRefs } from "./sheetRefs";
 import { cellOrderRefusal, relabelCells, rewriteCellRowsOf } from "./cellFormulaRows";
 import { countCellFormulas, scanRefs, shiftFormula, withCellFormulas } from "./cellFormulaRefs";
 import type { FormulaExtension } from "./formulaExt";
@@ -14,7 +16,15 @@ Object.assign(cellFormulaHooks, {
   reads: (d: Dataset, all: readonly Dataset[]) => sheetsReadBy(d).flatMap((n) => all.filter((o) => o.name === n && o.id !== d.id).map((o) => o.id)),
 });
 
-export const cellExtension: Pick<FormulaExtension, "calcColumns" | "cellOrderRefusal" | "cellSheetsRead" | "cells"> = {
+export const cellExtension: Pick<FormulaExtension, "calcColumns" | "cellOrderRefusal" | "cellSheetsRead" | "cells" | "renameSheetRefs" | "renameRefusal"> = {
+  // The rename of a worksheet reaches the sheet("…") links and the cell formulas that read it by name, in one result.
+  renameSheetRefs: (datasets, id, newName, oldName) => {
+    const first = renameSheetRefs(datasets, id, newName);
+    if (oldName === undefined) return first;
+    const second = renameInCells(first.datasets, id, oldName, newName);
+    return { datasets: second.datasets, changed: [...new Set([...first.changed, ...second.changed])] };
+  },
+  renameRefusal: (datasets, id, newName) => renameRefusal(datasets, id, newName) ?? cellRenameRefusal(datasets, id, newName),
   calcColumns: calcAll,
   cellOrderRefusal,
   cellSheetsRead: sheetsReadBy,
