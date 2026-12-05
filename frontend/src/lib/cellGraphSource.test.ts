@@ -38,6 +38,16 @@ describe("graphPicture", () => {
     expect(graphPicture({ kind: "figure", id: "gone" }, slice())).toBeNull();
     expect(graphPicture({ kind: "window", id: "gone" }, slice())).toBeNull();
   });
+  it("takes the sheet's own colours when given them (dark), and keeps the tile's light drawing otherwise", () => {
+    const svg = (ink?: { bg: string; axis: string; text: string }) => decodeURIComponent(graphPicture({ kind: "window", id: main.id }, slice(), ink)!.url!);
+    expect(svg()).toContain("#ffffff");
+    const dark = svg({ bg: "#101114", axis: "#808890", text: "#909aa6" });
+    expect(dark).toContain("#101114");
+    expect(dark).not.toContain("#ffffff");
+    expect(dark).not.toContain("#a9b3c1");
+    const empty = decodeURIComponent(graphPicture({ kind: "window", id: main.id }, slice({ datasets: [] }), { bg: "#101114", axis: "#808890", text: "#909aa6" })!.url!);
+    expect(empty).not.toContain("#f4f6f9");
+  });
   it("lists the open graph windows and the saved figures", () => {
     const s = slice({ editableFigures: [fig("f1", "live")], plotWindows: [{ ...main, title: "My graph" }, { ...main, id: "snap", kind: "snapshot" }] });
     expect(graphChoices(s)).toEqual([{ kind: "window", id: main.id, name: "My graph" }, { kind: "figure", id: "f1", name: "Fig f1" }]);

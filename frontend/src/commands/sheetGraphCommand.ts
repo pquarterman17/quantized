@@ -1,5 +1,5 @@
 // Insert > Graph into sheet…: a picture of an open graph or a saved figure over a block of cells of the active sheet, anchored at its selected cell
-// (lib/sheetCursor.ts). The body loads on first use (store/worksheetGraphs.ts). Registered with the menu-only commands (commands/menuOnlyCommands.ts).
+// (`sheetCursor` in the store). The body loads on first use (store/worksheetGraphs.ts). Registered with the menu-only commands (commands/menuOnlyCommands.ts).
 
 import { onLoadFailure, runLazy } from "../lib/runLazy";
 import type { Action } from "../store/commands";

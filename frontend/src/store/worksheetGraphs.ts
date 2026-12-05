@@ -5,7 +5,6 @@
 
 import { DEFAULT_GRAPH_COLS, DEFAULT_GRAPH_ROWS, graphsOf, withGraph, withoutGraph, type CellGraph, type GraphResult } from "../lib/cellGraphs";
 import { graphChoices } from "../lib/cellGraphSource";
-import { readSheetCursor } from "../lib/sheetCursor";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import type { Dataset } from "../lib/types";
 import { askParams } from "./paramDialog";
@@ -74,7 +73,7 @@ export async function insertGraphIntoSheet(id: string, at?: { row: number; col: 
     get().setStatus("no graph to place: open or save a graph first", "danger");
     return;
   }
-  const anchor = at ?? readSheetCursor(id) ?? { row: 0, col: 0 };
+  const anchor = at ?? (get().sheetCursor?.id === id ? get().sheetCursor : null) ?? { row: 0, col: 0 };
   const labels = Object.fromEntries(choices.map((c, i) => [String(i), `${c.kind === "window" ? "Graph" : "Saved figure"}: ${c.name}`]));
   const colName = anchor.col < 0 ? "X" : (ds.data.labels[anchor.col] ?? `column ${anchor.col + 1}`);
   const fitRows = Math.max(1, Math.min(DEFAULT_GRAPH_ROWS, ds.data.time.length - anchor.row)); // the default size is what fits from the anchor down and right

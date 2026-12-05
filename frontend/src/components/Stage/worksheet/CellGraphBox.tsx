@@ -6,7 +6,7 @@
 import { useMemo, useState } from "react";
 
 import { graphsOf } from "../../../lib/cellGraphs";
-import { graphPicture } from "../../../lib/cellGraphSource";
+import { graphPicture, type GraphInk } from "../../../lib/cellGraphSource";
 import { askResizeGraph, goToGraph, removeGraph } from "../../../store/worksheetGraphs";
 import { useApp } from "../../../store/useApp";
 import ContextMenu from "../../overlays/ContextMenu";
@@ -17,6 +17,15 @@ export interface CellGraphBoxProps {
   sheet: { id: string; metadata: Record<string, unknown> | undefined };
 }
 
+/** In the dark theme the preview takes the sheet's own background and ink; in light it stays the Library tile's drawing. */
+function sheetInk(): GraphInk | undefined {
+  const root = document.documentElement;
+  if (root.dataset.theme !== "dark") return undefined;
+  const css = getComputedStyle(root);
+  const read = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  return { bg: read("--surface-0", "#14161a"), axis: read("--text-dim", "#8b93a1"), text: read("--text-dim", "#8b93a1") };
+}
+
 export default function CellGraphBox({ box, sheet }: CellGraphBoxProps) {
   const anchor = box.picture;
   const g = useMemo(() => graphsOf(sheet.metadata).find((x) => x.row === anchor?.row && x.col === anchor?.col), [sheet.metadata, anchor?.row, anchor?.col]);
@@ -24,12 +33,14 @@ export default function CellGraphBox({ box, sheet }: CellGraphBoxProps) {
   const plotWindows = useApp((s) => s.plotWindows);
   const editableFigures = useApp((s) => s.editableFigures);
   const focusedWindowId = useApp((s) => s.focusedWindowId);
+  const theme = useApp((s) => s.theme);
   const activeId = useApp((s) => s.activeId);
   const xKey = useApp((s) => s.xKey);
   const yKeys = useApp((s) => s.yKeys);
+  const ink = useMemo(() => sheetInk(), [theme]); // eslint-disable-line react-hooks/exhaustive-deps -- the theme switch re-reads the sheet's colours
   const pic = useMemo(
-    () => (g ? graphPicture(g, { datasets, plotWindows, editableFigures, focusedWindowId, activeId, xKey, yKeys }) : null),
-    [g, datasets, plotWindows, editableFigures, focusedWindowId, activeId, xKey, yKeys],
+    () => (g ? graphPicture(g, { datasets, plotWindows, editableFigures, focusedWindowId, activeId, xKey, yKeys }, ink) : null),
+    [g, datasets, plotWindows, editableFigures, focusedWindowId, activeId, xKey, yKeys, ink],
   );
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   if (!g || !anchor) return null;

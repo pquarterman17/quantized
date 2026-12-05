@@ -4,7 +4,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { CELL_GRAPHS_KEY, graphsOf } from "../lib/cellGraphs";
-import { publishSheetCursor } from "../lib/sheetCursor";
 import { sortWorksheetRows } from "./sortRows";
 import { useApp } from "./useApp";
 import { goToGraph, insertGraphIntoSheet, placeGraph, removeGraph, resizeGraph } from "./worksheetGraphs";
@@ -80,7 +79,7 @@ describe("worksheet graphs", () => {
 
 describe("Insert > Graph into sheet", () => {
   it("asks for the graph and size, anchors at the published cursor cell, and places it", async () => {
-    publishSheetCursor("d1", { row: 3, col: 1 });
+    useApp.setState({ sheetCursor: { id: "d1", row: 3, col: 1 } });
     const done = insertGraphIntoSheet("d1");
     await Promise.resolve();
     const dlg = useParamDialog.getState();
@@ -90,7 +89,7 @@ describe("Insert > Graph into sheet", () => {
     dlg.close();
     await done;
     expect(pics()).toMatchObject([{ row: 3, col: 1, rows: 4, cols: 1, kind: "window" }]);
-    publishSheetCursor(null, null);
+    useApp.setState({ sheetCursor: null });
   });
   it("says why when nothing can be placed", async () => {
     useApp.setState({ plotWindows: [], editableFigures: [] });

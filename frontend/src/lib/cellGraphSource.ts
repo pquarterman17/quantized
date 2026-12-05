@@ -21,6 +21,18 @@ export interface GraphSlice {
   yKeys: number[] | null;
 }
 
+/** The sheet's own colours for the preview (concrete values: an image in a data URL cannot read CSS variables). Absent: the Library tile's light drawing. */
+export interface GraphInk {
+  bg: string;
+  axis: string;
+  text: string;
+}
+
+/** The colours `plotSvgBody` draws its page, axes and empty-plot note with (lib/thumbnailSvg.ts), swapped for the sheet's in dark. */
+function inked(body: string, ink: GraphInk | undefined): string {
+  return ink ? body.replaceAll("#ffffff", ink.bg).replaceAll("#f4f6f9", ink.bg).replaceAll("#a9b3c1", ink.axis).replaceAll("#d6dce5", ink.axis).replaceAll("#6d7785", ink.text) : body;
+}
+
 export interface GraphPicture {
   /** The graph's own name (a window's title, a figure's name). */
   name: string;
@@ -31,7 +43,7 @@ export interface GraphPicture {
 }
 
 /** The picture for `g`, or null when the graph no longer exists ("graph removed"). */
-export function graphPicture(g: Pick<CellGraph, "kind" | "id">, s: GraphSlice): GraphPicture | null {
+export function graphPicture(g: Pick<CellGraph, "kind" | "id">, s: GraphSlice, ink?: GraphInk): GraphPicture | null {
   let name: string;
   let data: DataStruct | undefined;
   let x: number | null;
@@ -52,7 +64,7 @@ export function graphPicture(g: Pick<CellGraph, "kind" | "id">, s: GraphSlice): 
     data = f.data.mode === "frozen" ? f.data.snapshot : s.datasets.find((d) => d.id === f.bindings.datasetId)?.data;
     [x, y] = [f.bindings.xKey, f.bindings.yKeys];
   }
-  return { name, ...svgResult(plotSvgBody(data, x, y), name) };
+  return { name, ...svgResult(inked(plotSvgBody(data, x, y), ink), name) };
 }
 
 /** The graphs a sheet can show: the open plot windows and the saved figures, by id and name. */
