@@ -10,6 +10,7 @@ import type { Dataset } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
+import { pageOpened } from "../test/pageOpened";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
@@ -80,9 +81,10 @@ describe("applyOriginFigure on a page with no bound sheet", () => {
 });
 
 describe("through the Library row the user double-clicks", () => {
-  it("the double-click on an unopenable page row says why", () => {
+  it("the double-click on an unopenable page row says why", async () => {
     render(<FigureRow entry={page[0]} treeMode page={{ key: "origin-figure:p1", name: "Graph47", layers: 2, expanded: false, onToggle: () => {} }} />);
     fireEvent.doubleClick(screen.getByTitle("Recovered Origin graph").closest("button")!);
+    await pageOpened();
     expect(msgs()).toContain("Graph47 was not opened");
     expect(useApp.getState().yKeys).toEqual([0]);
   });

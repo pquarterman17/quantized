@@ -14,6 +14,9 @@ type GetApp = () => AppState;
 type ApplyOpts = { newWindow?: boolean; discardConfirmed?: boolean };
 
 let applySeq = 0;
+/** Deferred applies still waiting for source books or the apply chunk: the Stage's sign (lib/pageOpenSign.ts) holds until none. */
+let deferred = 0;
+export const originApplyDeferred = (): boolean => deferred > 0;
 
 /** Return true when application was deferred for lazy source resolution.
  *
@@ -39,6 +42,7 @@ export function deferOriginFigureApply(
   const settle = (done: string): void => {
     if (get().status === loadingMsg) get().setStatus(done);
   };
+  deferred++;
   void get()
     .resolveDatasets(pendingIds)
     .then(() => {
@@ -53,7 +57,8 @@ export function deferOriginFigureApply(
       const message = error instanceof Error ? error.message : "source book fetch failed";
       get().setStatus(`couldn't apply Origin figure — ${message}`, "danger");
       toast(`couldn't apply Origin figure — ${message}`, "danger");
-    });
+    })
+    .finally(() => void deferred--);
   return true;
 }
 
@@ -74,6 +79,7 @@ export function deferOriginFigureApply(
  *  retries. */
 export function deferOriginApplyLibs(get: GetApp, id: string, opts?: ApplyOpts): void {
   const requestSeq = ++applySeq;
+  deferred++;
   void loadOriginApplyLibs()
     .then(() => {
       if (applySeq !== requestSeq) return;
@@ -84,7 +90,8 @@ export function deferOriginApplyLibs(get: GetApp, id: string, opts?: ApplyOpts):
       const message = error instanceof Error ? error.message : "figure tools failed to load";
       get().setStatus(`couldn't apply Origin figure — ${message}`, "danger");
       toast(`couldn't apply Origin figure — ${message}`, "danger");
-    });
+    })
+    .finally(() => void deferred--);
 }
 
 /** Human-readable list of the user edits `originOverlayDataset` would drop on

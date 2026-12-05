@@ -38,6 +38,7 @@ import { useHistoryCommands } from "../history/useHistoryCommands";
 import { useWindowCommands } from "../windows/useWindowCommands";
 import WindowCanvas from "../windows/WindowCanvas";
 import { PendingWorkspace } from "../Shell/workspaceSeams";
+import PageOpeningSign from "./PageOpeningSign";
 
 const StageTabMenu = lazyRegion(() => import("./StageTabMenu"), "Tab menu");
 const ScatterMapButton = lazyRegion(() => import("./ScatterMapButton"), "Scattered map");
@@ -157,6 +158,7 @@ export default function Stage() {
           <WindowCanvas />
         )}
       </div>
+      <PageOpeningSign />
     </section>
   );
 }

@@ -19,6 +19,7 @@ import { buildOriginFigureEntries } from "../lib/originFigureEntries";
 import type { Dataset, OriginFigure } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
+import { pageOpened } from "../test/pageOpened";
 import { mainWindow } from "./windowDefaults";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
@@ -65,11 +66,12 @@ function importSpecimen(name: string): void {
   });
 }
 
-function openByDoubleClick() {
+async function openByDoubleClick() {
   const entry = useApp.getState().originFigures[0];
   const row = render(<FigureRow entry={entry} treeMode />);
   fireEvent.doubleClick(row.container.querySelector(`[data-lib-row="origin-figure:${entry.id}"]`) as Element);
   row.unmount();
+  await pageOpened();
 }
 
 const have = existsSync(path("pareto")) && existsSync(path("qq"));
@@ -83,7 +85,7 @@ describe.skipIf(!have)("Origin specimen titles, real importer output", () => {
 
   it("Pareto: a Library double-click sets the plot title and the right axis title, and Export carries both", async () => {
     importSpecimen("pareto");
-    openByDoubleClick();
+    await openByDoubleClick();
     const s = useApp.getState();
     expect(s.statPicks).toMatchObject({ mode: "pareto" });
     expect(s.plotTitle).toBe("A");
@@ -102,7 +104,7 @@ describe.skipIf(!have)("Origin specimen titles, real importer output", () => {
   it("Q-Q: a Library double-click sets the plot title 'Normal Q-Q Plot of B', and Export carries it (F-200)", async () => {
     vi.mocked(exportStatplotFigure).mockClear();
     importSpecimen("qq");
-    openByDoubleClick();
+    await openByDoubleClick();
     const s = useApp.getState();
     expect(s.statPicks).toMatchObject({ mode: "qq", dist2Extra: { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 } } } });
     expect(s.plotTitle).toBe("Normal Q-Q Plot of B");

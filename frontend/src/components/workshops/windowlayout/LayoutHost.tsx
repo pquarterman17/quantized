@@ -40,6 +40,7 @@ import { useLayoutCommands } from "./useLayoutCommands";
 import { focusTitleBar, useCloseWindowKey, useLayoutKeyboard } from "./useLayoutKeyboard";
 import { useLayoutSync } from "./useLayoutSync";
 import ToolWindowsSync from "./ToolWindowsSync";
+import PageOpeningSign from "../../Stage/PageOpeningSign";
 import { useMoveMode } from "./useMoveMode";
 import { useNarrowTile } from "./useNarrowTile";
 import "./windowlayout.css";
@@ -217,6 +218,7 @@ export default function LayoutHost() {
           <ToolWindowsSync />
         </>
       )}
+      <PageOpeningSign />
     </section>
   );
 }
