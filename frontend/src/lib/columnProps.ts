@@ -14,6 +14,7 @@
 
 import { cleanSpec, cleanTags, type SpecLimits } from "./columnSpecs";
 import { type TimeKind, isKnownPattern, isTimeKind } from "./columnTimeKinds";
+import { cleanInterval, type SamplingInterval } from "./samplingInterval";
 
 /** A worksheet column's DISPLAY number format (Origin's Column Properties ›
  *  Display): fixed decimal places, scientific, or significant digits. Only
@@ -43,6 +44,8 @@ export interface ColumnProps {
   type?: "text" | "mixed" | "complex";
   /** Missing-value codes (lib/missingCodes.ts): numbers and words that mean "no value" in this column. Absent = none. */
   missing?: (number | string)[];
+  /** The sampling interval of the X column (-1 only; lib/samplingInterval.ts): the X values were written from it. */
+  interval?: SamplingInterval;
   /** A part column of a complex column (lib/complexColumn.ts): `of` is the complex column's name Z (its channel is Re(Z)), `part` what this column shows. Kept current by the sweep. */
   part?: { of: string; part: "im" | "abs" | "deg" | "rad" };
   /** DISPLAY ONLY (never saved, never read back): the kept formula of a data column, put here for the header
@@ -90,6 +93,7 @@ export function patchColumnProps(
   if (next.format === undefined) delete next.format;
   if (next.width === undefined) delete next.width;
   if (next.type === undefined) delete next.type;
+  if (next.interval === undefined) delete next.interval;
   if (!next.missing?.length) delete next.missing;
   if (next.part === undefined) delete next.part;
   const spec = cleanSpec(next.spec);
@@ -129,7 +133,7 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
     const comment = typeof entry.comment === "string" && entry.comment !== "" ? entry.comment : undefined;
     const px = typeof entry.width === "number" && entry.width > 0 && entry.width < 1e5 ? Math.round(entry.width) : undefined; // clamped where it is read
     const missing = Array.isArray(entry.missing) ? [...new Set(entry.missing.filter((m) => (typeof m === "number" && Number.isFinite(m)) || (typeof m === "string" && m !== "" && m.length <= 32)))].slice(0, 8) : [];
-    out = patchColumnProps(out, c, { missing, comment, format, width: px, type: entry.type === "text" || entry.type === "mixed" || entry.type === "complex" ? entry.type : undefined, part: typeof entry.part?.of === "string" && (entry.part.part === "im" || entry.part.part === "abs" || entry.part.part === "deg" || entry.part.part === "rad") ? { of: entry.part.of, part: entry.part.part } : undefined, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
+    out = patchColumnProps(out, c, { interval: c === -1 ? cleanInterval((entry as { interval?: unknown }).interval) : undefined, missing, comment, format, width: px, type: entry.type === "text" || entry.type === "mixed" || entry.type === "complex" ? entry.type : undefined, part: typeof entry.part?.of === "string" && (entry.part.part === "im" || entry.part.part === "abs" || entry.part.part === "deg" || entry.part.part === "rad") ? { of: entry.part.of, part: entry.part.part } : undefined, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
   }
   return out;
 }
