@@ -48,6 +48,8 @@ import {
 } from "../../lib/panelLayout";
 import type { Readout } from "../../lib/uplotTools";
 import { renderBreakPanels, resizeBreakPanels } from "./breakPanelRender";
+import { addPageBackdrop } from "./pageBackdrop";
+import { spatialLegendPx } from "./spatialLegendSize";
 import { fetchSpatialPanel, spatialEmptyNote, type SpatialFetch } from "./spatialPanelFetch";
 import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
@@ -227,7 +229,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const h = host.clientHeight || 400;
       const ctx: SpatialCellCtx = {
         xFmt, yFmt, showGrid, axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, tool,
-        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox,
+        onReadout: setReadout, bg, autoSeriesStyles, syncKey, onPanelBox, onPageBackground: !!pageSetup?.background,
       };
       const suppressed = suppressedXIndices(panels);
       let divs: HTMLDivElement[] = [];
@@ -250,6 +252,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const build = (next: BandPlan | null, width: number, height: number) => {
         destroyAll();
         host.replaceChildren();
+        addPageBackdrop(host, panels, pageSetup, panelFit === "page", width, height);
         divs = [];
         textLayer = newPageTextLayer(host);
         slot.length = 0;
@@ -287,6 +290,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
             const target = document.createElement("div");
             target.className = "qzk-spatial-legend-layer";
             div.appendChild(target);
+            target.style.setProperty("--lg-fs", `${spatialLegendPx({ fontSize, width: rect.width, height: rect.height, rows: legendEntries.length + (p.legendTitle ? 1 : 0), bandScale: next?.scale })}px`); // one text rule with the panel's axes
             legends.push({
               key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`,
               target,

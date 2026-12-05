@@ -134,6 +134,8 @@ export interface SpatialPanel {
   showGrid?: boolean;
   /** This panel's axes linked to other panels' (`PlotView.panelViews`, lib/panelLinks.ts); its `xLim`/`yLim` are then the linked range. */
   links?: { x?: import("./panelLinks").ResolvedLink; y?: import("./panelLinks").ResolvedLink };
+  /** A frame of its own round this panel's plot area (`PanelView.frame`, lib/panelFrame.ts); absent = none. */
+  frame?: import("./panelFrame").PanelFrame;
   /** `false`: this panel draws no legend (`PlotView.panelViews`); absent = the page's switch. */
   showLegend?: boolean;
   /** Set when `pageRect` is not Origin's: the user placed this panel (or its parent, for an inset) with Arrange panels (lib/panelPlace.ts). */

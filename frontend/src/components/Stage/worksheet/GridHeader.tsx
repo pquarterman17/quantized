@@ -32,8 +32,9 @@
 // double-click autofits to a content sample. Handles stopPropagation so the
 // select-click gesture above never fires from a resize.
 
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 
+import { columnAligns } from "../../../lib/cellLooks";
 import { columnMetaList, type OriginDesignation } from "../../../lib/columnmeta";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import { userParamRows, userParamValue } from "../../../lib/userParams";
@@ -165,6 +166,8 @@ export default function GridHeader({
   onEditLabel,
   shortOf,
 }: GridHeaderProps) {
+  // A column the sheet aligns as a whole (a cell look) has its header aligned the same way, over its own text.
+  const aligns = useMemo(() => columnAligns(data.metadata), [data.metadata]);
   const custom = labelView?.custom === true; // a sheet whose label rows were chosen: the long name and units show only when listed
   const listed = (k: string) => !custom || labelView!.rows.some((r) => r.key === k);
   const dayUnit = (c: number) => (c < baseCount && !kindOf?.(c) ? originNumberUnit(data, c) : null);
@@ -262,6 +265,7 @@ export default function GridHeader({
             width: widthOf(c),
             flexShrink: 0,
             opacity: dimmed ? 0.55 : 1,
+            ...(aligns[c] ? { textAlign: aligns[c] } : {}),
             ...selStyle(selectedCols.has(c)),
           }}
           onClick={(e) => onHeaderClick(c, e)}

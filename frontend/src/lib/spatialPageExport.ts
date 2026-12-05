@@ -67,6 +67,7 @@ import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type Defa
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import type { FigurePageSpec, PagePanelSpec } from "./api";
 import type { FigureSpec, StatplotFigureSpec } from "./api/figures";
+import { FRAME_PT } from "./panelFrame";
 import { statPanelKey } from "./statPanelExport";
 import { withUnit } from "./unitDisplay";
 
@@ -108,6 +109,8 @@ export interface SpatialPageAppearance {
    *  reference the backend scales by. Absent = every size as before (a plot that is not Origin's, or a page without a
    *  proven size). */
   originRef?: OriginPageRef | null;
+  /** The page's background colour (`PageSetup.background`); absent = none. */
+  pageBackground?: string;
   /** The request body of each statistics panel (`lib/statPanelExport`), by panel key: such a panel is sent as `stat`, not as a figure. */
   statSpecs?: ReadonlyMap<string, StatplotFigureSpec>;
   /** The page's own legend look (`PlotView.legendLook`): its frame and background are the panels' legends' where it sets them. */
@@ -365,6 +368,7 @@ export function buildSpatialPageRequest(
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
       ...(sharedX.has(i) ? { hide_x: true } : {}),
+      ...(p.frame ? { frame: { ...(p.frame.color ? { color: p.frame.color } : {}), width_pt: p.frame.width ?? FRAME_PT } } : {}),
       ...(p.pageLabels?.length
         ? {
             page_labels: p.pageLabels.map(({ text, u, v, figureId, index }) => {
@@ -379,6 +383,7 @@ export function buildSpatialPageRequest(
   const { rows, cols } = spatialGridSize(panels);
   const { width_in, height_in } = pageSizeInches(pageSetup);
   const spec: FigurePageSpec = {
+    ...(appearance?.pageBackground ? { background: appearance.pageBackground } : {}),
     rows,
     cols,
     panels: panelSpecs,

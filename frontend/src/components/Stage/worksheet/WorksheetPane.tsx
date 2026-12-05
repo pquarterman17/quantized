@@ -56,6 +56,7 @@ import { useRowReveal } from "./useRowReveal";
 import { useSelectionStatsPublisher } from "./useSelectionStatsPublisher";
 import { useWorksheetView } from "./useWorksheetView";
 import DerivedWorksheetBanner from "./DerivedWorksheetBanner";
+import ReportSheetBanner from "./ReportSheetBanner";
 import WorksheetFilterBar from "./WorksheetFilterBar";
 import { useBookLoad } from "./useBookLoad";
 import WorksheetMenus, { type WorksheetMenu } from "./WorksheetMenus";
@@ -266,6 +267,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         />
       )}
       <DerivedWorksheetBanner ds={ds} />
+      <ReportSheetBanner ds={ds} />
       {ds.pending && !failedReason && (
         <div className="qzk-ds-meta" style={{ padding: "4px 8px", color: "var(--text-faint)" }}>
           Loading full data ({ds.pending.rows} rows × {ds.pending.cols} channels) — showing a preview
