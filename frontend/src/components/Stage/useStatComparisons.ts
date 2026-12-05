@@ -35,6 +35,7 @@ import type { DataStruct, Dataset } from "../../lib/types";
 import { alignGroups, isCategorical, layoutComparisons } from "./statCompareLayout";
 import type { StatDrawData } from "./statRender";
 import { joinSentences } from "../../lib/joinSentences";
+import { useHandBrackets } from "./useHandBrackets";
 
 export interface StatComparisonsParams {
   mode: StatMode;
@@ -109,7 +110,7 @@ export async function runComparisons(
   return buildComparisons(marks.compareMethod, marks.comparisons, marks.compareExact, groups.map((g) => mean(g.values)), pairs, control);
 }
 
-export function useStatComparisons(p: StatComparisonsParams): StatComparisonsState {
+function useAutoComparisons(p: StatComparisonsParams): StatComparisonsState {
   const { mode, marks, draw, faceted, groups, data, groupCol, valueCol, plotted, barSeries, barStack } = p;
   const categorical = mode === "box" || mode === "violin" || mode === "strip" || mode === "bar";
   // Supplied p-values (`marks.sig`) replace the inline test: nothing is run for them.
@@ -172,4 +173,10 @@ export function useStatComparisons(p: StatComparisonsParams): StatComparisonsSta
     return { draw: { ...draw, comparisons, ...view } as StatDrawData, note: joinSentences([out.note, grownNote]), error: null, labels };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, blocked, done, tested, key, draw, given, sigKey, results, datasets, lookKey]);
+}
+
+/** The automatic brackets and letters, with the brackets placed by hand (`marks.sigHand`) added: the draw returned untouched when there are none. */
+export function useStatComparisons(p: StatComparisonsParams): StatComparisonsState {
+  const auto = useAutoComparisons(p);
+  return useHandBrackets(auto, p);
 }

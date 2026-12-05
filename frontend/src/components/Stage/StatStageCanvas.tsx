@@ -23,7 +23,8 @@ import { paintWithLegendFont } from "./statLegendFont";
 import { textSizes } from "../../lib/niceTicks";
 import { barSeriesAt } from "./statBarHit";
 import { boxLabelAt } from "./statBoxHit";
-import { sigMarkAt } from "./statSigHit";
+import { sigMarkHit } from "./statSigHit";
+import { useHandBracketTool } from "./useHandBracketTool";
 import { lookTargetAt, type LookTarget } from "./statLookHit";
 import { clickedSlotAt } from "./statRenderSelection";
 
@@ -46,7 +47,7 @@ export interface StatStageCanvasProps {
   /** A double-click on a violin, a strip group or a paired plot: the look popup to open. */
   onLookDoubleClick?: (target: LookTarget) => void;
   /** A double-click on a significance bracket, star or letter (plan item 53): its look popup. */
-  onSigDoubleClick?: () => void;
+  onSigDoubleClick?: (handId?: string) => void;
   /** A facet panel's legend font (`PlotView.legendFont`); absent = the painters' own. */
   legendFont?: AxisLabelStyle;
   /** The plot's notes and drawn shapes are drawn and editable over it (the focused stage's flat plot). */
@@ -61,6 +62,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
   const [painted, setPainted] = useState<StatPainted | null>(null);
   const touchedAt = useRef(0); // a click that ended on a note or shape is not a slot pick
   const look = readLegendLook(legendLook); // the legend box look: text family and colour, the key's frame and background
+  const hand = useHandBracketTool({ hostRef, data, painted, enabled: !!notes && typeof notes !== "object" && !!onSigDoubleClick, onTouched: () => { touchedAt.current = performance.now(); } });
   const lookKey = JSON.stringify(look ?? null); // compared by value: a rebuilt but equal look repaints nothing
 
   useEffect(() => {
@@ -101,7 +103,8 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
     const [w, h] = [host.clientWidth || 600, host.clientHeight || 400];
     const box = host.getBoundingClientRect();
     const [x, y] = [e.clientX - box.left, e.clientY - box.top];
-    if (onSigDoubleClick && sigMarkAt(data, w, h, x, y)) return onSigDoubleClick(); // the marks stand over the groups: they win
+    const sig = onSigDoubleClick ? sigMarkHit(data, w, h, x, y) : null;
+    if (sig) return onSigDoubleClick?.(sig.hand); // the marks stand over the groups: they win; a bracket placed by hand opens its own popup
     const series = onBarDoubleClick ? barSeriesAt(data, w, h, x, y) : null;
     if (series !== null) return onBarDoubleClick?.(series); // a bar first, then the axis bands
     const boxed = onBoxDoubleClick ? boxLabelAt(data, w, h, x, y) : null;
@@ -122,7 +125,8 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
       onDoubleClick={onAxis || onBarDoubleClick || onBoxDoubleClick || onLookDoubleClick || onSigDoubleClick ? onDoubleClick : undefined}
     >
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block" }} />
-      {notes && <StatNoteLayer fixed={typeof notes === "object" ? notes : undefined} hostRef={hostRef} data={data} painted={painted} theme={theme} onObjectTouched={() => { touchedAt.current = performance.now(); }} />}
+      {notes && <StatNoteLayer fixed={typeof notes === "object" ? notes : undefined} hostRef={hostRef} data={data} painted={painted} theme={theme} onObjectTouched={() => { touchedAt.current = performance.now(); }} extraMenuItems={hand.extraItems} />}
+      {hand.overlay}
     </div>
   );
 }

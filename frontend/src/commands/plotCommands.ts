@@ -16,6 +16,7 @@ import { openFigureDialog, useFigureDialog } from "../store/figureDialogs";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { onLoadFailure, runLazy } from "./fileCommands";
+import { sigBracketAction } from "./sigBracketAction";
 import { colorGradientCommand, legendFormatCommand, pasteFormatPartsCommand, stackCurvesCommand } from "./plotStyleCommands";
 
 /** `lib/exchangeXY.ts` (what blocks Plot > Exchange X-Y axes, and the store guard
@@ -480,6 +481,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       label: "Text box",
       run: () => s().setDrawShapeKind("textbox"),
     },
+    sigBracketAction,
     // Gap audit 3 #15: Origin-style layers — bodies lazy (lib/graphLayerCommands.ts).
     layer("inset", "Inset graph…"),
     layer("image", "Image…"),
