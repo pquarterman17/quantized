@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { cellPlotView, resolvedCells } from "../../lib/panelCells";
-import { buildPanelWindowPage, panelWindowExportRefusal } from "./panelWindowExport";
+import { buildPanelWindowPage, panelWindowExportRefusal, withDrawnRange } from "./panelWindowExport";
 import { panelGridShape } from "../../lib/panelwindow";
 import type { Dataset } from "../../lib/types";
 
@@ -46,6 +46,23 @@ describe("the page of a panel window", () => {
 
   it("draws no legend: the screen's cell has none", () => {
     for (const x of page().panels) expect(x.figure.overrides?.legend?.show).toBe(false);
+  });
+
+  it("draws a legend on the cells the window's setting names, upper right, and none elsewhere", () => {
+    const { shown } = resolvedCells(win, sheets);
+    const views = shown.map((p, k) => ({ sheet: sheets[k], view: cellPlotView(p), row: p.row, col: p.col, legend: k === 0 }));
+    const shows = buildPanelWindowPage(win, views, panelGridShape("grid", 3), {}).panels.map((x) => x.figure.overrides?.legend);
+    expect(shows[0]).toMatchObject({ show: true, loc: "upper right" });
+    expect(shows[1]?.show).toBe(false);
+    expect(shows[2]?.show).toBe(false);
+  });
+
+  it("an axis with no range of its own takes the range the screen draws; a typed range wins", () => {
+    const own = cellPlotView(resolvedCells(win, sheets).shown[1]); // cell b: xLim typed
+    const v = withDrawnRange(own, { x: [1, 9], y: [2, 10] });
+    expect(v.xLim).toEqual([2, 3]);
+    expect(v.yLim).toEqual([2, 10]);
+    expect(withDrawnRange(own, { x: null, y: null }).yLim).toBeNull();
   });
 
   it("refuses an overlay window and an empty one, with the reason", () => {

@@ -2,8 +2,9 @@
 // figure-page route, in the grid the screen lays them out in (`panelGridShape`). Each cell is built from the SAME resolved object the
 // screen draws (`panelCells.cellPlotView`: the default view with the cell's own settings over it) through the same figure-document
 // adapter every plot window exports through, so a range, scale, step, title, tick format, grid or curve look set on a cell reaches the
-// file as it is on the screen. The screen's cell draws no legend and its header (the sheet's name) stands above the plot: the file
-// carries no legend and the name as the panel's title. An overlay window is one merged set of axes, not panels, and is refused.
+// file as it is on the screen. The screen's cell draws a legend only as the window's "Legend" setting says (none by default) and its header (the
+// sheet's name) stands above the plot: the file carries the same legends and the name as the panel's title. An axis the user gave no range is
+// exported at the range the screen draws. An overlay window is one merged set of axes, not panels, and is refused.
 // Lazy: the window's Export button imports it on first click.
 
 import { askParams } from "../overlays/ParamDialog";
@@ -21,6 +22,24 @@ import { panelGridShape } from "../../lib/panelwindow";
 import { beginOp, endOp } from "../../store/pendingOps";
 import { toast } from "../../store/toasts";
 import type { Dataset, DefaultTrace } from "../../lib/types";
+import type { CellBody } from "./PanelCell";
+
+/** The range the screen draws on each axis of cell `key` (null where there is no live plot): an axis with no range of its own is exported at
+ *  exactly this range, or a log axis would be ranged by matplotlib's own margins (2 to 100 where the screen reads 2 to 10). */
+export function drawnRange(key: string): { x: [number, number] | null; y: [number, number] | null } {
+  const body = [...document.querySelectorAll<CellBody>("[data-cell-key]")].find((el) => el.dataset.cellKey === key);
+  const u = body?.qzPlotRef?.current;
+  const get = (id: "x" | "y"): [number, number] | null => {
+    const { min, max } = u?.scales[id] ?? {};
+    return typeof min === "number" && typeof max === "number" && Number.isFinite(min) && Number.isFinite(max) && min < max ? [min, max] : null;
+  };
+  return { x: get("x"), y: get("y") };
+}
+
+/** The cell's view with the range the screen draws on each axis the user gave no range for (a range typed wins on both). */
+export function withDrawnRange(view: ReturnType<typeof cellPlotView>, drawn: ReturnType<typeof drawnRange>): ReturnType<typeof cellPlotView> {
+  return { ...view, xLim: view.xLim ?? drawn.x, yLim: view.yLim ?? drawn.y };
+}
 
 /** Why a window cannot be exported as a page, or null. */
 export function panelWindowExportRefusal(layout: string | undefined, cells: number): string | null {
@@ -31,16 +50,16 @@ export function panelWindowExportRefusal(layout: string | undefined, cells: numb
 /** The page request of the cells `sheets` (each already resolved), the grid `rows` x `cols`, built from each cell's resolved view. */
 export function buildPanelWindowPage(
   win: { id: string; panel?: { layout: string } },
-  views: readonly { sheet: Dataset; view: ReturnType<typeof cellPlotView>; row: number; col: number }[],
+  views: readonly { sheet: Dataset; view: ReturnType<typeof cellPlotView>; row: number; col: number; legend?: boolean }[],
   grid: { rows: number; cols: number },
   opts: { defaultTrace?: DefaultTrace; greyscale?: boolean },
   greyExcluded?: ExcludedRowsGhoster,
 ): FigurePageSpec {
-  const panels = views.map(({ sheet, view, row, col }, k) => {
+  const panels = views.map(({ sheet, view, row, col, legend }, k) => {
     const document = createFigureDocument({ id: `cell-${win.id}-${k}`, name: sheet.name, datasetId: sheet.id, view });
     const spec = pagePanelSpec(buildFigureSpecFromDocument(document, sheet, sheet.name, { greyExcluded, defaultTrace: opts.defaultTrace }));
-    // the screen's cell draws no legend, and its header is the sheet's name
-    const figure = { ...spec, overrides: { ...spec.overrides, legend: { ...spec.overrides?.legend, show: false } } };
+    // the screen's cell draws a legend only where the window's "Legend" setting says so, and its header is the sheet's name
+    const figure = { ...spec, overrides: { ...spec.overrides, legend: { ...spec.overrides?.legend, show: !!legend, ...(legend ? { loc: "upper right" } : {}) } } };
     return { figure, row, col, label: "", title: sheet.name };
   });
   return withPageGreyscale({ rows: grid.rows, cols: grid.cols, panels, label_format: "none" }, opts.greyscale);
@@ -75,7 +94,7 @@ export async function runExportPanelWindowCommand(s: StoreGet, winId: string): P
       return;
     }
     const grid = panelGridShape(win.panel?.layout ?? "grid", resolved.panels.length);
-    const views = resolved.shown.map((p, k) => ({ sheet: sheets[k] as Dataset, view: cellPlotView(p), row: p.row, col: p.col }));
+    const views = resolved.shown.map((p, k) => ({ sheet: sheets[k] as Dataset, view: withDrawnRange(cellPlotView(p), drawnRange(resolved.keys[k])), row: p.row, col: p.col, legend: win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0) }));
     const live = s();
     const build = (grey?: ExcludedRowsGhoster): FigurePageSpec | null => buildPanelWindowPage(win, views, grid, { defaultTrace: live.defaultTrace, greyscale: params.greyscale as boolean }, grey);
     const picked = await chooseExcludedRows(build, pageExcludedChoiceMatters, live.excludedDisplay);
