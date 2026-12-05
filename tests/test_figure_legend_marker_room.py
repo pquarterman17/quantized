@@ -2,7 +2,8 @@
 
 Origin symbols are sized in Origin's points (a 12 pt circle beside an 8 pt font). matplotlib's
 legend handle is a fixed box, so such a marker used to reach its label and touch the row above or
-below. ``calc.figure_legend_fit`` widens the handle and the row gap, only when a marker needs it.
+below. ``calc.figure_legend_marker_room`` widens the handle and the row gap only when a marker
+needs it.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from fastapi.testclient import TestClient
 from matplotlib.lines import Line2D
 
 from quantized.app import app
-from quantized.calc.figure_legend_fit import fit_kwargs, marker_extent
+from quantized.calc.figure_legend_marker_room import fit_kwargs, marker_extent
 
 client = TestClient(app)
 BASE = json.loads(
