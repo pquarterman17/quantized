@@ -17983,13 +17983,14 @@
           "bg": {
             "anyOf": [
               {
-                "pattern": "^#[0-9a-fA-F]{6}$",
+                "pattern": "^(#[0-9a-fA-F]{6}|axes)$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "A #rrggbb colour, or `axes`: the plot's own background.",
             "title": "Bg"
           },
           "bg_alpha": {
@@ -32392,13 +32393,14 @@
           "bg": {
             "anyOf": [
               {
-                "pattern": "^#[0-9a-fA-F]{6}$",
+                "pattern": "^(#[0-9a-fA-F]{6}|axes)$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
+            "description": "A #rrggbb colour, or `axes`: the plot's own background.",
             "title": "Bg"
           },
           "bg_alpha": {

@@ -194,6 +194,13 @@
                   "legend": "Own"
                 }
               ],
+              "text_fonts": {
+                "legend": {
+                  "bg": "axes",
+                  "bg_alpha": 0.82,
+                  "frame_width": 0
+                }
+              },
               "overrides": {
                 "legend": {
                   "show": true,
@@ -411,6 +418,13 @@
                   "legend": "rate"
                 }
               ],
+              "text_fonts": {
+                "legend": {
+                  "bg": "axes",
+                  "bg_alpha": 0.82,
+                  "frame_width": 0
+                }
+              },
               "overrides": {
                 "region_shades": [
                   {
