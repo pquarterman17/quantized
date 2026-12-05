@@ -219,6 +219,13 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       run: () => (s().composition?.kind === "spatial" ? useFigureDialog.setState((d) => ({ arrange: !d.arrange })) : s().setStatus("Arrange panels needs an imported page")),
     },
     {
+      id: "label-panels",
+      group: "Plot",
+      section: "Layout",
+      label: "Label all panels…",
+      run: () => void runLazy("Labelling…", () => import("./panelLabelCommands")).then((m) => m.runLabelAllPanels(s), onLoadFailure),
+    },
+    {
       id: "page-setup",
       group: "Plot",
       section: "Layout",
