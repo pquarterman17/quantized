@@ -35,6 +35,7 @@ FACE_ALPHA = 0.82  # the opacity the app gives a legend's face elsewhere
 _SCALES = (0.9, 0.8, 0.7)
 _BELOW = (0.7, 0.6, 0.5, 0.4)
 _PAD_PX = 3.0
+_MAX_ENTRIES = 24  # a legend of hundreds of entries is only given its face, never laid out again
 
 
 def curve_hits(fig: Figure, bb: Any) -> int:
@@ -179,9 +180,11 @@ def _below(run: _Run, ai: int, size: float, rend: Any) -> bool:
         for a in fig.axes
     ]
     n = len(_leg(ax).get_texts())
+    if n > _MAX_ENTRIES:
+        return False
     for s in _BELOW:
         pt = max(size * s, MIN_PT)
-        for ncol in range(n, 0, -1):
+        for ncol in sorted({n, -(-n // 2), -(-n // 3), -(-n // 4), 1}, reverse=True):
             run.do(_room_op(start))  # the plot as it was
             below = float(ax.xaxis.get_tightbbox(rend).y0)  # type: ignore[union-attr]  # under its numbers and title
             run.do(_below_op(ai, pt, ncol, (below - _PAD_PX - base.y0) / base.height))
@@ -221,7 +224,7 @@ def _fit_one(run: _Run, ai: int) -> int:
     rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
     leg = _leg(fig.axes[ai])
     bb, frame, page = run.box(ai)
-    wide = _outside(bb, frame, page)
+    wide = _outside(bb, frame, page) and len(leg.get_texts()) <= _MAX_ENTRIES
     covered = curve_hits(fig, bb) >= 1
     if not (wide or covered):
         return 0
