@@ -157,7 +157,7 @@ export function applyAxisExtras(
     const fmt = fmts[idx];
     if (idx > 1 || !fmt || !/^(date|time|datetime)$/.test(fmt.mode)) return;
     const pattern = ctx ? (idx ? ctx.payload.yTimePattern : ctx.payload.xTimePattern) : undefined;
-    fitDateAxis(axis, idx === 1, !pattern && !fmt.custom && !hasNumberLook(fmt));
+    fitDateAxis(axis, idx === 1, !pattern && !fmt.custom && !hasNumberLook(fmt), fmt.mode as "date");
   });
   // Gap #5: a top X axis showing a transform of X (pushed last, so x/y/y2
   // keep their indices).

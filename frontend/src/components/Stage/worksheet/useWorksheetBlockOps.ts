@@ -72,6 +72,7 @@ export interface BlockOpsApi {
   pasteTrimmed?: () => void;
   clearBlock: () => void;
   fillDown: () => void;
+  fillRight?: () => void;
   /** Fill a number series (or, with `unit`, a date series) down or across the selection. */
   fillSeries?: (direction: SeriesDirection, unit?: SeriesUnit) => void;
   /** A selected column holds dates, so the date series entries apply. */
@@ -170,7 +171,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     // the existing "Copy rows".
     const text = gridToClipboardText(displayGrid(block));
     void copyText(text).then((ok) => {
-      if (ok) setNoteClip(text, ds?.data.metadata, block, cols); // an in-app paste can carry the notes
+      if (ok) setNoteClip(text, ds?.data.metadata, block, cols, true); // an in-app paste can carry the notes
       src.setStatus(ok ? `copied ${block.length}×${cols.length} block` : "clipboard unavailable");
     });
   }
@@ -291,8 +292,30 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       src.setStatus("select at least two rows to fill down");
       return;
     }
+    const from = [...new Set(viewRows())].filter((r) => r >= 0 && r < bounds.rows)[0];
     ask(cols, () => {
       setCellBlock(src.datasetId, edits, "fill down");
+      carryFormulas(edits.map((e) => ({ from: { row: from, col: e.col }, to: { row: e.row, col: e.col } })));
+      src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    });
+  }
+
+  /** Cell formulas of a fill follow the cells they fill (store/cellFormulaRun.ts); the module loads only for a sheet that has some. */
+  function carryFormulas(pairs: { from: { row: number; col: number }; to: { row: number; col: number } }[]): void {
+    if (ds?.colFormulas) void runLazy("Loading formulas…", () => import("../../../store/cellFormulaRun")).then((m) => m.fillFormulas(src.datasetId, pairs), onLoadFailure);
+  }
+
+  function fillRight() {
+    if (refused() || mirrorRefused(cols)) return;
+    const [first, ...rest] = [...cols].filter((c) => c >= 0);
+    const edits = viewRows().flatMap((row) => {
+      const v = src.valueAt(row, first);
+      return v == null || first === undefined ? [] : rest.filter((c) => c < bounds.writableCols).map((col) => ({ row, col, value: v }));
+    });
+    if (edits.length === 0) return src.setStatus("select at least two columns to fill right");
+    ask(rest, () => {
+      setCellBlock(src.datasetId, edits, "fill right");
+      carryFormulas(edits.map((e) => ({ from: { row: e.row, col: first }, to: { row: e.row, col: e.col } })));
       src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
     });
   }
@@ -369,6 +392,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     pasteTrimmed: () => pasteBlock(true),
     clearBlock,
     fillDown,
+    fillRight,
     fillSeries,
     hasDates: ds != null && cols.some((c) => columnTimeKind(ds, c)?.kind === "date"),
     insertRows,

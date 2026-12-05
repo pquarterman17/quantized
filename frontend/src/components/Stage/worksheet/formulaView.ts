@@ -15,6 +15,7 @@ import { unwrapRange } from "../../../lib/setColumnValues";
 import type { Dataset } from "../../../lib/types";
 import { registerFormulaToggle, STAGE_SHEET_KEY } from "../../../lib/worksheetTarget";
 import type { CellFormatter } from "./cellFormat";
+import { type CellFx, useCellFx } from "./cellFormulaView";
 
 /** A formula column's text, and the 1-based rows it covers (blank bounds = the first / last row). */
 export interface FormulaText { text: string; from: number; to: number }
@@ -50,6 +51,8 @@ export interface ShowFormulas {
   toggle: () => void;
   /** The text to draw, or undefined while the view is off. */
   cells: Record<number, FormulaText> | undefined;
+  /** The cell formulas (./cellFormulaView.ts). */
+  fx: CellFx | undefined;
 }
 
 export function useShowFormulas(ds: Dataset, windowId?: string): ShowFormulas {
@@ -63,11 +66,11 @@ export function useShowFormulas(ds: Dataset, windowId?: string): ShowFormulas {
     () =>
       registerFormulaToggle(windowId ?? STAGE_SHEET_KEY, () => {
         const { on: now, ds: sheet } = latest.current;
-        if (!now && Object.keys(formulaTextByColumn(sheet)).length === 0) return `Show formulas: "${sheet.name}" has no formula columns`;
+        if (!now && Object.keys(formulaTextByColumn(sheet)).length === 0 && !sheet.colFormulas) return `Show formulas: "${sheet.name}" has no formula columns`;
         setOn((v) => !v);
         return null;
       }),
     [windowId],
   );
-  return { on, toggle: () => setOn((v) => !v), cells };
+  return { on, toggle: () => setOn((v) => !v), cells, fx: useCellFx(ds, on) };
 }

@@ -49,6 +49,14 @@ describe("ChannelsCard: Y axis per series", () => {
     }
   });
 
+  it("a date or a time-of-day column keeps to Y1: its pick is disabled and says why", () => {
+    const stamped: Dataset = { ...dataset, data: { ...dataset.data, metadata: { time_columns: { M: "datetime" } } } };
+    render(<ChannelsCard active={stamped} />);
+    expect(pick("M").disabled).toBe(true);
+    expect(pick("M").title).toMatch(/a date or a time of day is drawn on the left Y axis only/);
+    expect(pick("R").disabled).toBe(false);
+  });
+
   it("Y2 and back to Y1 go through the same pick", () => {
     render(<ChannelsCard active={dataset} />);
     fireEvent.change(pick("R"), { target: { value: "2" } });

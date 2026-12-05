@@ -339,3 +339,4 @@ export function richLabelsPlugin(
     },
   };
 }
+export { drawExtraTitleLines, planAxisTitles } from "./axisTitleFit"; // a long axis title wrapped, then smaller (lazy with the title drawing)

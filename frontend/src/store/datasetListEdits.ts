@@ -195,7 +195,7 @@ export function createDatasetListEditsSlice(set: SliceSet, get: SliceGet): Datas
         // Formulas LINKED to this worksheet (`sheet("Name", …)`) keep their
         // link and show the new name (lib/sheetRefs.ts).
         const renamed = datasets.find((d) => d.id === id)?.name;
-        return { datasets: (renamed && formulaExtension()?.renameSheetRefs(datasets, id, renamed).datasets) || datasets };
+        return { datasets: (renamed && formulaExtension()?.renameSheetRefs(datasets, id, renamed, d.name).datasets) || datasets };
       });
     },
 

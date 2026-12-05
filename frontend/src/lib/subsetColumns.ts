@@ -14,7 +14,7 @@ import type { DataStruct } from "./types";
 
 /** Metadata that is indexed by channel and that a column drop does NOT renumber (so a drop is refused): a
  *  parser's own declaration of which columns are y / error columns. */
-const CHANNEL_INDEXED_KEYS = ["y_column_indices", "error_roles"] as const;
+const CHANNEL_INDEXED_KEYS = ["y_column_indices", "error_roles", "__quantized_cell_formulas"] as const;
 
 /** A header as the importers split it: "Temp (K)" and "Temp" name one column (worksheetTable.ts's rule). */
 const bare = (name: string): string => name.replace(/\s*[([][^)\]]*[)\]]\s*$/, "").trim();

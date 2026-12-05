@@ -31,6 +31,7 @@ import StatFacetPicker from "./StatFacetPicker";
 import { isDistGroupMode } from "./statDrawKinds";
 import StatDistControls from "./StatDistControls";
 import StatMarksControls from "./StatMarksControls";
+import StatGroupBrackets from "./StatGroupBrackets";
 import StatPageMarksControls from "./StatPageMarksControls";
 import { starsNoteOf } from "./statPageMarks";
 import StatStagePlot from "./StatStagePlot";
@@ -207,7 +208,7 @@ export default function StatStage() {
       <div
         ref={toolsRef}
         className="qzk-glass qzk-float-tools"
-        style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", maxWidth: "92vw", justifyContent: "center", maxHeight: "40%", overflowY: "auto" }}
+        style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", maxWidth: "calc(100% - 24px)", justifyContent: "center", maxHeight: "25%", overflow: "auto" }}
       >
         <button
           aria-label="Cartesian plot"
@@ -259,6 +260,9 @@ export default function StatStage() {
                 />
               </Picker>
             )}
+            {st.groupCol != null && st.group2Col != null && st.mode !== "bar" && (
+              <StatGroupBrackets on={st.marks.tierBrackets === true} setMarks={st.setMarks} />
+            )}
             {st.groupCol != null && st.mode !== "bar" && (
               <Picker label="value">
                 <Select
@@ -298,7 +302,7 @@ export default function StatStage() {
             connect-means and label options -- persisted on the PlotView. */}
         {categorical && (
           <StatMarksControls
-            mode={st.mode} marks={st.marks} setMarks={st.setMarks} grouped={st.groupCol != null} stacked={st.barStack} errorColumn={st.errorColumn} comparisons={st.comparisons}
+            mode={st.mode} marks={st.marks} setMarks={st.setMarks} grouped={st.groupCol != null} stacked={st.barStack} errorColumn={st.errorColumn} comparisons={st.comparisons} faceted={st.facetCol != null}
           />
         )}
 

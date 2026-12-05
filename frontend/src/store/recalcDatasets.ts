@@ -40,6 +40,8 @@ import { columnRemovalRefsPatch } from "./columnRemovalRefs";
 import { committedOutputIds } from "../lib/committedOutputGraph";
 import { withRecomputedFormulas } from "./computedColumns";
 import { baseColumns } from "../lib/formula";
+import { formulaExtension } from "../lib/formulaExt";
+import { recompute } from "./recompute";
 import { sheetIdsRead } from "../lib/sheetBindings";
 import { recomputeDerivedSheet } from "./derivedWorksheets";
 import { rowsChangedGuard } from "./corrections";
@@ -194,13 +196,11 @@ export async function recomputeStaleDatasets(set: SliceSet, get: SliceGet): Prom
       // Worksheet audit #17: a worksheet whose formulas read ANOTHER
       // worksheet (`sheet("Name", A)`) re-evaluates them against its current
       // contents; anything else stale here has nothing of its own to re-run.
-      const readsSheets = d?.formulas?.some((f) => sheetIdsRead(f).length > 0);
+      const readsSheets = d?.formulas?.some((f) => sheetIdsRead(f).length > 0) || (d?.colFormulas && formulaExtension()?.cellSheetsRead(d).length);
       set((s) => ({
         staleDatasets: s.staleDatasets.filter((x) => x !== id),
         ...(readsSheets ? {
-          datasets: s.datasets.map((x) => (x.id === id && x.formulas
-            ? { ...x, ...withRecomputedFormulas(baseColumns(x.data, x.formulas.length), x.formulas) }
-            : x)),
+          datasets: s.datasets.map((x) => (x.id !== id ? x : x.colFormulas ? recompute(x) : x.formulas ? { ...x, ...withRecomputedFormulas(baseColumns(x.data, x.formulas.length), x.formulas) } : x)), // cell formulas read other worksheets too
         } : {}),
       }));
     }

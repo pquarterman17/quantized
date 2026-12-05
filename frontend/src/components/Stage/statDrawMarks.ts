@@ -23,6 +23,8 @@ import { barValueDomain, finiteDomain, type BoxStat } from "../../lib/statstage"
 import { barMarkExtents } from "./statBarMarks";
 import type { StatDrawData } from "./statRender";
 import type { CategoryAxisStyle } from "./statRenderAxes";
+import { tableOfDraw } from "./statAxisTable";
+import type { AxisTable } from "../../lib/axisTable";
 import { slotPlan } from "./statRenderSlots";
 import { curveExtents } from "./statCurveExtent";
 
@@ -50,7 +52,7 @@ export function axisStyleOf(d: StatDrawData | null): CategoryAxisStyle {
   const cells = d && "tickMerge" in d && d.tickMerge && "tickText" in d ? d.tickText : null;
   if (!d || !("marks" in d) || !d.marks) return { nestLabel, cells };
   const auto = d.marks.labelRotation === 0 && !d.marks.labelWrap;
-  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, cells, ...(auto ? { fit: "auto" as const } : {}) };
+  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, cells, ...(auto ? { fit: "auto" as const } : {}), ...(d.marks.tierBrackets ? { brackets: true } : {}), ...tableStyle(d) };
 }
 
 /** The tick labels `d` draws, one per AXIS slot (empty slots included). */
@@ -79,7 +81,7 @@ export function comparisonExtent(d: Categorical): number[] {
 
 /** The summary marker's error bar for one group, or null. */
 export function summaryErrorBounds(b: BoxStat, m: ResolvedStatMarks): [number, number] | null {
-  return m.summary === "mean" ? errorBounds(b, m.errorBars) : null;
+  return m.summary === "mean" ? errorBounds(b, m.errorBars, m.ciLevel) : null;
 }
 
 /** Every value the summary marker reaches for one group (its centre and its
@@ -138,7 +140,7 @@ export function violinValueDomain(
 export function barErrorHalf(
   d: Extract<StatDrawData, { mode: "bar" }>, s: BarSeriesStat, m: DrawMarks = drawMarks(d),
 ): number {
-  return errorHalfWidth(m.errorBars, s.sem, s.n, s.err);
+  return errorHalfWidth(m.errorBars, s.sem, s.n, s.err, m.ciLevel);
 }
 
 /** Every extent bar mode draws (bar tops/bottoms, error whiskers, 0, and a
@@ -178,3 +180,9 @@ export function barDomainCandidates(
 export function barDomain(d: Extract<StatDrawData, { mode: "bar" }>, m: DrawMarks = drawMarks(d)): [number, number] {
   return d.valueRange ? [d.valueRange[0], d.valueRange[1]] : barValueDomain(barDomainCandidates(d, m));
 }
+
+/** The group table of `d` as the axis style carries it (nothing for a draw without one). */
+const tableStyle = (d: StatDrawData): { table?: AxisTable } => {
+  const table = tableOfDraw(d);
+  return table ? { table } : {};
+};

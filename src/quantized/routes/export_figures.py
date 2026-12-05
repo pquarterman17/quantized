@@ -75,6 +75,7 @@ from quantized.routes.export_figures_labels import (
     series_legends,
     series_names,
     solo_axis_label,
+    y_title_series,
 )
 from quantized.routes.export_figures_offsets import CurveOffsetFields
 from quantized.routes.export_figures_origin import OriginFigureFields
@@ -355,8 +356,8 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     plot_series = apply_log_offsets(plot.series, req.log_offsets)  # P2.3 decade offsets
     # BUG-014 rename is verbatim (series_legends docs); offset disclosure (finding 6) is separate.
     legends, offsets = series_legends(req.series_styles, len(plot_series)), req.log_offsets
-    titled = series_names(plot_series, legends)
-    titled = apply_offset_disclosure_to_renames(titled, legends, offsets)
+    y_series = y_title_series(plot_series, yd)  # a date or clock Y: no "s" in its title
+    titled = apply_offset_disclosure_to_renames(series_names(y_series, legends), legends, offsets)
     # UX8-C: a shared-unit graph's LEGEND omits the unit, as on screen; auto axis titles keep it.
     on_axis = legend_unit_on_axis(ds.metadata, plot_series)
     names = series_names(plot_series, legends, unit_on_axis=on_axis)
@@ -366,7 +367,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
         req.x_label, req.y_label, req.series_styles, plot_series, overlays
     )
     x_label = derived_axis_label(x_over, plot.x_label, x_title_unit(x_dt, plot.x_unit))
-    y_label = solo_axis_label(y_over, titled, plot_series, 0, overlays)
+    y_label = solo_axis_label(y_over, titled, y_series, 0, overlays)
     y2_label = solo_axis_label(req.y2_label, titled, plot_series, 1, overlays)
     series: list[tuple[str, Any]] = apply_waterfall_offsets(
         [(name, s.values) for name, s in zip(names, plot_series, strict=True)],

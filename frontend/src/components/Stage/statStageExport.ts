@@ -54,7 +54,7 @@ import { withLegendOff } from "./statLegendWire";
 import { variantFacetSpec } from "./statFacetVariantExport";
 import type { InsetView } from "../../lib/plotview";
 import { statInsetFragment } from "./statInsetDomain";
-import { colorWire, levelsWire, looksWire, noteWire, paletteWire } from "./statExportWire";
+import { bracketTiers, ciWire, colorWire, levelsWire, looksWire, noteWire, paletteWire } from "./statExportWire";
 import { groupHistogramSpec, histogramColumns, multiHistogramSpec, stackWire } from "./statHistMulti";
 import { qqExportFields, type QQOpts } from "../../lib/statQQOpts";
 import type { StatDrawData } from "./statRender";
@@ -67,6 +67,8 @@ import { statNoteExport } from "./statNoteWire";
 import { withResolvedAxes } from "./statAxisPaint";
 import { canvasYDomain } from "./statExportDomain";
 import { axisTextOf } from "./statDrawMarks";
+import { facetTiers } from "../../lib/tierBrackets";
+import { withTable } from "./statAxisTable";
 
 /** Review finding 4: `draw.nestLabel` when `draw` carries one (box/violin/
  *  strip/bar all share `CategoryAxisMarks`), else null — never guessed from
@@ -156,7 +158,7 @@ export function buildExportSpec(
  *  flags and connect-means are box / strip only. */
 function marksWire(mode: StatMode, m: ResolvedStatMarks, rows: number[][] | null) {
   const pts = {
-    points: m.points, jitter_width: m.jitterWidth, point_row_indices: rows, summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), box_rule: m.boxRule,
+    points: m.points, jitter_width: m.jitterWidth, point_row_indices: rows, summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), box_rule: m.boxRule, ...ciWire(m),
   };
   if (mode === "violin") return pts;
   return {
@@ -198,7 +200,7 @@ export interface FacetedExportInputs {
  *  (`statBarMarks.barMarksWire`; `marksOn` false for stacked). */
 function barWire(d: BarChartData, showN: boolean, m: ResolvedStatMarks | null = null, marksOn = false) {
   const kind = m?.errorBars ?? "se";
-  const half = (s: { sem: number; n: number; err?: number }) => errorHalfWidth(kind, s.sem, s.n, s.err);
+  const half = (s: { sem: number; n: number; err?: number }) => errorHalfWidth(kind, s.sem, s.n, s.err, m?.ciLevel);
   return {
     groups: d.groups.map((g) => g.label),
     series: d.seriesLabels,
@@ -219,7 +221,7 @@ function axisWire(
   nestLabel: string | null | undefined = null,
   cells: readonly string[] | null | undefined = null,
 ) {
-  return m ? axisStyleWire(m, labels, nestLabel, cells) : null;
+  return m ? bracketTiers(axisStyleWire(m, labels, nestLabel, cells), m, cells) : null;
 }
 
 /** Hand one built request to `out.deliver` (the app commands' copy / report,
@@ -325,7 +327,7 @@ export async function exportFacetedFigure(
       // on `f.draw.marks`) — each panel autoscales independently, on screen
       // and in the export alike.
       y_domain: canvasYDomain(f.draw, null),
-      tiers: nestedTiers(labels, nestLabel)?.pairs ?? null,
+      tiers: facetTiers(nestedTiers(labels, nestLabel)?.pairs, m?.tierBrackets === true),
     });
   }
   if (!facets.length) return;
@@ -342,7 +344,7 @@ export async function exportFacetedFigure(
     show_n: showN,
     caveat,
     ...noteWire(o.errorNote),
-    ...(m ? { summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), points: m.points, jitter_width: m.jitterWidth, box_rule: m.boxRule } : {}),
+    ...(m ? { summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), points: m.points, jitter_width: m.jitterWidth, box_rule: m.boxRule, ...ciWire(m) } : {}),
     ...(m?.connectMeans ? { show_connect_means: true } : {}),
     ...paletteWire(),
     // `tiered` (whether nesting is active) is shared; `tiers` itself is
@@ -350,7 +352,7 @@ export async function exportFacetedFigure(
     // to every panel's own different label set (each panel's pairs ride
     // its own `StatplotFacetSpec.tiers` above instead).
     axis_style: style
-      ? { rotation: style.rotation, wrap: style.wrap, tiered: style.tiered, ...(style.fit ? { fit: style.fit } : {}) }
+      ? { rotation: style.rotation, wrap: style.wrap, tiered: style.tiered, ...(style.fit ? { fit: style.fit } : {}), ...(style.brackets ? { brackets: true } : {}) }
       : null,
   };
   await deliver({ route: "statplot", spec }, signal, out);
@@ -478,6 +480,7 @@ export async function exportStatStage(
     if (o.errorNote) spec.error_note = o.errorNote;
     Object.assign(spec, comparisonWire(draw));
     spec.axis_style = axisWire(m, spec.labels ?? [], o.nestLabel !== undefined ? o.nestLabel : nestLabelOf(draw), draw && "tickMerge" in draw && draw.tickMerge && "tickText" in draw ? draw.tickText : null);
+    withTable(spec.axis_style, draw);
     // Review finding 2: send the canvas's own y-domain so matplotlib's
     // autoscale-to-drawn-artists can never disagree with it (points/fliers
     // hidden by the current marks would otherwise narrow the export's range).

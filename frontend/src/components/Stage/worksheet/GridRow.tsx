@@ -25,117 +25,17 @@ import { type CSSProperties, Fragment, useState } from "react";
 
 import { labelForCode } from "../../../lib/categorical";
 import type { TextColumn } from "../../../lib/originTextColumns";
-import type { ColumnAria } from "../../../lib/worksheetColumnView";
-import type { CellTint } from "../../../lib/worksheetRules";
 import { REDERIVED_EDIT_NOTICE } from "../../../lib/rederived";
-import { fmtCell, type CellFormatter } from "./cellFormat";
-import type { TextColumnLayout } from "./textColumns";
-import type { CellEditApi } from "./useCellEdit";
+import { fmtCell } from "./cellFormat";
+import { fxCell } from "./cellFormulaView";
+import type { GridRowProps } from "./gridRowProps";
 import TextCell from "./GridTextCell";
 import MergedCellBox from "./MergedCellBox";
-import type { MergeDraw } from "./useCellMerges";
 
 /** Sentinel `<select>` value meaning "type a new level": reserved, checked as an exact `<option value>`, never parsed from level text. */
 const ADD_NEW = "__new__";
 const NO_FROZEN: number[] = [];
 const lookStyle = (s: CSSProperties | undefined, selected: boolean): CSSProperties => (s && selected ? { fontWeight: s.fontWeight, fontStyle: s.fontStyle, textAlign: s.textAlign } : s ?? {});
-
-export interface GridRowProps {
-  r: number; // original row index
-  time: number[];
-  values: number[][];
-  visibleCols: number[];
-  leadingSpacer: number;
-  trailingSpacer: number;
-  colWidth: number;
-  /** Per-column width (MAIN_PLAN #3) — resized columns differ from the
-   *  uniform `colWidth`, which text columns keep. -1 = the pinned x column. */
-  widthOf: (col: number) => number;
-  gutterWidth: number;
-  rowHeight: number;
-  baseCount: number;
-  isMasked: boolean;
-  isFilteredOut: boolean;
-  isSelected: boolean;
-  selectedCols: Set<number>;
-  onRowNumClick: (r: number, e: React.MouseEvent) => void;
-  onRowContext?: (row: number, e: React.MouseEvent) => void;
-  cellEdit: CellEditApi;
-  /** Read-only Origin text columns (item 8), positioned by file order — see
-   *  module doc above and textColumns.ts. */
-  textLayout: TextColumnLayout;
-  /** P1.6b: a column's level table, or `null` when it isn't categorical.
-   *  Optional so every existing caller/test (plain numeric grids) is
-   *  unaffected — omitting it renders every column the old numeric way. */
-  catLevels?: (col: number) => string[] | null;
-  /** P1.6b: commit a categorical cell's TYPED label (the "+ Add new
-   *  level…" text box only) — see module doc. NOT used for picking an
-   *  EXISTING option; that commits by CODE via `onEditCell` below
-   *  (adversarial review P1: two levels differing only by case, e.g.
-   *  "pass"/"PASS", are only unambiguous by INDEX — re-deriving the code
-   *  from the picked label text through a case-insensitive match would
-   *  silently resolve to the WRONG one). */
-  onEditCategoricalCell?: (row: number, col: number, label: string) => void;
-  /** The plain numeric cell committer (GridViewport's own `onEditCell`,
-   *  forwarded through) — the categorical picker's "pick an existing
-   *  option" path uses THIS, passing the option's own index directly,
-   *  rather than going through `onEditCategoricalCell`'s label-based
-   *  (case-insensitive) resolution. Required whenever `catLevels` is
-   *  supplied; every existing caller/test that omits `catLevels` never
-   *  reads it. */
-  onEditCell?: (row: number, col: number, value: number, text?: string) => void;
-  /** Every cell is read-only: the dataset is re-derived by the recalc (lib/rederived.ts). */
-  readOnly?: boolean | string;
-  /** A column's header name (-1 = x), which names the cell editor with its
-   *  row ("A, row 3"); the editors have no visible label of their own. */
-  colName?: (col: number) => string;
-  /** A column's number formatter (-1 = x): GridViewport's per-column
-   *  precision (cellFormat.gridFormatters). Omitted: fmtCell. */
-  fmtOf?: (col: number) => CellFormatter;
-  /** The grid's cell cursor (./useGridCursor.ts), all optional together:
-   *  this row's DISPLAY position, each cell's cursor/range mark and DOM id
-   *  (the grid's aria-activedescendant), and the pointer handlers. */
-  cursor?: GridRowCursor;
-  /** The blank entry row under the data: empty cells you can type into. */
-  entry?: boolean;
-  /** Pinned (frozen) value columns, left to right, and each one's sticky
-   *  `left` (lib/worksheetColumnView.ts): drawn before the windowed run. */
-  frozenCols?: number[];
-  frozenLeft?: (col: number) => number;
-  /** True column numbers (`aria-colindex`), set while some column is hidden so
-   *  a screen reader still says which column a cell is. */
-  colPos?: ColumnAria;
-  /** Conditional-format tint per cell; a selected or cursor cell keeps its selection colour. */
-  tintOf?: CellTint;
-  /** Cell look (lib/cellLooks.ts): under the conditional tint; a selected cell keeps its selection colour. */
-  lookOf?: (col: number, row: number) => CSSProperties | undefined;
-  /** The cell-notes sidecar `{ [col]: { [row]: text } }` (lib/cellNotes.ts): a noted cell shows a corner mark and the note on hover. */
-  notes?: Record<string, Record<string, string>>;
-  /** The masked-cells sidecar `{ [col]: [number | "" per row] }` (lib/cellMask.ts): a masked cell (blank in the data) shows its number struck through. */
-  masked?: Record<string, (number | string)[]>;
-  /** A column's missing-value codes (lib/missingCodes.ts): a masked cell holding one shows it greyed (a code cell), not struck. */
-  codeOf?: (col: number) => readonly (number | string)[] | undefined;
-  /** A complex column's cell as text, "a + bi" (`full`: at full precision, for the editor), or undefined for any other column (lib/complexColumn.ts). */
-  complexOf?: (col: number, row: number, full?: boolean) => string | undefined;
-  /** Hidden rows between the row above and this one (W27): drawn as a gap mark on the row number. */
-  hiddenBefore?: number;
-  /** The row is inside the focused plot's row window: a bar beside its number (ROW_RANGE_CONTRACT 3.4). */
-  inWindow?: boolean;
-  /** The merged block a cell of this row belongs to (lib/cellMerges.ts): covered cells show no value, one cell draws the block. */
-  mergeOf?: (col: number) => MergeDraw | undefined;
-}
-
-export interface GridRowCursor {
-  pos: number;
-  mark: (pos: number, col: number) => "cursor" | "range" | null;
-  cellId: (pos: number, col: number) => string;
-  onCellDown: (pos: number, col: number, e: React.MouseEvent) => void;
-  onCellEnter: (pos: number, col: number, e: React.MouseEvent) => void;
-  /** Right-click on a data cell: the cell menu (Cut / Copy / Paste / Clear). */
-  onCellContext?: (pos: number, col: number, e: React.MouseEvent) => void;
-  /** Double-click on a locked cell (computed, mirror, read-only sheet): says why it cannot be edited. */
-  onLockedEdit?: (pos: number, col: number) => void;
-}
 
 export default function GridRow({
   r,
@@ -170,6 +70,7 @@ export default function GridRow({
   colPos,
   tintOf, lookOf,
   notes,
+  fx,
   masked,
   codeOf,
   complexOf,
@@ -271,6 +172,7 @@ export default function GridRow({
     const levels = catLevels?.(col) ?? null; // the grid's callback hides a computed column's table, but a mirror's
     const mark = cursor?.mark(cursor.pos, col) ?? null;
     const note = notes?.[col]?.[r];
+    const f = col >= 0 ? fxCell(fx, col, r) : undefined;
     const sidecar = col >= 0 && !entry ? masked?.[col]?.[r] : undefined;
     const blank = Number.isNaN(value ?? Number.NaN); // a mask or a text counts only while its cell is blank
     const hidden = typeof sidecar === "number" && blank ? sidecar : undefined;
@@ -285,8 +187,8 @@ export default function GridRow({
         id={cursor?.cellId(cursor.pos, col)}
         aria-colindex={colPos ? (col < 0 ? 2 : colPos.value[col]) : undefined}
         aria-selected={cursor ? mark !== null : undefined}
-        className={clsx("qzk-grid-cell", mark === "cursor" && "qzk-cell-cursor", mark && "qzk-cell-range", note && "qzk-has-note", hidden !== undefined && (isCode ? "qzk-cell-code" : "qzk-cell-masked"), text !== undefined && "qzk-cell-text")}
-        aria-description={note}
+        className={clsx("qzk-grid-cell", mark === "cursor" && "qzk-cell-cursor", mark && "qzk-cell-range", note && "qzk-has-note", hidden !== undefined && (isCode ? "qzk-cell-code" : "qzk-cell-masked"), text !== undefined && "qzk-cell-text", f && "qzk-has-formula", f?.error && "qzk-formula-error")}
+        aria-description={note ?? f?.title}
         onMouseDown={cursor && ((e) => cursor.onCellDown(cursor.pos, col, e))}
         onMouseEnter={cursor && ((e) => cursor.onCellEnter(cursor.pos, col, e))}
         onContextMenu={cursor?.onCellContext && ((e) => cursor.onCellContext?.(cursor.pos, col, e))}
@@ -307,10 +209,10 @@ export default function GridRow({
             ? cursor?.onLockedEdit && (() => cursor.onLockedEdit?.(cursor.pos, col))
             : () => {
                 setAddingNew(false); // a fresh double-click always opens the picker, not a stale text box
-                cellEdit.startEdit(r, col, value, undefined, complexOf?.(col, r, true) ?? text);
+                cellEdit.startEdit(r, col, value, undefined, complexOf?.(col, r, true) ?? text ?? f?.formula);
               }
         }
-        title={note ?? (isCode ? "missing: this number is the column's missing-value code, left out of plots, fits and statistics (Missing-value code… removes the code)" : hidden !== undefined ? "masked: left out of plots, fits and statistics (right-click > Unmask cell)" : computed ? "computed column — edit the formula" : readOnly ? (typeof readOnly === "string" ? readOnly : REDERIVED_EDIT_NOTICE) : entry ? "type to add a row" : "type or double-click to edit")}
+        title={note ?? f?.title ?? (isCode ? "missing: this number is the column's missing-value code, left out of plots, fits and statistics (Missing-value code… removes the code)" : hidden !== undefined ? "masked: left out of plots, fits and statistics (right-click > Unmask cell)" : computed ? "computed column — edit the formula" : readOnly ? (typeof readOnly === "string" ? readOnly : REDERIVED_EDIT_NOTICE) : entry ? "type to add a row" : "type or double-click to edit")}
       >
         {editing && levels ? (
           catCell(col, levels, value ?? Number.NaN)
@@ -338,6 +240,8 @@ export default function GridRow({
           merge.box ? <MergedCellBox box={merge.box} source={{ time, values, catLevels, masked, complexOf, fmtOf }} selected={colSelected || mark !== null} look={lookStyle(lookOf?.(merge.box.col, merge.box.row), false)} /> : null
         ) : levels ? (
           labelForCode(levels, value ?? Number.NaN) ?? "—"
+        ) : f?.shown !== undefined ? (
+          f.shown
         ) : text !== undefined ? (
           text
         ) : (
