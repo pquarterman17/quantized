@@ -184,11 +184,44 @@ CASES: dict[str, Case] = {
     ),
     "radar": (
         "figure",
-        lambda w, h: xy(width_in=w, height_in=h, y_keys=[0, 1], polar={"radar": {}}),
+        lambda w, h: xy(
+            width_in=w,
+            height_in=h,
+            dataset=ds(5),
+            y_keys=[0, 1],
+            polar={
+                "radar": {
+                    "spoke_deg": [90, 18, -54, -126, 162],
+                    "scales": [[0, 10]] * 5,
+                    "names": ["Strength", "Ductility", "Hardness", "Conductivity", "Density"],
+                    "curve_names": ["Intensity", "Counts"],
+                    "label_spokes": [0],
+                    "ring_labels": [["0", "2", "4", "6", "8", "10"]],
+                }
+            },
+        ),
     ),
     "smith": (
         "figure",
-        lambda w, h: xy(width_in=w, height_in=h, y_keys=[0, 1], polar={"smith": {}}),
+        lambda w, h: xy(
+            width_in=w,
+            height_in=h,
+            dataset=ds(40),
+            y_keys=[0, 1],
+            polar={
+                "smith": {
+                    "gamma": [[0.02 * i - 0.4, 0.2] for i in range(40)],
+                    "circles": [{"cx": 0.0, "cy": 0.0, "r": 1.0}, {"cx": 0.5, "cy": 0.0, "r": 0.5}],
+                    "labels": [
+                        {"x": 0.5, "y": 0.0, "text": "1"},
+                        {"x": -1.0, "y": 0.0, "text": "0", "ha": "right"},
+                    ],
+                    "name": "S11",
+                    "caption": "z = (R + j X) / Z0, Z0 = 50 ohm",
+                    "note": "12 points outside the unit circle",
+                }
+            },
+        ),
     ),
     "stat-box": ("statplot-figure", lambda w, h: stat("box", width_in=w, height_in=h)),
     "stat-box-n": (
@@ -281,6 +314,205 @@ CASES: dict[str, Case] = {
         ),
     ),
 }
+
+
+def _many(kind: str, **kw: Any) -> dict[str, Any]:
+    return stat(kind, **kw)
+
+
+def _marks(w: float, h: float) -> dict[str, Any]:
+    return stat(
+        "box",
+        width_in=w,
+        height_in=h,
+        show_n=True,
+        comparisons={
+            "note": "Tukey HSD (all pairs, p adjusted), familywise alpha = 0.05; * p<0.05 ** p<0.01 *** p<0.001",
+            "brackets": [
+                {"a": 0, "b": 1, "y": 9.0, "label": "***"},
+                {"a": 1, "b": 2, "y": 10.5, "label": "****"},
+                {"a": 0, "b": 2, "y": 12.0, "label": "n.s."},
+            ],
+        },
+    )
+
+
+_LONGNAMES = [
+    "As deposited at room temperature",
+    "Annealed 325 C for one hour",
+    "Annealed 525 C for two hours",
+]
+_HIST = [[1.0 + (i % 7) * 0.4 + (i % 3) * 0.2 for i in range(60)]]
+
+CASES.update(
+    {
+        "stat-box-marks": ("statplot-figure", _marks),
+        "stat-box-longnames": (
+            "statplot-figure",
+            lambda w, h: stat("box", labels=_LONGNAMES, width_in=w, height_in=h),
+        ),
+        "stat-violin-longnames": (
+            "statplot-figure",
+            lambda w, h: stat("violin", labels=_LONGNAMES, width_in=w, height_in=h, show_n=True),
+        ),
+        "stat-hist-fit": (
+            "statplot-figure",
+            lambda w, h: stat(
+                "histogram", data=_HIST, labels=["x"], fit="norm", width_in=w, height_in=h
+            ),
+        ),
+        "stat-qq-text": (
+            "statplot-figure",
+            lambda w, h: stat("qq", data=_HIST, labels=["x"], fit="norm", width_in=w, height_in=h),
+        ),
+        "stat-ridgeline": (
+            "statplot-figure",
+            lambda w, h: stat("ridgeline", width_in=w, height_in=h),
+        ),
+        "stat-pareto": (
+            "statplot-figure",
+            lambda w, h: stat(
+                "pareto",
+                data=[5.0, 3.0, 2.0, 1.0],
+                labels=["Scratches", "Dents", "Misprints", "Others"],
+                dist3={"type": "pareto", "count": False, "table": True},
+                width_in=w,
+                height_in=h,
+            ),
+        ),
+        "stat-marginal": (
+            "statplot-figure",
+            lambda w, h: stat(
+                "marginal",
+                data=[[1.0 + i * 0.1 for i in range(30)], [2.0 + (i % 5) * 0.3 for i in range(30)]],
+                labels=["x", "y"],
+                width_in=w,
+                height_in=h,
+            ),
+        ),
+        "stat-facets": (
+            "statplot-figure",
+            lambda w, h: stat(
+                "box",
+                width_in=w,
+                height_in=h,
+                facets=[
+                    {"label": "30 nm MnN", "data": stat("box")["data"], "labels": ["A", "B", "C"]},
+                    {"label": "48 nm MnN", "data": stat("box")["data"], "labels": ["A", "B", "C"]},
+                ],
+            ),
+        ),
+        "bar-valuelabels": (
+            "categorical-figure",
+            lambda w, h: cat(
+                width_in=w,
+                height_in=h,
+                series=["Hex"],
+                values=[[4.8], [7.8], [12.5]],
+                errors=[[0.7], [0.2], [0.3]],
+                counts=[[10], [10], [10]],
+                comparisons={
+                    "note": "Tukey HSD",
+                    "brackets": [
+                        {"a": 0, "b": 1, "y": 9.0, "label": "***"},
+                        {"a": 1, "b": 2, "y": 13.5, "label": "****"},
+                        {"a": 0, "b": 2, "y": 15.5, "label": "**"},
+                    ],
+                },
+            ),
+        ),
+        "colorbar-title": (
+            "map-figure",
+            lambda w, h: grid_map(
+                "contourf",
+                width_in=w,
+                height_in=h,
+                z_label="A long colour bar title (arb. units)",
+                label_contours=True,
+            ),
+        ),
+        "contour-labels": (
+            "map-figure",
+            lambda w, h: grid_map(
+                "contour", width_in=w, height_in=h, label_contours=True, levels=18
+            ),
+        ),
+        "xy-y3": (
+            "figure",
+            lambda w, h: xy(
+                width_in=w,
+                height_in=h,
+                dataset=ds(
+                    ch=3, names=("Intensity", "Counts", "Rate"), units=("cps", "a.u.", "1/s")
+                ),
+                y_keys=[0, 1, 2],
+                y2_keys=[1],
+                y_axes=[{"keys": [2], "label": "Third axis (1/s)"}],
+                y_label="Left axis",
+                y2_label="Right axis",
+            ),
+        ),
+        "xy-ybreak": (
+            "figure",
+            lambda w, h: xy(
+                width_in=w,
+                height_in=h,
+                y_fmt={"breaks": [[250, 330]]},
+                x_label="Q (1/nm)",
+                y_label="Intensity (cps)",
+            ),
+        ),
+        "xy-top-axis": (
+            "figure",
+            lambda w, h: xy(
+                width_in=w,
+                height_in=h,
+                x_fmt={"top": {"kind": "reciprocal", "title": "d (nm)"}},
+                x_label="Q (1/nm)",
+                y_label="Intensity",
+            ),
+        ),
+        "xy-inset": (
+            "figure",
+            lambda w, h: xy(
+                width_in=w,
+                height_in=h,
+                overrides={
+                    "layers": [
+                        {
+                            "kind": "inset",
+                            "at": [0.55, 0.15, 0.35, 0.3],
+                            "mark": "line",
+                            "x": {
+                                "lim": [1, 5],
+                                "scale": "linear",
+                                "label": "Q (1/nm)",
+                                "ticks": [1, 3, 5],
+                                "tick_labels": ["1", "3", "5"],
+                            },
+                            "y": {
+                                "lim": [0, 400],
+                                "scale": "linear",
+                                "label": "I",
+                                "ticks": [0, 200, 400],
+                                "tick_labels": ["0", "200", "400"],
+                            },
+                            "curves": [
+                                {
+                                    "x": [1, 2, 3, 4, 5],
+                                    "y": [100, 300, 200, 350, 150],
+                                    "color": "#cc0000",
+                                }
+                            ],
+                        }
+                    ]
+                },
+                x_label="Q (1/nm)",
+                y_label="Intensity (cps)",
+            ),
+        ),
+    }
+)
 
 
 def run_case(c: TestClient, name: str, size: str, png: Path | None) -> dict[str, Any]:

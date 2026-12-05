@@ -47,6 +47,7 @@ class Box:
     y1: float
     owner: int | None = None  # id() of the axes it belongs to
     legend: int | None = None  # id() of its legend
+    turned: bool = False  # rotated off a right angle: its box is not its ink (a contour label)
 
     @property
     def w(self) -> float:
@@ -135,6 +136,7 @@ def collect(fig: Figure) -> tuple[list[Box], list[tuple[Axes, tuple[float, float
                 bb.y1 * k,
                 id(owner) if owner is not None else None,
                 id(legend) if legend is not None else None,
+                round(t.get_rotation()) % 90 != 0,
             )
         )
 
@@ -185,6 +187,61 @@ def _nested(f: tuple[float, float, float, float], g: tuple[float, float, float, 
     return inside(f, g) or inside(g, f)
 
 
+def _segments(fig: Figure) -> list[tuple[float, float, float, float]]:
+    """Short drawn lines in points: brackets, whiskers, error bars (a data curve is not one)."""
+    import numpy as np
+    from matplotlib.collections import LineCollection
+
+    k = 72.0 / fig.dpi
+    out: list[tuple[float, float, float, float]] = []
+    for ax in fig.axes:
+        if not ax.get_visible() or ax.name == "3d":
+            continue
+        for ln in ax.lines:
+            xy = ln.get_xydata()
+            if (
+                not ln.get_visible()
+                or ln.get_linestyle() in ("None", "", " ")
+                or not 2 <= len(xy) <= 6
+            ):
+                continue
+            pts = ln.get_transform().transform(np.ma.filled(xy, np.nan)) * k
+            for a, b in zip(pts, pts[1:], strict=False):
+                if np.isfinite([*a, *b]).all():
+                    out.append((a[0], a[1], b[0], b[1]))
+        for col in ax.collections:
+            if (
+                isinstance(col, LineCollection)
+                and col.get_visible()
+                and len(col.get_segments()) <= 200
+            ):
+                tr = col.get_transform()
+                for seg in col.get_segments():
+                    if len(seg) == 2:
+                        pts = tr.transform(np.asarray(seg)) * k
+                        out.append((pts[0][0], pts[0][1], pts[1][0], pts[1][1]))
+    return out
+
+
+def _inside(seg: tuple[float, float, float, float], b: Box) -> float:
+    """Length (pt) of ``seg`` inside ``b`` shrunk by half a point (Liang-Barsky)."""
+    x0, y0, x1, y1 = seg
+    xmin, xmax, ymin, ymax = b.x0 + 0.5, b.x1 - 0.5, b.y0 + 0.5, b.y1 - 0.5
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, x0 - xmin), (dx, xmax - x0), (-dy, y0 - ymin), (dy, ymax - y0)):
+        if p == 0:
+            if q < 0:
+                return 0.0
+        else:
+            t = q / p
+            if p < 0:
+                t0 = max(t0, t)
+            else:
+                t1 = min(t1, t)
+    return max(0.0, t1 - t0) * (dx * dx + dy * dy) ** 0.5
+
+
 def analyse(fig: Figure, *, tight: bool = False) -> Report:
     """Every text-against-something overlap of ``fig`` as drawn."""
     with _LOCK:
@@ -197,7 +254,7 @@ def analyse(fig: Figure, *, tight: bool = False) -> Report:
         a = boxes[i]
         for j in range(i + 1, n):
             b = boxes[j]
-            if a.legend is not None and a.legend == b.legend:
+            if (a.legend is not None and a.legend == b.legend) or a.turned or b.turned:
                 continue
             d = _ov(a, b)
             if d:
@@ -205,8 +262,23 @@ def analyse(fig: Figure, *, tight: bool = False) -> Report:
                 rep.hits.append(
                     Hit("|".join(kinds) + " [text]", d, f"{a.kind}:{a.text}", f"{b.kind}:{b.text}")
                 )
+    for seg in _segments(fig):
+        for a in boxes:
+            if a.kind in ("note", "panel", "legend"):
+                d = _inside(seg, a)
+                if d > EPS:
+                    rep.hits.append(
+                        Hit(
+                            f"{a.kind}|line [text]",
+                            d,
+                            f"{a.kind}:{a.text}",
+                            "bracket / whisker / error bar",
+                        )
+                    )
     own = {id(ax): fr for ax, fr in frames}
     for a in boxes:
+        if a.turned:  # a rotated label's box is not its ink
+            continue
         for ax, fr in frames:
             x0, y0, x1, y1 = fr
             if ax.name == "polar":

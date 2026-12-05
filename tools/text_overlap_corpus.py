@@ -29,7 +29,12 @@ def replay(c: Any, path: Path, png: Path | None) -> dict[str, Any]:
     body["dpi"] = 100
     with to.capture() as caps:
         r = c.post(f"/api/export/{job['route']}", json=body)
-    row: dict[str, Any] = {"figure": path.stem, "size": "page", "route": job["route"], "status": r.status_code}
+    row: dict[str, Any] = {
+        "figure": path.stem,
+        "size": "page",
+        "route": job["route"],
+        "status": r.status_code,
+    }
     if r.status_code != 200:
         row["error"] = r.text[:160]
         return row

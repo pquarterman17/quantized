@@ -171,3 +171,52 @@ def test_an_automatic_title_size_is_shrunk_when_wrapping_is_not_enough() -> None
     body = gal.xy(width_in=3.0, height_in=2.2, y_label=LONG, x_label="Q (1/nm)")
     (ylabel, ysize), _ = _fonts_of_labels(body)
     assert ysize < 10 and "\n" in ylabel
+
+
+def test_an_automatic_legend_keeps_clear_of_a_note() -> None:
+    """matplotlib scores a ``loc="best"`` legend against texts too (3.11 does; pinned here, since an
+    automatic legend over a note is a defect). A legend the user placed is left where it is."""
+
+    def build(at: tuple[float, float] | None) -> Figure:
+        fig = _fig(5.0, 3.5)
+        ax = fig.add_subplot()
+        ax.plot([0, 10], [0, 10], label="a curve")
+        ax.legend(loc="best")
+        fig.subplots_adjust(left=0.15, bottom=0.15)
+        if at is not None:
+            ax.text(*at, "a peak note", ha="center", va="center", fontsize=10)
+        return fig
+
+    with render_scope():
+        plain = build(None)
+        plain.canvas.draw()
+        box = plain.axes[0].get_legend().get_window_extent()
+        centre = (
+            plain.axes[0]
+            .transData.inverted()
+            .transform(((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2))
+        )
+        fig = build((float(centre[0]), float(centre[1])))  # the note stands where the legend went
+        hits = [h for h in to.analyse(fig).hits if h.cause == "legend|note [text]"]
+    assert not hits, hits
+
+
+@pytest.mark.parametrize("name", ["polar", "polar-rad"])
+def test_polar_angle_numbers_stand_clear_of_the_circle(name: str) -> None:
+    c = gal.client()
+    for size in ("small", "mid"):
+        row = gal.run_case(c, name, size, None)
+        assert row["status"] == 200
+        bad = [
+            h
+            for h in row["hits"]
+            if h["a"].startswith("tick-r:") and "°" in h["a"] + h["b"] and h["b"] == "circle"
+        ]
+        assert not bad, (size, bad)
+
+
+def test_a_colour_bar_with_crowded_numbers_is_thinned() -> None:
+    c = gal.client()
+    row = gal.run_case(c, "contour-labels", "small", None)
+    assert row["status"] == 200
+    assert not [h for h in row["hits"] if h["cause"].startswith("tick-y|tick-y")], row["hits"]
