@@ -120,3 +120,32 @@ def test_a_small_plot_with_three_axes_puts_its_legend_below_not_at_5_pt() -> Non
 def test_a_big_font_title_is_not_pushed_off_the_page_by_a_legend_below() -> None:
     fig = _saved("xy-bigfont", "small")
     assert not [h for h in to.analyse(fig).hits if h.cause.startswith("ylabel|page")]
+
+
+def _drawn_tick_boxes(fig: Figure) -> dict[str, list[object]]:
+    from quantized.calc.figure_axes3d_ticks import _drawn_boxes, _shown
+
+    ax = next(a for a in fig.axes if a.name == "3d")
+    boxes = _drawn_boxes(fig, ax)
+    return {n: _shown(getattr(ax, f"{n}axis"), boxes) for n in "xyz"}  # type: ignore[misc]
+
+
+def _clash(shown: list[object]) -> int:
+    bbs = [s[2] for s in shown]  # type: ignore[index]
+    return sum(
+        min(a.x1, b.x1) - max(a.x0, b.x0) > 1 and min(a.y1, b.y1) - max(a.y0, b.y0) > 1
+        for i, a in enumerate(bbs)
+        for b in bbs[i + 1 :]
+    )
+
+
+def test_3d_tick_numbers_at_the_small_size_do_not_overlap() -> None:
+    shown = _drawn_tick_boxes(_saved("surface3d", "small"))
+    assert all(_clash(v) == 0 for v in shown.values()), shown
+    assert [s[1] for s in shown["z"]] == ["−0.5", "0.5"]  # thinned by value, ends kept
+
+
+def test_3d_tick_numbers_that_clear_each_other_are_all_kept() -> None:
+    shown = _drawn_tick_boxes(_saved("surface3d", "large"))
+    assert "0.00" in [s[1] for s in shown["z"]]
+    assert all(_clash(v) == 0 for v in shown.values())

@@ -13,6 +13,8 @@ from typing import Any
 
 from matplotlib.figure import Figure
 
+from quantized.calc.figure_axes3d_ticks import thin_ticks3d
+
 __all__ = ["fit_axes3d"]
 
 _STEPS = 6
@@ -87,4 +89,5 @@ def fit_axes3d(fig: Figure) -> int:
         if (x0, y0, w, h) != start:
             ops.append(_op(ai, (x0, y0, w, h)))
             changed += 1
+        changed += thin_ticks3d(fig, ai)
     return changed
