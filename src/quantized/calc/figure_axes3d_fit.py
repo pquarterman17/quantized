@@ -54,7 +54,7 @@ def fit_axes3d(fig: Figure) -> int:
     ops: list[Callable[[Figure], None]] = fig.__dict__.setdefault("_qz_ops", [])
     changed = 0
     for ai, ax in enumerate(list(fig.axes)):
-        if ax.name != "3d" or not ax.get_visible():
+        if ax.name != "3d" or not ax.get_visible() or getattr(ax, "_qz_view", False):
             continue
         x0, y0, w, h = ax.get_position().bounds
         start = (x0, y0, w, h)
