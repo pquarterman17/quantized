@@ -17,7 +17,7 @@ const command = (id: string) => {
   return c;
 };
 
-beforeEach(() => useApp.setState({ drawShapeKind: null, status: "" }));
+beforeEach(() => useApp.setState({ drawShapeKind: null, status: "", statPicks: { mode: "pareto" } }));
 
 describe("shapeToolBlock", () => {
   it("names a reason for every stage that is not the XY canvas, and none for the canvas", () => {
@@ -26,6 +26,26 @@ describe("shapeToolBlock", () => {
     expect(shapeToolBlock(false, true, false, false)).toMatch(/\w/);
     expect(shapeToolBlock(false, false, true, false)).toMatch(/\w/);
     expect(shapeToolBlock(false, false, false, true)).toMatch(/\w/);
+  });
+});
+
+describe("a flat statistics plot takes the tools", () => {
+  const stat = (mode: string, facet = false) => useApp.setState({ statPicks: { mode, ...(facet ? { cols: { facet: [0, "g"] } } : {}) } as never });
+  it.each(["box", "violin", "strip", "bar", "histogram", "qq", "cdf"])("%s: the drawing tools, no reason", (mode) => {
+    stat(mode);
+    for (const k of ["arrow", "line", "rect", "ellipse", "textbox", "polyline", "freehand"] as const) expect(shapeToolBlock(false, false, true, false, k)).toBeNull();
+  });
+  it("measures only along a numeric axis", () => {
+    stat("box");
+    for (const k of ["slope", "distance", "angle", "scalebar"] as const) expect(shapeToolBlock(false, false, true, false, k)).toMatch(/category axis/);
+    stat("histogram");
+    for (const k of ["slope", "distance", "angle", "scalebar"] as const) expect(shapeToolBlock(false, false, true, false, k)).toBeNull();
+  });
+  it("a facet grid and a plot with no map say why", () => {
+    stat("box", true);
+    expect(shapeToolBlock(false, false, true, false, "line")).toMatch(/faceted/);
+    stat("lollipop");
+    expect(shapeToolBlock(false, false, true, false, "line")).toMatch(/lollipop plot has no axes/);
   });
 });
 
@@ -51,7 +71,7 @@ describe("each other stage that draws its own plot", () => {
   it.each([["aux", 0], ["polar", 1], ["stat", 2]] as const)("%s refuses Line", (_n, at) => {
     const flags = [false, false, false];
     flags[at] = true;
-    renderHook(() => useShapeDraw(() => shapeToolBlock(flags[0], flags[1], flags[2], false)));
+    renderHook(() => useShapeDraw((k) => shapeToolBlock(flags[0], flags[1], flags[2], false, k)));
     act(() => command("insert-line").run());
     expect(useApp.getState().drawShapeKind).toBeNull();
     expect(useApp.getState().status).toMatch(/^Can't insert a line here: /);
