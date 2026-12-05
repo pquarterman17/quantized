@@ -11,10 +11,13 @@
 
 import { useSyncExternalStore } from "react";
 
+import { polarLegendRows } from "../../lib/polarLegend";
+import { resolvePlotBg } from "../../lib/uplotOpts";
 import { getPolarMapMode, setPolarMapMode, subscribePolarMapMode } from "../../lib/polarMapMode";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import PolarMapStage from "../workshops/polarmap/PolarMapStage";
+import PlotLegend from "./PlotLegend";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import PolarStageCore from "./PolarStageCore";
 import RadarStageCore from "./RadarStageCore";
@@ -37,6 +40,10 @@ export default function PolarStage() {
   const accent = useApp((s) => s.accent);
   const setPolarMode = useApp((s) => s.setPolarMode);
   const mapMode = useSyncExternalStore(subscribePolarMapMode, getPolarMapMode);
+  const showLegend = useApp((s) => s.showLegend);
+  // The plain polar plot's legend: one box, as the X-Y plot's, over the same rows the export lists (`lib/polarLegend`).
+  const legend = showLegend && !own && !mapMode ? polarLegendRows(active, yKeys, seriesStyles) : null;
+  const { inkColor, isDark } = resolvePlotBg();
 
   return (
     <div className="qzk-stage">
@@ -47,6 +54,7 @@ export default function PolarStage() {
           seriesStyles={seriesStyles}
           seriesLabels={seriesLabels}
           showGrid={showGrid}
+          showLegend={showLegend}
           chart={chart}
           title={plotTitle}
           rowRange={rowRange}
@@ -62,6 +70,7 @@ export default function PolarStage() {
           seriesStyles={seriesStyles}
           seriesLabels={seriesLabels}
           showGrid={showGrid}
+          showLegend={showLegend}
           chart={chart}
           title={plotTitle}
           rowRange={rowRange}
@@ -96,6 +105,7 @@ export default function PolarStage() {
           ✺
         </button>
       </div>
+      {legend && <PlotLegend {...legend} isDarkBg={isDark} inkColor={inkColor} polar />}
       <PlotRowRangeChip alt />
       {!active && (
         <div className="qzk-ds-meta" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>

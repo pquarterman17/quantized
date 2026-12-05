@@ -1,7 +1,7 @@
 """Which category tick labels show when slots are too narrow (twin of ``lib/categoryLabelStep.ts``).
 
 A rotated or wrapped label needs a minimum slot: a rotated line is one line-height thick across
-the slot (line-height x sqrt 2 at 45 degrees, one line-height at 90). Narrower than that, the
+the slot (line-height / sin(angle): sqrt 2 line-heights at 45 degrees, one at 90). Narrower, the
 labels would overlap, so only every ``step``-th label (the first, then each ``step`` after it) is
 kept and the x title carries :func:`label_step_hint`, so a hidden label is never silent. Both sides
 are pinned by ``tests/fixtures/wire/stat_label_step.json``; each feeds the rule its OWN text widths
@@ -22,13 +22,20 @@ __all__ = [
 _ATTR = "_qz_label_step"
 
 
-def category_label_step(rotation: int, widest: float, pitch: float, line_h: float) -> int:
+def category_label_step(rotation: float, widest: float, pitch: float, line_h: float) -> int:
     """Smallest step (in categories) at which labels turned by ``rotation`` clear each other in
     slots ``pitch`` wide. ``widest`` (the widest drawn line) matters only upright. Step 1 when
     nothing overlaps."""
     if not pitch > 0:
         return 1
-    need = widest if rotation == 0 else line_h * math.sqrt(2) if rotation == 45 else line_h
+    if rotation == 0:
+        need = widest
+    elif abs(rotation) == 45:
+        need = line_h * math.sqrt(2)
+    elif abs(rotation) == 90:
+        need = line_h
+    else:  # parallel lines one pitch apart along the axis are pitch x sin(angle) apart
+        need = line_h / math.sin(math.radians(abs(rotation)))
     return max(1, math.ceil(need / pitch - 1e-9))
 
 

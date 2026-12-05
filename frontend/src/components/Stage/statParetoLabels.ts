@@ -17,7 +17,7 @@ const TOP = 6; // names start this far under the plot
 const CAPTION = 14; // gap from the names to the caption (the upright layout's own)
 
 export interface ParetoLabelLayout {
-  rotation: 0 | 45 | 90;
+  rotation: number;
   step: number;
   /** How far under the plot the names reach, px (the upright layout's one line, `LINE`, when rotation is 0). */
   depth: number;

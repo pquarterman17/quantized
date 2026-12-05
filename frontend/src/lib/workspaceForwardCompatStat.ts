@@ -54,6 +54,9 @@ export const STAT_MARKS: Classify<StatMarks> = {
   // v0.46.0 reopens the same rows as the plain box it always drew; the pitch inside a group is `StatPicks.dist2Extra.groupPitch`, a v0.46.0 key it reads (0.3 to 1) and draws
   // for an Origin page that groups by Comments only: on a nested axis it draws the even layout. Never a wrong value, never a lost neighbour.
   seriesLooks: S,
+  // The look of the significance brackets, stars and letters (`statMarks.<mode>.sigLook`, plan item 53): SAFE-DROP by the same reading of v0.46.0's sanitizeStatMarks (listed keys only):
+  // v0.46.0 draws the same brackets at the same places in the plain font and 1 pt line. Only the look is lost, never a mark.
+  sigLook: S,
 };
 // The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
 // only the keys it lists, so an Origin 100 % stack would reopen as a plain

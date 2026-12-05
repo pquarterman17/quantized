@@ -6,8 +6,10 @@ import { MARK_PT, QQ_LINE_DASH, markScale } from "../../lib/statMarkRule";
 import { finiteDomain } from "../../lib/statstage";
 import { qqGeometry, type Vertex } from "../../lib/statQQOpts";
 import { seriesColor } from "../../lib/uplotOpts";
-import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
+import { cssVar, drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
+import { qqStatsLines } from "../../lib/statQQBox";
+import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 
 export function drawQQ(
   ctx: CanvasRenderingContext2D,
@@ -53,4 +55,31 @@ export function drawQQ(
     ctx.arc(sx(x), sy(y), (MARK_PT.qqPoint * markScale(rect.w)) / 2, 0, 2 * Math.PI);
     ctx.fill();
   }
+
+  if (d.stats?.length) drawStatsBox(ctx, rect, qqStatsLines(d.obs, d.stats, d.dist), ink, muted);
+}
+
+/** The statistics box in the upper left corner of the plot (the export's `qq-stats` text sits at the same corner). */
+function drawStatsBox(ctx: CanvasRenderingContext2D, rect: Rect, lines: string[], ink: string, muted: string) {
+  const px = (rect.t ?? LEGACY_TEXT).legend;
+  const lh = px * 1.3;
+  const pad = 6;
+  ctx.save();
+  ctx.font = monoFont(px);
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 2 * pad;
+  const h = lines.length * lh + 2 * pad - (lh - px);
+  const x = rect.x + rect.w * 0.03;
+  const y = rect.y + rect.h * 0.03;
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = cssVar("--axes-bg", "#fff");
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = muted;
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = ink;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  lines.forEach((l, i) => ctx.fillText(l, x + pad, y + pad + i * lh));
+  ctx.restore();
 }

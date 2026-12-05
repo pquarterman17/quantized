@@ -204,6 +204,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
               lineWidth: canvasLineWidth(live.plotTemplate, live.defaultLineWidth),
               greyscale: params.greyscale as boolean,
               statSpecs: statSpecs.specs,
+              legendLook: live.legendLook,
               originRef,
               pageNote: (id, i) => live.originFigures.find((e) => e.id === id)?.figure.page_notes?.[i],
             },

@@ -14,7 +14,7 @@ import { smithModel } from "./smithModel";
 import { smithWire } from "./smithOptions";
 import type { Dataset } from "./types";
 
-export type SmithSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange" | "chart">;
+export type SmithSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "showLegend" | "pageSetup" | "rowRange" | "chart">;
 
 export function buildSmithFigureSpec(st: SmithSpecView, ds: Dataset, stem: string, o: FigureRenderOpts): FigureSpec {
   if (st.rowRange && ds.pending != null) throw new Error("Plot row range: the worksheet's full data is still loading.");
@@ -34,7 +34,7 @@ export function buildSmithFigureSpec(st: SmithSpecView, ds: Dataset, stem: strin
     y_keys: [0, 1],
     polar: {
       ...POLAR_CANVAS, grid: st.showGrid,
-      smith: { ...smithWire(m.grid), gamma: m.points.map((p) => p.gamma), name: m.name, caption: m.caption, note: m.note, point_labels: labelled },
+      smith: { ...smithWire(m.grid), gamma: m.points.map((p) => p.gamma), name: st.showLegend ? m.name : "", caption: m.caption, note: m.note, point_labels: labelled },
     },
     fmt: o.fmt,
     style: o.style,
