@@ -16,6 +16,8 @@
 // X column (-1) is the row axis here and is never deleted or moved.
 // Loaded with the worksheet pane (a lazy chunk), never at first paint.
 
+import { shortNameRefusal } from "../lib/columnShortNames";
+import { formulaExtension } from "../lib/formulaExt";
 import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
 import { patchColumnProps } from "../lib/columnProps";
 import { renameTimeColumn } from "../lib/columnTimeCarry";
@@ -227,6 +229,8 @@ export interface HeaderPatch {
   /** Spec limits / tags (G27); `null` clears. Only set when changed. */
   spec?: SpecLimits | null;
   tags?: string[] | null;
+  /** The column's short name (lib/columnShortNames.ts); blank clears. A refused name changes nothing and says why. */
+  short?: string;
 }
 
 /** Edit a column's Long Name / Units / Comments header rows in place. A
@@ -238,7 +242,10 @@ export function setColumnHeader(id: string, col: number, patch: HeaderPatch): vo
   const label = patch.label?.trim();
   const unit = patch.unit?.trim();
   const cur = ds.columnProps?.[col];
+  const refusal = patch.short !== undefined && col >= 0 ? shortNameRefusal(ds.data, ds.columnProps, col, patch.short) : null;
+  if (refusal) return void get().setStatus(`short name not set: ${refusal}`, "danger");
   const props: Partial<ColumnProps> | null = {
+    ...(patch.short !== undefined && col >= 0 ? { short: patch.short.trim() || undefined } : {}),
     ...(patch.comment !== undefined ? { comment: patch.comment.trim() || undefined } : {}),
     ...(patch.spec !== undefined ? { spec: cleanSpec(patch.spec) } : {}),
     ...(patch.tags !== undefined ? { tags: cleanTags(patch.tags) } : {}),
@@ -279,7 +286,26 @@ export function setColumnHeader(id: string, col: number, patch: HeaderPatch): vo
     }),
   }));
   get().touchDataset(id);
+  if (patch.short?.trim()) rewriteNamedFormulas(id); // a formula that already held the name now means the column
   get().setStatus(`updated the header of "${col < 0 ? label || "X" : label || columnName(ds, col)}"`);
+}
+
+/** Stored formulas hold letters (a short name is resolved when a formula is added), so a rename leaves nothing stale; the one
+ *  exception is a formula that used a word that named no column when it was typed and does now. Re-resolve each, so it follows. */
+function rewriteNamedFormulas(id: string): void {
+  const ds = get().datasets.find((d) => d.id === id);
+  const ext = formulaExtension();
+  if (!ds?.formulas || !ext) return;
+  ds.formulas.forEach((f, i) => {
+    if (f.recode) return;
+    let expr: string;
+    try {
+      expr = ext.resolveColumnNames(f.expr, ds.data.labels, ds.columnProps);
+    } catch {
+      return; // ambiguous: left as it was
+    }
+    if (expr !== f.expr) get().updateFormula(id, i, { expr });
+  });
 }
 
 /** Set Column Values on an existing computed column: its new name and

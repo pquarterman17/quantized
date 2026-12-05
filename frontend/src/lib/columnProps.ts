@@ -44,6 +44,8 @@ export interface ColumnProps {
   type?: "text" | "mixed" | "complex";
   /** Missing-value codes (lib/missingCodes.ts): numbers and words that mean "no value" in this column. Absent = none. */
   missing?: (number | string)[];
+  /** The column's short name: formulas accept it beside the letter (lib/columnShortNames.ts). Absent = the letter only. */
+  short?: string;
   /** The sampling interval of the X column (-1 only; lib/samplingInterval.ts): the X values were written from it. */
   interval?: SamplingInterval;
   /** A part column of a complex column (lib/complexColumn.ts): `of` is the complex column's name Z (its channel is Re(Z)), `part` what this column shows. Kept current by the sweep. */
@@ -95,6 +97,7 @@ export function patchColumnProps(
   if (next.type === undefined) delete next.type;
   if (next.interval === undefined) delete next.interval;
   if (!next.missing?.length) delete next.missing;
+  if (!next.short) delete next.short;
   if (next.part === undefined) delete next.part;
   const spec = cleanSpec(next.spec);
   if (spec) next.spec = spec;
@@ -117,7 +120,7 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     const c = Number(k);
     if (!Number.isInteger(c) || c < -1 || c >= width || !v || typeof v !== "object") continue;
-    const entry = v as { comment?: unknown; spec?: unknown; tags?: unknown; width?: unknown; type?: unknown; missing?: unknown; part?: { of?: unknown; part?: unknown }; format?: { kind?: unknown; digits?: unknown; thousands?: unknown; pattern?: unknown } };
+    const entry = v as { short?: unknown; comment?: unknown; spec?: unknown; tags?: unknown; width?: unknown; type?: unknown; missing?: unknown; part?: { of?: unknown; part?: unknown }; format?: { kind?: unknown; digits?: unknown; thousands?: unknown; pattern?: unknown } };
     const kind = entry.format?.kind;
     const format =
       isTimeKind(kind) && isKnownPattern(kind, entry.format?.pattern) // an unknown kind or pattern from a file shows the number
@@ -133,7 +136,8 @@ export function sanitizeColumnProps(raw: unknown, width: number): Record<number,
     const comment = typeof entry.comment === "string" && entry.comment !== "" ? entry.comment : undefined;
     const px = typeof entry.width === "number" && entry.width > 0 && entry.width < 1e5 ? Math.round(entry.width) : undefined; // clamped where it is read
     const missing = Array.isArray(entry.missing) ? [...new Set(entry.missing.filter((m) => (typeof m === "number" && Number.isFinite(m)) || (typeof m === "string" && m !== "" && m.length <= 32)))].slice(0, 8) : [];
-    out = patchColumnProps(out, c, { interval: c === -1 ? cleanInterval((entry as { interval?: unknown }).interval) : undefined, missing, comment, format, width: px, type: entry.type === "text" || entry.type === "mixed" || entry.type === "complex" ? entry.type : undefined, part: typeof entry.part?.of === "string" && (entry.part.part === "im" || entry.part.part === "abs" || entry.part.part === "deg" || entry.part.part === "rad") ? { of: entry.part.of, part: entry.part.part } : undefined, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
+    const short = typeof entry.short === "string" && entry.short.length <= 31 && /^[A-Za-z][A-Za-z0-9_]*$/.test(entry.short) ? entry.short : undefined; // uniqueness is judged where it is read (lib/columnShortNames.ts)
+    out = patchColumnProps(out, c, { short, interval: c === -1 ? cleanInterval((entry as { interval?: unknown }).interval) : undefined, missing, comment, format, width: px, type: entry.type === "text" || entry.type === "mixed" || entry.type === "complex" ? entry.type : undefined, part: typeof entry.part?.of === "string" && (entry.part.part === "im" || entry.part.part === "abs" || entry.part.part === "deg" || entry.part.part === "rad") ? { of: entry.part.of, part: entry.part.part } : undefined, spec: cleanSpec(entry.spec), tags: cleanTags(entry.tags) });
   }
   return out;
 }

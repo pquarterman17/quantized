@@ -22,6 +22,7 @@ import { sortWorksheetRows } from "../../../store/sortRows";
 import { deleteColumns, insertColumn, moveColumn } from "../../../store/worksheetColumns";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { CORNER_COL } from "./GridHeader";
+import { labelRowItems } from "./labelRowsMenu";
 import type { WorksheetView } from "./useWorksheetView";
 import type { ScvTarget } from "../../../lib/setColumnValues";
 import { columnFormatDialog } from "./columnFormatDialog";
@@ -109,6 +110,7 @@ export default function WorksheetMenus({ ds, view, menu, onClose, onEditHeader, 
         onClose={onClose}
         items={[
           { label: "Select all rows", run: () => view.setRowSelection([...view.order]) },
+          ...labelRowItems(ds),
           { label: "Clear selection", disabled: none, title: none ? "Nothing is selected." : undefined, run: () => { view.clearRowSelection(); view.clearColSelection(); } },
         ]}
       />
@@ -185,6 +187,7 @@ function columnItems(
     ...(colView ? [{ separator: true } as const, ...columnViewItems(colView, targets)] : []),
     ...cellRulesItems(ds, targets),
     ...lookItems(ds, { kind: "cols", cols: targets }, looks),
+    ...labelRowItems(ds),
     ...(readOnly ? [] : rowStyleItems(ds, col)),
     ...(readOnly
       ? []

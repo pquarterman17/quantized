@@ -31460,6 +31460,28 @@
         "title": "TableColumn",
         "type": "object"
       },
+      "TableLabelRow": {
+        "description": "One more header row under the Comments row: a caption and one text cell per column.",
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "cells"
+        ],
+        "title": "TableLabelRow",
+        "type": "object"
+      },
       "TableLook": {
         "description": "One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments.",
         "properties": {
@@ -31595,6 +31617,13 @@
             },
             "minItems": 1,
             "title": "Columns",
+            "type": "array"
+          },
+          "label_rows": {
+            "items": {
+              "$ref": "#/components/schemas/TableLabelRow"
+            },
+            "title": "Label Rows",
             "type": "array"
           },
           "looks": {

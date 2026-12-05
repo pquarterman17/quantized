@@ -811,6 +811,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "AxisFormat.thousands",
       "Dataset.filterHide",
       "Dataset.frozenRows",
+      "Dataset.labelRows",
       "Dataset.protectedSheet",
       "ExportSeriesStyle.bar_gap",
       "ExportSeriesStyle.bar_side",
@@ -928,6 +929,20 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     // an unknown type, a non-finite code and a code that is not a number or a word are dropped when read
     saved.datasets[0].columnProps = { 0: { type: "date", missing: [Number.NaN, "", {}, 5, "NA"], comment: "kept" } as never };
     expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept", missing: [5, "NA"] } });
+  });
+
+  it("ColumnProps.short is a NESTED safe-drop: written, read back valid, no new rung, and a formula typed with the name is stored by letter", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { short: "Temp", comment: "c" } } };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { short: "Temp", comment: "c" } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated: the nested key adds no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { short: "Temp", comment: "c" } });
+    // a name that breaks the rules (a digit first, a space, too long) is dropped when read; its neighbours stay
+    saved.datasets[0].columnProps = { 0: { short: "1x", comment: "kept" } as never, 1: { short: "has space" } as never, 2: { short: "a".repeat(40) } as never };
+    expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept" } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {

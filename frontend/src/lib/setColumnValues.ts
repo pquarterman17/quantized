@@ -189,7 +189,7 @@ export function evaluateFormula(ds: Dataset, datasets: readonly Dataset[], expr:
   if (!text) return { error: "type a formula" };
   let resolved: string;
   try {
-    resolved = resolveColumnNames(text, ds.data.labels);
+    resolved = resolveColumnNames(text, ds.data.labels, ds.columnProps);
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
