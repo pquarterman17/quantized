@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -74,12 +75,18 @@ def test_ink_is_dark_on_light_and_light_on_dark() -> None:
     assert ink_for("#3e63dd") == "#ffffff"
 
 
+def _parts(xlsx: bytes) -> dict[str, bytes]:
+    """Every part but the core properties: those and the zip headers hold the clock."""
+    with zipfile.ZipFile(io.BytesIO(xlsx)) as z:
+        return {n: z.read(n) for n in z.namelist() if n != "docProps/core.xml"}
+
+
 def test_a_sheet_without_looks_exports_exactly_as_before() -> None:
     plain = [ExportColumn("A", "", "number", [1.0, 2.0])]
     a = format_xlsx([ExportSheet("s", plain)])
     b = format_xlsx([ExportSheet("s", plain, looks=None)])
     c = format_xlsx([ExportSheet("s", plain, looks=ExportLooks())])
-    assert a == b == c
+    assert _parts(a) == _parts(b) == _parts(c)
 
 
 def test_a_look_outside_the_table_is_refused() -> None:

@@ -52,21 +52,41 @@ export interface ShapeDrawResult {
   shapeDraw: NonNullable<BuildOptsArgs["shapeDraw"]> | null;
 }
 
+/** A finished draw gesture. Auto-return to pointer (MAIN #27 spec): clears the mode AND flips the toolbar tool to "pointer" so the
+ *  just-placed object is immediately selected + directly manipulable, not left stranded under whatever tool was active before drawing.
+ *  `pin` is the category slot a statistics plot stands the object on (`lib/statNotePin`); the caller has already moved x into stored units. */
+export function commitDrawn(
+  kind: DrawShapeKind, x1: number, y1: number, x2: number, y2: number,
+  extra?: Partial<Pick<Shape, "x3" | "y3" | "length" | "orient" | "pts">>, pin?: string,
+): void {
+  const st = useApp.getState();
+  st.setDrawShapeKind(null);
+  st.setPlotTool("pointer");
+  const look = pin ? { pin } : undefined;
+  if (kind === "textbox") {
+    // Bug 4 fix: create the annotation ONLY after the dialog resolves non-BLANK (B3: the guarded pattern AnnotationsCard.tsx already uses),
+    // so cancelling leaves no orphaned blank dot. Shared with PlotContextMenu's "Add text here…" (B4) via createAnnotationFromDialog; the
+    // tool flip is part of the draw-commit gesture itself (B1's ruling), so `flipToPointer` is omitted. The helper loads with the object
+    // menus (bundle diet slice 30), warmed once the text-box tool is armed. A statistics plot sizes the note itself (`pin`).
+    const size = look ? {} : { size: textBoxSizeFor(st.plotTemplate) };
+    withObjectMenus((m) => void m.createAnnotationFromDialog({ x: x1, y: y1, title: "Text box", frame: DEFAULT_TEXTBOX_FRAME, ...size, ...(look ? { look } : {}) }));
+    return;
+  }
+  st.setSelectedShapeId(st.addShape({ kind, x1, y1, x2, y2, ...extra, ...(look ? { look } : {}) }));
+}
+
 /** `block` says why the stage on screen takes no Insert tool (`shapeToolBlock`), read AFTER each render (it closes over
  *  values the caller derives later), or null. */
-export function useShapeDraw(block: () => string | null = () => null): ShapeDrawResult {
+export function useShapeDraw(block: (kind: DrawShapeKind) => string | null = () => null): ShapeDrawResult {
   const drawShapeKind = useApp((s) => s.drawShapeKind);
   const setDrawShapeKind = useApp((s) => s.setDrawShapeKind);
-  const addShape = useApp((s) => s.addShape);
-  const setSelectedShapeId = useApp((s) => s.setSelectedShapeId);
-  const setPlotTool = useApp((s) => s.setPlotTool);
 
   // Status-line hint while a mode is active — and ONLY while it is: when the
   // mode ends (a shape committed, Esc, another tool) the hint is withdrawn,
   // unless something has replaced it meanwhile (figures audit #15: "drag to
   // draw an arrow" stayed in the status bar after the arrow was drawn).
   useEffect(() => {
-    if (!drawShapeKind || block()) return; // a refused tool has no hint: the gate below says why
+    if (!drawShapeKind || block(drawShapeKind)) return; // a refused tool has no hint: the gate below says why
     const hint = `${drawShapeKind === "textbox" ? "click to place a text box" : DRAW_HINTS[drawShapeKind] ? `drag to ${DRAW_HINTS[drawShapeKind]}` : "click its points, or drag freehand (a double-click or Enter ends it)"} — Esc cancels`;
     useApp.getState().setStatus(hint);
     return () => {
@@ -78,7 +98,7 @@ export function useShapeDraw(block: () => string | null = () => null): ShapeDraw
   // Pass 30 U3: refuse an Insert tool on a stage that cannot take it (a multi-panel page, Stat, Polar...), with the
   // reason on the status line. After EVERY render: the stage can change under an armed tool (a window switch).
   useEffect(() => {
-    const why = drawShapeKind ? block() : null;
+    const why = drawShapeKind ? block(drawShapeKind) : null;
     if (drawShapeKind && why) {
       setDrawShapeKind(null);
       useApp.getState().setStatus(refusalMessage(drawShapeKind, why));
@@ -105,44 +125,10 @@ export function useShapeDraw(block: () => string | null = () => null): ShapeDraw
     if (drawShapeKind === "textbox") preloadObjectMenus();
   }, [drawShapeKind]);
 
-  const shapeDraw = useMemo<NonNullable<BuildOptsArgs["shapeDraw"]> | null>(() => {
-    if (!drawShapeKind) return null;
-    return {
-      drawKind: drawShapeKind,
-      // Auto-return to pointer (MAIN #27 spec): clears the mode AND flips
-      // the toolbar tool to "pointer" so the just-placed object is
-      // immediately selected + directly manipulable (select/drag/resize),
-      // not left stranded under whatever tool was active before drawing.
-      onDrawCommit: (kind, x1, y1, x2, y2, extra) => {
-        setDrawShapeKind(null);
-        setPlotTool("pointer");
-        if (kind === "textbox") {
-          // Bug 4 fix: create the annotation ONLY after the dialog resolves
-          // non-BLANK (B3: matches the guarded pattern AnnotationsCard.tsx
-          // already uses — gate addAnnotation on non-empty TRIMMED text, not
-          // just non-null, so an empty "Done" is treated the same as
-          // Cancel). The previous synchronous addAnnotation(x1,y1,"")
-          // committed a REAL annotation before the dialog even opened, so
-          // cancelling left an orphaned blank dot behind (drawn
-          // unconditionally, listed in AnnotationsCard, and persisted to
-          // .dwk). Shared with PlotContextMenu's "Add text here…" (B4) via
-          // createAnnotationFromDialog — `flipToPointer` is omitted here
-          // because the tool was ALREADY flipped to "pointer" above,
-          // synchronously, as part of the draw-commit gesture itself (B1's
-          // ruling: unlike a right-click's cancellable menu pick, committing
-          // a drag-drawn text box IS the commit — the tool flip isn't
-          // conditioned on the dialog outcome).
-          // The dialog helper loads with the object menus (bundle diet slice
-          // 30), warmed below once the text-box tool is armed.
-          const size = textBoxSizeFor(useApp.getState().plotTemplate);
-          withObjectMenus((m) => void m.createAnnotationFromDialog({ x: x1, y: y1, title: "Text box", frame: DEFAULT_TEXTBOX_FRAME, size }));
-          return;
-        }
-        const id = addShape({ kind, x1, y1, x2, y2, ...extra });
-        setSelectedShapeId(id);
-      },
-    };
-  }, [drawShapeKind, addShape, setSelectedShapeId, setPlotTool, setDrawShapeKind]);
+  const shapeDraw = useMemo<NonNullable<BuildOptsArgs["shapeDraw"]> | null>(
+    () => (drawShapeKind ? { drawKind: drawShapeKind, onDrawCommit: commitDrawn } : null),
+    [drawShapeKind],
+  );
 
   return { shapeDraw };
 }

@@ -167,6 +167,7 @@ class PagePanel:
     hide_x: bool = False  # x numbers and title blanked: the x axis is shared with the panel below
     page_labels: Sequence[Mapping[str, Any]] | None = None  # F-368, see figure_page_labels
     origin_text: Mapping[str, float] | None = None  # Origin's text sizes (pt), figure_page_scale
+    frame: Mapping[str, Any] | None = None  # a frame of its own round the plot area (P91)
     # A statistics panel (an Origin violin layer, F-564): ``draw_statplot_axes``'s arguments (kind,
     # data, labels, title, marks, colours, ...); ``x``/``series`` are unused. Drawn by the SAME
     # function the statplot figure route uses (``figure_page_panel.draw_panel``).
@@ -203,6 +204,7 @@ def render_figure_page(
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
     stack: bool = False,
     origin_page: Mapping[str, Any] | None = None,  # Origin's page scale, figure_page_scale
+    background: str | None = None,  # the page's background colour (#rrggbb); None = the figure's
 ) -> bytes:
     """Compose ``panels`` onto one rows x cols page and render to image bytes.
 
@@ -330,7 +332,12 @@ def render_figure_page(
         if f is not None:
             fpf.fit_page(fig)
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
-        return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
+        face: dict[str, Any] = {}
+        if background:  # the page's colour behind the panels (their axes keep theirs)
+            fig.patch.set_facecolor(background)
+            face = {"facecolor": background}
+        as_paths = svg_text_as_paths
+        return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=as_paths, **face)
 
 
 def _build_page_figure(

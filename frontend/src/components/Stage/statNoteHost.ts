@@ -28,6 +28,9 @@ export interface NoteHostArgs {
   shapeEdit: Parameters<typeof import("../../lib/uplotShapes").shapesPlugin>[2] | null;
   selectedAnnotation: string | null;
   selectedShape: string | null;
+  /** An armed Insert tool and what a finished gesture commits (`useShapeDraw.commitDrawn`, through the slot pin): the plot takes the gesture
+   *  even with nothing on it yet. */
+  draw?: { kind: NonNullable<Parameters<typeof import("../../lib/uplotShapes").shapesPlugin>[2]>["drawKind"]; commit: NonNullable<Parameters<typeof import("../../lib/uplotShapes").shapesPlugin>[2]>["onDrawCommit"] };
   /** Aborted when a newer mount has replaced this one before the plugin chunks arrived: nothing is then drawn or wired. */
   signal: AbortSignal;
 }
@@ -73,7 +76,7 @@ function overOf(host: HTMLElement, frame: NoteFrame): HTMLElement {
 /** Draw the notes and shapes over the stat canvas and wire their gestures. Resolves null when nothing is drawn. The two plugin chunks are
  *  imported here (the X-Y plot loads them at startup), not linked, so that no chunk that hosts a statistics canvas depends on them. */
 export async function mountNoteHost(a: NoteHostArgs): Promise<NoteHost | null> {
-  if (!a.annotations.length && !a.shapes.length) return null;
+  if (!a.annotations.length && !a.shapes.length && !a.draw?.kind) return null;
   const [{ annotationPlugin }, { shapesPlugin }] = await Promise.all([import("../../lib/uplotAnnotations"), import("../../lib/uplotShapes")]);
   if (a.signal.aborted) return null;
   const { canvas, frame, dpr } = a;
@@ -104,8 +107,8 @@ export async function mountNoteHost(a: NoteHostArgs): Promise<NoteHost | null> {
   } as unknown as uPlot;
   const font = monoFont(frame.tick * dpr);
   const plugins = [
-    a.shapes.length || a.shapeEdit
-      ? shapesPlugin(a.shapes, a.ink, { interactive: !!a.shapeEdit, font, selectColor: a.accent, selectedId: a.selectedShape, ...a.shapeEdit })
+    a.shapes.length || a.shapeEdit || a.draw?.kind
+      ? shapesPlugin(a.shapes, a.ink, { interactive: !!a.shapeEdit, font, selectColor: a.accent, selectedId: a.selectedShape, ...a.shapeEdit, drawKind: a.draw?.kind ?? null, onDrawCommit: a.draw?.commit })
       : null,
     a.annotations.length
       ? annotationPlugin(a.annotations, a.ink, font, { interactive: !!a.annotationEdit, selectColor: a.accent, paperColor: a.paper, selectedId: a.selectedAnnotation, ...a.annotationEdit })
@@ -124,6 +127,7 @@ export async function mountNoteHost(a: NoteHostArgs): Promise<NoteHost | null> {
     dispose: () => {
       alive = false;
       for (const [t, fn, o] of own) a.host.removeEventListener(t, fn, o);
+      if (a.draw?.kind) a.host.style.cursor = ""; // the crosshair of an armed tool
       for (const p of plugins) (p.hooks.destroy as ((u: uPlot) => void) | undefined)?.(u);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     },

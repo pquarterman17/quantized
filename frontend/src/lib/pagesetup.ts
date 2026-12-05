@@ -32,7 +32,12 @@ export interface PageSetup {
    *  proven physical size). The dialog surfaces this; cleared once the user
    *  edits the dimensions themselves. */
   aspectDerived: boolean;
+  /** The page's background colour as `#rrggbb` (screen and "Export page"); absent = none, as before. */
+  background?: string;
 }
+
+/** A page background as stored: `#rrggbb`. */
+export const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export const PAGE_UNITS: readonly PageUnit[] = ["cm", "mm", "in", "px"];
 
@@ -67,5 +72,6 @@ export function sanitizePageSetup(v: unknown): PageSetup | null {
       bottom: clampM(m.bottom),
     },
     aspectDerived: o.aspectDerived === true,
+    ...(typeof o.background === "string" && HEX.test(o.background) ? { background: o.background.toLowerCase() } : {}),
   };
 }

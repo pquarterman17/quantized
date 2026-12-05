@@ -25,6 +25,7 @@ import { fitLegend, leastCovered, outsideRowsPx, type Corner, type LegendPlace, 
 import { channelsOf, type PageBracket, type PageStar } from "../../lib/statPageMarks";
 import { labelWidth } from "./statLabelMetrics";
 import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
+import type { LegendObject } from "./statLegendObjects";
 import type { StatDrawData } from "./statRender";
 
 export interface PageMarks {
@@ -38,6 +39,8 @@ export interface PageMarks {
   legendNote?: string | null;
   /** Origin's place for the legend (its top-left, data units on the box axis), only while the drawn boxes are the ones it was written for. */
   legendAt?: { x: number; y: number } | null;
+  /** The plot's notes and shapes the legend must not cover (`statLegendObjects`), in the plot's units; absent = none. */
+  objects?: LegendObject[];
   /** The slot count the stars' x is measured on (`x = 0.5 .. n + 0.5`). */
   slots: number;
 }
@@ -82,6 +85,12 @@ function legendObstacles(d: Kind, domain: readonly [number, number]): (Obstacle 
     const [a, c] = [fx(Math.min(b.x1, b.x2)), fx(Math.max(b.x1, b.x2))];
     out.push({ x0: a, x1: c, y0: fy(b.bar) - 0.006, y1: fy(b.bar) + 0.006, cost: 1000 });
     for (const [x, y] of [[b.x1, b.y1], [b.x2, b.y2]]) out.push({ x0: fx(x) - 0.004, x1: fx(x) + 0.004, y0: Math.min(fy(y), fy(b.bar)), y1: Math.max(fy(y), fy(b.bar)), cost: 1000 });
+  }
+  // a note's box is estimated from its length (our text is larger than Origin's), a shape's is its bounding box; both rank with the stars
+  for (const o of pm?.objects ?? []) {
+    const [x0, y0] = [fx(o.x), fy(o.y)];
+    if (o.chars !== undefined) out.push({ x0, x1: x0 + 0.012 * o.chars + 0.01, y0: y0 - 0.03, y1: y0 + 0.03, cost: 1000 });
+    else out.push({ x0: Math.min(x0, fx(o.x2 ?? o.x)) - 0.004, x1: Math.max(x0, fx(o.x2 ?? o.x)) + 0.004, y0: Math.min(y0, fy(o.y2 ?? o.y)) - 0.004, y1: Math.max(y0, fy(o.y2 ?? o.y)) + 0.004, cost: 1000 });
   }
   if (d.mode === "box" && d.boxes.length === slots) {
     d.boxes.forEach((b, i) => {
