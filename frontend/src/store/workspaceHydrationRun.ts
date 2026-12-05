@@ -16,7 +16,7 @@ import { sanitizeDocumentBackedPlotWindows } from "../lib/windowDocumentPersiste
 import { workspaceCodecOrReport } from "../lib/workspaceCodecLazy";
 import { nextFolderId } from "./idSeq";
 import { carryGrewFrom, grownCarry } from "./recipeFidelity";
-import { loadedMapViews } from "./rois";
+import { sanitizeMapViews } from "../lib/mapViewSanitize";
 import type { AppState } from "./useApp";
 import { focusTransientReset, mainWindow } from "./windows";
 import { loadWindowOverlays } from "./windowOverlaysLazy";
@@ -131,7 +131,7 @@ export function createWorkspaceHydrationRun(set: SliceSet, get: SliceGet): Works
           figureDocSeed: null, figurePublicationSession: null, pageDocSeed: null,
           savedPlotSpecs: ws.savedPlotSpecs ?? [], // named graphs (#11) — .dwk v3
           quickPlotTemplates: ws.quickPlotTemplates ?? [], // Quick Plot templates (PR H) — .dwk v4 additive
-          savedRois: ws.savedRois ?? [], mapViews: loadedMapViews(ws.mapViews, dsIds), mapPaintedLimits: {}, mapSector: {}, // named ROIs (RSM_CUTS_PLAN #13) — .dwk v3; and P2.8's per-dataset durable map views — .dwk v4 additive, MUST be explicit for the same cross-project-leak reason `workbooks` above is (their colour limits and slice positions are in the PREVIOUS project's units), and `dsIds` so a hand-built WorkspaceState cannot install an entry for a dataset this load does not have. `mapPaintedLimits` and dataset-scoped sector scratch are reset the same way and for the same reason (P2.8 review round 3, finding 2): transient per-dataset state plus reused ids could otherwise carry values in the previous project's units. Packed onto one line, not its own: this module is AT its store-size pin (architecture.test.ts) with zero headroom, which is also why the slice composes through store/rois.ts — see store/mapView.ts's header.
+          savedRois: ws.savedRois ?? [], mapViews: sanitizeMapViews(ws.mapViews, dsIds), mapPaintedLimits: {}, mapSector: {}, // named ROIs (RSM_CUTS_PLAN #13) — .dwk v3; and P2.8's per-dataset durable map views — .dwk v4 additive, MUST be explicit for the same cross-project-leak reason `workbooks` above is (their colour limits and slice positions are in the PREVIOUS project's units), and `dsIds` so a hand-built WorkspaceState cannot install an entry for a dataset this load does not have. `mapPaintedLimits` and dataset-scoped sector scratch are reset the same way and for the same reason (P2.8 review round 3, finding 2): transient per-dataset state plus reused ids could otherwise carry values in the previous project's units. Packed onto one line, not its own: this module is AT its store-size pin (architecture.test.ts) with zero headroom, which is also why the slice composes through store/rois.ts — see store/mapView.ts's header.
           collections: ws.collections ?? [], // saved-search Collections (PR L, L0.48/L0.49) — .dwk v4 additive
           // MAIN_PLAN #42 named sample profiles — .dwk additive. Explicit, like
           // `collections`, so a previous project's profiles never leak in.
