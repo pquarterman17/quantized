@@ -67,6 +67,7 @@ import { statNoteExport } from "./statNoteWire";
 import { withResolvedAxes } from "./statAxisPaint";
 import { canvasYDomain } from "./statExportDomain";
 import { axisTextOf } from "./statDrawMarks";
+import { facetTiers } from "../../lib/tierBrackets";
 
 /** Review finding 4: `draw.nestLabel` when `draw` carries one (box/violin/
  *  strip/bar all share `CategoryAxisMarks`), else null — never guessed from
@@ -325,7 +326,7 @@ export async function exportFacetedFigure(
       // on `f.draw.marks`) — each panel autoscales independently, on screen
       // and in the export alike.
       y_domain: canvasYDomain(f.draw, null),
-      tiers: nestedTiers(labels, nestLabel)?.pairs ?? null,
+      tiers: facetTiers(nestedTiers(labels, nestLabel)?.pairs, m?.tierBrackets === true),
     });
   }
   if (!facets.length) return;
@@ -350,7 +351,7 @@ export async function exportFacetedFigure(
     // to every panel's own different label set (each panel's pairs ride
     // its own `StatplotFacetSpec.tiers` above instead).
     axis_style: style
-      ? { rotation: style.rotation, wrap: style.wrap, tiered: style.tiered, ...(style.fit ? { fit: style.fit } : {}) }
+      ? { rotation: style.rotation, wrap: style.wrap, tiered: style.tiered, ...(style.fit ? { fit: style.fit } : {}), ...(style.brackets ? { brackets: true } : {}) }
       : null,
   };
   await deliver({ route: "statplot", spec }, signal, out);

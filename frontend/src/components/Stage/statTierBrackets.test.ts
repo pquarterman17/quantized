@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { axisStyleWire, resolveStatMarks } from "../../lib/statMarks";
 import { sanitizeStatMarks } from "../../lib/plotviewSanitize";
-import { categoryAxisLayout, drawCategoryAxis } from "./statRenderAxes";
+import { categoryAxisLayout, drawCategoryAxis, labelWidth } from "./statRenderAxes";
 
 const labels = ["lot = Anneal 450 C for two hours / w = 1", "lot = Anneal 450 C for two hours / w = 2", "lot = B / w = 1", "lot = B / w = 2"];
 const rect = { x: 50, y: 10, w: 240, h: 200 };
@@ -42,5 +42,33 @@ describe("saved choice and wire", () => {
     expect(axisStyleWire(on, labels, "w").brackets).toBe(true);
     expect(axisStyleWire(on, ["a", "b"], null)).not.toHaveProperty("brackets");
     expect(axisStyleWire(off, labels, "w")).not.toHaveProperty("brackets");
+  });
+});
+
+describe("no text touches its neighbour (few / many / long, wide and narrow)", () => {
+  const make = (lots: string[], wafers: string[]) => lots.flatMap((l) => wafers.map((w) => `lot = ${l} / w = wafer = ${w}`));
+  const cases: Record<string, string[]> = {
+    few: make(["Anneal 450 C", "As deposited", "Etched"], ["wafer 1", "wafer 2"]),
+    many: make(Array.from({ length: 12 }, (_, i) => `Lot ${String(i + 1).padStart(2, "0")}`), ["w1", "w2"]),
+    long: make(["Anneal 450 C for two hours in forming gas", "As deposited"], ["wafer 1", "wafer 2", "wafer 3"]),
+  };
+  it.each(Object.keys(cases).flatMap((k) => [[k, 900], [k, 240]] as const))("%s at %i px", (name, width) => {
+    const labels = cases[name];
+    const pitch = width / labels.length;
+    const lay = categoryAxisLayout(labels, { nestLabel: "w", brackets: true, fit: "auto" }, undefined, pitch);
+    const w = (t: string) => labelWidth(t) * lay.scale;
+    if (lay.rotation === 0) {
+      for (const lines of lay.lines) for (const l of lines) expect(w(l) + 6).toBeLessThanOrEqual(pitch + 0.01); // one character of air
+    }
+    const runs = lay.tiers ?? [];
+    runs.forEach((r, i) => {
+      const room = (r.last - r.first + 1) * pitch * 0.84 + 0.01;
+      // upright names fit their bracket; turned ones (one could not wrap) are a line high across it
+      for (const l of lay.outerLines?.[i] ?? []) expect(lay.outerTurned ? (l ? 11 : 0) : labelWidth(l)).toBeLessThanOrEqual(room);
+    });
+    const shown = (lay.outerLines ?? []).map((l) => l.join("\n"));
+    expect(new Set(shown).size).toBe(shown.length); // no two names cut to the same text
+    for (const r of runs) expect(r.label).not.toMatch(/^lot = /); // the repeated column name is gone
+    for (const lines of lay.lines) for (const l of lines) expect(l).not.toMatch(/^w = /);
   });
 });

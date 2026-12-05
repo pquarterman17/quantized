@@ -48,8 +48,9 @@ from quantized.calc.figure_label_fit import (
 from quantized.calc.figure_label_step import category_label_step, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_tier_brackets import (
-    bracket_name_lines,
+    BRACKET_TIP,
     bracket_name_width,
+    bracket_names,
     draw_tier_brackets,
 )
 
@@ -296,6 +297,8 @@ def style_category_axis(
     if fit == "auto" and not rotation and not wrap:
         measure, size, pitch = _axis_metrics(ax, len(ticks))
         line_h = size * 1.25
+        if brackets and tiers_result:
+            pitch -= size * 0.6  # brackets: one character of air between neighbouring labels
         rotation, do_wrap, scale = fit_category_labels(inner_raw, 0, False, measure, pitch, line_h)
         if do_wrap:  # broken at word breaks to the slot's own width (never cut), maybe smaller
             fitted = [wrap_to_width(s, measure, pitch / scale) for s in inner_raw]
@@ -341,6 +344,8 @@ def style_category_axis(
     if measure is None:
         measure = _axis_metrics(ax, len(ticks))[0]
     depth = _label_depth_pt(inner, rotation, fontsize, measure)
+    if brackets:
+        depth += BRACKET_TIP  # the tips stand clear of the labels above
     outer = ax.secondary_xaxis("bottom")
     outer.spines["bottom"].set_position(("outward", depth))
     outer.spines["bottom"].set_visible(False)
@@ -363,18 +368,18 @@ def style_category_axis(
     # (a latent gap, not this finding's own bug) -- fixed here alongside it,
     # since `runs` is now built from the SAME raw pipeline either way.
     cells = not any(inner_raw)  # Origin's merged cells (blank inner tier)
-    if brackets:  # a name too wide for its bracket wraps (or is cut), never runs past it
-        texts = [
-            "\n".join(
-                safe_mathtext_label(ln)
-                for ln in bracket_name_lines(
-                    r[0], bracket_name_width(r[2] - r[1] + 1, line_pitch), line_measure,
-                    lambda t, w: _fit_cell(t, w, line_measure),
-                )
-            )
-            for r in runs
-        ]
-        outer.set_xticklabels(texts, minor=True)
+    if brackets:  # names wrap under their bracket, or all turn (``figure_tier_brackets``)
+        lines, turned = bracket_names(
+            [r[0] for r in runs],
+            [bracket_name_width(r[2] - r[1] + 1, line_pitch) for r in runs],
+            line_measure, line_size * 1.25,
+        )
+        outer.set_xticklabels(
+            [chr(10).join(safe_mathtext_label(ln) for ln in lns) for lns in lines], minor=True,
+        )
+        if turned:
+            for text in outer.get_xticklabels(minor=True):
+                text.set_rotation(90)
     else:
         texts = [
             _fit_cell(r[0], (r[2] - r[1] + 1) * line_pitch, line_measure) if cells else r[0]

@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { bracketNameLines, tierBracketSpans } from "./tierBrackets";
+import { bracketNames, cutName, stripTierPrefix, tierBracketSpans } from "./tierBrackets";
 
 const FIX = JSON.parse(readFileSync(join(__dirname, "../../../tests/fixtures/wire/tier_brackets.json"), "utf-8")) as {
   cases: { centers: number[]; runs: [number, number][]; pitch: number; spans: [number, number][] }[];
-  names: { text: string; width: number; lines: string[] }[];
+  names: { texts: string[]; widths: number[]; lineH: number; lines: string[][]; turned: boolean }[];
+  cuts: { text: string; width: number; out: string }[];
+  strip: { texts: string[]; out: string[] }[];
 };
-const cut = (t: string, w: number) => (t.length <= w ? t : `${t.slice(0, Math.max(1, Math.floor(w) - 1))}…`);
 
 describe("tier brackets (wire fixture tier_brackets.json)", () => {
   it.each(FIX.cases)("spans for $centers.length slots", (c) => {
@@ -18,7 +19,13 @@ describe("tier brackets (wire fixture tier_brackets.json)", () => {
       expect(hi).toBeCloseTo(c.spans[i][1], 9);
     });
   });
-  it.each(FIX.names)("name $text at $width", (n) => {
-    expect(bracketNameLines(n.text, n.width, (t) => t.length, cut)).toEqual(n.lines);
+  it.each(FIX.strip)("strip $texts", (c) => {
+    expect(stripTierPrefix(c.texts)).toEqual(c.out);
+  });
+  it.each(FIX.names)("names $texts at $widths", (n) => {
+    expect(bracketNames(n.texts, n.widths, (t) => t.length, n.lineH)).toEqual({ lines: n.lines, turned: n.turned });
+  });
+  it.each(FIX.cuts)("cut $text at $width", (c) => {
+    expect(cutName(c.text, c.width, (t) => t.length)).toBe(c.out);
   });
 });

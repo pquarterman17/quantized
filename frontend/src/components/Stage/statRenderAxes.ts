@@ -47,8 +47,9 @@ import {
 import { CHAR_W, labelWidth as labelWidth10 } from "./statLabelMetrics";
 import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
 import { axisCaption, axisSide } from "./statAxisPaint";
-import { bracketNameLines, bracketNameWidth } from "../../lib/tierBrackets";
-import { BRACKET_GAP, drawTierBrackets } from "./statTierBrackets";
+import { bracketNames, bracketNameWidth, bracketPairs } from "../../lib/tierBrackets";
+import { BRACKET_GAP, BRACKET_TIP, drawTierBrackets } from "./statTierBrackets";
+import { canvasCssWidth, fitCaption } from "./statCaptionFit";
 import type { Rect } from "./statRender";
 
 export { labelWidth } from "./statLabelMetrics";
@@ -96,6 +97,8 @@ export interface CategoryAxisLayout {
   tiers: TierRun[] | null;
   /** Group brackets: each outer level's name as lines that fit under its bracket (one array per run); null otherwise. */
   outerLines: string[][] | null;
+  /** The names under the brackets read upward (`bracketNames`: one of them could not be wrapped under its bracket). */
+  outerTurned: boolean;
   /** The tiers are Origin's merged cells (`style.cells`): a cell's text is cut to its run's width, never over a neighbour's. */
   fitCells: boolean;
   /** How far below the rect the tick labels reach, px. */
@@ -138,7 +141,7 @@ function buildLayout(
   fit: number | undefined,
   slot: SlotWrap | undefined,
   tick: number,
-): Omit<CategoryAxisLayout, "tiers" | "step" | "fitCells" | "outerLines"> {
+): Omit<CategoryAxisLayout, "tiers" | "step" | "fitCells" | "outerLines" | "outerTurned"> {
   const labelWidth = widthAt(tick), g = grow(tick), lineBase = Math.round(LINE * g);
   const one = (t: string) => [fit === undefined ? t : truncateLabel(t, fit)];
   const scale = wrap && slot ? slot.scale : 1;
@@ -173,22 +176,29 @@ function computeCategoryAxisLayout(
   labels: readonly string[], style: CategoryAxisStyle, maxBottom: number | undefined, pitch: number | undefined, tick: number,
 ): CategoryAxisLayout {
   const labelWidth = widthAt(tick), LINE_PX = Math.round(LINE * grow(tick));
-  const tiered = style.cells?.length === labels.length ? cellTiers(style.cells) : nestedTiers(labels, style.nestLabel);
+  const plain = style.cells?.length === labels.length ? cellTiers(style.cells) : nestedTiers(labels, style.nestLabel);
+  // Group brackets: the repeated "column = " of both tiers goes (the axis title names the columns), and a label keeps one character of air to its neighbour.
+  const pairs = style.brackets && plain && !style.cells ? bracketPairs(plain.pairs) : null;
+  const tiered = pairs && plain ? { inner: pairs.map((p) => p[1]), runs: plain.runs.map((r) => ({ ...r, label: pairs[r.first][0] })) } : plain;
   const texts = tiered ? tiered.inner : labels;
+  const air = pairs ? CHAR_W * grow(tick) : 0;
   // Group brackets: a name wider than its bracket wraps (or is cut), and its extra lines get their own room under the tier.
-  const outerLines = style.brackets && tiered
-    ? tiered.runs.map((r) => bracketNameLines(r.label, bracketNameWidth(r.last - r.first + 1, pitch ?? Infinity), labelWidth, (t, w) => fitCell(t, w, tick)))
+  const names = style.brackets && tiered
+    ? bracketNames(tiered.runs.map((r) => r.label), tiered.runs.map((r) => bracketNameWidth(r.last - r.first + 1, pitch ?? Infinity)), labelWidth, LINE_PX)
     : null;
-  const tierPx = tiered ? Math.round(TIER * grow(tick)) + (outerLines ? (Math.max(1, ...outerLines.map((l) => l.length)) - 1) * LINE_PX : 0) : 0;
+  const outerLines = names?.lines ?? null;
+  const outerTurned = names?.turned ?? false;
+  const tierRoom = !outerLines ? 0 : outerTurned ? Math.max(0, Math.max(...outerLines.flat().map(labelWidth)) - LINE_PX) : (Math.max(1, ...outerLines.map((l) => l.length)) - 1) * LINE_PX;
+  const tierPx = tiered ? Math.round(TIER * grow(tick)) + tierRoom + (outerLines ? BRACKET_TIP : 0) : 0; // brackets: the tips stand clear of the labels above
   // The long-label rule, over THIS canvas's slot pitch and text widths.
   const fit = style.fit === "auto" && pitch !== undefined
-    ? fitCategoryLabels(texts, style.rotation ?? 0, style.wrap ?? false, labelWidth, pitch, LINE_PX)
+    ? fitCategoryLabels(texts, style.rotation ?? 0, style.wrap ?? false, labelWidth, pitch - air, LINE_PX)
     : { rotation: style.rotation ?? 0, wrap: style.wrap ?? false, scale: 1 };
   const wrap = fit.wrap;
   const rot = fit.rotation;
   const scale = "scale" in fit ? fit.scale : 1;
   // broken to the slot's own width only where `fit: "auto"` chose to wrap (an explicit `wrap` keeps its 12 characters)
-  const slot: SlotWrap | undefined = wrap && !style.wrap && pitch !== undefined ? { width: pitch / scale, scale } : undefined;
+  const slot: SlotWrap | undefined = wrap && !style.wrap && pitch !== undefined ? { width: (pitch - air) / scale, scale } : undefined;
   let built = buildLayout(texts, wrap, MAX_WRAP_LINES, rot, tierPx, undefined, slot, tick);
   if (maxBottom != null && built.bottom > maxBottom) {
     // Shorter wraps first, then ONE line cut to the characters the cap
@@ -218,7 +228,7 @@ function computeCategoryAxisLayout(
   const turned = built.rotation !== 0 || built.wrap;
   const widest = Math.max(0, ...built.lines.flat().map(labelWidth)) * built.scale;
   const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE_PX) : 1;
-  return { ...built, tiers: tiered?.runs ?? null, outerLines, fitCells: style.cells?.length === labels.length, step };
+  return { ...built, tiers: tiered?.runs ?? null, outerLines, outerTurned, fitCells: style.cells?.length === labels.length, step };
 }
 
 // Review finding 10: a size-1 memo keyed on the layout's own inputs. Every
@@ -316,7 +326,8 @@ export function drawCategoryAxis(
   ctx.font = monoFont(t.title, typed?.titleStyle);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(withLabelHint(axisCaption(typed, caption), layout.step), rect.x + rect.w / 2, rect.y + rect.h + layout.captionY);
+  const cx = rect.x + rect.w / 2;
+  ctx.fillText(fitCaption(ctx, withLabelHint(axisCaption(typed, caption), layout.step), cx, canvasCssWidth(ctx)), cx, rect.y + rect.h + layout.captionY);
 }
 
 /** `text` cut with an ellipsis until it is no wider than `max` px (one character at least): a merged cell stays in its run. */
@@ -350,7 +361,7 @@ function drawOuterTier(
   const bottom = rect.y + rect.h;
   const tierY = bottom + TOP + layout.depth + 2;
   const pitch = slots.length > 1 ? Math.abs(x(1) - x(0)) : rect.w;
-  if (brackets) drawTierBrackets(ctx, slots.map((_, i) => x(i)), runs, pitch, tierY, muted);
+  if (brackets) drawTierBrackets(ctx, slots.map((_, i) => x(i)), runs, pitch, tierY + BRACKET_TIP, muted);
   else {
     ctx.strokeStyle = muted;
     ctx.lineWidth = 1;
@@ -370,7 +381,15 @@ function drawOuterTier(
   runs.forEach((r, i) => {
     const cx = (x(r.first) + x(r.last)) / 2;
     const named = layout.outerLines?.[i];
-    if (brackets && named) named.forEach((line, li) => ctx.fillText(line, cx, tierY + BRACKET_GAP + li * lineH));
+    if (brackets && named && layout.outerTurned) {
+      ctx.save(); // read upward, the end of the name just under its bracket
+      ctx.translate(cx, tierY + BRACKET_TIP + BRACKET_GAP);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(named[0], 0, 0);
+      ctx.restore();
+    } else if (brackets && named) named.forEach((line, li) => ctx.fillText(line, cx, tierY + BRACKET_TIP + BRACKET_GAP + li * lineH));
     else ctx.fillText(layout.fitCells ? fitCell(r.label, (r.last - r.first + 1) * pitch, tick) : r.label, cx, tierY);
   });
 }

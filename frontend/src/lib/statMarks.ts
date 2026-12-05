@@ -29,6 +29,7 @@ import { normalizeSig, type SigMarks } from "./sigMarks";
 import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
 import { normalizeBoxLooks, type BoxLooks } from "./boxLook";
 import { cleanSigLook, type SigLook } from "./sigLook";
+import { bracketPairs } from "./tierBrackets";
 
 export type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 
@@ -313,7 +314,7 @@ export function axisStyleWire(
   const auto = !r.labelWrap && r.labelRotation === 0;
   return {
     rotation: r.labelRotation, wrap: r.labelWrap ? LABEL_WRAP_WIDTH : null, tiered: tiers !== null,
-    ...(tiers ? { tiers: tiers.pairs } : {}),
+    ...(tiers ? { tiers: r.tierBrackets && !cells ? bracketPairs(tiers.pairs) : tiers.pairs } : {}),
     ...(auto ? { fit: "auto" as const } : {}),
     ...(tiers && r.tierBrackets ? { brackets: true as const } : {}),
   };

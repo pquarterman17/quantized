@@ -19,15 +19,18 @@ from quantized.calc.figure_label_fit import wrap_to_width
 
 __all__ = [
     "BRACKET_INSET",
-    "bracket_name_lines",
+    "BRACKET_TIP",
+    "TURNED_MAX_CHARS",
+    "bracket_names",
     "bracket_name_width",
+    "cut_name",
     "draw_tier_brackets",
     "tier_bracket_spans",
 ]
 
 #: Fraction of a run's width each end is pulled in (``lib/tierBrackets.BRACKET_INSET``).
 BRACKET_INSET = 0.08
-_TIP_POINTS = 4.0
+BRACKET_TIP = 4.0  # points (``statTierBrackets.BRACKET_TIP``, px on screen)
 _COLOUR = "0.45"
 _WIDTH = 0.8
 
@@ -53,19 +56,46 @@ def bracket_name_width(slots: int, pitch: float) -> float:
     return slots * pitch * (1 - 2 * BRACKET_INSET)
 
 
-def bracket_name_lines(
-    text: str,
-    width: float,
-    measure: Callable[[str], float],
-    cut: Callable[[str, float], str],
-    max_lines: int = 3,
-) -> list[str]:
-    """A level's name as lines no wider than ``width`` under its bracket (at most ``max_lines``):
-    broken at word breaks, or, when a single word is wider or more lines are needed, the whole name
-    on one line cut with an ellipsis by ``cut``. Twin of ``lib/tierBrackets.bracketNameLines``."""
+def cut_name(text: str, width: float, measure: Callable[[str], float]) -> str:
+    """``text`` cut in the MIDDLE with an ellipsis until ``measure`` says it fits ``width``: names
+    that differ only at their end stay different. Twin of ``lib/tierBrackets.cutName``."""
     if measure(text) <= width:
-        return [text]
-    return wrap_to_width(text, measure, width, max_lines) or [cut(text, width)]
+        return text
+    for keep in range(len(text) - 1, 0, -1):
+        head = text[: -(-keep // 2)]
+        tail = text[len(text) - keep // 2 :] if keep > 1 else ""
+        cut = f"{head}\u2026{tail}"
+        if measure(cut) <= width:
+            return cut
+    return "\u2026"
+
+
+#: Longest a turned name is drawn, in tick-font characters (``lib/tierBrackets.TURNED_MAX_CHARS``).
+TURNED_MAX_CHARS = 14
+
+
+def bracket_names(
+    texts: Sequence[str],
+    widths: Sequence[float],
+    measure: Callable[[str], float],
+    line_h: float,
+    max_lines: int = 3,
+) -> tuple[list[list[str]], bool]:
+    """The names under a row of brackets, as ``(lines per name, turned)``. Each name is broken at
+    word breaks into at most ``max_lines`` lines no wider than its bracket; when any name cannot be,
+    ALL names are turned to read upward, whole (cut in the middle past ``TURNED_MAX_CHARS``), since
+    a cut that makes two names equal loses both. When even a turned line is wider than the narrowest
+    bracket no name is drawn. Twin of ``lib/tierBrackets.bracketNames``."""
+    wrapped = [
+        [t] if measure(t) <= w else wrap_to_width(t, measure, w, max_lines)
+        for t, w in zip(texts, widths, strict=True)
+    ]
+    if all(lines is not None for lines in wrapped):
+        return [lines for lines in wrapped if lines is not None], False
+    if line_h > min(widths):
+        return [[""] for _ in texts], False
+    room = TURNED_MAX_CHARS * measure("0")
+    return [[cut_name(t, room, measure)] for t in texts], True
 
 
 def draw_tier_brackets(
@@ -79,6 +109,6 @@ def draw_tier_brackets(
     for lo, hi in spans:
         ax.add_artist(Line2D(
             [lo, hi], [0, 0], transform=where, color=_COLOUR, linewidth=_WIDTH, clip_on=False,
-            marker=MarkerStyle(TICKUP), markersize=_TIP_POINTS, markeredgewidth=_WIDTH,
+            marker=MarkerStyle(TICKUP), markersize=BRACKET_TIP, markeredgewidth=_WIDTH,
             solid_capstyle="butt", gid="tier-bracket",
         ))
