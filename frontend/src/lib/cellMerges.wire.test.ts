@@ -20,11 +20,14 @@ const ds = (merges: unknown): Dataset => ({
 
 describe("merged cells wire fixture", () => {
   it("the Excel wire is what the fixture says (a lone cell is no block)", () => {
-    expect(worksheetLooksWire(ds(FIXTURE.sidecar), FIXTURE.exportRows)).toEqual(FIXTURE.wire);
+    expect(worksheetLooksWire(ds(FIXTURE.sidecar), FIXTURE.exportRows, false, { merges: true })).toEqual(FIXTURE.wire);
   });
   it("a block whose rows the export does not keep side by side is not sent", () => {
-    expect(worksheetLooksWire(ds(FIXTURE.sidecar), [0, 1, 3, 2])).toBeUndefined();
-    expect(worksheetLooksWire(ds(FIXTURE.sidecar), [0, 3])).toBeUndefined();
+    expect(worksheetLooksWire(ds(FIXTURE.sidecar), [0, 1, 3, 2], false, { merges: true })).toBeUndefined();
+    expect(worksheetLooksWire(ds(FIXTURE.sidecar), [0, 3], false, { merges: true })).toBeUndefined();
+  });
+  it("by default no merged range is written, so every cell's value reaches the file", () => {
+    expect(worksheetLooksWire(ds(FIXTURE.sidecar), FIXTURE.exportRows)).toBeUndefined();
   });
   it("a sheet without merges sends no merges key", () => {
     expect(worksheetLooksWire(ds({}), FIXTURE.exportRows)).toBeUndefined();

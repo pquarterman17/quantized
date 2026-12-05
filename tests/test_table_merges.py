@@ -71,3 +71,11 @@ def test_the_rows_slicer_carries_a_block_with_its_rows_and_exports_never_hold_it
     meta = {CELL_MERGES_KEY: {"0": {"1": "m1", "2": "m1"}}}
     assert slice_row_sidecars(meta, [2, 1, 0])[CELL_MERGES_KEY] == {"0": {"0": "m1", "1": "m1"}}
     assert CELL_MERGES_KEY not in drop_row_sidecars(meta)
+
+
+def test_without_merged_ranges_every_value_is_in_the_file() -> None:
+    ws = openpyxl.load_workbook(io.BytesIO(_xlsx(None))).active
+    assert not ws.merged_cells.ranges
+    assert [[c.value for c in row] for row in ws.iter_rows()] == [
+        [v] * 3 for v in (1.0, 2.0, 3.0, 4.0)
+    ]

@@ -19,7 +19,7 @@ export function mergeItems(ds: Dataset, sel: LookSelection | undefined): Context
   const out: ContextMenuItem[] = [{ separator: true }];
   out.push({
     label: "Merge cells",
-    title: reason ?? (rows.length * cols.length < 2 ? "Select two or more cells" : "Show the block as one cell with the first cell's value; every cell keeps its own value (display only)"),
+    title: reason ?? (rows.length * cols.length < 2 ? "Select two or more cells" : "Show the block as one cell with the first cell's value; every cell keeps its own value (display only; Export worksheet writes every value, and merged ranges only if you tick Merge cells)"),
     disabled: reason !== undefined || rows.length * cols.length < 2,
     run: () => void mergeCells(ds.id, cols, rows),
   });

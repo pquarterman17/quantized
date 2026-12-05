@@ -31,9 +31,14 @@ const wireOf = (look: Look): TableLookWire => {
 
 /** The looks of `ds` that land in the exported table, or undefined when there are none. `rows` are the exported SOURCE
  *  rows in order; the columns are the table's own (Disregard columns left out when asked). */
-export function worksheetLooksWire(ds: Dataset, rows: readonly number[], skipDisregard = false): TableLooksWire | undefined {
+export interface LooksWireOptions {
+  /** Write the merged blocks as Excel merged ranges: Excel keeps only the first cell's value of each. Off by default. */
+  merges?: boolean;
+}
+
+export function worksheetLooksWire(ds: Dataset, rows: readonly number[], skipDisregard = false, opts: LooksWireOptions = {}): TableLooksWire | undefined {
   const map = looksOf(ds.data.metadata);
-  const merged = blocksOf(mergesOf(ds.data.metadata)).filter((b) => b.whole);
+  const merged = opts.merges ? blocksOf(mergesOf(ds.data.metadata)).filter((b) => b.whole) : [];
   if (!Object.keys(map).length && !merged.length) return undefined;
   const rowAt = new Map(rows.map((r, i) => [r, i]));
   const out: TableLooksWire = { cols: [], rows: [], cells: [] };
