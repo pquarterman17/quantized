@@ -58,16 +58,14 @@ def _meets(lab: Text, others: list[Text], rend: Any) -> bool:
 def _fit_axes(ax: Axes, rend: Any, fig_dpi: float) -> int:
     changed = 0
     xs, ys = drawn_ticks(ax.xaxis), drawn_ticks(ax.yaxis)
-    if not xs or not ys:
-        return 0
     box = ax.get_window_extent(rend)
     cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
-    for lab in xs:
+    for lab in xs if ys else ():  # the corner needs numbers on both axes (a colour bar has one)
         if _meets(lab, ys, rend):
             x = lab.get_window_extent(rend)
             lab.set_horizontalalignment("left" if (x.x0 + x.x1) / 2 < cx else "right")
             changed += 1
-    for lab in ys:
+    for lab in ys if xs else ():
         if _meets(lab, xs, rend):
             y = lab.get_window_extent(rend)
             lab.set_verticalalignment("bottom" if (y.y0 + y.y1) / 2 < cy else "top")
