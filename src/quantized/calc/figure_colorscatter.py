@@ -52,7 +52,8 @@ class _MarkerCodes(dict[str, str]):
 
     def __getitem__(self, key: str) -> Any:
         if key == "star":
-            from quantized.calc.figure_symbol_kinds import asterisk_path
+            with heavy_imports("quantized.calc.figure_symbol_kinds"):
+                from quantized.calc.figure_symbol_kinds import asterisk_path
 
             return asterisk_path()
         return super().__getitem__(key)
