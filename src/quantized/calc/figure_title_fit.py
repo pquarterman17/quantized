@@ -355,6 +355,8 @@ def fit_titles(fig: Figure, *, tight: bool = False, draw: bool = True) -> int:
         rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
     except Exception:
         return 0
+    if getattr(fig, "qz_page_axes", None) is not None:  # an Origin page fits its own titles
+        return 0
     page = (1e9, 1e9) if tight else (fig.bbox.width, fig.bbox.height)
     before, pos_before = _state(fig), _positions(fig)
     base = _dims(fig, rend)
