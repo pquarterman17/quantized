@@ -62,6 +62,8 @@ export type FigureDialog =
   | { kind: "statPaired" }
   /** The look of the significance brackets, stars and letters over a statistics plot of this type. */
   | { kind: "statSig"; mode: "box" | "violin" | "strip" | "bar" }
+  /** One significance bracket placed by hand (its record's id): text, font, colour, line width, tip length, delete. */
+  | { kind: "statSigHand"; mode: "box" | "violin" | "strip" | "bar"; id: string }
   | null;
 
 /** `arrange`: the imported page is in Arrange panels (UI state, never saved; it lives here because the command that flips it is eager and this store already is). */

@@ -53,7 +53,11 @@ export interface StatComparisonsResult {
  *  export, which is what keeps screen and figure agreeing. */
 export interface ComparisonMarks {
   note: string;
-  brackets: { a: number; b: number; y: number; label: string }[];
+  brackets: {
+    a: number; b: number; y: number; label: string;
+    /** A bracket placed by hand (`lib/sigHand`): its record's id, its own end-tick length and its own look (the marks' look under it). */
+    hand?: string; tick?: number; look?: SigLookWire;
+  }[];
   letters: { slot: number; y: number; text: string }[];
   /** Bracket end-tick length, data units. */
   tick: number;

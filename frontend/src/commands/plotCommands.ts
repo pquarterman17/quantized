@@ -480,6 +480,12 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       label: "Text box",
       run: () => s().setDrawShapeKind("textbox"),
     },
+    {
+      id: "insert-sig-bracket",
+      group: "Insert",
+      label: "Significance bracket",
+      run: () => void runLazy("Loading brackets…", () => import("../lib/sigBracketCommand")).then((m) => m.insertSigBracket(), onLoadFailure),
+    },
     // Gap audit 3 #15: Origin-style layers — bodies lazy (lib/graphLayerCommands.ts).
     layer("inset", "Inset graph…"),
     layer("image", "Image…"),

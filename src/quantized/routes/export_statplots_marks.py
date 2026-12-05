@@ -40,19 +40,6 @@ class BoxRuleFields(BaseModel):
         return out or None
 
 
-class ComparisonBracket(BaseModel):
-    a: int = Field(ge=0)
-    b: int = Field(ge=0)
-    y: float = Field(allow_inf_nan=False)
-    label: str = Field(max_length=40)
-
-
-class ComparisonLetter(BaseModel):
-    slot: int = Field(ge=0)
-    y: float = Field(allow_inf_nan=False)
-    text: str = Field(max_length=40)
-
-
 class SigLookFields(BaseModel):
     """The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);
     null fields are the plain look (the plot's font, black, 1 pt)."""
@@ -62,6 +49,23 @@ class SigLookFields(BaseModel):
     bold: bool = False
     color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     line_width: float | None = Field(default=None, ge=0.1, le=10.0, allow_inf_nan=False)
+
+
+class ComparisonBracket(BaseModel):
+    a: int = Field(ge=0)
+    b: int = Field(ge=0)
+    y: float = Field(allow_inf_nan=False)
+    label: str = Field(max_length=40)
+    # a bracket placed by hand (``lib/sigHand``): its own end-tick length and its own, fully resolved look
+    tick: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
+    look: SigLookFields | None = None
+    hand: str | None = Field(default=None, max_length=40)
+
+
+class ComparisonLetter(BaseModel):
+    slot: int = Field(ge=0)
+    y: float = Field(allow_inf_nan=False)
+    text: str = Field(max_length=40)
 
 
 class ComparisonMarks(BaseModel):

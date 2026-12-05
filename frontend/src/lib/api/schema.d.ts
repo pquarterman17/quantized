@@ -10071,8 +10071,13 @@ export interface components {
             a: number;
             /** B */
             b: number;
+            /** Hand */
+            hand?: string | null;
             /** Label */
             label: string;
+            look?: components["schemas"]["SigLookFields"] | null;
+            /** Tick */
+            tick?: number | null;
             /** Y */
             y: number;
         };

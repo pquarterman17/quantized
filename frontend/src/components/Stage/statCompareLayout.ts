@@ -73,7 +73,7 @@ export function groupSlots(d: CategoricalDraw): number[] {
 }
 
 /** The draw's value span before comparisons. */
-function span(d: CategoricalDraw): number {
+export function span(d: CategoricalDraw): number {
   const b = bare(d);
   const m = drawMarks(b);
   const [lo, hi] =
@@ -115,10 +115,8 @@ export function alignGroups(
   return same ? drawn : null;
 }
 
-/** Brackets / letters for `r`, `idx[g]` being compared group g's drawn-group index. */
-export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, idx: readonly number[], look?: SigLook): ComparisonMarks {
-  const tops = groupTops(d);
-  const slots = groupSlots(d);
+/** The heights both layouts (automatic and by hand) stack with, in value units, for the look's gap, tip and text size. */
+export function layoutMetrics(d: CategoricalDraw, look?: SigLook) {
   const s = span(d);
   const gap = look?.gap === undefined ? GAP * s : (look.gap / 100) * s; // `SIG_GAP_DEFAULT` percent is `GAP`
   const tick = look?.tip === undefined ? TICK * s : (look.tip / 100) * s;
@@ -128,7 +126,14 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
   const step = look?.size === undefined && look?.tip === undefined ? STEP * s : Math.max(STEP * s, textH + tick + 0.01 * s);
   // a bar's "n=" caption stands above its error bar: a chosen look leaves it room, so the tips and letters do not land on it
   const caption = d.mode === "bar" && d.showN !== false && look && (look.gap !== undefined || look.tip !== undefined || look.size !== undefined) ? 0.05 * s : 0;
-  const bracketGap = Math.max(gap, tick) + caption;
+  return { s, gap, tick, textH, step, caption, bracketGap: Math.max(gap, tick) + caption };
+}
+
+/** Brackets / letters for `r`, `idx[g]` being compared group g's drawn-group index. */
+export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, idx: readonly number[], look?: SigLook): ComparisonMarks {
+  const tops = groupTops(d);
+  const slots = groupSlots(d);
+  const { gap, tick, textH, step, caption, bracketGap } = layoutMetrics(d, look);
   const brackets: ComparisonMarks["brackets"] = [];
   const letters: ComparisonMarks["letters"] = [];
   let top = -Infinity;
