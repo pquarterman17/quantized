@@ -9,7 +9,8 @@ import { MARKER_SHAPES } from "../../../lib/markerShapes";
 import { useApplySession } from "../../../lib/useApplySession";
 import { pointLookOf, applyPointLook } from "../../../store/pointFormat";
 import { useApp } from "../../../store/useApp";
-import { Select } from "../../primitives";
+import IconSelect from "../../primitives/IconSelect";
+import { symbolOptions } from "../../primitives/iconPictures";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { usableRowStyle } from "../../../lib/rowStyle";
@@ -23,7 +24,7 @@ interface Props {
 }
 
 const row = { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } as const;
-const SHAPES = [{ value: "", label: "As the curve" }, ...MARKER_SHAPES];
+const SHAPES = [{ value: "", label: "As the curve", icon: null }, ...symbolOptions(MARKER_SHAPES)];
 
 export default function PointFormatDialog({ datasetId, channel, row: at, onClose }: Props) {
   const ds = useApp((s) => s.datasets.find((d) => d.id === datasetId));
@@ -53,7 +54,7 @@ export default function PointFormatDialog({ datasetId, channel, row: at, onClose
       </div>
       <div style={row}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Shape</span>
-        <Select aria-label="Point shape" options={SHAPES} value={marker} onChange={(e) => setMarker(e.target.value)} />
+        <IconSelect aria-label="Point shape" options={SHAPES} value={marker} onChange={setMarker} />
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Size</span>
         <NumberField aria-label="Point size" unit="pt" width={52} placeholder="as the curve" value={size} onChange={setSize} />
       </div>

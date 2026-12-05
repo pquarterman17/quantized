@@ -7,12 +7,15 @@ import type { ReactNode } from "react";
 import type { AxisId } from "../../../store/figureDialogs";
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import AxisColorField from "./AxisColorField";
+import IconSelect from "../../primitives/IconSelect";
+import { dashOptions } from "../../primitives/iconPictures";
 import { DASH_NAMES } from "../../../lib/dashListUi";
 
 const NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 const DIRS = [["out", "Out"], ["in", "In"], ["both", "In & out"], ["none", "None"]] as const;
 export const GRID_DASHES = ["dash", "dot", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"] as const;
 const GRID_DASH_NAME: Record<string, string> = { dash: "Dash", dot: "Dot", ...DASH_NAMES };
+const GRID_DASH_OPTIONS = [{ value: "same", label: "Same as major", icon: null }, ...dashOptions(["solid", ...GRID_DASHES], GRID_DASH_NAME)];
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -103,11 +106,7 @@ export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, bloc
       <h3 style={{ margin: "4px 0" }}>Grid</h3>
       {text("gridWidth", "Grid width (pt)", "1 px")}
       <Row label="Minor dash">
-        <select className="qz-select" aria-label={`${n} Minor grid dash`} value={draft.gridMinorDash} onChange={(e) => set("gridMinorDash", e.target.value as AxisDraft["gridMinorDash"])}>
-          <option value="same">Same as major</option>
-          <option value="solid">Solid</option>
-          {GRID_DASHES.map((d) => <option key={d} value={d}>{GRID_DASH_NAME[d]}</option>)}
-        </select>
+        <IconSelect aria-label={`${n} Minor grid dash`} value={draft.gridMinorDash} options={GRID_DASH_OPTIONS} onChange={(v) => set("gridMinorDash", v as AxisDraft["gridMinorDash"])} />
       </Row>
       {color("gridMinorColor", "Minor grid color")}
       {text("gridMinorWidth", "Minor grid width (pt)", "as major")}

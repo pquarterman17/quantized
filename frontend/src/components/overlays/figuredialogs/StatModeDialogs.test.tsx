@@ -4,6 +4,7 @@
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { pickIcon } from "../../../test/iconSelect";
 
 import { normalizeBoxLooks } from "../../../lib/boxLook";
 import { defaultPlotView } from "../../../lib/plotview";
@@ -143,7 +144,7 @@ describe("Strip and paired popups", () => {
     unmount();
     useApp.setState({ statMarks: {} });
     render(<FigureDialogs />);
-    fireEvent.change(screen.getByLabelText("Points shape"), { target: { value: "square" } });
+    pickIcon("Points shape", "square");
     commit("Points size", "7");
     fireEvent.change(screen.getByLabelText("Points edge"), { target: { value: "#00ff00" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));

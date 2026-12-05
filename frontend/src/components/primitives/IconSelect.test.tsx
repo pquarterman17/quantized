@@ -99,6 +99,11 @@ describe("listPlacement", () => {
     const tight = listPlacement({ left: 100, right: 200, top: 100, bottom: 124 }, { ...win, bottom: 200 }, { width: 150, height: 300 });
     expect(tight.top + tight.maxHeight).toBeLessThanOrEqual(200);
   });
+  it("caps a list that must scroll at a whole number of rows", () => {
+    const p = listPlacement({ left: 100, right: 200, top: 100, bottom: 124 }, { ...win, bottom: 300 }, { width: 150, height: 500 }, 26);
+    expect((p.maxHeight - 2) % 26).toBe(0);
+    expect(p.top + p.maxHeight).toBeLessThanOrEqual(300);
+  });
   it("keeps the list inside the right edge", () => {
     const p = listPlacement({ left: 750, right: 790, top: 10, bottom: 34 }, win, { width: 200, height: 100 });
     expect(p.left + p.width).toBeLessThanOrEqual(800);

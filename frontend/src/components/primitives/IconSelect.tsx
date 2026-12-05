@@ -1,8 +1,9 @@
 // A dropdown whose choices are PICTURES with names (symbol shape, line dash, fill pattern, arrowhead): a button showing the
 // current choice, and a list in a portal. One shared component so every picker keys, flips and closes the same way.
 // Keys (focus stays on the button; the list is its `aria-activedescendant`): arrows, Home / End, type-ahead, Enter or Space
-// to take, Escape to close without taking. The list flips upward when the room below is smaller, stays inside the window
-// and inside the dialog the button sits in, and scrolls when neither side fits it. It belongs to the dialog that opened it
+// to take, Escape to close without taking. The list is bounded by the WINDOW only (never by the dialog it opens from): it
+// flips upward when the room below is smaller, and when neither side fits it caps its height at a whole number of rows so no
+// row is cut at an end, and scrolls. It belongs to the dialog that opened it
 // (`data-modal-layer`, lib/modalInert.ts) and claims Escape like the symbol palette does.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -24,24 +25,27 @@ interface Props {
   "aria-label": string;
   disabled?: boolean;
   title?: string;
+  "aria-describedby"?: string;
   id?: string;
   className?: string;
 }
 
 const PAD = 6;
-/** The surface whose edges bound the list (written so the dialog-inventory scan does not mistake this file for a dialog). */
-const DIALOG_SELECTOR = `[role=${"dialog"}]`;
 
 /** Where the list goes: below the button, or above it when that side has more room; clamped to `bounds`. */
 export function listPlacement(
   anchor: { left: number; right: number; top: number; bottom: number },
   bounds: { left: number; right: number; top: number; bottom: number },
   natural: { width: number; height: number },
+  row = 0,
 ): { left: number; top: number; maxHeight: number; width: number } {
   const below = bounds.bottom - anchor.bottom - PAD;
   const above = anchor.top - bounds.top - PAD;
   const up = natural.height > below && above > below;
-  const room = Math.max(60, up ? above : below);
+  let room = Math.max(60, up ? above : below);
+  // A list that must scroll shows whole rows: its 2 px border plus a whole number of rows (no vertical padding), so at both
+  // ends of the scroll no row is cut.
+  if (row > 0 && natural.height > room) room = Math.max(row, Math.floor((room - 2) / row) * row) + 2;
   const height = Math.min(natural.height, room);
   const width = Math.min(Math.max(natural.width, anchor.right - anchor.left), bounds.right - bounds.left - 2 * PAD);
   const left = Math.min(Math.max(anchor.left, bounds.left + PAD), Math.max(bounds.left + PAD, bounds.right - PAD - width));
@@ -81,13 +85,10 @@ export default function IconSelect({ options, value, onChange, disabled, title, 
     const list = listRef.current;
     if (!open || !btn || !list) return;
     const a = btn.getBoundingClientRect();
-    const win = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
-    const dlg = btn.closest(DIALOG_SELECTOR)?.getBoundingClientRect();
-    const bounds = dlg
-      ? { left: Math.max(win.left, dlg.left), top: Math.max(win.top, dlg.top), right: Math.min(win.right, dlg.right), bottom: Math.min(win.bottom, dlg.bottom) }
-      : win;
+    const bounds = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
     // The natural size is measured with the list unconstrained (its style has no maxHeight until `pos` is set).
-    setPos(listPlacement(a, bounds, { width: list.scrollWidth + 16, height: list.scrollHeight }));
+    const rowH = list.querySelector<HTMLElement>('[role="option"]')?.offsetHeight ?? 0;
+    setPos(listPlacement(a, bounds, { width: list.scrollWidth + 16, height: list.scrollHeight }, rowH));
   }, [open, options.length]);
 
   useEffect(() => {
@@ -164,6 +165,7 @@ export default function IconSelect({ options, value, onChange, disabled, title, 
         aria-controls={open ? `${uid}-list` : undefined}
         aria-activedescendant={open ? `${uid}-o${active}` : undefined}
         aria-label={label}
+        aria-describedby={rest["aria-describedby"]}
         data-value={value}
         title={title ?? current?.label}
         disabled={disabled}

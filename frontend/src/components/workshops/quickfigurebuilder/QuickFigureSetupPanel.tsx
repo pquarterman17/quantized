@@ -20,6 +20,8 @@ import {
   type QuickFigureSetup,
 } from "../../../lib/quickFigureSetup";
 import { PALETTES } from "../../../lib/palettes";
+import IconSelect from "../../primitives/IconSelect";
+import { symbolOptions } from "../../primitives/iconPictures";
 import type { Dataset } from "../../../lib/types";
 
 interface Props {
@@ -56,6 +58,7 @@ function Check({ label, checked, onChange, disabled, reason, describedBy }: {
   );
 }
 
+const MARKER_ICONS = symbolOptions(MARKER_SHAPES.map((s) => ({ value: s, label: s })));
 export default function QuickFigureSetupPanel({ dataset, mapping, style, onStyle, setup, onSetup }: Props) {
   const label = (ch: number | null) => (ch === null ? axisDisplayName(dataset, { ...mapping, xKey: null }) : dataset.data.labels[ch] ?? `col ${ch}`);
   const grouped = mapping.groupKey != null;
@@ -119,9 +122,7 @@ export default function QuickFigureSetupPanel({ dataset, mapping, style, onStyle
           </select>
         </Field>
         <Field label="Marker" reason={markerReason}>
-          <select className="qz-select" value={setup.markerShape} disabled={noMarkers} aria-describedby={by(2)} onChange={(event) => onSetup({ markerShape: event.target.value as QuickFigureSetup["markerShape"] })}>
-            {MARKER_SHAPES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
+          <IconSelect aria-label="Marker" options={MARKER_ICONS} value={setup.markerShape} disabled={noMarkers} aria-describedby={by(2)} onChange={(v) => onSetup({ markerShape: v as QuickFigureSetup["markerShape"] })} />
         </Field>
         <Field label="Marker size" reason={markerReason}>
           <select className="qz-select" value={setup.markerSize} disabled={noMarkers} aria-describedby={by(2)} onChange={(event) => onSetup({ markerSize: Number(event.target.value) })}>

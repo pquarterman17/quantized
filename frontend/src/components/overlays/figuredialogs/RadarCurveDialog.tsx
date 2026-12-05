@@ -12,7 +12,8 @@ import type { LineStyle, MarkerShape } from "../../../lib/types";
 import { commitCurveDraft } from "../../../store/commitCurveDraft";
 import { useApp } from "../../../store/useApp";
 import SeriesDashControl from "../../Inspector/SeriesDashControl";
-import { Select } from "../../primitives";
+import IconSelect from "../../primitives/IconSelect";
+import { symbolOptions } from "../../primitives/iconPictures";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -21,6 +22,7 @@ import { tabRow } from "./curve/curveTabProps";
 import { useCurveContext } from "./curve/useCurveContext";
 import { useCurveDraft } from "./curve/useCurveDraft";
 
+const SHAPE_ICONS = symbolOptions(MARKER_SHAPES);
 const PALETTE = [
   ...Array.from({ length: 8 }, (_v, i) => ({ value: `--series-${i + 1}`, title: `Series ${i + 1}` })),
   { value: "#000000", title: "Black" }, { value: "#808080", title: "Gray" }, { value: "#ffffff", title: "White" },
@@ -79,7 +81,7 @@ export default function RadarCurveDialog({ channel, fill = true, onClose }: { ch
       <h3 style={{ margin: "4px 0" }}>Symbols</h3>
       <div style={tabRow}>
         <Checkbox checked={on} onChange={(c) => setSeriesStyle(channel, { marker: c })}>Show symbols</Checkbox>
-        <Select aria-label="Symbol shape" options={MARKER_SHAPES} value={style.markerShape ?? "circle"} disabled={!on} onChange={(e) => setSeriesStyle(channel, { markerShape: e.target.value as MarkerShape, markerKind: undefined })} />
+        <IconSelect aria-label="Symbol shape" options={SHAPE_ICONS} value={style.markerShape ?? "circle"} disabled={!on} onChange={(v) => setSeriesStyle(channel, { markerShape: v as MarkerShape, markerKind: undefined })} />
         <NumberField
           value={style.markerSize != null ? String(style.markerSize) : ""} width={44} placeholder="5" unit="pt" aria-label="Symbol size" title={PT_EXPORT_HINT} disabled={!on}
           onChange={(v) => {

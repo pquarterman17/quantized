@@ -7,6 +7,7 @@ import { MARKER_SHAPES } from "../../../../lib/markerShapes";
 import type { MarkerShape } from "../../../../lib/types";
 import SeriesSymbolErrorControls from "../../../Inspector/SeriesSymbolErrorControls";
 import { Select } from "../../../primitives";
+import { symbolLabel } from "../../../primitives/iconPictures";
 import { Checkbox } from "../../../primitives/Checkbox";
 import { NumberField } from "../../../primitives/NumberField";
 import { isClosedShape } from "../../../../lib/symbolPainter";
@@ -37,7 +38,7 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
       <div style={tabRow}>
         <Checkbox checked={on} onChange={(c) => setSeriesStyle(channel, { marker: c })}>Show symbols</Checkbox>
         <SymbolShapePicker
-          value={chosenShape(style)} disabled={!on} autoLabel={autoShape ? `${shapeLabel(autoShape).replace(/^[^\p{L}\p{N}]+ /u, "")} (auto)` : undefined}
+          value={chosenShape(style)} disabled={!on} autoLabel={autoShape ? `${symbolLabel(shapeLabel(autoShape))} (auto)` : undefined}
           title={on ? "Symbol shape" : "Turn on Show symbols to pick a shape"} onPick={(v) => setSeriesStyle(channel, shapePatch(v))}
         />
         <NumberField

@@ -270,7 +270,7 @@ describe("Plot details: the Symbol tab", () => {
     useApp.setState({ autoSeriesStyles: true, seriesStyles: { 1: { marker: true } } });
     await openByDoubleClick(1);
     tab("Symbol");
-    expect(iconSelect("Symbol shape")).toHaveTextContent(/square \(auto\)/);
+    expect(iconSelect("Symbol shape")).toHaveTextContent(/Square \(auto\)/);
     pickIcon("Symbol shape", "square");
     apply();
     expect(styles()[1]?.markerShape).toBe("square");

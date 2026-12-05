@@ -74,8 +74,17 @@ export function HeadPicture({ head }: { head: string }) {
   return <svg viewBox="0 0 40 20" width={40} height={20}><line x1={2} x2={x} y1={10} y2={10} stroke="currentColor" strokeWidth={1.5} />{h}</svg>;
 }
 
+/** The grid's two short names are the dash list's "dashed" and "dotted" for the picture. */
+const DASH_ALIAS: Record<string, string> = { dash: "dashed", dot: "dotted" };
+
 export const dashOptions = (kinds: readonly string[], names: Record<string, string> = DASH_NAMES, custom?: unknown): IconOption[] =>
-  kinds.map((k) => ({ value: k, label: names[k] ?? k, icon: <DashPicture kind={k} custom={custom} /> }));
+  kinds.map((k) => ({ value: k, label: names[k] ?? k, icon: <DashPicture kind={DASH_ALIAS[k] ?? k} custom={custom} /> }));
+
+/** A symbol label as the dropdown shows it: the glyph prefix of the older list dropped, the first letter capitalised ("Triangle (down)"). */
+export const symbolLabel = (label: string): string => {
+  const s = label.replace(/^[^\p{L}\p{N}]+ /u, "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 export const patternOptions = (): IconOption[] =>
   [{ value: "none", label: "None", icon: <PatternPicture pattern="none" /> }, ...DRAWN_PATTERNS.map((p) => ({ value: p, label: p[0]!.toUpperCase() + p.slice(1), icon: <PatternPicture pattern={p} /> }))];
@@ -83,6 +92,6 @@ export const patternOptions = (): IconOption[] =>
 export const headOptions = (list: readonly { value: string; label: string }[]): IconOption[] => list.map((o) => ({ ...o, icon: <HeadPicture head={o.value} /> }));
 
 export const symbolOptions = (list: readonly { value: string; label: string }[]): IconOption[] =>
-  list.map((o) => ({ value: o.value, label: o.label.replace(/^[^\p{L}\p{N}]+ /u, ""), icon: o.value === "" ? null : <SymbolPicture value={o.value} /> }));
+  list.map((o) => ({ value: o.value, label: symbolLabel(o.label), icon: o.value === "" ? null : <SymbolPicture value={o.value} /> }));
 
 export type { DashKind };

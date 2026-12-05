@@ -797,7 +797,7 @@
 .qz-iconsel-pic svg { display: block; max-width: 100%; }
 .qz-iconsel-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .qz-iconsel-caret { flex: none; color: var(--text-faint); font-size: 10px; }
-.qz-iconsel-list { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 4px; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--font-size-sm); color: var(--text); }
+.qz-iconsel-list { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--font-size-sm); color: var(--text); }
 .qz-iconsel-opt { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--radius-sm); cursor: default; }
 .qz-iconsel-opt.active { background: var(--accent-soft); color: var(--accent-text); }
 .qz-iconsel-opt.active .qz-iconsel-pic { color: var(--accent-text); }
