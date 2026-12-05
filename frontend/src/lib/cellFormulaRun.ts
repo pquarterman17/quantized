@@ -17,6 +17,8 @@
 import { calcColumnFormulas } from "./columnFormulaRun";
 import { dropCells } from "./cellFormulaRows";
 import { type CellFormulas, type CellRef, errorKind, REF_ERROR, sanitizeCellFormulas, scanRefs, sheetsRead } from "./cellFormulaRefs";
+import { addressOf, ErrorIndex, passedOn } from "./cellFormulaErrors";
+import { propagateIntoColumn } from "./columnErrorSpread";
 import { channelLetter, compileFormula, referencedColumns } from "./formula";
 import type { FormulaFn } from "./formulaTypes";
 import { CELL_FORMULAS_KEY } from "./rowSidecars";
@@ -235,7 +237,25 @@ export function calcAll(d: Dataset, manual = false, only?: number): Dataset {
   const owned = new Set<number>();
   let work: Dataset = d;
   const errors: Record<string, string> = {};
-  if (dirty) for (const [k, v] of Object.entries(d.cellFormulaErrors ?? {})) if (k !== "*" && !dirty.has(k)) errors[k] = v;
+  const errIndex = new ErrorIndex();
+  const others = new Map<string, ErrorIndex>(); // the error cells of the worksheets read, built once per pass
+  const fail = (key: string, why: string): void => void ((errors[key] = why), errIndex.set(key, why));
+  if (dirty) for (const [k, v] of Object.entries(d.cellFormulaErrors ?? {})) if (k !== "*" && !dirty.has(k)) fail(k, v);
+  /** The error a formula would pass on: the first error cell among the cells and ranges it reads, or undefined. */
+  const readError = (refs: readonly CellRef[]): string | undefined => {
+    for (const ref of refs) {
+      const own = ref.sheet === undefined || ref.sheet === d.name;
+      let idx = errIndex;
+      if (!own) {
+        if (!others.has(ref.sheet!)) others.set(ref.sheet!, new ErrorIndex(sheetByName(ref.sheet!).cellFormulaErrors));
+        idx = others.get(ref.sheet!)!;
+      }
+      const [r1, r2] = ref.to ? [Math.min(ref.row, ref.to.row), Math.max(ref.row, ref.to.row)] : [ref.row, ref.row];
+      const hit = ref.col < 0 ? undefined : idx.first(ref.col, r1, r2);
+      if (hit) return passedOn(addressOf(ref.col, hit.row), hit.why, own ? undefined : ref.sheet);
+    }
+    return undefined;
+  };
   const keptErrors: Record<string, string> = {};
   const live = (sheet: string | undefined, col: number): number[] => {
     if (sheet !== undefined && sheet !== d.name) {
@@ -255,11 +275,22 @@ export function calcAll(d: Dataset, manual = false, only?: number): Dataset {
       owned.clear();
       for (const [label, e] of Object.entries(k.formulaErrors ?? {})) keptErrors[label] = e;
       if (plan.cyclic.has(n.key)) keptErrors[d.data.labels[n.col]] = `circular: ${d.data.labels[n.col]} and a cell it reads depend on each other`;
+      else {
+        const spread = propagateIntoColumn(d, work, values, n.col, errIndex, manual); // a formula that combines rows over error cells is that error
+        if (spread) (values = spread.values), (keptErrors[d.data.labels[n.col]] = spread.why);
+      }
       continue;
     }
     const p = parse(cf[String(n.col)][String(n.row)]);
     let v = Number.NaN;
     let why: string | undefined = plan.cyclic.has(n.key) ? "#CYCLE — this cell depends on itself through the cells it reads" : p.error && text(p.error);
+    if (!why) {
+      try {
+        why = readError(p.refs); // an error cell read is passed on: never a partial sum over what is left
+      } catch (e) {
+        why = text(e instanceof Error ? e.message : String(e));
+      }
+    }
     if (!why && p.fn) {
       try {
         const columns: Record<string, number[]> = {};
@@ -274,7 +305,7 @@ export function calcAll(d: Dataset, manual = false, only?: number): Dataset {
       }
     }
     if (why) {
-      errors[n.key] = why;
+      fail(n.key, why);
       v = Number.NaN;
     }
     if (!owned.has(n.row)) {

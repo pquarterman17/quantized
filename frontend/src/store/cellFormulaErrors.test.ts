@@ -1,0 +1,74 @@
+// An error travels: a formula that reads an error cell is that error, and a blank cell is still just missing.
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { loadFormulaExtension } from "../lib/formulaExt";
+import type { Dataset } from "../lib/types";
+import { setCellFormula } from "./cellFormulaRun";
+import { setColumnFormula } from "./columnFormulaRun";
+import { useApp } from "./useApp";
+
+vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+
+const sheet = (id: string, name: string): Dataset => ({
+  id,
+  name,
+  data: { time: [0, 1, 2, 3], values: [[3, 0, 5], [1, 0, 6], [2, 0, 7], [4, 0, 8]], labels: ["A", "B", "C"], units: ["", "", ""], metadata: {} },
+});
+const st = () => useApp.getState();
+const d = (i = 0) => st().datasets[i];
+const at = (r: number, c: number, i = 0) => d(i).data.values[r][c];
+const err = (c: number, r: number, i = 0) => d(i).cellFormulaErrors?.[`${c}:${r}`];
+
+beforeEach(async () => {
+  await loadFormulaExtension();
+  useApp.setState({ datasets: [sheet("d1", "scan")], activeId: "d1" });
+  await setCellFormula("d1", 0, 1, "=A1/0"); // B1: #DIV/0
+  await setCellFormula("d1", 1, 1, "=A2+1");
+});
+
+describe("a formula that reads an error cell is that error", () => {
+  it("a range function over an error cell is the error, never a partial sum, and names the source cell", async () => {
+    await setCellFormula("d1", 3, 1, "=sum(B1:B3)");
+    expect(at(3, 1)).toBeNaN();
+    expect(err(1, 3)).toMatch(/^#DIV\/0 — from B1: /);
+  });
+
+  it("a plain reference passes it on once, keeping the origin", async () => {
+    await setCellFormula("d1", 2, 1, "=B1+1");
+    await setCellFormula("d1", 3, 1, "=B3*2");
+    expect(err(1, 2)).toMatch(/^#DIV\/0 — from B1: /);
+    expect(err(1, 3)).toBe(err(1, 2)); // the same origin, not a chain
+    expect(err(1, 3)).not.toMatch(/from B3/);
+  });
+
+  it("clears when the source is fixed, and only then", async () => {
+    await setCellFormula("d1", 3, 1, "=sum(B1:B3)");
+    st().setCellValue("d1", 0, 1, 1); // typing a value over B1 removes the error source
+    expect(err(1, 3)).toBeUndefined();
+    expect(at(3, 1)).toBe(1 + 2 + 0);
+  });
+
+  it("a blank cell is not an error: it stays missing, the sum skips it", async () => {
+    await setCellFormula("d1", 3, 1, "=sum(B2:B3)");
+    expect(err(1, 3)).toBeUndefined();
+    expect(at(3, 1)).toBe(2 + 0);
+  });
+
+  it("passes across worksheets and names the sheet", async () => {
+    useApp.setState((s) => ({ datasets: [...s.datasets, sheet("d2", "other")] }));
+    await setCellFormula("d2", 0, 0, "=scan!B1+1");
+    expect(at(0, 0, 1)).toBeNaN();
+    expect(err(0, 0, 1)).toMatch(/^#DIV\/0 — from scan!B1: /);
+  });
+
+  it("a column formula that combines rows over an error column is that error; a row-by-row one only blanks the rows", async () => {
+    expect(await setColumnFormula("d1", 2, "B * 2", "auto")).toMatchObject({ ok: true });
+    expect(at(0, 2)).toBeNaN();
+    expect(at(1, 2)).toBe(4); // B2 = A2 + 1 = 2
+    expect(d().formulaErrors?.C).toBeUndefined();
+    expect(await setColumnFormula("d1", 2, "B - mean(B)", "auto")).toMatchObject({ ok: true });
+    expect(d().data.values.every((r) => Number.isNaN(r[2]))).toBe(true);
+    expect(d().formulaErrors?.C).toMatch(/^#DIV\/0 — from B1: .*combines rows/);
+  });
+});
