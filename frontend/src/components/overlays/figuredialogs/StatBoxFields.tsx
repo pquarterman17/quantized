@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 
+import type { SizePresetKind } from "../../../lib/sizePresets";
 import { KIND_NAMES } from "../../../lib/symbolGeometry";
 import { MARKER_SHAPES } from "../../../lib/markerShapes";
 import { MARK_SHAPES } from "../../../lib/boxLook";
@@ -28,12 +29,12 @@ export function Well({ label, value, fallback, onChange }: { label: string; valu
 }
 
 /** A number: empty = unset (the default shows as the placeholder), out of range = ignored. `scale`: shown = stored x scale. */
-export function Num({ label, value, lo, hi, unit, placeholder, scale = 1, off, title, onSet }: {
-  label: string; value: number | undefined; lo: number; hi: number; unit: string; placeholder: string; scale?: number; off?: boolean; title?: string; onSet: (v: number | undefined) => void;
+export function Num({ label, value, lo, hi, unit, placeholder, scale = 1, off, title, presets, onSet }: {
+  presets?: SizePresetKind; label: string; value: number | undefined; lo: number; hi: number; unit: string; placeholder: string; scale?: number; off?: boolean; title?: string; onSet: (v: number | undefined) => void;
 }): ReactNode {
   return (
     <BufferedNumberField
-      aria-label={label} title={title ?? `${label}, ${lo} to ${hi} ${unit}`} width={56} unit={unit} placeholder={placeholder} disabled={off}
+      aria-label={label} title={title ?? `${label}, ${lo} to ${hi} ${unit}`} width={56} unit={unit} presets={presets} placeholder={placeholder} disabled={off}
       value={value === undefined ? undefined : Math.round(value * scale * 1000) / 1000} min={lo} max={hi}
       onValue={(v) => onSet(v === undefined ? undefined : v / scale)}
     />

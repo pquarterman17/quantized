@@ -18,13 +18,14 @@ import { LabelsTab } from "./StatBoxLabelsTab";
 import { useLabelRuleDraft } from "./useLabelRuleDraft";
 import { useModeLookDraft, type LookMode } from "./useModeLookDraft";
 import { useState } from "react";
+import DialogSubject from "./DialogSubject";
 
 function Frame({ title, scope, onScope, showScope, children, onOk, onApply, onClose }: {
   title: string; scope: "group" | "all"; onScope: (s: "group" | "all") => void; showScope: boolean; children: ReactNode; onOk: () => void; onApply: () => void; onClose: () => void;
 }): ReactNode {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 420 }}>
-      <div className="qzk-ds-meta">{title}</div>
+      <DialogSubject name={title} />
       {showScope && (
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span className="qzk-field-lbl" style={{ margin: 0 }}>Apply to</span>
@@ -92,7 +93,7 @@ export function StatPairedDialog({ onClose }: { onClose: () => void }): ReactNod
       <div style={rowStyle}>
         <Checkbox checked={lines} ariaLabel="Lines on" onChange={(c) => d.set({ lines: c ? undefined : false })}>Lines from before to after</Checkbox>
         <span className="qzk-ds-meta">width</span>
-        <Num label="Line width" value={d.look.lineWidth} lo={0.1} hi={10} unit="pt" placeholder={byDirection ? "1.2" : "1"} off={!lines} onSet={(v) => d.set({ lineWidth: v })} />
+        <Num label="Line width" value={d.look.lineWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder={byDirection ? "1.2" : "1"} off={!lines} onSet={(v) => d.set({ lineWidth: v })} />
       </div>
       <div title={why}>
         {why && <div className="qzk-ds-meta">{why}</div>}

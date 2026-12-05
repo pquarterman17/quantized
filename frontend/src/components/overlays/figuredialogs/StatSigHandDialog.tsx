@@ -15,6 +15,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import { fontNote, fontOptions } from "../../workshops/figurebuilder/TypographyPanel";
 import ApplyButtons from "./ApplyButtons";
 import { Num, rowStyle, Well } from "./StatBoxFields";
+import DialogSubject from "./DialogSubject";
 
 type Draft = Pick<HandBracket, "text" | "family" | "size" | "bold" | "color" | "lineWidth" | "tip">;
 const pick = (h: HandBracket): Draft => ({ text: h.text, family: h.family, size: h.size, bold: h.bold, color: h.color, lineWidth: h.lineWidth, tip: h.tip });
@@ -41,7 +42,7 @@ export default function StatSigHandDialog({ mode, id, onClose }: { mode: HandMod
   const note = fontNote(fonts, draft.family);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 420 }}>
-      <div className="qzk-ds-meta">{`Between "${saved.a}" and "${saved.b}"`}</div>
+      <DialogSubject kind="Bracket" name={`${saved.a} – ${saved.b}`} />
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 92 }}>Text</span>
         <input aria-label="Bracket text" className="qz-input" maxLength={MAX_HAND_TEXT} value={draft.text} style={{ width: 200 }} onChange={(e) => set({ text: e.target.value })} />
@@ -58,14 +59,14 @@ export default function StatSigHandDialog({ mode, id, onClose }: { mode: HandMod
       {note && <div role="status" className="qzk-ds-meta qzk-msg">{note}</div>}
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 92 }}>Size</span>
-        <Num label="Bracket font size" value={draft.size} lo={1} hi={200} unit="pt" placeholder="marks'" onSet={(v) => set({ size: v })} />
+        <Num label="Bracket font size" value={draft.size} lo={1} hi={200} unit="pt" presets="font" placeholder="marks'" onSet={(v) => set({ size: v })} />
         <Checkbox checked={!!draft.bold} ariaLabel="Bracket bold" onChange={(bold) => set({ bold: bold || undefined })}>Bold</Checkbox>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Colour</span>
         <Well label="Bracket colour" value={draft.color} fallback="#000000" onChange={(c) => set({ color: c })} />
       </div>
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={{ margin: 0, minWidth: 92 }}>Line width</span>
-        <Num label="Bracket line width" value={draft.lineWidth} lo={0.1} hi={10} unit="pt" placeholder="1" onSet={(v) => set({ lineWidth: v })} />
+        <Num label="Bracket line width" value={draft.lineWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder="1" onSet={(v) => set({ lineWidth: v })} />
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Tip length</span>
         <Num label="Bracket tip length" value={draft.tip} lo={0} hi={10} unit="%" placeholder={String(SIG_TIP_DEFAULT)} title="Length of the bracket's end tips, percent of the value axis, 0 to 10" onSet={(v) => set({ tip: v })} />
       </div>

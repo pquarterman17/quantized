@@ -30,7 +30,7 @@ export function BodyTab({ look, set, base }: TabProps): ReactNode {
         <span className="qzk-field-lbl" style={label}>Border</span>
         <Well label="Border colour" value={look.edgeColor} fallback={base} onChange={(c) => set({ edgeColor: c })} />
         <span className="qzk-ds-meta">width</span>
-        <Num label="Border width" value={look.edgeWidth} lo={0.1} hi={10} unit="pt" placeholder={String(D.edgeWidth)} onSet={(v) => set({ edgeWidth: v })} />
+        <Num label="Border width" value={look.edgeWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder={String(D.edgeWidth)} onSet={(v) => set({ edgeWidth: v })} />
       </div>
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={label}>Width</span>
@@ -53,7 +53,7 @@ export function InnerTab({ look, set, base }: TabProps): ReactNode {
         <span className="qzk-field-lbl" style={label}>Colour</span>
         <Well label="Inner colour" value={look.innerColor} fallback="#222222" onChange={(c) => set({ innerColor: c })} />
         <span className="qzk-ds-meta">{kind === "box" ? "bar width" : "line width"}</span>
-        <Num label="Inner width" value={look.innerWidth} lo={0.1} hi={10} unit="pt" placeholder={kind === "box" ? "3" : "2 / 1"} off={kind === "none"} onSet={(v) => set({ innerWidth: v })} />
+        <Num label="Inner width" value={look.innerWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder={kind === "box" ? "3" : "2 / 1"} off={kind === "none"} onSet={(v) => set({ innerWidth: v })} />
       </div>
       <MarkRow name="Mean" mark={look.mean} def={{ shape: "diamond", size: 7 }} on={!!look.mean?.on} base={base} onChange={(m) => set({ mean: Object.keys(m).length ? m : undefined })} />
     </div>
@@ -86,7 +86,7 @@ export function StripPointsTab({ look, set, base, pointsShown }: TabProps & { po
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={label}>Symbol</span>
         <ShapeSelect label="Points shape" value={p.shape} fallback="circle" onChange={(s) => patch({ shape: s === "circle" ? undefined : s })} />
-        <Num label="Points size" value={p.size} lo={1} hi={20} unit="pt" placeholder="4" off={!pointsShown} onSet={(v) => patch({ size: v })} />
+        <Num label="Points size" value={p.size} lo={1} hi={20} unit="pt" presets="symbol" placeholder="4" off={!pointsShown} onSet={(v) => patch({ size: v })} />
       </div>
       <div style={rowStyle}>
         <span className="qzk-field-lbl" style={label}>Colour</span>

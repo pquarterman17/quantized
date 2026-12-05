@@ -77,7 +77,7 @@ describe("axis popup break table", () => {
     expect(gap).toBeDisabled();
     expect(gap.getAttribute("title")).toMatch(/multi-panel/);
     expect(screen.getByRole("textbox", { name: "Y axis Break from" })).not.toBeDisabled();
-    fireEvent.click(screen.getByRole("tab", { name: "X" }));
+    fireEvent.click(screen.getByRole("radio", { name: "X" }));
     expect(screen.getByRole("checkbox", { name: "X Break as one axis" })).toBeDisabled();
   });
 

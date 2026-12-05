@@ -26,7 +26,7 @@ const open = (axis: "x" | "y" | "y2" = "x", tab = "Labels") => {
   render(<FigureDialogs />);
   if (tab) fireEvent.click(screen.getByRole("tab", { name: tab }));
 };
-const type = (name: string, value: string) => fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
 
 describe("Axis popup: Labels", () => {
   it("writes the tick label look and a turned Y into the view, and reads them back", async () => {

@@ -3,6 +3,7 @@
 // arrow is `magnitude x factor` POINTS long whatever the axes, Origin's rule, in "data" space a displacement in data units). The
 // look: line width, head shape, length and width in points, filled or open, colour by the curve or by a column. All of it is the
 // popup's draft (`SeriesStyle.vectors`); `lib/uplotVectors.ts` draws it, `calc/figure_vectors.py` exports it.
+import type { SizePresetKind } from "../../../../lib/sizePresets";
 import { useApp } from "../../../../store/useApp";
 import { readVectors } from "../../../../lib/vectorGeometry";
 import type { VectorSpec } from "../../../../lib/types";
@@ -41,10 +42,10 @@ export default function VectorsTab({ channel, style, setSeriesStyle, ctx }: Curv
     const [a, b] = cols;
     if (a && b) setSeriesStyle(channel, { vectors: { form: "xyxy", x2: a.j, y2: b.j } });
   };
-  const num = (key: "width" | "headLen" | "headWid", label: string, lo: number, hi: number, ph: number) => (
+  const num = (key: "width" | "headLen" | "headWid", label: string, lo: number, hi: number, ph: number, presets?: SizePresetKind) => (
     <label className="qzk-field-lbl" style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
       <span style={{ minWidth: 90 }}>{label}</span>
-      <BufferedNumberField aria-label={label} width={52} min={lo} max={hi} placeholder={String(ph)} value={v?.[key]} onValue={(n) => set({ [key]: n })} />
+      <BufferedNumberField aria-label={label} presets={presets} width={52} min={lo} max={hi} placeholder={String(ph)} value={v?.[key]} onValue={(n) => set({ [key]: n })} />
       <span>pt</span>
     </label>
   );
@@ -78,7 +79,7 @@ export default function VectorsTab({ channel, style, setSeriesStyle, ctx }: Curv
               </div>
             </>
           )}
-          <div style={tabRow}>{num("width", "Line width", 0.25, 20, 1.5)}{num("headLen", "Head length", 1, 60, 9)}{num("headWid", "Head width", 1, 60, 6)}</div>
+          <div style={tabRow}>{num("width", "Line width", 0.25, 20, 1.5, "line")}{num("headLen", "Head length", 1, 60, 9, "tick")}{num("headWid", "Head width", 1, 60, 6, "tick")}</div>
           <div style={tabRow}>
             <IconSelect aria-label="Head shape" options={headOptions(HEADS)} value={v.head ?? "tri"} onChange={(h) => set({ head: h as VectorSpec["head"] })} />
             <Checkbox checked={!!v.open} onChange={(c) => set({ open: c || undefined })}>Open head</Checkbox>

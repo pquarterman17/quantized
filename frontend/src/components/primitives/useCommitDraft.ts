@@ -41,7 +41,14 @@ export function useCommitDraft(committed: string, commit: (draft: string) => str
     } else if (!keepFocus) setDraft(null);
   };
 
+  /** A value picked from a list: written at once (one undo step), and the box shows what was accepted. */
+  const pick = (text: string) => {
+    const accepted = write(text);
+    setDraft(accepted ?? committed);
+  };
+
   return {
+    pick,
     text: draft ?? committed,
     inputProps: {
       onFocus: () => setDraft((d) => d ?? committed),

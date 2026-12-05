@@ -33,6 +33,10 @@ def test_display_unit_matches_the_shared_table(case: dict[str, Any]) -> None:
 def test_with_unit_composes_the_display_spelling() -> None:
     assert with_unit("Wavenumber", "cm^-1") == "Wavenumber (cm⁻¹)"
     assert with_unit("Transmittance", "") == "Transmittance"
+    # a greyed companion keeps its suffix last, as the screen's legend reads it
+    assert with_unit("Signal (excluded)", "mV") == "Signal (mV) (excluded)"
+    assert with_unit("Signal (excluded)", "") == "Signal (excluded)"
+    assert series_display_name("Signal (excluded)", "mV") == "Signal (mV) (excluded)"
 
 
 def test_legend_and_shared_axis_title_use_the_display_spelling() -> None:

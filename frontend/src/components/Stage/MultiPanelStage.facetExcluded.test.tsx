@@ -218,7 +218,7 @@ describe("MultiPanelStage — greyed excluded rows on a SPLIT facet grid", () =>
     for (const p of grid) {
       const series = p.opts.series.slice(1) as { label?: string; stroke?: unknown }[];
       const ghost = series[series.length - 1];
-      expect(ghost.label).toBe("M (excluded) (emu)");
+      expect(ghost.label).toBe("M (emu) (excluded)");
       expect(series.slice(0, -1).map((s) => s.stroke)).not.toContain(ghost.stroke);
     }
 

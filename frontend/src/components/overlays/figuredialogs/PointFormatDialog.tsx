@@ -15,6 +15,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { usableRowStyle } from "../../../lib/rowStyle";
 import ApplyButtons from "./ApplyButtons";
+import DialogSubject from "./DialogSubject";
 
 interface Props {
   datasetId: string;
@@ -47,7 +48,7 @@ export default function PointFormatDialog({ datasetId, channel, row: at, onClose
   };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 340 }}>
-      <div className="qzk-ds-meta">{name}, row {at + 1}</div>
+      <DialogSubject kind="Point" name={`${name}, row ${at + 1}`} />
       <div style={row}>
         <Checkbox checked={color !== null} onChange={(on) => setColor(on ? (color ?? "#d62728") : null)}>Own color</Checkbox>
         <input type="color" aria-label="Point color" disabled={color === null} value={color ?? "#d62728"} onChange={(e) => setColor(e.target.value)} />
@@ -56,7 +57,7 @@ export default function PointFormatDialog({ datasetId, channel, row: at, onClose
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Shape</span>
         <IconSelect aria-label="Point shape" options={SHAPES} value={marker} onChange={setMarker} />
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Size</span>
-        <NumberField aria-label="Point size" unit="pt" width={52} placeholder="as the curve" value={size} onChange={setSize} />
+        <NumberField aria-label="Point size" presets="symbol" unit="pt" width={52} placeholder="as the curve" value={size} onChange={setSize} />
       </div>
       {!sizeOk && <div className="qzk-helptext" role="alert">A size is 0.5 to 40 points.</div>}
       <div className="qzk-helptext">Kept with the row, so it follows sorting and deleted rows. The curve draws it through "Use row states", which this turns on.</div>

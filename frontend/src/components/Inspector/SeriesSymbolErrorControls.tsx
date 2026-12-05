@@ -130,7 +130,7 @@ export default function SeriesSymbolErrorControls({ channel, style, setSeriesSty
           {(style.markerText || style.markerTextFrom) && (
             <NumberField
               value={style.markerTextSize != null ? String(style.markerTextSize) : ""} width={44} placeholder="10" unit="pt"
-              aria-label="Text symbol size" title="Text symbol size in points (4-72)"
+              aria-label="Text symbol size" presets="font" title="Text symbol size in points (4-72)"
               onChange={(v) => {
                 const n = Number(v);
                 if (v.trim() === "") setSeriesStyle(channel, { markerTextSize: undefined });
@@ -168,14 +168,14 @@ export default function SeriesSymbolErrorControls({ channel, style, setSeriesSty
           <span className="qzk-ds-meta">cap</span>
           <NumberField
             value={eb.cap != null ? String(eb.cap) : ""} width={44} placeholder="2" unit="pt"
-            aria-label="Error bar cap size" title="Cap size in points in the export (0 = no caps)" onChange={num("cap", 0)}
+            aria-label="Error bar cap size" presets="cap" title="Cap size in points in the export (0 = no caps)" onChange={num("cap", 0)}
           />
           </span>
           <span style={grp}>
           <span className="qzk-ds-meta">width</span>
           <NumberField
             value={eb.width != null ? String(eb.width) : ""} width={44} placeholder="1" unit="pt"
-            aria-label="Error bar line width" title="Error bar line width in points in the export" onChange={num("width", 0.1)}
+            aria-label="Error bar line width" presets="line" title="Error bar line width in points in the export" onChange={num("width", 0.1)}
           />
           </span>
         </div>

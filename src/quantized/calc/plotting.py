@@ -19,6 +19,7 @@ from quantized.calc.figure_greyscale import GREY_SLOT_KEY
 from quantized.calc.figure_labels import series_display_name
 from quantized.calc.figure_vectors_rules import resolve_vectors
 from quantized.datastruct import DataStruct, is_categorical, level_of
+from quantized.unit_display import with_unit
 
 __all__ = [
     "PlotData",
@@ -383,6 +384,10 @@ def resolve_style_channels(
         if isinstance(color_by, int) and not isinstance(color_by, bool):
             if 0 <= color_by < ds.n_channels:
                 resolved["color_by"] = ds.values[:, color_by].tolist()
+                resolved["color_bar_title"] = with_unit(
+                    ds.labels[color_by] if color_by < len(ds.labels) else f"channel {color_by}",
+                    ds.units[color_by] if color_by < len(ds.units) else "",
+                )
                 if isinstance(resolved.get("color_scale"), dict):
                     # Wave 53: the key reads the column's name, as the canvas' key does.
                     names = ds.labels

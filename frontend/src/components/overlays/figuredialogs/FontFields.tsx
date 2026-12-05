@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import type { AxisLabelStyle } from "../../../lib/types";
 import { Checkbox } from "../../primitives/Checkbox";
+import SizeCombo from "../../primitives/SizeCombo";
 
 export const pxToPt = (px: number | undefined): string => (px == null ? "" : String(Math.round(px * 75) / 100));
 /** The CSS px of a size typed in points: undefined for blank or not a positive number (the template's size). */
@@ -27,17 +28,19 @@ export default function FontFields({ name, font, onChange }: {
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
       <label className="qzk-field-lbl" style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
         {name} size (pt)
-        <input
-          type="text"
-          className="qz-input"
-          style={{ width: 64 }}
-          aria-label={`${name} font size (pt)`}
-          placeholder="template"
-          value={size}
-          onChange={(e) => setSize(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
-        />
+        <SizeCombo presets="font" label={`${name} font size (pt)`} onPick={(t) => { const px = ptToPx(t); setSize(t); if (px !== font?.size) onChange({ size: px }); }}>
+          <input
+            type="text"
+            className="qz-input"
+            style={{ width: 64 }}
+            aria-label={`${name} font size (pt)`}
+            placeholder="template"
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
+          />
+        </SizeCombo>
       </label>
       <Checkbox checked={!!font?.bold} ariaLabel={`${name} bold`} onChange={(bold) => onChange({ bold })}>Bold</Checkbox>
       <Checkbox checked={!!font?.italic} ariaLabel={`${name} italic`} onChange={(italic) => onChange({ italic })}>Italic</Checkbox>

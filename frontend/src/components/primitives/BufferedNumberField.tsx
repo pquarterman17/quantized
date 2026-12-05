@@ -1,4 +1,5 @@
 import { NumberField } from "./NumberField";
+import type { SizePresetKind } from "../../lib/sizePresets";
 import { useCommitDraft } from "./useCommitDraft";
 
 /** A numeric field whose DOM value is a local text buffer, not the store
@@ -28,6 +29,7 @@ export default function BufferedNumberField({
   required = false,
   live = false,
   width,
+  presets,
   min,
   max,
   onFocus,
@@ -42,6 +44,8 @@ export default function BufferedNumberField({
   /** Write on every valid keystroke (live preview) instead of on Enter/blur. */
   live?: boolean;
   width?: number;
+  /** Common values listed under the box (a type-or-pick size box): a kind from `lib/sizePresets.ts` or a list. */
+  presets?: SizePresetKind | readonly number[];
   min?: number;
   max?: number;
 } & Omit<React.ComponentProps<typeof NumberField>, "value" | "onChange" | "width" | "min" | "max">) {
@@ -62,11 +66,13 @@ export default function BufferedNumberField({
     return next === undefined ? "" : String(next);
   };
 
-  const { text, inputProps } = useCommitDraft(committed, write, live);
+  const { text, inputProps, pick } = useCommitDraft(committed, write, live);
 
   return (
     <NumberField
       value={text}
+      presets={presets}
+      onPick={pick}
       width={width}
       min={min}
       max={max}

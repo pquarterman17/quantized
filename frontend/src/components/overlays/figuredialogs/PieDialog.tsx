@@ -112,7 +112,7 @@ export default function PieDialog({ labels, keys, colors, slice, onClose }: {
             <span style={{ minWidth: 150 }}>Border colour</span>
             <input type="color" aria-label="Slice border colour" value={swatch(own.edgeColor, "#ffffff")} onChange={(e) => editSlice({ edgeColor: e.target.value })} />
           </label>
-          <Num label="Border width" value={edgeWidth} set={setEdgeWidth} lo={0} hi={20} placeholder="0.8" unit="pt" />
+          <Num label="Border width" value={edgeWidth} set={setEdgeWidth} lo={0} hi={20} placeholder="0.8" unit="pt" presets="line" />
           <button type="button" className="qz-btn qz-ghost" style={{ alignSelf: "flex-start" }} disabled={!Object.keys(own).length && pull === "" && edgeWidth === ""} onClick={() => { setOpts((o) => withPieSlice(o, label, {})); setPull(""); setEdgeWidth(""); }}>
             Reset slice
           </button>

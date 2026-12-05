@@ -24,7 +24,7 @@ def test_two_real_series_still_share_a_title() -> None:
 
 
 def test_the_companion_with_a_unit_is_not_counted() -> None:
-    # The unit follows the suffix in the companion's legend name ("Signal (excluded) (mV)").
+    # The suffix stays last in the companion's legend name ("Signal (mV) (excluded)").
     series = [_s("Signal"), _s("Signal (excluded)")]
-    names = ["Signal (mV)", "Signal (excluded) (mV)"]
+    names = ["Signal (mV)", "Signal (mV) (excluded)"]
     assert solo_axis_label(None, names, series, 0) == "Signal (mV)"

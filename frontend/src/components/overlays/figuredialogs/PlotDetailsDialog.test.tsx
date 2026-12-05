@@ -26,7 +26,7 @@ describe("Plot Details (#8)", () => {
     openFigureDialog({ kind: "plotDetails", channel: 1 });
     render(<FigureDialogs />);
     expect(screen.getByRole("dialog", { name: "Plot details" })).toBeInTheDocument();
-    expect(screen.getByText("B")).toBeInTheDocument(); // the curve it edits
+    expect(screen.getByText("Curve: B")).toBeInTheDocument(); // the curve it edits, named in the title row
     fireEvent.click(screen.getByRole("button", { name: "Black" }));
     fireEvent.click(screen.getByRole("radio", { name: "Dashed" }));
     fireEvent.click(screen.getByRole("tab", { name: "Symbol" }));

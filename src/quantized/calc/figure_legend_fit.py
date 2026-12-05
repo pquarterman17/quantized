@@ -134,6 +134,30 @@ def _best_op(ai: int, size: float) -> Callable[[Figure], None]:
     return op
 
 
+def _loc_op(ai: int, loc: str) -> Callable[[Figure], None]:
+    def op(fig: Figure) -> None:
+        leg = _leg(fig.axes[ai])
+        assert leg is not None
+        leg.set_loc(loc)
+        leg.set_bbox_to_anchor(None)
+
+    return op
+
+
+_CORNERS = ("upper left", "lower right", "lower left", "upper center", "lower center")
+
+
+def _clear_corner(run: _Run, ai: int) -> bool:
+    """Symbols (no curve) touch an automatic legend: the first other place that touches nothing."""
+    for loc in _CORNERS:
+        run.do(_loc_op(ai, loc))
+        bb, frame, page = run.box(ai)
+        if not _outside(bb, frame, page) and curve_hits(run.fig, bb) + marker_hits(run.fig, bb) < 1:
+            return True
+    run.do(_loc_op(ai, "best"))
+    return False
+
+
 def _room_op(bounds: list[tuple[float, float, float, float]]) -> Callable[[Figure], None]:
     def op(fig: Figure) -> None:
         for ax, b in zip(fig.axes, bounds, strict=True):
@@ -263,9 +287,11 @@ def _fit_one(run: _Run, ai: int) -> int:
     leg = _leg(fig.axes[ai])
     bb, frame, page = run.box(ai)
     wide = _outside(bb, frame, page) and len(leg.get_texts()) <= _MAX_ENTRIES
-    covered = curve_hits(fig, bb) >= 1
+    covered = curve_hits(fig, bb) + marker_hits(fig, bb) >= 1  # a symbol is text-on-data too
     if not (wide or covered):
         return 0
+    if covered and not wide and curve_hits(fig, bb) == 0 and _clear_corner(run, ai):
+        return 1
     size = (
         float(leg.get_texts()[0].get_fontsize())
         if leg.get_texts()
@@ -278,7 +304,7 @@ def _fit_one(run: _Run, ai: int) -> int:
                 break
     leg = _leg(fig.axes[ai])
     bb = run.box(ai)[0]
-    if curve_hits(fig, bb) >= 1:
+    if curve_hits(fig, bb) + marker_hits(fig, bb) >= 1:
         run.do(_face_op(ai, _paper(fig, fig.axes[ai]), bool(leg.get_frame_on())), draw=False)
     return 1
 

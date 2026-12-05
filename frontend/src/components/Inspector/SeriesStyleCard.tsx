@@ -239,7 +239,7 @@ function StyleRow({
             value={style.width != null ? String(style.width) : ""}
             width={52}
             placeholder="1.5"
-            aria-label="Line width"
+            aria-label="Line width" presets="line"
             unit="pt"
             title={PT_EXPORT_HINT}
             onChange={commitWidth}

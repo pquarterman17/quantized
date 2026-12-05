@@ -167,7 +167,7 @@ export default function ShapePropertiesPanel({
                 onValue={(opacity) => onStyle(row.id, { opacity })}
               />
               <PropertyNumberField
-                label="width" ariaLabel={`${row.label} width`} value={shape.width} min={0}
+                label="width" ariaLabel={`${row.label} width`} value={shape.width} min={0} presets="line"
                 onValue={(width) => onStyle(row.id, { width })}
               />
               <ShapeLookFields shape={shape} label={row.label} onStyle={(patch) => onStyle(row.id, patch)} />

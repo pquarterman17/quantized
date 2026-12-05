@@ -2,6 +2,8 @@
 // and angle (on Y too), and the special ticks -- each typed tick (Tick positions, Scale tab) with a colour, a length and
 // a grid line of its own. Draft keys: `lib/axisLinesModel.ts`; canvas `lib/axisLabelsDraw.ts`; export `calc/axis_labels.py`.
 
+import AxisTextInput from "./AxisTextInput";
+import type { SizePresetKind } from "../../../lib/sizePresets";
 import { useEffect, useState, type ReactNode } from "react";
 
 import type { AxisDraft } from "../../../lib/axisDialogModel";
@@ -48,9 +50,9 @@ export default function AxisLabelsTab({ axis, draft, set, blocked }: Props) {
   const options = fontOptions(fonts, draft.labelFamily || undefined).filter((o) => o.value === "" || FAMILY.test(o.value));
   options[0] = { value: "", label: "(as the plot)" };
   const note = fontNote(fonts, draft.labelFamily || undefined);
-  const text = (k: "size" | "rotate", label: string, placeholder: string) => (
+  const text = (k: "size" | "rotate", label: string, placeholder: string, presets?: SizePresetKind) => (
     <Row label={label}>
-      <input className="qz-input qz-num" aria-label={`${n} ${label}`} value={draft[k]} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} />
+      <AxisTextInput label={`${n} ${label}`} value={draft[k]} placeholder={placeholder} presets={presets} onText={(v) => set(k, v)} />
     </Row>
   );
   const positions = typedPositions(draft.tickAt);
@@ -84,7 +86,7 @@ export default function AxisLabelsTab({ axis, draft, set, blocked }: Props) {
       <Row label="Bold">
         <input type="checkbox" aria-label={`${n} Tick label bold`} checked={draft.labelBold} onChange={(e) => set("labelBold", e.target.checked)} />
       </Row>
-      {text("size", "Tick label size (pt)", "auto")}
+      {text("size", "Tick label size (pt)", "auto", "font")}
       {text("rotate", "Tick label angle (°)", "0")}
       <div className="qzk-helptext">The angle turns the labels counter-clockwise about their end, -90 to 90. The text itself (number format, prefix, suffix, typed labels) is on the Scale tab.</div>
       <h3 style={{ margin: "4px 0" }}>Special ticks</h3>

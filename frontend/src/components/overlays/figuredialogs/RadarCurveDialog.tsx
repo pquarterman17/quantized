@@ -21,6 +21,7 @@ import ApplyButtons from "./ApplyButtons";
 import { tabRow } from "./curve/curveTabProps";
 import { useCurveContext } from "./curve/useCurveContext";
 import { useCurveDraft } from "./curve/useCurveDraft";
+import DialogSubject from "./DialogSubject";
 
 const SHAPE_ICONS = symbolOptions(MARKER_SHAPES);
 const PALETTE = [
@@ -52,7 +53,7 @@ export default function RadarCurveDialog({ channel, fill = true, onClose }: { ch
   const line = style.line ?? "solid";
   return (
     <div ref={panel} style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 360 }}>
-      <div className="qzk-ds-meta">{name}</div>
+      <DialogSubject kind="Curve" name={name} />
       <h3 style={{ margin: "4px 0" }}>Color</h3>
       <div style={tabRow}>
         {PALETTE.map((c) => (
@@ -68,7 +69,7 @@ export default function RadarCurveDialog({ channel, fill = true, onClose }: { ch
       <div style={tabRow}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Width</span>
         <NumberField
-          value={style.width != null ? String(style.width) : ""} width={52} placeholder="1.5" unit="pt" aria-label="Line width" title={PT_EXPORT_HINT}
+          value={style.width != null ? String(style.width) : ""} width={52} placeholder="1.5" unit="pt" aria-label="Line width" presets="line" title={PT_EXPORT_HINT}
           onChange={(v) => {
             const n = Number(v);
             if (v.trim() === "") setSeriesStyle(channel, { width: undefined });
@@ -83,7 +84,7 @@ export default function RadarCurveDialog({ channel, fill = true, onClose }: { ch
         <Checkbox checked={on} onChange={(c) => setSeriesStyle(channel, { marker: c })}>Show symbols</Checkbox>
         <IconSelect aria-label="Symbol shape" options={SHAPE_ICONS} value={style.markerShape ?? "circle"} disabled={!on} onChange={(v) => setSeriesStyle(channel, { markerShape: v as MarkerShape, markerKind: undefined })} />
         <NumberField
-          value={style.markerSize != null ? String(style.markerSize) : ""} width={44} placeholder="5" unit="pt" aria-label="Symbol size" title={PT_EXPORT_HINT} disabled={!on}
+          value={style.markerSize != null ? String(style.markerSize) : ""} width={44} placeholder="5" unit="pt" aria-label="Symbol size" presets="symbol" title={PT_EXPORT_HINT} disabled={!on}
           onChange={(v) => {
             const n = Number(v);
             if (v.trim() === "") setSeriesStyle(channel, { markerSize: undefined });

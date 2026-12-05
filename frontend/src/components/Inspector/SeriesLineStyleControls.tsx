@@ -57,7 +57,7 @@ export default function SeriesLineStyleControls({ channel, style, setSeriesStyle
           <span className="qzk-ds-meta">gap</span>
           <NumberField
             value={style.symbolGap != null ? String(style.symbolGap) : ""} width={44} placeholder="0" unit="pt"
-            aria-label="Gap between line and symbol" title="The line stops this far short of each symbol (0 = none)"
+            aria-label="Gap between line and symbol" presets="gap" title="The line stops this far short of each symbol (0 = none)"
             onChange={length("symbolGap")}
           />
         </span>

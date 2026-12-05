@@ -17,12 +17,18 @@ from typing import Any
 
 import numpy as np
 
-__all__ = ["add_bar", "defer_bars", "place_deferred_bars"]
+__all__ = ["add_bar", "bar_title", "defer_bars", "place_deferred_bars"]
 
 _ATTR = "_qz_deferred_bars"
 BAR_IN = 0.18  # the bar's own thickness, inches
 UNIT_IN = 0.95  # room for one bar with its tick labels and title, inches
 GAP_IN = 0.12  # between the last axis decoration and the first bar, inches
+
+
+def bar_title(spec: Any) -> str:
+    """The title of a series' colour bar: the scale's own title, else the colour column's name and
+    unit (``color_bar_title``, set where the column is resolved), else none."""
+    return str(spec.get("colorbar_label") or spec.get("color_bar_title") or "")
 
 
 def defer_bars(fig: Any) -> None:
