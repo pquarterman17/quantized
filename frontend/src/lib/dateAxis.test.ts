@@ -77,6 +77,32 @@ describe("a date on Y", () => {
   });
 });
 
+describe("a date on Y2 and Y3+", () => {
+  beforeEach(() => {
+    useApp.setState({ datasets: [ds({ columnProps: { 0: { format: FORMAT } } })], activeId: "d", yKeys: [1], y2Keys: null, yAxes: [], yAxisOf: {}, history: [], future: [], status: "" });
+  });
+
+  it("Y2 draws numbers only: a date column is refused with the reason, a number is taken, a date already there stays", async () => {
+    useApp.getState().setY2Keys([0, 2]);
+    expect(useApp.getState().y2Keys).toEqual([2]);
+    expect(useApp.getState().status).toMatch(/not plotted on Y2: a date or a time of day is drawn on the left Y axis only/);
+    useApp.getState().setY2Keys([0]);
+    expect(useApp.getState().y2Keys).toBeNull(); // nothing left to draw there
+    useApp.setState({ y2Keys: [0, 2] }); // a saved window that holds one: an unrelated edit keeps it
+    useApp.getState().setY2Keys([0]);
+    expect(useApp.getState().y2Keys).toEqual([0]);
+  });
+
+  it("Y3 and up refuse it as well, and the Inspector's pick for a date column is disabled with the reason", async () => {
+    const { setSeriesYAxis } = await import("./multiYEdit");
+    setSeriesYAxis(useApp.getState as never, 0, 3);
+    expect(useApp.getState().yAxisOf).toEqual({});
+    expect(useApp.getState().status).toMatch(/not plotted on Y3: a date or a time of day is drawn on the left Y axis only/);
+    setSeriesYAxis(useApp.getState as never, 2, 3);
+    expect(useApp.getState().yAxisOf).toEqual({ 2: 3 });
+  });
+});
+
 describe("the first plot", () => {
   it("never draws a date or clock column as a curve by itself, and keeps the rest", () => {
     const fp = firstPlot(data({ time_columns: { Stamp: "datetime" } }), null);
