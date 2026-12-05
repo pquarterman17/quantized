@@ -40,8 +40,8 @@ import { statAxisWhy } from "../../../lib/statAxisFields";
 import { PAGE_AXES } from "../../../lib/pageAxisWhy";
 
 import { spatialPanelsOf } from "../../../lib/composition";
-import { axisDraft, probOf } from "../../../lib/axisDialogModel";
-import { probOutsideNote } from "../../../lib/probOutside";
+import { axisDraft } from "../../../lib/axisDialogModel";
+import { useProbNote } from "./useProbNote";
 import { commitPanelAxes, currentPanelDraft, currentPanelGrid, panelAxisErrors, panelAxisWhy, type PanelAxisDrafts } from "../../../lib/panelAxisCommit";
 import { commitPanelFrame, currentPanelFrame, frameDraftOf, frameErrors } from "../../../lib/panelFrameEdit";
 import PanelFrameRow from "./PanelFrameRow";
@@ -151,8 +151,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
     const view = { xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, all = defaultDenseChannels(catData, pickX);
     return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true)].filter((m): m is string => !!m);
   }, [catData, xCat, yCat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
-  const probUnit = probOf(draft.scale);
-  const probNote = useMemo(() => (!catData || !probUnit || (current !== "x" && current !== "y") ? null : probOutsideNote(catData, axisColumns({ xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, current, defaultDenseChannels(catData, pickX)), probUnit)), [catData, probUnit, current, pickX, pickY, pickY2]); // P4: values a probability axis cannot place are counted, not drawn
+  const probNote = useProbNote(catData, draft.scale, current, pickX, pickY, pickY2);
   const errors = [...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links), ...frameErrors(panelFrame)] : axisDraftsErrors(drafts)), ...catErrors];
   // a field the panel overrides: marked, with the import's value in its tooltip
   const mark = (k: keyof AxisDraft): string | null => {

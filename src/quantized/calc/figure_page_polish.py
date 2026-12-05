@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Any
 
 from matplotlib import ticker as mticker
+from matplotlib.patches import Rectangle
 
 from quantized.calc import figure_page_bands as fpb
 from quantized.calc.figure_page_labels import draw_page_labels
@@ -142,8 +143,6 @@ def draw_panel_frame(ax: Any, frame: Any) -> None:
     """A rectangle of its own round ``ax``'s plot area, centred on its edge as a spine is, over the
     axes' lines: ``frame`` is ``{"color": "#rrggbb" | None, "width_pt": float}``. The screen draws
     the same box (``Stage/panelFrameDraw.ts``): width in points, a screen pixel being 72/96 pt."""
-    from matplotlib.patches import Rectangle
-
     ax.add_patch(
         Rectangle(
             (0.0, 0.0), 1.0, 1.0, transform=ax.transAxes, fill=False,
