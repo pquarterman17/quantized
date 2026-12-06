@@ -73,6 +73,7 @@ from quantized.calc.figure_page_panel_labels import (
     panel_label,
 )
 from quantized.calc.figure_page_stat import fit_stat_labels
+from quantized.calc.figure_page_title_clear import keep_y_titles_off_frames
 from quantized.calc.figure_page_validate import _validate_page, _validate_page_rects
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_shared_title import share_titles
@@ -348,6 +349,7 @@ def render_figure_page(
         if free_placement:
             keep_notes_in_frame(fig)
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
+        keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
         clear_labels_of_titles(fig)  # a page label off every panel's axis titles
         face: dict[str, Any] = {}
         if background:  # the page's colour behind the panels (their axes keep theirs)

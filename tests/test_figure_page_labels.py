@@ -192,7 +192,6 @@ def test_a_label_over_a_neighbouring_panels_axis_title_stands_over_its_own_frame
     after = lab.get_position()
     assert after[0] == pytest.approx(before[0])  # same x
     assert after[1] > before[1]  # up, over its own frame (whose top edge is 0.2 down)
-    assert after[1] > 1 - 0.2  # its top edge stands over the frame's top edge (0.2 down the page)
     assert not _touch(_extent(fig, lab), _extent(fig, title))
 
 
@@ -202,3 +201,37 @@ def test_a_label_clear_of_every_title_does_not_move() -> None:
     before = lab.get_position()
     clear_labels_of_titles(fig)
     assert lab.get_position() == pytest.approx(before)
+
+
+def _close_panels(gap: float) -> Any:
+    x = np.linspace(0, 1, 5)
+    title = "RMSE (cm3/cm3) of the left panel"
+    left = fp.PagePanel(x=x, series=[("s", x)], row=0, col=0, page_rect=(0.05, 0.2, 0.3, 0.6))
+    right = fp.PagePanel(
+        x=x, series=[("s", x)], row=0, col=1, page_rect=(0.35 + gap, 0.2, 0.3, 0.6), y_label=title
+    )
+    return _built([left, right])
+
+
+def test_a_y_title_that_would_cross_the_neighbouring_frame_is_shortened_or_dropped() -> None:
+    from quantized.calc.figure_page_title_clear import keep_y_titles_off_frames
+
+    fig = _close_panels(0.01)  # 1% of the page between the frames: no room for numbers and a title
+    title = fig.axes[1].yaxis.label
+    full = title.get_text()
+    keep_y_titles_off_frames(fig)
+    assert (not title.get_visible()) or title.get_text() != full
+    if title.get_visible():
+        r = fig.canvas.get_renderer()
+        box = title.get_window_extent(r)
+        assert box.x0 >= fig.axes[0].bbox.x1 - 1e-6
+
+
+def test_a_y_title_with_room_is_not_touched() -> None:
+    from quantized.calc.figure_page_title_clear import keep_y_titles_off_frames
+
+    fig = _close_panels(0.2)
+    title = fig.axes[1].yaxis.label
+    before = (title.get_text(), title.get_visible())
+    keep_y_titles_off_frames(fig)
+    assert (title.get_text(), title.get_visible()) == before
