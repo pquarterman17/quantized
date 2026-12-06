@@ -59,6 +59,16 @@ describe("value on a statistics bar", () => {
     expect(log[1]![2]).toBeGreaterThanOrEqual(vy(17)); // down the screen from the whisker's lower end
   });
 
+  it("a label wider than its bar stands over the taller neighbour; means read to 4 figures", () => {
+    const d = draw(marks({ barValue: "outside", barValueSize: 18 }), { data: { seriesLabels: ["S"], groups: [{ label: "A", series: [cell(113.4333333, 2)] }, { label: "B", series: [cell(160, 2)] }] } });
+    const narrow = { x: 50, y: 20, w: 90, h: 200 }; // two slots of 45 px: the 14 pt text is wider than its bar
+    const { ctx, log } = recorder();
+    const vy = (v: number) => narrow.y + narrow.h - (v / 400) * narrow.h;
+    drawBarValues(ctx, narrow, { ...d, valueRange: [0, 400] } as Bar, drawMarks(d), [{ cx: 0.25 }, { cx: 0.75 }], vy, vy(0), "#000");
+    expect(log.map((l) => l[0])).toEqual(["113.4", "160"]);
+    expect(log[0]![2]).toBeLessThan(vy(160)); // up the screen from the taller bar's top (over its whisker, caption and written value too)
+  });
+
   it("is left out when there is no room over the whisker", () => {
     const d = withLook({ barValue: "outside" }, { valueRange: [0, 24] });
     const { ctx, log } = recorder();

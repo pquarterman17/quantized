@@ -3,7 +3,7 @@
 // whisker and cap, and the "n=" caption above it. The label "beyond the end" starts over the highest of them, "inside" under the lowest,
 // and the middle moves when the whisker would cross it. The export is `calc/figure_stat_bar_values.py`; `tests/fixtures/wire/stat_bar_values.json`
 // pins the rule on both sides. All lengths are points, measured along the bar's value axis with the bar's own direction positive.
-import { GAP_PT, PAD_PT, type BarValuePosition } from "./barValues";
+import { GAP_PT, PAD_PT, formatValue, type BarValueFmt, type BarValuePosition } from "./barValues";
 
 /** One bar along its value axis, in points from the bar's base, outward (the direction of its value) positive. */
 export interface BarReach {
@@ -25,4 +25,29 @@ export function placeStatLabel(position: BarValuePosition, bar: BarReach, along:
   if (position === "foot" && fits) return { at: GAP_PT, side: 1 };
   if (position === "centre" && along + 2 * PAD_PT <= bar.end && across <= bar.width && bar.end / 2 + along / 2 + PAD_PT <= bar.inner) return { at: bar.end / 2, side: 0 };
   return bar.edge - bar.out >= along + GAP_PT ? { at: bar.out + GAP_PT, side: 1 } : null;
+}
+
+/** The digits a statistics bar's mean is written with when the user chose none: 4 significant figures (a mean of 60.9667 reads 60.97). A fixed or
+ *  scientific format, or decimals the user typed, are the X-Y plot's own (`formatValue`). */
+export const STAT_VALUE_DIGITS = 4;
+export function statValueText(v: number, fmt: BarValueFmt, digits: number | undefined): string {
+  if (fmt !== "auto" || digits !== undefined) return formatValue(v, fmt, digits);
+  const text = String(Number(v.toPrecision(STAT_VALUE_DIGITS)));
+  return /^-0$/.test(text) ? "0" : text;
+}
+
+/** One bar as its neighbours see it, in points from a common baseline (y up): its horizontal span and the top of everything over it (bar, whisker,
+ *  "n=" caption and the value written over them). */
+export interface Neighbour {
+  lo: number;
+  hi: number;
+  top: number;
+}
+
+/** The bottom of a label spanning `lo..hi`, raised above the top (plus `GAP_PT`) of every neighbour its span meets: text that is wider than its bar
+ *  stands over the taller bar beside it instead of running into it. Never lowers. */
+export function liftOver(lo: number, hi: number, bottom: number, others: readonly Neighbour[]): number {
+  let b = bottom;
+  for (const n of others) if (n.hi > lo && n.lo < hi && n.top + GAP_PT > b) b = n.top + GAP_PT;
+  return b;
 }

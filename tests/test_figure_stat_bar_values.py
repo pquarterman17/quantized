@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from quantized.calc.figure_stat_bar_values import place_stat_label
+from quantized.calc.figure_stat_bar_values import lift_over, place_stat_label, stat_value_text
 
 _PATH = Path(__file__).parent / "fixtures" / "wire" / "stat_bar_values.json"
 FIXTURE = json.loads(_PATH.read_text("utf-8"))
@@ -72,3 +72,33 @@ def test_inside_value_ends_under_the_whisker_and_stacked_bars_write_their_own_se
     assert inside[1].xy[1] < 17  # the whisker's lower end of the second bar (20 - 3)
     stacked = _labels(_chart({"bar_value": "centre"}, stacked=True))
     assert [t.get_text() for t in stacked] == ["10", "5", "20", "4"][:0] or len(stacked) == 4
+
+
+@pytest.mark.parametrize("case", FIXTURE["text"], ids=lambda c: f"{c['v']}-{c['fmt']}")
+def test_text_matches_the_canvas(case: dict) -> None:
+    assert stat_value_text(case["v"], case["fmt"], case["digits"]) == case["expect"]
+
+
+@pytest.mark.parametrize("case", FIXTURE["lift"])
+def test_lift_matches_the_canvas(case: dict) -> None:
+    others = [(o["lo"], o["hi"], o["top"]) for o in case["others"]]
+    assert lift_over(case["lo"], case["hi"], case["bottom"], others) == case["expect"]
+
+
+def test_wide_label_stands_over_the_taller_neighbour() -> None:
+    import numpy as np
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_categorical import _draw_categorical_bars
+    from quantized.calc.figure_stat_bar_values import apply_stat_bar_values
+
+    fig = Figure(figsize=(1.0, 3), dpi=100)
+    ax = fig.subplots()
+    vals = np.array([[113.4333333, 160.0]])
+    look = {"bar_value": "outside", "bar_value_fmt": "fixed", "bar_value_digits": 4}
+    _draw_categorical_bars(ax, ["A"], ["S", "T"], vals, None, False, series_looks=[look, None])
+    ax.set_ylim(0, 200)
+    fig.canvas.draw()
+    apply_stat_bar_values(ax)
+    (label,) = [t for t in ax.texts if t.get_gid() == "bar-value"]
+    assert label.xy[1] > 160  # over the neighbour top, not beside its bar
