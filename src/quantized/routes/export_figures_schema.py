@@ -34,9 +34,10 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from quantized.calc.axis_categories import XAxisKind, category_aware_x_fmt
-from quantized.calc.axis_dates import date_aware_x_fmt
+from quantized.calc.axis_categories import XAxisKind
 from quantized.calc.axis_lines import clean_lines
+from quantized.routes.export_figures_tickfmt import axis_tick_fmt, tick_fmt
+from quantized.routes.export_figures_xtime import SecondaryAxes
 
 __all__ = [
     "SERIES_STYLES_DOC",
@@ -458,42 +459,18 @@ class _ResolvedFigure:
     # or an Origin text (category) column, drawn as its labels at 1..N.
     x_axis: XAxisKind = XAxisKind()
     y_axis: XAxisKind = XAxisKind()  # the left Y: a date or time-of-day axis (``resolve_y_axis``)
+    secondary: SecondaryAxes = SecondaryAxes()  # Y2 and Y3+ the same (``resolve_secondary_axes``)
 
 
 def _x_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[str, Any] | None:
-    """``_tick_fmt`` for the X axis, date-aware (worksheet audit #7):
-    ``auto`` on a timestamp X draws calendar dates on export as on screen."""
-    fmt = date_aware_x_fmt(
-        _tick_fmt(spec),
-        resolved.x_axis.is_datetime,
-        resolved.x_axis.is_clock,
-        resolved.x_axis.is_date_only,
-    )
-    fmt = category_aware_x_fmt(fmt, resolved.x_axis.categories, resolved.x_axis.cat_base)
-    return _with_time_pattern(fmt, resolved.x_axis)
-
-
-def _with_time_pattern(fmt: Mapping[str, Any] | None, axis: XAxisKind) -> dict[str, Any] | None:
-    """``fmt`` as a plain mapping; a date or clock format also carries the column's own display
-    pattern, which decides its tick labels (``calc.time_patterns``)."""
-    out = dict(fmt) if fmt is not None else None
-    timed = out is not None and out.get("mode") in ("date", "time", "datetime", "clock")
-    if out is not None and timed and axis.time_pattern:
-        out["timePattern"] = axis.time_pattern
-        out["timeKind"] = "time" if axis.is_clock else "date"
-    return out
+    """``_tick_fmt`` for the X axis, date-aware (worksheet audit #7): ``auto`` on a timestamp X
+    draws calendar dates on export as on screen."""
+    return axis_tick_fmt(tick_fmt(spec), resolved.x_axis)
 
 
 def _y_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[str, Any] | None:
-    """``_tick_fmt`` for the left Y axis, date-aware like X: ``auto`` on a date or time-of-day Y
-    draws it as one, as the screen does."""
-    y = resolved.y_axis
-    fmt = date_aware_x_fmt(_tick_fmt(spec), y.is_datetime, y.is_clock, y.is_date_only)
-    return _with_time_pattern(category_aware_x_fmt(fmt, y.categories, y.cat_base), y)
+    """``_tick_fmt`` for the left Y axis, date-aware like X (Y2, Y3+: ``secondary_tick_fmt``)."""
+    return axis_tick_fmt(tick_fmt(spec), resolved.y_axis)
 
 
-def _tick_fmt(spec: TickFormatSpec | None) -> dict[str, Any] | None:
-    """``TickFormatSpec`` (route-layer pydantic) -> the plain mapping
-    ``calc.figure_ticks.axis_tick_formatter`` expects (calc/ never imports
-    pydantic — see the layering guard)."""
-    return spec.model_dump() if spec is not None else None
+_tick_fmt = tick_fmt  # TickFormatSpec -> the plain mapping (routes/export_figures_tickfmt.py)

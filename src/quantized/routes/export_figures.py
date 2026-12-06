@@ -304,7 +304,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     if ds is None:
         ds = _request_dataset(req)
 
-    x_dt, yd = resolve_axes(ds, req)  # a date X draws dates, a text X its labels; a date Y too
+    x_dt, yd, *_ = axes = resolve_axes(ds, req)  # dates on X, Y, Y2, Y3+; a text X its labels
     if req.encoding is not None and req.encoding.active():  # P1.4, before group_col
         return replace(resolve_encoded_figure(
             ds, req.encoding, x_key=req.x_key, y_keys=req.y_keys, group_col=req.group_col,
@@ -388,7 +388,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
         x, series, styles, spans, curve, x_blocks=not req.waterfall_x_offsets
     )
     x, series = map_cats(x, series, y2_mask, req)  # a category X / Y: positions
-    return _ResolvedFigure(x, series, x_label, y_label, styles, y2_mask, y2_label, spans, x_dt, yd)
+    return _ResolvedFigure(x, series, x_label, y_label, styles, y2_mask, y2_label, spans, *axes)
 
 
 def render_figure_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:

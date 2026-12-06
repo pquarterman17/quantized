@@ -11,12 +11,8 @@ from typing import Any
 from quantized.calc.tick_hint import step_or_hint
 from quantized.routes import export_figures_multi_y as multi_y
 from quantized.routes.export_figures_axis_titles import request_overrides
-from quantized.routes.export_figures_schema import (
-    _ResolvedFigure,
-    _tick_fmt,
-    _x_tick_fmt,
-    _y_tick_fmt,
-)
+from quantized.routes.export_figures_schema import _ResolvedFigure, _x_tick_fmt, _y_tick_fmt
+from quantized.routes.export_figures_tickfmt import secondary_tick_fmt
 
 __all__ = ["flat_render_kwargs"]
 
@@ -31,7 +27,8 @@ def flat_render_kwargs(req: Any, resolved: _ResolvedFigure, dpi: int) -> dict[st
     size with no error bars beside an export at the page size with them."""
     overrides = request_overrides(req)
     x_fmt = _x_tick_fmt(req.x_fmt, resolved)
-    y_fmt, y2_fmt = _y_tick_fmt(req.y_fmt, resolved), _tick_fmt(req.y2_fmt)
+    y_fmt = _y_tick_fmt(req.y_fmt, resolved)
+    y2_fmt = secondary_tick_fmt(req.y2_fmt, resolved.secondary.y2)
     return dict(
         title=req.title,
         x_label=resolved.x_label,
@@ -58,7 +55,7 @@ def flat_render_kwargs(req: Any, resolved: _ResolvedFigure, dpi: int) -> dict[st
         y2_scale=req.y2_scale,
         y2_fmt=y2_fmt,
         y2_step=step_or_hint(req.y2_step, _hint(req, "y2", y2_fmt, overrides)),
-        extra_y=multi_y.extra_y_kwargs(req, len(resolved.series)),
+        extra_y=multi_y.extra_y_kwargs(req, len(resolved.series), resolved.secondary),
         svg_text_as_paths=req.svg_text_as_paths,
         origin_page=req.origin_page.model_dump() if req.origin_page else None,
     )

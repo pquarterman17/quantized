@@ -31,6 +31,7 @@ import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type
 import { equalAspectPlugin } from "./axisEqualAspect";
 import { labelFmt } from "./labelColumn";
 import { hasNumberLook, numberLookValues } from "./tickFormats";
+import { axisTimeOf } from "./axisTimeOf";
 import { fitDateAxis } from "./dateLabelAxis";
 import { timePatternValues } from "./timeTickLabels";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
@@ -114,7 +115,7 @@ export function applyAxisExtras(
   axes.forEach((axis, idx) => {
     const src = ctx && idx < 2 ? ctx.payload.labelSrc : undefined;
     const fmt = src && fmts[idx]?.labelFrom ? labelFmt(fmts[idx]!, src, idx) : fmts[idx]; // P29: ticks from a label column
-    const tp = ctx && idx < 2 ? (idx ? [ctx.payload.yIsDate, ctx.payload.yTimePattern] : [ctx.payload.xIsDate, ctx.payload.xTimePattern]) : [];
+    const tp = ctx ? axisTimeOf(ctx.payload, axis.scale, idx === 0) : [];
     if (idx === 1 && fmt?.mode === "clock") { const c = clockXAxis(fmt, scales[1] ?? "linear", ctx?.steps[1], 12, true); if (c) { axis.values = c.values; if (c.splits) axis.splits = c.splits; } } // a time-of-day Y
     if (tp[1] && fmt && /^(date|time|datetime|clock)$/.test(fmt.mode)) axis.values = timePatternValues(tp[0] === "clock" ? "time" : "date", String(tp[1])); // the column's own pattern
     if (!fmt || !hasAxisExtras(fmt)) return;
@@ -157,9 +158,9 @@ export function applyAxisExtras(
   // Readable labels on a date axis (lib/dateLabelFit.ts): after every other extra has settled the labels.
   axes.forEach((axis, idx) => {
     const fmt = fmts[idx];
-    if (idx > 1 || !fmt || !/^(date|time|datetime)$/.test(fmt.mode)) return;
-    const pattern = ctx ? (idx ? ctx.payload.yTimePattern : ctx.payload.xTimePattern) : undefined;
-    fitDateAxis(axis, idx === 1, !pattern && !fmt.custom && !hasNumberLook(fmt), fmt.mode as "date");
+    if (!fmt || !/^(date|time|datetime)$/.test(fmt.mode)) return;
+    const pattern = ctx ? axisTimeOf(ctx.payload, axis.scale, idx === 0)[1] : undefined;
+    fitDateAxis(axis, idx !== 0, !pattern && !fmt.custom && !hasNumberLook(fmt), fmt.mode as "date");
   });
   // Gap #5: a top X axis showing a transform of X (pushed last, so x/y/y2
   // keep their indices).

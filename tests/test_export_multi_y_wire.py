@@ -23,7 +23,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from quantized.app import app
-from quantized.calc.figure_multi_y import SLOT_PT
+from quantized.calc.multi_y_slots import DATE_SLOT_PT, SLOT_PT
 
 client = TestClient(app)
 
@@ -96,6 +96,7 @@ def _hex(c: Any) -> str:
 
 def test_the_slot_is_one_constant_on_both_sides() -> None:
     assert DATA["slot_pt"] == SLOT_PT
+    assert DATA["date_slot_pt"] == DATE_SLOT_PT  # a date axis takes the wide slot on both sides
 
 
 @pytest.mark.parametrize("case", CASES, ids=IDS)

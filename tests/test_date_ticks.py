@@ -103,6 +103,23 @@ def test_a_date_y_axis_ticks_where_the_screen_does(case: dict[str, Any]) -> None
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)
 
 
+Y_OTHER = [
+    pytest.param(c, id=f"{key}: {c['name']}")
+    for key in ("y2cases", "y3cases")
+    for c in json.loads(FIXTURE.read_text("utf-8"))[key]
+]
+
+
+@pytest.mark.parametrize("case", Y_OTHER)
+def test_a_date_y2_or_y3_axis_ticks_where_the_screen_does(case: dict[str, Any]) -> None:
+    """Y2 and Y3+ are read off real uPlot axes: one rule for every Y axis, the left Y's included."""
+    formatter: Any = axis_tick_formatter({"mode": case["mode"], "digits": 2})
+    ticks = date_tick_values(
+        case["lo"], case["hi"], case["plot_px"], 12, formatter.texts, vertical=True
+    )
+    assert ticks == pytest.approx(case["ticks"], abs=1e-3)
+
+
 def test_a_hint_that_does_not_fit_falls_back_to_round_clock_and_date_steps() -> None:
     """The screen's step (1800 s) does not fit the export's Y: the axis keeps ITS round steps
     (30 min, 1 h ...), never matplotlib's 5000 s (08:20:00, 09:43:20)."""
