@@ -6,6 +6,20 @@
   {"name": "right of the panel", "rect": [0.3, 0.2, 0.4, 0.6], "u": 1.05, "v": 0.5, "x": 0.72, "y": 0.5},
   {"name": "a small frame", "rect": [0.5, 0.5, 0.1, 0.1], "u": -0.5, "v": -0.5, "x": 0.45, "y": 0.45}
  ],
+ "clear": {
+  "_doc": "clear_page_label / clearPageLabel: the label box (w by h) at corner (x, y) against the frame rect, band = width of the tick-number column left of the frame, gap = clearance over the top edge. A box straddling the frame's left or top edge, or over the tick column, stands over the frame's top edge at the same x; every other box stays.",
+  "rect": [100, 100, 300, 200], "w": 18, "h": 15, "band": 25, "gap": 3,
+  "cases": [
+   {"name": "straddles the left edge", "x": 91, "y": 110, "to_x": 91, "to_y": 82},
+   {"name": "over the tick numbers", "x": 80, "y": 120, "to_x": 80, "to_y": 82},
+   {"name": "straddles the top edge", "x": 150, "y": 95, "to_x": 150, "to_y": 82},
+   {"name": "wholly inside", "x": 110, "y": 110, "to_x": 110, "to_y": 110},
+   {"name": "above the frame", "x": 91, "y": 70, "to_x": 91, "to_y": 70},
+   {"name": "left of the tick numbers", "x": 40, "y": 110, "to_x": 40, "to_y": 110},
+   {"name": "right of the frame", "x": 410, "y": 110, "to_x": 410, "to_y": 110},
+   {"name": "below the frame", "x": 91, "y": 310, "to_x": 91, "to_y": 310}
+  ]
+ },
  "agree": {
   "screen_px": [100, 60, 400, 300],
   "export_rect": [0.25, 0.2, 0.5, 0.4]

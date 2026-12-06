@@ -24,7 +24,7 @@ from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
 
-__all__ = ["draw_page_labels", "page_label_xy"]
+__all__ = ["clear_page_label", "draw_page_labels", "page_label_xy"]
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
@@ -34,6 +34,29 @@ def page_label_xy(rect: Sequence[float], u: float, v: float) -> tuple[float, flo
     height)``: ``rect`` is the frame, ``u`` / ``v`` the corner as fractions of it (``v`` down)."""
     left, top, width, height = rect
     return left + u * width, top + v * height
+
+
+def clear_page_label(
+    rect: Sequence[float],
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    band: float,
+    gap: float,
+) -> tuple[float, float]:
+    """The corner ``(x, y)`` of a ``w`` by ``h`` label moved clear of the frame ``rect``: a label
+    that straddles the frame's left edge or its top edge, or sits over the ``band``-wide column of
+    tick numbers left of the frame, stands ``gap`` above the frame's top edge instead, at the same
+    x. A label wholly inside the frame, wholly outside it, or clear of the frame and its tick
+    numbers stays. The screen's twin is ``clearPageLabel``
+    (``frontend/src/lib/panelLayout.ts``), pinned by the ``clear`` cases of
+    ``tests/fixtures/wire/page_labels.json``."""
+    left, top, width, height = rect
+    in_y = y + h > top and y < top + height
+    on_left = x < left and x + w > left - band and in_y
+    on_top = y < top < y + h and x + w > left and x < left + width
+    return (x, top - gap - h) if on_left or on_top else (x, y)
 
 
 def draw_page_labels(
@@ -47,6 +70,8 @@ def draw_page_labels(
     Origin page (``f`` the page scale, ``calc.figure_page_scale``) a label that states its size
     ``pt`` in points of Origin's page is drawn at ``pt * f`` and in its own ``color``."""
     base = float(ax.xaxis.label.get_fontsize())
+    fig_w, fig_h = (float(v) for v in fig.get_size_inches())
+    renderer = fig.canvas.get_renderer()
     for label in labels or ():
         pt = label.get("pt")
         size = float(pt) * f if f is not None and isinstance(pt, (int, float)) and pt > 0 else base
@@ -67,3 +92,10 @@ def draw_page_labels(
             gid="page_label",
         )
         t.own_colour = isinstance(colour, str) and bool(_HEX.fullmatch(colour))
+        # a label on its frame's edge or over its tick numbers stands over the frame (as on the
+        # screen); the band is 2.5 font sizes, the gap a quarter of one, in page fractions
+        box = t.get_window_extent(renderer)
+        w, h = box.width / fig.dpi / fig_w, box.height / fig.dpi / fig_h
+        em_x, em_y = size / 72.0 / fig_w, size / 72.0 / fig_h
+        x, y = clear_page_label(rect, x, y, w, h, 2.5 * em_x, 0.25 * em_y)
+        t.set_position((x, 1.0 - y))

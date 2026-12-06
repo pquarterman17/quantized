@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { spatialPanelsOf } from "./composition";
 import { editPageLabel } from "./pageLabelEdit";
-import { pageLabelsFor, pageLabelXY } from "./panelLayout";
+import { clearPageLabel, pageLabelsFor, pageLabelXY } from "./panelLayout";
 import type { SpatialPanel } from "./multipanel";
 import type { OriginFigureEntry } from "./originFigures";
 import { useApp } from "../store/useApp";
@@ -17,6 +17,7 @@ const F = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "page_labels.json"), "utf8"),
 ) as {
   cases: { name: string; rect: [number, number, number, number]; u: number; v: number; x: number; y: number }[];
+  clear: { rect: [number, number, number, number]; w: number; h: number; band: number; gap: number; cases: { name: string; x: number; y: number; to_x: number; to_y: number }[] };
   agree: { screen_px: [number, number, number, number]; export_rect: [number, number, number, number] };
 };
 const rect = ([left, top, width, height]: number[]) => ({ left, top, width, height });
@@ -35,6 +36,13 @@ describe("the one position function, against the export's wire case", () => {
       expect((x - f.left) / f.width).toBeCloseTo(c.u, 12);
       expect((y - f.top) / f.height).toBeCloseTo(c.v, 12);
     }
+  });
+});
+
+describe("a label stays off the frame's edge and its tick numbers, as in the export", () => {
+  it.each(F.clear.cases)("$name", (c) => {
+    const k = F.clear;
+    expect(clearPageLabel(rect(k.rect), { x: c.x, y: c.y }, { w: k.w, h: k.h }, k.band, k.gap)).toEqual({ x: c.to_x, y: c.to_y });
   });
 });
 
