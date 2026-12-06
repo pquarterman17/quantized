@@ -7,7 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from quantized.calc.figure_stat_bar_values import lift_over, place_stat_label, stat_value_text
+from quantized.calc.figure_stat_bar_values import (
+    LabelBar,
+    lift_over,
+    place_labels,
+    place_stat_label,
+    stat_value_text,
+    turns_to_fit,
+)
 
 _PATH = Path(__file__).parent / "fixtures" / "wire" / "stat_bar_values.json"
 FIXTURE = json.loads(_PATH.read_text("utf-8"))
@@ -85,7 +92,7 @@ def test_lift_matches_the_canvas(case: dict) -> None:
     assert lift_over(case["lo"], case["hi"], case["bottom"], others) == case["expect"]
 
 
-def test_wide_label_stands_over_the_taller_neighbour() -> None:
+def _narrow(ylim: float, size: float = 9.0):  # type: ignore[no-untyped-def]
     import numpy as np
     from matplotlib.figure import Figure
 
@@ -95,10 +102,70 @@ def test_wide_label_stands_over_the_taller_neighbour() -> None:
     fig = Figure(figsize=(1.0, 3), dpi=100)
     ax = fig.subplots()
     vals = np.array([[113.4333333, 160.0]])
-    look = {"bar_value": "outside", "bar_value_fmt": "fixed", "bar_value_digits": 4}
+    look = {"bar_value": "outside", "bar_value_fmt": "fixed", "bar_value_digits": 4,
+            "bar_value_size": size}
     _draw_categorical_bars(ax, ["A"], ["S", "T"], vals, None, False, series_looks=[look, None])
-    ax.set_ylim(0, 200)
+    ax.set_ylim(0, ylim)
     fig.canvas.draw()
     apply_stat_bar_values(ax)
-    (label,) = [t for t in ax.texts if t.get_gid() == "bar-value"]
-    assert label.xy[1] > 160  # over the neighbour top, not beside its bar
+    return ax, [t for t in ax.texts if t.get_gid() == "bar-value"]
+
+
+def test_wide_label_is_turned_and_stays_beside_its_own_bar() -> None:
+    _, (label,) = _narrow(200)
+    assert label.get_rotation() == 90
+    assert label.xy[1] < 160  # not lifted over the taller neighbour: turned, it does not meet it
+
+
+def test_wide_label_with_no_room_to_turn_is_level_and_lifted() -> None:
+    _, (label,) = _narrow(190, 14.0)
+    assert label.get_rotation() == 0
+    assert label.xy[1] > 160  # over the neighbour's top, as before
+
+
+def _bars(case: dict) -> list[LabelBar]:
+    out = []
+    for b in case["bars"]:
+        a = b["ask"]
+        out.append(LabelBar(
+            b["lo"], b["hi"], b["base_up"], b["dir"], b["end"], b["out"], b["inner"], b["edge"],
+            a["position"] if a else "outside", a["text_w"] if a else 0.0,
+            a["size"] if a else 0.0, a["turn"] if a else False, a is not None,
+        ))
+    return out
+
+
+@pytest.mark.parametrize("case", FIXTURE["labels"], ids=lambda c: c["name"])
+def test_turn_and_lift_match_the_canvas(case: dict) -> None:
+    got = [
+        None if p is None else {"at": p.at, "side": p.side, "turn": p.turn, "top": p.top}
+        for p in place_labels(_bars(case))
+    ]
+    assert got == case["expect"]
+
+
+def test_a_label_turns_only_when_wider_than_its_bar_or_asked() -> None:
+    assert turns_to_fit(False, 30, 20)
+    assert not turns_to_fit(False, 20, 20)
+    assert turns_to_fit(True, 5, 20)
+
+
+def test_a_stack_to_100_percent_writes_the_shares() -> None:
+    """The export posts the shares themselves (``barPercent``): the label is the plotted value."""
+    import numpy as np
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_categorical import _draw_categorical_bars
+    from quantized.calc.figure_stat_bar_values import apply_stat_bar_values
+
+    fig = Figure(figsize=(4, 3), dpi=100)
+    ax = fig.subplots()
+    vals = np.array([[25.0, 75.0], [100.0 / 3, 200.0 / 3]])  # already percent of each stack
+    look = {"bar_value": "centre"}
+    _draw_categorical_bars(
+        ax, ["A", "B"], ["S", "T"], vals, None, True, series_looks=[look, look]
+    )
+    ax.set_ylim(0, 100)
+    fig.canvas.draw()
+    apply_stat_bar_values(ax)
+    assert [t.get_text() for t in _labels(ax)] == ["25", "33.33", "75", "66.67"]

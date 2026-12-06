@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizeSeriesLooks, seriesLooksWire } from "../../lib/statSeriesLooks";
+import { percentBars } from "../../lib/barMatrix";
 import { resolveStatMarks } from "../../lib/statMarks";
 import { barCaps } from "./statNoteClearCap";
 import { barLegendCorner } from "./statBarLegendPlace";
@@ -25,12 +26,14 @@ const withLook = (look: Record<string, unknown>, extra: Record<string, unknown> 
 /** A canvas that records the text it is asked to write: [text, x, y]. */
 function recorder() {
   const log: [string, number, number][] = [];
+  const turns: string[] = []; // the texts written turned a quarter turn
   let origin: [number, number] = [0, 0];
+  let turned = false;
   const ctx = {
-    save() {}, restore() {}, rotate() {}, translate(x: number, y: number) { origin = [x, y]; },
-    fillText(t: string) { log.push([t, origin[0], origin[1]]); }, fillStyle: "", font: "", textAlign: "", textBaseline: "",
+    save() { turned = false; }, restore() {}, rotate() { turned = true; }, translate(x: number, y: number) { origin = [x, y]; },
+    fillText(t: string) { log.push([t, origin[0], origin[1]]); if (turned) turns.push(t); }, fillStyle: "", font: "", textAlign: "", textBaseline: "",
   } as unknown as CanvasRenderingContext2D;
-  return { ctx, log };
+  return { ctx, log, turns };
 }
 const rect = { x: 50, y: 20, w: 300, h: 200 };
 const run = (d: Bar) => {
@@ -59,14 +62,36 @@ describe("value on a statistics bar", () => {
     expect(log[1]![2]).toBeGreaterThanOrEqual(vy(17)); // down the screen from the whisker's lower end
   });
 
-  it("a label wider than its bar stands over the taller neighbour; means read to 4 figures", () => {
+  it("a label wider than its bar is turned a quarter turn; means read to 4 figures", () => {
     const d = draw(marks({ barValue: "outside", barValueSize: 18 }), { data: { seriesLabels: ["S"], groups: [{ label: "A", series: [cell(113.4333333, 2)] }, { label: "B", series: [cell(160, 2)] }] } });
     const narrow = { x: 50, y: 20, w: 90, h: 200 }; // two slots of 45 px: the 14 pt text is wider than its bar
-    const { ctx, log } = recorder();
+    const { ctx, log, turns } = recorder();
     const vy = (v: number) => narrow.y + narrow.h - (v / 400) * narrow.h;
     drawBarValues(ctx, narrow, { ...d, valueRange: [0, 400] } as Bar, drawMarks(d), [{ cx: 0.25 }, { cx: 0.75 }], vy, vy(0), "#000");
     expect(log.map((l) => l[0])).toEqual(["113.4", "160"]);
-    expect(log[0]![2]).toBeLessThan(vy(160)); // up the screen from the taller bar's top (over its whisker, caption and written value too)
+    expect(turns).toContain("113.4"); // turned, so it stands beside its own bar instead of over the taller one
+    expect(log[0]![2]).toBeGreaterThan(vy(160)); // lower on the screen than the taller bar's top
+  });
+
+  it("a wide label with no room to turn is written level, as it was", () => {
+    const d = draw(marks({ barValue: "outside", barValueSize: 18 }), { data: { seriesLabels: ["S"], groups: [{ label: "A", series: [cell(140.5, 2)] }, { label: "B", series: [cell(10, 2)] }] } });
+    const narrow = { x: 50, y: 20, w: 90, h: 200 };
+    const { ctx, log, turns } = recorder();
+    const vy = (v: number) => narrow.y + narrow.h - (v / 200) * narrow.h; // 43 pt over the first bar: a turned label (57 pt) does not fit, a level one does
+    drawBarValues(ctx, narrow, { ...d, valueRange: [0, 200] } as Bar, drawMarks(d), [{ cx: 0.25 }, { cx: 0.75 }], vy, vy(0), "#000");
+    expect(log.map((l) => l[0])).toEqual(["140.5", "10"]);
+    expect(turns).not.toContain("140.5");
+  });
+
+  it("on a stack to 100 % writes each series' share of its stack, not its raw value", () => {
+    const raw = { seriesLabels: ["S", "T"], groups: [{ label: "A", series: [cell(10, 0), cell(30, 0)] }, { label: "B", series: [cell(5, 0), cell(15, 0)] }] };
+    const d = draw(marks({ barValue: "centre", barValueDigits: undefined }), { stacked: true, data: percentBars(raw), valueRange: [0, 100] });
+    const { ctx, log } = recorder();
+    const vy = (v: number) => rect.y + rect.h - (v / 100) * rect.h;
+    drawBarValues(ctx, rect, d, drawMarks(d), [{ cx: 0.25 }, { cx: 0.75 }], vy, vy(0), "#000");
+    // `marks` styles the series "S" only: its two shares (10 of 40 and 5 of 20 are both 25 %), never the raw 10 and 5
+    expect(log.map((l) => l[0])).toEqual(["25", "25"]);
+    expect(log.map((l) => l[0])).not.toContain("10");
   });
 
   it("is left out when there is no room over the whisker", () => {
