@@ -6,6 +6,84 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-06
+
+This release is mostly about the options of Origin's popups, brought to the plot, the worksheet and the statistics pages, and about how those figures leave the app. Imported Origin pages open with more of what the author set: automatic axis titles, legends, fills and patterns, dash kinds, symbol shapes, masked cells, date columns, text columns, virtual-matrix map pages and box settings. Every kind of plot gains popups (axes, ticks, titles, legends, notes, shapes, colour maps, pies, polar, radar and Smith charts), curves get their own rows, offsets, lists and colour by column, worksheets get column types, dates, complex columns, label rows, one filter, cell formatting and formulas typed into cells, statistics plots obey the axis settings and carry notes, shapes and hand-placed significance brackets, and the exported file is made to draw the same picture as the screen. Interface text is now set in Inter and figures in Arimo. It covers PRs #1445-#1593 since v0.46.0.
+
+**Workspace files.** v0.46.0 reads and writes `.dwk` versions up to 10. This build reads and writes up to version 11: one new step was opened since v0.46.0 and no other. A workspace is written as version 11 only when it uses a feature that needs it: a curve with its own rows, a Category axis with something placed by level, a curve drawn on the second (top) X axis, a saved filter with conditions, a switched-off entry or OR groups, a radar chart, a polar plot in radians, a complex column, cell formatting (fills, fonts, alignment), merged cells, a formula typed into a cell, a graph placed over cells, or a data column that keeps its formula. Any other workspace keeps its old version, byte for byte. v0.46.0 and earlier refuse a version 11 file as unsupported instead of drawing it wrongly. A file that needs none of these still opens in v0.46.0, which silently drops display details it does not know, among them workbook short names and a saved fit's own recalculation mode. This build opens every file v0.46.0 saved.
+
+### Added
+
+**Origin import**
+
+- **Titles, legends and names** (#1445, #1446, #1459, #1462, #1458, #1451)
+  - A layer whose axis title is Origin's automatic one shows the name of its first drawn curve's column, with the unit, instead of a joined list of everything plotted. A legend Origin stores under another object name (copied from another graph) now shows, with its curves named.
+  - A census against Origin's own lists recovered column labels and columns the import used to lose. Imported box, violin and column pages show the author's group names in full and the author's legend, and none of the app's working notes.
+  - A sheet lists its number columns in the author's order, and a project saved before opens with the same numbers on the same curves. Text columns appear in the grid, in Copy and in Export where Origin has them.
+- **Looks of curves and bars** (#1450, #1470, #1477, #1492, #1564, #1574, #1460, #1464)
+  - Every member of a plot group is drawn in its own colour, shape and size, not the group's.
+  - Column, bar and box pages open in the author's fill colours, borders, patterns and opacity. Origin's dash kinds draw at Origin's lengths. Symbols keep Origin's size per shape. A pie opens with its start angle and direction. Column charts of one category touch when Origin draws them touching.
+  - Box pages open with the author's quartile and whisker rule, outliers and mean markers.
+- **More pages open** (#1448, #1449, #1452, #1465, #1531)
+  - Column charts over text categories, violin plots inside a page of several graphs, and map pages that plot a virtual matrix.
+  - A page draws no point for a cell Origin masks (the worksheet keeps every value). A sheet's Date column opens as dates and a Time column as times of day, where the file proves it.
+- **Page export and panels** (#1447, #1453, #1517, #1524, #1528, #1535, #1542, #1544, #1549, #1556, #1575)
+  - "Export figure" of a single Origin page draws it at Origin's sizes: marks, lines and letters keep their size relative to the page, axes stand where Origin's frame stood, titles and legend are fitted. A page with violin plots exports as a page.
+  - Each panel of an imported page has its own axes, curve and legend settings, applied to a row, a column or the whole page; axes of panels can follow each other (straight, or a factor and offset). Arrange panels places each panel, or lays them in a grid with spans and ratios. All panels can be labelled; page background, a frame per panel, and panel legends sized with the panel. One "Panels" window with Row range, Place and Grid tabs replaces three popups.
+  - A panel whose X is a text column names its levels. A busy sign shows while a page opens (#1565).
+
+**Figures and plots**
+
+- **Axes, titles and legends** (#1473, #1479, #1497, #1500, #1502, #1512, #1519, #1525, #1547, #1591)
+  - The axis popup gets Line & ticks and Labels tabs: axis line, tick direction, length and width, opposite side, grid look, tick label look and angle, special ticks. Every axis title and the plot title has its own font, colour, angle and place, and a selected part of it can take its own colour, size, font or underline (also in notes, the plot title and a legend row: #1507, #1558).
+  - A table of breaks per axis with gap, share and own step, and a broken X axis. Probit and Logit axes, thousands, percent and pattern tick formats, Offset reciprocal, a Category axis on X and Y with tick labels from a column, date and time axes on Y, Y2 and further axes.
+  - The second (top) X axis gets its own step, decimals and colour, and curves can be drawn against it.
+  - One popup for the legend's box, text and rows; a second legend with rows of its own (#1493, #1508).
+- **Curves** (#1468, #1485, #1489, #1496, #1501, #1505, #1510, #1511, #1514, #1518, #1521, #1526, #1529, #1538, #1576, #1578)
+  - A curve's Line tab holds connect kinds (spline, monotone, B-spline, steps and more), transparency, dashes and double lines. Fill baselines, 100 % stacks, bars side by side, values on bars with their number format, place and look, a look for drop lines, labels per curve.
+  - Origin's symbol shapes, a symbol's edge, inside (dot, plus, cross, halves) and text looks, and jitter. Vector plots from columns (XYXY and XYAM). An offset and factor per curve, stacked curves, a fill under waterfall and stacked curves.
+  - Rows per curve: from row, to row, every n-th row, with lines joined across left-out rows. Colour, dash and symbol lists, colour and size by column with a fixed range, formatting of one point. Row number as X. A tick hides the rows the filter drops (#1513).
+  - Icon dropdowns for symbol, dash, fill pattern and arrowhead; size and width boxes take a typed number or a pick from common values.
+- **Notes, shapes and reference lines** (#1474, #1488, #1498, #1470)
+  - One popup formats notes, shapes, reference lines and shaded regions. Lines take heads of another shape at both ends, reference lines can stand on the second Y axis, and polyline, polygon, curve and freehand shapes join the drawing tools.
+- **More kinds of plot** (#1475, #1478, #1486, #1491, #1515, #1522, #1527, #1543)
+  - A Colour map popup with 12 palettes, your own colours, colour bar look, and contour kinds, levels, lines and labels; maps from a worksheet range and true-colour pictures.
+  - A Pie popup (slice colours, pull-out, labels). Polar options (direction, zero, spoke step, radius range, grid, curve styles, angles in radians). A radar chart and Smith charts for reflection and impedance data.
+- **Looks of bars and areas** (#1470, #1485): fills, patterns and borders by hand.
+
+**Statistics pages**
+
+- **Axes and drawing** (#1484, #1490, #1509, #1546, #1516, #1563): statistics plots obey the page's axis settings on screen and in the export, with log axes, typed ranges and the same ticks in both. Notes, shapes and the other drawing tools stand over a statistics plot. Significance brackets can be placed by hand between two groups, and letters stand over their bars.
+- **Looks** (#1464, #1476, #1523, #1532, #1534, #1541, #1555): box plots take a quartile and a whisker rule and a look for boxes, marks and points, connect lines and a distribution curve; violin, strip and paired plots get looks of their own; significance marks, the Q-Q statistics box and box percentiles have a look; histograms take fixed bins, heights, a cumulative line and more fitted curves; two-tier labels with group brackets, a CI level, bar width, density margins and a group table.
+
+**Worksheets and projects**
+
+- **Columns and cells** (#1471, #1487, #1520, #1533, #1536, #1545, #1539, #1480)
+  - Mask cells, hide and freeze rows, column widths, formats and comments, Group and Subject designations. Date, time, month and weekday columns, and column types and missing-value codes. Complex number columns that combine and split. Fill, font colour, bold, italic and alignment for cells, columns and rows. Level order for any category, and merged cells.
+  - Label rows under the column names (Long name, Units, F(x), Comments, parameters, Sparkline), shown, hidden and ordered per sheet, and a short name per column and per workbook.
+- **Formulas and filter** (#1530, #1548, #1540): a data column can keep its formula and recalculate; typing `=` in a cell starts a formula (`=A1*2+sum(B1:B10)`, other sheets included) with errors that name their origin. The sheet filter bar and the Data filter window become one saved filter with conditions per column.
+- **Graph in a sheet** (#1560): Insert > Graph into sheet places a graph over a block of cells.
+- **Project notes and reports** (#1472, #1550): notes, a results log and project comments in the Library; Curve fit > Report sheet writes the report as a worksheet that says when its fit is out of date. Dates read the same on screen and in the exported file (#1552).
+
+### Changed
+
+- **Text and fonts** (#1466, #1588, #1590): the default axis text is larger on every plot kind and fitted to the plot's width. The interface uses Inter, bundled, with tabular digits and mono kept for code; figures use one bundled face, Arimo, on screen and in export, in place of DejaVu Sans.
+- **Screen and export draw the same picture** (#1496, #1554, #1581): curves are painted in the order the screen does; six deliberate differences (for example the right Y title direction and weight of axis titles) are made equal.
+- **Popups** (#1575, #1577): every popup with sections has one underlined tab row, and its footer stays in view.
+- **Origin pages and colours** (#1481, #1458): grey and pale curves keep the colour they were given on the light canvas. Origin number columns are listed in the author's order.
+- **Faster start** (#1463, #1495, #1551): less JavaScript is loaded at start.
+
+### Fixed
+
+- **Typing** (#1503): decimals and negative numbers can be typed key by key in every number field (`1.5` no longer becomes `15`).
+- **Export** (#1561, #1562, #1566, #1571, #1573, #1579, #1585)
+  - A symbol on the frame is drawn whole, long titles wrap and exported text stays whole and clear of other text, 3-D, polar and radar text stays clear, Y axes of split and greyed exports are titled as the window does, crossed imported notes get a paper halo, legend swatches align with the canvas, and a colour bar gets its label.
+- **Statistics plots** (#1570, #1580, #1586, #1587, #1592): significance stars and letters clear caps, brackets, frames and legends, the Axis popup shows an imported page's own ranges and titles, values are written on bars (turned when wider than the bar), error bars stay seen on a bar of their own ink in the dark theme.
+- **Plots on screen** (#1553, #1557, #1567, #1582, #1589, #1593)
+  - Long titles wrap and automatic labels keep clear of each other; a multi-panel page opened first draws its dashed curves; notes and titles stay inside small imported panels; Origin date ticks start at the axis start; page labels stand clear of frame edges and axis titles; legend swatches and covered ticks are fixed.
+- **Small windows** (#1584, #1593): a docked tool window no longer squeezes the plot to about 210 px, toasts stay off popups, and "Tile all" with a page open leaves the page room.
+- **Large pages** (#1569): a page with over a million point markers settles in seconds instead of minutes, and its export no longer writes a file nobody can open.
+
 ## [0.46.0] - 2026-12-03
 
 This is the final 0.46.0 release. It also contains everything described in the sections 0.46.0-rc1, 0.46.0-rc2 and 0.46.0-rc3 below, which users of the last stable release (v0.45.0) never saw: the window layout as the default and a welcome screen at start; many more of Origin's fit functions, clustering, wavelets and power analysis; new statistical plots (CDF, marginal, ridgeline, half violin, paired, Pareto, Q-Q and more); a subset range for Curve Fit and every analysis tool, named ranges and per-panel row windows; one popup that edits each axis, curve and legend; a much wider read of Origin `.opju` projects, including fit sessions; and a desktop installer that carries the analysis extras. Two changes alter what an update shows at first start or in old numbers: the window layout is now the default, and kurtosis is the bias-corrected excess kurtosis everywhere.
