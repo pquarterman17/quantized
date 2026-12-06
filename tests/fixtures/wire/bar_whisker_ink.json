@@ -1,0 +1,78 @@
+{
+  "note": "The part of an error whisker on a bar is drawn in the contrast ink of the bar's face when the whisker's ink is nearly the face (contrast under 1.8); null = one stroke, as before.",
+  "min_contrast": 1.8,
+  "cases": [
+    {
+      "name": "white bar on the dark page, light ink",
+      "ink": "#eef0f6",
+      "face": "#ffffff",
+      "alpha": 0.75,
+      "paper": "#0d0d12",
+      "expect": "#000000"
+    },
+    {
+      "name": "white bar on white paper, black ink",
+      "ink": "#000000",
+      "face": "#ffffff",
+      "alpha": 0.75,
+      "paper": "#ffffff",
+      "expect": null
+    },
+    {
+      "name": "black bar on white paper, black ink",
+      "ink": "#000000",
+      "face": "#000000",
+      "alpha": 1.0,
+      "paper": "#ffffff",
+      "expect": "#ffffff"
+    },
+    {
+      "name": "black bar on the dark page, light ink",
+      "ink": "#eef0f6",
+      "face": "#000000",
+      "alpha": 0.75,
+      "paper": "#0d0d12",
+      "expect": null
+    },
+    {
+      "name": "palette yellow on the dark page",
+      "ink": "#eef0f6",
+      "face": "#eba941",
+      "alpha": 0.75,
+      "paper": "#0d0d12",
+      "expect": null
+    },
+    {
+      "name": "palette light gold on the dark page",
+      "ink": "#eef0f6",
+      "face": "#d2bd70",
+      "alpha": 0.75,
+      "paper": "#0d0d12",
+      "expect": null
+    },
+    {
+      "name": "palette violet on white paper",
+      "ink": "#000000",
+      "face": "#a785fc",
+      "alpha": 0.75,
+      "paper": "#ffffff",
+      "expect": null
+    },
+    {
+      "name": "no fill at all",
+      "ink": "#eef0f6",
+      "face": "#ffffff",
+      "alpha": 0.0,
+      "paper": "#0d0d12",
+      "expect": null
+    },
+    {
+      "name": "opaque white bar on the dark page",
+      "ink": "#eef0f6",
+      "face": "#ffffff",
+      "alpha": 1.0,
+      "paper": "#0d0d12",
+      "expect": "#000000"
+    }
+  ]
+}

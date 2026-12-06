@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.figure_bar_geometry import BAR_CLUSTER, bar_geometry
+from quantized.calc.figure_bar_whisker import paint_whiskers_on_bars
 from quantized.calc.figure_bar_look import apply_look, read_look, series_palette
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_fonts import font_family_rc
@@ -111,6 +112,8 @@ def _draw_categorical_bars(
                 label=series[si], **bar_colors(colors, si, palette),
             )
             _apply_look(bars, looks, si)
+            if yerr is not None:
+                paint_whiskers_on_bars(ax, bars, x, bottom + np.nan_to_num(vals[:, si]), yerr)
             bottom = bottom + np.nan_to_num(vals[:, si])
     else:
         width = (geometry[0] if geometry else BAR_CLUSTER) / n_series
@@ -125,6 +128,8 @@ def _draw_categorical_bars(
                 label=series[si], **bar_colors(colors, si, palette),
             )
             _apply_look(bars, looks, si)
+            if yerr is not None:
+                paint_whiskers_on_bars(ax, bars, x + offset, np.nan_to_num(vals[:, si]), yerr)
         if bar_marks:
             overlay_bar_marks(
                 ax, centers, boxes[0][1] / 2, raw_groups or groups, vals, **bar_marks,
