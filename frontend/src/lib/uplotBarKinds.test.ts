@@ -89,6 +89,28 @@ describe("bars side by side", () => {
     expect((a[0] + b[0] + b[2]) / 2 - 1).toBeCloseTo(0, 9); // centred on x = 1
   });
 
+  it("a whisker sits on its own bar: the shift is the bar's offset in its slot", () => {
+    const st: SeriesStyle[] = [{ bars: true, barSide: true }, { bars: true, barSide: true }];
+    const p = payload([0, 0]);
+    const s = series(st, p);
+    const u = fakeU(p);
+    const shift = (i: number) => (s[i] as unknown as { qzSideShift: (u: uPlot) => number }).qzSideShift(u);
+    expect(shift(1)).toBeCloseTo(-0.15, 9);
+    expect(shift(2)).toBeCloseTo(0.15, 9);
+    const alone = series([{ bars: true }, { bars: true }], payload([0, 0]));
+    expect((alone[1] as unknown as { qzSideShift?: unknown }).qzSideShift).toBeUndefined(); // a plain bar has none
+  });
+
+  it("a window that blanks rows (null X) still draws every bar and keeps the slot", () => {
+    const p = { ...payload([0, 0]), data: [[1, 2, 3, 4, null, null], [5, 6, 7, 8, null, null], [4, 3, 2, 1, null, null]] } as unknown as PlotPayload;
+    const s = series([{ bars: true, barSide: true }, { bars: true, barSide: true }], p);
+    const u = fakeU(p);
+    // uPlot reports the index window 3..5 once nulls trail the X: the bars before it must not vanish
+    const r = ((s[1].paths as unknown) as (u: uPlot, s: number, a: number, z: number) => { stroke: FakePath })(u, 1, 3, 5).stroke.rects;
+    expect(r).toHaveLength(4);
+    expect(r[0][2]).toBeCloseTo(0.3, 9); // the slot is the whole column's gap, not a lone index
+  });
+
   it("without the flag the bars keep the shared path", () => {
     const flat = series([{ bars: true }, { bars: true }], payload([0, 0]));
     const side = series([{ bars: true, barSide: true }, { bars: true, barSide: true }], payload([0, 0]));
