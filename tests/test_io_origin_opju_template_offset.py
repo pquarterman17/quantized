@@ -1,4 +1,4 @@
-"""The page template is a 10-byte field at offset 67 from the START of the window name (F-810).
+"""The page template is a 10-byte field at offset 67 from the START of the window name (F-821).
 
 A page header's sparse record carries the name of the template the graph was made from at record
 offset ``67 - len(window name)`` after the name: 54 for a name of 13 characters, 61 for
@@ -120,7 +120,7 @@ def test_realdata_the_five_long_named_box_pages_open(corpus_dir: Path, page: str
 
 def test_a_stat_layer_with_a_second_y_axis_stays_out() -> None:
     """ZPL_16violins titles a right-hand axis ("SiV-GeV-SnV DWF"): its plots on it would draw off
-    the one Y axis the Stat Stage has, so the page is left out under its own reason (F-810)."""
+    the one Y axis the Stat Stage has, so the page is left out under its own reason (F-821)."""
     b = _MAGIC + _page_at_name_start("ZPL_16violins", "ViolinDat")
     fig = {"name": "ZPL_16violins", "curves": [_box("B"), _box("C")], "y2_title": "SiV DWF"}
     (out,) = apply_stat_kinds([fig], b)

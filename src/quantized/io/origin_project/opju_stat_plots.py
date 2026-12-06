@@ -179,7 +179,7 @@ def apply_stat_kinds(
         elif kind is not None and _has_second_y_axis(fig):
             # a layer with a right-hand Y axis puts some plots on it (ZPL_violin's NV plots on the
             # left, the SiV / GeV / SnV ones on the right: a plot's axis is not decoded), and
-            # the Stat Stage has one Y: the right-hand plots would draw off their axis (F-810)
+            # the Stat Stage has one Y: the right-hand plots would draw off their axis (F-821)
             kind, reason = None, STAT_SECOND_Y_AXIS
         elif len({str(c.get("book")) for c in curves}) > 1:
             # curves of several books apply as an XY overlay, not a Stat Stage

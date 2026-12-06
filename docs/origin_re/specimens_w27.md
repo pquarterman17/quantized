@@ -1,10 +1,10 @@
 # Specimens of wave 27 (`origin-decodes2`): page template, histogram layout, bar overlap and width
 
-Evidence for F-810 to F-817, `docs/origin_re/ledger/decodes2_rows.md`. Origin 2026b Student by COM
+Evidence for F-821 to F-828, `docs/origin_re/ledger/decodes2_rows.md`. Origin 2026b Student by COM
 (`Origin.Application`, one owned instance per run, `tools/plot_corpus/origin_session.py`). Specimens live in
 `~/origin_specimens_w27` and are never committed. Records are compared unpacked (`opju_unpack_diff.objects`).
 
-## 1. Page template offset (F-810)
+## 1. Page template offset (F-821)
 
 `hist_layout_judge_w27.template`: the 10 bytes at `67 - len(name)` of the record after the page name. Of 3,113
 public pages 3,108 put the `2c 01 46 00 00 64` size block 10 bytes after the field's start.

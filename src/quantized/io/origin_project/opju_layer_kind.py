@@ -71,7 +71,7 @@ MARKER_ENCODING_NOT_DECODED = "marker_encoding_not_decoded"
 MARKER_SCALE_NOT_DECODED = "marker_scale_not_decoded"
 COORDINATES = "coordinates"  # "polar": the frontend opens the polar view
 _ENCODED_BY = {"bubble": "sizeBy", "color_mapped": "colorBy"}
-# The template name is a 10-byte field at offset 67 from the START of the window name (F-810: 3,108
+# The template name is a 10-byte field at offset 67 from the START of the window name (F-821: 3,108
 # of 3,113 corpus pages), i.e. at 67 - len(name) in the record that follows the name: 61 for a
 # six-character name, 54 for a thirteen-character one. ``_SCAN`` is the tolerance around that
 # (6 before, 19 after, as the old fixed (55, 80) was around 61).
