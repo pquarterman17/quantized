@@ -149,4 +149,4 @@ sheet signal's `y_is_x_column` / `x_token_differs` checks and the sheet-has-no-X
 (`sheet_x_not_found`) answer for an XY curve; a histogram skips the first two (`X_FREE`), a box
 skips `sheet_x_not_found`. Degree of impact Graph4A / 10 / 10A sheets hold no X designation at all
 because their plots need none. The 9 `FitLine` pages that read `x_token_differs` were a misfire on
-LZ4-packed bytes (F-803); the gate now reads their unpacked record and they open (F-806).
+LZ4-packed bytes (F-803); the gate now reads their unpacked record and they open (F-811).

@@ -262,7 +262,7 @@ def newly_proven_reason(
     subject to this check.
 
     A token inside an LZ4 ``_SEPD`` attachment (an embedded ``FitLine`` page) is judged on its
-    unpacked record (``opju_packed_token``, F-806): the raw span there is compressed bytes.
+    unpacked record (``opju_packed_token``, F-811): the raw span there is compressed bytes.
     """
     views = unpacked_views(b, cid, token_span, layer_span)
     if not views:  # not packed, or no token of the column in the block: the raw bytes stand

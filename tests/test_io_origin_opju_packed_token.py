@@ -1,4 +1,4 @@
-"""A curve token inside an LZ4 ``_SEPD`` attachment is judged on its unpacked record (ledger F-806).
+"""A curve token inside an LZ4 ``_SEPD`` attachment is judged on its unpacked record (ledger F-811).
 
 The raw search for a token's stored X reads compressed bytes and the host's bytes after the block
 (the token's record runs to the next token it finds, past the block): the 9 ``FitLine`` pages of
@@ -69,7 +69,7 @@ def test_views_name_only_tokens_of_the_column_and_none_outside_a_block() -> None
 
 
 _PUBLIC = "public"
-# project, FitLine pages that read x_token_differs before F-806 (F-803), figures counted per name
+# project, FitLine pages that read x_token_differs before F-811 (F-803), figures counted per name
 _NINE = (
     ("MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju", ("FitLine64",)),
     ("everton-grs_IEEE-Dosimetry-Strategies-for-Non-Autonomous-UV-C-Robots/ManuscriptImages/"

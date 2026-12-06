@@ -1,4 +1,4 @@
-"""A curve token in an LZ4-packed ``_SEPD`` attachment, read from the unpacked bytes (F-806).
+"""A curve token in an LZ4-packed ``_SEPD`` attachment, read from the unpacked bytes (F-811).
 
 An embedded graph (the ``FitLine`` / ``Residual`` page of a fit report) is stored as one LZ4
 attachment (``opju_lz4_objects``, F-583). The curve-token search over the raw file meets such a

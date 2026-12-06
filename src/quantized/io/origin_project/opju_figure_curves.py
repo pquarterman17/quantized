@@ -364,7 +364,7 @@ def extract_curves_by_id(
             continue
         book, y_col = info
         partner = table.x_partner.get(cid)
-        rb, rp = token_at(b, m, cid)  # the record's own X id: unpacked where LZ4-packed (F-806)
+        rb, rp = token_at(b, m, cid)  # the record's own X id: unpacked where LZ4-packed (F-811)
         # the token's own X (record offset 35) outranks the Y's designated X
         partner, x_reason = token_x(b, m.start() + 3, book, partner, table.ids)
         recorded_x = token_x_id(rb, rp + 3)  # the record's own X id, if written
