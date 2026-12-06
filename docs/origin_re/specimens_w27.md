@@ -34,4 +34,4 @@ Graph21 Offset 1; Graph16 with Overlap 100 overlays, -100 spreads, Gap 50 narrow
 ## 4. Column chart Overlap and Width (`overlap_layout_w27.py column`)
 
 Three series over eight categories; head record vs the control: Overlap k writes i32 `-500 * k` at 278; Width 2 / 100
-write 2 / 100 at 398 and clear bit `0x28` of 491; ScalingFactor 0.8 writes a float at 418; Gap as F-788.
+write 2 / 100 at 398 and clear bit `0x28` of 491; ScalingFactor 0.8 writes a float at 418; Gap as F-795.

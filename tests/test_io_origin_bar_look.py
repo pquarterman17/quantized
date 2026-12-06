@@ -152,7 +152,7 @@ def test_realdata_the_tilapia_columns_are_white_light_grey_and_grey_with_black_b
 
 
 def test_the_cluster_width_is_100_minus_the_gap_from_the_u16_at_282() -> None:
-    # ``set %C -vg <gap>`` on a column plot of Origin 2026b stores (100 - gap) * 50 there (F-788;
+    # ``set %C -vg <gap>`` on a column plot of Origin 2026b stores (100 - gap) * 50 there (F-795;
     # specimens gap 0, 10, 20, 50, 80 read back 5000, 4500, 4000, 2500, 1000)
     got = {g: bar_fields(_bar(w282=(100 - g) * 50)).get("barCluster") for g in (0, 10, 20, 50, 80)}
     assert got == {0: 100.0, 10: 90.0, 20: 80.0, 50: 50.0, 80: 20.0}

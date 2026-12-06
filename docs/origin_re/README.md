@@ -67,7 +67,7 @@ that guards it.
   image, DIST corpus distribution, NEG negative control, 3P paired file.
   Section 2.10's rows (plot kinds and Stat pages) live in
   [ledger/plot_kind_rows.md](ledger/plot_kind_rows.md); the bar-spacing,
-  scale-code and date-format rows F-788 on are in
+  scale-code and date-format rows F-789 to F-795 are in
   [ledger/column_scale_date_rows.md](ledger/column_scale_date_rows.md); the page-template offset, histogram layout and bar overlap rows F-810 on are in
   [ledger/decodes2_rows.md](ledger/decodes2_rows.md); IDs are unique
   across the index and `ledger/`.

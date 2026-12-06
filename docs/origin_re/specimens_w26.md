@@ -1,6 +1,6 @@
 # Specimens of wave 26 (`origin-decodes`): bar gap, scale codes, date patterns
 
-Evidence for F-788 to F-794, `docs/origin_re/ledger/column_scale_date_rows.md`. Origin 2026b Student by COM
+Evidence for F-789 to F-795, `docs/origin_re/ledger/column_scale_date_rows.md`. Origin 2026b Student by COM
 (`Origin.Application`, one owned instance per run, `tools/plot_corpus/origin_session.py`). Specimens live in
 `~/origin_specimens_w26` and are never committed. Every comparison unpacks the records first
 (`tools/plot_corpus/opju_unpack_diff.py`: every `80 <clen>` object through `opju_blocks.rle_expand`).

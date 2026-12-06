@@ -231,7 +231,7 @@ def col_header(
     (``opj_datasets._row_range``); the field is simply correct now.
     """
     p = bytearray(_COL_147)
-    if real:  # a Date / Time column: bare float64 cells, 8 bytes a row, as Origin writes (F-788)
+    if real:  # a Date / Time column: bare float64 cells, 8 bytes a row, as Origin writes (F-793)
         p[0x16] &= 0xDF  # not Text-capable
         p[0x17] &= 0xF0  # value kind 0: real (the template's is 1, Text & Numeric)
         p[0x3D] = 8
@@ -316,7 +316,7 @@ def prop_block(
       including this column's own X, so a second X column (``X,Y,X,Y``)
       opens group 2 and its Y columns carry 2 with @35 = THAT X's serial;
     * @0x11 designation code, @0x12 short name;
-    * ``fmt`` 2 (Time) or 3 (Date), with ``pattern`` the display pattern (F-571, F-788): @30 the
+    * ``fmt`` 2 (Time) or 3 (Date), with ``pattern`` the display pattern (F-571, F-793): @30 the
       format, @31 the pattern (Origin's subformat - 1), and what Origin itself writes next to
       them for a column that is not Text & Numeric: @37 bit 0x20 and @38 bit 0 CLEAR (the
       corpus' ``DateTimeColumns.opj``, 4 Origin-written Time / Date / Month / Day columns, and

@@ -6,11 +6,11 @@ for a value column; ``io/origin_dates.py``). Origin stores a Date as a day numbe
 00:00 is 2440587.0) and a Time as a fraction of a day, so the writer converts them back: the
 numbers Origin expects, exactly what ``origin_dates`` reads (the round trip is tested).
 
-The column's FORMAT is written as Origin writes it (``writer_blocks.prop_block``, ledger F-788):
+The column's FORMAT is written as Origin writes it (``writer_blocks.prop_block``, ledger F-793):
 offset 30 the format (3 Date, 2 Time), offset 31 the display pattern, and the two Text & Numeric
 bits next to them cleared. The nibble alone left them set and the cells read ``--`` (F-783's
 reverted attempt); Origin 2026b opens the file with the columns as dates (``date_format_oracle``
-read-back, F-788). ``dated_columns`` names the columns so the export route can say it.
+read-back, F-793). ``dated_columns`` names the columns so the export route can say it.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ __all__ = ["column_formats", "dated_columns", "origin_numbers"]
 
 _EPOCH_DAY = 2440587.0
 _DATE, _TIME = 3, 2  # the column Format of the property block (low nibble of offset 30, F-571)
-# Origin's display pattern - 1 (F-788): date "M/d/yyyy" (sub 1), "M/d/yyyy HH:mm:ss" (sub 11);
+# Origin's display pattern - 1 (F-792): date "M/d/yyyy" (sub 1), "M/d/yyyy HH:mm:ss" (sub 11);
 # time "HH:mm:ss" (sub 3)
 _DATE_PLAIN, _DATE_STAMP, _TIME_SECONDS = 0, 10, 2
 
