@@ -37,7 +37,6 @@ from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
-    "BUNDLED_ALIASES",
     "FONT_ALIASES",
     "FontResolution",
     "SIZE_KEYS",
@@ -49,13 +48,10 @@ __all__ = [
     "validate_typography",
 ]
 
-# The families that ALWAYS draw as the bundled figure face, even on a host that
-# has the real one installed: Arial, Helvetica and their kin are what a journal
-# preset asks for, and Arimo has Arial's metrics, so the export is the same on
-# every machine (and the same design the plot canvas draws). Keys are lower-case.
-BUNDLED_ALIASES = frozenset({"arial", "helvetica", "helvetica neue", BUNDLED_FAMILY.casefold()})
-
-# Metric-compatible substitutes, in preference order. Keys are lower-case.
+# Metric-compatible substitutes, in preference order. Keys are lower-case. A preset that
+# NAMES Arial or Helvetica (Nature, APS, ...) draws in the real font when the host has it
+# (a journal's preflight reads the embedded font name) and in the bundled Arimo, which has
+# Arial's metrics, when it does not: the layout is the same either way.
 FONT_ALIASES: Mapping[str, tuple[str, ...]] = {
     "arial": (BUNDLED_FAMILY, "Liberation Sans"),
     "helvetica": (BUNDLED_FAMILY, "Liberation Sans", "Nimbus Sans", "TeX Gyre Heros"),
@@ -91,8 +87,7 @@ class FontResolution:
     ``status``: ``"installed"`` (the requested family itself),
     ``"substituted"`` (a metric-compatible alias stands in) or
     ``"fallback"`` (nothing usable -- matplotlib's bundled DejaVu). Arial and
-    Helvetica resolve to the bundled Arimo as ``"installed"`` (it is the face
-    those presets are drawn in; nothing to warn about)."""
+    Helvetica resolve to the real font when installed, else to the bundled Arimo."""
 
     requested: str
     family: str
@@ -107,8 +102,6 @@ def resolve_font(
     (``"serif"``/``"sans-serif"``) picks the DejaVu fallback."""
     have = {f.casefold(): f for f in (available or installed_font_families())}
     key = name.strip().casefold()
-    if key in BUNDLED_ALIASES and BUNDLED_FAMILY.casefold() in have:
-        return FontResolution(name, have[BUNDLED_FAMILY.casefold()], "installed")
     if key in have:
         return FontResolution(name, have[key], "installed")
     for alias in FONT_ALIASES.get(key, ()):

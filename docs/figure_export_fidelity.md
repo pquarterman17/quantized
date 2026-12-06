@@ -51,9 +51,10 @@ Tests: `tests/test_export_linear_autoscale.py` (with its canvas half
   `frontend/src/lib/figureFont.ts`) and the first paint waits for it; matplotlib
   gets four static TTFs shipped in `src/quantized/fonts` (sources and licence beside
   them), registered by `calc/figure_bundled_fonts.py` before the first render. The
-  default preset is Arimo, and Arial / Helvetica (the journal presets) always draw
-  as Arimo even where the real font is installed, so an export is the same on
-  every machine. DejaVu stays as the per-glyph fallback for symbols Arimo lacks. A
+  default preset (no named font) is Arimo always, so screen and export match. A preset that names
+  Arial or Helvetica (Nature, APS, presentation, poster, web) embeds the real font when the host has
+  it, because a journal's preflight reads the embedded font name, and falls back to Arimo, which has
+  Arial's metrics, when it does not: the layout is the same either way. DejaVu stays as the per-glyph fallback for symbols Arimo lacks. A
   figure saved without a chosen font now draws in Arimo (no freeze of the old
   DejaVu look); one with an explicitly chosen font keeps it. The Times presets keep
   Times New Roman (Tinos is not bundled). Title weight: screen and export are both
