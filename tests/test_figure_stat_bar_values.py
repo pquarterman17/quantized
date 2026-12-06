@@ -117,10 +117,9 @@ def test_wide_label_is_turned_and_stays_beside_its_own_bar() -> None:
     assert label.xy[1] < 160  # not lifted over the taller neighbour: turned, it does not meet it
 
 
-def test_wide_label_with_no_room_to_turn_is_level_and_lifted() -> None:
+def test_wide_label_with_no_room_to_turn_is_written_inside_the_end_still_turned() -> None:
     _, (label,) = _narrow(190, 14.0)
-    assert label.get_rotation() == 0
-    assert label.xy[1] > 160  # over the neighbour's top, as before
+    assert label.get_rotation() == 90  # one orientation: never written level instead
 
 
 def _bars(case: dict) -> list[LabelBar]:
@@ -130,7 +129,7 @@ def _bars(case: dict) -> list[LabelBar]:
         out.append(LabelBar(
             b["lo"], b["hi"], b["base_up"], b["dir"], b["end"], b["out"], b["inner"], b["edge"],
             a["position"] if a else "outside", a["text_w"] if a else 0.0,
-            a["size"] if a else 0.0, a["turn"] if a else False, a is not None,
+            a["size"] if a else 0.0, a["turn"] if a else False, a is not None, b["series"],
         ))
     return out
 

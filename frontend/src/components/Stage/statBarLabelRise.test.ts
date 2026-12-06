@@ -72,4 +72,14 @@ describe("a written value that is turned or lifted over a taller bar", () => {
     expect(Math.max(...boxes.map((b) => b.y1))).toBeGreaterThan(0.6); // taller than the one line the legend used to allow for
     expect(barLegendCorner(two)).not.toBe("upper right");
   });
+
+  it("counts a value the reference plot has no room for, so the legend keeps off it", () => {
+    const tall = {
+      mode: "bar", stacked: false, valueLabel: "v", groupLabel: "g", showN: false, showLegend: true, valueRange: [0, 3200],
+      data: { seriesLabels: ["S", "T"], groups: Array.from({ length: 10 }, (_, i) => ({ label: `g${i}`, series: [cell(i === 9 ? 2900 : 500), cell(300)] })) },
+      marks: marks({ barValue: "outside", barValueSize: 12 }),
+    } as unknown as Bar;
+    expect(labelRise(tall, [0, 3200]).boxes.some((b) => b.x0 > 0.85 && b.y1 > 0.95)).toBe(true);
+    expect(barLegendCorner(tall)).not.toBe("upper right");
+  });
 });

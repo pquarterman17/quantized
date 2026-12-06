@@ -17,8 +17,9 @@ the bar's value axis, outward (the direction of the bar's value) positive:
   between
   that and the plot's edge it is left out;
 * a label wider than its bar is turned a quarter turn before anything is lifted (a turned label is
-  as wide as its font size); when the turned one finds no room the level one is tried
-  (``place_labels``; the twin is ``lib/statBarValueLift.ts``).
+  as wide as its font size); one orientation per series (any label of a series turns: all do); a
+  turned label with no room beyond the end is written inside it (``place_labels``; the twin is
+  ``lib/statBarValueLift.ts``).
 
 Pure layer.
 """
@@ -27,7 +28,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -52,6 +53,7 @@ __all__ = [
     "apply_stat_bar_values_all",
     "lift_over",
     "place_labels",
+    "settle_series_turn",
     "turns_to_fit",
     "stat_value_text",
     "place_stat_label",
@@ -155,6 +157,7 @@ class LabelBar:
     size: float = 0.0
     turn: bool = False
     asks: bool = False
+    series: int = 0
 
 
 @dataclass(frozen=True)
@@ -177,18 +180,28 @@ def turns_to_fit(turn: bool, text_w: float, width: float) -> bool:
 
 def _first(b: LabelBar) -> tuple[float, int, bool, float, float] | None:
     width = b.hi - b.lo
-    wanted = turns_to_fit(b.turn, b.text_w, width)
-    for turn in dict.fromkeys((wanted, b.turn)):
-        along, across = (b.text_w, b.size) if turn else (b.size, b.text_w)
-        place = place_stat_label(b.position, b.end, b.out, b.inner, b.edge, width, along, across)
-        if place is not None:
-            return place[0], place[1], turn, along, across
-    return None
+    turn = turns_to_fit(b.turn, b.text_w, width)
+    along, across = (b.text_w, b.size) if turn else (b.size, b.text_w)
+    place = place_stat_label(b.position, b.end, b.out, b.inner, b.edge, width, along, across)
+    if place is None and turn and b.position == "outside":
+        place = place_stat_label(
+            "inside", b.end, b.out, b.inner, b.edge, math.inf, along, across
+        )
+    return None if place is None else (place[0], place[1], turn, along, across)
 
 
-def place_labels(bars: Sequence[LabelBar]) -> list[PlacedLabel | None]:
+def settle_series_turn(bars: Sequence[LabelBar]) -> list[LabelBar]:
+    """Every label of a series turns when any label of it must: one orientation per series."""
+    turned = {b.series for b in bars if b.asks and turns_to_fit(b.turn, b.text_w, b.hi - b.lo)}
+    return [
+        replace(b, turn=True) if b.asks and b.series in turned and not b.turn else b for b in bars
+    ]
+
+
+def place_labels(all_bars: Sequence[LabelBar]) -> list[PlacedLabel | None]:
     """Every bar's label (``None``: none asked, or left out): turned to fit its bar, then lifted
     over the taller neighbour it would meet. The mirror of ``placeLabels``."""
+    bars = settle_series_turn(all_bars)
     first: list[PlacedLabel | None] = []
     for b in bars:
         f = _first(b) if b.asks else None
@@ -234,6 +247,7 @@ def apply_stat_bar_values(ax: Any) -> None:
     caption_pt = 2.0 + FontProperties(size="x-small").get_size_in_points()
     trans = ax.transData
     floor_px = float(area.y0)
+    series_of: dict[int, int] = {}  # a series' bars share its look object
     bars: list[LabelBar] = []
     geo: list[tuple[StatBarRecord, str, float, float, int]] = []  # record, text, base_px, x_px, dir
     for r in records:
@@ -264,6 +278,7 @@ def apply_stat_bar_values(ax: Any) -> None:
             (area.y1 - base_px) * k if direction > 0 else (base_px - area.y0) * k,
             look.position if look else "outside", CHAR_EM * look.size * len(text) if look else 0.0,
             look.size if look else 0.0, bool(look and look.turn), look is not None,
+            series_of.setdefault(id(look), len(series_of)),
         ))
         geo.append((r, text, base_px, x_px, direction))
     for p, (r, text, base_px, x_px, direction) in zip(place_labels(bars), geo, strict=True):

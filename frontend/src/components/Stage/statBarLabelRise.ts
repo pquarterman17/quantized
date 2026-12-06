@@ -45,10 +45,12 @@ export function labelRise(d: Bar, domain?: readonly [number, number]): LabelRise
   const [lo, hi] = domain ?? barDomain(d, m);
   const span = hi - lo;
   if (!(span > 0)) return NONE;
+  // no ceiling: a value the reference plot has no room for (it is judged on a shorter axis than most plots have) is still counted, where it would stand
   const rect = { x: 0, y: 0, w: REFERENCE_WIDTH_PX, h: LABEL_REFERENCE_AXIS_PT * PX };
+  const open = { ...rect, y: -1e5, h: rect.h + 1e5 }; // the same floor, with no ceiling over it
   const vy = (v: number) => rect.y + rect.h - ((v - lo) / span) * rect.h;
   const slots = categorySlots(n);
-  const { bars, writes } = labelBarsOf(rect, d, m, specs, slots, vy, vy(0));
+  const { bars, writes } = labelBarsOf(open, d, m, specs, slots, vy, vy(0));
   const toValue = (pt: number) => lo + (pt / LABEL_REFERENCE_AXIS_PT) * span;
   const marks = placeLabels(bars).flatMap((p, i) => {
     const w = writes[i];

@@ -4,8 +4,9 @@
 // `tests/fixtures/wire/stat_bar_values.json` ("labels"). Lengths are points; `up` runs from the plot's floor, `across` from its left edge.
 //
 //  * A label wider than its bar is TURNED a quarter turn (Origin does), before anything is lifted: a turned label is `size` wide, so it
-//    needs far less room over the bar beside it. A label the user turned stays turned. When the turned label has no room beyond the bar's
-//    end, the level one is tried instead (a label is never left out for being turned).
+//    needs far less room over the bar beside it. A label the user turned stays turned. One ORIENTATION PER SERIES: when any label of a
+//    series turns, every label of that series turns (`settleSeriesTurn`), so the bars of one series never read in mixed directions.
+//    A turned label with no room beyond the bar's end is written inside the bar's end instead (still turned; a bar thinner than the text's height still shows it), else left out.
 //  * A label that stands beyond the end and still meets a taller neighbour (its bar, whisker, "n=" caption or written value) is lifted
 //    over it by `GAP_PT`; with no room left over the neighbour it is left out.
 import { placeStatLabel, liftOver, type Neighbour } from "./statBarValueRule";
@@ -20,6 +21,8 @@ export interface LabelAsk {
 
 /** One bar: where it stands across, where it starts over the floor, and how far it reaches (see `BarReach`). `ask` is null when it writes nothing. */
 export interface LabelBar {
+  /** The series the bar belongs to (default 0): its labels share one orientation. */
+  series?: number;
   lo: number;
   hi: number;
   baseUp: number;
@@ -46,19 +49,26 @@ const extent = (a: LabelAsk, turn: boolean) => (turn ? { along: a.textW, across:
 /** The turn a label takes against a bar `width` wide: the user's, or a quarter turn when level it would be wider than the bar. */
 export const turnsToFit = (turn: boolean, textW: number, width: number): boolean => turn || textW > width;
 
-/** `[place, turn]` of one label before any lift: turned to fit its bar when it is wider than it, level when the turned one finds no room. */
+/** The place of one label before any lift: turned to fit its bar when wider than it (or when its series turns), inside the bar's end when the turned one has no room beyond it. */
 function first(b: LabelBar, a: LabelAsk): { at: number; side: -1 | 0 | 1; turn: boolean; along: number; across: number } | null {
   const width = b.hi - b.lo;
-  for (const turn of new Set([turnsToFit(a.turn, a.textW, width), a.turn])) {
-    const { along, across } = extent(a, turn);
-    const p = placeStatLabel(a.position, { end: b.end, out: b.out, inner: b.inner, edge: b.edge, width }, along, across);
-    if (p) return { ...p, turn, along, across };
-  }
-  return null;
+  const turn = turnsToFit(a.turn, a.textW, width);
+  const { along, across } = extent(a, turn);
+  const reach = { end: b.end, out: b.out, inner: b.inner, edge: b.edge, width };
+  const p = placeStatLabel(a.position, reach, along, across) ?? (turn && a.position === "outside" ? placeStatLabel("inside", { ...reach, width: Infinity }, along, across) : null);
+  return p ? { ...p, turn, along, across } : null;
+}
+
+/** `bars` with every label of a series turned when any label of it must turn (wider than its bar): one orientation per series. */
+export function settleSeriesTurn(bars: readonly LabelBar[]): LabelBar[] {
+  const turned = new Set<number>();
+  for (const b of bars) if (b.ask && turnsToFit(b.ask.turn, b.ask.textW, b.hi - b.lo)) turned.add(b.series ?? 0);
+  return bars.map((b) => (b.ask && turned.has(b.series ?? 0) && !b.ask.turn ? { ...b, ask: { ...b.ask, turn: true } } : b));
 }
 
 /** Every bar's label (null: none asked, or left out), in the bars' order. */
-export function placeLabels(bars: readonly LabelBar[]): (PlacedLabel | null)[] {
+export function placeLabels(all: readonly LabelBar[]): (PlacedLabel | null)[] {
+  const bars = settleSeriesTurn(all);
   const out: (PlacedLabel | null)[] = bars.map((b) => {
     const p = b.ask ? first(b, b.ask) : null;
     if (!p) return null;

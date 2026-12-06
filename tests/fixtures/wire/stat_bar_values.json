@@ -1,5 +1,5 @@
 {
- "_doc": "Shared by tests/test_figure_stat_bar_values.py and frontend/src/lib/statBarValueRule.test.ts: where the value on a bar of a statistics bar chart goes. Points from the bar's base, outward positive; end = the bar's value, out = the highest of whisker and n caption, inner = the whisker's lower end (end when none), edge = the plot's edge, width = the bar's width. text: what a statistics bar writes (4 significant figures unless a format or decimals were chosen). lift: the bottom of a label spanning lo..hi raised over every neighbour {lo,hi,top} it meets (+3 pt). labels: the turn, place and lift of every bar's label (lib/statBarValueLift placeLabels / place_labels): bars in points across (lo, hi) and up from the floor (base_up), ask = null when the bar writes nothing; a label wider than its bar is turned, one that finds no room turned is tried level, a level label over a taller neighbour is lifted, expect = per bar null or {at, side, turn, top}.",
+ "_doc": "Shared by tests/test_figure_stat_bar_values.py and frontend/src/lib/statBarValueRule.test.ts: where the value on a bar of a statistics bar chart goes. Points from the bar's base, outward positive; end = the bar's value, out = the highest of whisker and n caption, inner = the whisker's lower end (end when none), edge = the plot's edge, width = the bar's width. text: what a statistics bar writes (4 significant figures unless a format or decimals were chosen). lift: the bottom of a label spanning lo..hi raised over every neighbour {lo,hi,top} it meets (+3 pt). labels: the turn, place and lift of every bar's label (lib/statBarValueLift placeLabels / place_labels): bars in points across (lo, hi) and up from the floor (base_up), ask = null when the bar writes nothing; a label wider than its bar is turned and so is every label of its series (one orientation per series), a turned label with no room beyond the end is written inside it, a turned label that meets a taller neighbour is lifted, expect = per bar null or {at, side, turn, top}.",
  "place": [
   {
    "position": "outside",
@@ -300,6 +300,7 @@
    "name": "a label wider than its bar is turned a quarter turn",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 20,
      "base_up": 0,
@@ -329,6 +330,7 @@
    "name": "a label that fits its bar stays level",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 40,
      "base_up": 0,
@@ -355,9 +357,10 @@
    ]
   },
   {
-   "name": "a turned label with no room beyond the end is written level",
+   "name": "a turned label with no room beyond the end is written inside the end, still turned",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 20,
      "base_up": 0,
@@ -376,10 +379,10 @@
    ],
    "expect": [
     {
-     "at": 43.0,
-     "side": 1,
-     "turn": false,
-     "top": 52.0
+     "at": 37.0,
+     "side": -1,
+     "turn": true,
+     "top": 40
     }
    ]
   },
@@ -387,6 +390,7 @@
    "name": "a user-turned label stays turned",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 40,
      "base_up": 0,
@@ -413,79 +417,27 @@
    ]
   },
   {
-   "name": "a wide level label is lifted over the taller neighbour it meets",
+   "name": "a turned label with no room beyond or inside the end is left out",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 20,
      "base_up": 0,
      "dir": 1,
      "end": 40,
      "out": 40,
-     "inner": 40,
-     "edge": 72,
+     "inner": 25,
+     "edge": 60,
      "ask": {
       "position": "outside",
       "text_w": 30,
       "size": 9,
       "turn": false
      }
-    },
-    {
-     "lo": 22,
-     "hi": 42,
-     "base_up": 0,
-     "dir": 1,
-     "end": 60,
-     "out": 60,
-     "inner": 60,
-     "edge": 200,
-     "ask": null
     }
    ],
    "expect": [
-    {
-     "at": 63.0,
-     "side": 1,
-     "turn": false,
-     "top": 72.0
-    },
-    null
-   ]
-  },
-  {
-   "name": "no room left over the neighbour: left out",
-   "bars": [
-    {
-     "lo": 0,
-     "hi": 20,
-     "base_up": 0,
-     "dir": 1,
-     "end": 40,
-     "out": 40,
-     "inner": 40,
-     "edge": 70,
-     "ask": {
-      "position": "outside",
-      "text_w": 30,
-      "size": 9,
-      "turn": false
-     }
-    },
-    {
-     "lo": 22,
-     "hi": 42,
-     "base_up": 0,
-     "dir": 1,
-     "end": 60,
-     "out": 60,
-     "inner": 60,
-     "edge": 200,
-     "ask": null
-    }
-   ],
-   "expect": [
-    null,
     null
    ]
   },
@@ -493,6 +445,7 @@
    "name": "a turned label is lifted over a neighbour when its narrow span meets it",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 20,
      "base_up": 0,
@@ -509,6 +462,7 @@
      }
     },
     {
+     "series": 0,
      "lo": 20.5,
      "hi": 40.5,
      "base_up": 0,
@@ -534,6 +488,7 @@
    "name": "a turned label narrower than the gap beside it stays down",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 20,
      "base_up": 0,
@@ -550,6 +505,7 @@
      }
     },
     {
+     "series": 0,
      "lo": 30,
      "hi": 50,
      "base_up": 0,
@@ -575,6 +531,7 @@
    "name": "inside: a turned label fits under the whisker",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 20,
      "base_up": 0,
@@ -604,6 +561,7 @@
    "name": "a negative bar's label is turned but never lifted",
    "bars": [
     {
+     "series": 0,
      "lo": 0,
      "hi": 20,
      "base_up": 0,
@@ -620,6 +578,7 @@
      }
     },
     {
+     "series": 0,
      "lo": 22,
      "hi": 42,
      "base_up": 0,
@@ -639,6 +598,82 @@
      "top": 40
     },
     null
+   ]
+  },
+  {
+   "name": "one orientation per series: a short label turns with the long one, another series stays level",
+   "bars": [
+    {
+     "series": 0,
+     "lo": 0,
+     "hi": 20,
+     "base_up": 0,
+     "dir": 1,
+     "end": 40,
+     "out": 40,
+     "inner": 40,
+     "edge": 200,
+     "ask": {
+      "position": "outside",
+      "text_w": 30,
+      "size": 9,
+      "turn": false
+     }
+    },
+    {
+     "series": 0,
+     "lo": 30,
+     "hi": 50,
+     "base_up": 0,
+     "dir": 1,
+     "end": 40,
+     "out": 40,
+     "inner": 40,
+     "edge": 200,
+     "ask": {
+      "position": "outside",
+      "text_w": 10,
+      "size": 9,
+      "turn": false
+     }
+    },
+    {
+     "series": 1,
+     "lo": 60,
+     "hi": 100,
+     "base_up": 0,
+     "dir": 1,
+     "end": 40,
+     "out": 40,
+     "inner": 40,
+     "edge": 200,
+     "ask": {
+      "position": "outside",
+      "text_w": 10,
+      "size": 9,
+      "turn": false
+     }
+    }
+   ],
+   "expect": [
+    {
+     "at": 43.0,
+     "side": 1,
+     "turn": true,
+     "top": 73.0
+    },
+    {
+     "at": 43.0,
+     "side": 1,
+     "turn": true,
+     "top": 53.0
+    },
+    {
+     "at": 43.0,
+     "side": 1,
+     "turn": false,
+     "top": 52.0
+    }
    ]
   }
  ]

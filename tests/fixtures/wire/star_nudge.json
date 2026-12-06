@@ -173,6 +173,29 @@
    "cap_half": 5,
    "gap": 3,
    "expect": 5
+  },
+  {
+   "name": "a centred star whose caps and arms are clear stays exactly centred",
+   "cx": 30.5,
+   "anchor": "tc",
+   "y": 97,
+   "size": 10,
+   "width": 18,
+   "arms": [
+    {
+     "x": 0,
+     "y": 60,
+     "bar": 100
+    },
+    {
+     "x": 61,
+     "y": 60,
+     "bar": 100
+    }
+   ],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 30.5
   }
  ]
 }

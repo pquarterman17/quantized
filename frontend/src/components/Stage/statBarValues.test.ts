@@ -73,14 +73,14 @@ describe("value on a statistics bar", () => {
     expect(log[0]![2]).toBeGreaterThan(vy(160)); // lower on the screen than the taller bar's top
   });
 
-  it("a wide label with no room to turn is written level, as it was", () => {
+  it("a wide label with no room to turn beyond the end is written inside it, still turned", () => {
     const d = draw(marks({ barValue: "outside", barValueSize: 18 }), { data: { seriesLabels: ["S"], groups: [{ label: "A", series: [cell(140.5, 2)] }, { label: "B", series: [cell(10, 2)] }] } });
     const narrow = { x: 50, y: 20, w: 90, h: 200 };
     const { ctx, log, turns } = recorder();
     const vy = (v: number) => narrow.y + narrow.h - (v / 200) * narrow.h; // 43 pt over the first bar: a turned label (57 pt) does not fit, a level one does
     drawBarValues(ctx, narrow, { ...d, valueRange: [0, 200] } as Bar, drawMarks(d), [{ cx: 0.25 }, { cx: 0.75 }], vy, vy(0), "#000");
     expect(log.map((l) => l[0])).toEqual(["140.5", "10"]);
-    expect(turns).not.toContain("140.5");
+    expect(turns).toContain("140.5"); // one orientation per series: never written level instead
   });
 
   it("on a stack to 100 % writes each series' share of its stack, not its raw value", () => {

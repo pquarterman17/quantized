@@ -59,7 +59,7 @@ export function labelBarsOf(
       const spec = specs[si] ?? null;
       const text = spec ? statValueText(s.mean, spec.fmt, spec.digits) : "";
       bars.push({
-        lo: cx / PX - widthPt / 2, hi: cx / PX + widthPt / 2, baseUp: (floor - baseV) / PX, dir, end, out, inner: Math.min(end, len(inV)),
+        series: si, lo: cx / PX - widthPt / 2, hi: cx / PX + widthPt / 2, baseUp: (floor - baseV) / PX, dir, end, out, inner: Math.min(end, len(inV)),
         edge: dir > 0 ? (baseV - rect.y) / PX : (rect.y + rect.h - baseV) / PX,
         ask: spec ? { position: spec.position, textW: labelExtent(text, spec.size, true, true).along, size: spec.size, turn: spec.turn } : null,
       });

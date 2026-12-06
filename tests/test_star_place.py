@@ -85,3 +85,19 @@ def test_a_star_hanging_inside_a_narrow_bracket_clears_the_caps_in_the_figure() 
     cap_right = ax.transData.transform((1.125, 8.85))[0]  # matplotlib's own cap half is 0.125 slot
     plt.close(fig)
     assert box.x0 >= cap_right - 0.5  # the box starts clear of the cap's right end
+
+
+def test_a_centred_star_with_clear_caps_stays_exactly_centred() -> None:
+    """Origin centres the star over its bracket; the nudge fires only on a real meeting."""
+    fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
+    ax.set_xlim(0.5, 2.5)
+    ax.set_ylim(0, 10)
+    marks = {
+        "stars": [{"x": 1.5, "y": 9.62, "text": "***", "anchor": "bc"}],
+        "brackets": [{"x1": 1.0, "y1": 7.0, "x2": 2.0, "y2": 7.0, "bar": 9.6}],
+    }
+    draw_page_marks(ax, 2, marks)
+    fig.canvas.draw()
+    star = next(t for t in ax.texts if t.get_gid() == "page-star")
+    assert star.xyann[0] == 1.5
+    plt.close(fig)
