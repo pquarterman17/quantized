@@ -136,7 +136,7 @@ from quantized.io.origin_project.opju_curve_token_x import (
     token_x,
     token_x_id,
 )
-from quantized.io.origin_project.opju_curve_window import RANGED, layer_window
+from quantized.io.origin_project.opju_curve_window import RANGED, keep_curve_rows, layer_window
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
@@ -325,9 +325,7 @@ def extract_curves_by_id(
     (``plotted_twice``). Dedup is per
     ``(book, y, sheet)``, so a layer plotting ``B`` of two sheets keeps both.
     A plot Origin HIDES (``token_hidden``) is omitted the same way, ``hidden_in_origin``.
-    ``window`` (a list the caller passes for a single-layer page only) receives ``(first row, last
-    row)`` when ONE row window gives every drawn curve its Origin points (``opju_curve_window``);
-    the curves it frees are then kept instead of left out as ``plot_row_range``.
+    ``window`` (one-layer page): the ``(first, last)`` row of ONE window, else each ranged curve's ``rows``.
     """
     off = off_sheet or {}
     dotted = dotted_datasets(b)
@@ -337,6 +335,7 @@ def extract_curves_by_id(
     cids: list[int] = []  # per curve: its column id (opju_error_bars links)
     unhidden: list[str] = []  # per curve: its reason were it not hidden
     seen: dict[tuple[str, str, str], int] = {}  # key -> its curve's index
+    again: set[int] = set()  # indices of curves the layer plots a second time (row-range parts)
     placed: set[int] = set()  # indices of curves the second/third sheet signal placed
     sheet_x: dict[str, str] | None = None  # built on first need
     prev: tuple[str, str] | None = None  # the previous curve's (sheet, X)
@@ -419,6 +418,7 @@ def extract_curves_by_id(
             # Graph12 ``figSOPvsR_E`` x3, 4 of 15 rows first): undecoded, so a
             # curve only the new sheet signals place is withheld (plan item 67)
             k = seen[key]
+            again.add(k)
             if notes[k]["reason"] == HIDDEN_IN_ORIGIN and cid not in hidden:
                 # fail closed: a shown plot of the same (book, Y, sheet) under
                 # another id -- the kept curve is not "hidden" after all
@@ -478,19 +478,19 @@ def extract_curves_by_id(
     # auto/increment placeholders resolve by group role + plot order
     # (curve_style_color.apply_increment_colors, pixel-oracle-verified)
     apply_increment_colors(out, records)
+    rows = None  # one window, else each ranged curve keeps its own rows (before error plots link)
+    if window is not None and gates is not None:
+        rows = layer_window(b, out, records, [n["reason"] for n in notes], gates.filtered_books)
+        if rows is None:
+            keep_curve_rows(b, out, records, notes, gates.filtered_books, again)
     # an error-bar plot's note names the curve it decorates (opju_error_bars);
     # every token id of the layer, so a skipped plot is not taken for an absent one
     layer_ids = {i for t in tokens if (i := token_id(b, t)) is not None}
     link_error_plots(notes, cids, [error_link(r) for r in records], layer_ids)
-    if window is not None and gates is not None:
-        rows = layer_window(
-            b, out, records, [n["reason"] for n in notes], gates.filtered_books
-        )
-        if rows is not None:
-            window.append(rows)
-            for n in notes:
-                if n["reason"] == RANGED:
-                    n["reason"] = ""
+    if window is not None and rows is not None:
+        window.append(rows)
+        for n in notes:
+            n["reason"] = "" if n["reason"] == RANGED else n["reason"]
     kept: list[dict[str, str | float]] = []
     for i, (curve, note) in enumerate(zip(out, notes, strict=True)):
         if not note["reason"]:

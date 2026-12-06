@@ -38,6 +38,7 @@ from quantized.io.origin_project.opju_category_bars import refuse_rich_errors
 from quantized.io.origin_project.opju_cdf_titles import apply_cdf_titles
 from quantized.io.origin_project.opju_curve_row_filter import apply_row_filters
 from quantized.io.origin_project.opju_curve_sheets import unbound_rebinds
+from quantized.io.origin_project.opju_curve_window import RANGED
 from quantized.io.origin_project.opju_embedded_graphs import unrecovered_embedded_graphs
 from quantized.io.origin_project.opju_error_bars import attach_error_bars
 from quantized.io.origin_project.opju_graph_pages import (
@@ -63,6 +64,7 @@ from quantized.io.origin_project.opju_stat_box_settings import apply_stat_box_se
 from quantized.io.origin_project.opju_stat_label_apply import apply_stat_labels
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
 from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
+from quantized.io.origin_project.opju_text_bars import refuse_rows_on_panels
 from quantized.io.origin_project.opju_x_free_boxes import settle_x_free_boxes
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
 
@@ -115,6 +117,8 @@ def origin_figures_and_fidelity(
             raw_figs = pair_histogram_cumulative(raw_figs, books)
             # column / bar / stacked / pie plot types resolved per layer
             raw_figs = apply_bar_kinds(raw_figs, raw, books)
+            # a curve's own rows: only on a one-layer page (the panels draw every row)
+            raw_figs = refuse_rows_on_panels(raw_figs, RANGED)
             # box / violin / strip / histogram curves: drawn from Y, or omitted
             raw_figs = apply_stat_kinds(raw_figs, raw, books)
             # ... and their tick labels, sub-groups and box-position proof (opju_stat_label_apply)

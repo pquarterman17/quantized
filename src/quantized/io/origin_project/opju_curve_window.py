@@ -16,6 +16,13 @@ only when that one window gives EVERY curve of the layer exactly the points Orig
 
 The window is the first ranged curve's range, cut at the last row that holds a value. Anything
 else stays omitted as ``plot_row_range``: a wrong curve is worse than a dead page.
+
+**A curve's own rows (``curve_rows``).** Where no one window serves the layer, a plain line,
+scatter, column or bar plot that is drawn ONCE keeps its own range as ``rows`` (``from`` /
+``to``, 0-based inclusive, the shape of ``SeriesStyle.rows``): the frontend draws that curve through
+its rows and every other curve through its own (``lib/curveRows``). The range is Origin's own
+(``get %C -b/-e``, the COM read-back of ``tools/plot_corpus/plot_range_oracle.py``). A column
+Origin plots in parts (the same column again in the layer) or any other kind stays omitted.
 """
 
 from __future__ import annotations
@@ -27,7 +34,7 @@ import numpy as np
 from quantized.io.origin_project.opju_curve_range import column_header, plot_row_range
 from quantized.io.origin_project.opju_records import decode_record
 
-__all__ = ["RANGED", "layer_window", "row_range_field"]
+__all__ = ["RANGED", "curve_rows", "keep_curve_rows", "layer_window", "row_range_field"]
 
 RANGED = "plot_row_range"
 # kinds that are still one XY series over the sheet's own rows (a fill or a step of a line):
@@ -105,3 +112,53 @@ def layer_window(
 def row_range_field(window: Sequence[tuple[int, int]]) -> dict[str, dict[str, int]]:
     """The figure's ``row_range`` entry (0-based, inclusive; ``PlotView.rowRange``'s shape)."""
     return {"row_range": {"from": window[0][0], "to": window[0][1]}} if window else {}
+
+
+_ROWS_KINDS = (None, "column", "bar")  # kinds whose bars / points the row span cuts as plain rows
+
+
+def curve_rows(
+    b: bytes,
+    curves: Sequence[Mapping[str, object]],
+    records: Sequence[bytes | None],
+    reasons: Sequence[str],
+    filtered_books: frozenset[str],
+    repeated: frozenset[int] = frozenset(),
+) -> dict[int, dict[str, int]]:
+    """``{curve index: {"from": first, "to": last}}`` for every curve left out as ``RANGED``
+    that can keep its own rows: a plain / column / bar plot of an unfiltered sheet, drawn once
+    (``repeated``: indices of curves the layer plots again), with a point inside its range."""
+    out: dict[int, dict[str, int]] = {}
+    for i, why in enumerate(reasons):
+        c = curves[i]
+        if why != RANGED or i in repeated or c.get("xRows") or c.get("plotType") not in _ROWS_KINDS:
+            continue
+        sheet = str(c["book"])
+        if sheet.partition("@")[0] in filtered_books:
+            continue
+        rng = plot_row_range(records[i])
+        fin = _finite(b, sheet, str(c["y"]))
+        if rng is None or fin is None:
+            continue
+        first, end = rng[0], min(rng[1], len(fin))
+        if end <= first or not fin[first:end].any():
+            continue
+        out[i] = {"from": first, "to": end - 1}
+    return out
+
+
+def keep_curve_rows(
+    b: bytes,
+    curves: Sequence[dict[str, str | float]],
+    records: Sequence[bytes | None],
+    notes: Sequence[dict[str, str]],
+    filtered_books: frozenset[str],
+    repeated: set[int],
+) -> None:
+    """Give every curve ``curve_rows`` accepts its ``rows`` and clear its omission note."""
+    reasons = [n["reason"] for n in notes]
+    for i, own in curve_rows(
+        b, curves, records, reasons, filtered_books, frozenset(repeated)
+    ).items():
+        curves[i]["rows"] = own  # type: ignore[assignment]
+        notes[i]["reason"] = ""
