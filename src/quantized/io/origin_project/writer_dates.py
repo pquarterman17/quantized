@@ -6,10 +6,11 @@ for a value column; ``io/origin_dates.py``). Origin stores a Date as a day numbe
 00:00 is 2440587.0) and a Time as a fraction of a day, so the writer converts them back: the
 numbers Origin expects, exactly what ``origin_dates`` reads (the round trip is tested).
 
-NOT written: the column's Date / Time FORMAT byte (property block offset 30). No Origin session
-can open a file here, and a wrong flag next to it silently unbinds the data
-(``writer_blocks.prop_block``), so the column opens in Origin as day numbers until its Format is
-set to Date. ``dated_columns`` names such columns so the export route can say it.
+The column's FORMAT is written as Origin writes it (``writer_blocks.prop_block``, ledger F-788):
+offset 30 the format (3 Date, 2 Time), offset 31 the display pattern, and the two Text & Numeric
+bits next to them cleared. The nibble alone left them set and the cells read ``--`` (F-783's
+reverted attempt); Origin 2026b opens the file with the columns as dates (``date_format_oracle``
+read-back, F-788). ``dated_columns`` names the columns so the export route can say it.
 """
 
 from __future__ import annotations
@@ -19,9 +20,13 @@ from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
 
-__all__ = ["dated_columns", "origin_numbers"]
+__all__ = ["column_formats", "dated_columns", "origin_numbers"]
 
 _EPOCH_DAY = 2440587.0
+_DATE, _TIME = 3, 2  # the column Format of the property block (low nibble of offset 30, F-571)
+# Origin's display pattern - 1 (F-788): date "M/d/yyyy" (sub 1), "M/d/yyyy HH:mm:ss" (sub 11);
+# time "HH:mm:ss" (sub 3)
+_DATE_PLAIN, _DATE_STAMP, _TIME_SECONDS = 0, 10, 2
 
 
 def _kinds(ds: DataStruct) -> list[str | None]:
@@ -57,6 +62,22 @@ def origin_numbers(ds: DataStruct) -> list[NDArray[np.float64]]:
             if kind == "clock"
             else a
         )
+    return out
+
+
+def column_formats(ds: DataStruct) -> list[tuple[int, int] | None]:
+    """``(format, pattern byte)`` of the X column, then of every value column: a Date shows the
+    time of day only where a value has one, a clock shows seconds; None for a number."""
+    out: list[tuple[int, int] | None] = []
+    for kind, a in zip(_kinds(ds), origin_numbers(ds), strict=False):
+        if kind == "clock":
+            out.append((_TIME, _TIME_SECONDS))
+        elif kind == "datetime":
+            ok = a[np.isfinite(a)]
+            whole = bool(ok.size) and bool(np.all(np.abs(ok - np.round(ok)) < 1e-9))
+            out.append((_DATE, _DATE_PLAIN if whole else _DATE_STAMP))
+        else:
+            out.append(None)
     return out
 
 

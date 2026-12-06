@@ -214,7 +214,9 @@ def fh_size_offset(header_line: bytes) -> int:
     return len(header_line) + 5 + 115
 
 
-def col_header(dataset: str, nrows: int, col_id: int, used_rows: int | None = None) -> bytes:
+def col_header(
+    dataset: str, nrows: int, col_id: int, used_rows: int | None = None, real: bool = False
+) -> bytes:
     """147-byte dataset column header: name @88, per-column id u16 @113, and
     the three row fields the reader's header-driven decode pinned
     (``opj_datasets``): allocated rows u32 @0x19, first used row u32 @0x1D,
@@ -229,6 +231,10 @@ def col_header(dataset: str, nrows: int, col_id: int, used_rows: int | None = No
     (``opj_datasets._row_range``); the field is simply correct now.
     """
     p = bytearray(_COL_147)
+    if real:  # a Date / Time column: bare float64 cells, 8 bytes a row, as Origin writes (F-788)
+        p[0x16] &= 0xDF  # not Text-capable
+        p[0x17] &= 0xF0  # value kind 0: real (the template's is 1, Text & Numeric)
+        p[0x3D] = 8
     struct.pack_into("<I", p, 6, nrows)
     used = nrows if used_rows is None else max(0, min(used_rows, nrows))
     struct.pack_into("<III", p, 0x19, nrows, 0, used)
@@ -279,7 +285,13 @@ def sheet_subheader(nrows: int, name: str = "Sheet1", sheet_id: int = 1) -> byte
 
 
 def prop_block(
-    serial: int, short: str, designation: int, assoc_serial: int, x_group: int = 1
+    serial: int,
+    short: str,
+    designation: int,
+    assoc_serial: int,
+    x_group: int = 1,
+    fmt: int | None = None,
+    pattern: int = 0,
 ) -> bytes:
     """519-byte column property block — the column-association model measured
     across every corpus workbook (61 columns, 6 books):
@@ -303,17 +315,26 @@ def prop_block(
     * @51: X-group index (1-based): the count of X columns up to and
       including this column's own X, so a second X column (``X,Y,X,Y``)
       opens group 2 and its Y columns carry 2 with @35 = THAT X's serial;
-    * @0x11 designation code, @0x12 short name.
+    * @0x11 designation code, @0x12 short name;
+    * ``fmt`` 2 (Time) or 3 (Date), with ``pattern`` the display pattern (F-571, F-788): @30 the
+      format, @31 the pattern (Origin's subformat - 1), and what Origin itself writes next to
+      them for a column that is not Text & Numeric: @37 bit 0x20 and @38 bit 0 CLEAR (the
+      corpus' ``DateTimeColumns.opj``, 4 Origin-written Time / Date / Month / Day columns, and
+      ``.opju`` specimens built by Origin 2026b). The nibble ALONE leaves those bits of a
+      Text & Numeric column set and the date cells read ``--`` (the PH probes).
 
     Getting @35/@38 wrong doesn't refuse the load — it silently unbinds the
     DATA (columns render empty), the PU5 probe's failure mode.
     """
     p = bytearray(_PROP_519)
     struct.pack_into("<H", p, 4, serial & 0xFFFF)
-    struct.pack_into("<H", p, 30, 9)
+    struct.pack_into("<H", p, 30, 9 if fmt is None else (fmt & 0x0F) | ((pattern & 0xFF) << 8))
     is_x = designation in (1, 3)  # X and disregard carry no X-association
     struct.pack_into("<H", p, 35, 0 if is_x else assoc_serial & 0xFFFF)
     p[38] = {3: 0x51, 1: 0x41}.get(designation, 0x61)
+    if fmt is not None:
+        p[37] &= 0xDF  # not Text & Numeric: Origin's own Date / Time columns clear both
+        p[38] &= 0xFE
     p[51] = x_group & 0xFF
     p[0x11] = designation
     enc = short.encode("ascii", errors="strict")[:11]  # A, B, … AA

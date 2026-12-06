@@ -54,7 +54,7 @@ from quantized.io._column_roles import (
 from quantized.io._origin_names import origin_short_name
 from quantized.io.origin_project import writer_blocks as wb
 from quantized.io.origin_project.container import ORIGIN_MISSING
-from quantized.io.origin_project.writer_dates import origin_numbers
+from quantized.io.origin_project.writer_dates import column_formats, origin_numbers
 from quantized.io.origin_project.writer_matrix import matrix_grid, matrix_window
 
 __all__ = ["opj_bytes", "write_opj"]
@@ -80,9 +80,11 @@ def _block(payload: bytes) -> bytes:
     return struct.pack("<I", len(payload)) + b"\n" + payload + b"\n"
 
 
-def _data_block(values: np.ndarray) -> bytes:
+def _data_block(values: np.ndarray, real: bool = False) -> bytes:
     vals = np.asarray(values, dtype="<f8").copy()
     vals[np.isnan(vals)] = ORIGIN_MISSING
+    if real:  # 8-byte rows: a Date / Time column holds bare float64s
+        return _block(vals.tobytes())
     rows = np.zeros((len(vals), 10), dtype=np.uint8)
     rows[:, 2:] = vals.view(np.uint8).reshape(len(vals), 8)
     return _block(rows.tobytes())
@@ -210,14 +212,17 @@ def opj_bytes(
             suffix = f"@{k}" if k > 1 else ""
             # datasets section: [NULL][147B column header][data] per column
             arrays = origin_numbers(ds)  # date columns as Origin day numbers (writer_dates)
-            for (short, _lng, _unit, _desig, _cmt), arr in zip(cols, arrays, strict=True):
+            fmts = [*column_formats(ds), *([None] * len(cols))]
+            for ((short, _lng, _unit, _desig, _cmt), arr), fmt in zip(
+                zip(cols, arrays, strict=True), fmts, strict=False
+            ):
                 serial += 1
                 out += _NULL
                 filled = np.flatnonzero(np.isfinite(arr))
                 used_end = int(filled[-1]) + 1 if filled.size else 0  # one past the last value
                 name = f"{short_book}_{short}{suffix}"
-                out += _block(wb.col_header(name, len(arr), serial, used_end))
-                out += _data_block(arr)
+                out += _block(wb.col_header(name, len(arr), serial, used_end, real=fmt is not None))
+                out += _data_block(arr, real=fmt is not None)
 
     out += _NULL * 2  # datasets / windows section separator
 
@@ -242,7 +247,7 @@ def opj_bytes(
             out += _block(wb.sheet_subheader(len(ds.time), f"Sheet{k}", k))
             out += wb.sheet_storage_group()
             out += _NULL  # closes the record-group run (real files: group NULL + one)
-            serial = _sheet_properties(out, cols, serial)
+            serial = _sheet_properties(out, cols, serial, column_formats(ds))
     out += _NULL * 3  # closes the windows section (stream end)
 
     out += wb.tail(len(windows))
@@ -250,7 +255,9 @@ def opj_bytes(
     return bytes(out)
 
 
-def _sheet_properties(out: bytearray, cols: list[_Column], serial: int) -> int:
+def _sheet_properties(
+    out: bytearray, cols: list[_Column], serial: int, formats: Sequence[tuple[int, int] | None]
+) -> int:
     """Append one sheet's property + label blocks; returns the last serial.
 
     A Y column is associated with its nearest-preceding X (column A first; a
@@ -259,14 +266,18 @@ def _sheet_properties(out: bytearray, cols: list[_Column], serial: int) -> int:
     @35 model, writer_blocks.prop_block), falling back to the X when no Y
     precedes it."""
     x_serial, x_group, y_serial = 0, 0, 0
-    for short, long_name, unit, desig, comment in cols:
+    padded = [*formats, *([None] * len(cols))]  # a label-less channel has no kind: a number
+    for (short, long_name, unit, desig, comment), fmt in zip(cols, padded, strict=False):
         serial += 1
         if desig == "X":
             x_serial, x_group, y_serial = serial, x_group + 1, 0
         assoc = x_serial if desig == "Y" else (y_serial or x_serial)
         if desig == "Y":
             y_serial = serial
-        out += _block(wb.prop_block(serial, short, _DESIGNATION_CODE[desig], assoc, x_group))
+        code, pattern = fmt or (None, 0)
+        out += _block(
+            wb.prop_block(serial, short, _DESIGNATION_CODE[desig], assoc, x_group, code, pattern)
+        )
         out += _label_block(long_name, unit, comment)
     return serial
 

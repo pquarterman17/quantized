@@ -1,21 +1,19 @@
 """Date and time-of-day columns in the Origin ``.ogs`` export and its paired CSV.
 
-A date column holds UTC epoch seconds; the CSV writes it as ISO 8601 text and the script sets the
-column's Format (``wks.colN.format = 3``, a clock ``2``), so Origin reads dates, not 1772368000. A
-number column and a file with no date column are written exactly as before. What is NOT checked
-here, and cannot be without an Origin session: that ``impASC`` and ``wks.col.format`` turn the text
-into a Date column (see ``quantized.io.origin_ogs_dates``). Synthetic data only.
+A date column holds UTC epoch seconds; the CSV writes it as Origin's day number and the script sets
+the column's Format (``wks.colN.format = 4``, a clock ``3``: LabTalk's list is the record nibble
+plus one), so Origin reads dates, not 1772368000. Verified in Origin 2026b by COM (ledger F-788):
+ISO text stays text and both of the earlier format codes were wrong. A number column and a file
+with no date column are written exactly as before. Synthetic data only.
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 
 from quantized.datastruct import DataStruct
-from quantized.io.delimited import import_csv
 from quantized.io.origin import GraphSpec, format_origin_script
 
 _T0 = datetime(2026, 3, 1, 12, 0, tzinfo=UTC).timestamp()
@@ -37,29 +35,27 @@ def _lines(csv_text: str) -> list[str]:
     return csv_text.splitlines()
 
 
-def test_a_date_x_is_iso_text_and_gets_its_format() -> None:
+def test_a_date_x_is_a_day_number_and_gets_its_format() -> None:
     csv_text, ogs = format_origin_script(_ds({"time_is_datetime": True}), created="t")
-    assert _lines(csv_text)[2] == "2026-03-01 12:00:00,20,32400"
-    assert "wks.col1.format = 3;  // Date" in ogs
+    assert _lines(csv_text)[2] == f"{_DAY_NUMBER!r},20,32400"
+    assert "wks.col1.format = 4;  // Date" in ogs
+    assert "wks.col1.subformat = 11;" in ogs  # a time of day: show it
     assert "format" not in ogs.split("wks.col2.type")[1].split("wks.col3")[0]  # Temp stays a number
 
 
 def test_an_all_midnight_column_is_written_as_plain_dates() -> None:
     csv_text, _ = format_origin_script(_ds({"time_is_datetime": True}, midnight=True), created="t")
-    assert [row.split(",")[0] for row in _lines(csv_text)[2:]] == [
-        "2026-03-01",
-        "2026-03-02",
-        "2026-03-03",
-        "2026-03-04",
-    ]
+    cells = [float(row.split(",")[0]) for row in _lines(csv_text)[2:]]
+    assert cells == [_DAY_NUMBER - 0.5 + i for i in range(4)]  # whole days: midnight
+    assert "subformat" not in _format_text(_ds({"time_is_datetime": True}, midnight=True))
 
 
 def test_a_flagged_channel_gets_the_date_or_time_format() -> None:
     meta = {"time_columns": {"Temp": "datetime", "At": "clock"}}
     csv_text, ogs = format_origin_script(_ds(meta), created="t")
-    assert _lines(csv_text)[2].split(",")[1:] == ["1970-01-01 00:00:20", "09:00:00"]
-    assert "wks.col2.format = 3;  // Date" in ogs
-    assert "wks.col3.format = 2;  // Time" in ogs
+    assert _lines(csv_text)[2].split(",")[1:] == [repr(2440587.0 + 20.0 / 86400.0), "09:00:00"]
+    assert "wks.col2.format = 4;  // Date" in ogs
+    assert "wks.col3.format = 3;  // Time" in ogs
     assert "wks.col1.format" not in ogs
 
 
@@ -82,14 +78,15 @@ def test_a_missing_date_is_a_blank_cell() -> None:
     assert _lines(csv_text)[3].split(",")[1] == ""
 
 
-def test_the_csv_reads_back_as_the_same_dates(tmp_path: Path) -> None:
+def test_the_csv_day_numbers_are_the_epoch_seconds_back() -> None:
     ds = _ds({"time_is_datetime": True})
     csv_text, _ = format_origin_script(ds, created="t")
-    path = tmp_path / "round.csv"
-    path.write_text(csv_text, encoding="utf-8")
-    back = import_csv(path)
-    assert back.metadata.get("time_is_datetime") is True
-    assert np.allclose(back.time, ds.time)
+    days = np.array([float(r.split(",")[0]) for r in _lines(csv_text)[2:]])
+    assert np.allclose((days - 2440587.0) * 86400.0, ds.time, atol=1e-4, rtol=0)
+
+
+def _format_text(ds: DataStruct) -> str:
+    return format_origin_script(ds, created="t")[1]
 
 
 def test_a_date_axis_limit_is_an_origin_day_number() -> None:
