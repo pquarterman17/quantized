@@ -111,6 +111,7 @@ export function facetPayloads(
   facetCol: number,
   xKey: number | null,
   yChannels: number[] | null,
+  columnProps?: Dataset["columnProps"],
 ): FacetPanel[] {
   return facetSlices(data, facetCol).map((s) => {
     // Resolve the channel list HERE and hand the same array to
@@ -120,7 +121,7 @@ export function facetPayloads(
     const channels = yChannels ?? defaultDenseChannels(s.data, xKey);
     return {
       label: s.label,
-      payload: buildColumns(s.data, null, xKey, channels),
+      payload: buildColumns(s.data, null, xKey, channels, columnProps),
       channels,
       rows: s.rows,
     };
@@ -299,7 +300,7 @@ export function facetCompositionFromBinding(
   yKeys: number[] | null,
 ): Composition | null {
   if (facetKey == null || !dataset) return null;
-  return facetComposition(facetPayloads(analysisData(dataset) ?? dataset.data, facetKey, xKey, yKeys));
+  return facetComposition(facetPayloads(analysisData(dataset) ?? dataset.data, facetKey, xKey, yKeys, dataset.columnProps));
 }
 
 /** Rebuild a live paneled-x-break `Composition` from the durable break

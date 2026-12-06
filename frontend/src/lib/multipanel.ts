@@ -2,6 +2,7 @@
 // PlotPayload into one-series-per-panel payloads and computing panel heights are
 // the testable core; the uPlot-instance wiring lives in MultiPanelStage.
 
+import { panelTimeFlags } from "./panelTimeFlags";
 import type uPlot from "uplot";
 
 import type { AxisFormat } from "./axisFormat";
@@ -21,6 +22,7 @@ export function splitPayload(p: PlotPayload): PlotPayload[] {
 
     xLabel: p.xLabel,
     xUnit: p.xUnit,
+    ...panelTimeFlags(p, s.axis), // a date X, and this curve's own date Y, as the whole plot reads them
     // A reduced payload names its rows (lib/stackBoxRows.ts selects through them): the panels keep what the payload says.
     ...(p.rowIds ? { rowIds: p.rowIds } : {}),
     ...(p.decimated ? { decimated: true } : {}),

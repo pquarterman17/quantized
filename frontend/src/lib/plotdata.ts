@@ -106,6 +106,7 @@ export function buildColumns(
   y2Keys: number[] | null = null,
   xKey: number | null = null,
   yChannels: number[] | null = null,
+  columnProps?: Dataset["columnProps"], // the user's Format choices: a date column reads as one
 ): PlotPayload {
   const xSrc = xKey == null ? ds.time : ds.values.map((row) => row[xKey]);
   const x = xSrc.map((v) => (Number.isFinite(v) ? v : null));
@@ -125,8 +126,8 @@ export function buildColumns(
         ? String(ds.metadata?.["x_column_long"] || ds.metadata?.["x_column_name"] || "x")
         : (ds.labels[xKey] ?? "x"),
     xUnit: xKey == null ? String(ds.metadata?.["x_column_unit"] ?? "") : (ds.units[xKey] ?? ""),
-    ...xTimeFlags(ds, xKey),
-    ...yTimeFlags(ds, yChannels, y2Keys),
+    ...xTimeFlags(ds, xKey, columnProps),
+    ...yTimeFlags(ds, yChannels, y2Keys, columnProps),
   };
 }
 
