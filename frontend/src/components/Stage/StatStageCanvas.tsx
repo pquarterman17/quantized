@@ -27,6 +27,7 @@ import { sigMarkHit } from "./statSigHit";
 import { useHandBracketTool } from "./useHandBracketTool";
 import { lookTargetAt, type LookTarget } from "./statLookHit";
 import { clickedSlotAt } from "./statRenderSelection";
+import { useFigureFontEpoch } from "../../lib/figureFont";
 
 export interface StatStageCanvasProps {
   data: StatDrawData | null;
@@ -65,6 +66,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
   const hand = useHandBracketTool({ hostRef, data, painted, enabled: !!notes && typeof notes !== "object" && !!onSigDoubleClick, onTouched: () => { touchedAt.current = performance.now(); } });
   const lookKey = JSON.stringify(look ?? null); // compared by value: a rebuilt but equal look repaints nothing
 
+  const fontEpoch = useFigureFontEpoch(); // repaint once when the figure face arrives
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
@@ -77,7 +79,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
     return observeResizePaint(host, paint);
     // theme/accent so the plot recolors from fresh design tokens (PolarStage's pattern).
       // eslint-disable-next-line react-hooks/exhaustive-deps -- `look` is read through lookKey
-  }, [data, theme, accent, legendFont, lookKey, notes]);
+  }, [data, theme, accent, legendFont, lookKey, notes, fontEpoch]);
 
   function onClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;

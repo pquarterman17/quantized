@@ -23,6 +23,7 @@
 import type uPlot from "uplot";
 
 import type { BreakPanel } from "../../lib/facet";
+import { textWidth } from "../../lib/figureTextWidth";
 
 /** Smallest plot-area width (CSS px) span-proportional sizing may give a
  *  break panel before the row falls back to equal widths. */
@@ -54,13 +55,12 @@ export function yTitleKey(p: BreakPanel, seriesLabels: Record<number, string>): 
 }
 
 /** Wrap an x tick formatter so a label that would cross a seam side of the
- *  plot area (beyond its `pad`) is not drawn (null). Width is estimated as 0.6 em
- *  per character, the monospace rule `lib/uplotRightPad.ts` uses. The break's
+ *  plot area (beyond its `pad`) is not drawn (null). Width is measured in the
+ *  figure face (`lib/figureTextWidth.ts`), as `lib/uplotRightPad.ts` does. The break's
  *  own limit, ON the seam edge, is drawn aligned inward instead (audit 6 review
  *  H1: padded decimals made "2" a "2.0", too wide to centre there): uPlot
  *  centres every label, so as many FIGURE SPACES (U+2007, digit-wide even in
- *  a proportional font with tabular figures; the tick font is `--font-mono`
- *  today) as it has characters on the seam
+ *  a proportional font with tabular figures, as the figure face Arimo is) as it has characters on the seam
  *  side put its glyphs wholly inside the plot area. */
 export function seamXValues(base: XValues, seams: { left: boolean; right: boolean }, fontPx: number, pad: number): XValues {
   return (u, splits, axisIdx, space, incr) => {
@@ -71,7 +71,7 @@ export function seamXValues(base: XValues, seams: { left: boolean; right: boolea
     const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
     return out.map((s, k) => {
       if (s == null || s === "") return s;
-      const half = (String(s).length * fontPx * 0.6) / 2;
+      const half = textWidth(String(s), fontPx) / 2;
       const at = u.valToPos(splits[k], "x");
       const left = seams.left && at - half < lo - pad;
       const right = seams.right && at + half > hi + pad;

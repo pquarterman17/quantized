@@ -9,6 +9,7 @@ import { labelWidth } from "./statLabelMetrics";
 import { bracketsOf, legendDomain, legendPlace, OUTSIDE_ROW, starsOf } from "./statPageMarks";
 import { STAR_GAP_PT, STAR_SIZE_EM, starPlace } from "./statStarPlace";
 import type { Rect, StatDrawData } from "./statRender";
+import { figureFont } from "../../lib/figureFont";
 
 type Kind = Extract<StatDrawData, { mode: "box" | "violin" | "strip" }>;
 
@@ -68,7 +69,7 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
   const stars = starsOf(d);
   if (stars.length && pm.slots > 0) {
     ctx.fillStyle = ink;
-    ctx.font = "13px sans-serif";
+    ctx.font = figureFont(13);
     ctx.textAlign = "center";
     const shown = bracketsOf(d).filter((b) => ![b.y1, b.y2, b.bar].some((v) => v < domain[0] || v > domain[1]));
     for (const s of stars) {

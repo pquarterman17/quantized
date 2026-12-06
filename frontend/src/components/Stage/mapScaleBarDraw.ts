@@ -7,6 +7,7 @@ import { BAR_PX, resolveScaleBar, scaleBarLayout } from "../../lib/mapScaleBar";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { mapExtent } from "./mapPageDraw";
+import { figureFont } from "../../lib/figureFont";
 
 export const SCALE_BAR_FONT_PX = 11;
 
@@ -34,7 +35,7 @@ export function paintScaleBar(
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
   ctx.clip();
-  ctx.font = `${SCALE_BAR_FONT_PX}px 'JetBrains Mono', monospace`;
+  ctx.font = figureFont(SCALE_BAR_FONT_PX);
   const m = ctx.measureText(r.text) as TextMetrics | undefined; // undefined: a bare test stub
   const lay = scaleBarLayout(bar.corner, rect.w, rect.h, (r.length / span) * rect.w, m?.width ?? 0, SCALE_BAR_FONT_PX * 1.2);
   ctx.strokeStyle = bar.color;

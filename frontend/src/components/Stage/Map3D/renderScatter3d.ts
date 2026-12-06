@@ -8,6 +8,7 @@ import { project } from "../../../lib/project3d";
 import type { Frame, Ink } from "./render3dAxes";
 import { capSegments, ERROR_COLOR, GROUP_COLORS, WALL_ALPHA, WALL_COLOR } from "./scatterExtras3d";
 import type { BarScene, PointScene, VectorScene } from "./scene3d";
+import { figureFont } from "../../../lib/figureFont";
 
 const abgrOf = (hex: string): number => {
   const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
@@ -96,7 +97,7 @@ export function drawLegend3d(ctx: CanvasRenderingContext2D, f: Frame, s: PointSc
   const e = s.kind === "points" ? s.extras : s.colour;
   if (!e || !e.codes) return;
   ctx.save();
-  ctx.font = `${f.t.legend}px 'JetBrains Mono', monospace`;
+  ctx.font = figureFont(f.t.legend);
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   let y = f.plot.y + 12;

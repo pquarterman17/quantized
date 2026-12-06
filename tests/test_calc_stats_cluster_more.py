@@ -176,7 +176,12 @@ def test_variable_clustering_matches_scipy_on_the_correlation_matrix(
 ) -> None:
     x = known_correlation_columns()
     r = np.corrcoef(x, rowvar=False)
-    out = variable_cluster(x, method=method, distance=distance, k=2)
+    # signed + single is a genuine tie at k = 2: every cross pair has r = 0, so after
+    # a-b (0.1) the next two merges both sit at distance 1 up to ~1e-16 of BLAS noise,
+    # and whether a 2-cluster cut exists depends on that noise (macOS: exact tie, the
+    # code rightly refuses). Cut that case at k = 3, decided by the gap from 0.1 to 1.
+    k = 3 if (distance, method) == ("signed", "single") else 2
+    out = variable_cluster(x, method=method, distance=distance, k=k)
     d = 1.0 - (np.abs(r) if distance == "abs" else r)
     np.fill_diagonal(d, 0.0)
     cond = squareform(d, checks=False)
@@ -185,7 +190,7 @@ def test_variable_clustering_matches_scipy_on_the_correlation_matrix(
     np.testing.assert_allclose(out["correlation"], r, atol=1e-12)
     np.testing.assert_allclose(out["cophenetic_correlation"], cophenet(z, cond)[0], rtol=1e-9)
     # signed: c and d (r = -0.56) are far apart, so the 2-cluster cut differs from "abs"
-    assert same_partition(out["labels"], fcluster(z, 2, "maxclust").tolist())
+    assert same_partition(out["labels"], fcluster(z, k, "maxclust").tolist())
     if distance == "abs":
         assert same_partition(out["labels"], [1, 1, 2, 2])
     assert out["distance"] == distance and out["n"] == 40 and out["p"] == 4

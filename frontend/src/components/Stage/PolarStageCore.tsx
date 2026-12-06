@@ -22,7 +22,7 @@ import { polarRows } from "../../lib/polarRows";
 import type { RowRange } from "../../lib/rowRange";
 import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
-import { monoFont, textSizes } from "../../lib/niceTicks";
+import { figureFont, textSizes } from "../../lib/niceTicks";
 import { legendRoom, publishFrame, watchLegend } from "./polarLegendRoom";
 import type { Accent, Theme } from "../../store/useApp";
 
@@ -163,7 +163,7 @@ function draw(
   // Radial grid rings + value labels.
   ctx.strokeStyle = muted;
   ctx.fillStyle = muted;
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   ctx.lineWidth = 1;
   for (const t of g.rTicks) {
     const rr = (radiusPlace(g, t) ?? 0) * radius;
@@ -233,7 +233,7 @@ function draw(
 
   // Axis caption (angle = x column, radius = shared value scale).
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title);
+  ctx.font = figureFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillText(polarCaption(g.radians), cx, cy + radius + t.tick + 22);

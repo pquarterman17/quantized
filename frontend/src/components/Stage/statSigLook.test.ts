@@ -12,6 +12,7 @@ import { drawComparisons, sigFont } from "./statDrawComparisons";
 import { comparisonWire } from "./statExportDomain";
 import { plotRect, type StatDrawData } from "./statRender";
 import { sigMarkAt } from "./statSigHit";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
 
 const G = [{ label: "a", values: [1, 2, 3] }, { label: "b", values: [4, 5, 6] }, { label: "c", values: [9, 10, 11] }];
 const draw = (): Extract<StatDrawData, { mode: "box" }> => ({
@@ -97,7 +98,7 @@ describe("painter", () => {
     drawComparisons(c.ctx, rect, slots, (v) => 100 - v, { ...marks, look: { family: "DejaVu Serif", size: 12, bold: true, color: "#aa0000", line_width: 2.5 } }, "#000");
     const text = c.calls.find((x) => x[0] === "fillText")!.at(-1) as { f: string; font: string };
     expect(text.f).toBe("#aa0000");
-    expect(text.font).toBe(`bold 16px "DejaVu Serif", serif, 'JetBrains Mono', monospace`);
+    expect(text.font).toBe(`bold 16px "DejaVu Serif", serif, ${FIGURE_FAMILY}`);
     expect((c.calls.find((x) => x[0] === "stroke")!.at(-1) as { w: number; s: string })).toMatchObject({ w: 2.5, s: "#aa0000" });
   });
   it("sigFont keeps the plain font when nothing of the text is set", () => {

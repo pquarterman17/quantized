@@ -6,6 +6,7 @@ import type uPlot from "uplot";
 
 import { GAP_PT, alignment, cleanBarValue, formatValue, labelExtent, placeLabel, type BarValueSpec } from "./barValues";
 import type { SeriesStyle } from "./seriesStyleTypes";
+import { figureFont } from "./figureFont";
 
 /** One drawn bar, in canvas pixels: its centre across the value axis, its width, and where it starts and ends along it. */
 export interface DrawnBar { across: number; width: number; from: number; to: number; value: number }
@@ -32,7 +33,7 @@ export function barValuePlugins(styles: readonly (SeriesStyle | undefined)[] | u
           if (!s.qzBars || !s.qzValue || s.show === false) continue;
           const v = s.qzValue;
           ctx.fillStyle = v.ink;
-          ctx.font = `${px(v.size)}px sans-serif`;
+          ctx.font = figureFont(px(v.size));
           for (const b of s.qzBars) {
             const text = formatValue(b.value, v.fmt, v.digits, v.percent);
             const dir = Math.sign(b.to - b.from) || 1; // in canvas pixels

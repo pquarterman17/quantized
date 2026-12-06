@@ -12,9 +12,10 @@ import type uPlot from "uplot";
 import { annotationBox, annotationLayout } from "./annotationGeometry";
 import type { SpatialPanel } from "./multipanel";
 import type { Annotation, Shape } from "./types";
+import { figureFont } from "./figureFont";
 
 type Cell = Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">;
-const BASE_FONT = '12px "JetBrains Mono", monospace';
+const BASE_FONT = figureFont(12);
 
 /** The cell's canvas in its own device pixels. */
 const size = (u: Cell): { w: number; h: number } => ({ w: u.ctx.canvas?.width ?? u.bbox.left + u.bbox.width, h: u.ctx.canvas?.height ?? u.bbox.top + u.bbox.height });

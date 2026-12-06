@@ -12,7 +12,7 @@ import { type PaintLook, paintRgb } from "../../lib/mapLook";
 import { hasFill, hasLinesOf, type ResolvedContours, tierWidth } from "../../lib/mapLookContour";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { contourClip, mapExtent } from "./mapPageDraw";
-import { monoFont } from "./mapTextLayout";
+import { figureFont } from "./mapTextLayout";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -140,7 +140,7 @@ export function drawLookContours(ctx: CanvasRenderingContext2D, p: MapPayload, r
   ctx.lineJoin = "round";
   ctx.lineCap = "butt";
   ctx.globalAlpha = spec.alpha;
-  if (lab) ctx.font = monoFont(lab.sizePx);
+  if (lab) ctx.font = figureFont(lab.sizePx);
   const pieces: Piece[] = [];
   found.forEach((line, i) => {
     for (const piece of keepContourPieces(line.rings, p.xAxis, p.yAxis, grid)) {

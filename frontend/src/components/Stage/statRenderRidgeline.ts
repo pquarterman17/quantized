@@ -12,7 +12,7 @@ import { seriesColor } from "../../lib/uplotOpts";
 import { drawLegendKey } from "./statLegendFont";
 import { drawNumericXAxis, type Rect } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
-import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 
 export interface RidgelineDraw {
   mode: "ridgeline";
@@ -77,7 +77,7 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
   drawNumericXAxis(ctx, rect, [x0, x1], d.xTitle === false ? "" : d.valueLabel, ink, muted);
 
   const tick = (rect.t ?? LEGACY_TEXT).tick;
-  ctx.font = monoFont(tick);
+  ctx.font = figureFont(tick);
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";

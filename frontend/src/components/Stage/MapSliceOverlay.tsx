@@ -28,6 +28,7 @@ import type { MapAnnotation, MapSliceDef } from "../../lib/mapView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { extentRanges } from "./mapPageDraw";
 import { dataToPx, fmt, plotRect } from "./mapRender";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
 
 export interface MapSliceOverlayProps {
   payload: MapPayload;
@@ -106,7 +107,7 @@ function parkedReason(recorded: CutSpace | null, shown: CutSpace | null): string
 
 const CHIP: CSSProperties = {
   pointerEvents: "auto",
-  font: "10px var(--font-mono)",
+  font: `10px ${FIGURE_FAMILY}`,
   padding: "1px 5px",
   borderRadius: 3,
   color: "var(--text)",
@@ -245,7 +246,7 @@ export default function MapSliceOverlay({
             left: Math.round(px[0]),
             top: Math.round(px[1]),
             transform: "translate(-50%, -120%)",
-            font: "11px var(--font-ui)",
+            font: `11px ${FIGURE_FAMILY}`,
             border: "1px solid var(--border)",
           }}
         >

@@ -68,9 +68,15 @@ def test_a_corner_note_hangs_from_its_point(c: dict[str, Any]) -> None:
     # left edge on the point, top edge on the point (to within the glyph's own top bearing)
     assert box.x0 == pytest.approx(px, abs=1.5)
     assert 0 <= py - box.y1 <= 0.35 * c["font_px"] * _DPI_PX * pt
-    # the box hangs DOWN: one line is about fontsize tall, each more adds line_spacing x fontsize
+    # the box hangs DOWN: one line is about fontsize tall (its exact height is the face's own
+    # ascent and descent), each more adds line_spacing x fontsize
     one = c["font_px"] * _DPI_PX * pt
-    assert box.height == pytest.approx(one * (1.0 + (c["lines"] - 1) * F["line_spacing"]), rel=0.3)
+    first = c["text"].replace(chr(13), "").splitlines()[0]
+    one_line = _render([{"x": 5.0, "y": 15.0, "text": first, "corner": True, "size": size}])
+    base = _notes(one_line)[0].get_window_extent(one_line.canvas.get_renderer()).height
+    assert 0.8 * one <= base <= 1.6 * one
+    added = (c["lines"] - 1) * F["line_spacing"] * one
+    assert box.height == pytest.approx(base + added, rel=0.3)
 
 
 def test_a_note_without_the_flag_keeps_the_dot_and_label_above_right() -> None:

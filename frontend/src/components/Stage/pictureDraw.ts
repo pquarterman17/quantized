@@ -3,12 +3,12 @@
 // (`calc/figure_picture.py`); `tests/fixtures/wire/picture_view.json` pins the ticks, and the picture is painted with ONE plain
 // `drawImage` of the stored copy (never a transform, never a colour map), so the screen shows the stored 8-bit colours.
 import { axisTitle, pictureFrame, scaleBarRefusal, toPx, xUnitOf, yUnitOf, type PictureBlock, type Rect } from "../../lib/picture";
-import { monoFont } from "../../lib/niceTicks";
+import { figureFont } from "../../lib/niceTicks";
 import { niceTicks, tickText } from "../../lib/pictureTicks";
 import { paintScaleBar } from "./mapScaleBarDraw";
 
 export const PICTURE_FONT_PX = 12;
-const FONT = monoFont(PICTURE_FONT_PX); // the Map stage's own face (lib/niceTicks.monoFont); the export uses the map export's rc
+const FONT = figureFont(PICTURE_FONT_PX); // the Map stage's own face (lib/niceTicks.figureFont); the export uses the map export's rc
 
 export interface PictureInk {
   ink: string;

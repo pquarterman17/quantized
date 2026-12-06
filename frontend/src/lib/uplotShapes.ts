@@ -41,6 +41,7 @@ import { armOf, defaultMeasureWidth, drawMeasureShape, isMeasureKind } from "./u
 import { runShapeDraw, type DrawLive } from "./shapeDrawGesture";
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray } from "./shapeLook";
 import { canvasPxToPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx, shapeOffLog } from "./annotationGeometry";
+import { figureFont } from "./figureFont";
 
 export { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray };
 
@@ -426,7 +427,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
           const l = shapeLayout(u, s);
           if (!l) continue;
           const style = shapeDrawStyle(s, inkColor);
-          if (isMeasureKind(s.kind)) drawMeasureShape(u, ctx, s, l, { ...style, width: s.width ?? defaultMeasureWidth(s.kind) }, opts?.font ?? "11px monospace");
+          if (isMeasureKind(s.kind)) drawMeasureShape(u, ctx, s, l, { ...style, width: s.width ?? defaultMeasureWidth(s.kind) }, opts?.font ?? figureFont(11));
           else drawOneShape(ctx, s.kind, l, style);
           if (opts?.interactive && opts.selectedId === s0.id) {
             const selColor = opts.selectColor ?? inkColor;
@@ -454,7 +455,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
         if (drawLive && drawLive.kind !== "textbox") {
           const l = shapeLayout(u, drawLive);
           if (l && isMeasureKind(drawLive.kind)) {
-            drawMeasureShape(u, ctx, { id: "", ...drawLive } as Shape, l, { stroke: inkColor, opacity: 1, width: defaultMeasureWidth(drawLive.kind), dash: [4, 3] }, opts?.font ?? "11px monospace");
+            drawMeasureShape(u, ctx, { id: "", ...drawLive } as Shape, l, { stroke: inkColor, opacity: 1, width: defaultMeasureWidth(drawLive.kind), dash: [4, 3] }, opts?.font ?? figureFont(11));
           } else if (l) {
             drawOneShape(ctx, drawLive.kind, l, {
               stroke: inkColor,

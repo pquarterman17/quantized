@@ -31,6 +31,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Any
 
+from quantized.calc.figure_bundled_fonts import BUNDLED_FAMILY, ensure_bundled_fonts
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
@@ -47,11 +48,14 @@ __all__ = [
     "validate_typography",
 ]
 
-# Metric-compatible substitutes, in preference order. Keys are lower-case.
+# Metric-compatible substitutes, in preference order. Keys are lower-case. A preset that
+# NAMES Arial or Helvetica (Nature, APS, ...) draws in the real font when the host has it
+# (a journal's preflight reads the embedded font name) and in the bundled Arimo, which has
+# Arial's metrics, when it does not: the layout is the same either way.
 FONT_ALIASES: Mapping[str, tuple[str, ...]] = {
-    "arial": ("Liberation Sans", "Arimo"),
-    "helvetica": ("Liberation Sans", "Arimo", "Nimbus Sans", "TeX Gyre Heros"),
-    "helvetica neue": ("Liberation Sans", "Arimo", "Nimbus Sans"),
+    "arial": (BUNDLED_FAMILY, "Liberation Sans"),
+    "helvetica": (BUNDLED_FAMILY, "Liberation Sans", "Nimbus Sans", "TeX Gyre Heros"),
+    "helvetica neue": (BUNDLED_FAMILY, "Liberation Sans", "Nimbus Sans"),
     "times new roman": ("Liberation Serif", "Tinos", "Nimbus Roman", "TeX Gyre Termes"),
     "times": ("Liberation Serif", "Tinos", "Nimbus Roman", "TeX Gyre Termes"),
     "courier new": ("Liberation Mono", "Cousine", "Nimbus Mono PS"),
@@ -71,6 +75,7 @@ def installed_font_families() -> tuple[str, ...]:
     with heavy_imports("matplotlib.font_manager"):
         import matplotlib.font_manager as font_manager
 
+    ensure_bundled_fonts()
     names = {f.name for f in font_manager.fontManager.ttflist}
     return tuple(sorted(names, key=str.casefold))
 
@@ -81,7 +86,8 @@ class FontResolution:
 
     ``status``: ``"installed"`` (the requested family itself),
     ``"substituted"`` (a metric-compatible alias stands in) or
-    ``"fallback"`` (nothing usable -- matplotlib's bundled DejaVu)."""
+    ``"fallback"`` (nothing usable -- matplotlib's bundled DejaVu). Arial and
+    Helvetica resolve to the real font when installed, else to the bundled Arimo."""
 
     requested: str
     family: str

@@ -5,8 +5,9 @@ kept as operations (``fig._qz_ops``) the real figure replays. Only a legend plac
 (``loc="best"``) is touched, and only when
 
 * it is wider or taller than its frame, or crosses the page: its text is made smaller (to 70 %),
-  then it is put below the plot in columns (the plot gives up room at its bottom, never more than
-  :data:`FLOOR` of its height), the text still smaller down to 5 pt when that is what it takes,
+  then, when it still lies over a curve or no size fits, it is put below the plot in columns
+  (the plot gives up room at its bottom, never more than :data:`FLOOR` of its height), the text
+  still smaller down to 5 pt when that is what it takes,
   else the smaller text stays inside the frame; or
 * it still lies over a curve (a curve passes through its box): it gets a paper-coloured
   face at :data:`FACE_ALPHA`, so its text can be read.
@@ -297,7 +298,12 @@ def _fit_one(run: _Run, ai: int) -> int:
         if leg.get_texts()
         else float(leg.prop.get_size_in_points())
     )
-    if wide and not _smaller(run, ai, size) and not _below(run, ai, size, rend):
+    fitted = wide and _smaller(run, ai, size)
+    if fitted and curve_hits(fig, run.box(ai)[0]) >= 1:
+        # The smaller text fits its frame but lies over a curve: below the plot is clear. With no
+        # room there, back to the smaller text (on its paper face).
+        fitted = _below(run, ai, size, rend) or _smaller(run, ai, size)
+    if wide and not fitted and not _below(run, ai, size, rend):
         for s in (0.6, 0.5, 0.4):  # stays inside its frame, at the smallest legible size
             run.do(_best_op(ai, max(size * s, MIN_PT)))
             if not _outside(*run.box(ai)) or size * s <= MIN_PT:
