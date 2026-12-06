@@ -92,7 +92,7 @@ export async function runExportOriginProject(s: StoreGet): Promise<void> {
     if (done) toast(`exported Origin project (${books})`, "ok");
     if (droppedText) toast(`The .opj format cannot hold text columns, not exported: ${droppedText}. The Origin script (.ogs) export keeps them.`, "info");
     const dates = done?.value.dateColumns ?? "";
-    if (dates) toast(`Date and time columns are written with Origin's Date / Time format (its display pattern is Origin's default): ${dates}.`, "info");
+    if (dates) toast(`Date columns are written as Origin day numbers; set their Format to Date in Origin: ${dates}.`, "info");
     const matrices = done?.value.matrixFallbacks ?? 0;
     if (matrices) {
       const why = asMatrix

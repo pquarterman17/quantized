@@ -224,10 +224,11 @@ def test_the_opj_export_writes_day_numbers_back_to_the_second() -> None:
     finally:
         p.unlink()
     assert np.allclose(back.time, [DAY0, DAY0 + 1.5, DAY0 + 2.0], atol=1e-9, rtol=0)
-    # the Date / Time FORMAT of the columns is in the file: our reader (F-571) finds it
-    kinds = {c: h["kind"] for c, h in back.metadata["origin_column_formats"].items()}
-    assert sorted(kinds.values()) in (["datetime", "time"], ["datetime", "datetime"])
-    assert "datetime" in kinds.values()
+    # The written Format stays the constant 9 (text and numeric): F-571's date nibble alone,
+    # written into our 519-byte property block, empties the cells in Origin 2026b (verified
+    # 2026-12-06: the column becomes Date but every cell reads "--"). So no column of ours
+    # reads back as a calendar column.
+    assert not back.metadata.get("origin_column_formats")
 
 
 def test_a_non_date_dataset_exports_exactly_as_before() -> None:
