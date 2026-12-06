@@ -166,6 +166,12 @@ def test_a_gap_is_not_claimed_where_the_record_cannot_state_it() -> None:
     # an overlap of -50 (i16 at 278 = +25000) or 20 (-10000) moves the bars inside the cluster
     assert "barCluster" not in bar_fields(_bar(w278=25000, w282=3900))
     assert "barCluster" not in bar_fields(_bar(w278=55536, w282=4000))
+    # the specimens' i32 at 278 is -500 * Overlap for every value set through the layer's format
+    # tree (F-789): -100, -50, -10, 20, 50, 100 read 50000, 25000, 5000, -10000, -25000, -50000
+    for overlap in (-100, -50, -10, 20, 50, 100):
+        record = bytearray(_bar(w282=4000))
+        struct.pack_into("<i", record, 278, -500 * overlap)
+        assert "barCluster" not in bar_fields(bytes(record)), overlap
     # the stray 20 many records of overlap 0 carry at 278 is not an overlap
     assert bar_fields(_bar(w278=20, w282=4000))["barCluster"] == 80.0
 
