@@ -266,6 +266,8 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         "pie_marks_not_decoded",  # opju_pie: theme colours, percent labels
         "data_marks_not_decoded",  # opju_float_vector: bar colours, arrowheads
         "script_objects_not_drawn",  # LabTalk buttons (figure_layers._is_script_object)
+        "axis_scale_not_drawn",  # opju_scale_wire: a scale type the app cannot draw (F-831)
+        "scale_marks_not_drawn",  # opju_scale_wire: objects placed on a non-linear axis
         "drawn_shapes_refused",  # opju_drawn_shapes: an object the app cannot draw as Origin does
         "box_whisker_rule_differs",  # opju_stat_box_settings: a box range / style the stage lacks
         "box_quantile_not_read",  # opju_stat_box_settings: linear quartiles, Origin's rule unread

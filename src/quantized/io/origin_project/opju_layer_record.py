@@ -128,8 +128,13 @@ import math
 import struct
 
 from quantized.io.origin_project.figure_layers import _log_heuristic
+from quantized.io.origin_project.opju_scale_type import (
+    LOG_TYPES,
+    layer_scale_types_of,
+    scale_type_pair,
+)
 
-__all__ = ["expand_sparse", "layer_flags", "layer_record"]
+__all__ = ["expand_sparse", "layer_flags", "layer_record", "layer_scale_types"]
 
 _LENGTH = 100  # through the Y scale field
 _X_FIELDS = (15, 23, 31)
@@ -179,6 +184,10 @@ def _plausible(v: float) -> bool:
     return math.isfinite(v) and (v == 0.0 or 1e-20 <= abs(v) <= 1e20)
 
 
+def _known(field: bytes, older: frozenset[bytes]) -> bool:
+    return field in older or scale_type_pair(field[0], field[1]) is not None
+
+
 def _axis(buf: bytes, fields: tuple[int, int, int]) -> tuple[float, float, float] | None:
     lo, hi, step = (struct.unpack_from("<d", buf, o)[0] for o in fields)
     if not all(_plausible(v) for v in (lo, hi, step)) or lo == hi or step == 0.0:
@@ -189,6 +198,9 @@ def _axis(buf: bytes, fields: tuple[int, int, int]) -> tuple[float, float, float
 
 
 def _scale(flag: bytes, lo: float, hi: float) -> bool:
+    typed = scale_type_pair(flag[0], flag[1])
+    if typed is not None:  # a scale type (F-807): never the decade heuristic
+        return typed in LOG_TYPES
     if flag in _LOGS:
         return True
     if flag == _LIN:
@@ -221,7 +233,7 @@ def layer_record(b: bytes, anchor: int, *, drawn: bool = False) -> LayerRecord |
     if buf is None or buf[:4] not in _HEADS:
         return None
     xs, ys = buf[_X_SCALE : _X_SCALE + 2], buf[_Y_SCALE : _Y_SCALE + 2]
-    if xs not in _X_SCALES or ys not in _Y_SCALES:
+    if not (_known(xs, _X_SCALES) and _known(ys, _Y_SCALES)):
         return None
     x, y = _axis(buf, _X_FIELDS), _axis(buf, _Y_FIELDS)
     if x is None or y is None:
@@ -256,3 +268,15 @@ def layer_flags(b: bytes, anchor: int) -> dict[str, bool]:
     if wide is not None:
         out["stack_percent"] = bool(wide[_PERCENT_OFF] & _PERCENT_BIT)
     return out
+
+
+def layer_scale_types(b: bytes, anchor: int) -> dict[str, int]:
+    """``{"x": type, "y": type}`` for the axes of the layer record at ``anchor`` whose scale
+    type is neither linear nor log10 (Origin's ``layer.x.type`` 3 to 14, ledger F-807), read
+    only on a record ``layer_record`` authenticates; an empty dict otherwise."""
+    if layer_record(b, anchor) is None:
+        return {}
+    buf = expand_sparse(b, anchor, _LENGTH)
+    if buf is None:
+        return {}
+    return layer_scale_types_of(buf)

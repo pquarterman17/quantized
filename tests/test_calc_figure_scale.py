@@ -6,8 +6,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from quantized.calc.figure_reciprocal import reciprocal_forward, reciprocal_inverse
 from quantized.calc.figure_scale import (
-    _reciprocal,
     apply_axis_scale,
     reciprocal_tick_values,
     resolve_axis_scale,
@@ -31,26 +31,28 @@ def test_resolve_axis_scale_ignores_an_invalid_explicit_value() -> None:
     assert resolve_axis_scale("sqrt", False) == "linear"
 
 
-# ── _reciprocal transform ────────────────────────────────────────────────────
-def test_reciprocal_is_1_over_v_for_positive_input() -> None:
-    out = _reciprocal(np.array([1.0, 2.0, 4.0]))
-    assert np.allclose(out, [1.0, 0.5, 0.25])
+# ── the reciprocal position function: -1/v, low value at the left (as the screen) ──
+def test_reciprocal_is_minus_one_over_v_for_positive_input() -> None:
+    out = reciprocal_forward(np.array([1.0, 2.0, 4.0]))
+    assert np.allclose(out, [-1.0, -0.5, -0.25])
+    assert np.all(np.diff(out) > 0)  # increasing: the screen's direction, not a mirror image
 
 
-def test_reciprocal_is_self_inverse() -> None:
+def test_reciprocal_inverse_undoes_forward() -> None:
     v = np.array([1.0, 2.0, 5.0, 100.0, 0.001, 300.0])
-    assert np.allclose(_reciprocal(_reciprocal(v)), v)
+    assert np.allclose(reciprocal_inverse(reciprocal_forward(v)), v)
 
 
 def test_reciprocal_degrades_non_positive_to_nan() -> None:
-    out = _reciprocal(np.array([0.0, -5.0, 3.0]))
+    out = reciprocal_forward(np.array([0.0, -5.0, 3.0]))
     assert np.isnan(out[0])
     assert np.isnan(out[1])
-    assert out[2] == pytest.approx(1.0 / 3.0)
+    assert out[2] == pytest.approx(-1.0 / 3.0)
+    assert np.isnan(reciprocal_inverse(np.array([0.0, 2.0]))).all()
 
 
 def test_reciprocal_accepts_a_scalar() -> None:
-    assert float(_reciprocal(4.0)) == pytest.approx(0.25)
+    assert float(reciprocal_forward(4.0)) == pytest.approx(-0.25)
 
 
 # ── reciprocal_tick_values ───────────────────────────────────────────────────

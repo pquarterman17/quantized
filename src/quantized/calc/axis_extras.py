@@ -33,7 +33,14 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
-from matplotlib.ticker import AutoMinorLocator, Formatter, FuncFormatter, LogLocator, NullFormatter
+from matplotlib.ticker import (
+    AutoMinorLocator,
+    Formatter,
+    FuncFormatter,
+    LogLocator,
+    NullFormatter,
+    NullLocator,
+)
 
 from quantized.calc.axis_anchor import apply_anchor_ticks
 from quantized.calc.axis_break_look import read_break_look
@@ -138,6 +145,7 @@ def _apply_one(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[str, Any
         axis.set_major_locator(LogLocator(base=math.e))
         axis.set_major_formatter(FuncFormatter(_ln_label))
         axis.set_minor_formatter(NullFormatter())
+        axis.set_minor_locator(NullLocator())  # the screen draws grid lines at the powers of e only
     divide = _positive(fmt.get("divide"))
     if divide is not None and divide != 1:
         inner = axis.get_major_formatter()
