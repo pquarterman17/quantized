@@ -63,3 +63,12 @@ describe("settleBox: a moved note never lands on a legend or another note (share
     });
   }
 });
+
+describe("a note whose corner stands just outside the frame line", () => {
+  it("is moved in, as a note whose corner stands on it", () => {
+    const edge = { left: 100, top: 50, width: 400, height: 300 };
+    const out = keepInFrame({ left: 97, top: 60, width: 30, height: 14 }, edge, 14);
+    expect(out && out.dx).toBeGreaterThan(0);
+    expect(keepInFrame({ left: 60, top: 60, width: 30, height: 14 }, edge, 14)).toBeNull(); // well outside: left alone
+  });
+});

@@ -78,3 +78,12 @@ def test_a_note_and_the_legend_in_one_corner_do_not_overlap() -> None:
     r = fig.canvas.get_renderer()
     assert not ax.texts[0].get_window_extent(r).overlaps(ax.get_legend().get_window_extent(r))
     assert getattr(fig, "_qz_notes_refused", 0) == 0
+
+
+def test_a_corner_just_outside_the_frame_line_is_moved_in() -> None:
+    from quantized.calc.figure_note_frame import keep_in_frame
+
+    frame = (100.0, 50.0, 400.0, 300.0)
+    moved = keep_in_frame((97.0, 60.0, 30.0, 14.0), frame, 14.0, 3.0)
+    assert moved is not None and moved[0] > 0
+    assert keep_in_frame((60.0, 60.0, 30.0, 14.0), frame, 14.0, 3.0) is None  # well outside
