@@ -21,7 +21,11 @@ from quantized.io.origin_project import drop_empty_library_books, read_origin_pr
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
 from quantized.io.origin_project.opju_figure_curves import opju_pages
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
-from quantized.io.origin_project.opju_stat_plots import STAT_SECOND_Y_AXIS, apply_stat_kinds
+from quantized.io.origin_project.opju_stat_plots import (
+    STAT_LABELS_NOT_DECODED,
+    STAT_SECOND_Y_AXIS,
+    apply_stat_kinds,
+)
 from test_io_origin_figures_opju import _opju_page_header
 from test_io_origin_opju_numeric_columns import _MAGIC
 
@@ -86,16 +90,6 @@ def _figures(path: Path) -> list[dict[str, Any]]:
 _PAGES = {
     "BoxplotPubMed": ("TaisePu_FedPB/Results/FedPB.opju", "box", 7),
     "BoxplotCiteseer": ("TaisePu_FedPB/Results/FedPB.opju", "box", 7),
-    "fig_seed_robustness": (
-        "Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju",
-        "box",
-        2,
-    ),
-    "fig_SHAP_stability": (
-        "Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju",
-        "box",
-        4,
-    ),
     "Graph80": (
         "Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju",
         "violin",
@@ -106,7 +100,7 @@ _PAGES = {
 
 @pytest.mark.realdata
 @pytest.mark.parametrize("page", sorted(_PAGES))
-def test_realdata_the_five_long_named_box_pages_open(corpus_dir: Path, page: str) -> None:
+def test_realdata_the_three_long_named_box_pages_open(corpus_dir: Path, page: str) -> None:
     rel, kind, columns = _PAGES[page]
     path = corpus_dir / "origin" / "public" / rel
     if not path.is_file():
@@ -170,3 +164,116 @@ def test_realdata_the_template_field_sits_at_67_for_nearly_every_page(corpus_dir
                 seen[at - 10 + n] += 1
     assert seen and seen.most_common(1)[0][0] == 67
     assert seen[67] >= 0.95 * sum(seen.values())
+
+
+def _rle_literal(data: bytes) -> bytes:
+    """``data`` as ``rle_expand`` tokens: zero runs of 3 to 66, literals of 1 to 127."""
+    out = bytearray()
+    i = 0
+    while i < len(data):
+        if data[i] == 0:
+            n = 1
+            while i + n < len(data) and data[i + n] == 0 and n < 66:
+                n += 1
+            if n >= 3:
+                out.append(0x80 | (n - 3))
+                i += n
+                continue
+        j = i
+        while j < len(data) and j - i < 127 and not (data[j : j + 3] == b"\x00\x00\x00"):
+            j += 1
+        j = max(j, i + 1)
+        out += bytes([j - i]) + data[i:j]
+        i = j
+    return bytes(out)
+
+
+def _page_with_labels(name: str, label_type: int, text: str | None) -> bytes:
+    """A page whose template is ``BOX`` and whose layer holds four axis-side records (X bottom,
+    X top, Y left, Y right) plus eight others, the bottom's label type ``label_type`` and, when
+    ``text`` is given, an ``XBL`` object."""
+    from quantized.io.origin_project import opju_stat_labels as sl
+
+    page = _page_at_name_start(name, "BOX")[:-64]
+    for i in range(12):
+        rec = bytearray(sl._AXIS_LEN)
+        rec[0], rec[6] = 0x11, 0x0B
+        if i < 4:
+            rec[15:17] = sl._SIDE_ID
+            rec[37] = label_type if i == 0 else 0
+        body = _rle_literal(bytes(rec))
+        page += b"\x80" + bytes([len(body)]) + body
+    if text is not None:
+        page += (
+            b"\xc2\xff\x91\x03XBL\xa5\x01(\xaa\x00\x00\x1e\x00\x00\x00\x0a"
+            + text.encode()
+            + b"\x00"
+        )
+    return page + b"\x00" * 64
+
+
+def _stat_fig(*letters: str) -> dict[str, Any]:
+    return {
+        "name": "SHAP",
+        "curves": [{"book": "Bk", "x": "", "y": y, "plotType": "box"} for y in letters],
+    }
+
+
+class _Book:
+    def __init__(self, labels: list[str]) -> None:
+        self.metadata = {
+            "origin_book": "Bk",
+            "origin_column_names": ["B", "C"],
+            "origin_column_labels": labels,
+            "x_column_name": "A",
+            "x_column_long": "Adelie",
+        }
+
+
+def test_a_custom_label_text_must_be_the_names_the_stage_draws() -> None:
+    """Bottom label type 13 names the boxes from an ``XBL`` text, not from the columns: a page
+    whose text is the column names (with the X column's long name for a plotted X) is kept; any
+    other text, or none, leaves the page out (F-829)."""
+    books = [_Book(["Chinstrap", "Gentoo"])]
+    same = _MAGIC + _page_with_labels("SHAP", 13, "Adelie Chinstrap Gentoo")
+    (kept,) = apply_stat_kinds([_stat_fig("A", "B", "C")], same, books)
+    assert [c["plotType"] for c in kept["curves"]] == ["box"] * 3
+    other = _MAGIC + _page_with_labels("SHAP", 13, "Adelie Chinstrap SOH_R")
+    (out,) = apply_stat_kinds([_stat_fig("A", "B", "C")], other, books)
+    assert out["curves"] == []
+    assert {n["reason"] for n in out["curve_sheet_omitted"]} == {STAT_LABELS_NOT_DECODED}
+    none = _MAGIC + _page_with_labels("SHAP", 13, None)
+    (out,) = apply_stat_kinds([_stat_fig("B", "C")], none, books)
+    assert {n["reason"] for n in out["curve_sheet_omitted"]} == {STAT_LABELS_NOT_DECODED}
+
+
+def test_a_column_label_row_page_is_not_judged_by_its_text() -> None:
+    """Negative control: the proven label type 6 keeps its page whatever text follows."""
+    books = [_Book(["Chinstrap", "Gentoo"])]
+    page = _MAGIC + _page_with_labels("SHAP", 6, "anything else")
+    (kept,) = apply_stat_kinds([_stat_fig("B", "C")], page, books)
+    assert [c["plotType"] for c in kept["curves"]] == ["box", "box"]
+
+
+@pytest.mark.realdata
+def test_realdata_custom_label_pages(corpus_dir: Path) -> None:
+    """SOP_meas fig_SHAP_stability's XBL text is "SOC Temperature SOH_Q SOH_R" over columns named
+    Capacity and R_50%, and fig_seed_robustness stores none: both stay out. fig04_box_raw_penguins
+    Graph9's text equals its column names and stays drawn."""
+    sop = (
+        corpus_dir
+        / "origin/public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
+    )
+    peng = (
+        corpus_dir
+        / "origin/public/TJCSGAO_origin-publication-figures/assets/opju/fig04_box_raw_penguins.opju"
+    )
+    if not sop.is_file() or not peng.is_file():
+        pytest.skip("corpus pages not present")
+    figs = _figures(sop)
+    for page in ("fig_SHAP_stability", "fig_seed_robustness"):
+        fig = next(f for f in figs if f.get("name") == page)
+        assert fig["curves"] == []
+        assert {n["reason"] for n in fig["curve_sheet_omitted"]} == {STAT_LABELS_NOT_DECODED}
+    g9 = next(f for f in _figures(peng) if f.get("name") == "Graph9")
+    assert [c["plotType"] for c in g9["curves"]] == ["box"] * 3

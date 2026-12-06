@@ -37,34 +37,14 @@
    "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: two violins (ViolinBox, F-822)"
   },
   {
-   "kind": "curve_gained",
+   "kind": "omission_reason_changed",
    "contains": "fig_SHAP_stability",
-   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: four boxes"
+   "reason": "stays out: its bottom tick labels are a custom text (SOC Temperature SOH_Q SOH_R) that is not the column names the stage would draw (F-829)"
   },
   {
-   "kind": "omission_removed",
-   "contains": "fig_SHAP_stability",
-   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: four boxes"
-  },
-  {
-   "kind": "fidelity_omissions_changed",
-   "contains": "fig_SHAP_stability",
-   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: four boxes"
-  },
-  {
-   "kind": "curve_gained",
+   "kind": "omission_reason_changed",
    "contains": "fig_seed_robustness",
-   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: two boxes"
-  },
-  {
-   "kind": "omission_removed",
-   "contains": "fig_seed_robustness",
-   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: two boxes"
-  },
-  {
-   "kind": "fidelity_omissions_changed",
-   "contains": "fig_seed_robustness",
-   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: two boxes"
+   "reason": "stays out: bottom label type 13 with no label text stored, so Origin's category names are unproven (F-829)"
   }
  ],
  "public:howgoods_Diamond-color-centers-python-code/Origin/ZPL_violin.opju": [

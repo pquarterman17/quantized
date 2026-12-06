@@ -84,7 +84,9 @@ from quantized.io.origin_project.opju_figure_curves import opju_pages
 from quantized.io.origin_project.opju_hist_mixed import split_mixed_layer
 from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, layer_hist_bins
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
+from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_plot_kinds import X_NOT_A_COLUMN as _X_NOT_A_COLUMN
+from quantized.io.origin_project.opju_stat_labels import bottom_label_type, custom_label_text
 from quantized.io.origin_project.opju_stat_layer import page_is_all_violin
 
 __all__ = [
@@ -94,6 +96,7 @@ __all__ = [
     "HISTOGRAM_OF_SEVERAL_COLUMNS",
     "STAT_LAYER_IN_PANELS",
     "STAT_LAYER_OF_SEVERAL_BOOKS",
+    "STAT_LABELS_NOT_DECODED",
     "STAT_SECOND_Y_AXIS",
     "apply_stat_kinds",
 ]
@@ -107,6 +110,7 @@ STAT_LAYER_IN_PANELS = "stat_layer_in_multi_layer_page"
 HISTOGRAM_OF_SEVERAL_COLUMNS = "histogram_of_several_columns"
 STAT_LAYER_OF_SEVERAL_BOOKS = "stat_layer_of_several_books"
 STAT_SECOND_Y_AXIS = "stat_layer_second_y_axis"
+STAT_LABELS_NOT_DECODED = "stat_labels_not_decoded"
 _BOX_FAMILY = "box"  # provisional plotType of a 206 curve until the page names it
 _BOX_KINDS = (
     # exact: the plain template and its box / data-point variants; a split violin
@@ -176,6 +180,11 @@ def apply_stat_kinds(
             kind, reason = None, STAT_LAYER_IN_PANELS
         elif len(rowless) != len(curves):
             kind, reason = None, _X_NOT_A_COLUMN
+        elif kind is not None and not _labels_proven(b, name, curves, books):
+            # the category axis reads its tick text from its own label text (bottom label type 13)
+            # and it is not the names the stage would draw (SOP_meas fig_SHAP_stability: SOC,
+            # Temperature, SOH_Q, SOH_R over columns named Capacity, R_50%) or is not stored (F-829)
+            kind, reason = None, STAT_LABELS_NOT_DECODED
         elif kind is not None and _has_second_y_axis(fig):
             # a layer with a right-hand Y axis puts some plots on it (ZPL_violin's NV plots on the
             # left, the SiV / GeV / SnV ones on the right: a plot's axis is not decoded), and
@@ -260,6 +269,39 @@ def apply_stat_kinds(
             }
         )
     return out
+
+
+def _label_of(books: Sequence[Any], curve: dict[str, Any]) -> str | None:
+    """The name the stage draws for ``curve``: its column's long name, or the book's X long name
+    when the plotted column is the designated X."""
+    book = str(curve.get("book") or "").partition("@")[0]
+    letter = str(curve.get("y") or "")
+    for bk in books:
+        meta = getattr(bk, "metadata", None) or {}
+        if str(meta.get("origin_book") or "") != book:
+            continue
+        if letter == str(meta.get("x_column_name") or "\x00"):
+            return str(meta.get("x_column_long") or "") or None
+        names = [str(n) for n in meta.get("origin_column_names") or []]
+        labels = [str(n) for n in meta.get("origin_column_labels") or []]
+        if letter in names and len(labels) == len(names):
+            return labels[names.index(letter)] or None
+    return None
+
+
+def _labels_proven(b: bytes, name: str, curves: list[dict[str, Any]], books: Sequence[Any]) -> bool:
+    """``False`` when the page's bottom tick labels are a custom text (label type 13) that is not
+    exactly the names the stage draws: Origin shows that text, so any other name is wrong. Every
+    other label type is not judged here."""
+    span = page_span(b, name) if name else None
+    if span is None:
+        return True
+    region = b[span[0] : span[1]]
+    if bottom_label_type(region) != 13:
+        return True
+    text = custom_label_text(region)
+    labels = [_label_of(books, c) for c in curves]
+    return text is not None and None not in labels and " ".join(str(x) for x in labels) == text
 
 
 def _has_second_y_axis(fig: dict[str, Any]) -> bool:
