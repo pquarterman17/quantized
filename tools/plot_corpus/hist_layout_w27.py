@@ -1,10 +1,10 @@
 """Multi-column histogram layout specimens (decode lane ``origin-decodes2``, wave 27).
 
 Builds a histogram of three columns with each template (``Hist``, ``HistStacked``) and records, for
-every plot, Origin's whole format tree, the layer's tree, a PNG export and the saved ``.opju``, so
-``opju_unpack_diff.py`` and a tree diff show what a stacked / overlaid / side-by-side layout changes.
-Output goes under ``--out`` (default ``~/origin_specimens_w27/hist_layout``), refused inside the repo
-or ``test-data``. ``Origin.Application`` only, through ``OriginSession``.
+every plot, Origin's whole format tree, a PNG export and the saved ``.opju``, so
+``opju_unpack_diff.py`` and a tree diff show what a stacked / overlaid layout changes. Output goes
+under ``--out`` (default ``~/origin_specimens_w27/hist_layout``), refused inside the repo or
+``test-data``. ``Origin.Application`` only, through ``OriginSession``.
 
     uv run --no-project --with pywin32 python tools/plot_corpus/hist_layout_w27.py [--only NAME]
 """
@@ -69,12 +69,19 @@ def main(argv: list[str] | None = None) -> int:
                 ok = [s.lt(c) for c in extra]
                 trees = {f"plot{i}": tree(s, page, i, "", args.out) for i in range(3)}
                 n = s.ltn("layer.nplots")
-                row: dict[str, Any] = {"create": create, "extra_ok": ok, "nplots": n, "trees": trees}
+                row: dict[str, Any] = {
+                    "create": create,
+                    "extra_ok": ok,
+                    "nplots": n,
+                    "trees": trees,
+                }
                 row["png"] = export(s, page, args.out, name, 800)
                 s.lt(f"win -a {page};")
                 row["saved"] = bool(s.app.Save(fwd(args.out) + f"/{name}.opju"))
             rows[name] = row
-            print(name, row["nplots"], row["saved"], {k: len(v) for k, v in trees.items()}, flush=True)
+            print(
+                name, row["nplots"], row["saved"], {k: len(v) for k, v in trees.items()}, flush=True
+            )
     finally:
         s.close()
     (args.out / "readback.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")

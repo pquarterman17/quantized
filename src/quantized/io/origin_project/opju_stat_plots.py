@@ -94,6 +94,7 @@ __all__ = [
     "HISTOGRAM_OF_SEVERAL_COLUMNS",
     "STAT_LAYER_IN_PANELS",
     "STAT_LAYER_OF_SEVERAL_BOOKS",
+    "STAT_SECOND_Y_AXIS",
     "apply_stat_kinds",
 ]
 
@@ -105,6 +106,7 @@ BOX_MARKS_NOT_DECODED = "box_marks_not_decoded"
 STAT_LAYER_IN_PANELS = "stat_layer_in_multi_layer_page"
 HISTOGRAM_OF_SEVERAL_COLUMNS = "histogram_of_several_columns"
 STAT_LAYER_OF_SEVERAL_BOOKS = "stat_layer_of_several_books"
+STAT_SECOND_Y_AXIS = "stat_layer_second_y_axis"
 _BOX_FAMILY = "box"  # provisional plotType of a 206 curve until the page names it
 _BOX_KINDS = (
     # exact: the plain template and its box / data-point variants; a split violin
@@ -174,6 +176,11 @@ def apply_stat_kinds(
             kind, reason = None, STAT_LAYER_IN_PANELS
         elif len(rowless) != len(curves):
             kind, reason = None, _X_NOT_A_COLUMN
+        elif kind is not None and _has_second_y_axis(fig):
+            # a layer with a right-hand Y axis puts some plots on it (ZPL_violin's NV plots on the
+            # left, the SiV / GeV / SnV ones on the right: a plot's axis is not decoded), and
+            # the Stat Stage has one Y: the right-hand plots would draw off their axis (F-807)
+            kind, reason = None, STAT_SECOND_Y_AXIS
         elif len({str(c.get("book")) for c in curves}) > 1:
             # curves of several books apply as an XY overlay, not a Stat Stage
             kind, reason = None, STAT_LAYER_OF_SEVERAL_BOOKS
@@ -253,6 +260,11 @@ def apply_stat_kinds(
             }
         )
     return out
+
+
+def _has_second_y_axis(fig: dict[str, Any]) -> bool:
+    """``True`` when the layer titles a second (right-hand) Y axis that is not hidden."""
+    return bool(str(fig.get("y2_title") or "").strip()) and not fig.get("y2_title_hidden")
 
 
 def _single_column_only(fig: dict[str, Any]) -> dict[str, Any]:

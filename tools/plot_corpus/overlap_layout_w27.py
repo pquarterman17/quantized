@@ -1,11 +1,11 @@
-"""Bar Overlap / Width and multi-column histogram layout specimens (decode lane ``origin-decodes2``).
+"""Bar Overlap / Width and histogram layout specimens (decode lane ``origin-decodes2``, wave 27).
 
 LabTalk has no option for a group's Overlap, but a Tree applied to the layer's own format tree does
 (``qz_w27.c:qz_w27_apply``: ``Groups/All/Spacing/Overlap``, ``Stack/Offset``; Origin C, the way
 ``qz_hist.c`` sets a bin size). Each variant builds a fresh graph, applies ONE node, reads Origin's
 format-tree value back, exports a PNG and saves ``<name>.opju`` for ``opju_unpack_diff.py``.
-Output under ``--out`` (default ``~/origin_specimens_w27/<family>``), refused inside the repo or
-``test-data``. ``Origin.Application`` only, through ``OriginSession``.
+Output under ``--out`` (default ``~/origin_specimens_w27/<family>_overlap``), refused inside the
+repo or ``test-data``. ``Origin.Application`` only, through ``OriginSession``.
 
     uv run --no-project --with pywin32 python tools/plot_corpus/overlap_layout_w27.py column|hist
 """
@@ -83,9 +83,7 @@ def main(argv: list[str] | None = None) -> int:
                     if args.family == "column"
                     else make_hist(s, HIST_KINDS["hist"][0])
                 )
-                got = [
-                    s.ltn(f'qz_w27_apply("{page}",0,-1,"{p}",{float(v)},0)') for p, v in steps
-                ]
+                got = [s.ltn(f'qz_w27_apply("{page}",0,-1,"{p}",{float(v)},0)') for p, v in steps]
                 lay = tree(s, page, -1, "", out)
                 row: dict[str, Any] = {
                     "applied": steps,
@@ -96,7 +94,18 @@ def main(argv: list[str] | None = None) -> int:
                 s.lt(f"win -a {page};")
                 row["saved"] = bool(s.app.Save(fwd(out) + f"/{name}.opju"))
             rows[name] = row
-            print(name, got, {k.split("/")[-1]: v for k, v in row["layer"].items() if "Spacing" in k and k.split("/")[-1] in ("Gap", "Overlap", "Width", "ScalingFactor")}, row["layer"].get("/Page/Layers/All/Stack/Offset"), flush=True)
+            print(
+                name,
+                got,
+                {
+                    k.split("/")[-1]: v
+                    for k, v in row["layer"].items()
+                    if "Spacing" in k
+                    and k.split("/")[-1] in ("Gap", "Overlap", "Width", "ScalingFactor")
+                },
+                row["layer"].get("/Page/Layers/All/Stack/Offset"),
+                flush=True,
+            )
     finally:
         s.close()
     (out / "readback.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")

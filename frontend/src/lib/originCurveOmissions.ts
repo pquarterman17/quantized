@@ -34,6 +34,7 @@ const WHY: Record<string, (recorded: string) => string> = {
   histogram_cumulative_line_not_drawn: () => "it is the cumulative percent (0 to 100) of the layer's histogram, which the layer's count axis cannot show and no other axis is decoded for; the layer draws its bars only",
   stat_layer_in_multi_layer_page: () => "a statistics plot in a multi-panel graph is not rebuilt here",
   stat_layer_of_several_books: () => "a statistics plot drawn from several workbooks is not rebuilt here",
+  stat_layer_second_y_axis: () => "the layer has a second Y axis that some of its statistics plots sit on, which is not rebuilt here",
   histogram_of_several_columns: () => "a histogram of several columns is not rebuilt here (one column at a time is)",
   stat_plot_x_not_decoded: () => "Origin draws it as a box chart or histogram from an X not decoded yet",
   map_plot_not_decoded: () => "it is a heatmap or contour whose data could not be bound",
