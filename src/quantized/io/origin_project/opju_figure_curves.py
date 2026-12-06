@@ -142,6 +142,7 @@ from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
 from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
 from quantized.io.origin_project.opju_memo import last_call
+from quantized.io.origin_project.opju_packed_token import token_at
 from quantized.io.origin_project.opju_plot_gates import error_bar_reason
 from quantized.io.origin_project.opju_plot_kinds import (
     X_FREE,
@@ -355,7 +356,6 @@ def extract_curves_by_id(
             continue
         if in_style_holder(b, m.start() - 1):
             continue  # a plot-style template's column reference, not a plot
-
         info = table.ids.get(cid)
         z_col = info is None and cid in table.z_ids  # a Z column: box-family plots only
         if z_col:
@@ -364,9 +364,10 @@ def extract_curves_by_id(
             continue
         book, y_col = info
         partner = table.x_partner.get(cid)
+        rb, rp = token_at(b, m, cid)  # the record's bytes: unpacked where LZ4-packed (F-806)
         # the token's own X (record offset 35) outranks the Y's designated X
         partner, x_reason = token_x(b, m.start() + 3, book, partner, table.ids)
-        recorded_x = token_x_id(b, m.start() + 3)  # the record's own X id, if written
+        recorded_x = token_x_id(rb, rp + 3)  # the record's own X id, if written
         partner_info = table.ids.get(partner) if partner is not None else None
         x_unread = partner is not None and partner_info is None and has_unread_column(book, dotted)
         if partner_info is not None and partner_info[0] == book:
@@ -381,16 +382,15 @@ def extract_curves_by_id(
                 sheet_x = sheet_x_names(table.ids, table.x_ids, off)
             x_col = sheet_x.get(sheet, x_col)
             reason = "" if sheet in sheet_x else missing_x_reason(book, table.ids, table.x_ids, off)
-        # the token IS the sparse form of the .opj curve-anchor record; the
-        # id chunk's 0x80 tag sits 3 bytes into the regex match
-        stat_record = opju_style_record(b, m.start() + 3)
+        # the token IS the sparse .opj curve-anchor record; its 0x80 tag sits 3 bytes in
+        stat_record = opju_style_record(rb, rp + 3)
         if not x_reason and recorded_x is None and (z_col or cid in table.x_ids):
             # a Z or X column of a 206 plot whose X field is not written: Origin's x of it is `_A`
             # (COM, OverallError C, fig04_box_raw_penguins A); any other plot type is untouched
-            if rowless_kind(X_NOT_A_COLUMN, stat_record, b, m.start() + 3) == "box":
+            if rowless_kind(X_NOT_A_COLUMN, stat_record, rb, rp + 3) == "box":
                 x_reason = X_NOT_A_COLUMN
         # a box / histogram plot has no X column: drawn from its Y alone
-        stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
+        stat = rowless_kind(x_reason, stat_record, rb, rp + 3)
         # F-801: a row-less plot needs no sheet X (``xFree``: opju_x_free_boxes judges the box)
         reason = "" if (free := bool(stat) and reason == "sheet_x_not_found") else reason
         if z_col and stat not in _Z_PLOTS:
@@ -455,7 +455,7 @@ def extract_curves_by_id(
         if cid in hidden:  # Origin does not draw it: no other reason applies
             reason = HIDDEN_IN_ORIGIN
         # the shipped 8f-tag reader stays authoritative for line/scatter
-        style = curve_plot_style(b, m.start())
+        style = curve_plot_style(rb, rp)
         if style:
             curve["style"] = style
         # area / step / column, or a row-less box / histogram; step style withheld
