@@ -91,5 +91,6 @@ export function cellPlotView(p: SpatialPanel, base: PlotView = defaultPlotView()
     showGrid: p.showGrid ?? base.showGrid,
     seriesStyles: (p.seriesStyles ?? base.seriesStyles) as Record<number, SeriesStyle>,
     seriesLabels: p.seriesLabels ?? base.seriesLabels,
+    ...(p.frame ? { plotFrame: p.frame } : {}),
   };
 }

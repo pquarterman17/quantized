@@ -31,6 +31,8 @@ export interface FigureOverrides {
   x_reversed?: boolean;
   /** X and Y exchanged (`PlotView.exchangeXY`): the figure turns on its side (calc/figure_orient.py). */
   exchange_xy?: boolean;
+  /** A frame of its own round the plot area, centred on its edge, over the axes' lines (`PlotView.plotFrame`; `calc/figure_page_polish.draw_panel_frame`). */
+  frame?: { color?: string; width_pt: number };
   y_lim?: [number | null, number | null];
   /** Fixed secondary (right) Y-axis range — the twinx counterpart of
    *  `y_lim`, applied by `calc.figure_y2.render_with_secondary_axis`

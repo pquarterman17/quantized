@@ -99,6 +99,7 @@ import PanelRowChips from "./PanelRowChips";
 import { useSpatialPanelWindows } from "./useSpatialPanelWindows";
 import { arrangePanels } from "../../lib/glyphs";
 import { arrangeRefusal, placeOfRect } from "../../lib/panelPlace";
+import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import { panelRangeKey } from "../../lib/panelKey";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { leaveArrange } from "../../store/panelArrange";
@@ -136,6 +137,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const showAxisBox = useApp((s) => s.showAxisBox);
   const xReversed = useApp((s) => s.xReversed);
   const titleFont = useApp((s) => s.titleFont); // the facet panels' titles (`PlotView.titleFont`)
+  const titleEdit = staticTitleEdit(useApp((s) => s.axisLabelStyles)); // the axis titles' look on the stack's and the grid's panels (no drag or menu there)
   const plotTitle = useApp((s) => s.plotTitle); // an x-break row or a facet grid draws it above the panels (PanelFigureText)
   const plotTemplate = useApp((s) => s.plotTemplate);
   const defaultLineWidth = useApp((s) => s.defaultLineWidth);
@@ -214,7 +216,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     showGrid,
     showAxisBox,
     xReversed,
-    titleFont,
+    titleFont, titleEdit,
     fontSize: template.fontSize,
     baseLineWidth: canvasLineWidth(plotTemplate, defaultLineWidth),
     defaultTrace,

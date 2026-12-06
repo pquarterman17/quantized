@@ -9,7 +9,7 @@ import { spatialCellStyling, type SpatialPanel } from "../../lib/multipanel";
 import { scalePanelAxes, type BandPlan } from "../../lib/panelBandScale";
 import type { AxisFormat } from "../../lib/types";
 import type { PixelRect } from "../../lib/panelLayout";
-import { frameReadyHook } from "./panelFrameDraw";
+import { frameReadyHook } from "../../lib/plotFrameDraw";
 import { plotAreaFillHook } from "./pageBackdrop";
 import { scaleFromLog } from "../../lib/plotview";
 import type { PlotPayload } from "../../lib/plotdata";

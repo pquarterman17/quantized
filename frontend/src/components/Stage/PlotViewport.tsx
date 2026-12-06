@@ -345,7 +345,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     args.y2Fmt,
     yAxes,
     args.showGrid,
-    args.axisBox, args.xReversed, args.exchangeXY, args.waterfallFill,
+    args.axisBox, args.xReversed, args.exchangeXY, args.waterfallFill, args.plotFrame,
     args.fontSize,
     args.defaultTrace,
     args.wheelZoom,

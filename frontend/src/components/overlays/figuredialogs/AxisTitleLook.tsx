@@ -79,7 +79,7 @@ export default function AxisTitleLook({ axis, name, draft, set, lookWhy, styleWh
   );
 }
 
-/** The top X axis' title font: the axis draws the title itself, so its colour and angle stay the axis'. */
+/** The top X axis' title: font, bold, italic, colour and angle (blank colour = the axis' own, blank angle = flat). */
 export function TopTitleLook({ draft, set, why }: { draft: AxisDraft; set: Props["set"]; why: string | null }) {
   return (
     <>
@@ -89,6 +89,12 @@ export function TopTitleLook({ draft, set, why }: { draft: AxisDraft; set: Props
           <input type="checkbox" aria-label="Top axis title bold" checked={draft.topBold} disabled={!!why} title={why ?? undefined} onChange={(e) => set("topBold", e.target.checked)} />
           <input type="checkbox" aria-label="Top axis title italic" checked={draft.topItalic} disabled={!!why} title={why ?? undefined} onChange={(e) => set("topItalic", e.target.checked)} />
         </span>
+      </Row>
+      <Row label="Title color">
+        <AxisColorField label="Top axis title color" value={draft.topTitleColor} disabled={!!why} onChange={(v) => set("topTitleColor", v)} />
+      </Row>
+      <Row label="Title angle (°)">
+        <input className="qz-input qz-num" aria-label="Top axis title angle" value={draft.topTitleRotate} placeholder={String(defaultRot("top"))} disabled={!!why} title={why ?? "Degrees counter-clockwise: 0, 90, 270 or any angle."} onChange={(e) => set("topTitleRotate", e.target.value)} />
       </Row>
     </>
   );

@@ -33,6 +33,7 @@ __all__ = [
 TextPart = Literal["legend", "title"]
 
 AxisKey = Literal["x", "y", "y2"]
+StyleKey = Literal["x", "y", "y2", "top"]  # `top`: the top X axis' title
 
 _HEX = r"^#[0-9a-fA-F]{6}$"
 
@@ -150,7 +151,7 @@ class TextFontFields(BaseModel):
 class AxisTitleFields(TextFontFields):
     """The axis-title fields (and the legend / plot-title fonts), mixed into ``FigureRequest``."""
 
-    axis_label_styles: dict[AxisKey, AxisLabelStyle] | None = Field(
+    axis_label_styles: dict[StyleKey, AxisLabelStyle] | None = Field(
         default=None,
         description="Per-axis title Format (size / bold / italic), as the canvas draws it.",
     )
@@ -200,14 +201,19 @@ def text_fonts_of(req: Any) -> dict[str, Any] | None:
 
 
 def facet_overrides(req: Any) -> dict[str, Any] | None:
-    """``req.overrides`` with only the legend / plot-title fonts folded in as ``text_fonts``:
-    the facet grid draws plain axis titles (as the canvas does), so it takes no ``axis_titles``."""
+    """``req.overrides`` with the legend / plot-title fonts folded in as ``text_fonts`` and the
+    axis titles' LOOK (family, colour, size, bold, italic, angle, hidden) as ``axis_titles``: the
+    facet grid draws one shared title per axis and has no drag, so no offset rides here."""
     fonts: dict[str, TextFontStyle] = req.text_fonts or {}
+    styles: dict[str, AxisLabelStyle] = req.axis_label_styles or {}
     base: dict[str, Any] | None = req.overrides
-    if not fonts:
-        return base
-    dumped = {k: v.model_dump(exclude_none=True) for k, v in fonts.items()}
-    return {**(base or {}), "text_fonts": dumped}
+    extra: dict[str, Any] = {}
+    if fonts:
+        extra["text_fonts"] = {k: v.model_dump(exclude_none=True) for k, v in fonts.items()}
+    looks = {k: v.model_dump(exclude_none=True) for k, v in styles.items() if k in ("x", "y")}
+    if looks:
+        extra["axis_titles"] = looks
+    return {**(base or {}), **extra} if extra else base
 
 
 def _axis_title_overrides(req: Any) -> dict[str, Any] | None:
@@ -219,7 +225,7 @@ def _axis_title_overrides(req: Any) -> dict[str, Any] | None:
     if not styles and not offsets:
         return base
     titles: dict[str, dict[str, Any]] = {}
-    for key in ("x", "y", "y2"):
+    for key in ("x", "y", "y2", "top"):
         entry: dict[str, Any] = {}
         if key in styles:
             entry.update(styles[key].model_dump(exclude_none=True))

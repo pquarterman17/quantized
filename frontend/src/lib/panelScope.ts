@@ -24,7 +24,7 @@ export type PanelScopeState = Pick<PlotView, "panelViews" | "xFmt" | "yFmt" | "a
 
 export interface PanelCtx {
   key: string;
-  /** The panel is a cell of a panel window: no page position, links or frame, and it draws no legend. */
+  /** The panel is a cell of a panel window: no page position or links, and it draws no legend. */
   inWindow: boolean;
   index: number;
   /** The panel as the import decoded it. */

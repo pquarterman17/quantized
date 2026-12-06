@@ -24,6 +24,7 @@ from quantized.calc.figure_decor import (
     _validate_region_shades,
 )
 from quantized.calc.figure_fonts import validate_typography
+from quantized.calc.figure_frame import apply_frame, validate_frame
 from quantized.calc.figure_inset import validate_inset
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
@@ -104,6 +105,7 @@ def _validate_overrides(ov: Mapping[str, Any]) -> None:
     _validate_shapes(ov.get("shapes"))
     validate_note_looks(ov.get("annotations"))
     validate_axis_titles(ov.get("axis_titles"))
+    validate_frame(ov.get("frame"))
     validate_text_fonts(ov.get("text_fonts"))
     _validate_ref_lines(ov.get("ref_lines"))
     _validate_region_shades(ov.get("region_shades"))
@@ -270,3 +272,4 @@ def _apply_overrides(
     # drew (annotations included), matching export intent: shapes mark up
     # the finished figure.
     _apply_shapes(fig, ax, ov.get("shapes"), float(ov.get("font_size", st.font_size)))
+    apply_frame(ax, ov.get("frame"))  # a frame of its own: over the axes' lines, under nothing
