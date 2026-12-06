@@ -701,7 +701,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   font-size: var(--font-size-sm);
   padding: 2px 5px;
 }

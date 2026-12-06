@@ -134,7 +134,7 @@ export default function XrayTab({ c }: { c: CalculatorsState }) {
         </div>
         {c.xrayResult && !c.xrayError && (
           <div style={{ marginTop: 12 }}>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--font-size-lg)" }}>
+            <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-lg)" }}>
               {fmtNum(c.xrayResult.result)}{" "}
               <span style={{ color: "var(--text-dim)" }}>{c.xrayResult.unit}</span>
               <CopyButton value={String(c.xrayResult.result)} label="result" />

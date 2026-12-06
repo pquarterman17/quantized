@@ -211,7 +211,7 @@ export default function ElectricalTab() {
         </div>
         <textarea
           className="qz-input"
-          style={{ width: "100%", minHeight: 80, fontFamily: "var(--font-mono)" }}
+          style={{ width: "100%", minHeight: 80, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}
           value={hsText}
           onChange={(e) => {
             setHsText(e.target.value);

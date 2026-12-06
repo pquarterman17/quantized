@@ -230,7 +230,7 @@ export default function MagneticTab() {
         </div>
         <textarea
           className="qz-input"
-          style={{ width: "100%", minHeight: 80, fontFamily: "var(--font-mono)" }}
+          style={{ width: "100%", minHeight: 80, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}
           value={cwFitText}
           onChange={(e) => {
             setCwFitText(e.target.value);

@@ -51,7 +51,7 @@ export default function PromoteSection({ m }: { m: MetaFactorsState }) {
               {plan.rows.map((r) => (
                 <tr key={r.id}>
                   <td>{r.name}</td>
-                  <td style={{ fontFamily: "var(--font-mono)" }}>{r.value === undefined ? "(blank — no value)" : `${r.cell}${r.unit ? ` ${r.unit}` : ""}`}</td>
+                  <td style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{r.value === undefined ? "(blank — no value)" : `${r.cell}${r.unit ? ` ${r.unit}` : ""}`}</td>
                 </tr>
               ))}
             </tbody>

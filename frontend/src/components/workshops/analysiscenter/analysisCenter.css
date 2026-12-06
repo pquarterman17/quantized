@@ -6,7 +6,7 @@
 .qzk-analysis-head-actions { display: flex; gap: 8px; }
 .qzk-analysis-context { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; margin: 18px 0; padding: 13px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
 .qzk-analysis-context strong { min-width: 0; overflow-wrap: anywhere; }
-.qzk-analysis-context > span { color: var(--text-faint); font-family: var(--font-mono); font-size: var(--type-nano); }
+.qzk-analysis-context > span { color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 .qzk-analysis-context p { grid-column: 1 / -1; font-size: var(--type-small); }
 .qzk-analysis-controls { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(180px, .3fr); gap: 10px; }
 .qzk-analysis-controls label { display: grid; gap: 5px; color: var(--text-dim); font-size: var(--font-size-sm); }

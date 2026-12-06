@@ -1,13 +1,15 @@
-/* Quantized — typography tokens. Two families only: a native system UI stack
-   for chrome (zero load cost, matches the host OS), and JetBrains Mono for
-   every number, axis tick, readout, code and keyboard shortcut. The split is
-   semantic: prose/labels are UI; data is mono. Live UI sizing is
-   density-driven (see spacing.css --font-size*); the role sizes here are the
-   fixed vocabulary that does NOT scale with density. */
+/* Quantized — typography tokens. The interface face is Inter (bundled, see
+   fonts.css) with the native system stack as its fallback; numbers in tables,
+   worksheets, fields and readouts use Inter's tabular figures so columns line
+   up. JetBrains Mono is for code only: file paths, key caps, the equation
+   editor and raw file lines. Live UI sizing is density-driven (see
+   spacing.css --font-size*); the role sizes here are the fixed vocabulary that
+   does NOT scale with density. */
 
 :root {
   --font-ui:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas,
     monospace;
 
@@ -35,4 +37,16 @@
   /* uppercase-label tracking */
   --tracking-label: 0.06em;
   --tracking-wide: 0.1em;
+}
+
+/* Smoothing and legibility where the platform honours them (macOS grayscale
+   antialiasing; kerning and ligatures on). Numeric UI uses tabular figures:
+   tables, number fields, worksheet cells, readouts and counts. */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+table, input, textarea, select, .qz-num, .qzk-grid, .qzk-statusbar {
+  font-variant-numeric: tabular-nums;
 }

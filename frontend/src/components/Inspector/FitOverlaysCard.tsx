@@ -62,7 +62,7 @@ export default function FitOverlaysCard() {
           LOWESS smoother
         </Checkbox>
         {o.smoother && (
-          <label className="qz-hint" style={{ paddingLeft: 20, display: "flex", gap: 8, alignItems: "center", fontFamily: "var(--font-mono)" }}>
+          <label className="qz-hint" style={{ paddingLeft: 20, display: "flex", gap: 8, alignItems: "center", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
             Span
             <input
               type="range"

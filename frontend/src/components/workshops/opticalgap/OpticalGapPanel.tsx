@@ -125,7 +125,7 @@ function OpticalGapPanelBody() {
 
           {r && payload && (
             <>
-              <div style={{ marginTop: 12, fontFamily: "var(--font-mono)", fontSize: "var(--font-size-lg, 15px)" }}>
+              <div style={{ marginTop: 12, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-lg, 15px)" }}>
                 Eg = {fmt(r.eg)} ± {fmt(r.eg_se)} eV
               </div>
               <div style={{ marginTop: 8 }}>

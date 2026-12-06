@@ -25,7 +25,7 @@ const SimsRegionPresetBar = lazyRegion(() => import("./SimsRegionPresetBar"), "P
 const gap = { marginTop: 8 };
 const row = { display: "flex", gap: 6, alignItems: "center", marginTop: 4 } as const;
 const faint = { color: "var(--text-faint)" } as const;
-const mono = { fontFamily: "var(--font-mono)" } as const;
+const mono = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 
 /** A number for the table: 4 significant digits, exponent form when large/small. */
 export function fmtNum(v: number | null | undefined): string {

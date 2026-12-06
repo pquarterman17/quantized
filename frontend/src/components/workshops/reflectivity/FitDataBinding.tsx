@@ -40,7 +40,7 @@ function ChannelRow({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4, paddingBottom: 6, borderBottom: "1px solid var(--border)" }}>
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-        <span className="qzk-ds-meta" style={{ width: 22, fontFamily: "var(--font-mono)" }}>#{n}</span>
+        <span className="qzk-ds-meta" style={{ width: 22, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>#{n}</span>
         <Select
           aria-label={`channel ${n} dataset`}
           options={dsOptions}

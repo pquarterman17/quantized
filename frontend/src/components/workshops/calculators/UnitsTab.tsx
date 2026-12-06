@@ -99,7 +99,7 @@ export default function UnitsTab({ c }: { c: CalculatorsState }) {
 
           {c.result != null && !c.error && (
             <div style={{ marginTop: 12 }}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--font-size-lg)" }}>
+              <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-lg)" }}>
                 {fmtNum(c.result)} <span style={{ color: "var(--text-dim)" }}>{c.to}</span>
                 <CopyButton value={String(c.result)} label="converted value" />
                 {c.latex && <CopyButton value={c.latex} label="LaTeX" />}

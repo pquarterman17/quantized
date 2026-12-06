@@ -67,7 +67,7 @@ function SurfaceFitPanelBody() {
               value={f.model?.name ?? ""}
               onChange={(e) => f.setModelName(e.target.value)}
             />
-            {f.model && <div className="qzk-helptext" style={{ marginTop: 4, fontFamily: "var(--font-mono)" }}>{f.model.description}</div>}
+            {f.model && <div className="qzk-helptext" style={{ marginTop: 4, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{f.model.description}</div>}
           </div>
 
           {f.model && (
@@ -157,9 +157,9 @@ function SurfaceFitPanelBody() {
                 <div className="qzk-field-lbl">Residual map (data − model)</div>
                 {f.points && <SurfaceResidualMap x={f.points.x} y={f.points.y} residuals={r.residuals} xLabel={f.labels.x} yLabel={f.labels.y} />}
                 <div className="qzk-ds-meta" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-                  <span style={{ fontFamily: "var(--font-mono)" }}>−{fmt(residualScale(r.residuals))}</span>
+                  <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>−{fmt(residualScale(r.residuals))}</span>
                   <span aria-hidden="true" style={{ flex: 1, height: 8, background: RAMP, borderRadius: 2 }} />
-                  <span style={{ fontFamily: "var(--font-mono)" }}>+{fmt(residualScale(r.residuals))}</span>
+                  <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>+{fmt(residualScale(r.residuals))}</span>
                 </div>
               </div>
 

@@ -54,7 +54,7 @@ function MathExtrasBody() {
       {m.card && (
         <div role="status" aria-label="Result" style={{ marginTop: 12 }}>
           <div className="qzk-field-lbl">{m.card.title}</div>
-          <table style={{ width: "100%", fontFamily: "var(--font-mono)", fontSize: 12 }}>
+          <table style={{ width: "100%", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
             <tbody>
               {m.card.rows.map(([k, v]) => (
                 <tr key={k}>
