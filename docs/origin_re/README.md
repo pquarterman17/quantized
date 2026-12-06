@@ -66,7 +66,9 @@ that guards it.
   Evidence codes: SPEC specimen, COM Origin COM/LabTalk, PREV Origin's own
   image, DIST corpus distribution, NEG negative control, 3P paired file.
   Section 2.10's rows (plot kinds and Stat pages) live in
-  [ledger/plot_kind_rows.md](ledger/plot_kind_rows.md); IDs are unique
+  [ledger/plot_kind_rows.md](ledger/plot_kind_rows.md); the bar-spacing,
+  scale-code and date-format rows F-788 on are in
+  [ledger/column_scale_date_rows.md](ledger/column_scale_date_rows.md); IDs are unique
   across the index and `ledger/`.
 - Section 3 `B-nn`: behaviour rules and owner decisions.
 - Section 4 `R-nn`: regressions, what caught them, the guard now.
