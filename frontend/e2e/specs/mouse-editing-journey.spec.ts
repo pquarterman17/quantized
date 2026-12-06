@@ -137,7 +137,7 @@ test("line/scatter, color, width, errors, scale, limits, legend, and label edits
   const curve = await openCurvePopup(page, /Signal/);
   await curve.getByRole("radio", { name: "Scatter" }).click();
   await curve.getByRole("radio", { name: "Both" }).click(); // scatter -> line+symbol (see header)
-  const widthField = curve.getByLabel("Line width");
+  const widthField = curve.getByLabel("Line width", { exact: true });
   await widthField.fill("4");
   await widthField.blur();
   await curve.getByTitle("Series 6", { exact: true }).click();
