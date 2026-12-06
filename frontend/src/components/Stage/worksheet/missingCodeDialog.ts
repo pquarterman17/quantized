@@ -3,7 +3,7 @@
 
 import { columnTypeOf } from "../../../lib/cellText";
 import { noteDialog } from "../../../lib/dialogReopen";
-import { codesOf, parseCodes } from "../../../lib/missingCodes";
+import { codesOf, describeCodes, parseCodes } from "../../../lib/missingCodes";
 import type { Dataset } from "../../../lib/types";
 import { codeColumns, setMissingCodes } from "../../../store/missingCodeSet";
 import { useApp } from "../../../store/useApp";
@@ -24,13 +24,13 @@ export async function missingCodeDialog(ds: Dataset, targets: readonly number[])
   const p = await askParams(
     "Missing-value code",
     [
-      { key: "codes", label: "Codes", type: "text", default: shown, placeholder: "-9999, NA", hint: "Numbers or words that mean no value, separated by commas; empty removes them", preview: (v) => {
+      { key: "codes", label: "Codes", type: "text", default: shown, placeholder: "-9999, NA", hint: "Numbers or words that mean no value, separated by a comma and a space, or by a semicolon; 99,999 is one number; empty removes them", preview: (v) => {
         const r = parseCodes(String(v.codes ?? ""));
         if (r.error) return r.error;
         const nums = r.codes.filter((c): c is number => typeof c === "number");
         const words = r.codes.filter((c): c is string => typeof c === "string");
         const text = scope(v).filter((c) => columnTypeOf(ds, c) !== "number").length;
-        return `${count(ds, scope(v), nums)} cell${count(ds, scope(v), nums) === 1 ? "" : "s"} would be missing${words.length ? `; "${words.join('", "')}" is read as missing in text columns${text ? "" : " (none here)"}` : ""}`;
+        return `${r.codes.length ? `Read as ${describeCodes(r.codes)}: ` : ""}${count(ds, scope(v), nums)} cell${count(ds, scope(v), nums) === 1 ? "" : "s"} would be missing${words.length ? `; "${words.join('", "')}" is read as missing in text columns${text ? "" : " (none here)"}` : ""}`;
       } },
       ...(here.length ? [{ key: "scope", label: "Apply to", type: "select" as const, options: [THESE, ALL], default: THESE }] : []),
     ],

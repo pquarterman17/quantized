@@ -37,6 +37,8 @@ const MOVE = "mousemove", UP = "mouseup";
 // the click before it (a double-click that opens the popup would otherwise need a priming click first).
 let lastClick: { id: string | null; time: number } = { id: null, time: 0 };
 /** Forget the last click (a test of one plugin must not see another test's press). */
+/** The canvas-px boxes of the notes the last draw put on a plot: the auto legend keeps clear of them (lib/legendAutoPlace). */
+export const noteBoxes = new WeakMap<object, { left: number; top: number; width: number; height: number }[]>();
 export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; };
 
 export function annotationPlugin(
@@ -346,6 +348,8 @@ export function annotationPlugin(
         ctx.save();
         ctx.fillStyle = color;
         ctx.textBaseline = "bottom";
+        const boxes: { left: number; top: number; width: number; height: number }[] = [];
+        noteBoxes.set(u, boxes);
         for (const a0 of annotations) {
           const a = live(a0);
           const layout = annotationLayout(u, a, font, annotations);
@@ -358,6 +362,7 @@ export function annotationPlugin(
           const on = isTurned(u) ? canvasToView(u, px, py) : { x: px, y: py };
           if (on.x < 0 || on.x > cw || on.y < 0 || on.y > chh) continue;
           const turned = isTurned(u); // a turned plot draws its labels upright
+          if (a.text && !layout.rot && !turned) boxes.push(annotationBox(layout));
           // The dot is not turned with the text; the frame and the text rows are (lib/annotationNoteDraw.ts).
           if (a.dot !== false && !layout.rows) {
             ctx.beginPath();

@@ -49,6 +49,7 @@ const TEXT_CASES: TextCase[] = [
   { name: "ticks closer than a minute carry seconds", mode: "datetime", ticks: hours(4, 20, at(2026, 3, 1, 9, 0, 0)) },
   { name: "midnight ticks have no 00:00", mode: "datetime", ticks: [0, 5, 10, 15].map((d) => at(2026, 3, 1 + d)) },
   { name: "the time format over days reads dates", mode: "time", ticks: [0, 1, 2].map((d) => at(2026, 3, 1 + d)) },
+  { name: "ten-day ticks from a noon axis start read as dates", mode: "datetime", ticks: [0, 10, 20, 30].map((d) => at(2022, 5, 31 + d, 12)) },
   { name: "the first of each month", mode: "date", ticks: [1, 4, 7, 10].map((m) => at(2026, m, 1)) },
   { name: "the first of each year", mode: "datetime", ticks: [2020, 2022, 2024].map((y) => at(y, 1, 1)) },
   { name: "a tick that is no date has no text", mode: "datetime", ticks: [at(2026, 3, 1), 1e300, at(2026, 3, 2)] },
@@ -73,6 +74,7 @@ describe("date label wire fixture", () => {
     expect(by("midnight ticks").slice(0, 2)).toEqual(["2026-03-01", "2026-03-06"]);
     expect(by("across midnight")).toEqual(["2026-03-01 06:00", "12:00", "18:00", "2026-03-02 00:00", "06:00"]);
     expect(by("time format keeps")[0]).toBe("09:00");
+    expect(by("noon axis start")).toEqual(["2022-05-31", "2022-06-10", "2022-06-20", "2022-06-30"]);
   });
 
   it("states the rules", () => {

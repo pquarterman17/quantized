@@ -224,6 +224,11 @@ def test_the_opj_export_writes_day_numbers_back_to_the_second() -> None:
     finally:
         p.unlink()
     assert np.allclose(back.time, [DAY0, DAY0 + 1.5, DAY0 + 2.0], atol=1e-9, rtol=0)
+    # The written Format stays the constant 9 (text and numeric): F-571's date nibble alone,
+    # written into our 519-byte property block, empties the cells in Origin 2026b (verified
+    # 2026-12-06: the column becomes Date but every cell reads "--"). So no column of ours
+    # reads back as a calendar column.
+    assert not back.metadata.get("origin_column_formats")
 
 
 def test_a_non_date_dataset_exports_exactly_as_before() -> None:
@@ -368,3 +373,15 @@ def test_no_converted_cell_of_the_corpus_is_wrong() -> None:
                     wrong += abs(want - y) > 2e-3
                     converted += 1
     assert converted > 0 and wrong == 0
+
+
+def test_a_converted_date_x_is_marked_so_its_ticks_start_at_the_axis_start() -> None:
+    """Origin starts date ticks at the axis start (heatbudget): the figure says its X is a date."""
+    from quantized.io.origin_dates_figures import convert_figure
+
+    curve = {"book": "B", "x": "A", "y": "C"}
+    fig = {"x_from": 2459730.5, "x_to": 2459830.5, "x_step": 10.0, "curves": [curve]}
+    out = convert_figure(fig, {("B", "A"): "datetime"})
+    assert out["x_is_date"] is True
+    assert out["x_from"] == (2459730.5 - 2440587) * 86400 and out["x_step"] == 864000.0
+    assert "x_is_date" not in convert_figure(fig, {})  # nothing converted: nothing marked

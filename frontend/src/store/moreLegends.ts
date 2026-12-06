@@ -11,7 +11,8 @@ const put = (next: MoreLegend[]): void => useApp.setState({ moreLegends: next.le
 /** Why "New legend" cannot run on the focused plot, or null. */
 export const newLegendRefusal = (): string | null => {
   const s = useApp.getState();
-  return moreLegendRefusal(s) ?? (list().length >= MAX_MORE_LEGENDS ? `A plot holds at most ${MAX_MORE_LEGENDS} more legends.` : null);
+  const breakPanels = s.composition?.kind === "break" || !!s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document?.plot.axisBreaks.x?.length;
+  return moreLegendRefusal({ ...s, breakPanels }) ?? (list().length >= MAX_MORE_LEGENDS ? `A plot holds at most ${MAX_MORE_LEGENDS} more legends.` : null);
 };
 
 /** A new box listing `channels`. They leave the first legend's rows (the first keeps the rest): one step. Returns the new id. */

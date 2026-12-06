@@ -42,6 +42,17 @@ objects store their text in another, unread framing and stay undecoded):
 471 ``0``, 10 ``1``, 178 factors, 9 formulas that are not a factor
 (``x-1920``, ``1000*2^-X``, ``10^x``) and one negative factor.
 
+**The ``TLV`` object (2026-12-06).** A layer that has no ``OL`` may carry a
+three-letter ``TLV`` object in the same frame, whose body reads
+``<mode> <value> #<label>`` (a tick value and the text Origin prints for it).
+``Figure_15`` Graph2 (text X, Y 0..5500 in steps of 1000) holds
+``3 1000 #1`` and Origin's saved picture prints its Y ticks 0..5: the label is
+the value / 1000. Only that unambiguous shape is read, as the LEFT axis'
+factor (one specimen's evidence): mode 3, both numbers plain and above 0, and
+``value / label`` an exact power of ten other than 1. The other corpus bodies
+(``3 0.94 #0.93``, ``3 52.08333 #80``, ``3 5 #5``, ``3 0 #0``) are not
+factors and stay unread; an ``OL`` / ``FL`` on the layer wins.
+
 Pure library: bytes in, values out.
 """
 
@@ -56,7 +67,7 @@ from collections.abc import Callable
 from quantized.io.origin_project.opj_tick_divide import DIVIDE_SIDES
 from quantized.io.origin_project.opju_blocks import rle_expand
 
-__all__ = ["opju_tick_divide", "tick_label_factor"]
+__all__ = ["opju_tick_divide", "tick_label_factor", "tlv_factor"]
 
 _HEAD = re.compile(rb"\x3e\x00\x3e\x00\xc2\xff\xc2\xff\x91\x02([OF])([BTLR])")
 _BODY_SEARCH = 24  # bytes after the name in which the body block must start
@@ -67,6 +78,8 @@ assert set(_SIDE.values()) == set(DIVIDE_SIDES.values())
 _NUM = r"[+]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
 _FORMULA_MUL = re.compile(rf"^\s*(?:({_NUM})\s*\*\s*x|x\s*\*\s*({_NUM}))\s*$", re.I)
 _FORMULA_DIV = re.compile(rf"^\s*x\s*/\s*({_NUM})\s*$", re.I)
+_TLV = re.compile(rb"\x3e\x00\x3e\x00\xc2\xff\xc2\xff\x91\x03TLV")
+_TLV_BODY = re.compile(rf"3 ({_NUM}) #({_NUM})", re.I)
 
 _BINOPS: dict[type, Callable[[float, float], float]] = {
     ast.Mult: operator.mul,
@@ -141,6 +154,21 @@ def _body_text(b: bytes, p: int, end: int) -> str | None:
     return None
 
 
+def tlv_factor(text: str) -> float | None:
+    """The factor a ``TLV`` body ``3 <value> #<label>`` means: ``value / label``
+    when that is an exact power of ten other than 1, else ``None``."""
+    m = _TLV_BODY.fullmatch(text.strip())
+    if m is None:
+        return None
+    value, label = float(m.group(1)), float(m.group(2))
+    if value <= 0 or label <= 0:
+        return None
+    exponent = round(math.log10(value / label))
+    if exponent == 0 or not math.isclose(value / label, 10.0**exponent, rel_tol=1e-9):
+        return None
+    return 10.0**exponent
+
+
 _NO_FACTOR = {"", "0", "1", "x", "X"}  # an object that sets no transform at all
 
 
@@ -162,4 +190,9 @@ def opju_tick_divide(b: bytes, start: int, end: int) -> dict[str, float]:
         if side in out and out[side] != factor:
             conflict.add(side)
         out[side] = factor
+    for m in _TLV.finditer(b, start, end):
+        text = _body_text(b, m.end(), end)
+        factor = None if text is None else tlv_factor(text)
+        if factor is not None and "left" not in out and "left" not in conflict:
+            out["left"] = factor
     return {k: v for k, v in out.items() if k not in conflict}
