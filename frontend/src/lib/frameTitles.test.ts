@@ -16,6 +16,8 @@ import { polarLegendWire } from "./polarLegendWire";
 import { textPlan, titleLine, titleSpot } from "./polarText";
 import { staticTitleEdit } from "./staticTitleEdit";
 import { styleTopTitle } from "./uplotTitleLook";
+import { buildOpts } from "./uplotOpts";
+import type { PlotPayload } from "./plotdata";
 import { useApp } from "../store/useApp";
 
 beforeAll(() => {
@@ -153,5 +155,24 @@ describe("title looks on a grid, a stack, a background window and a polar plot",
     expect(off.text_fonts?.title).toMatchObject({ color: "#118833", size: 15 });
     expect(off.legend).toEqual({ show: false });
     expect(polarLegendWire({ ...view, showLegend: false }, [0]).text_fonts).toBeUndefined();
+  });
+});
+
+describe("buildOpts takes the frame and the look of every plot it builds", () => {
+  const payload: PlotPayload = { data: [[0, 1, 2], [10, 20, 30]], series: [{ label: "M", unit: "emu" }], xLabel: "Field", xUnit: "Oe" };
+  const base = { width: 600, height: 400, xScale: "linear" as const, yScale: "linear" as const, tool: "zoom" as const, onReadout: () => {} };
+
+  it("a plot with a frame gets the ready hook that outlines its plot area; one without gets none", () => {
+    expect(buildOpts(payload, { ...base, plotFrame: { color: "#1f3a93" } }).hooks?.ready).toHaveLength(1);
+    expect(buildOpts(payload, base).hooks?.ready).toBeUndefined();
+  });
+
+  it("a panel built with the static bridge draws a coloured Y title itself (uPlot's own is blanked), and the look needs no drag", () => {
+    const styles = { y: { look: { color: "#0044cc" } } };
+    const plain = buildOpts(payload, base);
+    const looked = buildOpts(payload, { ...base, axisLabelEdit: staticTitleEdit(styles) });
+    expect(plain.axes?.[1]?.label).not.toBe("");
+    expect(looked.axes?.[1]?.label).toBe(""); // the plugin draws it, in its colour
+    expect(looked.plugins?.length).toBe(1);
   });
 });

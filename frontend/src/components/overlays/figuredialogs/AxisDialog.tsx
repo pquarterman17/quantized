@@ -132,7 +132,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   // On a statistics plot a field its plot type cannot draw is greyed out with the reason (`lib/statAxisFields`).
   const stat = useApp((s) => (!scope && s.statMode && !s.polarMode ? (s.statPicks.mode ?? "box") : null));
   const hasY2 = useApp((s) => !scope && (s.y2Keys?.length ?? 0) > 0 && !(s.statMode && !s.polarMode));
-  const frame = useApp((s) => s.showAxisBox), plain = useApp((s) => !s.statMode && !s.stackMode && !s.polarMode && s.facetKey === null); // a plot whose own frame the stage can draw
+  const frame = useApp((s) => s.showAxisBox), plain = useApp((s) => !s.statMode && !s.stackMode && !s.polarMode && s.facetKey === null && s.composition === null); // a plot whose own frame the stage can draw
   const blocked = useApp((s) => (scope ? "an imported panel takes these from the page: set them on the page's Axis popup." : s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
   const lookWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleLookWhy(s)));
   const styleWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleStyleWhy(s)));
