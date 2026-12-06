@@ -4,6 +4,7 @@
 
 import { gridDash } from "../../lib/axisStyleExtras";
 import { LEGACY_TEXT, monoFont, niceTicks } from "../../lib/niceTicks";
+import { keptLabels } from "../../lib/tickLabelThin";
 import type { AxisGrid } from "../../lib/axisFormat";
 import { axisCaption, axisFrac, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
 import { cssVar, fmt, type Rect } from "./statRender";
@@ -48,13 +49,14 @@ export function drawValueAxis(
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
+  const written = keptLabels(major.map(at), t.tick); // numbers that would touch are thinned, as the export's are
   major.forEach((v, i) => {
     const sy = at(v);
     ctx.beginPath();
     ctx.moveTo(rect.x - 4, sy);
     ctx.lineTo(rect.x, sy);
     ctx.stroke();
-    ctx.fillText(ticks ? ticks.labels[i] : fmt(v), rect.x - 7, sy);
+    if (written[i]) ctx.fillText(ticks ? ticks.labels[i] : fmt(v), rect.x - 7, sy);
   });
   for (const v of ticks?.minor ?? []) {
     const sy = at(v);

@@ -27,6 +27,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_edge_symbols import note_number_reach
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
 
@@ -60,8 +61,10 @@ def warn_text_source_unresolved(
     rows behind ``where``'s points (a facet grid split by a group or an encoding, or one that
     greys excluded rows), so every point shows the plain text. Never a silent fallback."""
     if not any(
-        isinstance(s, Mapping) and s.get("marker_text_from") is not None
-        and not isinstance(s.get("marker_texts"), list) for s in specs or []
+        isinstance(s, Mapping)
+        and s.get("marker_text_from") is not None
+        and not isinstance(s.get("marker_texts"), list)
+        for s in specs or []
     ):
         return False
     note_figure_warning(
@@ -144,6 +147,10 @@ def _place_texts(
     if per_row is None and not text.strip():
         return None  # per-row texts that do not fit the rows, and no literal text: the glyphs stay
     look = text_look(spec)
+    shown = [i for i in rows if (text.strip() if per_row is None else per_row[i])]
+    chars = max((len(text) if per_row is None else len(per_row[i] or "") for i in shown), default=0)
+    if shown:  # the tick numbers a text symbol covers are kept clear, as a glyph's are
+        note_number_reach(ax, xs[shown], ys[shown], 0.5 * size * max(1.0, 0.6 * chars))
     pool = (text if per_row is None else "", *(per_row or []))
     first = next((t for t in pool if t and t.strip()), "")
     for i in rows:
@@ -151,8 +158,16 @@ def _place_texts(
         if not own:
             continue
         ax.text(
-            xs[i], ys[i], own, ha="center", va="center", fontsize=size, **{"color": colour, **look},
-            clip_on=False, zorder=zorder + 0.1, gid="text-symbol",
+            xs[i],
+            ys[i],
+            own,
+            ha="center",
+            va="center",
+            fontsize=size,
+            **{"color": colour, **look},
+            clip_on=False,
+            zorder=zorder + 0.1,
+            gid="text-symbol",
         )
     return (first.strip()[0], size) if first else ("", size)
 
@@ -238,9 +253,13 @@ def text_swatch(handle: Any) -> Any:
             return handle
         marker_size = size
     proxy = Line2D(
-        [], [], color=look.get("color") or handle.get_color(),
+        [],
+        [],
+        color=look.get("color") or handle.get_color(),
         linestyle=handle.get_linestyle(),
-        linewidth=handle.get_linewidth(), marker=glyph, markersize=marker_size,
+        linewidth=handle.get_linewidth(),
+        marker=glyph,
+        markersize=marker_size,
         label=handle.get_label(),
     )
     for name, value in vars(handle).items():

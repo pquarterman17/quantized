@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["DEFAULT_SIZE_RANGE", "add_size_legend", "size_diameters"]
@@ -149,6 +150,7 @@ def add_size_legend(ax: Any, spec: Mapping[str, Any], color: Any, marker: str = 
         for d in diam
     ]
     below = sum(h for _, h in placed)  # points already used by earlier keys
+    room = {"labelspacing": 1.0, **fit_kwargs(handles, {})}  # a big disc keeps clear of its number
     leg = Legend(
         ax,
         handles,
@@ -156,7 +158,7 @@ def add_size_legend(ax: Any, spec: Mapping[str, Any], color: Any, marker: str = 
         title=title or None,
         loc="lower right",
         frameon=False,
-        labelspacing=1.0,
+        **room,
         bbox_to_anchor=(1.0, 0.0),
         bbox_transform=ax.transAxes + ScaledTranslation(0.0, below / 72.0, fig.dpi_scale_trans),
     )

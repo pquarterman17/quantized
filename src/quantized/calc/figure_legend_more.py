@@ -21,6 +21,7 @@ from typing import Any
 
 from quantized.calc.figure_legend_clear import clear_offsets
 from quantized.calc.figure_legend_look import look_kwargs, style_look, validate_legend_look
+from quantized.calc.figure_legend_swatch import swatch_kwargs
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["MORE_ATTR", "draw_more_legends", "validate_more_legends"]
@@ -121,6 +122,7 @@ def draw_more_legends(
             "bbox_to_anchor": (fx, 1.0 - fy),
             "bbox_transform": host.transAxes,
             **look_kwargs(entry, len(listed)),
+            **swatch_kwargs(listed),
         }
         if entry.get("title"):
             opts["title"] = str(entry["title"])
