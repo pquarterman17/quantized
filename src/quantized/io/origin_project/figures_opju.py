@@ -162,12 +162,18 @@ from quantized.io.origin_project.opju_figure_curves import (
 from quantized.io.origin_project.opju_figure_text import routed_figure_text
 from quantized.io.origin_project.opju_flat_noise import clean_flat_annotations
 from quantized.io.origin_project.opju_layer_pages import LayerPages
-from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
+from quantized.io.origin_project.opju_layer_record import (
+    layer_flags,
+    layer_record,
+    layer_scale_types,
+)
 from quantized.io.origin_project.opju_legend_names import kept_legend_boxes
 from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt, legend_presence
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
+from quantized.io.origin_project.opju_scale_type import LOG_TYPES
+from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
 from quantized.io.origin_project.opju_text_frames import with_framed_text
 from quantized.io.origin_project.opju_text_records import layer_text_pt
@@ -375,6 +381,10 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
             [t for t in texts if not _AUTO_TITLE.match(t) and "\\l(" not in t]
         )
         legend_ns = [int(n) for t in texts for n in _LEGEND_RE.findall(t)]
+        # Origin's scale type (F-807): a typed axis never reads the decade heuristic
+        types = layer_scale_types(b, anchor) if is_graph_page or legacy else {}
+        x_log = types.get("x") in LOG_TYPES if "x" in types else x_log
+        y_log = types.get("y") in LOG_TYPES if "y" in types else y_log
         geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
         routed = routed_figure_text(
             b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log, geometry, size
@@ -474,6 +484,7 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
                 **row_range_field(win),
             }
         )
+        with_scale_types(figures[-1], types)
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
     assign_page_sizes(figures, b, page_starts)
     assign_page_notes(figures)

@@ -69,7 +69,8 @@ that guards it.
   [ledger/plot_kind_rows.md](ledger/plot_kind_rows.md); the bar-spacing,
   scale-code and date-format rows F-789, F-795 and F-806 to F-810 are in
   [ledger/column_scale_date_rows.md](ledger/column_scale_date_rows.md); IDs are unique
-  across the index and `ledger/`.
+  across the index and `ledger/`. The scale-type wiring rows F-831 and F-832 are in
+  [ledger/scale_type_wire_rows.md](ledger/scale_type_wire_rows.md).
 - Section 3 `B-nn`: behaviour rules and owner decisions.
 - Section 4 `R-nn`: regressions, what caught them, the guard now.
 - Section 5: points to [ledger/changelog.md](ledger/changelog.md), the change log per PR with its corpus delta. Section 6: open
