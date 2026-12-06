@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Annotation } from "../../lib/types";
 import { barCaps, capOver, CAP_GAP_PT, liftedStack, liftedTop, liftLetters } from "./statNoteClearCap";
-import { inkedNote, inkedShape } from "./statNoteInk";
+import { inkedNote, inkedShape } from "../../lib/statNoteInk";
 import type { StatDrawData } from "./statRender";
 
 const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../tests/fixtures/wire/stat_note_lift.json"), "utf-8")) as {
