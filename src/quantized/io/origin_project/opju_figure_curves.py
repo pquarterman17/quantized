@@ -325,7 +325,7 @@ def extract_curves_by_id(
     (``plotted_twice``). Dedup is per
     ``(book, y, sheet)``, so a layer plotting ``B`` of two sheets keeps both.
     A plot Origin HIDES (``token_hidden``) is omitted the same way, ``hidden_in_origin``.
-    ``window`` (one-layer page): the ``(first, last)`` row of ONE window, else each ranged curve's ``rows``.
+    ``window`` (one-layer page): the ``(first, last)`` of ONE window, else each curve's ``rows``.
     """
     off = off_sheet or {}
     dotted = dotted_datasets(b)
