@@ -88,10 +88,10 @@ export default function ConstantsTab() {
         columns={["constant", "value"]}
         rows={matches.map((c) => [
           <span key={`${c.key}-label`}>
-            <b style={{ fontFamily: "var(--font-mono)" }}>{c.symbol}</b>{" "}
+            <b style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{c.symbol}</b>{" "}
             <span style={{ color: "var(--text-faint)" }}>{c.name}</span>
           </span>,
-          <span key={`${c.key}-value`} style={{ fontFamily: "var(--font-mono)" }}>
+          <span key={`${c.key}-value`} style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
             {fmtNum(c.value)} <span style={{ color: "var(--text-faint)" }}>{c.unit}</span>
           </span>,
         ])}

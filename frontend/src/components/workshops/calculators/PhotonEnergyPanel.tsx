@@ -57,7 +57,7 @@ export default function PhotonEnergyPanel({ c }: { c: CalculatorsState }) {
               <span
                 key={u.value}
                 style={{
-                  fontFamily: "var(--font-mono)",
+                  fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums",
                   fontWeight: u.value === c.peFrom ? 700 : 400,
                 }}
               >

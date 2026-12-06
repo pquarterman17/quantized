@@ -68,10 +68,10 @@ export function statNoteExport(
   const w = wire(finite, marks);
   // a letter over a bar stays clear of that bar's cap: the figure raises it in points (`calc.figure_stat_note_lift`), the screen in px (`liftLetters`)
   const caps = barCaps(data, marks.map((s) => (zero && s.anchor !== "page" ? shiftShape(s, -zero) : s))); // the lines in the notes' own slot units
-  const clear = (a: Annotation): { clear_cap?: number; clear_at?: number; clear_over?: number[] } => {
+  const clear = (a: Annotation): { clear_cap?: number; clear_at?: number; clear_over?: number[]; clear_rise?: number } => {
     const at = zero && a.anchor !== "page" ? { ...a, x: a.x - zero } : a;
     const bar = barOver(at, caps);
-    return bar === null ? {} : { clear_cap: bar.top, clear_at: (bar.lo + bar.hi) / 2, clear_over: linesOver(at, caps, bar) };
+    return bar === null ? {} : { clear_cap: bar.top, clear_at: (bar.lo + bar.hi) / 2, clear_over: linesOver(at, caps, bar), ...(bar.rise ? { clear_rise: bar.rise } : {}) };
   };
   return { notes: { ...w, annotations: w.annotations.map((a, i) => ({ ...a, ...sizeFrac(finite[i]!, painted.rect.w, frame.tick), ...clear(finite[i]!) })) }, axes: { ...base, x: side("x"), y: side("y") } };
 }

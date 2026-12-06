@@ -1,0 +1,35 @@
+// An imported note or shape Origin drew in black follows the ink on a dark X-Y plot (screen only); a light plot and anything else are left as they were.
+import { describe, expect, it } from "vitest";
+
+import { inkedNotes, inkedShapes } from "./statNoteInk";
+import type { Annotation, Shape } from "./types";
+
+const INK = "#eef0f6";
+const note = (id: string, color?: string): Annotation => ({ id, x: 1, y: 1, text: "a", anchor: "data", ...(color ? { look: { color } } : {}) }) as Annotation;
+const shape = (id: string, stroke: string): Shape => ({ id, kind: "line", x1: 0, y1: 0, x2: 1, y2: 1, stroke }) as unknown as Shape;
+
+describe("imported black on the X-Y plot", () => {
+  it("is the ink on a dark plot", () => {
+    const [n] = inkedNotes([note("figann-1-0", "#000000")], true, INK);
+    expect(n!.look?.color).toBe(INK);
+    expect(inkedShapes([shape("figmark-1-0", "#000000")], true, INK)![0]!.stroke).toBe(INK);
+  });
+  it("keeps a colour that reads, a note of the user's own and a light plot", () => {
+    const list = [note("figann-1-0", "#d03030"), note("mine", "#000000")];
+    expect(inkedNotes(list, true, INK)).toBe(list);
+    const black = [note("figann-1-1", "#000000")];
+    expect(inkedNotes(black, false, INK)).toBe(black);
+    const marks = [shape("figmark-1-0", "#000000")];
+    expect(inkedShapes(marks, false, INK)).toBe(marks);
+    expect(inkedShapes(undefined, true, INK)).toBeUndefined();
+  });
+});
+
+describe("the plugins ink on a dark plot", () => {
+  it("annotationPlugin and shapePlugins take `dark`", async () => {
+    const { annotationPlugin } = await import("./uplotAnnotations");
+    const { shapePlugins } = await import("./uplotShapePlugins");
+    expect(typeof annotationPlugin([note("figann-1-0", "#000000")], INK, "11px mono", { dark: true }).hooks.draw).toBe("function");
+    expect(shapePlugins({ shapes: [shape("figmark-1-0", "#000000")] }, { ink: INK, accent: "#a0f", pointer: false, font: "11px mono", dark: true }).length).toBe(1);
+  });
+});

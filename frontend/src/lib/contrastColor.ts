@@ -96,7 +96,7 @@ export function parseColor(input: string): [number, number, number] | null {
 }
 
 /** WCAG relative luminance (0 = black, 1 = white) of an sRGB byte triple. */
-function relativeLuminance([r, g, b]: [number, number, number]): number {
+export function relativeLuminance([r, g, b]: [number, number, number]): number {
   const lin = (v: number) => {
     const s = Math.min(1, Math.max(0, v / 255));
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);

@@ -19,7 +19,7 @@ export function fmtP(p: number | null | undefined): string {
 
 const meta = { color: "var(--text-faint)" } as const;
 const th = { textAlign: "right", fontWeight: 400, color: "var(--text-faint)" } as const;
-const mono = { textAlign: "right", fontFamily: "var(--font-mono)" } as const;
+const mono = { textAlign: "right", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 
 function pText(t: StationarityTest): string {
   return t.p_bound === "greater" ? `> ${fmt(t.p_value)}` : t.p_bound === "less" ? `< ${fmt(t.p_value)}` : fmtP(t.p_value);

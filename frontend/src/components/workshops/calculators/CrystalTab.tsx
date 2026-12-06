@@ -202,12 +202,12 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
       </div>
       {c.crResult && !c.crError && (
         <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--font-size-lg)" }}>
+          <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-lg)" }}>
             d = {fmtNum(c.crResult.d)} <span style={{ color: "var(--text-dim)" }}>Å</span>
             <CopyButton value={String(c.crResult.d)} label="d-spacing" />
           </span>
           {isHex && (
-            <span className="qzk-ds-meta" style={{ fontFamily: "var(--font-mono)" }}>
+            <span className="qzk-ds-meta" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
               (hkl) {fmtMiller([hNum, kNum, lNum])} = (hkil) {fmtMiller([hNum, kNum, derivedI, lNum])}
             </span>
           )}
@@ -251,7 +251,7 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
         </Button>
       </div>
       {c.cellResult && !c.cellError && (
-        <div style={{ marginTop: 10, fontFamily: "var(--font-mono)" }}>
+        <div style={{ marginTop: 10, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
           <div style={{ fontSize: "var(--font-size-lg)" }}>
             V = {fmtNum(c.cellResult.volume)} <span style={{ color: "var(--text-dim)" }}>Å³</span>
             <CopyButton value={String(c.cellResult.volume)} label="cell volume" />

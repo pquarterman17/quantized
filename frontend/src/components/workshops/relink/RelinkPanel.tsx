@@ -192,7 +192,7 @@ export default function RelinkPanel() {
               const isUnknown = row.status === "resolved" && row.changeVerdict === "unknown";
               return [
                 row.datasetName,
-                <span key="c" style={{ fontFamily: "var(--font-mono)", fontSize: 11 }} title={row.candidatePath ?? ""}>
+                <span key="c" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: 11 }} title={row.candidatePath ?? ""}>
                   {row.candidatePath ?? "—"}
                 </span>,
                 <span key="s" style={{ color: rowColor(row) }}>

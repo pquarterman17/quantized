@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Annotation } from "../../lib/types";
 import { barCaps, capOver, CAP_GAP_PT, liftedStack, liftedTop, liftLetters } from "./statNoteClearCap";
-import { inkedNote, inkedShape } from "./statNoteInk";
+import { inkedNote, inkedShape } from "../../lib/statNoteInk";
 import type { StatDrawData } from "./statRender";
 
 const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../tests/fixtures/wire/stat_note_lift.json"), "utf-8")) as {
@@ -93,7 +93,7 @@ describe("a letter over a bar clears its cap", () => {
     expect(capOver(note(2.0, 28, "b", { corner: "cc" }), caps)).toBeNull();
     expect(capOver(note(2.0, 28, "b", { id: "mine" }), caps)).toBeNull();
     expect(capOver(note(1.5, 28), caps)).toBeNull(); // between the groups
-    expect(barCaps({ ...BAR, mode: "box" } as unknown as StatDrawData)).toEqual([]);
+    expect(barCaps({ ...BAR, mode: "strip" } as unknown as StatDrawData)).toEqual([]);
   });
 });
 

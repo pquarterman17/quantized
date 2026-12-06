@@ -17,6 +17,8 @@ export function shiftInto(lo: number, size: number, from: number, to: number): n
   return lo + move < from ? Math.max(move, from - lo) : move;
 }
 
+const EDGE_SLACK_EM = 0.5;
+
 export interface KeepIn { dx: number; dy: number; /** share of its size the text must shrink to (1 = none) */ k: number }
 
 /** The move (and shrink) that puts `box` inside `frame`, or null when its corner is off the frame or nothing crosses. `px` is the
@@ -24,8 +26,9 @@ export interface KeepIn { dx: number; dy: number; /** share of its size the text
 export function keepInFrame(box: Box, edge: Box, px: number): KeepIn | null {
   const eps = 0.5;
   const frame = { left: edge.left + NOTE_PAD_PX, top: edge.top + NOTE_PAD_PX, width: edge.width - 2 * NOTE_PAD_PX, height: edge.height - 2 * NOTE_PAD_PX };
-  const starts = box.left >= edge.left - eps && box.left <= edge.left + edge.width + eps
-    && box.top >= edge.top - eps && box.top <= edge.top + edge.height + eps;
+  const slack = eps + EDGE_SLACK_EM * px; // a corner this close outside the line is still the frame's (`calc.figure_note_frame.EDGE_SLACK_EM`)
+  const starts = box.left >= edge.left - slack && box.left <= edge.left + edge.width + slack
+    && box.top >= edge.top - slack && box.top <= edge.top + edge.height + slack;
   if (!starts || !(box.width > 0) || !(box.height > 0)) return null;
   const k = Math.max(NOTE_FLOOR_PX / px, Math.min(1, frame.width / box.width, frame.height / box.height));
   const w = box.width * Math.min(1, k), h = box.height * Math.min(1, k);

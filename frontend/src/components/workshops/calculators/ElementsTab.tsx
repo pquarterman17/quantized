@@ -99,7 +99,7 @@ export default function ElementsTab() {
             onClick={() => setSelected(el)}
           >
             <span>
-              <b style={{ fontFamily: "var(--font-mono)" }}>{el.symbol}</b> {el.name}
+              <b style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{el.symbol}</b> {el.name}
             </span>
             <span style={{ color: "var(--text-faint)" }}>Z={el.Z}</span>
           </button>
@@ -117,7 +117,7 @@ export default function ElementsTab() {
       </div>
       {selected && (
         <div style={{ marginTop: 10 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--font-size-lg)" }}>
+          <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-lg)" }}>
             {selected.symbol} — {selected.name}
           </div>
           {DETAIL_FIELDS.map(([label, key, unit]) => {

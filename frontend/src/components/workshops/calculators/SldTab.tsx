@@ -46,7 +46,7 @@ function ProbeBlock({
       <div className="qzk-field-lbl">
         {title} <span style={{ color: "var(--text-faint)" }}>(λ {fmtNum(p.wavelength)} Å)</span>
       </div>
-      <div style={{ fontFamily: "var(--font-mono)", marginTop: 4 }}>
+      <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", marginTop: 4 }}>
         <div style={{ fontSize: "var(--font-size-lg)" }}>
           {fmtNum(p.sld_real)} <span style={{ color: "var(--text-dim)" }}>{SLD_UNIT}</span>
           <CopyButton value={String(p.sld_real)} label={`${title} value`} />

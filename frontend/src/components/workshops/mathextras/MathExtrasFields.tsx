@@ -10,7 +10,7 @@ import type { MathExtrasState } from "./useMathExtras";
 
 const gap = { marginTop: 8 } as const;
 const faint = { ...gap, color: "var(--text-faint)" } as const;
-const mono = { width: "100%", fontFamily: "var(--font-mono)" } as const;
+const mono = { width: "100%", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 
 function ColumnPicks({ m, labels }: { m: MathExtrasState; labels: string[] }) {
   const opts = pickOptions(m.columns);

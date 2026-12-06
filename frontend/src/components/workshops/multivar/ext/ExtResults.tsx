@@ -13,7 +13,7 @@ export function fmt(v: number | null | undefined, digits = 4): string {
 }
 
 const th = { textAlign: "right", fontWeight: 400, color: "var(--text-faint)" } as const;
-const mono = { textAlign: "right", fontFamily: "var(--font-mono)" } as const;
+const mono = { textAlign: "right", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 const faint = { color: "var(--text-faint)" } as const;
 
 function PlsSummary({ r, meta }: { r: Extract<ExtResult, { tool: "pls" }>; meta: ExtMeta }) {

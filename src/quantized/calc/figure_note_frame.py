@@ -25,6 +25,7 @@ __all__ = [
 
 MIN_PX = 6.0  # the smallest text size (CSS px) a note is shrunk to
 _EPS = 0.5
+EDGE_SLACK_EM = 0.5  # a corner this far (in its own sizes) outside the frame still counts
 PAD_PT = 2.25  # a moved box stands this far inside the frame line, not on it (3 px on the canvas)
 
 
@@ -52,8 +53,10 @@ def keep_in_frame(
     left, top, w, h = box
     f_left, f_top, f_w, f_h = frame[0] + pad, frame[1] + pad, frame[2] - 2 * pad, frame[3] - 2 * pad
     e_left, e_top, e_w, e_h = frame  # its corner is judged against the frame line itself
+    slack = _EPS + EDGE_SLACK_EM * size_px  # a corner this close outside the line still counts
     starts = (
-        e_left - _EPS <= left <= e_left + e_w + _EPS and e_top - _EPS <= top <= e_top + e_h + _EPS
+        e_left - slack <= left <= e_left + e_w + slack
+        and e_top - slack <= top <= e_top + e_h + slack
     )
     if not starts or not (w > 0 and h > 0):
         return None

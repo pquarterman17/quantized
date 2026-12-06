@@ -6,7 +6,7 @@
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { formatNum, objectiveSummary } from "./reflFitModel";
 
-const MONO = { fontFamily: "var(--font-mono)" } as const;
+const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 const COLS = "96px 1fr 1fr 64px";
 
 /** What the table reads — a live result or a saved one (which has no curves). */

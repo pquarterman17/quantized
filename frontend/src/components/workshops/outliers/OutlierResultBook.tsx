@@ -37,7 +37,7 @@ export default function OutlierResultBook({ o }: { o: OutlierScreeningState }) {
           <thead style={{ color: "var(--text-faint)", textAlign: "right" }}>
             <tr><th style={{ textAlign: "left" }}>row</th><th>value</th></tr>
           </thead>
-          <tbody style={{ textAlign: "right", fontFamily: "var(--font-mono)" }}>
+          <tbody style={{ textAlign: "right", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
             {o.flaggedRowValues.map((p) => (
               <tr key={p.rowIndex}><td style={{ textAlign: "left" }}>{worksheetRowNumber(p.rowIndex)}</td><td>{fmt(p.value)}</td></tr>
             ))}

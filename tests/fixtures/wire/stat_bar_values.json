@@ -1,0 +1,298 @@
+{
+ "_doc": "Shared by tests/test_figure_stat_bar_values.py and frontend/src/lib/statBarValueRule.test.ts: where the value on a bar of a statistics bar chart goes. Points from the bar's base, outward positive; end = the bar's value, out = the highest of whisker and n caption, inner = the whisker's lower end (end when none), edge = the plot's edge, width = the bar's width. text: what a statistics bar writes (4 significant figures unless a format or decimals were chosen). lift: the bottom of a label spanning lo..hi raised over every neighbour {lo,hi,top} it meets (+3 pt).",
+ "place": [
+  {
+   "position": "outside",
+   "end": 40,
+   "out": 40,
+   "inner": 40,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 43,
+    "side": 1
+   }
+  },
+  {
+   "position": "outside",
+   "end": 40,
+   "out": 52,
+   "inner": 28,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 55,
+    "side": 1
+   }
+  },
+  {
+   "position": "outside",
+   "end": 40,
+   "out": 52,
+   "inner": 28,
+   "edge": 60,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": null
+  },
+  {
+   "position": "inside",
+   "end": 40,
+   "out": 40,
+   "inner": 40,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 37,
+    "side": -1
+   }
+  },
+  {
+   "position": "inside",
+   "end": 40,
+   "out": 52,
+   "inner": 28,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 25,
+    "side": -1
+   }
+  },
+  {
+   "position": "inside",
+   "end": 40,
+   "out": 52,
+   "inner": 12,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 55,
+    "side": 1
+   }
+  },
+  {
+   "position": "inside",
+   "end": 12,
+   "out": 12,
+   "inner": 12,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 15,
+    "side": 1
+   }
+  },
+  {
+   "position": "centre",
+   "end": 40,
+   "out": 40,
+   "inner": 40,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 20,
+    "side": 0
+   }
+  },
+  {
+   "position": "centre",
+   "end": 40,
+   "out": 52,
+   "inner": 22,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 55,
+    "side": 1
+   }
+  },
+  {
+   "position": "foot",
+   "end": 40,
+   "out": 40,
+   "inner": 40,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 3,
+    "side": 1
+   }
+  },
+  {
+   "position": "foot",
+   "end": 40,
+   "out": 52,
+   "inner": 8,
+   "edge": 80,
+   "width": 20,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 55,
+    "side": 1
+   }
+  },
+  {
+   "position": "foot",
+   "end": 40,
+   "out": 40,
+   "inner": 40,
+   "edge": 80,
+   "width": 10,
+   "along": 10,
+   "across": 15,
+   "expect": {
+    "at": 43,
+    "side": 1
+   }
+  }
+ ],
+ "text": [
+  {
+   "v": 60.9666667,
+   "fmt": "auto",
+   "digits": null,
+   "expect": "60.97"
+  },
+  {
+   "v": 121.6563,
+   "fmt": "auto",
+   "digits": null,
+   "expect": "121.7"
+  },
+  {
+   "v": 113.43333,
+   "fmt": "auto",
+   "digits": null,
+   "expect": "113.4"
+  },
+  {
+   "v": 5,
+   "fmt": "auto",
+   "digits": null,
+   "expect": "5"
+  },
+  {
+   "v": 0.012345,
+   "fmt": "auto",
+   "digits": null,
+   "expect": "0.01235"
+  },
+  {
+   "v": -1e-05,
+   "fmt": "auto",
+   "digits": null,
+   "expect": "-0.00001"
+  },
+  {
+   "v": 60.9666667,
+   "fmt": "fixed",
+   "digits": null,
+   "expect": "60.97"
+  },
+  {
+   "v": 60.9666667,
+   "fmt": "fixed",
+   "digits": 3,
+   "expect": "60.967"
+  },
+  {
+   "v": 12345.678,
+   "fmt": "sci",
+   "digits": 2,
+   "expect": "1.23e+4"
+  }
+ ],
+ "lift": [
+  {
+   "lo": 0,
+   "hi": 20,
+   "bottom": 50,
+   "others": [
+    {
+     "lo": 25,
+     "hi": 45,
+     "top": 90
+    }
+   ],
+   "expect": 50
+  },
+  {
+   "lo": 0,
+   "hi": 30,
+   "bottom": 50,
+   "others": [
+    {
+     "lo": 25,
+     "hi": 45,
+     "top": 90
+    }
+   ],
+   "expect": 93
+  },
+  {
+   "lo": 0,
+   "hi": 30,
+   "bottom": 50,
+   "others": [
+    {
+     "lo": 25,
+     "hi": 45,
+     "top": 40
+    }
+   ],
+   "expect": 50
+  },
+  {
+   "lo": 0,
+   "hi": 30,
+   "bottom": 50,
+   "others": [
+    {
+     "lo": 25,
+     "hi": 45,
+     "top": 48
+    },
+    {
+     "lo": -20,
+     "hi": 2,
+     "top": 70
+    }
+   ],
+   "expect": 73
+  },
+  {
+   "lo": 0,
+   "hi": 30,
+   "bottom": 50,
+   "others": [
+    {
+     "lo": 30,
+     "hi": 45,
+     "top": 90
+    }
+   ],
+   "expect": 50
+  }
+ ]
+}

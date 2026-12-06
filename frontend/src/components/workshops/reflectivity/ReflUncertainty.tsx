@@ -14,7 +14,7 @@ import type { ReflFitRecord } from "./reflFitRecord";
 import { posteriorCaveat, type DreamSettings } from "./reflPosterior";
 import type { ReflDreamState } from "./useReflDream";
 
-const MONO = { fontFamily: "var(--font-mono)" } as const;
+const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 const FAINT = { color: "var(--text-faint)" } as const;
 
 function Setting({ label, value, min, max, width = 64, disabled, onValue, optional }: {

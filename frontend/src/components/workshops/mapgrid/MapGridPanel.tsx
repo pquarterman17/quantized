@@ -33,7 +33,7 @@ function FormulaFields({ m }: { m: MapGridState }) {
       <input
         className="qzk-input"
         aria-label="Formula"
-        style={{ width: "100%", fontFamily: "var(--font-mono)" }}
+        style={{ width: "100%", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}
         value={m.formula.expr}
         onChange={(e) => m.setFormula({ expr: e.target.value })}
       />

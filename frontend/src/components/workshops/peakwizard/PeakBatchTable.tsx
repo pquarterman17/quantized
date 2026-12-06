@@ -14,7 +14,7 @@ import { valueErrCells } from "../../../lib/valueErrCells";
 import { DERIVED, type BatchSort, type BatchTableRow, type SortKey, type ValueErr } from "./peakBatchRows";
 
 const faint = { color: "var(--text-faint)" } as const;
-const mono = { fontFamily: "var(--font-mono)", whiteSpace: "nowrap" } as const;
+const mono = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 
 const COLUMNS: { key: SortKey | null; label: string }[] = [
   { key: "dataset", label: "Dataset" },

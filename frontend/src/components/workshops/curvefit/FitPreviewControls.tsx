@@ -46,7 +46,7 @@ export default function FitPreviewControls({ on, setOn, state, rows, setRow }: F
           return (
             <div key={row.name} style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 2 }}>
               <span style={{ flex: 1 }}>{row.name}</span>
-              <span className="qz-num" style={{ fontFamily: "var(--font-mono)", minWidth: 72, textAlign: "right" }}>
+              <span className="qz-num" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", minWidth: 72, textAlign: "right" }}>
                 {Number(value.toPrecision(6))}
               </span>
               {STEPS.map((s) => (

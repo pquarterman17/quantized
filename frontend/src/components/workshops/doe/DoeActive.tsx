@@ -66,7 +66,7 @@ export default function DoeActive({ generated = null }: { generated?: GeneratedD
       {meta.kind === "fractional_factorial" && (
         <details style={{ marginTop: 6 }}>
           <summary className="qzk-ds-meta">Alias structure ({aliased.length} aliased sets, effects up to two-factor)</summary>
-          <div role="table" aria-label="Alias structure" className="qzk-ds-meta" style={{ fontFamily: "var(--font-mono)", maxHeight: 150, overflowY: "auto" }}>
+          <div role="table" aria-label="Alias structure" className="qzk-ds-meta" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", maxHeight: 150, overflowY: "auto" }}>
             {meta.aliases.map((c, i) => <div key={i} role="row">{c.join(" = ")}</div>)}
             <div style={hint}>Letters: {meta.factors.map((f) => `${f.letter} = ${f.name}`).join(", ")}</div>
           </div>

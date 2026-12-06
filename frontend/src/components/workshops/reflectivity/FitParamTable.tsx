@@ -70,7 +70,7 @@ function ParamRow({
   const tied = row.tie !== "";
   return (
     <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 4, alignItems: "center" }}>
-      <span role="rowheader" style={{ fontFamily: "var(--font-mono)", fontSize: "var(--font-size-sm)", color: "var(--text-dim)" }}>
+      <span role="rowheader" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-sm)", color: "var(--text-dim)" }}>
         {row.name}
       </span>
       <ParamNumberField

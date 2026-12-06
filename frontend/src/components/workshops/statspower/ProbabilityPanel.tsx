@@ -82,7 +82,7 @@ export default function ProbabilityPanel() {
       {c.problem && <div className="qzk-ds-meta" role="alert" style={{ marginTop: 8, color: "var(--danger)" }}>{c.problem}</div>}
       {c.source === "value" && rows.length > 0 && !c.problem && (
         <div role="status" aria-label="Result" style={{ marginTop: 10 }}>
-          <table style={{ width: "100%", fontFamily: "var(--font-mono)", fontSize: 12 }}>
+          <table style={{ width: "100%", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
             <tbody>
               {rows.map(([k, v, f]) => (
                 <tr key={k} title={f ? `As a column formula (A holds the input): ${f}` : "Not a worksheet formula function"}>

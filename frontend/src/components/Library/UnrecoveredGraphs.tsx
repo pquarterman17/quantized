@@ -30,7 +30,7 @@ export default function UnrecoveredGraphs({
               style={{ display: "block", maxWidth: "100%", border: "1px solid var(--border)" }}
             />
           )}
-          <figcaption className="qzk-ds-meta" style={{ fontFamily: "var(--font-mono)" }}>
+          <figcaption className="qzk-ds-meta" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
             {g.page_name}
             {g.saved_preview ? "" : " (no saved image)"}
           </figcaption>

@@ -6,7 +6,7 @@ import type { BoxLookWire } from "../../lib/boxLook";
 import { mergeLim } from "../../lib/statAxisView";
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
-import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
+import { barDomain, boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
 import { isPlainDraw } from "./statDrawKinds";
 import { positionsWire } from "../../lib/statGroupPositions";
 import type { StripLookWire, ViolinLookWire } from "../../lib/statModeLookWire";
@@ -83,4 +83,12 @@ export function boxLayoutWire(draw: StatDrawData | null): BoxLayoutWire {
 export function comparisonWire(draw: StatDrawData | null): { comparisons?: ComparisonMarks } & ReturnType<typeof pageMarksWire> & ReturnType<typeof positionsWire> & BoxLayoutWire {
   const c = draw && !isPlainDraw(draw) ? draw.comparisons : null;
   return { ...(c && (c.brackets.length || c.letters.length) ? { comparisons: c } : {}), ...pageMarksWire(draw, canvasYDomain(draw, null)), ...positionsWire(draw && "slots" in draw ? draw.slots : null), ...boxLayoutWire(draw) }; // + an Origin page's legend and stars
+}
+
+/** The bar chart's `y_domain` on the request: an Origin layer's fixed Y, or the canvas's own domain when a value is written on the bars (it holds the room
+ *  they need; the figure would autoscale without it). Nothing otherwise: the figure autoscales as it always did. */
+export function barYDomain(draw: Extract<StatDrawData, { mode: "bar" }>): { y_domain?: [number, number] } {
+  if (draw.valueRange) return { y_domain: draw.valueRange };
+  const m = drawMarks(draw);
+  return Object.values(m.seriesLooks ?? {}).some((l) => l.barValue) ? { y_domain: barDomain(draw, m) } : {};
 }

@@ -59,12 +59,12 @@ export default function FindXYSection({ target }: Props) {
         </div>
       )}
       {s.yResult != null && (
-        <div className="qzk-ds-meta" style={{ marginTop: 6, fontFamily: "var(--font-mono)" }}>
+        <div className="qzk-ds-meta" style={{ marginTop: 6, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
           Y = {fmt(s.yResult)}
         </div>
       )}
       {s.xResults != null && (
-        <div className="qzk-ds-meta" style={{ marginTop: 6, fontFamily: "var(--font-mono)" }}>
+        <div className="qzk-ds-meta" style={{ marginTop: 6, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
           {s.xResults.length === 0
             ? "no crossings in the fitted range"
             : `X = ${s.xResults.map((v) => fmt(v)).join(", ")}`}

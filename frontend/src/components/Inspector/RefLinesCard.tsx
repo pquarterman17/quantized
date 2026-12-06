@@ -132,7 +132,7 @@ export default function RefLinesCard() {
             style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
           >
             <span className="qz-k">
-              {typeof r.label === "string" && r.label ? `${r.label} · ` : ""}{r.axis.toUpperCase()} = <span style={{ fontFamily: "var(--font-mono)" }}>{fmtNum(r.value)}</span>
+              {typeof r.label === "string" && r.label ? `${r.label} · ` : ""}{r.axis.toUpperCase()} = <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{fmtNum(r.value)}</span>
             </span>
             <Button size="sm" variant="ghost" aria-label={`Format line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} onClick={() => openFigureDialog({ kind: "refLine", id: r.id })}>Format…</Button>
             <IconButton aria-label={`Remove line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} title="Remove" onClick={() => removeRowSafely(containerRef.current, () => removeRefLine(r.id))}

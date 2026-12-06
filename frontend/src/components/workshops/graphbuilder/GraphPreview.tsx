@@ -196,7 +196,7 @@ export default function GraphPreview({
             right: 6,
             bottom: 2,
             height: NOTE_H - 4,
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums",
             fontSize: 10,
             fontStyle: "italic",
             color: "var(--text-dim)",

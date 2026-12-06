@@ -96,15 +96,36 @@ export async function fetchSpatialPanel(
   };
 }
 
-/** The note an EMPTY spatial cell shows (`SpatialPanel.emptyNote`: a layer
- *  whose recorded curves are all left out keeps its place on the page and
- *  draws nothing, ledger R-36), worded and placed like the single plot's
- *  `EmptyGraphNotice`. */
-export function spatialEmptyNote(text: string): HTMLDivElement {
+/** The text size (px) and the top room (px) of an empty cell's note: the note stands below the panel's own label ("(a)", in the cell's top-left
+ *  corner) and its wrapped text fits the rest of the cell, shrinking to 7 px before it is cut. */
+export function emptyNoteFit(text: string, width: number, height: number, base = 12): { font: number; top: number } {
+  let font = base;
+  for (; font > 7; font -= 1) {
+    const top = Math.round(font * 2.4); // the label's row
+    const perLine = Math.max(4, Math.floor((width - 12) / (font * 0.64)));
+    const lines = Math.ceil(text.length / perLine);
+    if (lines * font * 1.35 <= height - top - 2) return { font, top };
+  }
+  return { font, top: Math.round(font * 2.4) };
+}
+
+/** The note an EMPTY spatial cell shows (`SpatialPanel.emptyNote`: a layer whose recorded curves are all left out keeps its place on the page and
+ *  draws nothing, ledger R-36), worded like the single plot's `EmptyGraphNotice`. It fills the plot frame (`over`, the plot's own area) and is
+ *  clear of the panel's label in the corner: its text size and top room follow the frame's size (`emptyNoteFit`), now and whenever it changes. */
+export function spatialEmptyNote(text: string, over?: HTMLElement): HTMLDivElement {
   const note = document.createElement("div");
   note.className = "qzk-ds-meta qzk-spatial-empty-note";
   note.setAttribute("role", "status");
-  Object.assign(note.style, { position: "absolute", inset: "0", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 12%", pointerEvents: "none", textAlign: "center" });
+  Object.assign(note.style, { position: "absolute", inset: "0", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", textAlign: "center", overflow: "hidden", boxSizing: "border-box", padding: over ? "0 6px" : "0 12%" });
   note.textContent = text;
+  if (!over) return note;
+  const refit = () => {
+    const w = over.clientWidth, h = over.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const fit = emptyNoteFit(text, w, h);
+    Object.assign(note.style, { padding: `${fit.top}px 6px 2px`, fontSize: `${fit.font}px`, lineHeight: "1.35" });
+  };
+  refit();
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(refit).observe(over);
   return note;
 }

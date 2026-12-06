@@ -81,7 +81,7 @@ export default function ShapesCard() {
                   background: resolveShapeStroke(sh, "var(--text)"),
                 }}
               />
-              <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-faint)", flex: 1 }}>
+              <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", color: "var(--text-faint)", flex: 1 }}>
                 {sh.kind}
                 {sh.anchor === "page" ? " (page)" : ""}
               </span>
