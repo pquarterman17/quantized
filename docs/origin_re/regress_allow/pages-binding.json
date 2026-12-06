@@ -1,0 +1,41 @@
+{
+  "public:MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "Graph2 / 31 / 49 are histograms of one column (record X 0, plot 219): Origin's saved preview bins the same values into the same bars (F-800); the X gates were for XY curves"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "y_is_x_column",
+      "reason": "the same three histogram curves (F-800)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the three pages gain the histogram fidelity notes (histogram_bins_not_decoded) and lose curves_left_out (F-800)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the three opened pages (F-800)"
+    }
+  ],
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "Graph4A / 10 / 10A: box plots (record X 0, plot 206) on sheets with no X column; the boxes' medians, quartiles and outliers equal the saved preview's (F-801)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "sheet_x_not_found",
+      "reason": "the same box curves: a row-less plot needs no sheet X (F-801)"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "y_is_sheet_x",
+      "reason": "the first column of each sheet is the importer's sheet X and stays left out, named (F-801)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the three pages gain the box fidelity notes and keep curves_left_out for the first column (F-801)"
+    }
+  ]
+}

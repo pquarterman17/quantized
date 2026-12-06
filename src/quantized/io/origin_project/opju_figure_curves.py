@@ -144,6 +144,7 @@ from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
 from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.opju_plot_gates import error_bar_reason
 from quantized.io.origin_project.opju_plot_kinds import (
+    X_FREE,
     X_NOT_A_COLUMN,
     apply_marker_modifiers,
     apply_plot_kind,
@@ -393,6 +394,7 @@ def extract_curves_by_id(
                 x_reason = X_NOT_A_COLUMN
         # a box / histogram plot has no X column: drawn from its Y alone
         stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
+        reason = "" if stat and reason == "sheet_x_not_found" else reason  # F-801
         if z_col and stat not in _Z_PLOTS:
             continue  # Origin draws a Z column as an XYZ plot: not decoded here, so as before
         # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
@@ -403,7 +405,7 @@ def extract_curves_by_id(
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
         newly = gates.newly if gates is not None else frozenset()
-        if not reason and stat != "ridgeline" and (cid in newly or partner in newly):
+        if not reason and stat not in X_FREE and (cid in newly or partner in newly):
             if token_starts is None:  # the token's record runs to the next token
                 token_starts = [t.start() for t in tokens] + [end]
             span = (m.end(), token_starts[bisect_right(token_starts, m.start())])

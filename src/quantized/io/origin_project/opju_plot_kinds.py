@@ -101,6 +101,7 @@ __all__ = [
     "COLUMN_PLOT",
     "LAYER_BAR_KINDS",
     "LINE_PLOT",
+    "X_FREE",
     "X_NOT_A_COLUMN",
     "apply_plot_kind",
     "mark_rowless",
@@ -115,6 +116,9 @@ X_NOT_A_COLUMN = "x_not_a_column"  # opju_curve_token_x: the record X id is 0
 # Plot types Origin draws with no X column (box family 206, histogram 219):
 # kept from their Y alone, see ``opju_stat_plots``.
 _ROWLESS = {206: "box", 219: "histogram", 121: "ridgeline"}
+# Row-less kinds whose X plays no part: the second sheet signal's X and plot-type gates answer
+# for an XY curve and skip them (F-800). A box is NOT here: a before-after page shares 206 (F-802).
+X_FREE = frozenset({"ridgeline", "histogram"})
 # Types an unwalkable record's prefix may give (F-248): 121, and 206, whose box / violin /
 # strip kind the page template decides next (``opju_stat_plots``), failing closed to
 # ``box_kind_not_decoded`` when the template names none. NOT 219: a histogram and a
