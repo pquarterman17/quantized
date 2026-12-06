@@ -25,6 +25,7 @@ their own data with a control in quantized.
 | **All** | | **311** |
 
 Rows closed since are marked Have with their PR and the counts follow them; the text above each table is that of 2026-12-03.
+The counts did not move at the seventh checkpoint (#1567 to #1580, 2026-12-05): those PRs changed how controls look (icon dropdowns, type-or-pick size boxes, one tab row, one Panels window) and how pages draw, and none built a control for a Partial row. Rows that name the old "Panel curve", "Panel place" or "Panels in a grid" popups now mean the tabs Row range, Place and Grid of the one Panels window (#1575).
 
 How it was checked: the code was read for every row (the search words stand in the notes of the missing ones). In the
 running app, on a plain CSV, the curve, axis and legend popups, the worksheet menus, the statistics view, the polar view,
@@ -77,7 +78,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 
 | ID | Option | Verdict | Control |
 |---|---|---|---|
-| C15 | Symbol > Size | Have | PD > Symbol > "Symbol size", `SymbolTab.tsx:41`; an imported curve takes Origin's size times a per-shape ratio (2026-12-05, #1564) |
+| C15 | Symbol > Size | Have | PD > Symbol > "Symbol size", `SymbolTab.tsx:41`; an imported curve takes Origin's size times a per-shape ratio (2026-12-05, #1564); the popup and the Inspector card show Origin's own number and keep it when the shape changes (#1572); the box is a type-or-pick box (#1578) |
 | C17 | Symbol > Edge colour | Have | PD > Symbol > "edge" colour well, `SeriesSymbolErrorControls.tsx:165` |
 | C18 | Symbol > Fill colour | Have | same row, "fill" well, `:166` |
 | C19 | Symbol > Fill opacity (transparency) | Have | same row, "%" field, `:167` |
@@ -209,7 +210,7 @@ Export behaviour was read from the code, not run. Paths are relative to `fronten
 |---|---|---|---|---|---|---|
 | P34 | Axis range, scale type, step of one panel of an imported (spatial) page | Have | 57 | yes (per layer) | Double-click an axis of one panel (2026-12-04, #1517, #1524): range, scale, step, titles, grid, curves and legend; applied to a row, a column or all panels | closed |
 | P35 | Any axis setting on the Stat stage | Have | 53 | partly (`valueRange`, titles for some stat kinds via `lib/originStatAxes`) | Double-click an axis of a statistics plot (2026-12-04, #1484, #1490): title, range, reversed, step, minor ticks, format, grid, frame, sizes, log axes on box, strip and bar; what does not fit a plot is greyed with the reason | closed |
-| P36 | Axis, title, legend, decoration settings in a panel window (row / column / grid / overlay) | Partial | 57 | no | Double-click a cell's axis band or curve; the first cell's header has Export and "Legend: none / first cell / every cell" (2026-12-05, #1556): settings per cell, apply to this cell, row, column or all | Overlay windows (export refused); a legend popup per cell; links, frame and place of a cell; stack and facet cells; narrow cells can crowd the Y title. |
+| P36 | Axis, title, legend, decoration settings in a panel window (row / column / grid / overlay) | Partial | 57 | no | Double-click a cell's axis band or curve; the first cell's header has Export and "Legend: none / first cell / every cell" (2026-12-05, #1556): settings per cell, apply to this cell, row, column or all | Overlay windows (export refused); a legend popup per cell; links, frame and place of a cell; stack and facet cells; narrow cells can crowd the Y title (a Y title too long for a short panel of an imported page is drawn once over the stack since #1567). |
 
 ### Titles
 
