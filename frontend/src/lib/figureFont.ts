@@ -10,7 +10,7 @@
 import { useSyncExternalStore } from "react";
 
 /** The CSS family list (also the `--font-figure` token of `styles/figureFonts.css`). */
-export const FIGURE_FAMILY = 'Arimo, Arial, sans-serif';
+export const FIGURE_FAMILY = 'Arimo, Arial, Helvetica, "Liberation Sans", sans-serif';
 
 /** A canvas font string in the figure face: `style` is any leading CSS font keywords ("italic ", "bold ", "600 "). */
 export const figureFont = (px: number, style = ""): string => `${style}${px}px ${FIGURE_FAMILY}`;

@@ -46,9 +46,9 @@ def ensure_bundled_fonts() -> None:
         with heavy_imports("matplotlib.font_manager"):
             import matplotlib.font_manager as font_manager
 
-            have = {Path(f.fname).name for f in font_manager.fontManager.ttflist}
-            for name in BUNDLED_FONT_FILES:
-                path = FONTS_DIR / name
-                if path.is_file() and name not in have:
-                    font_manager.fontManager.addfont(str(path))
+        have = {Path(f.fname).name for f in font_manager.fontManager.ttflist}
+        for name in BUNDLED_FONT_FILES:
+            path = FONTS_DIR / name
+            if path.is_file() and name not in have:
+                font_manager.fontManager.addfont(str(path))
         _DONE = True
