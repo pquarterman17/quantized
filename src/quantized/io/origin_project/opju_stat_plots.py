@@ -115,7 +115,8 @@ _BOX_KINDS = (
     (re.compile(rb"(?i)halfvioli"), "half_violin"),
     (re.compile(rb"(?i)beforeaf"), "paired"),
     (re.compile(rb"(?i)columnsca"), "strip"),
-    (re.compile(rb"(?i)box"), "box"),
+    # not the box INSIDE a ``ViolinBox`` template (a violin with its box overlay, F-128)
+    (re.compile(rb"(?i)(?<!violin)box"), "box"),
 )
 _PLAIN_HIST = ((re.compile(rb"(?i)hist(?![a-z])"), "histogram"),)
 # a 121 plot (ridgeline, F-137) is told by its page template as well, never by the byte alone

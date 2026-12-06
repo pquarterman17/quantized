@@ -71,7 +71,12 @@ MARKER_ENCODING_NOT_DECODED = "marker_encoding_not_decoded"
 MARKER_SCALE_NOT_DECODED = "marker_scale_not_decoded"
 COORDINATES = "coordinates"  # "polar": the frontend opens the polar view
 _ENCODED_BY = {"bubble": "sizeBy", "color_mapped": "colorBy"}
-_SCAN = (55, 80)  # record offsets searched for the template name (61 / 63 seen)
+# The template name is a 10-byte field at offset 67 from the START of the window name (F-807: 3,108
+# of 3,113 corpus pages), i.e. at 67 - len(name) in the record that follows the name: 61 for a
+# six-character name, 54 for a thirteen-character one. ``_SCAN`` is the tolerance around that
+# (6 before, 19 after, as the old fixed (55, 80) was around 61).
+_TEMPLATE_AT = 67
+_SCAN = (-6, 19)
 _KINDS = (
     (re.compile(rb"(?i)polar"), "polar"),
     (re.compile(rb"(?i)offsetst|waterfal"), "offset_stack"),
@@ -90,12 +95,15 @@ def page_layer_kind(
     p = b.find(name.encode("utf-8"), off, off + 16 + len(name.encode("utf-8")))
     if p < 0:
         return None
-    got = record_prefix(b, p + len(name.encode("utf-8")), _SCAN[1] + 9, partial=True)
+    n = len(name.encode("utf-8"))
+    at = max(0, _TEMPLATE_AT - n)
+    lo, hi = max(0, at + _SCAN[0]), at + _SCAN[1]
+    got = record_prefix(b, p + n, hi + 9, partial=True)
     if got is None:
         return None
     buf, lit = got
     for pat, kind in kinds:
-        m = pat.search(buf, *_SCAN)
+        m = pat.search(buf, lo, hi)
         if m and all(lit[m.start() : m.end()]):
             return kind
     return None
