@@ -26,6 +26,7 @@ import { SegmentedControl } from "../../primitives/SegmentedControl";
 import AxisLabelsTab from "./AxisLabelsTab";
 import AxisLinesTab from "./AxisLinesTab";
 import AxisBreakTable from "./AxisBreakTable";
+import AxisAutoRange from "./AxisAutoRange";
 import AxisColorField from "./AxisColorField";
 import AxisTopOwn from "./AxisTopOwn";
 import AxisTitleField from "./AxisTitleField";
@@ -172,7 +173,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
+  const text = (k: Exclude<keyof AxisDraft, "autoRange" | "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
     <Row label={label} mark={mark(k)}>
       <AxisTextInput
         label={`${AXIS_NAMES[current]} ${label}`} value={draft[k]} placeholder={placeholder} disabled={!!why(k)} title={why(k) ?? undefined}
@@ -257,6 +258,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
       {draft.scale === "offsetRecip" && text("recipOffset", "Offset c", "e.g. 300: 1 / (y + c)")}
       {text("from", "From")}
       {text("to", "To")}
+      <AxisAutoRange axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} />
       {ctx && !ctx.inWindow && (current === "x" || current === "y") && <PanelLinkRow ctx={ctx} axis={current} draft={links[current] ?? { to: "", factor: "", offset: "" }} onChange={(d) => {
         setLinks((l) => ({ ...l, [current]: d }));
         const [lo, hi] = linkedRange(ctx, current, d); // the popup shows the range the panel will draw

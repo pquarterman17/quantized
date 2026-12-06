@@ -42,11 +42,47 @@ export function pageSeededView<S extends PageAxesState>(s: S): S {
     const seed = seededTitle(mode, s.statPicks.dist2Extra, axis);
     if (!has(own) && has(seed)) out[axis === "x" ? "xAxisLabel" : "yAxisLabel"] = seed;
   }
-  const range = s.statPicks.valueRange;
-  if (range && RANGE_SEEDED.includes(mode) && Number.isFinite(range[0]) && Number.isFinite(range[1])) {
-    const own = s.yLim;
-    const lim: [number | null, number | null] = [own?.[0] ?? range[0], own?.[1] ?? range[1]];
-    if (lim[0] !== own?.[0] || lim[1] !== own?.[1]) out.yLim = lim;
+  for (const axis of ["x", "y"] as const) {
+    const seed = seededRange(s.statPicks, axis);
+    if (!seed) continue;
+    const own = axis === "x" ? s.xLim : s.yLim;
+    const lim: [number | null, number | null] = [own?.[0] ?? seed[0], own?.[1] ?? seed[1]];
+    if (lim[0] !== own?.[0] || lim[1] !== own?.[1]) out[axis === "x" ? "xLim" : "yLim"] = lim;
   }
   return Object.keys(out).length ? { ...s, ...out } : s;
+}
+
+type Picks = PageAxesState["statPicks"];
+
+/** The range the page draws on `axis` where the view holds none: an imported box / violin / bar page's saved Y range (`valueRange`) and a
+ *  ridgeline's value window on X (the stage's own "min" and "max" fields, `dist2Extra.ridgeMin` / `ridgeMax`; either end may be absent). */
+export function seededRange(picks: Picks, axis: "x" | "y"): [number | null, number | null] | null {
+  if (!picks) return null;
+  const mode = picks.mode ?? "box";
+  if (axis === "y") {
+    const r = picks.valueRange;
+    return r && RANGE_SEEDED.includes(mode) && Number.isFinite(r[0]) && Number.isFinite(r[1]) ? [r[0], r[1]] : null;
+  }
+  const e = picks.dist2Extra;
+  if (mode !== "ridgeline" || !e) return null;
+  const [lo, hi] = [Number.isFinite(e.ridgeMin) ? (e.ridgeMin as number) : null, Number.isFinite(e.ridgeMax) ? (e.ridgeMax as number) : null];
+  return lo === null && hi === null ? null : [lo, hi];
+}
+
+/** The imported statistics page seeds a range under `axis` (so a blank field would hand it back and the popup offers Auto). */
+export const hasSeededRange = (s: { statMode?: boolean; polarMode?: boolean; statPicks?: StatPicks }, axis: "x" | "y"): boolean =>
+  !!s.statMode && !s.polarMode && seededRange(s.statPicks, axis) !== null;
+
+/** The Auto action of the Axis popup on an imported statistics page: `patch` makes `axis` automatic by dropping the range the page seeds under it
+ *  (the saved Y range, or the ridgeline's min and max), which a blank field alone would only hand back to the page. Null when the page seeds none. */
+export function autoRangePatch(s: { statMode?: boolean; polarMode?: boolean; statPicks?: StatPicks }, axis: "x" | "y"): { statPicks: StatPicks; xLim?: null; yLim?: null } | null {
+  if (!hasSeededRange(s, axis)) return null;
+  const picks = { ...s.statPicks };
+  if (axis === "y") delete picks.valueRange;
+  else if (picks.dist2Extra) {
+    const { ridgeMin: _lo, ridgeMax: _hi, ...rest } = picks.dist2Extra;
+    void _lo; void _hi;
+    picks.dist2Extra = rest;
+  }
+  return { statPicks: picks, ...(axis === "x" ? { xLim: null } : { yLim: null }) };
 }

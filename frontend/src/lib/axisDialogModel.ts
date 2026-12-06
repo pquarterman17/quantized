@@ -44,6 +44,8 @@ export type TopKind = "none" | TopAxis["kind"];
 export type AxisScaleChoice = AxisScale | "ln" | "log2" | "probit" | "probitPct" | "probitZ" | "logit" | "offsetRecip" | "category";
 
 export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
+  /** The Auto button of an imported statistics page (`lib/statPageAxes.autoRangePatch`): applied with From and To blank, it drops the range the page seeds. */
+  autoRange?: boolean;
   scale: AxisScaleChoice;
   from: string;
   to: string;
