@@ -47,6 +47,7 @@ import { withVectors as vectorRows } from "./vectorRows";
 import { lineFrontPlugin } from "./uplotLineStyle";
 import { textSymbolPlugins, textSymbolSpec } from "./uplotTextSymbols";
 import { painterPlugins } from "./symbolPainter";
+import { tickHaloPlugins } from "./uplotTickHalo";
 import { stackTotalPlugins } from "./uplotStackTotals";
 import type uPlot from "uplot";
 
@@ -128,7 +129,7 @@ export function marksPlugins(
   const front = styles?.some((s) => lineStyleSpec(s)?.front) ? [lineFrontPlugin()] : []; // plan item 17
   const fill = fillPayload && waterfallFillPlugin(fillPayload, styles);
   return [...(fill ? [fill] : []), ...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
-    ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : [])];
+    ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : []), ...tickHaloPlugins(styles)]; // last: the numbers a big symbol covers are redrawn over it
 }
 
 /** Add N5 size-by to the colour-by columns: a size-only series gets a flat spec
