@@ -15,7 +15,9 @@ import {
 import { CLICK_PX } from "./pointGesture";
 import { readNoteLook } from "./objectLookRead";
 import { drawNoteBody, withNoteTurn } from "./annotationNoteDraw";
-import { noteHalo, ticksIn } from "./noteFace";
+import { noteHalo } from "./noteFace";
+import { inkedNotes } from "./statNoteInk";
+import { ticksIn } from "./noteFaceKeep";
 
 import type { Annotation } from "./types";
 import {
@@ -42,11 +44,12 @@ export const noteBoxes = new WeakMap<object, { left: number; top: number; width:
 export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; };
 
 export function annotationPlugin(
-  annotations: Annotation[],
+  given: Annotation[],
   color: string,
   font: string,
   opts?: AnnotationEditOpts,
 ): uPlot.Plugin {
+  const annotations = inkedNotes(given, !!opts?.dark, color) as Annotation[]; // imported black follows the ink on a dark plot (screen only)
   // Live overrides while a pointer-mode gesture owns the pointer (plugin-
   // local canvas redraw only; the store commits ONCE on release).
   let dragMove: { id: string; x: number; y: number } | null = null;

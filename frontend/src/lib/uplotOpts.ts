@@ -23,7 +23,6 @@ import { cssVar, type SeriesCycle } from "./seriesStyleCycle";
 import type { Measurement } from "./measure";
 import type { FwhmResult } from "./peakwidth";
 import type { PlotBg } from "./plotview";
-import { inkedNotes, inkedShapes } from "./statNoteInk";
 import type { PlotPayload } from "./plotdata";
 import type { GadgetMode } from "./quickfit";
 import type { RegionStats } from "./regionStats";
@@ -837,10 +836,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // plugin `draw` hooks paint in registration order, later = on top. Wired
   // whenever there's something to SHOW (existing shapes) or something to DO
   // (an active draw-new-shape mode, even with zero shapes so far).
-  if (shapesMod) plugins.push(...shapesMod.shapePlugins({ shapes: inkedShapes(args.shapes, isDark, inkColor), edit: args.shapeEdit, draw: args.shapeDraw }, { ink: inkColor, accent: accentColor, pointer: tool === "pointer", font }));
+  if (shapesMod) plugins.push(...shapesMod.shapePlugins({ shapes: args.shapes, edit: args.shapeEdit, draw: args.shapeDraw }, { ink: inkColor, accent: accentColor, pointer: tool === "pointer", font, dark: isDark }));
   if (annMod && annotations && annotations.length > 0) {
     plugins.push(
-      annMod.annotationPlugin(inkedNotes(annotations, isDark, inkColor) as Annotation[], inkColor, font, {
+      annMod.annotationPlugin(annotations, inkColor, font, {
+        dark: isDark,
         interactive: tool === "pointer" && !!args.annotationEdit,
         selectColor: accentColor, paperColor: axesBg,
         selectedId: args.annotationEdit?.selectedId ?? null,

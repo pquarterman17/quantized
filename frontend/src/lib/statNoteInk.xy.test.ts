@@ -24,3 +24,12 @@ describe("imported black on the X-Y plot", () => {
     expect(inkedShapes(undefined, true, INK)).toBeUndefined();
   });
 });
+
+describe("the plugins ink on a dark plot", () => {
+  it("annotationPlugin and shapePlugins take `dark`", async () => {
+    const { annotationPlugin } = await import("./uplotAnnotations");
+    const { shapePlugins } = await import("./uplotShapePlugins");
+    expect(typeof annotationPlugin([note("figann-1-0", "#000000")], INK, "11px mono", { dark: true }).hooks.draw).toBe("function");
+    expect(shapePlugins({ shapes: [shape("figmark-1-0", "#000000")] }, { ink: INK, accent: "#a0f", pointer: false, font: "11px mono", dark: true }).length).toBe(1);
+  });
+});

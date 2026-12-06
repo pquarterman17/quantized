@@ -14,7 +14,8 @@ import {
   type AnnotationLayout,
 } from "./annotationGeometry";
 import { readNoteLook } from "./objectLookRead";
-import { haloContext, NOTE_HALO_PX, withoutBoxes } from "./noteFace";
+import { NOTE_HALO_PX } from "./noteFace";
+import { haloContext, withoutBoxes } from "./noteFaceKeep";
 import type { Box } from "./noteKeepInFrame";
 import { notePivot } from "./noteRotate";
 import { DESCENT_EM, drawRich } from "./richtextCanvas";
