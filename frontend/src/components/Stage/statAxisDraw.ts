@@ -12,6 +12,7 @@ import { xTitleDy, yTitleX } from "./statTextLayout";
 import { noteTitleBox, noteYTitle } from "./pageTitleBoxes";
 import { fitTitle } from "./titleFit";
 import { neighbourRightOf, noteFrame, slotYTitleX } from "./statYTitleSlot";
+import { noteDrawnText, textWidth } from "./statTitleHit";
 
 /** Draw the rotated Y title `full` of the panel `rect` (cut to its height) at `x`, or at the nearest place clear of a neighbouring
  *  panel's frame; not at all, with the full text in the canvas's tooltip, when there is none (`statYTitleSlot`). */
@@ -31,6 +32,14 @@ function drawYTitle(ctx: CanvasRenderingContext2D, rect: Rect, x0: number, size:
   ctx.fillText(text, 0, 0);
   ctx.restore();
   noteYTitle(ctx, x, cy, size, text);
+  noteDrawnText(ctx, { kind: "y", text: full, box: { left: x, top: cy - len / 2, width: size, height: len } });
+}
+
+/** Draw the X title `text` centred at (`cx`, `top`) and note it for in-place typing. */
+function drawXTitle(ctx: CanvasRenderingContext2D, text: string, cx: number, top: number, size: number): void {
+  ctx.fillText(text, cx, top);
+  const w = textWidth(ctx, text);
+  noteDrawnText(ctx, { kind: "x", text, box: { left: cx - w / 2, top, width: w, height: size } });
 }
 
 /** The page's grid, under the marks: a line across the plot at each tick of `ticks`. `horizontal`: a value axis. */
@@ -132,7 +141,7 @@ export function drawNumericXAxis(
   }
   ctx.fillStyle = ink;
   ctx.font = figureFont(t.title, side?.titleStyle);
-  ctx.fillText(axisCaption(side, caption), rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t));
+  drawXTitle(ctx, axisCaption(side, caption), rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t), t.title);
 }
 
 /** The page's typed title for an axis whose painter draws no caption of its own: the group axis of a half / split violin,
@@ -150,7 +159,7 @@ export function drawUncaptionedTitles(ctx: CanvasRenderingContext2D, rect: Rect,
     ctx.font = figureFont(t.title, x.titleStyle);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(x.title, rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t));
+    drawXTitle(ctx, x.title, rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t), t.title);
   }
   if (bareY && y?.title) {
     ctx.font = figureFont(t.title, y.titleStyle);

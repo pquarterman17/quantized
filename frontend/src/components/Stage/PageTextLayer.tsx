@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 
 import { addPageLabel, editPageLabel } from "../../lib/pageLabelEdit";
 import ContextMenu from "../overlays/ContextMenuLazy";
+import { openInPlaceText } from "../../store/inPlaceText";
 import { nearestFrame } from "./pageLabelPlace";
 import { sameBoxes, titleBoxes } from "./pageTitleBoxes";
 import { clearLabelAt, pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
@@ -29,7 +30,25 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
   const [editing, setEditing] = useState<string | null>(typing?.key ?? null);
   // a layer that opened a label for typing at mount has taken the request; one mounted without it leaves it alone
   useEffect(() => { if (editing) typing?.set(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const dropped = useRef(false); // Escape: the blur that follows must not keep the text
+  // A label to type (a double-click, Enter / F2, or a label just added) opens the shared in-place box over it: the same box, keys and
+  // single undo step as every other plot text (store/inPlaceText.ts).
+  useEffect(() => {
+    if (!editing) return;
+    const el = target?.querySelector<HTMLElement>(`[data-page-label="${editing}"]`);
+    const l = panels.flatMap((p) => p.pageLabels ?? []).find((x) => keyOf(x) === editing);
+    if (!el || !l) return; // a label just added is drawn on the next render: look again then
+    setEditing(null);
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    openInPlaceText({
+      box: { left: r.left, top: r.top, width: r.width, height: r.height },
+      text: l.text,
+      label: "Page label text",
+      multiline: true,
+      font: { family: cs.fontFamily, size: parseFloat(cs.fontSize), color: cs.color },
+      onCommit: (text) => { if (text.trim()) editPageLabel(l.figureId, l.index, { text }); },
+    });
+  }, [editing, panels, target]);
   const [drag, setDrag] = useState<{ key: string; x0: number; y0: number; dx: number; dy: number } | null>(null);
 
   const [menu, setMenu] = useState<{ x: number; y: number; figureId: string; u: number; v: number } | null>(null);
@@ -117,30 +136,6 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
             outlineOffset: 2,
             userSelect: "none",
           };
-          if (editing === key) {
-            return (
-              <input
-                key={key}
-                autoFocus
-                aria-label="Page label text"
-                className="qz-input"
-                defaultValue={l.text}
-                style={{ ...style, width: Math.max(48, l.text.length * fontSize), userSelect: "text" }}
-                onKeyDown={(e) => {
-                  e.stopPropagation();
-                  if (e.key !== "Enter" && e.key !== "Escape") return;
-                  dropped.current = e.key === "Escape";
-                  e.currentTarget.blur(); // one way out: the blur below keeps the text or drops it
-                }}
-                onBlur={(e) => {
-                  const text = e.currentTarget.value;
-                  if (!dropped.current && text.trim()) editPageLabel(l.figureId, l.index, { text });
-                  dropped.current = false;
-                  setEditing(null);
-                }}
-              />
-            );
-          }
           return (
             <div
               key={key}

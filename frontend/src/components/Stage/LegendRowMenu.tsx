@@ -29,7 +29,7 @@ export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }
   const visibleCount = plotted.filter((c) => !hiddenChannels.includes(c)).length;
   const onY2 = (y2Keys ?? []).includes(menu.channel);
   const items: ContextMenuItem[] = [
-    { label: "Legend formatting…", run: () => openFigureDialog({ kind: "legend" }) },
+    { label: "Properties…", run: () => openFigureDialog({ kind: "legend" }) },
     { label: "Move to a new legend", run: () => { const id = addMoreLegend([menu.channel]); if (id) openFigureDialog({ kind: "legend", id }); }, disabled: !!newLegendRefusal(), title: newLegendRefusal() ?? "Takes this curve out of the first legend into a legend of its own" },
     { separator: true },
     { label: "Rename…", run: () => onRename(menu.channel) },

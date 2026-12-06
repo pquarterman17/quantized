@@ -54,6 +54,7 @@ import { axisDomain, captureAxes, paintWithAxes, type DrawnAxis } from "./statAx
 import { legendRoom } from "./statHistCumulative";
 import { noteBand } from "./statHistNote";
 import { leftMargin, numericBottom } from "./statTextLayout";
+import { forgetDrawnTexts } from "./statTitleHit";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
 
@@ -345,6 +346,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  forgetDrawnTexts(canvas);
   const rotation = paintedAxisRotation(W, H, data);
   if (host.dataset) {
     if (rotation === null) delete host.dataset.axisRotation;

@@ -154,13 +154,12 @@ test.describe("Annotation lifecycle @core", () => {
     //    following real double-click lands on a stable plugin instance. ──
     await page.mouse.click(center.x, center.y);
     await page.mouse.dblclick(center.x, center.y);
-    // A double-click opens the note's popup (plan item 56); its Text tab holds the same RichLabelInput.
-    const dialog = page.getByRole("dialog", { name: "Note" });
-    await expect(dialog).toBeVisible();
-    const textField = dialog.getByPlaceholder("note text");
-    await textField.fill("Peak A (renamed)");
-    await dialog.getByRole("button", { name: "OK" }).click();
-    await expect(dialog).toHaveCount(0);
+    // A double-click types the note in place (the Origin model); Enter commits. Its popup is Alt+double-click.
+    const box = page.getByTestId("inplace-text-input");
+    await expect(box).toBeVisible();
+    await box.fill("Peak A (renamed)");
+    await page.keyboard.press("Enter");
+    await expect(box).toHaveCount(0);
     await expect
       .poll(async () => (await readAnnotations(page)).find((a) => a.id === id)?.text)
       .toBe("Peak A (renamed)");

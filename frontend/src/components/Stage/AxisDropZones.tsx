@@ -19,6 +19,7 @@ import { dropOntoGraph, isLibraryDrag } from "./graphDrop";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { turnedOf } from "../../lib/uplotOrient";
 import { useApp } from "../../store/useApp";
+import { editPlotTitle, editTopTitle, topTitleBox } from "../../store/inPlaceTitles";
 
 interface Props {
   className: string;
@@ -69,12 +70,16 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
       onContextMenu={onContextMenu}
       // Origin's "double-click an axis" opens the Axis dialog (#6).
       onDoubleClick={(e) => {
+        const title = (e.target as Element).closest?.(".u-title"); // the plot title: type it in place
+        if (title instanceof HTMLElement && !e.altKey) return editPlotTitle(title);
         const root = (e.target as Element).closest?.(".uplot");
         const over = root?.querySelector(".u-over");
         if (!root || !over) return;
         // The hit test is a lazy piece (axisAtPoint.ts, eager-bundle budget);
         // the boxes and point are read now, while the event is current.
         const [o, r, x, y] = [over.getBoundingClientRect(), root.getBoundingClientRect(), e.clientX, e.clientY];
+        const top = e.altKey ? null : topTitleBox(root, o, x, y, turned); // the top axis' title: type it in place
+        if (top) return editTopTitle(top);
         // With Y3+ (gap audit 4 G11) the right-hand axis hit opens its own settings.
         void runLazy("Loading the axis dialog…", () => import("./axisAtPoint")).then((m) => m.openAxisAt(o, r, x, y, hasY2, root, turned), onLoadFailure);
       }}

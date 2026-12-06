@@ -8,6 +8,7 @@ import type { PlotSeriesSpec } from "../../lib/plotdata";
 import { displayPositions } from "../../lib/seriesStyleCycle";
 import type { DataStruct, SeriesStyle } from "../../lib/types";
 import { useFigureDialog } from "../../store/figureDialogs";
+import { useInPlaceText } from "../../store/inPlaceText";
 import { useApp } from "../../store/useApp";
 
 const series: PlotSeriesSpec[] = [
@@ -227,13 +228,11 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     expect(useApp.getState().legendXY).toBeNull();
   });
 
-  it("the inline label editor is named for the series it relabels", async () => {
+  it("the in-place label box is named for the series it relabels and starts with its text", () => {
     const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, false]} />);
     fireEvent.doubleClick(container.querySelectorAll(".qzk-legend .it .qzk-legend-label")[1]);
-    await waitFor(() => expect(container.querySelector(".qzk-legend input")).not.toBeNull()); // the field is a lazy chunk
-    const input = container.querySelector(".qzk-legend input");
-    expect(input).toHaveAttribute("placeholder", "B");
-    expect(input).toHaveAccessibleName("Legend label for B");
+    expect(useInPlaceText.getState().spec).toMatchObject({ label: "Legend label for B", text: "B" });
+    useInPlaceText.setState({ spec: null });
   });
 
   it("double-click on the box background opens legend formatting and leaves the position alone", () => {
@@ -255,11 +254,32 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     useFigureDialog.setState({ open: null });
   });
 
-  it("double-click on a row's label renames inline and opens no popup", async () => {
+  it("double-click on a row's label types it in place and opens no popup; the typed text is ONE undo step", () => {
+    useApp.setState({ history: [], future: [] });
     const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, false]} />);
     fireEvent.doubleClick(container.querySelectorAll(".qzk-legend .it .qzk-legend-label")[0]);
-    await waitFor(() => expect(container.querySelector(".qzk-legend input")).not.toBeNull()); // the field is a lazy chunk
     expect(useFigureDialog.getState().open).toBeNull();
+    useInPlaceText.getState().spec!.onCommit("Sample 1");
+    useInPlaceText.setState({ spec: null });
+    expect(useApp.getState().seriesLabels).toEqual({ 0: "Sample 1" });
+    expect(useApp.getState().history).toHaveLength(1);
+  });
+
+  it("Alt+double-click on a row's label opens the Legend popup, not the box", () => {
+    const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, false]} />);
+    useInPlaceText.setState({ spec: null });
+    fireEvent.doubleClick(container.querySelectorAll(".qzk-legend .it .qzk-legend-label")[0], { altKey: true });
+    expect(useFigureDialog.getState().open).toEqual({ kind: "legend" });
+    expect(useInPlaceText.getState().spec).toBeNull();
+    useFigureDialog.setState({ open: null });
+  });
+
+  it("an imported (static) legend's label types in place too", () => {
+    useApp.setState({ legendStatic: true });
+    const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, false]} />);
+    fireEvent.doubleClick(container.querySelectorAll(".qzk-legend .it .qzk-legend-label")[1]);
+    expect(useInPlaceText.getState().spec).toMatchObject({ label: "Legend label for B", text: "B" });
+    useInPlaceText.setState({ spec: null });
   });
 
   it("double-click on the title, or a row's empty space, opens the Legend popup", () => {

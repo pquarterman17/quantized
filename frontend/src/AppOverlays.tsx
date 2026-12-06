@@ -42,10 +42,12 @@ import TooltipLayer from "./components/overlays/TooltipLayer";
 import InteractionHints from "./components/overlays/InteractionHints";
 import { lazyRegion, useRegionLoaded } from "./lib/lazyRegion";
 import { useAnimationExport } from "./store/animationExportOpen";
+import { useInPlaceText } from "./store/inPlaceText";
 import { listenForSqliteQuery } from "./store/sqliteQueryDialog";
 import { toast } from "./store/toasts";
 
 const AnimationExport = lazyRegion(() => import("./components/workshops/animation/AnimationExportHost"), "Export animation");
+const InPlaceTextEditor = lazyRegion(() => import("./components/overlays/InPlaceTextEditor"), "Text editor"); // the type-in-place box over a plot text: loaded on the first double-click
 const Panels = lazyRegion(() => import("./AppOverlayPanels"), "Panels and dialogs");
 
 const PANELS_LOAD_FAILED = "Panels and dialogs could not load. Your next click or key press tries again.";
@@ -102,6 +104,7 @@ export default function AppOverlays() {
   // panels on its first render.
   const panels = usePanelsLoaded() || Panels.loaded();
   const animationOpen = useAnimationExport((s) => s.seeds !== null);
+  const typing = useInPlaceText((s) => s.spec !== null);
 
   return (
     <>
@@ -111,6 +114,7 @@ export default function AppOverlays() {
       <InteractionHints />
       {panels && <Panels part="main" />}
       {animationOpen && <AnimationExport />}
+      {typing && <InPlaceTextEditor />}
       {/* LAST among the dialogs (R12): every dialog backdrop has the same
           z-index, so tree order is paint order, and the active modal is the
           one last in the document (lib/modalInert.ts). A confirmation or a

@@ -14,6 +14,7 @@ import type { SpatialPanel } from "../../lib/multipanel";
 import { resolveSpatialPanels } from "../../lib/originSpatialPanels";
 import type { Dataset, OriginFigure } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import InPlaceTextEditor from "../overlays/InPlaceTextEditor";
 import MultiPanelStage from "./MultiPanelStage";
 
 const { created, MockUPlot, BANDS } = vi.hoisted(() => {
@@ -78,7 +79,7 @@ function plotRects(container: HTMLElement) {
 }
 // PlotStage hands the stage the store's composition (`useEffectiveComposition`); so does this host
 function Host() {
-  return <MultiPanelStage composition={useApp((st) => st.composition)} />;
+  return <><MultiPanelStage composition={useApp((st) => st.composition)} /><InPlaceTextEditor /></>; // a label is typed in the shared in-place box
 }
 async function mount() {
   const panels: SpatialPanel[] = resolveSpatialPanels(labelled, [ds])!.panels;
