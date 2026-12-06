@@ -2,7 +2,7 @@
   "public:MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju": [
     {
       "kind": "curve_gained",
-      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded), and its style, symbol and colour decode from the expanded 519-byte record (F-806, F-803)"
+      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded) and its plot type (line / scatter) agrees with Origin's read-back (F-806, F-803)"
     },
     {
       "kind": "omission_removed",
@@ -11,13 +11,13 @@
     },
     {
       "kind": "fidelity_omissions_changed",
-      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors (and some_curve_styles where the record leaves it auto) (F-806)"
+      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
     }
   ],
   "public:everton-grs_IEEE-Dosimetry-Strategies-for-Non-Autonomous-UV-C-Robots/ManuscriptImages/figure5.opju": [
     {
       "kind": "curve_gained",
-      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded), and its style, symbol and colour decode from the expanded 519-byte record (F-806, F-803)"
+      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded) and its plot type (line / scatter) agrees with Origin's read-back (F-806, F-803)"
     },
     {
       "kind": "omission_removed",
@@ -26,7 +26,7 @@
     },
     {
       "kind": "fidelity_omissions_changed",
-      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors (and some_curve_styles where the record leaves it auto) (F-806)"
+      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
     },
     {
       "kind": "project_omissions_changed",
@@ -36,7 +36,7 @@
   "public:otyliab_acedemic-projects/Analiza-Spektroskopowa/Analiza-Spektroskopowa-Bialek.opju": [
     {
       "kind": "curve_gained",
-      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded), and its style, symbol and colour decode from the expanded 519-byte record (F-806, F-803)"
+      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded) and its plot type (line / scatter) agrees with Origin's read-back (F-806, F-803)"
     },
     {
       "kind": "omission_removed",
@@ -45,7 +45,7 @@
     },
     {
       "kind": "fidelity_omissions_changed",
-      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors (and some_curve_styles where the record leaves it auto) (F-806)"
+      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
     },
     {
       "kind": "project_omissions_changed",
@@ -55,7 +55,7 @@
   "public:otyliab_acedemic-projects/Analiza-Spektroskopowa/Protein_FTIR_Spectroscopy_Analysis.opju": [
     {
       "kind": "curve_gained",
-      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded), and its style, symbol and colour decode from the expanded 519-byte record (F-806, F-803)"
+      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded) and its plot type (line / scatter) agrees with Origin's read-back (F-806, F-803)"
     },
     {
       "kind": "omission_removed",
@@ -64,7 +64,7 @@
     },
     {
       "kind": "fidelity_omissions_changed",
-      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors (and some_curve_styles where the record leaves it auto) (F-806)"
+      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
     },
     {
       "kind": "project_omissions_changed",
@@ -74,7 +74,7 @@
   "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju": [
     {
       "kind": "curve_gained",
-      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded), and its style, symbol and colour decode from the expanded 519-byte record (F-806, F-803)"
+      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded) and its plot type (line / scatter) agrees with Origin's read-back (F-806, F-803)"
     },
     {
       "kind": "omission_removed",
@@ -83,7 +83,7 @@
     },
     {
       "kind": "fidelity_omissions_changed",
-      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors (and some_curve_styles where the record leaves it auto) (F-806)"
+      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
     },
     {
       "kind": "project_omissions_changed",
@@ -93,7 +93,7 @@
   "public:stunnerx_CTDHNN-data-code/code/fig5/plot/稳定性.opju": [
     {
       "kind": "curve_gained",
-      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded), and its style, symbol and colour decode from the expanded 519-byte record (F-806, F-803)"
+      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded) and its plot type (line / scatter) agrees with Origin's read-back (F-806, F-803)"
     },
     {
       "kind": "omission_removed",
@@ -102,13 +102,13 @@
     },
     {
       "kind": "fidelity_omissions_changed",
-      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors (and some_curve_styles where the record leaves it auto) (F-806)"
+      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
     }
   ],
   "owner:Hc2 data.opju": [
     {
       "kind": "curve_gained",
-      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded), and its style, symbol and colour decode from the expanded 519-byte record (F-806, F-803)"
+      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded) and its plot type (line / scatter) agrees with Origin's read-back (F-806, F-803)"
     },
     {
       "kind": "omission_removed",
@@ -117,13 +117,13 @@
     },
     {
       "kind": "fidelity_omissions_changed",
-      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors (and some_curve_styles where the record leaves it auto) (F-806)"
+      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
     }
   ],
   "owner:specimens/converted/Hc2 data.opju": [
     {
       "kind": "curve_gained",
-      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded), and its style, symbol and colour decode from the expanded 519-byte record (F-806, F-803)"
+      "reason": "the embedded FitLine page's curve token sits in an LZ4 _SEPD block (F-583); its unpacked record names the X the importer binds (xRecorded) and its plot type (line / scatter) agrees with Origin's read-back (F-806, F-803)"
     },
     {
       "kind": "omission_removed",
@@ -132,7 +132,7 @@
     },
     {
       "kind": "fidelity_omissions_changed",
-      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors (and some_curve_styles where the record leaves it auto) (F-806)"
+      "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
     }
   ]
 }

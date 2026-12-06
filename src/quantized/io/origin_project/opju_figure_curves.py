@@ -364,7 +364,7 @@ def extract_curves_by_id(
             continue
         book, y_col = info
         partner = table.x_partner.get(cid)
-        rb, rp = token_at(b, m, cid)  # the record's bytes: unpacked where LZ4-packed (F-806)
+        rb, rp = token_at(b, m, cid)  # the record's own X id: unpacked where LZ4-packed (F-806)
         # the token's own X (record offset 35) outranks the Y's designated X
         partner, x_reason = token_x(b, m.start() + 3, book, partner, table.ids)
         recorded_x = token_x_id(rb, rp + 3)  # the record's own X id, if written
@@ -383,14 +383,14 @@ def extract_curves_by_id(
             x_col = sheet_x.get(sheet, x_col)
             reason = "" if sheet in sheet_x else missing_x_reason(book, table.ids, table.x_ids, off)
         # the token IS the sparse .opj curve-anchor record; its 0x80 tag sits 3 bytes in
-        stat_record = opju_style_record(rb, rp + 3)
+        stat_record = opju_style_record(b, m.start() + 3)
         if not x_reason and recorded_x is None and (z_col or cid in table.x_ids):
             # a Z or X column of a 206 plot whose X field is not written: Origin's x of it is `_A`
             # (COM, OverallError C, fig04_box_raw_penguins A); any other plot type is untouched
-            if rowless_kind(X_NOT_A_COLUMN, stat_record, rb, rp + 3) == "box":
+            if rowless_kind(X_NOT_A_COLUMN, stat_record, b, m.start() + 3) == "box":
                 x_reason = X_NOT_A_COLUMN
         # a box / histogram plot has no X column: drawn from its Y alone
-        stat = rowless_kind(x_reason, stat_record, rb, rp + 3)
+        stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
         # F-801: a row-less plot needs no sheet X (``xFree``: opju_x_free_boxes judges the box)
         reason = "" if (free := bool(stat) and reason == "sheet_x_not_found") else reason
         if z_col and stat not in _Z_PLOTS:
