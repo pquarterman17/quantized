@@ -237,7 +237,14 @@ function computeCategoryAxisLayout(
     }
   }
   // Slots narrower than a turned (or wrapped) label needs: thin them rather than overlap (see `step`).
-  const turned = built.rotation !== 0 || built.wrap;
+  // The cap left no room to turn the labels: upright, each is cut to its own slot (an ellipsis) rather than run into its neighbour.
+  if (rot !== 0 && built.rotation === 0 && !built.wrap && maxBottom != null && pitch !== undefined) {
+    // a slot too narrow for MIN_FIT_CHARS letters shares the room of the next one (every `s`-th label, `step` below)
+    const cw = CHAR_W * grow(tick), s = Math.max(1, Math.ceil((MIN_FIT_CHARS * cw + air) / pitch));
+    built = buildLayout(texts, false, 1, 0, tierPx, Math.floor((s * pitch - air) / cw), slot, tick);
+  }
+  // Labels the canvas cap forced upright (the rotation the fit chose did not fit) overlap in narrow slots just the same.
+  const turned = built.rotation !== 0 || built.wrap || (rot !== 0 && maxBottom != null);
   const widest = Math.max(0, ...built.lines.flat().map(labelWidth)) * built.scale;
   const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE_PX) : 1;
   return { ...built, tiers: tiered?.runs ?? null, outerLines, outerTurned, table, tableStep: tStep, tableTop: built.depth + tierOnly + 4, fitCells: style.cells?.length === labels.length, step };
