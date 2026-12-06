@@ -8,7 +8,7 @@ import { useApp } from "../store/useApp";
 import { axisDraft, axisDraftErrors, axisPatch, otherAxisKind, type AxisDraft } from "./axisDialogModel";
 import { exchangeAxisClash } from "./exchangeXY";
 import { navigationView, type PlotView } from "./plotview";
-import { pageSeededView } from "./statPageAxes";
+import { autoRangePatch, pageSeededView } from "./statPageAxes";
 
 export type AxisDrafts = Partial<Record<AxisId, AxisDraft>>;
 
@@ -37,7 +37,13 @@ function patchOf(axis: AxisId, draft: AxisDraft): Partial<PlotView> {
   const state = useApp.getState();
   const seeded = pageSeededView(state);
   const patch = axisPatch(seeded, axis, draft);
-  if (axis === "y" && seeded !== state && JSON.stringify(patch.yLim) === JSON.stringify(seeded.yLim)) patch.yLim = state.yLim;
+  if (axis === "x" || axis === "y") {
+    const key = axis === "x" ? "xLim" : "yLim";
+    if (seeded !== state && JSON.stringify(patch[key]) === JSON.stringify(seeded[key])) patch[key] = state[key];
+    // Auto: both ends blank on the Auto button drops the range the page seeds (a blank field alone would hand the page's range back)
+    const auto = draft.autoRange && draft.from.trim() === "" && draft.to.trim() === "" ? autoRangePatch(state, axis) : null;
+    if (auto) Object.assign(patch, auto);
+  }
   return patch;
 }
 

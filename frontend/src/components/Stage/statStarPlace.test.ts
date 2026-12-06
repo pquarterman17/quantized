@@ -14,3 +14,14 @@ const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url))
 describe("page star placement", () => {
   it.each(FIX.cases)("$name", (c) => expect(starPlace(c.anchor, c.y, c.bars, c.size, c.gap, c.floor, c.ceil)).toEqual(c.expect));
 });
+
+// A star that hangs inside its bracket keeps clear of the whisker caps under the arms; pinned by `tests/fixtures/wire/star_nudge.json`.
+import { starNudge, type StarArm } from "./statStarPlace";
+
+const NUDGE = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../tests/fixtures/wire/star_nudge.json"), "utf-8")) as {
+  cases: { name: string; cx: number; anchor: "tc" | "bc"; y: number; size: number; width: number; arms: StarArm[]; cap_half: number; gap: number; expect: number }[];
+};
+
+describe("page star nudge", () => {
+  it.each(NUDGE.cases)("$name", (c) => expect(starNudge(c.cx, c.anchor, c.y, c.size, c.width, c.arms, c.cap_half, c.gap)).toBe(c.expect));
+});

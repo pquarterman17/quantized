@@ -17,10 +17,12 @@ from typing import Any
 
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["GAP_PT", "SIZE_EM", "install_star_placer", "star_place"]
+__all__ = ["CAP_HALF_SLOT", "GAP_PT", "SIZE_EM", "install_star_placer", "star_nudge", "star_place"]
 
 GAP_PT = 3.0
 SIZE_EM = 1.15  # the star's box, in font sizes
+CHAR_EM = 0.6  # a star's width per character, in font sizes
+CAP_HALF_SLOT = 0.125  # matplotlib's default cap: half of a half-slot box (the screen's is 0.15)
 
 
 def star_place(
@@ -43,6 +45,37 @@ def star_place(
     if under - size >= floor:
         return "tc", under
     return ("bc", over) if over + size <= ceil else ("tc", under)
+
+
+def star_nudge(
+    cx: float,
+    anchor: str,
+    y: float,
+    size: float,
+    width: float,
+    arms: Sequence[tuple[float, float, float]],
+    cap_half: float,
+    gap: float,
+) -> float:
+    """The centre a star takes so its box clears the whisker caps under the arms of its bracket.
+
+    ``arms`` are ``(x, y, bar)``: an arm's free end and the level of its bar (x right, y UP). An arm
+    whose end the box reaches (within ``gap``, on the side the arm points to) keeps the box ``gap``
+    clear of its cap (``cap_half`` each side of the arm); the star moves toward the inside of the
+    bracket only as far as it must, midway between two arms when there is no room. The mirror of
+    ``starNudge``."""
+    bottom, top = (y, y + size) if anchor == "bc" else (y - size, y)
+    lo, hi = float("-inf"), float("inf")
+    for ax_, ay, bar in arms:
+        if not (bottom <= ay + gap if ay < bar else top >= ay - gap):
+            continue
+        if ax_ <= cx:
+            lo = max(lo, ax_ + cap_half + gap + width / 2)
+        else:
+            hi = min(hi, ax_ - cap_half - gap - width / 2)
+    if lo > hi:
+        return (lo + hi) / 2
+    return min(max(cx, lo), hi)
 
 
 _VA = {"tc": "top", "bc": "bottom"}
@@ -68,7 +101,11 @@ def install_star_placer(ax: Any) -> None:
             def up(x: float, v: float) -> float:
                 return float(ax.transData.transform((x, v))[1]) * k
 
+            def across(x: float) -> float:
+                return float(ax.transData.transform((x, 0.0))[0]) * k
+
             lines = [ln for ln in ax.lines if ln.get_gid() == "page-bracket" and ln.get_visible()]
+            slot_pt = abs(across(1.0) - across(0.0))
             for text in ax.texts:
                 if text.get_gid() != "page-star":
                     continue
@@ -77,19 +114,31 @@ def install_star_placer(ax: Any) -> None:
                     text._qz_star = (text.xy[0], text.xy[1], anchor0)
                 x, v, anchor = text._qz_star
                 bars = []
+                arms = []
                 for ln in lines:
                     xs, ys = ln.get_xdata(), ln.get_ydata()
                     if min(xs[0], xs[2]) <= x <= max(xs[0], xs[2]):
                         bars.append(up(x, float(ys[1])))
+                        arms += [
+                            (across(float(xs[0])), up(x, float(ys[0])), up(x, float(ys[1]))),
+                            (across(float(xs[3])), up(x, float(ys[3])), up(x, float(ys[1]))),
+                        ]
                 size = SIZE_EM * float(text.get_fontsize())
                 a, y = star_place(anchor, up(x, v), bars, size, GAP_PT, floor, ceil)
+                width = CHAR_EM * float(text.get_fontsize()) * len(text.get_text())
+                cx = star_nudge(
+                    across(x), a, y, size, width, arms, CAP_HALF_SLOT * slot_pt, GAP_PT
+                )
+                nx = x
+                if cx != across(x):
+                    nx = float(ax.transData.inverted().transform((cx / k, 0.0))[0])
                 if (a, y) != (anchor, up(x, v)):
                     inv = ax.transData.inverted()
                     nv = float(inv.transform((float(ax.transData.transform((x, v))[0]), y / k))[1])
-                    text.xyann = (x, nv)
+                    text.xyann = (nx, nv)
                     text.set_va(_VA[a])
                 else:
-                    text.xyann = (x, v)
+                    text.xyann = (nx, v)
                     text.set_va(_VA[anchor])
 
     ax.add_artist(_Placer())

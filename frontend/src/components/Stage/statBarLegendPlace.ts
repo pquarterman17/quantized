@@ -11,6 +11,7 @@ import { placeOnAxis, shiftNote, shiftShape, FIGURE_MARK_ID, FIGURE_NOTE_ID, rea
 import { STAR_TEXT } from "../../lib/statPageMarks";
 import type { Annotation, Shape } from "../../lib/types";
 import { barDomain, barErrorHalf, drawMarks } from "./statDrawMarks";
+import { labelRise } from "./statBarLabelRise";
 import { barCaps, barOver } from "./statNoteClearCap";
 import { EDGE, type Corner, type Obstacle } from "./statLegendFit";
 import { keyOf } from "./statNoteFrame";
@@ -82,6 +83,9 @@ function obstacles(d: Bar, domain: readonly [number, number]): { marks: Weighted
   }
   const bars: Weighted[] = [];
   const m = drawMarks(d);
+  const written = Object.values(m.seriesLooks ?? {}).some((l) => l.barValue);
+  const rise = written ? labelRise({ ...d, comparisons: null } as Bar, domain) : null; // a value that is turned or lifted is taller than one line
+  const turnedOrLifted = !!rise?.boxes.length;
   const rule = barRule(m);
   d.data.groups.forEach((g, gi) => {
     const slotW = 1 / n;
@@ -95,12 +99,14 @@ function obstacles(d: Bar, domain: readonly [number, number]): { marks: Weighted
       bars.push({ x0: cx - (box.width * slotW) / 2, x1: cx + (box.width * slotW) / 2, y0: fy(0), y1: fy(top), cost: 10 });
       if (Number.isFinite(half)) bars.push({ x0: cx - 0.003, x1: cx + 0.003, y0: fy(top), y1: fy(top + half), cost: 1 });
       // a value written beyond the bar's end stands over its whisker: the legend keeps off it (`lib/statBarValueRule`)
-      if (m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]?.barValue) {
+      if (m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]?.barValue && !turnedOrLifted) {
         const over = Number.isFinite(half) ? half : 0;
         marks.push({ x0: cx - 0.025, x1: cx + 0.025, y0: fy(top), y1: fy(top + over) + VALUE_BAND, cost: 1000 });
       }
     });
   });
+  // a value that is turned (it stands as tall as its text is long) or lifted over a taller neighbour: its own box, from the same placement the painter makes
+  for (const b of rise?.boxes ?? []) marks.push({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, cost: 1000 });
   return { marks, bars };
 }
 

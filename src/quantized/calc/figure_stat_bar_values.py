@@ -15,7 +15,11 @@ the bar's value axis, outward (the direction of the bar's value) positive:
 * ``centre`` needs the same and the whisker not to reach the label;
 * a label that does not fit moves to ``outside``; with less room than the label and ``GAP_PT``
   between
-  that and the plot's edge it is left out.
+  that and the plot's edge it is left out;
+* a label wider than its bar is turned a quarter turn before anything is lifted (a turned label is
+  as wide as its font size); one orientation per series (any label of a series turns: all do); a
+  turned label with no room beyond the end is written inside it (``place_labels``; the twin is
+  ``lib/statBarValueLift.ts``).
 
 Pure layer.
 """
@@ -24,7 +28,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -42,10 +46,15 @@ from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "STAT_VALUES_ATTR",
+    "LabelBar",
+    "PlacedLabel",
     "StatBarRecord",
     "apply_stat_bar_values",
     "apply_stat_bar_values_all",
     "lift_over",
+    "place_labels",
+    "settle_series_turn",
+    "turns_to_fit",
     "stat_value_text",
     "place_stat_label",
     "record_series",
@@ -129,6 +138,102 @@ def place_stat_label(
     return (out + GAP_PT, 1) if edge - out >= along + GAP_PT else None
 
 
+@dataclass(frozen=True)
+class LabelBar:
+    """One bar for ``place_labels``, in points: its span across (``lo``, ``hi``), where it starts
+    over the floor (``base_up``), its direction, reach (``end``, ``out``, ``inner``), the room to
+    the plot's edge (``edge``) and the label it asks (``asks`` false: none)."""
+
+    lo: float
+    hi: float
+    base_up: float
+    dir: int
+    end: float
+    out: float
+    inner: float
+    edge: float
+    position: str = "outside"
+    text_w: float = 0.0
+    size: float = 0.0
+    turn: bool = False
+    asks: bool = False
+    series: int = 0
+
+
+@dataclass(frozen=True)
+class PlacedLabel:
+    """Where one label goes: ``at`` points from its base, ``side`` (+1 outward, -1 inward, 0
+    centred), whether it is ``turn``-ed, its extents and the ``top`` of everything over its bar."""
+
+    at: float
+    side: int
+    turn: bool
+    along: float
+    across: float
+    top: float
+
+
+def turns_to_fit(turn: bool, text_w: float, width: float) -> bool:
+    """The user's turn, or a quarter turn when the level label is wider than its bar."""
+    return turn or text_w > width
+
+
+def _first(b: LabelBar) -> tuple[float, int, bool, float, float] | None:
+    width = b.hi - b.lo
+    turn = turns_to_fit(b.turn, b.text_w, width)
+    along, across = (b.text_w, b.size) if turn else (b.size, b.text_w)
+    place = place_stat_label(b.position, b.end, b.out, b.inner, b.edge, width, along, across)
+    if place is None and turn and b.position == "outside":
+        place = place_stat_label(
+            "inside", b.end, b.out, b.inner, b.edge, math.inf, along, across
+        )
+    return None if place is None else (place[0], place[1], turn, along, across)
+
+
+def settle_series_turn(bars: Sequence[LabelBar]) -> list[LabelBar]:
+    """Every label of a series turns when any label of it must: one orientation per series."""
+    turned = {b.series for b in bars if b.asks and turns_to_fit(b.turn, b.text_w, b.hi - b.lo)}
+    return [
+        replace(b, turn=True) if b.asks and b.series in turned and not b.turn else b for b in bars
+    ]
+
+
+def place_labels(all_bars: Sequence[LabelBar]) -> list[PlacedLabel | None]:
+    """Every bar's label (``None``: none asked, or left out): turned to fit its bar, then lifted
+    over the taller neighbour it would meet. The mirror of ``placeLabels``."""
+    bars = settle_series_turn(all_bars)
+    first: list[PlacedLabel | None] = []
+    for b in bars:
+        f = _first(b) if b.asks else None
+        if f is None:
+            first.append(None)
+            continue
+        at, side, turn, along, across = f
+        top = b.base_up + (at + along if side == 1 and b.dir > 0 else max(b.out, b.end))
+        first.append(PlacedLabel(at, side, turn, along, across, top))
+    tops = [
+        max(p.top if p else -math.inf, b.base_up + (b.out if b.dir > 0 else b.end))
+        for p, b in zip(first, bars, strict=True)
+    ]
+    out: list[PlacedLabel | None] = []
+    for i, (p, b) in enumerate(zip(first, bars, strict=True)):
+        if p is None or p.side != 1 or b.dir < 0:
+            out.append(p)
+            continue
+        others = [(o.lo, o.hi, tops[j]) for j, o in enumerate(bars) if j != i]
+        mid = (b.lo + b.hi) / 2
+        bottom = lift_over(mid - p.across / 2, mid + p.across / 2, b.base_up + p.at, others)
+        if bottom <= b.base_up + p.at:
+            out.append(p)
+            continue
+        at = bottom - b.base_up
+        out.append(
+            PlacedLabel(at, p.side, p.turn, p.along, p.across, b.base_up + at + p.along)
+            if b.edge - at >= p.along else None
+        )
+    return out
+
+
 def apply_stat_bar_values(ax: Any) -> None:
     """Write the value on every recorded bar that asked (limits and layout final)."""
     records: list[StatBarRecord] | None = getattr(ax, STAT_VALUES_ATTR, None)
@@ -142,9 +247,10 @@ def apply_stat_bar_values(ax: Any) -> None:
     caption_pt = 2.0 + FontProperties(size="x-small").get_size_in_points()
     trans = ax.transData
     floor_px = float(area.y0)
-    bars: list[tuple[float, float, float]] = []  # (lo, hi, top) in points, every bar
-    placed: list[dict[str, Any]] = []
-    for idx, r in enumerate(records):
+    series_of: dict[int, int] = {}  # a series' bars share its look object
+    bars: list[LabelBar] = []
+    geo: list[tuple[StatBarRecord, str, float, float, int]] = []  # record, text, base_px, x_px, dir
+    for r in records:
         direction = -1 if r.end < r.base else 1
 
         def ypx(v: float, x: float = r.x) -> float:
@@ -157,7 +263,6 @@ def apply_stat_bar_values(ax: Any) -> None:
 
         x_px = float(trans.transform((r.x, 0.0))[0])
         half_w = (float(trans.transform((r.x + r.width / 2, 0.0))[0]) - x_px) * k
-        base_up = (base_px - floor_px) * k
         end = length(r.end)
         has = math.isfinite(r.hi) and math.isfinite(r.lo)
         tip_out, tip_in = (r.hi, r.lo) if direction > 0 else (r.lo, r.hi)
@@ -165,49 +270,27 @@ def apply_stat_bar_values(ax: Any) -> None:
         inner = min(end, length(tip_in)) if has else end
         if r.caption and direction > 0:
             out += caption_pt
-        span = (x_px * k - half_w, x_px * k + half_w)
-        bars.append((*span, base_up + (out if direction > 0 else end)))
         look = r.look
-        if look is None:
+        text = stat_value_text(r.value, look.fmt, look.digits) if look else ""
+        bars.append(LabelBar(
+            x_px * k - half_w, x_px * k + half_w, (base_px - floor_px) * k, direction,
+            end, out, inner,
+            (area.y1 - base_px) * k if direction > 0 else (base_px - area.y0) * k,
+            look.position if look else "outside", CHAR_EM * look.size * len(text) if look else 0.0,
+            look.size if look else 0.0, bool(look and look.turn), look is not None,
+            series_of.setdefault(id(look), len(series_of)),
+        ))
+        geo.append((r, text, base_px, x_px, direction))
+    for p, (r, text, base_px, x_px, direction) in zip(place_labels(bars), geo, strict=True):
+        look = r.look
+        if p is None or look is None:
             continue
-        edge = (area.y1 - base_px) * k if direction > 0 else (base_px - area.y0) * k
-        text = stat_value_text(r.value, look.fmt, look.digits)
-        tw, th = CHAR_EM * look.size * len(text), look.size
-        along, across = (tw, th) if look.turn else (th, tw)
-        place = place_stat_label(look.position, end, out, inner, edge, 2 * half_w, along, across)
-        if place is None:
-            continue
-        at, side = place
-        top = base_up + (at + along if side == 1 and direction > 0 else max(out, end))
-        placed.append({
-            "i": idx, "r": r, "text": text, "at": at, "side": side, "dir": direction,
-            "base_px": base_px, "x_px": x_px, "base_up": base_up, "top": top,
-            "along": along, "across": across, "edge": edge,
-        })
-    tops = {p["i"]: p["top"] for p in placed}
-    for p in placed:
-        if p["side"] != 1 or p["dir"] < 0:
-            continue
-        others = [
-            (lo, hi, max(t, tops.get(j, -math.inf)))
-            for j, (lo, hi, t) in enumerate(bars) if j != p["i"]
-        ]
-        cx = p["x_px"] * k
-        at_up = p["base_up"] + p["at"]
-        bottom = lift_over(cx - p["across"] / 2, cx + p["across"] / 2, at_up, others)
-        if bottom > p["base_up"] + p["at"]:
-            lifted = bottom - p["base_up"]
-            p["at"] = lifted if p["edge"] - lifted >= p["along"] else math.nan
-    for p in placed:
-        if math.isnan(p["at"]):
-            continue
-        look = p["r"].look
-        y_px = p["base_px"] + p["dir"] * p["at"] / k
-        y_data = float(trans.inverted().transform((p["x_px"], y_px))[1])
-        ha, va = _alignment(p["side"] * p["dir"], False, look.turn)
+        y_px = base_px + direction * p.at / k
+        y_data = float(trans.inverted().transform((x_px, y_px))[1])
+        ha, va = _alignment(p.side * direction, False, p.turn)
         ax.annotate(
-            p["text"], xy=(p["r"].x, y_data), xycoords="data", ha=ha, va=va,
-            rotation=90 if look.turn else 0, rotation_mode="anchor", fontsize=look.size,
+            text, xy=(r.x, y_data), xycoords="data", ha=ha, va=va,
+            rotation=90 if p.turn else 0, rotation_mode="anchor", fontsize=look.size,
             color=look.color or "black", gid="bar-value", annotation_clip=False,
         )
 

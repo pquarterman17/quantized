@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pytest  # noqa: E402
 
-from quantized.calc.figure_star_place import star_place  # noqa: E402
+from quantized.calc.figure_star_place import star_nudge, star_place  # noqa: E402
 from quantized.calc.figure_stat_page_marks import draw_page_marks  # noqa: E402
 
 WIRE = Path(__file__).parent / "fixtures" / "wire" / "star_place.json"
@@ -51,3 +51,53 @@ def test_a_star_hanging_under_the_frame_edge_stays_inside() -> None:
     frame = ax.get_window_extent()
     plt.close(fig)
     assert bb.y0 >= frame.y0 - 0.5
+
+
+NUDGE = json.loads((WIRE.parent / "star_nudge.json").read_text("utf-8"))
+
+
+@pytest.mark.parametrize("case", NUDGE["cases"], ids=lambda c: c["name"])
+def test_the_nudge_matches_the_screen(case: dict) -> None:
+    arms = [(a["x"], a["y"], a["bar"]) for a in case["arms"]]
+    got = star_nudge(
+        case["cx"], case["anchor"], case["y"], case["size"], case["width"], arms,
+        case["cap_half"], case["gap"],
+    )
+    assert got == case["expect"]
+
+
+def test_a_star_hanging_inside_a_narrow_bracket_clears_the_caps_in_the_figure() -> None:
+    """Two boxes whose bracket reaches the frame top: the star hangs inside it and must not touch
+    the whisker cap under the left arm."""
+    fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
+    ax.set_xlim(0.5, 2.5)
+    ax.set_ylim(0, 10)
+    marks = {
+        "stars": [{"x": 1.05, "y": 9.62, "text": "***", "anchor": "bc"}],
+        "brackets": [{"x1": 1.0, "y1": 9.0, "x2": 2.0, "y2": 9.0, "bar": 9.6}],
+    }
+    draw_page_marks(ax, 2, marks)
+    # the left box's whisker cap sits under the arm, 0.15 of a slot each side of x = 1
+    ax.plot([0.85, 1.15], [8.85, 8.85], color="black", zorder=3)
+    fig.canvas.draw()
+    star = next(t for t in ax.texts if t.get_gid() == "page-star")
+    box = star.get_window_extent()
+    cap_right = ax.transData.transform((1.125, 8.85))[0]  # matplotlib's own cap half is 0.125 slot
+    plt.close(fig)
+    assert box.x0 >= cap_right - 0.5  # the box starts clear of the cap's right end
+
+
+def test_a_centred_star_with_clear_caps_stays_exactly_centred() -> None:
+    """Origin centres the star over its bracket; the nudge fires only on a real meeting."""
+    fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
+    ax.set_xlim(0.5, 2.5)
+    ax.set_ylim(0, 10)
+    marks = {
+        "stars": [{"x": 1.5, "y": 9.62, "text": "***", "anchor": "bc"}],
+        "brackets": [{"x1": 1.0, "y1": 7.0, "x2": 2.0, "y2": 7.0, "bar": 9.6}],
+    }
+    draw_page_marks(ax, 2, marks)
+    fig.canvas.draw()
+    star = next(t for t in ax.texts if t.get_gid() == "page-star")
+    assert star.xyann[0] == 1.5
+    plt.close(fig)
