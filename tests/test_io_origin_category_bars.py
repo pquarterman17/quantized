@@ -210,6 +210,12 @@ def test_unbound_rebinds_keeps_a_column_over_a_text_x_and_tags_it() -> None:
     assert len(out["curves"]) == 2 and all(c[TEXT_X_BAR] for c in out["curves"])
 
 
+def test_a_plain_line_over_a_text_x_is_kept_and_tagged() -> None:
+    curve = {"book": "Bk@2", "x": "A", "y": "B"}
+    (out,) = unbound_rebinds([_fig([curve])], [_BK])
+    assert [c[TEXT_X_BAR] for c in out["curves"]] == [True]  # opju_text_bars decides
+
+
 @pytest.mark.parametrize("kind", ["line", "step", "area"])
 def test_any_other_curve_against_a_text_x_is_still_left_out(kind: str) -> None:
     curve: dict[str, Any] = {"book": "Bk@2", "x": "A", "y": "B", "plotType": kind}
