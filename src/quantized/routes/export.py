@@ -278,7 +278,7 @@ def export_opj(req: OpjRequest) -> Response:
     # (percent-encoded; ASCII passes through unchanged).
     if dropped:
         headers["X-Opj-Dropped-Text-Columns"] = quote(dropped, safe=" :,;")
-    # Date and time columns are written as Origin day numbers, without Origin's Date format:
+    # Date and time columns are written as Origin day numbers with Origin's Date / Time format:
     # say which (io/origin_project/writer_dates.py).
     dated = "; ".join(
         f"{it.name or b.metadata.get('origin_book', 'book')}: {', '.join(cols)}"

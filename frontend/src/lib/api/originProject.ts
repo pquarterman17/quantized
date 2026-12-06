@@ -24,7 +24,7 @@ export interface OriginProjectResult {
   /** `X-Opj-Dropped-Text-Columns`: "Book: col, col; …" the .opj format cannot
    *  carry (empty when none). */
   droppedTextColumns: string;
-  /** `X-Opj-Date-Columns`: "Book: col, col; …" written as Origin day numbers, without Origin's Date format. */
+  /** `X-Opj-Date-Columns`: "Book: col, col; …" written as Origin day numbers with Origin's Date / Time format. */
   dateColumns?: string;
 }
 

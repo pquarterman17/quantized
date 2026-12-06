@@ -279,7 +279,12 @@ def sheet_subheader(nrows: int, name: str = "Sheet1", sheet_id: int = 1) -> byte
 
 
 def prop_block(
-    serial: int, short: str, designation: int, assoc_serial: int, x_group: int = 1
+    serial: int,
+    short: str,
+    designation: int,
+    assoc_serial: int,
+    x_group: int = 1,
+    value_format: int = 9,
 ) -> bytes:
     """519-byte column property block — the column-association model measured
     across every corpus workbook (61 columns, 6 books):
@@ -287,8 +292,11 @@ def prop_block(
     * @4  u16: the column's global dataset serial — Origin binds column <->
       dataset by matching this against the dataset's 1-based ordinal in the
       file's stream order (the PN/PT probe series' central finding);
-    * @30 u16: the constant 9 in every corpus column (semantics unknown —
-      cloned, never varied);
+    * @30 u16: the column's display FORMAT in its low nibble (F-571: 0 numeric, 1 text, 2 time,
+      3 date, 4 month, 5 day of week, 9 text and numeric); 9 in every column written so far.
+      ``value_format`` 3 / 2 is what ``writer_dates`` passes for a date / clock column, so Origin
+      opens it as a Date / Time instead of day numbers (the reader proves the meaning of the
+      nibble on 41 date columns; the file has NOT been opened in Origin);
     * @35 u16 (``assoc_serial``): the column this one is associated with --
       for a Y column its X column's serial; for a Y-error / X-error / label
       / Z column the nearest-preceding Y column's serial; 0 for X and
@@ -310,7 +318,7 @@ def prop_block(
     """
     p = bytearray(_PROP_519)
     struct.pack_into("<H", p, 4, serial & 0xFFFF)
-    struct.pack_into("<H", p, 30, 9)
+    struct.pack_into("<H", p, 30, value_format)
     is_x = designation in (1, 3)  # X and disregard carry no X-association
     struct.pack_into("<H", p, 35, 0 if is_x else assoc_serial & 0xFFFF)
     p[38] = {3: 0x51, 1: 0x41}.get(designation, 0x61)

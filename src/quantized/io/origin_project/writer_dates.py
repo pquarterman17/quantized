@@ -6,10 +6,13 @@ for a value column; ``io/origin_dates.py``). Origin stores a Date as a day numbe
 00:00 is 2440587.0) and a Time as a fraction of a day, so the writer converts them back: the
 numbers Origin expects, exactly what ``origin_dates`` reads (the round trip is tested).
 
-NOT written: the column's Date / Time FORMAT byte (property block offset 30). No Origin session
-can open a file here, and a wrong flag next to it silently unbinds the data
-(``writer_blocks.prop_block``), so the column opens in Origin as day numbers until its Format is
-set to Date. ``dated_columns`` names such columns so the export route can say it.
+The column's Date / Time FORMAT is written too: the low nibble of property block offset 30
+(``origin_format_codes``: 3 for a date, 2 for a time of day, F-571), so Origin opens the column
+as dates, not day numbers. Only that nibble is touched: the association bytes that unbind the
+data when wrong (``writer_blocks.prop_block``) stay as they were. No Origin session can open a
+file here, so the file is verified by our own reader (the round trip is tested), not by Origin.
+The display PATTERN is not written (no byte is proven to name it). ``dated_columns`` names the
+columns so the export route can say it.
 """
 
 from __future__ import annotations
@@ -19,7 +22,7 @@ from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
 
-__all__ = ["dated_columns", "origin_numbers"]
+__all__ = ["dated_columns", "origin_format_codes", "origin_numbers"]
 
 _EPOCH_DAY = 2440587.0
 
@@ -41,6 +44,11 @@ def _kinds(ds: DataStruct) -> list[str | None]:
             for label in ds.labels
         ),
     ]
+
+
+def origin_format_codes(ds: DataStruct) -> list[int]:
+    """The format nibble of the X column, then of every value column: 3 date, 2 time, 9 else."""
+    return [{"datetime": 3, "clock": 2}.get(k or "", 9) for k in _kinds(ds)]
 
 
 def origin_numbers(ds: DataStruct) -> list[NDArray[np.float64]]:

@@ -5,8 +5,9 @@ written. Only a tick label that collides with another tick label of the same axe
 a figure whose numbers keep clear of each other is written byte for byte as before.
 
 * **Corner.** The X number at the left end of its axis and the Y number at the bottom end of
-  its axis both lie on the corner and reach into each other's room. The X number that meets a Y
-  number is aligned by its inner edge (left end: starts at the tick, right end: ends at it); a
+  its axis both lie on the corner and reach into each other's room (or come closer than a third
+  of their height). The X number that meets a Y number is aligned by its inner edge (left end:
+  starts at the tick, right end: ends at it); a
   Y number that still meets an X number is raised the same way (bottom end: starts at the tick,
   top end: ends at it). No number is dropped.
 * **Crowd.** Neighbours along one axis that overlap (a decimal axis in a narrow plot) are thinned:
@@ -52,9 +53,13 @@ def _overlap(a: Any, b: Any, gap: float = 0.0) -> bool:
     )
 
 
+_CORNER_GAP_EM = 0.35  # numbers of the two axes at one corner keep this much of their height apart
+
+
 def _meets(lab: Text, others: list[Text], rend: Any) -> bool:
     bb = lab.get_window_extent(rend)
-    return any(_overlap(bb, o.get_window_extent(rend)) for o in others if o is not lab)
+    gap = _CORNER_GAP_EM * bb.height
+    return any(_overlap(bb, o.get_window_extent(rend), gap) for o in others if o is not lab)
 
 
 def _fit_axes(ax: Axes, rend: Any) -> int:

@@ -260,6 +260,8 @@ def convert_figure(fig: Mapping[str, Any], cand: Mapping[Col, str]) -> dict[str,
     ):
         if isinstance(out.get(key), (int, float)) and not isinstance(out.get(key), bool):
             out[key] = f(float(out[key]))
+    if xk and isinstance(out.get("x_from"), (int, float)):
+        out["x_is_date"] = True  # a converted date X: ticks start at the axis start
     for key in ("annotation_marks", "region_shades", "data_marks", "drawn_shapes", "stat_brackets"):
         if out.get(key):
             out[key] = _map(((m, "") for m in out[key]), px, py)
