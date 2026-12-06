@@ -46,7 +46,11 @@ interface DirectionPatch {
 
 /** `patch` (from `originDirection`) with the scale of `main`'s axes, and of `upper`'s Y as the right axis. Every
  *  scale key is set or cleared explicitly, so a typed figure never leaves its scale on the next one. */
-export function withOriginScales<P extends DirectionPatch>(main: OriginFigure, upper: OriginFigure | null | undefined, patch: P) {
+export function withOriginScales<P extends DirectionPatch>(
+  main: OriginFigure,
+  upper: OriginFigure | null | undefined,
+  patch: P,
+): P & { xScale: AxisScale; yScale: AxisScale; y2Scale?: AxisScale; y2Step?: number | null } {
   const out = {
     ...patch,
     xScale: originScaleOf(main, "x"),

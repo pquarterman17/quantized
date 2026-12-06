@@ -6,8 +6,8 @@ god-module ceiling (mirrors ``figure_break``/``figure_overrides``).
 matplotlib has no built-in reciprocal scale, so this applies one via
 ``Axes.set_xscale("function", functions=(f, finv))`` -- matplotlib's own
 documented custom-scale hook (``matplotlib.scale.FuncScale``) -- with the
-self-inverse transform ``f(v) = 1/v`` (``f(f(v)) == v`` for ``v != 0``, so one
-function serves as both the forward and inverse transform) plus a tick
+increasing transform ``f(v) = -1/v`` (``figure_reciprocal``: low value at the left, as the screen
+and Origin draw it) plus a tick
 locator that places ticks at "nice" values evenly spaced IN 1/x SPACE,
 returned in the ORIGINAL x units. That mirrors the screen-side reciprocal
 scale (``frontend/src/lib/uplotOpts.ts``'s ``reciprocalTransform`` /
@@ -22,7 +22,6 @@ from typing import Any
 
 import numpy as np
 from matplotlib.ticker import Locator
-from numpy.typing import NDArray
 
 from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.axis_offset_recip import in_recip_domain, recip_offset_of
@@ -30,6 +29,11 @@ from quantized.calc.axis_scales import in_prob_domain, prob_unit_of
 from quantized.calc.figure_autoscale import mask_nonpositive, shared_autoscale
 from quantized.calc.figure_bar_kinds import bar_room, x_autoscaled
 from quantized.calc.figure_log_ticks import LogMajorLocator, LogMinorLocator, LogTickLabels
+from quantized.calc.figure_reciprocal import (
+    ReciprocalTickLabels,
+    reciprocal_forward,
+    reciprocal_inverse,
+)
 
 __all__ = ["apply_axis_scale", "drawable_lim", "reciprocal_tick_values", "resolve_axis_scale"]
 
@@ -45,18 +49,6 @@ def resolve_axis_scale(explicit: str | None, legacy_log: bool) -> str:
     if explicit in _SCALES:
         return explicit
     return "log" if legacy_log else "linear"
-
-
-def _reciprocal(v: NDArray[np.float64] | float) -> NDArray[np.float64]:
-    """``1/v``, self-inverse. Non-positive input degrades to ``NaN`` --
-    matplotlib omits a NaN point from the drawn view rather than erroring --
-    the SAME domain restriction the log scale already has (physically apt
-    for the Arrhenius case: T in Kelvin is always positive)."""
-    arr = np.asarray(v, dtype=float)
-    out = np.full_like(arr, np.nan)
-    pos = arr > 0
-    out[pos] = 1.0 / arr[pos]
-    return out
 
 
 def _nice_step(raw: float) -> float:
@@ -173,8 +165,9 @@ def apply_axis_scale(ax: Any, axis: str, scale: str) -> None:
             bar_room(ax)  # half a slot before the first bar and after the last
         return
     if scale == "reciprocal":
-        set_scale("function", functions=(_reciprocal, _reciprocal))
+        set_scale("function", functions=(reciprocal_forward, reciprocal_inverse))
         locator = _ReciprocalLocator()
+        (ax.xaxis if axis == "x" else ax.yaxis).set_major_formatter(ReciprocalTickLabels())
         if axis == "x":
             ax.xaxis.set_major_locator(locator)
         else:
