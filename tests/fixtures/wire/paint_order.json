@@ -11,7 +11,7 @@
   ],
   "export": [
     {"layer": "region shades", "zorder": 0},
-    {"layer": "error bands and boxes", "zorder": 1},
+    {"layer": "error bands and boxes", "zorder": 1.6},
     {"layer": "grid", "zorder": 1.5},
     {"layer": "curve k: line and symbols", "zorder": "2 + k * step"},
     {"layer": "curve k: fill, area or bars", "zorder": "2 + k * step - 0.3 * step"},
@@ -27,5 +27,15 @@
     {"name": "lines only", "curves": ["line", "line", "line+symbols"], "ordered": false},
     {"name": "bars only", "curves": ["bars", "bars"], "ordered": false},
     {"name": "bars with error bars over a line", "curves": ["line", "bars"], "errors": true, "ordered": true}
-  ]
+  ],
+  "twins": {
+    "_doc": "curves with the Y axis each is drawn on; the screen paints them in list order, the export follows (figure_interleave): ordered=false is a figure whose curves are already in axis order and is not touched",
+    "cases": [
+      {"name": "Y1, Y2, Y1", "axes": [0, 1, 0], "ordered": true},
+      {"name": "Y2, Y1", "axes": [1, 0], "ordered": true},
+      {"name": "Y1, Y3, Y2", "axes": [0, 2, 1], "ordered": true},
+      {"name": "Y1, Y1, Y2", "axes": [0, 0, 1], "ordered": false},
+      {"name": "Y1, Y2, Y3", "axes": [0, 1, 2], "ordered": false}
+    ]
+  }
 }

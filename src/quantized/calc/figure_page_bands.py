@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from quantized.calc.figure_page_layout import rect_inside
+from quantized.calc.figure_title_gap import min_labelpad_pt
 
 BAND_FLOOR = 0.65
 BAND_STEP = 0.05
@@ -298,7 +299,7 @@ def _shrink_y_axis(ax: Any, s: float) -> None:
         pad=3.5 * s,
     )
     axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
-    axis.labelpad = float(axis.labelpad) * s
+    axis.labelpad = max(float(axis.labelpad) * s, min_labelpad_pt(axis))
 
 
 def scale_axes(
@@ -342,7 +343,7 @@ def scale_axes(
                 pad=3.5 * s,
             )
             axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
-            axis.labelpad = float(axis.labelpad) * s
+            axis.labelpad = max(float(axis.labelpad) * s, min_labelpad_pt(axis))
         if drop & DROP_TICKS:
             ax.tick_params(axis=which, **{"labelbottom" if which == "x" else "labelleft": False})
         if drop & DROP_TITLE:

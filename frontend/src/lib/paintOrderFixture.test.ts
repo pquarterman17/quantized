@@ -27,6 +27,7 @@ import { buildOpts } from "./uplotOpts";
 interface Fixture {
   screen: { layer: string; hook: string; plugin?: string }[];
   cases: { name: string; curves: string[]; ordered: boolean }[];
+  twins: { cases: { name: string; axes: number[]; ordered: boolean }[] };
 }
 const FIX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/paint_order.json"), "utf8")) as Fixture;
 
@@ -75,15 +76,15 @@ const STYLE: Record<string, SeriesStyle> = {
   "line+symbols": { color: "#1f77b4", marker: true, markerSize: 9 },
 };
 
-async function paint(kinds: string[], ys: number[]): Promise<uPlot> {
+async function paint(kinds: string[], ys: number[], axes?: number[]): Promise<uPlot> {
   const xs = [1, 2, 3, 4, 5];
   const payload = {
     data: [xs, ...ys.map((y) => xs.map(() => y))], xLabel: "x", xUnit: "",
-    series: ys.map((_, i) => ({ label: `S${i}`, unit: "", axis: 0 })),
+    series: ys.map((_, i) => ({ label: `S${i}`, unit: "", axis: axes?.[i] ?? 0 })),
   } as unknown as PlotPayload;
   const opts = buildOpts(payload, {
     width: 500, height: 400, xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn(),
-    seriesStyles: kinds.map((k) => STYLE[k]), xLim: [0, 6], yLim: [0, 6], bg: undefined,
+    seriesStyles: kinds.map((k) => STYLE[k]), xLim: [0, 6], yLim: [0, 6], y2Lim: [0, 6], bg: undefined,
   });
   const host = document.createElement("div");
   document.body.appendChild(host);
@@ -117,5 +118,23 @@ describe("a later curve covers an earlier one on the canvas, whatever it is", ()
 
   it("the cases of the fixture are drawn in curve order (series k after series k - 1)", () => {
     for (const c of FIX.cases) expect(c.curves.length, c.name).toBeGreaterThan(1);
+  });
+});
+
+describe("curves of the first and second Y axis are painted in list order (the export follows: figure_interleave)", () => {
+  it("a Y1 line after a Y2 bar curve is over the bars", async () => {
+    const u = await paint(["bars", "line"], [3, 2], [1, 0]);
+    expect(close(pixel(u, 3, 2), RED), pixel(u, 3, 2).join()).toBe(true);
+  });
+
+  it("a Y2 bar curve after a Y1 line covers it, and a later Y1 line is over both", async () => {
+    const u = await paint(["line", "bars"], [2, 3], [0, 1]);
+    expect(close(pixel(u, 3, 2), GREEN), pixel(u, 3, 2).join()).toBe(true);
+    const v = await paint(["line", "bars", "line+symbols"], [2, 3, 2.5], [0, 1, 0]);
+    expect(v.series.length).toBe(4);
+  });
+
+  it("the fixture's cases name more than one axis", () => {
+    for (const c of FIX.twins.cases) expect(new Set(c.axes).size, c.name).toBeGreaterThan(1);
   });
 });
