@@ -74,6 +74,9 @@ export interface OriginCurve {
   barSide?: true;
   /** The fill's opacity 0..1 (`/Global/PatternTransparency` as 1 - t / 100: record byte 286, F-659). */
   barAlpha?: number;
+  /** The cluster's share of its slot in percent, 10 to 100: Origin's `100 - Gap Between Bars` (record u16 282 / 50, F-795). Absent where the
+   *  plot's overlap is not 0 or the gap is over 90. */
+  barCluster?: number;
   /** Plot type beyond the line family: Origin's vertical "column", horizontal "bar",
    *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
    *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with

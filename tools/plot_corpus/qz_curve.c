@@ -28,6 +28,9 @@ static bool qz_cs_keep(string strP, string strV)
 		return true;
 	if (strP.Find("/Font/") >= 0)
 		return false;
+	// a bar group's spacing (Gap, Overlap, Width, ...: numbers; wave 26, origin-decodes)
+	if (strP.Find("/Groups/All/Spacing/") >= 0 && strV.GetLength() <= 40)
+		return true;
 	if (strP.Find("/Symbol/") >= 0 && strP.Find("/Centroid/") < 0)
 		return true;
 	if (strP.Find("/DisplCtrl/") >= 0)

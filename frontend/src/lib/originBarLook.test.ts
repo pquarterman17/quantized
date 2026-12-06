@@ -8,6 +8,12 @@ import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import type { Dataset } from "./types";
 
 describe("originBarLookFields", () => {
+  it("a bar's cluster share of its slot is its width, only inside 10 to 100 percent", () => {
+    expect(originBarLookFields({ color: "#C0C0C0", barCluster: 80 }).barWidth).toBe(0.8);
+    expect(originBarLookFields({ color: "#C0C0C0", barCluster: 5 }).barWidth).toBeUndefined();
+    expect(originBarLookFields({ color: "#C0C0C0" }).barWidth).toBeUndefined();
+  });
+
   it("a solid non-white fill is the colour, with its border", () => {
     expect(originBarLookFields({ color: "#C0C0C0", barEdge: "#000000", barEdgeWidth: 1, barAlpha: 0.5 })).toEqual({ color: "#C0C0C0", fillAlpha: 0.5, edgeColor: "#000000", edgeWidth: 1 });
   });
@@ -84,5 +90,14 @@ describe("withBarSeriesLooks", () => {
     const plain = withBarSeriesLooks(bar, { yKeys: [0], styles: { 0: { bars: true as const } }, labels: {} }, ds);
     expect(plain.statMarks?.bar).toEqual({ barGap: 0 });
     expect(withBarSeriesLooks(bar, selection, ds).statMarks?.bar?.barGap).toBe(0);
+  });
+
+  it("takes the cluster width from Origin's gap: 100 - Gap of the FIRST series, never for the bars' own look", () => {
+    const bar: { statMode?: true; statPicks?: StatPicks; statMarks?: StatMarksByMode } = { statMode: true, statPicks: { mode: "bar" } };
+    const sel = { yKeys: [0, 1], styles: { 0: { bars: true as const, barWidth: 0.8, color: "#C0C0C0" }, 1: { bars: true as const, barWidth: 0.5 } }, labels: {} };
+    const out = withBarSeriesLooks(bar, sel, ds);
+    expect(out.statMarks?.bar?.barWidth).toBe(80);
+    expect(out.statMarks?.bar?.seriesLooks).toEqual({ A: { color: "#C0C0C0" } });
+    expect(withBarSeriesLooks(bar, { yKeys: [0], styles: { 0: { bars: true as const } }, labels: {} }, ds).statMarks?.bar?.barWidth).toBeUndefined();
   });
 });

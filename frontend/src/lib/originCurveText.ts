@@ -49,7 +49,7 @@ function originLookFields(
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "yOffset" | "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "rows" | "barSide"> | undefined,
+  curve: Pick<OriginCurve, "yOffset" | "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "rows" | "barSide"> | undefined,
   figure?: { y_log: boolean },
 ): SeriesStyle | null {
   if (!curve) return null;

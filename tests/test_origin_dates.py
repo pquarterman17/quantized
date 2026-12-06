@@ -224,11 +224,28 @@ def test_the_opj_export_writes_day_numbers_back_to_the_second() -> None:
     finally:
         p.unlink()
     assert np.allclose(back.time, [DAY0, DAY0 + 1.5, DAY0 + 2.0], atol=1e-9, rtol=0)
-    # The written Format stays the constant 9 (text and numeric): F-571's date nibble alone,
-    # written into our 519-byte property block, empties the cells in Origin 2026b (verified
-    # 2026-12-06: the column becomes Date but every cell reads "--"). So no column of ours
-    # reads back as a calendar column.
-    assert not back.metadata.get("origin_column_formats")
+    # The Format is written as Origin writes it (F-809): the date and clock columns read back as
+    # calendar columns, the number column does not. (The nibble alone emptied the cells in
+    # Origin 2026b; the whole byte pattern shows the dates: ``date_format_oracle.py``.)
+    fmts = back.metadata.get("origin_column_formats") or {}
+    assert fmts.get("A", {}).get("kind") == "datetime"
+    assert fmts.get("C", {}).get("kind") == "datetime"
+    assert "B" not in fmts
+
+
+def test_the_opj_property_block_of_a_date_is_what_origin_writes() -> None:
+    from quantized.io.origin_project.writer_blocks import col_header, prop_block  # noqa: PLC0415
+
+    plain = prop_block(3, "B", 0, 1)
+    date = prop_block(3, "B", 0, 1, 1, fmt=3, pattern=10)
+    assert (plain[30], plain[31], plain[37], plain[38]) == (9, 0, 0x21, 0x61)
+    # Origin's own Date column (DateTimeColumns.opj and the .opju specimens): 03 0a, 01, 60
+    assert (date[30], date[31], date[37], date[38]) == (3, 10, 0x01, 0x60)
+    assert {i for i in range(519) if plain[i] != date[i]} == {30, 31, 37, 38}
+    # the dataset header holds bare float64 cells, 8 bytes a row (kind 0), not Text & Numeric rows
+    h = col_header("Dates_A", 3, 1, real=True)
+    assert (h[0x16], h[0x17] & 0x0F, h[0x3D]) == (h[0x16] & 0xDF, 0, 8)
+    assert col_header("Dates_A", 3, 1)[0x3D] == 10
 
 
 def test_a_non_date_dataset_exports_exactly_as_before() -> None:

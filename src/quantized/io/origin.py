@@ -48,7 +48,13 @@ from quantized.io.origin_graph import (
     origin_rich_unit,
     plot_state_graph,
 )
-from quantized.io.origin_ogs_dates import column_kinds, date_cells, day_graph, format_lines
+from quantized.io.origin_ogs_dates import (
+    column_kinds,
+    date_cells,
+    day_graph,
+    format_lines,
+    has_time_of_day,
+)
 from quantized.io.origin_x_echo import kept_channels, remap_graph
 
 __all__ = [
@@ -199,7 +205,8 @@ def format_origin_script(
     ]
     # A categorical channel stores level CODES: write the level text instead.
     categorical = [is_categorical(data, c) for c in keep]
-    # A date or time-of-day column: ISO text here, its Format in the script (origin_ogs_dates).
+    # A date or time-of-day column: day numbers / HH:MM:SS here, its Format in the script
+    # (origin_ogs_dates).
     x_kind, kinds = column_kinds(meta, labels)
     time_cells = date_cells(time, x_kind) if x_kind is not None else _num_column(time)
     num_cells = [
@@ -249,7 +256,7 @@ def format_origin_script(
         f'wks.col1.unit$ = "{escape_lt(x_unit)}";',
     ]
     if x_kind is not None:
-        o += format_lines(1, x_kind)
+        o += format_lines(1, x_kind, has_time_of_day(time))
     x_comment = x_column_comment(meta)
     if x_comment:
         o.append(f'wks.col1.comment$ = "{escape_lt(x_comment)}";')
@@ -266,7 +273,7 @@ def format_origin_script(
         o.append(f'wks.col{cn}.lname$ = "{escape_lt(label)}";')
         o.append(f'wks.col{cn}.unit$ = "{escape_lt(unit)}";')
         if (kind := kinds[k]) is not None:
-            o += format_lines(cn, kind)
+            o += format_lines(cn, kind, has_time_of_day(values[:, k]))
         if comments[k]:
             o.append(f'wks.col{cn}.comment$ = "{escape_lt(comments[k])}";')
 

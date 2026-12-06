@@ -113,6 +113,7 @@ _CURVE_OK = frozenset(
         "barPatternWidth",
         "barByPoint",
         "barAlpha",
+        "barCluster",
         "symbol",
         "markerFill",
         "markerInterior",

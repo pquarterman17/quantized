@@ -22,7 +22,7 @@ const isWhite = (c: string): boolean => c.toLowerCase() === "#ffffff";
 /** Origin's fill patterns proven by a picture (`curve_style_bar.pattern_name`) as the app's names. */
 const PATTERNS: Record<number, FillPattern> = { 3: "forward", 6: "backward", 9: "cross" };
 
-type BarCurve = Pick<OriginCurve, "color" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha">;
+type BarCurve = Pick<OriginCurve, "color" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster">;
 
 /** The `SeriesStyle` keys of a decoded column / bar curve's look. `{}` for a curve that decoded none of it. */
 export function originBarLookFields(curve: BarCurve): Partial<SeriesStyle> {
@@ -45,6 +45,8 @@ export function originBarLookFields(curve: BarCurve): Partial<SeriesStyle> {
   }
   // the fill's opacity as Origin read it back (F-659): a translucent bar over another stays readable where they overlap
   if (out.fillColor !== "none" && (out.fillColor || (out.color && fill)) && typeof curve.barAlpha === "number" && curve.barAlpha >= 0 && curve.barAlpha <= 1) out.fillAlpha = curve.barAlpha;
+  // the plot's share of its slot (F-795): Origin's Gap Between Bars; the Stat Stage reads it from the first series (`withBarSeriesLooks`)
+  if (typeof curve.barCluster === "number" && curve.barCluster >= 10 && curve.barCluster <= 100) out.barWidth = curve.barCluster / 100;
   if (!out.color) {
     const own = [edge !== "none" ? edge : undefined, lines].find((c) => c && !isWhite(c));
     if (own) out.color = own;
@@ -64,16 +66,18 @@ export function withBarSeriesLooks<S extends StatState>(
 ): S {
   if (state.statPicks?.mode !== "bar" || !selection || !ds) return state;
   const looks: SeriesLooks = {};
+  let cluster: number | undefined; // the first series' share of the slot: Origin's group takes its head's gap (F-795)
   for (const ch of selection.yKeys) {
     const name = selection.labels[ch] ?? ds.data.labels[ch];
     const st = selection.styles[ch];
     if (!name || !st) continue;
-    const { barWidth: _ignored, ...clean } = cleanLookKeys(st);
+    const { barWidth: share, ...clean } = cleanLookKeys(st);
+    if (cluster === undefined && typeof share === "number") cluster = Math.round(share * 100);
     const look: SeriesLook = { ...clean, ...(typeof st.color === "string" && HEX.test(st.color) ? { color: st.color } : {}) };
     if (Object.keys(look).length) looks[name] = look;
   }
   // Origin's bars of one category touch (its Overlap is 0 on every column plot read back, and the saved pictures of `zongdanbai`, `Figure_1`
-  // and `Figure_19` draw them so, F-668): the Stat Stage's own 15 percent gap between bars is not Origin's. The width of the group is not read.
-  const bar = { ...state.statMarks?.bar, ...(Object.keys(looks).length ? { seriesLooks: looks } : {}), barGap: 0 };
+  // and `Figure_19` draw them so, F-668): the Stat Stage's own 15 percent gap between bars is not Origin's. The width of the group is the first series' share of the slot, `100 - Gap` (F-795).
+  const bar = { ...state.statMarks?.bar, ...(Object.keys(looks).length ? { seriesLooks: looks } : {}), barGap: 0, ...(cluster !== undefined ? { barWidth: cluster } : {}) };
   return { ...state, statMarks: { ...state.statMarks, bar } };
 }
