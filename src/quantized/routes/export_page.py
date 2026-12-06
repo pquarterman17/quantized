@@ -34,7 +34,12 @@ from quantized.routes.export_figures import FigureRequest, _figure_series
 from quantized.routes.export_figures_axis_titles import facet_overrides, request_overrides
 from quantized.routes.export_figures_facets import _facet_panels
 from quantized.routes.export_figures_multi_y import refuse_multi_y
-from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC, _tick_fmt, _x_tick_fmt
+from quantized.routes.export_figures_schema import (
+    SVG_TEXT_AS_PATHS_DOC,
+    _x_tick_fmt,
+    _y_tick_fmt,
+)
+from quantized.routes.export_figures_tickfmt import secondary_tick_fmt
 from quantized.routes.export_statplots import StatplotFigureRequest
 from quantized.routes.export_statplots_page import statplot_panel_args
 
@@ -242,7 +247,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                         y_label=resolved.y_label,
                         x_log=f.x_log, y_log=f.y_log,
                         x_scale=f.x_scale, y_scale=f.y_scale,
-                        x_fmt=_x_tick_fmt(f.x_fmt, resolved), y_fmt=_tick_fmt(f.y_fmt),
+                        x_fmt=_x_tick_fmt(f.x_fmt, resolved), y_fmt=_y_tick_fmt(f.y_fmt, resolved),
                         overrides=facet_ov,
                         label=spec.label, page_rect=spec.page_rect,
                         facets=_facet_panels(f),
@@ -267,7 +272,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     x_scale=f.x_scale,
                     y_scale=f.y_scale,
                     x_fmt=_x_tick_fmt(f.x_fmt, resolved),
-                    y_fmt=_tick_fmt(f.y_fmt),
+                    y_fmt=_y_tick_fmt(f.y_fmt, resolved),  # a date Y reads as one, as on screen
                     x_step=f.x_step,
                     y_step=f.y_step,
                     series_styles=resolved.styles,
@@ -284,7 +289,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     y2_mask=resolved.y2_mask,
                     y2_label=resolved.y2_label,
                     y2_scale=f.y2_scale,
-                    y2_fmt=_tick_fmt(f.y2_fmt),
+                    y2_fmt=secondary_tick_fmt(f.y2_fmt, resolved.secondary.y2),
                     y2_step=f.y2_step,
                     error_spans=resolved.error_spans,
                     # V6 (P3.3 review F1): PER-PANEL, since a page can mix a

@@ -1,6 +1,7 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import { bareSecondsUnit } from "./dateAxisUnit";
 import type { ShapePluginArgs } from "./uplotShapePlugins";
 import { thinnedStep } from "./thinFixedStep";
 import type { ErrorSpan } from "./errorbars";
@@ -704,8 +705,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     if (which === 1 && args.y2AxisLabel?.trim()) return args.y2AxisLabel.trim();
     if (which === 0 && payload.yTitle) return payload.yTitle; // an all-histogram plot: the bar height
     const idxs = drawnOnAxis(payload.series, args.hidden, which);
-    // a date or clock Y: the raw "s" is no unit of its ticks, as on X
-    const bare = (i: number) => (!which && payload.yIsDate && payload.series[i].unit === "s" ? { ...payload.series[i], unit: "" } : payload.series[i]);
+    // a date or clock Y1, Y2 or Y3+: the raw "s" is no unit of its ticks, as on X
+    const bare = (i: number) => bareSecondsUnit(which ? payload.yTimes?.[which + 1]?.is : payload.yIsDate, payload.series[i]);
     return idxs.length === 1 ? (args.seriesLabels?.[idxs[0]] ?? withUnit(bare(idxs[0]).label, bare(idxs[0]).unit)) : sharedAxisTitle(idxs.map(bare));
   };
   const hasY2 = payload.series.some((s) => (s.axis ?? 0) === 1);
