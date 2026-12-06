@@ -1,15 +1,16 @@
-"""An error bar over a bar of its own colour stays seen (the canvas twin is ``frontend/src/lib/barWhiskerInk.ts``).
+"""An error bar over a bar of its own colour stays seen.
 
-When the whisker's ink is nearly the bar's face (a black whisker on a black bar) the part of the
-whisker that lies on the bar is drawn again in the contrast ink of that face, clipped to the bar. The
-part off the bar keeps the ink, and a bar whose face is plainly different from the ink is left exactly
-as it was. Both sides read ``tests/fixtures/wire/bar_whisker_ink.json``.
+The canvas twin is ``frontend/src/lib/barWhiskerInk.ts``.
+
+When the whisker's ink is nearly the bar's face (a black whisker on a black bar) the part of
+the whisker that lies on the bar is drawn again in the contrast ink of that face, clipped to the
+bar. The part off the bar keeps the ink, and a bar whose face is plainly different from the ink is
+left exactly as it was. Both sides read ``tests/fixtures/wire/bar_whisker_ink.json``.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
 from typing import Any
 
 from quantized.heavy_import import heavy_imports
@@ -36,7 +37,7 @@ def _ratio(a: Rgb, b: Rgb) -> float:
 
 
 def whisker_inside_ink(ink: Rgb, face: Rgb, alpha: float, paper: Rgb) -> str | None:
-    """The ink for the part of a whisker on a bar (``face`` at ``alpha`` over ``paper``, seen against
+    """The ink for the part of a whisker on a bar (``face`` at ``alpha`` over ``paper``, against
     ``ink``; colours 0..255), or None when the whisker's own ink reads on the bar."""
     if not math.isfinite(alpha) or alpha <= 0:
         return None
@@ -52,7 +53,7 @@ def whisker_inside_ink(ink: Rgb, face: Rgb, alpha: float, paper: Rgb) -> str | N
 
 
 def paint_whiskers_on_bars(
-    ax: Any, bars: Any, x: Sequence[float], tops: Sequence[float], errs: Any, ink: str = "k"
+    ax: Any, bars: Any, x: Any, tops: Any, errs: Any, ink: str = "k"
 ) -> None:
     """Draw the contrast-ink copy of the whiskers of ``bars`` (a BarContainer made with ``yerr``) on
     the bars that need it; no other artist is touched."""
@@ -73,7 +74,8 @@ def paint_whiskers_on_bars(
         if not (math.isfinite(e) and math.isfinite(top)):
             continue
         r, g, b, a = patch.get_facecolor()
-        inside = whisker_inside_ink(ink_rgb, (255 * r, 255 * g, 255 * b), a, paper)  # type: ignore[arg-type]
+        face = (255 * r, 255 * g, 255 * b)
+        inside = whisker_inside_ink(ink_rgb, face, a, paper)  # type: ignore[arg-type]
         if inside is None:
             continue
         for ys, mark in (([top - e, top + e], None), ([top - e], "_"), ([top + e], "_")):

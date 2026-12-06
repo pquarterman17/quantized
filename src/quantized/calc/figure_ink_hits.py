@@ -132,6 +132,8 @@ def ticks_under(fig: Any, bb: Any, rend: Any) -> list[Any]:
                     if t is not None and view.overlaps(t) and box.overlaps(t):
                         out.append(ln)
             for lab in axis.get_ticklabels():
-                if lab.get_visible() and lab.get_text().strip() and box.overlaps(lab.get_window_extent(rend)):
+                if not (lab.get_visible() and lab.get_text().strip()):
+                    continue
+                if box.overlaps(lab.get_window_extent(rend)):
                     out.append(lab)
     return out

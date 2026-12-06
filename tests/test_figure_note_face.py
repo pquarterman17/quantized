@@ -77,7 +77,8 @@ def test_a_tick_stays_seen_over_the_halo() -> None:
     img = np.asarray(Image.open(io.BytesIO(buf.getvalue())).convert("L"), dtype=float)
     tick_y = int(round(fig.bbox.height - ax.transData.transform((0, 0.5))[1]))
     x0 = int(round(ax.transData.transform((0, 0))[0]))
-    row = img[tick_y, x0 + 2 : x0 + 55]  # along the tick's length: the halo may not have painted it paper-white
+    # along the tick's length: the halo may not have painted it paper-white
+    row = img[tick_y, x0 + 2 : x0 + 55]
     assert row.min() < 128 and (row < 160).mean() > 0.9
 
 

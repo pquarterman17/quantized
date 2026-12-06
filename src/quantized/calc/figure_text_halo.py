@@ -66,7 +66,7 @@ def _halo_class() -> type:
                     t.set_color(colour)
                     t.set_path_effects(effects)
             if self._keep is not None:
-                for artist in self._keep(renderer):  # what the halo must not cover: drawn again over it
+                for artist in self._keep(renderer):  # what the halo must not hide: drawn again
                     artist.draw(renderer)
 
     return _Halo

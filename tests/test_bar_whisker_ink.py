@@ -17,7 +17,8 @@ import pytest  # noqa: E402
 from quantized.calc.figure_bar_whisker import WHISKER_MIN_CONTRAST, whisker_inside_ink  # noqa: E402
 from quantized.calc.figure_categorical import _draw_categorical_bars  # noqa: E402
 
-FIX = json.loads((Path(__file__).parent / "fixtures" / "wire" / "bar_whisker_ink.json").read_text(encoding="utf-8"))
+WIRE = Path(__file__).parent / "fixtures" / "wire" / "bar_whisker_ink.json"
+FIX = json.loads(WIRE.read_text(encoding="utf-8"))
 
 
 def _rgb(h: str) -> tuple[float, float, float]:
@@ -30,7 +31,10 @@ def test_the_threshold_is_the_screens() -> None:
 
 @pytest.mark.parametrize("case", FIX["cases"], ids=lambda c: c["name"])
 def test_the_ink_matches_the_screen(case: dict) -> None:
-    assert whisker_inside_ink(_rgb(case["ink"]), _rgb(case["face"]), case["alpha"], _rgb(case["paper"])) == case["expect"]
+    got = whisker_inside_ink(
+        _rgb(case["ink"]), _rgb(case["face"]), case["alpha"], _rgb(case["paper"])
+    )
+    assert got == case["expect"]
 
 
 def _mine(palette: list[str], stacked: bool = False, alpha: float | None = None) -> list:
@@ -40,7 +44,12 @@ def _mine(palette: list[str], stacked: bool = False, alpha: float | None = None)
         ax, ["A", "B"], ["s"], np.array([[5.0], [4.0]]), np.array([[1.0], [1.0]]), stacked,
         palette=palette, series_looks=looks,
     )
-    out = [(matplotlib.colors.to_hex(line.get_color()), line.get_zorder()) for line in ax.lines if line.get_zorder() % 1]  # ours sit just over the errorbar's
+    # ours sit just over the errorbar's zorder
+    out = [
+        (matplotlib.colors.to_hex(line.get_color()), line.get_zorder())
+        for line in ax.lines
+        if line.get_zorder() % 1
+    ]
     plt.close(fig)
     return out
 
@@ -48,7 +57,8 @@ def _mine(palette: list[str], stacked: bool = False, alpha: float | None = None)
 def test_an_opaque_black_bar_gets_its_whisker_drawn_again_in_white() -> None:
     for stacked in (False, True):
         got = _mine(["#000000"], stacked, alpha=1.0)
-        assert len(got) == 6 and {c for c, _ in got} == {"#ffffff"}  # the stem and both caps of two bars
+        # the stem and both caps of two bars
+        assert len(got) == 6 and {c for c, _ in got} == {"#ffffff"}
 
 
 def test_a_bar_the_ink_reads_on_is_drawn_as_before() -> None:
