@@ -12,12 +12,13 @@ of the corpus (``curve_style_oracle``: ``layer.plotN.color`` and the format tree
   draws white, light grey, dark grey stores 17, 18 and 19.
 * **198** (u16, 1/500 pt): the pattern line width (``FillWidth``, 246 of 246).
 * **202** (dword): the pattern colour (``PatternColor``, 245 of 246; the miss is a group's own).
-* **282** (u16): the bar CLUSTER width, ``(100 - Gap) * 50`` for the plot's ``Gap Between Bars (in %)``
-  (F-788): 4000 for Origin's default gap of 20, 5000 for touching bars. A group's value is its HEAD's
-  record (the members keep the number they had when they were made); ``layer.plotN`` of a group reads
-  the head's. **278** (i16) is ``-500 * Overlap`` (25000 for -50, 55536 = -10000 for 20) with a stray 20
-  on many records of overlap 0, so a record whose value is 500 or more away from 0 has an overlap this
-  module does not read, and its gap is not claimed either (the cluster is no longer one slot share).
+* **282** (u16): the bar CLUSTER width, ``(100 - Gap) * 50`` for the plot's ``Gap Between Bars (in
+  %)`` (F-788): 4000 for Origin's default gap of 20, 5000 for touching bars. A group's value is its
+  HEAD's record (the members keep the number they had when they were made); ``layer.plotN`` of a
+  group reads the head's. **278** (i16) is ``-500 * Overlap`` (25000 for -50, 55536 = -10000 for 20)
+  with a stray 20 on many records of overlap 0, so a record whose value is 500 or more away from 0
+  has an overlap this module does not read, and its gap is not claimed either (the cluster is no
+  longer one slot share).
 * **206** (byte): the fill pattern (``FillStyle``); the read-back of a group is the head's, so a
   member that steps its pattern (0, 3, 6, 9 on ``Figure4``) reads 0 there and its own number here.
 * **207** (byte): the border line style (``BorderStyle``, 246 of 246).
