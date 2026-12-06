@@ -157,9 +157,12 @@ def drawn_labels(axis: Any) -> list[Text]:
 def crowd_axis(fig: Figure, ax: Axes, axis: Any, horizontal: bool, rend: Any) -> int:
     """Fix the crowded labels of one axis; returns how many labels it changed."""
     labs = drawn_labels(axis)
-    if len(labs) < 2 or not _crowded(labs, rend):
-        return 0  # a real overlap is the only trigger: a figure that has none stays as it was
+    if len(labs) < 2:
+        return 0
     if is_numbers(labs):
+        # numbers are thinned when they come within the gap (screen: lib/tickLabelThin.ts)
         gap = 0.35 * float(labs[0].get_fontsize()) * fig.dpi / 72.0
-        return _thin(labs, rend, gap)
+        return _thin(labs, rend, gap) if _crowded(labs, rend, gap) else 0
+    if not _crowded(labs, rend):
+        return 0  # names: a real overlap is the only trigger
     return _fit_names(fig, ax, axis, labs, horizontal, rend)

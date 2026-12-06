@@ -24,7 +24,7 @@ from quantized.calc.figure_edge_scatter import subset_of
 from quantized.calc.figure_text_halo import add_halo
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["MAX_MOVE_PT", "note_marked_line", "note_marked_scatter"]
+__all__ = ["MAX_MOVE_PT", "note_marked_line", "note_marked_scatter", "note_number_reach"]
 
 MAX_MOVE_PT = 8.0
 _GAP_PT = 1.5  # clear space kept between a symbol and a number
@@ -60,6 +60,28 @@ def note_marked_scatter(sc: Any) -> None:
     ax = sc.axes
     if ax is not None and getattr(ax, "name", "") == "rectilinear":
         _register(ax, sc)
+
+
+def note_number_reach(ax: Any, xs: Any, ys: Any, radius_pt: float) -> None:
+    """Tell the axes that symbols of ``radius_pt`` stand at ``xs, ys`` (a text symbol, which is
+    drawn whole already): only the tick numbers they reach are cleared, nothing is redrawn."""
+    if getattr(ax, "name", "") != "rectilinear" or not radius_pt > 0:
+        return
+    with heavy_imports("matplotlib.lines"):
+        from matplotlib.lines import Line2D
+    proxy = Line2D(
+        np.asarray(xs, dtype=float),
+        np.asarray(ys, dtype=float),
+        linestyle="None",
+        marker="None",
+        markersize=2.0 * radius_pt,
+        markeredgewidth=0.0,
+    )
+    proxy.axes = ax
+    proxy.set_transform(ax.transData)
+    proxy.set_figure(ax.figure)
+    proxy._qz_number_only = True  # type: ignore[attr-defined]
+    _register(ax, proxy)
 
 
 def _register(ax: Any, art: Any) -> None:
@@ -139,9 +161,14 @@ def _edge_mask(ax: Any, line: Any) -> Any:
         return None
     xy, inside = _positions(ax, line)
     x0, y0, x1, y1 = ax.bbox.extents
-    near = np.minimum.reduce([
-        np.abs(xy[:, 0] - x0), np.abs(xy[:, 0] - x1), np.abs(xy[:, 1] - y0), np.abs(xy[:, 1] - y1),
-    ])
+    near = np.minimum.reduce(
+        [
+            np.abs(xy[:, 0] - x0),
+            np.abs(xy[:, 0] - x1),
+            np.abs(xy[:, 1] - y0),
+            np.abs(xy[:, 1] - y1),
+        ]
+    )
     mask = inside & (near < r)
     return mask if mask.any() else None
 
@@ -156,6 +183,8 @@ def _prepare(ax: Any) -> list[Callable[[], None]]:
     """
     undo: list[Callable[[], None]] = []
     for line in ax._qz_edge_lines:
+        if getattr(line, "_qz_number_only", False):
+            continue  # a text symbol: whole already, it only keeps the numbers clear
         mask = _edge_mask(ax, line)
         if mask is None:
             continue
