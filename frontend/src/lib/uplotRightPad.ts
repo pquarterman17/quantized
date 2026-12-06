@@ -1,4 +1,4 @@
-// Room for the x tick labels (monospace digits, 0.6 em per character), and the
+// Room for the x tick labels (measured in the figure face), and the
 // automatic tick density of every linear axis:
 //
 // - the right padding: uPlot's automatic one is a fixed 25 px (half its
@@ -30,10 +30,11 @@
 import type uPlot from "uplot";
 
 import { pow10 } from "./ticks";
+import { textWidth } from "./figureTextWidth";
 
 /** Right padding (CSS px) holding half a 7-character x tick label past the
  *  frame at tick font `px`, never below uPlot's own 25. */
-export const xLabelRightPad = (px: number): number => Math.max(25, Math.ceil(px * 7 * 0.3) + 4);
+export const xLabelRightPad = (px: number): number => Math.max(25, Math.ceil(textWidth("-20,000", px) / 2) + 4);
 
 /** matplotlib's automatic major increment for [lo, hi] on an axis `length`
  *  long at tick font `font` (same units), `per` font sizes per tick. */

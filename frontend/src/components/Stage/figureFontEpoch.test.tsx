@@ -6,6 +6,8 @@ import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
+import type { PlotViewportProps } from "./PlotViewport";
+
 const { created, drawn, MockUPlot } = vi.hoisted(() => {
   const created: unknown[] = [];
   const drawn: unknown[] = [];
@@ -56,8 +58,8 @@ describe("the figure font arriving after the first paint", () => {
       displayPayload: { data: [[0, 1, 2], [10, 20, 30]], series: [{ label: "M", unit: "emu" }], xLabel: "Field", xUnit: "Oe" },
       plotRef: createRef<uPlot | null>(), theme: "light", accent: "blue", peakWizardEdit: null, anchorEdit: null,
       width: 600, height: 400, yScale: "linear", xScale: "linear", tool: "zoom", onReadout: vi.fn(),
-    } as never;
-    render(<PlotViewport {...(props as object)} />);
+    } as unknown as PlotViewportProps;
+    render(<PlotViewport {...props} />);
     expect(created).toHaveLength(1); // painted at once, before the font is in
     await act(async () => { await whenFigureFontReady(); });
     expect(created).toHaveLength(2); // rebuilt with the real metrics
@@ -68,7 +70,7 @@ describe("the figure font arriving after the first paint", () => {
   it("makes an open StatStageCanvas repaint once", async () => {
     const { default: StatStageCanvas } = await import("./StatStageCanvas");
     const { whenFigureFontReady } = await import("../../lib/figureFont");
-    render(<StatStageCanvas data={null} theme="light" accent="blue" />);
+    render(<StatStageCanvas data={null} theme="light" accent="violet" />);
     const before = drawn.length;
     expect(before).toBeGreaterThan(0); // painted at once
     await act(async () => { await whenFigureFontReady(); });

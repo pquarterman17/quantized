@@ -44,7 +44,7 @@ import { wrapToWidth } from "../../lib/statLabelFit";
 import {
   cellTiers, fitCategoryLabels, LABEL_WRAP_WIDTH, MAX_WRAP_LINES, nestedTiers, wrapLabel, type TierRun,
 } from "../../lib/statMarks";
-import { CHAR_W, labelWidth as labelWidth10 } from "./statLabelMetrics";
+import { labelCharWidth, labelWidth as labelWidth10 } from "./statLabelMetrics";
 import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { axisCaption, axisSide } from "./statAxisPaint";
 import { bracketNames, bracketNameWidth, bracketPairs } from "../../lib/tierBrackets";
@@ -176,7 +176,7 @@ function fitChars(maxBottom: number, rot: number, tierPx: number, tick: number):
   // `buildLayout`'s bottom, solved for `longest` (less 1 px for its ceil).
   const g = grow(tick);
   const room = maxBottom - (tick === 10 ? 11 : tick + 3) - 7 - Math.round(CAPTION * g) - tierPx - TOP - 1 - Math.round(LINE * g) * Math.cos(theta);
-  const chars = Math.floor(room / (CHAR_W * g * Math.sin(theta)));
+  const chars = Math.floor(room / (labelCharWidth(tick) * Math.sin(theta)));
   return chars >= MIN_FIT_CHARS ? chars : null;
 }
 
@@ -189,7 +189,7 @@ function computeCategoryAxisLayout(
   const pairs = style.brackets && plain && !style.cells ? bracketPairs(plain.pairs) : null;
   const tiered = pairs && plain ? { inner: pairs.map((p) => p[1]), runs: plain.runs.map((r) => ({ ...r, label: pairs[r.first][0] })) } : plain;
   const texts = tiered ? tiered.inner : labels;
-  const air = pairs ? CHAR_W * grow(tick) : 0;
+  const air = pairs ? labelCharWidth(tick) : 0;
   // Group brackets: a name wider than its bracket wraps (or is cut), and its extra lines get their own room under the tier.
   const names = style.brackets && tiered
     ? bracketNames(tiered.runs.map((r) => r.label), tiered.runs.map((r) => bracketNameWidth(r.last - r.first + 1, pitch ?? Infinity)), labelWidth, LINE_PX)
@@ -201,7 +201,7 @@ function computeCategoryAxisLayout(
   // The group table takes its rows under the labels and the second tier (when the slots are measured: the layout without a pitch has none).
   const table = style.table && pitch !== undefined ? style.table : null;
   const tierPx = tierOnly + (table ? table.rows.length * LINE_PX + 4 : 0);
-  const tStep = table && pitch !== undefined ? tableStep(widestCell(table), CHAR_W * grow(tick), pitch) : 1;
+  const tStep = table && pitch !== undefined ? tableStep(widestCell(table), labelCharWidth(tick), pitch) : 1;
   // The long-label rule, over THIS canvas's slot pitch and text widths.
   const fit = style.fit === "auto" && pitch !== undefined
     ? fitCategoryLabels(texts, style.rotation ?? 0, style.wrap ?? false, labelWidth, pitch - air, LINE_PX)

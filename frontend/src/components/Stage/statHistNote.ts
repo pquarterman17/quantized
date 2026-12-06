@@ -1,23 +1,23 @@
 // The note under a Stat histogram (the values its fixed bins left out, a fitted curve's parameters), drawn INSIDE the canvas in a
 // band the plot leaves for it, so it never covers the X tick labels or the X title (it used to be the stage's floating card).
-// The text is wrapped by the character count its width allows (the stage's font is monospace), and `noteBand` and the painter
+// The text is wrapped by its measured width (the figure face is proportional), and `noteBand` and the painter
 // use the same wrap, so the room reserved is the room drawn.
 
 import { figureFont, type TextSizes } from "../../lib/niceTicks";
 import { numericBottom } from "./statTextLayout";
+import { charWidth, textWidth } from "../../lib/figureTextWidth";
 
 const PAD = 8;
-const CHAR = 0.6; // a monospace glyph's width in em
 
 /** `note` wrapped to a `w` px wide canvas, one string per line (a `;` ends a clause, a long clause wraps at spaces). */
 export function noteLines(note: string | undefined, w: number, t: TextSizes): string[] {
   if (!note) return [];
-  const max = Math.max(12, Math.floor((w - 2 * PAD) / (CHAR * t.tick)));
+  const room = Math.max(12 * charWidth(t.tick), w - 2 * PAD); // never narrower than 12 characters, as before
   const lines: string[] = [];
   for (const clause of note.split("\n")) {
     let line = "";
     for (const word of clause.split(" ")) {
-      if (line && line.length + 1 + word.length > max) { lines.push(line); line = word; } else line = line ? `${line} ${word}` : word;
+      if (line && textWidth(`${line} ${word}`, t.tick) > room) { lines.push(line); line = word; } else line = line ? `${line} ${word}` : word;
     }
     if (line) lines.push(line);
   }
