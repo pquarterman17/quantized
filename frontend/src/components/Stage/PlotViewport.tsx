@@ -45,6 +45,7 @@ import { usePlotKeyboard } from "./usePlotKeyboard";
 // The props interface lives in plotViewportProps.ts (moved verbatim to keep
 // this component under its 400-line ceiling); re-exported for importers.
 import type { PlotViewportProps } from "./plotViewportProps";
+import { useFigureFontEpoch } from "../../lib/figureFont";
 export type { PlotViewportProps };
 
 /** The uPlot host + its create/resize/destroy effect. Renders a single
@@ -74,7 +75,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     y: lims.y,
     y2: args.y2Lim ?? null,
   });
-  const [rebuildEpoch, setRebuildEpoch] = useState(0);
+  const [rebuildEpoch, setRebuildEpoch] = useState(0), fontEpoch = useFigureFontEpoch(); // fontEpoch: the figure face arrived after the first paint, build once more
   // Numbers prefs (tick locale / Scientific) change the tick labels: rebuild.
   const fmtEpoch = useFormatEpoch();
   const decimateRowsRef = useRef<typeof import("../../lib/plotDecimateRows") | null>(null);
@@ -329,7 +330,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     accent,
     peakWizardEdit,
     anchorEdit,
-    rebuildEpoch,
+    rebuildEpoch, fontEpoch,
     fmtEpoch,
     plotRef,
     frameVars,

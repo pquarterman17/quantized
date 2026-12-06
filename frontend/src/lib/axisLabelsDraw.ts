@@ -13,6 +13,7 @@ import type uPlot from "uplot";
 import { cssFamily } from "./annotationFont";
 import { cleanLines, type AxisLines, type SpecialTick } from "./axisLines";
 import { GRID_PT, gridDash, ptToPx } from "./axisStyleExtras";
+import { FIGURE_FAMILY } from "./figureFont";
 
 type Texts = (string | number | null)[];
 type ValuesFn = (u: uPlot, splits: number[], axisIdx: number, space: number, incr: number) => Texts;
@@ -74,7 +75,7 @@ export function applyLabelsToAxis(axis: uPlot.Axis, plan: LabelPlan, idx: number
 export function labelFont(font: string, family: string | null, bold: boolean): string {
   const m = /^(.*?)([\d.]+)px\s+(.*)$/.exec(font);
   if (!m) return font;
-  const fam = family ? `${cssFamily(family)}, sans-serif` : m[3];
+  const fam = family ? `${cssFamily(family)}, ${FIGURE_FAMILY}` : m[3];
   return `${m[1]}${bold ? "bold " : ""}${m[2]}px ${fam}`;
 }
 

@@ -25,7 +25,7 @@ import { LEGEND_ROW, legendSpot, segmentPoints } from "./statLegendSpot";
 import { geometryCutNote, valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
-import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
 
 export const SIDE_FILL_ALPHA = 0.7;
@@ -113,7 +113,7 @@ function drawPositions(
   muted: string,
 ) {
   const tick = (rect.t ?? LEGACY_TEXT).tick;
-  ctx.font = monoFont(tick);
+  ctx.font = figureFont(tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "center";
@@ -292,7 +292,7 @@ export function lollipopLeft(d: LollipopDraw, w: number, base: number, tick = 10
 /** Category names right-aligned at the left of the plot, one per Y position. */
 function drawPositionsY(ctx: CanvasRenderingContext2D, rect: Rect, sy: (v: number) => number, at: readonly number[], names: readonly string[], ink: string, muted: string) {
   const tick = (rect.t ?? LEGACY_TEXT).tick;
-  ctx.font = monoFont(tick);
+  ctx.font = figureFont(tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "right";

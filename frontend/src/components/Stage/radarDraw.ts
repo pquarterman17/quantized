@@ -3,7 +3,7 @@
 // file's: room round the polygon for the spoke names (wrapped, never cut), the title above, the legend at the right, the note below.
 
 import { dashOf } from "../../lib/dashList";
-import { monoFont, textSizes } from "../../lib/niceTicks";
+import { figureFont, textSizes } from "../../lib/niceTicks";
 import { polarLineWidth } from "../../lib/polar";
 import { drawPolarMarker } from "../../lib/polarMarks";
 import { wrapName, radarRuns } from "../../lib/radarOptions";
@@ -55,7 +55,7 @@ export function drawRadar(
   const t = textSizes(W);
   const message = (text: string) => {
     ctx.fillStyle = muted;
-    ctx.font = monoFont(t.tick);
+    ctx.font = figureFont(t.tick);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(text, W / 2, H / 2);
@@ -89,7 +89,7 @@ export function drawRadar(
   const fits = (R: number) => Array.from({ length: g.n }, (_v, k) => nameBox(k, R)).every((b) => b.x0 >= 2 && b.x1 <= areaW - 2 && b.top >= top && b.bottom <= top + areaH);
   const MIN_R = Math.min(40, Math.min(areaW, areaH) / 3);
   const solve = (): number => {
-    ctx.font = monoFont(px);
+    ctx.font = figureFont(px);
     lineH = px + 2;
     const hi0 = Math.max(MIN_R, Math.min(areaW, areaH) / 2);
     if (fits(hi0)) return hi0;
@@ -111,7 +111,7 @@ export function drawRadar(
 
   if (opts.title) {
     ctx.fillStyle = ink;
-    ctx.font = monoFont(t.title);
+    ctx.font = figureFont(t.title);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.fillText(opts.title, lay.cx, 54, W - 16);
@@ -137,7 +137,7 @@ export function drawRadar(
   }
   // Spoke names, outside the rim, by the side the spoke points to.
   ctx.fillStyle = ink;
-  ctx.font = monoFont(px);
+  ctx.font = figureFont(px);
   const kept: ReturnType<typeof nameBox>[] = []; // names thin out where they would stand on each other (many spokes)
   for (let k = 0; k < g.n; k++) {
     const b = nameBox(k, lay.R);
@@ -149,7 +149,7 @@ export function drawRadar(
   }
   // Tick labels: each carries the true value of the spoke it stands on.
   ctx.fillStyle = muted;
-  ctx.font = monoFont(t.note);
+  ctx.font = figureFont(t.note);
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   g.labelSpokes.forEach((k, i) => g.ringLabels[i].forEach((txt, j) => { const [x, y] = P(k, j / g.rings); ctx.fillText(txt, x + 3, y + 1); }));
@@ -183,7 +183,7 @@ export function drawRadar(
   });
 
   // Legend (top right), then the note.
-  ctx.font = monoFont(t.legend);
+  ctx.font = figureFont(t.legend);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   if (legendOn) model.curves.forEach((c, i) => {
@@ -201,7 +201,7 @@ export function drawRadar(
   });
   if (model.note) {
     ctx.fillStyle = muted;
-    ctx.font = monoFont(t.note);
+    ctx.font = figureFont(t.note);
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
     ctx.fillText(model.note, lay.cx, H - 4);

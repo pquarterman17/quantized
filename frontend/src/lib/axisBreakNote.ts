@@ -18,6 +18,7 @@ import { offAutoscale } from "./overlayAutoscale";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { stackBase, stackedBelow } from "./uplotStack";
 import { canvasToView, isUprightView } from "./uplotTurnView";
+import { figureFont } from "./figureFont";
 
 /** One plotted panel (the whole plot, or one panel of an x-break row): what the note reads. */
 export interface CutPart {
@@ -87,7 +88,7 @@ export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): 
   const { ctx } = u;
   const pr = devicePixelRatio || 1;
   ctx.save();
-  ctx.font = `italic ${Math.round(10.5 * pr)}px sans-serif`;
+  ctx.font = figureFont(Math.round(10.5 * pr), "italic ");
   ctx.fillStyle = ink;
   ctx.globalAlpha = 0.75;
   ctx.textAlign = "left";

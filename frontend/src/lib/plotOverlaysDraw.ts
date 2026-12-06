@@ -16,6 +16,7 @@ import { keyPalette } from "./plotKeyPalette";
 import type { PlotPayload } from "./plotdata";
 import { overlaysWire, type PlotOverlays } from "./plotOverlays";
 import type { SeriesStyle } from "./seriesStyleTypes";
+import { figureFont } from "./figureFont";
 
 type Num = number | null;
 interface Curve { x: Num[]; y: Num[] }
@@ -224,8 +225,7 @@ function drawKey(u: uPlot, rows: KeyRow[], px: number): void {
   if (rows.length === 0) return;
   const { ctx } = u;
   const { width } = u.bbox;
-  const css = getComputedStyle(document.documentElement);
-  const font = `${11 * px}px ${css.getPropertyValue("--font-mono").trim() || "monospace"}`;
+  const font = figureFont(11 * px);
   const { bg, ink } = keyPalette(u); // the plot's own background and its ink: right in dark and light
   ctx.save();
   ctx.font = font;

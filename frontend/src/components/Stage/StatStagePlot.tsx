@@ -25,6 +25,7 @@ import type { LookTarget } from "./statLookHit";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
 
 interface Props {
   draw: StatDrawData | null;
@@ -75,7 +76,7 @@ function ErrorNote({ text, right }: { text: string; right: number }) {
         left: 16,
         right: 8 + right,
         bottom: 2,
-        fontFamily: "var(--font-mono)",
+        fontFamily: FIGURE_FAMILY,
         fontSize: 10,
         fontStyle: "italic",
         color: "var(--text-dim)",
@@ -154,7 +155,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         <div key={f.label} style={{ position: "relative", display: "flex", flexDirection: "column" }}>
           <div
             style={{
-              fontFamily: "'JetBrains Mono', monospace",
+              fontFamily: FIGURE_FAMILY,
               color: "var(--text-dim)",
               padding: "0 2px 2px",
               fontSize: 10,
@@ -204,7 +205,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
       {gridTitle && (
         <div
           data-testid="stat-grid-x-title"
-          style={{ position: "absolute", left: 8, right: 8 + right, bottom: foot, height: NOTE_H, display: "grid", placeItems: "center", pointerEvents: "none", fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text)" }}
+          style={{ position: "absolute", left: 8, right: 8 + right, bottom: foot, height: NOTE_H, display: "grid", placeItems: "center", pointerEvents: "none", fontFamily: FIGURE_FAMILY, fontSize: 11, color: "var(--text)" }}
         >
           {gridTitle}
         </div>

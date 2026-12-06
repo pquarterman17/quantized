@@ -16,7 +16,7 @@ import { drawColorbarLook } from "./mapColorbarLook";
 import { barBands } from "./mapBarBands";
 import { bandColours, drawLookContours } from "./mapContourPaint";
 import { hasHeat, type MapKind, type MapLevelsLook, type MapLinesLook, resolveContours } from "../../lib/mapLookContour";
-import { BAR_LEFT, mapMargins, monoFont, type MapMargins } from "./mapTextLayout";
+import { BAR_LEFT, mapMargins, figureFont, type MapMargins } from "./mapTextLayout";
 import { textSizes } from "../../lib/niceTicks";
 import type { CellLabelPaint } from "../../lib/cellLabelsNative";
 import { drawCellLabels } from "./mapCellLabels";
@@ -359,7 +359,7 @@ function drawPeaks(
   ink: string,
 ) {
   const { xmin, xmax, ymin, ymax } = mapExtent(p);
-  ctx.font = monoFont(textSizes(rect.x + rect.w + 1).note);
+  ctx.font = figureFont(textSizes(rect.x + rect.w + 1).note);
   for (const peak of peaks) {
     const xy = peakMarkerXY(peak, p.xLabel, p.yLabel);
     if (!xy) continue;
@@ -402,7 +402,7 @@ function drawAxes(
   const { xmin, xmax, ymin, ymax } = mapExtent(p);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   // Nice round ticks (60, 60.5, 61 …) positioned at their value's fraction.
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -430,7 +430,7 @@ function drawAxes(
   }
   // Axis titles.
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title);
+  ctx.font = figureFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   const xt = withUnit(p.xLabel, p.xUnit);

@@ -81,7 +81,16 @@ test.describe("Curve Fit custom equation authoring (P2.7)", () => {
     const win = await box(panel);
     expect(table.x).toBeGreaterThanOrEqual(win.x);
     expect(table.x + table.width).toBeLessThanOrEqual(win.x + win.width);
-    await expect(panel.getByRole("checkbox", { name: "Hold b fixed" })).toBeInViewport({ ratio: 1 });
+    // The window body scrolls VERTICALLY by design (the Inter face wraps the
+    // input blurb onto more lines, so the table sits below the fold); what this
+    // asserts is that the hold column is not clipped SIDEWAYS. Bring the row into
+    // view first, then require the whole box inside the viewport.
+    const hold = panel.getByRole("checkbox", { name: "Hold b fixed" });
+    await hold.scrollIntoViewIfNeeded();
+    await expect(hold).toBeInViewport({ ratio: 1 });
+    const hb = await box(hold);
+    expect(hb.x).toBeGreaterThanOrEqual(win.x);
+    expect(hb.x + hb.width).toBeLessThanOrEqual(win.x + win.width);
 
     await panel.getByRole("button", { name: "Fit", exact: true }).click();
     const results = panel.locator("table").filter({ has: page.getByRole("columnheader", { name: "± err" }) });

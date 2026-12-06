@@ -15,6 +15,7 @@
 import { miniHistogram } from "../../../lib/multivar";
 import { finiteDomain } from "../../../lib/statstage";
 import { seriesColor } from "../../../lib/uplotOpts";
+import { figureFont } from "../../../lib/figureFont";
 
 export interface SplomDrawData {
   labels: string[];
@@ -64,7 +65,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: SplomDr
   const columns: number[][] = Array.from({ length: n }, (_, c) => data.rows.map((r) => r[c]));
   const domains = columns.map((col) => finiteDomain([col], 0.06));
 
-  ctx.font = "9px 'JetBrains Mono', monospace";
+  ctx.font = figureFont(9);
 
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {

@@ -92,7 +92,7 @@ def _t(
 FIGURE_STYLES: dict[str, FigureStyle] = {
     # Our interactive baseline (matches the legacy render_figure look): the
     # renderer default when no style is requested.
-    "default": _t("default", "DejaVu Sans", 10, 11, 9, 1.2, 0.7, 5, 15.24, 10.16, 200,
+    "default": _t("default", "Arimo", 10, 11, 9, 1.2, 0.7, 5, 15.24, 10.16, 200,
                    grid_alpha=0.25, legend_box=False),
     "aps": _t("aps", "Helvetica", 9, 10, 8, 1.25, 0.75, 4, 8.6, 6.5, 600,
               grid_alpha=0.0, legend_box=False),

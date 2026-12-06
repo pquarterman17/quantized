@@ -82,7 +82,7 @@ export default function MosaicPlot({
                 y={H + 12}
                 textAnchor="middle"
                 fontSize={9}
-                fontFamily="var(--font-ui)"
+                fontFamily="var(--font-figure)"
                 fill="var(--text-faint)"
               >
                 {truncate(col.label, Math.max(3, Math.round(col.width / 6)))}

@@ -50,6 +50,7 @@ import { painterPlugins } from "./symbolPainter";
 import { tickHaloPlugins } from "./uplotTickHalo";
 import { stackTotalPlugins } from "./uplotStackTotals";
 import type uPlot from "uplot";
+import { figureFont } from "./figureFont";
 
 /** The canvas draw of size-by series (the eager `colorScatterPlugin` skips them): each point at its
  *  own diameter, in its colour-by colour or the series' stroke. */
@@ -96,7 +97,7 @@ function drawSizeKey(u: uPlot, specs: ColorScatterSpec[]): void {
   const k = window.devicePixelRatio || 1;
   const { left, top, width, height } = u.bbox;
   const ink = getComputedStyle(document.documentElement).getPropertyValue("--text-faint").trim() || "#888";
-  ctx.font = `${11 * k}px sans-serif`;
+  ctx.font = figureFont(11 * k);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   let y = top + height - 6 * k;

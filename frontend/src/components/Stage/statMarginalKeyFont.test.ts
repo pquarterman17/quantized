@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { drawMarginalKey } from "./statRenderMarginalKey";
 import { keyCtxFont, paintWithLegendFont } from "./statLegendFont";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CASES = (JSON.parse(readFileSync(join(here, "../../../../tests/fixtures/wire/stat_marginal_key_font.json"), "utf-8")) as {
@@ -53,7 +54,7 @@ describe.each(CASES)("the key under the legend font: $name", (c) => {
     const { texts } = draw(c.legend);
     for (const t of ["1", "9", "temp"]) {
       const at = texts.find((x) => x.text === t)!;
-      expect(at.font).toBe(`${c.italic ? "italic " : ""}${c.bold ? "bold " : ""}${c.colorbar_text_px}px 'JetBrains Mono', monospace`);
+      expect(at.font).toBe(`${c.italic ? "italic " : ""}${c.bold ? "bold " : ""}${c.colorbar_text_px}px ${FIGURE_FAMILY}`);
     }
   });
 

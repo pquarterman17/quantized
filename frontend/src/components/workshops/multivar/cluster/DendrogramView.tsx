@@ -24,7 +24,7 @@ export default function DendrogramView({ geometry, leafNames }: { geometry: Dend
       {[0, 0.5, 1].map((f) => {
         const v = d.yRange[1] * f;
         return (
-          <text key={f} x={M.left - 4} y={py(v) + 3} textAnchor="end" fontSize={9} fill="var(--text-faint)" fontFamily="var(--font-ui)">
+          <text key={f} x={M.left - 4} y={py(v) + 3} textAnchor="end" fontSize={9} fill="var(--text-faint)" fontFamily="var(--font-figure)">
             {Number(v.toPrecision(3)).toString()}
           </text>
         );
@@ -39,7 +39,7 @@ export default function DendrogramView({ geometry, leafNames }: { geometry: Dend
         <circle key={i} data-testid="dendrogram-leaf" cx={px(l.x)} cy={py(0)} r={2.6} fill={l.color} />
       ))}
       {labelled && d.leafOrder.map((row, i) => (
-        <text key={row} x={px(i)} y={py(0) + 8} fontSize={8} fill="var(--text-faint)" fontFamily="var(--font-ui)"
+        <text key={row} x={px(i)} y={py(0) + 8} fontSize={8} fill="var(--text-faint)" fontFamily="var(--font-figure)"
           textAnchor="end" transform={`rotate(-90 ${px(i)} ${py(0) + 8})`}>
           {leafNames[row]}
         </text>

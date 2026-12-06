@@ -8,7 +8,7 @@
 import type uPlot from "uplot";
 
 import type { Annotation, Shape } from "../../lib/types";
-import { monoFont } from "../../lib/niceTicks";
+import { figureFont } from "../../lib/niceTicks";
 import type { NoteFrame } from "./statNoteFrame";
 
 export interface NoteHostArgs {
@@ -105,7 +105,7 @@ export async function mountNoteHost(a: NoteHostArgs): Promise<NoteHost | null> {
     valToPos: pos, posToVal: val,
     redraw: () => redraw(),
   } as unknown as uPlot;
-  const font = monoFont(frame.tick * dpr);
+  const font = figureFont(frame.tick * dpr);
   const plugins = [
     a.shapes.length || a.shapeEdit || a.draw?.kind
       ? shapesPlugin(a.shapes, a.ink, { interactive: !!a.shapeEdit, font, selectColor: a.accent, selectedId: a.selectedShape, ...a.shapeEdit, drawKind: a.draw?.kind ?? null, onDrawCommit: a.draw?.commit })

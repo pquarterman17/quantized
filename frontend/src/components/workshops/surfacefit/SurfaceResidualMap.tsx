@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 
 import { colormap } from "../../../lib/colormap";
 import { useApp } from "../../../store/useApp";
+import { figureFont } from "../../../lib/figureFont";
 
 interface Props {
   x: number[];
@@ -93,7 +94,7 @@ export default function SurfaceResidualMap({ x, y, residuals, xLabel, yLabel, he
     // Axis ends and names, in the design tokens' ink.
     const css = getComputedStyle(canvas);
     ctx.fillStyle = css.getPropertyValue("--text-dim").trim() || "currentColor";
-    ctx.font = `10px ${css.getPropertyValue("--font-mono").trim() || "monospace"}`;
+    ctx.font = figureFont(10);
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
     ctx.fillText(tick(x0), PAD.l, height - PAD.b + 14);

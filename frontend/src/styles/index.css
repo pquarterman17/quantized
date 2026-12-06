@@ -3,6 +3,7 @@
    (plans/design/). Token + component CSS first, then the qzk-* shell chrome. */
 
 @import "./fonts.css";
+@import "./figureFonts.css";
 @import "./colors.css";
 @import "./typography.css";
 @import "./spacing.css";

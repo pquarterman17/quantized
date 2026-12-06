@@ -866,7 +866,7 @@ body {
 .qzk-bg-stage { position: absolute; inset: 0; } /* an unfocused window's plot + read-only legend (gap audit 2 #3) */
 /* Optional uPlot chart title (Inspector "Titles & labels"); themed + a fixed
    ~24px height so PlotStage can reserve matching room and not clip the x-axis. */
-.u-title { color: var(--text); font-size: var(--qz-title-px, 22px); font-weight: var(--weight-semibold); line-height: 20px; padding-bottom: 4px; }
+.u-title { color: var(--text); font-family: var(--font-figure); font-size: var(--qz-title-px, 22px); font-weight: 400; /* the figure face, regular: the export's title weight (lib/figureFont.ts) */ line-height: 20px; padding-bottom: 4px; }
 /* uPlot box-zoom selection: the library default fill (rgba(0,0,0,.07)) is
    invisible on the dark canvas, so a drag-zoom gave no feedback ("hope my cursor
    ended at the right spot"). Tint it with the accent + a dashed border so the
@@ -1120,6 +1120,7 @@ body {
    size"): one step up the density-scaled type ramp from --font-size-sm
    (was 11px @ regular) to --font-size (13px @ regular / 12 compact / 14
    comfy) — still density-aware, no new preference. */
+.qzk-legend { font-family: var(--font-figure); } /* the legend is figure text: the export's own face */
 .qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: var(--lg-fs, var(--qz-legend-px, 15px)); color: var(--lg-color, var(--text-dim)); }
 .qzk-legend.fb .it { font-weight: 700; } /* PlotView.legendFont: --lg-fs is its size, fb / fi its bold and italic */
 .qzk-legend.fi .it { font-style: italic; }

@@ -11,7 +11,7 @@ import { withUnit } from "../../lib/unitDisplay";
 import { barGeometry } from "./mapBarLayout";
 import { type BarBands, bandTicks, paintBands } from "./mapBarBands";
 import { colorbarTicks, fmt } from "./mapColorbar";
-import { monoFont, type MapMargins } from "./mapTextLayout";
+import { figureFont, type MapMargins } from "./mapTextLayout";
 
 /** The text of one tick: a log scale keeps its decade labels; a linear one follows the saved format and digits. */
 export function barLabel(v: number, bar: ResolvedBar, logZ: boolean, decade?: string): string {
@@ -70,7 +70,7 @@ export function drawColorbarLook(
 
   const style = `${bar.italic ? "italic " : ""}${bar.bold ? "bold " : ""}`;
   ctx.fillStyle = muted;
-  ctx.font = monoFont(px.tick, style);
+  ctx.font = figureFont(px.tick, style);
   const side = g.labelSide;
   ctx.textAlign = side === "right" ? "left" : side === "left" ? "right" : "center";
   ctx.textBaseline = side === "top" ? "bottom" : side === "bottom" ? "top" : "middle";
@@ -101,7 +101,7 @@ export function drawColorbarLook(
   const base = withUnit(p.zLabel, p.zUnit);
   const title = bar.title ?? (logZ ? `${base} — log` : base);
   ctx.fillStyle = ink;
-  ctx.font = monoFont(px.title, style);
+  ctx.font = figureFont(px.title, style);
   ctx.textAlign = "center";
   ctx.save();
   if (g.vertical) {
