@@ -60,7 +60,7 @@ CATEGORY_ERRORS_UNSUPPORTED = "category_error_bars_unsupported"  # asymmetric / 
 TEXT_X_BAR = "textXBar"  # provisional curve key: a text X admitted past ``x_not_imported``
 CATEGORY_KINDS = frozenset({"column", "stacked_column"})
 # keys of a curve that put its rows somewhere other than "row i is category i"
-_ROW_KEYS = ("rowFilter", "xRows", "xStart", "xStep", "rowRange")
+_ROW_KEYS = ("rowFilter", "xRows", "xStart", "xStep", "rowRange", "rows")
 # error plots the Stat Stage cannot draw as one whisker (attached later, ``opju_error_bars``)
 _NOT_SYMMETRIC = ("yErrPlus", "yErrMinus", "xErr", "xErrPlus", "xErrMinus", "errBand")
 
@@ -90,7 +90,7 @@ def text_x_bar(curve: Mapping[str, Any], columns: Mapping[str, Any]) -> bool:
     entry = columns.get(str(curve.get("book")))
     return (
         entry is not None
-        and curve.get("plotType") in CATEGORY_KINDS | {"bar"}
+        and curve.get("plotType") in CATEGORY_KINDS | {"bar", None}
         and bool(curve.get("x"))
         and curve.get("x") in entry[2]
     )

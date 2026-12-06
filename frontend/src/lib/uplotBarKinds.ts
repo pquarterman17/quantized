@@ -41,7 +41,8 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
   (u, sidx, i0, i1) => {
     const xs = u.data[0];
     const scale = u.series[sidx].scale ?? "y";
-    const slot = slotPx(u, xs, i0, i1);
+    const run = slotPx(u, xs, i0, i1);
+    const slot = Number.isFinite(run) ? run : slotPx(u, xs, 0, xs.length - 1); // a window that blanks rows leaves uPlot one visible index
     const turned = u.scales?.x?.ori === 1;
     // A curve hidden from the legend leaves its stack, its share and its group (the export is not sent it). A log axis cannot show 0: a plain stack.
     const sharing = !!opts.share && !isLog(u, scale);
@@ -52,7 +53,9 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
     const width = g ? g.width * slot : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
     const path = new Path2D();
     const drawn: DrawnBar[] = [];
-    for (let i = i0; i <= i1; i++) {
+    // uPlot's index window starts late when blanked rows leave null X in the data: a bar chart is short, so walk every row
+    const [first, last] = xs.length <= 5000 ? [0, xs.length - 1] : [i0, i1];
+    for (let i = first; i <= last; i++) {
       const x = xs[i];
       const y = u.data[sidx][i];
       if (x == null || y == null) continue;
@@ -146,6 +149,14 @@ export function applyKinds(
       else if (st.fill === "under") def.paths = areaShare(all, below);
     } else if (st.bars) {
       const members = st.stack ? null : sideMembers(styles, axes, i);
+      if (members) {
+        // its whiskers sit on its own bar, not on the slot's centre (`uplotErrorDraw.sideShift`)
+        (def as { qzSideShift?: (u: uPlot) => number }).qzSideShift = (u) => {
+          const place = sideGroup(styles, members, members.filter((j) => u.series[j + 1]?.show !== false), i);
+          const slot = place ? slotPx(u, u.data[0], 0, u.data[0].length - 1) : NaN;
+          return place && Number.isFinite(slot) ? sideGeometry(place.count, place.index, place.gap, place.share).offset * slot : 0;
+        };
+      }
       if (members || value) {
         def.paths = barKind({
           side: members ? { styles, members } : undefined, below: stackedBelow(styles, axes, i),

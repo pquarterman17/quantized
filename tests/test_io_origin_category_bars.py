@@ -182,9 +182,12 @@ def test_a_stacked_text_layer_is_stacked_or_percent_by_the_flag() -> None:
 
 
 def test_a_text_layer_on_a_sheet_that_does_not_prove_is_left_out_with_its_reason() -> None:
-    tagged = [{**c, TEXT_X_BAR: True} for c in _curves("Bk@2", "BC")]
+    """Two plots over DIFFERENT categories are one chart neither stage can hold."""
+    other = _book("Bk@3", ["p", "q", "r"], {"B": [1, 2, 3]})
+    tagged = [{**c, TEXT_X_BAR: True} for c in _curves("Bk@2", "B") + _curves("Bk@3", "B")]
+    tagged[1]["plotGroup"] = "member"
     f1, f2 = _fig(tagged, axes_exchanged=False), _fig(tagged, axes_exchanged=False, layer=2)
-    out = _apply([f1, f2], [_BK])
+    out = _apply([f1, f2], [_BK, other])
     for f in out:
         assert f["curves"] == []
         assert [o["reason"] for o in f["curve_sheet_omitted"]] == [TEXT_X_NOT_DRAWN] * 2
@@ -207,11 +210,15 @@ def test_unbound_rebinds_keeps_a_column_over_a_text_x_and_tags_it() -> None:
     assert len(out["curves"]) == 2 and all(c[TEXT_X_BAR] for c in out["curves"])
 
 
-@pytest.mark.parametrize("kind", ["line", "step", "area", None])
-def test_any_other_curve_against_a_text_x_is_still_left_out(kind: str | None) -> None:
-    curve: dict[str, Any] = {"book": "Bk@2", "x": "A", "y": "B"}
-    if kind:
-        curve["plotType"] = kind
+def test_a_plain_line_over_a_text_x_is_kept_and_tagged() -> None:
+    curve = {"book": "Bk@2", "x": "A", "y": "B"}
+    (out,) = unbound_rebinds([_fig([curve])], [_BK])
+    assert [c[TEXT_X_BAR] for c in out["curves"]] == [True]  # opju_text_bars decides
+
+
+@pytest.mark.parametrize("kind", ["line", "step", "area"])
+def test_any_other_curve_against_a_text_x_is_still_left_out(kind: str) -> None:
+    curve: dict[str, Any] = {"book": "Bk@2", "x": "A", "y": "B", "plotType": kind}
     (out,) = unbound_rebinds([_fig([curve])], [_BK])
     assert out["curves"] == []
     assert [o["reason"] for o in out["curve_sheet_omitted"]] == ["x_not_imported"]

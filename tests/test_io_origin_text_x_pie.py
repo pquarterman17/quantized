@@ -53,12 +53,11 @@ def test_a_pie_curve_keeps_its_text_x() -> None:
     assert _run(curve, _text_x_book())["curves"] == [curve]
 
 
-# a column kind is the category chart's (F-522), tested in test_io_origin_category_bars
-@pytest.mark.parametrize("kind", [None, "not_drawn", "line"])
-def test_any_other_kind_against_a_text_x_stays_left_out(kind: str | None) -> None:
-    curve: dict[str, Any] = {"book": "Bk@2", "x": "A", "y": "B"}
-    if kind:
-        curve["plotType"] = kind
+# a column kind is the category chart's (F-522), a plain line the XY stage's (F-793): see
+# test_io_origin_category_bars and test_io_origin_text_bars
+@pytest.mark.parametrize("kind", ["not_drawn", "line"])
+def test_any_other_kind_against_a_text_x_stays_left_out(kind: str) -> None:
+    curve: dict[str, Any] = {"book": "Bk@2", "x": "A", "y": "B", "plotType": kind}
     out = _run(curve, _text_x_book())
     assert out["curves"] == []
     assert [n["reason"] for n in out["curve_sheet_omitted"]] == ["x_not_imported"]

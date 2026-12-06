@@ -180,3 +180,14 @@ describe("the apply path: a curve's own Y offset (F-450)", () => {
     expect(log?.styles[1]?.yOffset).toBeUndefined();
   });
 });
+
+describe("a curve's own rows and its place in a bar group", () => {
+  it("rows ride every kind of plot the backend gives them to, and barSide a column", () => {
+    const line = originCurveSeriesStyle({ style: "line", rows: { from: 2, to: 9 } });
+    expect(line?.rows).toEqual({ from: 2, to: 9 });
+    const col = originCurveSeriesStyle({ plotType: "column", barSide: true, rows: { from: 0, to: 3 } });
+    expect(col).toMatchObject({ bars: true, barSide: true, rows: { from: 0, to: 3 } });
+    expect(originCurveSeriesStyle({ plotType: "column" })).not.toHaveProperty("barSide");
+    expect(originCurveSeriesStyle({ style: "line" })).not.toHaveProperty("rows");
+  });
+});

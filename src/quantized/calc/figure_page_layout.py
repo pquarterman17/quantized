@@ -46,6 +46,8 @@ __all__ = [
     "LAYOUT_RESIZE_MODES",
     "layout_engine_kwargs",
     "rect_inside",
+    "rect_overlaps",
+    "straddling_layers",
     "share_targets",
     "validate_layout",
 ]
@@ -165,3 +167,40 @@ def compact_inset_y_axis(ax: Any) -> None:
     ax.tick_params(axis="y", labelsize=size * 0.75, length=2, pad=1)
     ax.yaxis.label.set_fontsize(float(ax.yaxis.label.get_fontsize()) * 0.8)
     ax.yaxis.labelpad = 1
+
+
+def rect_overlaps(
+    rect: tuple[float, float, float, float],
+    others: Sequence[tuple[float, float, float, float]],
+) -> bool:
+    """``True`` when the page rect ``(x, y, w, h)`` covers over 2 % of the smaller of itself and
+    one of ``others`` (a layer that stands partly over an earlier one, as an Origin inset that
+    hangs past its parent's frame does): drawn above it on an opaque face, as the screen's
+    ``spatialFrameFit`` does. Frames that only touch do not count."""
+    x, y, w, h = rect
+    for ox, oy, ow, oh in others:
+        across = max(0.0, min(x + w, ox + ow) - max(x, ox))
+        down = max(0.0, min(y + h, oy + oh) - max(y, oy))
+        cover = across * down
+        if cover > 0.02 * min(w * h, ow * oh):
+            return True
+    return False
+
+
+def straddling_layers(
+    rects: Sequence[tuple[float, float, float, float] | None],
+) -> tuple[int, int] | None:
+    """The first pair of page rects where one stands PARTLY over the other (they overlap by more
+    than 2 % of the smaller and neither lies inside the other), or ``None``. A nested inset and
+    panels side by side are not such a pair. "Export page" refuses a page with one; the frontend's
+    ``lib/panelOverlap.ts`` applies the same rule."""
+    for j, b in enumerate(rects):
+        if b is None:
+            continue
+        for i in range(j):
+            a = rects[i]
+            if a is None or not rect_overlaps(b, [a]):
+                continue
+            if not rect_inside(b, [a]) and not rect_inside(a, [b]):
+                return (i, j)
+    return None
