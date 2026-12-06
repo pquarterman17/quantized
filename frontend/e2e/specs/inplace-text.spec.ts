@@ -7,6 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
+import { exportFromView } from "../utils/exportView";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 
 type Q = { __qz: { useApp: { getState: () => { xAxisLabel: string; yAxisLabel: string; seriesLabels: Record<number, string>; history: unknown[] } } } };
@@ -69,6 +70,15 @@ test("double-click a legend row: only that row's label changes", async ({ page }
   await labels.nth(1).dblclick();
   await expect(box(page)).toHaveValue("Voltage (V)");
   await shot(page, "legend-row-open");
+  // measured: the box and its More… button stay inside the plot window, never over the Style panel
+  const stage = (await page.locator(".qzk-stage").first().boundingBox())!;
+  for (const id of ["inplace-text-input", "inplace-text-more"]) {
+    const b = (await page.getByTestId(id).boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(stage.x);
+    expect(b.x + b.width).toBeLessThanOrEqual(stage.x + stage.width);
+    expect(b.y).toBeGreaterThanOrEqual(stage.y);
+    expect(b.y + b.height).toBeLessThanOrEqual(stage.y + stage.height);
+  }
   await page.keyboard.type("Probe voltage");
   await page.keyboard.press("Enter");
   await expect(labels.nth(1)).toHaveText("Probe voltage");
@@ -103,4 +113,60 @@ test("Alt+double-click, right-click > Properties… and More… open the popup",
   await expect(dialog).toBeVisible(); // the popup opens
   expect(await state(page, (s) => s.yAxisLabel)).toBe("Typed first"); // after committing what was typed
   await shot(page, "more-popup");
+});
+
+test("in another tool a double-click on the title does what it always did: the Axis popup", async ({ page }) => {
+  const { yTitle } = await openPlot(page);
+  await page.evaluate(() => (window as never as { __qz: { useApp: { setState: (s: object) => void } } }).__qz.useApp.setState({ plotTool: "zoom" }));
+  await page.mouse.dblclick(yTitle.x, yTitle.y);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(box(page)).toHaveCount(0);
+});
+
+test("the export carries the edited Y title and legend row", async ({ page }) => {
+  const { yTitle } = await openPlot(page);
+  await page.mouse.dblclick(yTitle.x, yTitle.y);
+  await expect(box(page)).toBeVisible();
+  await page.keyboard.type("Edited Y");
+  await page.keyboard.press("Enter");
+  await page.locator(".qzk-legend .it .qzk-legend-label").nth(1).dblclick();
+  await expect(box(page)).toBeVisible();
+  await page.keyboard.type("Edited legend");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => state(page, (s) => s.yAxisLabel)).toBe("Edited Y");
+  const svg = await exportFromView(page, "svg");
+  expect(svg.text).toContain("Edited Y");
+  expect(svg.text).toContain("Edited legend");
+  if (shots) await exportFromView(page, "png").then((r) => import("node:fs").then((fs) => fs.writeFileSync(`${shots}/export-edited.png`, r.bytes)));
+});
+
+test("a statistics page: a category tick is renamed (the level's name), the data cells are not", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("anneal-long-levels.csv"));
+  await waitForDatasetCount(page, 1);
+  await page.evaluate(() => (window as never as { __qz: { useApp: { getState: () => { setStatMode: (b: boolean) => void } } } }).__qz.useApp.getState().setStatMode(true));
+  const host = page.getByTestId("stat-canvas-host");
+  await expect(host).toBeVisible();
+  const b = (await host.boundingBox())!;
+  const levels = () => page.evaluate(() => JSON.stringify((window as never as { __qz: { useApp: { getState: () => { datasets: { data: { cat_levels?: unknown; values: number[][] } }[] } } } }).__qz.useApp.getState().datasets[0].data.cat_levels));
+  const before = await levels();
+  const values = () => page.evaluate(() => JSON.stringify((window as never as { __qz: { useApp: { getState: () => { datasets: { data: { values: number[][] } }[] } } } }).__qz.useApp.getState().datasets[0].data.values));
+  const v0 = await values();
+  // the first tick label sits under the plot, left of centre: find it by sweeping the strip until a box opens
+  let opened = false;
+  for (let y = b.y + b.height - 70; y < b.y + b.height - 15 && !opened; y += 14) {
+    for (let x = b.x + 80; x < b.x + b.width && !opened; x += 50) {
+      await page.mouse.dblclick(x, y);
+      opened = (await box(page).count()) > 0 && !(await box(page).getAttribute("aria-label"))?.includes("title");
+      if (!opened && (await box(page).count()) > 0) await page.keyboard.press("Escape");
+    }
+  }
+  expect(opened).toBe(true);
+  await shot(page, "stat-tick-open");
+  await page.keyboard.type("Lot Alpha");
+  await page.keyboard.press("Enter");
+  await expect.poll(levels).not.toBe(before);
+  expect(await levels()).toContain("Lot Alpha");
+  expect(await values()).toBe(v0);
+  await shot(page, "stat-tick-committed");
 });

@@ -30,6 +30,7 @@ export function editAxisTitle(axis: AxisKey, at: { box: InPlaceBox; vertical: bo
   const box = at.vertical ? { left: b.left + b.width / 2 - b.height / 2, top: b.top + b.height / 2 - b.width / 2, width: b.height, height: b.width } : b;
   openInPlaceText({
     box,
+    cover: b,
     text,
     label: NAME[axis],
     align: "center",

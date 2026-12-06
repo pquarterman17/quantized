@@ -49,9 +49,12 @@ A text object is typed where it is drawn; the popup stays the full editor. One t
 | One legend row (also an imported, static legend) | types that row's label; the swatch still opens Plot details | Legend popup | `seriesLabels[channel]`; the curve keeps its data name |
 | Free note (X-Y and Stat Stage) | types it, several lines | Note popup | `Annotation.text` |
 | Group-axis tick label on the Stat Stage, one text column only | renames the level | none | `renameLevel` (level table; row codes and data cells untouched) |
+| A panel of an imported multi-panel page: its X and Y title (outer strip of the axis band) | types it | that panel's scoped Axis popup | `panelViews[key].xAxisLabel` / `yAxisLabel` |
+| One row of a panel's legend | types the label | that panel's Legend popup | `panelViews[key].seriesLabels[channel]` |
+| A page label "(a)" | types it (several lines) | none | the page label's text (`editPageLabel`) |
 | Numeric tick labels, a nested or channel axis | nothing in place | Axis popup / Level order | |
 
-A title, row or note that carries colour, size or font runs is not edited as plain text: its popup opens (a toast, or the row's tooltip, says so). Left to the popup: facet-panel and spatial-page panel texts, page labels (they keep their own box), Stat Stage legends.
+A title, row or note that carries colour, size or font runs is not edited as plain text: its popup opens (a toast, or the row's tooltip, says so). The box hides the text it replaces, stays inside the plot window (More… flips left, then below), and double-click in a tool other than the pointer does what it did before. Left to the popup: facet-panel titles (no per-facet title field), notes on a spatial page, Stat Stage legend rows (canvas-drawn).
 
 ## Decisions
 

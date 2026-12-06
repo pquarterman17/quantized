@@ -22,6 +22,9 @@ export interface InPlaceSpec {
   label: string;
   /** Shift+Enter inserts a line break where the object holds several lines. */
   multiline?: boolean;
+  /** What the drawn text covers now (a title turned on its side is longer than the box that edits it): painted over in the plot's paper
+   *  while the box is open, so the original never shows through. Defaults to `box`. */
+  cover?: InPlaceBox;
   /** The drawn text's look, so the box reads as the object itself. */
   font?: { family?: string; size?: number; weight?: string | number; italic?: boolean; color?: string };
   /** A title turned on its side is typed horizontally, in a box centred on the title; the rest stand at the text's left edge. */

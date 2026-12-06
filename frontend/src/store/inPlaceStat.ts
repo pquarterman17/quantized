@@ -28,8 +28,10 @@ export function editStatText(t: DrawnText, summary: TickSource | null | undefine
     toast(RUNS_NOTICE, "info");
     return void openFigureDialog({ kind: "axis", axis: role });
   }
+  const b = t.box; // a vertical title is typed horizontally, in a box centred on it
   openInPlaceText({
-    box: t.box,
+    box: role === "y" ? { left: b.left + b.width / 2 - b.height / 2, top: b.top + b.height / 2 - b.width / 2, width: b.height, height: b.width } : b,
+    cover: b,
     text: t.text,
     label: NAME[role],
     align: "center",

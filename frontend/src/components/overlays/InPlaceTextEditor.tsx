@@ -3,10 +3,19 @@
 // Shift+Enter breaks a line where the object holds several. A small "More…" button floats beside it: it commits the typed text,
 // then opens the object's full popup. Lazy: AppOverlays mounts it only while `store/inPlaceText` holds a spec.
 
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
-import { editorFrame, lineCount } from "../../lib/inPlaceText";
+import { editorFrame, lineCount, moreFrame } from "../../lib/inPlaceText";
 import { closeInPlaceText, useInPlaceText, type InPlaceSpec } from "../../store/inPlaceText";
+
+/** The plot window the text is in (its stage), else the viewport: the box and its button never leave it. */
+function windowOf(spec: InPlaceSpec): { left: number; top: number; width: number; height: number } {
+  const [cx, cy] = [spec.box.left + spec.box.width / 2, spec.box.top + spec.box.height / 2];
+  const at = typeof document.elementFromPoint === "function" ? document.elementFromPoint(cx, cy) : null;
+  const host = at?.closest(".qzk-stage, .qzk-window");
+  const r = host?.getBoundingClientRect();
+  return r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+}
 
 export default function InPlaceTextEditor() {
   const spec = useInPlaceText((s) => s.spec);
@@ -17,7 +26,8 @@ function Box({ spec }: { spec: InPlaceSpec }) {
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const done = useRef(false);
   const lines = spec.multiline ? lineCount(spec.text) : 1;
-  const frame = editorFrame(spec.box, spec.align ?? "left", window.innerWidth, window.innerHeight, lines);
+  const [bounds] = useState(() => windowOf(spec)); // read once, before the box itself stands there
+  const frame = editorFrame(spec.box, spec.align ?? "left", bounds, lines);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -90,10 +100,12 @@ function Box({ spec }: { spec: InPlaceSpec }) {
     onKeyDown,
     onBlur: () => finish(true),
   };
-  // Beside the box: to its right, or to its left when the viewport ends there.
-  const moreLeft = frame.left + frame.width + 4 + 64 <= window.innerWidth ? frame.left + frame.width + 4 : Math.max(4, frame.left - 64 - 4);
+  // Beside the box, inside the plot's own window: right, else left, else under it.
+  const more = moreFrame(frame, bounds);
+  const cv = spec.cover ?? spec.box;
   return (
     <>
+      <div aria-hidden="true" style={{ position: "fixed", left: cv.left - 2, top: cv.top - 2, width: cv.width + 4, height: cv.height + 4, zIndex: 59, background: "var(--axes-bg, var(--bg))", pointerEvents: "none" }} />
       {spec.multiline ? <textarea {...common} rows={lines} /> : <input {...common} type="text" />}
       {spec.onMore && (
         <button
@@ -101,7 +113,7 @@ function Box({ spec }: { spec: InPlaceSpec }) {
           className="qz-btn qz-sm"
           data-testid="inplace-text-more"
           title="Commit and open every option for this object"
-          style={{ position: "fixed", left: moreLeft, top: frame.top, height: frame.height, zIndex: 60 }}
+          style={{ position: "fixed", left: more.left, top: more.top, height: frame.height, zIndex: 60 }}
           onMouseDown={(e) => e.preventDefault()} // the text box keeps its focus: a blur here would commit first and lose the click
           onClick={() => finish(true, spec.onMore)}
         >

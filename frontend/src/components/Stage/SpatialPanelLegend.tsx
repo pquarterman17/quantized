@@ -90,9 +90,9 @@ export default function SpatialPanelLegend({
         </div>
       ) : null}
       {entries.map((entry, i) => (
-        <div className="it" key={`${entry.displayIndex}-${entry.label}-${i}`}>
+        <div className="it" key={`${entry.displayIndex}-${entry.label}-${i}`} data-display={entry.displayIndex}>
           <LegendSample color={swatchColor(entry, isDarkBg, inkColor)} style={entry.style} />
-          <RichText text={entry.label} />
+          <span className="qzk-legend-label"><RichText text={entry.label} /></span>
         </div>
       ))}
     </div>
