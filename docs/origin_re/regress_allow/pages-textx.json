@@ -293,5 +293,12 @@
       "contains": "Graph7/",
       "reason": "Graph7's line is drawn (F-793), so curves_left_out leaves the list"
     }
+  ],
+  "public:2021555811-hub_UAV-Soil-Moisture-Systematic-Review/origin/soil deep.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "Book5",
+      "reason": "a column label typed with full-width brackets (U+FF08/U+FF09, no CJK character in the text) now reads with the plain brackets, as the Latin faces the app and its export draw with have no glyph for the full-width ones; rows, columns and data unchanged"
+    }
   ]
 }
