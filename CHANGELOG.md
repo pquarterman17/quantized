@@ -6,6 +6,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- In-place text editing on the Origin model: a double-click on an axis title, the plot title, a legend row, a note, a panel label or a text tick label types into it where it is drawn; Enter commits one undo step, Escape cancels, and Alt+double-click, right-click > Properties or More... open the full popup (#1599).
+- More imported Origin pages open: ranged areas, histograms with Origin's bins, box pages, text-category bars and row windows, and fit-report FitLine pages whose curves are stored packed (#1595, #1597, #1600, #1601). An imported bar page draws its clusters at Origin's gap between bars (#1596).
+
+### Fixed
+
+- The `.ogs` export set the wrong column formats for dates (a Date column opened in Origin as Time, a Time column as text); dates and times now open as dates and times in Origin, verified in Origin 2026b (#1596). v0.47.0 shipped the wrong formats.
+- An `.opj` export writes Date and Time columns the way Origin writes them (#1596).
+- Export page refuses a page whose layers stand partly over one another instead of drawing it wrongly (#1600).
+
 ## [0.47.0] - 2026-12-06
 
 This release is mostly about the options of Origin's popups, brought to the plot, the worksheet and the statistics pages, and about how those figures leave the app. Imported Origin pages open with more of what the author set: automatic axis titles, legends, fills and patterns, dash kinds, symbol shapes, masked cells, date columns, text columns, virtual-matrix map pages and box settings. Every kind of plot gains popups (axes, ticks, titles, legends, notes, shapes, colour maps, pies, polar, radar and Smith charts), curves get their own rows, offsets, lists and colour by column, worksheets get column types, dates, complex columns, label rows, one filter, cell formatting and formulas typed into cells, statistics plots obey the axis settings and carry notes, shapes and hand-placed significance brackets, and the exported file is made to draw the same picture as the screen. Interface text is now set in Inter and figures in Arimo. It covers PRs #1445-#1593 since v0.46.0.
