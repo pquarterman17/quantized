@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App";
 import { warmDefaultGraphTemplate } from "./commands/plotCommands";
-import { whenFigureFontReady } from "./lib/figureFont";
 import { connectLifecycle } from "./lib/lifecycle";
 import { lazyRegion } from "./lib/lazyRegion";
 import { isCalcOnlyView, isConvertView } from "./lib/viewMode";
@@ -58,7 +57,7 @@ function Root() {
 }
 
 // The app paints at once; the figure face loads beside it (local files) and the open plots redraw once when it is in.
-void whenFigureFontReady();
+void import("./lib/figureFontLoad").then((m) => m.whenFigureFontReady()).catch(() => undefined);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Root />
