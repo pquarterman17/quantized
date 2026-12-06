@@ -46,6 +46,8 @@ __all__ = [
     "LAYOUT_RESIZE_MODES",
     "layout_engine_kwargs",
     "rect_inside",
+    "rect_overlaps",
+    "straddling_layers",
     "share_targets",
     "validate_layout",
 ]
@@ -183,3 +185,22 @@ def rect_overlaps(
         if cover > 0.02 * min(w * h, ow * oh):
             return True
     return False
+
+
+def straddling_layers(
+    rects: Sequence[tuple[float, float, float, float] | None],
+) -> tuple[int, int] | None:
+    """The first pair of page rects where one stands PARTLY over the other (they overlap by more
+    than 2 % of the smaller and neither lies inside the other), or ``None``. A nested inset and
+    panels side by side are not such a pair. "Export page" refuses a page with one; the frontend's
+    ``lib/panelOverlap.ts`` applies the same rule."""
+    for j, b in enumerate(rects):
+        if b is None:
+            continue
+        for i in range(j):
+            a = rects[i]
+            if a is None or not rect_overlaps(b, [a]):
+                continue
+            if not rect_inside(b, [a]) and not rect_inside(a, [b]):
+                return (i, j)
+    return None

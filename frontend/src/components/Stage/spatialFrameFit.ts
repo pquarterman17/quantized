@@ -17,6 +17,7 @@ import uPlot from "uplot";
 import { framedRects, type Outsets } from "../../lib/framedLayout";
 import { labelOutsets } from "../../lib/framedLabelOutsets";
 import { pageCutPx } from "../../lib/panelLayout";
+import { rectsOverlap } from "../../lib/panelOverlap";
 import { stackingOrder } from "../../lib/panelPlace";
 import type { PanelFit } from "../../lib/panelFit";
 import type { SpatialPanel } from "../../lib/multipanel";
@@ -78,8 +79,7 @@ export function placeFramedPanels(
   // on the same opaque face as a contained inset; frames that only touch are not (the export's `rect_overlaps`)
   const over = rects.map((r, i) => inset[i] || rects.some((q, j) => {
     if (j >= i || panels[j].inset?.parent === i) return false; // later layers paint above; a panel's own inset never covers it
-    const cover = Math.max(0, Math.min(r.left + r.width, q.left + q.width) - Math.max(r.left, q.left)) * Math.max(0, Math.min(r.top + r.height, q.top + q.height) - Math.max(r.top, q.top));
-    return cover > 0.02 * Math.min(r.width * r.height, q.width * q.height);
+    return rectsOverlap(r, q);
   }));
   // a page the user arranged paints its frames in the export's order (back to front); an untouched page keeps its own
   const rank = panels.some((p) => p.placed) ? stackingOrder(panels) : null;

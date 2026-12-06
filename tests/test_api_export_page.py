@@ -266,3 +266,26 @@ def test_page_panel_keeps_the_top_axis_step_digits_and_colour() -> None:
     assert b"#cc0000" in resp.content
     plain = client.post("/api/export/figure-page", json=_page_2x2(fmt="svg"))
     assert b"#cc0000" not in plain.content
+
+
+_DS = {"time": [0, 1], "values": [[1], [2]], "labels": ["s"], "units": [""], "metadata": {}}
+_OVER = [[0.1, 0.1, 0.6, 0.6], [0.5, 0.5, 0.4, 0.4]]
+_INSET = [[0.1, 0.1, 0.6, 0.6], [0.4, 0.4, 0.2, 0.2]]
+_SIDE = [[0.05, 0.1, 0.4, 0.8], [0.5, 0.1, 0.4, 0.8]]
+
+
+def _rect_page(rects: list[list[float]]) -> dict:
+    panels = [{"figure": {"dataset": _DS}, "row": 0, "col": 0, "page_rect": r} for r in rects]
+    return {"rows": 1, "cols": 1, "fmt": "png", "panels": panels}
+
+
+def test_layer_standing_partly_over_another_is_refused() -> None:
+    r = client.post("/api/export/figure-page", json=_rect_page(_OVER))
+    assert r.status_code == 422
+    assert "a layer that overlaps another is not exported as a page yet" in r.text
+
+
+def test_nested_inset_and_side_by_side_layers_still_export() -> None:
+    for rects in (_INSET, _SIDE):
+        r = client.post("/api/export/figure-page", json=_rect_page(rects))
+        assert r.status_code == 200, r.text
