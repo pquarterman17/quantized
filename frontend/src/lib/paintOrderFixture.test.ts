@@ -4,6 +4,7 @@
 // texts, totals, values on bars, colour and size by points) are plugins of the `draw` hook, which runs after all series. Pinned here by
 // the hooks the plugins register and by real pixels of a real uPlot drawing (jsdom has a real canvas backend).
 
+import { NO_PAINT_HOOKS } from "./uplotTickHalo";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,7 +57,9 @@ describe("the hooks of the canvas, in the fixture's order", () => {
     // the error plugin paints its bands under the curves (drawAxes) and its bars over them (draw), exactly as the fixture says
     expect(hooksOf(errorSpansPlugin(new Map(), "#000"))).toEqual(["draw", "drawAxes"]);
     // nothing in the over-everything group paints before the series
-    for (const p of by.marksPlugins) expect(hooksOf(p).filter((h) => h === "drawAxes" || h === "drawClear")).toEqual([]);
+    // (the tick-number plugin's drawClear only sets an axis gap, and says so)
+    const quiet = (p: uPlot.Plugin): string[] => (p as unknown as Record<string, string[] | undefined>)[NO_PAINT_HOOKS] ?? [];
+    for (const p of by.marksPlugins) expect(hooksOf(p).filter((h) => (h === "drawAxes" || h === "drawClear") && !quiet(p).includes(h))).toEqual([]);
   });
 
   it("lists the layers in the order uPlot runs them: clear, axes, series, draw", () => {

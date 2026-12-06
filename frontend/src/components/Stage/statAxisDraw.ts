@@ -9,6 +9,29 @@ import type { AxisGrid } from "../../lib/axisFormat";
 import { axisCaption, axisFrac, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
 import { cssVar, fmt, type Rect } from "./statRender";
 import { xTitleDy, yTitleX } from "./statTextLayout";
+import { noteTitleBox, noteYTitle } from "./pageTitleBoxes";
+import { fitTitle } from "./titleFit";
+import { neighbourRightOf, noteFrame, slotYTitleX } from "./statYTitleSlot";
+
+/** Draw the rotated Y title `full` of the panel `rect` (cut to its height) at `x`, or at the nearest place clear of a neighbouring
+ *  panel's frame; not at all, with the full text in the canvas's tooltip, when there is none (`statYTitleSlot`). */
+function drawYTitle(ctx: CanvasRenderingContext2D, rect: Rect, x0: number, size: number, tickW: number, full: string): void {
+  noteFrame(ctx, { left: rect.x, top: rect.y, width: rect.w, height: rect.h });
+  const text = fitTitle(ctx, full, rect.h);
+  const len = typeof ctx.measureText === "function" ? (ctx.measureText(text)?.width ?? 0) : 0;
+  const cy = rect.y + rect.h / 2;
+  const x = slotYTitleX(x0, size, rect.x, tickW, neighbourRightOf(ctx, rect.x, cy - len / 2, cy + len / 2));
+  if (ctx.canvas instanceof HTMLCanvasElement) ctx.canvas.title = x === null ? full : "";
+  if (x === null) return noteTitleBox(ctx, "y", null);
+  ctx.save();
+  ctx.translate(x, cy);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+  noteYTitle(ctx, x, cy, size, text);
+}
 
 /** The page's grid, under the marks: a line across the plot at each tick of `ticks`. `horizontal`: a value axis. */
 function drawGrid(ctx: CanvasRenderingContext2D, rect: Rect, grid: AxisGrid, ticks: TickSet, at: (v: number) => number, horizontal: boolean) {
@@ -65,15 +88,10 @@ export function drawValueAxis(
     ctx.lineTo(rect.x, sy);
     ctx.stroke();
   }
-  ctx.save();
+  const tickW = Math.max(0, ...major.map((v, i) => (written[i] && typeof ctx.measureText === "function" ? (ctx.measureText(ticks ? ticks.labels[i] : fmt(v))?.width ?? 0) : 0)));
   ctx.fillStyle = ink;
   ctx.font = figureFont(t.title, side?.titleStyle);
-  ctx.translate(yTitleX(t), rect.y + rect.h / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText(axisCaption(side, caption), 0, 0);
-  ctx.restore();
+  drawYTitle(ctx, rect, yTitleX(t), t.title, tickW, axisCaption(side, caption));
 }
 
 export function drawNumericXAxis(
@@ -136,11 +154,7 @@ export function drawUncaptionedTitles(ctx: CanvasRenderingContext2D, rect: Rect,
   }
   if (bareY && y?.title) {
     ctx.font = figureFont(t.title, y.titleStyle);
-    ctx.translate(yTitleX(t), rect.y + rect.h / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(y.title, 0, 0);
+    drawYTitle(ctx, rect, yTitleX(t), t.title, 0, y.title);
   }
   ctx.restore();
 }

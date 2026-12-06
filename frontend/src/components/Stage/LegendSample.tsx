@@ -1,3 +1,4 @@
+import { LEGEND_SWATCH_INSET } from "../../lib/legendSwatchInset";
 import { useEffect } from "react";
 
 import { loadMarks, marks, useMarksVersion } from "../../lib/marksLoader";
@@ -107,8 +108,8 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
     >
       {showLine && (
         <line
-          x1="1"
-          x2={wide - 1}
+          x1={LEGEND_SWATCH_INSET}
+          x2={wide - LEGEND_SWATCH_INSET}
           y1="6"
           y2="6"
           stroke={color}

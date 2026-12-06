@@ -39,7 +39,7 @@
 // rotated label's depth is measured from the same text metrics, not
 // estimated from its character count.
 
-import { categoryLabelStep, showsLabel, withLabelHint } from "../../lib/categoryLabelStep";
+import { categoryLabelStep, showsLabel } from "../../lib/categoryLabelStep";
 import { wrapToWidth } from "../../lib/statLabelFit";
 import {
   cellTiers, fitCategoryLabels, LABEL_WRAP_WIDTH, MAX_WRAP_LINES, nestedTiers, wrapLabel, type TierRun,
@@ -49,7 +49,7 @@ import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { axisCaption, axisSide } from "./statAxisPaint";
 import { bracketNames, bracketNameWidth, bracketPairs } from "../../lib/tierBrackets";
 import { BRACKET_GAP, BRACKET_TIP, drawTierBrackets } from "./statTierBrackets";
-import { canvasCssWidth, fitCaption } from "./statCaptionFit";
+import { canvasCssWidth, fitNotedCaption } from "./statCaptionFit";
 import { drawAxisTable } from "./statAxisTable";
 import { tableHint, tableStep, widestCell, type AxisTable } from "../../lib/axisTable";
 import type { Rect } from "./statRender";
@@ -237,7 +237,14 @@ function computeCategoryAxisLayout(
     }
   }
   // Slots narrower than a turned (or wrapped) label needs: thin them rather than overlap (see `step`).
-  const turned = built.rotation !== 0 || built.wrap;
+  // The cap left no room to turn the labels: upright, each is cut to its own slot (an ellipsis) rather than run into its neighbour.
+  if (rot !== 0 && built.rotation === 0 && !built.wrap && maxBottom != null && pitch !== undefined) {
+    // a slot too narrow for MIN_FIT_CHARS letters shares the room of the next one (every `s`-th label, `step` below)
+    const cw = labelCharWidth(tick), s = Math.max(1, Math.ceil((MIN_FIT_CHARS * cw + air) / pitch));
+    built = buildLayout(texts, false, 1, 0, tierPx, Math.floor((s * pitch - air) / cw), slot, tick);
+  }
+  // Labels the canvas cap forced upright (the rotation the fit chose did not fit) overlap in narrow slots just the same.
+  const turned = built.rotation !== 0 || built.wrap || (rot !== 0 && maxBottom != null);
   const widest = Math.max(0, ...built.lines.flat().map(labelWidth)) * built.scale;
   const step = turned && pitch !== undefined ? categoryLabelStep(built.rotation, widest, pitch, LINE_PX) : 1;
   return { ...built, tiers: tiered?.runs ?? null, outerLines, outerTurned, table, tableStep: tStep, tableTop: built.depth + tierOnly + 4, fitCells: style.cells?.length === labels.length, step };
@@ -345,9 +352,7 @@ export function drawCategoryAxis(
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const cx = rect.x + rect.w / 2;
-  const noted = withLabelHint(axisCaption(typed, caption), layout.step);
-  const titled = tableNote ? (noted ? `${noted} · ${tableNote}` : tableNote) : noted;
-  ctx.fillText(fitCaption(ctx, titled, cx, canvasCssWidth(ctx)), cx, rect.y + rect.h + layout.captionY);
+  ctx.fillText(fitNotedCaption(ctx, axisCaption(typed, caption), layout.step, tableNote ?? "", cx, canvasCssWidth(ctx)), cx, rect.y + rect.h + layout.captionY);
 }
 
 /** `text` cut with an ellipsis until it is no wider than `max` px (one character at least): a merged cell stays in its run. */

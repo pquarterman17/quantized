@@ -6,6 +6,7 @@
 import { captureTechniqueView } from "../lib/techniqueViewMemory";
 import { dedupeWindowTitle, displayedWindowTitle, hydrateView, snapshotView, type PlotView, type PlotWindow, type WinState, type WindowGeometry } from "../lib/plotview";
 import { cascadeLayout, reboundWindowTitle, tileLayout, unmountedCanvasBounds } from "../lib/plotWindows";
+import { tileWithPages } from "../lib/tilePages";
 import { nextStageTab, plotIntentStageTab, type StageTab } from "../lib/stagetab";
 import { arrangementsNow } from "./windowArrangementsLazy";
 import { workbookDisclosurePatch } from "./libraryPanel";
@@ -58,7 +59,10 @@ export function arrangedWindowsPatch(s: AppState, kind: "tile" | "cascade"): Par
   const visible = s.plotWindows.filter((w) => w.winState !== "minimized");
   if (visible.length < (kind === "tile" ? 1 : 2)) return null;
   const bounds = s.plotCanvasBounds ?? unmountedCanvasBounds();
-  const geoms = kind === "tile" ? tileLayout(visible.length, bounds) : cascadeLayout(visible.length);
+  const even = kind === "tile" ? tileLayout(visible.length, bounds) : cascadeLayout(visible.length);
+  // a window showing a spatial page is given room (lib/tilePages.ts); the even grid otherwise
+  const showsPage = (w: PlotWindow): boolean => (w.id === s.focusedWindowId ? s.composition?.kind === "spatial" : Boolean(s.windowArrangements[w.id]));
+  const geoms = (kind === "tile" && tileWithPages(bounds, visible.map(showsPage), even)) || even;
   const patch = _relayoutVisible(s, geoms);
   const next = patch.plotWindows ?? s.plotWindows;
   const same = next.every((w, i) => {

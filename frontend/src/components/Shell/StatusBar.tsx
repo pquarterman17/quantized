@@ -78,7 +78,7 @@ export default function StatusBar() {
         {/* The result of most commands lands here: a polite live region,
             mounted while empty, and exempt from a dialog's background inert
             (R12) like the two regions below. */}
-        <span role="status" aria-live="polite" aria-label="Status message" data-live-region="">
+        <span role="status" aria-live="polite" aria-label="Status message" data-live-region="" title={status || undefined}>
           {status}
         </span>
       </span>

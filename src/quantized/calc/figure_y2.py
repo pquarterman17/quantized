@@ -69,6 +69,7 @@ from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_text_fonts import apply_text_fonts
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.calc.figure_twin_legend import raise_legends
+from quantized.calc.figure_twin_legend_gap import clear_right_axes
 from quantized.calc.multi_y_slots import slot_pt
 from quantized.heavy_import import heavy_imports
 
@@ -396,6 +397,7 @@ def render_with_secondary_axis(
     apply_layers(extras[-1][0] if extras else ax2, ov)  # over every twin's curves
     groups = [artists, y2_artists, *(arts for _, arts in extras)]
     _combined_legend(fig, ax, st, ov, groups, axis_of, n_series=len(series))
+    clear_right_axes(fig, ax, [ax2, *(twin for twin, _ in extras)])  # off the right axes' numbers
     raise_legends([ax, ax2, *(twin for twin, _ in extras)])  # legends above every axis' curves
     return [a for g in groups for a in g]
 

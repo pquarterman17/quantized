@@ -7,7 +7,7 @@
   {"name": "a small frame", "rect": [0.5, 0.5, 0.1, 0.1], "u": -0.5, "v": -0.5, "x": 0.45, "y": 0.45}
  ],
  "clear": {
-  "_doc": "clear_page_label / clearPageLabel: the label box (w by h) at corner (x, y) against the frame rect, band = width of the tick-number column left of the frame, gap = clearance over the top edge. A box straddling the frame's left or top edge, or over the tick column, stands over the frame's top edge at the same x; every other box stays.",
+  "_doc": "clear_page_label / clearPageLabel: the label box (w by h) at corner (x, y) against the frame rect, band = width of the tick-number column left of the frame, gap = clearance over the top edge. A box straddling the frame's left or top edge, or over the tick column, stands over the frame's top edge at the same x; then a box touching an axis title of ANY panel (a case's `avoid`: the titles' boxes as [left, top, width, height]) stands `gap` above that title, at the same x; every other box stays.",
   "rect": [100, 100, 300, 200], "w": 18, "h": 15, "band": 25, "gap": 3,
   "cases": [
    {"name": "straddles the left edge", "x": 91, "y": 110, "to_x": 91, "to_y": 82},
@@ -17,7 +17,10 @@
    {"name": "above the frame", "x": 91, "y": 70, "to_x": 91, "to_y": 70},
    {"name": "left of the tick numbers", "x": 40, "y": 110, "to_x": 40, "to_y": 110},
    {"name": "right of the frame", "x": 410, "y": 110, "to_x": 410, "to_y": 110},
-   {"name": "below the frame", "x": 91, "y": 310, "to_x": 91, "to_y": 310}
+   {"name": "below the frame", "x": 91, "y": 310, "to_x": 91, "to_y": 310},
+   {"name": "touches a neighbour's axis title", "x": 40, "y": 120, "avoid": [[38, 90, 14, 130]], "to_x": 40, "to_y": 72},
+   {"name": "beside an axis title, not touching", "x": 40, "y": 120, "avoid": [[20, 90, 14, 130]], "to_x": 40, "to_y": 120},
+   {"name": "clear of an axis title above and below it", "x": 40, "y": 120, "avoid": [[38, 60, 14, 40], [38, 140, 14, 60]], "to_x": 40, "to_y": 120}
   ]
  },
  "agree": {

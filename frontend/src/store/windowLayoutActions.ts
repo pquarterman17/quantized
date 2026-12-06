@@ -11,6 +11,7 @@
 //   floating window's is cascaded (the "cascade for a window that never
 //   floated" rule), so Float all never stacks frames invisibly.
 
+import { weightPageShares } from "../lib/windowLayout/pageTile";
 import { markNotRemembered } from "../lib/windowLayout/template";
 import { pinData, unpinData } from "../lib/windowLayout/dataSource";
 import { close, dock, dockAll, float, floatAll, focusWindow, plotBesideData, reopen, stackOf, tileAll, toggleDock } from "../lib/windowLayout/ops";
@@ -245,7 +246,15 @@ export function tileAllWindows(): void {
   applyLayout((l) => {
     const docked = (["left", "centre", "right", "bottom"] as const).flatMap((s) => stackOf(l, s));
     const refs = [...docked, ...l.z].filter((r) => r !== "style" && isShown(l, r));
-    return refs.length ? tileAll(l, refs) : l;
+    if (!refs.length) return l;
+    // a window showing a page is given room (lib/windowLayout/pageTile.ts)
+    const s = useApp.getState();
+    const showsPage = (r: WindowRef): boolean => {
+      const id = plotIdOf(r);
+      return id !== null && (id === s.focusedWindowId ? s.composition?.kind === "spatial" : Boolean(s.windowArrangements[id]));
+    };
+    const centre = document.querySelector('[data-slot="centre"]')?.getBoundingClientRect().width ?? 0;
+    return weightPageShares(tileAll(l, refs), refs, showsPage, centre);
   });
 }
 

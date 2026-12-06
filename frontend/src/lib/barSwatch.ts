@@ -6,6 +6,7 @@
 import { createElement as h, useId } from "react";
 import type { ReactElement } from "react";
 
+import { LEGEND_SWATCH_INSET } from "./legendSwatchInset";
 import { barLookSpec, type BarLook } from "./barLook";
 import { DEFAULT_PATTERN_GAP, DEFAULT_PATTERN_WIDTH, dotRadius, snappedGap } from "./fillPattern";
 import type { SeriesStyle } from "./seriesStyleTypes";
@@ -47,7 +48,7 @@ export function BarSwatch({ style, color, lenEm }: SwatchProps): ReactElement | 
   const g = snappedGap(look.patternGap);
   const ink = css(look.patternColor ?? (edge !== "none" ? edge : color));
   const wide = lenEm ? Math.round(lenEm * 15) : 24;
-  const box = { x: 2.5, y: 1.5, width: wide - 5, height: 9 };
+  const box = { x: LEGEND_SWATCH_INSET, y: 1.5, width: wide - 2 * LEGEND_SWATCH_INSET, height: 9 }; // as long as the line's swatch (LegendSample draws it from x = 1)
   const kids: ReactElement[] = [h("rect", { key: "f", ...box, fill, fillOpacity: fill === "none" ? 0 : alpha, stroke: "none" })];
   if (look.pattern) {
     const pid = `qzk-pat${id.replace(/:/g, "")}`;
