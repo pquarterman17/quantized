@@ -29,7 +29,7 @@ export default function PanelFrameRow({ draft, set, mark, what = "panel" }: { dr
         <AxisColorField label="Frame color" value={draft.color} disabled={!draft.on} onChange={(v) => set({ ...draft, color: v })} />
       </Line>
       <Line label="Frame width (pt)">
-        <SizeCombo presets="line" label="Frame width" onPick={(v) => set({ ...draft, width: v })}><input className="qz-input qz-num" style={{ minWidth: 0, width: "100%" }} aria-label="Frame width" disabled={!draft.on} placeholder={String(FRAME_PT)} value={draft.width} onChange={(e) => set({ ...draft, width: e.target.value })} /></SizeCombo>
+        <SizeCombo presets="line" label="Frame width" onPick={(v) => set({ ...draft, width: v })}><input className="qz-input qz-num" style={{ minWidth: 0, width: "100%" }} aria-label="Frame width" placeholder={String(FRAME_PT)} value={draft.width} onChange={(e) => set({ ...draft, width: e.target.value })} /></SizeCombo>
       </Line>
     </>
   );
