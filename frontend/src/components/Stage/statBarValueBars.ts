@@ -24,9 +24,9 @@ export interface BarWrite {
   dir: 1 | -1;
 }
 
-/** Every drawn bar's reach and ask, in the draw's order. `vy` maps a value to canvas y; `baseY` is where bars start. */
+/** Every drawn bar's reach and ask, in the draw's order. `vy` maps a value to canvas y; `baseY` is where bars start; `sizeK` scales the written size. */
 export function labelBarsOf(
-  rect: Rect, d: Bar, m: DrawMarks, specs: readonly (BarValueSpec | null)[], slots: readonly { cx: number }[], vy: (v: number) => number, baseY: number,
+  rect: Rect, d: Bar, m: DrawMarks, specs: readonly (BarValueSpec | null)[], slots: readonly { cx: number }[], vy: (v: number) => number, baseY: number, sizeK = 1,
 ): { bars: LabelBar[]; writes: (BarWrite | null)[] } {
   const showN = d.showN !== false && !d.stacked;
   const rule = barRule(m);
@@ -58,10 +58,11 @@ export function labelBarsOf(
       const widthPt = (sub.width * slotW) / PX;
       const spec = specs[si] ?? null;
       const text = spec ? statValueText(s.mean, spec.fmt, spec.digits) : "";
+      const size = spec ? spec.size * sizeK : 0; // the written size on this plot's own grid (`sizeK`: the painter scales it with the tick text)
       bars.push({
         series: si, lo: cx / PX - widthPt / 2, hi: cx / PX + widthPt / 2, baseUp: (floor - baseV) / PX, dir, end, out, inner: Math.min(end, len(inV)),
         edge: dir > 0 ? (baseV - rect.y) / PX : (rect.y + rect.h - baseV) / PX,
-        ask: spec ? { position: spec.position, textW: labelExtent(text, spec.size, true, true).along, size: spec.size, turn: spec.turn } : null,
+        ask: spec ? { position: spec.position, textW: labelExtent(text, size, true, true).along, size, turn: spec.turn } : null,
       });
       writes.push(spec ? { spec, text, cx, baseV, dir } : null);
     });

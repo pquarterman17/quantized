@@ -168,3 +168,30 @@ def test_a_stack_to_100_percent_writes_the_shares() -> None:
     fig.canvas.draw()
     apply_stat_bar_values(ax)
     assert [t.get_text() for t in _labels(ax)] == ["25", "33.33", "75", "66.67"]
+
+
+def test_no_value_label_meets_the_error_bar_of_its_bar() -> None:
+    """Beyond the end a value starts over the whisker; with no room it is written inside the end,
+    under the whisker's lower end: never through the error bar."""
+    look = {"bar_value": "outside", "bar_value_fmt": "fixed", "bar_value_digits": 4,
+            "bar_value_size": 14}
+    ax = _chart(look, counts=True)
+    ax.set_ylim(0, 30)  # less room over the second bar than a turned value needs
+    from quantized.calc.figure_stat_bar_values import apply_stat_bar_values
+
+    for t in _labels(ax):
+        t.remove()
+    ax.figure.canvas.draw()
+    apply_stat_bar_values(ax)
+    ax.figure.canvas.draw()
+    whiskers = {0: (8.0, 12.0), 1: (17.0, 23.0)}  # value +- err of the two bars
+    labels = _labels(ax)
+    assert len(labels) == 2
+    inv = ax.transData.inverted()
+    for i, t in enumerate(labels):
+        box = t.get_window_extent()
+        lo, hi = whiskers[i]
+        y0 = float(inv.transform((box.x0, box.y0))[1])
+        y1 = float(inv.transform((box.x1, box.y1))[1])
+        assert y0 >= hi or y1 <= lo, f"label {i} meets its error bar: {y0:.1f}..{y1:.1f}"
+

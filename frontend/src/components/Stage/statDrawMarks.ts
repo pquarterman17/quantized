@@ -14,6 +14,7 @@
 // `connectMeans` this used to sniff for are gone from the type entirely;
 // every test that needs non-default behaviour sets `marks` directly now).
 
+import { labelRise } from "./statBarLabelRise";
 import { notchHalf } from "../../lib/boxGlyph";
 import { lookOf } from "../../lib/boxLook";
 import type { BarSeriesStat } from "../../lib/barlayout";
@@ -184,7 +185,21 @@ export function barDomain(d: Extract<StatDrawData, { mode: "bar" }>, m: DrawMark
   if (d.valueRange) return [d.valueRange[0], d.valueRange[1]];
   // a value written on the bars needs room over the tallest (one line of text and its gap; `lib/statBarValueRule`)
   const written = Object.values(m.seriesLooks ?? {}).some((l) => l.barValue);
-  return barValueDomain(barDomainCandidates(d, m), written ? BAR_VALUE_PAD : undefined);
+  const base = barValueDomain(barDomainCandidates(d, m), written ? BAR_VALUE_PAD : undefined);
+  return written ? withValueRoom(d, base) : base;
+}
+
+/** `domain` with the head room the written values need over the bars: a value turned a quarter turn stands as tall as its text is long, and the
+ *  axis grows until the highest one ends inside it (the value's height in value units grows with the axis, so this settles in a few rounds).
+ *  Screen and export read the same domain, so a value is never written over the bar's own whisker for want of room (`statBarLabelRise`). */
+function withValueRoom(d: Extract<StatDrawData, { mode: "bar" }>, domain: [number, number]): [number, number] {
+  let [lo, hi] = domain;
+  for (let i = 0; i < 8; i++) {
+    const top = Math.max(0, ...labelRise(d, [lo, hi]).boxes.map((b) => b.y1));
+    if (top <= 1) break;
+    hi = lo + top * (hi - lo);
+  }
+  return [lo, hi];
 }
 
 /** The group table of `d` as the axis style carries it (nothing for a draw without one). */
