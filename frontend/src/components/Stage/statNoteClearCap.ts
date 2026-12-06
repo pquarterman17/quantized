@@ -8,6 +8,7 @@
 // The screen lifts in px (`liftLetters`); the export gets the cap's value (`clear_cap`, `statNoteWire`) and lifts in points
 // (`calc/figure_stat_note_lift.py`). Both are `liftedTop`, pinned by `tests/fixtures/wire/stat_note_lift.json`.
 import { barGeometry, barRule } from "../../lib/barGeometry";
+import { DEFAULT_VALUE_PT, GAP_PT } from "../../lib/barValues";
 import { stackedTotal } from "../../lib/barMatrix";
 import { FIGURE_MARK_ID, FIGURE_NOTE_ID } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
@@ -47,6 +48,15 @@ export interface BarCap {
   lo: number;
   hi: number;
   top: number;
+  /** Points a value written over the cap takes (its gap, its text and the "n=" caption under it): a letter clears the cap by that much more. */
+  rise?: number;
+}
+
+/** What a value written on series `si`'s bars takes over the cap, points (0: none). The caption is the plot's own, 10 pt. */
+function valueRise(d: Extract<StatDrawData, { mode: "bar" }>, si: number, m: ReturnType<typeof drawMarks>): number {
+  const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""];
+  if (!look?.barValue) return 0;
+  return GAP_PT + (look.barValueSize ?? DEFAULT_VALUE_PT) + (d.showN !== false && !d.stacked ? 10 : 0);
 }
 
 /** An imported horizontal line (Origin's "Stage 1 / Stage 2" brackets) is an obstacle for the text standing over it, as a cap is. */
@@ -74,7 +84,8 @@ export function barCaps(d: StatDrawData | null, shapes: readonly Shape[] = []): 
       const total = stackedTotal(g.series);
       const half = last ? barErrorHalf(d, last, m) : NaN;
       const top = Math.max(total, Number.isFinite(half) ? total + half : total);
-      if (Number.isFinite(top)) out.push({ lo: slot - rule.cluster / 2, hi: slot + rule.cluster / 2, top });
+      const rise = valueRise(d, d.data.seriesLabels.length - 1, m);
+      if (Number.isFinite(top)) out.push({ lo: slot - rule.cluster / 2, hi: slot + rule.cluster / 2, top, ...(rise ? { rise } : {}) });
       return;
     }
     const boxes = barGeometry(nSeries, false, rule);
@@ -83,7 +94,8 @@ export function barCaps(d: StatDrawData | null, shapes: readonly Shape[] = []): 
       const half = barErrorHalf(d, s, m);
       const top = Math.max(s.mean, Number.isFinite(half) ? s.mean + half : s.mean);
       const at = slot + (boxes[si]?.offset ?? 0);
-      if (Number.isFinite(top)) out.push({ lo: at - share / 2, hi: at + share / 2, top });
+      const rise = valueRise(d, si, m);
+      if (Number.isFinite(top)) out.push({ lo: at - share / 2, hi: at + share / 2, top, ...(rise ? { rise } : {}) });
     });
   });
   out.push(...lineCaps(shapes));
@@ -130,7 +142,7 @@ export function liftLetters(frame: YMap, items: readonly { y: number; bar: BarCa
   for (const [bar, idx] of groups) {
     const tops = idx.map((i) => -frame.yPx(items[i]!.y)); // px with y up
     const lines = [...new Set(idx.flatMap((i) => items[i]!.others)), top].map((v) => -frame.yPx(v));
-    const to = liftedStack(tops, -frame.yPx(bar.top), idx.map((i) => items[i]!.sizePx), (CAP_GAP_PT * 4) / 3, lines);
+    const to = liftedStack(tops, -frame.yPx(bar.top) + ((bar.rise ?? 0) * 4) / 3, idx.map((i) => items[i]!.sizePx), (CAP_GAP_PT * 4) / 3, lines);
     idx.forEach((i, k) => { if (to[k]! > tops[k]!) ys[i] = frame.yVal(-to[k]!); rise = Math.max(rise, to[k]! - ceiling); });
   }
   return { ys, rise };

@@ -24,6 +24,10 @@ from quantized.calc.figure_group_notes import add_caveat, mark_empty_slots
 from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_stat_bar_values import (
+    apply_stat_bar_values,
+    record_series,
+)
 from quantized.calc.figure_stat_colors import BAR_ALPHA, bar_colors, check_aligned
 from quantized.calc.figure_stat_comparisons import draw_comparisons
 from quantized.calc.figure_stat_inset import draw_stat_inset
@@ -42,6 +46,12 @@ def _apply_look(bars: Any, looks: Sequence[Any], si: int) -> None:
     look = looks[si] if si < len(looks) else None
     if look:
         apply_look(bars.patches, None, look, alpha=BAR_ALPHA, line_pt=1.0)
+
+
+def _look_spec(
+    looks: Sequence[Mapping[str, Any] | None] | None, si: int,
+) -> Mapping[str, Any] | None:
+    return looks[si] if looks and si < len(looks) else None
 
 
 def _draw_categorical_bars(
@@ -112,6 +122,10 @@ def _draw_categorical_bars(
                 label=series[si], **bar_colors(colors, si, palette),
             )
             _apply_look(bars, looks, si)
+            record_series(
+                ax, _look_spec(series_looks, si), list(x), stack_width, bottom, vals[:, si],
+                errs[:, si] if errs is not None and si == n_series - 1 else None, False,
+            )
             if yerr is not None:
                 paint_whiskers_on_bars(ax, bars, x, bottom + np.nan_to_num(vals[:, si]), yerr)
             bottom = bottom + np.nan_to_num(vals[:, si])
@@ -128,6 +142,10 @@ def _draw_categorical_bars(
                 label=series[si], **bar_colors(colors, si, palette),
             )
             _apply_look(bars, looks, si)
+            record_series(
+                ax, _look_spec(series_looks, si), list(x + offset), bar_width, np.zeros(n_groups),
+                vals[:, si], errs[:, si] if errs is not None else None, counts is not None,
+            )
             if yerr is not None:
                 paint_whiskers_on_bars(ax, bars, x + offset, np.nan_to_num(vals[:, si]), yerr)
         if bar_marks:
@@ -355,4 +373,5 @@ def render_categorical_figure(
             ax.grid(True, alpha=st.grid_alpha, axis="y")
         style_figure(fig, text_fonts)
         fig.tight_layout(rect=layout_rect)  # None = the default layout
+        apply_stat_bar_values(ax)  # the value on each bar, once the layout is final
         return savefig_bytes(fig, fmt, dpi=dpi, svg_text_as_paths=svg_text_as_paths)

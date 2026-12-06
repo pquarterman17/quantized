@@ -152,7 +152,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       selectedAnnotation: selA, selectedShape: selS,
       annotationEdit: a && {
         ...a,
-        onSelect: (id) => { touched.current(); a.onSelect?.(id); },
+        onSelect: (id) => { if (id !== null) touched.current(); a.onSelect?.(id); },
         onMove: (id, x, y) => {
           const o = live.current.annotations.find((n) => n.id === id);
           const rp = repin(o, x);
@@ -166,7 +166,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       },
       shapeEdit: s && {
         ...s,
-        onSelect: (id) => { touched.current(); s.onSelect?.(id); },
+        onSelect: (id) => { if (id !== null) touched.current(); s.onSelect?.(id); },
         onMove: (id, x1, y1, x2, y2, arm) => {
           const o = live.current.shapes.find((n) => n.id === id);
           const rp = repin(o, x1);

@@ -14,6 +14,7 @@ import { useApplySession } from "../../../lib/useApplySession";
 import { setStatMarks } from "../../../store/statLevelOptions";
 import { useApp } from "../../../store/useApp";
 import SeriesBarLookControls from "../../Inspector/SeriesBarLookControls";
+import SeriesBarValueControls from "../../Inspector/SeriesBarValueControls";
 import ApplyButtons from "./ApplyButtons";
 import DialogSubject from "./DialogSubject";
 
@@ -56,6 +57,7 @@ export default function StatBarDialog({ series, onClose }: { series: string; onC
         {draft.color && <button type="button" className="qz-btn qz-ghost qz-sm" aria-label="Series colour: palette" onClick={() => setDraft((d) => merged(d, { color: undefined }))}>×</button>}
       </div>
       <SeriesBarLookControls channel={position} style={{ ...draft, bars: true }} drawnColor={drawn} statBar setSeriesStyle={(_c, patch) => setDraft((d) => merged(d, patch))} />
+      <SeriesBarValueControls channel={position} style={{ ...draft, bars: true }} styles={{}} statBar setSeriesStyle={(_c, patch) => setDraft((d) => merged(d, patch))} />
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
         <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} />
       </div>

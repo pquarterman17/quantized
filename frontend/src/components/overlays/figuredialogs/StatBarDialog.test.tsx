@@ -82,4 +82,19 @@ describe("Stat bar look popup", () => {
     expect(screen.getAllByTitle(/layout sets the width/).length).toBeGreaterThan(0);
     expect(iconSelect("Fill pattern")).not.toBeDisabled();
   });
+
+  it("the value on the bar: the same control as the X-Y plot's, saved on the series' look in one undo step; the percent switch is off with the reason", () => {
+    useFigureDialog.setState({ open: { kind: "statBar", series: "A" } });
+    render(<FigureDialogs />);
+    fireEvent.change(screen.getByLabelText("Value on the bar"), { target: { value: "outside" } });
+    fireEvent.change(screen.getByLabelText("Value format"), { target: { value: "fixed" } });
+    field("Value decimals", "1");
+    expect(screen.getByRole("checkbox", { name: "Percent" })).toBeDisabled();
+    expect(screen.getAllByTitle(/statistics bar chart writes the plotted value/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(looks()).toEqual({ A: { barValue: "outside", barValueFmt: "fixed", barValueDigits: 1 } });
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(looks()).toBeUndefined();
+  });
 });
