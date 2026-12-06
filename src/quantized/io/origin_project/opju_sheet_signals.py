@@ -54,6 +54,7 @@ from quantized.io.origin_project.opju_curve_row_filter import drawable_filter_pa
 from quantized.io.origin_project.opju_curve_sheets import off_sheet_ids
 from quantized.io.origin_project.opju_curve_style import _STYLE_RE
 from quantized.io.origin_project.opju_embedded_pages import span_pages
+from quantized.io.origin_project.opju_packed_token import unpacked_views
 from quantized.io.origin_project.tree_opju import iter_opju_windows
 
 if TYPE_CHECKING:  # opju_figure_curves imports this module
@@ -259,7 +260,29 @@ def newly_proven_reason(
     (4 with only this one off) and 14 more identical; the gates keep the 12
     out at the cost of the 14. Curves the rank alignment proves are not
     subject to this check.
+
+    A token inside an LZ4 ``_SEPD`` attachment (an embedded ``FitLine`` page) is judged on its
+    unpacked record (``opju_packed_token``, F-811): the raw span there is compressed bytes.
     """
+    views = unpacked_views(b, cid, token_span, layer_span)
+    if not views:  # not packed, or no token of the column in the block: the raw bytes stand
+        return _reason(b, cid, x_col, token_span, layer_span, ids, x_ids)
+    for raw, span, layer in views:  # every token of the column: any one that differs withholds it
+        if why := _reason(raw, cid, x_col, span, layer, ids, x_ids):
+            return why
+    return ""
+
+
+def _reason(
+    b: bytes,
+    cid: int,
+    x_col: str,
+    token_span: tuple[int, int],
+    layer_span: tuple[int, int],
+    ids: Mapping[int, tuple[str, str]],
+    x_ids: Collection[int],
+) -> str:
+    """The gates of :func:`newly_proven_reason` on one byte string."""
     if cid in x_ids:
         return "y_is_x_column"
     book = ids[cid][0]
