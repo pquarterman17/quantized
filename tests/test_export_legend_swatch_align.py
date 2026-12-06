@@ -56,6 +56,8 @@ def _legend(monkeypatch: pytest.MonkeyPatch, styles: list[dict[str, Any]], **ext
     assert r.status_code == 200, r.text
     fig = kept[0]
     fig.canvas.draw()
+    if "y2_keys" in extra:
+        assert len(fig.axes) == 2, "a real secondary axis"
     return fig.axes[0].get_legend()
 
 
@@ -114,7 +116,7 @@ def test_two_axes_and_grouped_legends_share_the_rule(monkeypatch: pytest.MonkeyP
     legend = _legend(
         monkeypatch,
         [{"color": "#1f77b4", "width": 8}, {"color": "#d62728", "bars": True}],
-        overrides={**BASE["overrides"], "y2_keys": [1]},
+        y2_keys=[1],
     )
     lines = [h for h in legend.legend_handles if isinstance(h, Line2D)]
     assert lines and all(h.get_linewidth() <= MAX_LINE_PT for h in lines)
