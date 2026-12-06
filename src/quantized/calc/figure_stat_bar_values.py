@@ -36,6 +36,7 @@ from quantized.calc.figure_bar_values import (
     format_value,
     read_bar_value,
 )
+from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "STAT_VALUES_ATTR",
@@ -110,7 +111,8 @@ def apply_stat_bar_values(ax: Any) -> None:
     records: list[StatBarRecord] | None = getattr(ax, STAT_VALUES_ATTR, None)
     if not records:
         return
-    from matplotlib.font_manager import FontProperties
+    with heavy_imports("matplotlib.font_manager"):
+        from matplotlib.font_manager import FontProperties
 
     fig = ax.figure
     k = 72.0 / float(fig.dpi)
