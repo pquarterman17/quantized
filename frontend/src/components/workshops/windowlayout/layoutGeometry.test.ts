@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { dock, emptyLayout, float, stackOf } from "../../../lib/windowLayout/ops";
 import { checkInvariants } from "../../../test/windowLayoutInvariants";
-import { cycleTarget, DEFAULT_EDGE, edgeSize, edgeSizes, gridColumns, MIN_EDGE, MIN_PLOT_BOTTOM, MIN_PLOT_EDGE, readingOrder, resizeShares, withEdge } from "./layoutGeometry";
+import { centreCap, cycleTarget, DEFAULT_EDGE, edgeSize, edgeSizes, gridColumns, MIN_CENTRE_PX, MIN_EDGE, MIN_PLOT_BOTTOM, MIN_PLOT_EDGE, readingOrder, resizeShares, withEdge } from "./layoutGeometry";
 
 const desk = { width: 1200, height: 800 };
 
@@ -131,5 +131,27 @@ describe("reading order (F6)", () => {
     expect(cycleTarget(order, null, 1)).toBe("a");
     expect(cycleTarget(order, null, -1)).toBe("c");
     expect(cycleTarget([], null, 1)).toBeNull();
+  });
+});
+
+describe("a small desk (an 800 px window beside the Library)", () => {
+  const l = emptyLayout();
+  const none = { left: false, right: false, bottom: false };
+  const small = { width: 540, height: 480 };
+
+  it("narrows the Style dock toward its minimum so the centre plot keeps its room", () => {
+    const sizes = edgeSizes(l, small, { ...none, right: true }, none);
+    expect(sizes.right).toBe(MIN_EDGE);
+    expect(small.width - sizes.right).toBeGreaterThanOrEqual(MIN_CENTRE_PX);
+  });
+
+  it("leaves a roomy desk and a dock that holds a plot alone", () => {
+    expect(edgeSizes(l, { width: 1200, height: 800 }, { ...none, right: true }, none).right).toBe(DEFAULT_EDGE.right);
+    expect(edgeSizes(l, small, { ...none, right: true }, { ...none, right: true }).right).toBeGreaterThanOrEqual(MIN_EDGE);
+  });
+
+  it("centreCap never goes below the minimum and does not cap an unmeasured desk", () => {
+    expect(centreCap({ width: 300 }, 0, MIN_EDGE)).toBe(MIN_EDGE);
+    expect(centreCap(null, 0, MIN_EDGE)).toBe(Number.POSITIVE_INFINITY);
   });
 });

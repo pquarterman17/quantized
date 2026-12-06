@@ -707,7 +707,9 @@ body {
   align-items: center;
   gap: 2px;
   max-width: 60%;
-  overflow-x: auto;
+  flex-wrap: wrap; /* a button that does not fit goes to a second line instead of being cut at the panel edge */
+  justify-content: flex-end;
+  overflow-x: hidden;
   animation: qzk-strip-arm 300ms linear both;
 }
 /* A strip that a pointer has just revealed sits under that pointer, so a quick
