@@ -302,7 +302,7 @@ function buildFigureSpecForView(
     ? facetSplitChannels(pruneToLiveDataset(data, extras.liveDataset), st.xKey, st.yKeys) : null;
   const encoding = facets === undefined ? gated : facetYKeys ? facetEncoding(gated) : null;
   // Y3+ axes (gap audit 4 G11, lib/multiYWire.ts): none where the canvas draws none.
-  const multiY = exportExtraYAxes(st, plotted, data, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null);
+  const multiY = exportExtraYAxes(st, plotted, data, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null, extras.liveDataset);
   // Secondary (right) Y axis (matplotlib twinx): y2Keys tags a SUBSET of
   // `plotted` — send y_keys = the FULL plotted list (the backend's y2_keys is a
   // subset marker, not a replacement), plus that subset in display order, so
@@ -355,7 +355,7 @@ function buildFigureSpecForView(
     x_key: st.xKey ?? undefined,
     ...xTimeSpec(extras.liveDataset, st.xKey), // a date or time-of-day X column draws as one in every export
     y_keys: plotted,
-    ...yTimeSpec(extras.liveDataset, plotted, st.y2Keys), // a date or time-of-day Y column draws as one
+    ...yTimeSpec(extras.liveDataset, plotted, st.y2Keys, multiY.taken), // a date or time-of-day Y column draws as one, on Y1 and Y2
     ...catSpec(st, extras.liveDataset, plotted, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null), // a category X / Y
     x_scale: st.xScale,
     y_scale: st.yScale,

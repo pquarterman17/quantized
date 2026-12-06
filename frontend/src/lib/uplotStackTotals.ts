@@ -16,6 +16,7 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 import { percentShare } from "./barKinds";
 import { seriesStrokeColor } from "./uplotDropLines";
 import { shown } from "./uplotStack";
+import { figureFont } from "./figureFont";
 
 export const STACK_TOTAL_PT = 9;
 export const STACK_TOTAL_GAP_PT = 3;
@@ -72,7 +73,7 @@ export function stackTotalPlugins(styles: readonly (SeriesStyle | undefined)[] |
         ctx.rect(left, top - up, width, height + up);
         ctx.clip();
         ctx.textAlign = "center";
-        ctx.font = `${((STACK_TOTAL_PT * 96) / 72) * k}px sans-serif`;
+        ctx.font = figureFont(((STACK_TOTAL_PT * 96) / 72) * k);
         styles.forEach((st, i) => {
           if (!st?.stack || !st.stackTotal || st.bars === "horizontal" || u.series[i + 1]?.show === false) return;
           const key = u.series[i + 1]?.scale ?? "y";

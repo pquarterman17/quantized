@@ -183,7 +183,30 @@ def _demo_sample_exists() -> None:
     assert _DEMO_FILE.is_file()
 
 
+def _figure_fonts_register() -> None:
+    """The bundled figure face registers with matplotlib: every shipped TTF is a listed face."""
+    from matplotlib import font_manager
+
+    from quantized.calc.figure_bundled_fonts import BUNDLED_FONT_FILES, ensure_bundled_fonts
+
+    ensure_bundled_fonts()
+    listed = {Path(f.fname).name for f in font_manager.fontManager.ttflist if f.name == "Arimo"}
+    assert set(BUNDLED_FONT_FILES) <= listed
+
+
+def _font_licence_text_ships() -> None:
+    assert "SIL OPEN FONT LICENSE" in (SRC / "fonts" / "OFL-Arimo.txt").read_text(encoding="utf-8")
+
+
+def _font_sources_record_ships() -> None:
+    assert "Arimo" in (SRC / "fonts" / "SOURCES.txt").read_text(encoding="utf-8")
+
+
 DATA_FILE_LOADERS = {
+    **{SRC / "fonts" / n: _figure_fonts_register for n in (
+        "Arimo-Regular.ttf", "Arimo-Bold.ttf", "Arimo-Italic.ttf", "Arimo-BoldItalic.ttf")},
+    SRC / "fonts" / "OFL-Arimo.txt": _font_licence_text_ships,
+    SRC / "fonts" / "SOURCES.txt": _font_sources_record_ships,
     SRC / "calc" / "element_data.json": _element_data_loads,
     SRC / "calc" / "phase_database.json": _phase_database_loads,
     SRC / "calc" / "refl_sld_presets.json": _refl_sld_presets_loads,

@@ -11,6 +11,7 @@ import { seriesColor } from "../../lib/seriesStyleCycle";
 import { liftOver, placeStatLabel, statValueText, type BarReach, type Neighbour } from "../../lib/statBarValueRule";
 import { barErrorHalf, type DrawMarks } from "./statDrawMarks";
 import type { Rect, StatDrawData } from "./statRender";
+import { figureFont } from "../../lib/figureFont";
 
 type Bar = Extract<StatDrawData, { mode: "bar" }>;
 const PX = 96 / 72;
@@ -111,7 +112,7 @@ export function drawBarValues(
     const color = p.spec.color ? resolveToHex(seriesColor(0, { color: p.spec.color })) ?? ink : ink;
     ctx.save();
     ctx.fillStyle = color;
-    ctx.font = `${p.spec.size * PX}px sans-serif`;
+    ctx.font = figureFont(p.spec.size * PX);
     ctx.translate(p.cx, p.baseV - p.dir * p.at * PX);
     if (p.spec.turn) ctx.rotate(-Math.PI / 2);
     ctx.textAlign = ha;

@@ -8,7 +8,7 @@ import { rampColour } from "../../../lib/mapLook";
 import { niceTicks } from "../../../lib/niceTicks";
 import { axisEdges, backFaces, BOX, boxScale, camera, project, type Camera, type Side, type View3d } from "../../../lib/project3d";
 import { fmt } from "../mapColorbar";
-import { monoFont, textSizes, type TextSizes } from "../../../lib/niceTicks";
+import { figureFont, textSizes, type TextSizes } from "../../../lib/niceTicks";
 import { hasColorbar, ownColorbarTitle, type Axis3, type Scene3d } from "./scene3d";
 
 export interface Ink {
@@ -17,7 +17,7 @@ export interface Ink {
   grid: string;
   pane: string;
   border: string;
-  /** The UI font family (`--font-ui`), for titles; numbers stay JetBrains Mono. */
+  /** The figure face (Arimo): titles and numbers alike. */
   ui: string;
 }
 
@@ -137,7 +137,7 @@ export function drawAxes(ctx: CanvasRenderingContext2D, f: Frame, scene: Scene3d
   const { cam, map } = f;
   const edges = axisEdges(cam);
   const axes: [Axis3, [Side, Side], boolean][] = [[scene.x, edges.x, false], [scene.y, edges.y, false], [scene.z, edges.z, scene.log10]];
-  ctx.font = monoFont(f.t.tick);
+  ctx.font = figureFont(f.t.tick);
   axes.forEach(([a, sides, log], ax) => {
     const o = [(ax + 1) % 3, (ax + 2) % 3];
     const at = (b: number): [number, number, number] => {
@@ -232,7 +232,7 @@ export function drawColorbar3d(ctx: CanvasRenderingContext2D, f: Frame, scene: S
   ctx.lineWidth = 1;
   ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w, r.h);
   const [lo, hi] = scene.clim;
-  ctx.font = monoFont(f.t.tick);
+  ctx.font = figureFont(f.t.tick);
   ctx.fillStyle = ink.text;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";

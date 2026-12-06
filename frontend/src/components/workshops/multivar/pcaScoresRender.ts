@@ -11,6 +11,7 @@
 
 import { finiteDomain } from "../../../lib/statstage";
 import { seriesColor } from "../../../lib/uplotOpts";
+import { figureFont } from "../../../lib/figureFont";
 
 export interface PcaVector {
   x: number;
@@ -127,7 +128,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: PcaDraw
     ctx.strokeStyle = vecColor;
     ctx.fillStyle = vecColor;
     ctx.lineWidth = 1.5;
-    ctx.font = "9px 'JetBrains Mono', monospace";
+    ctx.font = figureFont(9);
     for (const v of scaledVectors) {
       const x0 = sx(0);
       const y0 = sy(0);
@@ -151,7 +152,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: PcaDraw
   }
 
   ctx.fillStyle = ink;
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.font = figureFont(10);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillText(data.xLabel, rect.x + rect.w / 2, rect.y + rect.h + 16);

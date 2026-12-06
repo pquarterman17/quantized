@@ -53,7 +53,5 @@ export function textSizes(w: number): TextSizes {
   return { tick, title: tick + 3, legend: Math.round((tick * 15) / 16), note: Math.round((tick * 13) / 16) };
 }
 
-/** A canvas font string in the mono face every stage's numbers use. */
-export const monoFont = (px: number, style = ""): string => `${style}${px}px 'JetBrains Mono', monospace`;
-/** The same in the UI face (legends, notes). */
-export const sansFont = (px: number, style = ""): string => `${style}${px}px sans-serif`;
+/** A canvas font string in the figure face (Arimo, as the export draws it): every stage's numbers, titles, legends and notes. */
+export { figureFont } from "./figureFont";

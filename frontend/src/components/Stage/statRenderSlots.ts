@@ -16,7 +16,7 @@ import type { AxisSlot } from "../../lib/groupAxis";
 import { categorySlots, type CategorySlot } from "../../lib/statstage";
 import { labelWidth } from "./statLabelMetrics";
 import type { Rect } from "./statRender";
-import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 
 /** Space (px) two kept captions leave between them. */
 export const COUNT_GAP = 4;
@@ -98,7 +98,7 @@ export function drawEmptySlotMarkers(
 ) {
   if (!empty.length) return;
   ctx.fillStyle = muted;
-  ctx.font = monoFont((rect.t ?? LEGACY_TEXT).tick, "italic ");
+  ctx.font = figureFont((rect.t ?? LEGACY_TEXT).tick, "italic ");
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const i of empty) ctx.fillText("n=0", rect.x + slots[i].cx * rect.w, rect.y + rect.h / 2);
@@ -107,7 +107,7 @@ export function drawEmptySlotMarkers(
 /** "n=<count>" caption above one slot (shared by box / violin / strip / bar). */
 export function drawCountLabel(ctx: CanvasRenderingContext2D, cx: number, top: number, n: number, muted: string, note: number = LEGACY_TEXT.note) {
   ctx.fillStyle = muted;
-  ctx.font = monoFont(note);
+  ctx.font = figureFont(note);
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   ctx.fillText(`n=${n}`, cx, top - 4);

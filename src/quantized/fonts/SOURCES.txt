@@ -1,0 +1,16 @@
+Figure font bundled with Quantized
+==================================
+
+Family:   Arimo (metric-compatible with Arial), by Steve Matteson
+Files:    Arimo-Regular.ttf, Arimo-Bold.ttf, Arimo-Italic.ttf, Arimo-BoldItalic.ttf
+Version:  1.341
+Upstream: https://github.com/googlefonts/arimo, as released in
+          https://github.com/google/fonts (ofl/arimo, "Arimo[wght].ttf" and
+          "Arimo-Italic[wght].ttf", checked 2026-12)
+License:  SIL Open Font License 1.1 (OFL-Arimo.txt; the upstream release carries no
+          Reserved Font Name)
+Changes:  the two upstream variable fonts were cut into four static instances
+          (wght 400 and 700) with fontTools.varLib.instancer so that matplotlib,
+          which cannot select a weight inside a variable font, can use them.
+          No outline was edited. The plot canvas loads the same design as WOFF2
+          from the npm package @fontsource/arimo (frontend/package.json).

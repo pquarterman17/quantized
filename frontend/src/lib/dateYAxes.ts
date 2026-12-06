@@ -1,9 +1,12 @@
-// A date or a time of day is drawn on the LEFT Y axis only: Y2 and Y3+ have no calendar ticks, on screen or in the export
-// (the left Y is `yTimeFlags`, lib/plotXTime.ts). A pick of such a column for one of them is refused with this reason.
+// A date, a time of day and numbers do not share a Y axis: any Y axis (Y1, Y2, Y3+) draws one of the three, read from its curves
+// (`yAxisTime`, lib/plotXTime.ts). A pick that would mix them is refused with this reason.
 import type { Dataset } from "./types";
 import { timeKindAt } from "./plotXTime";
 
-export const DATE_Y1_ONLY = "a date or a time of day is drawn on the left Y axis only";
+export const DATE_MIXED = "a date, a time of day and numbers do not share a Y axis";
 
-/** True when column `ch` of `d` is a date or a time of day (the importers' flag, then the user's Format). */
-export const isTimeColumn = (d: Dataset | null | undefined, ch: number): boolean => !!d && timeKindAt(d.data, d.columnProps, ch) != null;
+/** Column `ch` of `d` as a Y axis reads it: `"date"`, `"time"` (the importers' flag, then the user's Format) or null for numbers. */
+export const yColumnKind = (d: Dataset | null | undefined, ch: number): "date" | "time" | null => (d ? timeKindAt(d.data, d.columnProps, ch) : null);
+
+/** True when column `ch` may join the columns `members` on one Y axis: every one of the same kind. */
+export const joinsYAxis = (d: Dataset | null | undefined, ch: number, members: readonly number[]): boolean => members.every((m) => yColumnKind(d, m) === yColumnKind(d, ch));

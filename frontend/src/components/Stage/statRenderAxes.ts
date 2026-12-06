@@ -44,8 +44,8 @@ import { wrapToWidth } from "../../lib/statLabelFit";
 import {
   cellTiers, fitCategoryLabels, LABEL_WRAP_WIDTH, MAX_WRAP_LINES, nestedTiers, wrapLabel, type TierRun,
 } from "../../lib/statMarks";
-import { CHAR_W, labelWidth as labelWidth10 } from "./statLabelMetrics";
-import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+import { labelCharWidth, labelWidth as labelWidth10 } from "./statLabelMetrics";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { axisCaption, axisSide } from "./statAxisPaint";
 import { bracketNames, bracketNameWidth, bracketPairs } from "../../lib/tierBrackets";
 import { BRACKET_GAP, BRACKET_TIP, drawTierBrackets } from "./statTierBrackets";
@@ -176,7 +176,7 @@ function fitChars(maxBottom: number, rot: number, tierPx: number, tick: number):
   // `buildLayout`'s bottom, solved for `longest` (less 1 px for its ceil).
   const g = grow(tick);
   const room = maxBottom - (tick === 10 ? 11 : tick + 3) - 7 - Math.round(CAPTION * g) - tierPx - TOP - 1 - Math.round(LINE * g) * Math.cos(theta);
-  const chars = Math.floor(room / (CHAR_W * g * Math.sin(theta)));
+  const chars = Math.floor(room / (labelCharWidth(tick) * Math.sin(theta)));
   return chars >= MIN_FIT_CHARS ? chars : null;
 }
 
@@ -189,7 +189,7 @@ function computeCategoryAxisLayout(
   const pairs = style.brackets && plain && !style.cells ? bracketPairs(plain.pairs) : null;
   const tiered = pairs && plain ? { inner: pairs.map((p) => p[1]), runs: plain.runs.map((r) => ({ ...r, label: pairs[r.first][0] })) } : plain;
   const texts = tiered ? tiered.inner : labels;
-  const air = pairs ? CHAR_W * grow(tick) : 0;
+  const air = pairs ? labelCharWidth(tick) : 0;
   // Group brackets: a name wider than its bracket wraps (or is cut), and its extra lines get their own room under the tier.
   const names = style.brackets && tiered
     ? bracketNames(tiered.runs.map((r) => r.label), tiered.runs.map((r) => bracketNameWidth(r.last - r.first + 1, pitch ?? Infinity)), labelWidth, LINE_PX)
@@ -201,7 +201,7 @@ function computeCategoryAxisLayout(
   // The group table takes its rows under the labels and the second tier (when the slots are measured: the layout without a pitch has none).
   const table = style.table && pitch !== undefined ? style.table : null;
   const tierPx = tierOnly + (table ? table.rows.length * LINE_PX + 4 : 0);
-  const tStep = table && pitch !== undefined ? tableStep(widestCell(table), CHAR_W * grow(tick), pitch) : 1;
+  const tStep = table && pitch !== undefined ? tableStep(widestCell(table), labelCharWidth(tick), pitch) : 1;
   // The long-label rule, over THIS canvas's slot pitch and text widths.
   const fit = style.fit === "auto" && pitch !== undefined
     ? fitCategoryLabels(texts, style.rotation ?? 0, style.wrap ?? false, labelWidth, pitch - air, LINE_PX)
@@ -318,7 +318,7 @@ export function drawCategoryAxis(
   const base = rect.y + rect.h + TOP;
   const rot = layout.rotation; // NOT style.rotation -- capping may have dropped it, or auto-fit chose it
   const lineH = Math.round(LINE * grow(t.tick)) * layout.scale;
-  ctx.font = monoFont(t.tick * layout.scale);
+  ctx.font = figureFont(t.tick * layout.scale);
   ctx.fillStyle = muted;
   slots.forEach((s, i) => {
     if (!showsLabel(i, layout.step)) return;
@@ -343,12 +343,12 @@ export function drawCategoryAxis(
   ctx.fillStyle = ink;
   let tableNote: string | null = null;
   if (layout.table) {
-    ctx.font = monoFont(t.tick);
+    ctx.font = figureFont(t.tick);
     const drawn = drawAxisTable(ctx, rect, slots, { table: layout.table, step: layout.tableStep, lineH: Math.round(LINE * grow(t.tick)), top: TOP + layout.tableTop }, ink, muted);
     tableNote = drawn ? tableHint(layout.tableStep) : "table: no room";
   }
   const typed = axisSide("x"); // the page's own title for this axis, if it typed one
-  ctx.font = monoFont(t.title, typed?.titleStyle);
+  ctx.font = figureFont(t.title, typed?.titleStyle);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const cx = rect.x + rect.w / 2;
@@ -401,7 +401,7 @@ function drawOuterTier(
     ctx.stroke();
   }
   ctx.fillStyle = muted;
-  ctx.font = monoFont(tick); // the labels above may be drawn smaller
+  ctx.font = figureFont(tick); // the labels above may be drawn smaller
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const lineH = Math.round(LINE * grow(tick));

@@ -195,6 +195,7 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
   x_cat: derived(null, "From the X column's levels, at request time."),
   y_cat: derived(null, "From the left Y columns' levels, at request time."),
   y_time: derived(null, "From the Y columns' format, at request time."),
+  y2_time: derived(null, "From the Y2 columns' format, at request time."),
   y_keys: derived("bindings.y.channels"),
   x_log: unsupported("Legacy wire fallback; derive x_scale instead of storing a duplicate boolean."),
   y_log: unsupported("Legacy wire fallback; derive y_scale instead of storing a duplicate boolean."),

@@ -70,6 +70,7 @@ from quantized.calc.figure_text_fonts import apply_text_fonts
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.calc.figure_twin_legend import raise_legends
 from quantized.calc.figure_twin_legend_gap import clear_right_axes
+from quantized.calc.multi_y_slots import slot_pt
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["draw_secondary_axes", "render_with_secondary_axis"]
@@ -385,8 +386,8 @@ def render_with_secondary_axis(
     )
     extras = _draw_extras(
         fig, ax, xv, series, series_styles, spans, axis_of, extra_y,
-        st=st, first_slot=1 if y2_series else 0, color_offset=len(primary) + len(y2_series),
-        minor_ticks=minor_ticks,
+        st=st, first_pt=slot_pt(y2_fmt) if y2_series else 0.0,
+        color_offset=len(primary) + len(y2_series), minor_ticks=minor_ticks,
     )
     if ov.get("x_lim") is None:  # half a slot before the first and after the last bar
         bar_room(ax, ax2, *(twin for twin, _ in extras))

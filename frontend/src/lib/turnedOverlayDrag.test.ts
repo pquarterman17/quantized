@@ -24,6 +24,7 @@ vi.hoisted(() => {
 import uPlot from "uplot";
 
 import { annotationLayout } from "./annotationGeometry";
+import { figureFont } from "./figureFont";
 import { annotationsSettled } from "./annotationsLoader";
 import type { PlotPayload } from "./plotdata";
 import { regionDecorSettled } from "./regionDecorLoader";
@@ -136,7 +137,7 @@ describe("annotation drag and resize on a turned plot", () => {
       const onResize = vi.fn();
       const u = await mount(turned, { annotations: [note], annotationEdit: { selectedId: "a1", onResize } });
       // The handle is drawn at the layout box's bottom right in the upright view; a turned plot maps that to the canvas.
-      const l = annotationLayout(turned ? uprightView(u) : u, note, "12px monospace")!;
+      const l = annotationLayout(turned ? uprightView(u) : u, note, figureFont(12))!;
       const vh = { x: l.tx + l.textWidth, y: l.ty };
       const [, , , , e, f] = turnedFrame(u).matrix;
       const h: [number, number] = turned ? [e - vh.y, f - vh.x] : [vh.x, vh.y];

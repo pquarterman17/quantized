@@ -11,7 +11,7 @@ export function rowOf(rect: Rect, domain: readonly [number, number], axis: Broke
   return rect.y + rect.h - f * rect.h;
 }
 
-import { LEGACY_TEXT, monoFont, sansFont } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { yTitleX } from "./statTextLayout";
 
 export function drawBrokenValueAxis(
@@ -23,7 +23,7 @@ export function drawBrokenValueAxis(
   muted: string,
 ) {
   const t = rect.t ?? LEGACY_TEXT;
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   ctx.strokeStyle = muted;
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
@@ -51,7 +51,7 @@ export function drawBrokenValueAxis(
   }
   ctx.save();
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title);
+  ctx.font = figureFont(t.title);
   ctx.translate(yTitleX(t), rect.y + rect.h / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
@@ -65,7 +65,7 @@ export function drawBrokenValueAxis(
 export function drawCutNote(ctx: CanvasRenderingContext2D, rect: Rect, note: string | null, muted: string) {
   if (!note) return;
   ctx.save();
-  ctx.font = sansFont((rect.t ?? LEGACY_TEXT).note + 1, "italic ");
+  ctx.font = figureFont((rect.t ?? LEGACY_TEXT).note + 1, "italic ");
   ctx.fillStyle = muted;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";

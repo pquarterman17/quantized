@@ -3,7 +3,7 @@
 // format, grid, a reversed or scaled domain) and, with none set, draw exactly what they always drew.
 
 import { gridDash } from "../../lib/axisStyleExtras";
-import { LEGACY_TEXT, monoFont, niceTicks } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont, niceTicks } from "../../lib/niceTicks";
 import { keptLabels } from "../../lib/tickLabelThin";
 import type { AxisGrid } from "../../lib/axisFormat";
 import { axisCaption, axisFrac, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
@@ -46,7 +46,7 @@ export function drawValueAxis(
   const frac = axisFrac("y", domain);
   const at = (v: number) => rect.y + rect.h - frac(v) * rect.h;
   if (side?.grid && ticks) drawGrid(ctx, rect, side.grid, ticks, at, true);
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   ctx.strokeStyle = muted;
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
@@ -69,7 +69,7 @@ export function drawValueAxis(
   }
   ctx.save();
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title, side?.titleStyle);
+  ctx.font = figureFont(t.title, side?.titleStyle);
   ctx.translate(yTitleX(t), rect.y + rect.h / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
@@ -96,7 +96,7 @@ export function drawNumericXAxis(
   const frac = axisFrac("x", domain);
   const at = (v: number) => rect.x + frac(v) * rect.w;
   if (side?.grid && ticks) drawGrid(ctx, rect, side.grid, ticks, at, false);
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "center";
@@ -117,7 +117,7 @@ export function drawNumericXAxis(
     ctx.stroke();
   }
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title, side?.titleStyle);
+  ctx.font = figureFont(t.title, side?.titleStyle);
   ctx.fillText(axisCaption(side, caption), rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t));
 }
 
@@ -133,13 +133,13 @@ export function drawUncaptionedTitles(ctx: CanvasRenderingContext2D, rect: Rect,
   ctx.save();
   ctx.fillStyle = ink;
   if (bareX && x?.title) {
-    ctx.font = monoFont(t.title, x.titleStyle);
+    ctx.font = figureFont(t.title, x.titleStyle);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.fillText(x.title, rect.x + rect.w / 2, rect.y + rect.h + xTitleDy(t));
   }
   if (bareY && y?.title) {
-    ctx.font = monoFont(t.title, y.titleStyle);
+    ctx.font = figureFont(t.title, y.titleStyle);
     ctx.translate(yTitleX(t), rect.y + rect.h / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";

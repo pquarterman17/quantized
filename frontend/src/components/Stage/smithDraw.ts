@@ -5,7 +5,7 @@
 
 import { wrapWords } from "./canvasWrap";
 import { dashOf } from "../../lib/dashList";
-import { monoFont, textSizes } from "../../lib/niceTicks";
+import { figureFont, textSizes } from "../../lib/niceTicks";
 import { polarLineWidth } from "../../lib/polar";
 import { drawPolarMarker } from "../../lib/polarMarks";
 import type { SmithModel } from "../../lib/smithModel";
@@ -51,7 +51,7 @@ export function drawSmith(
   const t = textSizes(W);
   if (model.refusal) {
     ctx.fillStyle = muted;
-    ctx.font = monoFont(t.tick);
+    ctx.font = figureFont(t.tick);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(model.refusal, W / 2, H / 2, W - 16);
@@ -59,9 +59,9 @@ export function drawSmith(
   }
   const top = 52 + (opts.title ? t.title + 12 : 0);
   // the caption, note and readout under the chart: broken into lines that fit the width, each block taking the room of its lines
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   const capLines = wrapWords(ctx, model.caption, W - 16);
-  ctx.font = monoFont(t.note);
+  ctx.font = figureFont(t.note);
   const noteLines = model.note ? wrapWords(ctx, model.note, W - 16) : [];
   const readLines = opts.readout ? wrapWords(ctx, opts.readout, W - 16) : [];
   const bottom = 12 + t.note + (noteLines.length ? noteLines.length * (t.note + 4) : 0) + (capLines.length * (t.tick + 4) + 2) + (readLines.length ? readLines.length * (t.note + 4) : 0);
@@ -75,7 +75,7 @@ export function drawSmith(
 
   if (opts.title) {
     ctx.fillStyle = ink;
-    ctx.font = monoFont(t.title);
+    ctx.font = figureFont(t.title);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.fillText(opts.title, lay.cx, 54, W - 16);
@@ -95,7 +95,7 @@ export function drawSmith(
   ctx.lineWidth = RADAR_RIM_PX;
   ctx.beginPath(); ctx.arc(lay.cx, lay.cy, R, 0, 2 * Math.PI); ctx.stroke();
   ctx.fillStyle = muted;
-  ctx.font = monoFont(t.note);
+  ctx.font = figureFont(t.note);
   for (const l of model.grid.labels) {
     const [x, y] = P([l.x, l.y]);
     ctx.textAlign = l.ha;
@@ -123,7 +123,7 @@ export function drawSmith(
   if (style?.marker) for (const s of spots) if (s) drawPolarMarker(ctx, style.markerShape, s[0], s[1], style.markerSize ?? 5);
   // Point labels (the frequency, every n-th drawn point).
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.note);
+  ctx.font = figureFont(t.note);
   ctx.textAlign = "left";
   ctx.textBaseline = "bottom";
   model.points.forEach((p, k) => { const s = spots[k]; if (s && p.label) ctx.fillText(p.label, s[0] + 5, s[1] - 4); });
@@ -135,7 +135,7 @@ export function drawSmith(
   }
 
   // Legend, then caption, note and the cursor's readout.
-  ctx.font = monoFont(t.legend);
+  ctx.font = figureFont(t.legend);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const lx = W - legendW, ly = top + t.legend / 2;
@@ -149,11 +149,11 @@ export function drawSmith(
   let y = H - 6;
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
-  ctx.font = monoFont(t.note);
+  ctx.font = figureFont(t.note);
   for (const l of readLines.slice().reverse()) { ctx.fillStyle = ink; ctx.fillText(l, W / 2, y); y -= t.note + 4; }
   for (const l of noteLines.slice().reverse()) { ctx.fillStyle = muted; ctx.fillText(l, W / 2, y); y -= t.note + 4; }
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   for (const l of capLines.slice().reverse()) { ctx.fillText(l, W / 2, y); y -= t.tick + 4; }
   return lay;
 }

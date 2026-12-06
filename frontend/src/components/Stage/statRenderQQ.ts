@@ -9,7 +9,7 @@ import { seriesColor } from "../../lib/uplotOpts";
 import { cssVar, drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
 import { qqStatsLines } from "../../lib/statQQBox";
-import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 
 export function drawQQ(
   ctx: CanvasRenderingContext2D,
@@ -65,7 +65,7 @@ function drawStatsBox(ctx: CanvasRenderingContext2D, rect: Rect, lines: string[]
   const lh = px * 1.3;
   const pad = 6;
   ctx.save();
-  ctx.font = monoFont(px);
+  ctx.font = figureFont(px);
   const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 2 * pad;
   const h = lines.length * lh + 2 * pad - (lh - px);
   const x = rect.x + rect.w * 0.03;

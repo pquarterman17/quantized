@@ -63,6 +63,7 @@ import { measuredYAxisSize } from "./uplotAxisSize";
 import type { ResolvedExtraY } from "./multiY";
 export { withUnit }; // eager callers import it here: ~260 B less first-paint JS than direct
 import { readoutStacks, viewHistoryPlugin, wheelZoomPlugin, type PlotViewBounds, type Readout } from "./uplotTools";
+import { FIGURE_FAMILY } from "./figureFont";
 
 export type PlotTool =
   | "pointer"
@@ -654,6 +655,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const base = orientArgs(given), args = marks()?.percentArgs(base, payload.series) ?? base, { width, height, yScale, xScale, tool, onReadout, xLim, yLim, refLines } = args;
   const { yFmt, y2Fmt, annotations, showGrid, onRegionSelect } = args, xFmt = dateAwareXFmt(args.xFmt, payload.xIsDate); // audit #7: auto on a date X = dates
   const yDate = dateAwareXFmt(yFmt, payload.yIsDate); // a date or time-of-day column on the left Y reads as one, as on X
+  const y2Date = dateAwareXFmt(y2Fmt ?? yFmt, payload.yTimes?.[2]?.is); // ... and on Y2 (Y3+: lib/uplotMultiY.ts)
   const xAscending = xSortedFast(payload.data[0] as (number | null)[]); // false: a loop, or an x blank at either end
   // This window's EFFECTIVE background (item 18) drives both the axis/grid/
   // ink colours below AND the contrast check on literal per-series colours
@@ -665,8 +667,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const accentSoftColor = cssVar("--accent-soft") || "rgba(139,92,246,0.18)";
   const captureSoftColor = cssVar("--capture-soft") || "rgba(200,160,80,0.16)";
   // Owner 2026-07-09 (item 2, "up the default x/y axis legend and label
-  // size"): tick-value font 11px -> 12px default (JetBrains Mono kept —
-  // ticks are DATA, per typography.css's mono/UI split). The axis TITLE
+  // size"): tick-value font 11px -> 12px default (now the figure face, Arimo, the one face of every
+  // plot text, the export's too). The axis TITLE
   // (e.g. "Temperature (K)") is prose, not data, so it gets the UI font
   // instead, explicitly sized (uPlot's own unstyled default was a fixed,
   // un-themed "bold 12px system-ui…" that never tracked a template's
@@ -677,11 +679,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // legibly bigger than its own ticks instead of a fixed size that would
   // look mismatched at those templates' more extreme fontSize choices.
   const fit = args.fontSize === PLOT_TEMPLATES[0].fontSize, tickPx = fitTickPx(args.fontSize ?? 12, fit ? width : 1e4); // the Screen text: larger by default, fitted to this plot's width (plotTemplates.fitTickPx)
-  const monoFamily = cssVar("--font-mono") || "monospace", pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const monoFamily = FIGURE_FAMILY, pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   const font = `${tickPx}px ${monoFamily}`;
   const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
   const titlePx = tickPx + 2 + +fit;
-  const uiFamily = cssVar("--font-ui") || "system-ui, sans-serif";
+  const uiFamily = FIGURE_FAMILY;
   const labelFont = `${titlePx}px ${uiFamily}`;
   // X-axis label: an explicit override wins; `null` forces blank (item B —
   // an Origin layer's own DECODED-EMPTY title must never be re-synthesized);
@@ -961,7 +963,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // BuildOptsArgs doc), but formatting still resolves against y2's OWN
   // scale. In particular, an auto-format linear primary axis plus a log y2
   // needs decade labels rather than inheriting y's linear formatter.
-  const y2Values = tickFormatter(y2Fmt ?? yFmt, y2ScaleEff);
+  const y2Values = tickFormatter(y2Date, y2ScaleEff);
   const factorAxes = ([[0, "x", xValues], [1, "y", yValues], [2, "y2", hasY2 && y2Values]] as const).filter((a) => a[2] === autoTickValues).map(([i, k]) => [i, k] as const);
   // A FIXED range (xLim/yLim/y2Lim — an applied Origin figure or a hand-typed
   // Inspector AxisLimits value) bypasses uPlot's own rangeLog decade-snapping
@@ -1036,6 +1038,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     const y2Lim = args.y2Lim ?? null;
     scales.y2 = {
       ...scaleDistrProps(y2ScaleEff),
+      time: isDateMode(y2Date?.mode),
       ...(y2Lim ? fixedYScale(y2Lim) : loopY2 ? { range: () => loopY2 } : errorRange(reach, 1, isPositiveOnlyScale(y2ScaleEff))),
     };
     const y2Splits = splitsFor(y2ScaleEff, y2Lim, args.y2Step);
@@ -1050,11 +1053,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(y2Values ? { values: y2Values } : {}),
       ...(y2Splits ? { splits: y2Splits } : {}),
       ...(y2ScaleEff === "log" ? { filter: logMajorTickFilter } : {}),
-      ...ySpace(y2ScaleEff, y2Fmt ?? yFmt),
+      ...ySpace(y2ScaleEff, y2Date),
     });
   }
   // The extras' per-axis lists follow `axes`; Y3+ (lib/uplotMultiY.ts) drops Y2's slot when it has none and appends its own.
-  const look: [unknown[], unknown[], unknown[], unknown[]] = [[xFmt, yDate, y2Fmt ?? yFmt], [xScale, yScale, y2ScaleEff], [!!xLim, !!yLim, !!args.y2Lim], [args.xStep, args.yStep, args.y2Step]];
+  const look: [unknown[], unknown[], unknown[], unknown[]] = [[xFmt, yDate, y2Date], [xScale, yScale, y2ScaleEff], [!!xLim, !!yLim, !!args.y2Lim], [args.xStep, args.yStep, args.y2Step]];
   const fitSlots = args.yAxes?.length ? extraYAxesPusher()?.(scales, axes, args.yAxes, { axis, payload, hidden: args.hidden, reach, scan: !xAscending, values: (f, s) => tickFormatter(f, s, false), splits: splitsFor, space: yTickSpace(tickPx), distr: scaleDistrProps, label: soloLabel, look }) : undefined;
 
   // Figures-audit #6: the Axis dialog's extras (minor/inward ticks, divide-by,
@@ -1111,7 +1114,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // the instant's own offset makes the local accessors read UTC fields —
     // exact (it follows DST per timestamp) and far cheaper than uPlot.tzDate,
     // which builds an Intl formatter per call.
-    ...(scales.x?.time || scales.y?.time ? { tzDate: utcTzDate } : {}),
+    ...(Object.values(scales).some((sc) => sc.time) ? { tzDate: utcTzDate } : {}),
     ...orientAxes(scales, axes, args.seriesStyles, args.exchangeXY), // horizontal bars: uplotOrient
     padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length ? null : xLabelRightPad(tickPx), null, null],
     series: seriesArr,
