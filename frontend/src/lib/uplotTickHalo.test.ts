@@ -44,4 +44,30 @@ describe("tickHaloPlugins", () => {
     expect(calls.filter((c) => c.startsWith("stroke"))).toEqual([]);
     vi.restoreAllMocks();
   });
+
+  it("moves the numbers outward, as the export does, when a modest symbol reaches them: no outline, the gap given back", () => {
+    const [plugin] = tickHaloPlugins([{ marker: true, markerSize: 40 }]);
+    const { u, calls } = fakePlot([1, 2], 40);
+    const yAxis = u.axes[1];
+    (plugin.hooks.drawClear as (u: unknown) => void)(u);
+    // reach 20 px beyond the frame, numbers start 15 px out: 20 + 2 (the export's 1.5 pt gap) - 15 more
+    expect(yAxis.gap).toBeCloseTo(5 + 7, 5);
+    (plugin.hooks.draw as (u: unknown) => void)(u);
+    expect(yAxis.gap).toBe(5);
+    expect(calls.filter((c) => c.startsWith("stroke"))).toEqual([]);
+  });
+  it("outlines instead when clearing the symbol would take more than the export's 8 pt", () => {
+    const [plugin] = tickHaloPlugins([{ marker: true, markerSize: 56 }]);
+    const { u, calls } = fakePlot([1, 2], 56);
+    (plugin.hooks.drawClear as (u: unknown) => void)(u);
+    expect(u.axes[1].gap).toBe(5);
+    (plugin.hooks.draw as (u: unknown) => void)(u);
+    expect(calls).toContain("stroke:2");
+  });
+  it("leaves every gap alone when no symbol reaches a number", () => {
+    const [plugin] = tickHaloPlugins([{ marker: true, markerSize: 56 }]);
+    const { u } = fakePlot([1.5, 6], 56);
+    (plugin.hooks.drawClear as (u: unknown) => void)(u);
+    expect(u.axes.map((a) => a.gap)).toEqual([5, 5]);
+  });
 });
