@@ -193,7 +193,8 @@ export function barDomain(d: Extract<StatDrawData, { mode: "bar" }>, m: DrawMark
  *  axis grows until the highest one ends inside it (the value's height in value units grows with the axis, so this settles in a few rounds).
  *  Screen and export read the same domain, so a value is never written over the bar's own whisker for want of room (`statBarLabelRise`). */
 function withValueRoom(d: Extract<StatDrawData, { mode: "bar" }>, domain: [number, number]): [number, number] {
-  let [lo, hi] = domain;
+  const lo = domain[0];
+  let hi = domain[1];
   for (let i = 0; i < 8; i++) {
     const top = Math.max(0, ...labelRise(d, [lo, hi]).boxes.map((b) => b.y1));
     if (top <= 1) break;
