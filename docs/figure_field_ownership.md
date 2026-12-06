@@ -63,7 +63,7 @@ to all 57 fields and is not repeated per row.
 | **Builder** | `store/figureLifecycle.ts`'s `patchFigurePublicationDraft`/`applyFigurePublicationEdit`, driven by `useFigureBuilder.ts`'s `setCanonicalView`/`setCanonicalOutput` — patches `draft.plot.view`/`draft.output` **directly**, bypassing Bridge, because a Publication Preview draft is a bare `FigureDocument` clone with no `PlotWindow`/live-singleton facade to sync from. `applyFigurePublicationEdit` is the one place the draft is later folded back onto the real document. |
 | **Legacy-shape** | Only `errKeys`: a second, older *shape* for the same information (see below). |
 
-## PlotView canonical fields (53)
+## PlotView canonical fields (54)
 
 | Field | `mapsTo` (contract intent) | Owner today (code) | Writer(s) | Removable? |
 |---|---|---|---|---|
@@ -105,6 +105,7 @@ to all 57 fields and is not repeated per row.
 | `yFmt` | `axes.y.format` | `plot.view.yFmt` | Setter `setYFmt`; Bulk (Recipe) | no |
 | `y2Fmt` | `axes.y2.format` | `plot.view.y2Fmt` | Setter `setY2Fmt`; Bulk (Recipe) | no |
 | `plotTitle` | `title.text` | `plot.view.plotTitle` | Setter `setPlotTitle` | no |
+| `plotFrame` | `plot.frame` | `plot.view.plotFrame` | The Axis popup's frame edit (`lib/panelFrameEdit.ts`, one undo step); cleared by Origin apply (`originApplyState`) | no |
 | `xAxisLabel` | `axes.x.label` | `plot.view.xAxisLabel` | Setter `setXAxisLabel`; Bulk (Origin) | no |
 | `yAxisLabel` | `axes.y.label` | `plot.view.yAxisLabel` | Setter `setYAxisLabel`; Bulk (Origin) | no |
 | `xKey` | `bindings.x.channel` | **`bindings.xKey`** | Setter `setXKey`; Reset; Bulk (Recipe, Origin) | no — facade mirror is intentional (P1.5), see note |
