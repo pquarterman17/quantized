@@ -1,0 +1,41 @@
+"""A legend after the first stays inside its plot frame on export, as an imported note does.
+
+The canvas sizes a legend in screen px and the export in points of a page that may be much
+smaller, so the same box (placed by its top-left corner as a fraction of the frame) can run past
+the frame's right or bottom edge in the export: the text then crosses the frame line and the
+tick numbers beyond it. A box whose own corner is inside its frame and whose far edge is not is
+moved back by the overlap (``calc.figure_note_frame.keep_in_frame``, the rule an imported note
+follows); a box whose corner is off the frame stays where it was put. Drawing only. Pure layer.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from quantized.calc.figure_note_frame import PAD_PT, keep_in_frame
+
+__all__ = ["keep_anchor"]
+
+
+def keep_anchor(
+    legend: Any, renderer: Any, frame: Any, anchor: tuple[float, float]
+) -> tuple[float, float]:
+    """``anchor`` (axes fractions, y UP) moved so ``legend``, drawn at it, stands inside ``frame``
+    (the axes' window extent); ``anchor`` itself when it already does. The legend's anchor must
+    already be set to ``anchor``."""
+    if not (frame.width > 0 and frame.height > 0):
+        return anchor
+    top = legend.figure.bbox.height
+    box = legend.get_window_extent(renderer)
+    texts = legend.get_texts()
+    size_px = float(texts[0].get_fontsize()) * 96.0 / 72.0 if texts else 12.0
+    fit = keep_in_frame(
+        (float(box.x0), top - float(box.y1), float(box.width), float(box.height)),
+        (float(frame.x0), top - float(frame.y1), float(frame.width), float(frame.height)),
+        size_px,
+        PAD_PT * legend.figure.dpi / 72.0,
+    )
+    if fit is None:
+        return anchor
+    dx, dy, _ = fit  # a box larger than the frame keeps its start (the shrink is for text notes)
+    return (anchor[0] + dx / frame.width, anchor[1] - dy / frame.height)

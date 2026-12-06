@@ -20,6 +20,7 @@ from functools import cache
 from typing import Any
 
 from quantized.calc.figure_legend_clear import clear_offsets
+from quantized.calc.figure_legend_keep import keep_anchor
 from quantized.calc.figure_legend_look import look_kwargs, style_look, validate_legend_look
 from quantized.calc.figure_legend_swatch import swatch_kwargs
 from quantized.heavy_import import heavy_imports
@@ -74,7 +75,9 @@ def _clearing_legend() -> Any:
         def draw(self, renderer: Any) -> None:
             ax: Any = self.parent
             fx, fy = self._qz_at
-            self.set_bbox_to_anchor((fx, 1.0 - fy), ax.transAxes)
+            anchor = (fx, 1.0 - fy)
+            self.set_bbox_to_anchor(anchor, ax.transAxes)
+            frame = ax.get_window_extent(renderer)
             earlier = [lg for lg in self._qz_before if lg.get_visible() and lg.axes is not None]
             if earlier:
                 height = self.figure.bbox.height
@@ -82,15 +85,16 @@ def _clearing_legend() -> Any:
                 def down(e: Any) -> tuple[float, float, float, float]:
                     return (e.x0, height - e.y1, e.width, e.height)
 
-                frame = ax.get_window_extent(renderer)
                 boxes = [down(lg.get_window_extent(renderer)) for lg in earlier]
                 boxes.append(down(self.get_window_extent(renderer)))
                 gap = _GAP_PT / 72.0 * self.figure.dpi
                 dx, dy = clear_offsets(boxes, down(frame), gap)[-1]
                 if dx or dy:
-                    self.set_bbox_to_anchor(
-                        (fx + dx / frame.width, 1.0 - fy - dy / frame.height), ax.transAxes
-                    )
+                    anchor = (fx + dx / frame.width, 1.0 - fy - dy / frame.height)
+                    self.set_bbox_to_anchor(anchor, ax.transAxes)
+            kept = keep_anchor(self, renderer, frame, anchor)  # never over the frame line
+            if kept != anchor:
+                self.set_bbox_to_anchor(kept, ax.transAxes)
             super().draw(renderer)
 
     return ClearingLegend

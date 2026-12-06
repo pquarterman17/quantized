@@ -34,6 +34,7 @@ import {
   topXMap,
   topAxisPatch,
 } from "../lib/originOverlayFigure";
+import { overlayLegendChannels } from "../lib/originOverlayLegendChannels";
 import { withResolvedAxisTitles } from "../lib/originAxisTitles";
 import { axisTitleLabel, hiddenTitleStyles, rightTitleLabel } from "../lib/originHiddenTitles";
 import { figureCurveErrorBindings, figureDocumentErrors } from "../lib/originCurveErrorRoles";
@@ -293,7 +294,7 @@ export function runOriginFigureApply(
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
         // an overlay holds one column per curve, in curve order: legend plot p is column p (else the boxes stay merged)
-        ...libs.originLegendState(main, n === main.curves?.length ? Object.fromEntries(Array.from({ length: n }, (_, i) => [i, i])) : undefined),
+        ...libs.originLegendState(main, overlayLegendChannels(n, y2.length, main.curves?.length)),
       });
       applyFigureErrors(set, get, errs.roles, refreshed, prior);
       recordPageShown(get().focusedWindowId, overlaySource, get().activeId);

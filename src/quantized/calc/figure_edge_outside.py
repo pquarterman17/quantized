@@ -1,4 +1,4 @@
-"""Symbols whose centre is outside the frame are ABSENT in the export, as on the canvas and in Origin.
+"""A symbol centred outside the frame is ABSENT in the export, as on the canvas and in Origin.
 
 A symbol centred on the frame is drawn whole (``figure_edge_symbols``); a symbol centred outside
 the frame must not be drawn half: matplotlib clips it to a sliver in the corner, and a text symbol
