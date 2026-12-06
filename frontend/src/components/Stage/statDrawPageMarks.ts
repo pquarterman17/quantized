@@ -7,7 +7,7 @@ import { legendCtxFont, legendRowPitch } from "./statLegendFont";
 import { entryWidthPx, outsideRowsPx, type LegendPlace } from "./statLegendFit";
 import { labelWidth } from "./statLabelMetrics";
 import { bracketsOf, legendDomain, legendPlace, OUTSIDE_ROW, starsOf } from "./statPageMarks";
-import { STAR_GAP_PT, STAR_SIZE_EM, starPlace } from "./statStarPlace";
+import { CAP_HALF_SLOT, STAR_CHAR_EM, STAR_GAP_PT, STAR_SIZE_EM, starNudge, starPlace, type StarArm } from "./statStarPlace";
 import type { Rect, StatDrawData } from "./statRender";
 
 type Kind = Extract<StatDrawData, { mode: "box" | "violin" | "strip" }>;
@@ -74,10 +74,16 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
     for (const s of stars) {
       if (s.y < domain[0] || s.y > domain[1]) continue;
       // clear of the bar of the bracket it stands in, and inside the frame (`statStarPlace`; lengths in px, y up)
-      const bars = shown.filter((b) => s.x >= Math.min(b.x1, b.x2) && s.x <= Math.max(b.x1, b.x2)).map((b) => -vy(b.bar));
-      const at = starPlace(s.anchor === "tc" ? "tc" : "bc", -vy(s.y), bars, STAR_SIZE_EM * 13, (STAR_GAP_PT * 4) / 3, -(rect.y + rect.h), -rect.y);
+      const within = shown.filter((b) => s.x >= Math.min(b.x1, b.x2) && s.x <= Math.max(b.x1, b.x2));
+      const bars = within.map((b) => -vy(b.bar));
+      const gap = (STAR_GAP_PT * 4) / 3;
+      const at = starPlace(s.anchor === "tc" ? "tc" : "bc", -vy(s.y), bars, STAR_SIZE_EM * 13, gap, -(rect.y + rect.h), -rect.y);
+      // a star that hangs inside its bracket keeps clear of the whisker caps under the arms (`starNudge`; the export's twin is `figure_star_place`)
+      const px = (x: number) => rect.x + starFraction(x, pm.slots) * rect.w;
+      const arms: StarArm[] = within.flatMap((b) => [{ x: px(b.x1), y: -vy(b.y1), bar: -vy(b.bar) }, { x: px(b.x2), y: -vy(b.y2), bar: -vy(b.bar) }]);
+      const cx = starNudge(px(s.x), at.anchor, at.y, STAR_SIZE_EM * 13, s.text.length * STAR_CHAR_EM * 13, arms, CAP_HALF_SLOT * (rect.w / pm.slots), gap);
       ctx.textBaseline = at.anchor === "tc" ? "top" : "bottom";
-      ctx.fillText(s.text, rect.x + starFraction(s.x, pm.slots) * rect.w, -at.y);
+      ctx.fillText(s.text, cx, -at.y);
     }
   }
   if (pm.slots > 0) {

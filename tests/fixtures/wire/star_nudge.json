@@ -1,0 +1,178 @@
+{
+ "note": "A page star that hangs inside its bracket keeps its box clear of the whisker caps under the arms (starNudge / star_nudge): the box (width across, size tall; bc stands on y, tc hangs from it) is moved toward the inside of the bracket only as far as it must, midway between the two arms when there is no room. Arms are their free end and the level of their bar; lengths in one unit, x right, y up.",
+ "cases": [
+  {
+   "name": "a star hanging inside its bracket clears the left cap",
+   "cx": 5,
+   "anchor": "tc",
+   "y": 97,
+   "size": 10,
+   "width": 18,
+   "arms": [
+    {
+     "x": 0,
+     "y": 90,
+     "bar": 100
+    },
+    {
+     "x": 60,
+     "y": 90,
+     "bar": 100
+    }
+   ],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 17.0
+  },
+  {
+   "name": "a star hanging inside its bracket clears the right cap",
+   "cx": 55,
+   "anchor": "tc",
+   "y": 97,
+   "size": 10,
+   "width": 18,
+   "arms": [
+    {
+     "x": 0,
+     "y": 90,
+     "bar": 100
+    },
+    {
+     "x": 60,
+     "y": 90,
+     "bar": 100
+    }
+   ],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 43.0
+  },
+  {
+   "name": "a star between the caps stays",
+   "cx": 30,
+   "anchor": "tc",
+   "y": 97,
+   "size": 10,
+   "width": 18,
+   "arms": [
+    {
+     "x": 0,
+     "y": 90,
+     "bar": 100
+    },
+    {
+     "x": 60,
+     "y": 90,
+     "bar": 100
+    }
+   ],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 30
+  },
+  {
+   "name": "a star standing over the bar never meets a cap",
+   "cx": 2,
+   "anchor": "bc",
+   "y": 103,
+   "size": 10,
+   "width": 18,
+   "arms": [
+    {
+     "x": 0,
+     "y": 90,
+     "bar": 100
+    },
+    {
+     "x": 60,
+     "y": 90,
+     "bar": 100
+    }
+   ],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 2
+  },
+  {
+   "name": "arms that end far below the star's box are not met",
+   "cx": 5,
+   "anchor": "tc",
+   "y": 97,
+   "size": 10,
+   "width": 18,
+   "arms": [
+    {
+     "x": 0,
+     "y": 50,
+     "bar": 100
+    },
+    {
+     "x": 60,
+     "y": 50,
+     "bar": 100
+    }
+   ],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 5
+  },
+  {
+   "name": "a bracket too narrow for the star puts it midway between the arms",
+   "cx": 5,
+   "anchor": "tc",
+   "y": 97,
+   "size": 10,
+   "width": 18,
+   "arms": [
+    {
+     "x": 0,
+     "y": 90,
+     "bar": 100
+    },
+    {
+     "x": 20,
+     "y": 90,
+     "bar": 100
+    }
+   ],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 10.0
+  },
+  {
+   "name": "a bracket that opens upward: a standing star clears the caps over the arms",
+   "cx": 5,
+   "anchor": "bc",
+   "y": 101,
+   "size": 10,
+   "width": 18,
+   "arms": [
+    {
+     "x": 0,
+     "y": 110,
+     "bar": 100
+    },
+    {
+     "x": 60,
+     "y": 110,
+     "bar": 100
+    }
+   ],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 17.0
+  },
+  {
+   "name": "no arms: nothing moves",
+   "cx": 5,
+   "anchor": "tc",
+   "y": 97,
+   "size": 10,
+   "width": 18,
+   "arms": [],
+   "cap_half": 5,
+   "gap": 3,
+   "expect": 5
+  }
+ ]
+}
