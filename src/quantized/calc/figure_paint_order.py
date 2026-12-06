@@ -18,16 +18,17 @@ over a line the same. The rule here, per axes:
   already painted in the order they were added: the PNG is byte-identical). Any mix, and any area
   (its fill is under its own line today, the screen paints the fill before it), is ordered.
 
-Each axes is ordered on its own: a twin (Y2, Y3 and further) is painted whole over the axes it
-shares X with, which is the one thing here that cannot follow the screen when the curves of two
-axes are interleaved (said in the PR). Pure layer: matplotlib objects only through duck typing.
+Each axes is ordered on its own here; when the curves of the Y axes interleave,
+``figure_interleave`` re-ranks them across the axes by display position.
+
+Pure layer: matplotlib objects only through duck typing.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-__all__ = ["BAND_TOP", "CurveOrder", "curve_step", "curve_zorder"]
+__all__ = ["BAND_TOP", "TOP", "CurveOrder", "body_zorder", "curve_step", "curve_zorder"]
 
 #: The curves live in [2, BAND_TOP); error bars, rugs and glyph texts stand just above them.
 BAND_TOP = 2.45
@@ -46,6 +47,17 @@ def curve_zorder(k: int, n: int) -> float:
     return 2.0 + k * curve_step(n)
 
 
+def body_zorder(z: float, line: float, step: float) -> float:
+    """Where an artist of one curve goes, given the zorder it was drawn at: its fill or bars a bit
+    under the curve's line, its line (and symbols at 2) on it, glyph texts and the like over every
+    curve, as on screen; anything at 3 or more stays."""
+    if z < 2.0:
+        return line - _FILL_SHARE * step
+    if z == 2.0:
+        return line
+    return TOP if z < 3.0 else z
+
+
 class CurveOrder:
     """Collects the artists each curve of one axes adds and, once, puts them in the screen's order.
 
@@ -57,8 +69,12 @@ class CurveOrder:
     def __init__(self, ax: Any) -> None:
         self._real = getattr(ax, "real", ax)  # a turned plot keeps its artists in the real axes
         self._seen: set[int] = set()
+        self._after: set[int] = set()
         self._open = False
         self.groups: list[list[Any]] = []
+        self.first_z: dict[int, float] = {}  # each curve artist's zorder as it was drawn
+        self.tail: list[Any] = []  # what came after the last curve (error bars, bands, boxes)
+        self._real._qz_curve_order = self  # the Y1/Y2 interleave (figure_interleave) reads it
 
     def _children(self) -> list[Any]:
         return list(self._real.get_children())
@@ -71,7 +87,11 @@ class CurveOrder:
 
     def close(self) -> None:
         if self._open:
-            self.groups.append([a for a in self._children() if id(a) not in self._seen])
+            kids = self._children()
+            group = [a for a in kids if id(a) not in self._seen]
+            self.groups.append(group)
+            self.first_z.update({id(a): float(a.get_zorder()) for a in group})
+            self._after = {id(a) for a in kids}
             self._open = False
 
     def _mixed(self) -> bool:
@@ -88,6 +108,9 @@ class CurveOrder:
     def apply(self) -> bool:
         """Order the curves; ``False`` (nothing touched) for a figure that needs none."""
         self.close()
+        if self.groups:
+            self.tail = [a for a in self._children() if id(a) not in self._after]
+            self.first_z.update({id(a): float(a.get_zorder()) for a in self.tail})
         n = len(self.groups)
         if n < 2 or not self._mixed():
             return False
@@ -95,13 +118,7 @@ class CurveOrder:
         for k, group in enumerate(self.groups):
             line = curve_zorder(k, n)
             for art in group:
-                z = float(art.get_zorder())
-                if z < 2.0:
-                    art.set_zorder(line - _FILL_SHARE * step)  # its fill or bars: under its line
-                elif z == 2.0:
-                    art.set_zorder(line)
-                elif z < 3.0:
-                    art.set_zorder(TOP)  # glyph texts and the like: over every curve, as on screen
+                art.set_zorder(body_zorder(float(art.get_zorder()), line, step))
         self._lift_over_curves()
         return True
 

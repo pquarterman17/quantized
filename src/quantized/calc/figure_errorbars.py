@@ -147,7 +147,7 @@ def _draw_boxes(ax: Any, rects: Sequence[tuple[float, ...]], color: Any, linewid
     polys = [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)] for x0, y0, x1, y1 in rects]
     ax.add_collection(PolyCollection(
         polys, facecolors=[to_rgba(color, _BAND_ALPHA)], edgecolors=[to_rgba(color, 1.0)],
-        linewidths=linewidth, zorder=1, gid="error-boxes",
+        linewidths=linewidth, zorder=_BAND_Z, gid="error-boxes",
     ))
 
 

@@ -1,0 +1,11 @@
+{
+ "_doc": "The least room between an axis' tick numbers and its title, screen (lib/panelBandScale.scaledAxis, px) and export (calc/figure_title_gap, points = px x 0.75): max(min_px, em * title size).",
+ "min_px": 3,
+ "em": 0.25,
+ "pt_per_px": 0.75,
+ "cases": [
+  {"title_px": 8, "gap_px": 3},
+  {"title_px": 14, "gap_px": 3.5},
+  {"title_px": 24, "gap_px": 6}
+ ]
+}

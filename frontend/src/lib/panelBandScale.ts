@@ -254,6 +254,10 @@ export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTic
 /** `text` cut to `chars` characters, the last being an ellipsis (what `clipAxisTitle` writes). */
 export const ellipsize = (text: string, chars: number): string => (text.length <= chars ? text : `${text.slice(0, Math.max(0, chars - 1))}…`);
 
+/** The least room between an axis' tick numbers and its title, px: 3, or a quarter of the title's size (`tests/fixtures/wire/title_gap.json`;
+ *  the export's half is `calc/figure_title_gap.py`). */
+export const titleClear = (titlePx: number): number => Math.max(3, titlePx * 0.25);
+
 /** One axis scaled by `s`, with what the plan drops from it and the longest title it may keep. */
 export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: number; labelSize?: number; font?: unknown; labelFont?: unknown; ticks?: { size?: number }; label?: string; values?: unknown }>(
   axis: A,
@@ -276,8 +280,8 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const labelFont = scaleFont(axis.labelFont, s);
   if (labelFont) out.labelFont = labelFont;
   if (axis.ticks) out.ticks = { ...axis.ticks, size: Math.round((axis.ticks.size ?? UPLOT_TICK) * s) };
-  // a bottom or top band keeps the room its own tick numbers take (tick, gap, text height) and 3 px clear of the title under them: the band shrinks by a ratio, the text by another
-  if (horizontal && out.size !== undefined && !(drop & DROP_TICKS)) out.size = Math.max(out.size as number, Math.ceil((out.ticks?.size ?? UPLOT_TICK) + (out.gap ?? 0) + (px(out.font) ?? 12) + 3));
+  // a bottom or top band keeps the room its own tick numbers take (tick, gap, text height) and `titleClear` px of the title under them: the band shrinks by a ratio, the text by another
+  if (horizontal && out.size !== undefined && !(drop & DROP_TICKS)) out.size = Math.max(out.size as number, Math.ceil((out.ticks?.size ?? UPLOT_TICK) + (out.gap ?? 0) + (px(out.font) ?? 12) + titleClear(px(out.labelFont) ?? 14)));
   if (drop & DROP_TICKS) (out as { values?: unknown }).values = (_u: unknown, splits: unknown[]) => splits.map(() => "");
   if (drop & DROP_TITLE) out.label = undefined;
   else if (chars !== null && typeof axis.label === "string" && axis.label) out.label = ellipsize(axis.label, chars);

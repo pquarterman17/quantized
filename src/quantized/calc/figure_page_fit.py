@@ -24,6 +24,7 @@ from typing import Any
 from matplotlib.transforms import Bbox
 
 from quantized.calc.figure_page_bands import ellipsize
+from quantized.calc.figure_title_gap import min_labelpad_pt
 
 __all__ = ["MIN_SCALE", "fit_legends", "fit_page", "fit_titles"]
 
@@ -98,13 +99,19 @@ def _tuck(
     need = max(behind, default=box.min[out]) - box.min[out]
     if need <= 0:
         return
-    pad = float(axis.labelpad)
-    axis.labelpad = max(0.0, pad - need * 72.0 / axis.figure.dpi)
-    left = need - pad * axis.figure.dpi / 72.0
+    pad, size = float(axis.labelpad), float(axis.label.get_fontsize())
+    px_pt = axis.figure.dpi / 72.0
+    # the gap from the tick numbers keeps a floor of the title's own size: the title shrinks instead
+    axis.labelpad = max(min_labelpad_pt(axis), pad - need / px_pt)
+    left = need - (pad - float(axis.labelpad)) * px_pt
     thick = box.max[out] - box.min[out]
     if left > 0 and thick > 0:  # at its tick labels and still over: smaller, never cut
-        size = float(axis.label.get_fontsize())
-        axis.label.set_fontsize(size * max(MIN_SCALE, (thick - left) / thick))
+        scale = max(MIN_SCALE, (thick - left) / thick)
+        for _ in range(2):  # a smaller title needs a smaller gap: it gives some room back
+            axis.label.set_fontsize(size * scale)
+            axis.labelpad = max(min_labelpad_pt(axis), pad - need / px_pt)
+            left = need - (pad - float(axis.labelpad)) * px_pt
+            scale = max(MIN_SCALE, scale * (thick - max(left, 0.0)) / thick if left > 0 else scale)
 
 
 def fit_titles(fig: Any, axes: Sequence[Any]) -> None:
