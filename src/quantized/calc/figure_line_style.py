@@ -216,7 +216,12 @@ def _marked(line: Any) -> Callable[[int], bool]:
     """The rows of ``line`` that carry a symbol: its ``markevery`` rows, else every one."""
     if line.get_marker() in _NO_MARKER:
         return lambda _i: False
+    drawn = getattr(line, "_qz_symbol_rows", None)  # the export's frame pass (figure_edge_outside)
+    if drawn is not None:
+        return lambda i: i < len(drawn) and bool(drawn[i])
     every = line.get_markevery()
+    if isinstance(every, np.ndarray) and every.dtype == bool:
+        every = np.flatnonzero(every)  # a mask of rows, not row numbers
     if isinstance(every, (list, np.ndarray)):
         rows = {int(i) for i in every}
         return lambda i: i in rows
