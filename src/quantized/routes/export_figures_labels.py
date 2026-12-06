@@ -133,13 +133,16 @@ def apply_offset_disclosure_to_renames(
     ]
 
 
-def y_title_series(series: Sequence[PlotSeries], kind: XAxisKind) -> list[PlotSeries]:
-    """The left-axis curves as the Y title reads them: on a date or clock Y their raw "s" is no
-    unit of its ticks (as on X, ``x_title_unit``). The legend keeps its own names."""
-    hide = kind.is_datetime or kind.is_clock
-    return [
-        replace(s, unit="") if hide and s.axis == 0 and s.unit == "s" else s for s in series
-    ]
+def y_title_series(series: Sequence[PlotSeries], kinds: Sequence[XAxisKind]) -> list[PlotSeries]:
+    """The curves as their Y titles read them: on a date or clock axis (``kinds[s.axis]``: the left
+    Y, Y2, then each Y3+) the raw "s" is no unit of its ticks (as on X, ``x_title_unit``; on screen
+    ``lib/dateAxisUnit.ts``). The legend keeps its own names."""
+
+    def hide(s: PlotSeries) -> bool:
+        k = kinds[s.axis] if 0 <= s.axis < len(kinds) else None
+        return bool(k and (k.is_datetime or k.is_clock) and s.unit == "s")
+
+    return [replace(s, unit="") if hide(s) else s for s in series]
 
 
 def derived_axis_label(explicit: str | None, label: str, unit: str) -> str:

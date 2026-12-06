@@ -53,7 +53,7 @@ _PATTERN_WIDTH_OFF = 198
 _TRANSPARENCY_OFF = 286  # byte: the fill's transparency, 0..255 for 0..100 % (F-659)
 _PATTERN_COLOR_OFF = 202
 _CLUSTER_OFF = 282  # u16: (100 - Gap) * 50, the cluster's share of its slot (F-795)
-_OVERLAP_OFF = 278  # i16: -500 * Overlap (F-795); about 0 for an overlap of 0
+_OVERLAP_OFF = 278  # i32: -500 * Overlap (F-789; 100 is -50000, past an i16); a stray 20 at 0
 _OVERLAP_UNIT = 500
 _CLUSTER_MIN, _CLUSTER_MAX = 500, 5000  # 10 to 100 percent of the slot
 _PATTERN_OFF = 206
@@ -137,7 +137,7 @@ def bar_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float |
         # ``/Global/PatternTransparency`` is round(byte * 100 / 255): 246 of 246 plots (F-659)
         out["barAlpha"] = round(1.0 - round(record[_TRANSPARENCY_OFF] * 100 / 255) / 100, 2)
     cluster = struct.unpack_from("<H", record, _CLUSTER_OFF)[0]
-    overlap = struct.unpack_from("<h", record, _OVERLAP_OFF)[0]
+    overlap = struct.unpack_from("<i", record, _OVERLAP_OFF)[0]
     if _CLUSTER_MIN <= cluster <= _CLUSTER_MAX and abs(overlap) < _OVERLAP_UNIT:
         out["barCluster"] = cluster / 50.0
     if record[_PATTERN_OFF] and pattern_name(record[_PATTERN_OFF]):

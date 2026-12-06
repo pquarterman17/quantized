@@ -116,7 +116,7 @@ export function applyAxisExtras(
     const src = ctx && idx < 2 ? ctx.payload.labelSrc : undefined;
     const fmt = src && fmts[idx]?.labelFrom ? labelFmt(fmts[idx]!, src, idx) : fmts[idx]; // P29: ticks from a label column
     const tp = ctx ? axisTimeOf(ctx.payload, axis.scale, idx === 0) : [];
-    if (idx === 1 && fmt?.mode === "clock") { const c = clockXAxis(fmt, scales[1] ?? "linear", ctx?.steps[1], 12, true); if (c) { axis.values = c.values; if (c.splits) axis.splits = c.splits; } } // a time-of-day Y
+    if (idx >= 1 && fmt?.mode === "clock") { const c = clockXAxis(fmt, scales[idx] ?? "linear", ctx?.steps[idx], 12, true); if (c) { axis.values = c.values; if (c.splits) axis.splits = c.splits; } } // a time-of-day Y1, Y2 or Y3+
     if (tp[1] && fmt && /^(date|time|datetime|clock)$/.test(fmt.mode)) axis.values = timePatternValues(tp[0] === "clock" ? "time" : "date", String(tp[1])); // the column's own pattern
     if (!fmt || !hasAxisExtras(fmt)) return;
     const own = lookFormat(fmt, idx, ctx);

@@ -5,6 +5,8 @@
 import { axisFmtParam, type AxisFormat, type AxisScale } from "./types";
 import { resolveExtraYAxes, type ExtraYAxis, type ResolvedExtraY } from "./multiY";
 import { axisTimeSpec, type XTimeWire } from "./figureXTime";
+import { bareSecondsUnit } from "./dateAxisUnit";
+import { yAxisTime } from "./plotXTime";
 import { sharedAxisTitle } from "./sharedAxisTitle";
 import type { Dataset } from "./types";
 import { withUnit } from "./unitDisplay";
@@ -29,10 +31,12 @@ export function extraAxisTitle(
   a: ResolvedExtraY,
   data: { labels: readonly string[]; units: readonly string[] },
   renames: Readonly<Record<number, string>>,
+  dated?: boolean,
 ): string | undefined {
   if (a.label !== null) return a.label;
-  if (a.keys.length === 1) return renames[a.keys[0]] ?? withUnit(data.labels[a.keys[0]], data.units[a.keys[0]] ?? "");
-  return sharedAxisTitle(a.keys.map((k) => ({ label: data.labels[k], unit: data.units[k] ?? "" })));
+  const one = (k: number) => bareSecondsUnit(dated, { label: data.labels[k], unit: data.units[k] ?? "" }); // a date axis: no "s"
+  if (a.keys.length === 1) return renames[a.keys[0]] ?? withUnit(one(a.keys[0]).label, one(a.keys[0]).unit);
+  return sharedAxisTitle(a.keys.map(one));
 }
 
 export interface ExportMultiY {
@@ -55,7 +59,7 @@ export function exportExtraYAxes(
 ): ExportMultiY {
   const axes = blocked ? [] : resolveExtraYAxes(plotted, view, { scale: view.yScale, fmt: view.yFmt }).axes;
   const wire = axes.map((a): ExtraYAxisWire => {
-    const label = extraAxisTitle(a, data, view.seriesLabels);
+    const label = extraAxisTitle(a, data, view.seriesLabels, !!(live && yAxisTime(live.data, a.keys, live.columnProps)));
     const fmt = axisFmtParam(a.fmt);
     const time = axisTimeSpec(live, a.keys);
     return {

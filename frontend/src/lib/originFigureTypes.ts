@@ -252,6 +252,13 @@ export interface OriginFigure {
   }[];
   /** Drawn objects left out, by reason (`outside`, `head_outside`, `curve`, ...): never drawn, never guessed. */
   drawn_shapes_refused?: Record<string, number>;
+  /** Origin's scale type of an axis that is neither linear nor log10 and that the app draws (`opju_scale_wire.py`, F-831); the axis opens on the matching scale (`lib/originScaleType.ts`). */
+  x_scale_type?: OriginScaleType;
+  y_scale_type?: OriginScaleType;
+  /** Axes whose type the app cannot draw (`"y offset_reciprocal"`): drawn linear / log as before, listed as an omission. */
+  axis_scale_not_drawn?: string[];
+  /** Objects placed by a fraction of the axis (marks, shapes, legend) left out because the axis is not linear / log10 (count). */
+  scale_marks_not_drawn?: number;
   /** Conservative decoder coverage assessment. `exact` is reserved for a
    *  future saved-preview/oracle comparison gate; current imports normally
    *  report `best_effort` with explicit omissions. */
@@ -264,3 +271,6 @@ export interface OriginFigure {
   /** `.opju` only, present only when non-empty: see `OriginCurveSheetOmission`. */
   curve_sheet_omitted?: OriginCurveSheetOmission[];
 }
+
+/** The scale types the importer sends (`opju_scale_type.SCALE_NAMES`, those `opju_scale_wire.DRAWN` lists). */
+export type OriginScaleType = "probability" | "probit" | "reciprocal" | "logit" | "ln" | "log2";

@@ -1,6 +1,7 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import { bareSecondsUnit } from "./dateAxisUnit";
 import type { ShapePluginArgs } from "./uplotShapePlugins";
 import { thinnedStep } from "./thinFixedStep";
 import type { ErrorSpan } from "./errorbars";
@@ -28,7 +29,7 @@ import type { GadgetMode } from "./quickfit";
 import type { RegionStats } from "./regionStats";
 import { richLabelAst, type RichNode } from "./richtext";
 import { BLANK_TITLE, clipAxisTitle, drawnOnAxis, isBlankTitle, sharedAxisTitle } from "./sharedAxisTitle";
-import { logGridSplits, logMajorTickFilter, spansDecade } from "./logTicks";
+import { logGridSplits, logMajorTickFilter, scaleFilter, spansDecade } from "./logTicks";
 import { autoFactorTopPad, autoLogTickValues, autoMultiplierAllowed, autoPlainValues, drawAutoFactors, autoTickValues, autoUnpadded, splitsIncrement, stripNegZero, type TickValues } from "./autoTickValues";
 export { logMajorTickFilter };
 import { decimalsForIncrement, pow10 } from "./ticks";
@@ -708,8 +709,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     if (which === 1 && args.y2AxisLabel?.trim()) return args.y2AxisLabel.trim();
     if (which === 0 && payload.yTitle) return payload.yTitle; // an all-histogram plot: the bar height
     const idxs = drawnOnAxis(payload.series, args.hidden, which);
-    // a date or clock Y: the raw "s" is no unit of its ticks, as on X
-    const bare = (i: number) => (!which && payload.yIsDate && payload.series[i].unit === "s" ? { ...payload.series[i], unit: "" } : payload.series[i]);
+    // a date or clock Y1, Y2 or Y3+: the raw "s" is no unit of its ticks, as on X
+    const bare = (i: number) => bareSecondsUnit(which ? payload.yTimes?.[which + 1]?.is : payload.yIsDate, payload.series[i]);
     return idxs.length === 1 ? (args.seriesLabels?.[idxs[0]] ?? withUnit(bare(idxs[0]).label, bare(idxs[0]).unit)) : sharedAxisTitle(idxs.map(bare));
   };
   const hasY2 = payload.series.some((s) => (s.axis ?? 0) === 1);
@@ -1025,7 +1026,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), // a hidden title gives its band to the plot (null keeps the panels' blank band)
       ...(xValues ? { values: hasY2 && !xCat ? turnEndIn(xValues) : xValues } : {}),
       ...(xSplits ? { splits: xSplits } : {}),
-      ...(xScale === "log" ? { filter: logMajorTickFilter } : {}),
+      ...scaleFilter(xScale),
       ...(xCat && "px" in xCat ? { font: `${xCat.px}px ${monoFamily}` } : {}),
       ...(xCat ? { space: xCat.space } : xScale === "linear" ? { space: xTickSpace(tickPx, !scales.x.time) } : {}),
     },
@@ -1035,7 +1036,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       label: yDrawn ? "" : clipAxisTitle(yLabelText),
       ...(yValues ? { values: yValues } : {}),
       ...(ySplits ? { splits: ySplits } : {}),
-      ...(yScale === "log" ? { filter: logMajorTickFilter } : {}),
+      ...scaleFilter(yScale),
       ...(yCat ? { space: yCat.space } : ySpace(yScale, yDate)),
     },
   ];
@@ -1057,7 +1058,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       grid: { show: false },
       ...(y2Values ? { values: y2Values } : {}),
       ...(y2Splits ? { splits: y2Splits } : {}),
-      ...(y2ScaleEff === "log" ? { filter: logMajorTickFilter } : {}),
+      ...scaleFilter(y2ScaleEff),
       ...ySpace(y2ScaleEff, y2Date),
     });
   }

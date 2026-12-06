@@ -35,6 +35,7 @@ export function createViewAppliersRun(set: SliceSet, get: SliceGet): ViewApplier
         col,
         sameActive ? get().xKey : null,
         sameActive ? get().yKeys : null,
+        ds.columnProps,
       );
       if (panels.length === 0) {
         toast("that column has no finite levels to facet on", "danger");
