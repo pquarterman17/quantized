@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 from matplotlib.transforms import Bbox
 
-__all__ = ["marker_hits", "tick_hits"]
+__all__ = ["marker_hits", "tick_hits", "ticks_under"]
 
 _NONE = (None, "None", "none", "", " ", "nothing")
 # the tick markers of matplotlib: TICKLEFT, TICKRIGHT, TICKUP, TICKDOWN -> the way the tick points
@@ -113,3 +113,25 @@ def tick_hits(fig: Any, bb: Any) -> int:
                     if view.padded(ext.width + ext.height).overlaps(ext) and box.overlaps(ext):
                         n += 1
     return n
+
+
+def ticks_under(fig: Any, bb: Any, rend: Any) -> list[Any]:
+    """The tick marks and tick labels (artists) that cross the box ``bb``: what a paper halo or face
+    over that box must not hide, so the caller draws them again over it. ``rend``: the renderer
+    that is drawing."""
+    box = Bbox.from_extents(bb.x0, bb.y0, bb.x1, bb.y1)
+    out: list[Any] = []
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        view = ax.get_window_extent(rend).expanded(1.0, 1.0).padded(1.5)
+        for axis in (ax.xaxis, ax.yaxis):
+            for minor in (False, True):
+                for ln in axis.get_ticklines(minor=minor):
+                    t = _tick_box(ln, fig.dpi)
+                    if t is not None and view.overlaps(t) and box.overlaps(t):
+                        out.append(ln)
+            for lab in axis.get_ticklabels():
+                if lab.get_visible() and lab.get_text().strip() and box.overlaps(lab.get_window_extent(rend)):
+                    out.append(lab)
+    return out

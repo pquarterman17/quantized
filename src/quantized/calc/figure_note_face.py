@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from quantized.calc.figure_ink_hits import marker_hits, tick_hits
+from quantized.calc.figure_ink_hits import marker_hits, tick_hits, ticks_under
 from quantized.calc.figure_legend_fit import _paper, curve_hits
 from quantized.calc.figure_text_halo import add_halo
 
@@ -33,7 +33,10 @@ def _op(ai: int, ti: int, paper: Any) -> Callable[[Any], None]:
         def targets(_renderer: Any) -> list[Any]:
             return [note]
 
-        add_halo(ax, targets, paper, HALO_PT, note.get_zorder())
+        def keep(renderer: Any) -> list[Any]:
+            return ticks_under(fig, note.get_window_extent(renderer).padded(HALO_PT * fig.dpi / 72.0), renderer)
+
+        add_halo(ax, targets, paper, HALO_PT, note.get_zorder(), keep=keep)
 
     return op
 

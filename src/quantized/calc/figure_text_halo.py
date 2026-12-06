@@ -40,9 +40,10 @@ def _halo_class() -> type:
             paper: Any,
             width_pt: float,
             axis: Any = None,
+            keep: Callable[[Any], list[Any]] | None = None,
         ) -> None:
             super().__init__()
-            self._targets, self._paper, self._axis = targets, paper, axis
+            self._targets, self._paper, self._axis, self._keep = targets, paper, axis, keep
             self._effect = _stroke(paper, width_pt)
             self.set_in_layout(False)  # it adds no extent of its own
             self.set_clip_on(False)
@@ -64,6 +65,9 @@ def _halo_class() -> type:
                 finally:
                     t.set_color(colour)
                     t.set_path_effects(effects)
+            if self._keep is not None:
+                for artist in self._keep(renderer):  # what the halo must not cover: drawn again over it
+                    artist.draw(renderer)
 
     return _Halo
 
@@ -75,11 +79,13 @@ def add_halo(
     width_pt: float,
     zorder: float,
     axis: Any = None,
+    keep: Callable[[Any], list[Any]] | None = None,
 ) -> None:
     """Add a halo artist to ``ax`` drawing every text ``targets(renderer)`` returns just before
     the texts themselves (``zorder`` is the texts' own). ``axis``: the axis whose tick labels they
-    are, laid out first."""
-    halo = _halo_class()(targets, paper, width_pt, axis)
+    are, laid out first. ``keep(renderer)``: artists (tick marks and numbers) the halo must not
+    hide, drawn again over it."""
+    halo = _halo_class()(targets, paper, width_pt, axis, keep)
     halo.set_zorder(zorder - _BELOW)
     ax.add_artist(halo)
     halo.set_clip_path(None)

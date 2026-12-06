@@ -67,6 +67,20 @@ def test_a_tick_mark_across_the_note_gives_it_the_halo() -> None:
     assert not [a for a in ax2.get_children() if type(a).__name__ == "_Halo"]
 
 
+def test_a_tick_stays_seen_over_the_halo() -> None:
+    note = {"x": 0.05, "y": 0.55, "text": "TTTTTTTTTTTT", "corner": True, "size": 14}
+    fig, ax = _fig(note, symbols=False, tick_in=60.0)  # a long inward tick the glyphs cross
+    ops = face_notes(fig)
+    assert len(ops) == 1
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=100)
+    img = np.asarray(Image.open(io.BytesIO(buf.getvalue())).convert("L"), dtype=float)
+    tick_y = int(round(fig.bbox.height - ax.transData.transform((0, 0.5))[1]))
+    x0 = int(round(ax.transData.transform((0, 0))[0]))
+    row = img[tick_y, x0 + 2 : x0 + 55]  # along the tick's length: the halo may not have painted it paper-white
+    assert row.min() < 128 and (row < 160).mean() > 0.9
+
+
 def test_a_note_with_a_frame_of_its_own_keeps_it() -> None:
     fig, ax = _fig({**NOTE, "frame": {"pad": 3}}, symbols=True)
     assert face_notes(fig) == []

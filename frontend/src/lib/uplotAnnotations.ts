@@ -15,7 +15,7 @@ import {
 import { CLICK_PX } from "./pointGesture";
 import { readNoteLook } from "./objectLookRead";
 import { drawNoteBody, withNoteTurn } from "./annotationNoteDraw";
-import { noteHalo } from "./noteFace";
+import { noteHalo, ticksIn } from "./noteFace";
 
 import type { Annotation } from "./types";
 import {
@@ -365,7 +365,8 @@ export function annotationPlugin(
             ctx.fill();
           }
           const halo = a0.id.startsWith("figann-") && a.text && !a.frame && !layout.rot ? noteHalo(u, annotationBox(layout), opts?.paperColor) : undefined; // an imported note that data or a tick crosses
-          drawNoteBody(ctx, a, layout, { font, ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned, halo });
+          const keep = (halo || a.frame) && !layout.rot ? ticksIn(u, annotationBox(layout)) : undefined; // ticks a halo or a face must leave visible
+          drawNoteBody(ctx, a, layout, { font, ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned, halo, keep });
           // Selection outline + resize handle (pointer mode only).
           if (opts?.interactive && opts.selectedId === a0.id) {
             const selColor = opts.selectColor ?? color;

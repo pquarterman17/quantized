@@ -14,7 +14,8 @@ import {
   type AnnotationLayout,
 } from "./annotationGeometry";
 import { readNoteLook } from "./objectLookRead";
-import { NOTE_HALO_PX } from "./noteFace";
+import { haloContext, NOTE_HALO_PX, withoutBoxes } from "./noteFace";
+import type { Box } from "./noteKeepInFrame";
 import { notePivot } from "./noteRotate";
 import { DESCENT_EM, drawRich } from "./richtextCanvas";
 import type { Annotation } from "./types";
@@ -33,6 +34,7 @@ export function drawNoteFrame(
   a: Pick<Annotation, "frame" | "look">,
   inkColor: string,
   paperColor: string,
+  keep?: readonly Box[],
 ): void {
   const frame = a.frame;
   if (!frame) return;
@@ -46,7 +48,7 @@ export function drawNoteFrame(
   ctx.lineWidth = line;
   if (fill !== "none" && !/^#[0-9a-f]{6}00$/i.test(fill)) { // none or a clear colour: no background
     ctx.fillStyle = fill;
-    ctx.fillRect(x, y, w, h);
+    withoutBoxes(ctx, keep, () => ctx.fillRect(x, y, w, h)); // a face leaves the ticks that cross it visible
   }
   if (line > 0) {
     ctx.strokeRect(x, y, w, h);
@@ -71,11 +73,11 @@ export function drawNoteBody(
   ctx: CanvasRenderingContext2D,
   a: Annotation,
   layout: AnnotationLayout,
-  o: { font: string; ink: string; frameInk: string; paper: string; turn?: boolean; halo?: string },
+  o: { font: string; ink: string; frameInk: string; paper: string; turn?: boolean; halo?: string; keep?: readonly Box[] },
 ): void {
   const look = readNoteLook(a.look);
   withNoteTurn(ctx, layout, a.corner, () => {
-    if (a.text && a.frame) drawNoteFrame(ctx, annotationBox(layout), a, o.frameInk, o.paper);
+    if (a.text && a.frame) drawNoteFrame(ctx, annotationBox(layout), a, o.frameInk, o.paper, layout.rot ? undefined : o.keep);
     if (!a.text) return;
     const turned = !!layout.rot && o.turn !== false;
     const { tx, ty, align } = layout;
@@ -90,6 +92,11 @@ export function drawNoteBody(
         const richFont = annotationRichFont(o.font, layout.size ?? a.size, look);
         const drawX = turned ? left : align === "right" ? tx - row.width : tx;
         ctx.save();
+        if (o.halo) { // the halo of a crossed imported note, as a plain note has it
+          ctx.save();
+          withoutBoxes(ctx, o.keep, () => drawRich(haloContext(ctx, o.halo!, NOTE_HALO_PX * (devicePixelRatio || 1)), row.rich!, drawX, lineY - DESCENT_EM * richFont.px, richFont, o.ink));
+          ctx.restore();
+        }
         drawRich(ctx, row.rich, drawX, lineY - DESCENT_EM * richFont.px, richFont, o.ink);
         ctx.restore();
       } else {
@@ -101,7 +108,7 @@ export function drawNoteBody(
           ctx.strokeStyle = o.halo;
           ctx.lineWidth = NOTE_HALO_PX * (devicePixelRatio || 1);
           ctx.lineJoin = "round";
-          ctx.strokeText(row.text, turned ? left : tx, lineY);
+          withoutBoxes(ctx, o.keep, () => ctx.strokeText(row.text, turned ? left : tx, lineY)); // never over a tick
           ctx.restore();
         }
         ctx.fillText(row.text, turned ? left : tx, lineY);
