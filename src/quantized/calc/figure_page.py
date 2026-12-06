@@ -309,6 +309,7 @@ def render_figure_page(
     build = partial(
         _build_page_figure,
         ordered,
+        layer_rank={id(p): k for k, p in enumerate(panels)},  # later layers paint above
         free_placement=free_placement,
         w=w,
         h=h,
@@ -379,6 +380,7 @@ def _build_page_figure(
     resize_mode: str = "constrained",
     bands: fpb.BandPlan | None = None,
     f: float | None = None,
+    layer_rank: Mapping[int, int] | None = None,
 ) -> Any:
     """Build (but do not save) the composed page figure, in
     ``ordered`` placement order. Split out of ``render_figure_page`` so a
@@ -441,10 +443,20 @@ def _build_page_figure(
             ax = fig.add_axes((x, 1 - y - ph, pw, ph), sharex=sharex, sharey=sharey)
             before = [q.page_rect for q in ordered[:idx] if q.page_rect]
             inset = fpl.rect_inside(p.page_rect, before)
-            if inset:
-                ax.set_zorder(2)  # an inset: above its parent, on an opaque axes face
+            rank = layer_rank or {}
+            mine = rank.get(id(p), 0)
+            below = [  # earlier layers, but never one that is this panel's own inset
+                q.page_rect
+                for q in ordered
+                if q.page_rect
+                and rank.get(id(q), 0) < mine
+                and not fpl.rect_inside(q.page_rect, [p.page_rect])
+            ]
+            over = inset or fpl.rect_overlaps(p.page_rect, below)
+            if over:
+                ax.set_zorder(2)  # an inset or a layer partly over an earlier one: above it, opaque
             draw_panel(fig, ax, p, st, f)
-            if not inset and ax.get_legend() is not None:
+            if not over and ax.get_legend() is not None:
                 # A legend anchored near a frame's edge can run past it, over the next panel, whose
                 # opaque face would hide the overflow (the screen draws every legend on top). An
                 # earlier panel draws above a later one, so its overflow is never under the next.

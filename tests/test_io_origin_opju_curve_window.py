@@ -243,14 +243,19 @@ def test_realdata_area_page_opens_with_origins_window(corpus_dir: Path) -> None:
 
 
 @pytest.mark.realdata
-def test_realdata_text_x_page_stays_omitted_with_its_reason(corpus_dir: Path) -> None:
-    """fig_6_b Graph1 plots Jan..Dec as a text X: a window would draw nothing, so no curve opens."""
+def test_realdata_text_x_page_opens_with_each_curves_own_rows(corpus_dir: Path) -> None:
+    """fig_6_b Graph1 plots Jan..Dec (rows 1-12 of 28) over a text X: no one window can hold it
+    (a text X proves no point), so each curve keeps Origin's own first and last row."""
     f = _page(
         corpus_dir, "envdes_code_CMAQ_FLAML_Germany_2030/4_result_analysis/fig_6_b.opju", "Graph1"
     )
-    assert f["curves"] == []
     assert "row_range" not in f
-    assert {n["reason"] for n in f["curve_sheet_omitted"]} == {RANGED}
+    assert [c["y"] for c in f["curves"]] == list("BCD")
+    oracle = _oracle_rows("fig_6_b", "Graph1")
+    assert len(oracle) == 1, "every plot has the one range Origin reports"
+    ((b, e),) = oracle
+    assert all(c["rows"] == {"from": int(b) - 1, "to": int(e) - 1} for c in f["curves"])
+    assert not [n for n in f.get("curve_sheet_omitted", []) if n["reason"] == RANGED]
 
 
 _SOP_REL = "Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
@@ -280,3 +285,67 @@ def test_realdata_every_layer_of_a_panel_page_has_its_own_window(corpus_dir: Pat
         ((b, e),) = rows
         assert fig["row_range"] == {"from": int(b) - 1, "to": int(e) - 1}
         assert all(c.get("xRows") for c in fig["curves"])
+
+
+# ---- a curve's own rows (``curve_rows``) -----------------------------------------------------
+
+
+def test_a_ranged_plain_curve_keeps_its_own_rows(cols: dict) -> None:
+    cols[("Book1", "B")] = _full(20)
+    cols[("Book1", "C")] = _full(20)
+    got = W.curve_rows(
+        b"",
+        [_curve(y="B"), _curve(y="C")],
+        [_rec(0, 4), _rec(2, 9)],
+        [RANGED, RANGED],
+        frozenset(),
+    )
+    assert got == {0: {"from": 0, "to": 3}, 1: {"from": 2, "to": 8}}
+
+
+def test_the_range_is_cut_at_the_sheet_and_a_curve_with_no_point_in_it_stays_out(
+    cols: dict,
+) -> None:
+    finite = np.zeros(10, dtype=bool)
+    finite[7:] = True
+    cols[("Book1", "B")] = finite
+    cols[("Book1", "C")] = _full(10)
+    got = W.curve_rows(
+        b"",
+        [_curve(y="B"), _curve(y="C")],
+        [_rec(0, 4), _rec(5, 99)],
+        [RANGED, RANGED],
+        frozenset(),
+    )
+    assert got == {1: {"from": 5, "to": 9}}  # B has no value in rows 1-4: omitted, as before
+
+
+@pytest.mark.parametrize(
+    "curve",
+    [
+        {"plotType": "histogram"},
+        {"plotType": "area"},
+        {"xRows": True},
+    ],
+)
+def test_only_a_plain_column_or_bar_curve_keeps_rows(cols: dict, curve: dict[str, object]) -> None:
+    cols[("Book1", "B")] = _full(10)
+    got = W.curve_rows(b"", [_curve(**curve)], [_rec(0, 4)], [RANGED], frozenset())
+    assert got == {}
+
+
+def test_a_filtered_book_a_repeated_column_and_a_kept_curve_get_no_rows(cols: dict) -> None:
+    cols[("Book1", "B")] = _full(10)
+    args = (b"", [_curve()], [_rec(0, 4)])
+    assert W.curve_rows(*args, [RANGED], frozenset({"Book1"})) == {}  # a worksheet filter
+    assert W.curve_rows(*args, [RANGED], frozenset(), frozenset({0})) == {}  # plotted again
+    assert W.curve_rows(*args, [""], frozenset()) == {}  # nothing to keep: it is drawn whole
+    assert W.curve_rows(*args, ["x_not_imported"], frozenset()) == {}
+
+
+def test_keep_curve_rows_clears_the_omission_note(cols: dict) -> None:
+    cols[("Book1", "B")] = _full(10)
+    curves: list[dict[str, str | float]] = [{"book": "Book1", "x": "A", "y": "B"}]
+    notes = [{"reason": RANGED}]
+    W.keep_curve_rows(b"", curves, [_rec(1, 6)], notes, frozenset(), set())
+    assert curves[0]["rows"] == {"from": 1, "to": 5} and notes[0]["reason"] == ""

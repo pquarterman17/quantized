@@ -8,6 +8,7 @@
 // same on-demand chunk (`store/originApplyLibs.ts`).
 
 import { spatialComposition } from "../lib/composition";
+import { coveredLegendPanels } from "../lib/originLegendCovered";
 import { figureLabel, type OriginFigureEntry } from "../lib/originFigures";
 import { buildOverlayDataset, originOverlayDataset, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
@@ -84,7 +85,10 @@ export function applySpatialPanels(
   const pool = [...get().datasets.filter((d) => !stagedIds.has(d.id)), ...staged];
   const spatialResult = libs.resolveSpatialPanels(family, pool);
   if (!spatialResult) return false;
-  const { panels: placed, layout, droppedOverlays } = spatialResult;
+  const { panels: placedAll, layout, droppedOverlays } = spatialResult;
+  // a legend Origin places outside its frame, under a layer that stands over that frame, is left out (lib/originLegendCovered)
+  const covered = coveredLegendPanels(placedAll, new Map(family.map((e) => [e.id, e.figure] as const)));
+  const placed = covered.size ? placedAll.map((p, i) => (covered.has(i) ? { ...p, showLegend: false } : p)) : placedAll;
   if (staged.length && (layout === "ordinal" || droppedOverlays > 0)) return false;
   if (staged.length) {
     set((s) => {
@@ -105,6 +109,7 @@ export function applySpatialPanels(
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
     stackMode: true,
+    showLegend: true, // each panel's own switch decides; a stale hide from the figure applied before does not carry over
     composition,
     // #54: a fresh tiled apply starts at the app-wide default fit
     // (Preferences ▸ Plot ▸ Multi-panel fit). The per-window value then

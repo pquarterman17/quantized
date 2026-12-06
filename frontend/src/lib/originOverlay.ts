@@ -76,6 +76,15 @@ function textColumnTitle(d: DataStruct, letter: string): string {
   return labels?.[letter]?.long_name || letter;
 }
 
+/** The bound curve's style with its own rows (`SeriesStyle.rows`, positions on its source sheet) moved to where its block sits
+ *  in the overlay: the overlay stacks one block of rows per (book, X column), the resolver reads positions of ITS dataset. */
+function ownRows(b: OverlayBound, start: number): SeriesStyle | null {
+  const rows = b.style?.rows;
+  if (!b.style || !rows) return b.style;
+  const last = start + b.ds.data.time.length - 1;
+  return { ...b.style, rows: { ...rows, from: start + (rows.from ?? 0), to: Math.min(start + (rows.to ?? Infinity), last) } };
+}
+
 export function assembleOverlay(bound: OverlayBound[], figureName = "", ownX = false): DataStruct | null {
   const min = ownX ? 1 : 2;
   if (bound.length < min) return null;
@@ -147,7 +156,7 @@ export function assembleOverlay(bound: OverlayBound[], figureName = "", ownX = f
       // Per-column line/scatter styles in column order (null where undecoded),
       // so applyOriginFigure can restore the figure's look — carried in metadata
       // so it survives the overlay-reuse path too.
-      origin_curve_styles: bound.map((b) => b.style),
+      origin_curve_styles: bound.map((b) => ownRows(b, starts[blockIndex.get(blockKey(b)) ?? 0])),
       // Per-column decoded legend caption (fix #4), same null-where-undecoded
       // shape as origin_curve_styles — read back via overlayCurveLabels.
       origin_curve_labels: bound.map((b) => b.legendLabel ?? null),

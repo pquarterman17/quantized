@@ -28,6 +28,7 @@ import { useHandBracketTool } from "./useHandBracketTool";
 import { lookTargetAt, type LookTarget } from "./statLookHit";
 import { clickedSlotAt } from "./statRenderSelection";
 import { useFigureFontEpoch } from "../../lib/figureFont";
+import { drawnTextAt, type DrawnText } from "./statTitleHit";
 
 export interface StatStageCanvasProps {
   data: StatDrawData | null;
@@ -51,13 +52,15 @@ export interface StatStageCanvasProps {
   onSigDoubleClick?: (handId?: string) => void;
   /** A facet panel's legend font (`PlotView.legendFont`); absent = the painters' own. */
   legendFont?: AxisLabelStyle;
+  /** A double-click (without Alt) on an axis title or a group-axis tick label: type it in place. `box` is where it is drawn, client px. */
+  onText?: (t: DrawnText) => void;
   /** The plot's notes and drawn shapes are drawn and editable over it (the focused stage's flat plot). */
   notes?: boolean | { annotations: readonly Annotation[]; shapes: readonly Shape[] };
   /** The legend box look (`PlotView.legendLook`), read when used. */
   legendLook?: LegendLook;
 }
 
-export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, onBoxDoubleClick, onLookDoubleClick, onSigDoubleClick, legendFont, legendLook, onAxis, notes }: StatStageCanvasProps) {
+export default function StatStageCanvas({ data, theme, accent, slotCount = 0, onSlotClick, onBarDoubleClick, onBoxDoubleClick, onLookDoubleClick, onSigDoubleClick, legendFont, legendLook, onAxis, onText, notes }: StatStageCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [painted, setPainted] = useState<StatPainted | null>(null);
@@ -101,7 +104,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
 
   function onDoubleClick(e: MouseEvent<HTMLDivElement>) {
     const host = hostRef.current;
-    if (!host || !data || (!onAxis && !onBarDoubleClick && !onBoxDoubleClick && !onLookDoubleClick && !onSigDoubleClick) || performance.now() - touchedAt.current < 700) return;
+    if (!host || !data || (!onAxis && !onText && !onBarDoubleClick && !onBoxDoubleClick && !onLookDoubleClick && !onSigDoubleClick) || performance.now() - touchedAt.current < 700) return;
     const [w, h] = [host.clientWidth || 600, host.clientHeight || 400];
     const box = host.getBoundingClientRect();
     const [x, y] = [e.clientX - box.left, e.clientY - box.top];
@@ -113,6 +116,12 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
     if (boxed !== null) return onBoxDoubleClick?.(boxed); // a box likewise
     const target = onLookDoubleClick ? lookTargetAt(data, w, h, x, y) : null;
     if (target) return onLookDoubleClick?.(target); // a violin, strip or paired plot likewise
+    const canvas = canvasRef.current;
+    const text = onText && canvas && !e.altKey ? drawnTextAt(canvas, e.clientX - canvas.getBoundingClientRect().left, e.clientY - canvas.getBoundingClientRect().top) : null;
+    if (text) { // a title or a tick label: typed in place (Alt+double-click: the Axis popup)
+      const c = canvas!.getBoundingClientRect();
+      return onText?.({ ...text, box: { ...text.box, left: text.box.left + c.left, top: text.box.top + c.top } });
+    }
     const axis = onAxis ? axisAtPoint(plotRect(w, h, data), w, h, x, y) : null;
     if (axis) onAxis?.(axis);
   }
@@ -124,7 +133,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
       data-axis-edit={onAxis ? "" : undefined}
       data-testid={onSlotClick ? "stat-canvas-host" : undefined}
       onClick={onSlotClick ? onClick : undefined}
-      onDoubleClick={onAxis || onBarDoubleClick || onBoxDoubleClick || onLookDoubleClick || onSigDoubleClick ? onDoubleClick : undefined}
+      onDoubleClick={onAxis || onText || onBarDoubleClick || onBoxDoubleClick || onLookDoubleClick || onSigDoubleClick ? onDoubleClick : undefined}
     >
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block" }} />
       {notes && <StatNoteLayer fixed={typeof notes === "object" ? notes : undefined} hostRef={hostRef} data={data} painted={painted} theme={theme} onObjectTouched={() => { touchedAt.current = performance.now(); }} extraMenuItems={hand.extraItems} />}

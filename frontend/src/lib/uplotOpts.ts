@@ -909,7 +909,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       rl.richLabelsPlugin(
         { x: xRich, y: yRich, y2: y2Rich, title: titleRich },
         { px: titlePx, family: uiFamily, color: axisColor, weight: "400", titleFont: args.titleFont },
-        args.axisLabelEdit ?? undefined,
+        args.axisLabelEdit ? { ...args.axisLabelEdit, sources: { x: xLabel, y: yLabelText, y2: y2LabelText } } : undefined,
         { x: xDrawn, y: yDrawn, y2: y2Drawn },
       ),
     );
@@ -1014,7 +1014,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const axes: uPlot.Axis[] = [
     {
       ...axis,
-      size: xAxisSize,
+      size: xCat && "extra" in xCat && xCat.extra ? (u: uPlot) => xAxisSize + xCat.extra!(u) : xAxisSize,
+      ...(xCat && "rotate" in xCat && xCat.rotate ? { rotate: xCat.rotate } : {}),
       // Blank uPlot's own draw only when the plugin draws this title (rich or
       // moved); the labelSize band stays reserved either way.
       label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), // a hidden title gives its band to the plot (null keeps the panels' blank band)

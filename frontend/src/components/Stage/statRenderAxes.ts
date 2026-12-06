@@ -47,6 +47,7 @@ import {
 import { labelCharWidth, labelWidth as labelWidth10 } from "./statLabelMetrics";
 import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { axisCaption, axisSide } from "./statAxisPaint";
+import { noteDrawnText, textWidth } from "./statTitleHit";
 import { bracketNames, bracketNameWidth, bracketPairs } from "../../lib/tierBrackets";
 import { BRACKET_GAP, BRACKET_TIP, drawTierBrackets } from "./statTierBrackets";
 import { canvasCssWidth, fitNotedCaption } from "./statCaptionFit";
@@ -324,6 +325,9 @@ export function drawCategoryAxis(
     if (!showsLabel(i, layout.step)) return;
     const sx = rect.x + s.cx * rect.w;
     const lines = layout.lines[i] ?? [""];
+    const lw = Math.max(0, ...lines.map((l) => textWidth(ctx, l)));
+    const [bw, bh] = [lw * Math.abs(Math.cos((rot * Math.PI) / 180)) + lineH * lines.length * Math.abs(Math.sin((rot * Math.PI) / 180)), lw * Math.abs(Math.sin((rot * Math.PI) / 180)) + lineH * lines.length * Math.abs(Math.cos((rot * Math.PI) / 180))];
+    noteDrawnText(ctx, { kind: "tick", index: i, text: labels[i] ?? lines.join(" "), box: { left: rot === 0 ? sx - bw / 2 : rot > 0 ? sx - bw : sx, top: base, width: bw, height: bh } }); // the label's box, for typing it in place
     if (rot === 0) {
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
@@ -352,7 +356,10 @@ export function drawCategoryAxis(
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const cx = rect.x + rect.w / 2;
-  ctx.fillText(fitNotedCaption(ctx, axisCaption(typed, caption), layout.step, tableNote ?? "", cx, canvasCssWidth(ctx)), cx, rect.y + rect.h + layout.captionY);
+  const shown = fitNotedCaption(ctx, axisCaption(typed, caption), layout.step, tableNote ?? "", cx, canvasCssWidth(ctx));
+  ctx.fillText(shown, cx, rect.y + rect.h + layout.captionY);
+  const cw = textWidth(ctx, shown);
+  noteDrawnText(ctx, { kind: "x", text: axisCaption(typed, caption), box: { left: cx - cw / 2, top: rect.y + rect.h + layout.captionY, width: cw, height: t.title } });
 }
 
 /** `text` cut with an ellipsis until it is no wider than `max` px (one character at least): a merged cell stays in its run. */

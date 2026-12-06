@@ -21,12 +21,12 @@ import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marks
 import { legendRowStyle } from "./legendRowStyle";
 import { SERIES_VARS, type SeriesCycle } from "../../lib/seriesStyleCycle";
 import { useLegendBox } from "./useLegendBox";
+import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
 
 const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "Legend resize handles");
 const MoreLegends = lazyRegion(() => import("./MoreLegends"), "More legends"); // the legends after the first: only a plot that holds one loads it
-const LegendRowEditor = lazyRegion(() => import("./LegendRowEditor"), "Legend label editor"); // the inline rename field, loaded on the first rename
 const LegendRowMenu = lazyRegion(() => import("./LegendRowMenu"), "Legend row menu"); // the right-click menu: its items load on the first right-click
 
 interface PlotLegendProps {
@@ -90,7 +90,6 @@ export default function PlotLegend(props: PlotLegendProps) {
   const hiddenChannels = useApp((s) => s.hiddenChannels);
   const toggleHidden = useApp((s) => s.toggleHidden);
   const seriesLabels = useApp((s) => s.seriesLabels);
-  const setSeriesLabel = useApp((s) => s.setSeriesLabel);
   const setSeriesOrder = useApp((s) => s.setSeriesOrder);
   // Static mode (decode #52): an applied Origin figure renders a clean,
   // read-only legend — no reorder arrows, no row click/dblclick/drag/context
@@ -121,7 +120,6 @@ export default function PlotLegend(props: PlotLegendProps) {
   const titleId = useId();
   const tool = useApp((s) => s.plotTool);
   const legendBox = useLegendBox(tool);
-  const [editing, setEditing] = useState<{ channel: number; value: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; channel: number; i: number } | null>(null);
 
   // Colorbar chip (MAIN #14): one row per colour-mapped series, a minimal
@@ -140,16 +138,13 @@ export default function PlotLegend(props: PlotLegendProps) {
     i < plotted.length ? (labels?.[i] ?? seriesLabels[plotted[i]] ?? defaultLabel(s)) + (active?.columnProps?.[plotted[i]]?.type === "text" ? " (text, not plotted)" : "") : defaultLabel(s);
   // Static mode omits hidden rows too (below), so they do not count.
   const anyRow = series.some((s, i) => rowText(s, i) !== "" && !omitted(i));
-  // Origin's habit: double-click a row's symbol to edit that plot; the label renames it inline.
+  // Origin's habit: double-click a row's symbol to edit that plot; the label is typed in place (Alt: the Legend popup).
   // Anywhere else on the legend falls through to the box, which opens the Legend popup.
-  const onRowDoubleClick = (e: React.MouseEvent, channel: number) => {
+  const onRowDoubleClick = (e: React.MouseEvent, channel: number, i: number, text: string, rich: boolean) => {
     const t = e.target as HTMLElement;
-    if (t.closest(".qzk-legend-toggle")) openFigureDialog({ kind: "plotDetails", channel });
-    else if (t.closest(".qzk-legend-label")) setEditing({ channel, value: seriesLabels[channel] ?? "" });
-  };
-  const commit = () => {
-    if (editing) setSeriesLabel(editing.channel, editing.value);
-    setEditing(null);
+    if (e.altKey) openFigureDialog({ kind: "legend" });
+    else if (t.closest(".qzk-legend-toggle") && !legendStatic) openFigureDialog({ kind: "plotDetails", channel });
+    else if (t.closest(".qzk-legend-label")) editLegendRow(t.closest(".qzk-legend-label")!, channel, text, defaultLabel(series[i]), rich);
   };
   // Reorder a plotted series by swapping it with its neighbor in the current draw
   // order, then persist the full new order (a permutation of `plotted`).
@@ -213,20 +208,6 @@ export default function PlotLegend(props: PlotLegendProps) {
         const text = rowText(s, i);
         if (text === "") return null;
 
-        if (editing && editing.channel === channel) {
-          return (
-            <LegendRowEditor
-              key={s.label}
-              sample={<LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />}
-              label={defaultLabel(s)}
-              value={editing.value}
-              onChange={(value) => setEditing({ channel, value })}
-              onCommit={commit}
-              onCancel={() => setEditing(null)}
-            />
-          );
-        }
-
         // Static mode strips ALL per-row interactivity (decode #52): the
         // legend is a faithful read-only Origin block. `interactive` gates
         // every handler + the reorder arrows below in one place.
@@ -247,6 +228,7 @@ export default function PlotLegend(props: PlotLegendProps) {
             }
           : undefined;
         const labelId = `${titleId}-r${i}`;
+        const richRow = isChannel && !!lm?.legendRowRich(look, channel, text); // spans: only the popup edits those
         const draggable = live && !!active;
         return (
           <div
@@ -266,7 +248,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                 : undefined
             }
             onClick={onClick}
-            onDoubleClick={interactive ? (e) => onRowDoubleClick(e, channel) : undefined}
+            onDoubleClick={isChannel ? (e) => onRowDoubleClick(e, channel, i, text, richRow) : undefined} // a static (imported) legend too: the label types in place
             onContextMenu={
               live
                 ? (e) => {
@@ -318,7 +300,7 @@ export default function PlotLegend(props: PlotLegendProps) {
               <LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />
             </span>
             {/* Rich-text rename support (GOTO #5): `$...$` renders as math. */}
-            <span className="qzk-legend-label" id={labelId} title={text}>
+            <span className="qzk-legend-label" id={labelId} title={richRow ? RICH_ROW_TITLE : text}>
               {(isChannel && lm?.legendRowRich(look, channel, text)) || <RichText text={text} />}
             </span>
             {live && plotted.length > 1 && (
@@ -354,7 +336,11 @@ export default function PlotLegend(props: PlotLegendProps) {
           menu={menu}
           plotted={plotted}
           onClose={() => setMenu(null)}
-          onRename={(channel) => setEditing({ channel, value: seriesLabels[channel] ?? "" })}
+          onRename={(channel) => {
+            const at = legendBox.boxRef.current?.querySelector(`[data-channel="${channel}"] .qzk-legend-label`);
+            const k = plotted.indexOf(channel);
+            if (at && k >= 0) editLegendRow(at, channel, rowText(series[k], k), defaultLabel(series[k]), !!lm?.legendRowRich(look, channel, rowText(series[k], k)));
+          }}
           move={move}
         />
       )}

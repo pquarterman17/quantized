@@ -1,6 +1,6 @@
 # Specimens of wave 26 (`origin-decodes`): bar gap, scale codes, date patterns
 
-Evidence for F-789 to F-795, `docs/origin_re/ledger/column_scale_date_rows.md`. Origin 2026b Student by COM
+Evidence for F-789, F-795 and F-806 to F-810, `docs/origin_re/ledger/column_scale_date_rows.md`. Origin 2026b Student by COM
 (`Origin.Application`, one owned instance per run, `tools/plot_corpus/origin_session.py`). Specimens live in
 `~/origin_specimens_w26` and are never committed. Every comparison unpacks the records first
 (`tools/plot_corpus/opju_unpack_diff.py`: every `80 <clen>` object through `opju_blocks.rle_expand`).
@@ -26,7 +26,7 @@ with the next category's), 0.813 (20), 0.513 (50), 0.015 (100), for one series a
 `column_gap_corpus.py` (48 projects, 373 bar plots read through the importer's own binding) and
 `column_gap_judge.py`: 116 group plots, `(100 - Gap) * 50` equal for 116 (Gap 20: 99, 0: 15, 55: 2).
 
-Overlap and Width: see F-789 and F-790. Corpus overlap table (COM): Gap 22 / Overlap -50 on 17 plots
+Overlap and Width: see F-789 and F-806. Corpus overlap table (COM): Gap 22 / Overlap -50 on 17 plots
 (records `3900`, i16 278 = 25000), Gap 20 / Overlap -50 on 4 (`4000`, 25000), Gap 5 / Overlap 50 on 12
 (`4750`, 40536), Gap 20 / Overlap 20 on 38 (`4000`, 55536), Gap 10 and 40 / Overlap 0 (`4500`, `3000`, 0).
 
@@ -74,7 +74,7 @@ A custom pattern string has no LabTalk property (twelve names tried); the Origin
 
 ## 4. The `.opj` Date column and the `.ogs` format codes (`date_format_oracle.py`)
 
-See F-793 and F-794. Origin cannot save `.opj`; the loaded results (columns: date X, number, clock):
+See F-809 and F-810. Origin cannot save `.opj`; the loaded results (columns: date X, number, clock):
 
 | file | X | clock |
 |---|---|---|

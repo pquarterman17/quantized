@@ -2,7 +2,7 @@
 
 A date column holds UTC epoch seconds; the CSV writes it as Origin's day number and the script sets
 the column's Format (``wks.colN.format = 4``, a clock ``3``: LabTalk's list is the record nibble
-plus one), so Origin reads dates, not 1772368000. Verified in Origin 2026b by COM (ledger F-794):
+plus one), so Origin reads dates, not 1772368000. Verified in Origin 2026b by COM (ledger F-810):
 ISO text stays text and both of the earlier format codes were wrong. A number column and a file
 with no date column are written exactly as before. Synthetic data only.
 """

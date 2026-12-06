@@ -41,7 +41,10 @@ export interface AxisLabelEditOpts {
   interactive: boolean;
   onMove: (axis: AxisKey, offset: [number, number]) => void;
   onReset: (axis: AxisKey) => void;
-  onEdit?: (axis: AxisKey) => void;
+  /** Double-click on a title (without Alt): type it in place. `at` is where it is drawn, in client px. */
+  onEdit?: (axis: AxisKey, at: { box: LabelRect; vertical: boolean; source: string | undefined }) => void;
+  /** Each title's source text (`buildOpts`): what the box starts with, tags and `$...$` included. */
+  sources?: Partial<Record<AxisKey, string>>;
   /** Right-click a title → open the Format menu at the pointer (client px). */
   onContextMenu: (axis: AxisKey, clientX: number, clientY: number) => void;
 }
@@ -293,10 +296,12 @@ export function richLabelsPlugin(
             });
             root.addEventListener("dblclick", (e: MouseEvent) => {
               const axis = hitAxisLabel(rects, at(e).x, at(e).y);
-              if (axis && edit.onEdit) {
+              if (axis && edit.onEdit && !e.altKey) { // Alt+double-click falls through to the Axis popup
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                edit.onEdit(axis);
+                const r = rects[axis]!;
+                const o = root.getBoundingClientRect();
+                edit.onEdit(axis, { box: { left: o.left + r.left, top: o.top + r.top, width: r.width, height: r.height }, vertical: r.height > r.width, source: edit.sources?.[axis] });
               }
             });
             root.addEventListener("contextmenu", (e: MouseEvent) => {

@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_bar_kinds import bar_slot, side_by_side, side_geometry
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_error_bars", "band_quads", "box_rects", "error_bar_style"]
@@ -192,6 +193,8 @@ def apply_error_bars(
     if not spans:
         return
     n = len(xv)
+    placed = side_by_side(series, styles)  # a side-by-side bar's whiskers sit on its own bar
+    slot = bar_slot(np.asarray(xv, dtype=float))
     for i, (_label, y) in enumerate(series):
         span = spans[i] if i < len(spans) else None
         if not isinstance(span, Mapping):
@@ -224,8 +227,9 @@ def apply_error_bars(
             yerr = None  # gap audit 4 G8: shaded, not barred; X bars stay bars
             if xerr is None:
                 continue
+        side = side_geometry(placed[i], slot or 1.0) if placed and i < len(placed) else None
         container = ax.errorbar(
-            xv,
+            np.asarray(xv, dtype=float) + side[1] if side else xv,
             yv,
             yerr=yerr,
             xerr=xerr,

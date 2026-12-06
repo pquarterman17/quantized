@@ -40,8 +40,11 @@ export function textXLetter(figure: OriginFigure, ds: Dataset): string | null {
   if (!text || typeof text !== "object") return null;
   const book = String(meta.origin_book ?? "");
   const mine = (figure.curves ?? []).filter((c) => c.book === book);
+  // A book whose own X IS the text column (an `.opju` book names it `x_column_name`; its `.time` holds no number) draws the same way
+  const cells = typeof xLetter === "string" && xLetter ? textColumnLabels(ds.data, xLetter).length : 0;
+  const timeless = cells > 0 && !ds.data.time.slice(0, cells).some((v) => Number.isFinite(v)); // no number beside a category cell
   const isText = (c: { x?: string; xRecorded?: boolean }) =>
-    !!c.x && !!c.xRecorded && !isDefaultX(meta, c.x, xLetter) && Object.prototype.hasOwnProperty.call(text, c.x);
+    !!c.x && !!c.xRecorded && (!isDefaultX(meta, c.x, xLetter) || (c.x === xLetter && timeless)) && Object.prototype.hasOwnProperty.call(text, c.x);
   const first = mine.find(isText);
   return first && mine.every((c) => isText(c) && c.x === first.x) ? (first.x as string) : null;
 }

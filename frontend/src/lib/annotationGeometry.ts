@@ -411,8 +411,8 @@ export interface AnnotationEditOpts {
   onSelect?: (id: string | null) => void;
   onMove?: (id: string, x: number, y: number) => void;
   onResize?: (id: string, size: number) => void;
-  /** A double-click on a note: opens its popup. `conv` is the data<->page conversion of its current place (see onContextMenu). */
-  onEditText?: (id: string, conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } }) => void;
+  /** A double-click on a note: types it in place, or (`at.alt`) opens its popup. `conv` is the data<->page conversion of its current place (see onContextMenu); `at.box` is where the note is drawn, in client px. */
+  onEditText?: (id: string, conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } }, at?: { box: { left: number; top: number; width: number; height: number }; alt: boolean }) => void;
   /** `conv` (MAIN #21) is the hit annotation's data<->page anchor conversion,
    *  precomputed at menu-open time from its CURRENT on-canvas position (see
    *  `annotationAnchorConversions`) — the menu builder (React side) has no

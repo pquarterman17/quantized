@@ -101,7 +101,7 @@ describe("useAnnotationEdit — bridge callbacks", () => {
     act(() => result.current.bridge?.onContextMenu?.("a1", 0, 0, CONV));
     const items = result.current.menu!.items;
     expect(items[0]).toMatchObject({ header: expect.any(String) });
-    expect(items[1]).toMatchObject({ label: "Format…" });
+    expect(items[1]).toMatchObject({ label: "Properties…" });
     act(() => (items[1] as { run: () => void }).run());
     expect(useFigureDialog.getState().open).toEqual({ kind: "note", id: "a1", conv: CONV });
     useFigureDialog.setState({ open: null });

@@ -137,3 +137,15 @@ def test_share_targets_all_facet_panels_links_nothing() -> None:
 
 def test_share_targets_facet_mask_ignored_when_unlinked() -> None:
     assert share_targets(3, False, facet_mask=[True, False, False]) == [None, None, None]
+
+
+def test_a_layer_partly_over_an_earlier_one_is_drawn_above_it() -> None:
+    """Origin's inset hangs past its parent's frame: not `rect_inside`, but over it all the same."""
+    from quantized.calc.figure_page_layout import rect_inside, rect_overlaps
+
+    parent = (0.1, 0.2, 0.6, 0.6)
+    inset = (0.5, 0.05, 0.4, 0.4)  # its top and right edges are outside the parent's frame
+    assert not rect_inside(inset, [parent])
+    assert rect_overlaps(inset, [parent])
+    assert not rect_overlaps((0.7, 0.2, 0.2, 0.6), [parent])  # frames that only touch
+    assert not rect_overlaps((0.1, 0.9, 0.5, 0.05), [parent])  # apart

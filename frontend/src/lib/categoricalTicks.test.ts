@@ -86,3 +86,24 @@ describe("buildOpts category axis", () => {
     expect(typeof ax?.space).toBe("number");
   });
 });
+
+describe("long names turn 45 degrees before any is dropped", () => {
+  const names = ["PGK", "Transketolase", "FBPase, Cyto", "FBPase", "SS", "FBP-aldolase"];
+  const plot = (widthPx: number) => ({ scales: { x: { min: 0.5, max: 6.5 } }, bbox: { width: widthPx } }) as never;
+  const cat = categoricalXAxis(names, 1, 12);
+
+  it("turns where the flat names would overlap, and keeps every name until the turned ones overlap too", () => {
+    const narrow = plot(300); // 50 px per name: flat names need ~ 94 px
+    expect((cat.rotate as unknown as (u: never) => number)(narrow)).toBe(-45);
+    expect(cat.extra?.(narrow)).toBeGreaterThan(0);
+    const splits = cat.splits as (u: never, i: number, lo: number, hi: number, incr: number, space: number) => number[];
+    expect(splits(narrow, 0, 0.5, 6.5, 1, 50)).toEqual([1, 2, 3, 4, 5, 6]); // a turned name takes ~ 20 px
+  });
+
+  it("stays flat where the names fit, and never turns a short or lying axis", () => {
+    expect((cat.rotate as unknown as (u: never) => number)(plot(1200))).toBe(0);
+    expect(categoricalXAxis(["a", "b"], 1, 12).rotate).toBeUndefined();
+    expect(categoricalXAxis(names, 1, 12, true).rotate).toBeUndefined();
+    expect(categoricalXAxis(names, 1, 12, false, 300).rotate).toBeUndefined();
+  });
+});

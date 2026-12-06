@@ -37,21 +37,33 @@ export function categoricalXAxis(
   tickPx: number,
   vertical = false,
   lying = 0,
-): { values: ValuesFn; splits: uPlot.Axis.Splits; space: number; px?: number } {
+): { values: ValuesFn; splits: uPlot.Axis.Splits; space: number; px?: number; rotate?: uPlot.Axis.Rotate; extra?: (u: uPlot) => number } {
   const longest = categories.reduce((m, s) => Math.max(m, s.length), 1);
   // A lying plot's X is the left axis (`lying` = the plot's height in px): smaller type, down to 6.7 px (5 pt, the export's floor), before a name is dropped.
   const px = lying > 0 ? Math.max(20 / 3, Math.min(tickPx, lying / (categories.length + 1) / 1.2)) : 0;
   const space = px ? px * 1.2 : vertical ? tickPx * 2 : longest * tickPx * 0.6 + 8; // a Y label lies across the axis: two font sizes a level
+  // Names that would overlap side by side turn 45 degrees (Origin's own look for a long name) before any is dropped: a turned
+  // name takes one line of its slot, the export's twin is `calc/figure_category_ticks.py`.
+  const turnable = !vertical && lying === 0 && longest > 1;
+  const turnedSlot = (tickPx * 1.2) / Math.SQRT1_2;
+  const perUnitOf = (u: uPlot): number => {
+    const sc = u?.scales?.x;
+    const span = (sc?.max ?? 0) - (sc?.min ?? 0);
+    return span > 0 && u.bbox ? u.bbox.width / (typeof devicePixelRatio === "number" ? devicePixelRatio : 1) / span : 0;
+  };
+  const turns = (u: uPlot): boolean => turnable && perUnitOf(u) > 0 && space > perUnitOf(u) + 1e-9;
   return {
     values: categoricalTickFormatter(categories, base),
     space,
     ...(px && px < tickPx ? { px } : {}),
+    ...(turnable ? { rotate: (u: uPlot) => (turns(u) ? -45 : 0), extra: (u: uPlot) => (turns(u) ? Math.max(0, (longest * tickPx * 0.6 + tickPx) * Math.SQRT1_2 - tickPx * 1.2) : 0) } : {}),
     // The step is the export's `category_step` (slot / pitch, rounded up),
     // NOT uPlot's 1-2-5 increment rounded up (every 5th where the export drew
     // every 4th). uPlot's found space / increment IS its px per unit.
-    splits: (_u, _axisIdx, scaleMin, scaleMax, foundIncr, foundSpace) => {
+    splits: (u, _axisIdx, scaleMin, scaleMax, foundIncr, foundSpace) => {
       const perUnit = foundIncr > 0 && foundSpace > 0 ? foundSpace / foundIncr : 0;
-      const step = Math.max(1, Math.ceil((perUnit > 0 ? space / perUnit : foundIncr) - 1e-9));
+      const slot = turns(u) ? turnedSlot : space;
+      const step = Math.max(1, Math.ceil((perUnit > 0 ? slot / perUnit : foundIncr) - 1e-9));
       const first = base + Math.ceil((scaleMin - base - 1e-9) / step) * step;
       const out: number[] = [];
       for (let v = first; v <= scaleMax + 1e-9 && out.length < 10_000; v += step) out.push(v);
