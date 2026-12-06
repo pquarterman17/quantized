@@ -13,7 +13,7 @@ of the corpus (``curve_style_oracle``: ``layer.plotN.color`` and the format tree
 * **198** (u16, 1/500 pt): the pattern line width (``FillWidth``, 246 of 246).
 * **202** (dword): the pattern colour (``PatternColor``, 245 of 246; the miss is a group's own).
 * **282** (u16): the bar CLUSTER width, ``(100 - Gap) * 50`` for the plot's ``Gap Between Bars (in
-  %)`` (F-788): 4000 for Origin's default gap of 20, 5000 for touching bars. A group's value is its
+  %)`` (F-795): 4000 for Origin's default gap of 20, 5000 for touching bars. A group's value is its
   HEAD's record (the members keep the number they had when they were made); ``layer.plotN`` of a
   group reads the head's. **278** (i16) is ``-500 * Overlap`` (25000 for -50, 55536 = -10000 for 20)
   with a stray 20 on many records of overlap 0, so a record whose value is 500 or more away from 0
@@ -52,8 +52,8 @@ _FILL_OFF = 194
 _PATTERN_WIDTH_OFF = 198
 _TRANSPARENCY_OFF = 286  # byte: the fill's transparency, 0..255 for 0..100 % (F-659)
 _PATTERN_COLOR_OFF = 202
-_CLUSTER_OFF = 282  # u16: (100 - Gap) * 50, the cluster's share of its slot (F-788)
-_OVERLAP_OFF = 278  # i16: -500 * Overlap (F-788); about 0 for an overlap of 0
+_CLUSTER_OFF = 282  # u16: (100 - Gap) * 50, the cluster's share of its slot (F-795)
+_OVERLAP_OFF = 278  # i16: -500 * Overlap (F-795); about 0 for an overlap of 0
 _OVERLAP_UNIT = 500
 _CLUSTER_MIN, _CLUSTER_MAX = 500, 5000  # 10 to 100 percent of the slot
 _PATTERN_OFF = 206

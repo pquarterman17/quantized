@@ -224,7 +224,7 @@ def test_the_opj_export_writes_day_numbers_back_to_the_second() -> None:
     finally:
         p.unlink()
     assert np.allclose(back.time, [DAY0, DAY0 + 1.5, DAY0 + 2.0], atol=1e-9, rtol=0)
-    # The Format is written as Origin writes it (F-788): the date and clock columns read back as
+    # The Format is written as Origin writes it (F-793): the date and clock columns read back as
     # calendar columns, the number column does not. (The nibble alone emptied the cells in
     # Origin 2026b; the whole byte pattern shows the dates: ``date_format_oracle.py``.)
     fmts = back.metadata.get("origin_column_formats") or {}
