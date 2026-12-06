@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { barSwatch } from "./barSwatch";
+import { LEGEND_SWATCH_INSET } from "./legendSwatchInset";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
 const markup = (style: SeriesStyle): string => {
@@ -28,5 +29,16 @@ describe("barSwatch", () => {
     expect(area).toContain('stroke-width="1"');
     expect(area).not.toContain("#000000");
     expect(markup({ bars: true, fillColor: "#ffd27f", edgeColor: "#000000" })).toContain('stroke="#000000"');
+  });
+
+  it("stands as long as the line swatch of the same legend: both start 1 unit in, whatever the swatch length", () => {
+    for (const lenEm of [undefined, 1.6, 3]) {
+      const wide = lenEm ? Math.round(lenEm * 15) : 24;
+      const box = renderToStaticMarkup(barSwatch({ bars: true, fillColor: "#ffd27f" }, "#336699", lenEm)!);
+      const x = Number(/<rect x="([\d.]+)"/.exec(box)![1]);
+      const width = Number(/width="([\d.]+)"/.exec(box)![1]);
+      expect(x).toBe(LEGEND_SWATCH_INSET);
+      expect(x + width).toBe(wide - LEGEND_SWATCH_INSET);
+    }
   });
 });
