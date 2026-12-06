@@ -1,0 +1,24 @@
+{
+  "public:mobilebandwidth_Artifacts/plots/Figure_14.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Graph4",
+      "reason": "the two area plots of rows 1-300 share one window; Origin's own read-back (plot_range_oracle) gives first 1, last 300 for both, the window is 0..299, and the app opens with the rows 1-300 of 306 chip"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "plot_row_range",
+      "reason": "same: both plots are drawn with Origin's rows 1-300, no longer left out"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph4",
+      "reason": "fidelity notes follow the plots: curves_left_out goes, some_curve_styles stays"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "fidelity notes follow the plots: curves_left_out goes with the two curves"
+    }
+  ]
+}
