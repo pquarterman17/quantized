@@ -1,4 +1,4 @@
-"""Open our ``.opj`` Date and Time columns in Origin and read what it shows (wave 26, F-794).
+"""Open our ``.opj`` Date and Time columns in Origin and read what it shows (wave 26, F-810).
 
 Origin 2026b cannot SAVE an ``.opj`` (``Save`` writes an ``.opju`` beside it), so the Date format
 bytes of the ``.opj`` property block come from Origin-written files in the corpus

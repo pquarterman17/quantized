@@ -7,12 +7,12 @@ numbers as they are, so Origin read ``1772368000`` and drew a number line. Now:
 * the CSV writes a date as Origin's own day number (Julian day, ``repr`` of the double) and a
   clock as ``HH:MM:SS`` (impASC reads that as a Time column by itself);
 * the script sets the column's Format after the import, ``wks.colN.format = 4`` (Date) or ``3``
-  (Time) - LabTalk's list is the record's nibble plus one (F-794; this module used 3 and 2) - and
+  (Time) - LabTalk's list is the record's nibble plus one (F-810; this module used 3 and 2) - and
   ``wks.colN.subformat = 11`` (``M/d/yyyy HH:mm:ss``) where a date has a time of day;
 * the graph's typed limits on a date axis are written as Origin day numbers (Julian day,
   1970-01-01 is 2440587.0, F-782; a clock as a fraction of a day), as the data is a date there now.
 
-VERIFIED in Origin 2026b (F-794, COM, 2026-12-06): ``impASC`` leaves ISO date text as TEXT, and
+VERIFIED in Origin 2026b (F-810, COM, 2026-12-06): ``impASC`` leaves ISO date text as TEXT, and
 ``wks.colN.format = 3`` on it made the column a Time column of garbage (2027.25), ``= 4`` made it
 ``--``; a CSV of day numbers with ``format = 4`` opens as dates (3/1/2026), a ``HH:MM:SS`` CSV
 column is a Time column already and ``format = 3`` keeps it. Pure ``io``.
@@ -42,7 +42,7 @@ __all__ = [
     "has_time_of_day",
 ]
 
-#: LabTalk ``wks.col.format`` codes: 3 Time, 4 Date (the record nibble of F-571 plus one, F-794).
+#: LabTalk ``wks.col.format`` codes: 3 Time, 4 Date (the record nibble of F-571 plus one, F-810).
 DATE, TIME = 4, 3
 _EPOCH_DAY, _DAY = 2440587.0, 86400.0
 
