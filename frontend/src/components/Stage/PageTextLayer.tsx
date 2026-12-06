@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { addPageLabel, editPageLabel } from "../../lib/pageLabelEdit";
 import ContextMenu from "../overlays/ContextMenuLazy";
 import { nearestFrame } from "./pageLabelPlace";
+import { sameBoxes, titleBoxes } from "./pageTitleBoxes";
 import { clearLabelAt, pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
 import type { SpatialPanel } from "../../lib/multipanel";
 
@@ -32,6 +33,19 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
   const [drag, setDrag] = useState<{ key: string; x0: number; y0: number; dx: number; dy: number } | null>(null);
 
   const [menu, setMenu] = useState<{ x: number; y: number; figureId: string; u: number; v: number } | null>(null);
+  // The axis titles of every panel, measured after each render: a label touching one stands over its own frame (the export measures the same).
+  const [titles, setTitles] = useState<FrameRect[]>([]);
+  useEffect(() => {
+    const host = target?.parentElement;
+    if (!host || !target) return;
+    const measure = () => {
+      const next = titleBoxes(host, target.getBoundingClientRect());
+      setTitles((was) => (sameBoxes(was, next) ? was : next));
+    };
+    const id = requestAnimationFrame(measure);
+    const late = window.setTimeout(measure, 250); // a panel's canvas may draw after this layer's first frame
+    return () => { cancelAnimationFrame(id); window.clearTimeout(late); };
+  });
   const panelsRef = useRef({ panels, frames });
   panelsRef.current = { panels, frames };
   // A right-click on the page that no object claimed offers "Add label here": the label is pinned to the panel nearest the click, at the
@@ -86,7 +100,7 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
         return panel.pageLabels.map((l) => {
           const key = keyOf(l);
           // a label Origin set on its frame's edge or over its tick numbers stands over the frame (the export does the same)
-          const { x, y } = clearLabelAt(frame, pageLabelXY(frame, l), l.text, fontSize);
+          const { x, y } = clearLabelAt(frame, pageLabelXY(frame, l), l.text, fontSize, titles);
           const moving = drag?.key === key ? drag : null;
           const style: CSSProperties = {
             position: "absolute",

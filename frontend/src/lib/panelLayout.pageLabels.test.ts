@@ -17,7 +17,7 @@ const F = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "page_labels.json"), "utf8"),
 ) as {
   cases: { name: string; rect: [number, number, number, number]; u: number; v: number; x: number; y: number }[];
-  clear: { rect: [number, number, number, number]; w: number; h: number; band: number; gap: number; cases: { name: string; x: number; y: number; to_x: number; to_y: number }[] };
+  clear: { rect: [number, number, number, number]; w: number; h: number; band: number; gap: number; cases: { name: string; x: number; y: number; avoid?: [number, number, number, number][]; to_x: number; to_y: number }[] };
   agree: { screen_px: [number, number, number, number]; export_rect: [number, number, number, number] };
 };
 const rect = ([left, top, width, height]: number[]) => ({ left, top, width, height });
@@ -42,7 +42,7 @@ describe("the one position function, against the export's wire case", () => {
 describe("a label stays off the frame's edge and its tick numbers, as in the export", () => {
   it.each(F.clear.cases)("$name", (c) => {
     const k = F.clear;
-    expect(clearPageLabel(rect(k.rect), { x: c.x, y: c.y }, { w: k.w, h: k.h }, k.band, k.gap)).toEqual({ x: c.to_x, y: c.to_y });
+    expect(clearPageLabel(rect(k.rect), { x: c.x, y: c.y }, { w: k.w, h: k.h }, k.band, k.gap, (c.avoid ?? []).map(rect))).toEqual({ x: c.to_x, y: c.to_y });
   });
 });
 

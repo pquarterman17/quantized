@@ -65,6 +65,7 @@ from quantized.calc.figure_page_facets import (
     finish_grid_cell_fallback,
 )
 from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
+from quantized.calc.figure_page_labels import clear_labels_of_titles
 from quantized.calc.figure_page_panel import draw_panel
 from quantized.calc.figure_page_panel_labels import (
     _LABEL_TEMPLATES,
@@ -347,6 +348,7 @@ def render_figure_page(
         if free_placement:
             keep_notes_in_frame(fig)
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
+        clear_labels_of_titles(fig)  # a page label off every panel's axis titles
         face: dict[str, Any] = {}
         if background:  # the page's colour behind the panels (their axes keep theirs)
             fig.patch.set_facecolor(background)

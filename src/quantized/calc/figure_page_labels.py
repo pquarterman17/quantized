@@ -24,7 +24,7 @@ from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
 
-__all__ = ["clear_page_label", "draw_page_labels", "page_label_xy"]
+__all__ = ["clear_labels_of_titles", "clear_page_label", "draw_page_labels", "page_label_xy"]
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
@@ -44,19 +44,33 @@ def clear_page_label(
     h: float,
     band: float,
     gap: float,
+    avoid: Sequence[Sequence[float]] = (),
 ) -> tuple[float, float]:
     """The corner ``(x, y)`` of a ``w`` by ``h`` label moved clear of the frame ``rect``: a label
-    that straddles the frame's left edge or its top edge, or sits over the ``band``-wide column of
+    that straddles the frame's left edge or its top edge, sits over the ``band``-wide column of
     tick numbers left of the frame, stands ``gap`` above the frame's top edge instead, at the same
-    x. A label wholly inside the frame, wholly outside it, or clear of the frame and its tick
-    numbers stays. The screen's twin is ``clearPageLabel``
+    x. Then a label that touches an axis title of ANY panel of the page (``avoid``, each title's
+    box ``(left, top, width, height)``) stands ``gap`` above that title, at the same x, until
+    nothing is touched. A label wholly inside the frame, wholly outside it, or clear of the
+    frame, its tick numbers and every title stays. The screen's twin is ``clearPageLabel``
     (``frontend/src/lib/panelLayout.ts``), pinned by the ``clear`` cases of
     ``tests/fixtures/wire/page_labels.json``."""
     left, top, width, height = rect
     in_y = y + h > top and y < top + height
     on_left = x < left and x + w > left - band and in_y
     on_top = y < top < y + h and x + w > left and x < left + width
-    return (x, top - gap - h) if on_left or on_top else (x, y)
+    if on_left or on_top:
+        y = top - gap - h
+    for _ in range(len(avoid) + 1):
+        touched = [
+            a
+            for a in avoid
+            if x < a[0] + a[2] and a[0] < x + w and y < a[1] + a[3] and a[1] < y + h
+        ]
+        if not touched:
+            break
+        y = min(a[1] for a in touched) - gap - h
+    return (x, y)
 
 
 def draw_page_labels(
@@ -99,3 +113,39 @@ def draw_page_labels(
         em_x, em_y = size / 72.0 / fig_w, size / 72.0 / fig_h
         x, y = clear_page_label(rect, x, y, w, h, 2.5 * em_x, 0.25 * em_y)
         t.set_position((x, 1.0 - y))
+        # the page's axis titles are not all drawn yet: `clear_labels_of_titles` settles the label
+        held = (t, tuple(rect), w, h, 2.5 * em_x, 0.25 * em_y)
+        fig.__dict__.setdefault("_qz_page_labels", []).append(held)
+
+
+def clear_labels_of_titles(fig: Any) -> None:
+    """After every panel of an Origin page is drawn (and the shared titles settled): a label that
+    touches the axis title of ANY panel, not only its own frame's edge, stands over its own frame
+    (``clear_page_label``'s ``avoid``). The titles' boxes are the real measured text boxes, in page
+    fractions with a top-left origin; the screen measures the same boxes in pixels."""
+    labels = fig.__dict__.pop("_qz_page_labels", None)
+    if not labels:
+        return
+    renderer = fig.canvas.get_renderer()
+    fig_w, fig_h = (float(v) for v in fig.get_size_inches())
+    boxes: list[tuple[float, float, float, float]] = []
+    for ax in fig.axes:
+        for axis in (ax.xaxis, ax.yaxis):
+            title = axis.label
+            if not title.get_visible() or not title.get_text().strip():
+                continue
+            axis.get_tightbbox(renderer)  # lays the title out where it will be drawn
+            b = title.get_window_extent(renderer)
+            boxes.append(
+                (
+                    b.x0 / fig.dpi / fig_w,
+                    1.0 - b.y1 / fig.dpi / fig_h,
+                    b.width / fig.dpi / fig_w,
+                    b.height / fig.dpi / fig_h,
+                )
+            )
+    for t, rect, w, h, band, gap in labels:
+        x, y_up = t.get_position()
+        x2, y2 = clear_page_label(rect, x, 1.0 - y_up, w, h, band, gap, boxes)
+        if (x2, y2) != (x, 1.0 - y_up):
+            t.set_position((x2, 1.0 - y2))

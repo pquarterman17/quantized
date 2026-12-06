@@ -13,7 +13,11 @@ from fastapi.testclient import TestClient
 from quantized.app import create_app
 from quantized.calc import figure_page as fp
 from quantized.calc.figure import style_rc
-from quantized.calc.figure_page_labels import clear_page_label, page_label_xy
+from quantized.calc.figure_page_labels import (
+    clear_labels_of_titles,
+    clear_page_label,
+    page_label_xy,
+)
 from quantized.calc.figure_render import render_scope
 from quantized.calc.figure_styles import figure_style
 
@@ -44,7 +48,8 @@ def test_a_label_on_the_frame_edge_or_the_tick_numbers_stands_over_the_frame(
     c: dict[str, Any],
 ) -> None:
     k = F["clear"]
-    got = clear_page_label(k["rect"], c["x"], c["y"], k["w"], k["h"], k["band"], k["gap"])
+    box = (c["x"], c["y"], k["w"], k["h"])
+    got = clear_page_label(k["rect"], *box, k["band"], k["gap"], c.get("avoid", []))
     assert got == pytest.approx((c["to_x"], c["to_y"]))
 
 
@@ -142,3 +147,58 @@ def test_the_route_accepts_page_labels_and_draws_them_in_the_svg() -> None:
 def test_the_route_rejects_a_label_without_a_position() -> None:
     client = TestClient(create_app())
     assert client.post("/api/export/figure-page", json=_body([{"text": "(q)"}])).status_code == 422
+
+
+def _two_panels(label_u: float, label_v: float) -> Any:
+    """A tall left panel with a long Y title, and a right panel whose label lies far left."""
+    x = np.linspace(0, 1, 5)
+    left = fp.PagePanel(
+        x=x,
+        series=[("s", x)],
+        row=0,
+        col=0,
+        page_rect=(0.12, 0.2, 0.3, 0.6),
+        y_label="a long axis title for the left panel",
+    )
+    right = fp.PagePanel(
+        x=x,
+        series=[("s", x)],
+        row=0,
+        col=1,
+        page_rect=(0.62, 0.2, 0.3, 0.6),
+        page_labels=[{"text": "(c)", "u": label_u, "v": label_v}],
+    )
+    return _built([left, right])
+
+
+def _extent(fig: Any, artist: Any) -> tuple[float, float, float, float]:
+    b = artist.get_window_extent(fig.canvas.get_renderer())
+    return b.x0, b.y0, b.x1, b.y1
+
+
+def _touch(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def test_a_label_over_a_neighbouring_panels_axis_title_stands_over_its_own_frame() -> None:
+    # the right panel's label corner x = 0.62 - 1.87 * 0.3 = 0.06: where the LEFT panel's Y title is
+    fig = _two_panels(-1.87, 0.3)
+    (lab,) = _label_texts(fig)
+    title = fig.axes[0].yaxis.label
+    fig.axes[0].yaxis.get_tightbbox(fig.canvas.get_renderer())
+    assert _touch(_extent(fig, lab), _extent(fig, title))  # as drawn before the pass: on the title
+    before = lab.get_position()
+    clear_labels_of_titles(fig)
+    after = lab.get_position()
+    assert after[0] == pytest.approx(before[0])  # same x
+    assert after[1] > before[1]  # up, over its own frame (whose top edge is 0.2 down)
+    assert after[1] > 1 - 0.2  # its top edge stands over the frame's top edge (0.2 down the page)
+    assert not _touch(_extent(fig, lab), _extent(fig, title))
+
+
+def test_a_label_clear_of_every_title_does_not_move() -> None:
+    fig = _two_panels(-0.02, -0.15)
+    (lab,) = _label_texts(fig)
+    before = lab.get_position()
+    clear_labels_of_titles(fig)
+    assert lab.get_position() == pytest.approx(before)

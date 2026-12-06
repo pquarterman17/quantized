@@ -9,6 +9,8 @@ import type { AxisGrid } from "../../lib/axisFormat";
 import { axisCaption, axisFrac, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
 import { cssVar, fmt, type Rect } from "./statRender";
 import { xTitleDy, yTitleX } from "./statTextLayout";
+import { noteYTitle } from "./pageTitleBoxes";
+import { fitTitle } from "./titleFit";
 
 /** The page's grid, under the marks: a line across the plot at each tick of `ticks`. `horizontal`: a value axis. */
 function drawGrid(ctx: CanvasRenderingContext2D, rect: Rect, grid: AxisGrid, ticks: TickSet, at: (v: number) => number, horizontal: boolean) {
@@ -72,7 +74,9 @@ export function drawValueAxis(
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(axisCaption(side, caption), 0, 0);
+  const title = fitTitle(ctx, axisCaption(side, caption), rect.h); // never longer than its own panel
+  ctx.fillText(title, 0, 0);
+  noteYTitle(ctx, yTitleX(t), rect.y + rect.h / 2, t.title, title);
   ctx.restore();
 }
 
@@ -140,7 +144,9 @@ export function drawUncaptionedTitles(ctx: CanvasRenderingContext2D, rect: Rect,
     ctx.rotate(-Math.PI / 2);
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(y.title, 0, 0);
+    const title = fitTitle(ctx, y.title, rect.h);
+    ctx.fillText(title, 0, 0);
+    noteYTitle(ctx, yTitleX(t), rect.y + rect.h / 2, t.title, title);
   }
   ctx.restore();
 }

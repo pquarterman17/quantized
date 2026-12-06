@@ -309,21 +309,28 @@ export const pageLabelXY = (frame: FrameRect, l: Pick<PageLabel, "u" | "v">): { 
 
 /** The label's corner moved clear of its frame (`calc.figure_page_labels.clear_page_label`, pinned by `tests/fixtures/wire/page_labels.json`):
  *  a label whose box (`w` by `h`) straddles the frame's left edge or its top edge, or sits over the column of tick numbers left of the frame
- *  (`band` wide), stands over the frame's top edge instead, `gap` above it, at the same x. A label wholly inside, wholly outside, or clear of
- *  both the frame and its tick numbers stays. Any unit with a top-left origin. */
-export function clearPageLabel(frame: FrameRect, at: { x: number; y: number }, size: { w: number; h: number }, band: number, gap: number): { x: number; y: number } {
+ *  (`band` wide), stands over the frame's top edge instead, `gap` above it, at the same x. Then a label that touches an axis title of ANY
+ *  panel of the page (`avoid`, the titles' boxes) stands `gap` above that title, at the same x, until nothing is touched. A label wholly
+ *  inside, wholly outside, or clear of the frame, its tick numbers and every title stays. Any unit with a top-left origin. */
+export function clearPageLabel(frame: FrameRect, at: { x: number; y: number }, size: { w: number; h: number }, band: number, gap: number, avoid: readonly FrameRect[] = []): { x: number; y: number } {
   const { x, y } = at;
   const { left, top, width, height } = frame;
   const inY = y + size.h > top && y < top + height;
   const onLeft = x < left && x + size.w > left - band && inY;
   const onTop = y < top && y + size.h > top && x + size.w > left && x < left + width;
-  return onLeft || onTop ? { x, y: top - gap - size.h } : { x, y };
+  let at2 = onLeft || onTop ? { x, y: top - gap - size.h } : { x, y };
+  for (let n = 0; n <= avoid.length; n++) {
+    const touched = avoid.filter((a) => at2.x < a.left + a.width && a.left < at2.x + size.w && at2.y < a.top + a.height && a.top < at2.y + size.h);
+    if (!touched.length) break;
+    at2 = { x: at2.x, y: Math.min(...touched.map((a) => a.top)) - gap - size.h };
+  }
+  return at2;
 }
 
 /** `clearPageLabel` for a label's `text` at font size `em`: its box about 0.6 em a character wide and 1.3 em tall, the band 2.5 em (the tick
  *  numbers), the gap 0.25 em. The export measures the real text; the rest of the rule is this. */
-export const clearLabelAt = (frame: FrameRect, at: { x: number; y: number }, text: string, em: number): { x: number; y: number } =>
-  clearPageLabel(frame, at, { w: text.length * em * 0.6, h: em * 1.3 }, em * 2.5, em * 0.25);
+export const clearLabelAt = (frame: FrameRect, at: { x: number; y: number }, text: string, em: number, avoid: readonly FrameRect[] = []): { x: number; y: number } =>
+  clearPageLabel(frame, at, { w: text.length * em * 0.6, h: em * 1.3 }, em * 2.5, em * 0.25, avoid);
 
 type Source = { id: string; figure: { page_notes?: { text: string; u: number; v: number }[] } };
 
