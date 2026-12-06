@@ -21,13 +21,20 @@ export function xTimeSpec(ds: Dataset | null | undefined, xKey: number | null | 
   return ct && (ct.kind === "date" || ct.kind === "time") && (!flagged || ct.pattern !== AUTO) ? { x_time: { kind: ct.kind, pattern: ct.pattern === AUTO ? "" : ct.pattern } } : {};
 }
 
-/** The same for the left Y axis: its curves (`plotted` but the `y2` ones) are all columns of one date or time kind. A pattern all of them
- *  share, or the importers' flags alone (then the server reads the flags), as for X. */
-export function yTimeSpec(ds: Dataset | null | undefined, plotted: readonly number[], y2: readonly number[] | null | undefined): { y_time?: XTimeWire } {
-  const own = plotted.filter((c) => !y2?.includes(c));
-  const cts = ds ? own.map((c) => columnTimeKind(ds, c)) : [];
+/** What the curves `cols` on one Y axis are, as the request carries it: all one date or time kind. A pattern all of them share, or the
+ *  importers' flags alone (then the server reads the flags), as for X. */
+export function axisTimeSpec(ds: Dataset | null | undefined, cols: readonly number[]): XTimeWire | undefined {
+  const cts = ds ? cols.map((c) => columnTimeKind(ds, c)) : [];
   const one = cts[0];
-  if (!ds || !one || (one.kind !== "date" && one.kind !== "time") || cts.some((c) => c?.kind !== one.kind)) return {};
+  if (!ds || !one || (one.kind !== "date" && one.kind !== "time") || cts.some((c) => c?.kind !== one.kind)) return undefined;
   const pattern = cts.every((c) => c?.pattern === one.pattern) ? one.pattern : AUTO;
-  return pattern === AUTO && own.every((c) => flagKind(ds.data.metadata, ds.data.labels, c) !== null) ? {} : { y_time: { kind: one.kind, pattern: pattern === AUTO ? "" : pattern } };
+  return pattern === AUTO && cols.every((c) => flagKind(ds.data.metadata, ds.data.labels, c) !== null) ? undefined : { kind: one.kind, pattern: pattern === AUTO ? "" : pattern };
+}
+
+/** The same for the left Y axis (`y_time`: the curves of `plotted` on none of the others) and Y2 (`y2_time`: the `y2` ones); `taken`
+ *  holds the channels a Y3+ axis has (`y_axes[i].time`, lib/multiYWire.ts). */
+export function yTimeSpec(ds: Dataset | null | undefined, plotted: readonly number[], y2: readonly number[] | null | undefined, taken?: ReadonlySet<number>): { y_time?: XTimeWire; y2_time?: XTimeWire } {
+  const left = axisTimeSpec(ds, plotted.filter((c) => !y2?.includes(c) && !taken?.has(c)));
+  const right = axisTimeSpec(ds, plotted.filter((c) => y2?.includes(c) && !taken?.has(c)));
+  return { ...(left ? { y_time: left } : {}), ...(right ? { y2_time: right } : {}) };
 }

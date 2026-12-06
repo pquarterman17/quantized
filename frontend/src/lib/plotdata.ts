@@ -88,6 +88,8 @@ export interface PlotPayload {
   /** The same for the left Y axis, when every curve on it is a column of one date or time kind (`lib/plotXTime.ts`). */
   yIsDate?: boolean | "clock" | "date";
   yTimePattern?: string;
+  /** The same for Y2 and Y3+, by axis number (2 = Y2): the axes whose curves are all one date or time kind (`lib/plotXTime.ts`). */
+  yTimes?: Record<number, { is: true | "date" | "clock"; pattern?: string }>;
   blockRows?: number; xStep?: number; // waterfall X offset: rows per x block, block b slid by b·xStep (lib/waterfallX.ts)
   yShift?: number[]; // per data column, the waterfall stagger added for display; the cursor readout takes it back off
   rowWindow?: boolean; // hidden rows outside PlotView.rowRange (lib/plotRowWindow.ts): the export holds only the window, so its x is unpadded when ascending

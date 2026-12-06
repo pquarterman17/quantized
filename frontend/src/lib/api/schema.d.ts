@@ -11845,6 +11845,8 @@ export interface components {
             scale?: string | null;
             /** Step */
             step?: number | null;
+            /** @description The kind and pattern of its columns when all are one date or time kind. */
+            time?: components["schemas"]["XTime"] | null;
         };
         /** ExtractRequest */
         ExtractRequest: {
@@ -12379,6 +12381,7 @@ export interface components {
             y2_step?: number | null;
             /** Y2 Step Hint */
             y2_step_hint?: number | null;
+            y2_time?: components["schemas"]["XTime"] | null;
             /**
              * Y Axes
              * @description Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.

@@ -4,7 +4,9 @@
 
 import { axisFmtParam, type AxisFormat, type AxisScale } from "./types";
 import { resolveExtraYAxes, type ExtraYAxis, type ResolvedExtraY } from "./multiY";
+import { axisTimeSpec, type XTimeWire } from "./figureXTime";
 import { sharedAxisTitle } from "./sharedAxisTitle";
+import type { Dataset } from "./types";
 import { withUnit } from "./unitDisplay";
 
 /** One `y_axes` entry. */
@@ -16,6 +18,8 @@ export interface ExtraYAxisWire {
   step?: number;
   lim?: [number, number];
   color?: string;
+  /** The axis' kind when all its curves are one date or time column (lib/figureXTime.ts). */
+  time?: XTimeWire;
 }
 
 /** The title the canvas derives for an extra axis with none of its own:
@@ -47,15 +51,17 @@ export function exportExtraYAxes(
   plotted: readonly number[],
   data: { labels: readonly string[]; units: readonly string[] },
   blocked: boolean,
+  live?: Dataset | null,
 ): ExportMultiY {
   const axes = blocked ? [] : resolveExtraYAxes(plotted, view, { scale: view.yScale, fmt: view.yFmt }).axes;
   const wire = axes.map((a): ExtraYAxisWire => {
     const label = extraAxisTitle(a, data, view.seriesLabels);
     const fmt = axisFmtParam(a.fmt);
+    const time = axisTimeSpec(live, a.keys);
     return {
       keys: a.keys, scale: a.scale,
       ...(label ? { label } : {}), ...(fmt ? { fmt } : {}), ...(a.step ? { step: a.step } : {}),
-      ...(a.lim ? { lim: a.lim } : {}), ...(a.color ? { color: a.color } : {}),
+      ...(a.lim ? { lim: a.lim } : {}), ...(a.color ? { color: a.color } : {}), ...(time ? { time } : {}),
     };
   });
   return { axes, taken: new Set(axes.flatMap((a) => a.keys)), wire: wire.length ? wire : undefined, log: axes.some((a) => a.scale === "log") };

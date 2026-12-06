@@ -20,8 +20,11 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from quantized.calc.axis_categories import XAxisKind
 from quantized.calc.plotting import PlotData
-from quantized.routes.export_figures_schema import TickFormatSpec, _tick_fmt
+from quantized.routes.export_figures_schema import TickFormatSpec
+from quantized.routes.export_figures_tickfmt import secondary_tick_fmt
+from quantized.routes.export_figures_xtime import SecondaryAxes, XTime
 
 __all__ = ["ExtraYAxisSpec", "MultiYFields", "extra_y_kwargs", "refuse_multi_y", "tag_extra_axes"]
 
@@ -40,6 +43,10 @@ class ExtraYAxisSpec(BaseModel):
     step: float | None = Field(default=None, gt=0)
     lim: tuple[float, float] | None = None
     color: str | None = Field(default=None, pattern="^#[0-9a-fA-F]{6}$")
+    time: XTime | None = Field(
+        default=None,
+        description="The kind and pattern of its columns when all are one date or time kind.",
+    )
 
     @field_validator("lim")
     @classmethod
@@ -96,9 +103,12 @@ def tag_extra_axes(plot: PlotData, req: Any) -> PlotData:
     return replace(plot, series=series)
 
 
-def extra_y_kwargs(req: Any, n_series: int) -> list[dict[str, Any]]:
+def extra_y_kwargs(
+    req: Any, n_series: int, secondary: SecondaryAxes | None = None
+) -> list[dict[str, Any]]:
     """The renderer's ``extra_y``: per axis its ``mask`` over the resolved
-    series (parallel to ``y_keys``) plus its drawing fields."""
+    series (parallel to ``y_keys``) plus its drawing fields; ``secondary`` says which are dates."""
+    extra_kinds = secondary.extra if secondary else ()
     if not req.y_axes:
         return []
     if req.y_keys is None or len(req.y_keys) != n_series:
@@ -118,7 +128,9 @@ def extra_y_kwargs(req: Any, n_series: int) -> list[dict[str, Any]]:
                 "mask": [k in keys for k in y_keys],
                 "label": axis.label or "",
                 "scale": axis.scale,
-                "fmt": _tick_fmt(axis.fmt),
+                "fmt": secondary_tick_fmt(
+                    axis.fmt, extra_kinds[i] if i < len(extra_kinds) else XAxisKind()
+                ),
                 "step": axis.step,
                 "lim": axis.lim,
                 "color": axis.color,

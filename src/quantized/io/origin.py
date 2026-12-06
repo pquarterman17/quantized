@@ -48,6 +48,7 @@ from quantized.io.origin_graph import (
     origin_rich_unit,
     plot_state_graph,
 )
+from quantized.io.origin_ogs_dates import column_kinds, date_cells, day_graph, format_lines
 from quantized.io.origin_x_echo import kept_channels, remap_graph
 
 __all__ = [
@@ -198,9 +199,15 @@ def format_origin_script(
     ]
     # A categorical channel stores level CODES: write the level text instead.
     categorical = [is_categorical(data, c) for c in keep]
-    time_cells = _num_column(time)
+    # A date or time-of-day column: ISO text here, its Format in the script (origin_ogs_dates).
+    x_kind, kinds = column_kinds(meta, labels)
+    time_cells = date_cells(time, x_kind) if x_kind is not None else _num_column(time)
     num_cells = [
-        [] if categorical[c] else _num_column(values[:, c]) for c in range(values.shape[1])
+        []
+        if categorical[c]
+        else date_cells(values[:, c], k) if (k := kinds[c]) is not None
+        else _num_column(values[:, c])
+        for c in range(values.shape[1])
     ]
     for r in range(values.shape[0]):
         cells = [time_cells[r]]
@@ -241,6 +248,8 @@ def format_origin_script(
         f'wks.col1.lname$ = "{escape_lt(x_name)}";',
         f'wks.col1.unit$ = "{escape_lt(x_unit)}";',
     ]
+    if x_kind is not None:
+        o += format_lines(1, x_kind)
     x_comment = x_column_comment(meta)
     if x_comment:
         o.append(f'wks.col1.comment$ = "{escape_lt(x_comment)}";')
@@ -256,6 +265,8 @@ def format_origin_script(
         o.append(f"wks.col{cn}.type = {LABTALK_COLUMN_TYPE[desig]};  // {_TYPE_COMMENT[desig]}")
         o.append(f'wks.col{cn}.lname$ = "{escape_lt(label)}";')
         o.append(f'wks.col{cn}.unit$ = "{escape_lt(unit)}";')
+        if (kind := kinds[k]) is not None:
+            o += format_lines(cn, kind)
         if comments[k]:
             o.append(f'wks.col{cn}.comment$ = "{escape_lt(comments[k])}";')
 
@@ -276,10 +287,18 @@ def format_origin_script(
         curves = curve_set(designations, targets)
         if graph is not None:
             graph = remap_graph(graph, keep, n_all)
+            xk = graph.x_key
+            x_own = xk is None or xk >= values.shape[1]
+            ys = graph.y_keys if graph.y_keys is not None else tuple(curves.y_channels)
+            graph, x_days = day_graph(  # a date axis' limits are day numbers in Origin
+                graph,
+                x_kind if xk is None or x_own else kinds[xk],
+                [kinds[k] if 0 <= k < len(kinds) else None for k in ys if k not in graph.y2_keys],
+                time if x_own else values[:, xk],
+            )
             o += plot_state_graph(
                 graph, labels=labels, units=units, x_name=x_name, x_unit=x_unit, sheet=sheet,
-                x_data=time if graph.x_key is None or graph.x_key >= values.shape[1]
-                else values[:, graph.x_key],
+                x_data=x_days,
                 curves=curves,
             )
         else:

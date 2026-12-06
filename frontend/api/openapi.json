@@ -9583,6 +9583,17 @@
               }
             ],
             "title": "Step"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kind and pattern of its columns when all are one date or time kind."
           }
         },
         "required": [
@@ -10933,6 +10944,16 @@
               }
             ],
             "title": "Y2 Step Hint"
+          },
+          "y2_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "y_axes": {
             "anyOf": [

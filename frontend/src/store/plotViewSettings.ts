@@ -271,10 +271,11 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       get().recordMacro(`Y channels → ${yKeys ? yKeys.join(",") : "all"}`, `qz.setYKeys(${lit(yKeys)})`);
     },
     setY2Keys: (picked) => {
-      // Y2 draws numbers only: a date or a time of day not already there is refused, with the reason (the Y3+ twin: lib/multiYEdit.ts).
+      // Y2, like Y, is a date, a time of day or numbers, never a mix: a pick of another kind than the first is refused, with the reason (the Y3+ twin: lib/multiYEdit.ts).
       const d = get().datasets.find((x) => x.id === get().activeId);
-      const kept = picked?.filter((c) => get().y2Keys?.includes(c) || !d || !timeKindAt(d.data, d.columnProps, c));
-      if (picked && kept!.length < picked.length) get().setStatus("not plotted on Y2: a date or a time of day is drawn on the left Y axis only");
+      const kind = (c: number) => (d ? timeKindAt(d.data, d.columnProps, c) : null);
+      const kept = picked?.filter((c) => get().y2Keys?.includes(c) || kind(c) === kind(picked[0]));
+      if (picked && kept!.length < picked.length) get().setStatus("not plotted on Y2: a date, a time of day and numbers do not share a Y axis");
       const y2Keys = kept?.length ? kept : null;
       get().recordHistory("change Y2 channels");
       // A Y2 channel leaves its Y3+ axis (gap audit 4 G11): Y2 wins a direct assignment.

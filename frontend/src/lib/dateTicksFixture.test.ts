@@ -29,6 +29,8 @@ import uPlot from "uplot";
 
 import "./uplotPaths";
 
+import { loadAxisExtras } from "./axisExtrasHook";
+import { multiYView, newExtraYAxis } from "./multiY";
 import { buildColumns } from "./plotdata";
 import type { DataStruct, TickMode } from "./types";
 import { buildOpts } from "./uplotOpts";
@@ -37,6 +39,7 @@ const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", 
 const at = (y: number, mo: number, d: number, h = 0, mi = 0, s = 0) => Date.UTC(y, mo - 1, d, h, mi, s) / 1000;
 
 interface Case { name: string; mode: TickMode; lo: number; hi: number }
+interface YCase extends Case { plot_px: number; ticks: number[]; labels: (string | null)[] }
 const CASES: Case[] = [
   { name: "an afternoon, hourly", mode: "datetime", lo: at(2026, 3, 1, 9, 3), hi: at(2026, 3, 1, 17, 26) },
   { name: "a morning in minutes", mode: "datetime", lo: at(2026, 3, 1, 9, 3, 20), hi: at(2026, 3, 1, 10, 26, 40) },
@@ -89,6 +92,29 @@ async function screenY(c: Case) {
   return { lo: u.scales.y.min as number, hi: u.scales.y.max as number, ticks: [...axis._splits], labels: axis._values, plot_px: u.bbox.height / uPlot.pxRatio };
 }
 
+/** A date Y2 (`n` 2) or Y3 (`n` 3) axis beside a number Y1: the same scale and ticks, read off the axis of that number. */
+async function screenYn(c: Case, n: 2 | 3) {
+  await loadAxisExtras();
+  const data: DataStruct = { time: [0, 1], values: [[1, c.lo], [2, c.hi]], labels: ["num", "when"], units: ["", ""], metadata: { time_columns: { when: "datetime" } } } as unknown as DataStruct;
+  const fmt = { mode: "auto", digits: 2 } as const;
+  let payload = buildColumns(data, n === 2 ? [1] : null, null, [0, 1]);
+  let axes: ReturnType<typeof multiYView>["axes"] = [];
+  if (n === 3) ({ payload: payload, axes } = multiYView(payload, [0, 1], { yAxes: [newExtraYAxis()], yAxisOf: { 1: 3 }, yScale: "linear", yFmt: fmt, groupKey: null, y2Keys: null, active: { id: "d", name: "d", data } as never, multiPanel: false }) as { payload: typeof payload; axes: typeof axes });
+  const opts = buildOpts(payload, {
+    width: 700, height: 500, xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn(),
+    yFmt: fmt, ...(axes.length ? { yAxes: axes } : {}),
+  });
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const u = new uPlot(opts, payload.data as uPlot.AlignedData, host);
+  live.push(u);
+  await new Promise((r) => setTimeout(r, 0));
+  u.redraw();
+  u.redraw();
+  const axis = u.axes.find((a) => a.scale === `y${n}`) as unknown as { _splits: number[]; _values: (string | null)[] };
+  return { lo: u.scales[`y${n}`].min as number, hi: u.scales[`y${n}`].max as number, ticks: [...axis._splits], labels: axis._values, plot_px: u.bbox.height / uPlot.pxRatio };
+}
+
 async function fresh() {
   const cases = [];
   for (const c of CASES) {
@@ -103,7 +129,15 @@ async function fresh() {
     const s = await screenY(c);
     ycases.push({ name: c.name, mode: c.mode, lo: s.lo, hi: s.hi, plot_px: Math.round(s.plot_px * 100) / 100, ticks: s.ticks, labels: s.labels });
   }
-  return { cases, ycases };
+  const y2cases: YCase[] = [];
+  const y3cases: YCase[] = [];
+  for (const c of CASES) {
+    for (const [list, n] of [[y2cases, 2], [y3cases, 3]] as const) {
+      const s = await screenYn(c, n);
+      list.push({ name: c.name, mode: c.mode, lo: s.lo, hi: s.hi, plot_px: Math.round(s.plot_px * 100) / 100, ticks: s.ticks, labels: s.labels });
+    }
+  }
+  return { cases, ycases, y2cases, y3cases };
 }
 
 describe("a date axis ticks at the same round positions on screen and in export", () => {
@@ -111,6 +145,14 @@ describe("a date axis ticks at the same round positions on screen and in export"
     const now = await fresh();
     if (process.env.DATE_TICKS_FIXTURE_WRITE) writeFileSync(FIXTURE, `${JSON.stringify(now, null, 2)}\n`, "utf8");
     expect(JSON.parse(readFileSync(FIXTURE, "utf8"))).toEqual(JSON.parse(JSON.stringify(now)));
+  });
+
+  it("a date Y2 and Y3 axis tick as the left Y does, over the same view (one rule for every Y axis)", async () => {
+    const { ycases, y2cases, y3cases } = await fresh();
+    for (const other of [y2cases, y3cases]) {
+      expect(other.map((c) => ({ ...c, labels: undefined }))).toEqual(ycases.map((c) => ({ ...c, labels: undefined })));
+      expect(other.map((c) => c.labels)).toEqual(ycases.map((c) => c.labels));
+    }
   });
 
   it("puts the first ticks on round times, not on the view's own start", async () => {

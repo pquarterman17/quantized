@@ -37,6 +37,7 @@ import type { ExtraYAxis } from "./multiYModel";
 import type { PlotPayload } from "./plotdata";
 import { windowEncoding } from "./plotEncodingBinding";
 import { canvasGroupCol } from "./plotGroupSplit";
+import { yAxisTimes } from "./plotXTime";
 
 export * from "./multiYModel";
 
@@ -44,6 +45,8 @@ export * from "./multiYModel";
 export const MAX_EXTRA_Y = 6;
 /** One right-axis slot, pt (screen: `ptToPx`). */
 export const MULTI_Y_SLOT_PT = 60;
+/** The slot of a date axis (`calc/multi_y_slots.py`): its labels ("2026-03-04 00:00") do not fit the narrow one. */
+export const MULTI_Y_DATE_SLOT_PT = 120;
 
 export const newExtraYAxis = (): ExtraYAxis => ({ lim: null, scale: null, step: null, fmt: null, label: "", color: null });
 
@@ -165,9 +168,12 @@ export function multiYView(
   const axes = blocked ? [] : res.axes;
   const hidden = new Set(v.hiddenChannels ?? []);
   const name = (ch: number) => v.active?.data.labels[ch] ?? `column ${ch}`;
+  // Which axis each channel rides: the date flags of Y1 (without the Y3+ curves), Y2 and each Y3+ follow it (`yAxisTimes`).
+  const axisOf = (ch: number) => axes.find((a) => a.keys.includes(ch))?.n ?? (v.y2Keys?.includes(ch) ? 2 : 1);
+  const dated = (p: PlotPayload): PlotPayload => (axes.length && v.active ? { ...p, yIsDate: undefined, yTimePattern: undefined, yTimes: undefined, ...yAxisTimes(v.active.data, plotted, axisOf, v.active.columnProps) } : p);
   return {
     // Every member is tagged (a hidden one rides its own, undrawn scale) ...
-    payload: payload && withExtraYAxes(payload, plotted, axes),
+    payload: payload && dated(withExtraYAxes(payload, plotted, axes)),
     // ... but only an axis with a DRAWN series is laid out.
     axes: axes.filter((a) => a.keys.some((ch) => !hidden.has(ch))),
     note: multiYNote(blocked && (res.axes.length || res.orphans.length) ? blocked : null, res.orphans, name),

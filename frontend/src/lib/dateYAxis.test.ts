@@ -44,7 +44,10 @@ describe("a date column on the left Y axis", () => {
     expect(yTimeFlags(data({ time_columns: { When: "datetime", Also: "clock" } }), [0, 2], null)).toEqual({});
     expect(yTimeFlags(data(), [0, 1], null)).toEqual({}); // a date and numbers: a numeric axis
     expect(yTimeFlags(data(), [1, 3], null)).toEqual({});
-    expect(yTimeFlags(data(), [1, 0], [0])).toEqual({}); // the date is on Y2: the left axis holds Temp
+    expect(yTimeFlags(data(), [1, 0], [0])).toEqual({ yTimes: { 2: { is: true } } }); // the date is on Y2: the left axis holds Temp
+    expect(yTimeFlags(data(), [0, 1], [1], props)).toEqual({ yIsDate: true, yTimePattern: "DD.MM.YYYY" }); // Y2 holds a number
+    expect(yTimeFlags(data(), [1, 0, 2], [0, 2], props)).toEqual({ yTimes: { 2: { is: true } } }); // two dates on Y2, a number on Y1
+    expect(yTimeFlags(data(), [1, 0, 3], [0, 3])).toEqual({}); // a date with a number on Y2: a numeric axis
     expect(yTimeFlags(data(), null, null)).toEqual({});
     expect(yTimeFlags(data({ time_columns: { When: "clock" } }), [0], null)).toEqual({ yIsDate: "clock" });
   });
@@ -99,7 +102,8 @@ describe("a date column on the left Y axis", () => {
     expect(yTimeSpec(ds({ 0: { format: fmt } }), [0], null)).toEqual({ y_time: { kind: "date", pattern: "DD.MM.YYYY" } });
     expect(yTimeSpec(ds(), [0], null)).toEqual({}); // flag only: the server reads the flag
     expect(yTimeSpec(ds({ 0: { format: fmt } }), [0, 1], null)).toEqual({}); // a mix is a number axis
-    expect(yTimeSpec(ds({ 0: { format: fmt } }), [1, 0], [0])).toEqual({});
+    expect(yTimeSpec(ds({ 0: { format: fmt } }), [1, 0], [0])).toEqual({ y2_time: { kind: "date", pattern: "DD.MM.YYYY" } }); // the date is on Y2, Y1 holds numbers
+    expect(yTimeSpec(ds({ 0: { format: fmt } }), [1, 0], null, new Set([0]))).toEqual({}); // a Y3+ axis has it: its own entry carries the kind
     expect(yTimeSpec(undefined, [0], null)).toEqual({});
   });
 });

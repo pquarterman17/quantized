@@ -33,13 +33,10 @@ from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_marks import DropLine, apply_drop_lines, collect_drop
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_styles import FigureStyle
+from quantized.calc.multi_y_slots import SLOT_PT, slot_pt
 from quantized.calc.tick_multiplier import disable_auto_multiplier
 
 __all__ = ["SLOT_PT", "draw_extra_axes"]
-
-#: One right-axis slot, points -- ``frontend/src/lib/multiY.ts``'s
-#: ``MULTI_Y_SLOT_PT`` (the screen draws it as ``ptToPx``).
-SLOT_PT = 60.0
 
 _LOOK_DROP = ("offset", "cross", "grid", "top", "breaks", "rotate", "lines")
 
@@ -70,17 +67,19 @@ def draw_extra_axes(
     ],
     *,
     st: FigureStyle,
-    first_slot: int,
+    first_pt: float,
     color_offset: int,
     minor_ticks: bool,
     draw_axis: DrawAxis,
 ) -> list[tuple[Any, list[Any]]]:
     """Draw each ``(axis spec, series, styles, error spans)`` subset on a new
-    twin of ``ax``, slot ``first_slot + i``. Returns each ``(axes, artists)``
-    in order. ``draw_axis`` is ``figure_y2.draw_secondary_axes``."""
+    twin of ``ax``, ``first_pt`` points out and each one slot (``slot_pt``) further than the one
+    before. Returns each ``(axes, artists)`` in order. ``draw_axis`` is
+    ``figure_y2.draw_secondary_axes``."""
     out: list[tuple[Any, list[Any]]] = []
     offset = color_offset
-    for i, (spec, series, styles, spans) in enumerate(subsets):
+    out_pt = first_pt
+    for spec, series, styles, spans in subsets:
         axk = ax.twinx()
         label = str(spec.get("label") or "").replace("$", r"\$")
         artists = draw_axis(
@@ -101,7 +100,8 @@ def draw_extra_axes(
         offset += len(series)
         disable_auto_multiplier(axk.yaxis)  # its x10^n would sit on Y2's, as on screen
         axk.spines["right"].set_visible(True)
-        axk.spines["right"].set_position(("outward", SLOT_PT * (first_slot + i)))
+        axk.spines["right"].set_position(("outward", out_pt))
+        out_pt += slot_pt(spec.get("fmt"))
         lim = spec.get("lim")
         if lim is not None:
             axk.set_ylim(*drawable_lim(axk, "y", float(lim[0]), float(lim[1])))

@@ -35,7 +35,7 @@ import { loadAxisExtras } from "./axisExtrasHook";
 import { buildErrorSpans } from "./errorbars";
 import { createFigureDocument, figureDocumentToPlotView, type FigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
-import { MULTI_Y_SLOT_PT, multiYView, newExtraYAxis, type ExtraYAxis } from "./multiY";
+import { MULTI_Y_DATE_SLOT_PT, MULTI_Y_SLOT_PT, multiYView, newExtraYAxis, type ExtraYAxis } from "./multiY";
 import { buildColumns, effectiveChannels } from "./plotdata";
 import { defaultPlotView, type PlotView } from "./plotview";
 import { installSeriesPalette } from "./regressionMatrix.testkit";
@@ -198,7 +198,7 @@ afterAll(() => restore());
 async function fresh() {
   const cases = [];
   for (const c of CASES) cases.push({ name: c.name, request: request(c), canvas: await canvas(c) });
-  return { slot_pt: MULTI_Y_SLOT_PT, cases };
+  return { slot_pt: MULTI_Y_SLOT_PT, date_slot_pt: MULTI_Y_DATE_SLOT_PT, cases };
 }
 
 const at = (name: string) => CASES.find((c) => c.name === name)!;

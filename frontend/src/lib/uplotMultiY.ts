@@ -9,8 +9,9 @@
 
 import type uPlot from "uplot";
 
+import { dateAwareXFmt } from "./axisFormat";
 import type { AxisFormat, AxisScale } from "./types";
-import { MULTI_Y_SLOT_PT, type ResolvedExtraY } from "./multiY";
+import { MULTI_Y_DATE_SLOT_PT, MULTI_Y_SLOT_PT, type ResolvedExtraY } from "./multiY";
 import { errorRange, fullYExtents, type BarEnds } from "./uplotErrorRange";
 import type { PlotPayload } from "./plotdata";
 import { logMajorTickFilter } from "./logTicks";
@@ -50,7 +51,9 @@ export function pushExtraYAxes(scales: uPlot.Scales, axes: uPlot.Axis[], extra: 
   // (the outermost axis keeps it).
   if (!scales.y2) for (const l of ctx.look) l.length = 2;
   const size = axes[1].size;
-  fmts.push(...extra.map((a) => a.fmt));
+  // An axis whose curves are all dates (or times of day) reads them as dates, as Y1 and Y2 do (`payload.yTimes`).
+  const fmtOf = (a: ResolvedExtraY) => dateAwareXFmt(a.fmt, ctx.payload.yTimes?.[a.n]?.is) ?? a.fmt;
+  fmts.push(...extra.map(fmtOf));
   kinds.push(...extra.map((a) => a.scale));
   typed.push(...extra.map((a) => !!a.lim));
   steps.push(...extra.map((a) => a.step));
@@ -59,12 +62,13 @@ export function pushExtraYAxes(scales: uPlot.Scales, axes: uPlot.Axis[], extra: 
     const loop = ctx.scan ? fullYExtents(ctx.payload, ctx.hidden, which, positive(a.scale), ctx.reach) : null;
     scales[`y${a.n}`] = {
       ...ctx.distr(a.scale),
+      time: /date|time/.test(fmtOf(a).mode ?? ""),
       ...(a.lim ? { range: a.lim } : loop ? { range: () => loop } : errorRange(ctx.reach, which, positive(a.scale))),
     };
     const ink = a.color ?? (ctx.axis.stroke as string);
-    const values = ctx.values(a.fmt, a.scale);
+    const values = ctx.values(fmtOf(a), a.scale);
     const splits = ctx.splits(a.scale, a.lim, a.step);
-    const space = a.scale === "linear" && !/date|time/.test(a.fmt?.mode ?? "") ? ctx.space : undefined;
+    const space = a.scale === "linear" && !/date|time/.test(fmtOf(a).mode ?? "") ? ctx.space : undefined;
     axes.push({
       ...ctx.axis,
       scale: `y${a.n}`,
@@ -87,8 +91,8 @@ export function pushExtraYAxes(scales: uPlot.Scales, axes: uPlot.Axis[], extra: 
   const y2 = axes.find((ax) => ax.scale === "y2");
   if (y2 && !ctx.payload.series.some((sr, i) => sr.axis === 1 && !ctx.hidden?.[i])) y2.show = false;
   return () => {
-    const slot = (MULTI_Y_SLOT_PT * 96) / 72;
+    const slot = (ax: uPlot.Axis) => (((scales[ax.scale ?? ""]?.time ? MULTI_Y_DATE_SLOT_PT : MULTI_Y_SLOT_PT) * 96) / 72);
     const right = axes.filter((ax) => Number(ax.side) === 1 && ax.show !== false);
-    for (const ax of right.slice(0, -1)) ax.size = slot - (ax.label != null ? (ax.labelSize ?? 30) : 0);
+    for (const ax of right.slice(0, -1)) ax.size = slot(ax) - (ax.label != null ? (ax.labelSize ?? 30) : 0);
   };
 }
