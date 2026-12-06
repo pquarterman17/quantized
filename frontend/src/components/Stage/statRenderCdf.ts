@@ -6,7 +6,7 @@
 
 import { cdfGeometry, rugTicks, type CdfWire, type Pt, type ResolvedRug } from "../../lib/statCdf";
 import { seriesColor } from "../../lib/uplotOpts";
-import { LEGACY_TEXT, sansFont } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
 
@@ -93,7 +93,7 @@ export function drawCdf(ctx: CanvasRenderingContext2D, rect: Rect, d: CdfDraw, i
 
   if (geo.series.length > 1) {
     const lt = (rect.t ?? LEGACY_TEXT).legend;
-    ctx.font = sansFont(lt);
+    ctx.font = figureFont(lt);
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     d.labels.forEach((label, k) => {

@@ -9,6 +9,7 @@ import { placeLabels } from "../../lib/statBarValueLift";
 import { labelBarsOf, PX } from "./statBarValueBars";
 import type { DrawMarks } from "./statDrawMarks";
 import type { Rect, StatDrawData } from "./statRender";
+import { figureFont } from "../../lib/figureFont";
 
 type Bar = Extract<StatDrawData, { mode: "bar" }>;
 
@@ -35,7 +36,7 @@ export function drawBarValues(
     const color = w.spec.color ? resolveToHex(seriesColor(0, { color: w.spec.color })) ?? ink : ink;
     ctx.save();
     ctx.fillStyle = color;
-    ctx.font = `${w.spec.size * PX}px sans-serif`;
+    ctx.font = figureFont(w.spec.size * PX);
     ctx.translate(w.cx, w.baseV - w.dir * p.at * PX);
     if (p.turn) ctx.rotate(-Math.PI / 2);
     ctx.textAlign = ha;

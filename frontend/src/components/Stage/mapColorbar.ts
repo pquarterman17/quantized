@@ -8,7 +8,7 @@ import type { MapPayload } from "../../lib/mapdataFetch";
 import { niceTicks } from "../../lib/niceTicks";
 import { withUnit } from "../../lib/unitDisplay";
 import { type BarBands, bandTicks, paintBands } from "./mapBarBands";
-import { BAR_W, monoFont, type MapMargins } from "./mapTextLayout";
+import { BAR_W, figureFont, type MapMargins } from "./mapTextLayout";
 
 /** Compact numeric label: ≤4 sig figs, exponential outside [1e-3, 1e5). */
 export function fmt(v: number): string {
@@ -69,7 +69,7 @@ export function drawColorbar(
 
   // Endpoint labels show the effective colour range (the log floor when on).
   ctx.fillStyle = muted;
-  ctx.font = monoFont(t.legend);
+  ctx.font = figureFont(t.legend);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   if (hi != null && !bands) ctx.fillText(fmt(hi), bx + bw + 4, rect.y);
@@ -94,7 +94,7 @@ export function drawColorbar(
   ctx.save();
   ctx.translate(bx + m.barTitleX, rect.y + rect.h / 2);
   ctx.rotate(Math.PI / 2);
-  ctx.font = monoFont(t.title);
+  ctx.font = figureFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   ctx.fillText(title, 0, 0);

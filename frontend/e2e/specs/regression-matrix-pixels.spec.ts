@@ -77,12 +77,19 @@ function seriesProbes(
   })).filter((q) => inRect(p, q.x, q.y));
 }
 
+/** Isolated antialiasing-blend pixels tolerated per stray colour; a drawn stroke is far above this. */
+const BLEND_PIXELS = 3;
+
 /** Colours of unused palette slots never appear on any panel's canvas. */
 async function expectNoStrays(page: Parameters<typeof probe>[0], screen: Screen, used: string[], ignore: string[] = []): Promise<void> {
   const stray = PALETTE.filter((c) => !used.includes(c) && !ignore.includes(c));
   for (let k = 0; k < screen.panels.length; k++) {
     const n = await countColors(page, k, stray, 12);
-    stray.forEach((c, i) => expect(n[i], `panel ${k}: unused palette colour ${c} must not be painted`).toBe(0));
+    // A stray SERIES paints a stroke (hundreds of pixels). Where two or three used strokes cross, antialiasing
+    // can blend them into a lone pixel that lands within 12 RGB of a light unused slot (#c9c9c9 in the group
+    // fixture, 1 px on the Linux rasteriser, 0 on Windows); that is a blend, not a painted colour, so allow a
+    // handful of isolated pixels and nothing that has area.
+    stray.forEach((c, i) => expect(n[i], `panel ${k}: unused palette colour ${c} must not be painted`).toBeLessThanOrEqual(BLEND_PIXELS));
   }
 }
 

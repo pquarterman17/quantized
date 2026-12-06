@@ -21,6 +21,7 @@ import { finiteDomain } from "../../../lib/statstage";
 import type { MarkerShape, SeriesStyle } from "../../../lib/types";
 import { seriesColor } from "../../../lib/uplotOpts";
 import { drawErrorWhiskers } from "./errorBarsCanvas";
+import { figureFont } from "../../../lib/figureFont";
 
 const MARGIN = { left: 42, right: 10, top: 10, bottom: 26 };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -149,7 +150,7 @@ function drawXYIntoRect(
 
   if (label) {
     ctx.fillStyle = ink;
-    ctx.font = "10px 'JetBrains Mono', monospace";
+    ctx.font = figureFont(10);
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText(label, rx, rect.y);

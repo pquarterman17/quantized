@@ -315,10 +315,14 @@ def _no_overlap(fig: Any, a: str, b: str) -> None:
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     boxes = {}
-    for want in (a, b):  # a footnote wider than the figure is several lines: their union
+    # a footnote wider than the figure is several lines: their union. A wrapped
+    # remainder can be one short word ("unreliable", exactly 10 characters, under the
+    # Windows metrics), so the line filter is ``>= 4``, not ``> 10``: it only has to
+    # exclude one-letter tick labels, not short wrap tails.
+    for want in (a, b):
         lines = [
             t for t in fig.findobj(Text)
-            if len(t.get_text()) > 10 and t.get_text() in want and t.get_visible()
+            if len(t.get_text()) >= 4 and t.get_text() in want and t.get_visible()
         ]
         lines.sort(key=lambda t, w=want: w.index(t.get_text()))
         if " ".join(t.get_text() for t in lines) == want:

@@ -19,6 +19,7 @@ import { frameFor, type Ink } from "./render3dAxes";
 import { pick, pickSet, type PickSet } from "./render3dMarks";
 import type { Scene3d } from "./scene3d";
 import { useOrbit } from "./useOrbit";
+import { FIGURE_FAMILY } from "../../../lib/figureFont";
 
 export interface Map3dCanvasProps {
   scene: Scene3d;
@@ -45,7 +46,7 @@ function inks(): Ink & { mesh: string; drop: string } {
     grid: token("--grid-line", "rgba(128,128,128,0.25)"),
     pane: token("--surface-1", "rgba(128,128,128,0.12)"),
     border: token("--border", "rgba(128,128,128,0.4)"),
-    ui: token("--font-ui", "system-ui, sans-serif"),
+    ui: FIGURE_FAMILY,
     mesh: token("--axes-bg", "#111"),
     drop: token("--text-dim", "#9aa"),
   };

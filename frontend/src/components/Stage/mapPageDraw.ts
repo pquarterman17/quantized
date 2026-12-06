@@ -5,6 +5,7 @@
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { niceTicks } from "../../lib/niceTicks";
 import { pageTicks } from "../../lib/mapPageView";
+import { figureFont } from "../../lib/figureFont";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -78,7 +79,7 @@ export function drawPageNotes(ctx: CanvasRenderingContext2D, p: MapPayload, rect
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
   ctx.clip();
-  ctx.font = `${size}px 'JetBrains Mono', monospace`;
+  ctx.font = figureFont(size);
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   for (const n of notes) {

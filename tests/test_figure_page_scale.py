@@ -264,7 +264,7 @@ def test_a_tick_beyond_the_range_of_the_panel_below_is_not_in_a_titles_way() -> 
 
 def test_a_title_without_room_is_drawn_smaller_before_it_is_cut() -> None:
     # falcon fig_analysis: "Renewable Power (MW)" is a little longer than the page is high here
-    title = "Renewable Power (MW), forecast"
+    title = "Renewable Power (MW), forecast run"
     svg = _page([_titled((0.2, 0.2, 0.7, 0.6), "Time (hour)", title, 22)], ratio=0.42)
     size = _font_size(svg, title)  # the whole text is there
     f = 6.0 / TRUE_IN
@@ -287,14 +287,14 @@ def test_a_title_stops_at_the_frame_of_the_panel_beside_it() -> None:
 
 def test_the_tick_labels_shrink_with_the_titles_where_two_panels_collide() -> None:
     # the gap (10 % of the page) does not hold the right panel's ticks and title at full size
-    left = _titled((0.12, 0.1, 0.36, 0.7), "t", "y", 24)
-    right = _titled((0.58, 0.1, 0.36, 0.7), "t", "Temperature (K)", 24)
+    left = _titled((0.12, 0.1, 0.36, 0.7), "t", "y", 40)
+    right = _titled((0.58, 0.1, 0.36, 0.7), "t", "Temperature (K)", 40)
     svg = _page([left, right])
     f = 6.0 / TRUE_IN
     title = _font_size(svg, "Temperature (K)")
     ticks = {float(v) for v in re.findall(r"font-size: ([\d.]+)px[^>]*>[0-9.]+<", svg)}
-    assert title < 24 * f * 0.95  # the page's band scale is at work
-    assert ticks and max(ticks) < 24 * f * 0.95  # at work on the ticks too, not only the title
+    assert title < 40 * f * 0.95  # the page's band scale is at work
+    assert ticks and max(ticks) < 40 * f * 0.95  # at work on the ticks too, not only the title
     assert title <= max(ticks) * 1.02  # a title may be fitted further, to clear the panel behind it
 
 

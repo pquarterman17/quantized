@@ -43,7 +43,7 @@ export function drawSharedTitles(
     const el = document.createElement("div");
     el.textContent = t.text;
     el.title = t.label;
-    el.style.cssText = `position:absolute;pointer-events:auto;white-space:nowrap;line-height:1;font:${size}px var(--font-ui, system-ui, sans-serif);color:${ink};` +
+    el.style.cssText = `position:absolute;pointer-events:auto;white-space:nowrap;line-height:1;font:${size}px var(--font-figure, Arimo, Arial, sans-serif);color:${ink};` +
       `left:${Math.min(...t.members.map((j) => frames[j].left - bandL[j])) - size * 0.9}px;top:${(top + bottom) / 2}px;transform:translate(-50%,-50%) rotate(-90deg)`;
     box.appendChild(el);
   }

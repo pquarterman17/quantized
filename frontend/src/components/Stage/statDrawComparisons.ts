@@ -6,15 +6,16 @@
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { CategorySlot } from "../../lib/statstage";
 import type { Rect } from "./statRender";
-import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { cssFamily } from "../../lib/annotationFont";
 import type { SigLookWire } from "../../lib/sigLook";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
 
 /** The canvas font of the marks: the plot's own unless the look sets a family, size (points; 4/3 px each) or bold. */
 export function sigFont(plainPx: number, look: SigLookWire | null | undefined): string {
-  if (!look || (look.family === null && look.size === null && !look.bold)) return monoFont(plainPx);
+  if (!look || (look.family === null && look.size === null && !look.bold)) return figureFont(plainPx);
   const px = look.size === null ? plainPx : Math.round(look.size * (4 / 3) * 100) / 100;
-  const family = look.family === null ? "'JetBrains Mono', monospace" : `${cssFamily(look.family)}, 'JetBrains Mono', monospace`;
+  const family = look.family === null ? FIGURE_FAMILY : `${cssFamily(look.family)}, ${FIGURE_FAMILY}`;
   return `${look.bold ? "bold " : ""}${px}px ${family}`;
 }
 

@@ -11,6 +11,7 @@ import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
 import { stopsOf } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { mapExtent } from "./mapPageDraw";
+import { figureFont } from "../../lib/figureFont";
 
 export const CELL_LABEL_FONT_PX = 10;
 
@@ -46,7 +47,7 @@ export function drawCellLabels(
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
   ctx.clip();
-  ctx.font = `${CELL_LABEL_FONT_PX}px 'JetBrains Mono', monospace`;
+  ctx.font = figureFont(CELL_LABEL_FONT_PX);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (let j = 0; j < ny; j++) {
@@ -85,7 +86,7 @@ function drawNativeLabels(
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
   ctx.clip();
-  ctx.font = `${CELL_LABEL_FONT_PX}px 'JetBrains Mono', monospace`;
+  ctx.font = figureFont(CELL_LABEL_FONT_PX);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const s of spots) {

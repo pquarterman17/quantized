@@ -71,6 +71,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from quantized.calc.figure_axes3d_fit import fit_axes3d
+from quantized.calc.figure_bundled_fonts import ensure_bundled_fonts
 from quantized.calc.figure_clabel import thin_contour_labels
 from quantized.calc.figure_headroom_fit import fit_headroom
 from quantized.calc.figure_heavy_markers import rasterize_heavy_markers
@@ -141,6 +142,7 @@ def render_scope(rc: Mapping[str, Any] | None = None) -> Iterator[None]:
     ``RenderLockTimeout`` (never blocks forever) when the lock cannot be
     acquired within ``RENDER_LOCK_TIMEOUT_S`` -- routes map that to HTTP 503.
     """
+    ensure_bundled_fonts()  # Arimo (the figure face) joins matplotlib's font list once
     merged: dict[str, Any] = {**BASE_RC, **(rc or {})}
     # (matplotlib's RcParams Literal-key type is impractical with the dynamic
     # font.<generic> key the styles use -- hence the targeted ignore.)

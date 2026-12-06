@@ -11,6 +11,7 @@ import { labelFont, labelPlan } from "./axisLabelsDraw";
 import { inheritedAxisFormat } from "./axisFormat";
 import type { AxisFormat } from "./types";
 import { buildOpts } from "./uplotOpts";
+import { FIGURE_FAMILY } from "./figureFont";
 
 const payload = () => ({ data: [[0, 5, 10], [0, 1, 2]], series: [{ label: "y", unit: "", axis: 0 }], xLabel: "T", xUnit: "K" });
 const args = { width: 400, height: 300, xScale: "linear" as const, yScale: "linear" as const, tool: "zoom" as const, onReadout: () => {} };
@@ -155,7 +156,7 @@ describe("tick labels drawn by the extras plugin", () => {
   });
 
   it("builds a canvas font from uPlot's", () => {
-    expect(labelFont("24px JetBrains Mono", "Times New Roman", true)).toBe('bold 24px "Times New Roman", serif, sans-serif');
+    expect(labelFont("24px JetBrains Mono", "Times New Roman", true)).toBe(`bold 24px "Times New Roman", serif, ${FIGURE_FAMILY}`);
     expect(labelFont("24px JetBrains Mono", null, false)).toBe("24px JetBrains Mono");
   });
 });
