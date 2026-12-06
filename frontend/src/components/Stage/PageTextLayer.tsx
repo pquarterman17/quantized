@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { addPageLabel, editPageLabel } from "../../lib/pageLabelEdit";
 import ContextMenu from "../overlays/ContextMenuLazy";
 import { nearestFrame } from "./pageLabelPlace";
-import { pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
+import { clearLabelAt, pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
 import type { SpatialPanel } from "../../lib/multipanel";
 
 interface Props {
@@ -62,9 +62,9 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
     typing?.set(`${menu.figureId}:${index}`);
   };
 
-  const commitDrag = (l: PageLabel, frame: FrameRect, d: { dx: number; dy: number }) => {
+  const commitDrag = (l: PageLabel, frame: FrameRect, shown: { x: number; y: number }, d: { dx: number; dy: number }) => {
     if (Math.hypot(d.dx, d.dy) < 3 || frame.width <= 0 || frame.height <= 0) return;
-    editPageLabel(l.figureId, l.index, { u: l.u + d.dx / frame.width, v: l.v + d.dy / frame.height });
+    editPageLabel(l.figureId, l.index, { u: (shown.x + d.dx - frame.left) / frame.width, v: (shown.y + d.dy - frame.top) / frame.height }); // from where it was SHOWN
   };
   const onKey = (e: KeyboardEvent, l: PageLabel) => {
     if (e.key === "Delete" || e.key === "Backspace") {
@@ -85,7 +85,8 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
         if (!frame || !panel.pageLabels?.length) return [];
         return panel.pageLabels.map((l) => {
           const key = keyOf(l);
-          const { x, y } = pageLabelXY(frame, l);
+          // a label Origin set on its frame's edge or over its tick numbers stands over the frame (the export does the same)
+          const { x, y } = clearLabelAt(frame, pageLabelXY(frame, l), l.text, fontSize);
           const moving = drag?.key === key ? drag : null;
           const style: CSSProperties = {
             position: "absolute",
@@ -149,7 +150,7 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
                 setDrag((d) => (d && d.key === key ? { ...d, dx: e.clientX - d.x0, dy: e.clientY - d.y0 } : d));
               }}
               onPointerUp={() => {
-                if (drag?.key === key) commitDrag(l, frame, drag);
+                if (drag?.key === key) commitDrag(l, frame, { x, y }, drag);
                 setDrag(null);
               }}
             >

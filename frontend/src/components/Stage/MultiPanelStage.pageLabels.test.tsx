@@ -66,7 +66,8 @@ const family = [
 
 
 const px = (s: string) => Number.parseFloat(s);
-const notes = [{ text: "(a)", u: -0.12, v: -0.06 }, { text: "(b)", u: 0.5, v: -0.06 }];
+// above the frame, clear of its edge and its tick numbers: drawn exactly where the position function says (the edge cases: below)
+const notes = [{ text: "(a)", u: -0.12, v: -0.4 }, { text: "(b)", u: 0.5, v: -0.4 }];
 const labelled = family.map((e, i) => (i === 1 ? { ...e, figure: { ...e.figure, page_notes: notes } } : e));
 
 function plotRects(container: HTMLElement) {
@@ -124,6 +125,20 @@ describe("a page label on the stage", () => {
     expect(at(labels[0]).top).toBeLessThan(frame.top);
   });
 
+  it("stands a label over the frame when Origin put it on the frame's left edge or over the tick numbers", async () => {
+    const edge = [{ text: "(a)", u: -0.03, v: 0.03 }, { text: "(b)", u: -0.12, v: -0.04 }, { text: "(c)", u: 0.5, v: -0.02 }];
+    const only = family.map((e, i) => (i === 1 ? { ...e, figure: { ...e.figure, page_notes: edge } } : e));
+    useApp.setState({ datasets: [ds], activeId: "d1", originFigures: only as never, composition: spatialComposition(resolveSpatialPanels(only, [ds])!.panels) });
+    const { container } = render(<Host />);
+    await screen.findByLabelText("Page label (a)");
+    await waitFor(() => expect(plotRects(container)[1]).toBeDefined());
+    const frame = plotRects(container)[1];
+    for (const t of ["(a)", "(b)", "(c)"]) {
+      const el = await screen.findByLabelText(`Page label ${t}`);
+      expect(at(el).top + px(el.style.fontSize) * 1.3).toBeLessThanOrEqual(frame.top + 1e-6); // wholly over the frame's top edge
+    }
+  });
+
   it("is a child of the host (over the panels), not of any panel's canvas", async () => {
     const { container } = await mount();
     const el = await screen.findByLabelText("Page label (b)");
@@ -172,7 +187,7 @@ describe("a page label on the stage", () => {
     fireEvent.pointerMove(el, { clientX: 100 + frame.width / 4, clientY: 100 + frame.height / 2, pointerId: 1 });
     fireEvent.pointerUp(el, { pointerId: 1 });
     await waitFor(() => expect(useApp.getState().originFigures[1].figure.page_notes?.[0].u).toBeCloseTo(-0.12 + 0.25, 6));
-    expect(useApp.getState().originFigures[1].figure.page_notes?.[0].v).toBeCloseTo(-0.06 + 0.5, 6);
+    expect(useApp.getState().originFigures[1].figure.page_notes?.[0].v).toBeCloseTo(-0.4 + 0.5, 6);
     const b = await screen.findByLabelText("Page label (b)");
     fireEvent.pointerDown(b, { button: 0, clientX: 5, clientY: 5, pointerId: 1 });
     fireEvent.pointerUp(b, { pointerId: 1 });

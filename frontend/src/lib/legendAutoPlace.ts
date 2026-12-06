@@ -18,6 +18,7 @@
 import type uPlot from "uplot";
 
 import { noteBoxes } from "./uplotAnnotations";
+import { barBoxes } from "./uplotBars";
 
 export type Corner = "ne" | "nw" | "se" | "sw";
 
@@ -76,6 +77,24 @@ export function notePoints(u: uPlot): [number, number][] {
     const x0 = (b.left - u.bbox.left) / k, y0 = (b.top - u.bbox.top) / k, w = b.width / k, h = b.height / k;
     for (let x = 0; x <= w; x += 4) for (let y = 0; y <= h; y += 4) out.push([x0 + x, y0 + y]);
   }
+  return out;
+}
+
+/** A grid of points over every bar the shown bar series drew (CSS px inside the frame): a bar covers its whole column,
+ *  so a legend on it hides data the top-of-bar point alone does not show. */
+export function barPoints(u: uPlot): [number, number][] {
+  const mine = barBoxes.get(u);
+  if (!mine?.size) return [];
+  const k = u.bbox.width / (u.over.getBoundingClientRect().width || 1);
+  const out: [number, number][] = [];
+  mine.forEach((boxes, idx) => {
+    if (u.series[idx]?.show === false) return;
+    for (const [l, t, bw, bh] of boxes) {
+      const x0 = (l - u.bbox.left) / k, y0 = (t - u.bbox.top) / k, w = bw / k, h = bh / k;
+      const sx = Math.max(6, w / 12), sy = Math.max(6, h / 12);
+      for (let x = 0; x <= w; x += sx) for (let y = 0; y <= h; y += sy) out.push([x0 + x, y0 + y]);
+    }
+  });
   return out;
 }
 
@@ -171,7 +190,7 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
   const r = u.over.getBoundingClientRect();
   stage.toggleAttribute("data-narrow-frame", r.width < NARROW_FRAME);
   const pts = drawnPoints(u);
-  pts.push(...notePoints(u));
+  pts.push(...notePoints(u), ...barPoints(u));
   const out = stage.querySelector<HTMLElement>(":scope > .qzk-legend.out");
   if (out) stage.style.setProperty("--qz-out-w", `${out.offsetWidth}px`);
   // Any in-frame legend: a fixed corner keeps `data-lc` current for a later switch to auto.

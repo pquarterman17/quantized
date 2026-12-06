@@ -24,6 +24,7 @@ import type { Dist2Extra } from "../../lib/statDist2Extra";
 import { fitLegend, leastCovered, outsideRowsPx, type Corner, type LegendPlace, type Obstacle } from "./statLegendFit";
 import { channelsOf, type PageBracket, type PageStar } from "../../lib/statPageMarks";
 import { labelWidth } from "./statLabelMetrics";
+import { clearBracketArms } from "./statArmClear";
 import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
 import type { LegendObject } from "./statLegendObjects";
 import type { StatDrawData } from "./statRender";
@@ -175,7 +176,7 @@ export function starsNoteOf(d: StatDrawData | null, live: Dist2Extra, facets: bo
 const comparing = (d: Kind) => !!d.comparisons && (d.comparisons.brackets.length > 0 || d.comparisons.letters.length > 0);
 export const starsOf = (d: Kind): PageStar[] => (comparing(d) ? [] : d.pageMarks?.stars ?? []);
 /** The page's brackets the painter and the export draw: none while the stage's own comparisons are on (they would overprint). */
-export const bracketsOf = (d: Kind): PageBracket[] => (comparing(d) ? [] : d.pageMarks?.brackets ?? []);
+export const bracketsOf = (d: Kind): PageBracket[] => (comparing(d) || !d.pageMarks?.brackets.length ? [] : clearBracketArms(d.pageMarks.brackets, d.mode === "box" && d.boxes.length === d.pageMarks.slots ? d.boxes : [], legendDomain(d))); // arms stop clear of the caps (`statArmClear`)
 
 /** `draw` with its page marks (legend entries, stars, the notice), or `draw` itself when the page has none. */
 export function withPageMarks(
