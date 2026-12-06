@@ -28,7 +28,7 @@ import type { GadgetMode } from "./quickfit";
 import type { RegionStats } from "./regionStats";
 import { richLabelAst, type RichNode } from "./richtext";
 import { BLANK_TITLE, clipAxisTitle, drawnOnAxis, isBlankTitle, sharedAxisTitle } from "./sharedAxisTitle";
-import { logGridSplits, logMajorTickFilter, spansDecade } from "./logTicks";
+import { logGridSplits, logMajorTickFilter, scaleFilter, spansDecade } from "./logTicks";
 import { autoFactorTopPad, autoLogTickValues, autoMultiplierAllowed, autoPlainValues, drawAutoFactors, autoTickValues, autoUnpadded, splitsIncrement, stripNegZero, type TickValues } from "./autoTickValues";
 export { logMajorTickFilter };
 import { decimalsForIncrement, pow10 } from "./ticks";
@@ -1021,7 +1021,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), // a hidden title gives its band to the plot (null keeps the panels' blank band)
       ...(xValues ? { values: hasY2 && !xCat ? turnEndIn(xValues) : xValues } : {}),
       ...(xSplits ? { splits: xSplits } : {}),
-      ...(xScale === "log" ? { filter: logMajorTickFilter } : {}),
+      ...scaleFilter(xScale),
       ...(xCat && "px" in xCat ? { font: `${xCat.px}px ${monoFamily}` } : {}),
       ...(xCat ? { space: xCat.space } : xScale === "linear" ? { space: xTickSpace(tickPx, !scales.x.time) } : {}),
     },
@@ -1031,7 +1031,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       label: yDrawn ? "" : clipAxisTitle(yLabelText),
       ...(yValues ? { values: yValues } : {}),
       ...(ySplits ? { splits: ySplits } : {}),
-      ...(yScale === "log" ? { filter: logMajorTickFilter } : {}),
+      ...scaleFilter(yScale),
       ...(yCat ? { space: yCat.space } : ySpace(yScale, yDate)),
     },
   ];
@@ -1053,7 +1053,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       grid: { show: false },
       ...(y2Values ? { values: y2Values } : {}),
       ...(y2Splits ? { splits: y2Splits } : {}),
-      ...(y2ScaleEff === "log" ? { filter: logMajorTickFilter } : {}),
+      ...scaleFilter(y2ScaleEff),
       ...ySpace(y2ScaleEff, y2Date),
     });
   }

@@ -47,6 +47,7 @@ from quantized.io.origin_project.figure_text import (
 from quantized.io.origin_project.opj_curves import extract_curves
 from quantized.io.origin_project.opj_shapes import SHAPE_TYPE, build_region_shade
 from quantized.io.origin_project.opj_tick_divide import opj_tick_divide
+from quantized.io.origin_project.opju_scale_type import LOG_TYPES, layer_scale_types_of
 from quantized.io.origin_project.origin_richtext import display_richtext
 from quantized.io.origin_project.windows import _cstring
 
@@ -225,6 +226,11 @@ def _build_layer(
     # legend box) interpolate in log10 space on log axes (annotation_marks).
     x_log = _log_heuristic(x_from, x_to)  # no isolated X flag found in .opj
     y_log_final = y_log if y_log is not None else _log_heuristic(y_from, y_to)
+    # Origin's scale type (F-807; the `.opj` bytes proven on 605 oracle layers, F-831): a typed axis
+    # never reads the decade heuristic. `extract_figures` applies the wire fields last.
+    types = layer_scale_types_of(layer_payload)
+    x_log = types["x"] in LOG_TYPES if "x" in types else x_log
+    y_log_final = types["y"] in LOG_TYPES if "y" in types else y_log_final
     frame = opj_layer_frame(layer_payload, page)
     n_curves = 0
     all_texts: list[str] = []  # every recognized text run -- feeds legend_ns/n_curves as before
@@ -361,6 +367,7 @@ def _build_layer(
         # Positioned floating text (box top-left, data coords) — only objects
         # whose header fractions decoded; the rest stay text-only above.
         "annotation_marks": marks,
+        **({"_scale_types": types} if types else {}),
         # Filled region-shape objects (Rect* bands) in data coords (item 41).
         "region_shades": shades,
         "x_title": _first_title(bucket_texts["x_title"]),

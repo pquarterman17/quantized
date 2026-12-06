@@ -69,7 +69,8 @@ that guards it.
   [ledger/plot_kind_rows.md](ledger/plot_kind_rows.md); the bar-spacing,
   scale-code and date-format rows F-789, F-795 and F-806 to F-810 are in
   [ledger/column_scale_date_rows.md](ledger/column_scale_date_rows.md); the page-template offset, histogram layout and bar overlap rows F-821 on are in
-  [ledger/decodes2_rows.md](ledger/decodes2_rows.md); IDs are unique
+  [ledger/decodes2_rows.md](ledger/decodes2_rows.md); the scale-type wiring rows F-831 to F-833 are in
+  [ledger/scale_type_wire_rows.md](ledger/scale_type_wire_rows.md). IDs are unique
   across the index and `ledger/`.
 - Section 3 `B-nn`: behaviour rules and owner decisions.
 - Section 4 `R-nn`: regressions, what caught them, the guard now.

@@ -168,6 +168,7 @@ from quantized.io.origin_project.opj_curves import (
 )
 from quantized.io.origin_project.opj_page_marks import place_window_marks
 from quantized.io.origin_project.opju_curve_sheets import without_captions
+from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.windows import _is_window_header
 
 __all__ = ["extract_figures"]
@@ -238,6 +239,8 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
         # Free text onto the panel Origin draws it on (page-attached labels,
         # titles placed beside another layer): opj_page_marks.
         place_window_marks(window_figs)
+        for fig in window_figs:  # scale types last: they drop marks placed above
+            with_scale_types(fig, fig.pop("_scale_types", {}))
         for fig in window_figs:  # an error-bar plot left out takes its caption
             if at := fig.pop("_omitted_at", None):
                 fig["legend_labels"] = without_captions(fig["legend_labels"], set(at))
