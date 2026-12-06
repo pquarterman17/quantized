@@ -7,12 +7,22 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
+import fs from "node:fs";
+import path from "node:path";
+
 import { exportFromView } from "../utils/exportView";
+import { runPaletteCommand } from "../utils/palette";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 
-type Q = { __qz: { useApp: { getState: () => { xAxisLabel: string; yAxisLabel: string; seriesLabels: Record<number, string>; history: unknown[] } } } };
-const state = <T,>(page: Page, pick: (s: Q["__qz"]["useApp"] extends { getState: () => infer S } ? S : never) => T) =>
-  page.evaluate((src) => new Function("s", `return (${src})(s)`)(((window as unknown) as Q).__qz.useApp.getState()) as T, pick.toString());
+type Snap = { xAxisLabel: string; yAxisLabel: string; seriesLabels: Record<number, string>; history: number };
+/** The few store fields these journeys read, taken in the page; `pick` runs here, in Node (no code is sent to the page). */
+const state = async <T,>(page: Page, pick: (s: Snap) => T): Promise<T> =>
+  pick(
+    await page.evaluate((): Snap => {
+      const s = (window as never as { __qz: { useApp: { getState: () => Omit<Snap, "history"> & { history: unknown[] } } } }).__qz.useApp.getState();
+      return { xAxisLabel: s.xAxisLabel, yAxisLabel: s.yAxisLabel, seriesLabels: s.seriesLabels, history: s.history.length };
+    }),
+  );
 const shots = process.env.QZ_E2E_SHOTS;
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
 
@@ -35,7 +45,7 @@ const box = (page: Page) => page.getByTestId("inplace-text-input");
 test("double-click the Y title: type, Enter commits one undo step, undo restores", async ({ page }) => {
   const { yTitle } = await openPlot(page);
   const before = await state(page, (s) => s.yAxisLabel);
-  const steps = await state(page, (s) => s.history.length);
+  const steps = await state(page, (s) => s.history);
   await page.mouse.dblclick(yTitle.x, yTitle.y);
   await expect(box(page)).toBeVisible();
   await expect(box(page)).toHaveValue(/Resistance/); // the title as drawn, all of it selected
@@ -44,7 +54,7 @@ test("double-click the Y title: type, Enter commits one undo step, undo restores
   await page.keyboard.press("Enter");
   await expect(box(page)).toBeHidden();
   await expect.poll(() => state(page, (s) => s.yAxisLabel)).toBe("Sample resistance (ohm)");
-  expect(await state(page, (s) => s.history.length)).toBe(steps + 1);
+  expect(await state(page, (s) => s.history)).toBe(steps + 1);
   await shot(page, "y-title-committed");
   await page.keyboard.press("Control+z");
   await expect.poll(() => state(page, (s) => s.yAxisLabel)).toBe(before);
@@ -169,4 +179,33 @@ test("a statistics page: a category tick is renamed (the level's name), the data
   expect(await levels()).toContain("Lot Alpha");
   expect(await values()).toBe(v0);
   await shot(page, "stat-tick-committed");
+});
+
+// A real multi-panel Origin page, from the private corpus (skipped where `../test-data` is absent): the soil project's Graph20, three
+// panels (a), (b), (c). Its violin panels are statistics panels (not interactive by design, and they read no per-panel title), so the
+// texts typed in place here are the page labels; the page export must carry the edited one.
+const corpus = (): string => { // `test-data` beside the repo (a worktree sits deeper: walk up to it)
+  for (let dir = import.meta.dirname; path.dirname(dir) !== dir; dir = path.dirname(dir)) if (fs.existsSync(path.join(dir, "test-data"))) return path.join(dir, "test-data");
+  return path.resolve(import.meta.dirname, "../../../test-data");
+};
+const SOIL = path.join(corpus(), "origin/public/2021555811-hub_UAV-Soil-Moisture-Systematic-Review/origin/soil deep.opju");
+test("a multi-panel Origin page: a page label is typed in place", async ({ page }) => {
+  test.skip(!fs.existsSync(SOIL), "the soil project is not in ../test-data");
+  test.setTimeout(120_000);
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), SOIL, "application/octet-stream");
+  await page.getByPlaceholder(/Filter/).first().fill("Graph20");
+  await page.locator(".qzk-library").getByText("Graph20", { exact: true }).first().dblclick({ timeout: 60_000 });
+  await expect(page.locator(".qzk-spatial-panel")).toHaveCount(3, { timeout: 30_000 });
+  const label = page.locator('[data-page-label$=":2"], [data-page-label]').filter({ hasText: "(c)" }).first();
+  await label.dblclick();
+  await expect(box(page)).toHaveValue("(c)");
+  await shot(page, "page-label-open");
+  await page.keyboard.type("(c) RMSE");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-page-label]").filter({ hasText: "(c) RMSE" })).toHaveCount(1);
+  await shot(page, "page-label-committed");
+  // "Export page…" refuses THIS page (its (a) panel is a pie the export cannot draw), so the export is checked on the X-Y plot above.
+  await runPaletteCommand(page, "Export page…");
+  await expect(page.locator(".qzk-toast", { hasText: "export page" })).toBeVisible();
 });
