@@ -73,6 +73,9 @@ describe("where a plot cannot hold a second legend", () => {
     expect(moreLegendRefusal({ polarMode: true })).toMatch(/polar/);
     expect(moreLegendRefusal({ facetKey: 2 })).toMatch(/Panels/);
     expect(moreLegendRefusal({ stackMode: true })).toMatch(/Panels/);
-    expect(moreLegendRefusal({ xFmt: { breaks: [[1, 2]] } })).toMatch(/break/);
+    expect(moreLegendRefusal({ xFmt: { breaks: [[1, 2]], breakLook: { one: true } } })).toMatch(/break/);
+    expect(moreLegendRefusal({ breakPanels: true })).toMatch(/Break panels/);
+    // saved on the axis but not drawn (no panels, not one broken axis): a second legend is fine
+    expect(moreLegendRefusal({ xFmt: { breaks: [[1, 2]] } })).toBeNull();
   });
 });

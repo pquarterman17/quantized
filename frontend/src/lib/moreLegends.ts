@@ -48,11 +48,13 @@ export function freshLegendId(list: readonly MoreLegend[]): string {
 export const newLegendAt = (n: number): [number, number] => [0.04, Math.min(0.04 + 0.2 * n, 0.8)];
 
 /** Why a plot cannot hold a second legend (null: it can): the layouts whose legends are drawn by their own painters. */
-export function moreLegendRefusal(s: { statMode?: boolean; polarMode?: boolean; facetKey?: number | null; stackMode?: boolean; xFmt?: { breaks?: unknown[] } | null }): string | null {
+export function moreLegendRefusal(s: { statMode?: boolean; polarMode?: boolean; facetKey?: number | null; stackMode?: boolean; breakPanels?: boolean; xFmt?: { breaks?: unknown[]; breakLook?: { one?: boolean } } | null }): string | null {
   if (s.statMode) return "A statistics plot's legend keeps its own layout.";
   if (s.polarMode) return "A polar plot has one legend.";
   if (s.facetKey != null || s.stackMode) return "Panels each keep one legend.";
-  if (s.xFmt?.breaks?.length) return "A plot with an axis break has one legend.";
+  if (s.breakPanels) return "Break panels each keep one legend.";
+  // a break saved on the axis but drawn as neither panels nor one broken axis draws nothing of its own: no reason to refuse
+  if (s.xFmt?.breaks?.length && s.xFmt.breakLook?.one) return "A plot with an axis break has one legend.";
   return null;
 }
 
