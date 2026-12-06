@@ -25,6 +25,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pytest  # noqa: E402
 
+from quantized.calc.axis_scales import _axis_room_px  # noqa: E402
 from quantized.calc.axis_style import apply_axis_style  # noqa: E402
 from quantized.calc.figure_scale import apply_axis_scale, drawable_lim  # noqa: E402
 from quantized.calc.figure_ticks import apply_tick_formats  # noqa: E402
@@ -54,6 +55,15 @@ CASES: list[dict[str, Any]] = [
      "x": _PCT, "y": list(range(9)), "view": [2, 98]},
     {"type": "probability", "axis": "x", "scale": "linear", "fmt": {**AUTO, "prob": "percent"},
      "x": _PCT, "y": list(range(9)), "view": [2, 98]},
+    # the export's own size (6 x 4 in): the same axis is short, 40 and 60 are thinned
+    {"type": "probability", "axis": "y", "scale": "linear", "fmt": {**AUTO, "prob": "percent"},
+     "x": list(range(9)), "y": _PCT, "view": [2, 98], "figsize": [6, 4]},
+    # the same probability Y on a LONG axis (screen-sized): 40 and 60 fit and are drawn; on the
+    # export's short default axis they are thinned (one rule, the axis length decides)
+    {"type": "probability", "axis": "y", "scale": "linear", "fmt": {**AUTO, "prob": "percent"},
+     "x": list(range(9)), "y": _PCT, "view": [2, 98], "figsize": [6.4, 7.5]},
+    {"type": "probit", "axis": "y", "scale": "linear", "fmt": {**AUTO, "prob": "probit"},
+     "x": list(range(9)), "y": _PCT, "view": [2, 98], "figsize": [6.4, 7.5]},
 ]
 
 
@@ -72,7 +82,7 @@ def _fractions(ax: Any, which: str, values: list[float]) -> list[float | None]:
 
 
 def _export_case(case: dict[str, Any]) -> dict[str, Any]:
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=case.get("figsize"))
     ax.plot(case["x"], case["y"], marker="o")
     which = case["axis"]
     for name in ("x", "y"):
@@ -96,6 +106,8 @@ def _export_case(case: dict[str, Any]) -> dict[str, Any]:
         "lim": [_r(vlo), _r(vhi)],
         "ticks": [_r(v) for v in locs],
         "labels": labels,
+        "room": _r(_axis_room_px(axis) or 0.0),
+        "minor": [_r(v) for v in axis.get_minorticklocs() if vlo - tol <= v <= vhi + tol],
         "tickFractions": _fractions(ax, which, locs),
         "endFractions": _fractions(ax, which, [float(min(data)), float(max(data))]),
     }
@@ -127,6 +139,8 @@ def test_every_type_runs_low_to_high_like_the_screen(case: dict[str, Any]) -> No
     # the axis' low value is at the left / bottom: the direction of every other scale
     assert lo is not None and hi is not None and lo < hi
     assert got["tickFractions"] == sorted(got["tickFractions"])
+    # the screen draws grid lines at the major ticks only: no minor ticks or grid on export either
+    assert got["minor"] == []
 
 
 def test_reciprocal_labels_are_the_screens_unpadded_auto_text() -> None:

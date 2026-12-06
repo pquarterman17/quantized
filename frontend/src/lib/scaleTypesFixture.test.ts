@@ -28,6 +28,8 @@ interface Case {
   lim: [number, number];
   ticks: number[];
   labels: string[];
+  room: number;
+  minor: number[];
   tickFractions: number[];
   endFractions: number[];
 }
@@ -48,7 +50,7 @@ function position(c: Case): (v: number) => number {
 /** The screen's own ticks and text for the axis under test. */
 function screen(c: Case): { splits: number[]; labels: (string | number | null)[] } {
   const [lo, hi] = c.view;
-  const u = { bbox: { width: 600, height: 400 }, scales: { x: { ori: 0 }, y: { ori: 1 } } } as unknown as uPlot;
+  const u = { bbox: { width: c.room, height: c.room }, scales: { x: { ori: 0 }, y: { ori: 1 } } } as unknown as uPlot;
   if (c.scale === "reciprocal") {
     const splits = reciprocalAxisSplits(lo, hi);
     return { splits, labels: tickFormatter(c.fmt, "reciprocal")(u, splits, 0, 30, 1) };
@@ -78,10 +80,12 @@ const close = (got: readonly number[], want: readonly number[]) => {
 };
 
 describe("scale_types.json: the canvas draws what the export drew", () => {
-  it.each(cases.map((c) => [`${c.type} on ${c.axis} over ${c.view.join("..")}`, c] as const))("%s", (_name, c) => {
+  it.each(cases.map((c) => [`${c.type} on ${c.axis} over ${c.view.join("..")} on ${Math.round(c.room)} px`, c] as const))("%s", (_name, c) => {
     const pos = position(c);
     // direction and spacing: the low value at the left / bottom, ticks where the export put them
     close([c.view[0], c.view[1]].map(pos), [0, 1]);
+    // the screen draws grid lines at the major ticks only: the export draws no minor ones either
+    expect(c.minor).toEqual([]);
     const { splits, labels } = screen(c);
     close(splits, c.ticks);
     close(splits.map(pos), c.tickFractions.map((f) => f));
