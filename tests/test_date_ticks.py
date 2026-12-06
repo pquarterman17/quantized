@@ -120,6 +120,28 @@ def test_a_date_y2_or_y3_axis_ticks_where_the_screen_does(case: dict[str, Any]) 
     assert ticks == pytest.approx(case["ticks"], abs=1e-3)
 
 
+@pytest.mark.parametrize("case", YCASES + [p.values[0] for p in Y_OTHER])
+def test_a_date_y_axis_words_its_labels_as_the_screen_does(case: dict[str, Any]) -> None:
+    """The label rule of the left Y, Y2 and Y3+ is one (``calc.date_label_fit``): the screen's
+    labels for the same ticks, label height and gap are the export's (every label the screen drew;
+    the jsdom canvas leaves a first label at the plot's edge out, which is not a rule)."""
+    from quantized.calc.date_label_fit import fit_date_labels
+    from quantized.calc.date_tick_text import date_tick_texts
+
+    lo, hi, px = case["lo"], case["hi"], case["plot_px"]
+    got = fit_date_labels(
+        case["ticks"],
+        date_tick_texts(case["ticks"], case["mode"]),
+        True,
+        lambda _t: 12 * 1.15,
+        lambda t: (t - lo) / (hi - lo) * px,
+        7.0,
+        case["mode"],
+    )
+    drawn = [(g, w) for g, w in zip(got, case["labels"], strict=True) if w]
+    assert drawn and all(g == w for g, w in drawn)
+
+
 def test_a_hint_that_does_not_fit_falls_back_to_round_clock_and_date_steps() -> None:
     """The screen's step (1800 s) does not fit the export's Y: the axis keeps ITS round steps
     (30 min, 1 h ...), never matplotlib's 5000 s (08:20:00, 09:43:20)."""

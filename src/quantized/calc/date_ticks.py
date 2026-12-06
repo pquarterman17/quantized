@@ -38,8 +38,10 @@ from matplotlib.ticker import Locator
 
 __all__ = ["DateLocator", "date_tick_values", "date_increment"]
 
-#: uPlot's own spacing between the labels of a Y axis, px.
+#: uPlot's own spacing between the labels of a Y axis, px, beside the 12 px text it is drawn with
+#: (it does not follow the font: a figure's text scales it, ``Y_FONT_PX``).
 Y_MIN_SPACE = 30.0
+Y_FONT_PX = 12.0
 _MIN_CHARS = 10  # a date label counts as this many characters at least (`xTickSpace`)
 _MIN, _HOUR, _DAY = 60.0, 3600.0, 86_400.0
 _MONTH, _YEAR = 30 * _DAY, 365 * _DAY
@@ -149,13 +151,14 @@ def date_tick_values(
     """Round ticks across ``lo..hi`` (epoch seconds). ``text(ticks)`` labels the ticks, used only
     for their length (the screen's spacing follows it); ``label_chars``, when given, is the width
     the screen's labels had and replaces that measurement. On a ``vertical`` (Y) axis the labels
-    lie across it, so the spacing is uPlot's own 30 px between labels, whatever they say."""
+    lie across it, so the spacing is uPlot's own 30 px between labels at 12 px text, whatever they
+    say, larger in proportion to a figure that draws its text larger (so the same labels fit)."""
     if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo:
         return [lo] if math.isfinite(lo) else []
     chosen: float | None = None
     for cand in INCREMENTS:
         if vertical:
-            if plot_px * cand / (hi - lo) >= Y_MIN_SPACE:
+            if plot_px * cand / (hi - lo) >= Y_MIN_SPACE * font_px / Y_FONT_PX:
                 return _splits(lo, hi, cand)
             continue
         if plot_px * cand / (hi - lo) < 50:
