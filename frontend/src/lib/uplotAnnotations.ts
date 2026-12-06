@@ -16,6 +16,8 @@ import { CLICK_PX } from "./pointGesture";
 import { readNoteLook } from "./objectLookRead";
 import { drawNoteBody, withNoteTurn } from "./annotationNoteDraw";
 import { noteHalo } from "./noteFace";
+import { inkedNotes } from "./statNoteInk";
+import { ticksIn } from "./noteFaceKeep";
 
 import type { Annotation } from "./types";
 import {
@@ -42,11 +44,12 @@ export const noteBoxes = new WeakMap<object, { left: number; top: number; width:
 export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; };
 
 export function annotationPlugin(
-  annotations: Annotation[],
+  given: Annotation[],
   color: string,
   font: string,
   opts?: AnnotationEditOpts,
 ): uPlot.Plugin {
+  const annotations = inkedNotes(given, !!opts?.dark, color) as Annotation[]; // imported black follows the ink on a dark plot (screen only)
   // Live overrides while a pointer-mode gesture owns the pointer (plugin-
   // local canvas redraw only; the store commits ONCE on release).
   let dragMove: { id: string; x: number; y: number } | null = null;
@@ -370,7 +373,8 @@ export function annotationPlugin(
             ctx.fill();
           }
           const halo = a0.id.startsWith("figann-") && a.text && !a.frame && !layout.rot ? noteHalo(u, annotationBox(layout), opts?.paperColor) : undefined; // an imported note that data or a tick crosses
-          drawNoteBody(ctx, a, layout, { font, ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned, halo });
+          const keep = (halo || a.frame) && !layout.rot ? ticksIn(u, annotationBox(layout)) : undefined; // ticks a halo or a face must leave visible
+          drawNoteBody(ctx, a, layout, { font, ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned, halo, keep });
           // Selection outline + resize handle (pointer mode only).
           if (opts?.interactive && opts.selectedId === a0.id) {
             const selColor = opts.selectColor ?? color;

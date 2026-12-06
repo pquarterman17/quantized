@@ -15,7 +15,7 @@ import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
 import { mountNoteHost } from "./statNoteHost";
 import { barCaps, barOver, liftLetters, linesOver } from "./statNoteClearCap";
-import { inkedNote, inkedShape } from "./statNoteInk";
+import { inkedNote, inkedShape } from "../../lib/statNoteInk";
 import { useAnnotationEdit } from "./useAnnotationEdit";
 import { useShapeEdit } from "./useShapeEdit";
 

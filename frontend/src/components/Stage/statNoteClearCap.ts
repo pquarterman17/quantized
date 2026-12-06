@@ -13,6 +13,7 @@ import { stackedTotal } from "../../lib/barMatrix";
 import { FIGURE_MARK_ID, FIGURE_NOTE_ID } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
 import { barErrorHalf, drawMarks } from "./statDrawMarks";
+import { boxCaps } from "./statNoteClearCapBox";
 import type { StatDrawData } from "./statRender";
 
 /** The clear gap between the cap and the bottom of a letter's box, points (the export's unit; the screen draws it at 4/3 px a point). */
@@ -58,9 +59,20 @@ function valueRise(d: Extract<StatDrawData, { mode: "bar" }>, si: number, m: Ret
   return GAP_PT + (look.barValueSize ?? DEFAULT_VALUE_PT) + (d.showN !== false && !d.stacked ? 10 : 0);
 }
 
+/** An imported horizontal line (Origin's "Stage 1 / Stage 2" brackets) is an obstacle for the text standing over it, as a cap is. */
+function lineCaps(shapes: readonly Shape[]): BarCap[] {
+  const out: BarCap[] = [];
+  for (const s of shapes) {
+    if (!s.id.startsWith(FIGURE_MARK_ID) || (s.kind !== "line" && s.kind !== "arrow") || s.anchor === "page" || Math.abs(s.y1 - s.y2) > 1e-9 * Math.max(1, Math.abs(s.y1))) continue;
+    if ([s.x1, s.x2, s.y1, s.y2].every(Number.isFinite)) out.push({ lo: Math.min(s.x1, s.x2), hi: Math.max(s.x1, s.x2), top: Math.max(s.y1, s.y2) });
+  }
+  return out;
+}
+
 /** The bars of a bar chart, in slot units; none for any other plot. */
 export function barCaps(d: StatDrawData | null, shapes: readonly Shape[] = []): BarCap[] {
-  if (!d || d.mode !== "bar") return [];
+  if (!d || (d.mode !== "bar" && d.mode !== "box" && d.mode !== "violin")) return [];
+  if (d.mode !== "bar") return [...boxCaps(d), ...lineCaps(shapes)];
   const m = drawMarks(d);
   const rule = barRule(m);
   const nSeries = Math.max(1, d.data.seriesLabels.length);
@@ -86,11 +98,7 @@ export function barCaps(d: StatDrawData | null, shapes: readonly Shape[] = []): 
       if (Number.isFinite(top)) out.push({ lo: at - share / 2, hi: at + share / 2, top, ...(rise ? { rise } : {}) });
     });
   });
-  // an imported horizontal line (Origin's "Stage 1 / Stage 2" brackets) is an obstacle for the text standing over it, as a cap is
-  for (const s of shapes) {
-    if (!s.id.startsWith(FIGURE_MARK_ID) || (s.kind !== "line" && s.kind !== "arrow") || s.anchor === "page" || Math.abs(s.y1 - s.y2) > 1e-9 * Math.max(1, Math.abs(s.y1))) continue;
-    if ([s.x1, s.x2, s.y1, s.y2].every(Number.isFinite)) out.push({ lo: Math.min(s.x1, s.x2), hi: Math.max(s.x1, s.x2), top: Math.max(s.y1, s.y2) });
-  }
+  out.push(...lineCaps(shapes));
   return out;
 }
 

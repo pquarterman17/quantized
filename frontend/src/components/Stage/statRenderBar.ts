@@ -32,7 +32,9 @@ import { barLegendCorner } from "./statBarLegendPlace";
 import { paintStatBar } from "./statBarPaint";
 import { drawCountLabel, drawEmptySlotMarkers } from "./statRenderSlots";
 import { axisDomain, axisSide, valueY } from "./statAxisPaint";
+import type { SeriesLook } from "../../lib/statSeriesLooks";
 import { barDrawn } from "./statScaleValues";
+import { whiskerOnBar } from "./statWhiskerFace";
 
 /** A vertical error-bar whisker (± the draw's error-bar kind — SEM by
  *  default, or SD / 95% t-CI, P2.6 box 1) with end caps, matching box mode's
@@ -44,17 +46,29 @@ function drawWhisker(
   yHi: number,
   capHalfWidth: number,
   color: string,
+  onBar?: { ink: string; x: number; y: number; w: number; h: number },
 ) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.25;
+  const stroke = (c: string) => {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(cx, yLo);
+    ctx.lineTo(cx, yHi);
+    ctx.moveTo(cx - capHalfWidth, yLo);
+    ctx.lineTo(cx + capHalfWidth, yLo);
+    ctx.moveTo(cx - capHalfWidth, yHi);
+    ctx.lineTo(cx + capHalfWidth, yHi);
+    ctx.stroke();
+  };
+  stroke(color);
+  if (!onBar) return;
+  // the part on a bar that is nearly the whisker's ink is drawn again in the bar's contrast ink (`lib/barWhiskerInk`)
+  ctx.save();
   ctx.beginPath();
-  ctx.moveTo(cx, yLo);
-  ctx.lineTo(cx, yHi);
-  ctx.moveTo(cx - capHalfWidth, yLo);
-  ctx.lineTo(cx + capHalfWidth, yLo);
-  ctx.moveTo(cx - capHalfWidth, yHi);
-  ctx.lineTo(cx + capHalfWidth, yHi);
-  ctx.stroke();
+  ctx.rect(onBar.x, onBar.y, onBar.w, onBar.h);
+  ctx.clip();
+  stroke(onBar.ink);
+  ctx.restore();
 }
 
 /** One grouped bar's P2.6 marks: its raw points ("all" / outliers), the
@@ -127,6 +141,7 @@ export function drawBar(
     if (d.stacked) {
       const hw = (stackBar.width * slotW) / 2;
       const segs = stackedSegments(g.series);
+      let lastOn = undefined as { color: string; look: SeriesLook | undefined; rect: { x: number; y: number; w: number; h: number } } | undefined;
       segs.forEach((seg, si) => {
         if (!Number.isFinite(g.series[si].mean)) return;
         const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]; // wave 50: the series' own look
@@ -134,12 +149,14 @@ export function drawBar(
         const yTop = vy(seg.top);
         const yBot = seg.base === 0 ? baseY : vy(seg.base);
         paintStatBar(ctx, color, look, cx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
+        if (si === segs.length - 1) lastOn = { color, look, rect: { x: cx - hw, y: yTop, w: hw * 2, h: Math.max(1, yBot - yTop) } };
       });
       const last = g.series[g.series.length - 1];
       const half = last ? barErrorHalf(d, last, m) : NaN;
       if (Number.isFinite(half)) {
         const top = stackedTotal(g.series);
-        drawWhisker(ctx, cx, vy(top + half), vy(top - half), capHalf, ink);
+        const inside = lastOn ? whiskerOnBar(ink, lastOn.color, lastOn.look) : null;
+        drawWhisker(ctx, cx, vy(top + half), vy(top - half), capHalf, ink, inside && lastOn ? { ink: inside, ...lastOn.rect } : undefined);
       }
     } else {
       g.series.forEach((s, si) => {
@@ -155,7 +172,8 @@ export function drawBar(
         const yBot = s.mean < 0 ? vy(s.mean) : baseY;
         paintStatBar(ctx, color, look, barCx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
         if (Number.isFinite(half)) {
-          drawWhisker(ctx, barCx, vy(s.mean + half), vy(s.mean - half), capHalf, ink);
+          const inside = whiskerOnBar(ink, color, look);
+          drawWhisker(ctx, barCx, vy(s.mean + half), vy(s.mean - half), capHalf, ink, inside ? { ink: inside, x: barCx - hw, y: yTop, w: hw * 2, h: Math.max(1, yBot - yTop) } : undefined);
         }
         drawBarCellMarks(ctx, d, s, g.label, barCx, hw, vy, ink, m);
       });
