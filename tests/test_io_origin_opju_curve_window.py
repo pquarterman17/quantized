@@ -125,6 +125,15 @@ def test_a_stat_curve_or_a_filtered_book_refuses(cols: dict) -> None:
     assert _window([_curve()], [_rec(0, 5)], [RANGED], frozenset({"Book1"})) is None
 
 
+def test_an_area_or_step_is_an_xy_series_and_keeps_the_window(cols: dict) -> None:
+    cols[("Book1", "B")] = _full(306)
+    for kind in ("area", "step", "step_pre", "step_mid"):
+        assert _window([_curve(plotType=kind)], [_rec(0, 300)], [RANGED]) == (0, 299)
+    # bars and stat plots read rows their own way
+    for kind in ("column", "bar", "histogram", "pie"):
+        assert _window([_curve(plotType=kind)], [_rec(0, 300)], [RANGED]) is None
+
+
 def test_a_text_x_column_proves_nothing(cols: dict) -> None:
     """Figure fig_6_b: the X is a month-name column, which decodes to no number -> the plot would
     draw nothing under a range chip, so the curves stay omitted."""
@@ -221,6 +230,16 @@ def test_realdata_ranged_page_opens_with_origins_window(
     assert len(oracle) == 1, "every plot of the page has the one range Origin reports"
     ((b, e),) = oracle
     assert (win["from"], win["to"]) == (int(b) - 1, int(e) - 1)
+
+
+@pytest.mark.realdata
+def test_realdata_area_page_opens_with_origins_window(corpus_dir: Path) -> None:
+    """Figure_14 Graph4 plots two areas of rows 1-300 of 306: Origin's read-back says (1, 300)."""
+    f = _page(corpus_dir, "mobilebandwidth_Artifacts/plots/Figure_14.opju", "Graph4")
+    assert [(c["y"], c["plotType"]) for c in f["curves"]] == [("B", "area"), ("C", "area")]
+    assert not [n for n in f.get("curve_sheet_omitted", []) if n["reason"] == RANGED]
+    assert f["row_range"] == {"from": 0, "to": 299}
+    assert _oracle_rows("Figure_14", "Graph4") == {(1.0, 300.0)}
 
 
 @pytest.mark.realdata
