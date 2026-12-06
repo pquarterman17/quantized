@@ -48,3 +48,19 @@ def test_a_legend_whose_corner_is_off_the_frame_is_left_alone() -> None:
     _, ax, box = _fig((1.4, 0.4))
     anchor = ax.transAxes.inverted().transform(box.get_bbox_to_anchor().get_points()[0])
     assert abs(anchor[0] - 1.4) < 1e-9
+
+
+def test_a_double_y_legend_near_the_right_edge_clears_the_right_tick_numbers() -> None:
+    fig = matplotlib.figure.Figure(figsize=(3, 2), dpi=100)
+    ax = fig.add_axes((0.15, 0.15, 0.62, 0.75))
+    (line,) = ax.plot(np.arange(5), np.arange(5), label="BiCu-30 long row")
+    right = ax.twinx()
+    right.plot(np.arange(5), np.arange(5) * 100.0)
+    (box,) = draw_more_legends(ax, [line], [0], [{"at": [0.6, 0.5], "rows": [0]}], {"size": 9}, {})
+    FigureCanvasAgg(fig).draw()
+    numbers = [
+        t.get_window_extent() for t in right.get_yticklabels() if t.get_visible() and t.get_text()
+    ]
+    assert numbers
+    assert box.get_window_extent().x1 <= min(n.x0 for n in numbers)
+    assert box.get_window_extent().x1 <= ax.get_window_extent().x1 + 0.5

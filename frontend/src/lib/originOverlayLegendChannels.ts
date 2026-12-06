@@ -8,3 +8,14 @@ export function overlayLegendChannels(columns: number, rightColumns: number, mai
   if (mainCurves === undefined || main !== mainCurves || main < 1) return undefined;
   return Object.fromEntries(Array.from({ length: main }, (_, i) => [i, i]));
 }
+
+/** The legend state of a layer whose boxes were told apart, with the right layer's columns left out of its legends when that layer names
+ *  none of its own (Raman `Graph2`: the green curve is named by a note, and Origin lists it in no legend). A state with merged boxes is returned as it was. */
+export function withoutUnnamedRight<T extends { moreLegends?: unknown; legendLook?: { hide?: number[] } | undefined }>(
+  state: T,
+  rightColumns: readonly number[],
+  rightNamesItsPlots: boolean,
+): T {
+  if (!state.moreLegends || rightNamesItsPlots || !rightColumns.length) return state;
+  return { ...state, legendLook: { ...state.legendLook, hide: [...new Set([...(state.legendLook?.hide ?? []), ...rightColumns])] } };
+}
