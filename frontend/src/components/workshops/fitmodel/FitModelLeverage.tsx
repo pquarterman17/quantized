@@ -19,7 +19,7 @@ export default function FitModelLeverage({ effect, x, y, p }: { effect: string; 
   const yHi = Math.max(maxOf(y), 0, xHi);
   const sx = (v: number) => (xHi > xLo ? PAD + ((v - xLo) / (xHi - xLo)) * (W - 2 * PAD) : W / 2);
   const sy = (v: number) => (yHi > yLo ? H - PAD - ((v - yLo) / (yHi - yLo)) * (H - 2 * PAD) : H / 2);
-  const label = { fontSize: 10, fill: "var(--text-faint)", fontFamily: "var(--font-mono)" };
+  const label = { fontSize: 10, fill: "var(--text-faint)", fontFamily: "var(--font-figure)" };
   const title = `${effect} leverage plot`;
   return (
     <figure style={{ margin: 0 }}>

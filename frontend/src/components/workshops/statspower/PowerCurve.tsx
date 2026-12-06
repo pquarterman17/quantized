@@ -7,7 +7,7 @@ import { nAxisLabel } from "./powerModel";
 const W = 320;
 const H = 150;
 const PAD = { l: 34, r: 8, t: 8, b: 26 };
-const faint = { fontSize: 9, fill: "var(--text-faint)", fontFamily: "var(--font-mono)" } as const;
+const faint = { fontSize: 9, fill: "var(--text-faint)", fontFamily: "var(--font-figure)" } as const;
 
 export default function PowerCurve({ result }: { result: PowerSolveResult }) {
   const pts = result.curve.n.flatMap((n, i) => {
