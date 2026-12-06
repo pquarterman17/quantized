@@ -105,3 +105,21 @@ def test_a_plain_series_registers_no_number_proxy(monkeypatch: pytest.MonkeyPatc
     assert not any(
         getattr(ln, "_qz_number_only", False) for ln in getattr(ax, "_qz_edge_lines", [])
     )
+
+
+def test_the_size_key_keeps_its_numbers_clear_of_a_big_disc() -> None:
+    from quantized.calc.figure_sizes import add_size_legend
+
+    fig = matplotlib.figure.Figure(figsize=(4, 3), dpi=100)
+    FigureCanvasAgg(fig)
+    ax = fig.add_subplot()
+    add_size_legend(ax, {"size_by": [0, 3, 6], "size_range": [6, 32]}, "#7c4dcc")
+    fig.canvas.draw()
+    legend = next(a for a in ax.artists if hasattr(a, "legend_handles"))
+    rend = fig.canvas.get_renderer()
+    texts = [t.get_window_extent(rend) for t in legend.get_texts()]
+    for handle, text in zip(legend.legend_handles, texts, strict=True):
+        box = handle.get_window_extent(rend)
+        centre = (box.x0 + box.x1) / 2
+        radius = handle.get_markersize() * fig.dpi / 72.0 / 2
+        assert text.x0 >= centre + radius

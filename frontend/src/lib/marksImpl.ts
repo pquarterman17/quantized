@@ -100,19 +100,25 @@ function drawSizeKey(u: uPlot, specs: ColorScatterSpec[]): void {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   let y = top + height - 6 * k;
-  for (const e of sizeLegendEntries(specs).reverse()) {
+  const entries = sizeLegendEntries(specs);
+  // The numbers stand whole at the plot's right edge and the discs clear of them (the biggest disc's edge, a gap, the widest number).
+  const rMax = Math.max(0, ...entries.flatMap((e) => e.marks.map((m) => (m.px / 2) * k)));
+  const wMax = Math.max(0, ...entries.flatMap((e) => e.marks.map((m) => ctx.measureText(fmtNum(m.value)).width)));
+  const textX = left + width - 6 * k - wMax;
+  const discX = Math.min(left + width - 40 * k, textX - 5 * k - rMax);
+  for (const e of entries.reverse()) {
     for (const m of [...e.marks].reverse()) {
       const r = (m.px / 2) * k;
       y -= r;
       ctx.beginPath();
-      ctx.arc(left + width - 40 * k, y, r, 0, Math.PI * 2);
+      ctx.arc(discX, y, r, 0, Math.PI * 2);
       ctx.fillStyle = ink;
       ctx.fill();
-      ctx.fillText(fmtNum(m.value), left + width - 30 * k, y);
+      ctx.fillText(fmtNum(m.value), textX, y);
       y -= r + 4 * k;
     }
     y -= 9 * k;
-    ctx.fillText(e.label, left + width - 40 * k - ctx.measureText(e.label).width / 2, y);
+    ctx.fillText(e.label, discX - ctx.measureText(e.label).width / 2, y);
     y -= 14 * k;
   }
 }
