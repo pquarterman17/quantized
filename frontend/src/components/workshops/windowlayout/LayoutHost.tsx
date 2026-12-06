@@ -29,7 +29,7 @@ import { useWindowCommands } from "../../windows/useWindowCommands";
 import DockRegion from "./DockRegion";
 import DropZones from "./DropZones";
 import FloatLayer from "./FloatLayer";
-import { edgeMin, edgeSizes, withEdge, type Edge } from "./layoutGeometry";
+import { centreCap, edgeMin, edgeSizes, withEdge, type Edge } from "./layoutGeometry";
 import { announce } from "./layoutAnnounce";
 import { windowTitle } from "./LayoutWindowContent";
 import LayoutAnnouncer from "./LayoutAnnouncer";
@@ -114,7 +114,10 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
   const px = (edge: Edge, refs: readonly WindowRef[]) => {
     const min = edgeMin(edge, hasPlot(refs));
     const span = box ? (edge === "bottom" ? box.height : box.width) : 0;
-    return { value: size(edge), valueText: `${size(edge)} px`, range: [min, Math.max(min, size(edge), Math.floor(span * 0.6))] as [number, number] };
+    const wide = Math.floor(span * 0.6);
+    const other = edge === "left" ? (right.length ? size("right") : 0) : edge === "right" ? (left.length ? size("left") : 0) : 0;
+    const top = edge !== "bottom" && !hasPlot(refs) ? Math.min(wide, centreCap(box ?? null, other, min)) : wide;
+    return { value: size(edge), valueText: `${size(edge)} px`, range: [min, Math.max(min, size(edge), top)] as [number, number] };
   };
   const resizeEdge = (edge: Edge, sign: 1 | -1) => (delta: number) => applyLayout((l) => withEdge(l, edge, sizes[edge] + sign * delta));
   const style = { "--wl-left": `${sizes.left}px`, "--wl-right": `${sizes.right}px`, "--wl-bottom": `${sizes.bottom}px` } as CSSProperties;

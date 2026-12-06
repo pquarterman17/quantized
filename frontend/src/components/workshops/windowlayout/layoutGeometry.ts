@@ -18,6 +18,16 @@ export const MIN_EDGE = 200;
 export const MIN_PLOT_EDGE = 280;
 export const MIN_PLOT_BOTTOM = 280;
 export const MIN_SHARE_PX = 80;
+/** On a small desk (an 800 px window beside the Library) a side dock that holds no plot narrows toward its minimum
+ *  rather than leaving the centre plot under 40% of the desk: the centre keeps at least this many px (the rail
+ *  the Style window shrinks to, the way a docked tool window floats rather than starve the stage: store/toolDock). */
+export const MIN_CENTRE_PX = 340;
+
+/** The widest a side dock with no plot in it may be on `desk` while `otherPx` is taken by the opposite dock and the
+ *  centre keeps `MIN_CENTRE_PX`; never below `min`. No measured desk: no cap. */
+export function centreCap(desk: { width: number } | null, otherPx: number, min: number): number {
+  return desk && desk.width > 0 ? Math.max(min, Math.floor(desk.width - MIN_CENTRE_PX - otherPx)) : Number.POSITIVE_INFINITY;
+}
 /** Keyboard step of a splitter (Shift = 1 px), the plan's move-mode step. */
 export const SPLIT_STEP = 16;
 
@@ -62,6 +72,9 @@ export function edgeSizes(
     left = Math.min(left, Math.max(min.left, budget));
     right = Math.min(right, Math.max(min.right, budget));
   }
+  // a side dock without a plot gives way before the centre plot drops under MIN_CENTRE_PX
+  if (!plot.right && has.right) right = Math.min(right, centreCap(desk, has.left ? left : 0, min.right));
+  if (!plot.left && has.left) left = Math.min(left, centreCap(desk, has.right ? right : 0, min.left));
   return { left: Math.round(left), right: Math.round(right), bottom: edgeSize(layout, "bottom", desk, 0, min.bottom) };
 }
 
