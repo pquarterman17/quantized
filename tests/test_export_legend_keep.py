@@ -64,3 +64,13 @@ def test_a_double_y_legend_near_the_right_edge_clears_the_right_tick_numbers() -
     assert numbers
     assert box.get_window_extent().x1 <= min(n.x0 for n in numbers)
     assert box.get_window_extent().x1 <= ax.get_window_extent().x1 + 0.5
+
+
+def test_a_legend_corner_is_its_place_with_no_border_shift() -> None:
+    # matplotlib's default 0.5 em `borderaxespad` moved every frame-anchored box in and down from
+    # the place the file (and the canvas) gives, into the curves and the neighbouring legend
+    _, ax, box = _fig((0.05, 0.1))
+    assert box.borderaxespad == 0.0
+    frame, e = ax.get_window_extent(), box.get_window_extent()
+    assert abs((e.x0 - frame.x0) - 0.05 * frame.width) < 1.0
+    assert abs((frame.y1 - e.y1) - 0.1 * frame.height) < 1.0

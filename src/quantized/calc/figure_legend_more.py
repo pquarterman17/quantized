@@ -125,6 +125,7 @@ def draw_more_legends(
             "loc": "upper left",
             "bbox_to_anchor": (fx, 1.0 - fy),
             "bbox_transform": host.transAxes,
+            "borderaxespad": 0.0,  # the box's corner IS the place (matplotlib's 0.5 em shifts it in)
             **look_kwargs(entry, len(listed)),
             **swatch_kwargs(listed),
         }

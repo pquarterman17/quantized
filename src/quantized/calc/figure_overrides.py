@@ -213,6 +213,7 @@ def legend_kwargs(
             loc="upper left",
             bbox_to_anchor=(float(anchor[0]), 1.0 - float(anchor[1])),
             bbox_transform=ax.transAxes,
+            borderaxespad=0.0,  # the corner IS the place, as on the canvas (no 0.5 em shift in)
         )
     else:
         kw["loc"] = loc
