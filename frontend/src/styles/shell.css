@@ -1299,7 +1299,9 @@ body {
 /* ── statusbar ── */
 .qzk-statusbar { display: flex; align-items: center; gap: var(--pad-lg); background: var(--surface-1); border-top: 1px solid var(--border-soft); padding: 0 var(--pad-lg); font-size: var(--font-size-sm); font-family: var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text-faint); white-space: nowrap; overflow: hidden; }
 .qzk-statusbar .grow { flex: 1; }
-.qzk-conn { display: inline-flex; align-items: center; gap: 5px; }
+.qzk-conn { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+/* The status message is the one thing in the bar that gives way: at 800 px a long message ends in an ellipsis (its title holds all of it) instead of running off the right edge. */
+.qzk-conn > [role="status"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .qzk-conn-stale { color: var(--danger); white-space: nowrap; }
 /* P3.4 slice 2: age-gated busy indicator for an async command (StatusBar). */
 .qzk-pending { display: inline-flex; align-items: center; gap: 5px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
