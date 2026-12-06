@@ -7,7 +7,7 @@
 // old 10 px text and the old margins come back, which is the room the map had before item 52 (`LEGACY_MARGINS`).
 
 import type { ResolvedBar } from "../../lib/mapLook";
-import { LEGACY_TEXT, monoFont, textSizes, type TextSizes } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont, textSizes, type TextSizes } from "../../lib/niceTicks";
 import { barMargins } from "./mapBarLayout";
 
 export interface MapMargins {
@@ -64,4 +64,4 @@ export function mapMargins(w: number, bar?: ResolvedBar, h = 0): MapMargins {
 
 /** The colour bar's left edge from the right margin's edge. */
 export const BAR_LEFT = BAR_GAP;
-export { monoFont };
+export { figureFont };

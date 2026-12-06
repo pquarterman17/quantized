@@ -11,6 +11,7 @@ import { labelSlot, layoutMessage } from "./pointLabelLayout";
 import { DEFAULT_TICK_PX, EXPORT_TICK_PT, labelMetrics, tickPxOf } from "./pointLabelMetrics";
 import { drawAvoiding, overlapNote, type AvoidAnchor } from "./pointLabelsAvoidDraw";
 import type { LabelLayout } from "./pointLabelText";
+import { FIGURE_FAMILY } from "./figureFont";
 
 const ratio = (): number => (typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1);
 
@@ -29,7 +30,7 @@ export function drawPointLabels(u: uPlot, layout: LabelLayout, plotted: readonly
   const px = ratio();
   const css = getComputedStyle(document.documentElement);
   ctx.save();
-  const family = css.getPropertyValue("--font-mono").trim() || "monospace";
+  const family = FIGURE_FAMILY;
   // The labels keep the export's size relative to the ticks (lib/pointLabelMetrics.ts); the one-line note keeps its own 11 px.
   const tickPx = tickPxOf(u.axes?.[0]?.font, DEFAULT_TICK_PX * px);
   const m = labelMetrics(tickPx);

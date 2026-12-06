@@ -18,6 +18,7 @@ import type { StatDrawData } from "./statRender";
 import { drawHistogram } from "./statRenderHist";
 import StatStagePlot from "./StatStagePlot";
 import { useStatStage } from "./useStatStage";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
 
 vi.mock("../../lib/api/figures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/api/figures")>()),
@@ -114,7 +115,7 @@ describe("the screen draws the same fonts", () => {
   });
 
   it("a canvas legend row takes the legend font for one paint only", () => {
-    expect(legendCtxFont()).toBe("11px sans-serif");
+    expect(legendCtxFont()).toBe(`11px ${FIGURE_FAMILY}`);
     const fonts: string[] = [];
     const ctx = new Proxy({} as Record<string, unknown>, {
       get: (t, k: string) => (k in t ? t[k] : k === "measureText" ? () => ({ width: 10 }) : () => undefined),
@@ -125,7 +126,7 @@ describe("the screen draws the same fonts", () => {
       series: [{ label: "A", counts: [1, 2] }, { label: "B", counts: [2, 1] }],
     };
     paintWithLegendFont(FIX.view.legendFont, () => drawHistogram(ctx, { x: 0, y: 0, w: 300, h: 200 }, d, "#fff", "#999"));
-    expect(fonts).toContain("italic 16px sans-serif");
-    expect(legendCtxFont()).toBe("11px sans-serif");
+    expect(fonts).toContain(`italic 16px ${FIGURE_FAMILY}`);
+    expect(legendCtxFont()).toBe(`11px ${FIGURE_FAMILY}`);
   });
 });

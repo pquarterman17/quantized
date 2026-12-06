@@ -7,7 +7,7 @@
 import { categoryLabelPlan, showsLabel, withLabelHint } from "../../lib/categoryLabelStep";
 import { labelWidth } from "./statLabelMetrics";
 import type { Rect } from "./statRender";
-import { LEGACY_TEXT, monoFont } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 
 /** Everything below was drawn for 10 px names; at `tick` px each distance grows by this share. */
 const grow = (tick: number): number => tick / 10;
@@ -47,7 +47,7 @@ export function drawParetoLabels(
 ) {
   const t = rect.t ?? LEGACY_TEXT;
   const base = rect.y + rect.h + TOP;
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   ctx.fillStyle = muted;
   labels.forEach((s, k) => {
     if (!showsLabel(k, layout.step)) return;
@@ -68,7 +68,7 @@ export function drawParetoLabels(
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.font = monoFont(t.title);
+  ctx.font = figureFont(t.title);
   const y = layout.rotation === 0 ? base + layout.depth + 5 : base + layout.depth + Math.round(CAPTION * grow(t.tick)) - 4;
   ctx.fillText(withLabelHint(caption, layout.step), rect.x + rect.w / 2, y);
 }

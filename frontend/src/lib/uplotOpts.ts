@@ -63,6 +63,7 @@ import { measuredYAxisSize } from "./uplotAxisSize";
 import type { ResolvedExtraY } from "./multiY";
 export { withUnit }; // eager callers import it here: ~260 B less first-paint JS than direct
 import { readoutStacks, viewHistoryPlugin, wheelZoomPlugin, type PlotViewBounds, type Readout } from "./uplotTools";
+import { FIGURE_FAMILY } from "./figureFont";
 
 export type PlotTool =
   | "pointer"
@@ -665,8 +666,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const accentSoftColor = cssVar("--accent-soft") || "rgba(139,92,246,0.18)";
   const captureSoftColor = cssVar("--capture-soft") || "rgba(200,160,80,0.16)";
   // Owner 2026-07-09 (item 2, "up the default x/y axis legend and label
-  // size"): tick-value font 11px -> 12px default (JetBrains Mono kept —
-  // ticks are DATA, per typography.css's mono/UI split). The axis TITLE
+  // size"): tick-value font 11px -> 12px default (now the figure face, Arimo, the one face of every
+  // plot text, the export's too). The axis TITLE
   // (e.g. "Temperature (K)") is prose, not data, so it gets the UI font
   // instead, explicitly sized (uPlot's own unstyled default was a fixed,
   // un-themed "bold 12px system-ui…" that never tracked a template's
@@ -677,11 +678,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // legibly bigger than its own ticks instead of a fixed size that would
   // look mismatched at those templates' more extreme fontSize choices.
   const fit = args.fontSize === PLOT_TEMPLATES[0].fontSize, tickPx = fitTickPx(args.fontSize ?? 12, fit ? width : 1e4); // the Screen text: larger by default, fitted to this plot's width (plotTemplates.fitTickPx)
-  const monoFamily = cssVar("--font-mono") || "monospace", pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const monoFamily = FIGURE_FAMILY, pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   const font = `${tickPx}px ${monoFamily}`;
   const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
   const titlePx = tickPx + 2 + +fit;
-  const uiFamily = cssVar("--font-ui") || "system-ui, sans-serif";
+  const uiFamily = FIGURE_FAMILY;
   const labelFont = `${titlePx}px ${uiFamily}`;
   // X-axis label: an explicit override wins; `null` forces blank (item B —
   // an Origin layer's own DECODED-EMPTY title must never be re-synthesized);

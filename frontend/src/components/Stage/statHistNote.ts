@@ -3,7 +3,7 @@
 // The text is wrapped by the character count its width allows (the stage's font is monospace), and `noteBand` and the painter
 // use the same wrap, so the room reserved is the room drawn.
 
-import { monoFont, type TextSizes } from "../../lib/niceTicks";
+import { figureFont, type TextSizes } from "../../lib/niceTicks";
 import { numericBottom } from "./statTextLayout";
 
 const PAD = 8;
@@ -36,7 +36,7 @@ export function noteBand(note: string | undefined, w: number, t: TextSizes): num
 export function drawHistNote(ctx: CanvasRenderingContext2D, rect: { x: number; y: number; w: number; h: number }, note: string | undefined, canvasW: number, t: TextSizes, muted: string): void {
   const lines = noteLines(note, canvasW, t);
   if (!lines.length) return;
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   ctx.fillStyle = muted;
   ctx.textAlign = "left";
   ctx.textBaseline = "top";

@@ -3,13 +3,14 @@
 // label depth or a wrap-or-rotate decision is the same number in all three.
 // In a browser it is the canvas's own `measureText` (an offscreen 2D context
 // set to the tick font every painter draws with); where no context exists,
-// the JetBrains Mono 10 px estimate. The unit-test setup pins the estimate
+// the 10 px estimate of one advance per character (a figure-face digit is 5.6 px). The unit-test setup pins the estimate
 // (`setLabelMeasurer`) because node-canvas would otherwise measure whatever
-// monospace font the machine resolves — a count-based number is what the
+// font the machine resolves — a count-based number is what the
 // layout tests can pin; `statRenderAxes.fit.test.ts` injects its own.
+import { figureFont } from "../../lib/figureFont";
 
-export const CHAR_W = 6; // JetBrains Mono 10px advance, px
-export const LABEL_FONT = "10px 'JetBrains Mono', monospace";
+export const CHAR_W = 6; // the estimate's advance per character at 10 px, px (a conservative round-up of Arimo's digits)
+export const LABEL_FONT = figureFont(10);
 
 /** The width a label gets when nothing can measure it: one advance per code point. */
 export function monospaceEstimate(text: string): number {

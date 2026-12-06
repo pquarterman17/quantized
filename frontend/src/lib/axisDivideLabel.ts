@@ -12,6 +12,7 @@
 // it first sat there.
 
 import type uPlot from "uplot";
+import { figureFont } from "./figureFont";
 
 /** uPlot's Side enum as plain numbers: 0 top, 1 right, 2 bottom, 3 left. */
 export type AxisSide = 0 | 1 | 2 | 3;
@@ -33,7 +34,7 @@ export function divideFont(font: uPlot.Axis["font"] | readonly unknown[] | undef
     const css = parseFloat(/([\d.]+)px/.exec(font)?.[1] ?? "12");
     return { font: font.replace(/([\d.]+)px/, `${css * pr}px`), px: css * pr };
   }
-  return { font: `${12 * pr}px sans-serif`, px: 12 * pr };
+  return { font: figureFont(12 * pr), px: 12 * pr };
 }
 
 /** Where the factor goes, in canvas (device) px, for an axis on `side` of

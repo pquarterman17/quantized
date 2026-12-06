@@ -8,6 +8,7 @@ import { entryWidthPx, outsideRowsPx, type LegendPlace } from "./statLegendFit";
 import { labelWidth } from "./statLabelMetrics";
 import { bracketsOf, legendDomain, legendPlace, OUTSIDE_ROW, starsOf } from "./statPageMarks";
 import type { Rect, StatDrawData } from "./statRender";
+import { figureFont } from "../../lib/figureFont";
 
 type Kind = Extract<StatDrawData, { mode: "box" | "violin" | "strip" }>;
 
@@ -67,7 +68,7 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
   const stars = starsOf(d);
   if (stars.length && pm.slots > 0) {
     ctx.fillStyle = ink;
-    ctx.font = "13px sans-serif";
+    ctx.font = figureFont(13);
     ctx.textAlign = "center";
     for (const s of stars) {
       if (s.y < domain[0] || s.y > domain[1]) continue;

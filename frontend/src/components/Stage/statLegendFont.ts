@@ -9,6 +9,7 @@ import { paintStatBar } from "./statBarPaint";
 import { familyStack } from "../../lib/legendLookCss";
 import type { LegendLook } from "../../lib/legendLookRead";
 import type { AxisLabelStyle } from "../../lib/types";
+import { FIGURE_FAMILY, figureFont } from "../../lib/figureFont";
 
 let current: AxisLabelStyle | undefined;
 let currentLook: LegendLook | undefined; // the legend box look of the same paint: text family and colour, the key's frame and background
@@ -28,22 +29,22 @@ export function paintWithLegendFont<T>(font: AxisLabelStyle | undefined, paint: 
   }
 }
 
-/** The `ctx.font` of a legend row: the user's size / bold / italic, else the painters' 11 px sans-serif. */
+/** The `ctx.font` of a legend row: the user's size / bold / italic, else the painters' 11 px figure face. */
 export function legendCtxFont(): string {
-  return `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${current?.size ?? fallbackPx}px ${currentLook?.family ? familyStack(currentLook.family) : "sans-serif"}`;
+  return `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${current?.size ?? fallbackPx}px ${currentLook?.family ? familyStack(currentLook.family) : FIGURE_FAMILY}`;
 }
 
 const KEY_ROW = 11;
 
-/** The marginal corner key's `ctx.font` and its row pitch: the painters' own 9 px mono with no legend font set, else
- *  the user's size / bold / italic in the same mono face, the rows spaced to the size so a large key does not overlap. */
+/** The marginal corner key's `ctx.font` and its row pitch: the painters' own 9 px figure face with no legend font set, else
+ *  the user's size / bold / italic in the same face, the rows spaced to the size so a large key does not overlap. */
 export function keyCtxFont(): { font: string; row: number; scale: number } {
   const size = current?.size ?? (fallbackPx === 11 ? 9 : Math.round(fallbackPx * 0.8));
-  if (!current?.size && !current?.bold && !current?.italic && fallbackPx === 11) return { font: "9px 'JetBrains Mono', monospace", row: KEY_ROW, scale: 1 };
+  if (!current?.size && !current?.bold && !current?.italic && fallbackPx === 11) return { font: figureFont(9), row: KEY_ROW, scale: 1 };
   const row = Math.max(KEY_ROW, Math.round(size * 1.25));
   // `scale`: how much the key's fixed pixel offsets (the colour bar's height and label gaps, the size marks' baseline)
   // grow with the rows, so a very large font keeps the room its rows were given.
-  return { font: `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${size}px 'JetBrains Mono', monospace`, row, scale: row / KEY_ROW };
+  return { font: `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${size}px ${FIGURE_FAMILY}`, row, scale: row / KEY_ROW };
 }
 
 const KEY_ROW_PX = 16;

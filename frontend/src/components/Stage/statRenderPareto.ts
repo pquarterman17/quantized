@@ -10,7 +10,7 @@ import { drawParetoLabels, paretoLabelBottom, paretoLabelLayout } from "./statPa
 import { drawValueAxis, type Rect } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
 import { clipToView } from "./statViewClip";
-import { LEGACY_TEXT, monoFont, type TextSizes } from "../../lib/niceTicks";
+import { LEGACY_TEXT, figureFont, type TextSizes } from "../../lib/niceTicks";
 
 export interface ParetoDraw {
   mode: "pareto";
@@ -47,7 +47,7 @@ export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number, t: 
 
 export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
   const t = rect.t ?? LEGACY_TEXT;
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "left";
@@ -62,7 +62,7 @@ export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: st
   }
   ctx.save();
   ctx.fillStyle = ink;
-  ctx.font = monoFont(t.title);
+  ctx.font = figureFont(t.title);
   ctx.translate(rect.x + rect.w + rightMargin(t) - 8, rect.y + rect.h / 2);
   ctx.rotate(Math.PI / 2);
   ctx.textAlign = "center";
@@ -120,7 +120,7 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
     return;
   }
   const t = rect.t ?? LEGACY_TEXT, rowH = tableRow(t);
-  ctx.font = monoFont(t.tick);
+  ctx.font = figureFont(t.tick);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const room = Math.max(3, Math.floor(rect.w / Math.max(1, d.series.labels.length) / (0.6 * t.tick)));
@@ -134,6 +134,6 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
   geo.table?.rows.forEach((name, r) => ctx.fillText(name, rect.x - 7, top + (r + 1) * rowH));
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
-  ctx.font = monoFont(t.title);
+  ctx.font = figureFont(t.title);
   ctx.fillText(d.groupLabel, rect.x + rect.w / 2, top + 4 * rowH);
 }
