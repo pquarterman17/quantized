@@ -6,8 +6,9 @@ sheet the plot draws, never one series. So a curve whose range leaves out a fill
 only when that one window gives EVERY curve of the layer exactly the points Origin draws for it:
 
 * all curves that are drawn sit on one sheet (the window is a position on that sheet's rows);
-* no curve is a stat plot (the Stat Stage reads its own rows) and the sheet carries no worksheet
-  filter (a filtered curve draws through the overlay builder, which has no window);
+* no curve is a stat plot or a bar (the Stat Stage reads its own rows; an area or step is an XY
+  series and is kept) and the sheet carries no worksheet filter
+  (a filtered curve draws through the overlay builder, which has no window);
 * for each curve ``finite(y) & its own range == finite(y) & window``: a curve whose range is the
   whole column, or a different range with the same points, is unchanged, and a curve whose
   rows would change (another range with data between them) refuses the whole set;
@@ -29,6 +30,9 @@ from quantized.io.origin_project.opju_records import decode_record
 __all__ = ["RANGED", "layer_window", "row_range_field"]
 
 RANGED = "plot_row_range"
+# kinds that are still one XY series over the sheet's own rows (a fill or a step of a line):
+# the window blanks their rows like a line's. Bars, stat plots and the rest read rows their own way.
+_XY_KINDS = frozenset({"area", "step", "step_pre", "step_mid"})
 
 
 def _finite(b: bytes, sheet: str, col: str) -> np.ndarray | None:
@@ -69,7 +73,7 @@ def layer_window(
     sheets = {str(curves[i]["book"]) for i in live}
     if len(sheets) != 1 or any(s.partition("@")[0] in filtered_books for s in sheets):
         return None
-    if any("plotType" in curves[i] for i in live):
+    if any(curves[i].get("plotType", "area") not in _XY_KINDS for i in live):
         return None
     first, end = plot_row_range(records[ranged[0]]) or (0, 0)
     if end <= first:

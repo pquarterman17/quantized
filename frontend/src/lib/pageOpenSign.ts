@@ -11,10 +11,13 @@ const CEILING_MS = 20_000;
 export const STILL_MS = 400;
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 const afterPaint = () => nextFrame().then(() => new Promise<void>((r) => setTimeout(r, 0)));
-const stage = () => document.querySelector(".qzk-stage-cell, .qzk-wl");
+// A page opened as a test environment is torn down has no document: the sign then ends rather than throwing.
+const hasDom = () => typeof document !== "undefined" && typeof MutationObserver !== "undefined";
+const stage = () => (hasDom() ? document.querySelector(".qzk-stage-cell, .qzk-wl") : null);
 
 /** Watch the Stage from now on. `landed()` says whether the first draw of what was opened has happened. */
 export function watchFirstDraw(): { landed: () => boolean; stop: () => void } {
+  if (!hasDom()) return { landed: () => true, stop: () => {} };
   const root = stage();
   const before = new Set(root?.querySelectorAll("canvas"));
   let lastChange = performance.now();

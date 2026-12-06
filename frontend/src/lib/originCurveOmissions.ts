@@ -16,6 +16,7 @@ const WHY: Record<string, (recorded: string) => string> = {
   sheet_x_not_found: (r) => `no X column was found on ${r}; Origin may plot it by row or column position`,
   error_bar_plot: () => "it is an error-bar plot; its bars draw only from a decoded error column",
   error_bar_no_curve: () => "it is an error-bar plot naming no curve of this graph layer; Origin draws no bars for it",
+  box_rule_not_the_apps: () => "its box chart is drawn with a rule (whiskers, box range or box style) that this app's box does not follow, so its boxes would differ from Origin's",
   y_is_sheet_x: (r) => `${r} was imported with this column as its X`,
   y_is_x_column: () => "it plots an X column, against an X stored in a form not decoded yet",
   x_token_differs: () => "the graph stores another X for it, in a form not decoded yet",

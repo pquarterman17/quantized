@@ -45,6 +45,7 @@ from quantized.io.origin_project.opju_graph_pages import (
     unrecovered_graph_pages,
 )
 from quantized.io.origin_project.opju_hist_cumulative import pair_histogram_cumulative
+from quantized.io.origin_project.opju_hist_page_bins import apply_page_hist_bins
 from quantized.io.origin_project.opju_layer_kind import apply_layer_kinds
 from quantized.io.origin_project.opju_legend_presence import apply_legend_listing
 from quantized.io.origin_project.opju_map_colorbar import mark_colorbars
@@ -62,6 +63,7 @@ from quantized.io.origin_project.opju_stat_box_settings import apply_stat_box_se
 from quantized.io.origin_project.opju_stat_label_apply import apply_stat_labels
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
 from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
+from quantized.io.origin_project.opju_x_free_boxes import settle_x_free_boxes
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
 
 __all__ = ["origin_figures_and_fidelity"]
@@ -119,6 +121,7 @@ def origin_figures_and_fidelity(
             raw_figs = apply_stat_labels(raw_figs, raw, books)
             # ... and the box's own whisker rule, outliers, mean marker (opju_stat_box_settings)
             raw_figs = apply_stat_box_settings(raw_figs, raw)
+            raw_figs = settle_x_free_boxes(raw_figs)  # a box freed from sheet_x_not_found (F-801)
             # a CDF page's axis titles and plot title (F-141)
             raw_figs = apply_cdf_titles(raw_figs, raw, books)
             # a scatter + two histogram strips page: one marginal plot (opju_marginal)
@@ -129,6 +132,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_stat_titles(raw_figs, raw, books)
             # ... and its strips' decoded bin width (opju_marginal_bins)
             raw_figs = apply_marginal_bins(raw_figs, raw, books)
+            # ... and a one-layer histogram page's own bins (opju_hist_page_bins)
+            raw_figs = apply_page_hist_bins(raw_figs, raw, books)
             # a normal Q-Q page: one qq plot with Origin's line, band and axes (opju_qq)
             raw_figs = apply_qq(raw_figs, books, raw)
             # a Stat page's legend flag; ridgeline colours, overlap, x title
