@@ -15,7 +15,7 @@ import type uPlot from "uplot";
 import { openFigureDialog } from "../../store/figureDialogs";
 import type { PanelHit } from "./spatialPanelHit";
 import { useApp } from "../../store/useApp";
-import { editPanelLegendRow, editPanelTitle, panelTitleBox } from "../../store/inPlacePanel";
+import { editPanelLegendRow, editPanelTitle, panelAxisLabel, panelTitleBox } from "../../store/inPlacePanel";
 
 export interface SpatialWindows extends WindowedSpatial {
   /** The stage's double-click: a panel opens its curve popup. */
@@ -67,7 +67,7 @@ export function useSpatialPanelWindows(composition: Composition | null, spatialP
       // an axis title (the outer strip of the axis band) types in place; the rest of the band, and Alt, open the popup
       if (hit && "axis" in hit && !e.altKey && over && root && (hit.axis === "x" || hit.axis === "y")) {
         const ax = u?.axes[hit.axis === "x" ? 0 : 1];
-        const text = (typeof ax?.label === "string" && ax.label) || (hit.axis === "x" ? useApp.getState().panelViews?.[key]?.xAxisLabel : useApp.getState().panelViews?.[key]?.yAxisLabel) || "";
+        const text = (typeof ax?.label === "string" && ax.label) || panelAxisLabel(key, hit.axis);
         const size = ax?.labelSize ?? 30;
         const t = text ? panelTitleBox(hit.axis, root, over, clientX, clientY, size, text) : null;
         if (t) {

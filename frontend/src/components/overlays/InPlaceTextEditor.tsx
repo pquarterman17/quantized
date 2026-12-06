@@ -81,7 +81,7 @@ function Box({ spec }: { spec: InPlaceSpec }) {
     fontWeight: f?.weight ?? 400,
     fontStyle: f?.italic ? "italic" : "normal",
     color: f?.color ?? "var(--text)",
-    background: "var(--panel, var(--bg))",
+    background: "var(--surface-1)",
     border: "1px solid var(--accent)",
     borderRadius: 3,
     outline: "none",

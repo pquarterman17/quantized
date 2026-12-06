@@ -58,3 +58,9 @@ export function editPanelLegendRow(key: string, channel: number, text: string, l
     onMore: () => openFigureDialog({ kind: "legend", scope: { panel: key } }),
   });
 }
+
+/** A panel's stored axis title, for the box when the drawn axis carries none. */
+export function panelAxisLabel(key: string, axis: "x" | "y"): string {
+  const view = useApp.getState().panelViews?.[key];
+  return (axis === "x" ? view?.xAxisLabel : view?.yAxisLabel) ?? "";
+}
