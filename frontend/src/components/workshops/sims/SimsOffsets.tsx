@@ -12,7 +12,7 @@ import { Button } from "../../primitives";
 import { useApp } from "../../../store/useApp";
 
 const faint = { color: "var(--text-faint)" } as const;
-const mono = { fontFamily: "var(--font-mono)", minWidth: 56, textAlign: "right" } as const;
+const mono = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", minWidth: 56, textAlign: "right" } as const;
 
 export default function SimsOffsets() {
   const active = useApp((s) => s.datasets.find((d) => d.id === s.activeId));

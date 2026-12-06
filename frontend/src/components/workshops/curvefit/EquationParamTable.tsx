@@ -25,7 +25,7 @@ export default function EquationParamTable({ rows, setRow, setHeld }: Props) {
       <DataTable
         columns={["param", "guess", "min", "max", "unit", "hold"]}
         rows={rows.map((r, i) => [
-          <span key="n" style={{ fontFamily: "var(--font-mono)" }}>
+          <span key="n" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
             {r.name}
           </span>,
           <NumberField

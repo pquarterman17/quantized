@@ -35,7 +35,7 @@ export default function FactorTrace({ trace, yLo, yHi, value, currentPredicted, 
   const svgRef = useRef<SVGSVGElement>(null);
   const innerW = W - PAD_L - PAD_R;
   const sy = (v: number) => PAD_T + (1 - (v - yLo) / (yHi - yLo || 1)) * (H - PAD_T - PAD_B);
-  const axis = { fontSize: 9, fill: "var(--text-faint)", fontFamily: "var(--font-mono)" };
+  const axis = { fontSize: 9, fill: "var(--text-faint)", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" };
 
   if (trace.kind === "nominal") {
     const n = trace.levels.length;

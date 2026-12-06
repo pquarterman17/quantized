@@ -112,7 +112,7 @@ export default function VariabilityChart({
                 y={H - 6}
                 textAnchor="middle"
                 fontSize={10}
-                fontFamily="var(--font-mono)"
+                fontFamily="var(--font-ui)"
                 fill="var(--text-faint)"
               >
                 {g.aLabel}
@@ -144,7 +144,7 @@ export default function VariabilityChart({
               y={H - PAD_BOTTOM + 12}
               textAnchor="middle"
               fontSize={9}
-              fontFamily="var(--font-mono)"
+              fontFamily="var(--font-ui)"
               fill="var(--text-faint)"
             >
               {c.bLabel}

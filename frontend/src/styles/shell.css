@@ -276,7 +276,7 @@ body {
 .qzk-library-tile-copy strong { overflow: hidden; color: var(--text); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
 .qzk-library-tile-copy span, .qzk-library-tile-copy em { color: var(--text-faint); font-size: var(--type-nano); font-style: normal; }
 .qzk-library-tile-copy em { color: var(--warn); }
-.qzk-tile-table { height: 126px; overflow: hidden; padding: 9px; background: var(--surface-2); font: var(--type-nano) var(--font-mono); }
+.qzk-tile-table { height: 126px; overflow: hidden; padding: 9px; background: var(--surface-2); font: var(--type-nano) var(--font-ui); }
 .qzk-tile-table-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-bottom: 1px solid var(--border-soft); }
 .qzk-tile-table-row span { overflow: hidden; padding: 5px 6px; color: var(--text-dim); text-overflow: ellipsis; white-space: nowrap; }
 .qzk-tile-table-row.head span { color: var(--text); font-weight: var(--weight-semibold); }
@@ -392,7 +392,7 @@ body {
 /* Node-type glyph, shared class with FigureRow's Graph glyph — same
    aria-hidden+title convention as Folder's/Workbook's own icons. */
 .qzk-ds-icon { flex-shrink: 0; width: 12px; text-align: center; color: var(--text-dim); }
-.qzk-ds-compact-meta { flex-shrink: 0; color: var(--text-dim); font-family: var(--font-mono); font-size: var(--font-size-sm); white-space: nowrap; }
+.qzk-ds-compact-meta { flex-shrink: 0; color: var(--text-dim); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); white-space: nowrap; }
 /* GUI audit: the name outranks the counts. A zero basis keeps it on the first
    line and its min-width reserves ~10 characters; when the counts no longer
    fit beside it they wrap to their own line below instead of squeezing the
@@ -473,21 +473,21 @@ body {
    originSheetGroups): a subtle indent + muted "sheet N" chip so the parent
    (sheet 1) / child relation reads at a glance, without a collapsible tree. */
 .qzk-ds.qzk-ds-sheet { margin-left: 14px; }
-.qzk-ds-sheet-chip { flex-shrink: 0; color: var(--text-dim); font-size: var(--font-size-sm); font-family: var(--font-mono); white-space: nowrap; }
+.qzk-ds-sheet-chip { flex-shrink: 0; color: var(--text-dim); font-size: var(--font-size-sm); font-family: var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .qzk-ds-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .qzk-ds-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 /* Help / hint / warning / meta text (UX audit 7, G1): readable size (one step
    above --font-size-sm), AA contrast, and it WRAPS - it never ends in an
    ellipsis (the first-launch onboarding sentence was cut off at 9 px mono).
    `.qzk-ds-meta` (500+ call sites) mostly shows NUMBERS ("201 pts", "chi2 =
-   1.2e-3"), so it stays JetBrains Mono; `.qzk-helptext` is the explicit name
+   1.2e-3"), so it uses tabular figures; `.qzk-helptext` is the explicit name
    for new PROSE and uses the UI font. */
 .qzk-ds-meta, .qzk-helptext { min-width: 0; overflow-wrap: break-word; font-family: var(--font-ui); font-size: var(--font-size-help); line-height: 1.4; color: var(--text-dim); }
-/* ds-meta overrides the shared UI font: it is mostly numbers. */
-.qzk-ds-meta { font-family: var(--font-mono); }
+/* ds-meta is mostly numbers: tabular figures keep columns aligned. */
+.qzk-ds-meta { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 /* DATA meta ("201 pts - 1 ch"): mono for the numbers, one line, may ellipsize
    - it is a value row, not prose. */
-.qzk-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--font-size-sm); color: var(--text-dim); }
+.qzk-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--text-dim); }
 
 /* Legacy modifier from when `.qzk-ds-meta` was a single-line ellipsis utility
    and role="alert"/"note" messages had to opt back into wrapping. The base
@@ -527,7 +527,7 @@ body {
    every page three letters of its name ("Gra..."). A single graph's row keeps its chip until the strip replaces it (below). */
 @container (max-width: 280px) { .qzk-page-caret + .qzk-fig-item > .qzk-origin-kind { display: none; } }
 .qzk-group-note { color: var(--text-dim); font-size: 0.85em; margin-left: 6px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qzk-group-count { color: var(--text-dim); font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+.qzk-group-count { color: var(--text-dim); font-variant-numeric: tabular-nums; font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 /* PR L (L0.48/L0.49) — a Collection's member row. Deliberately NOT a
    DatasetRow: a Collection's members span every hierarchy node kind, and
    clicking one reveals its real location rather than opening a second place
@@ -767,10 +767,10 @@ body {
 .qzk-fig-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The node glyph in an artifact or note row sits in an inline span, where `.qzk-ds-icon`'s width does not apply: give it its box and the dataset rows' gap. */
 .qzk-fig-name > .qzk-ds-icon { display: inline-block; margin-right: 6px; }
-.qzk-fig-meta { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--type-nano); font-family: var(--font-mono); }
+.qzk-fig-meta { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--type-nano); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .qzk-origin-figure-row { min-width: 0; }
 .qzk-origin-preview-window { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: var(--pad); margin: 0; }
-.qzk-origin-preview-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--text-faint); font-size: var(--type-nano); font-family: var(--font-mono); }
+.qzk-origin-preview-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--text-faint); font-size: var(--type-nano); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .qzk-origin-preview-canvas { display: grid; flex: 1; min-height: 180px; place-items: center; overflow: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-0); }
 .qzk-origin-preview-canvas img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; image-rendering: auto; }
 .qzk-origin-preview-window figcaption { color: var(--text-dim); font-size: var(--font-size-sm); }
@@ -828,16 +828,16 @@ body {
 /* Book-families bulk-manage (item 17): one row per multi-book Origin import. */
 .qzk-fam-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-2); }
 .qzk-fam-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: var(--font-size-sm); }
-.qzk-fam-count { flex-shrink: 0; color: var(--text-faint); font-size: var(--type-nano); font-family: var(--font-mono); }
+.qzk-fam-count { flex-shrink: 0; color: var(--text-faint); font-size: var(--type-nano); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 
 /* ── macro recorder ── */
 .qzk-macro-list { list-style: none; margin: 0; padding: 0; max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .qzk-macro-list li { display: flex; align-items: baseline; gap: 6px; font-size: var(--font-size-sm); color: var(--text-dim); }
-.qzk-macro-num { font-family: var(--font-mono); font-size: var(--type-nano); color: var(--text-faint); min-width: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.qzk-macro-num { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); color: var(--text-faint); min-width: 16px; text-align: right; font-variant-numeric: tabular-nums; }
 .qzk-macro-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── worksheet inline cell edit ── */
-.qzk-cell-edit { width: 100%; min-width: 60px; height: 100%; padding: 1px 4px; font-family: var(--font-mono); font-size: inherit; box-sizing: border-box; }
+.qzk-cell-edit { width: 100%; min-width: 60px; height: 100%; padding: 1px 4px; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: inherit; box-sizing: border-box; }
 .qzk-col-x { margin-left: 4px; padding: 0 3px; background: none; border: none; color: var(--text-faint); font-size: var(--type-nano); line-height: 1; }
 .qzk-col-x:hover { color: var(--danger); }
 .qzk-mirror-badge { margin-left: 4px; color: var(--accent); font-size: var(--type-nano); line-height: 1; cursor: default; white-space: nowrap; }
@@ -958,8 +958,8 @@ body {
 .qzk-mini-toolbar button:disabled { color: var(--text-faint); opacity: 0.4; cursor: default; }
 .qzk-mini-toolbar button.danger { color: var(--danger, #e5484d); }
 .qzk-mini-toolbar button.danger:hover { background: color-mix(in srgb, var(--danger, #e5484d) 18%, transparent); }
-.qzk-zoom-chip { bottom: 12px; left: 12px; padding: 3px 9px; font-family: var(--font-mono); font-size: var(--font-size-sm); color: var(--text-dim); display: flex; align-items: center; gap: 6px; }
-.qzk-readout { bottom: 12px; right: 12px; padding: 3px 9px; font-family: var(--font-mono); font-size: var(--font-size-sm); color: var(--text-dim); }
+.qzk-zoom-chip { bottom: 12px; left: 12px; padding: 3px 9px; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--text-dim); display: flex; align-items: center; gap: 6px; }
+.qzk-readout { bottom: 12px; right: 12px; padding: 3px 9px; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--text-dim); }
 /* Plot audit round 3: a legend in the bottom-right corner (fixed, auto-placed
    there, or the outside column) owns that spot; the readout takes bottom left. */
 .qzk-stage:not([data-rc]):has(> .qzk-legend.se) > .qzk-readout,
@@ -988,7 +988,7 @@ body {
 .qzk-stage[data-wc="ne"] .qzk-rowchip, .qzk-stage[data-wc="se"] .qzk-rowchip { left: auto; right: calc(100% - var(--qz-frame-left, 0px) - var(--qz-frame-width, 100%) + 8px); }
 .qzk-stage[data-wc="sw"] .qzk-rowchip, .qzk-stage[data-wc="se"] .qzk-rowchip { top: auto; bottom: calc(100% - var(--qz-frame-top, 0px) - var(--qz-frame-height, 100%) + 8px); }
 .qzk-rowchip.qzk-rowchip-alt { top: auto; bottom: 8px; left: 8px; right: auto; max-width: calc(100% - 16px); } /* other stages: no frame vars, so the bottom-left corner */
-.qzk-result-chip { position: relative; max-width: 100%; flex-wrap: wrap; pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 3px 5px 3px 10px; font-family: var(--font-mono); font-size: var(--font-size-sm); color: var(--accent-text); }
+.qzk-result-chip { position: relative; max-width: 100%; flex-wrap: wrap; pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 3px 5px 3px 10px; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--accent-text); }
 .qzk-result-chip .g { color: var(--accent); font-size: 14px; }
 .qzk-result-chip .v { color: var(--accent-text); }
 .qzk-result-chip .lbl { color: var(--text-faint); }
@@ -1006,7 +1006,7 @@ body {
    keeps them legible over the bright centre and the dark corners alike, in
    both themes — the two tokens are defined to contrast with each other. */
 .qzk-roi-readout {
-  font-family: var(--font-mono); font-size: 10px; fill: var(--text);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: 10px; fill: var(--text);
   paint-order: stroke; stroke: var(--surface-0); stroke-width: 3px; stroke-linejoin: round;
 }
 .qzk-roi-bar { display: flex; flex-direction: column; gap: 6px; padding: 8px; width: 216px; cursor: default; }
@@ -1020,9 +1020,9 @@ body {
 .qzk-roi-axis-toggle button { border: none; background: transparent; color: var(--text-dim); font-size: var(--font-size-sm); padding: 1px 7px; cursor: default; max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qzk-roi-axis-toggle button.active { background: var(--accent-soft); color: var(--accent-text); }
 .qzk-roi-sparkline { width: 100%; height: 30px; display: block; }
-.qzk-roi-bar-readout { font-family: var(--font-mono); font-size: var(--font-size-sm); color: var(--text-dim); justify-content: flex-start; gap: 10px; }
+.qzk-roi-bar-readout { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--text-dim); justify-content: flex-start; gap: 10px; }
 .qzk-roi-bar-readout span:nth-child(odd) { color: var(--text-faint); }
-.qzk-roi-bar-stats { position: relative; display: grid; grid-template-columns: auto auto; gap: 2px 12px; padding-top: 6px; border-top: 1px solid var(--border-soft); font-family: var(--font-mono); font-size: var(--font-size-sm); color: var(--text-dim); user-select: text; }
+.qzk-roi-bar-stats { position: relative; display: grid; grid-template-columns: auto auto; gap: 2px 12px; padding-top: 6px; border-top: 1px solid var(--border-soft); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--text-dim); user-select: text; }
 .qzk-roi-bar-stats .qzk-chip-reset { position: absolute; top: 4px; right: 0; }
 .qzk-roi-bar-error { color: var(--danger); font-size: var(--font-size-sm); }
 /* Gadget chip (#33 fit → #34 the ROI gadget family: integrate/stats/
@@ -1152,7 +1152,7 @@ body {
    affordance — colormap gradient strip + min/max labels — for each series
    whose points are coloured by a third channel. */
 .qzk-colorbar-grad { display: inline-block; width: 48px; height: 8px; border-radius: 2px; border: 1px solid var(--glass-border); }
-.qzk-colorbar-lbl { font-family: var(--font-mono); font-size: var(--font-size-sm); color: var(--text-faint); }
+.qzk-colorbar-lbl { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--text-faint); }
 
 /* ── drag-to-axis (gap #49) ── */
 /* Band sizing MUST match lib/dragaxis.ts's resolveAxisZone (X_BAND_FRACTION/
@@ -1177,7 +1177,7 @@ body {
 .qzk-zone-well-empty { font-size: var(--font-size-sm); color: var(--text-faint); font-style: italic; }
 .qzk-zone-well-note { font-size: var(--type-nano); color: var(--text-faint); }
 .qzk-zone-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 6px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent-text); font-size: var(--font-size-sm); }
-.qzk-zone-chip-order { min-width: 1.2em; color: var(--text-faint); font-family: var(--font-mono); font-size: var(--type-nano); text-align: right; }
+.qzk-zone-chip-order { min-width: 1.2em; color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); text-align: right; }
 .qzk-zone-chip-move { display: inline-flex; gap: 1px; }
 .qzk-zone-chip-move button { border: none; border-radius: 2px; padding: 0 2px; background: transparent; color: inherit; line-height: 1; }
 .qzk-zone-chip-move button:hover:not(:disabled), .qzk-zone-chip-move button:focus-visible { background: color-mix(in srgb, var(--accent) 18%, transparent); }
@@ -1185,7 +1185,7 @@ body {
 .qzk-zone-chip-x { border: none; background: none; color: inherit; font-size: 13px; line-height: 1; padding: 0; }
 .qzk-zone-well-add { width: 100%; margin-top: 2px; }
 .qzk-graph-mark-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.qzk-graph-mark-label { font-family: var(--font-mono); color: var(--text); }
+.qzk-graph-mark-label { font-family: var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text); }
 .qzk-graph-preview { position: relative; height: 200px; margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-0); overflow: hidden; }
 .qzk-graph-preview-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--text-faint); font-size: var(--font-size-sm); }
 .qzk-graph-preview-msg.note { color: var(--text-dim); }
@@ -1220,7 +1220,7 @@ body {
    (lib/gridwindow) instead of measuring real rows. Cell positioning (sticky
    top/left offsets, widths) is computed in JS and applied inline since it's
    data-driven; these classes only carry the look. */
-.qzk-grid { flex: 1; overflow: auto; min-height: 0; font-family: var(--font-mono); font-size: var(--font-size-sm); }
+.qzk-grid { flex: 1; overflow: auto; min-height: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); }
 .qzk-grid-row { display: flex; min-width: max-content; } /* as wide as its cells, so a sticky (pinned) cell stays pinned across the whole horizontal scroll, not just the first viewport width */
 .qzk-grid-row:hover .qzk-grid-cell { background: var(--surface-1); }
 .qzk-grid-cell, .qzk-grid-headcell { border: 1px solid var(--border-soft); padding: 3px 10px; text-align: right; color: var(--text-dim); box-sizing: border-box; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1280,7 +1280,7 @@ body {
 .qzk-sheet-tab { display: flex; align-items: center; gap: 5px; padding: 3px 10px; font-size: var(--font-size-sm); color: var(--text-faint); border: none; border-top: 2px solid transparent; background: none; white-space: nowrap; }
 .qzk-sheet-tab:hover { color: var(--text-dim); }
 .qzk-sheet-tab.active { color: var(--text); border-top-color: var(--accent); background: var(--surface-0); }
-.qzk-sheet-tab-num { font-family: var(--font-mono); font-size: var(--type-nano); color: var(--text-faint); }
+.qzk-sheet-tab-num { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); color: var(--text-faint); }
 
 /* ── inspector ── */
 .qzk-inspector { background: var(--surface-1); border-left: 1px solid var(--border-soft); overflow-y: auto; padding: var(--pad); display: flex; flex-direction: column; gap: var(--pad); }
@@ -1297,7 +1297,7 @@ body {
 .qzk-wf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── statusbar ── */
-.qzk-statusbar { display: flex; align-items: center; gap: var(--pad-lg); background: var(--surface-1); border-top: 1px solid var(--border-soft); padding: 0 var(--pad-lg); font-size: var(--font-size-sm); font-family: var(--font-mono); color: var(--text-faint); white-space: nowrap; overflow: hidden; }
+.qzk-statusbar { display: flex; align-items: center; gap: var(--pad-lg); background: var(--surface-1); border-top: 1px solid var(--border-soft); padding: 0 var(--pad-lg); font-size: var(--font-size-sm); font-family: var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text-faint); white-space: nowrap; overflow: hidden; }
 .qzk-statusbar .grow { flex: 1; }
 .qzk-conn { display: inline-flex; align-items: center; gap: 5px; }
 .qzk-conn-stale { color: var(--danger); white-space: nowrap; }
@@ -1315,7 +1315,7 @@ body {
 .qzk-status-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* fit results rows */
-.qzk-fit-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: var(--font-size-sm); padding: 2px 0; }
+.qzk-fit-row { display: flex; justify-content: space-between; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); padding: 2px 0; }
 .qzk-fit-row .k { color: var(--text-faint); }
 .qzk-fit-row .v { color: var(--text-dim); }
 
@@ -1351,7 +1351,7 @@ body {
 /* ... and the input-review action row's button wraps inside a narrow dock instead of clipping. */
 .qzk-analysis-input-review-actions > span { flex: 1 1 12em; min-width: 0; }
 .qzk-analysis-input-review-actions .qz-btn { max-width: 100%; white-space: normal; height: auto; min-height: var(--row-h); }
-.qz-cf-status { flex: 1 0 100%; min-width: 0; font-family: var(--font-mono); font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qz-cf-status { flex: 1 0 100%; min-width: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qz-cf-panel select { max-width: 100%; }
 .qz-cf-tabs { display: flex; gap: 2px; margin: 0 calc(-1 * var(--pad-lg)); padding: 0 var(--pad); }
 .qz-cf-panel { display: flex; flex-direction: column; gap: var(--pad); }
@@ -1431,7 +1431,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-plotwin-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-medium); }
 /* Item 10 — inline rename input, sized to sit flush in the 28px title bar. */
 .qzk-plotwin-rename { flex: 1; height: 20px; padding: 0 4px; font-size: var(--font-size-sm); }
-.qzk-plotwin-badge { font-family: var(--font-mono); font-size: var(--type-nano); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+.qzk-plotwin-badge { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
 .qzk-plotwin.focused .qzk-plotwin-badge { color: var(--accent-text); }
 /* Item 10 — channel-count/rows badge (Badge primitive; qz-badge already sets
    font-mono for numbers). flex-shrink:0 keeps it from being squeezed out by
@@ -1453,7 +1453,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-plotwin-link { display: flex; align-items: center; justify-content: center; gap: 1px; height: 18px; min-width: 18px; border-radius: 3px; border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0 2px; flex-shrink: 0; font-size: 11px; line-height: 1; }
 .qzk-plotwin-link:hover { background: var(--surface-3); color: var(--text); }
 .qzk-plotwin-link.linked { color: var(--accent); }
-.qzk-plotwin-link-n { font-family: var(--font-mono); font-size: 10px; }
+.qzk-plotwin-link-n { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: 10px; }
 /* Item 14 — per-window pin toggle (⚲); same glyph-button family as -bg,
    with a token-based pressed state while the window is pinned. */
 .qzk-plotwin-pin { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 3px; border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: 11px; line-height: 1; }
@@ -1471,7 +1471,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
    store/windowHydration.ts's drain queue. Same dim/mono empty-state
    language as .qzk-panel-empty below — deliberately no animation: the whole
    point is near-zero paint cost while the rest of the session hydrates. */
-.qzk-plotwin-placeholder { flex: 1; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--text-faint); font-family: var(--font-mono); font-size: var(--type-nano); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qzk-plotwin-placeholder { flex: 1; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Panel/overlay composite window content (MAIN_PLAN #19 v1) — row/column/
    grid layouts tile PanelCell in a CSS grid (panelGridShape picks rows/cols);
@@ -1480,7 +1480,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-panel-grid { flex: 1; min-height: 0; display: grid; gap: 4px; padding: 4px; }
 .qzk-panel-cell { position: relative; min-width: 60px; min-height: 60px; display: flex; flex-direction: column; background: var(--axes-bg); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); overflow: hidden; }
 .qzk-panel-overlay { position: relative; flex: 1; min-height: 0; }
-.qzk-panel-empty { flex: 1; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--text-faint); font-family: var(--font-mono); font-size: var(--type-nano); }
+.qzk-panel-empty { flex: 1; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 
 /* Drag-to-rearrange follow-up: the cell header is the ONLY grab surface — the
    plot canvas below (`.qzk-panel-cell-body`) keeps its normal box-zoom/pan in
@@ -1527,7 +1527,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-winstrip-item { display: flex; align-items: center; max-width: 160px; padding: 3px 10px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text-dim); font-size: var(--font-size-sm); cursor: default; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
 .qzk-winstrip-item:hover { border-color: var(--accent); color: var(--text); }
 
-.qzk-param-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: var(--font-size-sm); }
+.qzk-param-table { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); }
 .qzk-param-table th { text-align: right; color: var(--text-faint); font-weight: var(--weight-medium); border-bottom: 1px solid var(--border-soft); padding: 3px 6px; }
 .qzk-param-table th:first-child { text-align: left; }
 .qzk-param-table td { padding: 3px 6px; text-align: right; color: var(--text-dim); border-bottom: 1px solid var(--border-soft); }
@@ -1540,16 +1540,16 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-workbook-properties { max-width: 620px; }
 .qzk-workbook-properties-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 16px 0; font-size: var(--font-size-sm); }
 .qzk-workbook-properties-grid dt { color: var(--text-faint); }
-.qzk-workbook-properties-grid dd { margin: 0; overflow-wrap: anywhere; color: var(--text); font-family: var(--font-mono); }
+.qzk-workbook-properties-grid dd { margin: 0; overflow-wrap: anywhere; color: var(--text); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .qzk-resid { width: 100%; height: 64px; display: block; background: var(--axes-bg); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); }
 .qzk-marker { position: absolute; pointer-events: none; }
-.qzk-marker .v { font-family: var(--font-mono); font-size: var(--type-nano); color: var(--capture); background: var(--glass); padding: 1px 5px; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); white-space: nowrap; }
+.qzk-marker .v { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); color: var(--capture); background: var(--glass); padding: 1px 5px; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); white-space: nowrap; }
 
 /* Peak analyzer wizard (#31): the step chips. */
 .qzk-wizard-steps { display: flex; flex-wrap: wrap; gap: 4px; }
 .qzk-wizard-step { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-dim); font-size: var(--type-label); }
 .qzk-wizard-step.qzk-active { border-color: var(--accent); color: var(--text); }
-.qzk-wizard-num { font-family: var(--font-mono); font-size: var(--type-nano); color: var(--text-faint); }
+.qzk-wizard-num { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); color: var(--text-faint); }
 .qzk-wizard-step.qzk-active .qzk-wizard-num { color: var(--accent); }
 /* UX-F: the five step chips stay on ONE line. An inactive chip shows only its
    number (its label stays in the DOM as its accessible name, and is its
@@ -1568,7 +1568,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 /* Pipeline view (#6): the editable step list. */
 .qzk-step-row { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-2); cursor: default; }
 .qzk-step-row.qzk-active { border-color: var(--accent); }
-.qzk-step-kind { flex-shrink: 0; padding: 0 5px; border-radius: var(--radius-sm); background: var(--surface-3, var(--surface-1)); color: var(--text-faint); font-family: var(--font-mono); font-size: var(--type-nano); }
+.qzk-step-kind { flex-shrink: 0; padding: 0 5px; border-radius: var(--radius-sm); background: var(--surface-3, var(--surface-1)); color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 .qzk-step-copy { min-width: 0; max-width: 330px; display: flex; flex-direction: column; gap: 2px; }
 .qzk-step-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: var(--font-size-sm); }
 .qzk-step-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--type-nano); }
@@ -1625,7 +1625,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-technique-dataset { padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
 .qzk-technique-dataset > div:first-child { display: flex; justify-content: space-between; gap: 16px; }
 .qzk-technique-dataset > div:first-child strong { min-width: 0; overflow-wrap: anywhere; }
-.qzk-technique-dataset > div:first-child span { flex: none; color: var(--text-faint); font-family: var(--font-mono); font-size: var(--type-nano); }
+.qzk-technique-dataset > div:first-child span { flex: none; color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 .qzk-technique-dataset dl { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px 18px; margin: 14px 0; }
 .qzk-technique-dataset dl div { min-width: 0; }
 .qzk-technique-dataset dt { color: var(--text-faint); font-size: var(--type-nano); text-transform: uppercase; }
@@ -1634,7 +1634,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-technique-artifacts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; color: var(--text-faint); font-size: var(--type-small); }
 .qzk-technique-stages { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
 .qzk-technique-stage { display: grid; grid-template-columns: 30px minmax(170px, .65fr) minmax(260px, 1.35fr); gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
-.qzk-technique-step { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-3); color: var(--accent); font-family: var(--font-mono); font-size: var(--type-small); }
+.qzk-technique-step { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-3); color: var(--accent); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-small); }
 .qzk-technique-stage-copy { min-width: 0; }
 .qzk-technique-stage-copy p { font-size: var(--type-small); }
 .qzk-technique-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 7px; }
@@ -1668,7 +1668,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-origin-migration-row h3 { margin: 0 0 4px; overflow-wrap: anywhere; font-size: var(--type-body); }
 .qzk-origin-migration-row p { font-size: var(--type-small); }
 .qzk-origin-migration-badges { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 5px; }
-.qzk-origin-migration-issues { display: grid; gap: 3px; max-height: 120px; margin: 10px 0 0; padding: 8px 10px 8px 26px; overflow: auto; border-radius: var(--radius-sm); background: var(--surface-2); font-family: var(--font-mono); font-size: var(--type-nano); }
+.qzk-origin-migration-issues { display: grid; gap: 3px; max-height: 120px; margin: 10px 0 0; padding: 8px 10px 8px 26px; overflow: auto; border-radius: var(--radius-sm); background: var(--surface-2); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 .qzk-origin-migration-issues span { margin-left: 8px; color: var(--text-faint); font-family: var(--font-sans); }
 .qzk-origin-migration-actions { margin-top: 12px; }
 .qzk-origin-migration-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 12px; color: var(--text-dim); font-size: var(--type-small); }
@@ -1685,7 +1685,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-quick-builder p { margin: 0; color: var(--text-dim); }
 .qzk-quick-builder-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: stretch; min-height: min(600px, calc(100vh - 190px)); }
 .qzk-quick-builder-card { position: relative; min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
-.qzk-quick-builder-step { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-3); color: var(--text-faint); font-family: var(--font-mono); font-size: var(--type-nano); }
+.qzk-quick-builder-step { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-3); color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 .qzk-quick-builder-columns { margin: 18px 0 0; padding: 0; list-style: none; }
 .qzk-quick-builder-columns li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-soft); font-size: var(--type-small); }
 .qzk-quick-builder-columns li > span { min-width: 0; overflow-wrap: anywhere; }
@@ -1699,7 +1699,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-quick-builder-help { margin-top: 12px !important; font-size: var(--type-nano); }
 .qzk-quick-builder-preview { display: flex; flex-direction: column; }
 .qzk-quick-builder-preview .qzk-graph-preview { flex: 1; min-height: 280px; height: auto; margin-top: 12px; }
-.qzk-quick-builder-preview-summary { margin-top: 10px !important; font-family: var(--font-mono); font-size: var(--type-nano); }
+.qzk-quick-builder-preview-summary { margin-top: 10px !important; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 .qzk-quick-builder-field { display: grid; gap: 5px; margin-top: 18px; color: var(--text-faint); font-size: var(--type-small); }
 /* "Right -- concise setup" panel (QuickFigureSetupPanel.tsx): two compact columns. */
 .qzk-quick-setup-series { margin-top: 12px; color: var(--text-faint); font-size: var(--type-small); }
@@ -1711,7 +1711,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-quick-builder-facts { margin: 18px 0 24px; }
 .qzk-quick-builder-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border-soft); }
 .qzk-quick-builder-facts dt { color: var(--text-faint); }
-.qzk-quick-builder-facts dd { margin: 0; font-family: var(--font-mono); }
+.qzk-quick-builder-facts dd { margin: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .qzk-quick-builder-notice { margin-top: 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 48%, var(--border)); border-radius: var(--radius); background: color-mix(in srgb, var(--warn) 8%, var(--surface-1)); color: var(--text); overflow-wrap: anywhere; }
 /* G5 review round (P3c): scoped to beat `.qzk-quick-builder p { margin: 0 }`'s
    specificity (a class+type selector) without `!important` -- the notice is
@@ -1729,7 +1729,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 @container (min-width: 800px) { .qzk-quick-builder-grid { grid-template-columns: minmax(220px, .8fr) minmax(300px, 1.5fr) minmax(240px, .8fr); } .qzk-quick-builder-grid > :last-child { grid-column: auto; } }
 /* P3.5 Recipe Library — browse-first rows; operations stay in each manager. */
 .qz-recipe-library-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.qz-recipe-library-count { margin-left: auto; color: var(--text-faint); font-family: var(--font-mono); font-size: var(--type-micro); }
+.qz-recipe-library-count { margin-left: auto; color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-micro); }
 .qz-recipe-library-warning { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: var(--radius-sm); color: var(--text-dim); }
 .qz-recipe-library-context { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text-dim); }
 .qz-recipe-library-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: min(62vh, 560px); overflow: auto; }
@@ -1753,7 +1753,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qz-recipe-name-input { flex: 1; min-width: 0; }
 .qz-recipe-badge { flex: none; padding: 1px 5px; border-radius: 999px; background: var(--surface-1); color: var(--text-dim); font-size: var(--type-micro, 10px); font-weight: var(--weight-medium, 500); }
 .qz-recipe-library-summary { margin-top: 3px; color: var(--text-faint); font-size: var(--type-label, 11px); }
-.qz-recipe-library-summary time { font-family: var(--font-mono); }
+.qz-recipe-library-summary time { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .qz-recipe-tags { margin-top: 5px; padding: 0; font-size: 11px; text-align: left; }
 .qz-recipe-tags:hover { color: var(--accent); }
 .qz-recipe-tag-input { width: min(100%, 360px); margin-top: 5px; }

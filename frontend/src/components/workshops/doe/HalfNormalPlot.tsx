@@ -17,7 +17,7 @@ export default function HalfNormalPlot({ rows }: { rows: readonly DoeEffectRow[]
   const yMax = maxOf(rows.map((r) => r.abs_effect)) || 1;
   const sx = (v: number) => PAD + (v / xMax) * (W - 2 * PAD);
   const sy = (v: number) => H - PAD - (v / yMax) * (H - 2 * PAD);
-  const label = { fontSize: 10, fill: "var(--text-faint)", fontFamily: "var(--font-mono)" };
+  const label = { fontSize: 10, fill: "var(--text-faint)", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" };
   const big = [...rows].sort((a, b) => b.abs_effect - a.abs_effect).slice(0, 4);
   return (
     <figure style={{ margin: "8px 0 0" }}>

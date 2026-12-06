@@ -311,7 +311,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
           </div>
         )}
         {preview.length > 0 && (
-          <table className="qzk-ds-meta" style={{ fontFamily: "var(--font-mono)", borderCollapse: "collapse", alignSelf: "flex-start" }}>
+          <table className="qzk-ds-meta" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", borderCollapse: "collapse", alignSelf: "flex-start" }}>
             <caption style={{ textAlign: "left" }}>
               Preview — the first {preview.length} row{preview.length === 1 ? "" : "s"} of {"error" in range ? 0 : range.to - range.from + 1}
             </caption>

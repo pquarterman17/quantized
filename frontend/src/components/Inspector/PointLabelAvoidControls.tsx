@@ -16,7 +16,7 @@ interface Props {
 export default function PointLabelAvoidControls({ avoid, onChange }: Props) {
   const num = (label: string, key: "leaderDistance" | "leaderWidth", range: readonly [number, number], step: number, unit: string) =>
     avoid && (
-      <label className="qz-hint" style={{ display: "flex", gap: 8, alignItems: "center", fontFamily: "var(--font-mono)" }}>
+      <label className="qz-hint" style={{ display: "flex", gap: 8, alignItems: "center", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
         {label}
         <input
           type="number"

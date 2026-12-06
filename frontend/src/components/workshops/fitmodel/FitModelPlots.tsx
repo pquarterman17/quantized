@@ -37,7 +37,7 @@ export default function FitModelPlot({ kind, predicted, residual, responseLabel 
   const ref = kind === "actual"
     ? { x1: sx(lo), y1: sy(lo), x2: sx(hi), y2: sy(hi) }
     : { x1: sx(lo), y1: sy(0), x2: sx(hi), y2: sy(0) };
-  const label = { fontSize: 10, fill: "var(--text-faint)", fontFamily: "var(--font-mono)" };
+  const label = { fontSize: 10, fill: "var(--text-faint)", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" };
   return (
     <figure style={{ margin: 0 }}>
       <svg role="img" aria-label={title} width={W} height={H} style={{ background: "var(--surface-3)" }}>

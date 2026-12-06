@@ -84,7 +84,7 @@ export default function PointLabelsCard() {
               />
             </label>
             {spec.mode === "top" && (
-              <label className="qz-hint" style={{ display: "flex", gap: 8, alignItems: "center", fontFamily: "var(--font-mono)" }}>
+              <label className="qz-hint" style={{ display: "flex", gap: 8, alignItems: "center", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
                 N
                 <input
                   type="number"

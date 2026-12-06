@@ -77,7 +77,7 @@ export default function PiePanel() {
                 value={p.picks.hole}
                 onChange={(e) => p.setHole(Number(e.target.value))}
               />
-              <span style={{ fontFamily: "var(--font-mono)" }}> {Math.round(p.picks.hole * 100)} %</span>
+              <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}> {Math.round(p.picks.hole * 100)} %</span>
             </div>
             <Button size="sm" onClick={p.addRing}>
               + Ring

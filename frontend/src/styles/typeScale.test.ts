@@ -35,12 +35,12 @@ describe("help / meta prose", () => {
     });
   }
 
-  it(".qzk-ds-meta shows mostly numbers, so it overrides the shared rule with JetBrains Mono", async () => {
+  it(".qzk-ds-meta shows mostly numbers, so it adds tabular figures to the shared UI face", async () => {
     const { readFileSync } = await import("node:fs");
     const { dirname, join } = await import("node:path");
     const { fileURLToPath } = await import("node:url");
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "shell.css"), "utf8");
-    expect(css).toMatch(/^\.qzk-ds-meta \{ font-family: var\(--font-mono\); \}/m);
+    expect(css).toMatch(/^\.qzk-ds-meta \{ font-family: var\(--font-ui\); font-variant-numeric: tabular-nums; \}/m);
   });
 
   it("the prose class does not collide with another stylesheet's rule (the Help dialog owns .qzk-help, 680px wide)", async () => {
@@ -55,9 +55,10 @@ describe("help / meta prose", () => {
     }
   });
 
-  it(".qzk-meta is the data variant: mono, one line, may ellipsize, still AA", () => {
+  it(".qzk-meta is the data variant: tabular UI figures, one line, may ellipsize, still AA", () => {
     const b = body(".qzk-meta");
-    expect(b).toContain("font-family: var(--font-mono)");
+    expect(b).toContain("font-family: var(--font-ui)");
+    expect(b).toContain("font-variant-numeric: tabular-nums");
     expect(b).toMatch(/white-space:\s*nowrap/);
     expect(b).toContain("color: var(--text-dim)");
     expect(b).toContain("font-size: var(--font-size-sm)");

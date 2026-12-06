@@ -54,7 +54,7 @@ function OutOfPlaneLines({ oop }: { oop: OutOfPlane }) {
   const reasons = [oop.eps_perp_reason, oop.c_over_a_reason !== oop.eps_perp_reason ? oop.c_over_a_reason : null];
   return (
     <div style={{ marginTop: 4 }} aria-label="out-of-plane strain">
-      <div style={{ fontFamily: "var(--font-mono)" }}>
+      <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
         ε∥ = {inPlane} % · ε⊥ = {perp} % · c/a = {ca}
       </div>
       {reasons

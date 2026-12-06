@@ -126,7 +126,7 @@ export default function TextToColumnsDialog({ ds, textName, onClose }: TextToCol
           </div>
         )}
         {table && table.width > 0 && (
-          <table className="qzk-ds-meta" style={{ fontFamily: "var(--font-mono)", borderCollapse: "collapse", alignSelf: "flex-start", maxWidth: "100%", overflowX: "auto", display: "block" }}>
+          <table className="qzk-ds-meta" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", borderCollapse: "collapse", alignSelf: "flex-start", maxWidth: "100%", overflowX: "auto", display: "block" }}>
             <caption style={{ textAlign: "left" }}>
               Preview — {table.width} column{table.width === 1 ? "" : "s"} ({kinds.filter((k) => k.numeric).length} numeric), first {Math.min(PREVIEW_ROWS, table.rows.length)} of {table.rows.length} rows
               {table.width > shownCols ? `, first ${shownCols} columns shown` : ""}

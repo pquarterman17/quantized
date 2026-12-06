@@ -13,7 +13,7 @@ const META: React.CSSProperties = {
   fontSize: "var(--font-size-sm)",
 };
 const SUMMARY: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums",
   fontSize: "var(--font-size-sm)",
 };
 

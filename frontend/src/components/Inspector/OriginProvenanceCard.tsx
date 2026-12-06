@@ -92,13 +92,13 @@ function ColumnStringsSection({
         return (
           <details className="qz-provenance-row" key={col}>
             <summary>
-              <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-dim)" }}>{col}</span>{" "}
+              <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", color: "var(--text-dim)" }}>{col}</span>{" "}
               <span style={{ color: "var(--text-faint)" }}>{label}</span>{" "}
               <span style={{ color: "var(--text-faint)" }}>({rows.length})</span>
             </summary>
             <div
               style={{
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums",
                 fontSize: "var(--font-size-sm)",
                 color: "var(--text-dim)",
                 maxHeight: 160,
@@ -223,7 +223,7 @@ export default function OriginProvenanceCard({ active }: { active: Dataset | nul
               </div>
               <div
                 style={{
-                  fontFamily: "var(--font-mono)",
+                  fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums",
                   fontSize: "var(--font-size-sm)",
                   color: "var(--text-dim)",
                   whiteSpace: "pre-wrap",
@@ -243,7 +243,7 @@ export default function OriginProvenanceCard({ active }: { active: Dataset | nul
             return (
               <details className="qz-provenance-row" key={i}>
                 <summary>
-                  <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-faint)" }}>
+                  <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", color: "var(--text-faint)" }}>
                     {r.timestamp}
                   </span>{" "}
                   <span style={{ color: "var(--text-dim)" }}>{r.operation || "(unnamed operation)"}</span>
@@ -291,7 +291,7 @@ export default function OriginProvenanceCard({ active }: { active: Dataset | nul
       ) : rawLog ? (
         <pre
           style={{
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums",
             fontSize: "var(--font-size-sm)",
             color: "var(--text-dim)",
             maxHeight: 200,

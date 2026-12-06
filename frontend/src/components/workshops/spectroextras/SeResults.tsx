@@ -5,7 +5,7 @@ import type { SeFigure } from "./spectroOutputs";
 import type { SeResult } from "./spectroRun";
 
 const meta = { marginBottom: 2 } as const;
-const mono = { fontFamily: "var(--font-mono)", textAlign: "right" } as const;
+const mono = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", textAlign: "right" } as const;
 const th = { textAlign: "right", fontWeight: 500 } as const;
 const g = (v: number): string => Number(v.toPrecision(6)).toString();
 

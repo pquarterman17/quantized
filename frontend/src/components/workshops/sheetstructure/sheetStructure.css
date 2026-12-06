@@ -18,7 +18,7 @@
   min-width: 70px;
 }
 .qzk-ss-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .qzk-ss-form {
