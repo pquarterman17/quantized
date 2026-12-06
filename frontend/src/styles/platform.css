@@ -439,6 +439,10 @@
   white-space: nowrap;
 }
 .qzk-app:has(.qz-overlay-backdrop) .qzk-toast-close { display: none; }
+/* The toast sits on the status bar's row: the bar's own text is hidden meanwhile (still read by screen readers: opacity, not
+   visibility) and the toast is opaque, so no text shows through or is cut by it. */
+.qzk-app:has(.qz-overlay-backdrop):has(.qzk-toast) .qzk-statusbar > * { opacity: 0; }
+.qzk-app:has(.qz-overlay-backdrop) .qzk-toast.qzk-toast { background: var(--surface-1); backdrop-filter: none; }
 /* The interaction-hints card docks in the same side column (reopened from
    Help over a plot, a fixed 310px card stuck out of the 296px Inspector over
    the x-axis); while it is open the toasts take the top of that column. */
