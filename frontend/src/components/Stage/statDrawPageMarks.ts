@@ -7,6 +7,7 @@ import { legendCtxFont, legendRowPitch } from "./statLegendFont";
 import { entryWidthPx, outsideRowsPx, type LegendPlace } from "./statLegendFit";
 import { labelWidth } from "./statLabelMetrics";
 import { bracketsOf, legendDomain, legendPlace, OUTSIDE_ROW, starsOf } from "./statPageMarks";
+import { STAR_GAP_PT, STAR_SIZE_EM, starPlace } from "./statStarPlace";
 import type { Rect, StatDrawData } from "./statRender";
 import { figureFont } from "../../lib/figureFont";
 
@@ -70,10 +71,14 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
     ctx.fillStyle = ink;
     ctx.font = figureFont(13);
     ctx.textAlign = "center";
+    const shown = bracketsOf(d).filter((b) => ![b.y1, b.y2, b.bar].some((v) => v < domain[0] || v > domain[1]));
     for (const s of stars) {
       if (s.y < domain[0] || s.y > domain[1]) continue;
-      ctx.textBaseline = s.anchor === "tc" ? "top" : "bottom";
-      ctx.fillText(s.text, rect.x + starFraction(s.x, pm.slots) * rect.w, vy(s.y));
+      // clear of the bar of the bracket it stands in, and inside the frame (`statStarPlace`; lengths in px, y up)
+      const bars = shown.filter((b) => s.x >= Math.min(b.x1, b.x2) && s.x <= Math.max(b.x1, b.x2)).map((b) => -vy(b.bar));
+      const at = starPlace(s.anchor === "tc" ? "tc" : "bc", -vy(s.y), bars, STAR_SIZE_EM * 13, (STAR_GAP_PT * 4) / 3, -(rect.y + rect.h), -rect.y);
+      ctx.textBaseline = at.anchor === "tc" ? "top" : "bottom";
+      ctx.fillText(s.text, rect.x + starFraction(s.x, pm.slots) * rect.w, -at.y);
     }
   }
   if (pm.slots > 0) {

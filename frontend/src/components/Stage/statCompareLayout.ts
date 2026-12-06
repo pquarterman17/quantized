@@ -127,7 +127,9 @@ export function layoutMetrics(d: CategoricalDraw, look?: SigLook) {
   const step = look?.size === undefined && look?.tip === undefined ? STEP * s : Math.max(STEP * s, textH + tick + 0.01 * s);
   // a bar's "n=" caption stands above its error bar: every look leaves it room (a line of text and its gap), so the tips and letters do not land on it
   const em = (((look?.size ?? 9)) / (look?.size === undefined ? SIG_STACK_REFERENCE_AXIS_PT : SIG_TYPED_STACK_REFERENCE_AXIS_PT)) * s;
-  const caption = d.mode === "bar" && d.showN !== false ? (LABEL_EM + GAP_EM) * em : 0;
+  // a value written on the bars stands over that caption (`lib/statBarValueRule`): one more line of its own size
+  const written = d.mode === "bar" ? Math.max(0, ...Object.values(drawMarks(d).seriesLooks ?? {}).map((l) => (l.barValue ? l.barValueSize ?? 9 : 0))) : 0;
+  const caption = d.mode === "bar" ? (d.showN !== false ? (LABEL_EM + GAP_EM) * em : 0) + (written ? (LABEL_EM + GAP_EM) * em * (written / 9) : 0) : 0;
   return { s, gap, tick, textH, step, caption, em, px: look?.size === undefined ? 11 : look.size * (4 / 3), bracketGap: Math.max(gap, tick) + caption };
 }
 

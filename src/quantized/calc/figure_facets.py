@@ -45,6 +45,7 @@ from quantized.calc.figure_overrides import apply_axis_shape_overrides
 from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
+from quantized.calc.figure_stat_bar_values import apply_stat_bar_values_all
 from quantized.calc.figure_symbols import apply_symbol_details
 from quantized.calc.figure_text_fonts import style_figure, style_legend, style_title
 from quantized.calc.figure_text_symbols import warn_text_source_unresolved
@@ -383,6 +384,7 @@ def render_stat_facets_figure(
             fig.supylabel(y_label)
         style_figure(fig, text_fonts)
         fig.tight_layout(rect=add_caveat(fig, caveat, tiered=any_outer))  # None = default layout
+        apply_stat_bar_values_all(fig)  # values on the bars, layout final
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 
