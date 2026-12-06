@@ -19,9 +19,10 @@ import numpy as np
 import pytest
 
 from origin_packing import curve_token
-from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
 from quantized.io.origin_project.figures_opju import extract_figures_opju
-from quantized.io.origin_project.opju_curve_sheets import unbound_rebinds
+from quantized.io.origin_project.opju_hist_page_bins import apply_page_hist_bins
+from quantized.io.origin_project.opju_x_free_boxes import settle_x_free_boxes
+from quantized.routes.parsers import _import_with_books
 from test_io_origin_figures_opju import _column_id_record
 from test_io_origin_opju_curve_sheets import _blob as _sheets_blob
 from test_io_origin_opju_sheet_signals import _RECORDS, _blob, _ds
@@ -90,13 +91,16 @@ _DEGREE = (
 
 
 def _import(corpus_dir: Path, rel: str) -> tuple[list[dict[str, object]], dict[str, object]]:
+    """The figures exactly as the app receives them (``_import_with_books``) and the books."""
     project = corpus_dir / rel
     if not project.is_file():
         pytest.skip(f"{rel} not present")
-    _primary, books = read_origin_project_all(project)
-    kept = drop_empty_library_books(books)
-    figs = unbound_rebinds(extract_figures_opju(project.read_bytes()), kept)
-    return figs, {str(b.metadata.get("origin_book")): b for b in kept}
+    payload, _handle = _import_with_books(project, full_books=True)
+    books = {
+        str(b.get("id") or (b.get("metadata") or {}).get("origin_book")): b
+        for b in payload["books"]
+    }
+    return payload["figures"], books
 
 
 # The bars Origin's saved preview of each page draws (read off the 200 x 153 PNG), as counts of
@@ -121,11 +125,15 @@ def test_realdata_meyer_rise_time_histograms_open_with_origins_bars(
         (book, "A", "histogram")
     ]
     assert not f.get("curve_sheet_omitted")
-    ds = books[book]
-    a = np.asarray(ds.time, dtype=float)  # type: ignore[attr-defined]
+    a = np.asarray(books[book]["time"], dtype=float)
     a = a[np.isfinite(a)]
     edges = first + width * np.arange(len(bars) + 1)
     assert np.histogram(a, edges)[0].tolist() == bars
+    # Origin 2026b COM (hist_bins_oracle): BinBegin 0, BinEnd 100 / 65 / 240, BinSize 4 / 2 / 4,
+    # AutoBin 0, DataHeight 0; the importer carries them (the last edge is a whole bin)
+    end = {"Graph2": 100.0, "Graph31": 66.0, "Graph49": 240.0}[page]
+    assert f["hist_bins"] == {"begin": 0.0, "end": end, "width": width}  # type: ignore[index]
+    assert "histogram_bins_not_decoded" not in f
 
 
 @pytest.mark.realdata
@@ -134,19 +142,31 @@ def test_realdata_meyer_rise_time_histograms_open_with_origins_bars(
     [
         ("Graph10", "Book10@3", "BCDEF"),
         ("Graph10A", "Book10A@3", "BCDEF"),
-        ("Graph4A", "Book1A@2", "BCDEFGHIJKL"),
     ],
 )
 def test_realdata_degree_of_impact_box_pages_open(
     corpus_dir: Path, page: str, book: str, ys: str
 ) -> None:
+    """Graph10 / Graph10A: Origin's quartiles, whisker ends and outlier counts equal the app's rule
+    on every plot (COM, ``box_numbers_oracle``, 12 of 12). The first column is the importer's sheet
+    X (F-801)."""
     figs, _books = _import(corpus_dir, _DEGREE)
     (f,) = [f for f in figs if f["name"] == page]
     assert [(c["book"], c["y"], c["plotType"]) for c in f["curves"]] == [  # type: ignore[index]
         (book, y, "box") for y in ys
     ]
-    # the first column is the importer's sheet X (it stores no designation): left out, said so
+    assert all("xFree" not in c for c in f["curves"])  # type: ignore[attr-defined]
     assert [(n["y"], n["reason"]) for n in f["curve_sheet_omitted"]] == [("A", "y_is_sheet_x")]  # type: ignore[index]
+
+
+@pytest.mark.realdata
+def test_realdata_degree_of_impact_graph4a_stays_left_out(corpus_dir: Path) -> None:
+    """Graph4A's whiskers are SE and its box is not 25 to 75 percent: the app's box would differ."""
+    figs, _books = _import(corpus_dir, _DEGREE)
+    (f,) = [f for f in figs if f["name"] == "Graph4A"]
+    assert f["curves"] == []
+    reasons = {n["reason"] for n in f["curve_sheet_omitted"]}  # type: ignore[index]
+    assert reasons == {"box_rule_not_the_apps", "y_is_sheet_x"}
 
 
 @pytest.mark.realdata
@@ -157,3 +177,52 @@ def test_realdata_before_after_page_stays_left_out(corpus_dir: Path) -> None:
     (f,) = [f for f in figs if f["name"] == "Graph1"]
     assert f["curves"] == []
     assert {n["reason"] for n in f["curve_sheet_omitted"]} >= {"y_is_x_column"}  # type: ignore[index]
+
+
+# ---- settle_x_free_boxes: the tag is judged after the box settings are read -----------------
+
+
+def _fig(**extra: object) -> dict[str, object]:
+    curves = [
+        {"book": "Bk@2", "x": "", "y": "B", "plotType": "box", "xFree": True},
+        {"book": "Bk@2", "x": "", "y": "C", "plotType": "box", "xFree": True},
+    ]
+    return {"name": "Graph1", "layer": 1, "curves": curves, "legend_labels": ["b", "c"], **extra}
+
+
+def test_freed_box_with_the_apps_rule_is_kept_and_untagged() -> None:
+    (f,) = settle_x_free_boxes([_fig(stat_box={"whisker": 6})])
+    assert [c["y"] for c in f["curves"]] == ["B", "C"]  # type: ignore[attr-defined]
+    assert all("xFree" not in c for c in f["curves"])  # type: ignore[attr-defined]
+    assert not f.get("curve_sheet_omitted")
+
+
+def test_freed_box_whose_rule_is_not_the_apps_is_left_out() -> None:
+    (f,) = settle_x_free_boxes([_fig(stat_box={"whisker": 5}, box_whisker_rule_differs=True)])
+    assert f["curves"] == []
+    assert [n["reason"] for n in f["curve_sheet_omitted"]] == ["box_rule_not_the_apps"] * 2  # type: ignore[attr-defined]
+    assert "box_whisker_rule_differs" not in f
+    assert f["legend_labels"] == []
+
+
+def test_freed_box_whose_settings_are_unread_is_left_out() -> None:
+    (f,) = settle_x_free_boxes([_fig()])
+    assert f["curves"] == []
+
+
+def test_a_figure_without_a_tag_is_untouched() -> None:
+    plain = {"name": "G", "curves": [{"book": "B", "x": "", "y": "C"}]}
+    assert settle_x_free_boxes([plain]) == [plain]
+
+
+def test_page_hist_bins_leave_other_figures_untouched() -> None:
+    two = {
+        "name": "G",
+        "curves": [
+            {"book": "B", "x": "", "y": "A", "plotType": "histogram"},
+            {"book": "B", "x": "", "y": "C", "plotType": "histogram"},
+        ],
+    }
+    assert apply_page_hist_bins([two], b"", []) == [two]  # several columns: not this reader
+    one = {"name": "G", "curves": [{"book": "B", "x": "", "y": "A", "plotType": "histogram"}]}
+    assert apply_page_hist_bins([one], b"no page here", []) == [one]  # no page span: untouched

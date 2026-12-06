@@ -317,16 +317,14 @@ def extract_curves_by_id(
     decides; ``x`` keeps its column NAME, which the frontend looks up in that
     pseudo-book). A curve whose sheet is not proven is left out -- after
     colour resolution, so the kept curves keep their plot-order colours --
-    and appended to ``omitted`` as ``(plot index, {book, x, y, recorded,
-    reason})``; the index is the curve's position in plot order, the order
-    ``legend_labels`` follows. ``gates`` (``opju_sheet_signals.sheet_map``)
-    omits the same way an unproven-filter book's curve (``worksheet_filter``,
-    ``SheetGates.filter_omits``) and a curve placed only by the second sheet signal
-    when ``opju_sheet_signals.newly_proven_reason`` gives a reason, or when the
-    layer plots it again (``plotted_twice``). Dedup is per
+    and appended to ``omitted`` as ``(plot index, {book, x, y, recorded, reason})``; the
+    index is the curve's position in plot order, the order ``legend_labels`` follows. ``gates``
+    (``opju_sheet_signals.sheet_map``) omits the same way an unproven-filter book's curve
+    (``worksheet_filter``, ``SheetGates.filter_omits``) and a curve placed only by the second
+    sheet signal when ``newly_proven_reason`` gives a reason, or when the layer plots it again
+    (``plotted_twice``). Dedup is per
     ``(book, y, sheet)``, so a layer plotting ``B`` of two sheets keeps both.
-    A plot Origin HIDES (``opju_curve_token_x.token_hidden``) is omitted the
-    same way with reason ``hidden_in_origin``, whatever else is true of it.
+    A plot Origin HIDES (``token_hidden``) is omitted the same way, ``hidden_in_origin``.
     ``window`` (a list the caller passes for a single-layer page only) receives ``(first row, last
     row)`` when ONE row window gives every drawn curve its Origin points (``opju_curve_window``);
     the curves it frees are then kept instead of left out as ``plot_row_range``.
@@ -394,7 +392,8 @@ def extract_curves_by_id(
                 x_reason = X_NOT_A_COLUMN
         # a box / histogram plot has no X column: drawn from its Y alone
         stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
-        reason = "" if stat and reason == "sheet_x_not_found" else reason  # F-801
+        # F-801: a row-less plot needs no sheet X (``xFree``: opju_x_free_boxes judges the box)
+        reason = "" if (free := bool(stat) and reason == "sheet_x_not_found") else reason
         if z_col and stat not in _Z_PLOTS:
             continue  # Origin draws a Z column as an XYZ plot: not decoded here, so as before
         # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
@@ -431,6 +430,7 @@ def extract_curves_by_id(
         if cid in newly or partner in newly:
             placed.add(len(out))
         curve: dict[str, str | float] = {"book": sheet or book, "x": x_col, "y": y_col}
+        curve.update({"xFree": True} if free else {})
         if rows_x:
             curve["x"] = ""
             curve["xRows"] = True  # drawn against the row number, or x0 + i * dx (F-483, F-484)
