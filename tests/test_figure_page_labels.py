@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from quantized.app import create_app
 from quantized.calc import figure_page as fp
 from quantized.calc.figure import style_rc
-from quantized.calc.figure_page_labels import page_label_xy
+from quantized.calc.figure_page_labels import clear_page_label, page_label_xy
 from quantized.calc.figure_render import render_scope
 from quantized.calc.figure_styles import figure_style
 
@@ -37,6 +37,15 @@ def test_screen_and_export_put_a_label_at_the_same_offset_in_frame_fractions(
     el, et, ew, eh = F["agree"]["export_rect"]
     assert ((sx - left) / width, (sy - top) / height) == pytest.approx((c["u"], c["v"]))
     assert ((ex - el) / ew, (ey - et) / eh) == pytest.approx((c["u"], c["v"]))
+
+
+@pytest.mark.parametrize("c", F["clear"]["cases"], ids=lambda c: c["name"])
+def test_a_label_on_the_frame_edge_or_the_tick_numbers_stands_over_the_frame(
+    c: dict[str, Any],
+) -> None:
+    k = F["clear"]
+    got = clear_page_label(k["rect"], c["x"], c["y"], k["w"], k["h"], k["band"], k["gap"])
+    assert got == pytest.approx((c["to_x"], c["to_y"]))
 
 
 def _panel(rect: tuple[float, float, float, float], labels: list[dict[str, Any]] | None) -> Any:
@@ -72,17 +81,21 @@ def test_the_exported_label_sits_where_the_function_says(c: dict[str, Any]) -> N
     fig = _built([_panel(rect, [{"text": "(a)", "u": c["u"], "v": c["v"]}])])
     (t,) = _label_texts(fig)
     x, y = page_label_xy(rect, c["u"], c["v"])
-    assert t.get_position() == pytest.approx((x, 1 - y))
+    px, py = t.get_position()
+    assert px == pytest.approx(x)
+    moved = py != pytest.approx(1 - y)  # on the frame's edge or tick numbers: over the frame
+    if moved:
+        assert t.get_window_extent().y0 / fig.bbox.height >= 1 - rect[1] - 1e-9
     assert (t.get_va(), t.get_ha()) == ("top", "left")
     assert t.get_text() == "(a)"
 
 
 def test_the_label_follows_its_own_panel_when_the_frame_moves() -> None:
-    a = _built([_panel((0.1, 0.1, 0.3, 0.3), [{"text": "(a)", "u": -0.1, "v": -0.1}])])
-    b = _built([_panel((0.5, 0.4, 0.4, 0.5), [{"text": "(a)", "u": -0.1, "v": -0.1}])])
+    a = _built([_panel((0.1, 0.1, 0.3, 0.3), [{"text": "(a)", "u": -0.1, "v": -0.3}])])
+    b = _built([_panel((0.5, 0.4, 0.4, 0.5), [{"text": "(a)", "u": -0.1, "v": -0.3}])])
     (ta,), (tb,) = _label_texts(a), _label_texts(b)
-    assert ta.get_position() == pytest.approx((0.1 - 0.03, 1 - (0.1 - 0.03)))
-    assert tb.get_position() == pytest.approx((0.5 - 0.04, 1 - (0.4 - 0.05)))
+    assert ta.get_position() == pytest.approx((0.1 - 0.03, 1 - (0.1 - 0.09)))
+    assert tb.get_position() == pytest.approx((0.5 - 0.04, 1 - (0.4 - 0.15)))
 
 
 def test_a_panel_without_labels_draws_none() -> None:
