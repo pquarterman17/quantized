@@ -11,13 +11,14 @@ import { setPlots2Mode, type Plots2Kind } from "./plots2Mode";
 import { setPolarMapMode } from "./polarMapMode";
 import { openAuxFigure } from "./ternaryPending";
 import { axisDraft, type AxisDraft } from "./axisDialogModel";
+import { pageSeededView } from "./statPageAxes";
 import { PLOT_TYPE_COMMANDS, PLOT_TYPES, plotTypePatch, plotTypeUnavailable, type PlotTypeId } from "./plotTypes";
 import { effectiveChannels } from "./plotdata";
 import { PLOT_PRESETS, STACKS_COLUMNS, plotPresetPatch, plotPresetUnavailable, type PlotPresetId } from "./plotTypePresets";
 
 /** The live view's settings for `axis`, as an editable draft. */
 export function currentAxisDraft(axis: AxisId): AxisDraft {
-  return axisDraft(useApp.getState(), axis);
+  return axisDraft(pageSeededView(useApp.getState()), axis); // an imported statistics page shows the titles and range it draws
 }
 
 /** Y2's draft as it would be with no scale and no tick format of its own
