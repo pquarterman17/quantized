@@ -18,7 +18,7 @@ import { BLANK_TITLE } from "./sharedAxisTitle";
 import { statMarksSeed } from "./originStatMarks";
 import type { Dataset } from "./types";
 
-type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k" | "stat_group_pitch" | "stat_brackets">;
+type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k" | "stat_group_pitch" | "stat_brackets" | "hist_bins">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
@@ -44,7 +44,9 @@ export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2
     ...(fig.stat_group_row && fig.stat_group_pitch ? { groupPitch: fig.stat_group_pitch } : {}),
     ...(ds ? statMarksSeed(fig, ds) : {}), // the page's legend entries and stars, bound to these columns
   };
-  const merged = { ...extra, ...titles, ...ticks, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
+  // a one-layer histogram page's own bins (F-805): fixed bins of Origin's width from its begin, left-closed
+  const bins = mode === "histogram" && fig.hist_bins ? { histFixed: { width: fig.hist_bins.width, begin: fig.hist_bins.begin, end: fig.hist_bins.end } } : {};
+  const merged = { ...extra, ...titles, ...ticks, ...bins, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
   return {
     ...(Object.keys(merged).length ? { dist2Extra: merged } : {}),
     ...(range ? { valueRange: [lo, hi] as [number, number] } : {}),

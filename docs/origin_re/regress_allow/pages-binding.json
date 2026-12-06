@@ -1,0 +1,46 @@
+{
+  "public:MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "Graph2 / 31 / 49 are histograms of one column (record X 0, plot 219): Origin's saved preview bins the same values into the same bars (F-800); the X gates were for XY curves"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "y_is_x_column",
+      "reason": "the same three histogram curves (F-800)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the three pages gain the histogram fidelity notes (histogram_bins_not_decoded) and lose curves_left_out (F-800)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the three opened pages (F-800)"
+    }
+  ],
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "Graph10 / Graph10A: box plots (record X 0, plot 206) on sheets with no X column; Origin's COM quartiles, whisker ends and outlier counts equal the app's rule on all 12 plots (F-801)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "sheet_x_not_found",
+      "reason": "the same box curves (Graph10 / 10A, F-801) and Graph4A's, which are re-omitted below with their true reason"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "y_is_sheet_x",
+      "reason": "the first column of each sheet is the importer's sheet X and stays left out, named (F-801)"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "box_rule_not_the_apps",
+      "reason": "Graph4A: whiskers are SE and the box is not 25 to 75 percent, so the app's box would differ from Origin's (COM numbers, F-801); left out with that reason"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the pages gain the box fidelity notes and keep curves_left_out for what stays out (F-801)"
+    }
+  ]
+}
