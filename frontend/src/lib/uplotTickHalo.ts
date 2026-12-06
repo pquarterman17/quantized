@@ -16,6 +16,9 @@ import { textSymbolRows, textSymbolSpec } from "./uplotTextSymbols";
 type Held = uPlot.Axis & { _splits?: number[]; _values?: (string | number | null)[] };
 interface Box { x0: number; y0: number; x1: number; y1: number }
 
+/** Key of the list of a plugin's hooks that paint nothing. */
+export const NO_PAINT_HOOKS = "qzNoPaintHooks";
+
 /** The most a number moves outward for a symbol, css px: the export's `MAX_MOVE_PT` (8 pt). Beyond it the number is outlined. */
 export const MAX_MOVE_PX = (8 * 96) / 72;
 /** Clear space kept between a symbol and a moved number, css px: the export's `_GAP_PT` (1.5 pt). */
@@ -142,7 +145,8 @@ export function tickHaloPlugins(styles: readonly (SeriesStyle | undefined)[] | u
   const texts = new Map<number, ReturnType<typeof textSymbolSpec>>();
   styles?.forEach((st, i) => { const spec = textSymbolSpec(st); if (spec) texts.set(i + 1, spec); });
   if (!texts.size && !styles?.some((s) => (s?.markerSize ?? 0) >= HALO_MIN_PX)) return [];
-  return [{ hooks: { drawClear: (u: uPlot) => moveNumbers(u, texts), draw: (u: uPlot) => paintHalos(u, texts) } }];
+  // `drawClear` only sets an axis gap (it paints nothing): `NO_PAINT_HOOKS` tells the paint-order guard so (paintOrderFixture.test.ts)
+  return [Object.assign({ hooks: { drawClear: (u: uPlot) => moveNumbers(u, texts), draw: (u: uPlot) => paintHalos(u, texts) } }, { [NO_PAINT_HOOKS]: ["drawClear"] })];
 }
 
 function paintHalos(u: uPlot, texts: Map<number, ReturnType<typeof textSymbolSpec>>): void {
