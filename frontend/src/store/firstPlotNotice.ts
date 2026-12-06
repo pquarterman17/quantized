@@ -131,6 +131,6 @@ export async function presentFirstPlot(get: () => AppState, lead: string, id: st
 
 function finish(lead: string, notes: string[], actions: ToastAction[]): boolean {
   if (notes.length === 0) return false;
-  toast(`${lead} — ${notes.join("; ")}`, "ok", { actions, ttlMs: TOAST_ACTION_TTL * 2 });
+  toast(`${lead} — ${notes.join("; ")}`, "ok", { actions, ttlMs: TOAST_ACTION_TTL * 2, replaces: "import" });
   return true;
 }
