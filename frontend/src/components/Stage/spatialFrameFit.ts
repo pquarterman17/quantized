@@ -74,6 +74,13 @@ export function placeFramedPanels(
     placed = grown;
   }
   const { rects, ml, mt, page } = placed;
+  // a layer that stands partly over an earlier one (an Origin inset hanging past its parent's frame) is painted above it
+  // on the same opaque face as a contained inset; frames that only touch are not (the export's `rect_overlaps`)
+  const over = rects.map((r, i) => inset[i] || rects.some((q, j) => {
+    if (j >= i || panels[j].inset?.parent === i) return false; // later layers paint above; a panel's own inset never covers it
+    const cover = Math.max(0, Math.min(r.left + r.width, q.left + q.width) - Math.max(r.left, q.left)) * Math.max(0, Math.min(r.top + r.height, q.top + q.height) - Math.max(r.top, q.top));
+    return cover > 0.02 * Math.min(r.width * r.height, q.width * q.height);
+  }));
   // a page the user arranged paints its frames in the export's order (back to front); an untouched page keeps its own
   const rank = panels.some((p) => p.placed) ? stackingOrder(panels) : null;
   rects.forEach((rect, i) => {
@@ -87,12 +94,12 @@ export function placeFramedPanels(
       width: rect.width + o.l + o.r,
       height: rect.height + o.t + o.b,
     };
-    placeSpatialPanel(div, outer, !!inset[i], bg);
+    placeSpatialPanel(div, outer, over[i], bg);
     // a panel standing past the page edge is cut there, axis bands and all (lib/panelLayout)
     const cut = page ? pageCutPx(outer, { left: page.left + ml, top: page.top + mt, width: page.width, height: page.height }) : null;
     div.style.clipPath = cut && (cut.r > 0 || cut.b > 0) ? `inset(0px ${cut.r}px ${cut.b}px 0px)` : "";
     if (rank) div.style.zIndex = String(rank[i]);
-    if (inset[i]) {
+    if (over[i]) {
       // An inset hides its parent only behind its OWN plot area: its axis bands are transparent, or the opaque
       // face would also wipe the parent's tick labels and axis line that run past the inset's frame.
       const face = resolvePlotBg(bg).axesBg;

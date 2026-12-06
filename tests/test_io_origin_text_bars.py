@@ -205,3 +205,55 @@ def test_several_ranged_columns_that_no_chart_holds_are_left_out_not_drawn_as_li
     assert len(one["curves"]) == 1
     (drawn,) = refuse_rows_on_panels([_fig(cols, **{XY_BARS: True})], RANGED)
     assert len(drawn["curves"]) == 2
+
+
+def test_a_full_width_bracket_in_a_latin_title_is_the_plain_bracket() -> None:
+    """fig_6_b's y title ends in U+FF09: no glyph in the Latin faces (a box in the export)."""
+    from quantized.io.origin_project.origin_richtext import clean_richtext
+
+    assert (
+        clean_richtext("O\u2083 concentration(\u03bcg/m\u00b3\uff09")
+        == "O\u2083 concentration(\u03bcg/m\u00b3)"
+    )
+    assert (
+        clean_richtext("\u6d53\u5ea6\uff08\u03bcg\uff09") == "\u6d53\u5ea6\uff08\u03bcg\uff09"
+    )  # CJK text keeps its own
+
+
+def test_names_that_would_overlap_turn_before_any_is_dropped() -> None:
+    """The export's category axis (twin of ``categoricalXAxis``): six long names on a short axis."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from quantized.calc.figure_category_ticks import apply_category_axis
+
+    names = ["PGK", "Transketolase", "FBPase, Cyto", "FBPase", "SS", "FBP-aldolase"]
+    fig, ax = plt.subplots(figsize=(4, 3), layout="constrained")
+    ax.set_xlim(0.5, 6.5)
+    apply_category_axis(ax, {"labels": names, "base": 1}, "x")
+    fig.canvas.draw()
+    shown = [t.get_text() for t in ax.get_xticklabels() if t.get_text()]
+    assert shown == names  # every name stays
+    assert all(t.get_rotation() == 45 for t in ax.get_xticklabels())
+    plt.close(fig)
+
+
+def test_a_page_frame_with_no_margin_keeps_its_names_flat_and_thinned() -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from quantized.calc.figure_category_ticks import apply_category_axis
+
+    names = ["PGK", "Transketolase", "FBPase, Cyto", "FBPase", "SS", "FBP-aldolase"]
+    fig = plt.figure(figsize=(4, 3))
+    ax = fig.add_axes((0.2, 0.02, 0.7, 0.9))  # a fixed frame with no room below it
+    ax.set_xlim(0.5, 6.5)
+    apply_category_axis(ax, {"labels": names, "base": 1}, "x")
+    fig.canvas.draw()
+    assert all(t.get_rotation() == 0 for t in ax.get_xticklabels())
+    assert 0 < len([t for t in ax.get_xticklabels() if t.get_text()]) < len(names)
+    plt.close(fig)
