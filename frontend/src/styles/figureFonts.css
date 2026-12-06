@@ -6,7 +6,7 @@
    the canvas needs before the first paint. */
 
 :root {
-  --font-figure: Arimo, "Liberation Sans", Arial, Helvetica, sans-serif;
+  --font-figure: Arimo, Arial, sans-serif;
 }
 
 @font-face {

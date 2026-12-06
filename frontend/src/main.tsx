@@ -56,8 +56,6 @@ function Root() {
   return isCalcOnlyView() ? <CalcOnlyApp /> : <App />;
 }
 
-// The app paints at once; the figure face loads beside it (local files) and the open plots redraw once when it is in.
-void import("./lib/figureFontLoad").then((m) => m.whenFigureFontReady()).catch(() => undefined);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Root />

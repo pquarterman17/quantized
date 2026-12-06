@@ -3,7 +3,7 @@
 // lives in `lib/figureTextWidth.ts` (canvas `measureText` in the figure face); `setLabelMeasurer` pins it in the unit tests
 // (count-based numbers), `statRenderAxes.fit.test.ts` injects its own.
 import { figureFont } from "../../lib/figureFont";
-import { charWidth, estimateWidth10, setTextMeasurer, textWidth10 } from "../../lib/figureTextWidth";
+import { estimateWidth10, setTextMeasurer, textWidth, textWidth10 } from "../../lib/figureTextWidth";
 
 export const CHAR_W = 6; // the estimate's advance per character at 10 px, px (a conservative round-up of Arimo's digits)
 export const LABEL_FONT = figureFont(10);
@@ -18,4 +18,4 @@ export const setLabelMeasurer = setTextMeasurer;
 export const labelWidth = textWidth10;
 
 /** One character's advance at tick size `px`, measured (the stand-in for a monospace char width). */
-export const labelCharWidth = charWidth;
+export const labelCharWidth = (px: number): number => textWidth("0", px);

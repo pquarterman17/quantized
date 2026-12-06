@@ -29,14 +29,15 @@ describe("figureFont", () => {
     expect(m.FIGURE_FAMILY.startsWith("Arimo")).toBe(true);
   });
 
-  it("starts the four loads without waiting, once however many callers", async () => {
+  it("subscribing starts the four loads, none of them awaited, and unsubscribing leaves no listener", async () => {
     const f = fakeFonts();
-    const m = await import("./figureFontLoad");
-    const p = m.whenFigureFontReady();
-    expect(m.whenFigureFontReady()).toBe(p);
+    const m = await import("./figureFont");
+    const { unmount } = renderHook(() => m.useFigureFontEpoch());
     expect(f.set.load).toHaveBeenCalledTimes(4); // regular, bold, italic, bold italic
+    expect(f.listeners.size).toBe(1);
+    unmount();
+    expect(f.listeners.size).toBe(0);
     f.finish();
-    await p;
   });
 
   it("a plot hook is 0 until the face is in, then 1 exactly once, and unsubscribes on unmount", async () => {
@@ -55,17 +56,17 @@ describe("figureFont", () => {
     expect(f.listeners.size).toBe(0);
   });
 
-  it("a failed load still ends the wait, and the epoch stays 0 (the fallbacks draw)", async () => {
+  it("a failed load is swallowed and the epoch stays 0 (the fallbacks draw)", async () => {
     fakeFonts({ fail: true });
     const m = await import("./figureFont");
-    await expect((await import("./figureFontLoad")).whenFigureFontReady()).resolves.toBeUndefined();
-    const { result } = renderHook(() => m.useFigureFontEpoch());
-    expect(result.current).toBe(0);
+    const { unmount } = renderHook(() => m.useFigureFontEpoch());
+    await Promise.resolve();
+    unmount();
+    expect(renderHook(() => m.useFigureFontEpoch()).result.current).toBe(0);
   });
 
-  it("is ready at once and constant where the Font Loading API is absent (a test DOM)", async () => {
+  it("does nothing and stays 0 where the Font Loading API is absent (a test DOM)", async () => {
     const m = await import("./figureFont");
-    await expect((await import("./figureFontLoad")).whenFigureFontReady()).resolves.toBeDefined();
     expect(renderHook(() => m.useFigureFontEpoch()).result.current).toBe(0);
   });
 });

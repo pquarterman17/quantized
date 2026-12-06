@@ -5,14 +5,14 @@
 
 import { figureFont, type TextSizes } from "../../lib/niceTicks";
 import { numericBottom } from "./statTextLayout";
-import { charWidth, textWidth } from "../../lib/figureTextWidth";
+import { textWidth } from "../../lib/figureTextWidth";
 
 const PAD = 8;
 
 /** `note` wrapped to a `w` px wide canvas, one string per line (a `;` ends a clause, a long clause wraps at spaces). */
 export function noteLines(note: string | undefined, w: number, t: TextSizes): string[] {
   if (!note) return [];
-  const room = Math.max(12 * charWidth(t.tick), w - 2 * PAD); // never narrower than 12 characters, as before
+  const room = Math.max(12 * textWidth("0", t.tick), w - 2 * PAD); // never narrower than 12 characters, as before
   const lines: string[] = [];
   for (const clause of note.split("\n")) {
     let line = "";
