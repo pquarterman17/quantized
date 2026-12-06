@@ -14,8 +14,13 @@ export type TickLabelDivide = Partial<Record<"bottom" | "top" | "left" | "right"
 const sides = (fig: OriginFigure): TickLabelDivide =>
   (fig as OriginFigure & { tick_label_divide?: TickLabelDivide }).tick_label_divide ?? {};
 
+/** The axis start of a layer whose X is a date, else undefined (`x_is_date`, written by `io/origin_dates_figures.py`). */
+export const dateAnchor = (fig: OriginFigure): number | undefined => ((fig as OriginFigure & { x_is_date?: boolean }).x_is_date === true && Number.isFinite(fig.x_from) ? fig.x_from : undefined);
+
 /** Factors for the plot's X, Y and Y2 axes (absent = labels undivided). */
 export interface OriginDivides {
+  /** A date X (the importer converted it): its ticks start at the axis start, as Origin's do (`AxisFormat.anchor`). */
+  xAnchor?: number;
   x?: number;
   y?: number;
   y2?: number;
@@ -33,12 +38,20 @@ export function originDivideFmt(fmt: AxisFormat, divide: number | undefined): Ax
   return rest;
 }
 
+/** The X format with the ticks of a date X anchored at the axis start; an earlier page's anchor does not follow to a page without a date X. */
+export function withDateAnchor(fmt: AxisFormat, anchor: number | undefined): AxisFormat {
+  if (anchor !== undefined) return { ...fmt, anchor };
+  if (fmt.anchor === undefined) return fmt;
+  const { anchor: _drop, ...rest } = fmt;
+  return rest;
+}
+
 /** The decoded factors of one Origin layer — or a double-Y pair, whose upper
  *  layer's own Y axis is the plot's right axis. */
 export function figureDivides(main: OriginFigure, upper?: OriginFigure | null): OriginDivides {
   const own = sides(main);
   const right = upper ? sides(upper) : own;
-  return { x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right };
+  return { xAnchor: dateAnchor(main), x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right };
 }
 
 type PanelFmt = { x?: Partial<AxisFormat>; y?: Partial<AxisFormat>; y2?: Partial<AxisFormat> };
@@ -49,8 +62,8 @@ const divideBy = (v: number): Partial<AxisFormat> => ({ divide: v, divideMark: f
  *  axis on the plot's own Y format instead of inheriting this panel's. */
 export function originPanelFmt(fig: OriginFigure): PanelFmt | undefined {
   const d = figureDivides(fig);
-  if (!d.x && !d.y) return undefined;
-  return { ...(d.x ? { x: divideBy(d.x) } : {}), ...(d.y ? { y: divideBy(d.y), y2: {} } : {}) };
+  if (!d.x && !d.y && d.xAnchor === undefined) return undefined;
+  return { ...(d.x || d.xAnchor !== undefined ? { x: { ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}) } } : {}), ...(d.y ? { y: divideBy(d.y), y2: {} } : {}) };
 }
 
 /** `fmt` with the right axis of a merged frame-coincident layer `upper`. */
@@ -75,5 +88,5 @@ export function originDividePatch(s: Fmts, d: OriginDivides, xFmt: AxisFormat = 
   const yFmt = originDivideFmt(s.yFmt, d.y);
   const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false;
   const y2Fmt = involved ? originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2) : s.y2Fmt;
-  return { xFmt: originDivideFmt(xFmt, d.x), yFmt, y2Fmt };
+  return { xFmt: withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), yFmt, y2Fmt };
 }

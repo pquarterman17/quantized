@@ -114,6 +114,22 @@
   ]
  },
  {
+  "name": "ten-day ticks from a noon axis start read as dates",
+  "mode": "datetime",
+  "ticks": [
+   1653998400,
+   1654862400,
+   1655726400,
+   1656590400
+  ],
+  "texts": [
+   "2022-05-31",
+   "2022-06-10",
+   "2022-06-20",
+   "2022-06-30"
+  ]
+ },
+ {
   "name": "the first of each month",
   "mode": "date",
   "ticks": [

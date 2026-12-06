@@ -64,3 +64,18 @@ describe("Origin tick-label Divide by", () => {
     expect(withY2PanelFmt(left, fig({}))).toBe(left);
   });
 });
+
+describe("Origin date X: ticks start at the axis start", () => {
+  const dated = { ...fig(undefined), x_from: 1_654_000_000, x_is_date: true } as OriginFigure;
+  it("anchors the X ticks at the axis start of a converted date X, in the plot and in a panel", () => {
+    expect(figureDivides(dated).xAnchor).toBe(1_654_000_000);
+    expect(originDividePatch({ xFmt: AUTO, yFmt: AUTO, y2Fmt: null }, figureDivides(dated)).xFmt.anchor).toBe(1_654_000_000);
+    expect(originPanelFmt(dated)?.x?.anchor).toBe(1_654_000_000);
+  });
+  it("leaves a page without a date X alone and drops an earlier page's anchor", () => {
+    expect(figureDivides(fig(undefined)).xAnchor).toBeUndefined();
+    expect(originPanelFmt(fig(undefined))).toBeUndefined();
+    const stale = originDividePatch({ xFmt: { ...AUTO, anchor: 5 }, yFmt: AUTO, y2Fmt: null }, figureDivides(fig(undefined)));
+    expect(stale.xFmt.anchor).toBeUndefined();
+  });
+});
