@@ -33,7 +33,7 @@ const ZOOM_TIP =
 const PAD = 12;
 const RULER = 18;
 
-const TEXT: CSSProperties = { fontFamily: "var(--font-figure)", fontSize: 9, color: "var(--text-faint)", lineHeight: 1 };
+const TEXT: CSSProperties = { fontFamily: "var(--font-figure)", fontVariantNumeric: "tabular-nums", fontSize: 9, color: "var(--text-faint)", lineHeight: 1 };
 
 /** One edge's ruler: a tick every `minor` cm, a numbered one every `major`. */
 export function FigureRuler({ lengthCm, vertical = false }: { lengthCm: number; vertical?: boolean }) {

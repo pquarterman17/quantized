@@ -76,7 +76,7 @@ export default function ContourProfile({ model, factors, settings, onSet }: Prop
       if (lower !== null) draw(lower, "var(--warn)", 1.8, "lo");
       if (upper !== null) draw(upper, "var(--warn)", 1.8, "hi");
     }
-    const label = { fontSize: 9, fill: "var(--text-faint)", fontFamily: "var(--font-figure)" };
+    const label = { fontSize: 9, fill: "var(--text-faint)", fontFamily: "var(--font-figure)", fontVariantNumeric: "tabular-nums" };
     return (
       <svg ref={svgRef} role="img" aria-label={`${model.response} contour over ${xName} and ${yName}`} width={W} height={H}
         style={{ background: "var(--surface-3)", touchAction: "none", cursor: "default" }}

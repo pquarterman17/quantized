@@ -119,8 +119,8 @@ function AlignPeaksBody({ seedPeaks, onClose }: {
               {a.rows.map((r) => (
                 <tr key={r.datasetId}>
                   <td>{r.name}</td>
-                  <td style={{ fontFamily: "var(--font-mono)" }}>{r.position === null ? "" : num(r.position)}</td>
-                  <td style={{ fontFamily: "var(--font-mono)" }}>{r.shift === null ? "" : num(r.shift)}</td>
+                  <td style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{r.position === null ? "" : num(r.position)}</td>
+                  <td style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{r.shift === null ? "" : num(r.shift)}</td>
                   <td>{r.ok ? "ok" : r.error ?? "failed"}</td>
                 </tr>
               ))}

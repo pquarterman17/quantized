@@ -46,7 +46,6 @@ import { draw as drawStat, type StatDrawData } from "../../Stage/statRender";
 import { drawFacetGrid, drawXY } from "./previewCanvas";
 import { previewStatDraws, type PreviewStatDraws } from "./previewMarks";
 import { usePreviewViolins } from "./usePreviewViolins";
-import { FIGURE_FAMILY } from "../../../lib/figureFont";
 
 /** Height of the error-bar footnote strip under the preview, px. */
 const NOTE_H = 16;
@@ -126,7 +125,7 @@ function FacetCellGrid({
           <div
             style={{
               fontSize: 9,
-              fontFamily: FIGURE_FAMILY,
+              fontFamily: "'JetBrains Mono', monospace",
               color: "var(--text-dim)",
               padding: "0 2px",
             }}
@@ -197,7 +196,7 @@ export default function GraphPreview({
             right: 6,
             bottom: 2,
             height: NOTE_H - 4,
-            fontFamily: "var(--font-figure)",
+            fontFamily: "var(--font-figure)", fontVariantNumeric: "tabular-nums",
             fontSize: 10,
             fontStyle: "italic",
             color: "var(--text-dim)",

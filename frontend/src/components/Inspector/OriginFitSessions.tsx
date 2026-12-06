@@ -21,7 +21,7 @@ export default function OriginFitSessions({ datasetId, meta }: { datasetId: stri
             <b>{s.function}</b>
             {s.model && s.model !== s.function ? ` (library: ${s.model})` : ""}
           </div>
-          <div style={{ fontFamily: "var(--font-mono)", color: "var(--text-dim)", wordBreak: "break-word" }}>
+          <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", color: "var(--text-dim)", wordBreak: "break-word" }}>
             {s.params.map((p) => `${p.name} = ${p.value}`).join(", ")}
           </div>
           {s.model ? (

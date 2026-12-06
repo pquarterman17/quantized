@@ -40,7 +40,7 @@ export function NumberField({ presets, onPick, unit, ...props }: NumberFieldProp
       {input}
       <span
         style={{
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums",
           fontSize: "var(--font-size-sm)",
           color: "var(--text-faint)",
         }}

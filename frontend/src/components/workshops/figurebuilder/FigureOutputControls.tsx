@@ -21,7 +21,7 @@ import { toInches } from "../../../lib/pageGeometry";
 const FORMAT_ORDER = ["pdf", "svg", "png", "tiff", "eps"];
 
 const NOTE = { fontSize: "var(--font-size-sm)", color: "var(--text-dim)" } as const;
-const MONO = { ...NOTE, fontFamily: "var(--font-mono)" } as const;
+const MONO = { ...NOTE, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 
 export default function FigureOutputControls({
   fmt, setFmt, style, setStyle, dpi, setDpi, rasterDense = false, setRasterDense, sizeCm = null,

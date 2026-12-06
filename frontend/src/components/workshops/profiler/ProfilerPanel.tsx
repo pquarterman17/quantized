@@ -56,7 +56,7 @@ export function ProfilerPanel() {
           {!p.problem && (
             <>
               <div className="qz-k" role="status" aria-live="polite" data-testid="profiler-readout"
-                aria-busy={p.stale} style={{ margin: "8px 0", fontFamily: "var(--font-mono)", opacity: p.stale ? 0.6 : 1 }}>
+                aria-busy={p.stale} style={{ margin: "8px 0", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", opacity: p.stale ? 0.6 : 1 }}>
                 {prof
                   ? `${prof.response} = ${fmtNum(prof.current.predicted)} ± ${fmtNum(prof.t_crit * prof.current.se)} (${level} CI ${fmtNum(prof.current.lower)} to ${fmtNum(prof.current.upper)})`
                   : p.busy ? "evaluating…" : "…"}

@@ -119,7 +119,7 @@ export const ROW: React.CSSProperties = {
 };
 export const RESULT: React.CSSProperties = {
   marginTop: 8,
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums",
   fontSize: "var(--font-size-lg)",
 };
 export const ERR: React.CSSProperties = { marginTop: 8, color: "var(--danger)" };

@@ -22,7 +22,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div style={{ display: "flex", gap: 8 }}>
       <span style={{ width: 72, flexShrink: 0, color: "var(--text-faint)" }}>{label}</span>
-      <span style={{ fontFamily: "var(--font-mono)" }}>{children}</span>
+      <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{children}</span>
     </div>
   );
 }

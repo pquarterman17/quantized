@@ -29,7 +29,7 @@ export default function BatchWindowsEditor({ windows, onChange, seed, roi, disab
       <div role="group" aria-label="integration windows">
         {windows.map((w, k) => (
           <div key={k} style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
-            <span className="qzk-ds-meta" style={{ margin: 0, width: 18, fontFamily: "var(--font-mono)" }}>{k + 1}</span>
+            <span className="qzk-ds-meta" style={{ margin: 0, width: 18, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{k + 1}</span>
             <BufferedNumberField aria-label={`window ${k + 1} low`} value={val(w.lo)} width={80}
               disabled={disabled} onValue={(v) => set(k, { lo: v ?? Number.NaN })} />
             <span style={faint}>–</span>

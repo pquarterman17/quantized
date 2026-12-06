@@ -8,7 +8,7 @@ import type { MathExtrasState } from "./useMathExtras";
 
 const gap = { marginTop: 8 } as const;
 const faint = { ...gap, color: "var(--text-faint)" } as const;
-const mono = { width: "100%", fontFamily: "var(--font-mono)" } as const;
+const mono = { width: "100%", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 
 function Lines({ label, value, rows, placeholder, onChange }: { label: string; value: string; rows: number; placeholder: string; onChange: (v: string) => void }) {
   return (

@@ -40,7 +40,7 @@ export default function RecentHintsDialog({ onClose }: { onClose: () => void }) 
         <ul aria-label="Recent hints" style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 360, overflowY: "auto" }}>
           {rows.map((e) => (
             <li key={e.id} style={{ display: "flex", gap: 10, padding: "4px 0", borderBottom: "1px solid var(--border)" }}>
-              <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-faint)", whiteSpace: "nowrap" }}>{time(e.at)}</span>
+              <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", color: "var(--text-faint)", whiteSpace: "nowrap" }}>{time(e.at)}</span>
               <span style={{ flex: 1 }}>
                 {TONE[e.tone] && <strong>{TONE[e.tone]}: </strong>}
                 {e.text}

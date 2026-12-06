@@ -101,7 +101,7 @@ export default function ModelFitResults({ r }: { r: PeakModelFitResponse }) {
         {metrics.map(([label, v]) => (
           <span key={label} className="qzk-ds-meta" style={{ margin: 0 }}>
             <span style={faint}>{label}</span>{" "}
-            <span style={{ fontFamily: "var(--font-mono)" }}>{fmtNum(v)}</span>
+            <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{fmtNum(v)}</span>
           </span>
         ))}
       </div>
