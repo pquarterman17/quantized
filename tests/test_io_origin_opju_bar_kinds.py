@@ -443,15 +443,16 @@ def _one(root: Path, pattern: str) -> Path:
 
 @pytest.mark.realdata
 def test_realdata_stacked_area_and_horizontal_bar_pages(corpus_dir: Path) -> None:
-    """``Figure_14`` (Origin template ``StackArea``, one plot per layer): every
-    page draws one area; ``LSA_fig6`` (template ``Bar``): the one-plot pages
+    """``Figure_14`` (Origin template ``StackArea``): every page draws only
+    areas; ``LSA_fig6`` (template ``Bar``): the one-plot pages
     keep one horizontal bar; the two-plot pages Graph6 / 8 are two STANDALONE
     plots (record byte 6), which Origin's previews draw sideways at the same
     positions, overlapping: both are drawn as horizontal bars (Lane P3; Lane P
     left them out, R-33)."""
     root = _public(corpus_dir)
     areas = [f for f in _figures(_one(root, "Figure_14.opju")) if f["curves"]]
-    assert areas and all([c["plotType"] for c in f["curves"]] == ["area"] for f in areas)
+    # Graph4 holds two ranged areas in one layer (rows 1-300, #1595); every other page one.
+    assert areas and all(all(c["plotType"] == "area" for c in f["curves"]) for f in areas)
     lsa = {f["name"]: f for f in _figures(_one(root, "LSA_fig6.opju"))}
     for name in ("Graph1", "Graph2", "Graph9"):
         assert [c["plotType"] for c in lsa[name]["curves"]] == ["bar"]
