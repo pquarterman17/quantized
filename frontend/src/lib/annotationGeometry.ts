@@ -406,6 +406,8 @@ export interface AnnotationEditOpts {
   selectColor?: string;
   /** A text box's default fill: the plot background token (`axesBg`). */
   paperColor?: string;
+  /** The plot's background is dark: imported black follows the ink (`lib/statNoteInk`; the screen only). */
+  dark?: boolean;
   onSelect?: (id: string | null) => void;
   onMove?: (id: string, x: number, y: number) => void;
   onResize?: (id: string, size: number) => void;

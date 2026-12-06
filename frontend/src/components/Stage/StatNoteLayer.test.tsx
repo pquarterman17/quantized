@@ -2,14 +2,16 @@
 // them (the X-Y plot's plugin, over the plot's own map), hidden with a notice when their category is not on the axis, and the page's
 // stars left to the page marks. Needs a canvas backend (the suite's jsdom has one).
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent } from "@testing-library/react";
 
 import { annotationsSettled } from "../../lib/annotationsLoader";
 import { shapesSettled } from "../../lib/shapesLoader";
 import type { Annotation } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import StatStageCanvas from "./StatStageCanvas";
-import type { StatDrawData } from "./statRender";
+import { barSeriesAt } from "./statBarHit";
+import { plotRect, type StatDrawData } from "./statRender";
 
 const box = (label: string, q: [number, number, number], lo: number, hi: number) =>
   ({ label, q1: q[0], median: q[1], q3: q[2], iqr: q[2] - q[0], whislo: lo, whishi: hi, mean: q[1], n: 9, fliers: [] });
@@ -81,5 +83,29 @@ describe("StatNoteLayer over the stat canvas", () => {
     let red = 0;
     for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 60 && px[i] > 150 && px[i + 1] < 90 && px[i + 2] < 90) red++;
     expect(red).toBeGreaterThan(2);
+  });
+});
+
+describe("a click on empty plot area of a page with notes", () => {
+  it("is not a touch of an object: a double-click on a bar right after it still opens the bar's look", async () => {
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = NoopObserver;
+    await Promise.all([annotationsSettled, shapesSettled]);
+    const bars = { mode: "bar", valueLabel: "v", groupLabel: "g", stacked: false, data: { seriesLabels: ["A", "B"], groups: ["g1", "g2"].map((label) => ({ label, series: [{ mean: 2, sem: 0.1, n: 4 }, { mean: 3, sem: 0.1, n: 4 }] })) } } as unknown as StatDrawData;
+    act(() => useApp.setState({ annotations: [note("n1", 1.9, "2|label:g2", "AB", { y: 3.5 })], shapes: [], plotTool: "pointer", xLim: null }));
+    const onBar = vi.fn();
+    const { container } = render(<StatStageCanvas data={bars} theme="dark" accent="violet" notes onBarDoubleClick={onBar} />);
+    await screen.findByTestId("stat-note-canvas");
+    const host = container.querySelector("canvas")!.parentElement as HTMLElement;
+    await waitFor(() => expect(paintedPixels()).toBeGreaterThan(20)); // the layer has drawn: its plugins are on the host
+    await new Promise((r) => setTimeout(r, 1500));
+    // the press and release of a click on blank plot area (the layer reports it as "select nothing")
+    fireEvent.mouseDown(host, { clientX: 560, clientY: 40, button: 0 });
+    fireEvent.mouseUp(document, { clientX: 560, clientY: 40, button: 0 });
+    const rect = plotRect(600, 400, bars);
+    const y = rect.y + rect.h - 3;
+    let x = rect.x;
+    while (x < rect.x + rect.w && barSeriesAt(bars, 600, 400, x, y) === null) x += 1;
+    fireEvent.doubleClick(host, { clientX: x + host.getBoundingClientRect().left, clientY: y + host.getBoundingClientRect().top });
+    expect(onBar).toHaveBeenCalledTimes(1);
   });
 });

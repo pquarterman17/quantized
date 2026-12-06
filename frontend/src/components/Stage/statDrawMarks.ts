@@ -174,11 +174,17 @@ export function barDomainCandidates(
   return out;
 }
 
+/** The pad over the bars (a share of the span) when a value is written on them: a line of text on a plot of ordinary height. */
+export const BAR_VALUE_PAD = 0.2;
+
 /** The bar chart's value domain: the draw's fixed `valueRange` (an Origin
  *  layer's Y range) when it has one, else every drawn extent, padded
  *  (`barValueDomain`). Shared by the painter and the click hit-test. */
 export function barDomain(d: Extract<StatDrawData, { mode: "bar" }>, m: DrawMarks = drawMarks(d)): [number, number] {
-  return d.valueRange ? [d.valueRange[0], d.valueRange[1]] : barValueDomain(barDomainCandidates(d, m));
+  if (d.valueRange) return [d.valueRange[0], d.valueRange[1]];
+  // a value written on the bars needs room over the tallest (one line of text and its gap; `lib/statBarValueRule`)
+  const written = Object.values(m.seriesLooks ?? {}).some((l) => l.barValue);
+  return barValueDomain(barDomainCandidates(d, m), written ? BAR_VALUE_PAD : undefined);
 }
 
 /** The group table of `d` as the axis style carries it (nothing for a draw without one). */

@@ -14,7 +14,7 @@ export const rememberTicks = (u: uPlot, key: string, rects: Box[]): void => {
   (t._qzTicks ??= {})[key] = rects;
 };
 
-const meets = (a: Box, b: Box): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+export const meets = (a: Box, b: Box): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
 /** Whether the segment p -> q passes through `b` (Liang-Barsky). */
 function segmentMeets(b: Box, px: number, py: number, qx: number, qy: number): boolean {
@@ -55,3 +55,6 @@ export function noteCrossed(u: uPlot, box: Box): boolean {
 
 /** The halo colour of an imported note (its box `box`, canvas px): the paper colour when data or a tick crosses it, else undefined. */
 export const noteHalo = (u: uPlot, box: Box, paper: string | undefined): string | undefined => (paper && box.width > 0 && noteCrossed(u, box) ? paper : undefined);
+
+/** Every tick mark and tick number rectangle the plot drew (canvas px). */
+export const ticksOf = (u: uPlot): Box[] => Object.values((u as unknown as Ticked)._qzTicks ?? {}).flat();

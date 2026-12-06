@@ -62,6 +62,7 @@ import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
 
 export { canvasYDomain } from "./statExportDomain";
+import { barYDomain } from "./statExportDomain";
 export { onAxis } from "./statOnAxis";
 import { onAxis } from "./statOnAxis";
 import { statNoteExport } from "./statNoteWire";
@@ -417,7 +418,7 @@ export async function exportStatStage(
       ...colorWire(draw.colorLevels), ...looksWire(o.marks, draw.data.seriesLabels),
       axis_style: axisWire(o.marks, draw.data.groups.map((g) => g.label)),
       stacked: o.barStack,
-      ...(draw.valueRange ? { y_domain: draw.valueRange } : {}), // an Origin layer's fixed Y
+      ...barYDomain(draw), // an Origin layer's fixed Y, or the room a value on the bars needs
       caveat,
       ...noteWire(o.errorNote),
       ...comparisonWire(draw), ...barLegendWire(draw),

@@ -29,6 +29,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_star_place import install_star_placer
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -107,6 +108,8 @@ def draw_page_marks(ax: Any, n_slots: float, marks: dict[str, Any] | None) -> No
             va=_ANCHORS[s["anchor"]], fontsize="medium", color="black", zorder=6,
             gid="page-star",
         )
+    if stars and brackets:
+        install_star_placer(ax)  # a star keeps clear of its bracket's bar and inside the frame
     if legend:
         with heavy_imports("matplotlib.patches"):
             from matplotlib.patches import Patch

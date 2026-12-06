@@ -4,6 +4,7 @@
 // there is something to SHOW (shapes) or something to DO (an armed drawing tool, even with no shape yet).
 import type uPlot from "uplot";
 
+import { inkedShapes } from "./statNoteInk";
 import type { Shape } from "./types";
 import { polyShapesPlugin } from "./uplotPolyShapes";
 import { shapesPlugin, type ShapeEditOpts } from "./uplotShapes";
@@ -17,15 +18,16 @@ export interface ShapePluginArgs {
   draw?: Pick<ShapeEditOpts, "drawKind" | "onDrawCommit"> | null;
 }
 
-export function shapePlugins(a: ShapePluginArgs, env: { ink: string; accent: string; pointer: boolean; font: string }): uPlot.Plugin[] {
+export function shapePlugins(a: ShapePluginArgs, env: { ink: string; accent: string; pointer: boolean; font: string; dark?: boolean }): uPlot.Plugin[] {
   const kind = a.draw?.drawKind ?? null;
   const polyDraw = kind === "polyline" || kind === "polygon" || kind === "curve" || kind === "freehand";
-  const plain = (a.shapes ?? []).filter((s) => !s.pts);
+  const shapes = inkedShapes(a.shapes, !!env.dark, env.ink) ?? []; // imported black follows the ink on a dark plot (screen only)
+  const plain = shapes.filter((s) => !s.pts);
   const interactive = env.pointer && !!a.edit;
   const common = { interactive, selectColor: env.accent, selectedId: a.edit?.selectedId ?? null, onSelect: a.edit?.onSelect };
   const out: uPlot.Plugin[] = [];
-  if ((a.shapes?.length ?? 0) > plain.length || polyDraw) {
-    out.push(polyShapesPlugin(a.shapes ?? [], env.ink, {
+  if (shapes.length > plain.length || polyDraw) {
+    out.push(polyShapesPlugin(shapes, env.ink, {
       ...common, onReshape: a.edit?.onReshape, onContextMenu: a.edit?.onContextMenu as never, onOpen: a.edit?.onOpen as never, drawKind: kind, onDrawCommit: a.draw?.onDrawCommit,
     }));
   }

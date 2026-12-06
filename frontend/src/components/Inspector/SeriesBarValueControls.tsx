@@ -14,6 +14,8 @@ interface Props {
   style: SeriesStyle;
   /** Every curve's (draft) style: whether the stack on this curve's axis is a share. */
   styles: Record<number, SeriesStyle>;
+  /** A statistics bar chart: it writes the plotted value (a 100 % layout is plotted in percent already), so there is no percent switch. */
+  statBar?: boolean;
   setSeriesStyle: (channel: number, patch: Partial<SeriesStyle>, coalesce?: string) => void;
 }
 
@@ -32,7 +34,7 @@ const FORMATS = [
 ];
 const hexOf = (c: string | undefined): string => (c && /^#[0-9a-fA-F]{6}$/.test(c) ? c : "#000000");
 
-export default function SeriesBarValueControls({ channel, style, styles, setSeriesStyle }: Props) {
+export default function SeriesBarValueControls({ channel, style, styles, statBar, setSeriesStyle }: Props) {
   const y2 = useApp((s) => s.y2Keys);
   const bars = !!style.bars;
   const on = bars && !!style.barValue;
@@ -88,15 +90,16 @@ export default function SeriesBarValueControls({ channel, style, styles, setSeri
             </Checkbox>
             <Checkbox
               checked={share && style.barValueShare === "percent"} disabled={!share}
-              title={share ? "Write the percent of the 100 % stack instead of the true value" : "Only a 100 % stack has a percent: turn on Stack to 100 % above."}
+              title={share ? "Write the percent of the 100 % stack instead of the true value" : statBar ? "A statistics bar chart writes the plotted value; a 100 % layout is plotted in percent already." : "Only a 100 % stack has a percent: turn on Stack to 100 % above."}
               onChange={(c) => set({ barValueShare: c ? "percent" : undefined })}
             >
               Percent
             </Checkbox>
           </div>
           <div className="qzk-ds-meta" style={{ marginTop: 6 }}>
-            A stacked bar shows its own value (the total is "Stack total" in the Marks tab); a floating bar shows its length. A label too big for the inside moves
-            beyond the end; with no room there it is left out.
+            {statBar
+              ? "A stacked bar shows its own value. Beyond the end starts over the error bar and the n caption; a label too big for the inside moves beyond the end; with no room there it is left out."
+              : "A stacked bar shows its own value (the total is \"Stack total\" in the Marks tab); a floating bar shows its length. A label too big for the inside moves beyond the end; with no room there it is left out."}
           </div>
         </>
       )}
