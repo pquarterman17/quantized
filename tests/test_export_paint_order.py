@@ -176,3 +176,130 @@ def test_the_twin_axes_are_ordered_on_their_own(monkeypatch: pytest.MonkeyPatch)
     line = twin.lines[0]
     bars = next(c for c in twin.containers if hasattr(c, "patches"))
     assert bars.patches[0].get_zorder() > line.get_zorder()  # the bar curve is the later one
+
+
+# ---- the second and further Y axes: the curves interleave as on screen -----------------------
+
+TWIN_CASES = FIX["twins"]["cases"]
+TWIN_STYLES = ["line", "bars", "line+symbols"]
+
+
+def _twin_figure(axes: list[int]) -> Any:
+    """Render curves on the given Y axes (0 = Y1) and return the matplotlib figure."""
+    import matplotlib.figure
+
+    kept: list[Any] = []
+    real = matplotlib.figure.Figure.savefig
+
+    def capturing(self: Any, *a: Any, **kw: Any) -> None:
+        kept.append(self)
+        real(self, *a, **kw)
+
+    mp = pytest.MonkeyPatch()
+    mp.setattr(matplotlib.figure.Figure, "savefig", capturing)
+    try:
+        x = np.arange(1.0, 6.0)
+        extra = [{"mask": [a == 2 for a in axes], "label": "Y3"}] if 2 in axes else []
+        render_figure(
+            x, [(f"S{i}", 2.0 + 0 * x + i) for i in range(len(axes))], fmt="png", dpi=60,
+            series_styles=[dict(STYLES[TWIN_STYLES[i % 3]]) for i in range(len(axes))],
+            y2_mask=[a == 1 for a in axes], extra_y=extra,
+        )
+    finally:
+        mp.undo()
+    return kept[-1]
+
+
+def _body_zorders(fig: Any, axes: list[int]) -> list[float]:
+    """The zorder of each curve's body, in display order, wherever the curve now sits."""
+    found: list[float] = []
+    per_axis: dict[int, list[Any]] = {}
+    for k in sorted(set(axes)):
+        ax = fig.axes[0] if k == 0 else fig.axes[1 + sorted(set(axes) - {0}).index(k)]
+        per_axis[k] = ax
+    used = dict.fromkeys(per_axis, 0)
+    pool = [a for ax in fig.axes for a in ax.get_children()]
+    for i, k in enumerate(axes):
+        kind = TWIN_STYLES[i % 3]
+        label = f"S{i}"
+        art = [a for a in pool if a.get_label() == label or getattr(a, "_qz_label", None) == label]
+        if kind == "bars":
+            cont = [c for ax in fig.axes for c in ax.containers if c.get_label() == label]
+            found.append(float(cont[0].patches[0].get_zorder()))
+        else:
+            found.append(float(art[0].get_zorder()))
+        used[k] += 1
+    return found
+
+
+@pytest.mark.parametrize("case", TWIN_CASES, ids=[c["name"] for c in TWIN_CASES])
+def test_curves_of_the_twin_axes_lie_in_display_order(case: dict[str, Any]) -> None:
+    axes = case["axes"]
+    fig = _twin_figure(axes)
+    z = _body_zorders(fig, axes)
+    if case["ordered"]:
+        assert z == sorted(z) and len(set(z)) == len(z), z
+        assert max(z) < BAND_TOP
+        host = fig.axes[0]
+        # every curve now sits in the host; the twin kept its ticks, title and limits
+        assert not [a for ax in fig.axes[1:] for a in ax.lines if a.get_label().startswith("S")]
+        assert [a for a in host.lines if a.get_label().startswith("S")]
+    else:  # already in axis order: the twins paint whole, as before
+        assert fig.axes[1].lines or fig.axes[1].containers
+
+
+def test_a_twin_keeps_its_scale_when_its_curve_moves() -> None:
+    fig = _twin_figure([0, 1, 0])
+    twin = fig.axes[1]
+    moved = next(c for c in twin.containers if c.get_label() == "S1")
+    top = moved.patches[0].get_height()  # Y2 data units: S1 is 2 + 1 = 3
+    assert top == pytest.approx(3.0)
+    box = moved.patches[0].get_window_extent()
+    lo, hi = twin.get_ylim()
+    assert lo <= 0 and hi > 3
+    expect = twin.transData.transform((3.0, 3.0))[1]
+    assert box.y1 == pytest.approx(expect, abs=1.0)  # painted at the Y2 value, not the Y1 one
+
+
+def test_interleave_is_off_for_curves_in_axis_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    from quantized.calc import figure_interleave
+
+    def png() -> bytes:
+        x = np.arange(1.0, 6.0)
+        out = render_figure(
+            x, [("A", 2.0 + 0 * x), ("B", 3.0 + 0 * x)], fmt="png", dpi=60,
+            series_styles=[dict(STYLES["line"]), dict(STYLES["bars"])], y2_mask=[False, True],
+        )
+        assert isinstance(out, bytes)
+        return out
+
+    new = png()
+    monkeypatch.setattr(figure_interleave, "needs_interleave", lambda _a: False)
+    assert png() == new
+
+
+def test_interleaved_pixels_follow_the_list() -> None:
+    fig = _twin_figure([0, 1, 0])
+    for ax in fig.axes:
+        ax.figure.canvas.draw()
+    host = fig.axes[0]
+    z = {a.get_label(): float(a.get_zorder()) for a in host.lines if a.get_label().startswith("S")}
+    bars = next(c for ax in fig.axes for c in ax.containers if c.get_label() == "S1")
+    assert z["S0"] < float(bars.patches[0].get_zorder()) < z["S2"]
+
+
+def test_error_bands_and_boxes_lie_over_the_grid_as_on_screen() -> None:
+    fig, ax, _ = _draw(["line"], errors=True)
+    band = [c for c in ax.collections if c.get_gid() == "error-boxes"]
+    spec = {"error_band": True}
+    x = np.arange(1.0, 6.0)
+    fig2, ax2 = plt.subplots()
+    draw_series_axes(
+        fig2, ax2, x, [("S", 2.0 + 0 * x)], st=figure_style("default"), ov={},
+        series_styles=[{**spec, "color": "#1f77b4"}],
+        error_spans=[{"y": {"plus": [0.5] * 5, "minus": [0.5] * 5}}],
+    )
+    patches = [p for p in ax2.patches if p.get_alpha() == 0.25]
+    assert patches and all(p.get_zorder() == FIX["export"][1]["zorder"] for p in patches)
+    assert all(p.get_zorder() > 1.5 for p in patches)  # the grid
+    assert band == []

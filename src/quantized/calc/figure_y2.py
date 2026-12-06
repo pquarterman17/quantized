@@ -49,6 +49,7 @@ from quantized.calc.figure_decor import (
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_fill_apply import apply_fill as _apply_fill
 from quantized.calc.figure_inset import apply_inset
+from quantized.calc.figure_interleave import interleave_curves
 from quantized.calc.figure_layers import apply_layers
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_marks import (
@@ -388,6 +389,9 @@ def render_with_secondary_axis(
     )
     if ov.get("x_lim") is None:  # half a slot before the first and after the last bar
         bar_room(ax, ax2, *(twin for twin, _ in extras))
+    twins = {1: ax2} if y2_series else {}
+    twins.update(zip(sorted({a for a in axis_of if a >= 2}), (t for t, _ in extras), strict=False))
+    interleave_curves({0: ax, **twins}, axis_of)  # curves of Y1/Y2 interleaved as on screen
     apply_layers(extras[-1][0] if extras else ax2, ov)  # over every twin's curves
     groups = [artists, y2_artists, *(arts for _, arts in extras)]
     _combined_legend(fig, ax, st, ov, groups, axis_of, n_series=len(series))
