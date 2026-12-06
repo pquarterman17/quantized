@@ -26,6 +26,7 @@ import {
 } from "./statDrawMarks";
 import type { StatDrawData } from "./statRender";
 import { slotPlan } from "./statRenderSlots";
+import { labelRise, type LabelRise } from "./statBarLabelRise";
 import { curveExtents } from "./statCurveExtent";
 import { GAP_EM, LABEL_EM, occupiedSlots, raiseClear, type Item } from "./statStackRule";
 import { SIG_LINE_EM, SIG_REFERENCE_AXIS_PT, SIG_STACK_REFERENCE_AXIS_PT, SIG_TYPED_STACK_REFERENCE_AXIS_PT, sigLookWire, type SigLook } from "../../lib/sigLook";
@@ -133,13 +134,29 @@ export function layoutMetrics(d: CategoricalDraw, look?: SigLook) {
   return { s, gap, tick, textH, step, caption, em, px: look?.size === undefined ? 11 : look.size * (4 / 3), bracketGap: Math.max(gap, tick) + caption };
 }
 
-/** Brackets / letters for `r`, `idx[g]` being compared group g's drawn-group index. */
+/** Brackets / letters for `r`, `idx[g]` being compared group g's drawn-group index. A bar chart that writes its values lays out against the
+ *  value axis the marks will make it draw (`settledRise`): the marks raise the axis, which makes a turned or lifted value taller in value units. */
 export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, idx: readonly number[], look?: SigLook): ComparisonMarks {
+  if (d.mode !== "bar") return layoutOnce(d, r, idx, look, null);
+  const b = bare(d) as Extract<CategoricalDraw, { mode: "bar" }>;
+  let marks = layoutOnce(d, r, idx, look, labelRise(b));
+  for (let i = 0; i < 12; i++) { // the axis the marks make the chart draw sets how tall its written values stand in value units: settle
+    const [lo, hi] = barDomain({ ...b, comparisons: marks }, drawMarks(b));
+    const next = layoutOnce(d, r, idx, look, labelRise(b, [lo, hi]));
+    const done = Math.abs((next.top - marks.top) / Math.max(1e-12, hi - lo)) < 1e-3;
+    marks = next;
+    if (done) break;
+  }
+  return marks;
+}
+
+function layoutOnce(d: CategoricalDraw, r: StatComparisonsResult, idx: readonly number[], look: SigLook | undefined, rise: LabelRise | null): ComparisonMarks {
   const tops = groupTops(d);
   const slots = groupSlots(d);
   const { gap, tick, textH, step, caption, bracketGap, em, px } = layoutMetrics(d, look);
   const slotCount = Math.max(0, ...slots) + 1;
   const labelTop = Math.max(textH, (LABEL_EM + GAP_EM) * em);
+  // `rise`: a value written on the bars that is turned or lifted over a taller bar stands over other groups too: letters and brackets stand over it
   const brackets: ComparisonMarks["brackets"] = [];
   const letters: ComparisonMarks["letters"] = [];
   let top = -Infinity;
@@ -158,6 +175,7 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
       const spanned = slots.flatMap((sl, g) => (sl >= o0 && sl <= o1 && Number.isFinite(tops[g]) ? [tops[g]] : []));
       if (!spanned.length) continue;
       let y = Math.max(...spanned) + bracketGap;
+      if (rise) y = Math.max(y, rise.over(o0, o1) + gap);
       for (const o of placed) if (o.lo <= p.hi && p.lo <= o.hi) y = Math.max(y, o.y + step);
       y = raiseClear({ ...item, y }, placed, slotCount); // the label of the level below, and every tip, stay clear (`statStackRule`)
       placed.push({ ...item, y });
@@ -168,8 +186,9 @@ export function layoutComparisons(d: CategoricalDraw, r: StatComparisonsResult, 
     r.letters.forEach((text, g) => {
       const t = tops[idx[g]];
       if (!Number.isFinite(t)) return;
-      letters.push({ slot: slots[idx[g]], y: t + gap + caption, text });
-      top = Math.max(top, t + gap + caption + labelTop);
+      const y = Math.max(t + gap + caption, rise ? rise.over(slots[idx[g]], slots[idx[g]]) + gap : -Infinity);
+      letters.push({ slot: slots[idx[g]], y, text });
+      top = Math.max(top, y + labelTop);
     });
   }
   const none = r.display === "brackets" && !brackets.length ? "; no pair significant" : "";
