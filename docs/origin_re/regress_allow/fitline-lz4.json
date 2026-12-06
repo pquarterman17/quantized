@@ -103,6 +103,10 @@
     {
       "kind": "fidelity_omissions_changed",
       "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened FitLine pages: curves_left_out stays for the other omitted plots, some_curve_colors is added (F-806)"
     }
   ],
   "owner:Hc2 data.opju": [
@@ -118,6 +122,10 @@
     {
       "kind": "fidelity_omissions_changed",
       "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened FitLine pages: curves_left_out stays for the other omitted plots, some_curve_colors is added (F-806)"
     }
   ],
   "owner:specimens/converted/Hc2 data.opju": [
@@ -133,6 +141,10 @@
     {
       "kind": "fidelity_omissions_changed",
       "reason": "the opened FitLine pages lose curves_left_out / exact_curve_bindings and gain some_curve_colors: colour, dash and symbol stay undecoded (F-806)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened FitLine pages: curves_left_out stays for the other omitted plots, some_curve_colors is added (F-806)"
     }
   ]
 }
