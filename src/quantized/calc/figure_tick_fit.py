@@ -62,6 +62,17 @@ def _meets(lab: Text, others: list[Text], rend: Any) -> bool:
     return any(_overlap(bb, o.get_window_extent(rend), gap) for o in others if o is not lab)
 
 
+def _crowds_neighbour(lab: Text, labs: list[Text], rend: Any) -> bool:
+    """``lab`` is within a label gap (one em) of another label of its axis."""
+    bb = lab.get_window_extent(rend)
+    gap = bb.height
+    return any(
+        min(bb.x1, o.x1) - max(bb.x0, o.x0) > -gap
+        for o in (t.get_window_extent(rend) for t in labs if t is not lab)
+        if min(bb.y1, o.y1) - max(bb.y0, o.y0) > 0
+    )
+
+
 def _fit_axes(ax: Axes, rend: Any) -> int:
     changed = 0
     xs, ys = drawn_ticks(ax.xaxis), drawn_ticks(ax.yaxis)
@@ -70,7 +81,11 @@ def _fit_axes(ax: Axes, rend: Any) -> int:
     for lab in xs if ys else ():  # the corner needs numbers on both axes (a colour bar has one)
         if _meets(lab, ys, rend):
             x = lab.get_window_extent(rend)
+            was = lab.get_horizontalalignment()
             lab.set_horizontalalignment("left" if (x.x0 + x.x1) / 2 < cx else "right")
+            if _crowds_neighbour(lab, xs, rend):  # too near its neighbour: stays; the Y gives way
+                lab.set_horizontalalignment(was)
+                continue
             changed += 1
     for lab in ys if xs else ():
         if _meets(lab, xs, rend):
