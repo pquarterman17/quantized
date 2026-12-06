@@ -43,6 +43,8 @@ export interface Toast {
    *  into one "3 files couldn't be read · Show" toast once more than two are
    *  up (UX audit 8 #9: three failures stacked into a tall column). */
   group?: ToastGroup;
+  /** The kind of notice this is: the next toast pushed with `replaces` of the same name takes it down. */
+  family?: string;
 }
 
 export interface ToastGroup {
@@ -68,6 +70,8 @@ export interface ToastOptions {
   actions?: ToastAction[];
   ttlMs?: number;
   group?: ToastGroup;
+  /** Marks this toast as one of a kind; it takes down earlier toasts of that kind (a stale import offer). */
+  replaces?: string;
 }
 
 interface ToastsState {
@@ -166,7 +170,10 @@ export const useToasts = /* @__PURE__ */ create<ToastsState>((set) => ({
       lastErrorAt = Date.now();
     }
     set((s) => ({
-      toasts: capped([...s.toasts, { id, msg, kind, action: opts?.action, actions: opts?.actions, group: opts?.group }]),
+      toasts: capped([
+        ...(opts?.replaces ? s.toasts.filter((t) => t.family !== opts.replaces) : s.toasts),
+        { id, msg, kind, action: opts?.action, actions: opts?.actions, group: opts?.group, family: opts?.replaces },
+      ]),
     }));
     // An action toast lives long enough to act on even when the caller does not
     // say so (BUG-009's Re-import offer relies on this: importing the constant

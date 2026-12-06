@@ -31,11 +31,26 @@ export function codesOf(props: Record<number, ColumnProps> | undefined, col: num
 
 export const missingTextCodes = (ds: Pick<Dataset, "columnProps">, col: number): string[] => codesOf(ds.columnProps, col).words;
 
+/** The entries of the code field. `;` and a new line always separate. A comma separates when the piece is not one
+ *  number as a whole ("99, 999" with its space, "-9999,NA"); "99,999" is ONE number with a thousands comma, 99999,
+ *  never the two codes 99 and 999 (the dialog shows back what was read). */
+export function listEntries(text: string): string[] {
+  return text.split(/[;\n]/).flatMap((piece) => {
+    const whole = piece.trim();
+    const parts = readNumberText(whole).kind === "number" ? [whole] : whole.split(",");
+    return parts.map((t) => t.trim()).filter((t) => t !== "");
+  });
+}
+
+/** What the field was read as, for the line under it: numbers as the numbers they are, words in quotes. */
+export const describeCodes = (codes: readonly MissingCode[]): string =>
+  codes.map((c) => (typeof c === "number" ? String(c) : `"${c}"`)).join(", ");
+
 /** Read the text a user typed in the code field ("-9999, NA") as codes: a number is a number whatever its spelling
  *  ("-9999.0" is -9999), anything else is a word. `error` names an entry that cannot be used. */
 export function parseCodes(text: string): { codes: MissingCode[]; error?: string } {
   const codes: MissingCode[] = [];
-  for (const raw of text.split(/[;\n]|,(?!\d{3}(?:\D|$))/).map((t) => t.trim()).filter((t) => t !== "")) {
+  for (const raw of listEntries(text)) {
     const r = readNumberText(raw);
     const code: MissingCode = r.kind === "number" ? r.value : raw;
     if (typeof code === "string" && (code.length > 32 || /^[+-]?(nan|inf|infinity)$/i.test(code))) return { codes, error: `"${raw}" cannot be a code` };

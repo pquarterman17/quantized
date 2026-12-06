@@ -147,3 +147,41 @@ def test_realdata_formula_axis_reads_as_a_factor() -> None:
     fig = _figure("plot/Fig3_e_修改采样点_不分块能量图.opju", "Graph2")
     assert fig["x_to"] < 200
     assert fig.get("tick_label_divide") == {"bottom": pytest.approx(0.2)}
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("3 1000 #1", 1000.0),
+        ("3 0.5 #5", 0.1),
+        ("3 0.94 #0.93", None),  # not a power of ten
+        ("3 52.08333 #80", None),
+        ("3 5 #5", None),  # ratio 1: no division
+        ("3 0 #0", None),
+        ("1 1000 #1", None),  # another mode: unproven
+        ("3 1000 #", None),
+    ],
+)
+def test_tlv_body_reads_only_an_exact_power_of_ten(text: str, want: float | None) -> None:
+    from quantized.io.origin_project.opju_tick_divide import tlv_factor
+
+    assert tlv_factor(text) == want
+
+
+def _tlv(text: bytes) -> bytes:
+    tokens = bytes([len(text)]) + text + b"\x8e"
+    block = b"\x00\x80" + bytes([len(tokens)]) + tokens
+    return _HEAD[:-1] + b"\x03TLV" + b"\xa5\x01\x28\x95" + block + b"\x00\x00\x00\x00\x0a"
+
+
+def test_tlv_is_the_left_factor_and_an_ol_wins() -> None:
+    assert opju_tick_divide(_tlv(b"3 1000 #1"), 0, 200) == {"left": 1000.0}
+    both = _obj(b"OL", b"100") + _tlv(b"3 1000 #1")
+    assert opju_tick_divide(both, 0, len(both)) == {"left": 100.0}
+
+
+@pytest.mark.realdata
+def test_realdata_text_x_layer_divides_by_its_tlv_object() -> None:
+    """Figure_15 Graph2: Y 0..5500 in steps of 1000, Origin's picture reads 0..5."""
+    fig = _figure("mobilebandwidth_Artifacts/plots/Figure_15.opju", "Graph2")
+    assert fig.get("tick_label_divide") == {"left": 1000.0}
