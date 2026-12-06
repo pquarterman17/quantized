@@ -30,6 +30,8 @@ Pure library: str in → str out. No project imports.
 
 from __future__ import annotations
 
+import re
+
 from quantized.io.origin_project.origin_latex import read_latex
 
 # Adobe/Origin "Symbol" font: Latin code point → the Greek glyph it displays.
@@ -175,6 +177,17 @@ def _render(s: str, cut: bool = False) -> str:
     return "".join(out)
 
 
+_FULLWIDTH_PARENS = str.maketrans("（）", "()")
+_CJK = re.compile("[⺀-鿿가-힯豈-﫿]")
+
+
+def _plain_parens(s: str) -> str:
+    """A full-width bracket (U+FF08 / U+FF09, typed with a CJK input method) in a text with no CJK
+    character has no glyph in the Latin faces the app and its export draw with (a box); it reads
+    as the plain bracket. Text with a CJK character keeps them, its face has them."""
+    return s if _CJK.search(s) or not ("（" in s or "）" in s) else s.translate(_FULLWIDTH_PARENS)
+
+
 def clean_richtext(s: str) -> str:
     """Decode Origin rich-text escapes in ``s`` to plain display text.
 
@@ -187,11 +200,11 @@ def clean_richtext(s: str) -> str:
     'Intensity (arb. units)'
     """
     if "\\" not in s:
-        return s
+        return _plain_parens(s)
     try:
-        return _render(s)
+        return _plain_parens(_render(s))
     except Exception:
-        return s
+        return _plain_parens(s)
 
 
 def display_richtext(s: str) -> str:

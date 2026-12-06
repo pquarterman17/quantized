@@ -10,7 +10,7 @@
 // the export's footnote is — so it never covers a panel's own axis caption.
 
 import type { LegendLook } from "../../lib/legendLookRead";
-import { useMemo, useState, type MouseEvent } from "react";
+import { useMemo, type MouseEvent } from "react";
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import { textFontCss } from "../../lib/textFontCss";
@@ -26,6 +26,9 @@ import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
 import { FIGURE_FAMILY } from "../../lib/figureFont";
+import { editStatText } from "../../store/inPlaceStat";
+import { editPlotTitle } from "../../store/inPlaceTitles";
+import type { DrawnText } from "./statTitleHit";
 
 interface Props {
   draw: StatDrawData | null;
@@ -105,7 +108,6 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
 }
 
 export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, notes }: Props) {
-  const [editing, setEditing] = useState(false);
   const titleH = title ? TITLE_H : 0;
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
@@ -118,15 +120,17 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
 
   const clickFor = (d: StatDrawData | null, panel?: string) => {
     const slots = drawnSlots(d);
+    const text = onAxis ? { onText: (t: DrawnText) => editStatText(t, sel?.summary, slots) } : {}; // the focused stage only: its titles and tick labels type in place
     // Wave 50: a double-click on a bar opens that series' look (fill, pattern, border), a selection or not.
     const looks = d?.mode === "bar" ? { onBarDoubleClick: (series: string) => openFigureDialog({ kind: "statBar", series }) }
       : d?.mode === "box" && panel === undefined ? { onBoxDoubleClick: (label: string) => { sel?.clear(); openFigureDialog({ kind: "statBox", label }); } } // plan item 53: a flat box plot's boxes
       : panel === undefined && (d?.mode === "violin" || d?.mode === "strip" || d?.mode === "paired") ? { onLookDoubleClick: (t: LookTarget) => { sel?.clear(); openFigureDialog(t.kind === "statPaired" ? { kind: "statPaired" } : { kind: t.kind, label: t.label }); } } : {}; // and a flat violin, strip or paired plot
     const sigMarks = panel === undefined && (d?.mode === "box" || d?.mode === "violin" || d?.mode === "strip" || d?.mode === "bar") ? { onSigDoubleClick: (id?: string) => openFigureDialog(id ? { kind: "statSigHand", mode: d.mode, id } : { kind: "statSig", mode: d.mode }) } : {}; // and the brackets and letters over them
-    if (!sel || !slots.length || slots.some((s) => s.key == null)) return { ...looks, ...sigMarks };
+    if (!sel || !slots.length || slots.some((s) => s.key == null)) return { ...looks, ...sigMarks, ...text };
     return {
       ...looks,
       ...sigMarks,
+      ...text,
       slotCount: slots.length,
       onSlotClick: (i: number, e: MouseEvent) =>
         sel.select(slots[i].key as string, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey }, panel),
@@ -182,23 +186,13 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         <div
           data-testid="stat-plot-title"
           title={onTitleEdit ? "Double-click to edit the title" : undefined}
-          onDoubleClick={onTitleEdit ? () => setEditing(true) : undefined}
+          onDoubleClick={onTitleEdit ? (e) => (e.altKey ? undefined : editPlotTitle(e.currentTarget)) : undefined}
           style={{
             position: "absolute", left: 0, right, top, height: TITLE_H, display: "grid", placeItems: "center", pointerEvents: onTitleEdit ? "auto" : "none",
             fontSize: 14, color: "var(--text)", ...definedOnly(textFontCss(titleFont)), ...titleLookCss(titleFont),
           }}
         >
-          {editing && onTitleEdit ? (
-            <input
-              autoFocus
-              aria-label="Plot title"
-              className="qz-input"
-              defaultValue={title}
-              style={{ textAlign: "center", width: "60%" }}
-              onBlur={(e) => { setEditing(false); if (e.target.value !== title) onTitleEdit(e.target.value); }}
-              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { e.currentTarget.value = title; e.currentTarget.blur(); } }}
-            />
-          ) : title}
+          {title}
         </div>
       )}
       {plot}

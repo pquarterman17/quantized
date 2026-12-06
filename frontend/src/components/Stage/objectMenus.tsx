@@ -59,7 +59,7 @@ export function annotationMenuItems(id: string, conv: AnnotationConv): ContextMe
   const target = { id, conv };
   return [
     { header: a?.text || "Annotation" },
-    { label: "Format…", run: () => openFigureDialog({ kind: "note", id, conv }) },
+    { label: "Properties…", run: () => openFigureDialog({ kind: "note", id, conv }) },
     ...buildMenuItems(annotationEditActions, target),
     // Frame: a parameterized picker (presets + an opacity submenu) — stays
     // hand-built, spliced between the registry blocks (the datasetRowMenu

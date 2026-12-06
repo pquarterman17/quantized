@@ -43,6 +43,12 @@ export function styleErrorDraw(u: uPlot, col: number, color: string, defaultCap:
   return (e.cap ?? -1) >= 0 ? (e.cap! * 4) / 3 : defaultCap;
 }
 
+/** How far (device px) a side-by-side bar's whisker sits from its X: the bar's own place in its slot (`uplotBarKinds` sets `qzSideShift` on
+ *  every member of a group); 0 for a series that is not one. */
+export function sideShift(u: uPlot, col: number): number {
+  return (u.series[col] as uPlot.Series & { qzSideShift?: (u: uPlot) => number })?.qzSideShift?.(u) ?? 0;
+}
+
 /** True when `v` cannot be drawn on scale `key`: a log scale (uPlot distr 3)
  *  drops a value <= 0, so a whisker on that point must not draw either (its
  *  pixel is +/-Infinity and the bar would dangle to the plot edge). */
@@ -60,13 +66,14 @@ export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)
     if (!ys || u.series[col]?.show === false || isErrorBand(u, col)) continue;
     const cap = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
     const scaleKey = u.series[col]?.scale ?? "y";
+    const shift = sideShift(u, col);
     for (let i = 0; i < xs.length; i++) {
       const x = xs[i];
       const y = ys[i];
       const e = errs[i];
       if (x == null || y == null || e == null) continue;
       if (offLogScale(u, "x", x) || offLogScale(u, scaleKey, y)) continue;
-      const px = u.valToPos(x, "x", true);
+      const px = u.valToPos(x, "x", true) + shift;
       const pHi = u.valToPos(y + e, scaleKey, true);
       const pLo = u.valToPos(y - e, scaleKey, true);
       ctx.beginPath();
@@ -98,6 +105,7 @@ export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, c
       continue;
     }
     const scaleKey = u.series[col]?.scale ?? "y";
+    const shift = sideShift(u, col);
     for (const span of spans) {
       if (span.axis === "y" && isErrorBand(u, col)) continue;
       for (let i = 0; i < xs.length; i++) {
@@ -112,7 +120,7 @@ export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, c
           const py = u.valToPos(y, scaleKey, true);
           const pHi = up == null ? py : u.valToPos(y + up, scaleKey, true);
           const pLo = dn == null ? py : u.valToPos(y - dn, scaleKey, true);
-          const px = u.valToPos(x, "x", true);
+          const px = u.valToPos(x, "x", true) + shift;
           ctx.moveTo(px, pLo);
           ctx.lineTo(px, pHi);
           if (cap > 0) {

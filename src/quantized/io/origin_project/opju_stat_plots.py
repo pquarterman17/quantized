@@ -272,8 +272,9 @@ def _single_column_only(fig: dict[str, Any]) -> dict[str, Any]:
     one: Origin draws a layer's column series side by side, quantized's bars
     from zero at each X would overlap them (module docstring)."""
     curves = fig.get("curves") or []
-    if fig.get("bar_layout") or sum(1 for c in curves if c.get("plotType") == "column") <= 1:
-        # a grouped / stacked layer the Stat Stage draws (``opju_bar_kinds``)
+    columns = sum(1 for c in curves if c.get("plotType") == "column")
+    if fig.get("bar_layout") or fig.get("xy_text_bars") or columns <= 1:
+        # a grouped / stacked layer the Stat Stage or the XY stage draws (``opju_bar_kinds``)
         return fig
     return {
         **fig,

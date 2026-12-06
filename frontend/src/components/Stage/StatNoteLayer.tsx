@@ -161,7 +161,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
         },
         onResize: (id, size) => a.onResize?.(id, size / dpr),
         // "Pin to page / data" and the popup convert through the DRAWN place; the stored x is that place less the slot's move
-        onEditText: (id, conv) => a.onEditText?.(id, conv && noteConvRaw(conv, rawBy(id, "n"))),
+        onEditText: (id, conv, at) => a.onEditText?.(id, conv && noteConvRaw(conv, rawBy(id, "n")), at),
         onContextMenu: (id, cx, cy, conv) => a.onContextMenu?.(id, cx, cy, noteConvRaw(conv, rawBy(id, "n"))),
       },
       shapeEdit: s && {

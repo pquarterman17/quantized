@@ -68,6 +68,10 @@ export interface OriginCurve {
   barPatternColor?: string;
   barPatternWidth?: number;
   barByPoint?: true;
+  /** The rows Origin plots of this curve's sheet (0-based, inclusive; `opju_curve_window.curve_rows`): the curve's own rows, `SeriesStyle.rows`. */
+  rows?: { from: number; to: number };
+  /** A column plot of a plot group: stands side by side with the other flagged plots of its layer (`SeriesStyle.barSide`, `opju_text_bars.py`). */
+  barSide?: true;
   /** The fill's opacity 0..1 (`/Global/PatternTransparency` as 1 - t / 100: record byte 286, F-659). */
   barAlpha?: number;
   /** The cluster's share of its slot in percent, 10 to 100: Origin's `100 - Gap Between Bars` (record u16 282 / 50, F-795). Absent where the

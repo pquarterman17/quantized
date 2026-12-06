@@ -9,7 +9,9 @@ import { useMemo, useState } from "react";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 import type { AxisKey } from "../../lib/types";
 import type { AxisLabelEditOpts } from "../../lib/uplotRichLabels";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
+import { editAxisTitle } from "../../store/inPlaceTitles";
 
 interface Menu {
   x: number;
@@ -40,6 +42,7 @@ export function useAxisLabelEdit(tool: string): {
       interactive: tool === "pointer",
       onMove: (axis, offset) => setAxisLabelOffset(axis, offset),
       onReset: (axis) => setAxisLabelOffset(axis, null),
+      onEdit: editAxisTitle, // double-click: type the title in place (Alt+double-click opens the Axis popup)
       onContextMenu: (axis, x, y) => setOpen({ axis, x, y }),
     }),
     [tool, offsets, styles, setAxisLabelOffset],
@@ -50,6 +53,8 @@ export function useAxisLabelEdit(tool: string): {
     const axis = open.axis;
     const st = styles[axis] ?? {};
     const items: ContextMenuItem[] = [
+      { label: "Properties…", run: () => openFigureDialog({ kind: "axis", axis }) },
+      { separator: true },
       {
         label: "Format",
         submenu: [

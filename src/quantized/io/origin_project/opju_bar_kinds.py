@@ -90,6 +90,7 @@ from quantized.io.origin_project.opju_float_vector import (
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_pie import PIE_MARKS_NOT_DECODED, pie_spec
 from quantized.io.origin_project.opju_stack_series import stacks_as_series
+from quantized.io.origin_project.opju_text_bars import XY_BARS, text_bars_xy
 
 __all__ = [
     "BAR_LAYOUT",
@@ -316,9 +317,15 @@ def _resolve(
     fig: dict[str, Any], layers: int, template: str | None, books: Sequence[Any], plotted: int
 ) -> dict[str, Any]:
     out = _resolve_kinds(fig, layers, template, books, plotted)
-    if not out.get(BAR_CATEGORIES) and (left := category_curves(out.get("curves") or [])):
-        # admitted for the category chart, which did not prove
-        out = _left_out(out, left, TEXT_X_NOT_DRAWN)
+    if not out.get(BAR_CATEGORIES):
+        out = text_bars_xy(out, books)  # else the XY stage draws them over their text categories
+    drawn = out.get(BAR_CATEGORIES) or out.get(XY_BARS)
+    if not drawn:  # admitted for the category chart / the XY text layers, which did not prove
+        for kind, why in ((None, "x_not_imported"), ("column", TEXT_X_NOT_DRAWN)):
+            cs = out.get("curves") or []
+            is_line = kind is None
+            left = [i for i in category_curves(cs) if (cs[i].get("plotType") is None) is is_line]
+            out = _left_out(out, left, why) if left else out
     curves = [{k: v for k, v in c.items() if k not in _SCRATCH} for c in out.get("curves") or []]
     return {**out, "curves": curves}
 
@@ -415,7 +422,9 @@ def apply_bar_kinds(
         kinds = {str(c.get("plotType")) for c in fig.get("curves") or []}
         # an exchanged-axes layer is resolved whatever it plots: a line drawn
         # upright there puts its points where Origin does not (``_turned``)
-        if not kinds & (_PROVISIONAL | {"column"}) and fig.get("axes_exchanged") is not True:
+        tagged = any(c.get(TEXT_X_BAR) for c in fig.get("curves") or [])
+        plain = not kinds & (_PROVISIONAL | {"column"}) and fig.get("axes_exchanged") is not True
+        if plain and not tagged:
             out.append(fig)
             continue
         name = str(fig.get("name") or "")

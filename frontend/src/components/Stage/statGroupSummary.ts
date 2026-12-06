@@ -70,6 +70,8 @@ export interface SummaryRow {
 
 export interface GroupSummary {
   datasetId: string;
+  /** The column whose levels the slots are (a single text group axis: a tick label may be renamed in place); null or absent otherwise. */
+  groupCol?: number | null;
   /** Every axis slot, in axis order (empty levels included). */
   rows: SummaryRow[];
   /** The value column each `stats` entry describes ("value" for the
@@ -115,7 +117,7 @@ export function buildGroupSummary(active: Dataset, axes: LevelAxes, computeStats
     };
   });
   const valueLabels = statCols.map((c) => (c == null ? "value" : columnDisplayName(data, c)));
-  return { datasetId: active.id, rows, valueLabels };
+  return { datasetId: active.id, groupCol: axes.groupCol, rows, valueLabels };
 }
 
 /** The rows the table lists — the plot's slots: every one, or only the

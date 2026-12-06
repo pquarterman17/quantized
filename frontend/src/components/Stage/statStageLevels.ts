@@ -94,6 +94,8 @@ export interface LevelAxes {
   fallbackCols: readonly number[];
   /** The facet column the `panels` split on (null when not faceted). */
   facetCol: number | null;
+  /** The column the groups are the levels of (null: the channels, one slot each). */
+  groupCol?: number | null;
   /** Per facet panel label, each FLAT slot's rows (ORIGINAL dataset indices)
    *  restricted to that panel, keyed by the slot's key — `flatRows` split
    *  ONCE by facet code (P2.6 review finding 5), so the selection link's
@@ -114,7 +116,7 @@ export function levelAxes(p: LevelsInput): LevelAxes | null {
   const flatRows: number[][] = [];
   const dropped = droppedRows(p.active);
   const flat = countGroupAxis(plan, full, dropped, valueCols, flatRows);
-  const rows = { flatRows, valueCols, fallbackCols: plan.fallbackCols, facetCol: p.facetCol };
+  const rows = { flatRows, valueCols, fallbackCols: plan.fallbackCols, facetCol: p.facetCol, groupCol: plan.groupCol };
   if (p.facetCol == null || !p.slices) {
     return { flat, panels: null, facetGone: [], facetCodeOf: null, panelRows: null, ...rows };
   }
