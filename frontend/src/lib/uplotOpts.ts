@@ -909,7 +909,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       rl.richLabelsPlugin(
         { x: xRich, y: yRich, y2: y2Rich, title: titleRich },
         { px: titlePx, family: uiFamily, color: axisColor, weight: "400", titleFont: args.titleFont },
-        args.axisLabelEdit ?? undefined,
+        args.axisLabelEdit ? { ...args.axisLabelEdit, sources: { x: xLabel, y: yLabelText, y2: y2LabelText } } : undefined,
         { x: xDrawn, y: yDrawn, y2: y2Drawn },
       ),
     );

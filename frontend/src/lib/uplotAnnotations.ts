@@ -252,7 +252,9 @@ export function annotationPlugin(
                   if (isDblClick) lastClick = { id: null, time: 0 }; // else the release below records a plain click
                   if (isDblClick) {
                     const g = gs.find((x) => x.id === hit)!;
-                    o.onEditText?.(hit, annotationAnchorConversions(u, live(annotations.find((x) => x.id === hit)!), { px: g.hit.px, py: g.hit.py }));
+                    const k = rect.width / u.ctx.canvas.width; // canvas px to client px
+                    const b = g.hit.box;
+                    o.onEditText?.(hit, annotationAnchorConversions(u, live(annotations.find((x) => x.id === hit)!), { px: g.hit.px, py: g.hit.py }), { box: { left: rect.left + b.left * k, top: rect.top + b.top * k, width: b.width * k, height: b.height * k }, alt: e.altKey });
                     return;
                   }
 

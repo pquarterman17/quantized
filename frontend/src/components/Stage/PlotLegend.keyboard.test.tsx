@@ -8,6 +8,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import PlotLegend from "./PlotLegend";
 import { preloadContextMenu } from "../overlays/ContextMenuLazy";
 import type { PlotSeriesSpec } from "../../lib/plotdata";
+import { useInPlaceText } from "../../store/inPlaceText";
 import { useApp } from "../../store/useApp";
 
 // The app warms the context-menu body once the menu bar mounts (bundle diet
@@ -23,6 +24,7 @@ const series: PlotSeriesSpec[] = [
 
 beforeEach(() => {
   useApp.setState({ hiddenChannels: [], seriesLabels: {}, legendPos: "ne", legendStatic: false, plotTool: "pointer" });
+  useInPlaceText.setState({ spec: null });
 });
 
 const legend = () => <PlotLegend series={series} plotted={[0, 1]} hidden={series.map((_, i) => useApp.getState().hiddenChannels.includes(i))} />;
@@ -49,7 +51,7 @@ describe("PlotLegend entries by keyboard", () => {
     // Shift+F10 / the Menu key fire `contextmenu` at the focused element.
     fireEvent.contextMenu(a);
     fireEvent.click(await screen.findByRole("menuitem", { name: /Rename/ })); // the menu is a lazy chunk
-    expect(await screen.findByPlaceholderText("A")).toHaveFocus(); // the rename field is a lazy chunk too
+    expect(useInPlaceText.getState().spec).toMatchObject({ text: "A", label: "Legend label for A" }); // the label types in place
   });
 
   it("a static (Origin) legend has no toggles", () => {

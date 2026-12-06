@@ -36,6 +36,23 @@ The two editors behave differently:
 - The graph-layer and colour-gradient popups, which have no panel twin.
 - The map tab, which has no popup.
 
+## In-place text (2026-12-06, owner decision)
+
+A text object is typed where it is drawn; the popup stays the full editor. One text box (`components/overlays/InPlaceTextEditor.tsx`, state in `store/inPlaceText.ts`) serves every object: it stands over the text in its own font with the whole text selected. Enter, or a click away, commits ONE undo step; Escape cancels; Shift+Enter breaks a line where the object holds several (notes). A "More…" button beside it commits the typed text, then opens the object's popup. No new saved field: every edit writes an existing one, so there is no `.dwk` rung.
+
+| Object | Double-click | Alt+double-click, right-click > Properties…, More… | Writes |
+|---|---|---|---|
+| X, Y, Y2 axis title (X-Y plot, pointer tool) | types it | Axis popup | `setAxisTitleText` (`xAxisLabel` etc.) |
+| Horizontal / vertical axis title (Stat Stage) | types it | Axis popup | the same |
+| Top X axis title | types it | Axis popup | `xFmt.top.title` |
+| Plot title (X-Y and Stat Stage) | types it | none (its font is in Titles & labels) | `setPlotTitleSource` |
+| One legend row (also an imported, static legend) | types that row's label; the swatch still opens Plot details | Legend popup | `seriesLabels[channel]`; the curve keeps its data name |
+| Free note (X-Y and Stat Stage) | types it, several lines | Note popup | `Annotation.text` |
+| Group-axis tick label on the Stat Stage, one text column only | renames the level | none | `renameLevel` (level table; row codes and data cells untouched) |
+| Numeric tick labels, a nested or channel axis | nothing in place | Axis popup / Level order | |
+
+A title, row or note that carries colour, size or font runs is not edited as plain text: its popup opens (a toast, or the row's tooltip, says so). Left to the popup: facet-panel and spatial-page panel texts, page labels (they keep their own box), Stat Stage legends.
+
 ## Decisions
 
 **E1. The popup is the only editor** for an axis (X, Y, Y2 and the Y3+ right axes), a curve and the legend. Every way in opens it: double-click, the right-click menu, the Plot menu, the command palette, and the panel's Edit… button.
