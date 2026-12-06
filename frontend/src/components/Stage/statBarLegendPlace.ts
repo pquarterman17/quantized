@@ -20,6 +20,8 @@ import type { StatDrawData } from "./statRender";
 
 /** What a letter over a bar may be lifted by, as a share of the value axis (one line of a small plot and a gap). */
 const LIFT_ALLOWANCE = 0.08;
+/** The share of the value axis a written value takes over a bar's whisker (one line and its gap, with the "n=" caption). */
+const VALUE_BAND = 0.1;
 
 type Bar = Extract<StatDrawData, { mode: "bar" }>;
 /** A corner of the plot, or the room reserved right of its frame. */
@@ -92,6 +94,11 @@ function obstacles(d: Bar, domain: readonly [number, number]): { marks: Weighted
       const cx = slotX(gi) + box.offset * slotW;
       bars.push({ x0: cx - (box.width * slotW) / 2, x1: cx + (box.width * slotW) / 2, y0: fy(0), y1: fy(top), cost: 10 });
       if (Number.isFinite(half)) bars.push({ x0: cx - 0.003, x1: cx + 0.003, y0: fy(top), y1: fy(top + half), cost: 1 });
+      // a value written beyond the bar's end stands over its whisker: the legend keeps off it (`lib/statBarValueRule`)
+      if (m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]?.barValue) {
+        const over = Number.isFinite(half) ? half : 0;
+        marks.push({ x0: cx - 0.025, x1: cx + 0.025, y0: fy(top), y1: fy(top + over) + VALUE_BAND, cost: 1000 });
+      }
     });
   });
   return { marks, bars };
@@ -112,7 +119,8 @@ export function barLegendDomain(d: Bar): [number, number] | null {
  *  legend goes OUTSIDE, right of the frame (`barLegendBand` reserves the room, the export anchors it there). `domain` is `barLegendDomain(d)`. */
 export function barLegendCorner(d: Bar, domain: readonly [number, number] | null = barLegendDomain(d)): LegendSpot | null {
   if (!domain || d.showLegend === false || d.data.seriesLabels.length < 2) return null;
-  if (!d.legendObjects?.length && !d.comparisons?.letters.length && !d.comparisons?.brackets.length) return null;
+  const written = Object.values(drawMarks(d).seriesLooks ?? {}).some((l) => l.barValue);
+  if (!d.legendObjects?.length && !d.comparisons?.letters.length && !d.comparisons?.brackets.length && !written) return null;
   const { w, h } = barLegendBox(d.data.seriesLabels);
   const spot: Record<Corner, [number, number]> = {
     "upper left": [EDGE, 1 - EDGE - h], "upper right": [1 - EDGE - w, 1 - EDGE - h], "lower left": [EDGE, EDGE], "lower right": [1 - EDGE - w, EDGE],

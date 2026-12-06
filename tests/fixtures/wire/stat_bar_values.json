@@ -1,0 +1,17 @@
+{
+  "_doc": "Shared by tests/test_figure_stat_bar_values.py and frontend/src/lib/statBarValueRule.test.ts: where the value on a bar of a statistics bar chart goes. Points from the bar's base, outward positive; end = the bar's value, out = the highest of whisker and n caption, inner = the whisker's lower end (end when none), edge = the plot's edge, width = the bar's width.",
+  "place": [
+    {"position": "outside", "end": 40, "out": 40, "inner": 40, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 43, "side": 1}},
+    {"position": "outside", "end": 40, "out": 52, "inner": 28, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 55, "side": 1}},
+    {"position": "outside", "end": 40, "out": 52, "inner": 28, "edge": 60, "width": 20, "along": 10, "across": 15, "expect": null},
+    {"position": "inside", "end": 40, "out": 40, "inner": 40, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 37, "side": -1}},
+    {"position": "inside", "end": 40, "out": 52, "inner": 28, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 25, "side": -1}},
+    {"position": "inside", "end": 40, "out": 52, "inner": 12, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 55, "side": 1}},
+    {"position": "inside", "end": 12, "out": 12, "inner": 12, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 15, "side": 1}},
+    {"position": "centre", "end": 40, "out": 40, "inner": 40, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 20, "side": 0}},
+    {"position": "centre", "end": 40, "out": 52, "inner": 22, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 55, "side": 1}},
+    {"position": "foot", "end": 40, "out": 40, "inner": 40, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 3, "side": 1}},
+    {"position": "foot", "end": 40, "out": 52, "inner": 8, "edge": 80, "width": 20, "along": 10, "across": 15, "expect": {"at": 55, "side": 1}},
+    {"position": "foot", "end": 40, "out": 40, "inner": 40, "edge": 80, "width": 10, "along": 10, "across": 15, "expect": {"at": 43, "side": 1}}
+  ]
+}

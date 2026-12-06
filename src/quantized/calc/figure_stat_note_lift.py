@@ -56,6 +56,14 @@ def _cap_of(n: Mapping[str, Any]) -> float | None:
     return float(cap) if ok else None  # type: ignore[arg-type]
 
 
+def _rise_of(n: Mapping[str, Any]) -> float:
+    """Points a value over the cap takes (``clear_rise``): the letter clears that much more."""
+    rise = n.get("clear_rise")
+    if isinstance(rise, bool) or not isinstance(rise, (int, float)):
+        return 0.0
+    return float(rise) if math.isfinite(rise) and rise > 0 else 0.0
+
+
 def _lines_of(n: Mapping[str, Any]) -> list[float]:
     over = n.get("clear_over")
     if not isinstance(over, list):
@@ -69,14 +77,16 @@ def _lift(fig: Any, ax: Any, notes: list[dict[str, Any]]) -> tuple[list[dict[str
     k: float = 72.0 / fig.dpi  # display px to points
     out = [{key: v for key, v in n.items() if key not in _KEYS} for n in notes]
     groups: dict[tuple[float, float], list[int]] = {}
+    rises: dict[tuple[float, float], float] = {}
     for i, n in enumerate(notes):
         cap = _cap_of(n)
         if cap is not None:
             groups.setdefault((cap, float(n.get("clear_at") or 0.0)), []).append(i)
+            rises[(cap, float(n.get("clear_at") or 0.0))] = _rise_of(n)
     ylim = ax.get_ylim()
     frame_value = max(ylim)
     rise = 0.0
-    for (cap, _), idx in groups.items():
+    for (cap, at), idx in groups.items():
         xs = [float(notes[i].get("x") or 0.0) for i in idx]
         x0 = xs[0]
 
@@ -86,7 +96,8 @@ def _lift(fig: Any, ax: Any, notes: list[dict[str, Any]]) -> tuple[list[dict[str
         tops = [up(float(notes[i]["y"]), x) for x, i in zip(xs, idx, strict=True)]
         lines = sorted({v for i in idx for v in _lines_of(notes[i])} | {frame_value})
         sizes = [float(notes[i].get("size") or mpl.rcParams["font.size"]) for i in idx]
-        lifted = lifted_stack(tops, up(cap), sizes, CAP_GAP_PT, [up(v) for v in lines])
+        floor = up(cap) + rises[(cap, at)]
+        lifted = lifted_stack(tops, floor, sizes, CAP_GAP_PT, [up(v) for v in lines])
         for i, x, t, to in zip(idx, xs, tops, lifted, strict=True):
             rise = max(rise, to - up(frame_value, x))
             if to > t:
@@ -94,7 +105,7 @@ def _lift(fig: Any, ax: Any, notes: list[dict[str, Any]]) -> tuple[list[dict[str
     return out, rise
 
 
-_KEYS = ("clear_cap", "clear_at", "clear_over")
+_KEYS = ("clear_cap", "clear_at", "clear_over", "clear_rise")
 _EDGE_PT = 2.0  # the room kept between a letter over the frame and the figure's edge
 
 

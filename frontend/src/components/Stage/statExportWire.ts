@@ -11,7 +11,7 @@ import { seriesLooksWire } from "../../lib/statSeriesLooks";
 /** Wave 50: the look of each series of a bar chart (`series_looks`, aligned to the request's series), only when some series has one. */
 export function looksWire(
   marks: ResolvedStatMarks | null | undefined, labels: readonly string[],
-): { series_looks?: (Record<string, string | number> | null)[]; bar_width?: number; bar_gap?: number } {
+): { series_looks?: (Record<string, string | number | boolean> | null)[]; bar_width?: number; bar_gap?: number } {
   const series_looks = seriesLooksWire(marks?.seriesLooks, labels);
   return { ...(series_looks ? { series_looks } : {}), ...barRuleWire(marks) };
 }
