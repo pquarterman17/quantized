@@ -5,8 +5,8 @@ column holds seconds since midnight (``calc.axis_dates``). The paired CSV used t
 numbers as they are, so Origin read ``1772368000`` and drew a number line. Now:
 
 * the CSV writes the cells as ISO 8601 text, ``YYYY-MM-DD HH:MM:SS`` (``YYYY-MM-DD`` when every
-  value is midnight, ``HH:MM:SS`` for a clock; ``.fff`` only with milliseconds; the same text
-  ``io/table_export`` writes, which this app's importers read back as dates);
+  value is midnight, ``HH:MM:SS`` for a clock; a fraction, to the microsecond, only when there is
+  one; the same text ``io/table_export`` writes, which this app's importers read back as dates);
 * the script sets the column's Format after the import, ``wks.colN.format = 3`` (Date) or ``2``
   (Time): the low nibble of the column record, ``docs/origin_re/DECODE_LEDGER.md`` F-571, and
   LabTalk's own ``wks.col.format`` list;
@@ -69,9 +69,9 @@ def _iso(secs: float, date_only: bool) -> str:
     except (OverflowError, OSError, ValueError):
         return ""
     text = stamp.strftime("%Y-%m-%d") if date_only else stamp.strftime("%Y-%m-%d %H:%M:%S")
-    return (
-        f"{text}.{stamp.microsecond // 1000:03d}" if stamp.microsecond and not date_only else text
-    )
+    if not stamp.microsecond or date_only:
+        return text
+    return f"{text}.{stamp.microsecond:06d}".rstrip("0")  # to the microsecond
 
 
 def date_cells(col: NDArray[np.float64], kind: int) -> list[str]:

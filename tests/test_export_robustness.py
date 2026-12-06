@@ -45,11 +45,16 @@ def _origin_csv(dataset: dict[str, Any]) -> list[list[str]]:
 
 def test_origin_csv_keeps_subsecond_timestamps_distinct() -> None:
     """Epoch seconds at 1 ms spacing printed as ``%.10g`` collapsed to ONE
-    value (1772300000 x5): the exported X column was silently wrong."""
+    value (1772300000 x5): the exported X column was silently wrong. A date X is now ISO text
+    (``io/origin_ogs_dates``), the fraction kept to the microsecond: the five stay distinct and
+    read back to the same instants."""
+    from datetime import UTC, datetime
+
     t = [1.772300000123e9 + i * 0.001 for i in range(5)]
     rows = _origin_csv(_ds(t, [[1.0, 2.0, 3.0, 4.0, 5.0]], ["y"], time_is_datetime=True))
-    xs = [float(r[0]) for r in rows[2:]]
-    assert len(set(xs)) == 5
+    cells = [r[0] for r in rows[2:]]
+    assert len(set(cells)) == 5
+    xs = [datetime.fromisoformat(c).replace(tzinfo=UTC).timestamp() for c in cells]
     assert xs == pytest.approx(t, abs=1e-6)
 
 
