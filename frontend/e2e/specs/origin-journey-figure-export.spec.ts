@@ -94,7 +94,7 @@ test("a styled graph exports to PDF and SVG exactly as shown", async ({ page }) 
 
   // A 3 px line for "signal", in its Plot details popup.
   const curve = await openCurvePopup(page, /signal/);
-  const width = curve.getByLabel("Line width");
+  const width = curve.getByLabel("Line width", { exact: true });
   await width.fill("3");
   await applyPopup(curve);
 
