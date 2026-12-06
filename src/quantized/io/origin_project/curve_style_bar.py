@@ -12,6 +12,12 @@ of the corpus (``curve_style_oracle``: ``layer.plotN.color`` and the format tree
   draws white, light grey, dark grey stores 17, 18 and 19.
 * **198** (u16, 1/500 pt): the pattern line width (``FillWidth``, 246 of 246).
 * **202** (dword): the pattern colour (``PatternColor``, 245 of 246; the miss is a group's own).
+* **282** (u16): the bar CLUSTER width, ``(100 - Gap) * 50`` for the plot's ``Gap Between Bars (in %)``
+  (F-788): 4000 for Origin's default gap of 20, 5000 for touching bars. A group's value is its HEAD's
+  record (the members keep the number they had when they were made); ``layer.plotN`` of a group reads
+  the head's. **278** (i16) is ``-500 * Overlap`` (25000 for -50, 55536 = -10000 for 20) with a stray 20
+  on many records of overlap 0, so a record whose value is 500 or more away from 0 has an overlap this
+  module does not read, and its gap is not claimed either (the cluster is no longer one slot share).
 * **206** (byte): the fill pattern (``FillStyle``); the read-back of a group is the head's, so a
   member that steps its pattern (0, 3, 6, 9 on ``Figure4``) reads 0 there and its own number here.
 * **207** (byte): the border line style (``BorderStyle``, 246 of 246).
@@ -45,6 +51,10 @@ _FILL_OFF = 194
 _PATTERN_WIDTH_OFF = 198
 _TRANSPARENCY_OFF = 286  # byte: the fill's transparency, 0..255 for 0..100 % (F-659)
 _PATTERN_COLOR_OFF = 202
+_CLUSTER_OFF = 282  # u16: (100 - Gap) * 50, the cluster's share of its slot (F-788)
+_OVERLAP_OFF = 278  # i16: -500 * Overlap (F-788); about 0 for an overlap of 0
+_OVERLAP_UNIT = 500
+_CLUSTER_MIN, _CLUSTER_MAX = 500, 5000  # 10 to 100 percent of the slot
 _PATTERN_OFF = 206
 _BORDER_STYLE_OFF = 207
 _BORDER_WIDTH_OFF = 208
@@ -125,6 +135,10 @@ def bar_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float |
     if len(record) > _TRANSPARENCY_OFF:
         # ``/Global/PatternTransparency`` is round(byte * 100 / 255): 246 of 246 plots (F-659)
         out["barAlpha"] = round(1.0 - round(record[_TRANSPARENCY_OFF] * 100 / 255) / 100, 2)
+    cluster = struct.unpack_from("<H", record, _CLUSTER_OFF)[0]
+    overlap = struct.unpack_from("<h", record, _OVERLAP_OFF)[0]
+    if _CLUSTER_MIN <= cluster <= _CLUSTER_MAX and abs(overlap) < _OVERLAP_UNIT:
+        out["barCluster"] = cluster / 50.0
     if record[_PATTERN_OFF] and pattern_name(record[_PATTERN_OFF]):
         out["barPattern"] = record[_PATTERN_OFF]
         if rgb := _colour(struct.unpack_from("<I", record, _PATTERN_COLOR_OFF)[0], palette):

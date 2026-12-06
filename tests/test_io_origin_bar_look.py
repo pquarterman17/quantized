@@ -149,3 +149,38 @@ def test_realdata_the_tilapia_columns_are_white_light_grey_and_grey_with_black_b
     assert all(
         c.get("barEdge") == "#000000" and c.get("barEdgeWidth") == 1.0 for c in page["curves"]
     )
+
+
+def test_the_cluster_width_is_100_minus_the_gap_from_the_u16_at_282() -> None:
+    # ``set %C -vg <gap>`` on a column plot of Origin 2026b stores (100 - gap) * 50 there (F-788;
+    # specimens gap 0, 10, 20, 50, 80 read back 5000, 4500, 4000, 2500, 1000)
+    got = {g: bar_fields(_bar(w282=(100 - g) * 50)).get("barCluster") for g in (0, 10, 20, 50, 80)}
+    assert got == {0: 100.0, 10: 90.0, 20: 80.0, 50: 50.0, 80: 20.0}
+    assert bar_fields(_bar(w282=2250))["barCluster"] == 45.0  # mobilebandwidth Figure_19: Gap 55
+
+
+def test_a_gap_is_not_claimed_where_the_record_cannot_state_it() -> None:
+    assert "barCluster" not in bar_fields(_bar())  # no value written
+    assert "barCluster" not in bar_fields(_bar(w282=250))  # a 95 % gap: bars of a few pixels
+    assert "barCluster" not in bar_fields(_bar(w282=6000))  # past 100 %
+    # an overlap of -50 (i16 at 278 = +25000) or 20 (-10000) moves the bars inside the cluster
+    assert "barCluster" not in bar_fields(_bar(w278=25000, w282=3900))
+    assert "barCluster" not in bar_fields(_bar(w278=55536, w282=4000))
+    # the stray 20 many records of overlap 0 carry at 278 is not an overlap
+    assert bar_fields(_bar(w278=20, w282=4000))["barCluster"] == 80.0
+
+
+@pytest.mark.realdata
+def test_realdata_figure_19_has_the_gap_origin_reads_back() -> None:
+    from quantized.io.origin_project import read_origin_project_all
+    from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
+
+    path = origin_corpus_dir() / "public" / "mobilebandwidth_Artifacts" / "plots" / "Figure_19.opju"
+    if not has_project(path):
+        pytest.skip("Figure_19 not in the local corpus")
+    raw = path.read_bytes()
+    primary, books = read_origin_project_all(path, raw=raw)
+    figs, _ = origin_figures_and_fidelity(raw, ".opju", books, primary=primary)
+    # Origin's group read-back (``column_gap_corpus.py``): Gap 55, Overlap 0 on Graph1's two plots
+    page = next(f for f in figs if f["name"] == "Graph1")
+    assert {c.get("barCluster") for c in page["curves"]} == {45.0}
