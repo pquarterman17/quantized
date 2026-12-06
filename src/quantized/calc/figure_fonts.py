@@ -31,11 +31,13 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Any
 
+from quantized.calc.figure_bundled_fonts import BUNDLED_FAMILY, ensure_bundled_fonts
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
+    "BUNDLED_ALIASES",
     "FONT_ALIASES",
     "FontResolution",
     "SIZE_KEYS",
@@ -47,11 +49,17 @@ __all__ = [
     "validate_typography",
 ]
 
+# The families that ALWAYS draw as the bundled figure face, even on a host that
+# has the real one installed: Arial, Helvetica and their kin are what a journal
+# preset asks for, and Arimo has Arial's metrics, so the export is the same on
+# every machine (and the same design the plot canvas draws). Keys are lower-case.
+BUNDLED_ALIASES = frozenset({"arial", "helvetica", "helvetica neue", BUNDLED_FAMILY.casefold()})
+
 # Metric-compatible substitutes, in preference order. Keys are lower-case.
 FONT_ALIASES: Mapping[str, tuple[str, ...]] = {
-    "arial": ("Liberation Sans", "Arimo"),
-    "helvetica": ("Liberation Sans", "Arimo", "Nimbus Sans", "TeX Gyre Heros"),
-    "helvetica neue": ("Liberation Sans", "Arimo", "Nimbus Sans"),
+    "arial": (BUNDLED_FAMILY, "Liberation Sans"),
+    "helvetica": (BUNDLED_FAMILY, "Liberation Sans", "Nimbus Sans", "TeX Gyre Heros"),
+    "helvetica neue": (BUNDLED_FAMILY, "Liberation Sans", "Nimbus Sans"),
     "times new roman": ("Liberation Serif", "Tinos", "Nimbus Roman", "TeX Gyre Termes"),
     "times": ("Liberation Serif", "Tinos", "Nimbus Roman", "TeX Gyre Termes"),
     "courier new": ("Liberation Mono", "Cousine", "Nimbus Mono PS"),
@@ -71,6 +79,7 @@ def installed_font_families() -> tuple[str, ...]:
     with heavy_imports("matplotlib.font_manager"):
         import matplotlib.font_manager as font_manager
 
+    ensure_bundled_fonts()
     names = {f.name for f in font_manager.fontManager.ttflist}
     return tuple(sorted(names, key=str.casefold))
 
@@ -81,7 +90,9 @@ class FontResolution:
 
     ``status``: ``"installed"`` (the requested family itself),
     ``"substituted"`` (a metric-compatible alias stands in) or
-    ``"fallback"`` (nothing usable -- matplotlib's bundled DejaVu)."""
+    ``"fallback"`` (nothing usable -- matplotlib's bundled DejaVu). Arial and
+    Helvetica resolve to the bundled Arimo as ``"installed"`` (it is the face
+    those presets are drawn in; nothing to warn about)."""
 
     requested: str
     family: str
@@ -96,6 +107,8 @@ def resolve_font(
     (``"serif"``/``"sans-serif"``) picks the DejaVu fallback."""
     have = {f.casefold(): f for f in (available or installed_font_families())}
     key = name.strip().casefold()
+    if key in BUNDLED_ALIASES and BUNDLED_FAMILY.casefold() in have:
+        return FontResolution(name, have[BUNDLED_FAMILY.casefold()], "installed")
     if key in have:
         return FontResolution(name, have[key], "installed")
     for alias in FONT_ALIASES.get(key, ()):
