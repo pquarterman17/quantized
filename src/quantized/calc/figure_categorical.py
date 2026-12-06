@@ -16,8 +16,8 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.figure_bar_geometry import BAR_CLUSTER, bar_geometry
-from quantized.calc.figure_bar_whisker import paint_whiskers_on_bars
 from quantized.calc.figure_bar_look import apply_look, read_look, series_palette
+from quantized.calc.figure_bar_whisker import paint_whiskers_on_bars
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import add_caveat, mark_empty_slots
