@@ -124,3 +124,19 @@ describe("fetchSpatialPanel names the levels of a text X", () => {
     expect(payload.xCategories).toBeUndefined();
   });
 });
+
+describe("the note of an empty cell stands clear of the panel's own label", () => {
+  it("starts below the label row and shrinks its text to fit a small cell", async () => {
+    const { emptyNoteFit, spatialEmptyNote } = await import("./spatialPanelFetch");
+    const text = "Left out of this page: Book5 column B (X A): Origin draws it as a plot type not rebuilt here (e.g. a pie in a page of several graphs)";
+    const fit = emptyNoteFit(text, 240, 105);
+    expect(fit.top).toBeGreaterThanOrEqual(fit.font * 2);
+    expect(Math.ceil(text.length / Math.floor((240 - 12) / (fit.font * 0.64))) * fit.font * 1.35).toBeLessThanOrEqual(105 - fit.top);
+    const over = document.createElement("div");
+    Object.defineProperty(over, "clientWidth", { value: 240 });
+    Object.defineProperty(over, "clientHeight", { value: 105 });
+    const el = spatialEmptyNote(text, over);
+    expect(el.style.paddingTop).toBe(`${fit.top}px`);
+    expect(spatialEmptyNote("x").style.paddingTop).toBe("0px"); // no cell given: as before
+  });
+});
