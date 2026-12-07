@@ -46,7 +46,7 @@ import { spatialPanelsOf } from "../../../lib/composition";
 import { axisDraft } from "../../../lib/axisDialogModel";
 import { useProbNote } from "./useProbNote";
 import { commitPanelAxes, currentPanelDraft, currentPanelGrid, panelAxisErrors, panelAxisWhy, type PanelAxisDrafts } from "../../../lib/panelAxisCommit";
-import { commitPanelFrame, currentPanelFrame, frameDraftOf, frameErrors } from "../../../lib/panelFrameEdit";
+import { commitPanelFrame, commitPlotFrame, currentPanelFrame, currentPlotFrame, frameDraftOf, frameErrors } from "../../../lib/panelFrameEdit";
 import PanelFrameRow from "./PanelFrameRow";
 import { resetAllPanelViews, resetPanelView } from "../../../store/panelViewSet";
 import { APPLY_TO, applyTargets, type ApplyTo } from "../../../lib/panelApplyTo";
@@ -132,7 +132,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   // On a statistics plot a field its plot type cannot draw is greyed out with the reason (`lib/statAxisFields`).
   const stat = useApp((s) => (!scope && s.statMode && !s.polarMode ? (s.statPicks.mode ?? "box") : null));
   const hasY2 = useApp((s) => !scope && (s.y2Keys?.length ?? 0) > 0 && !(s.statMode && !s.polarMode));
-  const frame = useApp((s) => s.showAxisBox);
+  const frame = useApp((s) => s.showAxisBox), plain = useApp((s) => !s.statMode && !s.stackMode && !s.polarMode && s.facetKey === null && s.composition === null); // a plot whose own frame the stage can draw
   const blocked = useApp((s) => (scope ? "an imported panel takes these from the page: set them on the page's Axis popup." : s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
   const lookWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleLookWhy(s)));
   const styleWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleStyleWhy(s)));
@@ -145,7 +145,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   };
   const [drafts, setDrafts] = useState<AxisDrafts>(() => ({ [axis]: fresh(axis) }));
   const [grid, setGrid] = useState<boolean>(() => ctx?.grid ?? false);
-  const [panelFrame, setFrame] = useState(() => frameDraftOf(ctx?.own?.frame));
+  const [panelFrame, setFrame] = useState(() => frameDraftOf(ctx ? ctx.own?.frame : currentPlotFrame()));
   const [applyTo, setApplyTo] = useState<ApplyTo>("panel");
   const [links, setLinks] = useState<LinkDrafts>(() => (ctx ? { x: linkDraftOf(ctx, "x"), y: linkDraftOf(ctx, "y") } : {}));
   const following = (a: AxisId) => (ctx && (a === "x" || a === "y") && links[a]?.to ? ctx.all.findIndex((p) => p.key === links[a]!.to) + 1 : 0);
@@ -160,7 +160,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
     return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true)].filter((m): m is string => !!m);
   }, [catData, xCat, yCat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
   const probNote = useProbNote(catData, draft.scale, current, pickX, pickY, pickY2);
-  const errors = [...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links), ...frameErrors(panelFrame)] : axisDraftsErrors(drafts)), ...catErrors];
+  const errors = [...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links), ...frameErrors(panelFrame)] : [...axisDraftsErrors(drafts), ...(plain ? frameErrors(panelFrame) : [])]), ...catErrors];
   // a field the panel overrides: marked, with the import's value in its tooltip
   const mark = (k: keyof AxisDraft): string | null => {
     if (!ctx || (current !== "x" && current !== "y")) return null;
@@ -212,7 +212,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
     if (scope) {
       const done = inSession(() => { const a = commitPanelAxes(scope.panel, drafts as PanelAxisDrafts, grid, applyTo, links); if (a.ok) commitPanelFrame(scope.panel, panelFrame); return a; });
       if (!done.ok) return false;
-    } else inSession(() => commitAxisDrafts(drafts));
+    } else inSession(() => { commitAxisDrafts(drafts); if (plain) commitPlotFrame(panelFrame); });
     // Show what was applied: each field reads back as a fresh popup would show it.
     setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
     return true;
@@ -292,7 +292,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
           <input type="checkbox" aria-label="Panel grid" checked={grid} onChange={(e) => setGrid(e.target.checked)} />
         </Row>
       )}
-      {ctx && !ctx.inWindow && <PanelFrameRow draft={panelFrame} set={setFrame} mark={ctx.own?.frame ? "Set on this panel" : null} />}
+      {(ctx || plain) && <PanelFrameRow draft={panelFrame} set={setFrame} what={ctx ? "panel" : "plot"} mark={(ctx ? ctx.own?.frame : currentPlotFrame()) ? `Set on this ${ctx ? "panel" : "plot"}` : null} />}
       {ctx && ctx.sharesX && current === "x" && <div className="qzk-helptext" role="note">{panelAxisWhy("title", "x", ctx)}</div>}
       {ctx && ctx.run.length > 1 && current === "x" && <div className="qzk-helptext" role="note">{`This X axis is drawn once for panels ${ctx.run.map((r) => r.index + 1).join(", ")}: a change of its range, scale or step applies to all of them.`}</div>}
       <h3 style={{ margin: "4px 0" }}>Ticks</h3>

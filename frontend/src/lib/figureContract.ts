@@ -126,6 +126,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   waterfall: canonical("plot.waterfall.verticalOffset"),
   waterfallDx: canonical("plot.waterfall.horizontalOffset"),
   waterfallFill: canonical("plot.waterfall.fill"),
+  plotFrame: canonical("plot.frame", "A frame of its own round the plot area (colour, width in points; lib/panelFrame.ts); a panel or a cell of a window holds the same record as its `frame`."),
   axesParked: canonical("plot.axesParked"),
   rowRange: canonical("plot.rowRange", "Worksheet row positions the plot draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
   panelViews: canonical("plot.panelViews", "Each imported panel's own range, scale, step, titles, tick format and grid over the import's, by panel key (docs/panels_own_contract.md)."),

@@ -58,6 +58,7 @@ import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_P
 import { windowSyncKey, windowYSyncKey } from "../../lib/windowsync";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { useApp } from "../../store/useApp";
+import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import PlotViewport from "../Stage/PlotViewport";
 import { useMultiY } from "../Stage/useMultiY";
 import { multiPanelShowing } from "../Stage/useEffectiveComposition";
@@ -312,6 +313,8 @@ function BackgroundXYWindow({
         xReversed={view.xReversed}
         exchangeXY={view.exchangeXY}
         waterfallFill={view.waterfallFill}
+        plotFrame={view.plotFrame}
+        axisLabelEdit={staticTitleEdit(view.axisLabelStyles, view.axisLabelOffsets)}
         fontSize={resolveTemplate(view.plotTemplate).fontSize}
         baseLineWidth={canvasLineWidth(view.plotTemplate, defaultLineWidth)}
         defaultTrace={defaultTrace}

@@ -54,7 +54,7 @@ import { perSeriesXSpec } from "./figureSpecPerSeriesX"; import { topXPlan } fro
 import { pageViewOverrides } from "./figureViewOverrides";
 import type { ErrorBinding } from "./errorRoles";
 import type { Dataset, DataStruct, DefaultTrace } from "./types";
-import { axisTitleWire, textFontsWire } from "./exportAxisTitles";
+import { axisTitleLookWire, axisTitleWire, textFontsWire } from "./exportAxisTitles";
 import { withDefaultTrace } from "./exportDefaultTrace";
 import { withCanvasLineWidth } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
@@ -393,7 +393,7 @@ function buildFigureSpecForView(
       : {}),
     overrides: withFillOverride(pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), st, plotted, !!extras.transparent || !!encoding || !!xBreaks || !!wireFacets), // gap audit 8: laid out once, drawn by the export
     // The axis titles' Format + drag -- not on a facet grid, whose canvas draws plain titles.
-    ...(wireFacets === undefined ? axisTitleWire(st, plotted, !xBreaks) : textFontsWire(st)), // a facet grid: the fonts only
+    ...(wireFacets === undefined ? axisTitleWire(st, plotted, !xBreaks) : { ...textFontsWire(st), ...axisTitleLookWire(st) }), // a facet grid: the fonts and the titles' look, no drag
     ...(extras.transparent === undefined ? {} : { transparent: extras.transparent }),
     ...(o.greyscale ? { greyscale: true } : {}),
     // P2.3: the canvas' per-series decade offsets (log-y comparison) — see

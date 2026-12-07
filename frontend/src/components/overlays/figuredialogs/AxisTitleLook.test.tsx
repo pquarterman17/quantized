@@ -104,7 +104,7 @@ describe("Axis popup: title look", () => {
     expect(useApp.getState().axisLabelStyles.top).toEqual({ bold: true });
   });
 
-  it("greys the look out with the reason on a statistics plot, a polar plot and small multiples; bold stays on a statistics plot", () => {
+  it("greys the look out with the reason on a statistics plot and a polar statistics plot; bold stays on a statistics plot; small multiples and stacks take the whole look", () => {
     useApp.setState({ statMode: true });
     open("x");
     expect(screen.getByRole("checkbox", { name: "X axis title Show title" })).toBeDisabled();
@@ -116,9 +116,14 @@ describe("Axis popup: title look", () => {
     expect(screen.getByRole("checkbox", { name: "X axis title Bold" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "X axis title Bold" })).toHaveAttribute("title", "not on a polar plot.");
     cleanup();
+    cleanup();
     useApp.setState({ statMode: false, polarMode: false, facetKey: 1 });
     open("x");
-    expect(screen.getByRole("textbox", { name: "X axis title angle" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "X axis title angle" })).toBeEnabled();
+    cleanup();
+    useApp.setState({ facetKey: null, stackMode: true });
+    open("x");
+    expect(screen.getByRole("checkbox", { name: "X axis title Show title" })).toBeEnabled();
   });
 });
 

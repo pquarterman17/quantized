@@ -23,6 +23,7 @@ import type { RowRange } from "../../lib/rowRange";
 import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
 import { figureFont, textSizes } from "../../lib/niceTicks";
+import { textPlan, titleLine, titleSpot, type PolarText } from "../../lib/polarText";
 import { legendRoom, publishFrame, watchLegend } from "./polarLegendRoom";
 import type { Accent, Theme } from "../../store/useApp";
 
@@ -49,6 +50,8 @@ export interface PolarStageCoreProps {
   /** The plot's row window: only these worksheet rows are drawn. One that does not fit the sheet is not applied (every
    *  row draws; the chip says so). */
   rowRange?: RowRange | null;
+  /** The plot title and the caption's look (`PlotView.plotTitle`, `titleFont`, the X title's style); absent = no title, the plain caption. */
+  text?: PolarText;
   /** Rebuild triggers only: `draw` reads design tokens (`--text`,
    *  `--series-*`) at paint time, so a theme/accent switch needs a repaint
    *  even though neither value is a literal draw argument (the PlotViewport
@@ -77,6 +80,7 @@ export default function PolarStageCore({
   options,
   onOpenOptions,
   rowRange,
+  text,
   theme,
   accent,
 }: PolarStageCoreProps) {
@@ -89,13 +93,13 @@ export default function PolarStageCore({
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => draw(canvas, host, data, yKeys, seriesStyles, showGrid, options);
+    const paint = () => draw(canvas, host, data, yKeys, seriesStyles, showGrid, options, text);
     paint();
     const stopResize = observeResizePaint(host, paint);
     // The legend beside the circle (an auto legend) takes room on the right: repaint when it comes, goes or changes size.
     const stopLegend = watchLegend(host, () => host.clientWidth || 600, paint);
     return () => { stopResize(); stopLegend(); };
-  }, [data, yKeys, seriesStyles, showGrid, options, theme, accent]);
+  }, [data, yKeys, seriesStyles, showGrid, options, text, theme, accent]);
 
   // Where the double-click landed: on the ring and its angle labels (the angle's popup) or inside the circle (the radius's).
   const onDoubleClick = (e: React.MouseEvent) => {
@@ -103,7 +107,7 @@ export default function PolarStageCore({
     if (!host || !onOpenOptions) return;
     const box = host.getBoundingClientRect();
     const W = host.clientWidth || box.width, H = host.clientHeight || box.height;
-    const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W));
+    const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), titleLine(text, textSizes(W).title));
     const d = Math.hypot(e.clientX - box.left - cx, e.clientY - box.top - cy);
     if (d <= radius - 6) onOpenOptions("radius");
     else if (d <= radius + textSizes(W).tick * 3 + 16) onOpenOptions("angle");
@@ -120,9 +124,10 @@ export default function PolarStageCore({
 const POLAR_TOOLBAR = 44;
 
 /** Where the circle stands in a `W` x `H` canvas, with room round it for the angle labels and, under the bottom one, the caption. */
-export function polarLayout(W: number, H: number, room = 0): { cx: number; cy: number; radius: number } {
+export function polarLayout(W: number, H: number, room = 0, titleBand = 0): { cx: number; cy: number; radius: number } {
   const t = textSizes(W);
-  const padX = Math.round(2.4 * t.tick + 12), padTop = t.tick + 12 + POLAR_TOOLBAR, padBottom = t.tick + 12 + t.title + 12;
+  const padX = Math.round(2.4 * t.tick + 12), padTop = t.tick + 12 + POLAR_TOOLBAR + titleBand, // `titleBand`: the plot title's line, under the toolbar
+   padBottom = t.tick + 12 + t.title + 12;
   const w = W - room; // `room`: the width an auto legend beside the circle takes (`polarLegendRoom`)
   return { cx: w / 2, cy: padTop + (H - padTop - padBottom) / 2, radius: Math.max(10, Math.min(w / 2 - padX, (H - padTop - padBottom) / 2)) };
 }
@@ -135,6 +140,7 @@ function draw(
   seriesStyles: Record<number, PolarCurveStyle>,
   showGrid: boolean,
   options: unknown,
+  text?: PolarText,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return; // jsdom / headless
@@ -152,7 +158,8 @@ function draw(
   const t = textSizes(W);
   // Room round the circle for the angle labels (a label's own width at the sides, its height above and below) and, under
   // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
-  const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W));
+  const band = titleLine(text, t.title);
+  const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), band);
   publishFrame(host, cx, cy, radius); // the circle's square is the legend's frame
   const angle = data.time;
   const plotted = polarChannels(yKeys, data.labels.length);
@@ -232,11 +239,19 @@ function draw(
   });
 
   // Axis caption (angle = x column, radius = shared value scale).
-  ctx.fillStyle = ink;
-  ctx.font = figureFont(t.title);
+  const cap = textPlan(text?.captionStyle, t.title, ink);
+  ctx.fillStyle = cap.color;
+  ctx.font = cap.font;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillText(polarCaption(g.radians), cx, cy + radius + t.tick + 22);
+  if (band > 0 && text) { // the plot title, in its own look, under the toolbar and above the circle
+    const spot = titleSpot(text.titleFont, W), plan = textPlan(text.titleFont, t.title, ink);
+    ctx.fillStyle = plan.color;
+    ctx.font = plan.font;
+    ctx.textAlign = spot.align;
+    ctx.fillText(text.title, spot.x + spot.dx, POLAR_TOOLBAR + 6 + spot.dy);
+  }
 }
 
 /** One ring's value at the radius labels' ray (the top by default: the value of the outermost ring goes under its line, where

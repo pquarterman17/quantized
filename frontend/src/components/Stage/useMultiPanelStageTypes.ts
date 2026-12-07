@@ -9,6 +9,7 @@ import type { Composition } from "../../lib/composition";
 import type { PanelFit, PixelRect } from "../../lib/panelLayout";
 import type { PageSetup } from "../../lib/pagesetup";
 import type { PlotBg } from "../../lib/plotview";
+import type { BuildOptsArgs } from "../../lib/uplotOpts";
 import type { AxisFormat, AxisLabelStyle, AxisScale, Dataset, DefaultTrace, RefLine, SeriesStyle } from "../../lib/types";
 import type { Readout } from "../../lib/uplotTools";
 import type { Accent, ExcludedDisplay, PlotTool, Theme } from "../../store/useApp";
@@ -77,6 +78,8 @@ export interface MultiPanelStageParams {
   /** The plot title's font (`PlotView.titleFont`), applied to the facet panels' titles (the facet level labels, the one title
    *  this grid draws on screen); the export applies the same field to those titles and to the figure title. */
   titleFont?: AxisLabelStyle;
+  /** The look of the axis titles (`PlotView.axisLabelStyles`) on the stack's and the grid's panels; null = none has one (`lib/staticTitleEdit.ts`). */
+  titleEdit?: BuildOptsArgs["axisLabelEdit"];
   /** Same presentation inputs PlotViewport receives. Multi-panel modes must
    * not silently fall back to uPlot's 12px/1.5px/Line defaults. */
   fontSize?: number;

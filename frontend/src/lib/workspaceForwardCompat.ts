@@ -166,6 +166,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws the
   // same curves without the fill (the curves in front no longer hide those behind): only a look is lost, never data or a neighbour.
   waterfallFill: S,
+  // `plotFrame` (a frame of its own round a single plot's plot area: colour, width; lib/panelFrame.ts): SAFE-DROP, like `panelViews.frame` it rides
+  // beside: v0.46.0's sanitizePlotView picks known keys, so it drops the key on open + save and draws the plot without the frame (the axes and the
+  // data are as they were); only a look is lost. Not gated.
+  plotFrame: S,
   // NEW KEY `legendLook` (the legend box look, left-out rows and row order): SAFE-DROP against `git show v0.46.0:frontend/src/lib/plotview.ts`:
   // its sanitizePlotView picks known keys, so v0.46.0 draws the legend with the preset's look, every row, in drawing order. Not gated.
   legendLook: S,

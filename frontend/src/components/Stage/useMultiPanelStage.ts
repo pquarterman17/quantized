@@ -101,7 +101,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     yFmt,
     showGrid,
     showAxisBox, xReversed = false,
-    titleFont,
+    titleFont, titleEdit,
     fontSize,
     baseLineWidth,
     defaultTrace,
@@ -404,7 +404,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         box, onBox: onPanelBox,
         cell: {
           yScale, xScale, xLim: facetXLim, xReversed, xFmt: withoutLines(xFmt), yFmt: withoutLines(yFmt), showGrid,
-          axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, titleFont,
+          axisBox: showAxisBox, fontSize, baseLineWidth, defaultTrace, titleFont, axisLabelEdit: titleEdit,
           tool, onReadout: setReadout, bg,
         },
       });
@@ -439,7 +439,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       box: { w, h: host.clientHeight || 400 },
       cell: {
         yScale, xScale, xLim: resolveCanvasLims(payload.payload, { xLim, xScale, yScale }).x.range, xFmt, yFmt, showGrid, axisBox: showAxisBox,
-        fontSize, baseLineWidth, defaultTrace, refLines, tool, xReversed,
+        fontSize, baseLineWidth, defaultTrace, refLines, tool, xReversed, axisLabelEdit: titleEdit,
         onReadout: setReadout, bg,
       },
     });
@@ -473,7 +473,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     yFmt,
     showGrid,
     showAxisBox, xReversed,
-    titleFont, // the facet panels' titles
+    titleFont, titleEdit, // the facet panels' titles; the stack's and the grid's axis titles' look
     fontSize,
     baseLineWidth,
     defaultTrace,

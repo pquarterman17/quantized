@@ -27,7 +27,7 @@ import { ASCENT_EM, DESCENT_EM, drawRich, measureRich } from "./richtextCanvas";
 import { textFontCss } from "./textFontCss";
 import { runCss } from "./richSpans";
 import { lookOf } from "./titleLook";
-import { drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf, withSpans } from "./uplotTitleLook";
+import { drawTopTitle, drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf, withSpans } from "./uplotTitleLook";
 import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";
 
 /** Drag-to-reposition the axis titles (Origin-parity, persisted in the view).
@@ -180,6 +180,7 @@ export function richLabelsPlugin(
   const rects: Partial<Record<AxisKey, LabelRect>> = {};
   // Live drag preview: overrides the committed offset for the dragged axis.
   let drag: { axis: AxisKey; live: [number, number] } | null = null;
+  let topText: string | null = null; // the top X title when it has a colour or an angle of its own: drawn here, not by uPlot
   const offsetFor = (axis: AxisKey): [number, number] =>
     drag && drag.axis === axis ? drag.live : (edit?.offsets[axis] ?? [0, 0]);
 
@@ -187,7 +188,7 @@ export function richLabelsPlugin(
     // Before uPlot lays out: a hidden title gives its band back, a turned one widens it (lib/uplotTitleLook.ts).
     opts: (_u: uPlot, o: uPlot.Options): uPlot.Options => {
       fitTitleBands(o, byAxis, edit?.styles ?? {}, drawn ?? {}, { family: style.family, weight: style.weight ?? "400" }, style.px);
-      styleTopTitle(o, edit?.styles.top, style.family, style.px);
+      topText = styleTopTitle(o, edit?.styles.top, style.family, style.px);
       return o;
     },
     hooks: {
@@ -277,6 +278,7 @@ export function richLabelsPlugin(
           const cy = vertical ? cssCenterY + dy : lposCss + labelCssPx * 0.5 + dy;
           rects[key] = axisLabelRect(cx, cy, cssW, labelCssPx, vertical);
         });
+        if (topText && edit?.styles.top) drawTopTitle(u, topText, edit.styles.top, style.family, style.px, pxr);
       },
       ready: edit?.interactive
         ? (u: uPlot): void => {

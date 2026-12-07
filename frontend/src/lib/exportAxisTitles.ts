@@ -61,7 +61,7 @@ export function textFontsWire(st: Pick<PlotView, "legendFont" | "titleFont" | "l
 /** The request fields for `st`'s axis-title Format and offsets; `{}` when no
  *  title is formatted or moved. */
 export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelOffsets" | "legendFont" | "titleFont" | "legendLook"> & Partial<Pick<PlotView, "moreLegends" | "xAxisLabel" | "yAxisLabel" | "y2AxisLabel" | "plotTitle">>, plotted?: readonly number[], withMore = false): AxisTitleWire {
-  const styles: Partial<Record<AxisKey, TitleWire>> = {};
+  const styles: Partial<Record<AxisKey | "top", TitleWire>> = {};
   const offsets: Partial<Record<AxisKey, [number, number]>> = {};
   for (const axis of AXES) {
     const s = st.axisLabelStyles[axis];
@@ -75,9 +75,18 @@ export function axisTitleWire(st: Pick<PlotView, "axisLabelStyles" | "axisLabelO
     const o = st.axisLabelOffsets[axis];
     if (o && o.every(Number.isFinite) && (o[0] !== 0 || o[1] !== 0)) offsets[axis] = [o[0], o[1]];
   }
+  const top = st.axisLabelStyles.top; // the top X axis' title: family, colour, angle, bold, italic (no size or drag of its own)
+  const topEntry: TitleWire = { ...lookWire(top, "x", "top"), ...(top?.bold ? { bold: true } : {}), ...(top?.italic ? { italic: true } : {}) };
+  if (Object.keys(topEntry).length > 0) styles.top = topEntry;
   return {
     ...textFontsWire(st, plotted, st.plotTitle, withMore), // the flat plot only: the title's span source rides when it is this title's text
     ...(Object.keys(styles).length > 0 ? { axis_label_styles: styles } : {}),
     ...(Object.keys(offsets).length > 0 ? { axis_label_offsets: offsets } : {}),
   };
+}
+
+/** Only the titles' look (no drag, no fonts): what a small-multiples grid and a polar plot take, their titles being drawn once. */
+export function axisTitleLookWire(st: Pick<PlotView, "axisLabelStyles"> & Partial<Pick<PlotView, "xAxisLabel" | "yAxisLabel" | "y2AxisLabel">>): Pick<FigureSpec, "axis_label_styles"> {
+  const { axis_label_styles } = axisTitleWire({ axisLabelStyles: st.axisLabelStyles ?? {}, axisLabelOffsets: {}, legendFont: undefined, titleFont: undefined, legendLook: undefined, xAxisLabel: st.xAxisLabel, yAxisLabel: st.yAxisLabel, y2AxisLabel: st.y2AxisLabel });
+  return axis_label_styles ? { axis_label_styles } : {};
 }

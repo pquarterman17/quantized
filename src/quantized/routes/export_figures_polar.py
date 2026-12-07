@@ -184,6 +184,15 @@ def _xy_only_fields(req: FigureRequest) -> list[str]:
     return [name for name, value in set_fields.items() if value]
 
 
+def _polar_title_looks(req: FigureRequest) -> dict[str, Any] | None:
+    """The caption's (X) and the radial title's (Y) look (``calc.figure_axis_titles``)."""
+    styles = req.axis_label_styles or {}
+    looks: dict[str, Any] = {
+        k: v.model_dump(exclude_none=True) for k, v in styles.items() if k in ("x", "y")
+    }
+    return looks or None
+
+
 def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
     """``render_figure_request``'s polar body. Angle = ``x_key`` (``time`` when
     absent, as on the canvas), radius = each ``y_keys`` channel. ``x_label``
@@ -231,6 +240,7 @@ def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
         series_styles=styles,
         legend=p.legend.model_dump() if p.legend is not None else None,
         text_fonts=text_fonts_of(req),
+        axis_titles=_polar_title_looks(req),
         width_in=req.width_in,
         height_in=req.height_in,
         dpi=dpi,

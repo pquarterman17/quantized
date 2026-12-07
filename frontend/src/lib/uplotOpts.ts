@@ -61,6 +61,8 @@ import { isTurned, orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
 import { withUnit } from "./unitDisplay";
 import { fitTickPx, PLOT_TEMPLATES } from "./plotTemplates";
 import { measuredYAxisSize } from "./uplotAxisSize";
+import type { PanelFrame } from "./panelFrame";
+import { frameReadyHook } from "./plotFrameDraw";
 import type { ResolvedExtraY } from "./multiY";
 export { withUnit }; // eager callers import it here: ~260 B less first-paint JS than direct
 import { readoutStacks, viewHistoryPlugin, wheelZoomPlugin, type PlotViewBounds, type Readout } from "./uplotTools";
@@ -590,6 +592,8 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   pointsPaths?: uPlot.Series.Points.PathBuilder;
   /** Draw a full rectangular frame around the plot area (publication "box"). */
   axisBox?: boolean;
+  /** A frame of its own round the plot area (`PlotView.plotFrame`, a cell's own frame); absent = none. */
+  plotFrame?: PanelFrame;
   /** Chart title rendered above the plot (blank/undefined = none). */
   title?: string;
   /** The title's font (`PlotView.titleFont`); absent = the template's. Styled by the rich-label plugin. */
@@ -1094,6 +1098,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // painted sliver box) is extracted to `regionSelectPick` — see its doc.
     hooks: {
       setCursor: [regionLiveBoxHook(tool)],
+      ...(args.plotFrame ? { ready: [frameReadyHook(args.plotFrame)] } : {}),
       draw: [drawAutoFactors, (u: uPlot) => richLabels()?.drawExtraTitleLines(u)], // the lines of a wrapped axis title beyond the first; // UX audit 8 #8: the auto ×10ⁿ at the axis end
       setSelect: [
         (u: uPlot): void => {

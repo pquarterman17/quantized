@@ -1,5 +1,5 @@
-// The popup side of a panel's own frame (lib/panelFrame.ts): the draft the Axis popup of a panel holds, how it reads back, and its
-// write into `PanelView.frame`. Lazy: only the scoped popups import it.
+// The popup side of a frame of its own (lib/panelFrame.ts): the draft the Axis popup holds, how it reads back, and its write into
+// `PanelView.frame` (a panel of an imported page, a cell of a panel window) or `PlotView.plotFrame` (a single plot). Lazy: only the popups import it.
 
 import { setPanelView } from "../store/panelViewSet";
 import { useApp } from "../store/useApp";
@@ -31,4 +31,18 @@ export function commitPanelFrame(key: string, d: FrameDraft): boolean {
   void _old;
   const view = next ? { ...rest, frame: next } : rest;
   return setPanelView(key, Object.keys(view).length ? view : undefined, "edit panel frame").ok;
+}
+
+/** The single plot's frame as it is now in the store. */
+export const currentPlotFrame = (): PanelFrame | undefined => useApp.getState().plotFrame;
+
+/** Write the draft as the single plot's frame (one history entry, folded into the popup session's step). False when nothing changed. */
+export function commitPlotFrame(d: FrameDraft): boolean {
+  const s = useApp.getState();
+  if (frameErrors(d).length) return false;
+  const next = frameOfDraft(d);
+  if (sameFrame(s.plotFrame, next)) return false;
+  s.recordHistory("edit plot frame");
+  useApp.setState({ plotFrame: next });
+  return true;
 }
