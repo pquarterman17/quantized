@@ -45,7 +45,7 @@ from __future__ import annotations
 import struct
 from collections.abc import Sequence
 
-__all__ = ["BAR_PLOT_BYTES", "bar_fields", "pattern_name"]
+__all__ = ["BAR_PLOT_BYTES", "bar_fields", "colour_of", "pattern_name"]
 
 BAR_PLOT_BYTES = frozenset({0xCB, 0xD5, 0xD7})  # plots 203 column, 213 stacked column, 215 bar
 _FILL_OFF = 194
@@ -81,7 +81,7 @@ def pattern_name(number: int) -> str | None:
     return _PATTERNS.get(number)
 
 
-def _colour(field: int, palette: Sequence[str]) -> str | None:
+def colour_of(field: int, palette: Sequence[str]) -> str | None:
     """``#RRGGBB`` of an explicit colour dword (direct RGB, or a 0-based index into ``palette``)."""
     kind = field >> 24
     if kind == 1:
@@ -122,11 +122,11 @@ def bar_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float |
         out["barFill"] = "none"
     elif fill == _BY_POINTS:
         out["barByPoint"] = True
-    elif rgb := _colour(fill, palette):
+    elif rgb := colour_of(fill, palette):
         out["color"] = rgb
     if border == _NONE:
         out["barEdge"] = "none"
-    elif rgb := _colour(border, palette):
+    elif rgb := colour_of(border, palette):
         out["barEdge"] = rgb
     if (width := _pt(record, _BORDER_WIDTH_OFF)) is not None and out.get("barEdge") not in (
         None,
@@ -142,7 +142,7 @@ def bar_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float |
         out["barCluster"] = cluster / 50.0
     if record[_PATTERN_OFF] and pattern_name(record[_PATTERN_OFF]):
         out["barPattern"] = record[_PATTERN_OFF]
-        if rgb := _colour(struct.unpack_from("<I", record, _PATTERN_COLOR_OFF)[0], palette):
+        if rgb := colour_of(struct.unpack_from("<I", record, _PATTERN_COLOR_OFF)[0], palette):
             out["barPatternColor"] = rgb
         if (pw := _pt(record, _PATTERN_WIDTH_OFF)) is not None:
             out["barPatternWidth"] = pw

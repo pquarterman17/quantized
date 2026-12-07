@@ -61,7 +61,7 @@ from quantized.io.origin_project.opju_figure_text import _object_headers
 from quantized.io.origin_project.opju_text_records import text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
-__all__ = ["axis_title_fields", "framed_axis_titles", "hidden_axis_titles"]
+__all__ = ["axis_title_fields", "framed_axis_titles", "hidden_axis_titles", "top_axis_title"]
 
 _BUCKET = {"XB": "x_title", "YL": "y_title", "YR": "y2_title"}
 _WINDOW = 128  # bytes after a header searched for its frame (measured 44-79)
@@ -182,3 +182,15 @@ def axis_title_fields(
             "" if ax in hidden else (routed[i] if routed else "") or framed.get(f"{ax}_title", "")
         )
     return {**out, **{f"{ax}_title_hidden": True for ax in sorted(hidden)}}
+
+
+def top_axis_title(b: bytes, start: int, end: int) -> str:
+    """The text of the layer window's top axis title object ``XT`` (Origin draws it above the plot,
+    where a graph's title stands), or ``""``: the object must occur once, not be hidden (its own
+    record's flag, F-415: the COM ``show`` agreed on every box layer, F-864), and its text must
+    pass the title rules (a placeholder reads none)."""
+    found = [r for r in text_records(b, start, end) if r.name == "XT"]
+    if len(found) != 1 or found[0].hidden or not found[0].text:
+        return ""
+    raw = found[0].text
+    return "" if "%(" in raw or "$(" in raw else _display(raw)

@@ -98,6 +98,7 @@ from __future__ import annotations
 import struct
 
 from quantized.io.origin_project.curve_style_bar import BAR_PLOT_BYTES, bar_fields
+from quantized.io.origin_project.curve_style_box import box_fields
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
 from quantized.io.origin_project.curve_style_unset import draws_no_line
@@ -109,6 +110,7 @@ __all__ = [
     "ocolor_to_rgb",
     "raw_color",
     "style_fields",
+    "symbol_shape",
 ]
 
 _RECORD_LEN = 519  # the .opj curve-anchor record length (515 variant differs past 492)
@@ -179,6 +181,14 @@ _SYMBOL_SHAPES = {
     44: "square",  # a filled square like 1; no corpus plot holds it (specimens_w52 section 1)
     100: "square",
 }
+
+
+def symbol_shape(kind: int) -> str | None:
+    """The app's marker name of an Origin symbol kind (the number a record or a box's mean symbol
+    stores), or ``None`` for a kind no picture names."""
+    return _SYMBOL_SHAPES.get(kind)
+
+
 # Kinds Origin draws NO symbol for (21 to 110 but 44 and 100; 23, 30, 67, 101 and 524543 are in the
 # corpus, whose low byte is read here): the plot is a plain line, as for size 0 (F-714).
 _NO_SYMBOL_KINDS_FROM = 21
@@ -396,6 +406,7 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     if record[_STYLE_BYTE_OFF] in BAR_PLOT_BYTES:
         out.pop("color", None)  # a bar's body is its FILL, not the line colour read above (F-650)
         out.update(bar_fields(record, ORIGIN_PALETTE))
+    out.update(box_fields(record, ORIGIN_PALETTE))  # a box's fill, border and transparency (F-861)
     return out
 
 

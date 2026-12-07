@@ -135,6 +135,8 @@ export interface OriginFigure {
    *  IQR coefficient, `outliers` whether Origin draws them, `box_type` 0 box / 1 dots / 2 box over dots / 3 and 4 dots beside it / 5 bar,
    *  `box_style` 0 none / 1 box / 2 I-shaped / 3 diamond / 4 notched, `mean` its mean marker (effective), `symbols` the other enabled percentile
    *  symbols, `symbol_size` their size in points, `quantile` "default" = Origin's own rule on every plot of the page. */
+  /** One look for every box of the layer, set only where the file proves all of it (`io/origin_project/opju_box_look.py`): every colour `#RRGGBB`. */
+  box_look?: { fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string; mean?: { shape: string; edge: string; fill: string } };
   stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default" };
   /** The page's visible significance brackets (F-427): two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them, data units. */
   stat_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[];

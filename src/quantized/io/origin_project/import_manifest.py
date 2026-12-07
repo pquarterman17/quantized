@@ -34,6 +34,7 @@ from quantized.io.origin_project.integrity import apply_container_integrity
 from quantized.io.origin_project.opj_graph_windows import unrecovered_graph_windows
 from quantized.io.origin_project.opju_auto_titles import apply_auto_titles
 from quantized.io.origin_project.opju_bar_kinds import apply_bar_kinds
+from quantized.io.origin_project.opju_box_look import apply_box_look
 from quantized.io.origin_project.opju_category_bars import refuse_rich_errors
 from quantized.io.origin_project.opju_cdf_titles import apply_cdf_titles
 from quantized.io.origin_project.opju_curve_row_filter import apply_row_filters
@@ -65,6 +66,7 @@ from quantized.io.origin_project.opju_stat_label_apply import apply_stat_labels
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
 from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
 from quantized.io.origin_project.opju_text_bars import refuse_rows_on_panels
+from quantized.io.origin_project.opju_top_title import apply_top_title
 from quantized.io.origin_project.opju_x_free_boxes import settle_x_free_boxes
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
 
@@ -125,6 +127,8 @@ def origin_figures_and_fidelity(
             raw_figs = apply_stat_labels(raw_figs, raw, books)
             # ... and the box's own whisker rule, outliers, mean marker (opju_stat_box_settings)
             raw_figs = apply_stat_box_settings(raw_figs, raw)
+            raw_figs = apply_box_look(raw_figs, raw)  # ... and its own colours (opju_box_look)
+            raw_figs = apply_top_title(raw_figs, raw)  # ... and its title: the top X title (F-864)
             raw_figs = settle_x_free_boxes(raw_figs)  # a box freed from sheet_x_not_found (F-801)
             # a CDF page's axis titles and plot title (F-141)
             raw_figs = apply_cdf_titles(raw_figs, raw, books)
