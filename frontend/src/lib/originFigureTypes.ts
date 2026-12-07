@@ -234,7 +234,7 @@ export interface OriginFigure {
   page?: { width: number; height: number; resx?: number; resy?: number } | null;
   /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471).
    *  A key is there only when its object states a size. Origin's unit: `text_pt` over the page's `resx` is the text's true size. */
-  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number };
+  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number; tick_y?: number; tick_y2?: number };
   /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */

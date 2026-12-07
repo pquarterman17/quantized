@@ -362,7 +362,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     titled = apply_offset_disclosure_to_renames(series_names(y_series, legends), legends, offsets)
     # UX8-C: a shared-unit graph's LEGEND omits the unit, as on screen; auto axis titles keep it.
     on_axis = legend_unit_on_axis(ds.metadata, plot_series)
-    names = series_names(plot_series, legends, unit_on_axis=on_axis)
+    names = series_names(y_series, legends, unit_on_axis=on_axis)  # no raw "s" on a date axis
     names = apply_offset_disclosure_to_renames(names, legends, offsets)
     overlays = req.analysis_overlays  # never in an auto title (lane K)
     x_over, y_over = hist_axis_titles(

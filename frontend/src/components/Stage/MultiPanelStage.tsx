@@ -64,12 +64,13 @@
 
 import "uplot/dist/uPlot.min.css";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
 import { breakPanelsOf, facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
 import { plainTextStyles } from "../../lib/facetTextRefusal";
+import { usePublishDockClearance } from "./useDockClearance";
 import FacetRefusalNote, { facetGridRefusal, withNoteStrip, withTitleBand } from "./FacetRefusalNote";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
@@ -120,6 +121,8 @@ export interface MultiPanelStageProps {
 }
 
 export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
+  const dockRef = useRef<HTMLDivElement>(null);
+  usePublishDockClearance(dockRef); // the plot title starts below the floating toolbar, not under it
   const setStackMode = useApp((s) => s.setStackMode);
   const active = useActiveDataset();
   const datasets = useApp((s) => s.datasets);
@@ -291,7 +294,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
             ),
           )
         : null}
-      <div className="qzk-glass qzk-float-tools">
+      <div ref={dockRef} className="qzk-glass qzk-float-tools">
         <button
           aria-label="Single plot"
           className="qzk-tool-btn active"

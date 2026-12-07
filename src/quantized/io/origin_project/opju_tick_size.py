@@ -11,9 +11,12 @@ object's (F-471): Origin's own 1200 px exports show a digit of the bottom axis a
 of a line of that many points (measured, F-871).
 
 **What is read.** The bottom (X) labels' size when the layer holds exactly the 2D shape (twelve
-axis records) and the value is a plausible size (4 to 200). The left side is NOT read: a layer
-that hides its Y tick numbers keeps a size there that nothing draws (XRD pages store 36 on the
-left against 28 on the bottom).
+axis records) and the value is a plausible size (4 to 200). The left (Y) and right (Y2) sides'
+sizes are read the same way (F-881: records 8 and 10), each only when it differs from the size
+before it (``tick`` -> ``tick_y`` -> ``tick_y2``), so a page whose Y numbers match its X numbers
+states one size. A layer that hides its Y tick numbers keeps a size there that nothing draws
+(XRD pages store 36 on the left against 28 on the bottom); the export draws no numbers there, so
+the stored size is harmless. 60 of 346 corpus layers state a left size other than the bottom's.
 
 Pure library: bytes in, a number out.
 """
@@ -27,11 +30,14 @@ __all__ = ["layer_tick_pt", "with_tick_pt"]
 
 _RECORDS = 12  # a 2D layer: X (1200, 1200, side, axis, side, axis), then the same for Y
 _BOTTOM_SIDE = 2
+_LEFT_SIDE = 8  # the Y axis's first side record (its labels on the left)
+_RIGHT_SIDE = 10  # ... and its second (the right labels, Y2)
 _MIN_PT, _MAX_PT = 4, 200
 
 
 def layer_tick_pt(b: bytes, start: int, end: int) -> dict[str, dict[str, int]]:
-    """``{"text_pt": {"tick": n}}`` for the layer window ``b[start:end)``, or ``{}``.
+    """``{"text_pt": {"tick": n, "tick_y": n, "tick_y2": n}}`` (the last two only when they differ)
+    for the layer window ``b[start:end)``, or ``{}``.
 
     Nothing is read for a window that does not hold exactly twelve axis records, a bottom side
     record that does not carry the side id (``f7 ff``) or a size outside 4 to 200."""
@@ -42,11 +48,19 @@ def layer_tick_pt(b: bytes, start: int, end: int) -> dict[str, dict[str, int]]:
             recs.append(e)
     if len(recs) != _RECORDS:
         return {}
-    side = recs[_BOTTOM_SIDE]
-    pt = side[21] | side[22] << 8
-    if side[15:17] != _SIDE_ID or not _MIN_PT <= pt <= _MAX_PT:
-        return {}
-    return {"text_pt": {"tick": pt}}
+    sizes: dict[str, int] = {}
+    prev = 0
+    for key, idx in (("tick", _BOTTOM_SIDE), ("tick_y", _LEFT_SIDE), ("tick_y2", _RIGHT_SIDE)):
+        side = recs[idx]
+        pt = side[21] | side[22] << 8
+        if side[15:17] != _SIDE_ID or not _MIN_PT <= pt <= _MAX_PT:
+            if key == "tick":
+                return {}
+            continue
+        if key == "tick" or pt != prev:
+            sizes[key] = pt
+        prev = pt
+    return {"text_pt": sizes}
 
 
 def with_tick_pt(

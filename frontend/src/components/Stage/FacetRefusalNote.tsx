@@ -28,8 +28,10 @@ export function withNoteStrip(style: CSSProperties, note: string | null): CSSPro
   return note ? { ...style, bottom: 8 + NOTE_STRIP } : style;
 }
 
+/** The title's top edge: 8 px, or below the floating toolbar (`--qz-dock-clear`, published by the stage) so the dock never covers the title. */
+export const TITLE_TOP = "max(8px, var(--qz-dock-clear, 0px))";
 /** The host's style with `band` px reserved at the top for a plot title. */
-export const withTitleBand = (style: CSSProperties, band: number): CSSProperties => (band ? { ...style, top: 8 + band } : style);
+export const withTitleBand = (style: CSSProperties, band: number): CSSProperties => (band ? { ...style, top: `calc(${TITLE_TOP} + ${band}px)` } : style);
 
 export default function FacetRefusalNote({ note }: { note: string | null }) {
   if (!note) return null;

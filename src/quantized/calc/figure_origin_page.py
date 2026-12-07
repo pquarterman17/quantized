@@ -108,7 +108,7 @@ def prepare(
         if key in ov:
             rc_ov[key] = ov[key]
     # `page_rc` keeps the frame, tick and symbol-edge widths in the preset's proportion to the text
-    rc = fps.page_rc(st, scaled, f)
+    rc = fps.page_rc(st, scaled, f, origin=fps.tick_pt(text) is not None)
     return Prepared(f, scaled, rc_ov, fps.scale_styles(styles, f), rc, not typed)
 
 

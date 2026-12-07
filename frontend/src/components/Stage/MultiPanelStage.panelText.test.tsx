@@ -112,7 +112,9 @@ describe("a facet grid", () => {
     render(<Arranged />);
     await waitFor(() => expect(titles()).toEqual([{ text: "Two series", size: "20px" }]));
     const host = document.querySelector(".qzk-stage > div:first-child") as HTMLElement;
-    expect(parseFloat(host.style.top)).toBeGreaterThan(8 + 20); // below the title band (`titleBandPx`), as the break row's
+    const band = Number(/\+ ([\d.]+)px\)$/.exec(host.style.top)?.[1]); // top is `calc(<title top, clear of the dock> + band)`
+    expect(band).toBeGreaterThan(20); // below the title band (`titleBandPx`), as the break row's
+    expect(host.style.top).toContain("--qz-dock-clear"); // and below the floating toolbar, never under it
   });
 
   it("draws no title when there is none", async () => {

@@ -328,7 +328,7 @@ def render_figure_page(
     )
     rc = {
         **style_rc(st_page, page_ov),
-        **fps.page_rc(st, st_page, f or 1.0),
+        **fps.page_rc(st, st_page, f or 1.0, origin=f is not None),
         **page_ink_rc(background),
     }
     with render_scope(rc):

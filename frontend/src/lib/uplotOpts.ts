@@ -700,9 +700,12 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       : args.xAxisLabel?.trim() ||
         withUnit(payload.xLabel, payload.xIsDate && payload.xUnit === "s" ? "" : payload.xUnit); // a date or clock X: "s" is no unit of its ticks
   // Resolved display label per series: an explicit rename wins, else "label (unit)".
-  const labels = payload.series.map((s, i) =>
-    args.seriesLabels?.[i] ?? withUnit(s.label, s.unit),
-  );
+  // a curve on a date or clock axis (Y1, Y2 or Y3+) lists no raw "s" either: the legend reads as its axis title does
+  const labels = payload.series.map((s, i) => {
+    const w = s.axis ?? 0;
+    const bare = bareSecondsUnit(w ? payload.yTimes?.[w + 1]?.is : payload.yIsDate, s);
+    return args.seriesLabels?.[i] ?? withUnit(bare.label, bare.unit);
+  });
   // Y title: the override, else a solo series' legend name, else what several share.
   const soloLabel = (which: number): string | undefined => {
     if ((which === 0 && isBlankTitle(args.yAxisLabel)) || (which === 1 && isBlankTitle(args.y2AxisLabel))) return undefined;
