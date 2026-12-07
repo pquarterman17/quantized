@@ -8,7 +8,7 @@ import { HttpError, postJSON } from "./http";
  *  CDF (`calc.statplots_cdf.cdf_series`). When the server cannot be reached (a
  *  network failure, not a refusal) the same numbers are computed here
  *  (`lib/statCdfLocal`) and the answer says so (`local`); a fitted CDF needs the
- *  server's maximum-likelihood fit and is refused with that reason. */
+ *  server's maximum-likelihood fit and is refused with that reason. A log axis is computed locally too (values at or below zero left out). */
 export async function statsCdf(
   columns: number[][],
   y: CdfY = "proportion",
@@ -20,8 +20,7 @@ export async function statsCdf(
     return await postJSON("/api/statplots/cdf", { columns, y, band, ...(fit ? { fit } : {}), ...(log ? { log } : {}) });
   } catch (err) {
     if (err instanceof HttpError) throw err; // the server answered: its reason stands
-    if (log) throw new Error(`a CDF on a log axis needs the server (${err instanceof Error ? err.message : "not reachable"})`);
     if (fit) throw new Error(`a fitted CDF needs the server (${err instanceof Error ? err.message : "not reachable"})`);
-    return { ...(await import("../statCdfLocal")).cdfWireLocal(columns, y, band), local: true };
+    return { ...(await import("../statCdfLocal")).cdfWireLocal(columns, y, band, undefined, log), local: true };
   }
 }

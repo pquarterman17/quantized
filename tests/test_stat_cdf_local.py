@@ -41,6 +41,10 @@ CASES: list[dict[str, Any]] = [
         "name": "a constant column pads the domain by half a unit",
         "columns": [[4.0, 4.0, 4.0]], "y": "proportion", "band": True,
     },
+    {
+        "name": "a log axis leaves out values at or below zero and pads on ln",
+        "columns": [[0.5, -2.0, 0.0, 4.0, 4.0, 32.0], [1.0, 10.0, 100.0]], "y": "count", "band": True, "log": True,
+    },
 ]
 
 
@@ -58,7 +62,7 @@ def _fresh() -> dict[str, Any]:
     return {
         "cases": [
             {**c, "columns": _json_safe(c["columns"]),
-             "expected": cdf_series(c["columns"], y=c["y"], band=c["band"])}
+             "expected": cdf_series(c["columns"], y=c["y"], band=c["band"], log=c.get("log", False))}
             for c in CASES
         ]
     }
