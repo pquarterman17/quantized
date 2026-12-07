@@ -27,6 +27,8 @@ import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
 import { FIGURE_FAMILY } from "../../lib/figureFont";
 import { editStatText } from "../../store/inPlaceStat";
+import { editFacetTitle, type FacetSource } from "../../store/inPlaceFacet";
+import type { StatLegendRow } from "../../store/inPlaceStatLegend";
 import { editPlotTitle } from "../../store/inPlaceTitles";
 import type { DrawnText } from "./statTitleHit";
 
@@ -58,6 +60,9 @@ interface Props {
   /** The focused stage only: a double-click on an axis opens its Axis popup, and one on the title edits it in place. */
   onAxis?: (axis: "x" | "y", numberTick: boolean) => void;
   onTitleEdit?: (title: string) => void;
+  /** The focused stage only: what a facet panel's title is renamed through (the facet column's level), and the bar series a legend row names. */
+  facetSource?: FacetSource | null;
+  legendRows?: readonly StatLegendRow[];
   /** A page panel's own text and lines, drawn over its plot as the page has them (not editable). */
   notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[] };
 }
@@ -107,7 +112,7 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, notes }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, facetSource, legendRows, notes }: Props) {
   const titleH = title ? TITLE_H : 0;
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
@@ -120,7 +125,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
 
   const clickFor = (d: StatDrawData | null, panel?: string) => {
     const slots = drawnSlots(d);
-    const text = onAxis ? { onText: (t: DrawnText) => editStatText(t, sel?.summary, slots) } : {}; // the focused stage only: its titles and tick labels type in place
+    const text = onAxis ? { onText: (t: DrawnText) => editStatText(t, sel?.summary, slots, legendRows) } : {}; // the focused stage only: its titles and tick labels type in place
     // Wave 50: a double-click on a bar opens that series' look (fill, pattern, border), a selection or not.
     const looks = d?.mode === "bar" ? { onBarDoubleClick: (series: string) => openFigureDialog({ kind: "statBar", series }) }
       : d?.mode === "box" && panel === undefined ? { onBoxDoubleClick: (label: string) => { sel?.clear(); openFigureDialog({ kind: "statBox", label }); } } // plan item 53: a flat box plot's boxes
@@ -158,6 +163,9 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
       {shownFacets.map((f) => (
         <div key={f.label} style={{ position: "relative", display: "flex", flexDirection: "column" }}>
           <div
+            data-testid="stat-facet-title"
+            title={onAxis ? "Double-click to rename this level" : undefined}
+            onDoubleClick={onAxis ? (e) => (e.altKey ? undefined : editFacetTitle(e.currentTarget, f.label, facetSource)) : undefined}
             style={{
               fontFamily: FIGURE_FAMILY,
               color: "var(--text-dim)",

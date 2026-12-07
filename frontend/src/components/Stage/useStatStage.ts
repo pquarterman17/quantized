@@ -494,5 +494,6 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     drawFacets: shown.drawFacets,
     exportFigure,
     axes,
+    barValueChannels,
   };
 }

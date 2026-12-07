@@ -12,17 +12,19 @@ import { toast } from "./toasts";
 import { useApp } from "./useApp";
 import { RUNS_NOTICE } from "./inPlaceTitles";
 import type { InPlaceBox } from "./inPlaceText";
+import { editStatLegendRow, type StatLegendRow } from "./inPlaceStatLegend";
 
 /** A text a statistics canvas drew, with the box it occupies (canvas CSS px as the painters note it, client px once resolved). */
-export type DrawnText = { kind: "x" | "y"; text: string; box: InPlaceBox } | { kind: "tick"; index: number; text: string; box: InPlaceBox };
+export type DrawnText = { kind: "x" | "y"; text: string; box: InPlaceBox } | { kind: "tick"; index: number; text: string; box: InPlaceBox } | { kind: "legend"; index: number; text: string; box: InPlaceBox };
 /** What a tick label's level is looked up from: the summary table's dataset and group column, and the drawn slots' keys. */
 export type TickSource = { datasetId: string; groupCol?: number | null };
 
 const NAME = { x: "Horizontal axis title", y: "Vertical axis title" } as const;
 
 /** Open the box over the drawn text `t` (its box in client px). `summary` and `slots` identify a tick label's level. */
-export function editStatText(t: DrawnText, summary: TickSource | null | undefined, slots: readonly { key?: string }[]): void {
+export function editStatText(t: DrawnText, summary: TickSource | null | undefined, slots: readonly { key?: string }[], legendRows?: readonly StatLegendRow[]): void {
   if (t.kind === "tick") return editTick(t, summary, slots);
+  if (t.kind === "legend") return editStatLegendRow(t, legendRows);
   const role = t.kind;
   if (richFor(lookOf(useApp.getState().axisLabelStyles[role]).rich, t.text)) {
     toast(RUNS_NOTICE, "info");

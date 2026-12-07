@@ -142,6 +142,8 @@ export interface StatStageState {
    *  (`PlotView.statPicks`); background windows drop it (see the module
    *  doc). */
   facetCol: number | null;
+  /** Bar mode: the channel behind each drawn series, in order (a legend row's caption is typed on it). */
+  barValueChannels?: readonly number[];
   setFacetCol: (i: number | null) => void;
   /** P1.4 Color-by: the grouping factor whose level colours each glyph (null:
    *  by position); only the group column or the nest take effect. */
