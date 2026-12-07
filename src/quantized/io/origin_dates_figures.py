@@ -56,6 +56,7 @@ _INERT = frozenset(
         "plot_title",
         "show_legend",
         "legend_labels",
+        "legend_order",
         "legend_unlisted",
         "legend_title",
         "fidelity",

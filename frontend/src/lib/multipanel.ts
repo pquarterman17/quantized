@@ -110,7 +110,7 @@ export interface SpatialPanel {
   regionShades?: RegionShade[];
   /** This layer's text sizes in points of Origin's page (`figure.text_pt`, F-471): the page export draws them times the
    *  page scale. Absent = none decoded (the preset's sizes stay). */
-  originText?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number };
+  originText?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number };
   /** The page's TRUE width in inches (`page.width / page.resx`, F-470); absent when its resolution did not decode, and
    *  then no export scales anything. */
   originWidthIn?: number;

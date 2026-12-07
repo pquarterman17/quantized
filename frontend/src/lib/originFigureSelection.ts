@@ -301,7 +301,7 @@ export function figureChannelSelection(
   const errors = figureCurveErrorBindings(figure, meta); // asymmetric / X bars: whiskers only
   const hidden = new Set([...originHiddenChannels(ds.data), ...Object.values(own), ...errors.map((e) => e.channel)]);
   return {
-    xKey, yKeys, styles, labels, ...(figure.legend_boxes ? { curveChannels } : {}), ...(errors.length ? { errors } : {}),
+    xKey, yKeys, styles, labels, ...(figure.legend_boxes || figure.legend_order ? { curveChannels } : {}), ...(errors.length ? { errors } : {}),
     errKeys: withCurveErrKeys(originErrKeys(ds.data), own),
     hiddenChannels: [...hidden].sort((a, b) => a - b),
   };

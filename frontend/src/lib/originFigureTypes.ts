@@ -190,6 +190,8 @@ export interface OriginFigure {
   legend_labels?: string[];
   /** Indices of `curves` the layer's legend text does not name: each gets an empty caption, which the legend drops as a row (F-501). */
   legend_unlisted?: number[];
+  /** The plots (0-based, as `legend_labels` counts them) in the order the layer's one legend text lists them (F-872); absent: plot order. `originLegendState` turns it into the legend's row order. */
+  legend_order?: number[];
   /** The layer's legend boxes told apart (F-750): each box's plots (0-based, as `legend_labels` counts them) and its top-left in data coordinates, the first box first. Absent: one merged legend. */
   legend_boxes?: { plots: number[]; pos: { x: number; y: number } }[];
   /** The Legend object's own TITLE — its non-swatch header line(s) (decode
@@ -232,7 +234,7 @@ export interface OriginFigure {
   page?: { width: number; height: number; resx?: number; resy?: number } | null;
   /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471).
    *  A key is there only when its object states a size. Origin's unit: `text_pt` over the page's `resx` is the text's true size. */
-  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number };
+  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number };
   /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */

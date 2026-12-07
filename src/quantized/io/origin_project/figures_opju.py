@@ -168,6 +168,7 @@ from quantized.io.origin_project.opju_layer_record import (
     layer_scale_types,
 )
 from quantized.io.origin_project.opju_legend_names import kept_legend_boxes
+from quantized.io.origin_project.opju_legend_order import legend_order_field
 from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt, legend_presence
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
@@ -178,6 +179,7 @@ from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segme
 from quantized.io.origin_project.opju_text_frames import with_framed_text
 from quantized.io.origin_project.opju_text_records import layer_text_pt
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
+from quantized.io.origin_project.opju_tick_size import layer_tick_pt, with_tick_pt
 
 __all__ = ["extract_figures_opju"]
 
@@ -258,11 +260,12 @@ def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]
     return {"tick_label_divide": d} if graph and (d := opju_tick_divide(b, anchor, end)) else {}
 
 
-def _text_pt(b: bytes, p: int, end: int) -> dict[str, dict[str, int]]:
+def _text_pt(b: bytes, p: int, end: int, win_end: int) -> dict[str, dict[str, int]]:
     """``layer_text_pt`` plus the size of a ``Text`` object adopted as the legend (F-640)."""
     pt = layer_text_pt(b, p, end)
     extra = adopted_legend_pt(b, p, end)
-    return {"text_pt": {**extra, **pt.get("text_pt", {})}} if extra else pt
+    out = {"text_pt": {**extra, **pt.get("text_pt", {})}} if extra else pt
+    return with_tick_pt(out, layer_tick_pt(b, p, win_end))  # F-871
 
 
 def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, Any]]:
@@ -453,11 +456,14 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
                     and (kb := kept_legend_boxes(routed.legend_boxes, {i for i, _ in omitted}))
                     else {}
                 ),
+                **legend_order_field(
+                    routed.legend_order if routed else (), {i for i, _ in omitted}
+                ),
                 # Legend TITLE (Legend object's own header line, "" = none).
                 "legend_title": routed.legend_title if routed else "",
                 # Legend box top-left in data coords, or None (never guessed).
                 "legend_pos": routed.legend_pos if routed else None,
-                **_text_pt(b, p, text_end),
+                **_text_pt(b, p, text_end, window_end),
                 # Panel geometry (page units); page size resolves after the
                 # loop once every frame of the page is known.
                 "frame": (

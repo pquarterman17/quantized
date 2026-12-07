@@ -174,13 +174,20 @@ def test_a_title_size_the_user_set_stays_and_ticks_follow_the_titles() -> None:
     assert fps.tick_pt({}) is None and fps.tick_pt(None) is None
 
 
+def test_a_layer_without_a_decoded_tick_size_takes_the_title_times_the_ratio() -> None:
+    st = figure_style("default")
+    _, ov = fps.scaled_style(st, {"x_title": 20, "y_title": 20}, 0.5)
+    assert ov == {"label_size": 10.0, "tick_size": pytest.approx(10.0 * fps.TICK_RATIO)}
+
+
 def test_the_page_style_scales_text_and_keeps_the_preset_proportions() -> None:
     st = figure_style("default")
-    scaled, ov = fps.scaled_style(st, {"x_title": 18, "y_title": 18, "legend": 16}, 0.5)
+    # the layer's own tick size (18) is the text size; the title (20) only sizes the axis labels
+    scaled, ov = fps.scaled_style(st, {"x_title": 20, "y_title": 20, "legend": 16, "tick": 18}, 0.5)
     assert scaled.font_size == pytest.approx(9.0)
     assert scaled.legend_font_size == pytest.approx(8.0)
     assert scaled.title_font_size == pytest.approx(st.title_font_size * 0.9)
-    assert ov == {"label_size": 9.0, "tick_size": 9.0}
+    assert ov == {"label_size": 10.0, "tick_size": 9.0}
     rc = fps.page_rc(st, scaled)
     assert rc["axes.linewidth"] == pytest.approx(0.8 * 0.9)
     assert fps.scaled_style(st, {}, 0.5) == (st, {})

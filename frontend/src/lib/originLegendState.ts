@@ -3,6 +3,7 @@
 import type { LegendLook } from "./legendLookRead";
 import type { MoreLegend } from "./moreLegends";
 import { originLegendBoxes } from "./originLegendBoxes";
+import { originLegendOrder } from "./originLegendOrder";
 import type { OriginFigure } from "./originFigureTypes";
 
 /** Fraction of `v` along [lo, hi], in log10 space on a log axis (the same
@@ -65,7 +66,7 @@ export function originLegendFrameXY(
  *  `set({...})` in place of the bare `legendPos` conditional — one call site
  *  per apply branch, so the coupled legend fields never drift apart. */
 export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend" | "legend_boxes">,
+  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend" | "legend_boxes" | "legend_order">,
   curveChannels?: Record<number, number>,
 ): {
   /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
@@ -80,6 +81,8 @@ export function originLegendState(
   moreLegends: MoreLegend[] | undefined;
 } {
   const pos = originLegendPos(fig);
+  const boxes = originLegendBoxes(fig, curveChannels, originLegendFrameXY);
+  const rows = originLegendOrder(fig, curveChannels); // the text's own row order (F-872)
   return {
     ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
     showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
@@ -87,6 +90,7 @@ export function originLegendState(
     legendTitle: fig.legend_title ? fig.legend_title : null,
     legendFrameXY: originLegendFrameXY(fig),
     legendSize: null,
-    ...originLegendBoxes(fig, curveChannels, originLegendFrameXY),
+    ...boxes,
+    legendLook: rows ? { ...boxes.legendLook, order: rows } : boxes.legendLook,
   };
 }
