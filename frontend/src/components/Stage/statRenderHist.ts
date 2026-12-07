@@ -17,7 +17,7 @@ import { drawRug } from "./statRenderCdf";
 import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
 import { clipToView } from "./statViewClip";
-import { axisDomain } from "./statAxisPaint";
+import { axisDomain, axisFrac } from "./statAxisPaint";
 
 
 /** The histogram's full ranges: X is the bin edges, Y the count (a density, a percent) axis. The
@@ -42,7 +42,7 @@ export function drawHistogram(
   const stack = d.stack && sets.length > 1 ? stackGeometry(d.edges, sets.map((s) => s.counts), !!d.percent) : null;
   const percent = !!stack && !!d.percent;
   const full = histogramDomain(d);
-  const xDomain = d.view?.x ?? axisDomain("x", full.x); // the Stat inset's window, else the whole plot
+  const xDomain = d.view?.x ?? axisDomain("x", full.x, d.edges); // the Stat inset's window, else the whole plot
   const yDomain = d.view?.y ?? axisDomain("y", full.y);
   // The count axis' break (several series only: `lib/statBreaks.breaksApply`), sized from the bars' own final domain.
   const tops = histogramTops(sets, stack ? stack.bars : null);
@@ -54,7 +54,8 @@ export function drawHistogram(
     drawCutNote(ctx, rect, cutNote(tops, d.yBreaks), muted);
   } else drawValueAxis(ctx, rect, yDomain, caption, ink, muted);
 
-  const sx = (v: number) => rect.x + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * rect.w;
+  const fx = axisFrac("x", xDomain); // linear unless the page set a log scale on the value axis
+  const sx = (v: number) => rect.x + fx(v) * rect.w;
   const sy = (v: number) => rowOf(rect, yDomain, axis, v);
   const clipped = clipToView(ctx, rect, d.view);
 

@@ -8,11 +8,14 @@ import { useMemo } from "react";
 import { statAxisView, type StatAxisFields, type StatAxisView } from "../../lib/statAxisView";
 import type { StatMode } from "../../lib/statstage";
 import type { StatDrawData } from "./statRender";
+import type { LogStamp } from "./useLogMask";
 import type { FacetDraw } from "./useStatStageCompute";
 
 /** `draw` with `axes` on it. A typed range on an axis wins over the window an Origin page had decoded (`withValueRange`). */
-export function stampAxes<T extends StatDrawData | null>(draw: T, axes: StatAxisView | null): T {
+export function stampAxes<T extends StatDrawData | null>(draw: T, axes: StatAxisView | null, log?: LogStamp): T {
   if (!draw || !axes) return draw;
+  const logged = log?.refused ? { logRefused: log.refused } : log?.dropped ? { logDropped: log.dropped } : {};
+  if (log?.refused) axes = { ...axes, x: { ...axes.x, scale: "linear" }, y: { ...axes.y, scale: "linear" } }; // drawn linear, and the note says why
   const typed = (r: "x" | "y") => axes[r].lim !== null;
   let view = "view" in draw ? draw.view : undefined;
   if (view && (typed("x") || typed("y"))) {
@@ -21,7 +24,7 @@ export function stampAxes<T extends StatDrawData | null>(draw: T, axes: StatAxis
   }
   // a Pareto chart captions its category axis from the draw's own `groupLabel`
   const pareto = draw.mode === "pareto" && axes.x.title ? { groupLabel: axes.x.title } : {};
-  return { ...draw, ...pareto, ...("view" in draw ? { view } : {}), axes };
+  return { ...draw, ...pareto, ...logged, ...("view" in draw ? { view } : {}), axes };
 }
 
 /** The settled draws of the stage with the page's axis settings on them. */
@@ -30,13 +33,14 @@ export function useAxisStamp(
   drawFacets: FacetDraw[] | null,
   mode: StatMode,
   fields: StatAxisFields | null | undefined,
+  log?: LogStamp,
 ): { draw: StatDrawData | null; drawFacets: FacetDraw[] | null } {
-  const axes = useMemo(() => (fields ? statAxisView(fields, mode) : null), [fields, mode]);
+  const axes = useMemo(() => (fields ? statAxisView(fields, mode, log?.turned) : null), [fields, mode, log?.turned]);
   return useMemo(
     () => ({
-      draw: stampAxes(draw, axes),
-      drawFacets: axes && drawFacets ? drawFacets.map((f) => ({ ...f, draw: stampAxes(f.draw, axes) })) : drawFacets,
+      draw: stampAxes(draw, axes, log),
+      drawFacets: axes && drawFacets ? drawFacets.map((f) => ({ ...f, draw: stampAxes(f.draw, axes, log) })) : drawFacets,
     }),
-    [draw, drawFacets, axes],
+    [draw, drawFacets, axes, log],
   );
 }

@@ -13,6 +13,7 @@ import PageAxisGate from "./PageAxisGate";
 import TickFormat from "./TickFormat";
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
 import { PLOT_TEMPLATES } from "../../lib/plotTemplates";
+import { statGridOn, withStatGrid } from "../../lib/statGridSwitch";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { Select } from "../primitives";
 import Card from "../primitives/Card";
@@ -55,8 +56,15 @@ function AxisLaunchers() {
 
 export default function AxesCard() {
   const popup = objectEditorIsPopup();
-  const showGrid = useApp((s) => s.showGrid);
-  const setShowGrid = useApp((s) => s.setShowGrid);
+  const stat = useApp((s) => s.statMode && !s.polarMode); // a statistics plot: the switch sets the axes' own major grid (lib/statGridSwitch)
+  const showGrid = useApp((s) => (s.statMode && !s.polarMode ? statGridOn(s.xFmt, s.yFmt) : s.showGrid));
+  const setPageGrid = useApp((s) => s.setShowGrid);
+  const [xFmt, yFmt, recordHistory] = [useApp((s) => s.xFmt), useApp((s) => s.yFmt), useApp((s) => s.recordHistory)];
+  const setShowGrid = (on: boolean) => {
+    if (!stat) return setPageGrid(on);
+    recordHistory("toggle grid");
+    useApp.setState({ xFmt: withStatGrid(xFmt, on), yFmt: withStatGrid(yFmt, on) });
+  };
   const plotTemplate = useApp((s) => s.plotTemplate);
   const setPlotTemplate = useApp((s) => s.setPlotTemplate);
   const showAxisBox = useApp((s) => s.showAxisBox);

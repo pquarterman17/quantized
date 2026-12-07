@@ -26,6 +26,8 @@ export interface FacetComputeInputs {
   points: { rowIds: readonly number[] | null } | null;
   /** The box's quartile / whisker rule (`lib/boxRule`), undefined for the default. */
   boxRule?: BoxRule;
+  /** A log value axis: a violin's density is estimated on ln(value) (values at or below zero are already left out). */
+  log?: boolean;
   bar: {
     channels: readonly number[];
     labels: readonly string[];
@@ -80,7 +82,7 @@ export function runFacetCompute(p: FacetComputeInputs, sink: FacetSink): void {
   }
   void computeFacetGroupDraws(
     p.slices, p.marksMode as "box" | "violin" | "strip", p.groupCol, p.valueCol, p.plotted, p.valueLabel, p.groupLabel, p.nestCol, p.nestLabel,
-    p.points, p.boxRule,
+    p.points, p.boxRule, p.log,
   )
     .then((r) => finish(r))
     .catch(sink.fail)

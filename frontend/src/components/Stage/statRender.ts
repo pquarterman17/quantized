@@ -50,7 +50,7 @@ import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelectio
 import { textSizes, type TextSizes } from "../../lib/niceTicks";
 import type { StatAxisView } from "../../lib/statAxisView";
 import { drawNumericXAxis, drawUncaptionedTitles, drawValueAxis } from "./statAxisDraw";
-import { axisDomain, captureAxes, paintWithAxes, type DrawnAxis } from "./statAxisPaint";
+import { axisDomain, captureAxes, paintWithAxes, valueY, type DrawnAxis } from "./statAxisPaint";
 import { legendRoom } from "./statHistCumulative";
 import { noteBand } from "./statHistNote";
 import { leftMargin, numericBottom } from "./statTextLayout";
@@ -123,7 +123,7 @@ export interface CategoryAxisMarks {
 }
 
 /** What a painter is handed; `axes` (stamped by the stage) is the page's axis settings (`lib/statAxisView`), absent = none. */
-export type StatDrawData = StatDrawUnion & { axes?: StatAxisView | null };
+export type StatDrawData = StatDrawUnion & { axes?: StatAxisView | null; logDropped?: number; logRefused?: string };
 type StatDrawUnion =
   | {
       mode: "box";
@@ -160,6 +160,8 @@ type StatDrawUnion =
       band?: { lower: number[]; upper: number[]; axis?: string };
       /** "data": the sample on X and the theoretical quantiles on Y. */
       orientation?: "data";
+      /** A log value axis: the log-normal plot, the line is `ln y = slope * t + intercept` (`lib/statLogMask`). */
+      log?: boolean;
       /** Opt-in (`lib/statQQBox`): the rows of the statistics box. */
       stats?: readonly ("mean" | "sd" | "n" | "ad" | "p")[];
     }
@@ -418,14 +420,14 @@ export function drawViolins(
 ) {
   if (!d.violins.length) return;
   const m = drawMarks(d);
-  const domain = d.view?.y ?? axisDomain("y", violinValueDomain(d, m));
+  const domain = d.view?.y ?? axisDomain("y", violinValueDomain(d, m), d.violins.flatMap((v) => v.x));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = slotPlan(d.slots, d.violins.map((v) => v.label));
   drawCategoryAxis(ctx, rect, plan.slots, axisTextOf(d, plan.labels), d.groupLabel, ink, muted, axisStyleOf(d));
   drawEmptySlotMarkers(ctx, rect, plan.slots, plan.empty, muted);
   if (d.showN !== false) drawSlotCounts(ctx, rect, plan, d.violins.map((v) => v.n), muted);
 
-  const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
+  const vy = valueY(rect, domain);
   const hollow = cssVar("--axes-bg", "#fff");
   const clipped = clipToView(ctx, rect, d.view);
   const looks = violinLooksOf(d, m);

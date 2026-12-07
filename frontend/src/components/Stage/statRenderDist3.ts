@@ -314,14 +314,16 @@ export const lollipopYLabel = (d: Pick<LollipopDraw, "series" | "valueLabel">): 
 export function drawLollipop(ctx: CanvasRenderingContext2D, rect: Rect, d: LollipopDraw, ink: string, muted: string) {
   const horizontal = !!d.horizontal;
   const geo = lollipopGeometry(d.series, horizontal, !!d.caps);
-  const axis = horizontal ? null : valueAxis(d.yBreaks, geo.y_domain); // a horizontal Y axis holds names
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
+  const xd = horizontal ? axisDomain("x", geo.x_domain) : geo.x_domain; // the page's typed range and reversal, on the value axis
+  const yd = horizontal ? geo.y_domain : axisDomain("y", geo.y_domain);
+  const axis = horizontal ? null : valueAxis(d.yBreaks, yd); // a horizontal Y axis holds names
+  const { sx, sy } = mapper(rect, xd, yd, axis);
   const names = d.series.order.map((i) => d.labels[i] ?? `group ${i + 1}`);
   if (geo.positions) {
-    drawNumericXAxis(ctx, rect, geo.x_domain, lollipopYLabel(d), ink, muted);
+    drawNumericXAxis(ctx, rect, xd, lollipopYLabel(d), ink, muted);
     drawPositionsY(ctx, rect, sy, geo.positions, names, ink, muted);
   } else {
-    drawValue(ctx, rect, geo.y_domain, axis, lollipopYLabel(d), ink, muted);
+    drawValue(ctx, rect, yd, axis, lollipopYLabel(d), ink, muted);
     if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
     drawPositions(ctx, rect, sx, names, ink, muted);
   }
@@ -329,7 +331,7 @@ export function drawLollipop(ctx: CanvasRenderingContext2D, rect: Rect, d: Lolli
   clipTo(ctx, rect);
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
-  trace(ctx, horizontal ? [[0, geo.y_domain[0]], [0, geo.y_domain[1]]] : [[geo.x_domain[0], 0], [geo.x_domain[1], 0]], sx, sy);
+  trace(ctx, horizontal ? [[0, yd[0]], [0, yd[1]]] : [[xd[0], 0], [xd[1], 0]], sx, sy);
   ctx.stroke();
   const color = seriesColor(0);
   ctx.strokeStyle = color;

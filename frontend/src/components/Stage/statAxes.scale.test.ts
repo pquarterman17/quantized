@@ -77,7 +77,8 @@ describe("a log value axis", () => {
   });
   it("an untouched plot is not on a log axis", () => {
     expect(statAxisView(NEUTRAL, "box")).toBeNull();
-    expect(statAxisView({ ...NEUTRAL, yScale: "log" }, "violin")?.y.scale ?? "linear").toBe("linear"); // a violin does not draw on one yet
-    expect(statAxisView({ ...NEUTRAL, yScale: "log" }, "histogram")?.y.scale ?? "linear").toBe("linear");
+    expect(statAxisView({ ...NEUTRAL, yScale: "log" }, "violin")?.y.scale).toBe("log"); // statLogAxes.test.ts paints the others
+    expect(statAxisView({ ...NEUTRAL, yScale: "log" }, "histogram")?.y.scale ?? "linear").toBe("linear"); // its count axis starts at zero
+    expect(statAxisView({ ...NEUTRAL, yScale: "log" }, "pareto")?.y.scale ?? "linear").toBe("linear");
   });
 });

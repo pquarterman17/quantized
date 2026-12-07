@@ -16,10 +16,12 @@ export interface QQResponse {
   /** Present only when the request asked for a non-default reference line / a band (`calc/statplots_qq.py`). */
   line?: string;
   band?: { method: string; level: number; lower: number[]; upper: number[]; axis?: string };
+  /** The log-normal plot of a log value axis: `slope` and `intercept` are of ln(value). */
+  log?: boolean;
 }
 
 /** Quantile-quantile / probability-plot coordinates against a distribution; `opts` adds the opt-in
  *  reference line and confidence band (`lib/statQQOpts`). */
-export function statsQQ(data: number[], dist = "norm", opts?: QQOpts): Promise<QQResponse> {
-  return postJSON("/api/statplots/qq", { data, dist, ...qqRequestFields(opts) });
+export function statsQQ(data: number[], dist = "norm", opts?: QQOpts, log = false): Promise<QQResponse> {
+  return postJSON("/api/statplots/qq", { data, dist, ...qqRequestFields(opts), ...(log ? { log } : {}) });
 }

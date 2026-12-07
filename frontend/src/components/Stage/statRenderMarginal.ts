@@ -18,6 +18,7 @@ import {
 import { DEFAULT_MARKER_PX } from "../../lib/markers";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
 import { drawMarginalKey } from "./statRenderMarginalKey";
 
 export interface MarginalDraw {
@@ -138,7 +139,8 @@ function drawStrip(
 
 export function drawMarginal(ctx: CanvasRenderingContext2D, rect: Rect, d: MarginalDraw, ink: string, muted: string) {
   const geo = marginalGeometry(d.wire);
-  const { x: xd, y: yd } = geo.domain;
+  const xd = axisDomain("x", geo.domain.x); // the page's typed range and reversal
+  const yd = axisDomain("y", geo.domain.y);
   const { main, top, right, corner } = marginalRects(rect);
   const color = seriesColor(0);
   const groupColor = (id: number) => seriesColor(id);

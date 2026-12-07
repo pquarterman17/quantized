@@ -131,6 +131,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
   const onPage = useApp((s) => !scope && spatialPanelsOf(s.composition) !== null); // the page-level popup of an imported page
   // On a statistics plot a field its plot type cannot draw is greyed out with the reason (`lib/statAxisFields`).
   const stat = useApp((s) => (!scope && s.statMode && !s.polarMode ? (s.statPicks.mode ?? "box") : null));
+  const turned = useApp((s) => s.statPicks.dist2Extra?.qq?.orientation === "data" || !!s.statPicks.lollipopHoriz); // a Q-Q sample on X, a lollipop lying down
   const hasY2 = useApp((s) => !scope && (s.y2Keys?.length ?? 0) > 0 && !(s.statMode && !s.polarMode));
   const frame = useApp((s) => s.showAxisBox), plain = useApp((s) => !s.statMode && !s.stackMode && !s.polarMode && s.facetKey === null && s.composition === null); // a plot whose own frame the stage can draw
   const blocked = useApp((s) => (scope ? "an imported panel takes these from the page: set them on the page's Axis popup." : s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
@@ -170,7 +171,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
   };
   const metadata = useActiveDataset()?.data.metadata;
   // Editing any tick-format field gives Y2 a format of its own (it stops following Y).
-  const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
+  const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale, turned) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
   const text = (k: Exclude<keyof AxisDraft, "autoRange" | "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (

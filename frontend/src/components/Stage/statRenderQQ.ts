@@ -7,7 +7,7 @@ import { finiteDomain } from "../../lib/statstage";
 import { qqGeometry, type Vertex } from "../../lib/statQQOpts";
 import { seriesColor } from "../../lib/uplotOpts";
 import { cssVar, drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
-import { axisDomain } from "./statAxisPaint";
+import { axisDomain, axisFrac } from "./statAxisPaint";
 import { qqStatsLines } from "../../lib/statQQBox";
 import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 
@@ -22,16 +22,17 @@ export function drawQQ(
   // the line runs the data's theoretical range (the first to the last quantile), as the export's does
   const g = qqGeometry(d);
   const all = [g.points, g.line, ...(g.lower && g.upper ? [g.lower, g.upper] : [])].flat();
-  const xDomain = axisDomain("x", finiteDomain([all.map((v) => v[0])]));
-  const yDomain = axisDomain("y", finiteDomain([all.map((v) => v[1])]));
+  const xDomain = axisDomain("x", finiteDomain([all.map((v) => v[0])]), all.map((v) => v[0]));
+  const yDomain = axisDomain("y", finiteDomain([all.map((v) => v[1])]), all.map((v) => v[1]));
   const theory = `Theoretical quantiles (${d.dist})`;
   const sample = `Sample quantiles (${d.valueLabel})`;
   const onX = d.orientation === "data";
   drawNumericXAxis(ctx, rect, xDomain, onX ? sample : theory, ink, muted);
   drawValueAxis(ctx, rect, yDomain, onX ? theory : sample, ink, muted);
 
-  const sx = (v: number) => rect.x + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * rect.w;
-  const sy = (v: number) => rect.y + rect.h - ((v - yDomain[0]) / (yDomain[1] - yDomain[0])) * rect.h;
+  const [fx, fy] = [axisFrac("x", xDomain), axisFrac("y", yDomain)]; // linear unless the sample axis has a log scale
+  const sx = (v: number) => rect.x + fx(v) * rect.w;
+  const sy = (v: number) => rect.y + rect.h - fy(v) * rect.h;
   const stroke = (vs: Vertex[], dash: number[]) => {
     ctx.strokeStyle = muted;
     ctx.lineWidth = 1;
