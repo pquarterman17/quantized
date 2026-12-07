@@ -71,8 +71,8 @@ describe("the real stage, the real popup, the real export", () => {
     render(<><StatStage /><FigureDialogs /></>);
     await waitFor(() => expect(lastDraw()?.mode).toBe("box"));
     expect(host()).not.toBeNull();
-    fireEvent.doubleClick(host(), { clientX: 10, clientY: 200 }); // left of the plot rectangle: the vertical axis
-    expect(useFigureDialog.getState().open).toEqual({ kind: "axis", axis: "y" });
+    fireEvent.doubleClick(host(), { clientX: 10, clientY: 200 }); // left of the plot rectangle: the vertical axis (its numbers: the Tick labels tab, greyed out here, so the popup shows its first)
+    expect(useFigureDialog.getState().open).toEqual({ kind: "axis", axis: "y", tab: "labels" });
     const dlg = await screen.findByRole("dialog");
     expect(dlg).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Y axis From"), { target: { value: "0" } });
@@ -92,7 +92,7 @@ describe("the real stage, the real popup, the real export", () => {
     fireEvent.doubleClick(host(), { clientX: 300, clientY: 150 });
     expect(useFigureDialog.getState().open).toBeNull();
     fireEvent.doubleClick(host(), { clientX: 300, clientY: 390 });
-    expect(useFigureDialog.getState().open).toEqual({ kind: "axis", axis: "x" });
+    expect(useFigureDialog.getState().open).toEqual({ kind: "axis", axis: "x", tab: "labels" });
   });
 
   it("the popup greys a field this plot type cannot draw, with the reason, and leaves the others open", async () => {

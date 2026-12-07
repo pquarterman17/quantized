@@ -56,7 +56,7 @@ interface Props {
   /** The plot's title (`PlotView.plotTitle`) in its own font (`titleFont`), centred above a flat plot and a facet grid; "" or absent = none. The export carries the same text. */
   title?: string;
   /** The focused stage only: a double-click on an axis opens its Axis popup, and one on the title edits it in place. */
-  onAxis?: (axis: "x" | "y") => void;
+  onAxis?: (axis: "x" | "y", numberTick: boolean) => void;
   onTitleEdit?: (title: string) => void;
   /** A page panel's own text and lines, drawn over its plot as the page has them (not editable). */
   notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[] };

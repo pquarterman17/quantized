@@ -52,9 +52,10 @@ A text object is typed where it is drawn; the popup stays the full editor. One t
 | A panel of an imported multi-panel page: its X and Y title (outer strip of the axis band) | types it | that panel's scoped Axis popup | `panelViews[key].xAxisLabel` / `yAxisLabel` |
 | One row of a panel's legend | types the label | that panel's Legend popup | `panelViews[key].seriesLabels[channel]` |
 | A page label "(a)" | types it (several lines) | none | the page label's text (`editPageLabel`) |
-| Numeric tick labels, a nested or channel axis | nothing in place | Axis popup / Level order | |
+| A NUMBER tick label (X, Y, Y2 and top X of an X-Y plot; one panel of an imported page; a Stat Stage's number axis) | opens that axis' popup on its Tick labels tab (Origin's own behaviour, owner decision 2026-12-06). Where Tick labels is greyed out (Stat Stage, imported panel) the popup opens on its first tab | the same | the popup's fields |
+| A nested or channel axis | nothing in place | Axis popup / Level order | |
 
-A title, row or note that carries colour, size or font runs is not edited as plain text: its popup opens (a toast, or the row's tooltip, says so). The box hides the text it replaces, stays inside the plot window (More… flips left, then below), and double-click in a tool other than the pointer does what it did before. Left to the popup: facet-panel titles (no per-facet title field), notes on a spatial page, Stat Stage legend rows (canvas-drawn).
+The numbers of an axis are not text objects: only a text tick (a Stat Stage group name) is typed in place, and the Alt+double-click on one still opens the popup's first tab. A title, row or note that carries colour, size or font runs is not edited as plain text: its popup opens (a toast, or the row's tooltip, says so). The box hides the text it replaces, stays inside the plot window (More… flips left, then below), and double-click in a tool other than the pointer does what it did before. Left to the popup: facet-panel titles (no per-facet title field), notes on a spatial page, Stat Stage legend rows (canvas-drawn).
 
 ## Decisions
 

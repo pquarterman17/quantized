@@ -16,7 +16,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
-import type { AxisId } from "../../../store/figureDialogs";
+import type { AxisId, AxisTab } from "../../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import type { TickMode } from "../../../lib/types";
 import { editsY2Format, followYFormat, pickY2Scale, tickModeOptions } from "../../../lib/axisDialogParity";
@@ -126,7 +126,7 @@ function Row({ label, children, mark }: { label: string; children: ReactNode; ma
 
 const PANEL_SCALES = ["linear", "log"];
 
-export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; scope?: { panel: string }; onClose: () => void }) {
+export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId; scope?: { panel: string }; tab?: AxisTab; onClose: () => void }) {
   const ctx = usePanelScope(scope);
   const onPage = useApp((s) => !scope && spatialPanelsOf(s.composition) !== null); // the page-level popup of an imported page
   // On a statistics plot a field its plot type cannot draw is greyed out with the reason (`lib/statAxisFields`).
@@ -137,7 +137,7 @@ export default function AxisDialog({ axis, scope, onClose }: { axis: AxisId; sco
   const lookWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleLookWhy(s)));
   const styleWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleStyleWhy(s)));
   const rightTaken = useApp((s) => (s.y2Keys?.length ?? 0) > 0 || (s.yAxes?.length ?? 0) > 0);
-  const [section, setSection] = useState<(typeof SECTIONS)[number]>("scale");
+  const [section, setSection] = useState<(typeof SECTIONS)[number]>(tab === "labels" && blocked ? "scale" : tab ?? "scale") // a Tick labels tab that is greyed out here (statistics, imported panel) is not the place to land;
   const [current, setCurrent] = useState<AxisId>(axis);
   // One draft per axis tab, made the first time the tab is shown.
   const fresh = (a: AxisId): AxisDraft => {

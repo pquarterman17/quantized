@@ -76,10 +76,10 @@ export function useSpatialPanelWindows(composition: Composition | null, spatialP
           return editPanelTitle(key, hit.axis, text, t, v, cover);
         }
       }
-      openFigureDialog(!hit ? { kind: "panels", tab: "Row range", key } : "axis" in hit ? { kind: "axis", axis: hit.axis, scope: { panel: key } } : { kind: "plotDetails", channel: hit.channel, scope: { panel: key } });
+      openFigureDialog(!hit ? { kind: "panels", tab: "Row range", key } : "axis" in hit ? { kind: "axis", axis: hit.axis, scope: { panel: key }, ...(hit.tab ? { tab: hit.tab } : {}) } : { kind: "plotDetails", channel: hit.channel, scope: { panel: key } });
     };
     if (!over || !root) return open(null);
-    void runLazy("Opening the panel…", () => import("./spatialPanelHit")).then((m) => m.spatialPanelHit(uEl?.qzPlot, panel, over, root, clientX, clientY)).then(open, onLoadFailure);
+    void runLazy("Opening the panel…", () => import("./spatialPanelHit")).then((m) => m.spatialPanelHit(uEl?.qzPlot, panel, over, root, clientX, clientY, uEl ?? undefined)).then(open, onLoadFailure);
   }, [spatialPanels, datasets]);
   return useMemo(() => (windowed ? { ...windowed, onDoubleClick } : null), [windowed, onDoubleClick]);
 }

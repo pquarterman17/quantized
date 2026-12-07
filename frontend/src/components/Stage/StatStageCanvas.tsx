@@ -41,7 +41,8 @@ export interface StatStageCanvasProps {
   slotCount?: number;
   onSlotClick?: (slot: number, e: MouseEvent) => void;
   /** A double-click on an axis' band (`statAxisHit`): the focused stage opens the Axis popup. Absent = not editable here. */
-  onAxis?: (axis: "x" | "y") => void;
+  /** `numberTick`: the point is on the axis' numbers (not on a text drawn in the band). */
+  onAxis?: (axis: "x" | "y", numberTick: boolean) => void;
   /** A double-click on a bar of a bar chart: the series' name (wave 50: opens that series' look dialog). */
   onBarDoubleClick?: (series: string) => void;
   /** Plan item 53: a double-click on a box of a flat box plot (the label of the box). */
@@ -123,7 +124,7 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
       return onText?.({ ...text, box: { ...text.box, left: text.box.left + c.left, top: text.box.top + c.top } });
     }
     const axis = onAxis ? axisAtPoint(plotRect(w, h, data), w, h, x, y) : null;
-    if (axis) onAxis?.(axis);
+    if (axis) onAxis?.(axis, !canvas || !drawnTextAt(canvas, e.clientX - canvas.getBoundingClientRect().left, e.clientY - canvas.getBoundingClientRect().top)); // not on a drawn text: the numbers
   }
 
   return (

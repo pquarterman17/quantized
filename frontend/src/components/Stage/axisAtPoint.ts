@@ -3,7 +3,7 @@
 // after a double-click, which then opens the (also lazy) Axis dialog.
 
 import { openRightAxis } from "../../lib/multiYCommands";
-import { openFigureDialog, type AxisId } from "../../store/figureDialogs";
+import { openFigureDialog, type AxisId, type AxisTab } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 
 type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
@@ -24,6 +24,15 @@ export function axisAtPoint(over: Box, root: Box, x: number, y: number, hasY2: b
   return null;
 }
 
+/** True when (x, y) is on the tick labels of some axis: uPlot's `.u-axis` strip is the band of the numbers, between the plot and the axis
+ *  title (the title is its own text and is typed in place before a double-click gets here). */
+export function onTickLabels(root: Element, x: number, y: number): boolean {
+  return [...root.querySelectorAll(".u-axis")].some((el) => {
+    const b = el.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+  });
+}
+
 /** Every drawn right-hand axis' left edge, sorted (read here, not in
  *  AxisDropZones.tsx, for the eager bundle; the axes do not move while this
  *  chunk loads). */
@@ -39,7 +48,7 @@ export function topAxisTops(root: Element, overTop: number): number[] {
   return boxes.filter((b) => b.height > 0 && b.bottom <= overTop + 1).map((b) => b.top).sort((a, b) => b - a);
 }
 
-/** The double-click itself: the X / Y / Y2 Axis dialog, or -- when the graph
+/** The double-click itself (a number tick label opens the Axis popup on its Tick labels tab, the rest of the band on its first): the X / Y / Y2 Axis dialog, or -- when the graph
  *  has Y3+ axes (gap audit 4 G11) -- the right-hand axis under the pointer,
  *  found from the drawn axes' left edges (`axes`: the chart element, or those
  *  edges already read, sorted). */
@@ -49,7 +58,9 @@ export function openAxisAt(over: Box, root: Box, x: number, y: number, hasY2: bo
   // Y3+: the axes beside the plot, or -- turned (horizontal bars) -- across its top, innermost first.
   const rank = turned ? edges.filter((top) => top > y).length : Math.max(0, edges.filter((left) => left <= x).length - 1);
   const onExtras = turned ? x >= over.left && x <= over.right && y < over.top && y >= root.top : inY && x > over.right && x <= root.right;
-  if (onExtras && edges.length > 0 && openRightAxis(useApp.getState, rank)) return;
-  const axis = axisAtPoint(over, root, x, y, hasY2, turned);
-  if (axis) openFigureDialog({ kind: "axis", axis });
+  const tab: AxisTab | undefined = "querySelectorAll" in axes && onTickLabels(axes, x, y) ? "labels" : undefined;
+  if (onExtras && edges.length > 0 && openRightAxis(useApp.getState, rank, tab)) return;
+  // The band above a plain plot is its top X axis: its numbers open the X axis popup.
+  const axis = axisAtPoint(over, root, x, y, hasY2, turned) ?? (!turned && tab && x >= over.left && x <= over.right && y < over.top ? "x" : null);
+  if (axis) openFigureDialog({ kind: "axis", axis, ...(tab ? { tab } : {}) });
 }
