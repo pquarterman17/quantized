@@ -12,14 +12,16 @@ import { MAX_EXTRA_Y, resolveExtraYAxes, type ExtraYAxis } from "./multiY";
 import { effectiveChannels } from "./plotdata";
 import { openFigureDialog, type AxisTab } from "../store/figureDialogs";
 import { setExtraYAxis } from "./multiYEdit";
+import { catRefusal } from "./catRefusal";
 import type { AxisFormat, AxisScale, TickMode } from "./types";
 
-const SCALES = ["Same as Y1", "Linear", "Log10", "Log2", "Ln", "Probability (%)", "Reciprocal"] as const;
+const SCALES = ["Same as Y1", "Linear", "Log10", "Log2", "Ln", "Probability (%)", "Reciprocal", "Category"] as const;
 const FORMATS: readonly [string, TickMode | null][] = [["Same as Y1", null], ["Auto", "auto"], ["Fixed", "fixed"], ["Scientific", "sci"], ["Engineering", "eng"]];
 
 function scaleChoice(a: ExtraYAxis): string {
   if (a.scale === null) return SCALES[0];
   if (a.scale === "reciprocal") return "Reciprocal";
+  if (a.scale === "linear" && a.fmt?.category) return "Category"; // its columns' levels at positions 0, 1, 2 ... (lib/catExtraY.ts)
   if (a.scale === "log") return a.fmt?.base === "2" ? "Log2" : a.fmt?.base === "e" ? "Ln" : "Log10";
   return a.fmt?.prob === "probit" ? "Probit" : a.fmt?.prob === "logit" ? "Logit" : a.fmt?.prob ? "Probability (%)" : "Linear";
 }
@@ -46,11 +48,11 @@ export function extraAxisPatch(a: ExtraYAxis, p: Record<string, unknown>): Parti
   const mode = FORMATS.find(([label]) => label === p.format)?.[1] ?? null;
   const digits = Math.max(0, Math.min(10, Math.round(Number(p.digits) || 0)));
   // Base / probability live on the format (G17), so a special scale needs one.
-  const base: Partial<AxisFormat> = choice === "Log2" ? { base: "2" } : choice === "Ln" ? { base: "e" } : choice === "Probability (%)" ? { prob: "percent" } : {};
-  const { base: _b, prob: _p, ...own } = a.fmt ?? { mode: "auto" as TickMode, digits: 2 };
-  void [_b, _p];
+  const base: Partial<AxisFormat> = choice === "Log2" ? { base: "2" } : choice === "Ln" ? { base: "e" } : choice === "Probability (%)" ? { prob: "percent" } : choice === "Category" ? { category: true as const } : {};
+  const { base: _b, prob: _p, category: _c, ...own } = a.fmt ?? { mode: "auto" as TickMode, digits: 2 };
+  void [_b, _p, _c];
   const fmt: AxisFormat | null = mode === null && !Object.keys(base).length ? null : { ...own, ...(mode ? { mode, digits } : {}), ...base };
-  const scale: AxisScale | null = choice === SCALES[0] ? null : choice === "Reciprocal" ? "reciprocal" : choice.startsWith("Log") || choice === "Ln" ? "log" : "linear";
+  const scale: AxisScale | null = choice === SCALES[0] ? null : choice === "Category" ? "linear" : choice === "Reciprocal" ? "reciprocal" : choice.startsWith("Log") || choice === "Ln" ? "log" : "linear";
   return {
     label: String(p.label ?? "").trim(),
     scale,
@@ -59,6 +61,11 @@ export function extraAxisPatch(a: ExtraYAxis, p: Record<string, unknown>): Parti
     fmt,
     color: color || null,
   };
+}
+
+/** The channels the focused graph has on Y axis `n` (3 = Y3). */
+export function channelsOnAxis(st: ReturnType<StoreGet>, n: number): number[] {
+  return Object.entries(st.yAxisOf).filter(([, m]) => m === n).map(([ch]) => Number(ch));
 }
 
 /** The right-hand axes the focused graph draws, left to right: "y2" when Y2
@@ -101,6 +108,7 @@ export async function editExtraYAxes(s: StoreGet, only?: number): Promise<void> 
   }
   const a = s().yAxes[i];
   if (!a) return;
+  const st0 = s().datasets.find((d) => d.id === s().activeId);
   const name = `Y${i + 3}`;
   const p = await askParams(`${name} Axis`, [
     { key: "label", label: "Title", type: "text", default: a.label, placeholder: "auto: its series' name" },
@@ -123,6 +131,11 @@ export async function editExtraYAxes(s: StoreGet, only?: number): Promise<void> 
     return;
   }
   const patch = extraAxisPatch(a, p);
+  const why = p.scale === "Category" && st0 ? catRefusal(st0.data, channelsOnAxis(s(), i + 3), true) : null; // the columns need levels to show
+  if (why) {
+    s().setStatus(name + " unchanged: " + why);
+    return;
+  }
   if (typeof patch === "string") {
     s().setStatus(`${name} unchanged: ${patch}`);
     return;

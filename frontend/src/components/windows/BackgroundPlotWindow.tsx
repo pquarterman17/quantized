@@ -61,6 +61,7 @@ import { useApp } from "../../store/useApp";
 import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import PlotViewport from "../Stage/PlotViewport";
 import { useMultiY } from "../Stage/useMultiY";
+import { useExtraCatOf } from "../Stage/useExtraCat";
 import { multiPanelShowing } from "../Stage/useEffectiveComposition";
 import { usePlotPayload } from "../Stage/usePlotPayload";
 import { useWindowSeriesCycle } from "../Stage/useStageSeriesCycle";
@@ -233,6 +234,7 @@ function BackgroundXYWindow({
     [document, dataset, staleFits],
   );
   const rampedStyles = useRampedStyles(view, dataset, document);
+  const extraCat = useExtraCatOf(view.yAxes, view.yAxisOf);
   const { displayPayload: basePayload, plotted, styleList, labelList, legendLabels, errorBars, errorSpans, colorByColumns, hidden } =
     usePlotPayload({
       active: dataset,
@@ -243,7 +245,8 @@ function BackgroundXYWindow({
       topPlan: topXPlan(view),
       xCategory: view.xFmt.category,
       yCategory: view.yFmt.category,
-      y2Category: Object.keys(view.yAxisOf).length ? null : !!view.y2Fmt?.category,
+      y2Category: !!view.y2Fmt?.category,
+      extraCat,
       yKeys: view.yKeys,
       groupKey: view.groupKey,
       y2Keys: view.y2Keys,

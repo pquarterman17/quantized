@@ -132,18 +132,27 @@ class SecondaryAxes(NamedTuple):
     extra: tuple[XAxisKind, ...] = ()
 
 
+def _extra_kind(ds: DataStruct, axis: Any) -> XAxisKind:
+    """One Y3+ axis (a ``y_axes`` entry): ``_axis_kind``, or its levels when it has ``cat``."""
+    kind = _axis_kind(ds, list(axis.keys), axis.time)
+    if axis.cat:
+        kind = kind._replace(
+            categories=axis.cat.labels, cat_base=0, is_datetime=False, is_clock=False
+        )
+    return kind
+
+
 def resolve_secondary_axes(ds: DataStruct, req: Any) -> SecondaryAxes:
     """Y2 (the ``y2_keys`` not on a Y3+ axis) and each Y3+ axis of the figure request ``req``, read
     like the left Y: all one date or time kind, from the request's own ``time`` else the flags."""
-    extra = [(list(a.keys), a.time) for a in req.y_axes or []]
-    taken = {k for keys, _ in extra for k in keys}
+    taken = {k for a in req.y_axes or [] for k in a.keys}
     y2 = [k for k in req.y2_keys or [] if k not in taken]
     y2_kind = _axis_kind(ds, y2, req.y2_time)
     if req.y2_cat:  # a picked or text Y2: its levels label positions 0.. (calc.axis_levels)
         y2_kind = y2_kind._replace(
             categories=req.y2_cat.labels, cat_base=0, is_datetime=False, is_clock=False
         )
-    return SecondaryAxes(y2_kind, tuple(_axis_kind(ds, keys, t) for keys, t in extra))
+    return SecondaryAxes(y2_kind, tuple(_extra_kind(ds, a) for a in req.y_axes or []))
 
 
 def resolve_axes(ds: DataStruct, req: Any) -> tuple[XAxisKind, XAxisKind, SecondaryAxes]:
@@ -166,7 +175,13 @@ def map_cats(
     x: Any, series: list[tuple[str, Any]], y2_mask: Sequence[bool], req: Any
 ) -> tuple[Any, list[tuple[str, Any]]]:
     """``x`` and the left-axis ``series`` with the request's category axes (``x_cat``, ``y_cat``)
-    mapped to level positions."""
+    mapped to level positions (the Y3+ axes' ``cat`` too)."""
+    keys = list(req.y_keys) if req.y_keys is not None else []
+    extra = (
+        [([k in a.keys for k in keys], a.cat.model_dump() if a.cat else None) for a in req.y_axes]
+        if req.y_axes and len(keys) == len(series)
+        else []
+    )
     return apply_levels(
         x,
         series,
@@ -174,4 +189,5 @@ def map_cats(
         req.x_cat.model_dump() if req.x_cat else None,
         req.y_cat.model_dump() if req.y_cat else None,
         req.y2_cat.model_dump() if req.y2_cat else None,
+        extra,
     )

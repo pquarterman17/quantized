@@ -11831,6 +11831,8 @@ export interface components {
          * @description One extra Y axis: its channels and how it draws.
          */
         ExtraYAxisSpec: {
+            /** @description The levels its curves show (a text column, or Category picked): their values become positions 0, 1, 2 ... (calc.axis_levels). */
+            cat?: components["schemas"]["CatAxis"] | null;
             /** Color */
             color?: string | null;
             fmt?: components["schemas"]["TickFormatSpec"] | null;
