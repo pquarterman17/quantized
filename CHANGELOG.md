@@ -8,11 +8,15 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- Imported Origin box pages open in their author's look: box fill, border, transparency, whisker and median colours, the mean marker and the page title, where every part is read from the file and the same for all boxes (#1610).
+- A double-click on a number tick label opens the Axis popup on its Labels tab (#1609). Frame titles and a frame round the plot area (#1607).
 - In-place text editing on the Origin model: a double-click on an axis title, the plot title, a legend row, a note, a panel label or a text tick label types into it where it is drawn; Enter commits one undo step, Escape cancels, and Alt+double-click, right-click > Properties or More... open the full popup (#1599).
 - More imported Origin pages open: ranged areas, histograms with Origin's bins, box pages, text-category bars and row windows, and fit-report FitLine pages whose curves are stored packed (#1595, #1597, #1600, #1601). An imported bar page draws its clusters at Origin's gap between bars (#1596).
 
 ### Fixed
 
+- A date or time axis starts at its From value, as in Origin, on screen and in export; a date tick label drops its time only when every tick is at midnight, so a noon tick no longer reads as a bare date (#1609).
+- Exported legends anchored to the frame sit at their exact corner instead of being pushed in by the border pad; a further legend stays inside its frame, and symbols and size bubbles at the frame edge are drawn whole (#1608).
 - The `.ogs` export set the wrong column formats for dates (a Date column opened in Origin as Time, a Time column as text); dates and times now open as dates and times in Origin, verified in Origin 2026b (#1596). v0.47.0 shipped the wrong formats.
 - An `.opj` export writes Date and Time columns the way Origin writes them (#1596).
 - Export page refuses a page whose layers stand partly over one another instead of drawing it wrongly (#1600).
