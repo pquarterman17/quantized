@@ -6,6 +6,7 @@
 
 import type { SeriesLook } from "../../lib/statSeriesLooks";
 import { paintStatBar } from "./statBarPaint";
+import { noteDrawnText } from "./statTitleHit";
 import { familyStack } from "../../lib/legendLookCss";
 import type { LegendLook } from "../../lib/legendLookRead";
 import type { AxisLabelStyle } from "../../lib/types";
@@ -87,6 +88,7 @@ export function drawLegendKey(
     }
     ctx.fillStyle = text;
     ctx.fillText(r.label, left + SWATCH + 6, y);
+    noteDrawnText(ctx, { kind: "legend", index: k, text: r.label, box: { left: left + SWATCH + 6, top: y - pitch / 2, width: ctx.measureText?.(r.label)?.width ?? 0, height: pitch } }); // the row's text, for typing it in place
   });
 }
 

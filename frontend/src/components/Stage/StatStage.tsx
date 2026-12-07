@@ -40,6 +40,7 @@ import StatSummaryTable from "./StatSummaryTable";
 import { useStatGroupSelection } from "./useStatGroupSelection";
 import { useToolsClearance } from "./useToolsClearance";
 import { useStatAxisFields } from "./useStatAxisFields";
+import { statEditSources } from "../../store/inPlaceStatLegend";
 import { useStatStage } from "./useStatStage";
 import { useRegisterStatStageExporter } from "./useStatStageExport";
 import { xBreakRefusal } from "../../lib/statBreaks";
@@ -75,7 +76,6 @@ const BAR_STACK_OPTIONS: { value: "grouped" | "stacked" | "percent"; label: stri
   { value: "stacked", label: "Stacked" },
   { value: "percent", label: "100 %" },
 ];
-
 
 export default function StatStage() {
   const theme = useApp((s) => s.theme);
@@ -192,10 +192,10 @@ export default function StatStage() {
         legendFont={legendFont}
         legendLook={legendLook}
         showInset={insetMode && !insetWhy}
-        showLegend={showLegend}
-        title={plotTitle}
+        showLegend={showLegend} title={plotTitle}
         onAxis={(axis, numberTick) => openFigureDialog({ kind: "axis", axis, ...(numberTick ? { tab: "labels" as const } : {}) })} // a number tick opens the Tick labels tab
         onTitleEdit={setPlotTitle}
+        {...statEditSources(active, st)}
       />
       {dockOpen && sel.summary && (
         <div
