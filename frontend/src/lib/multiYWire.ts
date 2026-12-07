@@ -47,6 +47,8 @@ export interface ExportMultiY {
   axes: ResolvedExtraY[];
   /** Channels an extra axis takes: never also sent as `y2_keys`. */
   taken: Set<number>;
+  /** `taken` over the level channels (hidden series included): what the category stage of Y1 and Y2 leaves to these axes. */
+  levelTaken: Set<number>;
   wire: ExtraYAxisWire[] | undefined;
   /** Some extra axis is log (the export's minor-tick flag). */
   log: boolean;
@@ -60,18 +62,21 @@ export function exportExtraYAxes(
   data: { labels: readonly string[]; units: readonly string[] },
   blocked: boolean,
   live?: Dataset | null,
+  levelChannels: readonly number[] = plotted,
 ): ExportMultiY {
   const axes = blocked ? [] : resolveExtraYAxes(plotted, view, { scale: view.yScale, fmt: view.yFmt }).axes;
+  // A category axis names the levels of ALL its series, hidden ones too, as the canvas does (its levels must not move when a legend entry is toggled).
+  const levelAxes = blocked ? [] : resolveExtraYAxes(levelChannels, view, { scale: view.yScale, fmt: view.yFmt }).axes;
   const wire = axes.map((a): ExtraYAxisWire => {
     const label = extraAxisTitle(a, data, view.seriesLabels, !!(live && yAxisTime(live.data, a.keys, live.columnProps)));
     const fmt = axisFmtParam(a.fmt);
     const time = axisTimeSpec(live, a.keys);
-    const cat = live ? catWire(catLevels(live.data, a.keys, !!a.fmt.category)) : undefined;
+    const cat = live ? catWire(catLevels(live.data, levelAxes.find((l) => l.n === a.n)?.keys ?? a.keys, !!a.fmt.category)) : undefined;
     return {
       keys: a.keys, scale: a.scale,
       ...(label ? { label } : {}), ...(fmt ? { fmt } : {}), ...(a.step ? { step: a.step } : {}),
       ...(a.lim ? { lim: a.lim } : {}), ...(a.color ? { color: a.color } : {}), ...(time ? { time } : {}), ...(cat ? { cat } : {}),
     };
   });
-  return { axes, taken: new Set(axes.flatMap((a) => a.keys)), wire: wire.length ? wire : undefined, log: axes.some((a) => a.scale === "log") };
+  return { axes, taken: new Set(axes.flatMap((a) => a.keys)), levelTaken: new Set(levelAxes.flatMap((a) => a.keys)), wire: wire.length ? wire : undefined, log: axes.some((a) => a.scale === "log") };
 }
