@@ -14,6 +14,7 @@ import { textFontCss } from "../../lib/textFontCss";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { titleLookCss } from "../../lib/titleLook";
 import BackgroundLegend from "../windows/BackgroundLegend";
+import { TITLE_TOP } from "./FacetRefusalNote";
 
 interface Group { series: PlotSeriesSpec[]; channels: number[] }
 
@@ -70,7 +71,7 @@ export default function PanelFigureText({ hostRef, composition, isDarkBg, inkCol
   return (
     <>
       {(brk || facet) && view.plotTitle.trim() ? (
-        <div className="u-title" style={{ position: "absolute", top: 8, left: 8, right: 8, textAlign: "center", ...textFontCss(view.titleFont), ...titleLookCss(view.titleFont) }}>
+        <div className="u-title" style={{ position: "absolute", top: TITLE_TOP, left: 8, right: 8, textAlign: "center", ...textFontCss(view.titleFont), ...titleLookCss(view.titleFont) }}>
           {view.plotTitle}
         </div>
       ) : null}

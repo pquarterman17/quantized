@@ -29,6 +29,18 @@ describe("the automatic Y title", () => {
   });
 });
 
+// The legend row of a clock or date curve reads as its axis title does: no raw "s" (the export's `series_names` agrees).
+describe("the legend row of a clock series", () => {
+  const rowOf = (meta: Record<string, unknown>) => {
+    const d = { time: [1, 2, 3], values: [[3600], [7200], [10_800]], labels: ["Clk"], units: ["s"], metadata: meta } as DataStruct;
+    return buildOpts({ ...buildColumns(d, null, null, [0]), ...yTimeFlags(d, [0], null) }, { ...ARGS }).series?.[1].label;
+  };
+  it("drops the seconds unit on a clock Y and keeps it on a number", () => {
+    expect(rowOf({ time_columns: { Clk: "clock" } })).toBe("Clk");
+    expect(rowOf({})).toBe("Clk (s)");
+  });
+});
+
 describe("the automatic X title", () => {
   it("drops the seconds unit on a clock and a date X, and keeps it on a number line", () => {
     expect(title({ time_is_clock: true })).toBe("Time");
