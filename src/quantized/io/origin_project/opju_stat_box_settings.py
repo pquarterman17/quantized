@@ -27,7 +27,7 @@ import struct
 from typing import Any
 
 from quantized.io.origin_project.figure_geometry import opju_anchor_has_length_prefix
-from quantized.io.origin_project.opju_box_options import bco2_blocks, box_options
+from quantized.io.origin_project.opju_box_options import MEAN_LOOK_KEYS, bco2_blocks, box_options
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_stat_labels import _plot_chunks
 
@@ -36,6 +36,7 @@ __all__ = [
     "WHISKER_DIFFERS",
     "WHISKER_NAMES",
     "apply_stat_box_settings",
+    "page_box_blocks",
     "page_box_layers",
 ]
 
@@ -59,16 +60,25 @@ def _symbol_size(block: bytes) -> float | None:
     return raw / _SIZE_PER_POINT if 0 < raw <= 60 * _SIZE_PER_POINT else None
 
 
-def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | None] | None:
-    """The settings of every layer of the page spanning ``region``, in layer order (``None`` for a
-    layer whose block does not read), or ``None`` when the page's blocks cannot be tied to its
-    layers (their count is not the length-prefixed anchor count)."""
+def page_box_blocks(b: bytes, region: tuple[int, int]) -> list[bytes | None] | None:
+    """The unpacked ``_BCO2`` block of every layer of the page spanning ``region``, in layer order,
+    or ``None`` when the page's blocks cannot be tied to its layers (their count is not the
+    length-prefixed anchor count: an index into a list with a hole would name the wrong layer)."""
     page = b[region[0] : region[1]]
     anchors = [
         m for m in _ANCHOR.finditer(page) if opju_anchor_has_length_prefix(b, region[0] + m.start())
     ]
     blocks = bco2_blocks(page)
-    if not anchors or len(blocks) != len(anchors):
+    return blocks if anchors and len(blocks) == len(anchors) else None
+
+
+def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | None] | None:
+    """The settings of every layer of the page spanning ``region``, in layer order (``None`` for a
+    layer whose block does not read), or ``None`` when the page's blocks cannot be tied to its
+    layers (``page_box_blocks``)."""
+    page = b[region[0] : region[1]]
+    blocks = page_box_blocks(b, region)
+    if blocks is None:
         return None
     chunks = _plot_chunks(page)
     default_rule = bool(chunks) and all(
@@ -81,6 +91,8 @@ def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | 
             out.append(None)
             continue
         enable = int(got.pop("enable"))
+        for key in MEAN_LOOK_KEYS:  # the mean symbol's look is read by ``opju_box_look``
+            got.pop(key, None)
         got["symbols"] = [name for bit, name in _SYMBOLS.items() if enable & bit]
         size = _symbol_size(block)
         if size is not None:
@@ -94,9 +106,7 @@ def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | 
 def _differs(opts: dict[str, Any]) -> bool:
     """A box the stage cannot draw as Origin does: another box range, a box style other than the
     plain box, or a whisker setting outside the ones ``boxRuleSeed`` maps."""
-    return bool(
-        opts["whisker"] not in range(8) or opts["box_range"] != 2 or opts["box_style"] != 1
-    )
+    return bool(opts["whisker"] not in range(8) or opts["box_range"] != 2 or opts["box_style"] != 1)
 
 
 def apply_stat_box_settings(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any]]:

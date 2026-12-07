@@ -39,6 +39,9 @@ _ATTR_KINDS = {
     "markerEdge": "marker_look_changed",
     "connect": "curve_shape_changed",
     "yOffset": "curve_offset_changed",
+    "boxFill": "box_look_changed",
+    "boxEdge": "box_look_changed",
+    "boxAlpha": "box_look_changed",
 }
 
 
@@ -161,6 +164,12 @@ def _diff_figure(proj: str, name: str, b: dict[str, Any], h: dict[str, Any]) -> 
                 )
             )
     out += _diff_omissions(proj, name, b, h)
+    bl, hl = b.get("look") or {}, h.get("look") or {}
+    for k in sorted(set(bl) | set(hl)):
+        if bl.get(k) != hl.get(k):
+            out.append(
+                Change(proj, "figure_look_changed", f"{name}: {k} {bl.get(k)!r} -> {hl.get(k)!r}")
+            )
     if b.get("fid") != h.get("fid"):
         out.append(
             Change(proj, "fidelity_omissions_changed", f"{name}: {b.get('fid')} -> {h.get('fid')}")

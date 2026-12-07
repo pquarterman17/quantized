@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boxStatsClient } from "./statstage";
 import { figureStatState } from "./originFigureSelection";
-import { boxMarksSeed, boxRuleSeed, violinInnerSeed } from "./originStatMarks";
+import { boxLookSeed, boxMarksSeed, boxRuleSeed, violinInnerSeed } from "./originStatMarks";
 import type { Dataset, OriginFigure } from "./types";
 
 // A box layer's own outliers and mean marker, and a violin layer's inner box and mean, as the Stat Stage's existing options (F-604).
@@ -101,5 +101,32 @@ describe("a box or violin layer's Stat Stage state", () => {
     expect(got.statPicks).toMatchObject({ mode: "violin", violinMarks: "both", violinMean: true });
     expect(got.statMarks).toEqual({ violin: { seriesLooks: { "*": { inner: "both", mean: { on: true } } } } });
     expect(figureStatState(page("violin", box({ box_style: 0 })), book).statMarks).toEqual({ violin: { seriesLooks: { "*": { inner: "none" } } } });
+  });
+});
+
+// The page look the importer proves (`box_look`, F-865) is the look of "all groups"; no look leaves the page's marks as they were.
+const all = (m: { box?: { seriesLooks?: unknown } } | undefined): Record<string, unknown> | undefined => (m?.box?.seriesLooks as Record<string, Record<string, unknown>> | undefined)?.["*"];
+
+describe("boxLookSeed", () => {
+  const look = { fill: "#669999", alpha: 1, edge: "#000000", whisker: "#000000", median: "#112233", outliers: "#000000", mean: { shape: "fivestar", edge: "#ff0000", fill: "#ff0000" } };
+  it("seeds one look for every box and moves the mean into it", () => {
+    const base = boxMarksSeed(box({ mean: true }));
+    expect(base?.box?.summary).toBe("mean");
+    const got = boxLookSeed(look, base)?.box;
+    expect(got?.summary).toBe("none");
+    expect(got?.errorBars).toBe("none");
+    expect(got?.points).toBe("outliers");
+    expect(all(boxLookSeed(look, base))).toMatchObject({ fillColor: "#669999", fillAlpha: 1, edgeColor: "#000000", medianColor: "#112233", mean: { on: true, shape: "fivestar", edge: "#ff0000" }, outliers: { on: true, edge: "#000000" } });
+  });
+  it("leaves the marks alone without a look, and draws no mean mark where the layer shows none", () => {
+    const base = boxMarksSeed(box());
+    expect(boxLookSeed(undefined, base)).toBe(base);
+    const { mean: _m, ...noMean } = look;
+    expect(all(boxLookSeed(noMean, base))?.mean).toBeUndefined();
+  });
+  it("reaches the stage through the figure", () => {
+    const fig = { ...page("box", box({ mean: true })), box_look: look };
+    expect(all(figureStatState(fig, book).statMarks)?.fillColor).toBe("#669999");
+    expect(figureStatState(page("box", box({ mean: true })), book).statMarks?.box?.seriesLooks).toBeUndefined();
   });
 });

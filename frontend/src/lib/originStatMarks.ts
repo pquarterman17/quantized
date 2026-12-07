@@ -97,6 +97,28 @@ export function boxRuleSeed(box: OriginFigure["stat_box"]): BoxRule | undefined 
   return cleanBoxRule({ ...whisker, ...(box.quantile === "default" ? { quantile: "avg" } : {}) });
 }
 
+/** The importer's box look (`OriginFigure.box_look`, F-861 to F-866) as the look of "all groups" (`statMarks.box.seriesLooks["*"]`): the
+ *  author's one fill, border, whisker, median, outlier and mean colours instead of the palette's per-box ones. The mean is a look mark, so
+ *  the stage's own mean summary is left off (the two would draw a mean twice). `base` (the page's marks without a look) when the page proves none. */
+export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMode | undefined): StatMarksByMode | undefined {
+  if (!look) return base;
+  const mark = { on: true, edge: look.outliers, fill: look.outliers };
+  const mean = look.mean ? { mean: { on: true, shape: look.mean.shape, edge: look.mean.edge, fill: look.mean.fill } } : {};
+  return {
+    box: {
+      ...(base?.box ?? {}),
+      summary: "none",
+      errorBars: "none",
+      seriesLooks: {
+        "*": {
+          fillColor: look.fill, fillAlpha: look.alpha, edgeColor: look.edge, whiskerColor: look.whisker, medianColor: look.median,
+          outliers: mark, ...mean,
+        },
+      },
+    },
+  };
+}
+
 /** A box page's own marks as the Stat Stage's options (F-604, F-620): Origin's outliers shown or hidden (`points` "outliers" / "none"), its
  *  mean marker (`summary` "mean" with no bars: Origin's mean symbol carries none), and its whisker and quantile rule (`boxRule`, see
  *  `boxRuleSeed`). Dots beside the box are not seeded: the page then lists it (`box_whisker_rule_differs`). */

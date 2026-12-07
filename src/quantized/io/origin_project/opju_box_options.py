@@ -10,6 +10,12 @@ node, saved, unpacked, compared) and judged against the COM read-back of every b
 ======  ==========================================================================
 byte    meaning (Origin's tree node)
 ======  ==========================================================================
+2       the MEAN symbol's kind, Origin's symbol-kind number (7 an x, 3 an up triangle, 18 a
+        five-point star: ``curve_style_color.symbol_shape``). ``Percentile/ShapeMean`` is another
+        numbering of the same choice (2 is 2, 3 is 3, 9 is 18, 13 is 7): 55 corpus layers read
+        back, every kind one tree value
+7       ``Percentile/InteriorMean`` (0 solid, which a specimen draws filled, 1, 3: 43 and 3 layers;
+        the other two are not told apart)
 13      ``Histogram/BoxChart/WhiskerRange`` (``BOXCHARTWHISKERTYPE``: 0 none, 1 to 3
         percentile pairs, 4 SD, 5 SE, 6 coefficient x IQR, 7 min to max)
 14      ``BoxRange`` (``BOXCHARTBOXTYPE``: 0 SE, 1 SD, 2 25 to 75, 3 10 / 25 / 75 /
@@ -51,7 +57,10 @@ from typing import Any
 
 from quantized.io.origin_project.opju_blocks import lz4_block
 
-__all__ = ["BLOCK_SIZES", "bco2_blocks", "box_options"]
+__all__ = ["BLOCK_SIZES", "MEAN_LOOK_KEYS", "bco2_blocks", "box_options"]
+
+#: The keys of ``box_options`` that describe the mean symbol (not part of a figure's ``stat_box``).
+MEAN_LOOK_KEYS = ("mean_shape", "mean_interior", "mean_edge", "mean_fill")
 
 #: Unpacked sizes whose places are proven (546). 560 is a newer build whose places are checked by
 #: ``tests`` against the COM read-back before it is added here.
@@ -134,4 +143,8 @@ def box_options(block: bytes | None) -> dict[str, Any] | None:
         "box_style": style,
         "mean": bool(enable & 0x04),
         "enable": enable,
+        "mean_shape": block[2],
+        "mean_interior": block[7],
+        "mean_edge": struct.unpack_from("<i", block, 272)[0],
+        "mean_fill": struct.unpack_from("<i", block, 276)[0],
     }
