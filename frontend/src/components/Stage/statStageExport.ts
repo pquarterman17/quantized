@@ -266,7 +266,7 @@ export async function exportFacetedFigure(
   if (!drawFacets || drawFacets.length === 0) return;
   if (mode === "sideviolin" || mode === "paired" || mode === "lollipop" || mode === "histogram" || mode === "ridgeline" || mode === "marginal") {
     const v = variantFacetSpec(drawFacets, o.bins ?? "fd", fmt); // item 20: each panel as the plot is drawn alone
-    if (v) await deliver({ route: "statplot", spec: { ...v, ...paletteWire() } }, signal, out);
+    if (v) await deliver({ route: "statplot", spec: { ...v, ...paletteWire(), ...noteWire(o.errorNote) } }, signal, out); // the footnote: a log axis' left-out values
     return;
   }
   if (mode === "bar") {
