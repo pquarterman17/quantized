@@ -190,3 +190,54 @@ def test_exported_cdf_and_qq(figures: list[Any]) -> None:
     assert min(line.get_ydata()) > 0
     pts = [c for c in ax.collections if c.get_gid() == "qq-points"][0].get_offsets()
     assert sorted(float(y) for _x, y in pts) == pytest.approx(sorted(LOGNORMAL))
+
+
+@pytest.fixture
+def applied(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Every figure the page's axis settings reached (dist2 / dist3 renders have their own call)."""
+    import quantized.calc.figure_stat_axes as sa
+
+    got: list[Any] = []
+    real = sa.apply_stat_axes
+
+    def spy(fig: Any, spec: Any) -> None:
+        real(fig, spec)
+        got.append(fig)
+
+    monkeypatch.setattr(sa, "apply_stat_axes", spy)
+    return got
+
+
+def _marginal(figures: list[Any], axes: dict[str, Any], kind: str) -> Any:
+    x = [0.1 * i for i in range(30)]
+    y = [(i * 7 % 11) / 3 for i in range(30)]
+    body = {
+        "kind": "marginal", "data": [x, y], "labels": ["f", "m"], "bins": 6, "fmt": "png",
+        "dpi": 40,
+        "marginal": {"kind": kind}, "stat_axes": axes,
+    }
+    assert client.post(STAT, json=body).status_code == 200
+    return figures[-1]
+
+
+@pytest.mark.parametrize("kind", ["histogram", "box"])
+def test_marginal_takes_a_range_and_a_reversal_on_the_main_axes_only(
+    applied: list[Any], kind: str
+) -> None:
+    axes = {"x": {"lim": [0.5, 2.0], "reversed": True}, "y": {"lim": [1.0, 3.0]}}
+    fig = _marginal(applied, axes, kind)
+    main = [a for a in fig.axes if not getattr(a, "_qz_strip", False)][0]
+    assert main.get_xlim() == (2.0, 0.5) and main.get_ylim() == (1.0, 3.0)
+    top, right = [a for a in fig.axes if getattr(a, "_qz_strip", False)]
+    assert top.get_ylim() == (0.0, 1.0)  # the strips keep their own
+    assert right.get_xlim() == (0.0, 1.0)
+
+
+def test_lollipop_takes_a_range_and_a_reversal(applied: list[Any]) -> None:
+    body = {
+        "kind": "lollipop", "data": [[1.0, 2.0, 3.0], [4.0, 5.0, 9.0]], "labels": ["a", "b"],
+        "fmt": "png", "dpi": 40, "dist3": {"type": "lollipop", "stat": "mean"},
+        "stat_axes": {"y": {"lim": [0.0, 12.0], "reversed": True}},
+    }
+    assert client.post(STAT, json=body).status_code == 200
+    assert applied[-1].axes[0].get_ylim() == (12.0, 0.0)

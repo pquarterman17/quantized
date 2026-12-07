@@ -182,6 +182,7 @@ def draw_marginal(
     main = fig.add_subplot(gs[2, 0])
     top = fig.add_subplot(gs[0, 0], sharex=main)
     right = fig.add_subplot(gs[2, 2], sharey=main)
+    top._qz_strip = right._qz_strip = True  # the page's axis settings are the main axes' only
     pts = geo["points"]
     paint: Any = color
     if "fills" in geo:
