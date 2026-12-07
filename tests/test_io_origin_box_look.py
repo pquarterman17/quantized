@@ -116,6 +116,8 @@ def test_apply_leaves_other_figures_alone() -> None:
 def _specimen(name: str) -> bytes:
     root = Path(os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or Path.home() / "origin_specimens_w35")
     path = root / "box_settings" / "box" / name / "specimen.opju"
+    if not path.is_file():  # the box-looks3 specimens (variant_specimens.py --family box)
+        path = root / "box" / name / "specimen.opju"
     if not path.is_file():
         pytest.skip("box specimens are local only")
     return path.read_bytes()
@@ -220,6 +222,58 @@ def test_boxplot_pubmed_is_one_teal_with_red_star_means_and_a_title() -> None:
 
 
 @pytest.mark.realdata
-def test_a_page_with_a_further_percentile_symbol_keeps_the_app_look() -> None:
-    cora = _figures(_fedpb())["BoxplotCora"]  # the maximum symbol is on: its look is not drawn
-    assert "box_look" not in cora and cora["plot_title"] == "Box-plot of performance on Cora"
+def test_a_page_with_the_maximum_symbol_is_one_teal_with_a_red_bar() -> None:
+    cora = _figures(_fedpb())["BoxplotCora"]  # the maximum symbol is on (F-884)
+    look = cora["box_look"]
+    assert look["fill"] == "#669999" and look["mean"]["shape"] == "fivestar"
+    assert look["percentiles"] == [
+        {"p": "max", "shape": "hbar", "edge": "#FF0000", "fill": "#FF0000"}
+    ]
+    assert cora["plot_title"] == "Box-plot of performance on Cora"
+
+
+# ---- further percentile symbols (F-884) ----------------------------------------------------------
+
+
+def _pct(**kw: Any) -> dict[str, Any]:
+    base = _opts()
+    base.update(
+        enable=0x04 | kw.pop("bits", 0),
+        pct_shape={"1": 7, "99": 7, "max": 9, "min": 9},
+        pct_interior={"1": 3, "99": 3, "max": 3, "min": 3},
+    )
+    return {**base, **kw}
+
+
+def test_percentile_marks_of_the_layer_that_are_on() -> None:
+    marks = bl._percentile_marks(_pct(bits=0x10 | 0x01), "#000000")
+    one = {"shape": "hbar", "edge": ORIGIN_PALETTE[1], "fill": ORIGIN_PALETTE[1]}
+    assert marks == [{"p": "max", **one}, {"p": "min", **one}]
+    assert bl._percentile_marks(_pct(), "#000000") == []  # none on
+
+
+def test_a_bar_needs_no_solid_interior_but_another_kind_does() -> None:
+    cross = _pct(bits=0x02)  # the 1 % symbol, an x with interior 3: not told apart
+    assert bl._percentile_marks(cross, "#000000") is None
+    cross["pct_interior"] = {"1": 0, "99": 3, "max": 3, "min": 3}
+    assert bl._percentile_marks(cross, "#000000") is not None
+
+
+def test_an_unknown_percentile_kind_reads_nothing() -> None:
+    bad = _pct(bits=0x10, pct_shape={"1": 7, "99": 7, "max": 99, "min": 9})
+    assert bl._percentile_marks(bad, "#000000") is None
+
+
+_DEFAULT_KINDS = {"1": 7, "99": 7, "max": 9, "min": 9}
+
+
+@pytest.mark.realdata
+@pytest.mark.parametrize("key", ["1", "99", "max", "min"])
+def test_specimen_percentile_kind_and_interior_byte_per_symbol(key: str) -> None:
+    from quantized.io.origin_project.opju_box_options import bco2_blocks, box_options
+
+    shape = box_options(bco2_blocks(_specimen(f"pct_{key}_shape_3"))[0])
+    inner = box_options(bco2_blocks(_specimen(f"pct_{key}_interior_0"))[0])
+    assert shape is not None and inner is not None
+    assert shape["pct_shape"] == {**_DEFAULT_KINDS, key: 3}  # only its own byte moved
+    assert inner["pct_interior"] == {"1": 3, "99": 3, "max": 3, "min": 3, key: 0}

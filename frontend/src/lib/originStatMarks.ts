@@ -104,6 +104,7 @@ export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMod
   if (!look) return base;
   const mark = { on: true, edge: look.outliers, fill: look.outliers };
   const mean = look.mean ? { mean: { on: true, shape: look.mean.shape, edge: look.mean.edge, fill: look.mean.fill } } : {};
+  const percentiles = look.percentiles?.length ? { percentiles: look.percentiles.map((q) => ({ p: q.p, on: true, shape: q.shape, edge: q.edge, fill: q.fill })) } : {};
   return {
     box: {
       ...(base?.box ?? {}),
@@ -112,7 +113,7 @@ export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMod
       seriesLooks: {
         "*": {
           fillColor: look.fill, fillAlpha: look.alpha, edgeColor: look.edge, whiskerColor: look.whisker, medianColor: look.median,
-          outliers: mark, ...mean,
+          outliers: mark, ...mean, ...percentiles,
         },
       },
     },

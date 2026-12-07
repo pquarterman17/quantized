@@ -23,6 +23,9 @@ byte    meaning (Origin's tree node)
 48..55  ``WhiskerCoeff`` (little-endian float64: 1.5, 1, 3)
 64      bit 0x40 ``Outliers``; bits 0x24 with bytes 65 and 67 the ``BoxType``
 330     ``BoxStyle`` (0 none, 1 box, 2 I-shaped, 3 diamond, 4 notched)
+0, 1, 3, 4  the 1 %, 99 %, maximum and minimum symbol's kind (same numbering as byte 2; the tree's
+        13 is 7 and 15 is 9, a horizontal bar: specimens set each to 3 and read it back at its own
+        byte); 5, 6, 8, 9 their ``Interior*`` (specimens set each to 0; byte 7 is the mean's)
 352     ``Percentile/Enable*``: min 0x01, 1 % 0x02, mean 0x04, 99 % 0x08, max 0x10,
         median 0x40
 108     ``Percentile/Size``, u16 = points x 500 (specimens: 5 -> 2500, 12 -> 6000)
@@ -147,4 +150,6 @@ def box_options(block: bytes | None) -> dict[str, Any] | None:
         "mean_interior": block[7],
         "mean_edge": struct.unpack_from("<i", block, 272)[0],
         "mean_fill": struct.unpack_from("<i", block, 276)[0],
+        "pct_shape": {"1": block[0], "99": block[1], "max": block[3], "min": block[4]},
+        "pct_interior": {"1": block[5], "99": block[6], "max": block[8], "min": block[9]},
     }

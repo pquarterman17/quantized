@@ -93,6 +93,8 @@ def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | 
         enable = int(got.pop("enable"))
         for key in MEAN_LOOK_KEYS:  # the mean symbol's look is read by ``opju_box_look``
             got.pop(key, None)
+        got.pop("pct_shape", None)  # the further percentile symbols' look: ``opju_box_look``
+        got.pop("pct_interior", None)
         got["symbols"] = [name for bit, name in _SYMBOLS.items() if enable & bit]
         size = _symbol_size(block)
         if size is not None:
