@@ -45,7 +45,7 @@ describe("omittedCurveLines", () => {
   it("words every reason the .opju reader emits for a plot type it does not rebuild", () => {
     const reasons = [
       "x_not_a_column", "x_column_unknown", "x_other_book", "plot_row_range", "error_bar_plot",
-      "box_kind_not_decoded", "stat_layer_in_multi_layer_page", "stat_layer_of_several_books",
+      "box_kind_not_decoded", "stat_layer_in_multi_layer_page", "stat_layer_of_several_books", "stat_layer_second_y_axis", "stat_labels_not_decoded",
       "histogram_of_several_columns", "stat_plot_x_not_decoded", "map_plot_not_decoded",
       "histogram_inset_not_placed", "histogram_axis_differs_from_bins", "histogram_height_unproven", "histogram_cumulative_line_not_drawn", // F-255, F-305
     ];

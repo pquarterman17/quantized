@@ -311,7 +311,8 @@ def test_realdata_single_histogram_and_unnamed_box_kind(corpus_dir: Path) -> Non
     second layer (the cumulative-percent line Origin's saved preview shows):
     the histogram is drawn from Origin's own bin sheet (``opju_hist_cumulative``,
     ``test_io_origin_opju_bar_kinds``), not as a stat layer of a multi-layer
-    page; Graph80's page template names no box kind: omitted."""
+    page; Graph80's page template is ``ViolinBox`` (read at 67 minus the name length, F-807):
+    its two violins are drawn."""
     rel = "origin/public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
     figs = _figures(_path(corpus_dir, rel))
     layers = {f["layer"]: f for f in figs if f.get("name") == "Graph37"}
@@ -321,8 +322,8 @@ def test_realdata_single_histogram_and_unnamed_box_kind(corpus_dir: Path) -> Non
     assert layers[1]["histogram_source"] == {"book": "SOPvsHPPC1", "y": "T"}
     assert not layers[1].get("curve_sheet_omitted")
     g80 = _fig(figs, "Graph80")
-    assert g80["curves"] == []
-    assert {o["reason"] for o in g80["curve_sheet_omitted"]} == {BOX_KIND_NOT_DECODED}
+    assert [c["plotType"] for c in g80["curves"]] == ["violin", "violin"]
+    assert not g80.get("curve_sheet_omitted")
 
 
 # ── specimens built in Origin by the origin-specimens lane (local only) ───────

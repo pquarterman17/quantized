@@ -37,6 +37,8 @@ __all__ = [
     "LABEL_ROWS",
     "SUBGROUP_ROWS",
     "axis_label_fields",
+    "bottom_label_type",
+    "custom_label_text",
     "page_prefix",
     "plot_group_fields",
 ]
@@ -82,6 +84,35 @@ def axis_label_fields(region: bytes) -> dict[str, Any] | None:
         return None  # only column labels are proven; both X sides must agree
     row = LABEL_ROWS.get(bottom[38] & 0x3F)
     return None if row is None else {"type": 6, "row": row}
+
+
+def bottom_label_type(region: bytes) -> int | None:
+    """The bottom X labels' ``Labels/All/Type`` code (record byte 37) of a page in the 2D shape
+    (four side records, twelve axis records), or ``None`` for any other shape. 6 is the proven
+    column-label row (``axis_label_fields``); 13 is a custom label text (``custom_label_text``,
+    F-829)."""
+    sides: list[bytes] = []
+    total = 0
+    for m in _AXIS_HEAD.finditer(region):
+        e = rle_expand(region, m.start() + 2, m.group(1)[0], 4096)
+        if e is None or len(e) != _AXIS_LEN or e[6] != 0x0B:
+            continue
+        total += 1
+        if e[15:17] == _SIDE_ID:
+            sides.append(e)
+    return sides[0][37] if len(sides) == 4 and total == 12 else None
+
+
+_XBL = re.compile(rb"\xc2\xff\x91\x03XBL.{0,16}?\x0a([ -~]{1,300})\x00", re.DOTALL)
+
+
+def custom_label_text(region: bytes) -> str | None:
+    """The text of the page's ``XBL`` object (the bottom tick labels of a layer whose label type is
+    13), the category names joined by one space (``SOC Temperature SOH_Q SOH_R`` on
+    SOP_meas fig_SHAP_stability, ``Adelie Chinstrap Gentoo`` on fig04_box_raw_penguins Graph9), or
+    ``None`` when there is not exactly one."""
+    found = _XBL.findall(region)
+    return found[0].decode("ascii") if len(found) == 1 else None
 
 
 def page_prefix(region: bytes) -> str | None:

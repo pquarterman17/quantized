@@ -42,8 +42,9 @@ import type { ErrorBinding } from "../lib/errorRoles";
 import { recordedXConflicts, recordedXOmissions } from "../lib/originRecordedX";
 import { originFigureWithSourceMappings } from "../lib/originSources";
 import { originDirection } from "../lib/originAxisDirection";
+import { withOriginScales } from "../lib/originScaleType";
 import { figureDivides, originDividePatch } from "../lib/originTickDivide";
-import { dedupeWindowTitle, displayedWindowTitle, scaleFromLog } from "../lib/plotview";
+import { dedupeWindowTitle, displayedWindowTitle } from "../lib/plotview";
 import type { AxisLabelStyles, Dataset, OriginFigure } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
@@ -265,14 +266,11 @@ export function runOriginFigureApply(
         ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_Y2_RESET,
         ...ORIGIN_FIGURE_AXIS,
-        xScale: scaleFromLog(main.x_log), // Origin's own axis type is boolean-only
-        yScale: scaleFromLog(main.y_log),
         // B2: the top layer's own X; each axis' Origin "Divide by" (lib/originTickDivide).
         // axis direction: ascending limits + the reversed flags (lib/originAxisDirection)
-        ...originDirection(main, right && y2.length ? right : null, originDividePatch(get(), figureDivides(main, right), topAxisPatch(get().xFmt, top && topXAxis(main, top)).xFmt)),
+        ...withOriginScales(main, right && y2.length ? right : null, originDirection(main, right && y2.length ? right : null, originDividePatch(get(), figureDivides(main, right), topAxisPatch(get().xFmt, top && topXAxis(main, top)).xFmt))),
         ...(right && y2.length ? {
           y2Keys: y2.filter((i) => !errs.errorColumns.includes(i)), // whiskers ride their curve, never a series
-          y2Scale: scaleFromLog(right.y_log),
           y2AxisLabel: rightTitleLabel(right),
         } : {}),
         xKey: null,
@@ -327,9 +325,7 @@ export function runOriginFigureApply(
       set({
         ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_AXIS,
-        xScale: scaleFromLog(lower.figure.x_log),
-        yScale: scaleFromLog(lower.figure.y_log),
-        ...originDirection(lower.figure, upper.figure, originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt)),
+        ...withOriginScales(lower.figure, upper.figure, originDirection(lower.figure, upper.figure, originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt))),
         xKey: baseSel.xKey,
         // The plotted-channel list derives from yKeys ALONE (y2Keys only tags
         // which of them sit on the right axis), so yKeys must be the UNION of
@@ -347,8 +343,7 @@ export function runOriginFigureApply(
         ),
         y2Keys: partnerSel.yKeys,
         // Layer 2's own axis state -> the secondary axis (13.2 #6): range,
-        // log flag, and title (falls back to auto when undecoded).
-        y2Scale: scaleFromLog(upper.figure.y_log),
+        // scale (withOriginScales), and title (falls back to auto when undecoded).
         y2AxisLabel: rightTitleLabel(upper.figure, false),
         seriesStyles: { ...baseSel.styles, ...partnerSel.styles },
         seriesLabels: { ...baseSel.labels, ...partnerSel.labels },
@@ -420,9 +415,7 @@ export function runOriginFigureApply(
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
     ...ORIGIN_FIGURE_AXIS,
-    xScale: scaleFromLog(fig.x_log),
-    yScale: scaleFromLog(fig.y_log),
-    ...originDirection(fig, null, originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt)),
+    ...withOriginScales(fig, null, originDirection(fig, null, originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt))),
     ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", fig), y: axisTitleLabel("y", fig) }), // a title Origin hides stays blank (F-330)
     // Pin the figure's decoded floating text; REPLACE, never stack.
     annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),

@@ -1,0 +1,57 @@
+{
+ "public:TaisePu_FedPB/Results/FedPB.opju": [
+  {
+   "kind": "curve_gained",
+   "contains": "Boxplot",
+   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds (seven boxes each)"
+  },
+  {
+   "kind": "omission_removed",
+   "contains": "Boxplot",
+   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds (seven boxes each)"
+  },
+  {
+   "kind": "fidelity_omissions_changed",
+   "contains": "Boxplot",
+   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds (seven boxes each)"
+  },
+  {
+   "kind": "project_omissions_changed",
+   "reason": "curves_left_out no longer applies once both Boxplot pages draw (F-821)"
+  }
+ ],
+ "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+  {
+   "kind": "curve_gained",
+   "contains": "Graph80",
+   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: two violins (ViolinBox, F-822)"
+  },
+  {
+   "kind": "omission_removed",
+   "contains": "Graph80",
+   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: two violins (ViolinBox, F-822)"
+  },
+  {
+   "kind": "fidelity_omissions_changed",
+   "contains": "Graph80",
+   "reason": "the page template was unread because the field sits at 67 minus the window-name length (F-821); Origin's saved previews show the same kinds: two violins (ViolinBox, F-822)"
+  },
+  {
+   "kind": "omission_reason_changed",
+   "contains": "fig_SHAP_stability",
+   "reason": "stays out: its bottom tick labels are a custom text (SOC Temperature SOH_Q SOH_R) that is not the column names the stage would draw (F-829)"
+  },
+  {
+   "kind": "omission_reason_changed",
+   "contains": "fig_seed_robustness",
+   "reason": "stays out: bottom label type 13 with no label text stored, so Origin's category names are unproven (F-829)"
+  }
+ ],
+ "public:howgoods_Diamond-color-centers-python-code/Origin/ZPL_violin.opju": [
+  {
+   "kind": "omission_reason_changed",
+   "contains": "ZPL",
+   "reason": "the page stays out under its own reason: a right-hand Y axis holds the SiV/GeV/SnV plots in Origin's preview and the one-axis stage drew 11 of 15 violins empty (F-823)"
+  }
+ ]
+}

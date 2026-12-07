@@ -79,7 +79,7 @@ export async function fetchSpatialPanel(
     })
       ? defaultDecimateWidthHint()
       : null;
-  const fetched = await fetchPlot(ds.data, p.yLog, p.xLog, plottedChannels, y2, p.xKey, panelDecimateWidth);
+  const fetched = await fetchPlot(ds.data, p.yLog, p.xLog, plottedChannels, y2, p.xKey, panelDecimateWidth, null, null, undefined, ds.columnProps);
   // a text X (an Origin text column, a picked Category) names its levels on the panel as the single plot and the export do
   const leveled = categoricalXPayload(fetched, ds.data, p.xKey, p.xKey != null ? channelModelingType(ds, p.xKey) : "continuous");
   const masked = maskExcludedPayload(leveled, dropped, excludedDisplay, hiddenOnPlot(ds));
