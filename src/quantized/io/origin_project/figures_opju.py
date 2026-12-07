@@ -179,6 +179,7 @@ from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segme
 from quantized.io.origin_project.opju_text_frames import with_framed_text
 from quantized.io.origin_project.opju_text_records import layer_text_pt
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
+from quantized.io.origin_project.opju_tick_labels import hidden_label_axes
 from quantized.io.origin_project.opju_tick_size import layer_tick_pt, with_tick_pt
 
 __all__ = ["extract_figures_opju"]
@@ -260,12 +261,13 @@ def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]
     return {"tick_label_divide": d} if graph and (d := opju_tick_divide(b, anchor, end)) else {}
 
 
-def _text_pt(b: bytes, p: int, end: int, win_end: int) -> dict[str, dict[str, int]]:
+def _text_pt(b: bytes, p: int, end: int, win_end: int) -> dict[str, Any]:
     """``layer_text_pt`` plus the size of a ``Text`` object adopted as the legend (F-640)."""
     pt = layer_text_pt(b, p, end)
     extra = adopted_legend_pt(b, p, end)
     out = {"text_pt": {**extra, **pt.get("text_pt", {})}} if extra else pt
-    return with_tick_pt(out, layer_tick_pt(b, p, win_end))  # F-871
+    # the tick size (F-871) and the axes whose numbers Origin hides (F-883)
+    return {**with_tick_pt(out, layer_tick_pt(b, p, win_end)), **hidden_label_axes(b, p, win_end)}
 
 
 def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, Any]]:

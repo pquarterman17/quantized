@@ -1,0 +1,51 @@
+"""Which axes of a layer show NO tick numbers (``Axes/X|Y/Labels``, F-883).
+
+**Where.** The same twelve 519-byte axis records ``opju_tick_size`` and ``opju_stat_labels`` read:
+per axis ``1200``, ``1200``, side, axis, side, axis (X first, then Y). The two SIDE records of an
+axis (id ``f7 ff``) are the bottom / left labels and the top / right labels. Byte 38 of a side
+record holds the side's "show tick labels" flag: the value 64 (``0x40``) when Origin shows that
+side's numbers, 128 (``0x80``) in files Origin 2026b saved itself, 0 when it hides them; the low six
+bits are the label type (``opju_stat_labels``, F-381) and are not read here. Origin's own
+``layer.x.showLabels`` / ``layer.y.showLabels`` read back as a bit field of the two sides (1 bottom
+or left, 2 top or right, 3 both, 0 none): the side bits equal the flags, side for side.
+
+**What is read.** An axis whose BOTH sides hide their numbers (``showLabels == 0``). An axis that
+shows its numbers on one side only (Y numbers at the right of a layer) is not reported: quantized
+draws no numbers on a top or right side of a plain layer, so hiding the other side too would leave
+the axis bare where Origin shows numbers. A layer whose axis records are not the 2D shape (twelve
+records, four side records carrying ``f7 ff``) reads nothing.
+
+Pure library: bytes in, a dict out.
+"""
+
+from __future__ import annotations
+
+from quantized.io.origin_project.opju_blocks import rle_expand
+from quantized.io.origin_project.opju_stat_labels import _AXIS_HEAD, _AXIS_LEN, _SIDE_ID
+
+__all__ = ["LABEL_SHOWN_BITS", "hidden_label_axes"]
+
+LABEL_SHOWN_BITS = 0xC0  # 0x40 (older files) or 0x80 (Origin 2026b): the side shows its numbers
+_RECORDS = 12
+_SIDES = {"x": (2, 4), "y": (8, 10)}  # axis -> its two side records (bottom/left, top/right)
+
+
+def hidden_label_axes(b: bytes, start: int, end: int) -> dict[str, list[str]]:
+    """``{"tick_labels_hidden": ["x", "y"]}`` (only the axes that show no numbers on either side)
+    for the layer window ``b[start:end)``, or ``{}`` when every axis shows numbers or the layer is
+    not the 2D shape."""
+    recs: list[bytes] = []
+    for m in _AXIS_HEAD.finditer(b, start, end):
+        e = rle_expand(b, m.start() + 2, m.group(1)[0], 4096)
+        if e is not None and len(e) == _AXIS_LEN and e[6] == 0x0B:
+            recs.append(e)
+    if len(recs) != _RECORDS:
+        return {}
+    if any(recs[i][15:17] != _SIDE_ID for pair in _SIDES.values() for i in pair):
+        return {}
+    hidden = [
+        axis
+        for axis, pair in _SIDES.items()
+        if not any(recs[i][38] & LABEL_SHOWN_BITS for i in pair)
+    ]
+    return {"tick_labels_hidden": hidden} if hidden else {}
