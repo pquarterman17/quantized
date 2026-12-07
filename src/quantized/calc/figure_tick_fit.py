@@ -73,11 +73,9 @@ def _crowds_neighbour(lab: Text, labs: list[Text], rend: Any) -> bool:
     )
 
 
-def _fit_axes(ax: Axes, rend: Any) -> int:
+def _corner(xs: list[Text], ys: list[Text], cx: float, cy: float, rend: Any) -> int:
+    """Align X numbers that meet a Y number at their corner; Y numbers that still meet one rise."""
     changed = 0
-    xs, ys = drawn_ticks(ax.xaxis), drawn_ticks(ax.yaxis)
-    box = ax.get_window_extent(rend)
-    cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
     for lab in xs if ys else ():  # the corner needs numbers on both axes (a colour bar has one)
         if _meets(lab, ys, rend):
             x = lab.get_window_extent(rend)
@@ -92,6 +90,18 @@ def _fit_axes(ax: Axes, rend: Any) -> int:
             y = lab.get_window_extent(rend)
             lab.set_verticalalignment("bottom" if (y.y0 + y.y1) / 2 < cy else "top")
             changed += 1
+    return changed
+
+
+def _fit_axes(ax: Axes, rend: Any) -> int:
+    changed = 0
+    xs, ys = drawn_ticks(ax.xaxis), drawn_ticks(ax.yaxis)
+    box = ax.get_window_extent(rend)
+    cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
+    changed += _corner(xs, ys, cx, cy, rend)
+    for twin in ax.figure.axes:  # a second Y axis stands on the corner at the other end of X
+        if twin is not ax and twin.get_visible() and ax.get_shared_x_axes().joined(ax, twin):
+            changed += _corner(xs, drawn_ticks(twin.yaxis), cx, cy, rend)
     for horizontal, axis in ((True, ax.xaxis), (False, ax.yaxis)):
         changed += crowd_axis(ax.figure, ax, axis, horizontal, rend)  # type: ignore[arg-type]
     for child in ax.child_axes:  # a top axis (a secondary X axis) is thinned like the others
