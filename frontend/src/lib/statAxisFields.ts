@@ -22,21 +22,24 @@ const KINDS: Record<StatMode, readonly [StatAxisKind, StatAxisKind]> = {
   ridgeline: ["value", "category"],
 };
 
-/** What the axis shows on this plot type (null: the plot has no such axis; none has a right-hand Y2). */
-export function statAxisKind(mode: StatMode, axis: StatAxisId): StatAxisKind | null {
-  return axis === "y2" ? null : KINDS[mode][axis === "x" ? 0 : 1];
+/** What the axis shows on this plot type (null: the plot has no such axis; none has a right-hand Y2). `turned`: a lollipop lying
+ *  down has its values on X and its names on Y; a Q-Q plot with its sample on X (`orientation: "data"`) is `turned` too. */
+export function statAxisKind(mode: StatMode, axis: StatAxisId, turned = false): StatAxisKind | null {
+  if (axis === "y2") return null;
+  const [h, v] = KINDS[mode];
+  return mode === "lollipop" && turned ? (axis === "x" ? v : h) : axis === "x" ? h : v;
 }
 
 /** The plot types whose painters take a typed range and a reversed axis; the others fit their own. */
-export const RANGE_MODES: readonly StatMode[] = ["box", "strip", "violin", "bar", "histogram", "cdf", "qq", "ridgeline", "sideviolin", "paired", "pareto"];
+export const RANGE_MODES: readonly StatMode[] = ["box", "strip", "violin", "bar", "histogram", "cdf", "qq", "ridgeline", "sideviolin", "paired", "pareto", "marginal", "lollipop"];
 /** The plot types and the axis that draw on a log, ln or log2 scale (values are placed through the scale; one at or below zero
  *  is left out and counted in the plot's note). */
-const SCALE_AXES: Partial<Record<StatMode, "x" | "y">> = { box: "y", strip: "y", bar: "y" };
+const SCALE_AXES: Partial<Record<StatMode, "x" | "y">> = { box: "y", strip: "y", bar: "y", violin: "y", histogram: "x", cdf: "x", qq: "y" };
 const SCALE_WHY: Partial<Record<StatMode, string>> = {
-  violin: "A violin's density cannot be cut at zero on a log axis yet.",
-  histogram: "A histogram's bins are not drawn on a log axis yet.",
-  cdf: "A CDF is not drawn on a log axis yet.",
-  qq: "A Q-Q plot's reference line is straight only on linear axes.",
+  histogram: "A histogram's count axis starts at zero: only its value axis (X) takes a log scale, with log-spaced bins.",
+  cdf: "A CDF's proportion axis starts at zero: only its value axis (X) takes a log scale.",
+  qq: "Only a Q-Q plot's sample axis takes a log scale; the theoretical quantiles are negative below the median.",
+  violin: "A violin's group axis shows names; its value axis (Y) takes a log scale.",
 };
 
 /** The plot types that draw a break of their Y axis (`lib/statBreaks.breaksApply`). */
@@ -62,20 +65,21 @@ export function sizeOwner(mode: StatMode): "x" | "y" {
 }
 
 /** Why the popup field `key` of `axis` does not apply on `mode` (null = it applies). */
-export function statAxisWhy(mode: StatMode, axis: StatAxisId, key: string, scale = "linear"): string | null {
-  const kind = statAxisKind(mode, axis);
+export function statAxisWhy(mode: StatMode, axis: StatAxisId, key: string, scale = "linear", turned = false): string | null {
+  const kind = statAxisKind(mode, axis, turned);
   if (kind === null) return "Statistics plots have no right-hand axis.";
   const field = FIELD[key];
   if (key === "rotate") return "Group-label rotation is set with the label options of the Marks card.";
   if (!field) return "Not drawn on statistics plots.";
   if (field === "title") return null;
+  if (field === "break" && mode === "lollipop" && turned) return "A lollipop lying down holds names on its Y axis; it has no Y break.";
   if (field === "break") return BREAK_MODES.includes(mode) ? null : "A Y break is drawn on half / split violin, paired, lollipop and histogram plots.";
   if (field === "size") {
     const owner = sizeOwner(mode);
     return axis === owner ? null : `Statistics plots draw one tick-label and title size; set it on the ${owner.toUpperCase()} axis.`;
   }
   if (kind === "category") return field === "grid" ? "No grid lines across a group axis." : "A group axis shows names, not numbers.";
-  if (field === "scale") return SCALE_AXES[mode] === axis ? null : SCALE_WHY[mode] ?? "Only box, strip and bar plots draw on a log scale yet.";
+  if (field === "scale") return (mode === "qq" && turned ? "x" : SCALE_AXES[mode]) === axis ? null : SCALE_WHY[mode] ?? "This plot's axes have no log scale.";
   if (field === "step" && scale !== "linear") return "A log axis ticks at every power of its base; use the minor ticks.";
   if (field === "lim" || field === "reverse") return RANGE_MODES.includes(mode) ? null : `${cap(NAME[mode])} fits its own range.`;
   return null;

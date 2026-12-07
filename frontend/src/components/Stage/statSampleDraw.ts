@@ -32,6 +32,8 @@ export interface SampleOpts {
   groups?: readonly GroupSpec[];
   /** Histogram only: the saved opt-in fixed bins, height and cumulative line (`lib/statHistOpts`). */
   extra?: Dist2Extra;
+  /** The plot's value axis has a log scale: values at or below zero are already left out (`lib/statLogMask`); the estimate is in log space. */
+  log?: boolean;
 }
 
 /** The CDF plot's draw: one series per picked column that has a finite value
@@ -41,7 +43,7 @@ async function computeCdfDraw(data: DataStruct, o: SampleOpts): Promise<StatDraw
   const cols = picked.map((c) => ({ label: data.labels[c] ?? `column ${c}`, values: finiteOf(data, c) }));
   const kept = cols.filter((c) => c.values.length > 0);
   if (!kept.length) throw new Error("need ≥ 1 finite value");
-  const wire = await statsCdf(kept.map((c) => c.values), o.cdfY, o.cdfBand, o.fit);
+  const wire = await (o.log ? statsCdf(kept.map((c) => c.values), o.cdfY, o.cdfBand, o.fit, true) : statsCdf(kept.map((c) => c.values), o.cdfY, o.cdfBand, o.fit));
   return { mode: "cdf", wire, labels: kept.map((c) => c.label), columns: kept.map((c) => c.values), valueLabel: o.valueLabel };
 }
 
@@ -51,12 +53,12 @@ export async function computeSampleDraw(mode: "qq" | "histogram" | "cdf", data: 
   if (mode === "qq") {
     const finite = finiteOf(data, o.valueCol);
     if (finite.length < 3) throw new Error("need ≥ 3 finite values");
-    return { ...qqDraw(await statsQQ(finite, o.dist, o.qq), o.valueLabel, o.qq?.orientation), ...(o.qq?.stats ? { stats: o.qq.stats } : {}) };
+    return { ...qqDraw(await (o.log ? statsQQ(finite, o.dist, o.qq, true) : statsQQ(finite, o.dist, o.qq)), o.valueLabel, o.qq?.orientation), ...(o.qq?.stats ? { stats: o.qq.stats } : {}) };
   }
   const hist = histOptsOf(o.extra);
-  if (o.groups) return computeGroupHistogramDraw(o.groups, o.bins, o.valueLabel, 2, hist);
+  if (o.groups) return computeGroupHistogramDraw(o.groups, o.bins, o.valueLabel, 2, hist, o.log);
   const cols = histogramColumns(o.valueCol, o.histCols, data.labels.length);
-  return computeHistogramDraw(data, cols, cols.map((c) => data.labels[c] ?? ""), o.bins, o.fit, o.valueLabel, hist);
+  return computeHistogramDraw(data, cols, cols.map((c) => data.labels[c] ?? ""), o.bins, o.fit, o.valueLabel, hist, o.log);
 }
 
 /** A several-column histogram draw with `stack` stamped on (any other draw is returned as is). */

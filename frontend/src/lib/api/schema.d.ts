@@ -9859,6 +9859,11 @@ export interface components {
             /** Fit */
             fit?: string | null;
             /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
+            /**
              * Y
              * @default proportion
              */
@@ -13284,6 +13289,11 @@ export interface components {
             fixed?: components["schemas"]["HistFixed"] | null;
             /** Height */
             height?: ("count" | "percent" | "probability" | "density") | null;
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
         };
         /** HistogramRequest */
         HistogramRequest: {
@@ -13309,6 +13319,11 @@ export interface components {
             fixed?: components["schemas"]["HistFixed"] | null;
             /** Height */
             height?: ("count" | "percent" | "probability" | "density") | null;
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
         };
         /** HitOut */
         HitOut: {
@@ -17295,6 +17310,11 @@ export interface components {
              * @enum {string}
              */
             line?: "ls" | "quartile" | "moment";
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
         };
         /** QuantileFitRequest */
         QuantileFitRequest: {
@@ -21083,6 +21103,11 @@ export interface components {
             cut?: number;
             /** Data */
             data: number[];
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
             /**
              * N Points
              * @default 128

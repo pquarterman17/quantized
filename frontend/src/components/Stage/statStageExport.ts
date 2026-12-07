@@ -432,7 +432,7 @@ export async function exportStatStage(
   }
   if (mode === "cdf" || mode === "marginal" || mode === "ridgeline" || mode === "sideviolin" || mode === "paired" || mode === "lollipop" || mode === "pareto") {
     const s = mode === "cdf" ? cdfExportSpec(draw, o, fmt) : dist2ExportSpec(draw, o.bins, fmt) ?? dist3ExportSpec(draw, fmt);
-    if (s) await deliver({ route: "statplot", spec: { ...s, ...paletteWire() } }, signal, out);
+    if (s) await deliver({ route: "statplot", spec: { ...s, ...paletteWire(), ...(mode === "cdf" && o.errorNote ? { error_note: o.errorNote } : {}) } }, signal, out);
     return;
   }
   const rug = mode === "histogram" ? rugWire(resolveRug(o.rug)) : {};
@@ -441,7 +441,7 @@ export async function exportStatStage(
   if (byGroup || hc.length > 1) {
     const s = byGroup ?? multiHistogramSpec(o.data, hc, hc.map((c) => o.data.labels[c] ?? ""), o.bins, fmt, o.valueLabel);
     const stack = stackWire(draw);
-    if (s) await deliver({ route: "statplot", spec: { ...s, ...rug, ...stack, ...paletteWire(), ...inset } }, signal, out);
+    if (s) await deliver({ route: "statplot", spec: { ...s, ...rug, ...stack, ...paletteWire(), ...inset, ...(o.errorNote ? { error_note: o.errorNote } : {}) } }, signal, out);
     return;
   }
   // Box's points overlay (JMP_GAP J5 #1) and Strip mode (#3, which always
@@ -464,6 +464,7 @@ export async function exportStatStage(
   if (!spec) return;
   if (mode === "qq") Object.assign(spec, qqExportFields(o.qq, o.dist, o.valueLabel)); // the screen's own options and axis titles
   Object.assign(spec, rug, mode === "histogram" ? stackWire(draw) : {}, paletteWire(), inset); // Q-Q / histogram too: the canvas' seriesColor(0); a lone histogram's count-axis break
+  if (o.errorNote && (mode === "histogram" || mode === "qq")) spec.error_note = o.errorNote; // the footnote the screen shows (a log axis' left-out values)
   if (mode === "box" || mode === "violin" || mode === "strip") {
     const slots = draw && (draw.mode === "box" || draw.mode === "violin" || draw.mode === "strip") ? draw.slots : null;
     const axis = onAxis(slots, spec.data as number[][], []);

@@ -58,6 +58,7 @@ from quantized.calc.figure_text_fonts import style_figure
 from quantized.calc.figure_violin_look import draw_violin_marks, draw_violins
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots_inset import inset_refusal
+from quantized.calc.statplots_log import log_options, positive_groups
 
 __all__ = ["STATPLOT_KINDS", "draw_statplot_axes", "render_statplot_figure"]
 
@@ -211,10 +212,8 @@ def render_statplot_figure(
         raise ValueError("cdf options apply to kind 'cdf' only")
     if rug and kind not in ("histogram", "cdf"):
         raise ValueError("rug marks apply to 'histogram' and 'cdf' plots only")
-    is_qq = kind in QQ_KINDS
-    if dist2 is not None and is_qq and not qq_options_apply(dist2):
-        raise ValueError(f"these options do not apply to kind {kind!r}")
-    if dist2 is not None and not is_qq and kind not in (*DIST2_KINDS, *DIST3_KINDS, "histogram"):
+    own = (*DIST2_KINDS, *DIST3_KINDS, "histogram")
+    if dist2 is not None and not (qq_options_apply(dist2) if kind in QQ_KINDS else kind in own):
         raise ValueError(f"these options do not apply to kind {kind!r}")
     if kind in DIST3_KINDS:
         return render_dist3_figure(
@@ -228,6 +227,7 @@ def render_statplot_figure(
             x_label=x_label, y_label=y_label, dpi=dpi, width_in=width_in, height_in=height_in,
             colors=colors, svg_text_as_paths=svg_text_as_paths, text_fonts=text_fonts,
         )
+    log, dist2, cdf = log_options(kind, (text_fonts or {}).get("axes"), dist2, cdf)  # a log axis
     st = figure_style(style)
     resolved_dpi = int(dpi) if dpi is not None else int(st.dpi)
     figsize = (width_in or st.fig_width_in, height_in or st.fig_height_in)
@@ -255,7 +255,7 @@ def render_statplot_figure(
             show_mean_ci=show_mean_ci, show_connect_means=show_connect_means, show_n=show_n,
             connect_breaks=connect_breaks, marks=marks, axis_style=axis_style, colors=colors,
             comparisons=comparisons, cdf=cdf, rug=rug, hist_opts=dist2, page_marks=page_marks,
-            x_positions=x_positions, box_layout=box_layout,
+            x_positions=x_positions, box_layout=box_layout, log=log and kind == "violin",
         )
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
         lift_title(ax)
@@ -348,6 +348,7 @@ def _draw_statplot(
     page_marks: dict[str, Any] | None = None,
     x_positions: list[float] | None = None,
     box_layout: Mapping[str, Any] | None = None,
+    log: bool = False,
 ) -> Any | None:
     """Draw one panel. Returns the outer-tier axis of a two-tier nested
     category axis (the x title goes on it), else ``None``.
@@ -361,6 +362,7 @@ def _draw_statplot(
         if not isinstance(data, list) or not data:
             raise ValueError(f"{kind} needs a non-empty list of groups")
         all_groups, all_idx = clean_groups_with_indices(data, point_row_indices)
+        all_groups, all_idx = positive_groups(all_groups, all_idx) if log else (all_groups, all_idx)
         check_aligned(colors, len(all_groups), "group")
         span = (box_layout or {}).get("span") or len(all_groups)  # the axis runs 0.5 .. 0.5 + span
         all_ticks: list[float] = positions_or_slots(x_positions, len(all_groups), span)
@@ -408,7 +410,7 @@ def _draw_statplot(
             # inner glyph is the box's (q1-q3 bar + median dot, drawn below
             # once the stats exist); only a legacy request keeps matplotlib's
             # mean + extrema lines.
-            vparts = draw_violins(ax, groups, ticks, mk, box_layout)
+            vparts = draw_violins(ax, groups, ticks, mk, box_layout, log)
             if tint is not None:
                 color_violins(vparts, tint)
             if labels or any(empty):
@@ -493,6 +495,6 @@ def _draw_statplot(
         ax.set_ylabel(ax.get_ylabel() or "Sample quantiles")
         return None
 
-    draw_histogram_one(ax, sample, bins, fit, one, st.line_width)  # the plain one-column histogram
+    draw_histogram_one(ax, sample, bins, fit, one, st.line_width, hist_opts)
     draw_rug(ax, [sample], [one], rug)
     return None

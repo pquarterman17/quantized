@@ -34,17 +34,20 @@ export async function computeHistogramDraw(
   fit: string | null,
   valueLabel: string,
   opts?: HistOpts,
+  /** A log X axis: log-spaced bins over the values above zero (`calc.statplots_log`). */
+  log = false,
 ): Promise<StatDrawData> {
+  const on = log ? { log } : {};
   if (cols.length < 2) {
     const finite = finiteOf(data, cols[0]);
     if (finite.length < (fit ? 2 : 1)) throw new Error(fit ? "need ≥ 2 finite values" : "need ≥ 1 finite value");
-    if (opts) return optionsDraw(await statsHistogramOpts(finite, bins, fit, histWire(opts)), [valueLabel], valueLabel, opts);
-    return histogramDraw(await statsHistogram(finite, bins, fit), fit, valueLabel);
+    if (opts) return optionsDraw(await statsHistogramOpts(finite, bins, fit, { ...histWire(opts), ...on }), [valueLabel], valueLabel, opts);
+    return histogramDraw(await (log ? statsHistogram(finite, bins, fit, true) : statsHistogram(finite, bins, fit)), fit, valueLabel);
   }
   const columns = cols.map((c) => finiteOf(data, c));
   if (!columns.some((c) => c.length)) throw new Error("need ≥ 1 finite value");
-  if (opts) return optionsDraw(await statsHistogramMultiOpts(columns, bins, histWire(opts)), labels, valueLabel, opts);
-  const r = (await statsHistogramMulti(columns, bins)) as unknown as {
+  if (opts) return optionsDraw(await statsHistogramMultiOpts(columns, bins, { ...histWire(opts), ...on }), labels, valueLabel, opts);
+  const r = (await (log ? statsHistogramMulti(columns, bins, true) : statsHistogramMulti(columns, bins))) as unknown as {
     edges: number[];
     series: { counts: number[] }[];
   };
@@ -91,11 +94,13 @@ export async function computeGroupHistogramDraw(
   valueLabel: string,
   min = 2,
   opts?: HistOpts,
+  log = false,
 ): Promise<StatDrawData> {
+  const on = log ? { log } : {};
   const kept = groups.filter((g) => g.values.length > 0);
   if (kept.length < min) throw new Error(min > 1 ? 'splitting a histogram needs at least 2 "group by" levels with a finite value' : "need ≥ 1 finite value");
-  if (opts) return { ...optionsDraw(await statsHistogramMultiOpts(kept.map((g) => g.values), bins, histWire(opts)), kept.map((g) => g.label), valueLabel, opts), values: kept.map((g) => g.values) };
-  const r = (await statsHistogramMulti(kept.map((g) => g.values), bins)) as unknown as {
+  if (opts) return { ...optionsDraw(await statsHistogramMultiOpts(kept.map((g) => g.values), bins, { ...histWire(opts), ...on }), kept.map((g) => g.label), valueLabel, opts), values: kept.map((g) => g.values) };
+  const r = (await (log ? statsHistogramMulti(kept.map((g) => g.values), bins, true) : statsHistogramMulti(kept.map((g) => g.values), bins))) as unknown as {
     edges: number[];
     series: { counts: number[] }[];
   };

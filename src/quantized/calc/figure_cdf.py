@@ -34,6 +34,7 @@ def draw_cdf(
     res = cdf_series(
         [list(map(float, c)) for c in data],
         y=str(opts.get("y", "proportion")), band=bool(opts.get("band", False)), fit=fit,
+        log=bool(opts.get("log")),
     )
     geo = cdf_geometry(res)
     many = len(geo["series"]) > 1

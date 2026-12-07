@@ -62,6 +62,7 @@ export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: strin
     valueLabel,
     ...(r.band ? { band: { lower: r.band.lower, upper: r.band.upper, axis: r.band.axis } } : {}),
     ...(orientation ? { orientation } : {}),
+    ...(r.log ? { log: true } : {}),
   };
 }
 
@@ -215,10 +216,12 @@ export async function computeViolinDraw(
   rule?: BoxRule,
   /** The kernel bandwidth of the violin's look ("scott", "silverman" or a factor as text); absent = Scott's rule. */
   bandwidth?: string,
+  /** A log value axis: the density is estimated on ln(value) (`calc.statplots_log`). */
+  log = false,
 ): Promise<StatDrawData> {
   try {
     const bw = bandwidth === undefined ? "scott" : (bandwidthFactor(bandwidth) ?? bandwidth);
-    const rs = await Promise.all(finiteGroups.map((g) => statsViolin(g.values, bw, 128, 0)));
+    const rs = await Promise.all(finiteGroups.map((g) => (log ? statsViolin(g.values, bw, 128, 0, true) : statsViolin(g.values, bw, 128, 0))));
     const boxes = groupBoxStatsClient(finiteGroups, 1.5, rule);
     return {
       mode: "violin",
@@ -302,6 +305,7 @@ export async function computeFacetGroupDraws(
   nestLabel: string | null = null,
   raw: FacetRaw = null,
   rule?: BoxRule,
+  log = false,
 ): Promise<FacetDraw[]> {
   const rs = await Promise.all(
     slices.map(async (s): Promise<FacetDraw | null> => {
@@ -318,7 +322,7 @@ export async function computeFacetGroupDraws(
       if (mode === "box") draw = (await computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts, rule)).draw;
       else if (mode === "strip") draw = (await computeStripDraw(finiteGroups, pts ?? [], valueLabel, groupLabel, rule)).draw;
       else {
-        draw = await computeViolinDraw(finiteGroups, valueLabel, groupLabel, rule);
+        draw = await computeViolinDraw(finiteGroups, valueLabel, groupLabel, rule, undefined, log);
         if (pts && (draw.mode === "violin" || draw.mode === "box")) draw = { ...draw, points: pts };
       }
       // Export fidelity (GUI_INTERACTION #12 slice 4b): carry the raw groups

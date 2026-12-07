@@ -80,9 +80,9 @@ function scaleOf(scale: string | undefined, base: string | undefined): StatScale
   return scale !== "log" ? "linear" : base === "e" ? "ln" : base === "2" ? "log2" : "log";
 }
 
-function side(f: StatAxisFields, mode: StatMode, axis: "x" | "y"): StatAxisSide {
+function side(f: StatAxisFields, mode: StatMode, axis: "x" | "y", turned: boolean): StatAxisSide {
   const fmt = axis === "x" ? f.xFmt : f.yFmt;
-  const ok = (key: string) => statAxisWhy(mode, axis, key) === null;
+  const ok = (key: string) => statAxisWhy(mode, axis, key, "linear", turned) === null;
   const style = f.axisLabelStyles?.[axis];
   const out: StatAxisSide = { ...NEUTRAL };
   const typed = axis === "x" ? f.xAxisLabel : f.yAxisLabel;
@@ -111,9 +111,10 @@ function side(f: StatAxisFields, mode: StatMode, axis: "x" | "y"): StatAxisSide 
 }
 
 /** The axis settings of `mode`'s plot, or null when nothing is set (the plot is drawn as it always was). */
-export function statAxisView(f: StatAxisFields, mode: StatMode): StatAxisView | null {
-  const x = side(f, mode, "x");
-  const y = side(f, mode, "y");
+/** `turned`: the plot lies the other way (a lollipop's names down the Y axis, a Q-Q plot's sample on X). */
+export function statAxisView(f: StatAxisFields, mode: StatMode, turned = false): StatAxisView | null {
+  const x = side(f, mode, "x", turned);
+  const y = side(f, mode, "y", turned);
   const owner = sizeOwner(mode);
   const px = (pt: number | undefined) => (finite(pt) && pt > 0 ? Math.round((pt * 96) / 72) : null);
   const tickPx = px((owner === "x" ? f.xFmt : f.yFmt)?.size);

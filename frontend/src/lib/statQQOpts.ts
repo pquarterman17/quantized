@@ -54,6 +54,8 @@ export interface QQGeometryInput {
   /** `axis: "sample"` (Origin's vertical interval): the edges are on the theoretical axis, at each sample value. */
   band?: { lower: number[]; upper: number[]; axis?: string } | null;
   orientation?: "data";
+  /** A log value axis (`calc.statplots_log`): the fit is of ln(value), so the line is `ln y = slope * t + intercept`. */
+  log?: boolean;
 }
 export type Vertex = [number, number];
 export interface QQGeometry {
@@ -68,10 +70,11 @@ export interface QQGeometry {
 export function qqGeometry(d: QQGeometryInput): QQGeometry {
   const [t0, t1] = [Math.min(...d.theo), Math.max(...d.theo)]; // the line spans the data's theoretical range, as the export's
   const swap = d.orientation === "data";
+  const at = (t: number) => (d.log ? Math.exp(d.slope * t + d.intercept) : d.slope * t + d.intercept);
   const v = (x: number, y: number): Vertex => (swap ? [y, x] : [x, y]);
   const g: QQGeometry = {
     points: d.theo.map((t, i) => v(t, d.obs[i])),
-    line: [v(t0, d.slope * t0 + d.intercept), v(t1, d.slope * t1 + d.intercept)],
+    line: [v(t0, at(t0)), v(t1, at(t1))],
   };
   if (d.band) {
     const b = d.band;

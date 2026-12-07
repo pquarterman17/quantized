@@ -36,6 +36,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.statplots_fitdist import fit_distribution
+from quantized.calc.statplots_log import positive
 
 __all__ = [
     "CDF_Y_SCALES",
@@ -111,12 +112,12 @@ padded_domain = _domain  # public: the marginal plot shares the 5 % padding rule
 
 
 def _fit_curve(
-    v: NDArray[np.float64], dist: str, domain: tuple[float, float], scale: float
+    v: NDArray[np.float64], dist: str, domain: tuple[float, float], scale: float, log: bool = False
 ) -> dict[str, Any]:
     if v.size < 2 or float(np.ptp(v)) == 0.0:
         raise ValueError("a distribution fit needs at least 2 distinct finite values")
     rv, params = fit_distribution(v, dist)
-    grid = np.linspace(domain[0], domain[1], FIT_GRID_POINTS)
+    grid = (np.geomspace if log else np.linspace)(domain[0], domain[1], FIT_GRID_POINTS)
     cdf = np.asarray(rv.cdf(grid, *params), dtype=float)
     if not np.all(np.isfinite(cdf)):
         raise ValueError(f"the {dist} fit did not converge on this sample")
@@ -135,8 +136,12 @@ def cdf_series(
     band: bool = False,
     alpha: float = DKW_ALPHA,
     fit: str | None = None,
+    log: bool = False,
 ) -> dict[str, Any]:
     """Everything a CDF plot of ``columns`` draws, in the requested Y scale.
+
+    ``log`` (a log X axis, ``calc.statplots_log``): values at or below zero are left out, the
+    5 % padding of the domain is taken on ln(value) and the fit curve runs on a log-spaced grid.
 
     ``series[k]`` holds ``x`` (distinct values), ``y`` (the step heights), ``n``
     and, when asked, ``band`` (``lo`` / ``hi`` aligned with ``x``, ``lo0`` /
@@ -148,10 +153,14 @@ def cdf_series(
         raise ValueError(f"y must be one of {CDF_Y_SCALES}")
     if not 1 <= len(columns) <= _MAX_COLUMNS:
         raise ValueError(f"a CDF plot takes 1 to {_MAX_COLUMNS} columns")
-    cols = [_finite(c) for c in columns]
+    cols = [positive(c) if log else _finite(c) for c in columns]
     if any(c.size == 0 for c in cols):
         raise ValueError("every column needs at least one finite value")
-    domain = _domain(cols)
+    if log:
+        ln_lo, ln_hi = _domain([np.log(c) for c in cols])
+        domain = (float(np.exp(ln_lo)), float(np.exp(ln_hi)))
+    else:
+        domain = _domain(cols)
     y_max = float(max(c.size for c in cols)) if y == "count" else 1.0
     series: list[dict[str, Any]] = []
     for v in cols:
@@ -171,7 +180,7 @@ def cdf_series(
                 "hi0": min(eps, 1.0) * scale,
             }
         if fit is not None:
-            entry["fit"] = _fit_curve(v, fit, domain, scale)
+            entry["fit"] = _fit_curve(v, fit, domain, scale, log)
         series.append(entry)
     return {
         "y": y, "domain": [domain[0], domain[1]], "y_max": y_max, "alpha": alpha,

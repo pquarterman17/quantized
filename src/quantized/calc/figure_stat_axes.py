@@ -42,7 +42,8 @@ def _main_axes(fig: Any) -> list[Any]:
     strips = ("marginal-x-bars", "marginal-y-bars")
     return [
         ax for ax in fig.axes
-        if ax.patch.get_visible() and not any(c.get_gid() in strips for c in ax.get_children())
+        if ax.patch.get_visible() and not getattr(ax, "_qz_strip", False)
+        and not any(c.get_gid() in strips for c in ax.get_children())
     ]
 
 

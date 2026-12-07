@@ -66,9 +66,12 @@ def draw_violins(
     ticks: Sequence[float],
     mk: Any,
     layout: Mapping[str, Any] | None,
+    log: bool = False,
 ) -> dict[str, Any]:
     """``ax.violinplot`` for the groups, with the look's widths and kernel bandwidth when the
-    layout carries them (otherwise the exact call this always was)."""
+    layout carries them (otherwise the exact call this always was). ``log`` (a log value axis,
+    ``calc.statplots_log``): the density is estimated on ln(value) and the drawn shapes are
+    carried back to the values, so the violin is the one a log axis shows."""
     widths: Any = mk.box_width or 0.5
     looks = (layout or {}).get("violins")
     if looks:
@@ -76,14 +79,30 @@ def draw_violins(
     extra: dict[str, Any] = {}
     if (layout or {}).get("bandwidth") is not None:
         extra["bw_method"] = (layout or {})["bandwidth"]
-    return ax.violinplot(  # type: ignore[no-any-return]
-        list(groups),
+    parts: dict[str, Any] = ax.violinplot(
+        [np.log(g) for g in groups] if log else list(groups),
         positions=list(ticks),
         widths=widths,
-        showmeans=not mk.violin_quartiles,
+        showmeans=not mk.violin_quartiles and not log,  # an ln-mean is no mean of the values
         showextrema=not mk.violin_quartiles,
         **extra,
     )
+    if log:
+        _carry_back(parts)
+    return parts
+
+
+def _carry_back(parts: Mapping[str, Any]) -> None:
+    """Exponentiate the Y of every drawn artist of a violin estimated on ln(value)."""
+    for body in parts["bodies"]:
+        for path in body.get_paths():
+            path.vertices[:, 1] = np.exp(path.vertices[:, 1])
+    for key in ("cbars", "cmins", "cmaxes"):
+        lines = parts.get(key)
+        if lines is not None:
+            lines.set_segments(
+                [np.column_stack([s[:, 0], np.exp(s[:, 1])]) for s in lines.get_segments()]
+            )
 
 
 def _body_profile(body: Any, tick: float) -> tuple[np.ndarray, np.ndarray]:

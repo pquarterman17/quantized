@@ -2,6 +2,7 @@
 // it (`statAxisPaint.axisFrac` gives NaN and a canvas call with NaN draws nothing); the plot's footnote says how many and which
 // (the export carries the same text as its `error_note`). Box, strip and bar plots draw on a log scale.
 
+import { logDroppedNote } from "../../lib/statLogMask";
 import { barErrorHalf, drawMarks, summaryErrorBounds } from "./statDrawMarks";
 import type { StatDrawData } from "./statRender";
 
@@ -47,6 +48,19 @@ export function undrawn(draw: StatDrawData | null): Record<string, number> {
 
 /** The footnote sentence for the draws of a plot (a facet grid: all its panels), or null when nothing is left out. */
 export function scaleNote(draws: readonly (StatDrawData | null)[]): string | null {
+  return [leftOutNote(draws), cutNote(draws)].filter((t) => t).join(" ") || null;
+}
+
+/** The footnote of values a log value axis left out before estimating (`useLogMask`), or the reason the axis is drawn linear.
+ *  A facet grid's panels all carry the same count, so it is said once. */
+function leftOutNote(draws: readonly (StatDrawData | null)[]): string | null {
+  const refused = draws.find((d) => d?.logRefused)?.logRefused;
+  if (refused) return refused;
+  const d = draws.find((x) => x?.logDropped);
+  return d ? logDroppedNote(d.mode, d.logDropped ?? 0) : null;
+}
+
+function cutNote(draws: readonly (StatDrawData | null)[]): string | null {
   const total: Record<string, number> = {};
   for (const d of draws) for (const [k, v] of Object.entries(undrawn(d))) total[k] = (total[k] ?? 0) + v;
   const all = Object.values(total).reduce((a, b) => a + b, 0);

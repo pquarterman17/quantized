@@ -14,6 +14,7 @@ by ``tests/test_stat_qq.py`` and ``statQQParity.test.ts``):
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
@@ -27,7 +28,7 @@ __all__ = ["QQ_KINDS", "QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_
 QQ_KINDS = ("qq", "probability")  # the plot kinds that draw a Q-Q and take its options
 
 QQ_ORIENTATIONS = ("theory", "data")
-_QQ_KEYS = {"type", "orientation", "line", "band", "level", "stats"}
+_QQ_KEYS = {"type", "orientation", "line", "band", "level", "stats", "log"}
 
 
 def qq_options_apply(opts: dict[str, Any]) -> bool:
@@ -43,9 +44,12 @@ def qq_geometry(res: dict[str, Any], orientation: str = "theory") -> dict[str, l
     obs = [float(o) for o in res["sample_quantiles"]]
     t0, t1 = min(theo), max(theo)
     slope, intercept = float(res["slope"]), float(res["intercept"])
+    def at(t: float) -> float:  # a log plot's line is ln y = slope * t + intercept
+        return math.exp(slope * t + intercept) if res.get("log") else slope * t + intercept
+
     geo: dict[str, list[list[float]]] = {
         "points": [[t, o] for t, o in zip(theo, obs, strict=True)],
-        "line": [[t0, slope * t0 + intercept], [t1, slope * t1 + intercept]],
+        "line": [[t0, at(t0)], [t1, at(t1)]],
     }
     band = res.get("band")
     if band:
@@ -82,6 +86,7 @@ def draw_qq(
         line=o.get("line", "ls"),
         band=o.get("band"),
         level=o.get("level", 0.95),
+        log=bool(o.get("log")),
     )
     geo = qq_geometry(res, o.get("orientation", "theory"))
     px, py = zip(*geo["points"], strict=True)
