@@ -19,6 +19,7 @@
 // Imported only by lazily-loaded export modules (via figureSpecStage).
 
 import type { FigureSpec } from "./api/figures";
+import { axisTitleLookWire } from "./exportAxisTitles";
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
 import type { FigureRenderOpts } from "./figureSpec";
 import { pageSizeInches } from "./pageGeometry";
@@ -30,7 +31,7 @@ import { polarWire, resolvePolar } from "./polarOptions";
 import { rangedAnalysisView } from "./rangedView";
 import type { Dataset } from "./types";
 
-export type PolarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange" | "polar"> & PolarLegendView;
+export type PolarSpecView = Pick<PlotView, "yKeys" | "seriesStyles" | "seriesLabels" | "showGrid" | "pageSetup" | "rowRange" | "polar" | "axisLabelStyles" | "titleFont" | "plotTitle"> & PolarLegendView;
 
 export function buildPolarFigureSpec(
   st: PolarSpecView,
@@ -62,6 +63,7 @@ export function buildPolarFigureSpec(
     y_keys: channels,
     polar: { ...POLAR_CANVAS, r_lim: [geo.rFrom, geo.rTo], r_ticks: geo.rTicks, grid: st.showGrid, ...polarWire(geo), legend },
     ...(text_fonts ? { text_fonts } : {}),
+    ...axisTitleLookWire(st), // the caption's (X) and the radial title's (Y) look
     fmt: o.fmt,
     style: o.style,
     dpi: o.dpi,

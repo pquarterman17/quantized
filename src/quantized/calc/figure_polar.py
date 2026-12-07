@@ -47,6 +47,7 @@ from matplotlib.ticker import FuncFormatter, NullFormatter, ScalarFormatter
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.figure import _plot_kwargs, style_rc
+from quantized.calc.figure_axis_titles import apply_axis_titles
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
@@ -209,6 +210,7 @@ def render_polar_figure(
     series_styles: Sequence[Mapping[str, Any] | None] | None = None,
     legend: Mapping[str, Any] | None = None,
     text_fonts: Mapping[str, Any] | None = None,
+    axis_titles: Mapping[str, Any] | None = None,
     width_in: float | None = None,
     height_in: float | None = None,
     dpi: int | None = None,
@@ -302,6 +304,9 @@ def render_polar_figure(
         if r_label:
             ax.set_ylabel(safe_mathtext_label(r_label))
         _draw_legend(fig, ax, st, legend, text_fonts, drawn)
+        apply_text_fonts(ax, text_fonts)  # the plot title's look, also with no legend
+        # the caption's (X) and the radial title's (Y) look
+        apply_axis_titles(fig, {"x": ax, "y": ax}, axis_titles)
         fig.tight_layout()
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths

@@ -99,7 +99,7 @@ export const VIEW_OWNER: Record<keyof PlotView, ViewOwner> = {
   exchangeXY: "never", stackMode: "never", insetMode: "never", inset: "never", layers: "never", polarMode: "never",
   statMode: "never", statHideEmptyLevels: "never", statShowGroupN: "never", statShowSummary: "never", statMarks: "statLook", // statMarks: only its look keys, merged (`lib/graphFormatStat`), never copied whole
   statPicks: "never", refLines: "never", annotations: "never", regionShades: "never", shapes: "never",
-  waterfall: "never", waterfallDx: "never", waterfallFill: "curveOptions", panelFit: "never", pageSetup: "never",
+  waterfall: "never", waterfallDx: "never", waterfallFill: "curveOptions", plotFrame: "never", panelFit: "never", pageSetup: "never",
 };
 
 /** The window's page background lives on the window record, not the view (`PlotWindow.bg`). */

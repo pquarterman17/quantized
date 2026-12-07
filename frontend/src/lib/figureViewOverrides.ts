@@ -17,6 +17,7 @@
 import type { HalfLim } from "./axisLim";
 import type { StoreGet } from "./exportActive";
 import { annotationSizePt, compactOverrides, legendPosToLoc, type FigureOverrides } from "./figureOverrides";
+import { FRAME_PT } from "./panelFrame";
 import { layersWire } from "./graphLayersWire";
 import { insetWire } from "./inset";
 import { regionShadesWire } from "./regionShadeWire";
@@ -67,6 +68,7 @@ export function viewOverrides(st: Pick<
   | "y2Lim"
   | "showGrid"
   | "showAxisBox"
+  | "plotFrame"
   | "xScale"
   | "yScale"
   | "xReversed"
@@ -170,6 +172,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       y_lim: finiteLim(st.yLim),
       y2_lim: finiteLim(st.y2Lim),
       grid: st.showGrid,
+      frame: st.plotFrame ? { ...(st.plotFrame.color ? { color: st.plotFrame.color } : {}), width_pt: st.plotFrame.width ?? FRAME_PT } : undefined, // lib/panelFrame.ts
       spines: { top: st.showAxisBox, right: st.showAxisBox },
       ticks: st.xScale === "log" || st.yScale === "log" ? { minor: true } : undefined,
       // The magnifier inset draws in the export as on screen (lib/inset.ts).

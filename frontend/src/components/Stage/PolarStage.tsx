@@ -9,7 +9,7 @@
 // core from its own `PlotView` snapshot instead (`windows/
 // BackgroundAltModes.tsx`), so the two paths can never drift.
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 import { polarLegendRows } from "../../lib/polarLegend";
 import { resolvePlotBg } from "../../lib/uplotOpts";
@@ -32,6 +32,8 @@ export default function PolarStage() {
   const chart = useApp((s) => s.chart);
   const seriesLabels = useApp((s) => s.seriesLabels);
   const plotTitle = useApp((s) => s.plotTitle);
+  const titleFont = useApp((s) => s.titleFont), captionStyle = useApp((s) => s.axisLabelStyles.x);
+  const text = useMemo(() => ({ title: plotTitle, titleFont, captionStyle }), [plotTitle, titleFont, captionStyle]); // the plot title and the caption, in their look
   const radar = chart?.kind === "radar";
   const smith = chart?.kind === "smith";
   const own = radar || smith; // a chart with its own popup (not the polar one)
@@ -87,7 +89,7 @@ export default function PolarStage() {
           yKeys={yKeys}
           seriesStyles={seriesStyles}
           showGrid={showGrid}
-          options={polar}
+          options={polar} text={text}
           onOpenOptions={(part) => openFigureDialog({ kind: "polar", part })}
           rowRange={rowRange}
           theme={theme}

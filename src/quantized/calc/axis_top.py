@@ -26,6 +26,7 @@ import numpy as np
 from matplotlib.ticker import Formatter, Locator
 
 from quantized.calc.axis_expr import compile_expr
+from quantized.calc.figure_axis_titles import style_title_label
 
 __all__ = [
     "apply_top_axis",
@@ -452,6 +453,9 @@ def apply_top_axis(
     title = top.get("title")
     if isinstance(title, str) and title:
         sec.set_xlabel(title)
+        look = getattr(ax, "_qz_top_title", None)  # its Format (family, colour, angle, ...)
+        if isinstance(look, Mapping):
+            style_title_label(ax.figure, sec.xaxis.label, "top", look)
     if label_size is not None:
         sec.tick_params(labelsize=label_size)
     color = top.get("color")

@@ -22,6 +22,7 @@
 // `PlotView.statPicks`, so a background stat window shows the plot it was
 // left on — minus a facet pick: it draws one flat panel, never a facet grid.
 
+import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import { useId, useMemo } from "react";
 import { createPortal } from "react-dom";
 
@@ -65,6 +66,7 @@ export interface BackgroundModeProps {
 export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
+  const text = useMemo(() => ({ title: view.plotTitle, titleFont: view.titleFont, captionStyle: view.axisLabelStyles.x }), [view.plotTitle, view.titleFont, view.axisLabelStyles.x]);
   if (view.chart?.kind === "smith") {
     return <SmithStageCore dataset={dataset} yKeys={view.yKeys} seriesStyles={view.seriesStyles} seriesLabels={view.seriesLabels} showGrid={view.showGrid} showLegend={view.showLegend} chart={view.chart} title={view.plotTitle} rowRange={view.rowRange} theme={theme} accent={accent} />;
   }
@@ -96,6 +98,7 @@ export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
         showGrid={view.showGrid}
         options={view.polar}
         rowRange={view.rowRange}
+        text={text}
         theme={theme}
         accent={accent}
       />
@@ -241,6 +244,7 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     showAxisBox: view.showAxisBox,
     xReversed: view.xReversed,
     titleFont: view.titleFont,
+    titleEdit: staticTitleEdit(view.axisLabelStyles),
     fontSize: template.fontSize,
     baseLineWidth: canvasLineWidth(view.plotTemplate, defaultLineWidth),
     defaultTrace,

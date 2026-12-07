@@ -54,12 +54,13 @@ function panelOverrides(ov: FigureOverrides | null | undefined): FigureOverrides
   return out;
 }
 
-/** One channel's panel figure, cut from the flat spec. */
+/** One channel's panel figure, cut from the flat spec. Its axis titles keep the flat plot's LOOK (`axis_label_styles`: family, colour, angle, size,
+ *  show) as the stack canvas draws it (`lib/staticTitleEdit.ts`); a dragged offset is not drawn there, so none rides. */
 function panelFigure(flat: FigureSpec, i: number, ch: number, top: boolean, view: StackExportView): FigureSpec {
   /* eslint-disable @typescript-eslint/no-unused-vars -- dropped: the stack canvas draws none of these */
   const {
     y2_keys, y2_label, y2_scale, y2_fmt, y2_step, y_axes, group_col, encoding, waterfall_offsets,
-    waterfall_x_offsets, log_offsets, axis_label_styles, axis_label_offsets, series_styles, error_spans,
+    waterfall_x_offsets, log_offsets, axis_label_offsets, series_styles, error_spans,
     y_label, overrides, analysis_overlays, ...kept
   } = flat;
   /* eslint-enable @typescript-eslint/no-unused-vars */

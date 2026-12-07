@@ -111,6 +111,9 @@ export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
   topFamily: string;
   topBold: boolean;
   topItalic: boolean;
+  /** X only: the top axis title's colour (#rrggbb, "" = the axis' own) and angle in degrees (blank = flat). */
+  topTitleColor: string;
+  topTitleRotate: string;
   /** Y2 only: no scale of its own, it follows Y (`y2Scale` null). */
   sameAsY: boolean;
   /** Y2 only: no tick format of its own, it follows Y (`y2Fmt` null). */
@@ -209,6 +212,8 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     topFamily: lookOf(view.axisLabelStyles.top).family ?? "",
     topBold: !!view.axisLabelStyles.top?.bold,
     topItalic: !!view.axisLabelStyles.top?.italic,
+    topTitleColor: lookOf(view.axisLabelStyles.top).color ?? "",
+    topTitleRotate: str(lookOf(view.axisLabelStyles.top).rot),
     sameAsY: axis === "y2" && view.y2Scale == null,
     inheritFmt: axis === "y2" && view.y2Fmt == null,
   };
@@ -282,7 +287,7 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   const out: string[] = [];
   if (d.title.length > RICH_MAX && hasSpans(d.title)) out.push("A title with colour, size, font or underline runs is limited to 600 characters.");
   const bad = (s: string) => s.trim() !== "" && num(s) === null;
-  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Title rotation", d.titleRotate], ["Minor ticks", d.minor], ["Digits", d.digits], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Top tick step", d.topStep], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
+  for (const [label, v] of [["From", d.from], ["To", d.to], ["Major increment", d.increment], ["Divide by", d.divide], ["Tick label size", d.size], ["Title size", d.titleSize], ["Title rotation", d.titleRotate], ["Top title rotation", d.topTitleRotate], ["Minor ticks", d.minor], ["Digits", d.digits], ["Rotation", d.rotate], ["Offset", d.offset], ["Top factor", d.topFactor], ["Top shift", d.topShift], ["Top tick step", d.topStep], ["Wavelength", d.topWavelength], ["Anchor", d.anchor]] as const) {
     if (bad(v)) out.push(`${label} must be a number.`);
   }
   const lo = num(d.from);
@@ -307,6 +312,8 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
     if (hasBreakRows(d.breakRows) && d.scale !== "linear" && d.scale !== "offsetRecip" && d.scale !== "category" && !probOf(d.scale)) out.push("An axis break needs a linear scale.");
   }
   if (num(d.titleRotate) !== null && Math.abs(num(d.titleRotate) as number) > 360) out.push("Title rotation must be between -360 and 360 degrees.");
+  if (num(d.topTitleRotate) !== null && Math.abs(num(d.topTitleRotate) as number) > 360) out.push("Top title rotation must be between -360 and 360 degrees.");
+  if (d.topTitleColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.topTitleColor.trim())) out.push("Top title color must be #rrggbb, or blank for the axis color.");
   if (d.titleColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.titleColor.trim())) out.push("Title color must be #rrggbb, or blank for the axis color.");
   const rot = num(d.rotate);
   if (rot !== null && Math.abs(rot) > 90) out.push("Rotation must be between -90 and 90 degrees.");
@@ -432,7 +439,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
   if (nextStyle) styles[axis] = nextStyle;
   else delete styles[axis];
   if (axis === "x") {
-    const top = withLook({ ...(d.topBold ? { bold: true } : {}), ...(d.topItalic ? { italic: true } : {}), look: styles.top?.look }, { family: d.topFamily.trim() || undefined }, "top");
+    const top = withLook({ ...(d.topBold ? { bold: true } : {}), ...(d.topItalic ? { italic: true } : {}), look: styles.top?.look }, { family: d.topFamily.trim() || undefined, color: d.topTitleColor.trim() ? d.topTitleColor.trim().toLowerCase() : undefined, rot: num(d.topTitleRotate) ?? undefined }, "top");
     if (top) styles.top = top;
     else delete styles.top;
   }

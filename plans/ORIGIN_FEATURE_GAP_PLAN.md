@@ -733,13 +733,13 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
     - Source: `ORIGIN_OPTION_CONTROL_AUDIT.md` (26 rows); the IDs stand behind each line.
     - [x] Axis line, major and minor ticks (direction, length, width), the opposite side's line, ticks and labels on their own, grid width and a minor grid with its own look: the tab "Line & ticks" of the axis popup (#1473; P12, P13, P14, P15, P18, P19)
     - [x] A frame per panel of an imported page, with a colour and width of its own (#1549; P91)
-    - [ ] The same frame on a single plot or a panel window cell (only the panels of an imported page have it)
+    - [x] The same frame on a single plot or a panel window cell (done, lane frame-titles): `PlotView.plotFrame` for a single plot (safe-drop in the `.dwk` ladder, no new rung), `PanelView.frame` for a cell; the Axis popup's Frame rows, on screen and in the export (`overrides.frame`)
     - [x] Tick labels: show or hide, colour, font, bold, an angle on Y too, and a colour, length and grid line per special tick (#1479; P21, P22, P23, P24, P30)
     - [x] Tick labels from a column or a label row (#1525; P29)
     - [x] `LSA_fig6` `Graph2`: a lying bar page with about 35 names draws one of them; Origin draws all, in small type. As many as fit, and smaller type before names are dropped (done, #1554, `b82c9c807`, `921217390`, `f9644981b`)
     - [x] Titles: "Show title", font, colour, angle and place, the plot title anywhere; colour, font, size and underline inside one text (#1497, #1500, #1507, #1516; P38, P42, P43, P44, P45, most of P47)
     - [x] The same inside a legend row (#1558; P47, now Have); Origin's codes `\c`, `\f`, `\p`, `\u` stay plain text until a file and Origin's picture prove them (F-784)
-    - [ ] Title looks on polar, small-multiple and stacked plots and in background windows; colour and angle of the top X title
+    - [x] Title looks on polar, small-multiple and stacked plots and in background windows; colour and angle of the top X title (done, lane frame-titles): the stack's and the grid's panels, the background and snapshot windows and the polar plot's title and caption take the look; the top X title takes colour and angle (`axisLabelStyles.top.look`); stack and grid exports carry them. Left: the shared Y title of a grid on screen is still one per panel; a polar caption's look has no popup of its own (it is the X title's)
     - [x] Scales and formats: Probability, Probit, Logit, Offset reciprocal, Category on X and Y, thousands separators, percent, custom numbers, date patterns and a date Y axis (#1512, #1519, #1525; P4, P5, P6, P25, P26)
     - [ ] Category on the second and further Y axes; Origin's scale codes 2 to 13 (F-780, needs an Origin session with one file per code; decoded as F-807, not yet set on the app's axis) (closed: date ticks read by one rule on screen and in the export, the first tick of a date axis at Origin's axis start, #1582; a clock X's "(s)" was already right; the right Y title direction already matched, #1581)
     - [x] Breaks: gap size and marks, an X break on one plot (#1502; P16)
@@ -770,7 +770,8 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
     - [x] Exported text kept whole and clear (#1562, #1566): titles, legends, contour labels, top axis, 3-D titles and numbers, polar, radar and Smith numbers, a face on placed legends a curve crosses; imported symbols in Origin's size per shape (#1564; F-785 to F-787); a sign while a page opens (#1565)
     - [x] Whole frame symbols on colour-by scatters, a colour bar title, an automatic legend clear of scatter symbols (#1579); export Y titles as on screen (#1571)
     - [ ] OWNER QUESTION: a colour-by legend swatch is black (the text colour), should it show a mid-scale colour? (#1579) (closed, #1581: the export's order of lines over bars and areas, Y1 and Y2 curves that interleave, error bands under the grid)
-    - [ ] Text symbols and size bubbles are still clipped at the frame in the export (symbols of 32 px covering the end tick numbers on screen: closed, #1593 `5a6217e55`); a line with a per-symbol gap keeps cut symbols if it has points outside; the right Y title angle of an imported page is not decoded
+    - [x] Size bubbles are whole at the frame in the export; a text symbol centred outside the frame is not drawn; a symbol centred outside is absent, not a sliver, and a gapped line runs to the frame there (done, lane export-clip-legend). Text symbols on the frame were already whole (tests/test_export_marker_text_rows.py); symbols of 32 px covering the end tick numbers on screen: closed, #1593 `5a6217e55`
+    - [ ] The right Y title angle of an imported page is not decoded; export tick numbers are about 1.4x Origin's size against the frame (`figure_page_scale.TICK_RATIO = 1.0`; Origin's previews show 0.5 to 0.74 of the title size)
     - [x] Vectors from columns: end points, or angle and magnitude, with head size and width (#1511; C56, C57, S88)
     - [ ] Origin's XYAM plots; arrows in panels, insets, on the second Y axis and with an offset; an arrow in the legend row
 
@@ -779,7 +780,8 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
     - Source: `ORIGIN_OPTION_CONTROL_AUDIT.md` (21 rows); the IDs stand behind each line.
     - [x] Legend popup: title, frame, background, columns, font and colour, "keep the curve, hide its row", an order of its own (#1493; P51, P53, P54, P56, P57, P58)
     - [x] A second legend with rows of its own, and the imported pages whose two boxes were joined (#1508; P59)
-    - [ ] The legends of an imported multi-panel page have no popup of the second one; a plot recipe does not carry the legend's look; a copied legend named `Text6` is not found (tilapia `gucao`, 22 texts in 8 files); Raman `Graph2`: the big note "CuWO4" is cut off at the right edge of the frame
+    - [x] A copied legend named `Text6` is found by what it is (F-640; tilapia `gucao` shows C, M, L; checked, lane export-clip-legend); the second legend box of a double-Y page (Raman `Graph2`, BiCu-30) is its own legend with its own popup, and a legend after the first stays inside its frame in the export (done, lane export-clip-legend)
+    - [ ] The legends of an imported spatial multi-panel page (panel legends, `SpatialPanelLegend`) have no second box at all; a plot recipe does not carry the legend's look; Raman `Graph2` lists `Book2: D` in the first legend where Origin names it in no box; the big note "CuWO4" was not seen cut on screen (760 to 1500 px wide) or in the export (3.4, 6, 10 in): the cut seen was the second legend, now kept in the frame
     - [x] Imported notes and legends that data or ticks cross get a paper halo or face, on screen and in the export (#1573)
     - [x] Notes: a popup on double-click with colour, font, bold, italic, rotation, frame and background (#1474; P62, P63, P64, P65)
     - [x] A label outside the plot's frame, whole at the file's edge, and new labels on an imported multi-panel page (#1488; P67)

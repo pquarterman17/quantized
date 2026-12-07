@@ -21,9 +21,9 @@ from __future__ import annotations
 from typing import Any
 
 from matplotlib import ticker as mticker
-from matplotlib.patches import Rectangle
 
 from quantized.calc import figure_page_bands as fpb
+from quantized.calc.figure_frame import draw_panel_frame
 from quantized.calc.figure_page_labels import draw_page_labels
 
 GAP_EM_X = 0.5  # the space (in font sizes) two x labels keep between them
@@ -137,19 +137,6 @@ def scale_legend(ax: Any, font: float, marker: float) -> None:
             get_marker = getattr(handle, "get_marker", None)  # a bar's key is a patch, not a line
             if get_marker is not None and get_marker() not in (None, "None", "", " "):
                 handle.set_markersize(max(2.0, float(handle.get_markersize()) * marker))
-
-
-def draw_panel_frame(ax: Any, frame: Any) -> None:
-    """A rectangle of its own round ``ax``'s plot area, centred on its edge as a spine is, over the
-    axes' lines: ``frame`` is ``{"color": "#rrggbb" | None, "width_pt": float}``. The screen draws
-    the same box (``Stage/panelFrameDraw.ts``): width in points, a screen pixel being 72/96 pt."""
-    ax.add_patch(
-        Rectangle(
-            (0.0, 0.0), 1.0, 1.0, transform=ax.transAxes, fill=False,
-            edgecolor=frame.get("color") or "black", linewidth=float(frame["width_pt"]),
-            clip_on=False, zorder=10,
-        )
-    )
 
 
 def polish_page_axes(

@@ -23,6 +23,7 @@ import type { PanelLayout } from "./panelWindowModel";
 import type { FrozenPlotBundle } from "./plotsnapshot";
 import { boolViewFields, sanitizeLegendSize, sanitizeRegionShades, sanitizeStatMarksByMode, sanitizeStatPicks, uniqueIds, type StatMarksByMode, type StatPicks } from "./plotviewSanitize";
 import { axisScaleOrDefault, y2ScaleOrDefault } from "./plotviewAxis";
+import { frameOf } from "./panelFrame";
 import { LEGEND_POS, axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, fontStyleOrNull, isRange, legendXYOrNull, sanitizeAnnotations, sanitizeInset, sanitizeRefLines, sanitizeShapes, type InsetView } from "./plotviewDecor";
 import type { GraphLayer } from "./graphLayers";
 import type { LegendLook } from "./legendLookRead";
@@ -174,6 +175,8 @@ export interface PlotView {
   waterfall: number;
   waterfallDx: number; // waterfall X step per series, a fraction of the x-span (0 = off; lib/waterfallX.ts)
   chart?: import("./chartView").ChartView; // radar (kind + options, lib/radarOptions.ts), drawn instead of the plain polar plot while polarMode is on; absent = the plain polar plot
+  /** A frame of its own round the plot area (a colour and a width in points; lib/panelFrame.ts); absent = none. SAFE-DROP in the file ladder. */
+  plotFrame?: import("./panelFrame").PanelFrame;
   waterfallFill: boolean | undefined; // unset = off and absent from the file; fill under each curve in the plot background, the first curve in front (lib/waterfallFill.ts)
   polar?: import("./polarOptions").PolarOptions; // the polar view's options (lib/polarOptions.ts, validated where read); absent = the plain polar plot
   pie?: import("./pieOptions").PieOptions; // the Pie window's options (lib/pieOptions.ts, validated where read); absent = the plain pie
@@ -241,7 +244,7 @@ export function defaultPlotView(): PlotView {
     errKeys: {},
     seriesOrder: null,
     hiddenChannels: [],
-    waterfall: 0, waterfallDx: 0, waterfallFill: undefined, rowRange: undefined, panelRowRanges: undefined, panelViews: undefined, pie: undefined, polar: undefined, chart: undefined, axesParked: undefined,
+    waterfall: 0, waterfallDx: 0, waterfallFill: undefined, plotFrame: undefined, rowRange: undefined, panelRowRanges: undefined, panelViews: undefined, pie: undefined, polar: undefined, chart: undefined, axesParked: undefined,
     panelFit: "frames",
     pageSetup: null,
   };
@@ -478,6 +481,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     waterfall: num(o.waterfall, fb.waterfall),
     waterfallDx: num(o.waterfallDx, fb.waterfallDx), // additive: an older .dwk has none -> 0
     waterfallFill: o.waterfallFill === true || undefined,
+    plotFrame: frameOf(o.plotFrame),
     panelRowRanges: typeof o.panelRowRanges === "object" && o.panelRowRanges !== null ? (o.panelRowRanges as Record<string, RowRange>) : undefined, // each entry validated where it is read (lib/panelRowRanges)
     chart: readChartView(o.chart),
     panelViews: sanitizePanelViews(o.panelViews),
