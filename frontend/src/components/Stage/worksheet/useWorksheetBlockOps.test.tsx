@@ -16,7 +16,7 @@ import { useApp } from "../../../store/useApp";
 // then fails `tsc -b` — the same trap the HomeScreen mock hit. npm test alone
 // is not the frontend gate here.
 const copyText = vi.fn(async (_text: string): Promise<boolean> => true);
-vi.mock("../../../lib/clipboard", () => ({ copyText: (t: string) => copyText(t) }));
+vi.mock("../../../lib/clipboard", () => ({ copyText: (t: string) => copyText(t), clipboardImageSupported: () => false }));
 
 const setStatus = vi.fn();
 const IDENTITY = Array.from({ length: 100_000 }, (_, i) => i);

@@ -14,7 +14,7 @@ import { copyText } from "../../../lib/clipboard";
 import { setNoteClip } from "../../../lib/cellNotesClip";
 import { copyTableAsync, tableToHtml, tableToPlain } from "../../../lib/clipboardTable";
 import { trimGrid } from "../../../lib/clipboardTrim";
-import { displayedBlock } from "./copyAs";
+import { displayedBlock, headerOf } from "./copyAs";
 import {
   clearEdits,
   clipboardCellText,
@@ -140,11 +140,15 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       src.setStatus("select rows and columns first");
       return;
     }
-    // No header row: this block is meant to round-trip back into a paste, and
-    // a header would land in the first data row. The header-bearing export is
-    // the existing "Copy rows".
-    const text = gridToClipboardText(displayGrid(block));
-    void copyText(text).then((ok) => {
+    // The plain text has no header row: it round-trips back into a paste (which
+    // reads text only), and a header would land in the first data row. The
+    // HTML flavour, which Word and Excel prefer, carries the column headers so
+    // the paste there becomes a real table. Same full-precision cells in both.
+    const grid = displayGrid(block);
+    const text = gridToClipboardText(grid);
+    const headers = ds ? cols.map((c) => headerOf(ds, c)) : null;
+    void copyTableAsync(tableToHtml(headers, grid), text).then((r) => {
+      const ok = r !== false;
       if (ok) setNoteClip(text, ds?.data.metadata, block, cols); // an in-app paste can carry the notes
       src.setStatus(ok ? `copied ${block.length}×${cols.length} block` : "clipboard unavailable");
     });

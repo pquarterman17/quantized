@@ -51,7 +51,7 @@ describe("Copy as displayed", () => {
     r.current.copyDisplayed!();
     expect(copyText).toHaveBeenLastCalledWith("0.12\t1.0000\n0.50\t2.0000");
     r.current.copyBlock();
-    expect(copyText).toHaveBeenLastCalledWith("0.123456\t1\n0.5\t2");
+    expect(table.mock.lastCall?.[1]).toBe("0.123456\t1\n0.5\t2");
   });
 
   it("walks the display order and says what to do with no selection", () => {
@@ -59,6 +59,17 @@ describe("Copy as displayed", () => {
     expect(copyText).toHaveBeenLastCalledWith("0.50\n0.12");
     ops([], []).current.copyDisplayed!();
     expect(setStatus).toHaveBeenLastCalledWith("select rows and columns first");
+  });
+});
+
+describe("plain Copy (Ctrl+C)", () => {
+  it("adds an HTML table with headers for Word/Excel; the text stays header-free for an in-app paste", () => {
+    ops([0, 1], [0, 1]).current.copyBlock();
+    const [html, text] = table.mock.calls[0];
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect([...doc.querySelectorAll("th")].map((c) => c.textContent)).toEqual(["M (emu)", "T (K)"]);
+    expect([...doc.querySelectorAll("tbody td")].map((c) => c.textContent)).toEqual(["0.123456", "1", "0.5", "2"]);
+    expect(text).toBe("0.123456\t1\n0.5\t2");
   });
 });
 
