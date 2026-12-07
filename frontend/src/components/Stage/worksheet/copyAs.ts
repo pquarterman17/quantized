@@ -22,7 +22,7 @@ export interface DisplayedBlock {
   grid: string[][];
 }
 
-function headerOf(ds: Dataset, col: number): string {
+export function headerOf(ds: Dataset, col: number): string {
   const meta = ds.data.metadata ?? {};
   const name = col < 0 ? String(meta["x_column_long"] || meta["x_column_name"] || "x") : (ds.data.labels[col] ?? `column ${col + 1}`);
   const unit = col < 0 ? String(meta["x_column_unit"] ?? "") : (ds.data.units[col] ?? "");
