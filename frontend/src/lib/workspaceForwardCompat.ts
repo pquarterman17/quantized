@@ -74,7 +74,7 @@
 // NESTED KEY `ColumnProps.part` (a part column of a complex column: `{ of, part }`): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts` (listed keys only, so it is dropped on open and save). It only ever stands beside a complex column, which is GATED (value `ColumnProps.type=complex`, workspaceValueGates.ts, v11): v0.46.0 never reads such a file. A file whose complex column was Split keeps the part columns as plain real columns named Im(Z), |Z|, arg(Z) (deg): static numbers that say what they are. The metadata sidecar `__quantized_imaginary` rides the same gate.
 // New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
 // NESTED KEYS `AxisFormat.top.step` (the top X axis' tick step), `.digits` (its label decimals) and `.color` (its line, tick and label colour): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/axisFormat.ts`: its sanitizeAxisExtras builds `top` from kind, expr, factor, shift, wavelength and title only, so v0.46.0 draws the same top axis with its automatic ticks, label decimals and the bottom axis' colour; every tick label is still the true value of the formula, so nothing is drawn wrong. `top` itself is already gated. Not gated again.
-// NESTED KEY `AxisFormat.top.log` (decade ticks on the top X axis, lib/axisTopLog.ts): SAFE-DROP, same measurement as step / digits / color above: v0.46.0 sanitizeAxisExtras builds `top` from known keys only, so it draws the same axis with evenly spaced nice ticks; each label is still the true value of the formula, so nothing is drawn wrong. A typed top From / To is NOT a key: it is solved into `factor` and `shift` (lib/axisTopDraft.ts), which every release reads. A curve own X column on the top axis uses the existing `SeriesStyle.topX` value gate (TOP_X_CURVES). Not gated again.
+// NESTED KEY `AxisFormat.top.log` (decade ticks on the top X axis, lib/axisTopLog.ts): SAFE-DROP, same measurement as step / digits / color above: v0.46.0 sanitizeAxisExtras builds `top` from known keys only, so it draws the same axis with evenly spaced nice ticks; each label is still the true value of the formula, so nothing is drawn wrong. A typed top From / To over TYPED bottom limits is NOT a key (it is solved into `factor` and `shift`, lib/axisTopDraft.ts, which every release reads); over an autoscaled bottom axis it is `top.rangeFrom` / `rangeTo`, a VALUE GATE (TOP_RANGE_AUTO). A curve own X column on the top axis uses the existing `SeriesStyle.topX` value gate (TOP_X_CURVES). Not gated again.
 // NESTED KEY `Shape.look.hk` (a line's bar, square, circle or diamond head): SAFE-DROP, `Shape.look` is dropped whole by v0.46.0's sanitizeShapes; the popup
 // writes such a shape as kind "line", so v0.46.0 draws a plain line (git show v0.46.0:frontend/src/lib/plotviewDecor.ts), never an arrowhead where a bar was.
 // NEW KINDS `Shape.kind` = polyline / polygon / curve / freehand and the key `Shape.pts` (their points): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`:
@@ -124,7 +124,7 @@ import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045
 export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
-import { categoryOrdinalsOn, CATEGORY_ORDINALS, TOP_X_CURVES, topXCurvesOn, FILTER_CONDITIONS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, COMPLEX_COLUMN, complexColumnOn, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO, POLAR_RADIANS } from "./workspaceValueGates";
+import { categoryOrdinalsOn, CATEGORY_ORDINALS, TOP_RANGE_AUTO, topRangeAutoOn, TOP_X_CURVES, topXCurvesOn, FILTER_CONDITIONS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, COMPLEX_COLUMN, complexColumnOn, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO, POLAR_RADIANS } from "./workspaceValueGates";
 
 // "safe-drop": v0.34.0 drops the field on open + save, and what is lost is never user data or a view the file
 // depends on (sheet protection: only the lock), so it does not gate the file. Pinned in the test (SAFE_DROP).
@@ -406,7 +406,7 @@ export function featuresV046WouldDrop(doc: unknown): string[] {
 }
 
 /** A field value v0.34.0 drops although the field itself is a v0.34 one. */
-export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", CATEGORY_ORDINALS, TOP_X_CURVES, FILTER_CONDITIONS, COMPLEX_COLUMN, RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, POLAR_RADIANS, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
+export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, POLAR_RADIANS, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -470,6 +470,7 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
     if ("seriesStyles" in v && "yFmt" in v) checkType(v, "mark" in v && "axisBreaks" in v ? "RecipeVisual" : "PlotView", found);
     if (key === "xFmt" || key === "yFmt" || key === "y2Fmt") checkType(v, "AxisFormat", found);
     if (topXCurvesOn(v)) found.add(TOP_X_CURVES);
+    if (topRangeAutoOn(v)) found.add(TOP_RANGE_AUTO);
     if (isObj(v.xFmt) && categoryOrdinalsOn(v)) found.add(CATEGORY_ORDINALS); // P6: positions v0.46.0 would draw as values
     if (key === "overlays" && groupShapesOn(v)) found.add("PlotOverlays.groupShapes");
     if (key === "fitRange" && fitRangePicksOn(v)) found.add(FIT_RANGE_ROW_IDS);

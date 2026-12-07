@@ -357,6 +357,10 @@ class TopAxisSpec(BaseModel):
     expr: str | None = Field(default=None, max_length=200)
     factor: float | None = None
     shift: float | None = None
+    # A typed From / To kept over an autoscaled bottom axis: the bottom minimum maps to
+    # rangeFrom, its maximum to rangeTo (``calc.axis_top_range``).
+    rangeFrom: float | None = None
+    rangeTo: float | None = None
     wavelength: float | None = Field(default=None, gt=0, le=100)
     title: str | None = Field(default=None, max_length=200)
     step: float | None = Field(default=None, gt=0)

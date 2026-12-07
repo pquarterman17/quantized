@@ -27,6 +27,11 @@ export const TOP_X_CURVES = "SeriesStyle.topX";
 export const topXCurvesOn = (v: Obj): boolean =>
   isObj(v.xFmt) && isObj(v.xFmt.top) && v.xFmt.top.own === true && isObj(v.seriesStyles) && Object.values(v.seriesStyles).some((s) => isObj(s) && s.topX === true);
 
+/** A top X axis whose typed From / To is kept as `AxisFormat.top.rangeFrom` / `to` (lib/axisTopRange.ts). v0.46.0's sanitizer builds `top` from known keys only, so it would
+ *  drop both and draw the axis with factor 1 and no shift: its labels would read the bottom axis' own values, a wrong picture. So such a file is v11 (`NEW_SINCE_V046RC3`). */
+export const TOP_RANGE_AUTO = "AxisFormat.top.rangeFrom";
+export const topRangeAutoOn = (v: Obj): boolean => isObj(v.xFmt) && isObj(v.xFmt.top) && v.xFmt.top.kind === "linear" && typeof v.xFmt.top.rangeFrom === "number" && typeof v.xFmt.top.rangeTo === "number";
+
 export const categoryOrdinalsOn = (v: Obj): boolean => {
   const on = (f: unknown, lim: unknown, step: unknown): boolean => isObj(f) && f.category === true && (lim != null || step != null || isObj(f.custom));
   const placed = [v.annotations, v.shapes, v.refLines].some((l) => Array.isArray(l) && l.length > 0);

@@ -1,0 +1,330 @@
+{
+ "cases": [
+  {
+   "name": "a typed top range over an autoscaled bottom axis",
+   "top": {
+    "kind": "linear",
+    "rangeFrom": 100,
+    "rangeTo": 300
+   },
+   "range": [
+    0,
+    10
+   ],
+   "resolved": {
+    "factor": 20.0,
+    "shift": 100.0
+   },
+   "ticks": [
+    {
+     "pos": 0.0,
+     "label": "100"
+    },
+    {
+     "pos": 1.25,
+     "label": "125"
+    },
+    {
+     "pos": 2.5,
+     "label": "150"
+    },
+    {
+     "pos": 3.75,
+     "label": "175"
+    },
+    {
+     "pos": 5.0,
+     "label": "200"
+    },
+    {
+     "pos": 6.25,
+     "label": "225"
+    },
+    {
+     "pos": 7.5,
+     "label": "250"
+    },
+    {
+     "pos": 8.75,
+     "label": "275"
+    },
+    {
+     "pos": 10.0,
+     "label": "300"
+    }
+   ]
+  },
+  {
+   "name": "the same range over another autoscale",
+   "top": {
+    "kind": "linear",
+    "rangeFrom": 100,
+    "rangeTo": 300
+   },
+   "range": [
+    5,
+    15
+   ],
+   "resolved": {
+    "factor": 20.0,
+    "shift": 0.0
+   },
+   "ticks": [
+    {
+     "pos": 5.0,
+     "label": "100"
+    },
+    {
+     "pos": 6.25,
+     "label": "125"
+    },
+    {
+     "pos": 7.5,
+     "label": "150"
+    },
+    {
+     "pos": 8.75,
+     "label": "175"
+    },
+    {
+     "pos": 10.0,
+     "label": "200"
+    },
+    {
+     "pos": 11.25,
+     "label": "225"
+    },
+    {
+     "pos": 12.5,
+     "label": "250"
+    },
+    {
+     "pos": 13.75,
+     "label": "275"
+    },
+    {
+     "pos": 15.0,
+     "label": "300"
+    }
+   ]
+  },
+  {
+   "name": "a reversed pair of limits reads the same",
+   "top": {
+    "kind": "linear",
+    "rangeFrom": 100,
+    "rangeTo": 300
+   },
+   "range": [
+    10,
+    0
+   ],
+   "resolved": {
+    "factor": 20.0,
+    "shift": 100.0
+   },
+   "ticks": [
+    {
+     "pos": 0.0,
+     "label": "100"
+    },
+    {
+     "pos": 1.25,
+     "label": "125"
+    },
+    {
+     "pos": 2.5,
+     "label": "150"
+    },
+    {
+     "pos": 3.75,
+     "label": "175"
+    },
+    {
+     "pos": 5.0,
+     "label": "200"
+    },
+    {
+     "pos": 6.25,
+     "label": "225"
+    },
+    {
+     "pos": 7.5,
+     "label": "250"
+    },
+    {
+     "pos": 8.75,
+     "label": "275"
+    },
+    {
+     "pos": 10.0,
+     "label": "300"
+    }
+   ]
+  },
+  {
+   "name": "a descending top range",
+   "top": {
+    "kind": "linear",
+    "rangeFrom": 300,
+    "rangeTo": 100
+   },
+   "range": [
+    0,
+    10
+   ],
+   "resolved": {
+    "factor": -20.0,
+    "shift": 300.0
+   },
+   "ticks": [
+    {
+     "pos": -0.0,
+     "label": "300"
+    },
+    {
+     "pos": 1.25,
+     "label": "275"
+    },
+    {
+     "pos": 2.5,
+     "label": "250"
+    },
+    {
+     "pos": 3.75,
+     "label": "225"
+    },
+    {
+     "pos": 5.0,
+     "label": "200"
+    },
+    {
+     "pos": 6.25,
+     "label": "175"
+    },
+    {
+     "pos": 7.5,
+     "label": "150"
+    },
+    {
+     "pos": 8.75,
+     "label": "125"
+    },
+    {
+     "pos": 10.0,
+     "label": "100"
+    }
+   ]
+  },
+  {
+   "name": "a log top axis typed over an autoscaled bottom axis",
+   "top": {
+    "kind": "linear",
+    "rangeFrom": 1,
+    "rangeTo": 1000,
+    "log": true
+   },
+   "range": [
+    0,
+    10
+   ],
+   "resolved": {
+    "factor": 99.9,
+    "shift": 1.0
+   },
+   "ticks": [
+    {
+     "pos": 0.0,
+     "label": "1"
+    },
+    {
+     "pos": 0.990990991,
+     "label": "100"
+    },
+    {
+     "pos": 1.991991992,
+     "label": "200"
+    },
+    {
+     "pos": 4.994994995,
+     "label": "500"
+    },
+    {
+     "pos": 10.0,
+     "label": "1000"
+    }
+   ]
+  },
+  {
+   "name": "a saved factor and shift is not changed",
+   "top": {
+    "kind": "linear",
+    "factor": 20,
+    "shift": 100
+   },
+   "range": [
+    0,
+    10
+   ],
+   "resolved": {
+    "factor": 20,
+    "shift": 100
+   },
+   "ticks": [
+    {
+     "pos": 0.0,
+     "label": "100"
+    },
+    {
+     "pos": 1.25,
+     "label": "125"
+    },
+    {
+     "pos": 2.5,
+     "label": "150"
+    },
+    {
+     "pos": 3.75,
+     "label": "175"
+    },
+    {
+     "pos": 5.0,
+     "label": "200"
+    },
+    {
+     "pos": 6.25,
+     "label": "225"
+    },
+    {
+     "pos": 7.5,
+     "label": "250"
+    },
+    {
+     "pos": 8.75,
+     "label": "275"
+    },
+    {
+     "pos": 10.0,
+     "label": "300"
+    }
+   ]
+  },
+  {
+   "name": "a degenerate bottom range draws the identity",
+   "top": {
+    "kind": "linear",
+    "rangeFrom": 100,
+    "rangeTo": 300
+   },
+   "range": [
+    4,
+    4
+   ],
+   "resolved": {
+    "factor": 1.0,
+    "shift": 0.0
+   },
+   "ticks": []
+  }
+ ]
+}

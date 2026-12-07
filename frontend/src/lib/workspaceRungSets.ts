@@ -4,7 +4,7 @@
 // (`workspaceForwardCompat.test.ts` pins it). v0.46.0-rc3 reads v10, so NEW_SINCE_V046 is FROZEN too: the next gated
 // field needs a new rung: v11, `NEW_SINCE_V046RC3` below, opened after v0.46.0.
 
-import { CATEGORY_ORDINALS, TOP_X_CURVES, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, POLAR_RADIANS } from "./workspaceValueGates";
+import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, POLAR_RADIANS } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
@@ -128,6 +128,7 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   "SeriesStyle.rows",
   CATEGORY_ORDINALS, // a Category axis with something placed by level (P6)
   TOP_X_CURVES, // a curve read on the second (top) X axis: v0.46.0 would draw it against the bottom axis
+  TOP_RANGE_AUTO, // a typed top From / To over an autoscaled bottom axis: v0.46.0 drops both and labels the top axis with factor 1
   FILTER_CONDITIONS, // a saved filter with a condition, a switched-off entry or two groups: v0.46.0 would drop or widen it (see FILTER_CONDITIONS)
   // The radar chart: v0.46.0 drops `chart` and would draw the sheet as a polar plot (see PLOT_VIEW.chart).
   "PlotView.chart",

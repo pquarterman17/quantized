@@ -257,6 +257,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   },
   "Map3dView.ext": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "bars3d", ext: { barW: 0.5 } } } }; },
   "Map3dView.kind=bars_vectors": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "vectors3d" } } }; },
+  "AxisFormat.top.rangeFrom": (ws) => editView(ws, (v) => { v.xFmt = { ...v.xFmt, top: { kind: "linear", rangeFrom: 100, rangeTo: 300 } } as View["xFmt"]; }), // a typed top range v0.46.0 would drop
   "SeriesStyle.topX": (ws) => editView(ws, (v) => { v.xFmt = { ...v.xFmt, top: { kind: "linear", factor: 2, own: true } } as View["xFmt"]; v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], topX: true } }; }), // a curve v0.46.0 would draw against the bottom axis
   "AxisFormat.category=ordinals": (ws) => editView(ws, (v) => { v.yFmt = { ...v.yFmt, category: true }; v.yLim = [0, 3]; }), // positions v0.46.0 would draw as values
   "PlotOverlays.groupShapes": (ws) => editView(ws, (v) => { v.overlays = { line: null, smoother: null, ellipse: { level: 0.95, kind: "mean" }, hull: true }; }),

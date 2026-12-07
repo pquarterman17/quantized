@@ -20855,6 +20855,10 @@ export interface components {
             kind: "reciprocal" | "dspacing" | "linear" | "expr";
             /** Log */
             log?: boolean | null;
+            /** Rangefrom */
+            rangeFrom?: number | null;
+            /** Rangeto */
+            rangeTo?: number | null;
             /** Shift */
             shift?: number | null;
             /** Step */

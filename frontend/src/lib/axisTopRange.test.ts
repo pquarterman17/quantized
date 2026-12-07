@@ -24,7 +24,7 @@ describe("a typed top range", () => {
 
   it("needs both ends, the bottom limits and a linear map (or a log one spanning the same ratio)", () => {
     expect(topRangeFit({ ...typed, topTo: "" })).toMatch(/both From and To/);
-    expect(topRangeFit({ ...typed, from: "" })).toMatch(/bottom X axis/);
+    expect(topRangeFit({ ...typed, from: "" })).toEqual({ from: 100, to: 300 }); // an autoscaled bottom axis keeps the range (axisTopRangeAuto.test.ts)
     expect(topRangeFit({ ...typed, scale: "other" })).toMatch(/linear or log/);
     expect(topRangeFit({ ...typed, topFrom: "", topTo: "" })).toBeNull();
     const log = { topFrom: "1", topTo: "100", from: "10", to: "1000", scale: "log" };
