@@ -12370,6 +12370,7 @@ export interface components {
             /** X Step Hint */
             x_step_hint?: number | null;
             x_time?: components["schemas"]["XTime"] | null;
+            y2_cat?: components["schemas"]["CatAxis"] | null;
             y2_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** Y2 Keys */
             y2_keys?: (number | string)[] | null;

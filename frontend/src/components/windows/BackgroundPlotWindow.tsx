@@ -243,6 +243,7 @@ function BackgroundXYWindow({
       topPlan: topXPlan(view),
       xCategory: view.xFmt.category,
       yCategory: view.yFmt.category,
+      y2Category: Object.keys(view.yAxisOf).length ? null : !!view.y2Fmt?.category,
       yKeys: view.yKeys,
       groupKey: view.groupKey,
       y2Keys: view.y2Keys,

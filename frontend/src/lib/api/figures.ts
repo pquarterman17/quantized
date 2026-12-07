@@ -96,6 +96,8 @@ export interface FigureSpec {
   /** The levels of a category X / left Y (lib/figureCatSpec.ts). */
   x_cat?: { values: number[]; labels: string[] };
   y_cat?: { values: number[]; labels: string[] };
+  /** The levels of a category second Y axis (item 54; lib/catY2.ts). */
+  y2_cat?: { values: number[]; labels: string[] };
   y_keys?: (number | string)[];
   x_log?: boolean;
   y_log?: boolean;

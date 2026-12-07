@@ -195,6 +195,7 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
   x_time: derived(null, "From the X column format, at request time."),
   x_cat: derived(null, "From the X column's levels, at request time."),
   y_cat: derived(null, "From the left Y columns' levels, at request time."),
+  y2_cat: derived(null, "From the second Y axis' columns' levels, at request time."),
   y_time: derived(null, "From the Y columns' format, at request time."),
   y2_time: derived(null, "From the Y2 columns' format, at request time."),
   y_keys: derived("bindings.y.channels"),

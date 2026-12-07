@@ -969,7 +969,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // BuildOptsArgs doc), but formatting still resolves against y2's OWN
   // scale. In particular, an auto-format linear primary axis plus a log y2
   // needs decade labels rather than inheriting y's linear formatter.
-  const y2Values = tickFormatter(y2Date, y2ScaleEff);
+  const y2Cat = payload.y2Categories ? categoricalXAxis(payload.y2Categories, 0, tickPx, true) : null; // item 54: a category Y2
+  const y2Values = y2Cat ? y2Cat.values : tickFormatter(y2Date, y2ScaleEff);
   const factorAxes = ([[0, "x", xValues], [1, "y", yValues], [2, "y2", hasY2 && y2Values]] as const).filter((a) => a[2] === autoTickValues).map(([i, k]) => [i, k] as const);
   // A FIXED range (xLim/yLim/y2Lim — an applied Origin figure or a hand-typed
   // Inspector AxisLimits value) bypasses uPlot's own rangeLog decade-snapping
@@ -1050,7 +1051,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       time: isDateMode(y2Date?.mode),
       ...(y2Lim ? fixedYScale(y2Lim) : loopY2 ? { range: () => loopY2 } : errorRange(reach, 1, isPositiveOnlyScale(y2ScaleEff))),
     };
-    const y2Splits = splitsFor(y2ScaleEff, y2Lim, args.y2Step, !!scales.y2.time);
+    const y2Splits = y2Cat?.splits ?? splitsFor(y2ScaleEff, y2Lim, args.y2Step, !!scales.y2.time);
     // Secondary axis on the right; hide its grid so the two grids don't overlap.
     axes.push({
       ...axis,
@@ -1062,7 +1063,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(y2Values ? { values: y2Values } : {}),
       ...(y2Splits ? { splits: y2Splits } : {}),
       ...scaleFilter(y2ScaleEff),
-      ...ySpace(y2ScaleEff, y2Date),
+      ...(y2Cat ? { space: y2Cat.space } : ySpace(y2ScaleEff, y2Date)),
     });
   }
   // The extras' per-axis lists follow `axes`; Y3+ (lib/uplotMultiY.ts) drops Y2's slot when it has none and appends its own.

@@ -46,6 +46,7 @@ import { waterfallXFetchWindow, withFullXSpan } from "../../lib/waterfallOffset"
 import { useWaterfallX } from "./useWaterfallX";
 import { anyCurveOffset } from "../../lib/curveOffsetSet";
 import { topXLeftOut } from "../../lib/topXCurves";
+import { withY2Categories } from "../../lib/catY2";
 import { usePerSeriesX } from "./usePerSeriesX";
 import type { PlotPayloadParams, PlotPayloadResult } from "./usePlotPayloadTypes";
 export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./usePlotPayloadTypes
@@ -320,7 +321,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       columnProps,
     ).then((raw) => {
       if (cancelled) return;
-      const cat = categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), withCategories = blockRows ? { ...cat, blockRows } : cat;
+      const cat = withY2Categories(categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), data, fetchChannels, p.y2Category), withCategories = blockRows ? { ...cat, blockRows } : cat;
       // P1.5: group split (P1.4: or the encoded one) runs LAST, client-side, on the never-decimated fetch.
       const composed = encoded
         ? encoded.apply(withCategories)
@@ -346,6 +347,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     activeId,
     xType,
     p.yCategory,
+    p.y2Category,
     p.yScale,
     p.xScale,
     fetchChannels,
@@ -410,7 +412,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     )
       .then((raw) => {
         if (cancelled) return;
-        const cat = categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
+        const cat = withY2Categories(categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), data, fetchChannels, p.y2Category), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
         setFetched({ payload: base ? withFullXSpan(windowed, base) : windowed, datasetId: activeId });
       })
       .catch(() => {
@@ -424,7 +426,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     };
     // `payload` is read but NOT listed — see this effect's header comment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchLim, data, activeId, xType, p.yCategory, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
+  }, [fetchLim, data, activeId, xType, p.yCategory, p.y2Category, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
 
   // #36 / G4: the canonical-role error spans -- see usePlotPayloadLogOffsets.ts's
   // `useOffsetErrorSpans` for the document-vs-dataset authority rule.

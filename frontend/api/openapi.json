@@ -10869,6 +10869,16 @@
               }
             ]
           },
+          "y2_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "y2_fmt": {
             "anyOf": [
               {

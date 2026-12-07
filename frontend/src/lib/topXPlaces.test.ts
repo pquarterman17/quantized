@@ -41,10 +41,11 @@ describe("export: a figure built from a saved document (no stage open)", () => {
     expect(s.curve_offsets?.some((e) => e.x_factor !== undefined)).toBeFalsy();
   });
 
-  it("leaves it out on a per-series-X sheet (no X part there)", () => {
+  it("places a curve with its own X column on a per-series-X sheet by mapping that X block, with no per-curve pair", () => {
     const ds: Dataset = { id: "d2", name: "T1 R1 T2 R2", columnDesignations: ["Y", "X", "Y"], data: { time: [10, 20, 30], values: [[1, 5, 7], [2, 6, 8], [3, 7, 9]], labels: ["R1", "T2", "R2"], units: ["", "", ""], metadata: {} } };
     const s = spec(view({ yKeys: [0, 2], seriesStyles: { 2: { topX: true } } }), ds);
-    expect(s.y_keys).not.toContain(2);
+    expect(s.y_keys).toContain(2);
+    expect(s.dataset.time).toEqual([10, 20, 30, -2.5, -2, -1.5]); // R2's own T2 (5, 6, 7) at (v - 10) / 2: the data carry the position
     expect(s.curve_offsets?.some((e) => e.x_factor !== undefined)).toBeFalsy();
   });
 

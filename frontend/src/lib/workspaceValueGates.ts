@@ -30,7 +30,7 @@ export const topXCurvesOn = (v: Obj): boolean =>
 export const categoryOrdinalsOn = (v: Obj): boolean => {
   const on = (f: unknown, lim: unknown, step: unknown): boolean => isObj(f) && f.category === true && (lim != null || step != null || isObj(f.custom));
   const placed = [v.annotations, v.shapes, v.refLines].some((l) => Array.isArray(l) && l.length > 0);
-  return on(v.xFmt, v.xLim, v.xStep) || on(v.yFmt, v.yLim, v.yStep) || (placed && [v.xFmt, v.yFmt].some((f) => isObj(f) && f.category === true));
+  return on(v.xFmt, v.xLim, v.xStep) || on(v.yFmt, v.yLim, v.yStep) || on(v.y2Fmt, v.y2Lim, v.y2Step) || (placed && [v.xFmt, v.yFmt, v.y2Fmt].some((f) => isObj(f) && f.category === true));
 };
 
 /** A saved result that records the row range its tool read (OG20, `lib/inputRowRange.ts`):

@@ -1,8 +1,8 @@
 """The top X axis' own range, log ticks and own-X curves (item 54): the export half.
 
 ``tests/fixtures/wire/axis_top_own.json`` is read by this file and by
-``frontend/src/lib/axisTopOwn.test.ts``: the log top axis picks the SAME tick positions and labels on
-the screen and in the export.
+``frontend/src/lib/axisTopOwn.test.ts``: the log top axis picks the SAME tick positions and
+labels on the screen and in the export.
 """
 
 from __future__ import annotations
@@ -29,7 +29,8 @@ def test_the_log_top_axis_ticks_match_the_wire_fixture(case: dict[str, Any]) -> 
 
 def test_log_labels_are_plain_then_exponent() -> None:
     values = (1, 2.5, 100000, 1e6, 2.5e-6, 0.0001, 0.00001)
-    assert [log_label(v) for v in values] == ["1", "2.5", "100000", "1e6", "2.5e-6", "0.0001", "1e-5"]
+    want = ["1", "2.5", "100000", "1e6", "2.5e-6", "0.0001", "1e-5"]
+    assert [log_label(v) for v in values] == want
 
 
 def test_log_candidates_widen_by_rank() -> None:

@@ -23,6 +23,8 @@ export interface PlotPayloadParams {
   /** The user picked Category (`AxisFormat.category`) for X / the left Y: their columns show their levels (lib/catLevels.ts). */
   xCategory?: boolean;
   yCategory?: boolean;
+  /** The user picked Category for the second Y axis (`y2Fmt.category`; a Y2 that follows Y never is one); null: the view has Y3 and further axes, which draw no category. */
+  y2Category?: boolean | null;
   yKeys: number[] | null;
   /** P1.5 "Group" well channel -- one series per level (plotGroupSplit.ts).
    *  Ignored when `y2Keys` is non-empty (mirrors the backend's own

@@ -65,6 +65,8 @@ class XTimeFields(BaseModel):
     # A picked or text column's levels on X / the left Y (``calc.axis_levels``).
     x_cat: CatAxis | None = None
     y_cat: CatAxis | None = None
+    # Y2's levels (item 54): the curves on the second Y axis, not those of Y3 and further axes.
+    y2_cat: CatAxis | None = None
 
 
 def resolve_x_axis(ds: DataStruct, x_key: int | str | None, x_time: XTime | None) -> XAxisKind:
@@ -136,9 +138,12 @@ def resolve_secondary_axes(ds: DataStruct, req: Any) -> SecondaryAxes:
     extra = [(list(a.keys), a.time) for a in req.y_axes or []]
     taken = {k for keys, _ in extra for k in keys}
     y2 = [k for k in req.y2_keys or [] if k not in taken]
-    return SecondaryAxes(
-        _axis_kind(ds, y2, req.y2_time), tuple(_axis_kind(ds, keys, t) for keys, t in extra)
-    )
+    y2_kind = _axis_kind(ds, y2, req.y2_time)
+    if req.y2_cat:  # a picked or text Y2: its levels label positions 0.. (calc.axis_levels)
+        y2_kind = y2_kind._replace(
+            categories=req.y2_cat.labels, cat_base=0, is_datetime=False, is_clock=False
+        )
+    return SecondaryAxes(y2_kind, tuple(_axis_kind(ds, keys, t) for keys, t in extra))
 
 
 def resolve_axes(ds: DataStruct, req: Any) -> tuple[XAxisKind, XAxisKind, SecondaryAxes]:
@@ -168,4 +173,5 @@ def map_cats(
         y2_mask,
         req.x_cat.model_dump() if req.x_cat else None,
         req.y_cat.model_dump() if req.y_cat else None,
+        req.y2_cat.model_dump() if req.y2_cat else None,
     )
