@@ -4000,6 +4000,11 @@
             ],
             "title": "Fit"
           },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
+          },
           "y": {
             "default": "proportion",
             "title": "Y",
@@ -13644,6 +13649,11 @@
               }
             ],
             "title": "Height"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           }
         },
         "required": [
@@ -13722,6 +13732,11 @@
               }
             ],
             "title": "Height"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           }
         },
         "required": [
@@ -23910,6 +23925,11 @@
             ],
             "title": "Line",
             "type": "string"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           }
         },
         "required": [
@@ -34381,6 +34401,11 @@
             },
             "title": "Data",
             "type": "array"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           },
           "n_points": {
             "default": 128,
