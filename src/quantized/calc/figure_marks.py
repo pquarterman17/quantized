@@ -46,7 +46,7 @@ from quantized.calc.figure_connect import (
 )
 from quantized.calc.figure_connect_stroke import stroke_with_curve
 from quantized.calc.figure_drop_look import keeps, linestyle, read_drop_look
-from quantized.calc.figure_edge_symbols import note_marked_line
+from quantized.calc.figure_edge_symbols import note_marked_line, note_marked_scatter
 from quantized.calc.figure_hist import draw_hist
 from quantized.calc.figure_line_alpha import apply_line_alpha
 from quantized.calc.figure_line_style import apply_line_style
@@ -106,6 +106,8 @@ def draw_marked_series(
         note_marked_line(artist)  # a symbol on the frame is drawn whole, as on the canvas
     for drawn in [artist, *host.collections[before:]]:  # the line, and any size-by scatter
         tag_overlay(drawn, spec)
+    for bubbles in host.collections[before:]:  # bubbles and row points on the frame are whole too
+        note_marked_scatter(bubbles)
     if spec and spec.get("stack_total"):
         draw_stack_totals(ax, xv, yv, spec)  # plan item 24
     return artist, color

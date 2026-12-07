@@ -20,6 +20,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_edge_outside import ROWS_ATTR, cut_mask, hide_outside_texts
 from quantized.calc.figure_edge_scatter import subset_of
 from quantized.calc.figure_text_halo import add_halo
 from quantized.heavy_import import heavy_imports
@@ -87,7 +88,8 @@ def note_number_reach(ax: Any, xs: Any, ys: Any, radius_pt: float) -> None:
 def _register(ax: Any, art: Any) -> None:
     lines = getattr(ax, "_qz_edge_lines", None)
     if lines is not None:
-        lines.append(art)
+        if not any(art is known for known in lines):
+            lines.append(art)
         return
     ax._qz_edge_lines = [art]
     # The wrappers read `self`, never the axes they were made on: the title fit measures a deep
@@ -179,39 +181,46 @@ def _prepare(ax: Any) -> list[Callable[[], None]]:
     A line whose every point lies inside the axes has no stroke outside the frame to leak, so its
     own clip box is padded by one symbol radius (same artist, same group in the file). A line with
     points outside gets a marker-only copy of its frame points straight behind it, and the line
-    itself skips those points, so no symbol is drawn twice.
+    itself skips those points, so no symbol is drawn twice. A symbol centred OUTSIDE the frame is
+    absent, not a sliver (``calc.figure_edge_outside``); the text symbols outside are hidden.
     """
-    undo: list[Callable[[], None]] = []
+    undo: list[Callable[[], None]] = hide_outside_texts(ax)
     for line in ax._qz_edge_lines:
         if getattr(line, "_qz_number_only", False):
             continue  # a text symbol: whole already, it only keeps the numbers clear
         mask = _edge_mask(ax, line)
-        if mask is None:
-            continue
         xy, inside = _positions(ax, line)
+        cut = cut_mask(xy, inside, _radii_px(ax, line), tuple(ax.bbox.extents))
+        if mask is None and cut is None:
+            continue
         box = line.get_clip_box()
-        if box is not None and bool((inside | ~np.isfinite(xy).all(axis=1)).all()):
+        if cut is None and box is not None and bool((inside | ~np.isfinite(xy).all(axis=1)).all()):
             undo.append(_pad_clip(ax, line, box))
             continue
         try:
             at = ax._children.index(line)
         except ValueError:
             continue  # the line was removed from the axes
+        gone = np.zeros(len(inside), dtype=bool) if cut is None else cut
+        whole = np.zeros(len(inside), dtype=bool) if mask is None else mask
         if _is_scatter(line):
-            undo.append(_split_scatter(ax, line, at, mask))
+            undo.append(_split_scatter(ax, line, at, whole, gone))
             continue
-        copy = _copy_of(ax, line, mask)
+        # a gapped line stops at the frame, not short of a symbol that is not drawn
+        setattr(line, ROWS_ATTR, inside.copy())
+        copy = _copy_of(ax, line, whole)
         ax._children.insert(at + 1, copy)
-        line.set_markevery(~mask)
+        line.set_markevery(~whole & ~gone)
         undo.append(_drop_copy(ax, line, copy))
     return undo
 
 
-def _split_scatter(ax: Any, sc: Any, at: int, mask: Any) -> Callable[[], None]:
+def _split_scatter(ax: Any, sc: Any, at: int, mask: Any, gone: Any) -> Callable[[], None]:
     """Draw a scatter as two copies behind each other: the frame points whole (unclipped), the
-    rest as before (clipped). The scatter itself is hidden for the length of the draw."""
+    rest as before (clipped), the points centred outside not at all. The scatter itself is
+    hidden for the length of the draw."""
     sc.update_scalarmappable()
-    parts = [subset_of(sc, mask, clip=False), subset_of(sc, ~mask, clip=True)]
+    parts = [subset_of(sc, mask, clip=False), subset_of(sc, ~mask & ~gone, clip=True)]
     for k, part in enumerate(parts):
         part.axes = ax
         part.set_figure(sc.figure)
@@ -230,6 +239,7 @@ def _drop_copy(ax: Any, line: Any, copy: Any) -> Callable[[], None]:
     def undo() -> None:
         ax._children.remove(copy)
         line.set_markevery(None)
+        line.__dict__.pop(ROWS_ATTR, None)
 
     return undo
 
