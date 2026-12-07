@@ -22,6 +22,9 @@ _T0 = datetime(2026, 3, 1, 12, 0, tzinfo=UTC).timestamp()
 _FLAGS = {"time_columns": {"Stamp": "datetime", "At": "clock"}}
 
 
+#: The axis starts where its data does, so a month-long column may open on the day before.
+AROUND = ("2026-02-", "2026-03-")
+
 def _figure(monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> Any:
     kept: list[Any] = []
     real = matplotlib.figure.Figure.savefig
@@ -63,7 +66,7 @@ def _labels(ax: Any) -> list[str]:
 def test_a_flagged_date_column_on_y2_draws_dates(monkeypatch: pytest.MonkeyPatch) -> None:
     fig = _figure(monkeypatch, _body([3, 0], y2_keys=[0]))
     left, right = fig.axes[0], fig.axes[1]
-    assert all(lbl.startswith("2026-03-") for lbl in _labels(right)) and _labels(right)
+    assert all(lbl.startswith(AROUND) for lbl in _labels(right)) and _labels(right)
     assert not any("2026" in lbl for lbl in _labels(left))  # Level is a number
 
 
@@ -92,7 +95,7 @@ def test_a_date_on_a_y3_axis_draws_dates_and_the_left_axis_stays_numeric(
     fig = _figure(monkeypatch, body)
     assert not any("2026" in lbl for lbl in _labels(fig.axes[0])), "Y1 holds Temp only"
     y3 = _labels(fig.axes[-1])
-    assert y3 and all(lbl.startswith("2026-03-") for lbl in y3), y3
+    assert y3 and all(lbl.startswith(AROUND) for lbl in y3), y3
 
 
 def test_the_y3_pattern_rides_its_own_axis_entry(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -107,7 +110,7 @@ def test_a_y3_date_does_not_make_the_left_axis_a_date_axis(monkeypatch: pytest.M
     (before Y3 was excluded, the pair read as a mix and Y1 drew numbers)."""
     body = _body([0, 3], y_axes=[{"keys": [3], "scale": "linear"}])
     fig = _figure(monkeypatch, body)
-    assert all(lbl.startswith("2026-03-") for lbl in _labels(fig.axes[0])) and _labels(fig.axes[0])
+    assert all(lbl.startswith(AROUND) for lbl in _labels(fig.axes[0])) and _labels(fig.axes[0])
     assert not any("2026" in lbl for lbl in _labels(fig.axes[-1]))
 
 

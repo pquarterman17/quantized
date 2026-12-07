@@ -181,6 +181,43 @@ test("a statistics page: a category tick is renamed (the level's name), the data
   await shot(page, "stat-tick-committed");
 });
 
+// Owner decision 2026-12-06: a NUMBER tick label opens the Axis popup on its Tick labels tab (Origin's behaviour); text still types in place.
+const tabSelected = (page: Page) => page.getByRole("dialog").getByRole("tab", { selected: true });
+
+test("double-click a number tick label: the Axis popup opens on Tick labels, no text box; the title still types in place", async ({ page }) => {
+  const { over, yTitle } = await openPlot(page);
+  const dialog = page.getByRole("dialog");
+  await page.mouse.dblclick(over.x + over.width * 0.3, over.y + over.height + 18); // X numbers, under the plot
+  await expect(dialog).toBeVisible();
+  await expect(tabSelected(page)).toHaveText("Labels");
+  await expect(dialog.getByRole("checkbox", { name: "X axis Show tick labels" })).toBeEnabled();
+  await shot(page, "number-tick-x-popup");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.mouse.dblclick(over.x - 22, over.y + over.height * 0.4); // Y numbers, left of the plot
+  await expect(dialog).toBeVisible();
+  await expect(tabSelected(page)).toHaveText("Labels");
+  await expect(dialog.getByRole("checkbox", { name: "Y axis Show tick labels" })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect(await box(page).count()).toBe(0);
+  await page.mouse.dblclick(yTitle.x, yTitle.y); // the title beside the numbers: typed in place, as before
+  await expect(box(page)).toBeVisible();
+});
+
+test("a statistics page: the number axis opens the popup (first tab, its Tick labels tab is greyed out there); a category tick types", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("anneal-long-levels.csv"));
+  await waitForDatasetCount(page, 1);
+  await page.evaluate(() => (window as never as { __qz: { useApp: { getState: () => { setStatMode: (b: boolean) => void } } } }).__qz.useApp.getState().setStatMode(true));
+  const host = page.getByTestId("stat-canvas-host");
+  await expect(host).toBeVisible();
+  const b = (await host.boundingBox())!;
+  await expect.poll(async () => { await page.mouse.dblclick(b.x + 34, b.y + b.height * 0.45); return page.getByRole("dialog").count(); }, { timeout: 15_000 }).toBe(1);
+  await expect(tabSelected(page)).toHaveText("Scale & text");
+  expect(await box(page).count()).toBe(0);
+});
+
 // A real multi-panel Origin page, from the private corpus (skipped where `../test-data` is absent): the soil project's Graph20, three
 // panels (a), (b), (c). Its violin panels are statistics panels (not interactive by design, and they read no per-panel title), so the
 // texts typed in place here are the page labels; the page export must carry the edited one.

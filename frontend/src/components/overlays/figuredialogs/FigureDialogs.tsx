@@ -116,7 +116,7 @@ export default function FigureDialogs() {
         <FooterSlot.Provider value={footer}>
         <div ref={bodyRef} className="qz-dialog-body" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }} data-testid="figure-dialog-body">
         <AppliedContext.Provider value={guard.markApplied}>
-        {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}`} axis={open.axis} scope={open.scope} onClose={close} />
+        {open.kind === "axis" ? <AxisDialog key={`${open.axis}${open.scope?.panel ?? ""}${open.tab ?? ""}`} axis={open.axis} scope={open.scope} tab={open.tab} onClose={close} />
           : open.kind === "plotDetails" ? (open.scope ? <PanelCurveStyleDialog key={`${open.scope.panel}#${open.channel}`} channel={open.channel} panel={open.scope.panel} onClose={close} /> : <PlotDetailsDialog key={open.channel} channel={open.channel} onClose={close} />)
           : open.kind === "plotSetup" ? <PlotSetupDialog seed={open.seed} onClose={close} />
           : open.kind === "layerContents" ? <LayerContentsDialog onClose={close} />

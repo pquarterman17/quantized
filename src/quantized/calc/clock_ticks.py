@@ -138,6 +138,6 @@ class ClockLocator(Locator):
         if self.vertical and axes is not None:
             bins = max(1.0, float(axes.bbox.height) / 30.0)
         step = clock_step((hi - lo) / bins)
-        first = math.ceil(lo / step - 1e-9) * step
-        n = min(int((hi - first) / step + 1e-9) + 1, 1000)
-        return [first + i * step for i in range(n)]
+        # the first tick is the axis start, as on screen
+        n = min(int((hi - lo) / step + 1e-9) + 1, 1000)
+        return [lo + i * step for i in range(n)]

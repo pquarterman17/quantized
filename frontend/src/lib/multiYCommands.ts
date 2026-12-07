@@ -10,7 +10,7 @@ import { askParams } from "../store/paramDialog";
 import type { StoreGet } from "./exportActive";
 import { MAX_EXTRA_Y, resolveExtraYAxes, type ExtraYAxis } from "./multiY";
 import { effectiveChannels } from "./plotdata";
-import { openFigureDialog } from "../store/figureDialogs";
+import { openFigureDialog, type AxisTab } from "../store/figureDialogs";
 import { setExtraYAxis } from "./multiYEdit";
 import type { AxisFormat, AxisScale, TickMode } from "./types";
 
@@ -77,10 +77,10 @@ export function drawnRightAxes(st: ReturnType<StoreGet>): ("y2" | number)[] {
 
 /** Double-click on the `rank`-th right-hand axis (0 = innermost): Y2 opens
  *  the Axis dialog, a Y3+ axis its own settings (review L3). */
-export function openRightAxis(s: StoreGet, rank: number): boolean {
+export function openRightAxis(s: StoreGet, rank: number, tab?: AxisTab): boolean {
   if (s().yAxes.length === 0) return false; // no Y3+: the plain Axis dialog decides
   const at = drawnRightAxes(s())[rank];
-  if (at === "y2") openFigureDialog({ kind: "axis", axis: "y2" });
+  if (at === "y2") openFigureDialog({ kind: "axis", axis: "y2", ...(tab ? { tab } : {}) });
   else if (at !== undefined) void editExtraYAxes(s, at);
   return true;
 }

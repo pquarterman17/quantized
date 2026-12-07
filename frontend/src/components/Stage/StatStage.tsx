@@ -194,7 +194,7 @@ export default function StatStage() {
         showInset={insetMode && !insetWhy}
         showLegend={showLegend}
         title={plotTitle}
-        onAxis={(axis) => openFigureDialog({ kind: "axis", axis })}
+        onAxis={(axis, numberTick) => openFigureDialog({ kind: "axis", axis, ...(numberTick ? { tab: "labels" as const } : {}) })} // a number tick opens the Tick labels tab
         onTitleEdit={setPlotTitle}
       />
       {dockOpen && sel.summary && (

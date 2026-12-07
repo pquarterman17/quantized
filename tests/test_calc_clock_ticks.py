@@ -54,6 +54,12 @@ def test_clock_step(min_step: float, step: float) -> None:
     assert clock_step(min_step) == step
 
 
+def test_locator_starts_at_the_axis_start_not_a_whole_hour() -> None:
+    ticks = ClockLocator(nbins=7).tick_values(32600.0, 32600.0 + 7200.0 * 3)
+    assert ticks[0] == 32600.0
+    assert {round(b - a) for a, b in zip(ticks, ticks[1:], strict=False)} == {3600}
+
+
 def test_locator_ticks_at_whole_clock_increments() -> None:
     ticks = ClockLocator(nbins=7).tick_values(36000.0, 36000.0 + 8 * 3600.0)
     assert ticks[0] == 36000.0

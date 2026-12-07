@@ -8,6 +8,9 @@ import { create } from "zustand";
 
 export type AxisId = "x" | "y" | "y2";
 
+/** The sections of the Axis popup; `labels` is its Tick labels tab, where a double-click on a number tick opens it. */
+export type AxisTab = "scale" | "lines" | "labels";
+
 /** `plotDetails` (gap audit 2 #8): one curve's colour, line, symbol and error
  *  bars, by dataset channel index — opened by double-clicking the curve or
  *  from its right-click menu. */
@@ -16,7 +19,7 @@ export type PanelsTab = "Row range" | "Place" | "Grid";
 
 export type FigureDialog =
   /** `scope`: one panel of an imported page (its key, lib/panelKey.ts); the popup then reads and writes that panel's own view. */
-  | { kind: "axis"; axis: AxisId; scope?: { panel: string } }
+  | { kind: "axis"; axis: AxisId; scope?: { panel: string }; tab?: AxisTab }
   | { kind: "plotType" }
   | { kind: "plotDetails"; channel: number; scope?: { panel: string } } // `scope`: the curve of one panel of an imported page (lib/panelKey.ts)
   /** Gap audit 3 N1: the focused graph's curves — add, remove, reorder, re-bind. */

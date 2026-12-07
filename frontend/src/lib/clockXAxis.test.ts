@@ -55,6 +55,14 @@ describe("a time-of-day X column", () => {
     expect(labels.join(" ")).not.toMatch(/1970|Jan/);
   });
 
+  it("starts at the axis start, not at a whole hour (a clock axis from 09:03:20)", async () => {
+    await loadAxisExtras();
+    const opts = buildOpts(buildColumns(ds(true)), { ...ARGS, xFmt: { mode: "auto", digits: 2 } });
+    const splits = (opts.axes?.[0]?.splits as (u: uPlot, i: number, a: number, b: number, incr: number, space: number) => number[])({} as uPlot, 0, 32_600, 39_800, 3600, 100);
+    expect(splits[0]).toBe(32_600);
+    expect(splits.slice(1).map((v, i) => v - splits[i]!)).toEqual(splits.slice(1).map(() => 3600));
+  });
+
   it("asks for the axis chunk that draws the clock", () => {
     expect(plotDecorNeeds([], buildColumns(ds(true)), null, 0).clock).toBe(true);
     expect(plotDecorNeeds([], buildColumns(ds(false)), null, 0).clock).toBeUndefined();
