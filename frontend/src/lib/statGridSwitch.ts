@@ -20,3 +20,14 @@ export function withStatGrid(fmt: AxisFormat, on: boolean): AxisFormat {
   const { grid: _grid, ...rest } = fmt;
   return rest;
 }
+
+/** The plot's grid state as the user sees it: a statistics plot's axes, any other plot's page `showGrid`. Read by every
+ *  "Grid lines" control (the Axes card, the Plot menu tick), so they cannot disagree. */
+export interface PlotGridState { statMode: boolean; polarMode: boolean; showGrid: boolean; xFmt: AxisFormat; yFmt: AxisFormat }
+export const isStatGrid = (s: PlotGridState): boolean => s.statMode && !s.polarMode;
+export const plotGridOn = (s: PlotGridState): boolean => (isStatGrid(s) ? statGridOn(s.xFmt, s.yFmt) : s.showGrid);
+
+/** The state change that turns the plot's grid `on`, for the plot kind `s` is. */
+export function gridSwitchPatch(s: PlotGridState, on: boolean): Partial<PlotGridState> {
+  return isStatGrid(s) ? { xFmt: withStatGrid(s.xFmt, on), yFmt: withStatGrid(s.yFmt, on) } : { showGrid: on };
+}
