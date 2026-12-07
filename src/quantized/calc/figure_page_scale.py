@@ -49,6 +49,7 @@ from quantized.calc.figure_styles import FigureStyle
 __all__ = [
     "SMALL_TEXT_PT",
     "TICK_RATIO",
+    "LEGEND_ROW_GAP",
     "PageScale",
     "page_rc",
     "panel_overrides",
@@ -56,18 +57,24 @@ __all__ = [
     "scale_styles",
     "scaled_style",
     "tick_pt",
+    "tick_y_pt",
 ]
 
 #: The tick labels' size over the axis title's, for a layer whose own tick size did not decode (a
 #: decoded one, ``text["tick"]``, always wins: F-871). The median over the 1,262 corpus layers that
 #: state both is 0.9 (28 / 36 on the Raman, XRD and UV-Vis pages, 18 / 22 on most others).
 TICK_RATIO = 0.9
+#: The gap between an Origin legend's rows, in ems of the legend's text: Origin's rows sit 1.2 ems
+#: apart (measured on XRD Graph2's saved preview: 10 px pitch over 8.4 px text, F-882) and
+#: matplotlib's row is the text's height (1.12 ems in the export face) plus this gap: its default
+#: 0.5 drew them 1.35 times apart.
+LEGEND_ROW_GAP = 0.1
 #: Below this text is hard to read; the dialog says so, nothing is enlarged silently.
 SMALL_TEXT_PT = 5.0
 _MAX_REF_IN = 1000.0
 _SERIES_KEYS = {"width": "width", "marker_size": "marker_size"}  # origin_sized name -> style key
 _PADS = {"axes.labelpad": 4.0, "xtick.major.pad": 3.5, "ytick.major.pad": 3.5}  # matplotlib's
-_TEXT_KEYS = ("x_title", "y_title", "y2_title", "legend", "tick")
+_TEXT_KEYS = ("x_title", "y_title", "y2_title", "legend", "tick", "tick_y", "tick_y2")
 
 
 @dataclass(frozen=True)
@@ -115,6 +122,14 @@ def tick_pt(text: Mapping[str, float] | None) -> float | None:
     return title * TICK_RATIO if title else None
 
 
+def tick_y_pt(text: Mapping[str, float] | None) -> tuple[float | None, float | None]:
+    """``(left, right)`` Y tick-label sizes on Origin's page (F-881): each a decoded one, else the
+    one before it (``tick_y2`` falls back to ``tick_y``, then to ``tick_pt``)."""
+    t = _text(text)
+    left = t.get("tick_y", tick_pt(text))
+    return left, t.get("tick_y2", left)
+
+
 def scaled_style(
     st: FigureStyle, text: Mapping[str, float] | None, f: float
 ) -> tuple[FigureStyle, dict[str, Any]]:
@@ -143,12 +158,17 @@ def scaled_style(
     return scaled, {"label_size": label, "tick_size": size}
 
 
-def page_rc(st: FigureStyle, scaled: FigureStyle, f: float = 1.0) -> dict[str, Any]:
+def page_rc(
+    st: FigureStyle, scaled: FigureStyle, f: float = 1.0, origin: bool = False
+) -> dict[str, Any]:
     """The rc widths and lengths that keep their preset proportion to the tick-label text, and the
     distances of titles and tick labels times the page's scale ``f``: with fixed ones a small
-    export pushed the y title off the page."""
+    export pushed the y title off the page. ``origin`` (the page is an Origin page) also sets the
+    legend's row gap to Origin's line pitch, ``LEGEND_ROW_GAP``."""
     k = scaled.font_size / st.font_size
     pads = {} if abs(f - 1.0) < 1e-9 else {key: v * f for key, v in _PADS.items()}
+    if origin:
+        pads = {**pads, "legend.labelspacing": LEGEND_ROW_GAP}
     if abs(k - 1.0) < 1e-9:
         return pads
     base = {
@@ -236,11 +256,16 @@ def panel_overrides(
 
 
 def apply_ticks(fig: Any, ax: Any, text: Mapping[str, float] | None, f: float) -> None:
-    """Set the tick-label size of ``ax`` (and of a twin sharing its box) to Origin's times ``f``."""
+    """Set the tick-label sizes of ``ax`` (and of a twin sharing its box) to Origin's times ``f``:
+    the X numbers at the bottom size, the Y numbers at the left one, a twin's Y at the right one."""
     tick = tick_pt(text)
     if tick is None:
         return
+    left, right = tick_y_pt(text)
+    ax.tick_params(axis="x", which="both", labelsize=tick * f)
+    ax.tick_params(axis="y", which="both", labelsize=(left or tick) * f)
     box = ax.get_position().bounds
     for other in fig.axes:
-        if other is ax or other.get_position().bounds == box:
-            other.tick_params(axis="both", which="both", labelsize=tick * f)
+        if other is not ax and other.get_position().bounds == box:
+            other.tick_params(axis="x", which="both", labelsize=tick * f)
+            other.tick_params(axis="y", which="both", labelsize=(right or tick) * f)
