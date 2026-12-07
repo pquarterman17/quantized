@@ -19,13 +19,13 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable, Mapping
-from functools import lru_cache
 from typing import Any
 
 import numpy as np
 from matplotlib.ticker import Formatter, Locator
 
-from quantized.calc.axis_expr import compile_expr
+from quantized.calc.axis_top_expr import expr_inverse, expr_of, expr_span
+from quantized.calc.axis_top_log import log_label, log_ranked
 from quantized.calc.figure_axis_titles import style_title_label
 
 __all__ = [
@@ -58,13 +58,6 @@ TOP_SPAN_FLOOR = 0.01
 TOP_MAX_TICKS = 200
 _DEG = math.pi / 180
 _DSPACING_MAX = 179.99
-# An ``expr`` axis samples the bottom axis this many times to find its valid,
-# monotonic stretch; mirrors EXPR_SAMPLES in axisTop.ts.
-EXPR_SAMPLES = 400
-# ... and trims a same-sign stretch to at most this change in magnitude (the end
-# next to a pole is cut back), so ticks do not crowd where the value explodes.
-EXPR_MAX_RATIO = 20.0
-_EXPR_BISECT = 80
 
 
 def _f(top: Mapping[str, Any], key: str, default: float) -> float:
@@ -72,80 +65,10 @@ def _f(top: Mapping[str, Any], key: str, default: float) -> float:
     return float(v) if isinstance(v, (int, float)) and math.isfinite(v) else default
 
 
-def _expr(top: Mapping[str, Any]) -> Callable[[float], float] | None:
-    src = top.get("expr")
-    return _compiled(src) if isinstance(src, str) else None
-
-
-@lru_cache(maxsize=64)
-def _compiled(src: str) -> Callable[[float], float] | None:
-    try:
-        return compile_expr(src)
-    except ValueError:
-        return None
-
-
-def _expr_span(fn: Callable[[float], float], lo: float, hi: float) -> tuple[float, float] | None:
-    """The longest stretch of [lo, hi] (sampled) where ``fn`` is finite and
-    strictly monotonic; a tie keeps the later one (the positive side of a pole)."""
-    if not (math.isfinite(lo) and math.isfinite(hi) and hi > lo):
-        return None
-    n = EXPR_SAMPLES
-    xs = [lo + (hi - lo) * i / (n - 1) for i in range(n)]
-    ys = [fn(x) for x in xs]
-    best: tuple[float, float] | None = None
-    start, direction = 0, 0
-    for i in range(1, n + 1):
-        d = 0
-        if i < n and math.isfinite(ys[i]) and math.isfinite(ys[i - 1]):
-            d = (ys[i] > ys[i - 1]) - (ys[i] < ys[i - 1])
-        if i < n and d != 0 and (direction in (0, d)):
-            direction = d
-            continue
-        if i - 1 > start and (best is None or xs[i - 1] - xs[start] >= best[1] - best[0]):
-            best = (xs[start], xs[i - 1])
-        start, direction = (i - 1, d) if d != 0 else (i, 0)
-    return _trim_to_ratio(fn, best) if best else None
-
-
-def _trim_to_ratio(fn: Callable[[float], float], span: tuple[float, float]) -> tuple[float, float]:
-    lo, hi = span
-    flo, fhi = fn(lo), fn(hi)
-    if not flo * fhi > 0:
-        return span
-    big_is_lo = abs(flo) > abs(fhi)
-    cap = EXPR_MAX_RATIO * min(abs(flo), abs(fhi))
-    if max(abs(flo), abs(fhi)) <= cap:
-        return span
-    a, c = (lo, hi) if big_is_lo else (hi, lo)  # |f(a)| > cap >= |f(c)|
-    for _ in range(_EXPR_BISECT):
-        mid = (a + c) / 2
-        if abs(fn(mid)) > cap:
-            a = mid
-        else:
-            c = mid
-    return (c, hi) if big_is_lo else (lo, c)
-
-
-def _expr_inverse(fn: Callable[[float], float], t: float, span: tuple[float, float]) -> float:
-    lo, hi = span
-    flo, fhi = fn(lo), fn(hi)
-    if not (math.isfinite(t) and min(flo, fhi) <= t <= max(flo, fhi)):
-        return math.nan
-    rising = fhi > flo
-    for _ in range(_EXPR_BISECT):
-        mid = (lo + hi) / 2
-        if (fn(mid) < t) == rising:
-            lo = mid
-        else:
-            hi = mid
-    return (lo + hi) / 2
-
-
 def top_forward(top: Mapping[str, Any], x: float) -> float:
     """x -> the top axis' value, or NaN outside the transform's domain."""
     if top.get("kind") == "expr":
-        fn = _expr(top)
+        fn = expr_of(top)
         return fn(x) if fn else math.nan
     factor = _f(top, "factor", 1.0)
     kind = top.get("kind")
@@ -158,8 +81,8 @@ def top_forward(top: Mapping[str, Any], x: float) -> float:
 
 
 def _inverse_on(top: Mapping[str, Any], t: float, span: tuple[float, float] | None) -> float:
-    fn = _expr(top)
-    return _expr_inverse(fn, t, span) if fn and span else math.nan
+    fn = expr_of(top)
+    return expr_inverse(fn, t, span) if fn and span else math.nan
 
 
 def top_inverse(top: Mapping[str, Any], t: float, rng: tuple[float, float] | None = None) -> float:
@@ -189,8 +112,8 @@ def top_span(top: Mapping[str, Any], lo: float, hi: float) -> tuple[float, float
     if kind == "linear":
         return (lo, hi)
     if kind == "expr":
-        fn = _expr(top)
-        return _expr_span(fn, lo, hi) if fn else None
+        fn = expr_of(top)
+        return expr_span(fn, lo, hi, top.get("log") is not True) if fn else None
     if kind == "reciprocal":
         top_hi = hi
     elif kind == "dspacing":
@@ -285,7 +208,6 @@ def _select(
     and kept only when their centre sits far enough from every kept one: at
     least TOP_MIN_GAP of the axis, and TOP_GAP_PER_CHAR per character of the
     wider of the two labels (+1), so labels never touch."""
-    lo, hi = valid
     digits = top.get("digits")
     decimals = (
         digits
@@ -299,13 +221,27 @@ def _select(
         first = math.ceil(min(values) / step - 1e-9)
         for k in range(first, math.floor(max(values) / step + 1e-9) + 1):
             ranked.setdefault(float(f"{k * step:.12g}"), rank)
+    return _pick(top, valid, ranked, lambda v: top_label(v, decimals), span, typed, fr)
+
+
+def _pick(
+    top: Mapping[str, Any],
+    valid: tuple[float, float],
+    ranked: dict[float, int],
+    label_of: Callable[[float], str],
+    span: float,
+    typed: bool,
+    fr: Callable[[float], float],
+) -> list[tuple[float, float, str]]:
+    """The ranked candidate values as ticks (see ``_select``); ``label_of`` words one value."""
+    lo, hi = valid
     cands: list[tuple[int, float, float, str]] = []
     for value, rank in ranked.items():
         pos = (
             _inverse_on(top, value, valid) if top.get("kind") == "expr" else top_inverse(top, value)
         )
         if math.isfinite(pos) and lo - span * 1e-9 <= pos <= hi + span * 1e-9:
-            cands.append((rank, pos, value, top_label(value, decimals)))
+            cands.append((rank, pos, value, label_of(value)))
     cands.sort(key=lambda c: (c[0], c[1]))
     kept: list[tuple[float, float, str]] = []
     for _rank, pos, value, label in cands:
@@ -318,6 +254,23 @@ def _select(
         if ok:
             kept.append((pos, value, label))
     kept.sort()
+    return kept
+
+
+def _log_ticks(
+    top: Mapping[str, Any],
+    valid: tuple[float, float],
+    values: tuple[float, float],
+    span: float,
+    fr: Callable[[float], float],
+) -> list[tuple[float, float, str]]:
+    """A log top axis: decades, then 2 and 5, then the other digits, until TOP_MIN_TICKS fit."""
+    a, b = min(values), max(values)
+    kept: list[tuple[float, float, str]] = []
+    for n in (1, 2, 3):
+        kept = _pick(top, valid, log_ranked(a, b, n), log_label, span, False, fr)
+        if len(kept) >= TOP_MIN_TICKS:
+            break
     return kept
 
 
@@ -338,6 +291,8 @@ def top_ticks(
     span = hi - lo  # label spacing is measured on the whole axis
     fr = along or (lambda x: (x - lo) / span)  # where x sits along the drawn axis, 0 to 1
     values = (top_forward(top, valid[0]), top_forward(top, valid[1]))
+    if top.get("log") is True:
+        return _log_ticks(top, valid, values, span, fr)
     step = _nice_step(values[0], values[1], TOP_TICK_TARGET)
     if step is None:
         return []
@@ -425,7 +380,7 @@ def apply_top_axis(
     when ``top`` is absent or cannot be drawn)."""
     if not top or top.get("kind") not in ("reciprocal", "dspacing", "linear", "expr"):
         return None
-    if top.get("kind") == "expr" and _expr(top) is None:
+    if top.get("kind") == "expr" and expr_of(top) is None:
         return None
     if top.get("kind") == "dspacing" and not _f(top, "wavelength", 0.0) > 0:
         return None

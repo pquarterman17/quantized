@@ -7,6 +7,8 @@
 // view's X (`.time`) becomes the request's X.
 
 import { perSeriesXData, perSeriesXDataset } from "./perSeriesX";
+import { placeTopBlocks } from "./perSeriesTopX";
+import { topXPlan } from "./topXCurves";
 import { effectiveChannels } from "./plotdata";
 import { shownCurves } from "./shownCurves";
 import type { PlotView } from "./plotview";
@@ -24,6 +26,13 @@ export function perSeriesXSpec<E extends { liveDataset?: Dataset | null }>(
   const v = perSeriesXData({ data, columnDesignations: live?.columnDesignations }, st.xKey, shown);
   if (!v) return [st, data, extras];
   const yKeys = effectiveChannels(v.data, st.yKeys, st.xKey, channelRoles);
+  // A curve on the top X axis: its block is drawn at the top axis' map, as on screen (lib/perSeriesTopX.ts). The placed curves lose the flag
+  // (their X is already where it goes); the others keep it, and `topXHidden` leaves them out.
+  const flagged = new Set(Object.keys(st.seriesStyles ?? {}).map(Number).filter((c) => st.seriesStyles[c]?.topX));
+  const aff = flagged.size ? topXPlan(st).aff : null;
+  const top = aff ? placeTopBlocks({ data, columnDesignations: live?.columnDesignations }, st.xKey, v, shown, flagged, aff) : null;
+  const seriesStyles = top ? Object.fromEntries(Object.entries(st.seriesStyles).map(([k, s]) => [k, top.placed.includes(Number(k)) && s ? { ...s, topX: undefined } : s])) : st.seriesStyles;
   const liveView = live ? (perSeriesXDataset(live, st.xKey, shown)?.dataset ?? null) : live;
-  return [{ ...st, xKey: null, yKeys }, v.data, { ...extras, liveDataset: liveView }];
+  const viewData = top ? top.data : v.data;
+  return [{ ...st, xKey: null, yKeys, seriesStyles }, viewData, { ...extras, liveDataset: liveView && top ? { ...liveView, data: viewData } : liveView }];
 }

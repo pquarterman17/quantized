@@ -12,6 +12,7 @@
 import type { TopAxis } from "./axisFormat";
 import { compileFormula, tokenize } from "./formula";
 import { CONSTS, FUNCS } from "./formulaFuncs";
+import { logLabel, logRanked } from "./axisTopLog";
 
 export interface TopTick {
   /** Where the tick sits, in bottom-axis (x) units. */
@@ -96,7 +97,7 @@ const exprFnOf = (top: TopAxis): ExprFn | null => {
 
 /** The longest stretch of [lo, hi] (sampled) where `f` is finite and strictly
  *  monotonic; a tie keeps the later one (the positive side of a pole). */
-function exprSpan(f: ExprFn, lo: number, hi: number): [number, number] | null {
+function exprSpan(f: ExprFn, lo: number, hi: number, trim = true): [number, number] | null {
   if (!(Number.isFinite(lo) && Number.isFinite(hi) && hi > lo)) return null;
   const n = EXPR_SAMPLES;
   const xs = Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
@@ -114,7 +115,7 @@ function exprSpan(f: ExprFn, lo: number, hi: number): [number, number] | null {
     if (i - 1 > start && (best === null || xs[i - 1] - xs[start] >= best[1] - best[0])) best = [xs[start], xs[i - 1]];
     [start, dir] = d !== 0 ? [i - 1, d] : [i, 0];
   }
-  return best && trimToRatio(f, best);
+  return best && (trim ? trimToRatio(f, best) : best);
 }
 
 function trimToRatio(f: ExprFn, span: [number, number]): [number, number] {
@@ -216,7 +217,7 @@ export function topSpan(top: TopAxis, min: number, max: number): [number, number
   if (top.kind === "linear") return [lo, hi];
   if (top.kind === "expr") {
     const f = exprFnOf(top);
-    return f ? exprSpan(f, lo, hi) : null;
+    return f ? exprSpan(f, lo, hi, !top.log) : null;
   }
   const upper = top.kind === "reciprocal" ? hi : top.kind === "dspacing" ? Math.min(hi, DSPACING_MAX) : NaN;
   if (!Number.isFinite(lo) || !Number.isFinite(upper) || upper <= 0 || lo >= upper) return null;
@@ -263,7 +264,6 @@ type Frac = (x: number) => number;
  *  TOP_MIN_GAP of the axis, and TOP_GAP_PER_CHAR per character of the wider of
  *  the two labels (+1), so labels never touch. Mirrors `_select` in Python. */
 function selectTicks(top: TopAxis, valid: [number, number], values: [number, number], levels: number[], span: number, typed: boolean, fr: Frac): TopTick[] {
-  const [lo, hi] = valid;
   const decimals = top.digits ?? (typed ? stepPlaces(levels[0]) : Math.max(...levels.map(stepDecimals)) /* every step in play, so 0.25 never reads 0.2 */);
   const ranked = new Map<number, number>();
   levels.forEach((step, rank) => {
@@ -272,10 +272,16 @@ function selectTicks(top: TopAxis, valid: [number, number], values: [number, num
       if (!ranked.has(v)) ranked.set(v, rank);
     }
   });
+  return pickTicks(top, valid, ranked, (v) => topLabel(v, decimals), span, typed, fr);
+}
+
+/** The ranked candidate values as ticks (see `selectTicks`); `label` words one value. */
+function pickTicks(top: TopAxis, valid: [number, number], ranked: Map<number, number>, label: (v: number) => string, span: number, typed: boolean, fr: Frac): TopTick[] {
+  const [lo, hi] = valid;
   const cands: { rank: number; tick: TopTick }[] = [];
   for (const [value, rank] of ranked) {
     const pos = top.kind === "expr" ? inverseOn(top, value, valid) : topInverse(top, value);
-    if (Number.isFinite(pos) && pos >= lo - span * 1e-9 && pos <= hi + span * 1e-9) cands.push({ rank, tick: { pos, value, label: topLabel(value, decimals) } });
+    if (Number.isFinite(pos) && pos >= lo - span * 1e-9 && pos <= hi + span * 1e-9) cands.push({ rank, tick: { pos, value, label: label(value) } });
   }
   cands.sort((p, q) => p.rank - q.rank || p.tick.pos - q.tick.pos);
   const kept: TopTick[] = [];
@@ -301,6 +307,7 @@ export function topTicks(top: TopAxis, min: number, max: number, along?: Frac): 
   const lo = Math.min(min, max);
   const fr = along ?? ((x: number) => (x - lo) / span);
   const values: [number, number] = [topForward(top, valid[0]), topForward(top, valid[1])];
+  if (top.log) return logTicks(top, valid, values, span, fr);
   const { step } = niceStep(values[0], values[1]);
   if (step === null) return [];
   const typed = typedStep(top, values);
@@ -308,6 +315,17 @@ export function topTicks(top: TopAxis, min: number, max: number, along?: Frac): 
   let kept: TopTick[] = [];
   for (const n of typed ? [1] : [1, 2, 3]) {
     kept = selectTicks(top, valid, values, levels.slice(0, n), span, !!typed, fr);
+    if (kept.length >= TOP_MIN_TICKS) break;
+  }
+  return kept;
+}
+
+/** A log top axis: decades, then 2 and 5, then the other digits, added until TOP_MIN_TICKS fit; none unless the values stay positive. */
+function logTicks(top: TopAxis, valid: [number, number], values: [number, number], span: number, fr: Frac): TopTick[] {
+  const [a, b] = [Math.min(...values), Math.max(...values)];
+  let kept: TopTick[] = [];
+  for (const n of [1, 2, 3]) {
+    kept = pickTicks(top, valid, logRanked(a, b, n), logLabel, span, false, fr);
     if (kept.length >= TOP_MIN_TICKS) break;
   }
   return kept;
@@ -354,5 +372,7 @@ export function topRangeProblem(top: TopAxis, min: number | null, max: number | 
   const turn = top.kind === "expr" ? exprTurn(top, lo, hi) : null;
   if (turn !== null) return `The expression turns round near x = ${turn}, so it cannot label the top axis: narrow the X limits.`;
   if (top.kind === "expr" && exprFnOf(top) && topSpan(top, lo, hi) === null) return "The expression has no finite, monotonic part over these limits.";
+  const valid = top.log ? topSpan(top, lo, hi) : null;
+  if (valid && !(Math.min(topForward(top, valid[0]), topForward(top, valid[1])) > 0)) return "A log top axis needs values above 0 over these X limits.";
   return null;
 }

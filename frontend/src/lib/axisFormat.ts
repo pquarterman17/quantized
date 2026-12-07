@@ -153,6 +153,8 @@ export interface TopAxis {
   /** Tick spacing in the top axis' own unit (absent = automatic), decimals of its labels, and one colour for its line, ticks and labels. */
   /** Linear only: curves flagged `topX` are drawn against this axis (`lib/topXCurves.ts`). */
   own?: boolean;
+  /** Ticks at decades, 2 and 5 (`lib/axisTopLog.ts`) instead of evenly spaced nice numbers; the values stay positive. */
+  log?: boolean;
   step?: number;
   digits?: number;
   color?: string;
@@ -248,6 +250,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
       ...(pos(t.wavelength, 100) ? { wavelength: t.wavelength } : {}),
       ...(typeof t.title === "string" && t.title ? { title: t.title.slice(0, 200) } : {}),
       ...(t.kind === "linear" && t.own === true ? { own: true } : {}),
+      ...(t.log === true ? { log: true } : {}),
       ...(pos(t.step, Infinity) ? { step: t.step } : {}),
       ...(Number.isInteger(t.digits) && pos(t.digits === 0 ? 1 : t.digits, 12) ? { digits: t.digits } : {}),
       ...(typeof t.color === "string" && /^#[0-9a-f]{6}$/i.test(t.color) ? { color: t.color.toLowerCase() } : {}),

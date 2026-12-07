@@ -6,7 +6,7 @@ const WORDS: Record<TopXBlock, string> = {
   y2: "A top X axis for curves needs one Y axis: a second Y axis cannot take a per-curve X.",
   off: "Set the top axis to Linear with 'Curves can use it' on (Axis > X > Top axis).",
   zero: "The top axis needs a factor other than 0.",
-  log: "A top X axis for curves needs a linear bottom X axis.",
+  log: "A top X axis for curves needs a linear bottom X axis, or a log one with Shift 0 and a factor above 0.",
   break: "A top X axis for curves cannot be used with an X break.",
   date: "A top X axis for curves cannot be used on a date or time X axis.",
   exchange: "A top X axis for curves cannot be used while X and Y are exchanged.",
