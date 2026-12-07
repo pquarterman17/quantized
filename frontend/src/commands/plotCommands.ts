@@ -10,6 +10,7 @@
 import type { StoreGet } from "../lib/exportActive";
 import { openLayerContents, openPlotSetup, plotSelectedTogether } from "../lib/plotSelectedTogether";
 import { cycleAxisScale, cycleTickMode } from "../lib/plotview";
+import { gridSwitchPatch, isStatGrid, plotGridOn } from "../lib/statGridSwitch";
 import { TURNED_TOOL_NOTE, turnedOf } from "../lib/uplotOrient";
 import type { Action } from "../store/commands";
 import { openFigureDialog, useFigureDialog } from "../store/figureDialogs";
@@ -189,7 +190,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       group: "Plot",
       section: "Display",
       label: "Toggle grid lines",
-      run: () => s().setShowGrid(!s().showGrid),
+      run: () => { const st = s(), on = !plotGridOn(st); if (!isStatGrid(st)) return st.setShowGrid(on); st.recordHistory("toggle grid"); useApp.setState(gridSwitchPatch(st, on)); }, // a statistics plot keeps its grid on the axes (lib/statGridSwitch)
     },
     {
       id: "legend",

@@ -15,13 +15,14 @@
 // the values (the audit's alternative).
 
 import type { StoreGet } from "../lib/exportActive";
+import { plotGridOn } from "../lib/statGridSwitch";
 import type { Action } from "../store/commands";
 
 type State = ReturnType<StoreGet>;
 
 /** id -> checked state. */
 const CHECKED: Readonly<Partial<Record<string, (st: State) => boolean>>> = {
-  grid: (st) => st.showGrid,
+  grid: plotGridOn, // a statistics plot's grid lives on its axes
   legend: (st) => st.showLegend,
   statMode: (st) => st.statMode,
 };
