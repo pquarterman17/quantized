@@ -52,8 +52,12 @@ const getAnnotation = (id: string) => useApp.getState().annotations.find((x) => 
  *  keeps calling the same editor the registry entry runs. */
 export function editAnnotationText(id: string): void {
   const a = getAnnotation(id);
-  void askAnnotationText("Edit annotation text", a?.text ?? "").then((v) => {
-    if (v != null) useApp.getState().updateAnnotation(id, { text: v });
+  // The editor is one line (an <input> drops line breaks), so a note with lines is edited with each break shown as
+  // a typed `\n` and read back as a break: Done on an untouched note never flattens it.
+  const lines = !!a && (!!a.corner || /[\r\n]/.test(a.text));
+  const initial = lines ? a.text.replace(/\r?\n/g, "\\n") : (a?.text ?? "");
+  void askAnnotationText("Edit annotation text", initial).then((v) => {
+    if (v != null) useApp.getState().updateAnnotation(id, { text: lines ? v.replace(/\\n/g, "\n") : v });
   });
 }
 
@@ -82,6 +86,8 @@ export interface CreateAnnotationFromDialogOptions {
   /** Font size patch for the new annotation (text boxes default to the
    *  axis-title size rather than the small tick-label size). */
   size?: number;
+  /** The new note's `look` (a statistics plot's slot pin, `lib/statNotePin.ts`). */
+  look?: Annotation["look"];
   /** Flip the active plot tool to "pointer" once the annotation is created,
    *  so it is immediately selected + directly manipulable (MAIN #27).
    *  Applied ONLY on a successful, non-blank create — never on cancel, and
@@ -103,7 +109,7 @@ export interface CreateAnnotationFromDialogOptions {
  *  a blank "Done" creates nothing, same as Cancel: no annotation, no undo
  *  entry, no tool flip). */
 export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptions): Promise<string | null> {
-  const { x, y, title, initial = "", frame, size, flipToPointer } = opts;
+  const { x, y, title, initial = "", frame, size, look, flipToPointer } = opts;
   return askAnnotationText(title, initial).then(async (v) => {
     const text = v?.trim() ?? "";
     if (!text) return null;
@@ -112,7 +118,7 @@ export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptio
     // created elsewhere, keep it). One batch so create + patch is ONE undo step.
     const id = await s.withHistoryBatch("add annotation", async (token) => {
       const made = s.addAnnotation(x, y, text, token);
-      s.updateAnnotation(made, { dot: false, ...(frame ? { frame } : {}), ...(size ? { size } : {}) }, token);
+      s.updateAnnotation(made, { dot: false, ...(frame ? { frame } : {}), ...(size ? { size } : {}), ...(look ? { look } : {}) }, token);
       return made;
     });
     s.setSelectedAnnotationId(id);
@@ -129,8 +135,10 @@ export function duplicateAnnotation(a: Annotation): string {
     const id = s.addAnnotation(a.x, a.y, a.text);
     const patch: Parameters<typeof s.updateAnnotation>[1] = {};
     if (a.dot !== undefined) patch.dot = a.dot;
+    if (a.corner) patch.corner = a.corner === "tc" || a.corner === "bc" || a.corner === "cc" ? a.corner : true;
     if (a.frame) patch.frame = { ...a.frame };
     if (a.size) patch.size = a.size;
+    if (a.look) patch.look = { ...a.look }; // colour, font, rotation: a copy looks like its original
     if (a.anchor) patch.anchor = a.anchor;
     if (a.axis !== undefined) patch.axis = a.axis; // a y2-pinned label stays on y2
     if (a.groupId) patch.groupId = a.groupId;
@@ -145,6 +153,8 @@ export const annotationEditActions: ContextAction<AnnotationActionTarget>[] = [
   {
     id: "annotation.dotToggle",
     label: "Show anchor dot",
+    // A corner note (an imported Origin text box) has no dot to show.
+    hidden: (t) => !!getAnnotation(t.id)?.corner,
     checked: (t) => getAnnotation(t.id)?.dot !== false,
     // Re-enabling REMOVES the key (absent = shown): a stored `dot: true` would mean the
     // same but is not what a v0.34 file or the forward-compat gate expects.

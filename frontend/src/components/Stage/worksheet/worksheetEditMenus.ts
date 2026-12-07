@@ -33,6 +33,8 @@ export interface ColumnEditContext {
   /** Fill Column With (G12) the target columns. */
   fill: (kind: FillSpec["kind"]) => void;
   setRowCount: () => void;
+  /** Set sampling interval (the X column's even steps; absent = the entry is hidden). */
+  samplingInterval?: () => void;
 }
 
 const FILL_KINDS: [FillSpec["kind"], string][] = [
@@ -58,7 +60,8 @@ export function columnEditItems(col: number, ctx: ColumnEditContext): ContextMen
       title: computed ? "a computed column is its formula's — use Set column values" : undefined,
       submenu: FILL_KINDS.map(([kind, label]) => ({ label, run: () => ctx.fill(kind) })),
     },
-    { label: n > 1 ? `Number format (${n} columns)…` : "Number format…", run: ctx.numberFormat },
+    ...(ctx.samplingInterval ? [{ label: "Set sampling interval…", title: "Write the X column as a first X plus a step per row (Origin's Set Sampling Interval).", run: ctx.samplingInterval }] : []),
+    { label: n > 1 ? `Format (${n} columns)…` : "Format…", title: "Show the column as a number in a chosen notation, or as a date, a time of day, a month or a weekday.", run: ctx.numberFormat },
     ...(ctx.legendFromParams && col >= 0
       ? [{ label: n > 1 ? `Legend labels from parameters (${n} columns)…` : "Legend label from parameters…", run: ctx.legendFromParams }]
       : []),

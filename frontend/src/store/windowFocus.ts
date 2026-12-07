@@ -6,6 +6,7 @@
 import { captureTechniqueView } from "../lib/techniqueViewMemory";
 import { dedupeWindowTitle, displayedWindowTitle, hydrateView, snapshotView, type PlotView, type PlotWindow, type WinState, type WindowGeometry } from "../lib/plotview";
 import { cascadeLayout, reboundWindowTitle, tileLayout, unmountedCanvasBounds } from "../lib/plotWindows";
+import { tileWithPages } from "../lib/tilePages";
 import { nextStageTab, plotIntentStageTab, type StageTab } from "../lib/stagetab";
 import { arrangementsNow } from "./windowArrangementsLazy";
 import { workbookDisclosurePatch } from "./libraryPanel";
@@ -58,7 +59,10 @@ export function arrangedWindowsPatch(s: AppState, kind: "tile" | "cascade"): Par
   const visible = s.plotWindows.filter((w) => w.winState !== "minimized");
   if (visible.length < (kind === "tile" ? 1 : 2)) return null;
   const bounds = s.plotCanvasBounds ?? unmountedCanvasBounds();
-  const geoms = kind === "tile" ? tileLayout(visible.length, bounds) : cascadeLayout(visible.length);
+  const even = kind === "tile" ? tileLayout(visible.length, bounds) : cascadeLayout(visible.length);
+  // a window showing a spatial page is given room (lib/tilePages.ts); the even grid otherwise
+  const showsPage = (w: PlotWindow): boolean => (w.id === s.focusedWindowId ? s.composition?.kind === "spatial" : Boolean(s.windowArrangements[w.id]));
+  const geoms = (kind === "tile" && tileWithPages(bounds, visible.map(showsPage), even)) || even;
   const patch = _relayoutVisible(s, geoms);
   const next = patch.plotWindows ?? s.plotWindows;
   const same = next.every((w, i) => {
@@ -227,7 +231,7 @@ export function focusedRebindPatch(s: AppState, id: string): Partial<AppState> {
   // Figures audit B1: a default title follows the new dataset (never a stale
   // "xyz_idx.csv" over decay2); a title the user typed is kept.
   const focused = s.plotWindows.find((w) => w.id === s.focusedWindowId);
-  const title = focused && s.activeId !== id ? reboundWindowTitle(s.plotWindows, s.datasets, focused, ds?.name) : undefined;
+  const title = focused && s.activeId !== id ? reboundWindowTitle(s.plotWindows, s.datasets, focused, ds?.name, s.originFigures) : undefined;
   return {
     activeId: id,
     ...workbookDisclosurePatch(s, ds), // PR C: activation discloses the sheet's workbook

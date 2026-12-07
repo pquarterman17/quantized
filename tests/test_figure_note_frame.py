@@ -1,0 +1,89 @@
+"""An imported note over its frame's edge is moved back inside (``calc.figure_note_frame``)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pytest
+
+from quantized.calc.figure_note_frame import (
+    keep_in_frame,
+    keep_notes_in_frame,
+    settle_box,
+)
+from quantized.calc.figure_notes import apply_annotations
+
+FX = json.loads((Path(__file__).parent / "fixtures/wire/note_in_frame.json").read_text("utf8"))
+
+
+@pytest.mark.parametrize("case", FX["cases"], ids=lambda c: c["name"])
+def test_wire_cases(case: dict) -> None:
+    got = keep_in_frame(tuple(case["box"]), tuple(case["frame"]), case["px"], FX["pad"])
+    if case["expect"] is None:
+        assert got is None
+    else:
+        assert got == pytest.approx(case["expect"], abs=1e-6)
+
+
+def _axes_with_note(y: float) -> tuple:
+    fig = plt.figure(figsize=(3, 1.2), dpi=100)
+    ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    note = {"x": 0.02, "y": y, "text": "30 nm As deposited", "corner": True}
+    apply_annotations(fig, ax, [note], 10.0)
+    fig.canvas.draw()
+    return fig, ax
+
+
+def test_note_over_the_bottom_edge_is_moved_inside() -> None:
+    fig, ax = _axes_with_note(0.05)
+    r = fig.canvas.get_renderer()
+    assert ax.texts[0].get_window_extent(r).y0 < ax.get_window_extent(r).y0  # crosses
+    assert keep_notes_in_frame(fig) == 1
+    assert ax.texts[0].get_window_extent(r).y0 >= ax.get_window_extent(r).y0
+    assert ax.texts[0].xy == (0.02, 0.05)  # the saved place is not changed
+
+
+def test_note_that_fits_or_starts_outside_is_untouched() -> None:
+    fig, ax = _axes_with_note(0.8)
+    assert keep_notes_in_frame(fig) == 0
+    fig2, _ = _axes_with_note(-0.2)  # its corner is below the frame: where Origin put it
+    assert keep_notes_in_frame(fig2) == 0
+
+
+@pytest.mark.parametrize("case", FX["settle"], ids=lambda c: c["name"])
+def test_settle_wire_cases(case: dict) -> None:
+    got = settle_box(
+        tuple(case["box"]), tuple(case["frame"]), [tuple(o) for o in case["obstacles"]], FX["pad"]
+    )
+    assert (list(got) if got else None) == case["expect"]
+
+
+def test_a_note_and_the_legend_in_one_corner_do_not_overlap() -> None:
+    fig = plt.figure(figsize=(3, 1.6), dpi=100)
+    ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.plot([0, 1], [0, 1], label="40 Oe")
+    ax.legend(loc="upper right")
+    apply_annotations(fig, ax, [{"x": 0.9, "y": 0.995, "text": "Air", "corner": True}], 10.0)
+    fig.canvas.draw()
+    keep_notes_in_frame(fig)
+    r = fig.canvas.get_renderer()
+    assert not ax.texts[0].get_window_extent(r).overlaps(ax.get_legend().get_window_extent(r))
+    assert getattr(fig, "_qz_notes_refused", 0) == 0
+
+
+def test_a_corner_just_outside_the_frame_line_is_moved_in() -> None:
+    from quantized.calc.figure_note_frame import keep_in_frame
+
+    frame = (100.0, 50.0, 400.0, 300.0)
+    moved = keep_in_frame((97.0, 60.0, 30.0, 14.0), frame, 14.0, 3.0)
+    assert moved is not None and moved[0] > 0
+    assert keep_in_frame((60.0, 60.0, 30.0, 14.0), frame, 14.0, 3.0) is None  # well outside

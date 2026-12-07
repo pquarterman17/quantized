@@ -25,6 +25,7 @@ const DS: Dataset = {
 const VIEW: OverlayView & OverlaySources = {
   fitOverlay: null, baselineOverlay: null, peakOverlay: null, plotTemplate: "screen", defaultLineWidth: 1.5,
   xKey: null, yKeys: null, seriesOrder: null, hiddenChannels: [], seriesStyles: {}, waterfall: 0,
+  waterfallDx: 0, xScale: "linear", yScale: "linear", y2Scale: null, y2Keys: null,
   facetKey: null, stackMode: false, polarMode: false, statMode: false, groupKey: null,
 };
 const spec = (): FigureSpec => ({ dataset: DS.data, y_keys: [0], series_styles: [{ color: "#111111", width: 1.5 }], fmt: "svg" });

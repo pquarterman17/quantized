@@ -28,7 +28,10 @@ from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
+from matplotlib.collections import Collection, PolyCollection
 from matplotlib.legend import Legend
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch, Rectangle
 
 __all__ = ["memoize_best_legends"]
 
@@ -73,6 +76,44 @@ def _memoized(original: Callable[..., tuple[float, float]]) -> Callable[..., tup
     return find_best_position
 
 
+def _same_frame(a: Any, b: Any) -> bool:
+    return bool(np.allclose(a.get_position().bounds, b.get_position().bounds, atol=1e-6))
+
+
+def _with_twins(original: Callable[..., Any]) -> Callable[..., Any]:
+    """``_auto_legend_data`` that also lists the curves of the axes sharing this legend's frame.
+
+    matplotlib scores a ``"best"`` legend against the curves of ITS OWN axes only, so a legend on
+    the left axis of a plot with a second Y axis was put over the second axis' curves. The twins'
+    lines, patches and points are added, the same way matplotlib adds its own."""
+
+    def auto_legend_data(self: Legend, renderer: Any) -> Any:
+        bboxes, lines, offsets = original(self, renderer)
+        host = getattr(self, "axes", None)
+        if host is None or host.figure is None:
+            return bboxes, lines, offsets
+        for other in host.figure.axes:
+            if other is host or not other.get_visible() or not _same_frame(host, other):
+                continue
+            for art in other._children:
+                if isinstance(art, Line2D):
+                    lines.append(art.get_transform().transform_path(art.get_path()))
+                elif isinstance(art, Rectangle):
+                    bboxes.append(art.get_bbox().transformed(art.get_data_transform()))
+                elif isinstance(art, Patch):
+                    lines.append(art.get_transform().transform_path(art.get_path()))
+                elif isinstance(art, PolyCollection):
+                    lines.extend(art.get_transform().transform_path(p) for p in art.get_paths())
+                elif isinstance(art, Collection):
+                    transform, trans_offset, hoffsets, _ = art._prepare_points()  # type: ignore[attr-defined]
+                    if len(hoffsets):
+                        offsets.extend(trans_offset.transform(hoffsets))
+        return bboxes, lines, offsets
+
+    setattr(auto_legend_data, _MARK, True)
+    return auto_legend_data
+
+
 @contextmanager
 def memoize_best_legends() -> Iterator[None]:
     """Install the memo on ``Legend`` for the duration of the block.
@@ -86,8 +127,11 @@ def memoize_best_legends() -> Iterator[None]:
     if current is None or not hasattr(Legend, _INPUTS) or getattr(current, _MARK, False):
         yield
         return
+    inputs = getattr(Legend, _INPUTS)
+    setattr(Legend, _INPUTS, _with_twins(inputs))
     setattr(Legend, _METHOD, _memoized(current))
     try:
         yield
     finally:
         setattr(Legend, _METHOD, current)
+        setattr(Legend, _INPUTS, inputs)

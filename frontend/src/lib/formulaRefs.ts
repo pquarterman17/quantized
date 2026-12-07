@@ -59,7 +59,7 @@
 //   datediff parse_date  date-time functions (lib/formulaDate.ts) — G16.
 
 import { maxOf, minOf } from "./arrayExtent";
-import { applyFormulasWithErrors, baseColumns, channelLetter } from "./formula";
+import { channelLetter } from "./formula";
 import { AGGREGATE_NAMES, computeAggregate, type AggregateName } from "./formulaAggregates";
 import { registerFormulaExtension } from "./formulaExt";
 import { COMPLEX_OPS, REAL_COMPLEX_FUNCS } from "./formulaComplex";
@@ -78,12 +78,16 @@ import { tryParseStatCall } from "./formulaStatCalls";
 import { tryParseTextCall } from "./formulaText";
 import { tryParseWave2Call, WAVE2_FUNCS } from "./formulaWave2";
 import { textColumnEntries } from "./originTextColumnCells";
-import { linkSheets, REMOVED_COLUMN, renameRefusal, renameSheetRefs, sheetColumnsRead, shiftSheetRefs } from "./sheetRefs";
+import { linkSheets, REMOVED_COLUMN, sheetColumnsRead, shiftSheetRefs } from "./sheetRefs";
 import { rangeReader, refreshReaders, tryParseRangeCall } from "./formulaRanges";
 import { installRangeSource } from "./rangeRefs";
 import type { NamedRange } from "./namedRanges";
 import { categoricalLevels } from "./categorical";
 import { channelIndexOf } from "./formulaRename";
+import { cellExtension, setCellSheetSource } from "./cellFormulaExt";
+import { shortIndex } from "./columnShortNames";
+import type { ColumnShorts } from "./formulaExt";
+import { recalcAfterLoad } from "./columnFormulaRun";
 import { mirrorLink } from "./mirrorColumn";
 import type { ComputedColumn, DataStruct, Dataset } from "./types";
 
@@ -96,7 +100,7 @@ const isOp = (t: Tok | undefined, v: string): boolean => !!t && t.t === "op" && 
  *  will then report — are left as written. THROWS when a name is shared by
  *  more than one column (exactly, or case-insensitively with no exact match):
  *  picking the first would silently compute from the wrong column. */
-export function resolveColumnNames(expr: string, labels: readonly string[]): string {
+export function resolveColumnNames(expr: string, labels: readonly string[], props?: ColumnShorts): string {
   let toks: Tok[];
   try {
     toks = tokenize(expr);
@@ -107,11 +111,11 @@ export function resolveColumnNames(expr: string, labels: readonly string[]): str
   for (let i = 0; i + 3 < toks.length; i++) {
     const [t, open, name, close] = [toks[i], toks[i + 1], toks[i + 2], toks[i + 3]];
     if (!(t.t === "name" && t.v === "col" && isOp(open, "(") && name.t === "str" && isOp(close, ")"))) continue;
-    const idx = indexOfName(labels, name.v);
+    const idx = shortIndex(props, labels.length, name.v) ?? indexOfName(labels, name.v);
     if (idx < 0 || t.p === undefined || close.p === undefined) continue;
     edits.push({ from: t.p, to: close.p + 1, text: channelLetter(idx) });
   }
-  edits.push(...bareNameEdits(toks, labels));
+  edits.push(...bareNameEdits(toks, labels, props));
   edits.sort((a, b) => a.from - b.from);
   let out = expr;
   for (const e of edits.reverse()) out = out.slice(0, e.from) + e.text + out.slice(e.to);
@@ -124,11 +128,13 @@ export function resolveColumnNames(expr: string, labels: readonly string[]): str
  *  spelled the same), `x`, a constant, a function call `name(…)`, and the
  *  column argument of `sheet("Name", L)`, which names the OTHER worksheet's
  *  column. Two columns with the name: THROWS, like col("Name"). */
-function bareNameEdits(toks: readonly Tok[], labels: readonly string[]): { from: number; to: number; text: string }[] {
+function bareNameEdits(toks: readonly Tok[], labels: readonly string[], props?: ColumnShorts): { from: number; to: number; text: string }[] {
   const out: { from: number; to: number; text: string }[] = [];
   toks.forEach((t, i) => {
     if (t.t !== "name" || t.p === undefined || /^[A-Z]+$/.test(t.v) || ["x", "and", "or", "not"].includes(t.v) || Object.hasOwn(CONSTS, t.v)) return;
     if (isOp(toks[i + 1], "(") || (isOp(toks[i - 1], ",") && toks[i - 2]?.t === "str" && isOp(toks[i - 3], "(") && toks[i - 4]?.v === "sheet")) return;
+    const short = shortIndex(props, labels.length, t.v); // a short name is the user's own choice for the column: it wins over a long name
+    if (short !== undefined) return out.push({ from: t.p, to: t.p + t.v.length, text: channelLetter(short) });
     const hits = labels.flatMap((l, k) => (l === t.v ? [k] : []));
     if (hits.length > 1) {
       const letters = hits.map(channelLetter);
@@ -343,6 +349,7 @@ function tryParseRefCall(fname: string, ops: ParserOps): FormulaFn | undefined {
 
 let sheetDatasets: (() => readonly Dataset[]) | null = null;
 let sheetOverride: readonly Dataset[] | null = null;
+setCellSheetSource(() => sheetOverride ?? sheetDatasets?.() ?? []); // cell formulas read other worksheets by name (lib/cellFormulaRun.ts)
 
 /** Where `sheet(…)` finds worksheets (by the id a column is linked to): the
  *  store registers its live dataset list when this module loads
@@ -442,12 +449,9 @@ export const ROW_FUNCS: Record<string, (...a: number[]) => number> = {
 export function recomputeExtensionPending(datasets: Dataset[]): Dataset[] {
   // The SAME array when nothing was waiting: the store's `datasets` identity
   // must not change just because this module finished loading.
-  if (!datasets.some((d) => d.formulas && Object.keys(d.formulaErrors ?? {}).length)) return datasets;
-  return datasets.map((d) => {
-    if (!d.formulas || !Object.keys(d.formulaErrors ?? {}).length) return d;
-    const { data, errors } = applyFormulasWithErrors(baseColumns(d.data, d.formulas.length), d.formulas);
-    return { ...d, data, formulaErrors: Object.keys(errors).length ? errors : undefined };
-  });
+  const waiting = (d: Dataset): boolean => (!!(d.formulas || d.colFormulas) && Object.keys(d.formulaErrors ?? {}).length > 0) || !!(d.colFormulas && d.data.metadata?.["__quantized_cell_formulas"]); // cell formulas stored while this module was missing: their numbers are not known to be current
+  if (!datasets.some(waiting)) return datasets;
+  return datasets.map((d) => (waiting(d) ? recalcAfterLoad(d, cellExtension.calcColumns) : d)); // kept formulas and cell formulas too (lib/columnFormulaRun.ts)
 }
 
 /** The named ranges `ranges` changed: every worksheet with a formula linked to one of `ids` (all of them when undefined)
@@ -483,11 +487,10 @@ registerFormulaExtension({
   argumentRefusal,
   funcs: { ...REAL_COMPLEX_FUNCS, ...ROW_FUNCS, ...MATH_FUNCS, ...DATE_FUNCS, ...DIST_FUNCS, ...WAVE2_FUNCS },
   linkSheets,
-  renameSheetRefs,
-  renameRefusal,
   shiftSheetRefs,
   sheetColumnsRead,
   withSheetDatasets,
   refreshRangeReaders,
   mirrorLevels,
+  ...cellExtension,
 });

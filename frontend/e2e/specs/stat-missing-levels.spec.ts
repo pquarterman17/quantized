@@ -27,12 +27,18 @@ interface StatplotBody {
   caveat?: string | null;
 }
 
-/** Click Export and return the request body the stage posted, after the real
+/** Click the stage's Export, answer File > Export with its defaults, and return the request body the stage posted, after the real
  *  route answered 200. */
+/** The stage's Export opens the File > Export dialog (format, style, DPI); confirm it as it stands. */
+async function exportThroughDialog(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "⤓ Export", exact: true }).click();
+  await page.getByRole("dialog", { name: /Export figure/ }).getByRole("button", { name: "Export", exact: true }).click();
+}
+
 async function exportBody(page: Page): Promise<StatplotBody> {
   const [req] = await Promise.all([
     page.waitForRequest((r) => r.url().includes("/api/export/statplot-figure") && r.method() === "POST"),
-    page.getByRole("button", { name: /Export/ }).click(),
+    exportThroughDialog(page),
   ]);
   const res = await req.response();
   expect(res?.status()).toBe(200);
@@ -50,10 +56,10 @@ test("a level with no usable data keeps its slot, is explained, and exports the 
   await expect(notice).toContainText("n < 3 in 1 group");
   await expect(notice).toContainText("unbalanced groups (n 2-12)");
   await expect(notice).toContainText("2 rows dropped (2 non-finite, 0 excluded/filtered)");
-  await expect(notice).toHaveAttribute("title", /Lot = C: n=0, 2 non-finite/);
+  await expect(notice).toHaveAttribute("title", /C: n=0, 2 non-finite/);
 
   const shown = await exportBody(page);
-  expect(shown.labels).toEqual(["Lot = A", "Lot = B", "Lot = C"]);
+  expect(shown.labels).toEqual(["A", "B", "C"]);
   expect(shown.data.map((g) => g.length)).toEqual([12, 2, 0]);
   expect(shown.show_n).toBe(true);
   expect(shown.caveat).toContain("unbalanced groups (n 2-12)");
@@ -63,7 +69,7 @@ test("a level with no usable data keeps its slot, is explained, and exports the 
   await page.getByRole("checkbox", { name: "empty levels", exact: true }).click();
   await expect(notice).toContainText("1 empty level hidden");
   const hidden = await exportBody(page);
-  expect(hidden.labels).toEqual(["Lot = A", "Lot = B"]);
+  expect(hidden.labels).toEqual(["A", "B"]);
   const persisted = await page.evaluate(
     () => (window as unknown as { __qz: { useApp: { getState: () => { statHideEmptyLevels: boolean } } } })
       .__qz.useApp.getState().statHideEmptyLevels,

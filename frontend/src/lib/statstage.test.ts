@@ -151,7 +151,7 @@ describe("resolveGroups", () => {
   it("partitions the value column by the categorical column when groupCol is given", () => {
     const groups = resolveGroups(ds.data, 0, 1, [1, 2]);
     expect(groups).toHaveLength(3); // levels 0, 1, 2
-    expect(groups.map((g) => g.label)).toEqual(["group = 0", "group = 1", "group = 2"]);
+    expect(groups.map((g) => g.label)).toEqual(["0", "1", "2"]);
   });
 
   it("carries categorical level names into box/violin/strip group labels", () => {
@@ -159,9 +159,9 @@ describe("resolveGroups", () => {
     categorical.data.cat_levels = { 0: ["Control", "Low field", "High field"] };
     const groups = resolveGroups(categorical.data, 0, 1, [1, 2]);
     expect(groups.map((g) => g.label)).toEqual([
-      "group = Control",
-      "group = Low field",
-      "group = High field",
+      "Control",
+      "Low field",
+      "High field",
     ]);
   });
 
@@ -205,8 +205,8 @@ describe("resolveGroups — NESTED second factor (Group R)", () => {
 
   it("group2Col === null is the ORDINARY single-factor plot, unchanged", () => {
     expect(resolveGroups(ds.data, 0, 1, [1], null).map((g) => g.label)).toEqual([
-      "lot = 0",
-      "lot = 1",
+      "0",
+      "1",
     ]);
     // And omitting the argument entirely must mean the same thing — two of the
     // four call sites (computeBoxDraw's fallback, lib/plotspec) rely on that.
@@ -220,8 +220,8 @@ describe("resolveGroups — NESTED second factor (Group R)", () => {
     // well-defined and would label every box `lot = 0 / lot = 0`, so the
     // resolver refuses it on its own rather than trusting two callers.
     expect(resolveGroups(ds.data, 0, 1, [1], 0).map((g) => g.label)).toEqual([
-      "lot = 0",
-      "lot = 1",
+      "0",
+      "1",
     ]);
   });
 
@@ -438,7 +438,7 @@ describe("connectMeansBreaks — the interaction line must not cross a nested bo
     // The load-bearing case. Consecutive single-factor labels differ by design,
     // so a naive "did the label change?" rule would segment every slot and
     // silently delete the existing interaction plot.
-    expect(connectMeansBreaks([box("lot = 0"), box("lot = 1"), box("lot = 2")])).toEqual([
+    expect(connectMeansBreaks([box("0"), box("1"), box("2")])).toEqual([
       true, false, false,
     ]);
   });

@@ -58,6 +58,7 @@ import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_P
 import { windowSyncKey, windowYSyncKey } from "../../lib/windowsync";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { useApp } from "../../store/useApp";
+import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import PlotViewport from "../Stage/PlotViewport";
 import { useMultiY } from "../Stage/useMultiY";
 import { multiPanelShowing } from "../Stage/useEffectiveComposition";
@@ -71,6 +72,7 @@ import {
   BackgroundStatWindow,
 } from "./BackgroundAltModes";
 import BackgroundLegend from "./BackgroundLegend";
+import { topXPlan } from "../../lib/topXCurves";
 
 const InsetPlot = lazyRegion(() => import("../Stage/InsetPlot"), "Inset");
 const GraphLayers = lazyRegion(() => import("../Stage/GraphLayers"), "Inset");
@@ -236,7 +238,12 @@ function BackgroundXYWindow({
       active: dataset,
       yScale: view.yScale,
       xScale: view.xScale,
+      y2Scale: view.y2Scale,
       xKey: view.xKey,
+      topPlan: topXPlan(view),
+      xCategory: view.xFmt.category,
+      yCategory: view.yFmt.category,
+      y2Category: Object.keys(view.yAxisOf).length ? null : !!view.y2Fmt?.category,
       yKeys: view.yKeys,
       groupKey: view.groupKey,
       y2Keys: view.y2Keys,
@@ -306,6 +313,9 @@ function BackgroundXYWindow({
         axisBox={view.showAxisBox}
         xReversed={view.xReversed}
         exchangeXY={view.exchangeXY}
+        waterfallFill={view.waterfallFill}
+        plotFrame={view.plotFrame}
+        axisLabelEdit={staticTitleEdit(view.axisLabelStyles, view.axisLabelOffsets)}
         fontSize={resolveTemplate(view.plotTemplate).fontSize}
         baseLineWidth={canvasLineWidth(view.plotTemplate, defaultLineWidth)}
         defaultTrace={defaultTrace}

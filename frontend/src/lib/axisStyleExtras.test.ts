@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { axisDraft, axisDraftErrors, axisPatch, type AxisView } from "./axisDialogModel";
 import { loadAxisExtras } from "./axisExtrasHook";
 import { inheritedAxisFormat, sanitizeAxisExtras, type AxisFormat } from "./axisFormat";
+import { gridDash } from "./axisStyleExtras";
 import { topTicks } from "./axisTop";
 import { buildOpts } from "./uplotOpts";
 
@@ -23,6 +24,16 @@ const build = (extra: Record<string, unknown>, y2 = false) => buildOpts(payload(
 
 beforeAll(async () => {
   await loadAxisExtras();
+});
+
+describe("the dash of a grid line", () => {
+  it("follows the width for the newer kinds, in css px, and not for the first three", () => {
+    const px = (pt: number[]) => pt.map((v) => expect.closeTo((v * 96) / 72, 3));
+    expect(gridDash("dashdot", 0.5)).toEqual(px([6.6, 2, 2, 2.1])); // the thin-line floor, as the export
+    expect(gridDash("dashdot", 2)).toEqual(px([13.2, 5.2, 3.5, 5.2]));
+    expect(gridDash("dash", 0.5)).toEqual(gridDash("dash", 4));
+    expect(gridDash("solid", 2)).toEqual([]);
+  });
 });
 
 describe("axis look on the canvas", () => {
@@ -64,9 +75,14 @@ describe("axis look on the canvas", () => {
     expect(axes).toHaveLength(3);
     const t = axes[2];
     expect(t).toMatchObject({ side: 0, scale: "x", label: "1000/T" });
-    const splits = (t.splits as (u: uPlot, i: number, min: number, max: number) => number[])({} as uPlot, 2, 100, 300);
+    const splits = (t.splits as (u: uPlot, i: number, min: number, max: number) => number[])({ valToPos: (v: number) => v * 2 } as unknown as uPlot, 2, 100, 300);
     expect(splits).toEqual(topTicks(top, 100, 300).map((k) => k.pos));
     expect((t.values as () => string[])()).toEqual(["10", "9", "8", "7", "6", "5", "4"]);
+    // the label gap is a share of the axis AS DRAWN: on a log bottom axis the same range keeps different ticks
+    const logged = (t.splits as (u: uPlot, i: number, min: number, max: number) => number[])({ valToPos: (v: number) => Math.log10(v) * 100 } as unknown as uPlot, 2, 1, 1000);
+    expect(logged).toEqual(topTicks(top, 1, 1000, (x) => Math.log10(x) / 3).map((k) => k.pos));
+    expect(logged).not.toEqual(topTicks(top, 1, 1000).map((k) => k.pos));
+    expect((t.values as () => string[])()).toEqual(["1000", "400", "200", "100", "50"]);
   });
 });
 
@@ -77,9 +93,9 @@ describe("axis look fields: sanitizer and Y2 inheritance", () => {
     expect(sanitizeAxisExtras({ mode: "auto", digits: 2, top: { kind: "log" } } as never)).toEqual({ mode: "auto", digits: 2 });
   });
 
-  it("a Y2 axis inherits Y's number format but not Y's reverse, offset or grid", () => {
+  it("a Y2 axis inherits Y's number format but not Y's reverse, offset, grid or angle", () => {
     const y = fmt({ mode: "fixed", digits: 3, reverse: true, offset: 5, grid: { major: true, minor: false }, rotate: 10 });
-    expect(inheritedAxisFormat(y)).toEqual({ mode: "fixed", digits: 3, rotate: 10 });
+    expect(inheritedAxisFormat(y)).toEqual({ mode: "fixed", digits: 3 }); // item 54: the angle is the axis' own look, so the export (which gives Y2 none) agrees
   });
 });
 
@@ -98,11 +114,11 @@ describe("Axis dialog model: the new fields round-trip", () => {
     expect(axisDraft({ ...view, ...patch } as AxisView, "x")).toEqual({ ...d, gridColor: "#00aa00" });
   });
 
-  it("Y: reverse rides yFmt; rotation and the top axis are X-only", () => {
+  it("Y: reverse and rotation ride yFmt (item 54: a Y axis' labels turn too); the top axis is X-only", () => {
     const d = { ...axisDraft(view, "y"), reverse: true, rotate: "30", topKind: "reciprocal" as const };
     const patch = axisPatch(view, "y", d);
     expect(patch.yFmt).toMatchObject({ reverse: true });
-    expect(patch.yFmt?.rotate).toBeUndefined();
+    expect(patch.yFmt?.rotate).toBe(30);
     expect(patch.yFmt?.top).toBeUndefined();
   });
 

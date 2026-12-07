@@ -151,7 +151,7 @@
   border-radius: var(--radius-sm);
   background: var(--surface-3);
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   font-size: var(--font-size-sm);
   padding: 2px 8px;
   cursor: default;
@@ -166,7 +166,7 @@
 .qz-badge {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   font-size: var(--type-nano);
   padding: 1px 6px;
   border-radius: var(--radius-sm);
@@ -192,8 +192,11 @@
   padding: 0 8px;
   min-width: 0;
 }
+/* A multi-line text box: `rows` sets its height (`.qz-input` fixes one row), and in a flex column it grows with the window. */
+.qz-input.qzk-textarea { height: auto; padding: 6px 8px; line-height: 1.45; resize: vertical; }
+.qzk-win-body > .qz-input.qzk-textarea { flex: 1 0 auto; }
 .qz-input.qz-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .qz-input:focus-visible {
@@ -290,7 +293,7 @@
   min-width: 40px;
 }
 .qz-slider-row .qz-v {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   color: var(--text-dim);
   min-width: 48px;
   text-align: right;
@@ -441,7 +444,7 @@
   color: var(--text-faint);
 }
 .qz-meta-row .qz-v {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   color: var(--text-dim);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -498,7 +501,7 @@
 .qz-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   font-size: var(--font-size-sm);
 }
 .qz-table th {
@@ -675,7 +678,7 @@
 }
 .qz-signal-preview svg { display: block; width: 100%; height: 150px; }
 .qz-spectrogram-canvas { display: block; width: 100%; height: 160px; }
-.qz-signal-preview-key .qz-num { font-family: var(--font-mono); }
+.qz-signal-preview-key .qz-num { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .qz-signal-preview-key {
   display: flex;
   gap: 14px;
@@ -741,7 +744,7 @@
 .qz-mag-profiles legend { padding: 0 4px; }
 .qz-mag-summary dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; padding: 6px 8px; border: 1px solid var(--border-soft); border-radius: 4px; font-size: var(--font-size-sm); }
 .qz-mag-summary dt { color: var(--text-faint); }
-.qz-mag-summary dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.qz-mag-summary dd { margin: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .qz-analysis-subtoolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .qz-analysis-subtoolbar label { display: flex; align-items: center; gap: 6px; margin-right: auto; color: var(--text-dim); }
 .qz-analysis-subtoolbar select { max-width: 280px; }
@@ -787,3 +790,58 @@
 /* Gap audit 5 lane G: the interactive 3-D plot takes keyboard focus (arrow keys rotate). */
 .qzk-map3d-host:focus { outline: none; }
 .qzk-map3d-host:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ── Popup tabs: one underlined row, scrolls sideways with arrows ──────── */
+.qz-ptabs { contain: inline-size; display: flex; align-items: stretch; position: sticky; top: 0; z-index: 1; background: var(--surface-1); border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.qz-ptabs-row { position: relative; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--qz-fl, 0px), #000 calc(100% - var(--qz-fr, 0px)), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 var(--qz-fl, 0px), #000 calc(100% - var(--qz-fr, 0px)), transparent 100%); display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.qz-ptabs-row::-webkit-scrollbar { display: none; }
+.qz-ptab { flex: 0 0 auto; white-space: nowrap; background: transparent; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 5px 10px; font-family: var(--font-ui); font-size: var(--font-size-sm); color: var(--text-dim); cursor: default; }
+.qz-ptab:hover:not(:disabled) { color: var(--text); }
+.qz-ptab[aria-selected="true"] { color: var(--accent-text); border-bottom-color: var(--accent); }
+.qz-ptab:disabled { color: var(--text-faint); opacity: 0.6; }
+.qz-ptab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qz-ptabs-arrow { flex: 0 0 auto; width: 22px; font-weight: 700; border: none; background: var(--surface-1); color: var(--text); font-size: 18px; line-height: 1; cursor: default; }
+.qz-ptabs-arrow:hover { color: var(--text); }
+.qz-seg-fit { align-self: flex-start; }
+
+/* ── Icon dropdown (components/primitives/IconSelect.tsx) ─────────────────── */
+.qz-iconsel { display: inline-flex; align-items: center; gap: 6px; min-width: 120px; max-width: 100%; height: var(--row-h); padding: 0 6px; justify-content: flex-start; }
+.qz-iconsel-pic { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 20px; color: var(--text); }
+.qz-iconsel-pic svg { display: block; max-width: 100%; }
+.qz-iconsel-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.qz-iconsel-caret { flex: none; color: var(--text-faint); font-size: 10px; }
+.qz-iconsel-list { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--font-size-sm); color: var(--text); }
+.qz-iconsel-opt { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--radius-sm); cursor: default; }
+.qz-iconsel-opt.active { background: var(--accent-soft); color: var(--accent-text); }
+.qz-iconsel-opt.active .qz-iconsel-pic { color: var(--accent-text); }
+.qz-iconsel-opt.chosen .qz-iconsel-name { font-weight: 600; }
+
+/* ── Type-or-pick size box (components/primitives/SizeCombo.tsx): the number box with a caret button joined to its right edge. */
+.qz-sizecombo { display: inline-flex; align-items: stretch; flex: none; max-width: 100%; }
+.qz-sizecombo > .qz-input { flex: 1 1 auto; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.qz-sizecombo-btn { width: 20px; min-width: 0; height: var(--row-h); padding: 0; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; font-size: 10px; color: var(--text-faint); justify-content: center; }
+.qz-sizecombo-list .qz-iconsel-opt { justify-content: flex-end; font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+.qz-sizecombo-list .qz-iconsel-opt.chosen { background: var(--accent-soft); color: var(--accent-text); }
+.qz-sizecombo-list .qz-iconsel-opt.active:not(.chosen) { box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* The popup's title row carries the edited object's name; a long name is cut with an ellipsis. */
+.qz-dialog h2 { display: flex; gap: 6px; min-width: 0; }
+.qz-dialog-subject { display: flex; flex: 1 1 auto; min-width: 0; font-weight: 400; color: var(--text-dim); }
+.qz-dialog-subject-in { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The popup body: a visible themed scrollbar, a soft shadow at the edge that has more behind it (scroll-attached, so no script), and bottom
+   room when it overflows so the last whole row is not jammed against the footer. */
+.qz-dialog-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-faint) transparent;
+  --qz-fade-t: 0px;
+  --qz-fade-b: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--qz-fade-t), #000 calc(100% - var(--qz-fade-b)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--qz-fade-t), #000 calc(100% - var(--qz-fade-b)), transparent 100%);
+}
+.qz-dialog-body[data-below] { --qz-fade-b: 26px; }
+.qz-dialog-body[data-above] { --qz-fade-t: 18px; }
+.qz-dialog-body::-webkit-scrollbar { width: 10px; }
+.qz-dialog-body::-webkit-scrollbar-thumb { background: var(--text-faint); border-radius: 5px; border: 2px solid var(--surface-1); }
+.qz-dialog-body[data-overflow] { padding-bottom: 14px; }
+.qz-dialog-body[data-overflow]:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }

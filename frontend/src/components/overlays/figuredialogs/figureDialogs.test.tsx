@@ -110,7 +110,7 @@ describe("Axis dialog model (#6)", () => {
   it("the dialog applies one undo step; Y2 is offered only with a right-axis series", () => {
     openFigureDialog({ kind: "axis", axis: "x" });
     render(<FigureDialogs />);
-    expect(screen.queryByRole("tab", { name: "Y2" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Y2" })).toBeNull();
     expect(screen.getByText(/No Y2 axis yet/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "X axis Minor ticks" }), { target: { value: "3" } });
     fireEvent.change(screen.getByRole("combobox", { name: "X axis Direction" }), { target: { value: "both" } });
@@ -175,7 +175,7 @@ describe("Axis dialog — Y-axis break rows", () => {
     render(<FigureDialogs />);
     expect(screen.queryByRole("textbox", { name: /Break from/ })).toBeNull();
     expect(screen.getByText(/Break x-axis at gaps/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Y" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Y" }));
     expect(screen.getByRole("textbox", { name: "Y axis Break from" })).toBeInTheDocument();
   });
 

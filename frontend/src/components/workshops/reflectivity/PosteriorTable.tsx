@@ -8,7 +8,7 @@ import type { ReflFitParamResult } from "../../../lib/api/reflectivity";
 import { formatNum } from "./reflFitModel";
 import type { SavedPosterior } from "./reflPosterior";
 
-const MONO = { fontFamily: "var(--font-mono)" } as const;
+const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 const COLS = "92px 1fr 1fr 1fr 44px";
 const ROW = { display: "grid", gridTemplateColumns: COLS, gap: 4, fontSize: "var(--font-size-sm)" } as const;
 

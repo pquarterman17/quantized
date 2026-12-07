@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 
 from quantized.calc.figure_orient import validate_exchange
 from quantized.calc.figure_overrides import _validate_overrides
+from quantized.calc.figure_page_cut import visible_page_rect
 
 if TYPE_CHECKING:
     from quantized.calc.figure_page import PagePanel
@@ -31,9 +32,6 @@ __all__ = ["_validate_page", "_validate_page_rects"]
 
 # Grid cap: a journal page never needs more; guards absurd allocations.
 _MAX_GRID = 8
-# Tolerance on a page_rect's [0, 1] bounds -- decode rounding can put a
-# rect a hair outside the exact unit square.
-_RECT_EPS = 1e-6
 
 
 def _validate_panel_overrides(n: int, p: PagePanel) -> None:
@@ -104,10 +102,11 @@ def _validate_page_rects(panels: Sequence[PagePanel]) -> None:
         x, y, w, h = p.page_rect
         if w <= 0 or h <= 0:
             raise ValueError(f"panel {n}: page_rect width/height must be positive")
-        if x < -_RECT_EPS or y < -_RECT_EPS:
-            raise ValueError(f"panel {n}: page_rect x/y must be >= 0")
-        if x + w > 1 + _RECT_EPS or y + h > 1 + _RECT_EPS:
+        # A rect may stand partly off the page: it is cut at the edge (F-373,
+        # calc.figure_page_cut), unless the cut would take its y axis or over half its plot.
+        if visible_page_rect(p.page_rect) is None:
             raise ValueError(
-                f"panel {n}: page_rect must fit within the page (x + w <= 1, y + h <= 1)"
+                f"panel {n}: page_rect must start on the page (x >= 0, y >= 0) with at "
+                "least half of its width and height on it"
             )
         _validate_panel_overrides(n, p)

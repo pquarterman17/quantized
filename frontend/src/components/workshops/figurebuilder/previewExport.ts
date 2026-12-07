@@ -25,6 +25,10 @@ import { withExportPrefs } from "../../../lib/exportPrefs";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 
+/** "Rasterize dense markers" (the dialog's per-export choice): only a vector format carries it. */
+const withDense = <T extends { fmt?: string }>(body: T, on?: boolean): T =>
+  on && ["svg", "pdf", "eps"].includes(body.fmt ?? "") ? { ...body, rasterize_dense_markers: true } : body;
+
 /** The live state an export commit reads -- bound by the hook. */
 export interface PreviewExportDeps {
   canonicalDocument: FigureDocument | null;
@@ -38,6 +42,8 @@ export interface PreviewExportDeps {
   active: Dataset | null;
   fmt: string;
   dpi: number;
+  /** The export dialog's "Rasterize dense markers" (off by default; not saved). */
+  rasterDense?: boolean;
   /** P3.3: opt IN to the auto dash/marker cycle — true for a session whose
    *  TARGET window cycles per `windowCyclesSeriesStyles`, focused or not, so
    *  this Export emits the same dashes that window's Stage export (and its
@@ -101,7 +107,7 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
           useApp.getState().excludedDisplay,
         );
         if (!picked) return null;
-        await exportFigure(withExportPrefs({ ...picked.value, filename: stem }), signal);
+        await exportFigure(withExportPrefs(withDense({ ...picked.value, filename: stem }, deps.rasterDense)), signal);
         markExported(canonicalDocument);
         return { stem, note: drops.note(picked.value) };
       });
@@ -136,7 +142,7 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
         useApp.getState().excludedDisplay,
       );
       if (!picked?.value) return false;
-      await exportFigure(withExportPrefs({ ...picked.value, fmt, dpi, filename: stem }), signal);
+      await exportFigure(withExportPrefs(withDense({ ...picked.value, fmt, dpi, filename: stem }, deps.rasterDense)), signal);
       return true;
     });
     setStatus(done?.value ? `exported ${stem}.${fmt}` : CANCELLED);

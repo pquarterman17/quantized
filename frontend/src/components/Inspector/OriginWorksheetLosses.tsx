@@ -9,7 +9,7 @@ import { UNVERIFIED_KIND, type BookLoss } from "../../lib/originWorksheetFidelit
 function ColumnList({ loss }: { loss: BookLoss }) {
   const more = loss.count - loss.columns.length;
   return (
-    <span style={{ fontFamily: "var(--font-mono)" }}>
+    <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
       {loss.columns.join(", ")}
       {more > 0 ? ` +${more} more` : ""}
     </span>

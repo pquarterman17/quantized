@@ -12,7 +12,7 @@ const NOT_FORMAT: readonly (keyof AxisDraft)[] = ["from", "to", "increment", "ti
 
 /** A scale that is stored on the axis format (ln, log2, probability), not as a
  *  scale of its own: Y2 cannot follow Y's format and draw one of these itself. */
-const onFormat = (c: string): boolean => c === "ln" || c === "log2" || c === "probit" || c === "probitPct";
+const onFormat = (c: string): boolean => c === "ln" || c === "log2" || c === "probit" || c === "probitPct" || c === "probitZ" || c === "logit" || c === "offsetRecip" || c === "category";
 
 /** Does editing `key` give Y2 a tick format of its own? A real format field
  *  does, and so does a scale that lives on the format. Any other scale pick
@@ -20,9 +20,9 @@ const onFormat = (c: string): boolean => c === "ln" || c === "log2" || c === "pr
 export const editsY2Format = (key: keyof AxisDraft, value: unknown): boolean =>
   key === "scale" ? onFormat(String(value)) : !NOT_FORMAT.includes(key);
 
-/** Every format field of `d` equals `baseline`'s (Y2 following Y). */
+/** Every format field of `d` equals `baseline`'s (Y2 following Y), by value: `specials` is a record, built anew per draft. */
 const formatFollowsY = (d: AxisDraft, baseline: AxisDraft): boolean =>
-  (Object.keys(baseline) as (keyof AxisDraft)[]).every((k) => NOT_FORMAT.includes(k) || d[k] === baseline[k]);
+  (Object.keys(baseline) as (keyof AxisDraft)[]).every((k) => NOT_FORMAT.includes(k) || JSON.stringify(d[k]) === JSON.stringify(baseline[k]));
 
 /** Y2's draft after the Type pick `v` ("same" = Same as Y). The format stays
  *  following Y unless the pick needs a format of its own, and a Y2 that holds

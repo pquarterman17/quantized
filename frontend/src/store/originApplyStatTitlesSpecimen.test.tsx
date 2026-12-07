@@ -19,6 +19,7 @@ import { buildOriginFigureEntries } from "../lib/originFigureEntries";
 import type { Dataset, OriginFigure } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
+import { pageOpened } from "../test/pageOpened";
 import { mainWindow } from "./windowDefaults";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
@@ -42,6 +43,7 @@ from quantized.routes.parsers import _import_with_books
 payload, _ = _import_with_books(Path(sys.argv[1]), full_books=True)
 Path(sys.argv[2]).write_bytes(DataStructResponse(payload).body)
 `;
+import { confirmExportDialog } from "../components/Stage/statExportDialogTestUtil";
 
 const tmp = mkdtempSync(join(tmpdir(), "fix27-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -64,11 +66,12 @@ function importSpecimen(name: string): void {
   });
 }
 
-function openByDoubleClick() {
+async function openByDoubleClick() {
   const entry = useApp.getState().originFigures[0];
   const row = render(<FigureRow entry={entry} treeMode />);
   fireEvent.doubleClick(row.container.querySelector(`[data-lib-row="origin-figure:${entry.id}"]`) as Element);
   row.unmount();
+  await pageOpened();
 }
 
 const have = existsSync(path("pareto")) && existsSync(path("qq"));
@@ -82,7 +85,7 @@ describe.skipIf(!have)("Origin specimen titles, real importer output", () => {
 
   it("Pareto: a Library double-click sets the plot title and the right axis title, and Export carries both", async () => {
     importSpecimen("pareto");
-    openByDoubleClick();
+    await openByDoubleClick();
     const s = useApp.getState();
     expect(s.statPicks).toMatchObject({ mode: "pareto" });
     expect(s.plotTitle).toBe("A");
@@ -91,6 +94,7 @@ describe.skipIf(!have)("Origin specimen titles, real importer output", () => {
     render(<StatStage />);
     expect(await screen.findByRole("textbox", { name: "right axis title" })).toHaveValue("Cumulative Frequency");
     fireEvent.click(await screen.findByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
     expect(spec.title).toBe("A");
@@ -100,7 +104,7 @@ describe.skipIf(!have)("Origin specimen titles, real importer output", () => {
   it("Q-Q: a Library double-click sets the plot title 'Normal Q-Q Plot of B', and Export carries it (F-200)", async () => {
     vi.mocked(exportStatplotFigure).mockClear();
     importSpecimen("qq");
-    openByDoubleClick();
+    await openByDoubleClick();
     const s = useApp.getState();
     expect(s.statPicks).toMatchObject({ mode: "qq", dist2Extra: { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 } } } });
     expect(s.plotTitle).toBe("Normal Q-Q Plot of B");
@@ -111,6 +115,7 @@ describe.skipIf(!have)("Origin specimen titles, real importer output", () => {
     }), { status: 200, headers: { "content-type": "application/json" } })));
     render(<StatStage />);
     fireEvent.click(await screen.findByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     expect(vi.mocked(exportStatplotFigure).mock.calls[0][0]).toMatchObject({ kind: "qq", title: "Normal Q-Q Plot of B" });
   }, 150_000);

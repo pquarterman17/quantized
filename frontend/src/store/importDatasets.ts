@@ -34,6 +34,7 @@ import { planOriginImport } from "../lib/originFolders";
 import { importSummary } from "../lib/importFailureHint";
 import { asPreviewSourceRows, PREVIEW_SOURCE_ROWS } from "../lib/rowSidecars";
 import { originExclusionPatch } from "../lib/rowstate";
+import "./missingSweep"; // registers the gate's sweep: an Origin book's complex columns are converted where its data land (store/missingGate.ts)
 import {
   isLazyBookEntry,
   isPrimaryBookMarker,
@@ -43,6 +44,7 @@ import {
 import { deriveWorkbooks } from "../lib/workbooks";
 import { sheetDatasetName, splitSheets } from "../lib/workbookSheets";
 import { ALREADY_RUNNING_MSG, useImportBatch } from "./importBatch";
+import { adoptingNotes } from "./originNotesAdopt";
 import { attachOriginGraphs, type OpenFirstGraph } from "./originOpenFirst";
 import { presentBatchOutcome } from "./importBatchOffers";
 import { createErrorRolesActions, seedErrorRoles, type ErrorRolesActions } from "./importErrorRoles";
@@ -424,7 +426,7 @@ async function runImport<T>(
         if ("structure" in loaded) structures.push(loaded.structure);
         else {
           noted.push({ name: describe(item), notes: parserNotes(loaded.data) });
-          createdIds.push(...addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst));
+          createdIds.push(...adoptingNotes(get, addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst)));
         }
         added += 1;
       } catch (e) {

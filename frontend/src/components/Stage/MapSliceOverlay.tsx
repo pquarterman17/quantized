@@ -26,7 +26,9 @@ import type { CSSProperties } from "react";
 import type { CutSpace } from "../../lib/mapcuts";
 import type { MapAnnotation, MapSliceDef } from "../../lib/mapView";
 import type { MapPayload } from "../../lib/mapdataFetch";
+import { extentRanges } from "./mapPageDraw";
 import { dataToPx, fmt, plotRect } from "./mapRender";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
 
 export interface MapSliceOverlayProps {
   payload: MapPayload;
@@ -45,12 +47,9 @@ export interface MapSliceOverlayProps {
 
 type Pts = { a: [number, number]; b: [number, number] };
 
-const axisSpan = (axis: readonly number[]): [number, number] | null => {
-  const lo = axis[0];
-  const hi = axis[axis.length - 1];
-  if (lo == null || hi == null) return null;
-  return [Math.min(lo, hi), Math.max(lo, hi)];
-};
+/** The axis ends the map shows (a page's frame, else the data's own) as ascending spans. */
+const spansOf = (p: MapPayload): [[number, number], [number, number]] | null =>
+  p.xAxis.length === 0 || p.yAxis.length === 0 ? null : extentRanges(p);
 
 /** Push `v` into `[lo, hi]`. Used for the UNHELD coordinate of an h/v slice. */
 const clamp = (v: number, span: [number, number]): number =>
@@ -75,9 +74,9 @@ function endpoints(def: MapSliceDef, p: MapPayload, w: number, h: number): Pts |
     const b = dataToPx(p, w, h, def.b.x, def.b.y);
     return a && b ? { a, b } : null;
   }
-  const xs = axisSpan(p.xAxis);
-  const ys = axisSpan(p.yAxis);
-  if (!xs || !ys) return null;
+  const spans = spansOf(p);
+  if (!spans) return null;
+  const [xs, ys] = spans;
   const at =
     def.kind === "h"
       ? dataToPx(p, w, h, clamp(def.a.x, xs), def.a.y)
@@ -108,7 +107,7 @@ function parkedReason(recorded: CutSpace | null, shown: CutSpace | null): string
 
 const CHIP: CSSProperties = {
   pointerEvents: "auto",
-  font: "10px var(--font-mono)",
+  font: `10px ${FIGURE_FAMILY}`,
   padding: "1px 5px",
   borderRadius: 3,
   color: "var(--text)",
@@ -247,7 +246,7 @@ export default function MapSliceOverlay({
             left: Math.round(px[0]),
             top: Math.round(px[1]),
             transform: "translate(-50%, -120%)",
-            font: "11px var(--font-ui)",
+            font: `11px ${FIGURE_FAMILY}`,
             border: "1px solid var(--border)",
           }}
         >

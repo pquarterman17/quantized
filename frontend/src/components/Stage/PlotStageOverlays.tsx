@@ -59,6 +59,8 @@ const PlotSelectionLayer = lazyRegion(() => import("./PlotSelectionLayer"), "Plo
 
 export interface PlotStageOverlaysProps {
   displayPayload: PlotPayload | null;
+  /** Curves flagged `topX` that this drawing leaves out: the lazy readouts chunk says so in the status line (lib/topXCurves.ts). */
+  topLeftOut?: readonly number[];
   /** The main plot: the magnifier inset is placed on its frame and outlines its source there. */
   plotRef?: RefObject<uPlot | null>;
   active: Dataset | null;
@@ -133,11 +135,11 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
         </div>
       )}
 
-      {p.active && (emptyGraphReason(p.active) || (noCurves && p.plotted.length === 0) || (staleY && p.plotted.length === 0) || p.displayPayload?.data[0].length === 0) && (
-        <EmptyGraphNotice staleY={staleY && p.plotted.length === 0} reason={emptyGraphReason(p.active) ?? (noCurves ? NO_RESOLVED_CURVES_REASON : void 0)} />
+      {p.active && (p.active.data.metadata.map_only || emptyGraphReason(p.active) || (noCurves && p.plotted.length === 0) || (staleY && p.plotted.length === 0) || p.displayPayload?.data[0].length === 0) && (
+        <EmptyGraphNotice datasetId={p.active.id} staleY={staleY && p.plotted.length === 0} reason={emptyGraphReason(p.active) ?? (noCurves ? NO_RESOLVED_CURVES_REASON : void 0)} />
       )}
 
-      {readoutsReady && <PlotReadouts tool={p.tool} readout={p.readout} measurement={p.measurement} stats={p.stats} pointRow={pointRow} />}
+      {readoutsReady && <PlotReadouts tool={p.tool} readout={p.readout} measurement={p.measurement} stats={p.stats} pointRow={pointRow} topLeftOut={p.topLeftOut} />}
       {resultChipsVisible({ integral: p.integral, fwhm: p.fwhm, gadget: p.gadget, armed: p.tool === "qfit" }) && (
         <PlotResultChips
           integral={p.integral}

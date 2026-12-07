@@ -286,7 +286,7 @@ def _fig(figs: list[dict[str, Any]], name: str) -> dict[str, Any]:
 def test_realdata_box_layers_decode_to_origin(corpus_dir: Path) -> None:
     """COM ``layer.x/y.from/to`` and per-plot ``GetPlotType()`` 206 / ``xof``
     ``_A``: ``Boxplot_vegC`` Graph1 boxes A..E on 0.5..5.5 x 0..425;
-    ``OverallError`` Graph6 boxes A, B on 0.5..3.5 x -0.5..5."""
+    ``OverallError`` Graph6 boxes A, B, C (C is a Z column) on 0.5..3.5 x -0.5..5."""
     rel = (
         "origin/public/joyrajbanshi91_India-Land-Use/figure_code/supplementary/"
         "Supplemetary_Fig_6/Boxplot_vegC.opju"
@@ -299,7 +299,9 @@ def test_realdata_box_layers_decode_to_origin(corpus_dir: Path) -> None:
     rel = "origin/public/he-xiaolin_Online-perceived-risk-study/Fig4_ExtFig9/OverallError.opju"
     g = _fig(_figures(_path(corpus_dir, rel)), "Graph6")
     assert (g["x_from"], g["x_to"], g["y_from"], g["y_to"]) == (0.5, 3.5, -0.5, 5.0)
-    assert [(c["y"], c["plotType"]) for c in g["curves"]] == [("A", "box"), ("B", "box")]
+    assert [(c["y"], c["plotType"]) for c in g["curves"]] == [
+        ("A", "box"), ("B", "box"), ("C", "box"),
+    ]
 
 
 @pytest.mark.realdata
@@ -309,7 +311,8 @@ def test_realdata_single_histogram_and_unnamed_box_kind(corpus_dir: Path) -> Non
     second layer (the cumulative-percent line Origin's saved preview shows):
     the histogram is drawn from Origin's own bin sheet (``opju_hist_cumulative``,
     ``test_io_origin_opju_bar_kinds``), not as a stat layer of a multi-layer
-    page; Graph80's page template names no box kind: omitted."""
+    page; Graph80's page template is ``ViolinBox`` (read at 67 minus the name length, F-807):
+    its two violins are drawn."""
     rel = "origin/public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
     figs = _figures(_path(corpus_dir, rel))
     layers = {f["layer"]: f for f in figs if f.get("name") == "Graph37"}
@@ -319,8 +322,8 @@ def test_realdata_single_histogram_and_unnamed_box_kind(corpus_dir: Path) -> Non
     assert layers[1]["histogram_source"] == {"book": "SOPvsHPPC1", "y": "T"}
     assert not layers[1].get("curve_sheet_omitted")
     g80 = _fig(figs, "Graph80")
-    assert g80["curves"] == []
-    assert {o["reason"] for o in g80["curve_sheet_omitted"]} == {BOX_KIND_NOT_DECODED}
+    assert [c["plotType"] for c in g80["curves"]] == ["violin", "violin"]
+    assert not g80.get("curve_sheet_omitted")
 
 
 # ── specimens built in Origin by the origin-specimens lane (local only) ───────

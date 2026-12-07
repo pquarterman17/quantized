@@ -1,0 +1,563 @@
+# Origin options and their controls: audit
+
+**Status:** Evidence appendix. **Parent:** `ORIGIN_FEATURE_GAP_PLAN.md` (items 52 to 61 book every gap; its Owner
+gates hold the defaults taken).
+**Created:** 2026-12-03, at the owner's request: every option the decoder knows from Origin files should have an equal
+control in quantized, as Origin's line width has one.
+**Baseline:** `origin/main` at `c382498df`
+
+---
+
+## How to read this file
+
+One row is one option that an Origin file can hold, as the decoder, its ledger (`docs/origin_re/ledger/`) or Origin's own
+property tree names it. The question is not whether the importer draws it, but whether a user can make the same thing on
+their own data with a control in quantized.
+
+| Verdict | Meaning | Rows |
+|---|---|---|
+| Have | A control with the same reach | 287 |
+| Partial | A control with a smaller range, or in only some places | 18 |
+| Import only | An imported page draws it; no control sets it | 0 |
+| Missing | No control and, in most cases, no drawing | 0 |
+| Unsure | Origin has to be asked first | 0 |
+| Not applicable | Nothing a user would set | 6 |
+| **All** | | **311** |
+
+Rows closed since are marked Have with their PR and the counts follow them; the text above each table is that of 2026-12-03.
+The counts did not move at the seventh checkpoint (#1567 to #1580, 2026-12-05): those PRs changed how controls look (icon dropdowns, type-or-pick size boxes, one tab row, one Panels window) and how pages draw, and none built a control for a Partial row. Rows that name the old "Panel curve", "Panel place" or "Panels in a grid" popups now mean the tabs Row range, Place and Grid of the one Panels window (#1575).
+
+How it was checked: the code was read for every row (the search words stand in the notes of the missing ones). In the
+running app, on a plain CSV, the curve, axis and legend popups, the worksheet menus, the statistics view, the polar view,
+the note and arrow menus and the plot type gallery were opened and compared with these rows. The two largest findings were
+measured there: a statistics plot is the same picture, to the pixel, before and after a new range, a log scale, the grid
+and both axis titles are set, and again after a note, a rectangle and a reference line are added; and two bar curves are drawn over each other, with the first and last bar cut at the frame.
+Export behaviour was read from the code, not run. Paths are relative to `frontend/src/` unless they start with `src/` or
+`docs/`; line numbers are those of the baseline. "PD" is the Plot details popup that a double-click on a curve opens,
+"Stat" the statistics view (Plot > Curves & legend > Toggle statistics view), "W/" `components/Stage/worksheet/`.
+
+---
+
+## Curves on an X-Y plot
+
+65 have.
+
+### Line
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| C2 | Line > Color list / increment by curve | Have | 55 | located (F-545: group record not decoded; tree `LineColorList`, `Increment/*`) | Plot > "Color gradient and curve lists" (2026-12-04, #1518): an editable colour list per graph | closed |
+| C4 | Line > Style (dash) | Have | 55 | yes (`lineStyle`; F-430) | PD > Line > "Dash" (2026-12-04, #1468): Origin's seven kinds and a custom list of lengths; on screen, in the legend and in the export | closed |
+| C5 | Group increment: dash list, symbol list (stepped by curve) | Have | 55 | located (F-545; tree `LineStyleList`, `ShapeList`, `CustomLineStyleList`) | The same > dash and symbol lists, stepped by curve (2026-12-04, #1518) | closed |
+| C6 | Line > Connect: Spline | Have | 55 | yes (`connect:"spline"`, F-451) | PD > Line > "Connect" (2026-12-04, #1468): straight, spline, monotone, B-spline | closed |
+| C7 | Line > Connect: Step (pre / mid / post) | Have | 55 | yes (`plotType` step, step_pre, step_mid) | PD > Line > "Connect" (2026-12-04, #1468): step before, middle, after | closed |
+| C9 | Line > Connect: segments (2-pt, 3-pt, "connect by subset") | Have | 55 | located (F-046: values 2/3 not read; tree `Line/ConnectBySubset`) | PD > Line > "Connect" (2026-12-04, #1468): 2-point and 3-point segments | closed |
+| C12 | Line > Double (compound) line | Have | 55 | located (tree `LineCompoundStyleList`) | PD > Line > "Double line" (2026-12-04, #1468): thin-thin, thick-thin, thin-thick, with the separation | closed |
+| C13 | Line > Transparency | Have | 55 | located (tree `LineTransparency`: 25, 65, 70 percent used) | PD > Line > "Transparency" (2026-12-04, #1468); symbols, fills and error bars keep their own | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| C1 | Line > Color | Have | PD > Line > "Color" chips + "Custom color" well, `LineTab.tsx:56-78`; also right-click curve > named colors, `plotMenu.ts:259` |
+| C3 | Line > Width | Have | PD > Line > "Width", `LineTab.tsx:83` (pt, >= 0, no max) |
+| C8 | Line > Connect: No line | Have | PD > Line > "Trace" = Scatter, `LineTab.tsx:52` (writes `width:0`, `marker:true`) |
+| C10 | Line > Gap to symbol | Have | PD > Line > "gap", `Inspector/SeriesLineStyleControls.tsx:44` |
+| C11 | Line > Line in front / behind symbols | Have | PD > Line > "Order", `SeriesLineStyleControls.tsx:63` |
+
+### Symbols
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| C14 | Symbol > Shape | Have | 55 | yes (`symbol`, kinds 1-8) | PD > Symbol > shape (2026-12-04, #1501): the shapes real Origin files use | closed |
+| C16 | Symbol > Interior (solid / open / dotted-centre ...) | Have | 55 | yes (`markerFill` solid, hollow; F-432) | PD > Symbol > inside (2026-12-04, #1510): solid, open, dot, plus, cross, half-filled | closed |
+| C20 | Symbol > Edge thickness | Have | 55 | located (F-473 "symbol-edge widths not decoded"; tree `Symbol/EdgeWidth`, 255 = auto, 30 / 40 seen) | PD > Symbol > edge width (2026-12-04, #1501) | closed |
+| C22 | Symbol > Text symbol (Unicode / character) | Have | 55 | located (tree `Symbol/Character`, 1 plot) | PD > Symbol > text symbol (2026-12-04, #1501): font and colour too | closed |
+| C23 | Symbol > Size from a column | Have | 55 | yes (`sizeBy`) | PD > Marks > "Size by" (2026-12-04, #1518): a fixed range and a scale | closed |
+| C24 | Symbol > Color from a column (colour map + scale) | Have | 55 | yes (`colorBy`) | PD > Marks > "Color by" (2026-12-04, #1518, #1526): limits, levels, colours above, below and for missing values; on every Y axis | closed |
+| C25 | Symbol > Colour by point (per-point format) | Have | 55 | located (tree `Points/PointN/Symbol/*`, 37 plots) | Right-click a point > format this point (2026-12-04, #1518) | closed |
+| C26 | Symbol > Jitter | Have | 55 | located (tree `Symbol/Jitter`, all 0 in the oracle) | PD > Symbol > jitter (2026-12-04, #1510), X and Y | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| C15 | Symbol > Size | Have | PD > Symbol > "Symbol size", `SymbolTab.tsx:41`; an imported curve takes Origin's size times a per-shape ratio (2026-12-05, #1564); the popup and the Inspector card show Origin's own number and keep it when the shape changes (#1572); the box is a type-or-pick box (#1578) |
+| C17 | Symbol > Edge colour | Have | PD > Symbol > "edge" colour well, `SeriesSymbolErrorControls.tsx:165` |
+| C18 | Symbol > Fill colour | Have | same row, "fill" well, `:166` |
+| C19 | Symbol > Fill opacity (transparency) | Have | same row, "%" field, `:167` |
+| C21 | Symbol > Show every N-th point | Have | PD > Symbol > "every", `SeriesSymbolErrorControls.tsx:177` |
+
+### Fill (area)
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| C27 | Fill area under the curve | Have | 55 | yes (`plotType` area) | PD > Fill and bars > "Fill" and "Fill down to" (2026-12-04, #1485): zero, the axis, a value, the next curve | closed |
+| C29 | Fill colour | Have | 55 | located (tree `FillColorList`, `Global/PatternColor`) | PD > Fill and bars > "Fill colour" (2026-12-04, #1470); an imported page's is read | closed |
+| C30 | Fill transparency and pattern | Have | 55 | located (tree `PatternTransparency`, `FillStyle`, `PatternStyleList`) | PD > Fill and bars > opacity, pattern with colour, width and spacing (2026-12-04, #1470) | closed |
+| C31 | Fill border (line round the area / bar) | Have | 55 | located (tree `BorderColor`, `BorderWidth`, `BorderStyle`) | PD > Fill and bars > border colour and width, bars only (2026-12-04, #1470); an area's outline is its line | closed |
+| C32 | Stacked area | Have | 55 | yes (`plotType` stacked_area) | PD > Fill and bars > "Stack on the curves above", "Stack to 100 %" (2026-12-04, #1485), per curve | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| C28 | Fill between two curves | Have | same Select = "Between..." + "Fill against", `:230,245` |
+
+### Columns and bars
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| C34 | Grouped (side by side per X) | Have | 55 | yes (`bar_layout` grouped) | PD > Fill and bars > "Side by side with the other bars" (2026-12-04, #1485) | closed |
+| C36 | 100 % stacked | Have | 55 | yes (`bar_layout` percent) | PD > Fill and bars > "Stack to 100 %" (2026-12-04, #1485): bars and areas; the cursor reads the true values | closed |
+| C38 | Bar fill colour, border colour and width, pattern, bar width | Have | 55 | located (tree `BorderColor`, `FillStyle`, ...) | PD > Fill and bars (2026-12-04, #1470): fill, opacity, pattern, border, bar width | closed |
+| C39 | Gap between bars / overlap | Have | 55 | no | PD > Fill and bars > "Gap between bars" and "Bar width" (2026-12-04, #1485) | closed |
+| C40 | Labels on bars (value on top) | Have | 55 | no | PD > Fill and bars > "Value on the bar" (2026-12-04, #1489): place, number format, size, colour, turned; not on a statistics bar chart yet | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| C33 | Column / bar, vertical or horizontal | Have | PD > Fill and bars > "Bars" None / Vertical / Horizontal, `SeriesBarsControl.tsx:346`; tiles "Column per X row", "Horizontal Bar" |
+| C35 | Stacked columns / bars | Have | Plot type... "Stacked Column" (Stat) / "Stacked Column per X row", "Horizontal Stacked Bar" (X-Y, `plotTypes.ts:175`) |
+| C37 | Floating column | Have | PD > Fill and bars > "Floats from the series above", `SeriesBarsControl.tsx:365`; tile "Floating Column" |
+| C41 | Stack total | Have | PD > Marks > "Stack total" (shown when the curve is stacked), `SeriesMarkMapControls.tsx:153` |
+
+### Error bars
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| C42 | Y error bars from a column | Have | PD > Error bars > "Show error bars" + "Error column", `ErrorBarsTab.tsx:24-40` |
+| C43 | X error bars | Have | Right panel > "Error columns" card > "+ X error" button `Inspector/ErrorRolesCard.tsx:205`, direction x/y select `:171-179` |
+| C44 | Plus-only / minus-only (asymmetric) | Have | Error columns card > "side" select (symmetric, +, -) `ErrorRolesCard.tsx:182`, asymmetric pair button `:211` |
+| C45 | Error from a rule (percent, constant, sqrt, SD, SEM) | Have | Error columns card > "Computed error" row, `Inspector/ComputedErrorRow.tsx:17-23` |
+| C46 | Error bar cap size | Have | PD > Error bars > "cap", `SeriesSymbolErrorControls.tsx:228` |
+| C47 | Error bar line width | Have | same, "width", `:235` |
+| C48 | Error bar colour | Have | same, colour well, `:244` |
+| C49 | Error as a filled band | Have | same card, "Error bars" = Band, `:218` |
+| C50 | Error as a box (X and Y together) | Have | same, "Box", `:218` |
+
+### Drop lines, labels, offsets, vectors
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| C51 | Drop lines | Have | 55 | located (tree `DropLines/DisplCtrl/*` on 5,354 plots) | PD > Marks > drop lines (2026-12-04, #1505): colour, width, dash, every n-th | closed |
+| C52 | Data labels on points | Have | 55 | no | PD > Labels (2026-12-04, #1505): a label column per curve, place, offset, font, angle | closed |
+| C53 | Offsets: stacked by offset (waterfall, "Stack Lines") | Have | 55 | located (F-450; tree `Stack/Offset`, `Groups/All/Offset/*`) | Plot > Layout > "Stack curves..." (2026-12-04, #1514), with a step per curve | closed |
+| C54 | Own X / Y offset and scale of one curve (Offset tab, increments) | Have | 55 | yes in the importer for Y (`yOffset`, F-450, not on the TS wire type); tree `XOffset`, `YOffset`, `XScale`, `YScale` | PD > Offset > offset and factor of X and Y (2026-12-04, #1514) | closed |
+| C55 | Log offset (decade steps for log-y) | Have | 55 | no | The same on a log axis, in decades (2026-12-04, #1514) | closed |
+| C56 | Vector XYXY (start and end columns) | Have | 55 | yes (`data_marks` kind arrow, F-116) | PD > Vectors (2026-12-04, #1511): end points from two columns | closed |
+| C57 | Vector XYAM (angle, magnitude), head size and width | Have | 55 | no (F-116: head not decoded) | PD > Vectors (2026-12-04, #1511): angle and magnitude, head size and width | closed |
+
+### Curve management
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| C61 | Plot only some rows (row range) | Have | 55 | yes (`row_range`, F-480) | PD > Rows (2026-12-04, #1529): a row range per curve, and one for the whole plot | closed |
+| C62 | Plot only rows that pass a filter | Have | 55 | yes (`rowFilter`, `>` only, B-37) | Data filter > "hide filtered rows on the plot" (2026-12-04, #1513) | closed |
+| C63 | Plot against row number | Have | 55 | yes (`xRows`, F-483) | Channels card and Plot setup > X > "Row number" (2026-12-05, #1538): adds a computed column row(); the axis reads "Row number" | closed |
+| C64 | Sampling interval as X (x0 + i*dx) | Have | 60 | yes (`xStart`, `xStep`, F-484) | X column header menu > "Set sampling interval..." (2026-12-05, #1538): first X, step, unit and name; one per sheet | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| C58 | Plot type of a curve; change after creation | Have | Plot > Plot type... gallery (`commands/plotCommands.ts:378`, `PlotTypeGallery.tsx`) for the whole plot; per curve in PD: Trace (Line), Bars, Fill, Marks |
+| C59 | Order of the curves | Have | Plot objects card up / down buttons, `PlotObjectsCard.tsx:225`; Plot > "Layer contents..." (`plotCommands.ts:327`, `LayerContentsDialog.tsx`) |
+| C60 | Hide a curve | Have | Plot objects card eye button, `PlotObjectsCard.tsx:218`; Channels card role per column |
+| C65 | Second Y axis for a curve | Have | Channels card "Y axis" select Y1, Y2, Y3 ..., `ChannelsCard.tsx:221`; Plot objects card "Y / Y2" button `PlotObjectsCard.tsx:227`; Plot type "Double-Y" |
+
+---
+
+## Axes, titles, legend, notes, shapes and the page
+
+86 have, 9 partial, 1 not applicable.
+
+### Axes
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| P4 | Scale type Probability | Have | 54 | no (oracle `y_type` 3 on 158 layers, not read; I did not verify that 3 is Probability) | Axis popup > Scale (2026-12-04, #1512): Probability in fraction or percent, with Origin's majors | closed |
+| P5 | Scale type Probit, Logit, Offset reciprocal | Have | 54 | no | Axis popup > Scale (2026-12-04, #1512, #1519): Probit, Logit and Offset reciprocal | closed |
+| P6 | Scale type Discrete / category axis | Have | 54 | partly (text X column -> `metadata.x_category_labels`, F-076) | Axis popup > Scale > Category (2026-12-04, #1525), X and Y, text or number columns, at most 200 levels | closed |
+| P12 | Tick direction in / out / both / none | Have | 54 | no (F-473) | Axis popup > Line & ticks > major and minor direction, with None (2026-12-04, #1473) | closed |
+| P13 | Tick length and width | Have | 54 | no (F-473) | Axis popup > Line & ticks > length and width, major and minor (2026-12-04, #1473) | closed |
+| P14 | Axis line width and colour (also frame) | Have | 54 | no (F-473) | Axis popup > Line & ticks > axis line: show, width, colour (2026-12-04, #1473) | closed |
+| P15 | Opposite axis shown (top / right line, ticks, labels) | Have | 54 | no | Axis popup > Line & ticks > the opposite side's line, ticks and labels, each on its own (2026-12-04, #1473) | closed |
+| P16 | Axis breaks | Have | 54 | no (ledger has no row) | Axis popup > Breaks (2026-12-04, #1502): gap, marks, up to four; a broken X axis on one plot | closed |
+| P18 | Grid colour and dash | Have | 54 | no | Axis popup > Scale and Line & ticks (2026-12-04, #1473): major and minor grid, each with colour and dash | closed |
+| P19 | Grid width | Have | 54 | no | Axis popup > Line & ticks > grid width, major and minor (2026-12-04, #1473) | closed |
+| P21 | Tick labels on / off | Have | 54 | no | Axis popup > Labels > show or hide (2026-12-04, #1479) | closed |
+| P22 | Tick label font and size | Have | 54 | no | Axis popup > Labels > font, bold, size (2026-12-04, #1479) | closed |
+| P23 | Tick label colour | Have | 54 | no | Axis popup > Labels > colour (2026-12-04, #1479) | closed |
+| P24 | Tick label rotation | Have | 54 | no | Axis popup > Labels > angle, on Y as on X (2026-12-04, #1479) | closed |
+| P25 | Number format decimal / scientific / engineering | Have | 54 | no | Axis popup > Format (2026-12-04, #1512): thousands separators, percent, engineering, a custom format | closed |
+| P26 | Date and time axes | Have | 54 | no | Axis popup > Format (2026-12-04, #1499, #1519, #1531): the column's own date pattern, X and Y, labels thinned to fit | closed |
+| P29 | Tick labels from a column or a label row | Have | 54 | no | Axis popup > Labels > from a column or a label row (2026-12-04, #1525) | closed |
+| P30 | Special ticks (own positions and labels) | Have | 54 | no | Axis popup > Labels > a row per typed tick (2026-12-04, #1479): colour, length, a grid line of its own | closed |
+| P31 | Second X axis | Partial | 54 | no (F-081 infers a linear top axis for a two-layer page) | Axis popup X > Top axis (2026-12-05, #1547): factor and shift, 1/x, d-spacing or an expression, with step, decimals and colour; "Top axis takes curves" and Curve popup > Offset > "Top X axis" | A curve with its own X data; a typed From and To range for the top axis; a log top axis; Origin import. |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| P1 | Scale type Linear / Log10 | Have | Axis popup > Type, `components/overlays/figuredialogs/AxisDialog.tsx:164` |
+| P2 | Scale type Ln, Log2 | Have | same Type list, `AxisDialog.tsx:37-38` |
+| P3 | Scale type Reciprocal (1/x) | Have | same Type list, `AxisDialog.tsx:39` |
+| P7 | From / To | Have | Axis popup From / To, `AxisDialog.tsx:169-170` (half-open allowed); also Axes card limits, "Set X limits…", zoom |
+| P8 | Reversed axis | Have | Axis popup > Reverse, `AxisDialog.tsx:171` |
+| P9 | Axes exchanged (X-Y swapped) | Have | menu Plot > "Exchange X–Y axes" (`commands/plotCommands.ts:180`, `lib/plotMenu.ts:370`) |
+| P10 | Major step (increment) | Have | Axis popup > Major increment `AxisDialog.tsx:202`; "Anchor ticks at" `:203` |
+| P11 | Number of minor ticks | Have | Axis popup > Minor ticks, `AxisDialog.tsx:204` |
+| P17 | Grid lines major / minor on or off | Have | Axes card "Grid lines" `AxesCard.tsx:68`; Axis popup > Grid lines `AxisDialog.tsx:232` (plot / none / major / minor / both, per axis) |
+| P20 | Axis at a position (axis at zero) | Have | Axis popup > "Cross Y at" / "Cross X at" `AxisDialog.tsx:231` |
+| P27 | Divide by factor | Have | Axis popup > Divide by `AxisDialog.tsx:222` |
+| P28 | Label prefix / suffix | Have | Axis popup `AxisDialog.tsx:223-224` |
+| P32 | Second Y axis with its own settings | Have | Axis popup Y2 tab, `AxisDialog.tsx:132-146`; put curves on Y2 in Channels |
+| P33 | Further Y axes (Y3, Y4 …) | Have | Axes card "Y3+ axes…" `AxesCard.tsx:38-45`, `lib/multiYCommands.ts` |
+
+### Cross-kind lines for axes (the same control on another page kind)
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| P34 | Axis range, scale type, step of one panel of an imported (spatial) page | Have | 57 | yes (per layer) | Double-click an axis of one panel (2026-12-04, #1517, #1524): range, scale, step, titles, grid, curves and legend; applied to a row, a column or all panels | closed |
+| P35 | Any axis setting on the Stat stage | Have | 53 | partly (`valueRange`, titles for some stat kinds via `lib/originStatAxes`) | Double-click an axis of a statistics plot (2026-12-04, #1484, #1490): title, range, reversed, step, minor ticks, format, grid, frame, sizes, log axes on box, strip and bar; what does not fit a plot is greyed with the reason | closed |
+| P36 | Axis, title, legend, decoration settings in a panel window (row / column / grid / overlay) | Partial | 57 | no | Double-click a cell's axis band or curve; the first cell's header has Export and "Legend: none / first cell / every cell" (2026-12-05, #1556): settings per cell, apply to this cell, row, column or all | Overlay windows (export refused); a legend popup per cell; links, frame and place of a cell; stack and facet cells; narrow cells can crowd the Y title (a Y title too long for a short panel of an imported page is drawn once over the stack since #1567). |
+
+### Titles
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| P38 | Title hidden (oracle `show` = 0; `x_title_hidden`) | Have | 54 | yes (F-330) | Axis popup > Title > "Show title" (2026-12-04, #1497) | closed |
+| P42 | Title font name | Have | 54 | no (F-473: "face of the text") | Axis popup > Title, and the plot title's popup > font (2026-12-04, #1497) | closed |
+| P43 | Title colour | Have | 54 | no | The same > colour (2026-12-04, #1497) | closed |
+| P44 | Title rotation | Have | 54 | no | The same > angle (2026-12-04, #1497) | closed |
+| P45 | Title position | Have | 54 | no | The same > distance and place (2026-12-04, #1497); the plot title can stand anywhere | closed |
+| P47 | Rich text: colour, font, size, underline inside one text | Have | 54 | no | The text popups (2026-12-04, #1500, #1507, #1516): colour, size, font and underline for a part of an axis title, the plot title or a note; the Legend popup > Rows has the same toolbar for one row (2026-12-05, #1558, kept in `legendLook.rich`, drawn the same on screen and in the export) | closed (Origin's own codes `\c`, `\f`, `\p`, `\u` are not read as spans: shown as plain text without the code, ledger F-784, until a file and Origin's picture prove them). |
+| P48 | Titles on the Stat stage | Have | 53 | partly (some stat kinds seed `xTitle`/`yTitle`) | The same popup > Title (2026-12-04, #1484) | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| P37 | Axis title text X / Y / Y2 | Have | Axis popup > Title `AxisDialog.tsx:163` (`AxisTitleField.tsx`); Titles & labels card X / Y / Y2 label `components/Inspector/TitlesCard.tsx:61-64` |
+| P39 | Automatic title from the column | Have | blank title = auto (label + unit of the column) |
+| P40 | Plot (graph) title text | Have | Titles & labels card > Title `TitlesCard.tsx:59` |
+| P41 | Title size, bold, italic | Have | Plot title: `TitleFontRow.tsx` -> `FontFields.tsx` (size pt, Bold, Italic). Axis title: Axis popup > Title size `AxisDialog.tsx:228`; right-click an axis title > Format > Size / Italic / Bold (`components/Stage/useAxisLabelEdit.ts:54-65`, pointer tool only) |
+| P46 | Rich text: sub / superscript, Greek, italic, bold | Have | `$…$` markup in every title, note and legend text, Ω palette button (`components/primitives/RichLabelInput.tsx`) |
+
+### Legend
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| P51 | Legend title | Have | 56 | yes (`legend_title`) | Legend popup (double-click the box) > Box > Title (2026-12-04, #1493) | closed |
+| P53 | Hide one legend entry | Have | 56 | yes (`legend_unlisted`, F-501) | Legend popup > Rows > "show row" (2026-12-04, #1493): the row goes, the curve stays | closed |
+| P54 | Legend entry order | Have | 56 | no | Legend popup > Rows > arrows (2026-12-04, #1493): an order of its own | closed |
+| P56 | Legend font name and colour | Have | 56 | no | Legend popup > Text (2026-12-04, #1493): font, size, bold, italic, colour | closed |
+| P57 | Legend frame and background | Have | 56 | no | Legend popup > Box (2026-12-04, #1493): frame colour and width, background colour and opacity | closed |
+| P58 | Legend in columns / horizontal | Have | 56 | no | Legend popup > Box (2026-12-04, #1493): 1 to 6 columns, or one row | closed |
+| P59 | Two legends on one page | Have | 56 | no | Double-click a second legend: its own title, frame, columns and curves (2026-12-04, #1508) | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| P49 | Legend shown / hidden | Have | Legend popup "Show legend" (`components/overlays/figuredialogs/LegendDialog.tsx:70`); Axes card "Legend" tick box; command "Toggle legend" |
+| P50 | Legend position | Have | Legend popup > Position (`LegendPositionField.tsx`: Auto, 4 corners); drag the box in pointer tool (`useLegendBox.ts`); resize handles (`LegendResizeHandles.tsx`) |
+| P52 | Legend entry text | Have | Legend popup "Entries" `LegendDialog.tsx:79-90`; double-click a row label (`PlotLegend.tsx:143`) |
+| P55 | Legend font size, bold, italic | Have | Legend popup > `FontFields` (size pt, Bold, Italic) `LegendDialog.tsx:78` |
+
+### Text notes
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| P62 | Note text colour | Have | 56 | yes (`color`) | Note popup (double-click) > Text > colour (2026-12-04, #1474) | closed |
+| P63 | Note font name, bold, italic | Have | 56 | no | Note popup > Text > font, bold, italic (2026-12-04, #1474) | closed |
+| P64 | Note rotation | Have | 56 | no (oracle `rotate` read; rotated notes are skipped, F-339) | Note popup > Text > rotation in degrees (2026-12-04, #1474) | closed |
+| P65 | Note background and frame | Have | 56 | no | Note popup > Frame (2026-12-04, #1474): line or line and fill, colours, width, padding, opacity | closed |
+| P67 | Label outside the frame, "(a)" | Have | 56 | yes (`page_notes`, F-366) | Note popup, "Add label here" on a multi-panel page too (2026-12-04, #1488); a page-pinned note stands in the margin | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| P60 | Note text and position | Have | Insert > "Text box" (`commands/plotCommands.ts:462`), "Add text here…" on right-click; Annotations card X / Y / text `components/Inspector/AnnotationsCard.tsx:60-100`, edit X/Y per row `:106-130`; right-click > Edit text… (`annotationShapeActions.ts:148`) |
+| P61 | Note font size | Have | Annotations card "Size (px)" `AnnotationsCard.tsx:136`; menu Size + / − |
+| P66 | Note anchored to data or to the page | Have | right-click > "Pin to page / Pin to data" (`annotationShapeActions.ts:165`) |
+
+### Drawn objects
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| P69 | Arrow: one or two heads, head size | Have | 56 | partly (`drawn_shapes` arrow: head at end only; double head refused `double_head`; `data_marks.head` read, "not drawn yet") | Shape popup > Heads (2026-12-04, #1474): start, end or both, kind, length and width | closed |
+| P70 | Stroke colour | Have | 56 | yes (`stroke`) | Shape popup > Line > any colour (2026-12-04, #1474) | closed |
+| P71 | Stroke width | Have | 56 | yes (`width`) | Shape popup > Line > width in pt (2026-12-04, #1474) | closed |
+| P72 | Stroke dash | Have | 56 | yes (`dash`, boolean) | Shape popup > Line > the dash kinds of a curve (2026-12-04, #1474) | closed |
+| P73 | Fill colour | Have | 56 | yes (`fill`) | Shape popup > Fill > any colour or none (2026-12-04, #1474) | closed |
+| P74 | Opacity | Have | 56 | yes (`opacity`) | Shape popup > opacity of line and fill in percent (2026-12-04, #1474) | closed |
+| P75 | Curve, polygon, freehand, polyline | Have | 56 | no (`drawn_shapes_refused.curve`) | Drawing tools (2026-12-04, #1498): polyline, polygon, curve and freehand | closed |
+| P76 | Region shades / bands | Have | 56 | yes (`region_shades`, `.opj`) | Shaded region popup (from its card) (2026-12-04, #1474): colour, opacity, label; not by double-click on the plot yet | closed |
+| P77 | Reference lines | Have | 56 | no | Reference line popup (2026-12-04, #1474, #1488): colour, width, dash, opacity, label; first or second Y axis | closed |
+| P78 | Brackets and significance marks | Partial | 53 | yes (`stat_brackets`, F-427; `stat_box`) | Stat stage only: `components/Stage/StatSigControls.tsx` ("p-values from": a statistics result or a worksheet); Double-click a bracket, a star or a letter > "Significance marks" popup (2026-12-05, #1541); drawing tools on a statistics plot (2026-12-05, #1546) | A look for Origin's imported stars (they can only be hidden or deleted). Hand brackets are done (2026-12-05, #1563). |
+| P79 | Any drawn object on the Stat stage | Partial | 53 | - | Toolbar flyout, Insert menu and command palette on a flat statistics plot (2026-12-05, #1546): arrow, line, shapes, polyline, polygon, curve, freehand and text; a note pins to its level | Refused on facets and on paired, ridgeline, marginal, lollipop, Pareto and half or split violin plots; Slope, Distance, Angle and Scale bar on a category axis; reference line and shaded band have no drawing gesture on any plot. |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| P68 | Line, arrow, rectangle, ellipse | Have | Insert > Arrow / Line / Rectangle / Ellipse (`commands/plotCommands.ts:436-460`), toolbar dock; edit coordinates in Shapes card `components/Inspector/ShapesCard.tsx:105-108`; drag handles (`useShapeEdit.ts`) |
+
+### The page
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| P82 | Page background colour | Partial | 57 | no | window title button cycles theme / light / dark (`components/windows/WindowTitleButtons.tsx:171`, `lib/plotview.ts` `PlotBg`); Page setup > "Page background" (2026-12-05, #1549, #1556): an imported page only; screen, a kept window and Export page; text takes dark or light ink by the page colour | Offered on an imported page only; a stack or figure-page export has no page background. |
+| P84 | Free position and size of each panel (layer frame, oracle layer `left\|top\|width\|height`) | Have | 57 | yes (`frame`, `page`, `off_page`) | Plot > Layout > "Arrange panels" (2026-12-04, #1535): drag, arrow keys or typed numbers | closed |
+| P85 | Build a multi-panel page from one's own data | Partial | 57 | n/a | Plot > Export > "Multi-panel export…" (`fileCommands.ts:273`): grid up to 4 × 4 (`PAGE_MAX_GRID`), row / column gap `FigurePageView.tsx:195`, resize mode, style, format; Stage: "Toggle stacked layout", "Facet by column…"; Plot > Layout > "Arrange panels in a grid..." (2026-12-05, #1544): rows, columns, ratios, gaps and spans of an imported page, one undo step | A page built from one's own graphs with free places and spans (saved figures, one per slot); the grid is not kept as an object; page size. |
+| P86 | Linked / shared axes | Partial | 57 | no | Axis popup of a panel > Link (2026-12-04, #1528): straight, or with a factor and offset; the crosshair follows | The cells of a stack or of facets; a formula of its own for From and To; Origin's link flag is not decoded. |
+| P90 | Panel labels | Partial | 57 | yes (`page_notes`) | Figure page (N8); spatial page: edit / move / delete only; Plot > Layout > "Label all panels..." (2026-12-05, #1542): 12 styles, a place inside or outside, keep or replace | Rich labels with font, size, colour and offset (a label is drawn at the page's text size); an outside label stands over the panel above where frames touch. |
+| P91 | Frame around a panel | Have | 54 | no | Axis popup of an imported page's panel > Frame rows (2026-12-05, #1549): on or off, colour, width; screen and Export page | closed |
+| P92 | Layer width and height inside the page | Have | 57 | yes (`frame`) | The same > width and height of each panel (2026-12-04, #1535) | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| P80 | Page size in cm / inch | Have | menu Plot > Layout > "Page setup…" (`commands/plotCommands.ts:218`, `lib/pageSetupCommand.ts`); Figure Builder > Page & canvas `CanvasPanel.tsx`; Export dialog |
+| P81 | Resolution (dpi) | Have | Export dialog "DPI (raster)" (`lib/exportFigureCommand.ts:74`); Figure page "DPI" `FigurePageView.tsx:259`; Preferences > Export |
+| P83 | Page margins | Have | Page setup "Margin left / right / top / bottom" (`pageSetupCommand.ts`) |
+| P87 | Panels over each other, insets | Have | Insert > "Inset graph…" / "Image…" / "Table…" (`commands/plotCommands.ts:468-470`) -> `GraphLayerDialog.tsx:48-55` position and size as % of the plot frame; inset has its own From / To / scale / step / title (`InsetLayerFields.tsx:25-46`); "Magnifier inset" (`:232`) |
+| P88 | Colour bar as its own panel | Not applicable | the map stage draws its own bar inside the map (`components/Stage/mapColorbar.ts`) |
+| P89 | Panel order | Have | Figure page: drag a filled tile or Shift+Arrow (`FigurePageView.tsx` header F3.5); panel window: drag the cell header (`PanelCell.tsx`) |
+
+### Copying the look
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| P96 | Copy the look of a Stat stage plot (colours, box looks, marks) | Have | 53 | no | Plot > Templates & format > Copy format and Paste format (2026-12-05, #1541): carries the looks of a statistics plot, never the data picks; "Statistics" part in the choose-parts paste and in themes | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| P93 | Save a template, apply it, set as default for new graphs | Have | Plot > Display > "Save graph template…", "Apply graph template…", "Set as default for new graphs…" (`commands/plotCommands.ts:387-406`); Axes card "Plot template" (7 fixed presets, `lib/plotTemplates.ts`) |
+| P94 | Apply only some parts of a format (Origin's theme / paste format advanced) | Have | "Paste format (choose parts)…" (`lib/plotMenu.ts:372`, `lib/formatParts.ts`: fonts, colours, symbols, lines, scales, legend, frame, limits) |
+| P95 | Apply one graph's format to many graphs | Have | "Paste format to graphs…", "Apply graph template to graphs…" (`commands/plotCommands.ts:425,432`) |
+
+---
+
+## Statistics plots, maps, pie, polar and the rest
+
+88 have, 4 partial, 1 not applicable.
+
+### Box plot (Origin plot 206, template Box)
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| S1 | Whisker rule (none, percentile pairs, SD, SE, coefficient x IQR, min to max) | Have | 53 | yes `stat_box.whisker` (F-600, F-602) | Statistics toolbar of a box plot > "Whiskers" (2026-12-04, #1464): factor x IQR, minimum to maximum, a percentile pair, mean ± SD, mean ± SE, none; on screen and in every export; the import seeds it | closed |
+| S2 | Whisker coefficient | Have | 53 | yes `stat_box.whisker_coeff` | The factor beside "Whiskers" (2026-12-04, #1464) | closed |
+| S3 | Quartile (percentile) rule | Have | 53 | yes, "default" only (`stat_box.quantile`, F-603) | Statistics toolbar of a box plot > "Quartiles" (2026-12-04, #1464): linear, averaged ranks (Origin's default), nearest rank, empirical, Weibull, (n - 1); the import seeds it | closed |
+| S4 | Box range (25-75 or other percentile pair) | Have | 53 | yes `stat_box.box_range` | Statistics marks bar > "box edges" (2026-12-05, #1541): 25-75, 10-90, 5-95, 1-99 or 40-60; whiskers and outlier fences follow | closed |
+| S5 | Box style: box, I-shaped, diamond, notched | Have | 53 | yes `stat_box.box_style` | Double-click a box > Box (2026-12-04, #1523): box, I, diamond, notched | closed |
+| S6 | Box width (percent) | Have | 53 | located (F-605 byte 5 of the 147-byte plot header; oracle `BoxChart/BoxWidth` 30, 50, 80) | The same > width (2026-12-04, #1523) | closed |
+| S7 | Gap between boxes / groups, overlap, sub-group gap | Have | 53 | located (oracle `Spacing/Gap` 20-38, `Overlap`, `SubgroupGap`; F-386) | The same > gap and sub-group gap (2026-12-04, #1523) | closed |
+| S8 | Pitch of boxes inside a group | Have | 53 | yes `stat_group_pitch` (F-428, F-460) | The same > pitch inside a group (2026-12-04, #1523) | closed |
+| S10 | Outlier symbol shape, size, colour | Have | 53 | located (oracle `Outliers/Extreme/{Shape,Size,FillColor,EdgeColor}`, `OutlierSub/*`) | The same > Marks > outliers (2026-12-04, #1523): shape, size, colour | closed |
+| S12 | Data points beside the box (types 3, 4) | Have | 53 | yes `box_type` 3, 4 | The same > Points (2026-12-04, #1523): over or beside the box | closed |
+| S14 | Mean marker | Have | 53 | yes `stat_box.mean` | The same > Marks > mean (2026-12-04, #1523): shape, size, colour | closed |
+| S15 | Median line / median symbol, its colour, width, extend | Have | 53 | located (F-605 byte 77; oracle `Lines/Median*`, `Percentile/ShapeMedian`) | The same > Marks > median (2026-12-04, #1523): line or symbol | closed |
+| S16 | Other percentile symbols (1, 99, min, max) and their size | Have | 53 | yes `stat_box.symbols`, `symbol_size` | The same > Marks > percentiles, minimum and maximum (2026-12-04, #1523) | closed |
+| S17 | Fill, border, whisker, median colours | Have | 53 | located (F-605, F-429; oracle `Patterns/*`, `Lines/*Color`) | The same > Box > fill, border, whisker and median colour (2026-12-04, #1523) | closed |
+| S18 | Border width, whisker line width, cap length | Have | 53 | located (oracle `Patterns/All/Border/Width`, `Lines/WhiskerCaps*`) | The same > Box > widths and cap length (2026-12-04, #1523) | closed |
+| S19 | Connect lines through means / medians / percentiles / data | Have | 53 | located (oracle `ConnectLine/*`) | The same > Lines (2026-12-04, #1532): through means, medians, percentiles or the points | closed |
+| S20 | Distribution curve beside the box (normal, KDE) | Have | 53 | located (oracle `Histogram/Distribution/{CurveType,KDEBandwidth,Filling,StayWithBox}`) | The same > Curve (2026-12-04, #1532): normal or kernel, beside the box | closed |
+| S22 | Label row under the axis (Comments or Long name) and prefix | Have | 53 | yes `stat_label_row`, `stat_label_prefix` (F-387) | Double-click a box, violin or strip > Labels tab > "Label row under the axis" and "Label prefix" (2026-12-05, #1554): Comments, Long name, Units or a label row of the file | closed |
+| S23 | Category label rotation, wrapping | Have | 53 | located (axis tick label options) | Statistics marks bar > "label angle" (2026-12-05, #1541): any angle from -90 to 90 beside 0 / 45 / 90, and wrap | closed |
+| S24 | Two-tier group labels / group brackets under the axis | Have | 53 | partial (`groupRow`) | Statistics marks bar > "group brackets" beside "then by" (2026-12-05, #1555): each outer level under a bracket that spans its boxes | closed |
+| S25 | Significance brackets and stars from a test | Partial | 53 | yes `stat_brackets`, annotation stars (F-422, F-461) | "compare" off / brackets / letters, "test" Tukey HSD or Dunnett, "control", "exact p" (`StatMarksControls.tsx:178-210`); "p-values from" a result or three worksheet columns, thresholds, "show p", "show ns" (`StatSigControls.tsx:96-139`); The "Significance marks" popup sets the look (2026-12-05, #1541); the drawing tools add lines and text by hand (2026-12-05, #1546) | Brackets by hand (2026-12-05, #1563): Insert > Significance bracket, then two groups; drag it (it is lifted to the first free height); double-click for text, font, size, colour, line width and tip length; right-click to reset, delete or detach an automatic one. One stacking rule keeps every label clear of lines and tips. | Not on facets, stacked or multi-series bars or X-Y plots; hand brackets are not carried by copy format or templates. Imported stars: only hide or delete. |
+| S27 | Bracket or star font, line width, colour | Partial | 53 | located (ledger F-422 notes; no oracle leaf) | Double-click a bracket, a star or a letter > "Significance marks" popup (2026-12-05, #1541): font, size, bold, colour, line width, gap and tips | A look for Origin's imported stars. |
+| S28 | Value-axis range and axis titles (box, violin, bar) | Have | 53 | yes `y_from/y_to`, `x_title`, `y_title` (`valueRange`, `dist2Extra.xTitle/yTitle`) | Double-click the value axis (2026-12-04, #1484) | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| S9 | Outliers shown or hidden | Have | Statistics toolbar > "points": all / outliers / none (`StatMarksControls.tsx:116`) |
+| S11 | Data points over the box (box + dots), jittered | Have | "points" = all, with "jitter" off or 25-100 percent (`StatMarksControls.tsx:116,128`) |
+| S13 | Dots only (type 1), bar (type 5) | Have | Strip mode (mode strip, `StatStage.tsx:224`), Bar mode |
+| S21 | Sub-groups: second factor | Have | "then by" (`StatStage.tsx:244`) |
+| S26 | Star text and cut-offs | Have | threshold rows, editable mark text (`StatSigControls.tsx:54-80`) |
+| S29 | Per-box count captions, empty levels, summary table | Not applicable | "n", "empty levels", "summary" (`StatStage.tsx:303-313`) |
+
+### Violin, half / split violin, strip, paired, ridgeline
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| S30 | Violin kernel bandwidth | Have | 53 | located (oracle `Distribution/KDEBandwidth`; `stat_marks` bandwidth variants "not exercised", F-247) | Double-click a violin (2026-12-04, #1534): bandwidth | closed |
+| S31 | Violin inner marks (none, median, quartiles, both), inner box | Have | 53 | yes (`box_style` -> `violinMarks`, F-604) | The same > inner marks (2026-12-04, #1534) | closed |
+| S32 | Violin mean marker | Have | 53 | yes `box.mean` | The same > mean marker (2026-12-04, #1534) | closed |
+| S35 | Strip (column scatter) | Have | 53 | yes (`plotType strip`) | Double-click a strip (2026-12-04, #1534): symbol, size, colour | closed |
+| S36 | Paired plot lines on or off | Have | 53 | located (`paired_lines_off`, `ShowDataLine`; F-247 "not built into the Stat paired mode") | Double-click a paired plot (2026-12-04, #1534): lines on or off | closed |
+| S37 | Paired plot line colours (by direction) | Have | 53 | yes (`paired` kind) | The same > line colours (2026-12-04, #1534) | closed |
+| S39 | Ridgeline colours | Have | 53 | yes `ridge.colors` | Ridgeline > colour map (2026-12-04, #1534) | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| S33 | Half violin, left or right, split | Have | "side" right half / left half / split (`StatDist3Controls.tsx:75`), "then by" with two levels for split |
+| S34 | Raw points with the violin | Have | "points" and "jitter" on violin (`StatMarksControls.tsx:116`); "rain points" on a half violin |
+| S38 | Ridgeline overlap | Have | "overlap" number field (`StatDist2Controls.tsx:41`) |
+| S40 | Ridgeline bandwidth | Have | "bandwidth" (`StatDist2Controls.tsx:47`) |
+| S41 | Ridgeline legend, x title, value range, extension, opacity, outline | Have | `StatDist2ExtraControls.tsx:94-104,228,247-259` |
+
+### Histogram, distribution plots, CDF, Q-Q, marginal, Pareto
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| S42 | Histogram bin width, begin, end (Stat Stage histogram) | Have | 53 | yes only for a histogram layer of a multi-layer page (`curve.histBins`, F-255, F-283) and marginal strips (`bin_x`, `bin_y`); not for a one-layer Stat page | Statistics toolbar of a histogram > "Bins: fixed" (2026-12-04, #1476): width or number, begin, end, closed side | closed |
+| S43 | Histogram series on an imported multi-layer page (begin, end, width, closed side, last bin, norm) | Have | 53 | yes `histBins` | PD > Fill and bars > "Draw as histogram" (2026-12-04, #1476): bins, height, closed side, last bin | closed |
+| S44 | Counts, probability, density | Have | 53 | yes (`HistBins.norm`, `DataHeight`) | Statistics toolbar of a histogram > "Height" (2026-12-04, #1476): count, percent, probability, density | closed |
+| S45 | Cumulative histogram (counts and cumulative percent on a right axis) | Have | 53 | yes (HISTPROB pairing, `plot_kinds.md` "Histogram + probabilities") | Statistics toolbar of a histogram > "cumulative %" (2026-12-04, #1476): a line on a right axis, 0 to 100 | closed |
+| S46 | Distribution curve over the histogram | Have | 53 | located (oracle `Distribution/CurveType` 0, 2, 8) | Statistics toolbar of a histogram > "fit" (2026-12-04, #1476): also lognormal, exponential, Weibull, gamma, with their parameters | closed |
+| S50 | Q-Q statistics box (Mean, SD, N, AD, P) and legend | Have | 53 | located (`ParamTable`; F-201, F-245) | Q-Q plot > "Statistics box" checkboxes (2026-12-05, #1541): Mean, SD, N, Anderson-Darling and its p-value; the export draws the same box | closed |
+| S51 | Marginal plot: margin kind, bin rule, bin width and start, split, colour and size by | Have | 53 | yes (`plotType marginal`, `bin_x`, `bin_y`, F-160) | Marginal plot > "margins" > density or violin (2026-12-05, #1555): a filled curve, or mirrored about the strip's centre; groups overlay | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| S47 | Distribution plot of several columns together | Have | "columns" picker, "stack", "100 %" (`HistColumnsPicker.tsx`, `StatDist3Controls.tsx:63-72`); CDF takes several columns too |
+| S48 | CDF: proportion or count, band, fit, rug | Have | `StatDistControls.tsx:95-105,44-50` |
+| S49 | Q-Q: orientation, reference line, confidence band, level | Have | `StatQQControls.tsx:24-58` |
+| S52 | Pareto: bar colour, line colour, right title, table, reference line | Have | `StatParetoControls.tsx:42-80`, `StatParetoColors.tsx:30` |
+
+### Column statistics charts (Stat mode Bar)
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| S53 | Mean with SD, SE or CI from the raw values | Have | 53 | n/a (Origin keeps error columns; read as `yErr`) | Statistics marks bar > "CI level" (2026-12-05, #1555): any level above 50 and below 100 percent; the footnote and the export use it | closed |
+| S57 | Group table under the axis | Partial | 53 | no | Statistics marks bar > "table" checkboxes N / mean / SD / SE / med (2026-12-05, #1555): under each box, strip or violin, thinned when cells would touch | No group table on a bar chart or a facet grid; Origin's group table is not imported. |
+| S58 | Bar fill, border, pattern, width, gap | Have | 53 | partial (`bar_marks_not_decoded`) | Statistics marks bar > "bar width" and "bar gap" (2026-12-05, #1555): width 10 to 100, gap 0 to 90 percent; screen, hit test and export read the same two numbers | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| S54 | Stacked and 100 percent | Have | "layout" Grouped / Stacked / 100 % (`StatStage.tsx:280`) |
+| S55 | Categories from a text column | Have | "group by" lists text columns (`StatStage.tsx:229`, `withTextGroupChannels`) |
+| S56 | Order of categories | Have | worksheet column menu "Reorder levels..." (`components/Stage/worksheet/WorksheetMenus.tsx:202`, panel `workshops/levelorder/LevelOrderPanel.tsx`) |
+
+### Maps: heat map, contour, image, colour bar, XYZ gridding, 3D, profiles
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| S59 | Palette choice | Have | 58 | yes for a framed heat map (`map_scale.colors`) | Colour map popup (double-click the colour bar) > Colours (2026-12-04, #1475): 12 palettes | closed |
+| S60 | Custom colour list | Have | 58 | yes `map_scale` colours and range (`lib/mapPageView.ts:61-64`) | Colour map popup > Colours > own colours (2026-12-04, #1475): stops with place and colour, as a list to copy and paste; starts from the imported list | closed |
+| S61 | Flip (reverse) palette | Have | 58 | no | Colour map popup > Colours > "Reversed" (2026-12-04, #1475) | closed |
+| S62 | Number of levels | Have | 58 | no (`map_scale_not_decoded`) | Colour map popup > Levels and lines > count (2026-12-04, #1491) | closed |
+| S63 | Level values (custom levels, minor levels) | Have | 58 | no | Colour map popup > Levels and lines (2026-12-04, #1491): from, to, step or a typed list; 0 to 9 minor levels | closed |
+| S66 | Colour above and below the range, missing-value colour | Have | 58 | no | Colour map popup > Colours > below, above and missing (2026-12-04, #1475) | closed |
+| S67 | Filled contour, contour lines only, heat map | Have | 58 | yes (`figure.map.kind`) | Colour map popup > Levels and lines > kind (2026-12-04, #1491): colours, with lines, filled, filled with lines, lines only | closed |
+| S68 | Contour line labels | Have | 58 | no | Colour map popup > Levels and lines > labels (2026-12-04, #1491): digits, size, colour | closed |
+| S69 | Contour line colours, width, style | Have | 58 | no | Colour map popup > Levels and lines (2026-12-04, #1491): one colour, the ink or the palette; width, dash, every n-th line thicker | closed |
+| S70 | Colour bar shown or hidden | Have | 58 | yes, as a colour-bar layer (read only for its title: `map_colorbar_of`) | Colour map popup > Colour bar > show or hide (2026-12-04, #1475) | closed |
+| S71 | Colour bar title | Have | 58 | yes `map_colorbar_title` | Colour map popup > Colour bar > title (2026-12-04, #1475) | closed |
+| S72 | Colour bar tick labels, size, position | Have | 58 | no | Colour map popup > Colour bar > side, size, tick step, number format, text (2026-12-04, #1475) | closed |
+| S73 | Image (plot 220) | Have | 58 | yes (opens as heat map) | Open a colour picture (2026-12-04, #1515): its own colours by default, "Grey matrix" for the values | closed |
+| S75 | Matrix from a worksheet range | Have | 58 | yes (matrix books import) | Worksheet cell menu > "XYZ columns to a matrix..." (2026-12-04, #1515) | closed |
+| S76 | 3D surface, 3D scatter, bars, vectors, waterfall (map views) | Partial | 58 | no (3D out of scope in the parity plan) | Map tab "3D" button (`MapToolbar.tsx:274`), panel kind select, elevation, azimuth, style, labels (`Map3dPanel.tsx:75-103`), extra fields (`Map3dExtFields.tsx`) | Compared on 2026-12-04 from Origin's documentation, not from a file: Origin has, and the Map tab's 3-D views have not, surface mesh colour and density, transparency, side walls and floor projection, contour lines on the surface, light and perspective; a line through a 3-D scatter and drop lines to a plane; bar borders and colour per bar; scales and grids of the three axes. No 3-D page is decoded, so nothing is built until a file asks for it |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| S64 | Log colour scale | Have | toolbar "log" (`MapToolbar.tsx:255`); contour spacing linear / log (`MapCard.tsx:106`) |
+| S65 | Colour limits, min and max | Have | toolbar colour-limit fields (`MapToolbarColorLimits.tsx`) and Inspector (`MapColorLimits.tsx`) |
+| S74 | XYZ contour with gridding | Have | channel X / Y / Z selects (`MapToolbar.tsx:240`), Inspector "Grid method" (7 methods, `MapCard.tsx:58`), "Resolution", Plot > Layout "Contour from scattered XYZ..." (`plotCommands.ts:122`), Analyze > Transform & signal > "Map gridding..." (`analysisCommands.ts:93`) |
+| S77 | Line profiles (H, V, free segment) | Have | Map toolbar cut tools with width (`MapToolbarCutTools.tsx`) |
+
+### Pie, polar, ternary, vector, bubble, waterfall, radar, Smith chart
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| S78 | Pie slice colours | Have | 59 | no (`pie_marks_not_decoded`) | Pie window, double-click a slice (2026-12-04, #1478) | closed |
+| S79 | Pie labels and percent | Have | 59 | no | Pie window > labels (2026-12-04, #1478): percent, value, name, on the slice, beside it or off | closed |
+| S80 | Pie pull-out (explosion) | Have | 59 | no | Pie window > pull a slice out (2026-12-04, #1478) | closed |
+| S82 | Pie start angle | Have | 59 | yes, but only 90 is accepted (F-111) | Pie window > start angle and direction (2026-12-04, #1478); an imported pie's are read (#1492, F-730) | closed |
+| S84 | Polar angle units (degrees / radians) | Have | 59 | no (only `coordinates: polar`) | Polar popup > Angle > "Angle column in" and "Label angles in" (2026-12-05, #1543): degrees or radians; spokes read as fractions of pi | closed |
+| S85 | Polar direction, zero position | Have | 59 | no | Polar plot options (2026-12-04, #1486): direction and where zero is | closed |
+| S86 | Polar radius scale and range | Have | 59 | no | Polar plot options (2026-12-04, #1486): radius range, step, scale, label angle | closed |
+| S88 | Vector plots (XYXY end points, XYAM) | Have | 55 | partial: 218 as arrow marks with head size, angle, open (F-116, F-231); 208 not drawn | PD > Vectors (2026-12-04, #1511): end points, or angle and magnitude | closed |
+| S91 | Waterfall (2D offset) | Have | 55 | located (F-222 `XOffset`, `YOffset`; page left out) | Waterfall (2026-12-04, #1514, #1521): X and Y offset, and a fill under each curve | closed |
+| S92 | Radar (spider) | Have | 59 | no | Plot type gallery > Radar (2026-12-04, #1522) | closed |
+| S93 | Smith chart | Have | 59 | no | Plot type gallery > Smith chart (2026-12-04, #1527): reflection or impedance data | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| S81 | Pie hole (doughnut) | Have | "Hole" slider (`PiePanel.tsx:62`) |
+| S83 | Several rings, values from X-label column | Have | "+ Ring", "Ring k", "Labels" (`PiePanel.tsx:41,51,74`); opened from the gallery tile "Pie / Doughnut" (`figureDialogActions.ts:55`) |
+| S87 | Ternary: scatter, line, contour, heat map, vector, colour map, levels, lines, line labels, Z limits, path colour, width, dash, markers | Have | Ternary diagram workshop (`workshops/ternary/TernaryFieldControls.tsx:83-119`, `TernaryPathControls.tsx`), opened by Plot > Create > "Ternary diagram..." (`analysisCommands.ts:141`) |
+| S89 | Bubble: size column | Have | curve popup > Plot details > Marks > "Size by" (`components/overlays/figuredialogs/curve/MarksTab.tsx`, field `Inspector/SeriesMarkMapControls.tsx:81`) |
+| S90 | Colour-mapped scatter: colour column | Have | "Color by" (`Inspector/SeriesFillColorControls.tsx:77`, tab `FillBarsTab.tsx`) |
+
+---
+
+## Worksheets, books and stored analysis
+
+47 have, 5 partial, 1 missing, 4 not applicable.
+
+### Worksheet columns
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| W1 | Column short name (A, B, ...) | Partial | 60 | yes (`origin_column_names`, `windows.py` 0x12) | Header editor > "Short name" (2026-12-05, #1539): a formula takes the letter or the short name | A short name for the X column; short names in the Set Column Values column list and the name box; Origin's short names on import. |
+| W4 | Comments | Have | 60 | yes (`column_comments`; label rows from the third on are joined, F-491) | Header editor, "Comments" of several lines (2026-12-04, #1471); a Comments row in an export on request | closed |
+| W5 | User-defined label rows (user parameters) | Partial | 60 | yes, but folded into the comment (docs line 1252: rows below Comments "not distinguished from further comment lines") | Right-click the "#" corner or a column header > Label rows (2026-12-05, #1539): show, hide and order Long name, Units, F(x), Comments, parameters and Sparkline; edit a line in place; "The label rows this sheet shows" in the worksheet export | Long name and Units rows are fixed (hidden, not moved); no sampling-interval row; imported user rows still arrive as comment lines. |
+| W6 | Sampling interval (x0, dx; "Set Sampling Interval") | Have | 60 | yes (curve fields `xStart`/`xStep`, `opju_column_interval.py`; sampling name/unit NOT decoded) | X column header menu > "Set sampling interval..." (2026-12-05, #1538): the X column is written as first X + step x (row - 1) | closed |
+| W8 | Designation group, subject | Have | 60 | yes (`windows.py:72-73`, codes 7 and 8) | Header menu > Set As > Group, Subject (2026-12-04, #1471) | closed |
+| W10 | Column width | Have | 60 | located (docs line 1219: u32 at 0x00 "display width", not decoded) | Drag a header edge or "Column width..." (2026-12-04, #1471); saved with the sheet | closed |
+| W12 | Number format (decimal places, scientific, engineering, thousands separators, custom) | Have | 60 | located (docs line 1225: 0x1E high nibble 0 decimal, 1 sci, 2 engineering, 3 with separators, 5 custom; not surfaced) | Header menu > Number format (2026-12-04, #1471): also engineering, percent, thousands separators, a custom pattern | closed |
+| W13 | Column type: Numeric / Text / Text & Numeric | Have | 60 | yes (`origin_text_columns`, offset 30 low nibble, F-571) | Header menu > Column type (2026-12-04, #1520): Number, Text, Text and numbers; text can be typed into a cell | closed |
+| W14 | Date and Time column formats (Date, Time) | Have | 60 | yes (`origin_column_formats`, `opj_books.py:42`, written at `:372`) but NO consumer: `origin_column_formats` appears nowhere in `frontend/src` or in the routes | Header menu > Format... (2026-12-04, #1487): any column; text and number columns are converted with a preview | closed |
+| W15 | Date display string (date only, with time, 0x1F sub-format) | Have | 60 | located (docs line 1226, "not decoded") | Header menu > Format... (2026-12-04, #1487): a list of date and time patterns | closed |
+| W16 | Month and weekday formats | Have | 60 | yes (kind `month`, `day_of_week`; weekday numbering "not established") | Header menu > Format... (2026-12-04, #1487): month and weekday columns | closed |
+| W17 | Categorical column with level order | Have | 60 | located (docs line 1093: "a Text column's category map" not interpreted) | Column menu > "Reorder levels..." on a number column of 2 to 30 values, and "Set as category..." on a text column (2026-12-05, #1545) | closed |
+| W18 | Column formula F(x)= (Set Column Values) | Have | 60 | no | Header menu > "Set column values..." (2026-12-04, #1530): the formula can be kept; automatic, when asked, never | closed |
+| W19 | Cell formulas (typed `=...` in a cell) | Have | 60 | no | Type "=" in a data cell (2026-12-05, #1548); Columns > "Show formulas"; cell menu > "Fill right": results are ordinary numbers, errors travel with their source | closed |
+| W20 | Sparklines (per-column inline mini plots) | Have | 60 | located (embedded graphs without a stored header, 528 of them, `docs/origin_re/opju_embedded_graphs.md:21`; the label row is part of the comment, docs line 1252) | Right-click the "#" corner or a column header > Label rows > "Sparkline" (2026-12-05, #1539): off by default; a missing cell breaks the line | closed |
+| W21 | Column colour (font, background) | Have | 60 | no | Header menu > Look (2026-12-04, #1533): fill and font colour of a column | closed |
+| W22 | Missing-value rule (a code such as -9999 treated as missing) | Have | 60 | no | Header menu > Column type > missing-value codes (2026-12-04, #1520) | closed |
+| W23 | Complex column | Partial | 60 | yes (`.opj`: `origin_complex_imaginary`; `.opju`: real part only, loss `complex_imaginary_omitted`) | Column menu > Type > Complex, "Combine as complex column", "Split into real and imaginary", and plot parts Re, Im, magnitude, phase (2026-12-05, #1536) | Formulas read the real part only (no complex arithmetic over columns); join, stack, unstack and transpose drop the imaginary part; `.opju` imaginary parts are not decoded. |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| W2 | Long name | Have | Double-click the column header (`W/WorksheetPane.tsx:359` opens `W/HeaderEditor.tsx`, field "Long Name" at `HeaderEditor.tsx:110`), or Shift+F2, or right-click > "Edit Long Name / Units / Comments..." (`W/worksheetEditMenus.ts:53`). Also `Column list...` (`W/sheetViewItems.ts:28`). |
+| W3 | Units | Have | same editor, field "Units" |
+| W7 | Designation X, Y, Z, Y error, X error, label, disregard | Have | Right-click header > "Set As" (`W/worksheetMenuModel.ts:66`, list `lib/setAsChoices.ts:10`); setter `store/columnDesignationActions.ts` |
+| W9 | Column order | Have | right-click header > "Move column" left / right / first / last (`W/worksheetEditMenus.ts:77`); "Sort columns by label..." (`:90`); insert and delete column (`:67-70`) |
+| W11 | Hidden columns | Have | right-click header > "Hide column" / "Show all columns" / "Hidden columns" (`W/columnViewMenu.ts:46`); also toolbar "Columns" menu |
+
+### Rows and cells
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| W25 | Masked cells (one cell) | Have | 60 | yes (`origin_masked_cells`, F-551) | Cell menu > Mask cell(s) (2026-12-04, #1471); left out of plots, fits and statistics | closed |
+| W26 | Worksheet data filter (column conditions) | Partial | 60 | yes, only the `>` strict operator is proven (F-119, B-37); `<` and `<=` left out | The filter bar and "Data filter..." share one saved filter (2026-12-05, #1540): conditions per column (=, <, >, between, is empty, text is / contains / begins with / one of), chips that switch off, and / or groups, view only or plots and fits | A free expression as a filter; Origin's importer maps only the strict `>`; text columns the importer keeps beside the numbers cannot be addressed; the Data filter window keeps one range and one level set per column; Extract reads only the view-only chips. |
+| W27 | Hidden rows (Row > Hide) | Have | 60 | no | Row menu > Hide row(s), Show all rows (2026-12-04, #1471) | closed |
+| W28 | Row labels | Not applicable | 60 | no | none as an object. Stand-ins: the "label" designation (row 7) feeding "Point labels" (`components/Inspector/PointLabelsCard.tsx`) | asked in Origin's documentation (specimens_w52.md): no object of its own, a column designated Label does it, as here |
+| W29 | Cell text formatting (font, bold, colour, alignment) | Have | 60 | no | Cell, row and column menu > Look (2026-12-04, #1533): fill, font colour, bold, italic, alignment; kept in the Excel file | closed |
+| W30 | Merged cells | Have | 60 | no | Cell menu > "Merge cells", "Merge equal neighbours", "Unmerge cells" (2026-12-05, #1545): display only; Excel export writes the ranges on request | closed |
+| W31 | Frozen rows or columns | Have | 60 | no | Header menu > Freeze through column; row menu > Freeze through row (2026-12-04, #1471) | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| W24 | Masked rows (whole row) | Have | right-click a row number > "Mask row" / "Unmask all rows" (`W/worksheetMenuModel.ts:241,247`); row selection > "Exclude" / "Keep only" (`W/rowSelectionMenu.ts:22-23`) |
+| W32 | Sorting | Have | right-click header "Sort ascending / descending" (`W/worksheetMenuModel.ts:100,106`, data sort), "Sort worksheet..." (`W/worksheetEditMenus.ts:93` > `W/worksheetDialogs.ts:25`: up to three keys, each up or down) |
+
+### Sheets, books and project objects
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| W33 | Several sheets per book | Have | 61 | yes (`origin_book` with `@N`, `origin_books`) | A "+" tab, the menu of a sheet tab, and "Add sheet" in the Library (2026-12-04, #1472) | closed |
+| W35 | Book long name (and short name) | Have | 61 | yes (`origin_book_long`) | Library, workbook menu > "Short name..." (2026-12-04, #1480), beside the long name | closed |
+| W37 | Matrix book: dimensions, X and Y coordinates | Have | 58 | yes (`origin_matrix`: rows, cols, `x_range`, `y_range`, `coordinates_recovered`) | Matrix worksheet (2026-12-04, #1515): size, X and Y limits | closed |
+| W38 | Several matrix objects (matrix sheets) | Have | 58 | yes | Matrix worksheets (2026-12-04, #1515): several per book | closed |
+| W39 | Convert worksheet <-> matrix | Have | 58 | n/a (action) | "XYZ columns to a matrix..." and, on a matrix, "Convert to XYZ columns" (2026-12-04, #1515) | closed |
+| W40 | Virtual matrix (map over a worksheet range) | Have | 58 | located (`VM...` records, 195 to 206, reported undecoded, docs line 1078) | Worksheet cell menu > "Map from this range..." (2026-12-04, #1515), linked to it | closed |
+| W41 | Embedded graph in a sheet or cell | Partial | 61 | located (`opju_embedded_pages.py`; `FitLine*` and `Residual*` graphs and 39 stored sparklines have headers, 528 sparklines have none) | Insert > Graph into sheet... and the cell menu (2026-12-05, #1560): a live picture of an open graph or saved figure over a block of cells (default at most 10 x 4), open, resize and remove from its own menu; it follows its row through sort, insert and delete; a one-click Sparklines switch in the column header menu | Display only: no export draws it and CSV, HDF5 and Excel never hold it; the file is v11 (v0.46.0 refuses it); not placed from an importer (no proven anchor); a view sort, filter or hidden column inside the block hides it; a reshape drops it. |
+| W42 | Report sheets (fit report with `cell://` links) | Partial | 61 | yes (`origin_report_sheets`) | read only in Inspector (`components/Inspector/OriginProvenanceCard.tsx:135`). A user's own fit report: Curve fit > "Fit report" (`components/workshops/curvefit/FitReportSection.tsx`) and result books (`components/workshops/resultbook/`); Curve fit > Fit report > "Report sheet" / "Update report sheet" (2026-12-05, #1550): a protected worksheet with notes, parameters, statistics and ANOVA, and a banner when it is out of date | No automatic refresh when the fit is recalculated (one click on Update report sheet); an imported Origin report sheet is still the Inspector card; covariance and correlation matrices are not in the sheet. |
+| W44 | Notes windows | Have | 61 | yes (`origin_notes`, `src/quantized/io/origin_project/notes.py`) | Library > Notes; File > Project > New note (2026-12-04, #1472); the notes of an Origin project are copied into it | closed |
+| W45 | Results log | Have | 61 | yes (`origin_results_log`, `origin_results_log_records`) | Library > Results log (2026-12-04, #1472): the user's analyses after the imported log | closed |
+| W48 | Project and folder comments | Have | 61 | no | File > Project > Project properties... (2026-12-04, #1472) | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| W34 | Sheet names | Have | Library right-click > "Rename..." (`lib/datasetContextActions.ts:89`) |
+| W36 | New empty workbook | Have | File > "New workbook" (`commands/fileCommands.ts:72` > `store/newWorkbook.ts`): X + one Y, 32 blank rows |
+| W43 | Link tables (`cell://` tables) | Not applicable | none needed: grouped in the Library under "Origin link tables" (`lib/libraryLinkTables.ts`) |
+| W46 | Folders: create, rename, move | Have | Library toolbar "New folder" (`components/Library/Library.tsx:250`); folder right-click "New subfolder", "Rename...", "Properties...", "Move to ..." (`components/Library/folderRowMenu.ts:75,81,82,172`); drag and drop (`components/Library/dnd.ts`) |
+| W47 | Project dates (created, modified) | Not applicable | none; no consumer except the raw metadata card. The app keeps its own `importedAt`. |
+| W49 | Window title (name versus long name) | Have | Library "Rename..." on the dataset, workbook, figure (`components/Library/artifactContextActions.ts:102`) |
+| W50 | Graph preview (saved PNG) | Not applicable | n/a: the app draws its own thumbnails (`components/Library/useThumbnail.ts`) and shows Origin's saved picture to compare (`components/Library/OriginSavedPreviewWindow.tsx`) |
+
+### Stored analysis (can a user make the same?)
+
+| ID | Option | Verdict | Item | Read from a file | Control today | What differs |
+|---|---|---|---|---|---|---|
+| W56 | Recalculation (Auto, Manual, None) | Have | 61 | no | "Recalculation" in a fit's result window (2026-12-04, #1480): automatic, when asked, never | closed |
+
+| ID | Option | Verdict | Control |
+|---|---|---|---|
+| W51 | Nonlinear or linear fit session (function plus fitted parameters) | Have | palette "Curve fit..." (`commands/analysisCommands.ts:90` > `components/workshops/curvefit/CurveFitPanel.tsx`); an imported fit has "Open in Curve Fit" (`components/Inspector/OriginFitSessions.tsx`) |
+| W52 | Fixed parameters | Have | Curve fit > "Start values & bounds" disclosure (`curvefit/FitParamsSection.tsx:43`), checkbox "Hold <name> fixed" (`:97`); also in global fit (`curvefit/GlobalFitSection.tsx:124`) |
+| W53 | Weights | Have | Curve fit > "Weighting" select (`curvefit/WeightingSection.tsx:27-33`): none, Y error column, Poisson, manual error column, direct weight column |
+| W54 | Bounds | Have | same disclosure `FitParamsSection.tsx:43` (start values and bounds) |
+| W55 | Input range | Have | Curve fit > "Fit range" (`curvefit/FitRangeSection.tsx:29` > `analysisselection/AnalysisRangeSection.tsx`): X from / to and row range; per series override (`curvefit/FitRangeOverrides.tsx`) |
+| W57 | Fit curves and reports tied to their data | Have | a saved result keeps its source and is marked "Out of date" when the source changes (caption in `AnalysisResultPanel.tsx:329`); fit overlay on the plot (`components/Inspector/FitOverlaysCard.tsx`) |

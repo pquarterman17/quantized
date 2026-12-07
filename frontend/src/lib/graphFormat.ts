@@ -11,15 +11,20 @@
 // hook) supply the plotted channel order (`effectiveChannels`) and decide how
 // to commit the returned patch.
 
+import { portableTitleStyles } from "./titleLook";
 import { isAxisScale } from "./plotviewAxis";
 import type { LegendPos, PlotView } from "./plotview";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
-import { cleanLineStyle, validLength } from "./lineStyleSanitize";
-import { cleanSymbols, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { validDash } from "./dashList";
+import { validLineAlpha } from "./lineAlpha";
+import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";
+import { cleanSymbols, dropFromWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { copyLook } from "./symbolLook";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
+import { captureStatLook, sanitizeStatLook, statLookPatch, type StatLookFormat } from "./graphFormatStat";
 import { sanitizeAxisExtras, type AxisFormat, type AxisScale } from "./types";
 
 export const GRAPH_FORMAT_VERSION = 1;
@@ -46,6 +51,8 @@ export interface GraphFormat extends GraphFormatFields, GraphFormatMultiY {
   /** Limits, the legend's free placement and the page background (`lib/graphFormatExtras.ts`): only a
    *  paste or theme that ticks their part applies them. Absent = never captured. */
   extras?: FormatExtras;
+  /** The look of each statistics plot type (`lib/graphFormatStat`, P96); absent = the graph had none. */
+  statLook?: StatLookFormat;
 }
 
 /** Strip the fields of a series style that name a dataset CHANNEL
@@ -53,8 +60,11 @@ export interface GraphFormat extends GraphFormatFields, GraphFormatMultiY {
  *  index from one dataset means nothing on another. */
 export function portableStyle(style: SeriesStyle | undefined): SeriesStyle | null {
   if (!style) return null;
-  const { colorBy: _colorBy, colormap: _colormap, sizeBy: _sizeBy, fill, ...rest } = style;
-  void _colorBy;
+  const { colorBy: _colorBy, colorScale: _scale, colormap: _colormap, sizeBy: _sizeBy, sizeMin: _smin, sizeMax: _smax, sizeScale: _sscale, labels: _labels, vectors: _vectors, rows: _rows, fill, ...rest } = style;
+  void _vectors; // item 55: it names columns
+  void _rows; // a curve's own rows are one sheet's positions (lib/curveRows.ts): a format never carried a row window either
+  void _labels; // a label column is one sheet's layout (wave 53), like the plot-wide `pointLabels`, which a format never carried
+  void [_colorBy, _scale, _smin, _smax, _sscale]; // wave 53: the colour scale and the fixed size range belong to the column
   void _colormap;
   void _sizeBy;
   const out: SeriesStyle = cleanLineStyle(cleanSymbols({ ...rest })); // gap audit 4 L5, plan item 17
@@ -78,9 +88,10 @@ function withBreaksOf(fmt: AxisFormat, keep: AxisFormat | null | undefined): Axi
 /** Capture the format of `view`, whose plotted series are `plotted` (in
  *  display order). */
 export function captureGraphFormat(
-  view: GraphFormatFields & Pick<PlotView, "seriesStyles"> & Partial<Pick<PlotView, "seriesRamp" | "yAxes" | "yAxisOf">>,
+  view: GraphFormatFields & Pick<PlotView, "seriesStyles"> & Partial<Pick<PlotView, "seriesRamp" | "yAxes" | "yAxisOf" | "statMarks">>,
   plotted: readonly number[],
 ): GraphFormat {
+  const statLook = captureStatLook(view.statMarks);
   return {
     version: GRAPH_FORMAT_VERSION,
     xScale: view.xScale,
@@ -96,13 +107,14 @@ export function captureGraphFormat(
     legendPos: view.legendPos,
     legendStatic: view.legendStatic,
     plotTemplate: view.plotTemplate,
-    axisLabelStyles: structuredClone(view.axisLabelStyles),
+    axisLabelStyles: portableTitleStyles(view.axisLabelStyles),
     series: plotted.map((ch) => {
       const style = portableStyle(view.seriesStyles[ch]);
       return style ? structuredClone(style) : null;
     }),
     seriesRamp: view.seriesRamp ? { ...view.seriesRamp } : null,
     ...captureMultiY(view, plotted),
+    ...(statLook ? { statLook } : {}),
   };
 }
 
@@ -116,7 +128,7 @@ export function graphFormatPatch(
   format: GraphFormat,
   plotted: readonly number[],
   currentStyles: Readonly<Record<number, SeriesStyle>>,
-  current?: Pick<PlotView, "xFmt" | "yFmt" | "y2Fmt"> & Partial<Pick<PlotView, "yAxes" | "yAxisOf" | "y2Keys">>,
+  current?: Pick<PlotView, "xFmt" | "yFmt" | "y2Fmt"> & Partial<Pick<PlotView, "yAxes" | "yAxisOf" | "y2Keys" | "statMarks">>,
 ): Partial<PlotView> {
   const seriesStyles: Record<number, SeriesStyle> = { ...currentStyles };
   plotted.forEach((ch, position) => {
@@ -141,10 +153,11 @@ export function graphFormatPatch(
     legendPos: format.legendPos,
     legendStatic: format.legendStatic,
     plotTemplate: format.plotTemplate,
-    axisLabelStyles: structuredClone(format.axisLabelStyles),
+    axisLabelStyles: portableTitleStyles(format.axisLabelStyles),
     seriesStyles,
     ...(format.seriesRamp === undefined ? {} : { seriesRamp: format.seriesRamp ? { ...format.seriesRamp } : null }),
     ...multiYPatch(format, plotted, current ?? {}),
+    ...statLookPatch(format.statLook, current ?? {}),
   };
 }
 
@@ -184,11 +197,12 @@ export function sanitizeGraphFormat(v: unknown): GraphFormat | null {
     legendStatic: bool(o.legendStatic, false),
     plotTemplate: typeof o.plotTemplate === "string" ? o.plotTemplate : "screen",
     axisLabelStyles: typeof o.axisLabelStyles === "object" && o.axisLabelStyles !== null
-      ? (structuredClone(o.axisLabelStyles) as PlotView["axisLabelStyles"])
+      ? portableTitleStyles(o.axisLabelStyles as PlotView["axisLabelStyles"])
       : {},
     series: o.series.map((s) => (typeof s === "object" && s !== null ? portableStyle(s as SeriesStyle) : null)),
     ...(o.seriesRamp === undefined ? {} : { seriesRamp: sanitizeSeriesRamp(o.seriesRamp) }),
     ...(o.extras === undefined ? {} : { extras: sanitizeExtras(o.extras) }),
+    ...(sanitizeStatLook(o.statLook) ? { statLook: sanitizeStatLook(o.statLook) } : {}),
     ...sanitizeMultiY(o, isFmt),
   };
 }
@@ -203,14 +217,16 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (typeof style.width === "number") out.width = style.width;
   if (style.line === "none") out.width = 0;
   else if (style.line) out.line = style.line;
+  if (validDash(style.line, style.dash)) out.dash = style.dash;
   if (typeof style.marker === "boolean") out.marker = style.marker;
   if (typeof style.marker_size === "number") out.markerSize = style.marker_size;
   if (typeof style.marker_shape === "string") out.markerShape = style.marker_shape as SeriesStyle["markerShape"];
+  copyLook(style, out, "in"); // item 55
   if (style.step) out.step = style.step;
   if (style.fill === "under") out.fill = "under";
   if (style.marker_fill) out.markerFill = style.marker_fill;
   // N5/N6: size-by is channel-bound (not restored); drop lines and the spline connect are.
-  if (style.drop_lines) out.dropLines = style.drop_lines;
+  if (style.drop_lines) Object.assign(out, { dropLines: style.drop_lines }, dropFromWire(style));
   if (style.rug) Object.assign(out, { rug: style.rug, rugLength: style.rug_length, rugOpacity: style.rug_opacity });
   if (style.connect) out.connect = style.connect;
   // Sanitized on load (`sanitizeExportSeriesStyles`): only real values remain.
@@ -225,5 +241,7 @@ export function seriesStyleFromExport(style: ExportSeriesStyle | null): SeriesSt
   if (validLength(style.symbol_gap)) out.symbolGap = style.symbol_gap; // plan item 17
   if (validLength(style.double_line)) out.doubleLine = style.double_line;
   if (style.line_front === true) out.lineFront = true;
+  if (validDoubleKind(style.double_kind)) out.doubleKind = style.double_kind;
+  if (validLineAlpha(style.line_alpha)) out.lineAlpha = style.line_alpha;
   return Object.keys(out).length > 0 ? out : null;
 }

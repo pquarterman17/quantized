@@ -44,19 +44,19 @@ export type SlicePlan = { plan: FilterPlan; skippedY: string | null };
 
 /** The Data Filter edits that keep the rows inside `box`: its X window and, when the plot shows exactly one
  *  curve on a scale the box has edges for and the Y is not staggered, its Y window. */
-export function planSliceFilter(s: RebindState & { y2Keys: readonly number[] | null }, box: SliceBox, payload: Pick<PlotPayload, "yShift" | "blockRows" | "xCategories">): SlicePlan {
+export function planSliceFilter(s: RebindState & { y2Keys: readonly number[] | null }, box: SliceBox, payload: Pick<PlotPayload, "yShift" | "blockRows" | "xCategories" | "yCategories"> & { series?: readonly { aff?: unknown }[] }): SlicePlan {
   const none = (why: string): SlicePlan => ({ plan: { ok: false, why }, skippedY: null });
-  if (payload.xCategories) return none("A category axis has no X window to filter on.");
+  if (payload.xCategories || payload.yCategories) return none("A category axis has no window to filter on.");
   if (payload.blockRows) return none("This plot staggers X (waterfall): its X values are not the data's, so a window on them cannot filter the rows.");
   const channels = visibleCurves(s);
   const edge = channels.length === 1 ? (s.y2Keys?.includes(channels[0]) ? box.y2 : box.y) : undefined;
-  const staggered = (payload.yShift ?? []).some((v) => v !== 0);
+  const staggered = (payload.yShift ?? []).some((v) => v !== 0) || !!payload.series?.some((c) => c.aff); // a waterfall or a curve offset/factor
   const skippedY = !box.y
     ? null
     : channels.length !== 1
       ? "the Y window needs exactly one visible curve"
       : staggered
-        ? "the plot is staggered (waterfall), so its Y is not the data's"
+        ? "the plot is staggered (waterfall or a curve offset), so its Y is not the data's"
         : edge
           ? null
           : "the box has no edge on that curve's Y axis";

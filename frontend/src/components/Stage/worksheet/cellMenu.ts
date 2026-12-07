@@ -52,7 +52,20 @@ export function cellBlockItems({ ops, readOnlyReason }: CellMenuControls, isMac 
     item("Clear contents", ops.clearBlock, true, true, "Delete"),
     { separator: true },
     item("Fill down", ops.fillDown, true, true, key("D")),
+    ...(ops.fillRight ? [item("Fill right", ops.fillRight, true, true)] : []),
     ...fillSeriesItems(ops, why),
+    ...matrixItems(ops),
+  ];
+}
+
+/** Map from this range / XYZ columns to a matrix (plan item 58). */
+function matrixItems(ops: BlockOpsApi): ContextMenuItem[] {
+  const { mapRange, xyzToMatrix } = ops;
+  if (!mapRange || !xyzToMatrix) return [];
+  return [
+    { separator: true },
+    { label: "Map from this range…", run: mapRange, disabled: !ops.hasBlock, title: ops.hasBlock ? "Make a matrix of the selected block; it remembers the range" : NO_SELECTION },
+    { label: "XYZ columns to a matrix…", run: xyzToMatrix, title: "Pivot X, Y and Z columns into a matrix, exactly" },
   ];
 }
 

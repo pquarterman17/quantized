@@ -16,17 +16,25 @@
 //     `statBarMarks`' and the export draws them identically.
 
 import type { BarSeriesStat } from "../../lib/barlayout";
-import { groupedBarSlots, stackedSegments, stackedTotal } from "../../lib/barMatrix";
+import { BAR_CAP, barGeometry, barRule } from "../../lib/barGeometry";
+import { stackedSegments, stackedTotal } from "../../lib/barMatrix";
 import { barCountAnchor } from "../../lib/groupAxis";
 import { categorySlots } from "../../lib/statstage";
 import { seriesColor } from "../../lib/uplotOpts";
 import { axisStyleOf, barDomain, barErrorHalf, drawMarks, type DrawMarks } from "./statDrawMarks";
+import { drawBarValues } from "./statBarValuePaint";
 import { drawComparisons } from "./statDrawComparisons";
 import { drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { drawCategoryAxis } from "./statRenderAxes";
 import { drawJitteredPoints, drawSummaryGlyph } from "./statRenderBox";
 import { drawLegendKey } from "./statLegendFont";
+import { barLegendCorner } from "./statBarLegendPlace";
+import { paintStatBar } from "./statBarPaint";
 import { drawCountLabel, drawEmptySlotMarkers } from "./statRenderSlots";
+import { axisDomain, axisSide, valueY } from "./statAxisPaint";
+import type { SeriesLook } from "../../lib/statSeriesLooks";
+import { barDrawn } from "./statScaleValues";
+import { whiskerOnBar } from "./statWhiskerFace";
 
 /** A vertical error-bar whisker (± the draw's error-bar kind — SEM by
  *  default, or SD / 95% t-CI, P2.6 box 1) with end caps, matching box mode's
@@ -38,17 +46,29 @@ function drawWhisker(
   yHi: number,
   capHalfWidth: number,
   color: string,
+  onBar?: { ink: string; x: number; y: number; w: number; h: number },
 ) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.25;
+  const stroke = (c: string) => {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(cx, yLo);
+    ctx.lineTo(cx, yHi);
+    ctx.moveTo(cx - capHalfWidth, yLo);
+    ctx.lineTo(cx + capHalfWidth, yLo);
+    ctx.moveTo(cx - capHalfWidth, yHi);
+    ctx.lineTo(cx + capHalfWidth, yHi);
+    ctx.stroke();
+  };
+  stroke(color);
+  if (!onBar) return;
+  // the part on a bar that is nearly the whisker's ink is drawn again in the bar's contrast ink (`lib/barWhiskerInk`)
+  ctx.save();
   ctx.beginPath();
-  ctx.moveTo(cx, yLo);
-  ctx.lineTo(cx, yHi);
-  ctx.moveTo(cx - capHalfWidth, yLo);
-  ctx.lineTo(cx + capHalfWidth, yLo);
-  ctx.moveTo(cx - capHalfWidth, yHi);
-  ctx.lineTo(cx + capHalfWidth, yHi);
-  ctx.stroke();
+  ctx.rect(onBar.x, onBar.y, onBar.w, onBar.h);
+  ctx.clip();
+  stroke(onBar.ink);
+  ctx.restore();
 }
 
 /** One grouped bar's P2.6 marks: its raw points ("all" / outliers), the
@@ -90,15 +110,19 @@ export function drawBar(
 
   // Domain: every drawn extent (bar top/bottom ± error), always including 0,
   // or the draw's fixed `valueRange` — shared with the click hit-test.
-  const domain = d.view?.y ?? barDomain(d, m);
+  const domain = d.view?.y ?? axisDomain("y", barDomain(d, m), barDrawn(d, m));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const slots = categorySlots(groups.length);
+  const rule = barRule(m);
+  const boxes = barGeometry(nSeries, false, rule);
+  const stackBar = barGeometry(nSeries, true, rule)[0]!;
   drawCategoryAxis(ctx, rect, slots, groups.map((g) => g.label), d.groupLabel, ink, muted, axisStyleOf(d));
   const empty = groups.flatMap((g, i) => (g.series.every((s) => s.n === 0) ? [i] : []));
   drawEmptySlotMarkers(ctx, rect, slots, empty, muted);
   const showN = d.showN !== false;
 
-  const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
+  const vy = valueY(rect, domain);
+  const baseY = vy(axisSide("y")?.scale === "linear" || !axisSide("y") ? 0 : Math.min(domain[0], domain[1])); // bars rise from zero, or from the lower end of a log axis
   // A fixed range (an Origin layer's zoomed Y) cuts bars at the frame, as Origin does.
   const clip = !!d.valueRange || !!d.view;
   if (clip) {
@@ -111,58 +135,53 @@ export function drawBar(
   groups.forEach((g, gi) => {
     const slot = slots[gi];
     const cx = rect.x + slot.cx * rect.w;
-    const catFullW = slot.halfWidth * 2 * rect.w;
+    const slotW = rect.w / groups.length; // the shared bar rule is in slots (`lib/barGeometry`), the export's too
+    const capHalf = (BAR_CAP * slotW) / 2;
 
     if (d.stacked) {
-      const hw = slot.halfWidth * 0.85 * rect.w;
+      const hw = (stackBar.width * slotW) / 2;
       const segs = stackedSegments(g.series);
+      let lastOn = undefined as { color: string; look: SeriesLook | undefined; rect: { x: number; y: number; w: number; h: number } } | undefined;
       segs.forEach((seg, si) => {
         if (!Number.isFinite(g.series[si].mean)) return;
-        const color = seriesColor(d.colorLevels?.[gi] ?? si); // Color-by: the category's level
+        const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]; // wave 50: the series' own look
+        const color = d.colorLevels?.[gi] != null || !look?.color ? seriesColor(d.colorLevels?.[gi] ?? si) : seriesColor(0, { color: look.color }); // Color-by: the category's level
         const yTop = vy(seg.top);
-        const yBot = vy(seg.base);
-        ctx.globalAlpha = 0.75;
-        ctx.fillStyle = color;
-        ctx.fillRect(cx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(cx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
+        const yBot = seg.base === 0 ? baseY : vy(seg.base);
+        paintStatBar(ctx, color, look, cx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
+        if (si === segs.length - 1) lastOn = { color, look, rect: { x: cx - hw, y: yTop, w: hw * 2, h: Math.max(1, yBot - yTop) } };
       });
       const last = g.series[g.series.length - 1];
       const half = last ? barErrorHalf(d, last, m) : NaN;
       if (Number.isFinite(half)) {
         const top = stackedTotal(g.series);
-        drawWhisker(ctx, cx, vy(top + half), vy(top - half), hw * 0.5, ink);
+        const inside = lastOn ? whiskerOnBar(ink, lastOn.color, lastOn.look) : null;
+        drawWhisker(ctx, cx, vy(top + half), vy(top - half), capHalf, ink, inside && lastOn ? { ink: inside, ...lastOn.rect } : undefined);
       }
     } else {
-      const subSlots = groupedBarSlots(nSeries);
       g.series.forEach((s, si) => {
-        const sub = subSlots[si];
-        const barCx = cx + sub.offset * catFullW;
-        const hw = sub.halfWidth * catFullW;
+        const sub = boxes[si];
+        const barCx = cx + sub.offset * slotW;
+        const hw = (sub.width * slotW) / 2;
         const half = barErrorHalf(d, s, m);
-        if (showN) drawCountLabel(ctx, barCx, vy(barCountAnchor(s.mean, half)), s.n, muted);
+        if (showN) drawCountLabel(ctx, barCx, vy(barCountAnchor(s.mean, half)), s.n, muted, rect.t?.note);
         if (!Number.isFinite(s.mean)) return;
-        const color = seriesColor(d.colorLevels?.[gi] ?? si); // Color-by: the category's level
+        const look = m.seriesLooks?.[d.data.seriesLabels[si] ?? ""]; // wave 50: the series' own look
+        const color = d.colorLevels?.[gi] != null || !look?.color ? seriesColor(d.colorLevels?.[gi] ?? si) : seriesColor(0, { color: look.color }); // Color-by: the category's level
         const yTop = vy(Math.max(s.mean, 0));
-        const yBot = vy(Math.min(s.mean, 0));
-        ctx.globalAlpha = 0.75;
-        ctx.fillStyle = color;
-        ctx.fillRect(barCx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(barCx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
+        const yBot = s.mean < 0 ? vy(s.mean) : baseY;
+        paintStatBar(ctx, color, look, barCx - hw, yTop, hw * 2, Math.max(1, yBot - yTop));
         if (Number.isFinite(half)) {
-          drawWhisker(ctx, barCx, vy(s.mean + half), vy(s.mean - half), hw * 0.6, ink);
+          const inside = whiskerOnBar(ink, color, look);
+          drawWhisker(ctx, barCx, vy(s.mean + half), vy(s.mean - half), capHalf, ink, inside ? { ink: inside, x: barCx - hw, y: yTop, w: hw * 2, h: Math.max(1, yBot - yTop) } : undefined);
         }
         drawBarCellMarks(ctx, d, s, g.label, barCx, hw, vy, ink, m);
       });
     }
   });
   if (clip) ctx.restore();
+  drawBarValues(ctx, rect, d, m, slots, vy, baseY, ink);
   drawComparisons(ctx, rect, slots, vy, d.comparisons, ink);
   // The plot's own legend setting (`showLegend`), the rule the export follows too (calc.figure_categorical).
-  if (d.showLegend && nSeries > 1) drawLegendKey(ctx, rect, d.data.seriesLabels.map((label, k) => ({ label, color: seriesColor(k) })), ink);
+  if (d.showLegend && nSeries > 1) drawLegendKey(ctx, rect, d.data.seriesLabels.map((label, k) => ({ label, color: m.seriesLooks?.[label]?.color ? seriesColor(0, { color: m.seriesLooks[label]!.color }) : seriesColor(k), look: m.seriesLooks?.[label] })), ink, barLegendCorner(d) ?? undefined);
 }

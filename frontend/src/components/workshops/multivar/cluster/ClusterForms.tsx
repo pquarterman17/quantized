@@ -50,7 +50,7 @@ function StartCentres({ x }: { x: ClusterState }) {
         <div title="One line per cluster and one value per picked column, in the data's own units; paste from a worksheet and the single run starts there">
           <label className="qzk-field-lbl">Centre table (k lines)</label>
           <textarea className="qz-input" aria-label="Centre table" rows={Math.max(2, Math.min(k.k, 6))} cols={34} spellCheck={false}
-            style={{ fontFamily: "var(--font-mono)", fontSize: 11 }} value={k.centreText} onChange={(e) => patch("kmeans", { centreText: e.target.value })} />
+            style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: 11 }} value={k.centreText} onChange={(e) => patch("kmeans", { centreText: e.target.value })} />
         </div>
       )}
     </div>

@@ -1,0 +1,647 @@
+{
+  "cases": [
+    {
+      "name": "a reversed palette over a fixed range, colours under and over it",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "values": [
+            [
+              0,
+              -2
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              6,
+              2.5
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              7.5
+            ],
+            [
+              12,
+              9
+            ],
+            [
+              14,
+              10
+            ],
+            [
+              16,
+              12
+            ],
+            [
+              18,
+              null
+            ]
+          ],
+          "labels": [
+            "y",
+            "z"
+          ],
+          "units": [
+            "",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "color_by": 1,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#f0f921",
+                "#f4ed27",
+                "#f8df25",
+                "#fcd225",
+                "#fdc527",
+                "#feb82c",
+                "#fdac33",
+                "#fba139",
+                "#f89540",
+                "#f58b47",
+                "#f0804e",
+                "#eb7655",
+                "#e66c5c",
+                "#e06363",
+                "#da5a6a",
+                "#d35171",
+                "#cc4778",
+                "#c43e7f",
+                "#bc3587",
+                "#b32c8e",
+                "#aa2395",
+                "#a01a9c",
+                "#9511a1",
+                "#8a09a5",
+                "#7e03a8",
+                "#7201a8",
+                "#6600a7",
+                "#5901a5",
+                "#4c02a1",
+                "#3f049c",
+                "#310597",
+                "#220690",
+                "#0d0887"
+              ],
+              "min": 0,
+              "max": 10,
+              "under": "#0000ff",
+              "over": "#ff0000"
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "scale"
+      },
+      "canvas": {
+        "fills": [
+          "#0000ff",
+          "#f0f921",
+          "#fccf25",
+          "#f89540",
+          "#cc4778",
+          "#7e03a8",
+          "#42049d",
+          "#0d0887",
+          "#ff0000",
+          null
+        ],
+        "key": [
+          {
+            "label": "z",
+            "lo": 0,
+            "hi": 10,
+            "css": "linear-gradient(90deg, rgb(240, 249, 33), rgb(253, 197, 39), rgb(248, 149, 64), rgb(230, 108, 92), rgb(204, 71, 120), rgb(170, 35, 149), rgb(126, 3, 168), rgb(76, 2, 161), rgb(13, 8, 135))"
+          }
+        ]
+      }
+    },
+    {
+      "name": "four levels of the user's own stops, a title",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "values": [
+            [
+              0,
+              -2
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              6,
+              2.5
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              7.5
+            ],
+            [
+              12,
+              9
+            ],
+            [
+              14,
+              10
+            ],
+            [
+              16,
+              12
+            ],
+            [
+              18,
+              null
+            ]
+          ],
+          "labels": [
+            "y",
+            "z"
+          ],
+          "units": [
+            "",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "color_by": 1,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#112233",
+                "#1a2d2f",
+                "#24372b",
+                "#2d4227",
+                "#364d23",
+                "#40571f",
+                "#49621b",
+                "#526d17",
+                "#5c7713",
+                "#65820f",
+                "#6e8c0b",
+                "#789707",
+                "#81a203",
+                "#8aab02",
+                "#90ae0d",
+                "#96b218",
+                "#9cb622",
+                "#a2b92c",
+                "#a8bc37",
+                "#aec042",
+                "#b4c34c",
+                "#bbc757",
+                "#c1ca62",
+                "#c7ce6c",
+                "#cdd277",
+                "#d3d581",
+                "#dad98c",
+                "#e0dc97",
+                "#e6e0a1",
+                "#ece3ac",
+                "#f3e7b7",
+                "#f9eac1",
+                "#ffeecc"
+              ],
+              "levels": 4,
+              "title": "Temperature"
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "scale"
+      },
+      "canvas": {
+        "fills": [
+          "#112233",
+          "#112233",
+          "#112233",
+          "#759308",
+          "#bdc85b",
+          "#bdc85b",
+          "#ffeecc",
+          "#ffeecc",
+          "#ffeecc",
+          null
+        ],
+        "key": [
+          {
+            "label": "Temperature",
+            "lo": -2,
+            "hi": 12,
+            "css": "linear-gradient(90deg, rgb(17, 34, 51) 0% 25%, rgb(117, 147, 8) 25% 50%, rgb(189, 200, 91) 50% 75%, rgb(255, 238, 204) 75% 100%)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a diverging palette centred on 2.5 with eight levels",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "values": [
+            [
+              0,
+              -2
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              6,
+              2.5
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              7.5
+            ],
+            [
+              12,
+              9
+            ],
+            [
+              14,
+              10
+            ],
+            [
+              16,
+              12
+            ],
+            [
+              18,
+              null
+            ]
+          ],
+          "labels": [
+            "y",
+            "z"
+          ],
+          "units": [
+            "",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "color_by": 1,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#053061",
+                "#0e4178",
+                "#175290",
+                "#1f63a7",
+                "#2a71b2",
+                "#347fb9",
+                "#3f8dc0",
+                "#529cc8",
+                "#6bacd1",
+                "#83bcd9",
+                "#9ac9e0",
+                "#aed3e6",
+                "#c1ddec",
+                "#d3e6f0",
+                "#dfecf3",
+                "#ebf1f5",
+                "#f7f7f7",
+                "#f9eee8",
+                "#fbe6d9",
+                "#fdddca",
+                "#fbceb6",
+                "#f8bda0",
+                "#f5ac8b",
+                "#ee9878",
+                "#e58368",
+                "#dc6d57",
+                "#d25749",
+                "#c6413e",
+                "#bb2a34",
+                "#ad1729",
+                "#960f20",
+                "#7e0816",
+                "#67000d"
+              ],
+              "levels": 8,
+              "centre": 2.5
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "scale"
+      },
+      "canvas": {
+        "fills": [
+          "#053061",
+          "#3079b6",
+          "#86beda",
+          "#fce3d5",
+          "#ef9b7b",
+          "#c1373a",
+          "#c1373a",
+          "#67000d",
+          "#67000d",
+          null
+        ],
+        "key": [
+          {
+            "label": "z",
+            "lo": -2,
+            "hi": 12,
+            "css": "linear-gradient(90deg, rgb(5, 48, 97) 0% 12.5%, rgb(134, 190, 218) 12.5% 25%, rgb(220, 234, 242) 25% 37.5%, rgb(252, 227, 213) 37.5% 50%, rgb(239, 155, 123) 50% 62.5%, rgb(193, 55, 58) 62.5% 75%, rgb(193, 55, 58) 75% 87.5%, rgb(103, 0, 13) 87.5% 100%)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a colour for the missing value and the key hidden",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "values": [
+            [
+              0,
+              -2
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              6,
+              2.5
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              7.5
+            ],
+            [
+              12,
+              9
+            ],
+            [
+              14,
+              10
+            ],
+            [
+              16,
+              12
+            ],
+            [
+              18,
+              null
+            ]
+          ],
+          "labels": [
+            "y",
+            "z"
+          ],
+          "units": [
+            "",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "color_by": 1,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#3b4cc0",
+                "#445acc",
+                "#4e68d8",
+                "#5875e1",
+                "#6282ea",
+                "#6c8ff1",
+                "#779af7",
+                "#82a6fb",
+                "#8db0fe",
+                "#98b9ff",
+                "#a3c2fe",
+                "#aec9fc",
+                "#b9d0f9",
+                "#c3d5f4",
+                "#ccd9ed",
+                "#d5dbe5",
+                "#dddcdc",
+                "#e5d8d1",
+                "#ecd3c5",
+                "#f1ccb8",
+                "#f5c4ac",
+                "#f7ba9f",
+                "#f7b093",
+                "#f6a586",
+                "#f4987a",
+                "#f08b6e",
+                "#eb7d62",
+                "#e46e56",
+                "#dd5f4b",
+                "#d44e41",
+                "#ca3b37",
+                "#be242e",
+                "#b40426"
+              ],
+              "bad": "#808080",
+              "show": false
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "scale"
+      },
+      "canvas": {
+        "fills": [
+          "#3b4cc0",
+          "#6889ee",
+          "#80a4fa",
+          "#a6c4fd",
+          "#dddcdc",
+          "#f7b396",
+          "#ef896c",
+          "#e16851",
+          "#b40426",
+          "#808080"
+        ],
+        "key": []
+      }
+    }
+  ]
+}

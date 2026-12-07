@@ -46,10 +46,10 @@ import { useLogAxisNotice } from "./useLogAxisNotice";
 import { useLiveSnapshotPublish } from "./useLiveSnapshotPublish";
 import { usePlotPayload } from "./usePlotPayload";
 import { usePlotStageActions } from "./usePlotStageActions";
-import { useShapeDraw } from "./useShapeDraw";
+import { shapeToolBlock, useShapeDraw } from "./useShapeDraw";
 import { useShapeEdit } from "./useShapeEdit";
 import { useStageContextMenu } from "./useStageContextMenu";
-import { useStageMultiY } from "./useMultiY";
+import { useStageMultiY } from "./useMultiY"; import { useTopPlan } from "./useTopAff";
 export type PlotStageProps = { activeDataset?: Dataset | null; rowSelection?: { datasetId: string; rows: number[] } | null; onRowsSelected?: (rows: number[]) => void };
 export default function PlotStage({ activeDataset, rowSelection, onRowsSelected }: PlotStageProps = {}) {
   const liveActive = useActiveDataset(), focusedDocument = useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document);
@@ -65,7 +65,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   const yStep = useApp((s) => s.yStep);
   const xFmt = useApp((s) => s.xFmt);
   const yFmt = useApp((s) => s.yFmt);
-  const y2Fmt = useApp((s) => s.y2Fmt);
+  const y2Fmt = useApp((s) => s.y2Fmt), yAxisOfStore = useApp((s) => s.yAxisOf);
   const plotTitle = useApp((s) => s.plotTitle);
   const titleFont = useApp((s) => s.titleFont);
   const xAxisLabel = useApp((s) => s.xAxisLabel);
@@ -74,7 +74,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   const showGrid = useApp((s) => s.showGrid);
   const showLegend = useApp((s) => s.showLegend);
   const plotTemplate = useApp((s) => s.plotTemplate);
-  const showAxisBox = useApp((s) => s.showAxisBox), xReversed = useApp((s) => s.xReversed), exchangeXY = useApp((s) => s.exchangeXY);
+  const showAxisBox = useApp((s) => s.showAxisBox), xReversed = useApp((s) => s.xReversed), exchangeXY = useApp((s) => s.exchangeXY), waterfallFill = useApp((s) => s.waterfallFill), plotFrame = useApp((s) => s.plotFrame);
   // Plot defaults from Preferences (apply when no per-series override / template).
   const defaultTrace = useApp((s) => s.defaultTrace);
   const defaultLineWidth = useApp((s) => s.defaultLineWidth);
@@ -113,7 +113,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   // MAIN #27: pointer-mode shape select/move/reshape/menu bridge + the
   // drag-to-draw-a-new-shape mode bridge.
   const { bridge: shapeEdit, menu: shapeMenu, closeMenu: closeShapeMenu } = useShapeEdit(tool);
-  const { shapeDraw } = useShapeDraw();
+  const { shapeDraw } = useShapeDraw((kind) => shapeToolBlock(!!plots2 && !!active, polarMode && !!active, statMode && !!active && useApp.getState().statPicks, multiPanelShowing(composition, stackMode, plotted.length), kind));
   const integral = useApp((s) => s.integral);
   const fwhmResult = useApp((s) => s.fwhmResult);
   const setIntegral = useApp((s) => s.setIntegral);
@@ -159,12 +159,15 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     errorBars,
     errorSpans,
     colorByColumns,
-    hidden,
+    hidden, topLeftOut,
   } = usePlotPayload({
     active,
     yScale,
     xScale,
+    y2Scale,
     xKey,
+    xCategory: xFmt.category,
+    yCategory: yFmt.category, y2Category: Object.keys(yAxisOfStore).length ? null : !!y2Fmt?.category,
     yKeys,
     groupKey,
     y2Keys,
@@ -185,12 +188,9 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     derivOverlay,
     selection: displaySelection,
     defaultTrace,
-    // P3.4 zoom-refetch residual: the committed X view window — a committed
-    // zoom/pan on a server-decimated payload triggers a windowed re-fetch
-    // (see usePlotPayload's own doc). PlotStage already reads `xLim` for
-    // PlotViewport's own prop below; threading the same value through here
-    // is what makes that re-fetch reachable at all.
-    xLim,
+    // P3.4 zoom-refetch residual: the committed X window; a zoom/pan on a server-decimated
+    // payload triggers a windowed re-fetch (see usePlotPayload's own doc).
+    xLim, topPlan: useTopPlan(),
   });
   const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });
   useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys });
@@ -291,7 +291,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
         xFmt={xFmt}
         yFmt={yFmt} y2Fmt={y2Fmt}
         showGrid={showGrid}
-        axisBox={showAxisBox} xReversed={xReversed} exchangeXY={exchangeXY}
+        axisBox={showAxisBox} xReversed={xReversed} exchangeXY={exchangeXY} waterfallFill={waterfallFill} plotFrame={plotFrame}
         fontSize={resolveTemplate(plotTemplate).fontSize}
         // A publication template sets its own line width; the "screen" default
         // defers to the user's Preferences default line width.
@@ -370,7 +370,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
       />
 
       <PlotStageOverlays
-        displayPayload={displayPayload} plotRef={plotRef}
+        displayPayload={displayPayload} plotRef={plotRef} topLeftOut={topLeftOut}
         active={active}
         tool={tool}
         insetMode={insetMode}

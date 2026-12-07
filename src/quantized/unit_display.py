@@ -54,6 +54,16 @@ def display_unit(unit: str) -> str:
     return _BARE.sub(lambda m: m.group(1) + m.group(2).translate(_SUPERSCRIPT), out)
 
 
+_EXCLUDED = " (excluded)"  # == calc.figure_excluded.EXCLUDED_SUFFIX (this module stays import-free)
+
+
 def with_unit(label: str, unit: str) -> str:
-    """``"label (unit)"`` with the unit in its display spelling, else ``label``."""
-    return f"{label} ({display_unit(unit)})" if unit else label
+    """``"label (unit)"`` with the unit in its display spelling, else ``label``.
+
+    A greyed companion ("Signal (excluded)") keeps its suffix last: "Signal (mV) (excluded)"
+    (screen leg: ``withUnit`` in ``frontend/src/lib/unitDisplay.ts``).
+    """
+    if not unit:
+        return label
+    cut = len(label) - len(_EXCLUDED) if label.endswith(_EXCLUDED) else len(label)
+    return f"{label[:cut]} ({display_unit(unit)}){label[cut:]}"

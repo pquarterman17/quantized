@@ -97,7 +97,7 @@ export default function ParamDialog() {
       >
         <h2 id={titleId}>{title}</h2>
         {message && <p id={messageId} style={{ margin: 0, whiteSpace: "pre-line" }}>{message}</p>}
-        {fields.map((f, i) => (
+        {fields.filter((f) => !f.showIf || f.showIf.is.includes(values[f.showIf.key])).map((f, i) => (
           <ParamFieldRow
             key={f.key}
             field={f}
@@ -105,6 +105,11 @@ export default function ParamDialog() {
             autoFocus={i === 0}
             onChange={(v) => setValues({ ...values, [f.key]: v })}
           />
+        ))}
+        {fields.map((f) => f.preview && (
+          <p key={`sample-${f.key}`} className="qz-dialog-sample" role="status" aria-label="Sample" style={{ margin: 0 }}>
+            Sample: <code>{f.preview(coerceParams(values, fields))}</code>
+          </p>
         ))}
         <div className="qz-btn-row">
           <Button onClick={() => finish(null)}>Cancel</Button>

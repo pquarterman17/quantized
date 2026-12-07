@@ -69,8 +69,8 @@ import { hasDesktopShell, pathState } from "../lib/desktopBridge";
 // typed reference to the already-resolved module without importing its
 // VALUE here.
 import type * as FigureReshape from "../lib/figureDocumentReimport";
-import { applyFormulas } from "../lib/formula";
-import { layerSourcesPatch } from "../lib/graphLayerRemap";
+import { applyFormulasWithErrors } from "../lib/formula";
+import { formulaExtension } from "../lib/formulaExt";
 import { parentDirectory } from "../lib/importEntry";
 import { lit } from "../lib/macro";
 import { IMPORT_ACCEPT, openFilePicker } from "../lib/openFilePicker";
@@ -88,6 +88,7 @@ import { useRelink } from "./relink";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 import { datasetViewDefaults } from "./windows";
+import { followReimportedColumns } from "./reimportFollow";
 import { plotWindowView, syncPlotWindow } from "./windowDocuments";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
@@ -137,6 +138,7 @@ export interface ReimportMerge {
 export async function computeReimportMerge(get: SliceGet, ds: Dataset, freshRaw: DataStruct, grow?: { base?: DataStruct; skipLast?: boolean }): Promise<ReimportMerge> {
   // `grow` (the live source watch, store/reimportLive.ts): a file whose last-read rows (`base`) are an
   // untouched prefix of the new ones, same columns, is not a reshape -- view, styles, excluded rows stay.
+  if (ds.columnProps || freshRaw.metadata?.["origin_complex_imaginary"]) freshRaw = (await import("./missingSweep")).sweepFresh(ds, freshRaw); // the codes meet the fresh numbers before corrections shift them
   const columnsChanged = reimportColumnsChanged(ds, freshRaw);
   const shapeChanged = grow && !columnsChanged && reimportIsAppend(ds, freshRaw, grow.base, grow.skipLast) ? false : reimportShapeChanged(ds, freshRaw);
   let newData = freshRaw;
@@ -158,33 +160,6 @@ export async function computeReimportMerge(get: SliceGet, ds: Dataset, freshRaw:
   const reshape = columnsChanged ? await import("../lib/figureDocumentReimport") : null;
   const follow = columnsChanged ? await import("../lib/linkedCurveReimport") : null;
   return { newData, freshRaw, shapeChanged, columnsChanged, viewReset, reshape, follow, notesDropped };
-}
-
-/** Live graphs' curves that read `ds` follow a column-changing re-import by
- *  LABEL (never by index); a column that vanished or whose label is ambiguous
- *  leaves its curve empty (-1). Applied to the SAME patch as the dataset swap,
- *  so the watcher never assembles a graph from shifted indices. */
-function followReimportedColumns(
-  patch: Partial<AppState>,
-  ds: Dataset,
-  fresh: DataStruct,
-  follow: ReimportMerge["follow"],
-  s: AppState,
-): Partial<AppState> {
-  const remapped = follow && patch.datasets ? follow.remapLinkedCurvesByLabel(patch.datasets, ds.id, ds.data.labels, fresh.labels) : null;
-  const out = remapped ? { ...patch, datasets: remapped } : patch;
-  // Graph layers' inset curves follow by the same label rule (lib/graphLayerRemap.ts).
-  return follow
-    ? {
-        ...out,
-        ...layerSourcesPatch(
-          { layers: s.layers, plotWindows: out.plotWindows ?? s.plotWindows, editableFigures: out.editableFigures ?? s.editableFigures },
-          ds.id,
-          follow.moveByLabel(ds.data.labels, fresh.labels),
-          { view: plotWindowView, sync: (w, v) => syncPlotWindow(w, v) },
-        ),
-      }
-    : out;
 }
 
 /** Commit an already-staged `merge` (from `computeReimportMerge`) for `ds`:
@@ -259,6 +234,7 @@ export function applyReimportMerge(
               hiddenCols: undefined,
               frozenCols: undefined,
               cellRules: undefined,
+              colFormulas: undefined,
               formulas: undefined,
               // Independent-review booked finding: a plain `undefined` here
               // threw away a still-derivable Origin-authoritative answer on
@@ -293,9 +269,13 @@ export function applyReimportMerge(
             }
           : {}),
       };
-      return merged.formulas?.length
-        ? { ...merged, data: applyFormulas(merged.data, merged.formulas) }
-        : merged;
+      // A data column's kept formulas see the fresh base (it is base-only here, so no computed column is stripped).
+      const kept = merged.colFormulas ? formulaExtension()?.calcColumns({ ...merged, formulas: undefined }) : undefined;
+      const fresh = kept ? { ...merged, data: kept.data, formulaErrors: kept.formulaErrors } : merged;
+      if (!fresh.formulas?.length) return fresh;
+      const pass = applyFormulasWithErrors(fresh.data, fresh.formulas); // each computed column's error from this pass alone
+      const errors = { ...(kept ? kept.formulaErrors : undefined), ...pass.errors };
+      return { ...fresh, data: pass.data, formulaErrors: Object.keys(errors).length ? errors : undefined };
     }),
     // A shape change makes the old channel-keyed VIEW state (keys/styles/
     // labels/order/hidden/errKeys) stale — it indexes the PREVIOUS columns.

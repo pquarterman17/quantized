@@ -3,6 +3,18 @@
 // (its 500-line ceiling) with their behaviour unchanged.
 
 import { resolvedPalette } from "../../lib/plotEncodingWire";
+import type { ResolvedStatMarks } from "../../lib/statMarks";
+import { barRuleWire } from "../../lib/barGeometry";
+import { bracketPairs } from "../../lib/tierBrackets";
+import { seriesLooksWire } from "../../lib/statSeriesLooks";
+
+/** Wave 50: the look of each series of a bar chart (`series_looks`, aligned to the request's series), only when some series has one. */
+export function looksWire(
+  marks: ResolvedStatMarks | null | undefined, labels: readonly string[],
+): { series_looks?: (Record<string, string | number | boolean> | null)[]; bar_width?: number; bar_gap?: number } {
+  const series_looks = seriesLooksWire(marks?.seriesLooks, labels);
+  return { ...(series_looks ? { series_looks } : {}), ...barRuleWire(marks) };
+}
 
 /** P1.4 Color-by on the wire: each group's colour LEVEL (`lib/statColor`,
  *  aligned with the request's groups) and the palette the canvas resolves, as
@@ -33,4 +45,13 @@ export function paletteWire(): { palette?: string[] } {
  *  error bars stays the one it always was. */
 export function noteWire(note: string | null | undefined): { error_note?: string } {
   return note ? { error_note: note } : {};
+}
+
+/** The export's `ci_level` for these marks: only a CI error bar at a level other than 95 carries one. */
+export const ciWire = (m: Pick<ResolvedStatMarks, "errorBars" | "ciLevel">): { ci_level?: number } =>
+  m.errorBars === "ci95" && m.ciLevel !== undefined ? { ci_level: m.ciLevel } : {};
+
+/** An `axis_style` whose nested tiers, under group brackets, lose the repeated "column = " (`lib/tierBrackets.bracketPairs`; not an Origin page's merged cells). */
+export function bracketTiers<T extends { tiers?: [string, string][] }>(style: T, m: Pick<ResolvedStatMarks, "tierBrackets">, cells: readonly string[] | null | undefined): T {
+  return style.tiers && m.tierBrackets && !cells ? { ...style, tiers: bracketPairs(style.tiers) } : style;
 }

@@ -60,6 +60,9 @@ import type { Dataset, DataStruct } from "../lib/types";
 import type { LoadedWorkspace } from "../lib/workspace";
 import { useApp } from "./useApp";
 import { useToasts } from "./toasts";
+// Loaded here because the store loads it lazily: its subscriber reads every
+// analysis result when `staleFits` changes, so it must be in place for every test.
+import "./fitStaleSettle";
 
 // ── fixtures ────────────────────────────────────────────────────────────────
 
@@ -166,7 +169,7 @@ function poison(): void {
     originFidelity: [{ figureId: "stale-fig" } as unknown as ReturnType<typeof useApp.getState>["originFidelity"][number]],
     smartFolders: [{ id: "stale-sf", name: "STALE" } as unknown as ReturnType<typeof useApp.getState>["smartFolders"][number]],
     reports: [{ id: "stale-report" } as unknown as ReturnType<typeof useApp.getState>["reports"][number]],
-    analysisResults: [{ id: "stale-result" } as unknown as ReturnType<typeof useApp.getState>["analysisResults"][number]],
+    analysisResults: [{ id: "stale-result", producer: { id: "stale" }, sources: [] } as unknown as ReturnType<typeof useApp.getState>["analysisResults"][number]],
     openAnalysisResultId: "stale-result",
     openReportId: "stale-report",
     macroSteps: [{ code: "stale();", label: "stale" } as unknown as ReturnType<typeof useApp.getState>["macroSteps"][number]],
@@ -349,6 +352,7 @@ describe("loadWorkspace — legacy/fresh path (no persisted plot-window layout)"
       "mapViews",
       "namedRanges", // ROW_RANGE_CONTRACT R4a: a load REPLACES the project's named ranges
       "openAnalysisResultId",
+      "openNoteIds",
       "openReportId",
       "originFidelity",
       "originFigures",
@@ -359,6 +363,7 @@ describe("loadWorkspace — legacy/fresh path (no persisted plot-window layout)"
       "pendingRecipeApplication",
       "plotRecipes",
       "plotWindows",
+      "projectNotes",
       "qfitBusy",
       "qfitError",
       "qfitResult",
@@ -372,6 +377,7 @@ describe("loadWorkspace — legacy/fresh path (no persisted plot-window layout)"
       "reimportAllCommitted",
       "reimportAllRows",
       "reports",
+      "resultsLog",
       "rsmPeaks",
       "savedPlotSpecs",
       "savedRecodeMappings",
@@ -576,6 +582,7 @@ describe("loadWorkspace — restored plot-window layout path (restoredHasPlot tr
       "mapViews",
       "namedRanges", // ROW_RANGE_CONTRACT R4a: a load REPLACES the project's named ranges
       "openAnalysisResultId",
+      "openNoteIds",
       "openReportId",
       "originFidelity",
       "originFigures",
@@ -591,6 +598,7 @@ describe("loadWorkspace — restored plot-window layout path (restoredHasPlot tr
       "plotTitle",
       "plotWindows",
       "polarMode",
+      "projectNotes",
       "qfitBusy",
       "qfitError",
       "qfitResult",
@@ -606,6 +614,7 @@ describe("loadWorkspace — restored plot-window layout path (restoredHasPlot tr
       "reimportAllCommitted",
       "reimportAllRows",
       "reports",
+      "resultsLog",
       "rsmPeaks",
       "savedPlotSpecs",
       "savedRecodeMappings",

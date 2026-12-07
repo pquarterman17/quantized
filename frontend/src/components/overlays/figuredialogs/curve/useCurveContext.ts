@@ -13,6 +13,8 @@ import { selectFocusedWindowCycles } from "../../../Stage/useStageSeriesCycle";
 
 export interface CurveContext {
   datasetId: string | null;
+  /** The worksheet's row count (the Rows tab's bounds). */
+  rowCount: number;
   /** Every channel's label, dataset-channel order. */
   labels: readonly string[];
   /** The dataset's default error pairing for this curve, if any. */
@@ -22,6 +24,8 @@ export interface CurveContext {
   drawnColor?: string;
   /** The plotted channel drawn just before this one (a floating bar's low end). */
   above?: number;
+  /** The plotted channel drawn just after this one (the next curve a fill can run down to). */
+  next?: number;
 }
 
 export function useCurveContext(channel: number): CurveContext {
@@ -40,10 +44,12 @@ export function useCurveContext(channel: number): CurveContext {
   const cycleChannels = on ? channels : [];
   return {
     datasetId: active?.id ?? null,
+    rowCount: data?.time.length ?? 0,
     labels: data?.labels ?? [],
     naturalErr: data ? defaultErrKeys(data)[channel] : undefined,
     cycle: { on, channels: cycleChannels },
     drawnColor: ramped[channel]?.color,
     above: cycleChannels[cycleChannels.indexOf(channel) - 1],
+    next: channels[channels.indexOf(channel) + 1],
   };
 }

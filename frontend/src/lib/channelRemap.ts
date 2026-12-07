@@ -65,17 +65,20 @@
 // carries its OWN copy of `seriesOrder`/`hiddenChannels`/`seriesStyles`/
 // `seriesLabels` -- the live-view analogue of exactly these fields IS handled
 // by `remapViewChannels`; this was the saved-document copy. Fixed by
-// `remapFigureViewChannels`, which reuses `remapViewChannels` rather than
-// re-deriving the four rules.
+// `remapFigureViewChannels`, which reuses `remapViewChannels` rather than re-deriving them.
 
+import type { LegendLook } from "./legendLookRead";
+import type { MoreLegend } from "./moreLegends";
 import type { OriginDesignation } from "./columnmeta";
 import type { ErrorBinding } from "./errorRoles";
 import type { FigureBindings, FigureViewState } from "./figureDocument";
 import type { FigureEncoding } from "./figureEncoding";
+import { remapStyleChannels } from "./styleChannelRemap";
 import type { PointLabels } from "./pointLabels";
 import type { ColumnProps } from "./columnProps";
 import type { CellRules } from "./worksheetRulesModel";
-import { CELL_NOTES_KEY } from "./rowSidecars";
+import type { ColumnFormulas } from "./columnFormulas";
+import { CHANNEL_KEYED_SIDECARS } from "./rowSidecars";
 import { TEXT_FACET_BASE } from "./textFacet";
 import type { ChannelRole, ColumnFilter, DataStruct, Dataset, FitSpec, LinkedCurve, ModelingType, SeriesStyle } from "./types";
 
@@ -125,8 +128,7 @@ export function remapKeyedRecord<T>(
   return Object.keys(out).length ? out : undefined;
 }
 
-/** Same, but keeping an empty record rather than collapsing to `undefined` --
- *  the VIEW fields are non-optional (`seriesStyles` is always an object). */
+/** Same, keeping an empty record rather than `undefined`: the VIEW fields are non-optional. */
 function remapKeyedRecordDense<T>(rec: Record<number, T>, removedCol: ColumnShift): Record<number, T> {
   const out: Record<number, T> = {};
   for (const [k, v] of Object.entries(rec)) {
@@ -250,6 +252,7 @@ export interface DatasetChannelState {
   frozenCols?: number;
   /** Conditional-format rules by column (lib/worksheetRulesModel.ts). */
   cellRules?: CellRules;
+  colFormulas?: ColumnFormulas; // kept formula: follows its column, re-lettered
   /** The cell-notes sidecar is keyed by channel (`CELL_NOTES_KEY`, -1 is X), so it follows a column change
    *  here. Input: the dataset AFTER the caller rebuilt its data. Output: a new `data`, present ONLY when notes
    *  exist, so spreading the result over the dataset never replaces a newer `data` with a stale one. */
@@ -258,10 +261,13 @@ export interface DatasetChannelState {
 
 /** `data` with its cell notes moved past `shift` (a removed column's notes are dropped), or undefined when it has none. */
 function remapNotesData(data: DataStruct | undefined, shift: ColumnShift): DataStruct | undefined {
-  const notes = data?.metadata?.[CELL_NOTES_KEY];
-  if (!data || !notes) return undefined;
-  const metadata = { ...data.metadata, [CELL_NOTES_KEY]: remapKeyedRecord(notes as Record<number, unknown>, shift) };
-  if (!metadata[CELL_NOTES_KEY]) delete metadata[CELL_NOTES_KEY];
+  if (!data || !CHANNEL_KEYED_SIDECARS.some((k) => data.metadata?.[k])) return undefined;
+  const metadata = { ...data.metadata }; // the masked-cell sidecar is keyed by channel too
+  for (const key of CHANNEL_KEYED_SIDECARS) {
+    if (!metadata[key]) continue;
+    metadata[key] = remapKeyedRecord(metadata[key] as Record<number, unknown>, shift);
+    if (!metadata[key]) delete metadata[key];
+  }
   return { ...data, metadata };
 }
 
@@ -291,6 +297,7 @@ export function remapDatasetChannels(
     hiddenCols: remapHiddenCols(d.hiddenCols, removedCol),
     frozenCols: remapFrozenCols(d.frozenCols, removedCol),
     cellRules: remapKeyedRecord(d.cellRules, removedCol),
+    colFormulas: remapKeyedRecord(d.colFormulas, removedCol),
   };
 }
 
@@ -348,6 +355,10 @@ export interface ViewChannelState {
   yAxisOf?: Record<number, number>;
   /** Point labels (lib/pointLabels.ts): `key` is the label COLUMN; optional for older callers. */
   pointLabels?: PointLabels | null;
+  /** The legend's left-out rows and row order are channel lists (lib/legendLookRead.ts); optional for older callers. */
+  legendLook?: LegendLook;
+  /** The legends after the first list curves by channel (lib/moreLegends.ts); optional for older callers. */
+  moreLegends?: MoreLegend[];
 }
 
 /** The label column follows a shift; when it WAS the removed column there is no
@@ -382,12 +393,22 @@ export function remapViewChannels(v: ViewChannelState, removedCol: ColumnShift):
     facetKey: v.facetKey === null ? null : remapChannel(v.facetKey, removedCol),
     hiddenChannels: remapChannelList(v.hiddenChannels, removedCol),
     seriesOrder: v.seriesOrder === null ? null : remapChannelList(v.seriesOrder, removedCol),
-    seriesStyles: remapKeyedRecordDense(v.seriesStyles, removedCol),
+    seriesStyles: remapStyleChannels(remapKeyedRecordDense(v.seriesStyles, removedCol), (c) => remapChannel(c, removedCol)),
     seriesLabels: remapKeyedRecordDense(v.seriesLabels, removedCol),
     errKeys,
     ...(v.yAxisOf ? { yAxisOf: remapKeyedRecordDense(v.yAxisOf, removedCol) } : {}),
     ...(v.pointLabels !== undefined ? { pointLabels: remapPointLabels(v.pointLabels, removedCol) } : {}),
+    ...(v.legendLook ? { legendLook: remapLegendLook(v.legendLook, removedCol) } : {}),
+    ...(v.moreLegends ? { moreLegends: v.moreLegends.map((m) => ({ ...m, rows: remapChannelList(m.rows ?? [], removedCol) })) } : {}),
   };
+}
+
+/** The legend's channel lists follow a column removal: a row stays with its curve, the row of the removed column goes. */
+function remapLegendLook(l: LegendLook, removedCol: ColumnShift): LegendLook {
+  const { hide, order, ...rest } = l;
+  const h = hide && remapChannelList(hide, removedCol);
+  const o = order && remapChannelList(order, removedCol);
+  return { ...rest, ...(h?.length ? { hide: h } : {}), ...(o?.length ? { order: o } : {}) };
 }
 
 /** Remap a saved `FigureDocument`'s `plot.view` copy of its still-channel-
@@ -417,6 +438,8 @@ export function remapFigureViewChannels(view: FigureViewState, removedCol: Colum
       seriesLabels: view.seriesLabels,
       yAxisOf: view.yAxisOf,
       pointLabels: view.pointLabels,
+      legendLook: view.legendLook,
+      moreLegends: view.moreLegends,
     },
     removedCol,
   );
@@ -424,6 +447,8 @@ export function remapFigureViewChannels(view: FigureViewState, removedCol: Colum
     ...view,
     yAxisOf: remapped.yAxisOf ?? view.yAxisOf,
     pointLabels: remapped.pointLabels ?? null,
+    ...(remapped.legendLook ? { legendLook: remapped.legendLook } : {}),
+    ...(remapped.moreLegends ? { moreLegends: remapped.moreLegends } : {}),
     hiddenChannels: remapped.hiddenChannels,
     seriesOrder: remapped.seriesOrder,
     seriesStyles: remapped.seriesStyles,

@@ -207,7 +207,7 @@ test("importing an arbitrary CSV confirms the guessed roles and reaches a clean,
   // The X-axis select shows the auto default ("" sentinel) — Time was never
   // overridden, its guessed "x" role was already correct and needed no fix.
   await expect(channelsCard.locator("select").first()).toHaveValue("");
-  const channelCheckboxes = channelsCard.locator('input[type="checkbox"]');
+  const channelCheckboxes = channelsCard.locator("label.qz-check", { hasNotText: "Fill under the curves" }).locator('input[type="checkbox"]');
   await expect(channelCheckboxes).toHaveCount(2); // Flag has no row at all
   await expect(channelCheckboxes.nth(0)).toBeChecked();
   await expect(channelCheckboxes.nth(1)).toBeChecked();

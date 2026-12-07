@@ -112,11 +112,12 @@ from typing import NamedTuple
 
 from quantized.io.origin_project.curve_style_color import (
     apply_increment_colors,
-    opju_style_record,
     style_fields,
 )
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
+from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
+from quantized.io.origin_project.opju_column_records import X_ERROR_CODE, parse_column_record
 from quantized.io.origin_project.opju_curve_range import range_reason
 from quantized.io.origin_project.opju_curve_sheets import (
     curve_sheet,
@@ -135,13 +136,17 @@ from quantized.io.origin_project.opju_curve_token_x import (
     token_x,
     token_x_id,
 )
+from quantized.io.origin_project.opju_curve_window import RANGED, keep_curve_rows, layer_window
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
 from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
 from quantized.io.origin_project.opju_memo import last_call
+from quantized.io.origin_project.opju_packed_token import token_at
 from quantized.io.origin_project.opju_plot_gates import error_bar_reason
 from quantized.io.origin_project.opju_plot_kinds import (
+    X_FREE,
+    X_NOT_A_COLUMN,
     apply_marker_modifiers,
     apply_plot_kind,
     rowless_kind,
@@ -149,26 +154,20 @@ from quantized.io.origin_project.opju_plot_kinds import (
     token_modifiers,
 )
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, newly_proven_reason
+from quantized.io.origin_project.opju_style_record import opju_style_record
+from quantized.io.origin_project.opju_unread_x import (
+    X_COLUMN_NOT_IMPORTED,
+    dotted_columns,
+    dotted_datasets,
+    has_unread_column,
+)
 from quantized.io.origin_project.tree_opju import iter_opju_windows
 
 __all__ = ["ColumnIdTable", "column_id_table", "extract_curves_by_id", "opju_pages"]
 
 # The unified curve token: <flag> 01 01 01 80 <width> <id…> (module docstring).
+_Z_PLOTS = frozenset({"box", "violin", "strip"})
 _CURVE_TOKEN = re.compile(rb"\x01\x01\x01\x80([\x01\x03])", re.DOTALL)
-
-# Per-column plot-designation markers (same bytes windows_opju.py validates).
-_MARKS = {b"\x21\x51": "X", b"\x21\x61": "Y", b"\x30\x61": "Y-error"}
-# `30 61` marks any error column; code 6 makes it X-error (2026b COM, item 72).
-_X_ERROR_CODE = 6
-
-_MAX_FIELDS = 10  # field-walk runaway backstop; real records resolve in <= 6
-# Column short-name gate: no 16-char ceiling (the old {0,15} was a corpus
-# maximum — a longer user-renamed short name made the column's id unresolvable
-# and silently dropped every curve plotting it; 2026-07-06 genericity audit).
-# The structural guards (the 09-separator field walk + designation marker)
-# carry the precision; digit-led short names are legal in Origin.
-_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_]*\Z")
-
 
 class ColumnIdTable(NamedTuple):
     """The decoded global column-id table of one ``.opju`` byte stream.
@@ -189,6 +188,7 @@ class ColumnIdTable(NamedTuple):
     book_pages: frozenset[str]
     x_ids: tuple[int, ...] = ()
     yerr_ids: frozenset[int] = frozenset()  # Y-error-designated column ids
+    z_ids: Mapping[int, tuple[str, str]] = {}  # Z column id -> (book, name): box-family plots only
 
 
 def opju_pages(b: bytes) -> list[tuple[int, str]]:
@@ -204,52 +204,6 @@ def opju_pages(b: bytes) -> list[tuple[int, str]]:
     """
     return span_pages(b, iter_opju_windows(b))  # embedded report graphs don't end a book
 
-
-def _walk_fields(b: bytes, p: int) -> list[bytes]:
-    """The tagged-field run at ``p``: payload per ``<tag 0x80-0x9f> <len>
-    <payload>`` field, stopping at the first byte that isn't a field tag."""
-    out: list[bytes] = []
-    n = len(b)
-    for _ in range(_MAX_FIELDS):
-        if p + 2 > n or not 0x80 <= b[p] <= 0x9F:
-            break
-        ln = b[p + 1]
-        payload = b[p + 2 : p + 2 + ln]
-        if len(payload) < ln:
-            break
-        out.append(payload)
-        p += 2 + ln
-    return out
-
-
-def _parse_column_record(b: bytes, after_id: int) -> tuple[str, str | None, int | None] | None:
-    """Decode one column record's field run (starting just past the id).
-
-    Returns ``(short_name, designation, x_partner_id)`` or ``None`` when the
-    record doesn't resolve — dropped, never guessed. The name field must be
-    followed by the fixed ``09`` separator field AND a designation-marker
-    field within the next 3 fields (both checks together are what reject
-    coincidental byte runs; see module docstring).
-    """
-    fields = _walk_fields(b, after_id + 1)  # +1: skip the uninterpreted <pb> byte
-    for i in range(len(fields) - 1):
-        payload = fields[i]
-        body = payload[1:] if payload[:1] in (b"\x02", b"\x03", b"\x06") else payload
-        try:
-            name = body.decode("ascii")
-        except UnicodeDecodeError:
-            continue
-        if not _NAME_RE.match(name) or fields[i + 1][:1] != b"\x09":
-            continue
-        for later in fields[i + 1 : i + 4]:
-            if len(later) >= 2 and later[-2:] in _MARKS:
-                desig = _MARKS[later[-2:]]
-                if payload[:1] == b"\x06":  # offset-17 code 6 = X-error (F-030, F-121)
-                    return (name, "X-error", None) if desig == "Y-error" else None
-                y4 = desig == "Y" and len(later) == 4
-                return name, desig, (int.from_bytes(later[:2], "little") if y4 else None)
-        return None  # name shape found but no designation marker: not a column record
-    return None
 
 @last_call
 def column_id_table(b: bytes, pages: list[tuple[int, str]]) -> ColumnIdTable:
@@ -274,18 +228,22 @@ def column_id_table(b: bytes, pages: list[tuple[int, str]]) -> ColumnIdTable:
     fixed: list[tuple[str, int, tuple[str, str | None, int | None]]] = []
     for (start, book), (end, _next) in zip(bounds, bounds[1:], strict=False):
         for off, cid, fields in column_id_records(b, start, end):
-            parsed = _parse_column_record(b, fields - 1)  # it skips one <pb> byte
+            parsed = parse_column_record(b, fields - 1)  # it skips one <pb> byte
             if parsed is not None:
-                if parsed[1] == "Y-error" and record_code(b, off) == _X_ERROR_CODE:
+                if parsed[1] == "Y-error" and record_code(b, off) == X_ERROR_CODE:
                     parsed = (parsed[0], "X-error", None)  # `30 61` marks both
                 walked.append((book, cid, parsed))
-            elif (got := fixed_column_record(b, off)) is not None:
+            elif (got := fixed_column_record(b, off, dotted_columns(b).get(book, ()))) is not None:
                 fixed.append((book, cid, got))  # a non-Text&Numeric column
     # the fixed-offset records only ADD ids: one the field walk already
     # resolved (or poisoned) is never touched by them (opju_column_fixed)
     walked_ids = {cid for _book, cid, _p in walked}
     added = [rec for rec in fixed if rec[1] not in walked_ids]
+    z_ids: dict[int, tuple[str, str]] = {}
     for book, cid, (name, desig, partner) in [*walked, *added]:
+        if desig == "Z":  # kept apart: only a box-family plot draws it (opju_column_records)
+            z_ids[cid] = (book, name)
+            continue
         if cid in ids and ids[cid] != (book, name):
             poisoned.add(cid)
             continue
@@ -302,7 +260,9 @@ def column_id_table(b: bytes, pages: list[tuple[int, str]]) -> ColumnIdTable:
         ids.pop(cid, None)
         x_partner.pop(cid, None)
     kept_x = tuple(dict.fromkeys(c for c in x_ids if c in ids))
-    return ColumnIdTable(ids, x_partner, book_x, frozenset(book_pages), kept_x, frozenset(yerr))
+    z_kept = {c: v for c, v in z_ids.items() if c not in ids and c not in poisoned}
+    pages_set = frozenset(book_pages)
+    return ColumnIdTable(ids, x_partner, book_x, pages_set, kept_x, frozenset(yerr), z_kept)
 
 
 def _yerr_x_unproven(
@@ -334,6 +294,7 @@ def extract_curves_by_id(
     off_sheet: Mapping[int, str] | None = None,
     omitted: list[tuple[int, dict[str, str]]] | None = None,
     gates: SheetGates | None = None,
+    window: list[tuple[int, int]] | None = None,
 ) -> list[dict[str, str | float]]:
     """Every curve binding in ``b[start:end)`` via the unified id token.
 
@@ -357,24 +318,25 @@ def extract_curves_by_id(
     decides; ``x`` keeps its column NAME, which the frontend looks up in that
     pseudo-book). A curve whose sheet is not proven is left out -- after
     colour resolution, so the kept curves keep their plot-order colours --
-    and appended to ``omitted`` as ``(plot index, {book, x, y, recorded,
-    reason})``; the index is the curve's position in plot order, the order
-    ``legend_labels`` follows. ``gates`` (``opju_sheet_signals.sheet_map``)
-    omits the same way an unproven-filter book's curve (``worksheet_filter``,
-    ``SheetGates.filter_omits``) and a curve placed only by the second sheet signal
-    when ``opju_sheet_signals.newly_proven_reason`` gives a reason, or when the
-    layer plots it again (``plotted_twice``). Dedup is per
+    and appended to ``omitted`` as ``(plot index, {book, x, y, recorded, reason})``; the
+    index is the curve's position in plot order, the order ``legend_labels`` follows. ``gates``
+    (``opju_sheet_signals.sheet_map``) omits the same way an unproven-filter book's curve
+    (``worksheet_filter``, ``SheetGates.filter_omits``) and a curve placed only by the second
+    sheet signal when ``newly_proven_reason`` gives a reason, or when the layer plots it again
+    (``plotted_twice``). Dedup is per
     ``(book, y, sheet)``, so a layer plotting ``B`` of two sheets keeps both.
-    A plot Origin HIDES (``opju_curve_token_x.token_hidden``) is omitted the
-    same way with reason ``hidden_in_origin``, whatever else is true of it.
+    A plot Origin HIDES (``token_hidden``) is omitted the same way, ``hidden_in_origin``.
+    ``window`` (one-layer page): the ``(first, last)`` of ONE window, else each curve's ``rows``.
     """
     off = off_sheet or {}
+    dotted = dotted_datasets(b)
     out: list[dict[str, str | float]] = []
     records: list[bytes | None] = []
     notes: list[dict[str, str]] = []  # per curve: its sheet note (reason "" = kept)
     cids: list[int] = []  # per curve: its column id (opju_error_bars links)
     unhidden: list[str] = []  # per curve: its reason were it not hidden
     seen: dict[tuple[str, str, str], int] = {}  # key -> its curve's index
+    again: set[int] = set()  # indices of curves the layer plots a second time (row-range parts)
     placed: set[int] = set()  # indices of curves the second/third sheet signal placed
     sheet_x: dict[str, str] | None = None  # built on first need
     prev: tuple[str, str] | None = None  # the previous curve's (sheet, X)
@@ -394,16 +356,20 @@ def extract_curves_by_id(
             continue
         if in_style_holder(b, m.start() - 1):
             continue  # a plot-style template's column reference, not a plot
-
         info = table.ids.get(cid)
+        z_col = info is None and cid in table.z_ids  # a Z column: box-family plots only
+        if z_col:
+            info = table.z_ids[cid]
         if info is None:
             continue
         book, y_col = info
         partner = table.x_partner.get(cid)
+        rb, rp = token_at(b, m, cid)  # the record's own X id: unpacked where LZ4-packed (F-811)
         # the token's own X (record offset 35) outranks the Y's designated X
         partner, x_reason = token_x(b, m.start() + 3, book, partner, table.ids)
-        recorded_x = token_x_id(b, m.start() + 3)  # the record's own X id, if written
+        recorded_x = token_x_id(rb, rp + 3)  # the record's own X id, if written
         partner_info = table.ids.get(partner) if partner is not None else None
+        x_unread = partner is not None and partner_info is None and has_unread_column(book, dotted)
         if partner_info is not None and partner_info[0] == book:
             x_col = partner_info[1]
         else:
@@ -416,16 +382,28 @@ def extract_curves_by_id(
                 sheet_x = sheet_x_names(table.ids, table.x_ids, off)
             x_col = sheet_x.get(sheet, x_col)
             reason = "" if sheet in sheet_x else missing_x_reason(book, table.ids, table.x_ids, off)
-        # the token IS the sparse form of the .opj curve-anchor record; the
-        # id chunk's 0x80 tag sits 3 bytes into the regex match
+        # the token IS the sparse .opj curve-anchor record; its 0x80 tag sits 3 bytes in
         stat_record = opju_style_record(b, m.start() + 3)
+        if not x_reason and recorded_x is None and (z_col or cid in table.x_ids):
+            # a Z or X column of a 206 plot whose X field is not written: Origin's x of it is `_A`
+            # (COM, OverallError C, fig04_box_raw_penguins A); any other plot type is untouched
+            if rowless_kind(X_NOT_A_COLUMN, stat_record, b, m.start() + 3) == "box":
+                x_reason = X_NOT_A_COLUMN
         # a box / histogram plot has no X column: drawn from its Y alone
-        stat = rowless_kind(x_reason, stat_record)
-        reason = reason or ("" if stat else x_reason) or stat_x_reason(stat, stat_record)
+        stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
+        # F-801: a row-less plot needs no sheet X (``xFree``: opju_x_free_boxes judges the box)
+        reason = "" if (free := bool(stat) and reason == "sheet_x_not_found") else reason
+        if z_col and stat not in _Z_PLOTS:
+            continue  # Origin draws a Z column as an XYZ plot: not decoded here, so as before
+        # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
+        rows_x = x_reason == X_NOT_A_COLUMN and not stat
+        reason = reason or ("" if stat or rows_x else x_reason) or stat_x_reason(stat, stat_record)
+        if not reason and x_unread:  # its X is a column the reader cannot import (F-485)
+            reason = X_COLUMN_NOT_IMPORTED
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
         newly = gates.newly if gates is not None else frozenset()
-        if not reason and stat != "ridgeline" and (cid in newly or partner in newly):
+        if not reason and stat not in X_FREE and (cid in newly or partner in newly):
             if token_starts is None:  # the token's record runs to the next token
                 token_starts = [t.start() for t in tokens] + [end]
             span = (m.end(), token_starts[bisect_right(token_starts, m.start())])
@@ -440,6 +418,7 @@ def extract_curves_by_id(
             # Graph12 ``figSOPvsR_E`` x3, 4 of 15 rows first): undecoded, so a
             # curve only the new sheet signals place is withheld (plan item 67)
             k = seen[key]
+            again.add(k)
             if notes[k]["reason"] == HIDDEN_IN_ORIGIN and cid not in hidden:
                 # fail closed: a shown plot of the same (book, Y, sheet) under
                 # another id -- the kept curve is not "hidden" after all
@@ -451,7 +430,16 @@ def extract_curves_by_id(
         if cid in newly or partner in newly:
             placed.add(len(out))
         curve: dict[str, str | float] = {"book": sheet or book, "x": x_col, "y": y_col}
-        if partner is not None and partner == recorded_x:
+        curve.update({"xFree": True} if free else {})
+        if rows_x:
+            curve["x"] = ""
+            curve["xRows"] = True  # drawn against the row number, or x0 + i * dx (F-483, F-484)
+            ivf = interval_fields(b, sheet or book, y_col)
+            if ivf is None:  # an interval that cannot be read: never row numbers for it
+                reason = reason or INTERVAL_UNREAD
+            else:
+                curve.update(ivf)
+        elif partner is not None and partner == recorded_x:
             # the X is the one the curve record itself names (COM-checked
             # decode): the frontend lets it win over nearest-preceding-X (A2)
             curve["xRecorded"] = True
@@ -467,11 +455,14 @@ def extract_curves_by_id(
         if cid in hidden:  # Origin does not draw it: no other reason applies
             reason = HIDDEN_IN_ORIGIN
         # the shipped 8f-tag reader stays authoritative for line/scatter
-        style = curve_plot_style(b, m.start())
+        style = curve_plot_style(rb, rp)
         if style:
             curve["style"] = style
         # area / step / column, or a row-less box / histogram; step style withheld
         apply_plot_kind(curve, record, stat)
+        # row numbers draw a line / scatter only: a bar, area, error bar or histogram stays left out
+        if rows_x and ("plotType" in curve or "style" not in curve) and not reason:
+            reason = unhidden[-1] = X_NOT_A_COLUMN
         if token_starts is None:  # the token's record runs to the next token
             token_starts = [t.start() for t in tokens] + [end]
         nxt = token_starts[bisect_right(token_starts, m.start())]
@@ -487,10 +478,19 @@ def extract_curves_by_id(
     # auto/increment placeholders resolve by group role + plot order
     # (curve_style_color.apply_increment_colors, pixel-oracle-verified)
     apply_increment_colors(out, records)
+    rows = None  # one window, else each ranged curve keeps its own rows (before error plots link)
+    if window is not None and gates is not None:
+        rows = layer_window(b, out, records, [n["reason"] for n in notes], gates.filtered_books)
+        if rows is None:
+            keep_curve_rows(b, out, records, notes, gates.filtered_books, again)
     # an error-bar plot's note names the curve it decorates (opju_error_bars);
     # every token id of the layer, so a skipped plot is not taken for an absent one
     layer_ids = {i for t in tokens if (i := token_id(b, t)) is not None}
     link_error_plots(notes, cids, [error_link(r) for r in records], layer_ids)
+    if window is not None and rows is not None:
+        window.append(rows)
+        for n in notes:
+            n["reason"] = "" if n["reason"] == RANGED else n["reason"]
     kept: list[dict[str, str | float]] = []
     for i, (curve, note) in enumerate(zip(out, notes, strict=True)):
         if not note["reason"]:

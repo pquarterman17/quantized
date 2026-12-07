@@ -17,7 +17,13 @@ from fastapi.testclient import TestClient
 
 from quantized.app import app
 from quantized.io.delimited import import_csv
-from quantized.io.table_export import ExportColumn, ExportSheet, format_delimited, format_xlsx
+from quantized.io.table_export import (
+    ExportColumn,
+    ExportNote,
+    ExportSheet,
+    format_delimited,
+    format_xlsx,
+)
 
 openpyxl = pytest.importorskip("openpyxl")
 
@@ -58,12 +64,14 @@ def test_csv_and_tsv_round_trip(tmp_path: Path, delim: str) -> None:
     ds = import_csv(path)
     assert ds.metadata["x_column_name"] == "Temperature"
     assert ds.metadata["x_column_unit"] == "K"
-    assert ds.labels == ("Resistance",) and ds.units == ("Ohm",)
+    assert ds.labels == ("Resistance", "Logged")  # "Logged": a date channel now
+    assert ds.units[0] == "Ohm"
     np.testing.assert_allclose(ds.time, [10.0 + 5 * i for i in range(N)])
     assert np.isnan(ds.values[2, 0])
     text = ds.metadata["text_columns"]
     assert text["Sample"] == [f"S{i % 3}" for i in range(N)]
-    assert text["Logged"][1] == "2026-03-01 12:01:00"
+    assert ds.metadata["time_columns"] == {"Logged": "datetime"}
+    assert ds.values[1, 1] == T0 + 60.0
     # the file's column order is kept
     assert ds.metadata["all_column_names"] == ["Temperature", "Sample", "Resistance", "Logged"]
 
@@ -78,9 +86,10 @@ def test_xlsx_round_trip_with_one_tab_per_sheet(tmp_path: Path) -> None:
     assert wb["run 1"]["A3"].value == 10
     ds = import_excel(path)
     assert ds.metadata["x_column_name"] == "Temperature" and ds.metadata["x_column_unit"] == "K"
-    assert ds.labels == ("Resistance",) and ds.units == ("Ohm",)
+    assert ds.labels == ("Resistance", "Logged")  # "Logged": a date channel now
+    assert ds.units[0] == "Ohm"
     assert ds.metadata["text_columns"]["Sample"][:3] == ["S0", "S1", "S2"]
-    assert ds.metadata["text_columns"]["Logged"][0] == "2026-03-01 12:00:00"
+    assert ds.metadata["time_columns"] == {"Logged": "datetime"}
 
 
 def test_a_date_x_column_reimports_as_dates(tmp_path: Path) -> None:
@@ -229,3 +238,36 @@ def test_date_only_text_round_trips_through_export_and_import(tmp_path: Path) ->
     again = import_csv(out)
     assert again.metadata["time_is_datetime"] is True
     np.testing.assert_allclose(again.time, first.time)
+
+
+def test_comments_row_is_written_only_when_a_column_has_a_comment() -> None:
+    cols = [ExportColumn("A", "K", "number", [1.0]), ExportColumn("B", "", "number", [2.0])]
+    plain = ExportSheet("s", cols)
+    assert format_delimited(plain) == "A,B\nK,\n1,2\n"  # nothing sent: bytes unchanged
+    sheet = ExportSheet(
+        "s",
+        [
+            ExportColumn("A", "K", "number", [1.0], "first line\nsecond line"),
+            ExportColumn("B", "", "number", [2.0], "=HYPERLINK(1)"),
+        ],
+    )
+    lines = format_delimited(sheet)
+    assert lines == 'A,B\nK,\n"first line\nsecond line",\'=HYPERLINK(1)\n1,2\n'
+
+
+def test_comments_row_in_excel_keeps_line_breaks_and_shifts_the_notes() -> None:
+    sheet = ExportSheet(
+        "s",
+        [ExportColumn("A", "", "number", [1.0, 2.0], "a\nb")],
+        notes=[ExportNote(1, 0, "n")],
+    )
+    ws = openpyxl.load_workbook(io.BytesIO(format_xlsx([sheet]))).active
+    assert [ws.cell(row=r, column=1).value for r in (1, 2, 3, 4)] == ["A", "a\nb", 1, 2]
+    assert ws.cell(row=4, column=1).comment.text == "n"  # the note still sits on its own data cell
+
+
+def test_comments_row_through_the_route() -> None:
+    col = {"name": "A", "cells": [1.0], "comment": "why"}
+    body = {"sheets": [{"name": "s", "columns": [col]}], "fmt": "csv"}
+    got = client.post("/api/export/worksheet", json=body).content.decode("utf-8-sig")
+    assert got == "A\nwhy\n1\n"

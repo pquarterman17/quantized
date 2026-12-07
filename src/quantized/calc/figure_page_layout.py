@@ -40,8 +40,17 @@ Three small, independently testable concerns:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
-__all__ = ["LAYOUT_RESIZE_MODES", "layout_engine_kwargs", "share_targets", "validate_layout"]
+__all__ = [
+    "LAYOUT_RESIZE_MODES",
+    "layout_engine_kwargs",
+    "rect_inside",
+    "rect_overlaps",
+    "straddling_layers",
+    "share_targets",
+    "validate_layout",
+]
 
 LAYOUT_RESIZE_MODES = ("constrained", "tight", "none")
 
@@ -85,9 +94,7 @@ def layout_engine_kwargs(
     return engine, spacing
 
 
-def share_targets(
-    n: int, link: bool, facet_mask: Sequence[bool] | None = None
-) -> list[int | None]:
+def share_targets(n: int, link: bool, facet_mask: Sequence[bool] | None = None) -> list[int | None]:
     """For each of ``n`` panels in placement order, the index of the
     earlier panel it should matplotlib ``sharex``/``sharey`` with, or
     ``None`` (no sharing). ``link=False`` -> every panel independent
@@ -117,3 +124,83 @@ def share_targets(
     if anchor is None:
         return [None] * n
     return [None if mask[i] or i == anchor else anchor for i in range(n)]
+
+
+def rect_inside(
+    rect: tuple[float, float, float, float], others: Sequence[tuple[float, float, float, float]]
+) -> bool:
+    """``True`` when the page rect ``(x, y, w, h)`` lies inside one of ``others`` and is not the
+    same rectangle: an INSET panel (the frontend's ``originInsets``), which free placement draws
+    above its parent (a higher z-order; the axes face is opaque). The same page-unit edges give
+    the same answer as on screen; a half-pixel of float slop does not make a frame an inset."""
+    x, y, w, h = rect
+    eps = 1e-9
+    for ox, oy, ow, oh in others:
+        within = (
+            x >= ox - eps and y >= oy - eps and x + w <= ox + ow + eps and y + h <= oy + oh + eps
+        )
+        same = abs(x - ox) < eps and abs(y - oy) < eps and abs(w - ow) < eps and abs(h - oh) < eps
+        if within and not same:
+            return True
+    return False
+
+
+def compact_inset_x_axis(ax: Any) -> None:
+    """Shrink an inset's x tick labels and x title (never blank them; its y axis too, below) so
+    both fit in the strip
+    between the inset's bottom edge and its parent's x axis, as the screen's compact inset axis
+    does (``frontend/src/lib/insetAxes.ts``): Origin shows an inset's title (``xb.show`` = 1)."""
+    ticks = ax.xaxis.get_ticklabels()
+    size = float(ticks[0].get_fontsize()) if ticks else 8.0
+    ax.tick_params(axis="x", labelsize=size * 0.75, length=2, pad=1)
+    ax.xaxis.label.set_fontsize(float(ax.xaxis.label.get_fontsize()) * 0.8)
+    ax.xaxis.labelpad = 1
+    compact_inset_y_axis(ax)
+
+
+def compact_inset_y_axis(ax: Any) -> None:
+    """Shrink an inset's y tick labels and y title (never blank them) so the title no longer sits
+    on top of its
+    parent's data, as the screen's compact inset y axis does (``frontend/src/lib/insetAxes.ts``)."""
+    ticks = ax.yaxis.get_ticklabels()
+    size = float(ticks[0].get_fontsize()) if ticks else 8.0
+    ax.tick_params(axis="y", labelsize=size * 0.75, length=2, pad=1)
+    ax.yaxis.label.set_fontsize(float(ax.yaxis.label.get_fontsize()) * 0.8)
+    ax.yaxis.labelpad = 1
+
+
+def rect_overlaps(
+    rect: tuple[float, float, float, float],
+    others: Sequence[tuple[float, float, float, float]],
+) -> bool:
+    """``True`` when the page rect ``(x, y, w, h)`` covers over 2 % of the smaller of itself and
+    one of ``others`` (a layer that stands partly over an earlier one, as an Origin inset that
+    hangs past its parent's frame does): drawn above it on an opaque face, as the screen's
+    ``spatialFrameFit`` does. Frames that only touch do not count."""
+    x, y, w, h = rect
+    for ox, oy, ow, oh in others:
+        across = max(0.0, min(x + w, ox + ow) - max(x, ox))
+        down = max(0.0, min(y + h, oy + oh) - max(y, oy))
+        cover = across * down
+        if cover > 0.02 * min(w * h, ow * oh):
+            return True
+    return False
+
+
+def straddling_layers(
+    rects: Sequence[tuple[float, float, float, float] | None],
+) -> tuple[int, int] | None:
+    """The first pair of page rects where one stands PARTLY over the other (they overlap by more
+    than 2 % of the smaller and neither lies inside the other), or ``None``. A nested inset and
+    panels side by side are not such a pair. "Export page" refuses a page with one; the frontend's
+    ``lib/panelOverlap.ts`` applies the same rule."""
+    for j, b in enumerate(rects):
+        if b is None:
+            continue
+        for i in range(j):
+            a = rects[i]
+            if a is None or not rect_overlaps(b, [a]):
+                continue
+            if not rect_inside(b, [a]) and not rect_inside(a, [b]):
+                return (i, j)
+    return None

@@ -14,9 +14,12 @@
 // statically, or the bundler folds it back into the eager graph
 // (`src/architecture.test.ts`'s SEAMS list is the guard).
 
+import { categoryLookSelection } from "../lib/originBarCategory";
+import { withBarSeriesLooks } from "../lib/originBarLook";
 import { originHiddenChannels } from "../lib/errorbars";
 import { lit } from "../lib/macro";
-import { originDataMarkPatch } from "../lib/originDataMarks";
+import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch, originDataMarkShapes } from "../lib/originDataMarks";
+import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import {
   buildOverlayDataset,
@@ -31,24 +34,40 @@ import {
   topXMap,
   topAxisPatch,
 } from "../lib/originOverlayFigure";
+import { overlayLegendChannels, withoutUnnamedRight } from "../lib/originOverlayLegendChannels";
 import { withResolvedAxisTitles } from "../lib/originAxisTitles";
+import { axisTitleLabel, hiddenTitleStyles, rightTitleLabel } from "../lib/originHiddenTitles";
 import { figureCurveErrorBindings, figureDocumentErrors } from "../lib/originCurveErrorRoles";
 import type { ErrorBinding } from "../lib/errorRoles";
 import { recordedXConflicts, recordedXOmissions } from "../lib/originRecordedX";
 import { originFigureWithSourceMappings } from "../lib/originSources";
+import { originDirection } from "../lib/originAxisDirection";
+import { withOriginScales } from "../lib/originScaleType";
 import { figureDivides, originDividePatch } from "../lib/originTickDivide";
-import { dedupeWindowTitle, displayedWindowTitle, scaleFromLog } from "../lib/plotview";
-import type { Dataset } from "../lib/types";
+import { dedupeWindowTitle, displayedWindowTitle } from "../lib/plotview";
+import type { AxisLabelStyles, Dataset, OriginFigure } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
+import { applyMapPage } from "./originApplyMapPage";
 import { applySpatialPanels, layerOverlays } from "./originApplyPanels";
+import { stageCategoryDataset } from "./originApplyCategories";
+import { stageStatTextDataset } from "./originApplyStatText";
+import { figureWindow, pairWindow } from "./originApplyWindow";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 import { bookErrorLayer } from "./windowDefaults";
 import { withWindowDocumentErrors } from "./windowDocuments";
 
+/** The three title fields an apply writes: the labels (the hidden mark kept) and the "Show title" switch beside them. */
+const titleLabels = (styles: AxisLabelStyles, l: { x: string; y: string; y2?: string }) => {
+  const next = hiddenTitleStyles(styles, l);
+  return { xAxisLabel: l.x, yAxisLabel: l.y, ...(JSON.stringify(next) === JSON.stringify(styles) ? {} : { axisLabelStyles: next }) }; // a figure with no hidden title writes no style
+};
+
 export { originFigureWithSourceMappings } from "../lib/originSources";
+export { runOriginFigureApplyTitled } from "./originApplyTitle"; // names the window an applied page lands on
+export { reportOriginNotOpened } from "./originApplyNotOpened"; // says why a page that cannot open did not
 
 /** Import-scoped source datasets the complete graph family may read. Kept in
  * the apply chunk because discovery is only needed after an apply gesture. */
@@ -117,6 +136,9 @@ export function runOriginFigureApply(
 ): void {
   // Past every preflight: the apply happens now, as ONE undo step (the
   // wrapper below folds a new window's and a new overlay's own entries in).
+  // A heat-map page is one window, the map (originApplyMapPage.ts): none of the XY stage below applies to it, and
+  // its undo step is the map window's own, so it records none before that.
+  if (applyMapPage(set, get, entry, libs, label)) return;
   get().recordHistory(label);
   // Item 9: open a NEW window for this figure instead of overwriting the
   // focused one. Creating (bound to the figure's dataset) then focusing
@@ -157,6 +179,16 @@ export function runOriginFigureApply(
   const allFigures = get().originFigures;
   const layerFamily = figureLayerFamily(entry, allFigures);
   const familyIds = new Set(layerFamily.map((member) => member.id));
+  // Read BEFORE anything below changes the stage: the user's own objects stay only over the page the window already shows
+  // (lib/originSamePage); over any other page or plot the apply starts from the page's own, as it always did for notes.
+  const samePage = windowShowsPage(get(), familyIds);
+  const own = <T extends { id: string }>(cur: readonly T[], prefix: string, fresh: T[]): T[] => (samePage ? keepOwnObjects(cur, prefix, fresh) : fresh);
+  const marks = (f: OriginFigure) => samePage
+    ? originDataMarkPatch(get().shapes, f, entry.id)
+    : { // the user's lines and reference lines belong to the old view; a key is written only when there is something to clear
+        ...(get().shapes.length ? { shapes: originDataMarkShapes([], f, entry.id) } : originDataMarkPatch([], f, entry.id)),
+        ...(get().refLines.length ? { refLines: [] } : {}),
+      };
   const overlaySource = layerFamily[0]?.id ?? entry.id;
   const existing = get().datasets.find((d) =>
     familyIds.has(String((d.data.metadata ?? {}).origin_overlay_source ?? "")));
@@ -188,13 +220,18 @@ export function runOriginFigureApply(
   const bookSel = bookDs ? libs.figureChannelSelection(fig, bookDs) : null;
   // A figure a Stat fold tagged with a `plotType` (Pareto, box, ...) opens its own Stat view, which reads the
   // text X itself: the recorded-X overlay and its omissions do not apply to it (pass 26 B1).
-  const statFold = !!bookDs && !!libs.figureStatState(fig, bookDs).statMode;
+  const statFold = (!!bookDs && !!libs.figureStatState(fig, bookDs).statMode) || !!fig.bar_categories; // a category chart reads its own joined dataset
   const ownX = (layerFamily.length < 2 || !!y2Pair || !!topPair)
     && !!bookDs && !statFold && recordedXConflicts(fig, bookDs, bookSel);
   const leftOut = statFold ? [] : recordedXOmissions(fig, bookDs ? [bookDs, ...siblings] : siblings); // every book of the layer
   if (leftOut.length) toast(`${fig.name}: left out — ${leftOut.join("; ")}`, "info");
-  const overlay = buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top));
+  // F-480: Origin's plot range rides the overlay as blanked rows; a window the sheet cannot hold builds none (refused below)
+  const bookWin = y2Pair || topPair ? pairWindow([main, right, top].filter((f): f is OriginFigure => !!f), bookDs) : figureWindow(fig, bookDs, false);
+  if (bookWin.refusal && (y2Pair || topPair)) toast(bookWin.refusal, "info");
+  const overlay = bookWin.refusal || fig.bar_categories ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange, !statFold);
   if (overlay) {
+    const maskedHidden = overlay.metadata?.origin_masked_hidden as Record<string, number> | undefined;
+    if (maskedHidden) toast(`${fig.name}: ${Object.entries(maskedHidden).map(([c, n]) => `${n} masked cell${n === 1 ? "" : "s"} of ${c}`).join(", ")} not drawn, as in Origin (the worksheet keeps the values)`, "info");
     const targetId = existing?.id ?? nextDatasetId();
     const refreshed = originOverlayDataset(targetId, overlayName, overlay, overlaySource, entry.id, existing);
     if (existing) {
@@ -229,20 +266,12 @@ export function runOriginFigureApply(
         ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_Y2_RESET,
         ...ORIGIN_FIGURE_AXIS,
-        xLim: [main.x_from, main.x_to],
-        yLim: [main.y_from, main.y_to],
-        xStep: main.x_step ?? null,
-        yStep: main.y_step ?? null,
-        xScale: scaleFromLog(main.x_log), // Origin's own axis type is boolean-only
-        yScale: scaleFromLog(main.y_log),
         // B2: the top layer's own X; each axis' Origin "Divide by" (lib/originTickDivide).
-        ...originDividePatch(get(), figureDivides(main, right), topAxisPatch(get().xFmt, top && topXAxis(main, top)).xFmt),
+        // axis direction: ascending limits + the reversed flags (lib/originAxisDirection)
+        ...withOriginScales(main, right && y2.length ? right : null, originDirection(main, right && y2.length ? right : null, originDividePatch(get(), figureDivides(main, right), topAxisPatch(get().xFmt, top && topXAxis(main, top)).xFmt))),
         ...(right && y2.length ? {
           y2Keys: y2.filter((i) => !errs.errorColumns.includes(i)), // whiskers ride their curve, never a series
-          y2Lim: [right.y_from, right.y_to] as [number, number],
-          y2Scale: scaleFromLog(right.y_log),
-          y2Step: right.y_step ?? null,
-          y2AxisLabel: right.y2_title || right.y_title || "",
+          y2AxisLabel: rightTitleLabel(right),
         } : {}),
         xKey: null,
         yKeys: Array.from({ length: n }, (_, i) => i).filter((i) => !errs.errorColumns.includes(i)),
@@ -252,19 +281,21 @@ export function runOriginFigureApply(
         seriesStyles: overlayCurveStyles(src),
         seriesLabels: overlayCurveLabels(src),
         // Origin's real axis titles ("" falls back to the data-derived label).
-        xAxisLabel: main.x_title ?? "",
-        yAxisLabel: main.y_title ?? "",
-        // Pin the figure's decoded floating text; REPLACE so re-applying
+        ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", main, ...(right ? [right] : [])), y: axisTitleLabel("y", main), ...(right && y2.length ? { y2: rightTitleLabel(right) } : {}) }), // a title Origin hides stays blank (F-330)
+        // Pin the figure's decoded floating text; replace the page's own so re-applying
         // or switching figures never stacks stale marks (a y2 layer's on y2).
-        annotations: libs.originFigureAnnotations(layers, entry.id, [0, 1]),
+        annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations(layers, entry.id, [0, 1])),
         // Decoded Rect* region bands (item 41) — REPLACE, same lifecycle
         // as annotations (figures without shades clear the plot's bands).
-        regionShades: libs.originRegionShades(layers, entry.id, [0, 1]),
+        regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, [0, 1])),
+        ...marks(main), // the lower layer's own lines (its axes are the plot's)
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
-        ...libs.originLegendState(main),
+        // an overlay holds one column per curve, in curve order: legend plot p is column p (else the boxes stay merged)
+        ...withoutUnnamedRight(libs.originLegendState(main, overlayLegendChannels(n, y2.length, main.curves?.length)), right && y2.length ? y2 : [], !!right?.legend_labels?.length),
       });
       applyFigureErrors(set, get, errs.roles, refreshed, prior);
+      recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
       get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
       return;
     }
@@ -294,13 +325,7 @@ export function runOriginFigureApply(
       set({
         ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_AXIS,
-        xLim: [lower.figure.x_from, lower.figure.x_to],
-        yLim: [lower.figure.y_from, lower.figure.y_to],
-        xStep: lower.figure.x_step ?? null,
-        yStep: lower.figure.y_step ?? null,
-        xScale: scaleFromLog(lower.figure.x_log),
-        yScale: scaleFromLog(lower.figure.y_log),
-        ...originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt),
+        ...withOriginScales(lower.figure, upper.figure, originDirection(lower.figure, upper.figure, originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt))),
         xKey: baseSel.xKey,
         // The plotted-channel list derives from yKeys ALONE (y2Keys only tags
         // which of them sit on the right axis), so yKeys must be the UNION of
@@ -318,25 +343,23 @@ export function runOriginFigureApply(
         ),
         y2Keys: partnerSel.yKeys,
         // Layer 2's own axis state -> the secondary axis (13.2 #6): range,
-        // log flag, and title (falls back to auto when undecoded).
-        y2Lim: [upper.figure.y_from, upper.figure.y_to],
-        y2Scale: scaleFromLog(upper.figure.y_log),
-        y2Step: upper.figure.y_step ?? null,
-        y2AxisLabel: upper.figure.y_title ?? "",
+        // scale (withOriginScales), and title (falls back to auto when undecoded).
+        y2AxisLabel: rightTitleLabel(upper.figure, false),
         seriesStyles: { ...baseSel.styles, ...partnerSel.styles },
         seriesLabels: { ...baseSel.labels, ...partnerSel.labels },
-        xAxisLabel: lower.figure.x_title ?? "",
-        yAxisLabel: lower.figure.y_title ?? "",
+        ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", lower.figure, upper.figure), y: axisTitleLabel("y", lower.figure), y2: rightTitleLabel(upper.figure, false) }), // a title Origin hides stays blank (F-330)
         // Both layers' marks (lower first) — REPLACE, never stack. The upper
         // layer's marks are tagged axis:1 so they land on y2 (fix #3), not
         // the primary axis lower.figure's own marks stay on.
-        annotations: libs.originFigureAnnotations([lower.figure, upper.figure], entry.id, [0, 1]),
+        annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([lower.figure, upper.figure], entry.id, [0, 1])),
         // Both layers' region bands, the upper layer's tagged to y2 (item 41).
-        regionShades: libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1]),
+        regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1])),
+        ...marks(lower.figure), // the lower layer's own lines
         ...libs.originLegendState(lower.figure),
       });
       const meta = dsForPartner.data.metadata ?? {};
       applyFigureErrors(set, get, [lower.figure, upper.figure].flatMap((f) => figureCurveErrorBindings(f, meta)), dsForPartner, prior);
+      recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
       get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
       return;
     }
@@ -357,46 +380,55 @@ export function runOriginFigureApply(
   // clicked layer's own single-layer apply below, with a status note, when
   // any layer doesn't resolve.
   const family = figureLayerFamily(entry, get().originFigures).map(prepare);
-  if (family.length >= 2) {
+  // F-480: a layer with a plot range draws only through its own overlay (`layerOverlays`); plain panels have no window
+  if (family.length >= 2 && family.some((member) => member.figure.row_range)) {
+    toast(`${fig.name}: a layer's plot range cannot be drawn on the panels here — showing this layer only`, "info");
+  } else if (family.length >= 2) {
     if (applySpatialPanels(set, get, entry, id, fig.name, family, libs)) return;
     toast(
       "multi-panel layout: not every layer resolved a dataset — showing this layer only",
       "info",
     );
   }
-  get().setActive(entry.datasetId);
+  // A box / violin page plotting a TEXT column of its book (soil deep Graph1) reads a derived dataset that
+  // carries that column as its category positions, as Origin plots it; any other page reads the book.
+  const statTextId = stageStatTextDataset(set, get, get().datasets.find((d) => d.id === entry.datasetId), fig, overlayName, familyIds, overlaySource, entry.id);
+  const category = statTextId ? null : stageCategoryDataset(set, get, fig, overlayName, familyIds, overlaySource, entry.id);
+  const stageId = statTextId ?? category?.id ?? entry.datasetId;
+  get().setActive(stageId);
   // Decoded curve bindings (partial recall, 100% precision) select the
   // actually-plotted channels; without them the default view stands.
-  const ds = get().datasets.find((d) => d.id === entry.datasetId);
+  const ds = get().datasets.find((d) => d.id === stageId);
   // A pie / doughnut opens the Pie window on its columns; the XY stage draws none of it.
   const pie = libs.queueFigurePie(fig, ds);
   const selection = ds && !pie ? libs.figureChannelSelection(fig, ds) : null;
-  const statState = libs.figureStatState(fig, ds);
+  const statState = withBarSeriesLooks(libs.figureStatState(fig, ds), selection ?? (category ? categoryLookSelection(fig, category.ys) : null), ds); // wave 50: a bar page's series keep the author's fills, patterns and borders
   // A3: curves recorded but none resolved -> an empty plot, never every channel
   // (a Stat Stage figure reads its own column, so it is not that case).
   const failClosed = !pie && !selection && !statState.statMode && libs.figureHasCurveEvidence(fig);
+  const win = figureWindow(fig, ds, ownX);
+  if (win.refusal) toast(win.refusal, "info");
+  // a category chart whose books no longer join: drawn empty with the reason, never as the lines of its columns
+  const categoryFailed = !!fig.bar_categories && !category;
+  if (categoryFailed) toast(`${fig.name}: its text categories no longer join (a column, its text X or an error column is missing) — drawn empty, not guessed`, "info");
   set({
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
     ...ORIGIN_FIGURE_AXIS,
-    xLim: [fig.x_from, fig.x_to],
-    yLim: [fig.y_from, fig.y_to],
-    xStep: fig.x_step ?? null,
-    yStep: fig.y_step ?? null,
-    xScale: scaleFromLog(fig.x_log),
-    yScale: scaleFromLog(fig.y_log),
-    ...originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt),
-    xAxisLabel: fig.x_title ?? "",
-    yAxisLabel: fig.y_title ?? "",
+    ...withOriginScales(fig, null, originDirection(fig, null, originDividePatch(get(), figureDivides(fig), topAxisPatch(get().xFmt).xFmt))),
+    ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", fig), y: axisTitleLabel("y", fig) }), // a title Origin hides stays blank (F-330)
     // Pin the figure's decoded floating text; REPLACE, never stack.
-    annotations: libs.originFigureAnnotations([fig], entry.id),
-    regionShades: libs.originRegionShades([fig], entry.id),
-    ...originDataMarkPatch(get().shapes, fig, entry.id), // floating columns / vectors
-    ...libs.originLegendState(fig),
+    annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),
+    regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([fig], entry.id)),
+    ...marks(fig), // floating columns / vectors
+    ...libs.originLegendState(fig, selection?.curveChannels),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
+    ...(win.refusal || categoryFailed ? { yKeys: [] } : category ? { yKeys: category.ys } : {}), // every curve of a category chart, by name
+    rowRange: win.rowRange, // Origin's plot range, or none (F-480)
     // An all-histogram figure opens on the Stat Stage's histogram.
     ...statState,
     ...libs.figurePolarState(fig),
+    ...libs.figurePieState(fig),
     // A heatmap / contour opens the Map tab on its matrix / XYZ columns.
     ...libs.figureMapState(fig, ds),
     hiddenChannels: ds
@@ -405,6 +437,11 @@ export function runOriginFigureApply(
     // Origin's own error-bar plots (OriginCurve.yErr) over the book's pairings.
     ...(ds ? { errKeys: libs.withCurveErrKeys(bookErrorLayer(ds).errKeys, libs.figureCurveErrKeys(fig, ds)) } : {}),
   });
+  // A ridgeline's X is its stacking axis, reversed by Origin's own template (B on top): no notice for that one.
+  if (statState.statMode && (fig.y_from > fig.y_to || (statState.statPicks?.mode !== "ridgeline" && fig.x_from > fig.x_to))) {
+    // the Stat Stage draws its own axes: say so rather than present a forward plot as Origin's reversed one
+    toast(`${fig.name}: an axis runs reversed in Origin; the Stat Stage draws it forward`, "info");
+  }
   applyFigureErrors(set, get, ds ? figureCurveErrorBindings(fig, ds.data.metadata ?? {}) : [], ds, prior);
   // A ternary figure opens the ternary workshop on Origin's A, B, C columns.
   libs.queueFigureTernary(fig, ds);
@@ -421,6 +458,7 @@ export function runOriginFigureApply(
     // The plot turns on its side (lib/uplotOrient): say what that switches off.
     toast(`${fig.name}: horizontal bars — pan, region and analysis tools and dragging lines, labels or shapes are off on this turned plot`, "info");
   }
+  recordPageShown(get().focusedWindowId, overlaySource, get().activeId);
   get().recordMacro(`Apply figure ${lit(fig.name)}`, `qz.applyFigure(${lit(id)})`);
 }
 

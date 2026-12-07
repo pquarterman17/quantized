@@ -141,3 +141,12 @@ sentences (`frontend/src/lib/originCurveOmissions.ts`), plus
 
 Booked for the owner / other lanes: the sweep's `empty_actionable_graphs`
 should count a layer with `map` (or `ternary`) as non-empty.
+
+## Row-less plots and the sheet X (F-800 to F-803, 2026-12-06)
+
+A curve record that stores X id 0 and plot 219 (histogram) or 206 (box) has no X column. The second
+sheet signal's `y_is_x_column` / `x_token_differs` checks and the sheet-has-no-X omission
+(`sheet_x_not_found`) answer for an XY curve; a histogram skips the first two (`X_FREE`), a box
+skips `sheet_x_not_found`. Degree of impact Graph4A / 10 / 10A sheets hold no X designation at all
+because their plots need none. The 9 `FitLine` pages that read `x_token_differs` were a misfire on
+LZ4-packed bytes (F-803); the gate now reads their unpacked record and they open (F-811).

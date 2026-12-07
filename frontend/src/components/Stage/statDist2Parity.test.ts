@@ -23,7 +23,7 @@ import { parseWorkspace } from "../../lib/workspace";
 import { serializeWorkspace } from "../../lib/workspaceSerialize";
 import { setStatPicks } from "../../store/statLevelOptions";
 import { useActiveDataset, useApp } from "../../store/useApp";
-import { draw } from "./statRender";
+import { draw, plotRect } from "./statRender";
 import { DEFAULT_MARKER_PX } from "../../lib/markers";
 import { POINT_ALPHA, POINT_RADIUS, STRIP_ALPHA, marginalRects } from "./statRenderMarginal";
 import { useStatStage } from "./useStatStage";
@@ -37,7 +37,10 @@ vi.mock("../../lib/api/figures", async (importOriginal) => ({
 const here = dirname(fileURLToPath(import.meta.url));
 const wire = (name: string) => JSON.parse(readFileSync(join(here, "../../../../tests/fixtures/wire", name), "utf-8"));
 type MarginalCase = { request: Record<string, unknown> & { data: number[][] }; response: MarginalWire; geometry: MarginalGeometry };
-const MARGINAL = wire("stat_marginal.json").cases as Record<"histogram" | "box" | "rug", MarginalCase>;
+/** `v` with every number matched to 9 places, so a kernel density computed by two libms still compares equal. */
+const loose = (v: unknown): unknown =>
+  typeof v === "number" ? expect.closeTo(v, 9) : Array.isArray(v) ? v.map(loose) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, loose(x)])) : v;
+const MARGINAL = wire("stat_marginal.json").cases as Record<"histogram" | "box" | "rug" | "density" | "violin", MarginalCase>;
 const POINT_ALPHA_WIRE = wire("stat_marginal.json").point_alpha as number;
 const RIDGE = wire("stat_ridgeline.json") as {
   request: Record<string, unknown> & { data: number[][] };
@@ -93,7 +96,7 @@ beforeEach(() => {
   vi.mocked(exportStatplotFigure).mockResolvedValue(undefined);
 });
 
-async function marginal(kind: "histogram" | "box" | "rug") {
+async function marginal(kind: "histogram" | "box" | "rug" | "density" | "violin") {
   load("m", MDATA);
   vi.mocked(statsMarginal).mockResolvedValue(MARGINAL[kind].response);
   const hook = renderHook(() => useWiredStage());
@@ -119,7 +122,7 @@ async function ridgeline() {
 }
 
 describe("marginal plot: the stage and the fixture agree", () => {
-  it.each(["histogram", "box", "rug"] as const)("%s: asks for the complete finite pairs and exports the fixture request", async (kind) => {
+  it.each(["histogram", "box", "rug", "density", "violin"] as const)("%s: asks for the complete finite pairs and exports the fixture request", async (kind) => {
     const { result } = await marginal(kind);
     const [x, y, k, bins] = vi.mocked(statsMarginal).mock.calls.at(-1)!;
     expect([x, y]).toEqual(MARGINAL[kind].request.data); // the NaN row and the excluded row are gone
@@ -185,8 +188,8 @@ function recorder() {
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const canvas = (ctx: CanvasRenderingContext2D) => ({ getContext: () => ctx, width: 0, height: 0 }) as unknown as HTMLCanvasElement;
 const host = { clientWidth: 600, clientHeight: 400 } as HTMLElement;
-// The plot rect of a 600 x 400 canvas: x 60..580, y 20..352 (margins 60 / 20 / 20 / 48).
-const RECT = { x: 60, y: 20, w: 520, h: 332 };
+// The plot rect of a 600 x 400 canvas (the margins grow with the default text size, item 52).
+const RECT = plotRect(600, 400);
 
 describe("marginal plot: the canvas draws the fixture vertices", () => {
   it("the scatter's alpha and marker size are the shared ones (wire fixture, DEFAULT_MARKER_PX)", () => {
@@ -194,12 +197,12 @@ describe("marginal plot: the canvas draws the fixture vertices", () => {
     expect(POINT_RADIUS * 2).toBe(DEFAULT_MARKER_PX);
   });
 
-  it.each(["histogram", "box", "rug"] as const)("%s: points and both strips", async (kind) => {
+  it.each(["histogram", "box", "rug", "density", "violin"] as const)("%s: points and both strips", async (kind) => {
     const { result } = await marginal(kind);
     const { ctx, paths, alphas } = recorder();
     draw(canvas(ctx), host, result.current.draw);
     const geo = MARGINAL[kind].geometry;
-    expect(marginalGeometry(MARGINAL[kind].response)).toEqual(geo); // the TS builder agrees with Python's
+    expect(marginalGeometry(MARGINAL[kind].response)).toEqual(loose(geo)); // the TS builder agrees with Python's (a density to 1e-9: exp differs in its last digits)
     const { main, top, right } = marginalRects(RECT);
     const [x0, x1] = geo.domain.x;
     const [y0, y1] = geo.domain.y;
@@ -227,6 +230,8 @@ describe("marginal plot: the canvas draws the fixture vertices", () => {
         const hi = map(s.median, 0.75);
         // one path holds the median and both whiskers: median first, then the whisker pair
         expect(paths.some((p) => p.length === 6 && near(p[0].x, lo[0]) && near(p[0].y, lo[1]) && near(p[1].x, hi[0]) && near(p[1].y, hi[1])), "median").toBe(true);
+      } else if (s.kind === "density" || s.kind === "violin") {
+        expect(has(s.polygon.map(([a, c]) => map(a, c))), s.kind).toBe(true);
       } else {
         const ticks = paths.filter((p, i) => alphas[i] === STRIP_ALPHA && p.length === 2 * s.ticks.length);
         expect(ticks.length, "rug").toBeGreaterThan(0);

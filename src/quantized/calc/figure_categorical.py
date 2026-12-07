@@ -10,17 +10,25 @@ on-screen bars. Shares ``render_figure``'s style presets and formats
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_bar_geometry import BAR_CLUSTER, bar_geometry
+from quantized.calc.figure_bar_look import apply_look, read_look, series_palette
+from quantized.calc.figure_bar_whisker import paint_whiskers_on_bars
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import add_caveat, mark_empty_slots
+from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
-from quantized.calc.figure_stat_colors import bar_colors, check_aligned
+from quantized.calc.figure_stat_bar_values import (
+    apply_stat_bar_values,
+    record_series,
+)
+from quantized.calc.figure_stat_colors import BAR_ALPHA, bar_colors, check_aligned
 from quantized.calc.figure_stat_comparisons import draw_comparisons
 from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import overlay_bar_marks
@@ -31,6 +39,19 @@ from quantized.calc.statplots_inset import inset_refusal
 __all__ = ["render_categorical_figure"]
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
+
+
+def _apply_look(bars: Any, looks: Sequence[Any], si: int) -> None:
+    """Wave 50: paint series ``si``'s bars with its look (the plain fill is at ``BAR_ALPHA``)."""
+    look = looks[si] if si < len(looks) else None
+    if look:
+        apply_look(bars.patches, None, look, alpha=BAR_ALPHA, line_pt=1.0)
+
+
+def _look_spec(
+    looks: Sequence[Mapping[str, Any] | None] | None, si: int,
+) -> Mapping[str, Any] | None:
+    return looks[si] if looks and si < len(looks) else None
 
 
 def _draw_categorical_bars(
@@ -47,6 +68,8 @@ def _draw_categorical_bars(
     colors: list[str | None] | None = None,
     palette: list[str] | None = None,
     comparisons: dict[str, Any] | None = None,
+    series_looks: Sequence[Mapping[str, Any] | None] | None = None,
+    geometry: tuple[float, float] | None = None,
 ) -> Any | None:
     """Draw one grouped/stacked bar panel into `ax` — shared by the flat
     single-panel path below and `figure_facets.render_categorical_facets_figure`
@@ -77,33 +100,57 @@ def _draw_categorical_bars(
 
     ``colors`` (P1.4 Color-by, one per category): every series' bar in its
     category's colour (``calc.figure_stat_colors.bar_colors``); ``palette``
-    the series' own colours otherwise (the canvas' ``seriesColor(i)``)."""
+    the series' own colours otherwise (the canvas' ``seriesColor(i)``).
+
+    ``series_looks`` (wave 50, one entry per series or ``None``): the fill, pattern and border of
+    that series' bars and its own ``color`` (``calc.figure_bar_look``); absent = as before.
+
+    ``geometry`` (plan item 53, S58): ``(cluster, fill)``, the bar width and gap
+    (``calc.figure_bar_geometry.bar_geometry``); ``None`` = the constants."""
     n_groups, n_series = len(groups), len(series)
     check_aligned(colors, n_groups, "category")
+    palette = list(series_palette(palette, series_looks, n_series) or []) or None
+    looks = [read_look(s) if s else None for s in (series_looks or [])]
     x = np.arange(n_groups, dtype=float)
     if stacked:
         bottom = np.zeros(n_groups)
+        stack_width = bar_geometry(n_series, True, geometry)[0][1]
         for si in range(n_series):
             yerr = errs[:, si] if errs is not None and si == n_series - 1 else None
-            ax.bar(
-                x, vals[:, si], 0.68, bottom=bottom, yerr=yerr, capsize=3,
+            bars = ax.bar(
+                x, vals[:, si], stack_width, bottom=bottom, yerr=yerr, capsize=3,
                 label=series[si], **bar_colors(colors, si, palette),
             )
+            _apply_look(bars, looks, si)
+            record_series(
+                ax, _look_spec(series_looks, si), list(x), stack_width, bottom, vals[:, si],
+                errs[:, si] if errs is not None and si == n_series - 1 else None, False,
+            )
+            if yerr is not None:
+                paint_whiskers_on_bars(ax, bars, x, bottom + np.nan_to_num(vals[:, si]), yerr)
             bottom = bottom + np.nan_to_num(vals[:, si])
     else:
-        width = 0.8 / n_series
+        width = (geometry[0] if geometry else BAR_CLUSTER) / n_series
+        boxes = bar_geometry(n_series, False, geometry)
         centers = np.zeros((n_groups, n_series))
         for si in range(n_series):
-            offset = (si - (n_series - 1) / 2) * width
+            offset, bar_width = boxes[si]
             centers[:, si] = x + offset
             yerr = errs[:, si] if errs is not None else None
-            ax.bar(
-                x + offset, vals[:, si], width * 0.85, yerr=yerr, capsize=3,
+            bars = ax.bar(
+                x + offset, vals[:, si], bar_width, yerr=yerr, capsize=3,
                 label=series[si], **bar_colors(colors, si, palette),
             )
+            _apply_look(bars, looks, si)
+            record_series(
+                ax, _look_spec(series_looks, si), list(x + offset), bar_width, np.zeros(n_groups),
+                vals[:, si], errs[:, si] if errs is not None else None, counts is not None,
+            )
+            if yerr is not None:
+                paint_whiskers_on_bars(ax, bars, x + offset, np.nan_to_num(vals[:, si]), yerr)
         if bar_marks:
             overlay_bar_marks(
-                ax, centers, width * 0.85 / 2, raw_groups or groups, vals, **bar_marks,
+                ax, centers, boxes[0][1] / 2, raw_groups or groups, vals, **bar_marks,
             )
         if counts is not None:
             _label_bar_counts(ax, x, width, vals, errs, counts, n_series)
@@ -199,6 +246,8 @@ def render_categorical_figure(
     bar_marks: dict[str, Any] | None = None,
     colors: list[str | None] | None = None,
     palette: list[str] | None = None,
+    series_looks: Sequence[Mapping[str, Any] | None] | None = None,
+    geometry: tuple[float, float] | None = None,
     title: str = "",
     x_label: str = "",
     y_label: str = "",
@@ -211,6 +260,7 @@ def render_categorical_figure(
     y_domain: tuple[float, float] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     show_legend: bool = True,  # the plot's own legend setting (PlotView.showLegend)
+    legend_loc: str | None = None,  # the canvas's corner for it; None = the preset's own
     comparisons: dict[str, Any] | None = None,
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
 ) -> bytes:
@@ -278,19 +328,19 @@ def render_categorical_figure(
         ax = fig.subplots()
         outer = _draw_categorical_bars(
             ax, groups, series, vals, errs, stacked, cnts, axis_style, raw_groups, bar_marks,
-            colors, palette, comparisons,
+            colors, palette, comparisons, series_looks, geometry,
         )
         if y_domain is not None:
             ax.set_ylim(*y_domain)
         if inset is not None:  # the bars alone: no counts, comparisons or marks in the magnifier
             draw_stat_inset(ax, inset, lambda a: _draw_categorical_bars(
                 a, groups, series, vals, errs, stacked, None, axis_style, raw_groups, None,
-                colors, palette,
+                colors, palette, None, series_looks, geometry,
             ))
         layout_rect = add_caveat(fig, caveat)
         if title:
             ax.set_title(title)
-        if x_label:
+        if x_label or label_hint(ax):
             # Review finding 5: `_draw_categorical_bars` returns the outer-tier
             # axis whenever `axis_style` draws one (bars are never nested
             # TODAY, but the helper is shared with a faceted panel and takes
@@ -298,18 +348,30 @@ def render_categorical_figure(
             # title belongs on IT, or it collides with the second tier
             # (`figure_statplots.render_statplot_figure` does the same
             # `(outer or ax).set_xlabel` already).
-            (outer or ax).set_xlabel(x_label)
+            (outer or ax).set_xlabel(hinted_label(ax, x_label))
         if y_label:
             ax.set_ylabel(y_label)
         if not st.box_on:
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
         if n_series > 1 and show_legend:
-            ax.legend(  # type: ignore[call-overload]
-                frameon=st.legend_box, fontsize=st.legend_font_size, loc=st.legend_location,
+            # a corner the canvas chose because notes stand on the plot: the legend is the
+            # compact key of the canvas, so it keeps off the letters it was moved away from
+            tight: dict[str, Any] = (
+                {"fontsize": 0.8 * float(st.legend_font_size), "handlelength": 0.9,
+                 "handleheight": 0.9, "labelspacing": 0.2, "borderpad": 0.25,
+                 "handletextpad": 0.4}
+                if legend_loc
+                else {"fontsize": st.legend_font_size}
             )
+            if legend_loc == "outside":  # no free corner: right of the frame, as the canvas
+                tight.update(loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0)
+            else:
+                tight["loc"] = legend_loc or st.legend_location
+            ax.legend(frameon=st.legend_box, **tight)
         if st.grid_alpha > 0:
             ax.grid(True, alpha=st.grid_alpha, axis="y")
         style_figure(fig, text_fonts)
         fig.tight_layout(rect=layout_rect)  # None = the default layout
+        apply_stat_bar_values(ax)  # the value on each bar, once the layout is final
         return savefig_bytes(fig, fmt, dpi=dpi, svg_text_as_paths=svg_text_as_paths)

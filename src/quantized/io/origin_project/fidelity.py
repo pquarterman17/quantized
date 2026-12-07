@@ -119,7 +119,8 @@ def _source_resolves(fig: dict[str, Any], sources: tuple[str, ...]) -> bool:
 
 
 def _filter_reason(fig: dict[str, Any], sources: tuple[str, ...]) -> str | None:
-    if fig.get("curves") or fig.get("map") or fig.get("ternary") or fig.get("curve_sheet_omitted"):
+    drawn = fig.get("curves") or fig.get("map") or fig.get("ternary") or fig.get("data_marks")
+    if drawn or fig.get("curve_sheet_omitted"):  # data_marks: floating bars / arrows (F-233)
         return None
     if _source_resolves(fig, sources):
         # A layer whose curves were all left out is a real user
@@ -133,9 +134,18 @@ def _filter_reason(fig: dict[str, Any], sources: tuple[str, ...]) -> str | None:
     )
 
 
+_STAT_LAYER_DRAWN = "stat_layer_drawn"  # opju_stat_layer: a layer drawn as a stat panel
+
+
 def _omitted_reasons(fig: dict[str, Any]) -> list[str]:
     notes = fig.get("curve_sheet_omitted") or []
-    return [str(n.get("reason", "")) if isinstance(n, dict) else "" for n in notes]
+    drawn = bool(fig.get("stat_layer"))  # the omission stays for older readers; it is no loss here
+    return [
+        _STAT_LAYER_DRAWN
+        if drawn and isinstance(n, dict) and n.get("reason") == "stat_layer_in_multi_layer_page"
+        else (str(n.get("reason", "")) if isinstance(n, dict) else "")
+        for n in notes
+    ]
 
 
 # `.opju` curves left out (`curve_sheet_omitted`), by what is not proven.
@@ -157,7 +167,7 @@ def _left_out_codes(reasons: list[str]) -> list[str]:
         codes.append("curve_sheet_unresolved")
     if _ERROR_BAR_PLOT in reasons:
         codes.append("error_bar_plots")
-    not_lost = {HIDDEN_IN_ORIGIN, _ERROR_BAR_PLOT, _ERROR_BAR_NO_CURVE}
+    not_lost = {HIDDEN_IN_ORIGIN, _ERROR_BAR_PLOT, _ERROR_BAR_NO_CURVE, _STAT_LAYER_DRAWN}
     if any(r not in _SHEET_UNPROVEN | not_lost for r in reasons):
         codes.append("curves_left_out")  # X, rows, plot kind or data not proven
     return codes
@@ -171,6 +181,12 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         recovered.extend(("curve_bindings", "curve_order"))
     if fig.get("map") or fig.get("ternary"):  # opju_map_plots
         recovered.append("map_binding")
+    if fig.get("stat_layer"):  # opju_stat_layer: a violin layer of a multi-layer page
+        recovered.append("stat_layer")
+    if fig.get("map_scale"):  # opju_map_scale: levels and colours
+        recovered.append("map_scale")
+    if fig.get("map_colorbar_of"):  # opju_map_colorbar: the layer is the bar of its page's map
+        recovered.append("map_colorbar")
     if fig.get("x_title") is not None or fig.get("y_title") is not None:
         recovered.append("axis_titles")
     if fig.get("legend_labels"):
@@ -181,6 +197,8 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         recovered.append("positioned_annotations")
     if fig.get("region_shades"):
         recovered.append("region_shades")
+    if fig.get("drawn_shapes"):  # opju_drawn_shapes: lines, arrows, rectangles, ellipses
+        recovered.append("drawn_objects")
     if fig.get("frame") and fig.get("page"):
         recovered.append("layer_geometry")
     if HIDDEN_IN_ORIGIN in _omitted_reasons(fig):
@@ -220,6 +238,18 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
             omissions.append("some_curve_colors")
     if not (fig.get("frame") and fig.get("page")):
         omissions.append("layer_geometry")
+    if fig.get("y_log") and isinstance(curves, list) and any(
+        isinstance(c, dict) and c.get("yOffset") for c in curves
+    ):
+        # F-450: drawn on a linear Y axis; on a log axis Origin's unit is not proven
+        omissions.append("curve_offset_not_drawn")
+    if isinstance(curves, list) and any(
+        isinstance(c, dict) and (c.get("barFill") == "gradient" or c.get("barByPoint"))
+        for c in curves
+    ):
+        omissions.append("bar_fill_not_decoded")  # gradient / colour per point (curve_style_bar)
+    if fig.get("off_page"):
+        omissions.append("off_page_layer")  # lies wholly outside its page: not drawn as a panel
     if fig.get("curve_sheet_notes"):
         # The per-curve detail is the figure's own `curve_sheet_notes`; the
         # frontend words it against the books that were actually imported.
@@ -236,6 +266,11 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         "pie_marks_not_decoded",  # opju_pie: theme colours, percent labels
         "data_marks_not_decoded",  # opju_float_vector: bar colours, arrowheads
         "script_objects_not_drawn",  # LabTalk buttons (figure_layers._is_script_object)
+        "axis_scale_not_drawn",  # opju_scale_wire: a scale type the app cannot draw (F-831)
+        "scale_marks_not_drawn",  # opju_scale_wire: objects placed on a non-linear axis
+        "drawn_shapes_refused",  # opju_drawn_shapes: an object the app cannot draw as Origin does
+        "box_whisker_rule_differs",  # opju_stat_box_settings: a box range / style the stage lacks
+        "box_quantile_not_read",  # opju_stat_box_settings: linear quartiles, Origin's rule unread
     ):
         if fig.get(note):  # drawn with quantized's own bins / box marks (`opju_stat_plots`)
             omissions.append(note)

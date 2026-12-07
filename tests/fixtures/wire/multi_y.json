@@ -1,5 +1,6 @@
 {
   "slot_pt": 60,
+  "date_slot_pt": 120,
   "cases": [
     {
       "name": "Y2 then Y3 log then Y4 fixed, own colours",

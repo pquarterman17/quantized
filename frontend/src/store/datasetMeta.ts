@@ -9,9 +9,8 @@
 // `datasets` stays a plain field on the composed AppState, mutated through
 // set/get like every other slice acting on shared state it does not own.
 
-import { lit } from "../lib/macro";
-import { refuseProtected } from "../lib/sheetProtection";
 import type { ChannelRole, ModelingType } from "../lib/types";
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 
 // LIBRARY_WORKBOOK_UX_PLAN PR L / L0.56 — batch project-metadata edit. Every
@@ -64,6 +63,8 @@ type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState
 type SliceGet = () => AppState;
 
 export function createDatasetMetaSlice(set: SliceSet, get: SliceGet): DatasetMetaSlice {
+  // Slice 39: four single-row edits only lazy chunks call run from store/datasetMetaRun.ts.
+  const lz = moreActions(set, get);
   return {
     // P2-2 (Sol's Day-6 audit): every single-row action below computes its
     // effective change FIRST and bails before recordHistory on a no-op --
@@ -71,50 +72,10 @@ export function createDatasetMetaSlice(set: SliceSet, get: SliceGet): DatasetMet
     // never push a phantom undo entry, the same discipline
     // batchEditDatasetMetadata already applies (and is tested for) just
     // below.
-    setDatasetNotes: (id, notes) => {
-      const d = get().datasets.find((x) => x.id === id);
-      if (!d) return; // no such dataset -- nothing to record
-      const next = notes.trim() ? notes : undefined;
-      if (d.notes === next) return; // unchanged value -- no-op
-      get().recordHistory("edit notes");
-      set((s) => ({
-        datasets: s.datasets.map((x) => (x.id === id ? { ...x, notes: next } : x)),
-      }));
-    },
-    addDatasetTag: (id, tag) => {
-      const t = tag.trim();
-      if (!t) return; // blank tag -- no-op
-      const d = get().datasets.find((x) => x.id === id);
-      if (!d) return; // no such dataset -- nothing to record
-      const tags = d.tags ?? [];
-      if (tags.includes(t)) return; // duplicate tag -- no-op
-      get().recordHistory("add tag");
-      set((s) => ({
-        datasets: s.datasets.map((x) => (x.id === id ? { ...x, tags: [...(x.tags ?? []), t] } : x)),
-      }));
-    },
-    removeDatasetTag: (id, tag) => {
-      const d = get().datasets.find((x) => x.id === id);
-      if (!d || !d.tags || !d.tags.includes(tag)) return; // no such dataset / absent tag -- no-op
-      get().recordHistory("remove tag");
-      set((s) => ({
-        datasets: s.datasets.map((x) => {
-          if (x.id !== id || !x.tags) return x;
-          const tags = x.tags.filter((v) => v !== tag);
-          return { ...x, tags: tags.length ? tags : undefined };
-        }),
-      }));
-    },
-    setDatasetGroup: (id, group) => {
-      const d = get().datasets.find((x) => x.id === id);
-      if (!d) return; // no such dataset -- nothing to record
-      const next = group.trim() ? group.trim() : undefined;
-      if (d.group === next) return; // unchanged value -- no-op
-      get().recordHistory("set group");
-      set((s) => ({
-        datasets: s.datasets.map((x) => (x.id === id ? { ...x, group: next } : x)),
-      }));
-    },
+    setDatasetNotes: lz.setDatasetNotes,
+    addDatasetTag: lz.addDatasetTag,
+    removeDatasetTag: lz.removeDatasetTag,
+    setDatasetGroup: lz.setDatasetGroup,
     batchEditDatasetMetadata: (ids, patch) => {
       const idSet = new Set(ids);
       const addTags = [...new Set((patch.addTags ?? []).map((t) => t.trim()).filter(Boolean))];
@@ -150,48 +111,7 @@ export function createDatasetMetaSlice(set: SliceSet, get: SliceGet): DatasetMet
       }));
       return liveCount;
     },
-    // Set (or clear, role=null) a column role on the ACTIVE dataset. Roles live on
-    // the dataset (persist across switches + round-trip .dwk); the map empties to
-    // undefined to keep saved files clean.
-    setChannelRole: (channel, role) => {
-      const id = get().activeId;
-      if (id == null) return;
-      get().recordHistory("channel role");
-      set((s) => ({
-        datasets: s.datasets.map((d) => {
-          if (d.id !== id) return d;
-          const next = { ...(d.channelRoles ?? {}) };
-          if (role == null) delete next[channel];
-          else next[channel] = role;
-          return { ...d, channelRoles: Object.keys(next).length ? next : undefined };
-        }),
-      }));
-      get().recordMacro(`Channel ${channel} role → ${role ?? "data"}`, `qz.setChannelRole(${channel}, ${lit(role)})`);
-    },
-    // Set (or clear, t=null) a modeling-type OVERRIDE on dataset `id`. Takes an
-    // EXPLICIT id (P1.6b: the worksheet's own C/O/N header badge is the first
-    // caller that isn't always the active dataset — GUI_INTERACTION #14's
-    // floating worksheet window can browse a NON-active one) rather than
-    // `get().activeId` — overrides live on the dataset (persist across
-    // switches + round-trip .dwk); absent = auto-inference (lib/modeling).
-    setChannelType: (id, channel, t) => {
-      if (!get().datasets.some((d) => d.id === id)) return;
-      // A column's type changes how its data is read, so a protected sheet (lib/sheetProtection.ts) locks it.
-      if (refuseProtected(get(), [id])) return;
-      get().recordHistory("channel type");
-      set((s) => ({
-        datasets: s.datasets.map((d) => {
-          if (d.id !== id) return d;
-          const next = { ...(d.channelTypes ?? {}) };
-          if (t == null) delete next[channel];
-          else next[channel] = t;
-          return { ...d, channelTypes: Object.keys(next).length ? next : undefined };
-        }),
-      }));
-      get().recordMacro(
-        `Channel ${channel} type → ${t ?? "auto"}`,
-        `qz.setChannelType(${channel}, ${lit(t)})`,
-      );
-    },
+    setChannelRole: lz.setChannelRole,
+    setChannelType: lz.setChannelType,
   };
 }

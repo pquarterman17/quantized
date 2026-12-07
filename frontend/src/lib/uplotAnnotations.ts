@@ -13,23 +13,21 @@ import {
   overPointerToCanvas,
 } from "./annotationHit";
 import { CLICK_PX } from "./pointGesture";
-import { DESCENT_EM, drawRich } from "./richtextCanvas";
+import { readNoteLook } from "./objectLookRead";
+import { drawNoteBody, withNoteTurn } from "./annotationNoteDraw";
+import { noteHalo } from "./noteFace";
+import { inkedNotes } from "./statNoteInk";
+import { ticksIn } from "./noteFaceKeep";
 
 import type { Annotation } from "./types";
 import {
   annotationAnchorConversions,
   annotationBox,
-  annotationFont,
   annotationLayout,
-  annotationRichFont,
   type AnnotationLayout,
   clampPageXY,
   clampToCanvas,
-  DEFAULT_FRAME_PAD,
   fontPx,
-  resolveFrameFill,
-  resolveFrameOpacity,
-  resolveFrameStroke,
   type AnnotationEditOpts,
 } from "./annotationGeometry";
 import { annotationHit, overlayFrame } from "./turnedOverlayHit";
@@ -37,39 +35,21 @@ import { canvasToView, isTurned } from "./uplotTurnView";
 import { clampAnnotationSize } from "./uplotOverlays";
 import { pointerVal } from "./uplotPointerPx";
 const MOVE = "mousemove", UP = "mouseup";
-
-/** Draw an annotation's `frame` (MAIN #27's "text box") — a filled+stroked
- *  rect BEHIND its text, padded around the SAME `annotationBox` the hit-test
- *  and selection outline use (one geometry, never drifts). A no-op for an
- *  annotation with no `frame`. */
-function drawAnnotationFrame(
-  ctx: CanvasRenderingContext2D,
-  box: { left: number; top: number; width: number; height: number },
-  frame: NonNullable<Annotation["frame"]>,
-  inkColor: string,
-  paperColor: string,
-): void {
-  const pad = frame.pad ?? DEFAULT_FRAME_PAD;
-  ctx.save();
-  ctx.globalAlpha = resolveFrameOpacity(frame);
-  ctx.fillStyle = resolveFrameFill(frame, paperColor);
-  ctx.strokeStyle = resolveFrameStroke(frame, inkColor);
-  ctx.lineWidth = 1;
-  const x = box.left - pad;
-  const y = box.top - pad;
-  const w = Math.max(box.width, 1) + pad * 2;
-  const h = box.height + pad * 2;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeRect(x, y, w, h);
-  ctx.restore();
-}
+// The last click on a note, kept outside the plugin: selecting a note rebuilds the plot, and the rebuilt plugin must still know
+// the click before it (a double-click that opens the popup would otherwise need a priming click first).
+let lastClick: { id: string | null; time: number } = { id: null, time: 0 };
+/** Forget the last click (a test of one plugin must not see another test's press). */
+/** The canvas-px boxes of the notes the last draw put on a plot: the auto legend keeps clear of them (lib/legendAutoPlace). */
+export const noteBoxes = new WeakMap<object, { left: number; top: number; width: number; height: number }[]>();
+export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; };
 
 export function annotationPlugin(
-  annotations: Annotation[],
+  given: Annotation[],
   color: string,
   font: string,
   opts?: AnnotationEditOpts,
 ): uPlot.Plugin {
+  const annotations = inkedNotes(given, !!opts?.dark, color) as Annotation[]; // imported black follows the ink on a dark plot (screen only)
   // Live overrides while a pointer-mode gesture owns the pointer (plugin-
   // local canvas redraw only; the store commits ONCE on release).
   let dragMove: { id: string; x: number; y: number } | null = null;
@@ -77,8 +57,6 @@ export function annotationPlugin(
   let destroyed = false;
   // Double-click-to-edit tracking (see the mousedown handler's doc for why
   // this isn't a native "dblclick" listener).
-  let lastClickId: string | null = null;
-  let lastClickTime = 0;
   let lastEmptyClickTime = 0;
   const DBLCLICK_MS = 400;
 
@@ -115,7 +93,7 @@ export function annotationPlugin(
                 const fr = overlayFrame(u);
                 return annotations
                   .map((a) => {
-                    const layout = annotationLayout(fr.lu, live(a), font);
+                    const layout = annotationLayout(fr.lu, live(a), font, annotations);
                     return layout ? { id: a.id, layout, hit: annotationHit(layout, fr) } : null;
                   })
                   .filter((v): v is Geom => v != null);
@@ -269,12 +247,14 @@ export function annotationPlugin(
                   // still reset the zoom. Reusing the ALREADY-capture-phase
                   // mousedown handler (which already preempts uPlot for this
                   // gesture) sidesteps the race entirely.
-                  const now = Date.now();
-                  const isDblClick = lastClickId === hit && now - lastClickTime < DBLCLICK_MS;
-                  lastClickId = hit;
-                  lastClickTime = now;
+                  const now = e.timeStamp; // the event's own time, not the clock at handling
+                  const isDblClick = lastClick.id === hit && now - lastClick.time < DBLCLICK_MS;
+                  if (isDblClick) lastClick = { id: null, time: 0 }; // else the release below records a plain click
                   if (isDblClick) {
-                    o.onEditText?.(hit);
+                    const g = gs.find((x) => x.id === hit)!;
+                    const k = rect.width / u.ctx.canvas.width; // canvas px to client px
+                    const b = g.hit.box;
+                    o.onEditText?.(hit, annotationAnchorConversions(u, live(annotations.find((x) => x.id === hit)!), { px: g.hit.px, py: g.hit.py }), { box: { left: rect.left + b.left * k, top: rect.top + b.top * k, width: b.width * k, height: b.height * k }, alt: e.altKey });
                     return;
                   }
 
@@ -321,7 +301,9 @@ export function annotationPlugin(
                     // A plain click (already selected via onSelect above, no
                     // actual drag) commits nothing — avoids a no-op store write
                     // + uPlot rebuild on every simple select click.
-                    if (dragMove && Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX) {
+                    const moved = Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX;
+                    lastClick = moved ? { id: null, time: 0 } : { id: hit, time: ev.timeStamp }; // only a press that was a click can start a double-click
+                    if (dragMove && moved) {
                       o.onMove?.(dragMove.id, dragMove.x, dragMove.y);
                     }
                     dragMove = null;
@@ -371,63 +353,47 @@ export function annotationPlugin(
         ctx.save();
         ctx.fillStyle = color;
         ctx.textBaseline = "bottom";
+        const boxes: { left: number; top: number; width: number; height: number }[] = [];
+        noteBoxes.set(u, boxes);
         for (const a0 of annotations) {
           const a = live(a0);
-          const layout = annotationLayout(u, a, font);
+          const layout = annotationLayout(u, a, font, annotations);
           if (!layout) continue;
-          const { px, py, tx, ty, align } = layout;
+          const { px, py } = layout;
+          const ink = readNoteLook(a.look)?.color ?? color; // an imported note's own colour (F-471)
           // On a turned plot `u` is the upright view, whose frame is the canvas turned: its x runs the canvas's HEIGHT, so the
           // anchor is tested in CANVAS pixels (the view's transform is its own inverse, `canvasToView`), never against the
           // canvas's width, which culled an anchor near the top of a tall canvas early.
           const on = isTurned(u) ? canvasToView(u, px, py) : { x: px, y: py };
           if (on.x < 0 || on.x > cw || on.y < 0 || on.y > chh) continue;
-          // Frame (MAIN #27 "text box") draws BEHIND the dot+text, padded
-          // around the same box the hit-test/selection outline use.
-          if (a.text && a.frame) drawAnnotationFrame(ctx, annotationBox(layout), a.frame, color, opts?.paperColor ?? "transparent");
-          if (a.dot !== false) {
+          const turned = isTurned(u); // a turned plot draws its labels upright
+          if (a.text && !layout.rot && !turned) boxes.push(annotationBox(layout));
+          // The dot is not turned with the text; the frame and the text rows are (lib/annotationNoteDraw.ts).
+          if (a.dot !== false && !layout.rows) {
             ctx.beginPath();
             ctx.arc(px, py, 3, 0, Math.PI * 2);
             ctx.fill();
           }
-          if (a.text) {
-            if (layout.rich) {
-              // Reuse the SAME shared canvas renderer the axis-label plugin
-              // draws with (richtextCanvas.ts) rather than a second rich
-              // draw path — styled runs (italics, sub/sup, Greek) at the
-              // annotation's own font size/color. drawRich always draws on
-              // the ALPHABETIC baseline, so `ty` (this loop's BOTTOM
-              // baseline, set via `ctx.textBaseline = "bottom"` above) is
-              // converted the same way uplotRichLabels.ts converts uPlot's
-              // bottom-anchored axis labels. Wrapped in its own save/restore
-              // — drawRich mutates fillStyle/textAlign/textBaseline/font on
-              // the SHARED canvas context, which would otherwise leak into
-              // the next (possibly plain-text) annotation's fillText call.
-              const richFont = annotationRichFont(font, a.size);
-              const drawX = align === "right" ? tx - layout.textWidth : tx;
-              ctx.save();
-              drawRich(ctx, layout.rich, drawX, ty - DESCENT_EM * richFont.px, richFont, color);
-              ctx.restore();
-            } else {
-              ctx.font = annotationFont(font, a.size);
-              ctx.textAlign = align;
-              ctx.fillText(a.text, tx, ty);
-            }
-          }
+          const halo = a0.id.startsWith("figann-") && a.text && !a.frame && !layout.rot ? noteHalo(u, annotationBox(layout), opts?.paperColor) : undefined; // an imported note that data or a tick crosses
+          const keep = (halo || a.frame) && !layout.rot ? ticksIn(u, annotationBox(layout)) : undefined; // ticks a halo or a face must leave visible
+          drawNoteBody(ctx, a, layout, { font, ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned, halo, keep });
           // Selection outline + resize handle (pointer mode only).
           if (opts?.interactive && opts.selectedId === a0.id) {
             const selColor = opts.selectColor ?? color;
             const box = annotationBox(layout);
-            ctx.save();
-            ctx.strokeStyle = selColor;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 2]);
-            ctx.strokeRect(box.left - 3, box.top - 3, Math.max(box.width, 6) + 6, box.height + 6);
-            ctx.setLineDash([]);
-            const h =
-              box.width > 0 ? { x: box.left + box.width, y: box.top + box.height } : { x: px + 10, y: py + 10 };
-            ctx.fillStyle = selColor;
-            ctx.fillRect(h.x - 3, h.y - 3, 6, 6);
-            ctx.restore();
+            withNoteTurn(ctx, layout, a.corner, () => {
+              ctx.save();
+              ctx.strokeStyle = selColor;
+              ctx.lineWidth = 1;
+              ctx.setLineDash([3, 2]);
+              ctx.strokeRect(box.left - 3, box.top - 3, Math.max(box.width, 6) + 6, box.height + 6);
+              ctx.setLineDash([]);
+              const h =
+                box.width > 0 ? { x: box.left + box.width, y: box.top + box.height } : { x: px + 10, y: py + 10 };
+              ctx.fillStyle = selColor;
+              ctx.fillRect(h.x - 3, h.y - 3, 6, 6);
+              ctx.restore();
+            }, !turned);
           }
         }
         ctx.restore();

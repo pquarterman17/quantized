@@ -28,6 +28,7 @@ import { categoricalLevels, labelForCode } from "../lib/categorical";
 import { lit } from "../lib/macro";
 import { textColumnCells } from "../lib/originTextColumnCells";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
+import { formulaExtension } from "../lib/formulaExt";
 import { sidecarRowCount, sliceRowSidecars } from "../lib/rowSidecars";
 import { sliceRowStyle } from "../lib/rowStyle";
 import { excludedSet } from "../lib/rowstate";
@@ -136,6 +137,11 @@ export function commitRowOrder(id: string, ds: Dataset, order: readonly number[]
   const span = sidecarRowCount(ds.data.metadata, ds.data.time.length);
   const rowIndexes = [...order, ...Array.from({ length: span - order.length }, (_, i) => order.length + i)];
   const newIndex = new Map(rowIndexes.map((old, i) => [old, i]));
+  const kept = formulaExtension()?.cellOrderRefusal(ds, get().datasets, order); // cell formulas that would lose their meaning, or another sheet reading this one by address
+  if (kept) {
+    refuseRowOrder(kept);
+    return null;
+  }
   get().recordHistory(label);
   useApp.setState((s) => ({
     datasets: s.datasets.map((d) => {

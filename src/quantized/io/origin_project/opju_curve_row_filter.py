@@ -56,7 +56,9 @@ ROW_FILTER_KEY = "rowFilter"
 WORKSHEET_FILTER = "worksheet_filter"
 
 # curve fields of plot kinds drawn outside the frontend overlay path
-_OTHER_KINDS = ("plotType", "sizeBy", "colorBy", "floatWidth", "pieHole", "plotGroup")
+_OTHER_KINDS = (
+    "plotType", "sizeBy", "colorBy", "floatWidth", "pieHole", "pieAzimuth", "pieCcw", "plotGroup",
+)
 
 
 def _proven(cond: Mapping[str, object] | None) -> bool:

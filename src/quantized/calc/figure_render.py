@@ -70,7 +70,19 @@ import matplotlib
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from quantized.calc.figure_axes3d_fit import fit_axes3d
+from quantized.calc.figure_bundled_fonts import ensure_bundled_fonts
+from quantized.calc.figure_clabel import thin_contour_labels
+from quantized.calc.figure_headroom_fit import fit_headroom
+from quantized.calc.figure_heavy_markers import rasterize_heavy_markers
+from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
+from quantized.calc.figure_note_face import face_notes
+from quantized.calc.figure_note_frame import keep_notes_in_frame
+from quantized.calc.figure_probe import probe_of
+from quantized.calc.figure_ring_fit import fit_ring_numbers
+from quantized.calc.figure_tick_fit import fit_ticks
+from quantized.calc.figure_title_fit import TYPED_SIZE, fit_titles
 from quantized.calc.render_lock import (
     RENDER_LOCK,
     RENDER_LOCK_TIMEOUT_S,
@@ -130,6 +142,7 @@ def render_scope(rc: Mapping[str, Any] | None = None) -> Iterator[None]:
     ``RenderLockTimeout`` (never blocks forever) when the lock cannot be
     acquired within ``RENDER_LOCK_TIMEOUT_S`` -- routes map that to HTTP 503.
     """
+    ensure_bundled_fonts()  # Arimo (the figure face) joins matplotlib's font list once
     merged: dict[str, Any] = {**BASE_RC, **(rc or {})}
     # (matplotlib's RcParams Literal-key type is impractical with the dynamic
     # font.<generic> key the styles use -- hence the targeted ignore.)
@@ -137,6 +150,19 @@ def render_scope(rc: Mapping[str, Any] | None = None) -> Iterator[None]:
     # every placement (5 per export; see calc/figure_legend_memo.py).
     with acquire_render_lock(), matplotlib.rc_context(merged), memoize_best_legends():  # type: ignore[arg-type]
         yield
+
+
+@contextmanager
+def typed_text(ov: Mapping[str, Any], page: Any = None) -> Iterator[None]:
+    """For one render: a text size the request typed (``font_size`` / ``label_size``) is the
+    user's, so the title fit wraps such titles and never shrinks them. An Origin page scales its
+    own ``label_size`` (``page.ticks`` is True then): that one is not typed."""
+    typed = any(k in ov for k in ("font_size", "label_size")) and not (page and page.ticks)
+    token = TYPED_SIZE.set(typed)
+    try:
+        yield
+    finally:
+        TYPED_SIZE.reset(token)
 
 
 def in_render_scope(fn: Callable[P, R]) -> Callable[P, R]:
@@ -189,6 +215,55 @@ def new_figure(**kwargs: Any) -> Figure:
     return fig
 
 
+def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
+    """Tick numbers and titles that collide are fitted (``figure_tick_fit``, ``figure_title_fit``).
+
+    A measuring draw is not neutral (a second layout pass can move a legend or a tick), and a
+    figure with no collision must be written byte for byte as before. So the collision is looked
+    for on a COPY of the figure; only when the copy needed a fix is the same fix made on the real
+    figure, which is then written from its (already changed) layout. A figure that cannot be
+    copied is written as it is.
+    """
+    tight = kwargs.get("bbox_inches") == "tight"
+    try:
+        probe = probe_of(fig)
+        probe.canvas.draw()
+        rend0 = probe.canvas.get_renderer()  # type: ignore[attr-defined]
+        fig.__dict__["_qz_plot_sizes"] = [
+            (float(a.get_window_extent(rend0).width), float(a.get_window_extent(rend0).height))
+            for a in probe.axes
+        ]  # the plots as laid out, before any fit (the detector's 60 % floor reads it)
+        ticks = fit_ticks(probe, draw=False)
+        n = ticks
+        if ticks:
+            probe.canvas.draw()
+        moved = fit_titles(probe, tight=tight, draw=False)
+        n += moved
+        if moved:
+            probe.canvas.draw()
+        n += fit_legends(probe)
+        n += thin_contour_labels(probe)
+        n += fit_axes3d(probe)
+        n += fit_ring_numbers(probe)
+        n += fit_headroom(probe)
+        ops = list(probe.__dict__.get("_qz_ops", ()))
+        if keep_notes_in_frame(probe):  # an imported note over its frame's edge: moved back in
+            n += 1
+            ops.append(keep_notes_in_frame)
+        faced = face_notes(probe)  # an imported note that data or a tick crosses: a paper face
+        if faced:
+            n += 1
+            ops.extend(faced)
+        if not (n or ops):
+            return
+    except Exception:
+        return
+    if ticks:  # the real figure is measured (drawn with its data) only for what ticks need
+        fit_ticks(fig)
+    for op in ops:
+        op(fig)
+
+
 def savefig_bytes(
     fig: Figure, fmt: str, *, svg_text_as_paths: bool = False, **kwargs: Any
 ) -> bytes:
@@ -209,6 +284,8 @@ def savefig_bytes(
     so scoping it here is enough. Ignored for every other format (raster and
     PDF bytes are unchanged). Default ``False``: live, editable ``<text>``.
     """
+    _fit_text(fig, fmt, kwargs)
+    rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":
         pages.savefig(fig, **kwargs)

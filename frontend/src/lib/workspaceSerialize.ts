@@ -12,12 +12,14 @@
 // field + a serializer default + a parseWorkspace sanitize step" (see
 // `store/recode.ts`'s note) a two-file change instead of a scattered one.
 
+import { filterForSave } from "./datafilterSanitize"; // a filter the old window could write is written in its old form
 import type { FigureDoc } from "./figuredoc";
 import type { FigureDocument } from "./figureDocument";
 import type { PageDocument } from "./pageDocument";
 import type { PipelineStep } from "./pipeline";
 import type { SavedPlotSpec } from "./plotspec";
 import { serializePeakTable } from "./peakTable";
+import { markStatFigures, markStatWindows } from "./statAxesFile";
 import type { PlotRecipe } from "./plotRecipe";
 import type { QuickPlotTemplate } from "./quickPlotTemplates";
 import type { RoiDef } from "./roi";
@@ -55,16 +57,20 @@ import {
   WORKSPACE_VERSION_POST_041,
   WORKSPACE_VERSION_POST_045,
   WORKSPACE_VERSION_POST_046,
+  WORKSPACE_VERSION_POST_046RC3,
   WORKSPACE_VERSION_TRANSFORM_STEPS,
   type WorkspaceState,
 } from "./workspace";
 import type { PlotWindow } from "./plotview";
 import { featuresV034WouldDrop, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop } from "./workspaceForwardCompat";
+import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
 import type { WindowLayoutV1 } from "./windowLayout/types";
 import { windowLayoutForSave } from "./workspaceWindowLayout";
 import { windowPagesForSave, type WindowPageRefs } from "./workspaceWindowPages";
 import type { NamedRange } from "./namedRanges";
 import { ternaryFiguresForSave, type TernaryFiguresMap } from "./ternaryProject";
+import { projectNotesForSave, type ProjectNotesFields } from "./projectNotes";
+import { sealMasks } from "./maskCheck";
 
 export { featuresV034WouldDrop, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop };
 
@@ -139,6 +145,10 @@ type SerializedWorkbookNode = Omit<WorkbookNode, "source"> & { source?: Serializ
 export type WorkspaceDocKey = keyof WorkspaceDoc;
 
 interface WorkspaceDoc {
+  /** The project's notes, comment and results log: omitted when empty (lib/projectNotes.ts). */
+  projectNotes?: ProjectNotesFields["projectNotes"];
+  projectComment?: string;
+  resultsLog?: ProjectNotesFields["resultsLog"];
   format: string;
   version: number;
   savedAt: string;
@@ -250,13 +260,13 @@ export function serializeWorkspace(
     pipeline: ws.macroSteps ?? [],
     recalcMode: ws.recalcMode ?? "auto",
     figureDocs: ws.figureDocs ?? [],
-    editableFigures: ws.editableFigures ?? [],
+    editableFigures: markStatFigures(ws.editableFigures ?? []),
     pages: ws.pages ?? [],
     // The caller (`windowsForSave()`) still owns the focused window's
     // save-time-fresh view. The JSON boundary below preserves numeric
     // identities in frozen documents and snapshot bundles without mutating
     // these live objects.
-    plotWindows: ws.plotWindows ?? [],
+    plotWindows: markStatWindows(ws.plotWindows ?? []), // a window in statistics mode always carries `axesParked` (lib/statAxesFile)
     focusedWindowId: ws.focusedWindowId ?? null,
     toolWindowLayout: ws.toolWindowLayout ?? {},
     savedPlotSpecs: ws.savedPlotSpecs ?? [],
@@ -287,6 +297,7 @@ export function serializeWorkspace(
     ...(ws.savedSampleProfiles?.length ? { savedSampleProfiles: ws.savedSampleProfiles } : {}),
     ...(ws.savedRecodeMappings?.length ? { savedRecodeMappings: ws.savedRecodeMappings } : {}),
     ...(windowLayout ? { windowLayout } : {}),
+    ...projectNotesForSave(ws), // safe-drop for older readers (lib/projectNotes.ts)
     ...(windowPages ? { windowPages } : {}), // safe-drop for older readers (lib/workspaceForwardCompat.ts)
     visibleDetailsColumns: ws.visibleDetailsColumns ?? [], // PR L slice 2 — verbatim; sanitizeVisibleDetailsColumns defaults on PARSE
     plotRecipes: ws.plotRecipes ?? [], // P1.3 — verbatim, same convention as savedPlotSpecs/quickPlotTemplates
@@ -303,7 +314,7 @@ export function serializeWorkspace(
       // BUG-017/BUG-023: the shared replacer at the JSON boundary below
       // sentinel-encodes the four numeric identities JSON cannot preserve.
       // These live objects are never rewritten, and finite output is exact.
-      data: d.data,
+      data: sealMasks(d.data),
       // The object-valued optional fields below are written as PLAIN
       // properties, not `...(d.x ? { x: d.x } : {})` spreads: JSON.stringify
       // drops an `undefined` property exactly as the spread omitted it, so the
@@ -331,10 +342,14 @@ export function serializeWorkspace(
       ...(d.columnProps && Object.keys(d.columnProps).length ? { columnProps: d.columnProps } : {}),
       ...(d.hiddenCols?.length ? { hiddenCols: d.hiddenCols } : {}),
       ...(d.frozenCols ? { frozenCols: d.frozenCols } : {}),
+      ...(d.frozenRows ? { frozenRows: d.frozenRows } : {}),
+      ...(d.labelRows ? { labelRows: d.labelRows } : {}),
       ...(d.cellRules && Object.keys(d.cellRules).length ? { cellRules: d.cellRules } : {}),
+      ...(d.colFormulas ? { colFormulas: d.colFormulas } : {}),
       ...(d.excludedRows?.length ? { excludedRows: d.excludedRows } : {}),
       ...(d.protectedSheet ? { protectedSheet: true } : {}),
-      ...(d.filter?.length ? { filter: d.filter } : {}),
+      ...(d.filter?.length ? { filter: filterForSave(d.filter) } : {}),
+      ...(d.filter?.length && d.filterHide ? { filterHide: true } : {}),
       ...(d.rowStyle ? { rowStyle: d.rowStyle } : {}),
       fitSpec: d.fitSpec,
       // Audit P2.1: the durable fitted-peak table, additive-optional (absent =
@@ -419,6 +434,8 @@ export function serializeWorkspace(
   if (featuresV045WouldDrop(doc).length) doc.version = WORKSPACE_VERSION_POST_045;
   // ... and as v10 when v0.46.0-rc2 and earlier (which accept v9) would drop one too.
   if (featuresV046WouldDrop(doc).length) doc.version = WORKSPACE_VERSION_POST_046;
+  // ... and as v11 when v0.46.0 and earlier (which accept v10) would drop one too.
+  if (featuresV046Rc3WouldDrop(doc).length) doc.version = WORKSPACE_VERSION_POST_046RC3;
   return stringifyWithCells((hole) => ({
     ...doc,
     datasets: doc.datasets.map((e) => ({ ...e, data: hole(e.data), raw: hole(e.raw) })),

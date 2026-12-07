@@ -17,8 +17,9 @@ import { useMemo } from "react";
 
 import { overlayLayout, placeOverlay } from "../../lib/overlayPlacement";
 import { perSeriesXData, viewDataset, viewRows } from "../../lib/perSeriesX";
+import { placeTopBlocks, type TopBlocks } from "../../lib/perSeriesTopX";
 import { shownCurves } from "../../lib/shownCurves";
-import type { BaselineOverlay, Dataset, FitOverlay, PeakOverlay } from "../../lib/types";
+import type { BaselineOverlay, Dataset, FitOverlay, PeakOverlay, SeriesStyle } from "../../lib/types";
 
 type Selection = { datasetId: string; rows: number[] } | null;
 interface Overlays {
@@ -31,7 +32,7 @@ export function usePerSeriesX(
   active: Dataset | null | undefined,
   xKey: number | null,
   selection: Selection,
-  plot: { yKeys: number[] | null; seriesOrder: number[] | null; hiddenChannels: readonly number[] } & Overlays,
+  plot: { yKeys: number[] | null; seriesOrder: number[] | null; hiddenChannels: readonly number[]; seriesStyles?: Readonly<Record<number, SeriesStyle | undefined>>; topPlan?: { aff: [number, number] | null } } & Overlays,
 ): {
   active: Dataset | null | undefined;
   xKey: number | null;
@@ -39,6 +40,8 @@ export function usePerSeriesX(
   blockRows: number | undefined;
   /** The overlays as this view draws them (each in its bound block). */
   overlays: Overlays;
+  /** Curves flagged for the top X axis and their blocks (lib/perSeriesTopX.ts); null when none is flagged. */
+  topBlocks: TopBlocks | null;
 } {
   const { yKeys, seriesOrder, hiddenChannels } = plot;
   // Only the SHOWN curves decide the blocks: a hidden R2 must not widen the X.
@@ -49,7 +52,15 @@ export function usePerSeriesX(
   // `perSeriesXData` is cached per (data, blocks), so a hide/show that leaves
   // the block set alone returns the SAME object and `view` keeps its identity.
   const built = useMemo(() => (active ? perSeriesXData(active, xKey, shown) : null), [active, xKey, shown]);
-  const view = useMemo(() => (active && built ? viewDataset(active, built) : null), [active, built]);
+  const { seriesStyles, topPlan } = plot;
+  const aff0 = topPlan?.aff?.[0], aff1 = topPlan?.aff?.[1];
+  const flagged = useMemo(() => new Set(Object.keys(seriesStyles ?? {}).map(Number).filter((c) => seriesStyles?.[c]?.topX)), [seriesStyles]);
+  // A curve's own X on the top axis: its block is drawn at the top axis' map (the same pair a single-X plot uses).
+  const topBlocks = useMemo(
+    () => (active && built && flagged.size && aff0 !== undefined && aff1 !== undefined ? placeTopBlocks(active, xKey, built, shown, flagged, [aff0, aff1]) : null),
+    [active, built, shown, flagged, xKey, aff0, aff1],
+  );
+  const view = useMemo(() => (active && built ? viewDataset(active, topBlocks ? { ...built, data: topBlocks.data } : built) : null), [active, built, topBlocks]);
   const viewSelection = useMemo(
     () =>
       view && selection
@@ -73,6 +84,6 @@ export function usePerSeriesX(
     }),
     [f, b, pk, d, layout],
   );
-  if (!view) return { active, xKey, selection, blockRows: undefined, overlays };
-  return { active: view.dataset, xKey: null, selection: viewSelection, blockRows: view.blockRows, overlays };
+  if (!view) return { active, xKey, selection, blockRows: undefined, overlays, topBlocks: null };
+  return { active: view.dataset, xKey: null, selection: viewSelection, blockRows: view.blockRows, overlays, topBlocks };
 }

@@ -20,7 +20,7 @@ export default function ColorScaleChip({ scale }: { scale: ColorScaleLegendEntry
       <span
         className="qzk-colorbar-grad"
         style={{
-          background: `linear-gradient(90deg, ${Array.from({ length: 9 }, (_, s) => colormapCss(scale.colormap, s / 8)).join(", ")})`,
+          background: scale.scale?.css ?? `linear-gradient(90deg, ${Array.from({ length: 9 }, (_, s) => colormapCss(scale.colormap, s / 8)).join(", ")})`,
         }}
       />
       <span className="qzk-colorbar-lbl">{fmtNum(scale.lo)}</span>

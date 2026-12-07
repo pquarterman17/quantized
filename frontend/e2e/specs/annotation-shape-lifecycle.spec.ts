@@ -44,6 +44,7 @@ interface ShapeSnapshot {
   id: string;
   kind: string;
   dash?: boolean;
+  width?: number;
 }
 
 async function readAnnotations(page: Page): Promise<AnnotationSnapshot[]> {
@@ -137,7 +138,7 @@ test.describe("Annotation lifecycle @core", () => {
     // ── Edit text: double-click the dot (the plugin's own hand-rolled
     //    double-mousedown detector — Playwright's dblclick() sends the same
     //    two-mousedown-same-target sequence it listens for) opens the
-    //    RichLabelInput text dialog.
+    //    note popup.
     //
     //    A PRIMING single click first is required: the very first click on
     //    an annotation calls the bridge's onSelect, which changes
@@ -153,12 +154,12 @@ test.describe("Annotation lifecycle @core", () => {
     //    following real double-click lands on a stable plugin instance. ──
     await page.mouse.click(center.x, center.y);
     await page.mouse.dblclick(center.x, center.y);
-    const dialog = page.locator(".qz-dialog", { hasText: "Edit annotation text" });
-    await expect(dialog).toBeVisible();
-    const textField = dialog.getByPlaceholder("label text");
-    await textField.fill("Peak A (renamed)");
-    await dialog.getByRole("button", { name: "Done" }).click();
-    await expect(dialog).toHaveCount(0);
+    // A double-click types the note in place (the Origin model); Enter commits. Its popup is Alt+double-click.
+    const box = page.getByTestId("inplace-text-input");
+    await expect(box).toBeVisible();
+    await box.fill("Peak A (renamed)");
+    await page.keyboard.press("Enter");
+    await expect(box).toHaveCount(0);
     await expect
       .poll(async () => (await readAnnotations(page)).find((a) => a.id === id)?.text)
       .toBe("Peak A (renamed)");
@@ -262,6 +263,19 @@ test.describe("Shape lifecycle @core", () => {
     // Draw mode auto-returns to the Pointer tool + selects the new shape
     // (useShapeDraw.ts's onDrawCommit) — no separate "arm pointer" step
     // needed before the right-click below.
+
+    // ── A double-click on the rectangle opens its popup (plan item 56): the real mouse, through buildOpts' own
+    //    wiring of the plugin (a unit test of the plugin alone passed while the app opened nothing). Width and
+    //    dash written there reach the store in one OK. ──
+    const centre = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+    await page.mouse.click(centre.x, centre.y);
+    await page.mouse.dblclick(centre.x, centre.y);
+    const shapeDialog = page.getByRole("dialog", { name: "Shape" });
+    await expect(shapeDialog).toBeVisible();
+    await shapeDialog.getByLabel("Width (pt)").fill("3");
+    await shapeDialog.getByRole("button", { name: "OK" }).click();
+    await expect(shapeDialog).toHaveCount(0);
+    await expect.poll(async () => (await readShapes(page)).find((s) => s.id === id)?.width).toBe(3);
 
     // ── Right-click inside the rectangle's interior (a real AREA hit test,
     //    `pointInRect` — far more forgiving than the annotation dot's 8px

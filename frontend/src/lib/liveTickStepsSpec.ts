@@ -9,6 +9,7 @@
 // when it fits the laid-out export axes (`calc.tick_hint`). Export-only, so
 // it rides the lazy export path rather than the startup bundle.
 
+import { xFlagTime } from "./columnTimeKinds";
 import type { FigureSpec } from "./api/figures";
 import { liveTickSteps, type LiveTickSteps } from "./liveTickSteps";
 
@@ -51,8 +52,8 @@ export function withLiveTickHints(spec: FigureSpec, drawn: LiveTickSteps | null 
     step == null && (scale ?? "linear") === "linear" && !DATE_MODES.has(fmt?.mode ?? "auto") && value !== undefined;
   const out: FigureSpec = { ...spec };
   const mode = spec.x_fmt?.mode ?? "auto";
-  const dated = DATE_MODES.has(mode) || (mode === "auto" && spec.dataset.metadata?.time_is_datetime === true);
-  const labelChars = Math.max(0, ...(drawn.xLabels ?? []).map((v) => v?.length ?? 0));
+  const dated = DATE_MODES.has(mode) || (mode === "auto" && (xFlagTime(spec.dataset.metadata)?.kind === "date" || spec.x_time?.kind === "date"));
+  const labelChars = Math.max(0, ...(drawn.xLabels ?? []).map((v) => v?.replace(/^[\d-]{10} (?=\d\d:)/, "").length ?? 0)); // as `xTickSpace` counts it
   if (dated && labelChars) out.x_fmt = { mode: "auto", digits: 2, ...spec.x_fmt, labelChars };
   if (!catX && auto(spec.x_step, spec.x_scale, spec.x_fmt, drawn.x)) out.x_step_hint = drawn.x;
   if (auto(spec.y_step, spec.y_scale, spec.y_fmt, drawn.y)) out.y_step_hint = drawn.y;

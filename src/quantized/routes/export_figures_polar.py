@@ -28,8 +28,11 @@ from pydantic import BaseModel, Field
 
 from quantized.calc.plotting import PlotState, build_series
 from quantized.heavy_import import heavy_imports
+from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_facets import _request_dataset
 from quantized.routes.export_figures_labels import series_legends, series_names
+from quantized.routes.export_figures_radar import RadarSpec, render_radar_request
+from quantized.routes.export_figures_smith import SmithSpec, render_smith_request
 
 if TYPE_CHECKING:
     from quantized.routes.export_figures import FigureRequest
@@ -54,17 +57,57 @@ class PolarMapSpec(BaseModel):
     n_phi: int = Field(default=360, ge=24, le=720)
 
 
+class PolarLegendSpec(BaseModel):
+    """Where the polar legend stands and its title (the vocabulary of ``overrides.legend``).
+    The font and look ride ``text_fonts.legend``, as for every layout."""
+
+    show: bool = Field(default=True, description="The plot's legend switch.")
+    loc: Literal[
+        "auto", "upper right", "upper left", "lower right", "lower left", "axes", "custom"
+    ] = Field(
+        default="auto",
+        description=(
+            "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its "
+            "top left), "
+            "`custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle."
+        ),
+    )
+    anchor: tuple[float, float] | None = Field(default=None)
+    title: str | None = Field(default=None, description="A bold heading above the rows.")
+
+
 class PolarFigureSpec(BaseModel):
     """The polar canvas' geometry. Defaults are the canvas' own."""
 
     theta_unit: Literal["deg", "rad"] = Field(
         default="deg", description="Unit of the angle column (the x channel, or `time`)."
     )
+    theta_label_unit: Literal["deg", "rad"] = Field(
+        default="deg",
+        description="Unit of the spoke labels: degrees, or fractions of pi (the caption follows).",
+    )
     theta_direction: Literal["ccw", "cw"] = Field(
         default="ccw", description="Direction the angle increases."
     )
     theta_zero: Literal["E", "N", "W", "S"] = Field(
         default="E", description="Where 0 sits on the circle."
+    )
+    theta_zero_deg: float | None = Field(
+        default=None, ge=0, lt=360,
+        description=(
+            "Where 0 sits, as a screen angle in degrees counter-clockwise from east; "
+            "wins over `theta_zero`."
+        ),
+    )
+    theta_step_deg: float | None = Field(
+        default=None, gt=0, le=360, description="Degrees between two spokes (45 when absent)."
+    )
+    r_scale: Literal["linear", "log"] = Field(
+        default="linear", description="Radius scale; log needs a positive centre."
+    )
+    r_label_deg: float | Literal["off"] | None = Field(
+        default=None,
+        description="Screen angle of the radius labels (90, up, when absent), or 'off'.",
     )
     r_lim: tuple[float, float] | None = Field(
         default=None,
@@ -77,9 +120,24 @@ class PolarFigureSpec(BaseModel):
         default=None, description="Radial grid rings; None = matplotlib's own."
     )
     grid: bool = Field(default=True, description="Draw the rings and spokes (the grid toggle).")
+    legend: PolarLegendSpec | None = Field(
+        default=None,
+        description=(
+            "The legend as the screen draws it; absent = one outside right "
+            "when there are two curves or more."
+        ),
+    )
     polar_map: PolarMapSpec | None = Field(
         default=None,
         description="Draw a polar heatmap/contour (pole figure) instead of polar lines.",
+    )
+    smith: SmithSpec | None = Field(
+        default=None,
+        description="Draw a Smith chart (reflection coefficient of two columns), not polar lines.",
+    )
+    radar: RadarSpec | None = Field(
+        default=None,
+        description="Draw a radar chart (spoke per row, polygon per column), not polar lines.",
     )
 
 
@@ -126,6 +184,15 @@ def _xy_only_fields(req: FigureRequest) -> list[str]:
     return [name for name, value in set_fields.items() if value]
 
 
+def _polar_title_looks(req: FigureRequest) -> dict[str, Any] | None:
+    """The caption's (X) and the radial title's (Y) look (``calc.figure_axis_titles``)."""
+    styles = req.axis_label_styles or {}
+    looks: dict[str, Any] = {
+        k: v.model_dump(exclude_none=True) for k, v in styles.items() if k in ("x", "y")
+    }
+    return looks or None
+
+
 def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
     """``render_figure_request``'s polar body. Angle = ``x_key`` (``time`` when
     absent, as on the canvas), radius = each ``y_keys`` channel. ``x_label``
@@ -135,6 +202,10 @@ def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
     if refused:
         raise ValueError(f"a polar figure cannot honour {', '.join(refused)}")
     ds = _request_dataset(req)
+    if req.polar.smith is not None:
+        return render_smith_request(req, fmt=fmt, dpi=dpi)
+    if req.polar.radar is not None:
+        return render_radar_request(req, fmt=fmt, dpi=dpi)
     if req.polar.polar_map is not None:
         return _render_polar_map(req, ds, fmt=fmt, dpi=dpi)
     plot = build_series(
@@ -151,8 +222,13 @@ def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
         plot.x,
         [(name, s.values) for name, s in zip(names, plot.series, strict=True)],
         theta_unit=p.theta_unit,
+        label_unit=p.theta_label_unit,
         direction=p.theta_direction,
         zero=p.theta_zero,
+        zero_deg=p.theta_zero_deg,
+        spoke_step_deg=p.theta_step_deg if p.theta_step_deg is not None else 45.0,
+        r_scale=p.r_scale,
+        r_label_deg=p.r_label_deg,
         r_lim=p.r_lim,
         r_ticks=p.r_ticks,
         grid=p.grid,
@@ -162,6 +238,9 @@ def render_polar_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
         fmt=fmt,
         style=req.style,
         series_styles=styles,
+        legend=p.legend.model_dump() if p.legend is not None else None,
+        text_fonts=text_fonts_of(req),
+        axis_titles=_polar_title_looks(req),
         width_in=req.width_in,
         height_in=req.height_in,
         dpi=dpi,

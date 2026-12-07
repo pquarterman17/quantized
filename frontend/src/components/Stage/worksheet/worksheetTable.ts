@@ -13,21 +13,34 @@
 
 import type { TableColumnKind, TableColumnWire } from "../../../lib/api/worksheetExport";
 import { categoricalLevels } from "../../../lib/categorical";
+import { columnTypeOf, copiedText } from "../../../lib/cellText";
+import { maskedValue } from "../../../lib/cellMask";
+import { isCodeCell } from "../../../lib/missingCodes";
+import { columnMetaAt } from "../../../lib/columnmeta";
+import { originTextAnchors } from "../../../lib/originColumnOrder";
 import { clipboardCellText } from "../../../lib/clipboardGrid";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import type { Dataset } from "../../../lib/types";
-import { fmtDateCell } from "./cellFormat";
+import { columnTimeKind } from "../../../lib/columnKind";
+import { AUTO, type ColumnTime, formatTimeCell } from "../../../lib/columnTime";
+import { gridFormatters } from "./cellFormat";
 import { worksheetTextColumns } from "./textColumns";
 
 /** One column of the table: what to call it and where its cells come from. */
 export interface TableColumnPlan {
   name: string;
   unit: string;
+  /** The Comments cell (the user's own, else the book's), line breaks kept. */
+  comment?: string;
   kind: TableColumnKind;
+  /** A date, time, month or weekday column's kind and pattern (lib/columnKind.ts). */
+  time?: ColumnTime;
   /** -1 = the X column, >= 0 a value channel; absent for a text column. */
   channel?: number;
   /** A text column's cells (one per row). */
   text?: readonly string[];
+  /** A text column of an Origin sheet: the channel it follows (-1: right after X), see `textColumnAnchors`. */
+  anchor?: number;
 }
 
 const UNIT_SUFFIX = /\s*[([][^)\]]*[)\]]\s*$/;
@@ -37,31 +50,63 @@ function bare(name: string): string {
   return name.replace(UNIT_SUFFIX, "").trim();
 }
 
+/** The Comments cell of column `col` (-1 is X): what the header editor shows, as `{ comment }` or nothing. */
+function commentOf(ds: Dataset, col: number): { comment?: string } {
+  const meta = ds.data.metadata ?? {};
+  const book = col >= 0 ? columnMetaAt(ds.data, col)?.comment : undefined;
+  const all = meta["column_comments"] as Record<string, unknown> | undefined;
+  const x = col < 0 && all ? all[String(Array.isArray(meta["origin_column_names"]) ? meta["x_column_name"] ?? "" : "A")] : undefined;
+  const text = ds.columnProps?.[col]?.comment ?? book ?? (typeof x === "string" ? x : "");
+  return text ? { comment: text } : {};
+}
+
+/** The wire kind of a column: a date is `datetime` and a time of day `time` (real Excel cells, in the pattern); a month or
+ *  weekday written as a name is text, and as a number a number. */
+function timeColumn(ct: ColumnTime | null): { kind: TableColumnKind; time?: ColumnTime } {
+  if (!ct) return { kind: "number" };
+  const named = (ct.kind === "month" || ct.kind === "weekday") && ct.pattern !== "number";
+  return { kind: named ? "text" : ct.kind === "date" ? "datetime" : ct.kind === "time" ? "time" : "number", time: ct };
+}
+
 /** Every column of `ds` in worksheet order. `skipDisregard`: leave out the
  *  channels the user Set As "Disregard" (Origin's "not data" designation). */
 export function worksheetTableColumns(ds: Dataset, skipDisregard = false): TableColumnPlan[] {
   const { labels, units, metadata } = ds.data;
-  const xIsDate = metadata?.time_is_datetime === true;
+  const texts = worksheetTextColumns(ds.data, ds.pending);
+  const anchors = Array.isArray(metadata?.["origin_column_names"]) ? textColumnAnchors(ds.data, texts) : [];
   const cols: TableColumnPlan[] = [
     {
       name: String(metadata?.["x_column_long"] || metadata?.["x_column_name"] || "x"),
       unit: String(metadata?.["x_column_unit"] ?? ""),
-      kind: xIsDate ? "datetime" : "number",
+      ...commentOf(ds, -1),
+      ...timeColumn(columnTimeKind(ds, -1)),
       channel: -1,
     },
     ...labels.flatMap((label, c): TableColumnPlan[] =>
       skipDisregard && ds.columnDesignations?.[c] === "disregard"
         ? []
-        : [{ name: label, unit: units[c] ?? "", kind: categoricalLevels(ds.data, c) ? "text" : "number", channel: c }],
+        : [{ name: label, unit: units[c] ?? "", ...commentOf(ds, c), ...(categoricalLevels(ds.data, c) || columnTypeOf(ds, c) !== "number" ? { kind: "text" as const } : timeColumn(columnTimeKind(ds, c))), channel: c }],
     ),
-    ...worksheetTextColumns(ds.data, ds.pending).map((t): TableColumnPlan => ({
+    ...texts.map((t, i): TableColumnPlan => ({
       name: t.longName ?? t.shortName,
       unit: t.unit ?? "",
       kind: "text",
       text: t.rows,
+      ...(anchors[i] !== undefined ? { anchor: anchors[i] } : {}),
     })),
   ];
-  return inFileOrder(cols, metadata?.["all_column_names"], metadata?.["origin_column_names"]);
+  return placeByAnchor(inFileOrder(cols, metadata?.["all_column_names"], metadata?.["origin_column_names"]), labels.length);
+}
+
+/** An Origin sheet's text columns where the grid shows them (F-570): X, the text columns that follow it, then
+ *  each channel followed by the text columns anchored to it. A channel left out (Disregard) still carries
+ *  its text columns. Identity when no text column carries an anchor, so a file keeps its own order. */
+function placeByAnchor(cols: TableColumnPlan[], channelCount: number): TableColumnPlan[] {
+  if (!cols.some((c) => c.text && c.anchor !== undefined)) return cols;
+  const after = (a: number) => cols.filter((c) => c.text && c.anchor === a);
+  const out = [...cols.filter((c) => c.channel === -1), ...after(-1)];
+  for (let ch = 0; ch < channelCount; ch++) out.push(...cols.filter((c) => c.channel === ch), ...after(ch));
+  return out;
 }
 
 /** Each of `names`' position within the file's own column list `allNames`
@@ -113,7 +158,11 @@ export function textColumnAnchors(data: Dataset["data"], textCols: readonly Text
   const allNames = data.metadata?.["all_column_names"];
   const originNames = data.metadata?.["origin_column_names"];
   const lastChannel = data.labels.length - 1;
-  if (!Array.isArray(allNames) || Array.isArray(originNames)) return textCols.map(() => lastChannel);
+  if (Array.isArray(originNames)) {
+    // An Origin sheet: its recorded order (F-570), else every text column after the last channel.
+    return originTextAnchors(data.metadata, textCols.map((t) => t.shortName), data.labels.length) ?? textCols.map(() => lastChannel);
+  }
+  if (!Array.isArray(allNames)) return textCols.map(() => lastChannel);
 
   const xName = String(data.metadata?.["x_column_long"] || data.metadata?.["x_column_name"] || "x");
   const names = [xName, ...data.labels, ...textCols.map((t) => t.longName ?? t.shortName)];
@@ -134,22 +183,30 @@ export function textColumnAnchors(data: Dataset["data"], textCols: readonly Text
 
 /** Row `r`'s cell in column `col`, for a file: numbers as numbers, a date as
  *  epoch seconds (the writer formats it), text as text, blank as null. */
-function fileCell(ds: Dataset, col: TableColumnPlan, r: number): number | string | null {
+function fileCell(ds: Dataset, col: TableColumnPlan, r: number, leaveOutMasked = false): number | string | null {
   if (col.text) return col.text[r] ?? "";
   const ch = col.channel ?? -1;
-  const v = ch < 0 ? ds.data.time[r] : ds.data.values[r]?.[ch];
+  // A masked cell is blank in the data (lib/cellMask.ts); Copy and Export write the number it hides unless the
+  // export was asked to leave masked rows out, which leaves the masked cells of the other rows out with them.
+  const text = copiedText(ds, r, ch);
+  if (text !== undefined) return text; // a cell of a Text or Text and numbers column
+  const hidden = ch < 0 || leaveOutMasked || isCodeCell(ds, r, ch) ? undefined : maskedValue(ds.data, r, ch); // a code cell is missing in a file: blank
+  const v = ch < 0 ? ds.data.time[r] : hidden ?? ds.data.values[r]?.[ch];
   const levels = ch >= 0 ? categoricalLevels(ds.data, ch) : null;
   if (levels) return clipboardCellText(v, levels);
+  if (col.kind === "text" && col.time) return v != null && Number.isFinite(v) ? formatTimeCell(v, col.time) : null; // a month or weekday by name
   return v != null && Number.isFinite(v) ? v : null;
 }
 
 /** The export wire columns for `rows` (source row indices, in order). */
-export function worksheetTableWire(ds: Dataset, rows: readonly number[], skipDisregard = false): TableColumnWire[] {
+export function worksheetTableWire(ds: Dataset, rows: readonly number[], skipDisregard = false, comments = false, leaveOutMasked = false): TableColumnWire[] {
   return worksheetTableColumns(ds, skipDisregard).map((col) => ({
     name: col.name,
     unit: col.unit,
+    ...(comments && col.comment ? { comment: col.comment } : {}),
     kind: col.kind,
-    cells: rows.map((r) => fileCell(ds, col, r)),
+    ...(col.time && col.time.pattern !== AUTO && (col.kind === "datetime" || col.kind === "time") ? { pattern: col.time.pattern } : {}),
+    cells: rows.map((r) => fileCell(ds, col, r, leaveOutMasked)),
   }));
 }
 
@@ -159,12 +216,13 @@ export function worksheetTableWire(ds: Dataset, rows: readonly number[], skipDis
  *  names, a date X as a date, blank for missing). Columns are planned once. */
 export function worksheetTsvTable(ds: Dataset, rows: readonly number[]): { headers: string[]; data: string[][] } {
   const cols = worksheetTableColumns(ds);
+  const fmtOf = gridFormatters(ds.data.time, ds.data.values, ds.columnProps, (c) => columnTimeKind(ds, c));
   return {
     headers: cols.map((c) => (c.unit ? `${c.name} (${c.unit})` : c.name)),
     data: rows.map((r) =>
       cols.map((col) => {
         const v = fileCell(ds, col, r);
-        if (col.kind === "datetime") return typeof v === "number" ? fmtDateCell(v) : "";
+        if (col.time && col.channel !== undefined) return typeof v === "number" ? fmtOf(col.channel)(v) : (v ?? ""); // as the grid shows it
         return typeof v === "number" ? clipboardCellText(v) : (v ?? "");
       }),
     ),

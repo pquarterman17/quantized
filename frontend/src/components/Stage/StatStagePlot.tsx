@@ -9,17 +9,26 @@
 // strip reserved under the whole figure — one per figure, flat or faceted, as
 // the export's footnote is — so it never covers a panel's own axis caption.
 
+import type { LegendLook } from "../../lib/legendLookRead";
 import { useMemo, type MouseEvent } from "react";
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import { textFontCss } from "../../lib/textFontCss";
-import type { AxisLabelStyle } from "../../lib/types";
+import type { Annotation, AxisLabelStyle, Shape } from "../../lib/types";
 import type { Accent, Theme } from "../../store/useApp";
 import type { StatDrawData } from "./statRender";
 import StatInsetBox from "./StatInsetBox";
+import { sharedRidgeXTitle, singleRidgeLegend, withoutRidgeXTitle } from "./statFacetRidge";
+import { openFigureDialog } from "../../store/figureDialogs";
+import { titleLookCss } from "../../lib/titleLook";
+import type { LookTarget } from "./statLookHit";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
 import type { FacetDraw } from "./useStatStageCompute";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
+import { editStatText } from "../../store/inPlaceStat";
+import { editPlotTitle } from "../../store/inPlaceTitles";
+import type { DrawnText } from "./statTitleHit";
 
 interface Props {
   draw: StatDrawData | null;
@@ -38,12 +47,19 @@ interface Props {
   /** The plot title's and the legend's font (`PlotView.titleFont` / `legendFont`): a facet grid's panel titles and legends; a flat plot draws no title, its legends take the legend font. */
   titleFont?: AxisLabelStyle;
   legendFont?: AxisLabelStyle;
+  /** The legend box look (`PlotView.legendLook`): text family and colour, the key's frame and background. */
+  legendLook?: LegendLook;
   /** Draw the magnifier inset over a flat plot (the stage has asked `statInsetRefusal`). */
   showInset?: boolean;
   /** The plot's own legend setting (`PlotView.showLegend`): a multi-series bar draws its legend only while it is on (a facet grid: the first panel's, as the export). Default on. */
   showLegend?: boolean;
   /** The plot's title (`PlotView.plotTitle`) in its own font (`titleFont`), centred above a flat plot and a facet grid; "" or absent = none. The export carries the same text. */
   title?: string;
+  /** The focused stage only: a double-click on an axis opens its Axis popup, and one on the title edits it in place. */
+  onAxis?: (axis: "x" | "y", numberTick: boolean) => void;
+  onTitleEdit?: (title: string) => void;
+  /** A page panel's own text and lines, drawn over its plot as the page has them (not editable). */
+  notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[] };
 }
 
 /** Height of the footnote strip under the figure, px. */
@@ -63,7 +79,7 @@ function ErrorNote({ text, right }: { text: string; right: number }) {
         left: 16,
         right: 8 + right,
         bottom: 2,
-        fontFamily: "var(--font-mono)",
+        fontFamily: FIGURE_FAMILY,
         fontSize: 10,
         fontStyle: "italic",
         color: "var(--text-dim)",
@@ -84,27 +100,37 @@ const definedOnly = (css: object) => Object.fromEntries(Object.entries(css).filt
 
 /** A draw told whether to paint its legend: a bar's series (off unless told), and the split histogram's, split violin's,
  *  paired, lollipop and ridgeline legends (on unless told off; the ridgeline draws one only when its own option is on). Every other mode is returned as it is. */
-const LEGEND_MODES: readonly string[] = ["bar", "histogram", "sideviolin", "paired", "lollipop", "ridgeline"];
+const LEGEND_MODES: readonly string[] = ["bar", "histogram", "sideviolin", "paired", "lollipop", "ridgeline", "box", "violin", "strip"];
 const withLegend = <T extends StatDrawData | null>(d: T, showLegend: boolean): T => (d && LEGEND_MODES.includes(d.mode) ? { ...d, showLegend } : d);
 
 function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, showInset = false, showLegend = true, title = "" }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, notes }: Props) {
   const titleH = title ? TITLE_H : 0;
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
   const shown = useMemo(() => withLegend(decorate ? decorate(draw) : draw, showLegend), [decorate, draw, showLegend]);
-  const shownFacets = useMemo(
-    () => (decorateFacets ? decorateFacets(drawFacets) : drawFacets)?.map((f, i) => ({ ...f, draw: withLegend(f.draw, showLegend && (i === 0 || f.draw?.mode !== "bar")) })) ?? null,
-    [decorateFacets, drawFacets, showLegend],
-  );
+  const shownFacets = useMemo(() => {
+    const panels = (decorateFacets ? decorateFacets(drawFacets) : drawFacets)?.map((f, i) => ({ ...f, draw: withLegend(f.draw, showLegend && (i === 0 || f.draw?.mode !== "bar")) }));
+    return panels && withoutRidgeXTitle(singleRidgeLegend(panels)); // a ridgeline grid: one legend, and one x title (below)
+  }, [decorateFacets, drawFacets, showLegend]);
+  const gridTitle = shownFacets && sharedRidgeXTitle(shownFacets);
 
   const clickFor = (d: StatDrawData | null, panel?: string) => {
     const slots = drawnSlots(d);
-    if (!sel || !slots.length || slots.some((s) => s.key == null)) return {};
+    const text = onAxis ? { onText: (t: DrawnText) => editStatText(t, sel?.summary, slots) } : {}; // the focused stage only: its titles and tick labels type in place
+    // Wave 50: a double-click on a bar opens that series' look (fill, pattern, border), a selection or not.
+    const looks = d?.mode === "bar" ? { onBarDoubleClick: (series: string) => openFigureDialog({ kind: "statBar", series }) }
+      : d?.mode === "box" && panel === undefined ? { onBoxDoubleClick: (label: string) => { sel?.clear(); openFigureDialog({ kind: "statBox", label }); } } // plan item 53: a flat box plot's boxes
+      : panel === undefined && (d?.mode === "violin" || d?.mode === "strip" || d?.mode === "paired") ? { onLookDoubleClick: (t: LookTarget) => { sel?.clear(); openFigureDialog(t.kind === "statPaired" ? { kind: "statPaired" } : { kind: t.kind, label: t.label }); } } : {}; // and a flat violin, strip or paired plot
+    const sigMarks = panel === undefined && (d?.mode === "box" || d?.mode === "violin" || d?.mode === "strip" || d?.mode === "bar") ? { onSigDoubleClick: (id?: string) => openFigureDialog(id ? { kind: "statSigHand", mode: d.mode, id } : { kind: "statSig", mode: d.mode }) } : {}; // and the brackets and letters over them
+    if (!sel || !slots.length || slots.some((s) => s.key == null)) return { ...looks, ...sigMarks, ...text };
     return {
+      ...looks,
+      ...sigMarks,
+      ...text,
       slotCount: slots.length,
       onSlotClick: (i: number, e: MouseEvent) =>
         sel.select(slots[i].key as string, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey }, panel),
@@ -112,6 +138,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
   };
 
   const foot = errorNote ? NOTE_H * errorNote.split("\n").length : 0;
+  const titleFoot = gridTitle ? NOTE_H : 0; // the grid's one x title sits above the footnote strip
   const plot = shownFacets ? (
     <div
       style={{
@@ -122,7 +149,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         left: 8,
         top: Math.max(8, top + titleH),
         right: 8 + right,
-        bottom: 8 + foot,
+        bottom: 8 + foot + titleFoot,
         display: "grid",
         gap: 8,
         gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(shownFacets.length))}, 1fr)`,
@@ -132,25 +159,25 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         <div key={f.label} style={{ position: "relative", display: "flex", flexDirection: "column" }}>
           <div
             style={{
-              fontFamily: "'JetBrains Mono', monospace",
+              fontFamily: FIGURE_FAMILY,
               color: "var(--text-dim)",
               padding: "0 2px 2px",
               fontSize: 10,
-              ...definedOnly(textFontCss(titleFont)), // an unset part must not blank the stylesheet default above
+              ...definedOnly(textFontCss(titleFont)), ...definedOnly({ fontFamily: titleLookCss(titleFont).fontFamily, color: titleLookCss(titleFont).color }), // an unset part must not blank the stylesheet default above
             }}
           >
             {f.label}
           </div>
           <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
-            <StatStageCanvas data={f.draw} theme={theme} accent={accent} legendFont={legendFont} {...clickFor(f.draw, f.label)} />
+            <StatStageCanvas data={f.draw} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} onAxis={onAxis} {...clickFor(f.draw, f.label)} />
           </div>
         </div>
       ))}
     </div>
   ) : (
     <div style={{ position: "absolute", left: 0, top: top + titleH, right, bottom: foot }}>
-      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} {...clickFor(shown)} />
-      {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} />}
+      <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} onAxis={onAxis} notes={notes ?? !!onAxis} {...clickFor(shown)} />
+      {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} />}
     </div>
   );
   return (
@@ -158,15 +185,25 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
       {title && (
         <div
           data-testid="stat-plot-title"
+          title={onTitleEdit ? "Double-click to edit the title" : undefined}
+          onDoubleClick={onTitleEdit ? (e) => (e.altKey ? undefined : editPlotTitle(e.currentTarget)) : undefined}
           style={{
-            position: "absolute", left: 0, right, top, height: TITLE_H, display: "grid", placeItems: "center", pointerEvents: "none",
-            fontSize: 14, color: "var(--text)", ...definedOnly(textFontCss(titleFont)),
+            position: "absolute", left: 0, right, top, height: TITLE_H, display: "grid", placeItems: "center", pointerEvents: onTitleEdit ? "auto" : "none",
+            fontSize: 14, color: "var(--text)", ...definedOnly(textFontCss(titleFont)), ...titleLookCss(titleFont),
           }}
         >
           {title}
         </div>
       )}
       {plot}
+      {gridTitle && (
+        <div
+          data-testid="stat-grid-x-title"
+          style={{ position: "absolute", left: 8, right: 8 + right, bottom: foot, height: NOTE_H, display: "grid", placeItems: "center", pointerEvents: "none", fontFamily: FIGURE_FAMILY, fontSize: 11, color: "var(--text)" }}
+        >
+          {gridTitle}
+        </div>
+      )}
       {errorNote && <ErrorNote text={errorNote} right={right} />}
     </>
   );

@@ -6,10 +6,12 @@
 
 import type uPlot from "uplot";
 
-import { layoutMessage } from "./pointLabelLayout";
-import { DEFAULT_TICK_PX, labelMetrics, tickPxOf } from "./pointLabelMetrics";
+import { cssFamily } from "./annotationFont";
+import { labelSlot, layoutMessage } from "./pointLabelLayout";
+import { DEFAULT_TICK_PX, EXPORT_TICK_PT, labelMetrics, tickPxOf } from "./pointLabelMetrics";
 import { drawAvoiding, overlapNote, type AvoidAnchor } from "./pointLabelsAvoidDraw";
 import type { LabelLayout } from "./pointLabelText";
+import { FIGURE_FAMILY } from "./figureFont";
 
 const ratio = (): number => (typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1);
 
@@ -28,9 +30,11 @@ export function drawPointLabels(u: uPlot, layout: LabelLayout, plotted: readonly
   const px = ratio();
   const css = getComputedStyle(document.documentElement);
   ctx.save();
-  const family = css.getPropertyValue("--font-mono").trim() || "monospace";
+  const family = FIGURE_FAMILY;
   // The labels keep the export's size relative to the ticks (lib/pointLabelMetrics.ts); the one-line note keeps its own 11 px.
-  const m = labelMetrics(tickPxOf(u.axes?.[0]?.font, DEFAULT_TICK_PX * px));
+  const tickPx = tickPxOf(u.axes?.[0]?.font, DEFAULT_TICK_PX * px);
+  const m = labelMetrics(tickPx);
+  const k = tickPx / EXPORT_TICK_PT; // canvas px per export point, as the metrics' own
   ctx.font = `${m.fontPx}px ${family}`;
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left"; // uPlot leaves "right"/"center" from its axes; the labels and note are placed by their left edge
@@ -38,14 +42,33 @@ export function drawPointLabels(u: uPlot, layout: LabelLayout, plotted: readonly
   ctx.rect(left, top, width, height);
   ctx.clip();
   const anchors: AvoidAnchor[] = [];
+  const mixed = layout.points.some((p) => p.av); // only some curves avoid overlaps: the others keep their plain labels
   for (const p of layout.points) {
     const col = plotted.indexOf(p.ch) + 1;
     if (col === 0 || u.series[col]?.show === false) continue;
     const x = u.valToPos(p.x, "x", true), y = u.valToPos(p.y, "y", true);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    if (layout.avoid) {
+    if (layout.avoid && (!mixed || p.av)) {
       const size = u.series[col]?.points?.size;
-      anchors.push({ text: p.text, x, y, importance: Math.abs(p.y), color: ink(u, col), markerR: ((typeof size === "number" ? size : 5) / 2) * px });
+      const look = p.look; // size and font count here (the box is measured with them); the slot is the placement's
+      anchors.push({
+        text: p.text, x, y, importance: Math.abs(p.y), color: look?.color ?? ink(u, col), markerR: ((typeof size === "number" ? size : 5) / 2) * px,
+        ...(look?.size || look?.font ? { fontPx: look.size ? look.size * k : m.fontPx, font: `${look.size ? look.size * k : m.fontPx}px ${look.font ? `${cssFamily(look.font)}, ` : ""}${family}` } : {}),
+      });
+      continue;
+    }
+    if (p.look) { // the curve's own look (wave 53): the slot rule is `labelSlot`, the export's `label_slot`
+      const { look } = p;
+      const slot = labelSlot(look);
+      ctx.save();
+      ctx.font = `${look.size ? look.size * k : m.fontPx}px ${look.font ? `${cssFamily(look.font)}, ` : ""}${family}`;
+      ctx.fillStyle = look.color ?? ink(u, col);
+      ctx.textAlign = slot.ha;
+      ctx.textBaseline = slot.va === "baseline" ? "alphabetic" : slot.va;
+      ctx.translate(x + slot.dx * k, y - slot.dy * k);
+      if (look.angle) ctx.rotate((-look.angle * Math.PI) / 180);
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
       continue;
     }
     ctx.fillStyle = ink(u, col);

@@ -34,6 +34,7 @@ import {
 } from "./originSpatialPanels";
 import { NO_RESOLVED_CURVES_REASON } from "./linkedCurvesLite";
 import { spatialPlottedChannels } from "./multipanel";
+import { pageValidRects } from "./panelLayout";
 import type { Dataset, OriginCurve, OriginFigure } from "./types";
 
 const figure = (overrides: Partial<OriginFigure> = {}): OriginFigure => ({
@@ -166,10 +167,10 @@ describe("originCurveSeriesStyle", () => {
   it("applies decoded lineWidth/symbolSize (u16@21/25, shipped 2026-07-06)", () => {
     expect(
       originCurveSeriesStyle({ style: "line", lineWidth: 3 }),
-    ).toEqual({ width: 3 });
+    ).toEqual({ width: 3, originPt: { width: 3 } });
     expect(
       originCurveSeriesStyle({ style: "scatter", symbol: "circle", symbolSize: 9 }),
-    ).toEqual({ marker: true, width: 0, markerShape: "circle", markerSize: 9 });
+    ).toEqual({ marker: true, width: 0, markerShape: "circle", markerSize: 10.8, originPt: { markerSize: 10.8, symbolSize: 9 } }); // Origin's circle is 1.2 times its square (F-785)
     // symbolSize without any marker means nothing to size — ignored
     expect(originCurveSeriesStyle({ style: "line", symbolSize: 9 })).toEqual({ width: 1.5 });
     expect(
@@ -179,7 +180,7 @@ describe("originCurveSeriesStyle", () => {
         lineWidth: 2,
         symbolSize: 7,
       }),
-    ).toEqual({ marker: true, width: 2, markerShape: "triangle", markerSize: 7 });
+    ).toEqual({ marker: true, width: 2, markerShape: "triangle", markerSize: 8.75, originPt: { width: 2, markerSize: 8.75, symbolSize: 7 } });
   });
 
   it("never lets the latent stored lineWidth draw a line on a scatter plot", () => {
@@ -187,11 +188,11 @@ describe("originCurveSeriesStyle", () => {
     // must keep width 0 or the restored figure grows lines Origin never drew.
     expect(
       originCurveSeriesStyle({ style: "scatter", lineWidth: 0.5, symbolSize: 9, symbol: "square" }),
-    ).toEqual({ marker: true, width: 0, markerShape: "square", markerSize: 9 });
+    ).toEqual({ marker: true, width: 0, markerShape: "square", markerSize: 9, originPt: { markerSize: 9, symbolSize: 9 } });
     // undetermined plot family: decoded width still applies
     expect(
       originCurveSeriesStyle({ lineWidth: 2, symbol: "circle", symbolSize: 6 }),
-    ).toEqual({ width: 2, marker: true, markerShape: "circle", markerSize: 6 });
+    ).toEqual({ width: 2, marker: true, markerShape: "circle", markerSize: 7.2, originPt: { width: 2, markerSize: 7.2, symbolSize: 6 } });
   });
 });
 
@@ -697,6 +698,26 @@ describe("doubleYPartner", () => {
     const l1 = layerEntry("f1", 1, "d1", [curve("B")]);
     expect(doubleYPartner(l1, [l1])).toBeNull();
   });
+
+  // falcon fig_data: two layers of one book on STACKED frames (decoded) are two
+  // panels, not a right axis; a coincident frame is Origin's y2 idiom.
+  const framed = (e: OriginFigureEntry, frame: { left: number; top: number; right: number; bottom: number }): OriginFigureEntry =>
+    ({ ...e, figure: { ...e.figure, frame } });
+
+  it("returns null for two decoded STACKED frames, and pairs two COINCIDENT ones", () => {
+    const l1 = framed(layerEntry("f1", 1, "d1", [curve("B")]), { left: 548, top: 96, right: 6572, bottom: 2081 });
+    const stacked = framed(layerEntry("f2", 2, "d1", [curve("C")]), { left: 548, top: 2320, right: 6572, bottom: 4305 });
+    expect(doubleYPartner(l1, [l1, stacked])).toBeNull();
+    expect(doubleYPartner(stacked, [l1, stacked])).toBeNull();
+    const same = framed(layerEntry("f2", 2, "d1", [curve("C")]), { ...l1.figure.frame! });
+    expect(doubleYPartner(l1, [l1, same])).toBe(same);
+  });
+
+  it("keeps the idiom when a frame is not decoded (nothing proves two panels)", () => {
+    const l1 = framed(layerEntry("f1", 1, "d1", [curve("B")]), { left: 548, top: 96, right: 6572, bottom: 2081 });
+    const l2 = layerEntry("f2", 2, "d1", [curve("C")]);
+    expect(doubleYPartner(l1, [l1, l2])).toBe(l2);
+  });
 });
 
 describe("figureLayerFamily", () => {
@@ -727,6 +748,15 @@ describe("figureLayerFamily", () => {
     const l2 = layerEntry("f2", 2, "d1", [], { siblingIds: ["impA"] });
     const other = layerEntry("f9", 1, "d9", [], { siblingIds: ["impB"] });
     expect(figureLayerFamily(l1, [l1, l2, other]).map((e) => e.id)).toEqual(["f1", "f2"]);
+  });
+
+  it("leaves a layer wholly off its page out of the family, and opens it alone (F-370)", () => {
+    const l1 = layerEntry("f1", 1, "d1", []);
+    const l2 = layerEntry("f2", 2, "d1", []);
+    const off: OriginFigureEntry = { ...layerEntry("f3", 3, "d1", []), figure: { ...figure({ name: "Graph7", layer: 3 }), off_page: true } };
+    expect(figureLayerFamily(l1, [l1, l2, off]).map((e) => e.id)).toEqual(["f1", "f2"]);
+    expect(figureLayerFamily(l2, [l1, l2, off]).map((e) => e.id)).toEqual(["f1", "f2"]);
+    expect(figureLayerFamily(off, [l1, l2, off]).map((e) => e.id)).toEqual(["f3"]);
   });
 
   it("returns just itself for a nameless figure or one with no same-window siblings", () => {
@@ -794,7 +824,7 @@ describe("resolveFigurePanels", () => {
     expect(panels?.[0].xStep).toBe(2);
     expect(panels?.[0].yStep).toBe(10);
     expect(panels?.[0].annotations).toEqual([
-      { id: "figann-f1-0-0", x: 5, y: 25, text: "panel 1 label" },
+      { id: "figann-f1-0-0", x: 5, y: 25, text: "panel 1 label", corner: true },
     ]);
     expect(panels?.[0].regionShades).toEqual([
       { id: "figshade-f1-0-0", x1: 2, x2: 4, y1: 10, y2: 20, fill: "#99AABB" },
@@ -834,7 +864,7 @@ describe("resolveFigurePanels", () => {
     const panels = resolveFigurePanels([l1, l2], [ds1, ds2]);
     expect(panels?.map((p) => [p.datasetId, p.yKeys, p.emptyNote])).toEqual([
       ["d1", [0], undefined],
-      ["d2", [], NO_RESOLVED_CURVES_REASON],
+      ["d2", [], "Left out of this page: Book2 column B (X A): Origin draws it as a plot type not rebuilt here (e.g. a pie in a page of several graphs)"], // the layer's own omission, worded
     ]);
     expect(panels?.[1].xLim).toEqual([0, 5]); // its own axes: the cell keeps Origin's frame
     expect(panels?.[1].yLim).toEqual([0, 9]);
@@ -1072,6 +1102,22 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
       expect(result!.droppedOverlays).toBe(0);
     });
 
+    it("a layer standing partly off its page keeps the tiled grid, and the page fit cuts it at the edge (F-370, F-373)", () => {
+      // SOP_meas Graph30: the right-hand layers pass the page edge by 10.6 percent. The page now decodes,
+      // and a frame past it by more than 10 percent must not stack every panel in one column.
+      const page110 = { width: 100, height: 100 };
+      const l1 = entry("f1", 1, { frame: { left: 5, top: 0, right: 55, bottom: 45 }, page: page110 });
+      const l2 = entry("f2", 2, { frame: { left: 60, top: 0, right: 110.6, bottom: 45 }, page: page110 });
+      const l3 = entry("f3", 3, { frame: { left: 5, top: 55, right: 55, bottom: 100 }, page: page110 });
+      const result = resolveSpatialPanels([l1, l2, l3], [ds]);
+      expect(result!.spatial).toBe(true);
+      expect(result!.layout).toBe("tiled");
+      expect(result!.panels.map((p) => [p.row, p.col])).toEqual([[0, 0], [0, 1], [1, 0]]);
+      // F-373: it keeps its true page position, past the edge; the stage and the export cut it there
+      expect(result!.panels[1].pageRect!.left + result!.panels[1].pageRect!.width).toBeCloseTo(1.106, 6);
+      expect(pageValidRects(result!.panels)).not.toBeNull();
+    });
+
     it("generalizes past 2: THREE frame-coincident layers merge host+first-partner and DROP the third, counted", () => {
       const thirdOverlay = entry("f4", 4, {
         frame: bottomFrame, page, x_from: 2950, x_to: 3550, x_log: false,
@@ -1210,7 +1256,7 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
       expect(result?.layout).toBe("tiled");
       expect(result?.panels.map((p) => [p.row, p.col, p.yKeys, p.emptyNote ?? null])).toEqual([
         [0, 0, [0], null],
-        [1, 0, [], NO_RESOLVED_CURVES_REASON],
+        [1, 0, [], "Left out of this page: Book33 column C (X A): Origin draws it as a plot type not rebuilt here (e.g. a pie in a page of several graphs)"],
       ]);
       expect(result?.panels[1].yLim).toEqual([-1, 10]); // the cell keeps its own Origin axes
     });
@@ -1263,6 +1309,7 @@ describe("originFigureAnnotations", () => {
       x: -5.311,
       y: 0.4915,
       text: "Field applied in-plane\nT = 1.3 K",
+      corner: true,
     });
     expect(anns[1].id).toBe("figann-fig-key-0-1");
     expect(new Set(anns.map((a) => a.id)).size).toBe(2); // ids unique
@@ -1279,10 +1326,10 @@ describe("originFigureAnnotations", () => {
     });
     const [above, inside, outside] = originFigureAnnotations([f], "k");
     expect(above.x).toBe(3); // relative x untouched
-    expect(above.y).toBeCloseTo(92, 9); // 8% below the top edge
+    expect(above.y).toBeCloseTo(98, 9); // 2% below the top edge: the text hangs down from the corner
     expect(inside).toMatchObject({ x: 4, y: 50 }); // in-frame marks never move
     expect(outside.x).toBeCloseTo(0.2, 9);
-    expect(outside.y).toBeCloseTo(4, 9);
+    expect(outside.y).toBeCloseTo(8, 9); // 8% above the bottom: room for the lines below the corner
   });
 
   it("clampIntoAxis: log axes clamp in log10 space; unknown ranges pass through", () => {
@@ -1558,10 +1605,13 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
   });
 
   it("an area curve fills down to zero and a step curve steps, both lines without the latent symbol", () => {
-    expect(originCurveSeriesStyle(curve("area"))).toEqual({ color: "#ff0000", width: 1, fill: "under" });
-    expect(originCurveSeriesStyle(curve("step"))).toEqual({ color: "#ff0000", width: 1, step: "post" });
+    expect(originCurveSeriesStyle(curve("area"))).toEqual({ color: "#ff0000", width: 1, fill: "under", originPt: { width: 1 } });
+    expect(originCurveSeriesStyle(curve("step"))).toEqual({ color: "#ff0000", width: 1, step: "post", originPt: { width: 1 } });
     expect(originCurveSeriesStyle({ plotType: "step" })).toEqual({ width: 1.5, step: "post" });
-    expect(originCurveSeriesStyle(curve("step_pre"))).toEqual({ color: "#ff0000", width: 1, step: "pre" });
+    expect(originCurveSeriesStyle(curve("step_pre"))).toEqual({ color: "#ff0000", width: 1, step: "pre", originPt: { width: 1 } });
+    expect(originCurveSeriesStyle(curve("step_mid"))).toEqual({ color: "#ff0000", width: 1, step: "mid", originPt: { width: 1 } });
+    // a centred step on a line+symbol plot keeps its symbols (ledger F-220); a plain one has none
+    expect(originCurveSeriesStyle({ ...curve("step_mid"), style: "line_symbol", symbol: "circle", symbolSize: 7 })).toEqual({ color: "#ff0000", width: 1, step: "mid", marker: true, markerShape: "circle", markerSize: 8.4, originPt: { width: 1, markerSize: 8.4, symbolSize: 7 } });
   });
 
   it("stacked area / stacked bar curves are the gallery's stacked series styles", () => {
@@ -1616,9 +1666,12 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
       });
       expect(figureStatState(fig, book)).toEqual({
         statMode: true,
+        statShowGroupN: false,
         statPicks: {
           mode,
           cols: { group: null, group2: null, value: [0, "Height"], facet: null, color: null },
+          // the second curve is the book's X column "A": Origin draws it as a box, in its place (F-425)
+          dist2Extra: { xBox: { ds: book.id, x: "A", at: 1, left: "B", right: null } },
         },
       });
     }
@@ -1639,6 +1692,7 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
     const cols = (x: string) => [curve("column"), { ...curve("column"), y: "C" }].map((c) => ({ ...c, x }));
     const picks = (barStack: boolean, group: [number, string], barPercent = false, valueRange?: [number, number]) => ({
       statMode: true,
+      statShowGroupN: false,
       statPicks: { mode: "bar", barStack, barPercent, valueRange, cols: { group, group2: null, value: [0, "Height"], facet: null, color: null } },
     });
     expect(figureStatState(figure({ bar_layout: "grouped", curves: cols("A") }), two)).toEqual(picks(false, [-1, ""]));

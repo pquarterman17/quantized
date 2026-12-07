@@ -15,14 +15,19 @@
 import { originErrKeys, originHiddenChannels } from "./errorbars";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
 import type { ErrorBinding } from "./errorRoles";
+import { withOriginPage } from "./originPageInfo";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
-import { figureLayerFamily, type OriginFigureEntry } from "./originFigures";
-export { figureMapState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
-import type { StatPicks } from "./plotviewSanitize";
-import { figureBarState } from "./originBarState";
+export { doubleYPartner } from "./originDoubleY";
+export { figureMapState, figurePieState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
+import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
+import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
+import { ridgeStyle } from "./originRidgeState";
+import { statAxisSeed } from "./originStatAxes";
+import { boxLookSeed, boxMarksSeed, violinInnerSeed, violinLookSeed } from "./originStatMarks";
 import { qqStatState } from "./originQQState";
 import { paretoStatState } from "./originParetoState";
+import { withTextXGroup } from "./originStatGroup";
 import { statColRefs, type StatCols } from "./statPicks";
 import type {
   Annotation,
@@ -33,86 +38,7 @@ import type {
   SeriesStyle,
 } from "./types";
 
-/** Fraction of `v` along [lo, hi], in log10 space on a log axis (the same
- *  model the backend used to decode the position — see annotation_marks.py).
- *  NaN when the range is degenerate/invalid, so callers can bail. */
-function axisFraction(v: number, lo: number, hi: number, log: boolean): number {
-  if (log && lo > 0 && hi > 0 && v > 0) {
-    const [a, b] = [Math.log10(lo), Math.log10(hi)];
-    return b === a ? NaN : (Math.log10(v) - a) / (b - a);
-  }
-  return hi === lo ? NaN : (v - lo) / (hi - lo);
-}
-
-/** Map a figure's decoded Origin legend-box corner (data coords, box
- *  top-left) to the nearest legend corner preset, or null when no position
- *  decoded / the figure's range is degenerate. The store's `legendPos`
- *  presets are the four corners, so nearest-quadrant is the faithful apply. */
-export function originLegendPos(
-  fig: Pick<OriginFigure, "legend_pos" | "x_from" | "x_to" | "x_log" | "y_from" | "y_to" | "y_log">,
-): "ne" | "nw" | "se" | "sw" | null {
-  const p = fig.legend_pos;
-  if (!p) return null;
-  const fx = axisFraction(p.x, fig.x_from, fig.x_to, fig.x_log);
-  const fy = axisFraction(p.y, fig.y_from, fig.y_to, fig.y_log); // 0 = bottom
-  if (!Number.isFinite(fx) || !Number.isFinite(fy)) return null;
-  return `${fy >= 0.5 ? "n" : "s"}${fx >= 0.5 ? "e" : "w"}` as "ne" | "nw" | "se" | "sw";
-}
-
-/** Origin's decoded legend-box TOP-LEFT as a fraction of the plot FRAME
- *  (decode #52) — the faithful FRAME-anchored placement Origin actually draws,
- *  which corner-snap (`originLegendPos`) loses. Returns `[fx, fy]` with fx
- *  rightward from the left edge and fy DOWNWARD from the TOP edge (see
- *  `PlotView.legendFrameXY`). This is the exact inverse of the backend decode:
- *  `legend_pos` came from `frac_to_data(fracs, axes)` (annotation_marks.py), so
- *  `axisFraction` recovers the original stored frame fraction — `fx` directly,
- *  and `fy = 1 - axisFraction_y` because `axisFraction` measures UP from the
- *  bottom while the stored fraction (and our convention) measures DOWN from the
- *  top. Returns null when no position decoded, the range is degenerate, OR the
- *  box top-left lands OUTSIDE the frame ([0, 1]²): an out-of-frame decode is
- *  left to the corner-snap `legendPos` fallback rather than clamp-guessed. */
-export function originLegendFrameXY(
-  fig: Parameters<typeof originLegendPos>[0],
-): [number, number] | null {
-  const p = fig.legend_pos;
-  if (!p) return null;
-  const fx = axisFraction(p.x, fig.x_from, fig.x_to, fig.x_log);
-  const fyUp = axisFraction(p.y, fig.y_from, fig.y_to, fig.y_log); // 0 = bottom
-  if (!Number.isFinite(fx) || !Number.isFinite(fyUp)) return null;
-  const fy = 1 - fyUp; // 0 = top (box top-left, matches the stored fraction)
-  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null; // out of frame → corner-snap
-  return [fx, fy];
-}
-
-/** The legend state `applyOriginFigure` pins for a figure (decode #52): the
- *  decoded legend-box corner preset (only when the position decoded — never
- *  guessed), the decoded legend title header, AND the faithful FRAME-anchored
- *  box position. `legendTitle` and `legendFrameXY` are ALWAYS present (null
- *  when absent/untrustworthy) so re-applying / switching figures clears a
- *  previous figure's stale title and stale anchor. Spread into the apply
- *  `set({...})` in place of the bare `legendPos` conditional — one call site
- *  per apply branch, so the coupled legend fields never drift apart. */
-export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend">,
-): {
-  /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
-  plotTitle?: string;
-  showLegend: boolean;
-  legendPos?: "ne" | "nw" | "se" | "sw";
-  legendTitle: string | null;
-  legendFrameXY: [number, number] | null;
-  legendSize: null;
-} {
-  const pos = originLegendPos(fig);
-  return {
-    ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
-    showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
-    ...(pos ? { legendPos: pos } : {}),
-    legendTitle: fig.legend_title ? fig.legend_title : null,
-    legendFrameXY: originLegendFrameXY(fig),
-    legendSize: null,
-  };
-}
+export { originLegendFrameXY, originLegendPos, originLegendState } from "./originLegendState"; // the legend placement and state (split out for the module ceiling)
 
 /** Whether a figure layer carries evidence of curves Origin draws: decoded
  *  curve bindings, or curves the importer LEFT OUT with a reason
@@ -122,12 +48,13 @@ export function originLegendState(
  *  draws one empty curve or three). A layer with no curve evidence at all
  *  keeps the dataset-default view. */
 export function figureHasCurveEvidence(
-  figure: Pick<OriginFigure, "curves" | "curve_sheet_omitted" | "map" | "ternary">,
+  figure: Pick<OriginFigure, "curves" | "curve_sheet_omitted" | "map" | "ternary" | "data_marks">,
 ): boolean {
   // A heatmap / contour / ternary layer opens its own stage from its own
   // columns (figureMapState / queueFigureTernary): not an XY fallback case.
   if (figure.map || figure.ternary) return false;
-  return (figure.curves?.length ?? 0) > 0 || (figure.curve_sheet_omitted?.length ?? 0) > 0;
+  // data_marks: a page whose every plot became floating bars / arrows still draws no other channel
+  return !!(figure.curves?.length || figure.curve_sheet_omitted?.length || figure.data_marks?.length);
 }
 
 /** The channel-selection slice of a single-layer apply's plot state. When
@@ -157,12 +84,13 @@ export function figureSelectionState(
 export function figureStatState(
   figure: OriginFigure,
   ds: Dataset | undefined,
-): { statMode?: true; statPicks?: StatPicks } {
+): { statMode?: true; statPicks?: StatPicks; statMarks?: StatMarksByMode } {
   const curves = figure.curves ?? [];
   const mode = curves[0]?.plotType;
   if (!ds || curves.length === 0 || curves.some((c) => c.plotType !== mode)) return {};
   const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
   const letters = Array.isArray(meta.origin_column_names) ? (meta.origin_column_names as unknown[]).map(String) : [];
+  if (figure.bar_categories) return categoryBarState(figure, ds); // the joined dataset only (originCategoryJoin)
   if (figure.bar_layout && mode === "column") return figureBarState(figure, curves, meta, letters, ds);
   if (mode === "marginal") {
     return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? marginalStatState(curves[0], ds, letters, String(meta.x_column_name ?? ""), figure) : {};
@@ -180,8 +108,12 @@ export function figureStatState(
   const more = stat === "histogram" || stat === "paired" ? curves.slice(1).map((c) => letters.indexOf(c.y)) : [];
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
-  const seed = stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott" } : {};
-  return { statMode: true, statPicks: { mode: stat, ...seed, ...histCols, cols: statColRefs(ds, cols) } };
+  const seed = stat === "violin" ? violinInnerSeed(figure.stat_box) : stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
+  const axes = statAxisSeed(figure, stat, (seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ds);
+  const marks = stat === "box" ? boxLookSeed(figure.box_look, boxMarksSeed(figure.stat_box)) : stat === "violin" ? violinLookSeed(figure.stat_box) : undefined; // the page's own outliers and mean marker
+  // a box / violin / strip page of Origin's carries no n= over its groups (the counts stay one switch away)
+  const noCounts = stat === "box" || stat === "violin" || stat === "strip" ? { statShowGroupN: false as const } : {};
+  return { statMode: true, ...noCounts, statPicks: { mode: stat, ...seed, ...histCols, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) }, ...(marks ? { statMarks: marks } : {}) };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,
@@ -199,6 +131,12 @@ function withMarkerColumns(
   curve: OriginCurve,
   letters: string[],
 ): SeriesStyle | null {
+  const v = curve.vector;
+  const ends = v ? [letters.indexOf(v.x2), letters.indexOf(v.y2)] : [-1, -1];
+  if (v && ends[0] >= 0 && ends[1] >= 0) { // item 55: an XYXY vector plot is a curve of arrows over its end columns
+    const w = curve.lineWidth;
+    return { ...(style ?? {}), vectors: { form: "xyxy", x2: ends[0], y2: ends[1], ...(v.open ? { open: true } : {}), ...(typeof w === "number" && w >= 0.25 && w <= 20 ? { width: w } : {}) } };
+  }
   const size = curve.sizeBy ? letters.indexOf(curve.sizeBy) : -1;
   const color = curve.colorBy ? letters.indexOf(curve.colorBy) : -1;
   if (size < 0 && color < 0) return style;
@@ -283,6 +221,8 @@ export function figureChannelSelection(
    *  never applied error pairing, so a "Y-error" column rendered as its own
    *  spurious series — see `resolveFigurePanels`). */
   errKeys: Record<number, number>;
+  /** The channel each legend plot number (0-based, as `legend_labels` counts) plots; what separate legend boxes name their rows by (`originLegendBoxes`). */
+  curveChannels?: Record<number, number>;
   /** Origin's asymmetric / X error bars on this figure's curves
    *  (`originCurveErrorRoles.figureCurveErrorBindings`). */
   errors?: ErrorBinding[];
@@ -304,6 +244,7 @@ export function figureChannelSelection(
   const yKeys: number[] = [];
   const styles: Record<number, SeriesStyle> = {};
   const labels: Record<number, string> = {};
+  const curveChannels: Record<number, number> = {};
   const legend = figure.legend_labels ?? [];
   // The nth bound curve's display name (1-based Origin numbering minus one),
   // for resolveLegendTemplate's `%(n)` substitution — same "only curves that
@@ -344,13 +285,15 @@ export function figureChannelSelection(
       ? ds.data.values.some((row) => Number.isFinite(row[requestedX]))
       : ds.data.time.some(Number.isFinite);
     if (requireMaterializedData && xCellsExist && !xHasData) continue;
-    if (curve.rowFilter) { curveIdx++; continue; } // B-37: only the overlay draws its kept rows
+    if (curve.rowFilter || curve.xRows) { curveIdx++; continue; } // B-37 / F-483: only the overlay draws its kept rows, or its row-number X
     if (!yKeys.includes(yIdx)) yKeys.push(yIdx);
-    const st = withMarkerColumns(originCurveSeriesStyle(curve), curve, letters);
+    const st = withOriginPage(withMarkerColumns(originCurveSeriesStyle(curve, figure), curve, letters), figure);
     if (st) styles[yIdx] = st; // line/scatter from the decoded .opju curve record
     if (!defaultX && requestedX >= 0) xKey = requestedX; // plot against a non-default x channel
     const shown = curveLegendLabel(legend[curveIdx], curveNames, ds.data.labels, yIdx, (ds.data.metadata ?? {}).origin_column_labels as unknown[] | undefined);
-    if (shown !== undefined) labels[yIdx] = shown;
+    if (figure.legend_unlisted?.includes((figure.curves ?? []).indexOf(curve))) labels[yIdx] = ""; // Origin's legend does not list it (F-501)
+    else if (shown !== undefined) labels[yIdx] = shown;
+    curveChannels[curveIdx] = yIdx;
     curveIdx++;
   }
   if (yKeys.length === 0) return null;
@@ -358,38 +301,11 @@ export function figureChannelSelection(
   const errors = figureCurveErrorBindings(figure, meta); // asymmetric / X bars: whiskers only
   const hidden = new Set([...originHiddenChannels(ds.data), ...Object.values(own), ...errors.map((e) => e.channel)]);
   return {
-    xKey, yKeys, styles, labels, ...(errors.length ? { errors } : {}),
+    xKey, yKeys, styles, labels, ...(figure.legend_boxes || figure.legend_order ? { curveChannels } : {}), ...(errors.length ? { errors } : {}),
     errKeys: withCurveErrKeys(originErrKeys(ds.data), own),
     hiddenChannels: [...hidden].sort((a, b) => a - b),
   };
 }
-/** The other layer's entry when `entry` is one half of a genuine Origin
- *  "double-Y" pair: EXACTLY 2 layer-entries share the window (rules out
- *  >2-layer composite/panel windows, which reuse the same multi-layer
- *  mechanism for a structurally different layout — see `figures.py`'s
- *  module docstring), both already resolved to the SAME dataset, and both
- *  carrying at least one decoded curve (partial recall must degrade, never
- *  guess). When all of that holds, `useApp.applyOriginFigure` can offer the
- *  combined view — layer-1 curves on y, layer-2 curves on y2 — instead of
- *  just the clicked layer's own curves. Returns null for everything else:
- *  single-layer figures, cross-book pairs, missing curve recall, or a
- *  ≥3-layer family (a spatial multi-panel candidate instead — see
- *  `resolveFigurePanels`). */
-export function doubleYPartner(
-  entry: OriginFigureEntry,
-  all: OriginFigureEntry[],
-): OriginFigureEntry | null {
-  const family = figureLayerFamily(entry, all);
-  if (family.length !== 2) return null;
-  const partner = family.find((e) => e.id !== entry.id);
-  if (!partner) return null;
-  if (!entry.datasetId || !partner.datasetId) return null;
-  if (entry.datasetId !== partner.datasetId) return null;
-  if ((entry.figure.curves ?? []).length === 0) return null;
-  if ((partner.figure.curves ?? []).length === 0) return null;
-  return partner;
-}
-
 /** Pull a value that fell outside [from, to] back inside the frame, keeping
  *  `inset` (axis fraction) of margin from the edge it crossed. A value already
  *  inside — or an axis with no finite range — is returned untouched, so a
@@ -420,6 +336,20 @@ export function clampIntoAxis(
   return useLog ? 10 ** c : c;
 }
 
+/** The clamp margins (axis fractions from the DATA-low and DATA-high edges) that put the wide margin at the screen
+ *  bottom: the y pair is stored in the drawn direction, so a descending pair has its data-high edge at the bottom. */
+const cornerBottomInset = (from?: number, to?: number): { lo: number; hi: number } =>
+  from != null && to != null && from > to ? { lo: 0.02, hi: 0.08 } : { lo: 0.08, hi: 0.02 };
+
+/** `{ fw }`: the width of the layer's frame in points of Origin's page (`frame` and `page` share the page unit, at `resx` per inch). */
+const titlePt = (f: OriginFigure): { tp?: number } => {
+  const tp = f.text_pt?.y_title ?? f.text_pt?.x_title;
+  return tp ? { tp } : {};
+};
+
+const frameWidthPt = (f: OriginFigure): { fw?: number } =>
+  f.frame && f.page?.resx ? { fw: ((f.frame.right - f.frame.left) / f.page.resx) * 72 } : {};
+
 /** The store `annotations` an applied figure pins on the plot: every decoded
  *  positioned text mark (`annotation_marks`, data coords) of the given
  *  figure layer(s), mapped to the plot Annotation shape with ids generated
@@ -443,13 +373,17 @@ export function originFigureAnnotations(
     (f.annotation_marks ?? []).forEach((m, mi) => {
       out.push({
         id: `figann-${key}-${fi}-${mi}`,
-        // A mark Origin anchored outside the frame (its text box hangs off the
-        // layer edge) would render under the toolbar — pull it just inside.
-        // x stays put unless it left the frame; the text is baseline-anchored
-        // so the top margin is larger than the bottom one.
-        x: clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
-        y: clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, { lo: 0.04, hi: 0.08 }),
+        // A note Origin put outside the frame (its text box hangs off the layer edge) would draw under the
+        // toolbar, so its corner is pulled just inside. The box hangs DOWN and right from the corner, so the
+        // margin is wide at the SCREEN bottom (a line or two) and narrow at the top (F-348). x stays put unless it
+        // left the frame. The decoded corner is the screen corner on a reversed axis too (the wire pair is in the
+        // drawn direction), so the insets follow the screen edges, not the data order.
+        // a centred note ("cc": a typed axis title, F-665) stands where Origin put it, below the frame: never pulled inside
+        x: m.anchor === "cc" ? m.x : clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
+        y: m.anchor === "cc" ? m.y : clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
+        corner: m.anchor ?? (true as const),
         text: m.text,
+        ...(m.font || m.color ? { look: { ...(m.font ? { pt: m.font, ...frameWidthPt(f), ...titlePt(f) } : {}), ...(m.color ? { color: m.color } : {}) } } : {}),
         ...(axisTag === 1 ? { axis: 1 as const } : {}),
       });
     });

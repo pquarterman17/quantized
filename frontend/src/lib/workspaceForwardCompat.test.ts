@@ -35,16 +35,19 @@ import {
   WORKSPACE_VERSION_POST_041,
   WORKSPACE_VERSION_POST_045,
   WORKSPACE_VERSION_POST_046,
+  WORKSPACE_VERSION_POST_046RC3,
   WORKSPACE_VERSION_TRANSFORM_STEPS,
   type LoadedWorkspace,
   type WorkspaceState,
 } from "./workspace";
 import {
   CLASSIFICATIONS, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop, GATED_VALUES, NEW_SINCE_V038, NEW_SINCE_V041,
-  NEW_SINCE_V045, NEW_SINCE_V046,
+  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3,
   REPORT_FIGURE_SPEC, SERIES_STYLE, type OvList,
 } from "./workspaceForwardCompat";
-import { GATED_METADATA_KEYS } from "./workspaceMetadataGate";
+import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
+import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
+import { POLAR_RADIANS } from "./workspaceValueGates";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
 const VIEWPORT = { width: 1600, height: 900 };
@@ -103,7 +106,11 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PlotView.pointLabels": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5 }; }),
   "PointLabels.avoid": (ws) => editView(ws, (v) => { v.pointLabels = { key: 1, mode: "top", topN: 5, avoid: { leaderDistance: 2, leaderWidth: 1, leaderDashed: false } }; }),
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
+  "PlotView.chart": (ws) => editView(ws, (v) => { v.polarMode = true; v.chart = { kind: "radar", scale: "own" }; }),
+  [POLAR_RADIANS]: (ws) => editView(ws, (v) => { v.polarMode = true; v.polar = { unit: "rad" }; }),
+  "Dataset.filter=conditions": (ws) => { dataset(ws, "c").filter = [{ col: 0, kind: "cond", op: "gt", a: 2 }]; },
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
+  "SeriesStyle.rows": (ws) => editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], rows: { from: 20, to: 43, every: 2 } } }; }),
   "PlotView.panelRowRanges": (ws) => editView(ws, (v) => { v.panelRowRanges = { "idx:0@d1": { from: 20, to: 43 } }; }),
   "PlotView.legendFont": (ws) => editView(ws, (v) => { v.legendFont = { size: 14, bold: true }; }),
   "PlotView.titleFont": (ws) => editView(ws, (v) => { v.titleFont = { size: 18, italic: true }; }),
@@ -250,14 +257,21 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   },
   "Map3dView.ext": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "bars3d", ext: { barW: 0.5 } } } }; },
   "Map3dView.kind=bars_vectors": (ws) => { ws.mapViews = { ...ws.mapViews, [dataset(ws, "c").id]: { ...DEFAULT_MAP_VIEW, view3d: { ...PLAIN_3D, kind: "vectors3d" } } }; },
+  "SeriesStyle.topX": (ws) => editView(ws, (v) => { v.xFmt = { ...v.xFmt, top: { kind: "linear", factor: 2, own: true } } as View["xFmt"]; v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], topX: true } }; }), // a curve v0.46.0 would draw against the bottom axis
+  "AxisFormat.category=ordinals": (ws) => editView(ws, (v) => { v.yFmt = { ...v.yFmt, category: true }; v.yLim = [0, 3]; }), // positions v0.46.0 would draw as values
   "PlotOverlays.groupShapes": (ws) => editView(ws, (v) => { v.overlays = { line: null, smoother: null, ellipse: { level: 0.95, kind: "mean" }, hull: true }; }),
   "Dataset.columnProps": (ws) => { dataset(ws, "c").columnProps = { 0: { comment: "note" } }; },
   "Dataset.hiddenCols": (ws) => { dataset(ws, "c").hiddenCols = [0]; },
   "Dataset.frozenCols": (ws) => { dataset(ws, "c").frozenCols = 1; },
+  "Dataset.colFormulas": (ws) => { dataset(ws, "c").colFormulas = { 0: { expr: "A * 2", mode: "auto" } }; },
   "Dataset.cellRules": (ws) => { dataset(ws, "c").cellRules = { 0: [{ kind: "value", op: ">", a: 1, tone: "danger" }] }; },
   "Dataset.rowStyle": (ws) => { const d = dataset(ws, "c"); d.rowStyle = { color: d.data.time.map(() => "s1") }; },
   // One case per GATED_METADATA_KEYS entry (a key in the list is gated whether or not code writes it yet).
+  "Dataset.metadata.__quantized_cell_formulas": (ws) => { setMeta(ws, "__quantized_cell_formulas", { 0: { 1: "=A1*2" } }); },
   "Dataset.metadata.__quantized_cell_notes": (ws) => { setMeta(ws, "__quantized_cell_notes", { 0: { 1: "check this" } }); },
+  "Dataset.metadata.__quantized_cell_looks": (ws) => { setMeta(ws, "__quantized_cell_looks", { 0: { "*": { fill: "red" } } }); },
+  "Dataset.metadata.__quantized_cell_merges": (ws) => { setMeta(ws, "__quantized_cell_merges", { 0: { 0: "m1", 1: "m1" } }); },
+  "Dataset.metadata.__quantized_cell_graphs": (ws) => { setMeta(ws, "__quantized_cell_graphs", { 0: { 1: "4x3:w:win-a1" } }); },
   "Dataset.metadata.__quantized_input_row_range": (ws) => { setMeta(ws, "__quantized_input_row_range", [{ datasetId: "c", from: 20, to: 43, rows: 48 }]); },
   // OG20: a saved snapshot result's recorded window (envelope `parameters.rowRange`).
   "AnalysisResult.parameters.rowRange": (ws) => {
@@ -274,6 +288,11 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
     vi.stubGlobal("localStorage", { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, v), removeItem: (k: string) => void memory.delete(k) });
     vi.stubGlobal("window", { dispatchEvent: () => true });
     saveTemplate(toFitTemplate("rows 20-85", { version: 2, model: "Linear", weight: "none", rows: [], rowRange: { from: 19, to: 84 } }));
+  },
+  // W23: a complex column: v0.46.0 would drop its type and its imaginary part without a word, so the file is v11.
+  "ColumnProps.type=complex": (ws) => {
+    const d = dataset(ws, "c");
+    Object.assign(d, { columnProps: { 0: { type: "complex" } }, data: { ...d.data, metadata: { ...d.data.metadata, __quantized_imaginary: { "0": d.data.values.map(() => 1) } } } });
   },
   // Item 7: nested recipe fields (workspaceRecipeCompat.ts).
   "SpectralRecipe.psdScaling": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ psdScaling: "spectrum" }) }); },
@@ -481,7 +500,7 @@ describe("forward compatibility with v0.34.0", () => {
   it("ratchet: every gated field is either one v0.38.0 already read or listed as new since", () => {
     // The gated fields v0.38.0's own map listed (`git show v0.38.0:frontend/src/lib/workspaceForwardCompat.ts`).
     // A field gated after this pin must go into NEW_SINCE_V038 (or this list, if a later release reads it).
-    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g));
+    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g));
     expect(readBy038).toEqual(READ_BY_V038);
     for (const f of NEW_SINCE_V038) expect(gatedEntries()).toContain(f);
   });
@@ -490,9 +509,9 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.41.0's classification maps are this build's minus NEW_SINCE_V041 and NEW_SINCE_V045
     // (`git show v0.41.0:frontend/src/lib/workspaceForwardCompat.ts`): it read
     // exactly READ_BY_V038 plus NEW_SINCE_V038.
-    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g));
+    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g));
     expect(readBy041).toEqual([...READ_BY_V038, ...NEW_SINCE_V038].sort());
-    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046]) expect(gatedEntries()).toContain(f);
+    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3]) expect(gatedEntries()).toContain(f);
     for (const f of NEW_SINCE_V041) expect(NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -514,6 +533,8 @@ describe("forward compatibility with v0.34.0", () => {
     expect(NEW_SINCE_V045.size).toBe(NEW_V045_SIZE);
     expect([...NEW_SINCE_V046].sort()).toEqual(["AnalysisResult.parameters.xRange", "RoiDef.rect.space=map", "StatPicks.dist2Extra", "StatPicks.mode=pareto", "StatPicks.paretoSum", "StatPicks.paretoTable", "fitRange.rowIds"]);
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
+    // v0.46.0 reads v10 too, so NEW_SINCE_V046 stays as listed; the v11 rung is OPEN and disjoint from every released one.
+    for (const f of NEW_SINCE_V046RC3) expect(NEW_SINCE_V046.has(f) || NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
   });
 
   it("v8 is the version above everything v0.39-v0.41 accept (1-7), v9 above everything v0.42-v0.45 accept (1-8)", () => {
@@ -523,7 +544,23 @@ describe("forward compatibility with v0.34.0", () => {
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 9 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
     expect(WORKSPACE_VERSION_POST_046).toBe(10); // above everything v0.46.0-rc2 accepts (1-9)
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 10 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
-    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 11 }), VIEWPORT)).toThrow("unsupported workspace version: 11");
+    expect(WORKSPACE_VERSION_POST_046RC3).toBe(11); // above everything v0.46.0 accepts (1-10)
+    expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 11 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
+    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 12 }), VIEWPORT)).toThrow("unsupported workspace version: 12");
+    for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported workspace version");
+  });
+
+  it("a Category axis alone reads as plain numbers in v0.46.0 (not gated); with limits, ticks, notes, shapes or lines it is v11", () => {
+    const v11 = (edit: (v: View) => void): number => { const ws = load(); editView(ws, edit); return version(serializeWorkspace(ws)); };
+    const base = version(serializeWorkspace(load()));
+    expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true }; })).toBe(base); // a text column: its codes, as v0.46.0 draws today
+    expect(v11((v) => { v.xFmt = { ...v.xFmt, category: true }; v.xLim = [0, 3]; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true }; v.yStep = 1; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true, custom: { at: [1, 2] } }; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true }; v.refLines = [{ id: "r", axis: "y", value: 2 }]; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.y2Fmt = { ...v.yFmt, category: true }; })).toBe(base); // a Category Y2 alone reads as plain numbers too
+    expect(v11((v) => { v.y2Fmt = { ...v.yFmt, category: true }; v.y2Lim = [0, 3]; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.xLim = [0, 3]; })).toBe(base); // limits on a plain axis are as before
   });
 
   it("a workspace with none of the gated fields stays v4, so v0.34.0 still opens it", () => {
@@ -539,7 +576,7 @@ describe("forward compatibility with v0.34.0", () => {
   for (const [name, edit] of Object.entries(FEATURES)) {
     // v9 for a field v0.42-v0.45 drop (they accept v8); v8 for one v0.39-v0.41 drop (they accept v7); v7 for one v0.35-v0.38
     // drop too (they accept v6); v6 otherwise.
-    const want = NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
+    const want = NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
     it(`${name}: saved as v${want} (older releases refuse it rather than dropping it), and this build keeps it`, () => {
       const ws = load();
       edit(ws);
@@ -549,6 +586,7 @@ describe("forward compatibility with v0.34.0", () => {
       expect(featuresV041WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 8);
       expect(featuresV045WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 9);
       expect(featuresV046WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 10);
+      expect(featuresV046Rc3WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 11);
       expect(version(text)).toBe(want);
       const back = parseWorkspace(text, VIEWPORT);
       expect(back.migrationWarnings).toEqual([]);
@@ -594,14 +632,15 @@ describe("forward compatibility with v0.34.0", () => {
   });
 
   it("the metadata-key gate: every key is v9, empty or absent is not, a not-gated sidecar stays v4", () => {
-    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range"]); // pinned: a new key is a deliberate edit (and a case above)
+    expect(GATED_METADATA_KEYS).toEqual(["__quantized_cell_notes", "__quantized_input_row_range", "__quantized_cell_looks", "__quantized_cell_formulas", "__quantized_cell_merges", "__quantized_cell_graphs"]); // pinned: a new key is a deliberate edit (and a case above)
     for (const k of GATED_METADATA_KEYS) {
       const has = (v: unknown, where: "data" | "raw" = "data"): string[] => {
         const ws = load();
         const d = dataset(ws, "c");
         if (where === "raw") d.raw = { ...d.data, metadata: { [k]: v } };
         else setMeta(ws, k, v);
-        return featuresV045WouldDrop(JSON.parse(serializeWorkspace(ws)));
+        const doc = JSON.parse(serializeWorkspace(ws));
+        return V11_METADATA_KEYS.includes(k) ? featuresV046Rc3WouldDrop(doc) : featuresV045WouldDrop(doc); // cell looks are the v11 rung
       };
       expect(has({ 0: { 1: "n" } })).toEqual([`Dataset.metadata.${k}`]);
       expect(has({ 0: { 1: "n" } }, "raw")).toEqual([`Dataset.metadata.${k}`]); // the pre-correction copy counts too
@@ -689,10 +728,15 @@ describe("forward compatibility with v0.34.0", () => {
     const kept = Object.keys(SERIES_STYLE).filter((k) => SERIES_STYLE[k as keyof typeof SERIES_STYLE] === "kept-by-034");
     expect(kept.length).toBeGreaterThan(0);
     const style = {
-      markerFill: "hollow", markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
-      rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
+      markerFill: "hollow", markerKind: "hexagon", markerEdgeWidth: 2, markerInterior: "halfleft", jitterX: 0.05, jitterY: 0.02, markerEdge: "#000000", markerFillColor: "#ffffff", markerAlpha: 0.5, markerEvery: 2,
+      rampRank: 0.5, errorBar: { cap: 4, band: true }, sizeBy: 1, sizeRange: [2, 8], colorScale: { levels: 4 }, sizeMin: 1, sizeMax: 9, sizeScale: "sqrt", dropLines: "x", connect: "spline", stack: true, float: "high", rowStates: true,
       rug: "x", rugLength: 0.1, rugOpacity: 0.3,
-      symbolGap: 3, lineFront: true, doubleLine: 2, markerText: "A", markerTextSize: 12, stackTotal: true, markerTextFrom: { name: "Tag" },
+      vectors: { form: "xyxy", x2: 2, y2: 3 }, // item 55
+      symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif", stackTotal: true, markerTextFrom: { name: "Tag" },
+      hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
+      originPt: { width: 1.5, markerSize: 7 }, // F-472
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
+      xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, topX: true, // wave 53 (curve offsets); topX gates only with a top axis that takes curves (TOP_X_CURVES)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
     const ws = load();
@@ -762,7 +806,173 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
 
   it("the safe-drop set is pinned: a field an older release drops without losing data is a deliberate edit here", () => {
     const safe = Object.entries(CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "safe-drop").map((k) => `${t}.${k}`));
-    expect(safe.sort()).toEqual(["Dataset.protectedSheet", "FigureDataState.frozenAt", "InsetView.stat", "Workspace.windowPages"]);
+    // One key per line: every lane that adds one edits this list.
+    expect(safe.sort()).toEqual([
+      "Annotation.corner",
+      "Annotation.look",
+      "AxisFormat.breakLook",
+      "AxisFormat.category",
+      "AxisFormat.labelFrom",
+      "AxisFormat.lines",
+      "AxisFormat.pattern",
+      "AxisFormat.percent",
+      "AxisFormat.recipOffset",
+      "AxisFormat.thousands",
+      "Dataset.filterHide",
+      "Dataset.frozenRows",
+      "Dataset.labelRows",
+      "Dataset.protectedSheet",
+      "ExportSeriesStyle.bar_gap",
+      "ExportSeriesStyle.bar_side",
+      "ExportSeriesStyle.bar_value",
+      "ExportSeriesStyle.bar_value_color",
+      "ExportSeriesStyle.bar_value_digits",
+      "ExportSeriesStyle.bar_value_fmt",
+      "ExportSeriesStyle.bar_value_share",
+      "ExportSeriesStyle.bar_value_size",
+      "ExportSeriesStyle.bar_value_turn",
+      "ExportSeriesStyle.bar_width",
+      "ExportSeriesStyle.color_scale",
+      "ExportSeriesStyle.dash",
+      "ExportSeriesStyle.double_kind",
+      "ExportSeriesStyle.drop_color",
+      "ExportSeriesStyle.drop_dash",
+      "ExportSeriesStyle.drop_every",
+      "ExportSeriesStyle.drop_width",
+      "ExportSeriesStyle.edge_color",
+      "ExportSeriesStyle.edge_width",
+      "ExportSeriesStyle.fill_alpha",
+      "ExportSeriesStyle.fill_base",
+      "ExportSeriesStyle.fill_color",
+      "ExportSeriesStyle.fill_pattern",
+      "ExportSeriesStyle.jitter_x",
+      "ExportSeriesStyle.jitter_y",
+      "ExportSeriesStyle.line_alpha",
+      "ExportSeriesStyle.marker_edge_width",
+      "ExportSeriesStyle.marker_interior",
+      "ExportSeriesStyle.marker_kind",
+      "ExportSeriesStyle.marker_text_bold",
+      "ExportSeriesStyle.marker_text_color",
+      "ExportSeriesStyle.marker_text_font",
+      "ExportSeriesStyle.pattern_color",
+      "ExportSeriesStyle.pattern_gap",
+      "ExportSeriesStyle.pattern_width",
+      "ExportSeriesStyle.size_max",
+      "ExportSeriesStyle.size_min",
+      "ExportSeriesStyle.size_scale",
+      "ExportSeriesStyle.skip_rows",
+      "ExportSeriesStyle.stack_percent",
+      "FigureDataState.frozenAt",
+      "InsetView.stat",
+      "MapViewState.look",
+      "PlotView.axesParked",
+      "PlotView.legendLook",
+      "PlotView.moreLegends",
+      "PlotView.panelViews",
+      "PlotView.pie",
+      "PlotView.plotFrame",
+      "PlotView.polar",
+      "PlotView.waterfallFill",
+      "PlotWindow.pageId",
+      "RefLine.look",
+      "RegionShade.opacity",
+      "Shape.look",
+      "Shape.originWidth",
+      "Shape.pts",
+      "StatMarks.axisTable",
+      "StatMarks.barGap",
+      "StatMarks.barWidth",
+      "StatMarks.boxRule",
+      "StatMarks.ciLevel",
+      "StatMarks.seriesLooks",
+      "StatMarks.sigHand",
+      "StatMarks.sigLook",
+      "StatMarks.tierBrackets",
+      "Workspace.projectComment",
+      "Workspace.projectNotes",
+      "Workspace.resultsLog",
+      "Workspace.windowPages",
+    ]);
+  });
+
+  it("AxisFormat.top.step, .digits and .color are NESTED safe-drops: written, read back, and the file keeps the version a plain top axis has", () => {
+    const withTop = (top: Record<string, unknown>): string => {
+      const ws = load();
+      editView(ws, (v) => { v.xFmt = { ...v.xFmt, top } as unknown as View["xFmt"]; });
+      return serializeWorkspace(ws);
+    };
+    const plain = withTop({ kind: "linear", factor: 2 });
+    const styled = withTop({ kind: "linear", factor: 2, step: 5, digits: 1, color: "#cc0000" });
+    expect(version(styled)).toBe(version(plain));
+    const back = parseWorkspace(styled, VIEWPORT);
+    expect((plotWindow(back).view.xFmt as { top?: unknown }).top).toEqual({ kind: "linear", factor: 2, step: 5, digits: 1, color: "#cc0000" });
+  });
+
+  it("ColumnProps.width and the new number formats are NESTED safe-drops: written, and they do not gate the file", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } } };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // the field was already gated; the nested keys add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { width: 150, format: { kind: "custom", digits: 0, pattern: "0.0 K" } } });
+  });
+
+  it("the date, time, month and weekday format kinds are NESTED safe-drops: written, read back, and no new rung", () => {
+    const ws = load();
+    const format = { kind: "date", digits: 0, pattern: "DD.MM.YYYY" };
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { format }, 1: { format: { kind: "weekday", digits: 0, pattern: "Mar" } } } } as never;
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: Record<string, { format?: unknown }> }[] };
+    expect(saved.datasets[0].columnProps?.["0"]?.format).toEqual(format);
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated; the kinds add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps?.[0]?.format).toEqual(format);
+    // an unknown kind or pattern in a file shows the number: it is dropped when read, its neighbours stay
+    saved.datasets[0].columnProps = { 0: { format: { kind: "fortnight", digits: 0, pattern: "x" }, comment: "kept" } as never, 1: { format: { kind: "date", digits: 0, pattern: "free" } } };
+    const reread = parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps;
+    expect(reread).toEqual({ 0: { comment: "kept" } });
+  });
+
+  it("ColumnProps.type and ColumnProps.missing are NESTED safe-drops: written, read back with the cell texts and the codes' numbers, and no new rung", () => {
+    const ws = load();
+    const d0 = ws.datasets[0];
+    const n = d0.data.time.length;
+    const values = d0.data.values.map((row) => row.slice());
+    values[0][0] = Number.NaN; // a code cell: blank in the data, its number in the sidecar
+    values[1][0] = Number.NaN; // a text cell
+    const side = { "0": [-9999, "n/a"].concat(Array(Math.max(0, n - 2)).fill("")) };
+    ws.datasets[0] = {
+      ...d0,
+      data: { ...d0.data, values, metadata: { ...d0.data.metadata, __quantized_masked_cells: side } },
+      columnProps: { 0: { type: "mixed", missing: [-9999, "NA"] } },
+    };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { type: "mixed", missing: [-9999, "NA"] } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated: the nested keys add no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    const back = parseWorkspace(text, VIEWPORT).datasets[0];
+    expect(back.columnProps).toEqual({ 0: { type: "mixed", missing: [-9999, "NA"] } });
+    expect((back.data.metadata?.["__quantized_masked_cells"] as Record<string, unknown>)["0"]).toEqual(side["0"]);
+    // an unknown type, a non-finite code and a code that is not a number or a word are dropped when read
+    saved.datasets[0].columnProps = { 0: { type: "date", missing: [Number.NaN, "", {}, 5, "NA"], comment: "kept" } as never };
+    expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept", missing: [5, "NA"] } });
+  });
+
+  it("ColumnProps.short is a NESTED safe-drop: written, read back valid, no new rung, and a formula typed with the name is stored by letter", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], columnProps: { 0: { short: "Temp", comment: "c" } } };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { columnProps?: unknown }[] };
+    expect(saved.datasets[0].columnProps).toEqual({ 0: { short: "Temp", comment: "c" } });
+    expect(featuresV034WouldDrop(saved)).toEqual(["Dataset.columnProps"]); // already gated: the nested key adds no rung
+    expect(version(text)).toBe(version(serializeWorkspace({ ...ws, datasets: [{ ...ws.datasets[0], columnProps: { 0: { comment: "c" } } }] })));
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].columnProps).toEqual({ 0: { short: "Temp", comment: "c" } });
+    // a name that breaks the rules (a digit first, a space, too long) is dropped when read; its neighbours stay
+    saved.datasets[0].columnProps = { 0: { short: "1x", comment: "kept" } as never, 1: { short: "has space" } as never, 2: { short: "a".repeat(40) } as never };
+    expect(parseWorkspace(JSON.stringify(saved), VIEWPORT).datasets[0].columnProps).toEqual({ 0: { comment: "kept" } });
   });
 
   it("Dataset.protectedSheet is safe-drop: it round-trips the .dwk, is written, and does not gate the file", () => {
@@ -777,6 +987,22 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
     // An unprotected sheet writes no key at all.
     ws.datasets[0] = { ...ws.datasets[0], protectedSheet: undefined };
     expect(serializeWorkspace(ws)).not.toContain("protectedSheet");
+  });
+
+  it("Dataset.filterHide is safe-drop: written only with a filter, reread, not gating, and the tick stays off by default", () => {
+    const ws = load();
+    ws.datasets[0] = { ...ws.datasets[0], filter: [{ col: -1, kind: "range", min: 1 }], filterHide: true };
+    const text = serializeWorkspace(ws);
+    const saved = JSON.parse(text) as { datasets: { filterHide?: boolean }[] };
+    expect(saved.datasets[0].filterHide).toBe(true); // really written
+    expect(featuresV034WouldDrop(saved)).toEqual([]);
+    expect(version(text)).toBe(4);
+    expect(parseWorkspace(text, VIEWPORT).datasets[0].filterHide).toBe(true);
+    // No filter, or a plain filter: no key at all, so an old file reads as it always did.
+    ws.datasets[0] = { ...ws.datasets[0], filterHide: undefined };
+    expect(serializeWorkspace(ws)).not.toContain("filterHide");
+    ws.datasets[0] = { ...ws.datasets[0], filter: undefined, filterHide: true };
+    expect(serializeWorkspace(ws)).not.toContain("filterHide");
   });
 
   it("a report figure block's analysis_overlays is kept by 0.34 (opaque spec): still v4", () => {
@@ -883,19 +1109,20 @@ function classify(path: string): string | null {
 const FULL_FRAME: Required<NonNullable<Annotation["frame"]>> = { fill: "#fff", stroke: "#000", opacity: 0.5, pad: 3 };
 function populate(ws: LoadedWorkspace): void {
   const annotation: Required<Annotation> = {
-    id: "pa", groupId: "g", x: 1, y: 2, text: "t", axis: 1, size: 12, anchor: "data", frame: FULL_FRAME, dot: false,
+    id: "pa", groupId: "g", x: 1, y: 2, text: "t", axis: 1, size: 12, anchor: "data", frame: FULL_FRAME, dot: false, corner: true, look: { pt: 18, color: "#ff0000" },
   };
   const shape: Required<Shape> = {
     id: "ps", groupId: "g", kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "data", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
-    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true,
+    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, originWidth: 2, pts: [[0, 0], [1, 1]], look: { hd: "se", ds: "dotted" },
   };
   const refLine: Required<RefLine> = {
     id: "pr", axis: "x", value: 1, label: "l", groupId: "g", groupLabel: "gl",
     stick: { intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, showLabel: true },
+    look: { c: "#ff0000", w: 2, ds: "dotted", o: 0.5, lp: "m", la: "b", sv: true },
   };
-  const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true };
+  const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true, opacity: 0.4 };
   const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
-  const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } } };
+  const marks: Required<StatMarks> = { points: "all", jitter: true, jitterWidth: 0.5, summary: "mean", errorBars: "sd", connectMeans: true, labelRotation: 45, labelWrap: true, comparisons: "letters", compareMethod: "tukey", compareControl: "c", compareExact: true, sig: { source: { kind: "result", resultId: "r1" } }, boxRule: { whisker: "sd" }, seriesLooks: { Y: { fillColor: "#ffffff", fillPattern: "cross" } }, sigLook: { size: 9 }, sigHand: [{ id: "h1", a: "a", b: "b", text: "*" }], tierBrackets: true, ciLevel: 90, barWidth: 70, barGap: 30, axisTable: ["n", "mean"] };
   editView(ws, (v) => {
     v.annotations = [...v.annotations, annotation];
     v.shapes = [...v.shapes, shape];
@@ -910,10 +1137,10 @@ function populate(ws: LoadedWorkspace): void {
     intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, show_label: true,
   };
   const box: Required<NonNullable<FigureOverrides["margins"]>> = { left: 0.1, right: 0.1, top: 0.1, bottom: 0.1 };
-  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false };
+  const ovAnnotation: Required<OvList<"annotations">> = { x: 1, y: 2, text: "t", size: 9, anchor: "page", frame: FULL_FRAME, dot: false, corner: true, look: { b: true } };
   const ovShape: Required<OvList<"shapes">> = {
     kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "page", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
-    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true,
+    x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, pts: [[0, 0], [1, 1]],
   };
   const ovRefLine: Required<OvList<"ref_lines">> = { axis: "x", value: 1, label: "l", group_id: "g", group_label: "gl", stick };
   const ovShade: Required<OvList<"region_shades">> = { x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, full_height: true };
@@ -921,7 +1148,7 @@ function populate(ws: LoadedWorkspace): void {
   const legend: Required<NonNullable<FigureOverrides["legend"]>> = { show: true, loc: "best", frame: true, anchor: [0, 0], title: "t" };
   const ticks: Required<NonNullable<FigureOverrides["ticks"]>> = { dir: "in", len: 3, minor: true };
   const spines: Required<NonNullable<FigureOverrides["spines"]>> = { top: true, right: true };
-  const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels">> = { // wire-only keys: never persisted
+  const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels" | "waterfall_fill" | "frame">> = { // wire-only keys: never persisted
     font_size: 9, font_name: "Arial", title_size: 9, label_size: 9, tick_size: 9, legend_size: 9,
     legend, ticks, spines,
     x_lim: [0, 1], x_reversed: true, y_lim: [0, 1], y2_lim: [0, 1],

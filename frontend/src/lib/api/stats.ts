@@ -23,6 +23,7 @@
 
 import { postJSON } from "./http";
 import type { CalcResult } from "../types";
+import type { BoxRule } from "../boxRule";
 import type { Recommendation } from "../statschooser";
 
 /** Histogram with a data-driven bin rule (`fd`/`sturges`/`scott`/…/int) and an
@@ -31,14 +32,15 @@ export function statsHistogram(
   data: number[],
   bins: string | number = "fd",
   fit?: string | null,
+  log = false,
 ): Promise<CalcResult> {
-  return postJSON("/api/statplots/histogram", { data, bins, ...(fit ? { fit } : {}) });
+  return postJSON("/api/statplots/histogram", { data, bins, ...(fit ? { fit } : {}), ...(log ? { log } : {}) });
 }
 
 /** Several columns binned on ONE shared set of edges (the multi-column
  *  histogram): the bin rule runs on the pooled values. */
-export function statsHistogramMulti(columns: number[][], bins: string | number = "fd"): Promise<CalcResult> {
-  return postJSON("/api/statplots/histogram-multi", { columns, bins });
+export function statsHistogramMulti(columns: number[][], bins: string | number = "fd", log = false): Promise<CalcResult> {
+  return postJSON("/api/statplots/histogram-multi", { columns, bins, ...(log ? { log } : {}) });
 }
 
 /** The backend's Shapiro-Wilk range (calc.stats_tests.shapiro_wilk refuses
@@ -220,8 +222,9 @@ export function statsBox(
   groups: number[][],
   labels?: string[] | null,
   whis: number | string = 1.5,
+  rule?: BoxRule,
 ): Promise<BoxStatsResponse> {
-  return postJSON("/api/statplots/box", { groups, labels, whis });
+  return postJSON("/api/statplots/box", { groups, labels, whis, ...(rule ? { rule } : {}) });
 }
 
 export interface ViolinResponse {
@@ -238,8 +241,9 @@ export function statsViolin(
   bwMethod: string | number = "scott",
   nPoints = 128,
   cut = 2.0,
+  log = false,
 ): Promise<ViolinResponse> {
-  return postJSON("/api/statplots/violin", { data, bw_method: bwMethod, n_points: nPoints, cut });
+  return postJSON("/api/statplots/violin", { data, bw_method: bwMethod, n_points: nPoints, cut, ...(log ? { log } : {}) });
 }
 
 /** Standard OLS mean-response confidence band, or (`interval:"prediction"`)

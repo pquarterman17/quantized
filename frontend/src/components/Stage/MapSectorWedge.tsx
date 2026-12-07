@@ -21,6 +21,7 @@ import { Button } from "../primitives";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import type { RoiSector } from "../../lib/roi";
 import { sectorHandlePositions, type SectorField } from "../../lib/roiSector";
+import { mapExtent } from "./mapPageDraw";
 import { dataToPx, fmt, plotRect } from "./mapRender";
 import { barPosition, sparklinePoints, SPARK_H, SPARK_W } from "./roiBarLayout";
 import type { UseMapSectorWedgeState } from "./useMapSectorWedge";
@@ -78,8 +79,9 @@ function handlePx(
     if (!p && (field === "qMin" || field === "qMax")) {
       const span = (((sector.phiMax - sector.phiMin) % 360) + 360) % 360 || 360;
       const radius = field === "qMin" ? sector.qMin : sector.qMax;
-      const xEnds = [payload.xAxis[0]!, payload.xAxis[payload.xAxis.length - 1]!];
-      const yEnds = [payload.yAxis[0]!, payload.yAxis[payload.yAxis.length - 1]!];
+      const e = mapExtent(payload);
+      const xEnds = [e.xmin, e.xmax];
+      const yEnds = [e.ymin, e.ymax];
       const cornerAngles = xEnds.flatMap((x) => yEnds.map((y) => (Math.atan2(y, x) * 180) / Math.PI));
       const angles = [
         ...cornerAngles.filter((phi) => (((phi - sector.phiMin) % 360) + 360) % 360 <= span),

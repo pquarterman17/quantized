@@ -6,11 +6,13 @@
 // data coordinates to pixels. The curves are the violin's KDE (the same
 // bandwidth rules), so a ridge is a violin's half-outline.
 
-import { RIDGE_FILL_ALPHA, ridgelineGeometry, type RidgeBw, type RidgelineWire } from "../../lib/statRidgeline";
+import { RIDGE_FILL_ALPHA, RIDGE_OUTLINE_COLOR, ridgelineGeometry, type RidgeBw, type RidgelineWire } from "../../lib/statRidgeline";
 import { ridgeColorOf, ridgeLegendRows } from "../../lib/statDist2Extra";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawLegendKey } from "./statLegendFont";
 import { drawNumericXAxis, type Rect } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 
 export interface RidgelineDraw {
   mode: "ridgeline";
@@ -30,9 +32,18 @@ export interface RidgelineDraw {
   /** Facet grids: the tallest density over every panel (one shared scale), else this panel's own. */
   sharedMax?: number;
   valueLabel: string;
+  /** False: draw no x title (a facet grid draws one for all its panels, `statFacetRidge`). */
+  xTitle?: boolean;
   /** Opt-in (`lib/statDist2Extra`): palette entries replaced by index, and a legend of the ridges. */
   colors?: (string | null)[];
   legend?: boolean;
+  /** Opt-in look and value window (`lib/statDist2Extra`, `RidgeLook`): the limits of the value axis (either may be absent),
+   *  the bandwidths each density extends past its data (it is in `wire`), the fill opacity and an outline over the fill. */
+  xMin?: number;
+  xMax?: number;
+  cut?: number;
+  alpha?: number;
+  outline?: boolean;
   /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no legend even when `legend` is on. */
   showLegend?: boolean;
 }
@@ -40,38 +51,37 @@ export interface RidgelineDraw {
 /** The colour of ridge `k` (palette level `colorLevels[k] ?? k`, the replaced entry when set): the export paints the same. */
 export const ridgeColorFor = (d: Pick<RidgelineDraw, "colors" | "colorLevels">, k: number): string => ridgeColorOf(d.colors, d.colorLevels?.[k] ?? k, seriesColor);
 
-/** Glyph width (px) of the row names' 10px monospace font. */
-const NAME_PX = 6;
 /** The gap between a row name's right edge and the plot (the name is drawn at `rect.x - NAME_GAP`). */
 const NAME_GAP = 7;
 
 /** The left margin the row names need: the longest name whole plus the gap and 4 px to spare, never
  *  below `base`, never over a third of the canvas (a longer name is cut by `ridgeName`). */
-export function ridgelineLeft(d: Pick<RidgelineDraw, "labels">, w: number, base: number): number {
+export function ridgelineLeft(d: Pick<RidgelineDraw, "labels">, w: number, base: number, tick = 10): number {
   const longest = Math.max(0, ...d.labels.map((s) => s.length));
-  return Math.min(Math.max(base, NAME_PX * longest + NAME_GAP + 4), Math.max(base, w * 0.35));
+  return Math.min(Math.max(base, 0.6 * tick * longest + NAME_GAP + 4), Math.max(base, w * 0.35));
 }
 
 /** The row name as drawn left of a plot starting at `left`: whole when it fits, else cut with an
  *  ellipsis so its box (`NAME_PX` a character, right edge at `left - NAME_GAP`) stays on the canvas. */
-export function ridgeName(label: string, left: number): string {
-  const room = Math.max(3, Math.floor((left - NAME_GAP - 2) / NAME_PX));
+export function ridgeName(label: string, left: number, tick = 10): string {
+  const room = Math.max(3, Math.floor((left - NAME_GAP - 2) / (0.6 * tick)));
   return label.length > room ? `${label.slice(0, room - 1)}…` : label;
 }
 
 export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: RidgelineDraw, ink: string, muted: string) {
-  const geo = ridgelineGeometry(d.wire, d.overlap, d.each, d.sharedMax);
-  const [x0, x1] = geo.domain;
+  const geo = ridgelineGeometry(d.wire, d.overlap, d.each, d.sharedMax, d.xMin, d.xMax);
+  const [x0, x1] = axisDomain("x", geo.domain); // the page's typed range and reversal
   const [y0, y1] = geo.y_domain;
   const sx = (v: number) => rect.x + ((v - x0) / (x1 - x0)) * rect.w;
   const sy = (v: number) => rect.y + rect.h - ((v - y0) / (y1 - y0)) * rect.h;
-  drawNumericXAxis(ctx, rect, geo.domain, d.valueLabel, ink, muted);
+  drawNumericXAxis(ctx, rect, [x0, x1], d.xTitle === false ? "" : d.valueLabel, ink, muted);
 
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const tick = (rect.t ?? LEGACY_TEXT).tick;
+  ctx.font = figureFont(tick);
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  geo.baselines.forEach((b, k) => ctx.fillText(ridgeName(d.labels[k] ?? `group ${k + 1}`, rect.x), rect.x - NAME_GAP, sy(b)));
+  geo.baselines.forEach((b, k) => ctx.fillText(ridgeName(d.labels[k] ?? `group ${k + 1}`, rect.x, tick), rect.x - NAME_GAP, sy(b)));
 
   ctx.save();
   ctx.beginPath();
@@ -85,7 +95,7 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
     const color = ridgeColorFor(d, k);
     path(ridge.fill);
     ctx.closePath();
-    ctx.globalAlpha = RIDGE_FILL_ALPHA;
+    ctx.globalAlpha = d.alpha ?? RIDGE_FILL_ALPHA;
     ctx.fillStyle = color;
     ctx.fill();
     ctx.globalAlpha = 1;
@@ -93,6 +103,11 @@ export function drawRidgeline(ctx: CanvasRenderingContext2D, rect: Rect, d: Ridg
     ctx.lineWidth = 1.5;
     path(ridge.line);
     ctx.stroke();
+    if (d.outline) {
+      ctx.strokeStyle = RIDGE_OUTLINE_COLOR;
+      path(ridge.fill); // the open path base, curve, base: the curve and the two ends, no line along the baseline
+      ctx.stroke();
+    }
   });
   ctx.restore();
   if (d.legend && d.showLegend !== false) drawLegendKey(ctx, rect, ridgeLegendRows(d.labels, (k) => ridgeColorFor(d, k)), ink);

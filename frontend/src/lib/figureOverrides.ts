@@ -13,6 +13,8 @@ import { compactOverrides } from "./figureOverridesSanitize";
 export const annotationSizePt = (px: number): number => px * 0.75;
 
 export interface FigureOverrides {
+  /** Fill under each curve in the figure background, the first curve in front (`calc/figure_waterfall_fill.py`; lib/waterfallFill.ts). */
+  waterfall_fill?: boolean;
   font_size?: number;
   font_name?: string;
   /** Per-element sizes (pt) — `calc.figure_fonts`: absent title/legend sizes
@@ -29,6 +31,8 @@ export interface FigureOverrides {
   x_reversed?: boolean;
   /** X and Y exchanged (`PlotView.exchangeXY`): the figure turns on its side (calc/figure_orient.py). */
   exchange_xy?: boolean;
+  /** A frame of its own round the plot area, centred on its edge, over the axes' lines (`PlotView.plotFrame`; `calc/figure_page_polish.draw_panel_frame`). */
+  frame?: { color?: string; width_pt: number };
   y_lim?: [number | null, number | null];
   /** Fixed secondary (right) Y-axis range — the twinx counterpart of
    *  `y_lim`, applied by `calc.figure_y2.render_with_secondary_axis`
@@ -68,6 +72,13 @@ export interface FigureOverrides {
     frame?: NonNullable<import("./types").Annotation["frame"]>;
     /** `false` hides the anchor dot (absent = dot, the legacy look). */
     dot?: false;
+    /** An imported Origin note: `x`/`y` are the text's top-left corner, no dot, lines kept
+     *  (`calc.figure_note_text`); absent = the dot-and-label look. `"tc"` / `"bc"`: the point is the top /
+     *  bottom CENTRE of the box (Origin's anchor 4 / 6, F-365). */
+    corner?: true | "tc" | "bc" | "cc";
+    /** The note's own look, the nested shape of `Annotation.look` (the Figure Builder's annotation editor writes it; `calc.figure_note_look`
+     *  reads it beside the flat keys a plot's own notes send). Read key by key (`lib/objectLookRead`) where it is used. */
+    look?: import("./types").Annotation["look"];
   }[];
   /** Manual axis breaks (gap #21, export-side): elided `[lo, hi]` x-ranges,
    *  rendered as twinned panels with diagonal break glyphs
@@ -78,7 +89,9 @@ export interface FigureOverrides {
    *  `calc.figure_shapes._apply_shapes`. Mirrors `Shape` minus the `id`
    *  (the wire shape needs no identity, unlike the screen's editable list). */
   shapes?: {
-    kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar";
+    kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar" | "polyline" | "polygon" | "curve" | "freehand";
+    /** A many-point shape's points (`Shape.pts`), 2 to 1000 pairs. */
+    pts?: [number, number][];
     x1: number;
     y1: number;
     x2: number;
@@ -105,7 +118,7 @@ export interface FigureOverrides {
    *  secondary-axis concept, unlike `RegionShade` below. See
    *  `calc.figure_decor._apply_ref_lines`. */
   ref_lines?: {
-    axis: "x" | "y";
+    axis: "x" | "y" | "y2";
     value: number;
     label?: string;
     /** UI-only identity retained when a saved export is reopened as an
@@ -151,7 +164,9 @@ export interface FigureOverrides {
    *  (`lib/figurePointLabels.ts`), drawn by `calc.figure_point_labels`; `s` is the
    *  index among the shown curves, `note` the line printed under the plot. */
   point_labels?: {
-    points: { x: number; y: number; text: string; s: number }[]; note?: string;
+    points: { x: number; y: number; text: string; s: number; av?: true }[]; note?: string;
+    /** Wave 53: a curve's own look by series index (`position`, `offset`, `size`, `font`, `color`, `angle`; `calc.figure_point_labels.read_look`). */
+    looks?: Record<number, { position?: string; offset?: number; size?: number; font?: string; color?: string; angle?: number }>;
     /** Plan item 18: place the labels so they avoid each other (`calc.label_placement`); absent = off. */
     avoid?: { leader_distance: number; leader_width: number; leader_dashed: boolean };
   };

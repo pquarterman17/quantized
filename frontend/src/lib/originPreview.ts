@@ -14,7 +14,16 @@ export function isOriginPreviewUsable(preview: OriginSavedPreview | undefined): 
   return Boolean(preview.data && preview.data.length <= MAX_BASE64_LENGTH && BASE64.test(preview.data));
 }
 
+// The check scans up to 14 MB of base64 and the URL copies it, and a Library row asks on every render: a preview is
+// never edited in place (the store replaces it), so the answer is kept per object.
+const URL_OF = new WeakMap<OriginSavedPreview, string | null>();
+
 export function originPreviewDataUrl(preview: OriginSavedPreview | undefined): string | null {
-  if (!isOriginPreviewUsable(preview)) return null;
-  return `data:image/png;base64,${preview.data}`;
+  if (!preview) return null;
+  let url = URL_OF.get(preview);
+  if (url === undefined) {
+    url = isOriginPreviewUsable(preview) ? `data:image/png;base64,${preview.data}` : null;
+    URL_OF.set(preview, url);
+  }
+  return url;
 }

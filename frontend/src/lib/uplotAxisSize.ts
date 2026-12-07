@@ -10,9 +10,11 @@ import type uPlot from "uplot";
  *  title. uPlot calls this during layout with the drawn tick strings; we
  *  reserve their width + a generous gap, floored at the prior fixed width so a
  *  small template never shrinks below what already rendered fine. */
-export function measuredYAxisSize(tickPx: number, canvasFont: string, pxr: number): uPlot.Axis["size"] {
-  const yGutterFloor = Math.max(60, tickPx * 4 + 16);
-  const yTickPad = tickPx + 12; // tick marks + label gap + breathing room
+export function measuredYAxisSize(tickPx: number, canvasFont: string, pxr: number, tight = false): uPlot.Axis["size"] {
+  const yGutterFloor = tight ? tickPx * 2 + 16 : Math.max(60, tickPx * 4 + 16);
+  // tick marks + label gap + breathing room; a tight band keeps at least uPlot's own tick length (10) and gap (5) and 2 px more, whatever the font: on a small
+  // plot the text is small, and a band of font + 2 let the numbers run into the title
+  const yTickPad = tight ? Math.max(tickPx + 2, 17) : tickPx + 12;
   return (self, values) => {
     if (!values || values.length === 0) return yGutterFloor;
     const ctx = self.ctx;

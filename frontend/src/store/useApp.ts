@@ -1,6 +1,7 @@
 // Central app store (Zustand). Mirrors fermiviewer's single-hook convention.
 // Holds loaded datasets, the active selection, panel + theme view state.
 import { create } from "zustand";
+import { withMissingCodes } from "./missingGate";
 import type { WorkbookNode } from "../lib/workbooks";
 import { snapshotView } from "../lib/plotview";
 import { nextStageTab, type StageTab } from "../lib/stagetab";
@@ -179,6 +180,7 @@ export interface AppState extends WindowsSlice, HistorySlice, ReductionsSlice, R
   // (store/macroPipeline.ts); see AppState's extends list.
   status: string;
   /** `status` text set as a failure (setStatus(msg, "danger")); the dot is red only while status still equals it. */
+  sheetCursor: { id: string; row: number; col: number } | null; // the worksheet cell cursor's top-left cell (source row, channel), for Insert > Graph into sheet: session only, not saved, not in undo
   statusDanger: string | null; statusWarn: string | null; // warn: same marker for setStatus(msg, "warn")
 
   /** `historyToken`: forward the token an enclosing `withHistoryBatch` gave
@@ -247,7 +249,7 @@ export interface AppState extends WindowsSlice, HistorySlice, ReductionsSlice, R
 const _initialPrefs = loadPrefs();
 
 
-export const useApp = create<AppState>((set, get) => ({
+export const useApp = create<AppState>()(withMissingCodes((set, get) => ({
   // Composed slices — one create*Slice per store/ file, each self-documented.
   ...createWindowsSlice(set, get),
   ...createWorksheetSelectionSlice(set),
@@ -329,7 +331,7 @@ export const useApp = create<AppState>((set, get) => ({
   // (macroRecording / macroSteps / pipelineRunning initialized by
   // createMacroPipelineSlice above, spread into this literal.)
   status: "starting…",
-  statusDanger: null, statusWarn: null,
+  sheetCursor: null, statusDanger: null, statusWarn: null,
 
   addDataset: (ds, historyToken, intoFocused) => {
     // MAIN_PLAN #9: the single entry point for import/paste/demo/merge — one
@@ -406,7 +408,7 @@ export const useApp = create<AppState>((set, get) => ({
   // (startMacro … setPipelineRunning bodies moved to
   // createMacroPipelineSlice, spread into this literal above.)
   setStatus: (status, tone = "ok") => set({ status, statusDanger: tone === "danger" ? status : null, statusWarn: tone === "warn" ? status : null }),
-}));
+})));
 
 // Apply the persisted prefs to <html> + the number formatter on load (set* only
 // ran on change, so without this the first paint had no theme/accent/density/

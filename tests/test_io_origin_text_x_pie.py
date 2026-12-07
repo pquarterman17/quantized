@@ -6,8 +6,8 @@ X, but ``x_column_name`` is empty, so ``unbound_rebinds`` used to omit every
 curve on it as ``x_not_imported``. For a pie the text column IS the wedge
 label list (``soil deep`` Graph9 / 12 / 15 / 16 / 19: the shares Origin prints
 equal the imported values over their sum). Any other kind against a text X
-(grouped columns, bars: ``Figure4`` Graph6, ``RSOS_SC_micstruc`` RSOS_SC_BAR)
-draws as lines where Origin draws bars, so it stays left out.
+(a line, a step: ``text_x_bar`` admits only the column kinds, which
+``opju_category_bars`` then draws as the category chart or leaves out) stays left out.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import pytest
 from quantized.datastruct import DataStruct
 from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
 from quantized.io.origin_project.figures_opju import extract_figures_opju
+from quantized.io.origin_project.opju_bar_kinds import apply_bar_kinds
 from quantized.io.origin_project.opju_curve_sheets import unbound_rebinds
 
 
@@ -52,11 +53,11 @@ def test_a_pie_curve_keeps_its_text_x() -> None:
     assert _run(curve, _text_x_book())["curves"] == [curve]
 
 
-@pytest.mark.parametrize("kind", [None, "column", "not_drawn", "line"])
-def test_any_other_kind_against_a_text_x_stays_left_out(kind: str | None) -> None:
-    curve: dict[str, Any] = {"book": "Bk@2", "x": "A", "y": "B"}
-    if kind:
-        curve["plotType"] = kind
+# a column kind is the category chart's (F-522), a plain line the XY stage's (F-793): see
+# test_io_origin_category_bars and test_io_origin_text_bars
+@pytest.mark.parametrize("kind", ["not_drawn", "line"])
+def test_any_other_kind_against_a_text_x_stays_left_out(kind: str) -> None:
+    curve: dict[str, Any] = {"book": "Bk@2", "x": "A", "y": "B", "plotType": kind}
     out = _run(curve, _text_x_book())
     assert out["curves"] == []
     assert [n["reason"] for n in out["curve_sheet_omitted"]] == ["x_not_imported"]
@@ -100,10 +101,12 @@ def test_realdata_soil_deep_pies_keep_their_text_labels(corpus_dir: Path) -> Non
 
 
 @pytest.mark.realdata
-def test_realdata_grouped_columns_on_a_text_x_stay_left_out(corpus_dir: Path) -> None:
-    """Negative control: Figure4 Graph6 (4 grouped column series over text
-    categories) would draw as lines; Origin draws bars."""
-    figs, _books = _import(corpus_dir, _FIG4)
+def test_realdata_grouped_columns_on_a_text_x_are_the_category_chart(corpus_dir: Path) -> None:
+    """Figure4 Graph6 (4 grouped column series over text categories of sheet 2) was left out as
+    ``x_not_imported``; it is now the Stat Stage's category chart (F-522)."""
+    figs, books = _import(corpus_dir, _FIG4)
+    figs = apply_bar_kinds(figs, (corpus_dir / _FIG4).read_bytes(), list(books.values()))
     (fig,) = [f for f in figs if f["name"] == "Graph6" and f["layer"] == 1]
-    assert fig["curves"] == []
-    assert {n["reason"] for n in fig["curve_sheet_omitted"]} == {"x_not_imported"}
+    assert [c["plotType"] for c in fig["curves"]] == ["column"] * 4
+    assert fig["bar_layout"] == "grouped" and fig["bar_categories"] is True
+    assert not fig.get("curve_sheet_omitted")

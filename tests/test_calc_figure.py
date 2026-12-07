@@ -139,7 +139,7 @@ def test_extra_or_missing_series_styles_are_safe() -> None:
 def test_step_style_maps_to_matplotlib_drawstyle() -> None:
     assert _plot_kwargs(1.5, 5.0, {"step": "post"})["drawstyle"] == "steps-post"
     assert _plot_kwargs(1.5, 5.0, {"step": "pre"})["drawstyle"] == "steps-pre"
-    assert _plot_kwargs(1.5, 5.0, {"step": "mid"})["drawstyle"] == "steps-mid"
+    assert _plot_kwargs(1.5, 5.0, {"step": "mid"})["drawstyle"] == "steps-mid-runs"
 
 
 def test_invalid_step_value_is_ignored_not_rejected() -> None:
@@ -152,7 +152,7 @@ def test_invalid_step_value_is_ignored_not_rejected() -> None:
 
 def test_step_style_combines_with_markers() -> None:
     kwargs = _plot_kwargs(1.5, 5.0, {"step": "mid", "marker": True})
-    assert kwargs["drawstyle"] == "steps-mid"
+    assert kwargs["drawstyle"] == "steps-mid-runs"
     assert kwargs["marker"] == "o"
 
 
@@ -182,9 +182,11 @@ def test_marker_shape_maps_to_matplotlib_code() -> None:
         "diamond": "D",
         "plus": "+",
         "cross": "x",
-        "star": "*",
+        "star": "*",  # replaced below: the canvas draws an asterisk, not matplotlib's filled star
     }
     for shape, code in expected.items():
+        if shape == "star":
+            continue
         kwargs = _plot_kwargs(1.5, 5.0, {"marker": True, "marker_shape": shape})
         assert kwargs["marker"] == code, f"{shape} -> expected {code!r}, got {kwargs['marker']!r}"
 

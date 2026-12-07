@@ -67,7 +67,7 @@ describe("Statistical tests groups by a CSV text column", () => {
     expect(body.groups).toHaveLength(2);
     body.groups.forEach((g, i) => g.forEach((v, j) => expect(v).toBeCloseTo([expected.A, expected.B][i]![j]!, 12)));
     const [saved] = useApp.getState().analysisResults;
-    expect(saved!.parameters).toMatchObject({ labels: ["grp = A", "grp = B"] });
+    expect(saved!.parameters).toMatchObject({ labels: ["A", "B"] });
     expect(saved!.selection!.channels.map((c) => c.label)).toEqual(["val", "grp"]);
     // Reopens while grp is still the column at that index, never regroups by another column.
     const source = useApp.getState().datasets[0]!;

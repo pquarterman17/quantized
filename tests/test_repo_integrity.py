@@ -183,7 +183,30 @@ def _demo_sample_exists() -> None:
     assert _DEMO_FILE.is_file()
 
 
+def _figure_fonts_register() -> None:
+    """The bundled figure face registers with matplotlib: every shipped TTF is a listed face."""
+    from matplotlib import font_manager
+
+    from quantized.calc.figure_bundled_fonts import BUNDLED_FONT_FILES, ensure_bundled_fonts
+
+    ensure_bundled_fonts()
+    listed = {Path(f.fname).name for f in font_manager.fontManager.ttflist if f.name == "Arimo"}
+    assert set(BUNDLED_FONT_FILES) <= listed
+
+
+def _font_licence_text_ships() -> None:
+    assert "SIL OPEN FONT LICENSE" in (SRC / "fonts" / "OFL-Arimo.txt").read_text(encoding="utf-8")
+
+
+def _font_sources_record_ships() -> None:
+    assert "Arimo" in (SRC / "fonts" / "SOURCES.txt").read_text(encoding="utf-8")
+
+
 DATA_FILE_LOADERS = {
+    **{SRC / "fonts" / n: _figure_fonts_register for n in (
+        "Arimo-Regular.ttf", "Arimo-Bold.ttf", "Arimo-Italic.ttf", "Arimo-BoldItalic.ttf")},
+    SRC / "fonts" / "OFL-Arimo.txt": _font_licence_text_ships,
+    SRC / "fonts" / "SOURCES.txt": _font_sources_record_ships,
     SRC / "calc" / "element_data.json": _element_data_loads,
     SRC / "calc" / "phase_database.json": _phase_database_loads,
     SRC / "calc" / "refl_sld_presets.json": _refl_sld_presets_loads,
@@ -721,14 +744,27 @@ def _duplicate_ledger_ids(text: str) -> dict[str, list[int]]:
     return {row_id: lines for row_id, lines in seen.items() if len(lines) > 1}
 
 
+def _all_ledger_text() -> str:
+    """The ledger plus its split-out sections (`docs/origin_re/ledger/*.md`): one ID space."""
+    parts = [LEDGER, *sorted((LEDGER.parent / "ledger").glob("*.md"))]
+    return "\n".join(p.read_text(encoding="utf-8") for p in parts)
+
+
 def test_every_decode_ledger_row_id_appears_once() -> None:
     """A new row takes the table's highest ID plus one. #1285 numbered its row after the table's
-    LAST row and reused F-119, so two different findings shared one ID that other docs cite."""
-    dupes = _duplicate_ledger_ids(LEDGER.read_text(encoding="utf-8"))
+    LAST row and reused F-119, so two different findings shared one ID that other docs cite. The
+    check reads the ledger AND its split-out sections, so a split never hides a reused ID."""
+    dupes = _duplicate_ledger_ids(_all_ledger_text())
     assert not dupes, (
-        "DECODE_LEDGER.md row IDs used more than once (grep the whole ledger for the highest "
-        f"F-/B-/R- number before adding a row): {dupes}"
+        "decode ledger row IDs (DECODE_LEDGER.md and docs/origin_re/ledger/*.md) used more than "
+        f"once (grep both for the highest F-/B-/R- number before adding a row): {dupes}"
     )
+
+
+def test_the_split_ledger_sections_are_read() -> None:
+    """The split-out plot-kind rows are part of the ID check, so a split never hides rows."""
+    assert "| F-115 |" in _all_ledger_text()
+    assert "| F-115 |" not in LEDGER.read_text(encoding="utf-8")
 
 
 def test_the_ledger_id_check_sees_a_reused_id() -> None:

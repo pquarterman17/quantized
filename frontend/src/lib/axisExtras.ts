@@ -17,18 +17,31 @@ import type uPlot from "uplot";
 
 import { divideFont, divideLabelSpot, reserveDivideBand, topAxisLift, type AxisSide } from "./axisDivideLabel";
 import { activeBreaks, applyAxisBreaks, drawBreakMarks, insideBreak, type AxisExtrasContext } from "./axisBreakExtras";
+import { readBreakLook } from "./axisBreakLook";
 import { drawLineCutNote, lineCutNote, reserveNoteBand } from "./axisBreakNote";
+import { xCutNote } from "./axisBreakNoteX";
 import type { AxisBreak } from "./axisBreaks";
 import { applyAxisLook, drawMinorGrid, drawSpine, lookFormat, topAxis, type AxisLook } from "./axisStyleExtras";
 import { applyScaleExtras, applyTickExtras, drawCross, keepEveryLabel, type CrossLook } from "./axisScaleExtras";
 import { sup, timesTen } from "./autoTickValues";
 import { anchorSplits } from "./axisAnchorTicks";
+import { applyLabelsToAxis, drawLabels, drawSpecialGrid, labelPlan, type LabelPlan } from "./axisLabelsDraw";
+import { cleanLines, type SpecialTick } from "./axisLines";
+import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type LinesPlan } from "./axisLinesDraw";
 import { equalAspectPlugin } from "./axisEqualAspect";
+import { labelFmt } from "./labelColumn";
+import { hasNumberLook, numberLookValues } from "./tickFormats";
+import { axisTimeOf } from "./axisTimeOf";
+import { fitDateAxis } from "./dateLabelAxis";
+import { timePatternValues } from "./timeTickLabels";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
+import { rememberTicks } from "./noteFace";
+import type { Box } from "./noteKeepInFrame";
 
 // Gap audit 4 G11: the Y3+ axis builder rides this chunk (lib/axisExtrasHook.ts).
 export { pushExtraYAxes } from "./uplotMultiY";
-export { clockXAxis } from "./clockTicks"; // the `clock` X tick mode rides this chunk
+import { clockXAxis } from "./clockTicks";
+export { clockXAxis }; // the `clock` X tick mode rides this chunk
 
 type TickValues = NonNullable<uPlot.Axis["values"]>;
 type ValuesFn = Extract<TickValues, (...args: never[]) => unknown>;
@@ -78,6 +91,11 @@ interface Extra {
   look: AxisLook | null;
   /** G17: the axis drawn across the other axis, or null (lib/axisScaleExtras.ts). */
   cross: CrossLook | null;
+  /** Item 54: the axis line, tick look and opposite side drawn here, or null (lib/axisLinesDraw.ts). */
+  pen: LinesPlan | null;
+  /** Item 54: tick labels drawn here (colour, font, hidden, turned Y), or null; and the typed ticks with a look of their own. */
+  labels: LabelPlan | null;
+  special: readonly SpecialTick[];
   /** The Y break's cut-value note (`lib/axisBreakNote.ts`), or null. */
   note: string | null;
 }
@@ -95,7 +113,11 @@ export function applyAxisExtras(
 ): uPlot.Plugin | null {
   const extras: Extra[] = [];
   axes.forEach((axis, idx) => {
-    const fmt = fmts[idx];
+    const src = ctx && idx < 2 ? ctx.payload.labelSrc : undefined;
+    const fmt = src && fmts[idx]?.labelFrom ? labelFmt(fmts[idx]!, src, idx) : fmts[idx]; // P29: ticks from a label column
+    const tp = ctx ? axisTimeOf(ctx.payload, axis.scale, idx === 0) : [];
+    if (idx >= 1 && fmt?.mode === "clock") { const c = clockXAxis(fmt, scales[idx] ?? "linear", ctx?.steps[idx], 12, true); if (c) { axis.values = c.values; if (c.splits) axis.splits = c.splits; } } // a time-of-day Y1, Y2 or Y3+
+    if (tp[1] && fmt && /^(date|time|datetime|clock)$/.test(fmt.mode)) axis.values = timePatternValues(tp[0] === "clock" ? "time" : "date", String(tp[1])); // the column's own pattern
     if (!fmt || !hasAxisExtras(fmt)) return;
     const own = lookFormat(fmt, idx, ctx);
     // G17: log2 and probability scales (a probit axis draws as "probit").
@@ -105,9 +127,10 @@ export function applyAxisExtras(
       axis.values = lnValues;
       axis.filter = keepEveryLabel; // uPlot's own log filter would blank some powers of e
     }
+    if (hasNumberLook(fmt) && !fmt.prob) axis.values = numberLookValues(fmt); // thousands, percent, a pattern: before divide-by, so those wrap it
     // Before divide-by, so the divided labels wrap the break's own formatter.
-    const breaks = activeBreaks(idx, fmt.breaks, scale, ctx);
-    if (breaks && ctx) applyAxisBreaks(axis, idx, breaks, ctx);
+    const breaks = activeBreaks(idx, fmt.breaks, scale, ctx, idx === 0 && fmt.breakLook?.one === true);
+    if (breaks && ctx) applyAxisBreaks(axis, idx, breaks, ctx, readBreakLook(fmt.breakLook, breaks).rows);
     if (fmt.divide && fmt.divide > 0 && fmt.divide !== 1) axis.values = divided(axis.values, fmt.divide);
     // After divide-by and before custom labels: the number carries the affix, a typed label stays literal.
     if (fmt.prefix || fmt.suffix) axis.values = affixed(axis.values, fmt.prefix ?? "", fmt.suffix ?? "");
@@ -119,13 +142,32 @@ export function applyAxisExtras(
     // crossing axis draws whatever labels the axis ends up with.
     if (fmt.anchor !== undefined && scale === "linear" && !fmt.custom && !breaks) anchorSplits(axis, fmt.anchor); // item 24
     const cross = applyTickExtras(axis, own, scale, (v) => !!breaks && insideBreak(v, breaks));
-    const look = applyAxisLook(axis, idx, cross ? { ...own, offset: undefined } : own, scale, ink, ctx);
+    // An axis that crosses the other keeps its own look. The opposite side needs a free side: not under a top axis,
+    // not beside Y2, not on a moved axis.
+    const freeSide = idx === 0 ? !fmt.top : idx === 1 && !axes.some((a) => (a.side as number) === 1);
+    const pen = cross ? null : linesPlan(own.lines, own.ticks, freeSide && !own.offset, ctx?.box);
+    if (pen) applyLinesToAxis(axis, pen);
+    // Labels drawn here turn themselves: uPlot's own rotation (bottom X only) is left off.
+    const labels = cross ? null : labelPlan(own.lines, own.rotate, idx, !!pen?.opposite?.labels);
+    const look = applyAxisLook(axis, idx, { ...own, ...(cross ? { offset: undefined } : {}), ...(labels ? { rotate: undefined } : {}) }, scale, ink, ctx);
+    if (labels) applyLabelsToAxis(axis, labels, idx, idx === 0);
     // A value drawn inside a Y break's elided stretch is named once, over the outer Y axis (`lib/axisBreakNote.ts`).
-    const note = breaks && ctx && idx && idx < 3 && ctx.breakMarks !== false ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : null;
-    extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross, note });
+    const note = breaks && ctx && idx < 3 && ctx.breakMarks !== false ? (idx ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : xCutNote(ctx, breaks)) : null;
+    extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross, pen, labels, special: cross ? [] : cleanLines(own.lines)?.special ?? [], note });
+  });
+  // Readable labels on a date axis (lib/dateLabelFit.ts): after every other extra has settled the labels.
+  axes.forEach((axis, idx) => {
+    const fmt = fmts[idx];
+    if (!fmt || !/^(date|time|datetime)$/.test(fmt.mode)) return;
+    const pattern = ctx ? axisTimeOf(ctx.payload, axis.scale, idx === 0)[1] : undefined;
+    fitDateAxis(axis, idx !== 0, !pattern && !fmt.custom && !hasNumberLook(fmt), fmt.mode as "date");
   });
   // Gap #5: a top X axis showing a transform of X (pushed last, so x/y/y2
   // keep their indices).
+  for (const e of extras) {
+    const mirror = e.pen && oppositeAxis(axes[e.idx], e.idx, e.pen, !!e.labels);
+    if (mirror) axes.push(mirror);
+  }
   const top = fmts[0]?.top;
   if (top && axes[0]) axes.push(topAxis(top, axes[0]));
   const base = extras.length ? axisExtrasPlugin(extras, ink) : null;
@@ -145,10 +187,11 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
     hooks: {
       // Minor grid lines go under the series, as uPlot's own grid does.
       drawAxes: (u: uPlot) => {
-        for (const { idx, look } of extras) {
-          if (!look?.minorGrid) continue;
+        for (const { idx, look, special } of extras) {
           const axis = u.axes[idx] as uPlot.Axis & { _splits?: number[] };
           const side: number = axis.side ?? (idx === 0 ? 2 : 3);
+          if (special.some((s) => s.grid)) drawSpecialGrid(u, idx, axis.scale ?? (idx === 0 ? "x" : "y"), side === 0 || side === 2, special);
+          if (!look?.minorGrid) continue;
           const majors = (axis._splits ?? []).filter((v) => Number.isFinite(v));
           drawMinorGrid(u, axis.scale ?? (idx === 0 ? "x" : "y"), side === 0 || side === 2, majors, look.minorGrid);
         }
@@ -161,7 +204,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
         ctx.strokeStyle = ink;
         ctx.fillStyle = ink;
         ctx.lineWidth = pr;
-        for (const { idx, fmt, scale, breaks, marks, look, cross, note } of extras) {
+        for (const { idx, fmt, scale, breaks, marks, look, cross, pen, labels, special, note } of extras) {
           if (cross) drawCross(u, idx, cross, ink);
           const axis = u.axes[idx] as uPlot.Axis & { _splits?: number[] };
           const key = axis.scale ?? (idx === 0 ? "x" : "y");
@@ -172,9 +215,12 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
           // An offset axis (gap #5) sits `look.offset` css px outside the frame.
           const off = (look?.offset ?? 0) * pr;
           const edge = (side === 2 ? top + height : side === 3 ? left : side === 1 ? left + width : top) - inward * off;
+          const tickBoxes: Box[] = [];
           const tick = (v: number, len: number, dir: number) => {
             const p = u.valToPos(v, key, true);
             if (!Number.isFinite(p)) return;
+            const q = edge + dir * len * pr;
+            tickBoxes.push(horizontal ? { left: p, top: Math.min(edge, q), width: 1, height: Math.abs(q - edge) } : { left: Math.min(edge, q), top: p, width: Math.abs(q - edge), height: 1 });
             ctx.beginPath();
             if (horizontal) {
               ctx.moveTo(p, edge);
@@ -186,17 +232,30 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
             ctx.stroke();
           };
           const majors = (axis._splits ?? []).filter((v) => Number.isFinite(v));
-          const wantIn = !cross && (fmt.ticks === "in" || fmt.ticks === "both");
+          const wantIn = !cross && !pen && (fmt.ticks === "in" || fmt.ticks === "both");
           const wantOut = fmt.ticks !== "in";
           if (wantIn) for (const v of majors) tick(v, 6, inward);
+          rememberTicks(u, `${key}:in`, tickBoxes); // where the notes can be crossed by them (lib/noteFace.ts)
           if (off && look) {
-            // uPlot's own ticks are hidden on an offset axis: redraw them here.
-            drawSpine(u, horizontal, edge, ink);
+            // uPlot's own ticks are hidden on an offset axis: redraw them here (a styled axis, below, its own).
+            if (!pen || pen.show === undefined) drawSpine(u, horizontal, edge, ink);
             ctx.strokeStyle = look.tickStroke;
-            if (wantOut) for (const v of majors) tick(v, 10, -inward);
+            if (wantOut && !pen) for (const v of majors) tick(v, 10, -inward);
             ctx.strokeStyle = ink;
           }
-          if (!cross && fmt.minor && fmt.minor > 0 && scale === "linear" && majors.length > 1) {
+          if (pen) {
+            const count = fmt.minor && scale === "linear" ? fmt.minor : 0;
+            drawLines(u, pen, ink, { key, horizontal, inward, edge, special, majors, minors: minorValues(majors, count, (v) => !!breaks && insideBreak(v, breaks)) });
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = pr;
+          }
+          if (labels) {
+            // uPlot places labels from the axis' own position (not an offset one) by ticks plus gap, offset included.
+            const tickSize = axis.ticks?.show === false ? 0 : axis.ticks?.size ?? 10;
+            drawLabels(u, idx, labels, { key, horizontal, inward, edge: edge + inward * off, offset: tickSize + (axis.gap ?? 5) }, ink);
+            ctx.fillStyle = ink;
+          }
+          if (!cross && !pen && fmt.minor && fmt.minor > 0 && scale === "linear" && majors.length > 1) {
             const step = (majors[1] - majors[0]) / (fmt.minor + 1);
             const lo = majors[0] - step * fmt.minor;
             for (let v = lo; v <= majors[majors.length - 1] + step * fmt.minor; v += step) {
@@ -206,8 +265,8 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
               if (wantOut) tick(v, 3, -inward);
             }
           }
-          if (breaks && marks && !horizontal) drawBreakMarks(u, key, edge, breaks, pr);
-          if (note) drawLineCutNote(u, note, ink, idx === 2 && extras.some((e) => e.idx === 1 && e.note) ? 1 : 0);
+          if (breaks && marks) drawBreakMarks(u, key, edge, breaks, pr, horizontal);
+          if (note) drawLineCutNote(u, note, ink, idx === 0 ? extras.filter((e) => e.idx && e.note).length : idx === 2 && extras.some((e) => e.idx === 1 && e.note) ? 1 : 0);
           if (fmt.divide && fmt.divide > 0 && fmt.divide !== 1 && fmt.divideMark !== false) {
             // Outside the frame, where the export's offset text sits, in the
             // axis' own tick font (lib/axisDivideLabel.ts): inside the corner

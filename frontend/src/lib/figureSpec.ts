@@ -11,6 +11,8 @@
 // Which of the two a Stage command gets is decided in lib/figureSpecStage.ts
 // (BUG-016 round 5: routing there, building here).
 
+import { xTimeSpec, yTimeSpec } from "./figureXTime";
+import { axisFmtSpec, catSpec } from "./figureCatSpec";
 import {
   resolveSecondaryAxis,
   secondaryAxisFromView,
@@ -22,7 +24,7 @@ import type { StoreGet } from "./exportActive";
 import { figureDocumentToPlotView, type FigureDocument } from "./figureDocument";
 import { resolveFigureDocumentData } from "./figureDocumentData";
 export { resolveFigureDocumentData }; // its home moved to ./figureDocumentData
-import { windowFigureInputs } from "./figureRowRange";
+import { figureRows, withSkipRows } from "./figureCurveRows";
 import { resolveFacetsOrThrow, withFacetRows } from "./figureSpecFacets";
 import {
   exportErrorSpans,
@@ -36,31 +38,34 @@ import {
   mergeFigureOverrides,
   type FigureOverrides,
 } from "./figureOverrides";
+import { withOriginFigure } from "./originPageScale";
 import type { PlotView } from "./plotview";
 import { canvasGroupCol } from "./plotGroupSplit";
 import { encodingSplits, windowEncoding, type FigureEncoding } from "./plotEncodingBinding";
 import { facetEncoding, figureEncodingWire } from "./plotEncodingWire";
-import { droppedRows, pruneToLiveDataset } from "./rowstate";
+import { droppedRows, hiddenOnPlot, pruneToLiveDataset } from "./rowstate";
 import { breakCompositionFromData } from "./facet";
 import { facetSplitChannels } from "./facetDomains";
 import { pointLabelsOverride } from "./figurePointLabels";
 import { marks } from "./marksLoader";
-import { perSeriesXSpec } from "./figureSpecPerSeriesX";
+import { perSeriesXSpec } from "./figureSpecPerSeriesX"; import { topXPlan } from "./topXCurves"; import { topXHidden } from "./figureSpecTopX";
 // The screen-parity override projection moved to lib/figureViewOverrides.ts to
 // fund P3.3 against the 500-line ceiling. Imported, NOT re-exported (no barrel pulling it in).
 import { pageViewOverrides } from "./figureViewOverrides";
 import type { ErrorBinding } from "./errorRoles";
 import type { Dataset, DataStruct, DefaultTrace } from "./types";
-import { axisTitleWire, textFontsWire } from "./exportAxisTitles";
+import { axisTitleLookWire, axisTitleWire, textFontsWire } from "./exportAxisTitles";
 import { withDefaultTrace } from "./exportDefaultTrace";
 import { withCanvasLineWidth } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
+import { curveOffsetWire } from "./curveOffsets";
+import { withFillOverride } from "./waterfallFill";
 import { logOffsetWire } from "./logOffsetWire";
 import { waterfallWire } from "./waterfallWire";
 import { rampView } from "./seriesRampImpl";
-import { axisFmtParam } from "./types";
 import { exportExtraYAxes } from "./multiYWire";
 import { withDocumentOverlays } from "./figureDocumentOverlaySpec";
+import { polarDocumentSpec } from "./radarFigureSpec";
 
 /** The render-time choices a caller supplies. Everything else about the spec
  *  is derived from live view state, so the two callers cannot diverge on it. */
@@ -96,7 +101,7 @@ export interface FigureRenderOpts {
 /** See `FigureRenderOpts.greyExcluded`. `facet` is the view's facet binding
  *  when the spec is faceted: the panels are re-sliced from the full rows. */
 export type ExcludedRowsGhoster = (
-  spec: FigureSpec, data: DataStruct, dropped: ReadonlySet<number>, facet?: ExcludedFacetBinding,
+  spec: FigureSpec, data: DataStruct, dropped: ReadonlySet<number>, facet?: ExcludedFacetBinding, hidden?: ReadonlySet<number>,
 ) => FigureSpec;
 /** The facet column and Y binding a faceted spec's panels were resolved with. */
 export interface ExcludedFacetBinding { col: number; yKeys: number[] | null }
@@ -199,10 +204,11 @@ function buildFigureSpecForView(
   } = {},
 ): FigureSpec {
   const textSrc = extras.liveDataset; // item 24: per-point texts number the SHEET's rows, before any window or per-series-X view
-  [data, extras] = windowFigureInputs(st, data, extras); // the plot's row window: the figure holds the rows the canvas draws, facet grid and axis break panels included (lib/figureRowRange.ts)
+  [data, extras] = figureRows(st, data, extras, channelRoles); // the rows the canvas draws: the plot's row window, or each curve's own rows (lib/figureCurveRows.ts)
   // Gap audit 4 G1: the colour gradient first, on the SOURCE channels, as on screen.
   st = rampView(st, data, channelRoles, extras);
   const labelsCtx = { dataset: extras.liveDataset ?? null, data, roles: channelRoles, view: st, spec: st.pointLabels, groupKey: extras.groupKey, encoding: extras.encoding }; // point labels: the PRE-per-series-X view
+  const sheetData = data;
   [st, data, extras] = perSeriesXSpec(st, data, channelRoles, extras); // gap-2 #2: each Y on its own X, as on screen
   const { pageSize, overrides } = pageViewOverrides(st); // #54 Stage 3: the window page (figureViewOverrides.ts)
   // BUG-012: x breaks ride the wire only when the screen's rule (>= 2 surviving panels) draws them;
@@ -223,7 +229,7 @@ function buildFigureSpecForView(
     yKeys: st.yKeys,
     xKey: st.xKey,
     seriesOrder: st.seriesOrder,
-    hiddenChannels: st.hiddenChannels,
+    hiddenChannels: topXHidden(st, data !== sheetData, extras.groupKey, extras.encoding, extras.liveDataset, data),
     channelRoles,
     allowExplicitXAsY: extras.allowExplicitXAsY,
   });
@@ -296,7 +302,7 @@ function buildFigureSpecForView(
     ? facetSplitChannels(pruneToLiveDataset(data, extras.liveDataset), st.xKey, st.yKeys) : null;
   const encoding = facets === undefined ? gated : facetYKeys ? facetEncoding(gated) : null;
   // Y3+ axes (gap audit 4 G11, lib/multiYWire.ts): none where the canvas draws none.
-  const multiY = exportExtraYAxes(st, plotted, data, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null);
+  const multiY = exportExtraYAxes(st, plotted, data, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null, extras.liveDataset);
   // Secondary (right) Y axis (matplotlib twinx): y2Keys tags a SUBSET of
   // `plotted` — send y_keys = the FULL plotted list (the backend's y2_keys is a
   // subset marker, not a replacement), plus that subset in display order, so
@@ -347,11 +353,13 @@ function buildFigureSpecForView(
   const spec: FigureSpec = {
     dataset: wireDataset,
     x_key: st.xKey ?? undefined,
+    ...xTimeSpec(extras.liveDataset, st.xKey), // a date or time-of-day X column draws as one in every export
     y_keys: plotted,
+    ...yTimeSpec(extras.liveDataset, plotted, st.y2Keys, multiY.taken), // a date or time-of-day Y column draws as one, on Y1 and Y2
+    ...catSpec(st, extras.liveDataset, plotted, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null, multiY.taken.size > 0), // a category X / Y / Y2
     x_scale: st.xScale,
     y_scale: st.yScale,
-    x_fmt: axisFmtParam(st.xFmt),
-    y_fmt: axisFmtParam(st.yFmt),
+    ...axisFmtSpec(st, extras.liveDataset?.data, plotted),
     x_step: st.xStep,
     y_step: st.yStep,
     // y2Fmt/y2Scale null inherit yFmt/yScale on screen — `resolveSecondaryAxis`
@@ -383,14 +391,15 @@ function buildFigureSpecForView(
     ...(errors?.length
       ? { error_spans: exportErrorSpans(wireDataset, plotted, errors) }
       : {}),
-    overrides: pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), // gap audit 8: laid out once, drawn by the export
+    overrides: withFillOverride(pointLabelsOverride(gatedOverrides, labelsCtx, !!xBreaks), st, plotted, !!extras.transparent || !!encoding || !!xBreaks || !!wireFacets), // gap audit 8: laid out once, drawn by the export
     // The axis titles' Format + drag -- not on a facet grid, whose canvas draws plain titles.
-    ...(wireFacets === undefined ? axisTitleWire(st) : textFontsWire(st)), // a facet grid: the fonts only
+    ...(wireFacets === undefined ? axisTitleWire(st, plotted, !xBreaks) : { ...textFontsWire(st), ...axisTitleLookWire(st) }), // a facet grid: the fonts and the titles' look, no drag
     ...(extras.transparent === undefined ? {} : { transparent: extras.transparent }),
     ...(o.greyscale ? { greyscale: true } : {}),
     // P2.3: the canvas' per-series decade offsets (log-y comparison) — see
     // lib/logOffset.ts; never together with the waterfall below.
     ...(encoding ? {} : logOffsetWire({ plotted, seriesStyles: st.seriesStyles, waterfall: st.waterfall, view: cycleView, groupCol })),
+    ...(encoding ? {} : curveOffsetWire({ plotted, view: { ...st, topAff: topXPlan(st).aff }, cycle: cycleView, groupCol, perSeriesX: data !== sheetData })), // each curve's own offset and factor (lib/curveOffsets.ts)
     // BUG-013: the canvas' per-series waterfall stagger — see lib/waterfallOffset.ts.
     ...(encoding ? {} : waterfallWire({
       data,
@@ -415,11 +424,12 @@ function buildFigureSpecForView(
   // matplotlib's own styling, so it keeps the preset's line width too.
   // Item 24: per-point texts, read from the sheet's rows (lazy: the marks chunk the canvas loaded to draw them).
   const texted = marks()?.withSpecTexts(spec, st, data, textSrc, extras.liveDataset, encoding !== null, !!facetYKeys && (encoding !== null || groupCol !== null), Boolean(o.greyExcluded) && !!extras.liveDataset && dropped.size > 0) ?? spec;
-  const traced = withCanvasLineWidth(
+  const traced = withOriginFigure(withCanvasLineWidth(
     withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
-  );
-  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(traced, data, dropped, facet) : traced;
+  ), st.seriesStyles, plotted, st.annotations, st.shapes, st.pageSetup); // an imported Origin page at its own sizes (F-530)
+  const joined = withSkipRows(traced, st, data, extras.liveDataset, channelRoles); // "every n-th row": the line joins the kept points (lib/figureCurveRows.ts)
+  return o.greyExcluded && extras.liveDataset ? o.greyExcluded(joined, data, dropped, facet, hiddenOnPlot(extras.liveDataset)) : joined;
 }
 
 /** Derive an export request directly from the canonical document. Frozen
@@ -439,6 +449,8 @@ export function buildFigureSpecFromDocument(
   view: PlotView = figureDocumentToPlotView(document), // as `buildFigureSpec`'s
 ): FigureSpec {
   const resolved = resolveFigureDocumentData(document, dataset);
+  const radar = polarDocumentSpec(document, dataset, resolved.data, view, stem, overrides); // a saved polar or radar plot is not an XY plot
+  if (radar) return radar;
   // `null` is an explicit "use this export's stem" override; only omitted
   // (`undefined`) inherits the saved document filename.
   const filename = overrides.filename === undefined ? document.output.filename : overrides.filename;

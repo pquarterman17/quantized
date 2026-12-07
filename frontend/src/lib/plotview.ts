@@ -15,16 +15,22 @@
 // decisions" #2), and global Preferences-dialog defaults (defaultTrace,
 // wheelZoom, excludedDisplay, sigFigs, … — app-wide, not per-window).
 
+import { readChartView } from "./chartView";
+import { sanitizePanelViews } from "./panelViewsSanitize";
 import { PANEL_FITS, type PanelFit } from "./panelFit";
 import { sanitizePageSetup, type PageSetup } from "./pagesetup";
 import type { PanelLayout } from "./panelWindowModel";
 import type { FrozenPlotBundle } from "./plotsnapshot";
 import { boolViewFields, sanitizeLegendSize, sanitizeRegionShades, sanitizeStatMarksByMode, sanitizeStatPicks, uniqueIds, type StatMarksByMode, type StatPicks } from "./plotviewSanitize";
 import { axisScaleOrDefault, y2ScaleOrDefault } from "./plotviewAxis";
+import { frameOf } from "./panelFrame";
 import { LEGEND_POS, axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, fontStyleOrNull, isRange, legendXYOrNull, sanitizeAnnotations, sanitizeInset, sanitizeRefLines, sanitizeShapes, type InsetView } from "./plotviewDecor";
 import type { GraphLayer } from "./graphLayers";
+import type { LegendLook } from "./legendLookRead";
+import type { MoreLegend } from "./moreLegends";
 import { sanitizeRowRange } from "./rowRangeSanitize";
 import type { RowRange } from "./rowRange";
+import type { ParkedAxes } from "./statAxisFields";
 import { isString, keyedRecord } from "./sanitizeRecord";
 import { sanitizePlotOverlays, type PlotOverlays } from "./plotOverlays";
 import { sanitizePointLabels, type PointLabels } from "./pointLabels";
@@ -99,6 +105,10 @@ export interface PlotView {
   axisLabelStyles: AxisLabelStyles;
   /** The legend's text font (size px / italic / bold); absent = the template's (and absent from the file). Drawn on screen and in the export. */
   legendFont?: AxisLabelStyle;
+  /** The legend box's own look (frame, background, text family and colour, columns, swatch, row gap) and the user's rows (which are left out, their order): `lib/legendLookRead.ts`. Absent = the legend as before; read key by key when used. */
+  legendLook?: LegendLook;
+  /** The legends after the first: one box each with its own place, title, look and rows (`lib/moreLegends.ts`). Absent = one legend; read entry by entry when used. */
+  moreLegends?: MoreLegend[];
   /** The plot title's font; null = the template's. Same shape and rules as `legendFont`. */
   titleFont?: AxisLabelStyle;
   plotTemplate: string;
@@ -160,9 +170,18 @@ export interface PlotView {
   errKeys: Record<number, number>;
   seriesOrder: number[] | null;
   hiddenChannels: number[];
+  /** The range, step and typed titles of the plot this window is NOT showing (an X-Y plot while it shows statistics, and the other way round), parked by `lib/statAxisFields`; absent = none. Validated where it is read. */
+  axesParked?: ParkedAxes;
   waterfall: number;
   waterfallDx: number; // waterfall X step per series, a fraction of the x-span (0 = off; lib/waterfallX.ts)
+  chart?: import("./chartView").ChartView; // radar (kind + options, lib/radarOptions.ts), drawn instead of the plain polar plot while polarMode is on; absent = the plain polar plot
+  /** A frame of its own round the plot area (a colour and a width in points; lib/panelFrame.ts); absent = none. SAFE-DROP in the file ladder. */
+  plotFrame?: import("./panelFrame").PanelFrame;
+  waterfallFill: boolean | undefined; // unset = off and absent from the file; fill under each curve in the plot background, the first curve in front (lib/waterfallFill.ts)
+  polar?: import("./polarOptions").PolarOptions; // the polar view's options (lib/polarOptions.ts, validated where read); absent = the plain polar plot
+  pie?: import("./pieOptions").PieOptions; // the Pie window's options (lib/pieOptions.ts, validated where read); absent = the plain pie
   panelRowRanges?: Record<string, RowRange>; // a spatial page: each panel's own window (lib/panelRowRanges.ts); absent = none
+  panelViews?: Record<string, import("./panelViews").PanelView>; // a spatial page: each panel's own axes over the import's (lib/panelViews.ts, validated where read); absent = none
   rowRange?: RowRange; // draw only these worksheet rows (0-based positions; lib/plotRowWindow.ts); absent = every row, and absent from the file
   /** How a spatial multi-panel composition fills the stage (#54): `"frames"`
    *  (letterbox the frames' bounding box — PR #47's default, and the
@@ -193,7 +212,7 @@ export function defaultPlotView(): PlotView {
     legendTitle: null,
     axisLabelOffsets: {},
     axisLabelStyles: {},
-    legendFont: undefined, titleFont: undefined,
+    legendFont: undefined, legendLook: undefined, moreLegends: undefined, titleFont: undefined,
     plotTemplate: "screen",
     showAxisBox: true, xReversed: false, exchangeXY: false,
     stackMode: false,
@@ -225,7 +244,7 @@ export function defaultPlotView(): PlotView {
     errKeys: {},
     seriesOrder: null,
     hiddenChannels: [],
-    waterfall: 0, waterfallDx: 0, rowRange: undefined, panelRowRanges: undefined,
+    waterfall: 0, waterfallDx: 0, waterfallFill: undefined, plotFrame: undefined, rowRange: undefined, panelRowRanges: undefined, panelViews: undefined, pie: undefined, polar: undefined, chart: undefined, axesParked: undefined,
     panelFit: "frames",
     pageSetup: null,
   };
@@ -243,6 +262,10 @@ export function snapshotView(source: PlotView): PlotView {
   for (const k of VIEW_KEYS) out[k] = source[k];
   return out as unknown as PlotView;
 }
+
+/** A saved legend look, kept as an object and read key by key WHEN USED (`readLegendLook`, in the marks chunk: every legend that draws a
+ *  look, and the export wire, start that load; this module is also the .dwk worker's, which must not import the loader). */
+const legendLookOrUndefined = (v: unknown): LegendLook | undefined => (v && typeof v === "object" && !Array.isArray(v) ? (v as LegendLook) : undefined);
 
 /** The NAVIGATION subset of PlotView: the x/y zoom-pan window and the tick
  *  steps that travel with it (`setXLim`/`setYLim` clear their step). These sit
@@ -364,7 +387,10 @@ export interface PlotWindow {
    *  field; `datasetId` stays `null` on every panel window, matching a
    *  snapshot's "frozen means frozen" convention. Absent on every other
    *  kind. Mirrors `snapshot`'s "kind-specific extra payload" shape. */
-  panel?: { datasetIds: string[]; layout: PanelLayout };
+  panel?: { datasetIds: string[]; layout: PanelLayout; /** Which cells draw a legend (`lib/panelCells.ts`); absent = none. */ legend?: "first" | "all"; /** Each cell's own settings, by `cell:<sheet>#<n>` (lib/panelCells.ts). */ cellViews?: import("./panelViews").PanelViews };
+  /** kind:"map" only: the Origin figure entry (`OriginFigureEntry.id`) whose page look this map window shows, for a matrix
+   *  that several pages draw (`lib/mapPageView.ts`). Optional: absent, the look is the dataset's single page, if it has one. */
+  pageId?: string;
 }
 
 
@@ -414,7 +440,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     inset: sanitizeInset(o.inset), layers: Array.isArray(o.layers) ? o.layers : [],
     axisLabelOffsets: axisLabelOffsetsOrDefault(o.axisLabelOffsets),
     axisLabelStyles: axisLabelStylesOrDefault(o.axisLabelStyles),
-    legendFont: fontStyleOrNull(o.legendFont), titleFont: fontStyleOrNull(o.titleFont),
+    legendFont: fontStyleOrNull(o.legendFont), legendLook: legendLookOrUndefined(o.legendLook), moreLegends: Array.isArray(o.moreLegends) ? (o.moreLegends as MoreLegend[]) : undefined, titleFont: fontStyleOrNull(o.titleFont),
     plotTemplate: strOrDefault(o.plotTemplate, fb.plotTemplate),
     xLim: sanitizeHalfLim(o.xLim), yLim: sanitizeHalfLim(o.yLim), // half-open survives reopen
     xStep: numOrNull(o.xStep),
@@ -454,8 +480,15 @@ export function sanitizePlotView(v: unknown): PlotView {
       : [],
     waterfall: num(o.waterfall, fb.waterfall),
     waterfallDx: num(o.waterfallDx, fb.waterfallDx), // additive: an older .dwk has none -> 0
+    waterfallFill: o.waterfallFill === true || undefined,
+    plotFrame: frameOf(o.plotFrame),
     panelRowRanges: typeof o.panelRowRanges === "object" && o.panelRowRanges !== null ? (o.panelRowRanges as Record<string, RowRange>) : undefined, // each entry validated where it is read (lib/panelRowRanges)
+    chart: readChartView(o.chart),
+    panelViews: sanitizePanelViews(o.panelViews),
+    polar: typeof o.polar === "object" && o.polar !== null && !Array.isArray(o.polar) ? (o.polar as PlotView["polar"]) : undefined,
+    pie: typeof o.pie === "object" && o.pie !== null && !Array.isArray(o.pie) ? (o.pie as PlotView["pie"]) : undefined,
     rowRange: sanitizeRowRange(o.rowRange), // additive: none -> every row
+    axesParked: o.axesParked as ParkedAxes | undefined, // validated where it is read (lib/statAxisFields.sanitizeParked)
     // Unknown/absent (a pre-#54 .dwk) -> "frames", the PR #47 letterbox default.
     panelFit: PANEL_FITS.includes(o.panelFit as PanelFit) ? (o.panelFit as PanelFit) : fb.panelFit,
     // null (absent = today's no-page behaviour) or a clamped page model.

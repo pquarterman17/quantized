@@ -5,7 +5,6 @@
 // (./SetColumnValuesDialog.tsx).
 
 import { channelLetter } from "../../../lib/formula";
-import { NUMBER_FORMAT_KINDS, NUMBER_FORMAT_LABELS, type NumberFormat } from "../../../lib/columnProps";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import type { Dataset } from "../../../lib/types";
 import { noteDialog } from "../../../lib/dialogReopen";
@@ -14,7 +13,8 @@ import type { FillSpec } from "../../../lib/fillSeries";
 import { sidecarRowCount } from "../../../lib/rowSidecars";
 import { withResolved } from "../../../store/pendingEdit";
 import { useApp } from "../../../store/useApp";
-import { setColumnFormat } from "../../../store/worksheetColumns";
+import { setColumnWidths } from "../../../store/worksheetColumnView";
+import { DEFAULT_COL_WIDTH, MAX_COL_WIDTH, MIN_COL_WIDTH } from "../../../lib/gridwindow";
 import { fillColumns, setRowCount } from "../../../store/worksheetFill";
 import { askParams } from "../../overlays/ParamDialog";
 
@@ -50,24 +50,22 @@ export async function sortWorksheetDialog(ds: Dataset, xName: string, textCols: 
   sortWorksheetRowsBy(ds.id, specs);
 }
 
-/** The display format of `cols` (Auto clears it). */
-export async function numberFormatDialog(ds: Dataset, cols: readonly number[]): Promise<void> {
-  noteDialog("Number format", ds, cols, numberFormatDialog);
-  const current = ds.columnProps?.[cols[0]]?.format;
-  const kinds = ["auto", ...NUMBER_FORMAT_KINDS] as const;
-  const options = kinds.map((k) => NUMBER_FORMAT_LABELS[k]);
+/** Column width... : one pixel width for every column in `cols` (-1 is X), saved with the sheet; "back to default" resets. */
+export async function columnWidthDialog(ds: Dataset, cols: readonly number[]): Promise<void> {
+  noteDialog("Column width", ds, cols, columnWidthDialog);
+  const now = ds.columnProps?.[cols[0]]?.width ?? DEFAULT_COL_WIDTH;
   const p = await askParams(
-    cols.length > 1 ? `Number format — ${cols.length} columns` : "Number format",
+    cols.length > 1 ? `Column width — ${cols.length} columns` : "Column width",
     [
-      { key: "kind", label: "Display", type: "select", options, default: NUMBER_FORMAT_LABELS[current?.kind ?? "auto"] },
-      { key: "digits", label: "Digits", type: "number", default: current?.digits ?? 3, hint: "decimal places, or significant digits" },
+      { key: "width", label: "Width (pixels)", type: "number", default: now, hint: `${MIN_COL_WIDTH} to ${MAX_COL_WIDTH}` },
+      { key: "reset", label: "Back to the default width", type: "boolean", default: false },
     ],
-    { confirmLabel: "Apply", message: "Display only — the stored numbers, copies, exports and plots keep full precision." },
+    { confirmLabel: "Apply", message: "Saved with the sheet. Dragging a header edge, or double-clicking it to fit the content, does the same for one column." },
   );
   if (!p) return;
-  const kind = kinds[Math.max(0, options.indexOf(String(p.kind)))];
-  const format: NumberFormat | null = kind === "auto" ? null : { kind, digits: Number(p.digits) };
-  setColumnFormat(ds.id, cols, format);
+  const w = p.reset === true ? null : Number(p.width);
+  if (w !== null && !Number.isFinite(w)) return void useApp.setState({ status: "column width not applied: type a number of pixels" });
+  setColumnWidths(ds.id, Object.fromEntries(cols.map((c) => [c, w])));
 }
 
 /** Fill Column With (G12): a linear sequence or random numbers, asked for;

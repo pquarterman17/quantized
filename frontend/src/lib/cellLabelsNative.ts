@@ -28,12 +28,14 @@ export interface CellLabelSpot {
   y: number;
 }
 
-/** Part of cell `k` (centred on `axis[k]`, edges halfway to its neighbours) that
- *  lies inside the frame `[lo, hi]`: the end cells are cut in half by the frame,
- *  as the heatmap draws them. */
-function cellBounds(axis: readonly number[], k: number, lo: number, hi: number): [number, number] {
-  const left = k > 0 ? (axis[k - 1] + axis[k]) / 2 : axis[0];
-  const right = k < axis.length - 1 ? (axis[k] + axis[k + 1]) / 2 : axis[axis.length - 1];
+/** Part of cell `k` (centred on `axis[k]`, edges halfway to its neighbours) that lies inside
+ *  the frame `[lo, hi]`: the end cells are cut in half by the frame, as the heatmap draws them.
+ *  `outer`: an imported page's frame reaches the end cells' OUTER edges, so they are as wide as
+ *  their inner neighbour and whole. */
+function cellBounds(axis: readonly number[], k: number, lo: number, hi: number, outer: boolean): [number, number] {
+  const n = axis.length;
+  const left = k > 0 ? (axis[k - 1] + axis[k]) / 2 : outer ? axis[0] - (axis[1] - axis[0]) / 2 : axis[0];
+  const right = k < n - 1 ? (axis[k] + axis[k + 1]) / 2 : outer ? axis[n - 1] + (axis[n - 1] - axis[n - 2]) / 2 : axis[n - 1];
   return [Math.max(Math.min(lo, hi), left), Math.min(Math.max(lo, hi), right)];
 }
 
@@ -43,7 +45,7 @@ function cellBounds(axis: readonly number[], k: number, lo: number, hi: number):
  *  `font` (pixels here, points in the export). */
 export function nativeCellSpots(
   n: NativeCellGrid, frame: readonly [number, number, number, number], size: readonly [number, number],
-  opts: CellLabelOptions, font: number,
+  opts: CellLabelOptions, font: number, outer = false,
 ): CellLabelSpot[] {
   const [x0, x1, y0, y1] = frame;
   const spanX = Math.abs(x1 - x0);
@@ -51,12 +53,12 @@ export function nativeCellSpots(
   if (n.xAxis.length < 2 || n.yAxis.length < 2 || spanX === 0 || spanY === 0) return [];
   const out: CellLabelSpot[] = [];
   for (let j = 0; j < n.yAxis.length; j++) {
-    const [bottom, top] = cellBounds(n.yAxis, j, y0, y1);
+    const [bottom, top] = cellBounds(n.yAxis, j, y0, y1, outer);
     const cellH = (size[1] * (top - bottom)) / spanY;
     for (let i = 0; i < n.xAxis.length; i++) {
       const v = n.values[j]?.[i];
       if (v == null || !Number.isFinite(v)) continue;
-      const [left, right] = cellBounds(n.xAxis, i, x0, x1);
+      const [left, right] = cellBounds(n.xAxis, i, x0, x1, outer);
       const text = formatCellValue(v, opts.format, opts.precision);
       if (!cellLabelFits((size[0] * (right - left)) / spanX, cellH, text, font)) continue;
       out.push({ i, j, text, x: (left + right) / 2, y: (bottom + top) / 2 });

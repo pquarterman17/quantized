@@ -2,10 +2,14 @@
 // line and (opt-in) the confidence band, either way round. Split out of `statRender.ts` (its ceiling).
 // The vertices come from `qqGeometry` (`lib/statQQOpts`), the twin of the export's `calc/figure_qq.py`.
 
+import { MARK_PT, QQ_LINE_DASH, markScale } from "../../lib/statMarkRule";
 import { finiteDomain } from "../../lib/statstage";
 import { qqGeometry, type Vertex } from "../../lib/statQQOpts";
 import { seriesColor } from "../../lib/uplotOpts";
-import { drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
+import { cssVar, drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
+import { axisDomain, axisFrac } from "./statAxisPaint";
+import { qqStatsLines } from "../../lib/statQQBox";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 
 export function drawQQ(
   ctx: CanvasRenderingContext2D,
@@ -15,19 +19,20 @@ export function drawQQ(
   muted: string,
 ) {
   if (!d.theo.length) return;
-  // the line runs the whole padded theoretical axis, as it always has on screen
-  const g = qqGeometry({ ...d, span: finiteDomain([d.theo]) });
+  // the line runs the data's theoretical range (the first to the last quantile), as the export's does
+  const g = qqGeometry(d);
   const all = [g.points, g.line, ...(g.lower && g.upper ? [g.lower, g.upper] : [])].flat();
-  const xDomain = finiteDomain([all.map((v) => v[0])]);
-  const yDomain = finiteDomain([all.map((v) => v[1])]);
+  const xDomain = axisDomain("x", finiteDomain([all.map((v) => v[0])]), all.map((v) => v[0]));
+  const yDomain = axisDomain("y", finiteDomain([all.map((v) => v[1])]), all.map((v) => v[1]));
   const theory = `Theoretical quantiles (${d.dist})`;
   const sample = `Sample quantiles (${d.valueLabel})`;
   const onX = d.orientation === "data";
   drawNumericXAxis(ctx, rect, xDomain, onX ? sample : theory, ink, muted);
   drawValueAxis(ctx, rect, yDomain, onX ? theory : sample, ink, muted);
 
-  const sx = (v: number) => rect.x + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * rect.w;
-  const sy = (v: number) => rect.y + rect.h - ((v - yDomain[0]) / (yDomain[1] - yDomain[0])) * rect.h;
+  const [fx, fy] = [axisFrac("x", xDomain), axisFrac("y", yDomain)]; // linear unless the sample axis has a log scale
+  const sx = (v: number) => rect.x + fx(v) * rect.w;
+  const sy = (v: number) => rect.y + rect.h - fy(v) * rect.h;
   const stroke = (vs: Vertex[], dash: number[]) => {
     ctx.strokeStyle = muted;
     ctx.lineWidth = 1;
@@ -38,7 +43,7 @@ export function drawQQ(
     ctx.setLineDash([]);
   };
 
-  stroke(g.line, [5, 4]);
+  stroke(g.line, QQ_LINE_DASH); // solid, as the export's (`lib/statMarkRule`)
   if (g.lower && g.upper) {
     stroke(g.lower, [2, 3]);
     stroke(g.upper, [2, 3]);
@@ -48,7 +53,34 @@ export function drawQQ(
   ctx.fillStyle = color;
   for (const [x, y] of g.points) {
     ctx.beginPath();
-    ctx.arc(sx(x), sy(y), 2.5, 0, 2 * Math.PI);
+    ctx.arc(sx(x), sy(y), (MARK_PT.qqPoint * markScale(rect.w)) / 2, 0, 2 * Math.PI);
     ctx.fill();
   }
+
+  if (d.stats?.length) drawStatsBox(ctx, rect, qqStatsLines(d.obs, d.stats, d.dist), ink, muted);
+}
+
+/** The statistics box in the upper left corner of the plot (the export's `qq-stats` text sits at the same corner). */
+function drawStatsBox(ctx: CanvasRenderingContext2D, rect: Rect, lines: string[], ink: string, muted: string) {
+  const px = (rect.t ?? LEGACY_TEXT).legend;
+  const lh = px * 1.3;
+  const pad = 6;
+  ctx.save();
+  ctx.font = figureFont(px);
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 2 * pad;
+  const h = lines.length * lh + 2 * pad - (lh - px);
+  const x = rect.x + rect.w * 0.03;
+  const y = rect.y + rect.h * 0.03;
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = cssVar("--axes-bg", "#fff");
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = muted;
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = ink;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  lines.forEach((l, i) => ctx.fillText(l, x + pad, y + pad + i * lh));
+  ctx.restore();
 }

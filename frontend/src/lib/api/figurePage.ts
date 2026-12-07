@@ -14,7 +14,7 @@
 // api.ts itself, see api/figures.ts's own header).
 
 import { postBlob, postDownload } from "./http";
-import type { FigureSpec } from "./figures";
+import type { FigureSpec, StatplotFigureSpec } from "./figures";
 
 /** One figure-page panel (GOTO #4): a single-figure payload + its grid cell.
  *  The nested figure's own fmt/style/dpi/filename are ignored (page-level).
@@ -22,7 +22,10 @@ import type { FigureSpec } from "./figures";
  *  PANEL, since a page can mix a greyscale panel next to a coloured one --
  *  see `FigureSpec.greyscale`'s own doc. */
 export interface PagePanelSpec {
+  /** A statistics panel sends `{}` here: its `stat` is drawn and the figure is not read. */
   figure: FigureSpec;
+  /** A statistics panel (F-564): the request the full-page Statistics view sends for its own export (`lib/statPanelExport.ts`). */
+  stat?: StatplotFigureSpec;
   row: number;
   col: number;
   row_span?: number;
@@ -38,6 +41,15 @@ export interface PagePanelSpec {
    *  default) for the ordinary grid path; row/col are still required by
    *  this schema but unused when every panel sets page_rect. */
   page_rect?: [number, number, number, number];
+  /** The x axis is shared with the panel below (`panelLayout.suppressedXIndices`): no x numbers, no x title. */
+  hide_x?: boolean;
+  /** Origin page labels pinned to this panel: the corner as fractions of the panel's frame (`calc.figure_page_labels`). */
+  page_labels?: { text: string; u: number; v: number; pt?: number; color?: string }[];
+  /** Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn times the page's scale
+   *  when the request has `origin_page` (`calc.figure_page_scale`). */
+  origin_text?: Record<string, number>;
+  /** A frame of its own round the panel's plot area (`PanelView.frame`): `#rrggbb` (absent = black) and points. */
+  frame?: { color?: string; width_pt: number };
 }
 
 /** Multi-panel figure page request (GOTO #4): N plots -> ONE exported page. */
@@ -67,6 +79,11 @@ export interface FigurePageSpec {
   /** The Stage's per-channel stack: one column, x on the bottom panel only
    *  (`lib/stackPageExport.ts`). */
   stack?: boolean;
+  /** An imported Origin page: every size that is Origin's is drawn at its points times
+   *  `ref_frac * width / ref_width_in` (`calc.figure_page_scale`, `lib/originPageScale.ts`). */
+  origin_page?: { ref_width_in: number; ref_frac?: number };
+  /** The page's background colour (`#rrggbb`, `PageSetup.background`); absent = the figure's own (white). */
+  background?: string;
 }
 
 /** Compose N plots onto one publication page server-side and download it.

@@ -18,6 +18,7 @@ import type { BuildOptsArgs } from "../../lib/uplotOpts";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 import type { AnnotationConv } from "./annotationShapeActions";
+import { editNote } from "../../store/inPlaceNote";
 import { cancelPendingObjectMenu, preloadObjectMenus, withObjectMenus } from "./objectMenusLoader";
 
 export interface AnnotationMenuState {
@@ -79,7 +80,8 @@ export function useAnnotationEdit(tool: string): AnnotationEditResult {
       onSelect: setSelectedAnnotationId,
       onMove: (id, x, y) => updateAnnotation(id, { x, y }),
       onResize: (id, size) => updateAnnotation(id, { size }),
-      onEditText: (id) => withObjectMenus((m) => m.editAnnotationText(id), stillPointer),
+      // A double-click types the note in place; Alt+double-click, "More…" and the menu's "Properties…" open its popup.
+      onEditText: editNote,
       onContextMenu: openMenu,
       // Empty-canvas double-click → reset zoom (owner ask 2026-07-11). The
       // store half: clear committed limits so an applied Origin figure's

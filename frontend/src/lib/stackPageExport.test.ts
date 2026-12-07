@@ -39,6 +39,13 @@ const view = (over: Partial<StackExportView> = {}): StackExportView => ({
 });
 
 describe("stackPageRequest", () => {
+  it("every panel keeps the titles' look the stack canvas draws, and none of the dragged offsets", () => {
+    const look = { x: { color: "#cc0000", family: "DejaVu Serif" }, y: { italic: true, color: "#0044cc" } };
+    const page = stackPageRequest(flat({ axis_label_styles: look, axis_label_offsets: { x: [3, 4] } }), view())!;
+    expect(page.panels.map((p) => p.figure.axis_label_styles)).toEqual([look, look, look]);
+    expect(page.panels.every((p) => p.figure.axis_label_offsets === undefined)).toBe(true);
+  });
+
   it("lays one panel per channel down one column, sharing x, as the page route's stack", () => {
     const page = stackPageRequest(flat(), view())!;
     expect(page).toMatchObject({ rows: 3, cols: 1, stack: true, link_x: true, label_format: "none", fmt: "svg", style: "aps", dpi: 300, filename: "scan" });

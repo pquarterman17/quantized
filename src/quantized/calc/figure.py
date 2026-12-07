@@ -17,11 +17,16 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.axis_style import apply_axis_style
+from quantized.calc.axis_x_breaks import drawn_x, set_x_rows
 from quantized.calc.figure_axes_late import apply_late_layers
+from quantized.calc.figure_bar_kinds import apply_axis_fills, apply_percent_limits
+from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_colorscatter import MARKER_CODES as _MARKER
 from quantized.calc.figure_colorscatter import (
     draw_color_scatter as _draw_color_scatter,
 )
+from quantized.calc.figure_dash import dash_linestyle
+from quantized.calc.figure_fill_apply import apply_fill as _apply_fill
 from quantized.calc.figure_fonts import effective_style, style_rc
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_hitmap import collect_map as _collect_map_impl
@@ -33,18 +38,23 @@ from quantized.calc.figure_legend_order import (
     preset_legend_kwargs,
     tag_series_slots,
 )
+from quantized.calc.figure_origin_page import finish_origin, parse_origin_figure, prepare
 from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides
-from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_paint_order import CurveOrder
+from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes, typed_text
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
+from quantized.calc.figure_step import drawstyle as step_drawstyle
 from quantized.calc.figure_styles import FigureStyle, figure_style
+from quantized.calc.figure_symbol_kinds import asterisk_path
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
+from quantized.calc.figure_vectors import vector_artist
 from quantized.heavy_import import heavy_imports
 
 from .figure_bars import stacked_series
 from .figure_errorbars import apply_error_bars
 from .figure_marks import (
     DropLine,
-    apply_drop_lines,
+    apply_late_marks,
     collect_drop,
     draw_marked_series,
     fill_xy,
@@ -56,15 +66,8 @@ __all__ = ["draw_series_axes", "render_figure", "style_rc"]
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 _LINESTYLE = {"solid": "-", "dashed": "--", "dotted": ":", "none": "none"}
-# GAP_PLOTTYPES (Graph Builder "step" mark) export parity: the frontend's
-# per-series `step` ("pre"/"post"/"mid" — SeriesStyle.step / ExportSeriesStyle
-# .step) maps 1:1 onto matplotlib's own `Line2D.drawstyle` vocabulary.
-_DRAWSTYLE = {"pre": "steps-pre", "post": "steps-post", "mid": "steps-mid"}
 # `_MARKER` (MarkerShape -> matplotlib code) lives in `calc.figure_colorscatter`,
 # whose gradient branch draws the same glyphs.
-# Fill translucency for MAIN #13 (fill under/between): the screen's
-# `uplotFill.ts` FILL_ALPHA_PCT (25%), so an export reads like the canvas.
-_FILL_ALPHA = 0.25
 _MIN_MARKER_PT = 2.0  # mirrors the canvas' MIN_MARKER_PX (lib/markers.ts)
 
 
@@ -88,46 +91,22 @@ def _plot_kwargs(
     width = spec.get("width")
     if width is not None:
         kw["linewidth"] = width
-    if spec.get("line") in _LINESTYLE:
+    if (dashes := dash_linestyle(spec, kw["linewidth"])) is not None:
+        kw["linestyle"] = dashes  # newer kind, custom list, or Origin's lengths of dashed / dotted
+    elif spec.get("line") in _LINESTYLE:
         kw["linestyle"] = _LINESTYLE[spec["line"]]
-    if spec.get("step") in _DRAWSTYLE:
-        kw["drawstyle"] = _DRAWSTYLE[spec["step"]]
+    if (ds := step_drawstyle(spec.get("step"))) is not None:
+        kw["drawstyle"] = ds
     if spec.get("marker"):
         shape = spec.get("marker_shape")
         kw["marker"] = _MARKER.get(shape, "o") if isinstance(shape, str) else "o"
+        if shape == "star":  # the canvas's asterisk, not matplotlib's "*" (item 55)
+            kw["marker"] = asterisk_path()
         ms = spec.get("marker_size")
         kw["markersize"] = default_marker_size if ms is None else max(float(ms), _MIN_MARKER_PT)
         if spec.get("marker_fill") == "hollow":  # an open symbol (gap audit 2 #6)
             kw["markerfacecolor"] = "none"
     return kw
-
-
-def _apply_fill(
-    ax: Any,
-    xv: NDArray[np.float64],
-    yv: NDArray[np.float64],
-    series: Sequence[tuple[str, ArrayLike]],
-    idx: int,
-    spec: Mapping[str, Any] | None,
-    color: Any,
-) -> None:
-    """Fill under (to a zero baseline) or between this series and another
-    plotted one (MAIN #13), via ``fill_between``: the export counterpart of the
-    screen's uPlot fill/band. ``color`` is the series' OWN drawn line colour
-    (a fill is always derived from it). ``spec["fill"]["vs"]`` is already a
-    DISPLAY POSITION within ``series`` (``calc.plotting.resolve_style_channels``)."""
-    if not spec:
-        return
-    fill = spec.get("fill")
-    if fill == "under":
-        ax.fill_between(xv, yv, spec.get("stack_base", 0.0), color=color, alpha=_FILL_ALPHA)
-    elif isinstance(fill, Mapping):
-        vs = fill.get("vs")
-        if isinstance(vs, int) and 0 <= vs < len(series) and vs != idx:
-            other = np.asarray(series[vs][1], dtype=float)
-            n = min(len(xv), len(yv), len(other))
-            if n > 0:
-                ax.fill_between(xv[:n], yv[:n], other[:n], color=color, alpha=_FILL_ALPHA)
 
 
 def draw_series_axes(
@@ -189,8 +168,13 @@ def draw_series_axes(
     artists: list[Any] = []
     drops: list[DropLine] = []
     ax = oriented(ax, series_styles, bool(ov.get("exchange_xy")))  # bars / exchange_xy
-    series, series_styles = stacked_series(xv, series, series_styles)
+    resolved_x_scale = resolve_axis_scale(x_scale, x_log)
+    resolved_y_scale = resolve_axis_scale(y_scale, y_log)
+    plain = resolved_y_scale == "log"  # a 100 % stack cannot show 0 on a log axis
+    series, series_styles = stacked_series(xv, series, series_styles, percent_ok=not plain)
+    order = CurveOrder(ax)  # a later curve covers an earlier one, as on screen
     for i, (label, y) in enumerate(series):
+        order.mark()
         spec = series_styles[i] if series_styles and i < len(series_styles) else None
         yv = np.asarray(y, dtype=float)
         if spec and spec.get("color_by") is not None:
@@ -201,18 +185,23 @@ def draw_series_axes(
             artists.append(_draw_color_scatter(fig, real, cx, cy, label, spec, st))
             collect_drop(drops, xv, yv, spec, spec.get("color") or "0.4")
             continue
+        if (arrows := vector_artist(ax, xv, yv, label, spec, i)) is not None:
+            artists.append(arrows)
+            continue
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
         line, color = draw_marked_series(ax, xv, yv, label, kw, spec)
         collect_drop(drops, xv, yv, spec, color)
         _apply_fill(ax, *fill_xy(line, xv, yv, spec), series, i, spec, color)
         artists.append(line)
+    order.close()  # the curves end here: the error bars below are not a curve's
     apply_error_bars(ax, xv, series, error_spans, artists, series_styles)
+    order.apply()
     tag_series_slots(artists)  # the legend's waterfall row order (figure_legend_order)
-    resolved_x_scale = resolve_axis_scale(x_scale, x_log)
-    resolved_y_scale = resolve_axis_scale(y_scale, y_log)
     apply_axis_scale(ax, "x", resolved_x_scale)
     apply_axis_scale(ax, "y", resolved_y_scale)
     apply_tick_steps(ax, x_step, y_step, resolved_x_scale, resolved_y_scale)
+    if x_fmt and x_fmt.get("breakLook"):  # a broken X axis is sized from the drawn rows
+        set_x_rows(ax, drawn_x(xv, series, series_styles))
     apply_tick_formats(ax, x_fmt, y_fmt)
     if title:
         ax.set_title(title)
@@ -236,7 +225,10 @@ def draw_series_axes(
     # After the limits and the plot-wide grid, each of which these replace.
     apply_axis_style(ax, "x", x_fmt, side="bottom", grid_alpha=st.grid_alpha)
     apply_axis_style(ax, "y", y_fmt, side="left", grid_alpha=st.grid_alpha)
-    apply_drop_lines(ax, drops)  # needs the final limits
+    apply_percent_limits(ax, ov, series_styles, resolved_y_scale)  # a 100 % stack runs 0 to 100
+    apply_axis_fills(ax)  # a fill down to the axis or to a value needs the final limits
+    apply_bar_values(ax)  # the value on each bar, where the limits are final
+    apply_late_marks(ax, drops, ov)  # drop lines and the waterfall fill: they need the final limits
     if ov.get("inset"):
         warn_marks_not_drawn(series_styles, "the inset", ("size_by", "drop_lines"))
     apply_inset(
@@ -244,7 +236,7 @@ def draw_series_axes(
     )
     apply_late_layers(
         ax, xv, series, series_styles, ov, artists, resolved_x_scale, resolved_y_scale, y_fmt,
-        error_spans,
+        error_spans, x_fmt,
     )
     return artists
 
@@ -297,6 +289,7 @@ def _render_impl(
     y2_step: float | None = None,
     extra_y: Sequence[Mapping[str, Any]] = (),  # Y3+ (gap audit 4 G11): calc.figure_multi_y
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
+    origin_page: Mapping[str, Any] | None = None,  # an Origin page's sizes: calc.figure_origin_page
 ) -> bytes | dict[str, Any]:
     """Render ``series`` (each ``(label, y)``) against ``x`` to image bytes.
 
@@ -358,13 +351,18 @@ def _render_impl(
     # the process-wide render lock (see calc.figure_render).
     rc = style_rc(st, ov)
     figsize = (width_in or st.fig_width_in, height_in or st.fig_height_in)
+    og = parse_origin_figure(origin_page)  # None: every plot that is not an Origin page
+    pg = prepare(og, st, ov, series_styles, figsize[0]) if og else None
+    if pg:
+        st, ov, series_styles = pg.st, pg.ov, pg.styles
+        rc = {**style_rc(st, ov), **pg.rc}
 
     xv: NDArray[np.float64] = np.asarray(x, dtype=float)
     x_breaks = ov.get("x_breaks")
     if has_y2 and x_breaks:
         which = "y2_keys" if any(y2_mask_list) else "y_axes"  # name what the request carried
         raise ValueError(f"{which} is not supported together with x_breaks")
-    with render_scope(rc):
+    with render_scope(rc), typed_text(ov, pg):
         # Rich-text labels (GOTO #5): valid $...$ mathtext passes through to
         # matplotlib untouched; INVALID mathtext is de-mathed here so it
         # renders literally instead of raising inside savefig (an export
@@ -456,6 +454,8 @@ def _render_impl(
                 x_step=x_step,
                 y_step=y_step,
             )
+        if og and pg:
+            finish_origin(fig, ax, og, pg)
         # Page margins are OUTER padding around a tight layout (calc.figure_layout).
         apply_figure_layout(fig, ov)
         if collect_map:

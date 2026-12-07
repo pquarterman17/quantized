@@ -25,10 +25,12 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import Field, StrictBool, field_validator, model_validator
 
-from quantized.calc.axis_categories import x_axis_kind
+from quantized.calc.figure_dense_choice import dense_markers_rasterized as rasterized
 from quantized.calc.figure_group_styles import expand_grouped_series_styles
+from quantized.calc.figure_hist import hist_axis_titles
 from quantized.calc.figure_overlay_scale import mark_overlay_styles
 from quantized.calc.figure_warnings import collect_figure_warnings
+from quantized.calc.plot_curve_offsets import apply_curve_offsets
 from quantized.calc.plot_log_offsets import apply_log_offsets, scale_error_spans
 from quantized.calc.plot_waterfall_x import apply_waterfall_x_offsets
 from quantized.calc.plotting import (
@@ -68,28 +70,31 @@ from quantized.routes.export_figures_facets import (
 )
 from quantized.routes.export_figures_labels import (
     apply_offset_disclosure_to_renames,
+    channel_axis_title,
     derived_axis_label,
     legend_unit_on_axis,
+    percent_titles,
     series_legends,
     series_names,
     solo_axis_label,
+    y_title_series,
 )
+from quantized.routes.export_figures_offsets import CurveOffsetFields
+from quantized.routes.export_figures_origin import OriginFigureFields
 from quantized.routes.export_figures_plots2 import Plots2Fields, render_plots2_request
 from quantized.routes.export_figures_polar import PolarFields, refuse_polar, render_polar_request
 from quantized.routes.export_figures_render import flat_render_kwargs as _flat_render_kwargs
 from quantized.routes.export_figures_schema import (
     ANALYSIS_OVERLAYS_DOC,
-    LOG_OFFSETS_DOC,
     SERIES_STYLES_DOC,
     SVG_TEXT_AS_PATHS_DOC,
-    WATERFALL_OFFSETS_DOC,
-    WATERFALL_X_OFFSETS_DOC,
     FigureFacet,
     TickFormatSpec,
     _ResolvedFigure,
     check_overlay_flags,
     reject_document_only_style_keys,
 )
+from quantized.routes.export_figures_xtime import XTimeFields, map_cats, resolve_axes, x_title_unit
 
 router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
@@ -99,7 +104,7 @@ FIGURE_WARNINGS_HEADER = "X-Figure-Warnings"
 
 class FigureRequest(
     CachedDatasetRequest, ExcludedRowsFields, AxisTitleFields, PolarFields, Plots2Fields,
-    multi_y.MultiYFields,
+    multi_y.MultiYFields, OriginFigureFields, XTimeFields, CurveOffsetFields,
 ):
     # `dataset`/`dataset_handle` come from CachedDatasetRequest; only
     # /figure-hitmap caches a posted dataset (see _request_dataset).
@@ -242,17 +247,11 @@ class FigureRequest(
     series_styles: list[dict[str, Any] | None] | None = Field(
         default=None, description=SERIES_STYLES_DOC
     )
-    waterfall_offsets: list[float] | None = Field(
-        default=None, description=WATERFALL_OFFSETS_DOC
-    )
-    waterfall_x_offsets: list[float] | None = Field(
-        default=None, description=WATERFALL_X_OFFSETS_DOC
-    )
-    log_offsets: list[float] | None = Field(default=None, description=LOG_OFFSETS_DOC)
     analysis_overlays: list[StrictBool] | None = Field(
         default=None, description=ANALYSIS_OVERLAYS_DOC
     )
     svg_text_as_paths: bool = Field(default=False, description=SVG_TEXT_AS_PATHS_DOC)
+    rasterize_dense_markers: bool = False
     # Property-panel overrides (gap #11): fonts / legend / ticks / spines /
     # limits / margins / grid / annotations — validated in calc.
     overrides: dict[str, Any] | None = None
@@ -305,7 +304,7 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     if ds is None:
         ds = _request_dataset(req)
 
-    x_dt = x_axis_kind(ds.metadata, req.x_key, ds.time)  # a date X draws dates, a text X its labels
+    x_dt, yd, sec = axes = resolve_axes(ds, req)  # dates on X, Y, Y2, Y3+; a text X its labels
     if req.encoding is not None and req.encoding.active():  # P1.4, before group_col
         return replace(resolve_encoded_figure(
             ds, req.encoding, x_key=req.x_key, y_keys=req.y_keys, group_col=req.group_col,
@@ -322,18 +321,17 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
                 "series to the primary axis first"
             )
         y_keys = list(req.y_keys) if req.y_keys is not None else list(range(ds.n_channels))
-        # BUG-014: a legend rename rides `series_styles[i].legend`, aligned to
-        # `y_keys`. This branch expands each y channel into one series PER
-        # LEVEL, so the override cannot name a finished series name the way it
-        # does on the flat path -- it replaces the CHANNEL-label half of
-        # `build_grouped_series`' own `"{y_label} ({group}={level})"` template,
-        # byte-for-byte what the pre-BUG-014 wire produced (the rename used to
+        # BUG-014: a legend rename rides `series_styles[i].legend`, aligned to `y_keys`. This
+        # branch expands each y channel into one series PER LEVEL, so the override cannot name
+        # a finished series name the way it does on the flat path -- it replaces the
+        # CHANNEL-label half of `build_grouped_series`' own `"{y_label} ({group}={level})"`
+        # template, byte-for-byte what the pre-BUG-014 wire produced (the rename used to
         # arrive as a rewritten `dataset.labels[ch]`).
         grouped = build_grouped_series(
             ds, req.x_key, y_keys, req.group_col, series_legends(req.series_styles, len(y_keys))
         )
         x_label = derived_axis_label(req.x_label, grouped.x_label, grouped.x_unit)
-        y_label = req.y_label if req.y_label is not None else ""
+        y_label = channel_axis_title(req.y_label, ds, y_keys)
         g_series: list[tuple[str, Any]] = [
             (derived_axis_label(None, s.label, s.unit), s.values) for s in grouped.series
         ]
@@ -358,35 +356,39 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
     )
     plot = multi_y.tag_extra_axes(build_series(ds, state), req)  # Y3+ series: axis 2, 3, ...
     plot_series = apply_log_offsets(plot.series, req.log_offsets)  # P2.3 decade offsets
-    # BUG-014 rename is verbatim (see series_legends/series_names' docs); the
-    # offset disclosure (finding 6) is applied separately for that reason.
-    legends = series_legends(req.series_styles, len(plot_series))
-    offsets = req.log_offsets
-    titled = apply_offset_disclosure_to_renames(
-        series_names(plot_series, legends), legends, offsets
-    )
-    # UX8-C: a shared-unit graph's LEGEND omits the unit, as on screen; the
-    # auto axis titles keep reading the "label (unit)" names, as on screen.
+    # BUG-014 rename is verbatim (series_legends docs); offset disclosure (finding 6) is separate.
+    legends, offsets = series_legends(req.series_styles, len(plot_series)), req.log_offsets
+    y_series = y_title_series(plot_series, [yd, sec.y2, *sec.extra])  # a date or clock axis: no "s"
+    titled = apply_offset_disclosure_to_renames(series_names(y_series, legends), legends, offsets)
+    # UX8-C: a shared-unit graph's LEGEND omits the unit, as on screen; auto axis titles keep it.
     on_axis = legend_unit_on_axis(ds.metadata, plot_series)
-    names = apply_offset_disclosure_to_renames(
-        series_names(plot_series, legends, unit_on_axis=on_axis), legends, offsets
-    )
-    x_label = derived_axis_label(req.x_label, plot.x_label, plot.x_unit)
+    names = series_names(y_series, legends, unit_on_axis=on_axis)  # no raw "s" on a date axis
+    names = apply_offset_disclosure_to_renames(names, legends, offsets)
     overlays = req.analysis_overlays  # never in an auto title (lane K)
-    y_label = solo_axis_label(req.y_label, titled, plot_series, 0, overlays)
-    y2_label = solo_axis_label(req.y2_label, titled, plot_series, 1, overlays)
+    x_over, y_over = hist_axis_titles(
+        req.x_label, req.y_label, req.series_styles, plot_series, overlays
+    )
+    x_label = derived_axis_label(x_over, plot.x_label, x_title_unit(x_dt, plot.x_unit))
+    y_label = solo_axis_label(y_over, titled, y_series, 0, overlays)
+    y2_label = solo_axis_label(req.y2_label, titled, y_series, 1, overlays)
     series: list[tuple[str, Any]] = apply_waterfall_offsets(
         [(name, s.values) for name, s in zip(names, plot_series, strict=True)],
         req.waterfall_offsets,
     )
     styles = resolve_style_channels(ds, req.y_keys, req.series_styles)
-    styles = mark_overlay_styles(styles, overlays)  # never in the autoscale (figure_overlay_scale)
+    styles = mark_overlay_styles(styles, overlays)  # no autoscale (figure_overlay_scale)
+    y_label, y2_label = percent_titles(req, styles, plot_series, y_label, y2_label)
     y2_mask = [s.axis == 1 for s in plot.series]
     spans = scale_error_spans(req.error_spans, req.log_offsets)  # finding 3
     x, series, styles, spans = apply_waterfall_x_offsets(  # Origin's X step: one x block per series
         plot.x, series, styles, spans, req.waterfall_x_offsets
     )
-    return _ResolvedFigure(x, series, x_label, y_label, styles, y2_mask, y2_label, spans, x_dt)
+    curve = [c.model_dump() if c else None for c in req.curve_offsets or ()]  # per curve
+    x, series, styles, spans = apply_curve_offsets(
+        x, series, styles, spans, curve, x_blocks=not req.waterfall_x_offsets
+    )
+    x, series = map_cats(x, series, y2_mask, req)  # a category X / Y: positions
+    return _ResolvedFigure(x, series, x_label, y_label, styles, y2_mask, y2_label, spans, *axes)
 
 
 def render_figure_request(req: FigureRequest, *, fmt: str, dpi: int) -> bytes:
@@ -424,7 +426,7 @@ def export_figure(req: FigureRequest) -> Response:
             status_code=422, detail=f"fmt must be one of {sorted(_FIGURE_MIME)}"
         )
     try:
-        with collect_figure_warnings() as notes:
+        with collect_figure_warnings() as notes, rasterized(req.rasterize_dense_markers):
             data = render_figure_request(req, fmt=req.fmt, dpi=req.dpi)
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

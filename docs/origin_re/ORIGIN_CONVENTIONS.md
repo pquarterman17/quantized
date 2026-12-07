@@ -73,6 +73,13 @@ grammars overfit to it — undecodable shapes are documented as open gaps
 rather than guessed at (see §9, §10). This is a standing project directive,
 not a per-module choice.
 
+**Compare specimens AFTER unpacking, never the packed bytes.** `.opju` stores its records packed (run-length
+`80 <clen> <tokens>` axis records, `0a <clen> <tokens>` chains of tagged chunks, LZ4 attachments such as
+`_cart_object`): a one-property change moves lengths and shifts everything after it, so a raw byte diff shows
+"only lengths differ". That sentence means "not unpacked yet", never "not stored" (wave 45: the tick-label row
+and the sub-grouping were plain fields once `opju_blocks.rle_expand` had been applied; F-382 first said they were
+not stored, and was wrong).
+
 ---
 
 ## 2. Codebase map

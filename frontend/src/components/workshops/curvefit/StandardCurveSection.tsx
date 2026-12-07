@@ -56,7 +56,7 @@ export default function StandardCurveSection() {
       </div>
       <textarea
         className="qz-input"
-        style={{ marginTop: 6, width: "100%", minHeight: 48, fontFamily: "var(--font-mono)" }}
+        style={{ marginTop: 6, width: "100%", minHeight: 48, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}
         aria-label="unknown responses"
         placeholder="Unknown responses, e.g. 0.42 1.07 2.3"
         value={s.responses}
@@ -84,7 +84,7 @@ export default function StandardCurveSection() {
               the standards or settings changed after this fit. Read the unknowns again before copying.
             </OutOfDateNote>
           )}
-          <div className="qzk-ds-meta" style={{ fontFamily: "var(--font-mono)" }}>
+          <div className="qzk-ds-meta" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
             {r.paramNames.map((n, i) => `${n} = ${fmt(r.params[i])}`).join(", ")} · R² = {fmt(r.r2)} · n = {r.n}
           </div>
           <table className="qz-table" style={{ marginTop: 4 }}>

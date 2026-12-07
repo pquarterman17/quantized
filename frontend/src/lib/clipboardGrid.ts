@@ -12,6 +12,8 @@
 // column, 0..n-1 are value channels. Callers pass that space straight through.
 
 import { toNumber } from "./fortranNumber";
+import { formatComplex, readComplex } from "./complexColumn";
+import { readMixedCell } from "./columnTypeConvert";
 
 /** One cell to write. `value` is NaN for a blank source cell — the same
  *  "missing" marker single-cell editing already commits. */
@@ -19,6 +21,8 @@ export interface CellEdit {
   row: number;
   col: number;
   value: number;
+  /** Text for a cell of a Text or Text and numbers column (lib/cellText.ts); `value` is NaN beside it. "" clears. */
+  text?: string;
 }
 
 export interface PasteBounds {
@@ -30,6 +34,12 @@ export interface PasteBounds {
   /** A categorical column's level table (null for a numeric column). Pasted
    *  labels map to level codes through it. */
   levelsAt?: (col: number) => readonly string[] | null | undefined;
+  /** Reads `text` as a date, time, month or weekday cell of column `col` (lib/columnTimeParse.ts), or null for a column that
+   *  holds none of those: its cells are read as such. Supplied by the worksheet, so this module stays small. */
+  timeParse?: (col: number, text: string) => { value: number } | { error: string } | null;
+  /** The type of a column that takes text (lib/cellText.ts), undefined for a Number column: a Text column keeps a pasted
+   *  cell as text, a Text and numbers column reads it as a number or text (a digit string with leading zeros stays text). */
+  typeAt?: (col: number) => "text" | "mixed" | "complex" | undefined;
 }
 
 export interface PasteResult {
@@ -44,6 +54,8 @@ export interface PasteResult {
   /** Labels to append to a categorical column's level table, by column. The
    *  codes in `edits` already point at them (levels.length + i). */
   newLevels: Record<number, string[]>;
+  /** The first text a date, time, month or weekday column refused, with the reason (for the status line). */
+  firstRefusal?: string;
 }
 
 /** Parse clipboard text into a rectangular grid of raw strings.
@@ -109,6 +121,7 @@ export function pasteEdits(
   let readOnlyCells = 0;
   let skippedCells = 0;
   const newLevels: Record<number, string[]> = {};
+  let firstRefusal: string | undefined;
 
   for (let r = 0; r < grid.length; r++) {
     const row = r < targetRows.length ? targetRows[r] : -1;
@@ -127,13 +140,30 @@ export function pasteEdits(
         readOnlyCells++;
         continue;
       }
+      const kind = col >= 0 ? bounds.typeAt?.(col) : undefined;
+      if (kind) {
+        if (kind === "complex") {
+          const z = readComplex(cells[c]); // a complex column keeps `a+bi` as the canonical text; the store reads it again
+          if (z && "error" in z) {
+            firstRefusal ??= z.error;
+            skippedCells++;
+          } else edits.push({ row, col, value: Number.NaN, text: z ? formatComplex(z.re, z.im) : "" });
+          continue;
+        }
+        const m = kind === "mixed" ? readMixedCell(cells[c]) : null;
+        if (m && "number" in m) edits.push({ row, col, value: m.number });
+        else edits.push({ row, col, value: Number.NaN, text: m ? m.text : cells[c] });
+        continue;
+      }
       const levels = col >= 0 ? bounds.levelsAt?.(col) : null;
-      const value = levels ? levelCode(cells[c], levels, col, newLevels) : parseCell(cells[c]);
+      const read = levels ? null : bounds.timeParse?.(col, cells[c]);
+      if (read && "error" in read) firstRefusal ??= `"${cells[c].trim()}": ${read.error}`;
+      const value = read ? ("value" in read ? read.value : null) : levels ? levelCode(cells[c], levels, col, newLevels) : parseCell(cells[c]);
       if (value === null) skippedCells++;
       else edits.push({ row, col, value });
     }
   }
-  return { edits, clippedCells, readOnlyCells, skippedCells, newLevels };
+  return { edits, clippedCells, readOnlyCells, skippedCells, newLevels, ...(firstRefusal ? { firstRefusal } : {}) };
 }
 
 /** A pasted cell in a categorical column, resolved the way
@@ -211,6 +241,7 @@ export function fillDownEdits(
   cols: readonly number[],
   bounds: PasteBounds,
   valueAt: (row: number, col: number) => number | null | undefined,
+  textAt?: (row: number, col: number) => string | undefined,
 ): CellEdit[] {
   const ordered = [...new Set(rows)].filter((r) => r >= 0 && r < bounds.rows);
   if (ordered.length < 2) return []; // nothing below the source row to fill
@@ -218,6 +249,11 @@ export function fillDownEdits(
   const edits: CellEdit[] = [];
   for (const col of cols) {
     if (col < -1 || col >= bounds.writableCols) continue;
+    const t = textAt?.(source, col);
+    if (t !== undefined) {
+      for (const row of rest) edits.push({ row, col, value: Number.NaN, text: t });
+      continue;
+    }
     const v = valueAt(source, col);
     if (v == null) continue;
     for (const row of rest) edits.push({ row, col, value: v });

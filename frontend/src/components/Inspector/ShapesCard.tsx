@@ -81,7 +81,7 @@ export default function ShapesCard() {
                   background: resolveShapeStroke(sh, "var(--text)"),
                 }}
               />
-              <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-faint)", flex: 1 }}>
+              <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", color: "var(--text-faint)", flex: 1 }}>
                 {sh.kind}
                 {sh.anchor === "page" ? " (page)" : ""}
               </span>
@@ -101,7 +101,8 @@ export default function ShapesCard() {
              *  non-mouse path for "move/reshape this shape"; see the module doc. */}
             {/* UX11-C N10: two rows (from / to), not one row of four 48 px
              *  fields that clipped "0.005" at a 1024 px window. */}
-            {([["x1", "y1", "from"], ["x2", "y2", "to"]] as const).map(([kx, ky, word]) => (
+            {/* a many-point shape's ends are its first and last point: drag them on the plot, so no coordinate fields here */}
+            {!sh.pts && ([["x1", "y1", "from"], ["x2", "y2", "to"]] as const).map(([kx, ky, word]) => (
               <span key={word} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                 <span style={{ color: "var(--text-faint)", width: 28, fontSize: 11 }}>{word}</span>
                 <ShapeCoordField value={sh[kx]} label={`Shape ${i + 1} ${kx}`} onValue={setCoord(sh.id, kx)} />

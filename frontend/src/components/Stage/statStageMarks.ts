@@ -8,6 +8,8 @@
 // the same object back off the draw), which is what makes "same options ->
 // same figure" structural rather than a promise.
 
+import { looksNeedValues } from "../../lib/boxLook";
+import { pairedLookWire } from "../../lib/statModeLookWire";
 import { resolveStatMarks, type ResolvedStatMarks, type StatMarks } from "../../lib/statMarks";
 import type { StatMode } from "../../lib/statstage";
 import { isPlainDraw } from "./statDrawKinds";
@@ -47,11 +49,12 @@ export function withErrorColumn(
  *  outliers are the box stats' own fliers), violin when any are. */
 export function needsPoints(mode: StatMode, r: ResolvedStatMarks): boolean {
   if (mode === "strip") return true;
-  if (mode === "box") return r.points === "all";
+  if (mode === "box") return r.points === "all" || looksNeedValues(r.boxLooks);
   return mode === "violin" && r.points !== "none";
 }
 
 function stamp(d: StatDrawData, r: ResolvedStatMarks): StatDrawData {
+  if (d.mode === "paired") return r.modeLooks ? { ...d, looks: pairedLookWire(r.modeLooks) } : d; // S36, S37: the paired plot's lines
   if (isPlainDraw(d)) return d;
   return { ...d, marks: r };
 }
@@ -77,7 +80,9 @@ export function withNestLabel(d: StatDrawData, nestLabel: string | null): StatDr
  *  includes the connect-means line: each panel joins its own means, and the
  *  faceted export draws it per panel (`show_connect_means`, `connect_breaks`). */
 export function facetMarks(r: ResolvedStatMarks): ResolvedStatMarks {
-  return r;
+  if (!r.boxLooks && !r.modeLooks && !r.axisTable) return r;
+  const { boxLooks: _flatOnly, modeLooks: _flatToo, axisTable: _noTable, ...panel } = r; // plan item 53: the looks and spacing of boxes and the group table are a flat plot's; a facet panel (and its export) keep the plain box
+  return panel;
 }
 
 /** `draw` / `drawFacets` with their marks stamped on. */

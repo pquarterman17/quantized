@@ -45,6 +45,8 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "demo example first-run VSM hysteresis try this",
   },
   "save-workspace": { description: "Save datasets, folders, figures, results, and settings as a Quantized workspace." },
+  "new-note": { description: "Add a free-text note to the project: a Notes row in the Library that opens in a window of its own.", keywords: "notes text memo jotter comment write" },
+  "project-properties": { description: "The project's facts and its one free comment.", keywords: "project comment description notes info" },
   "pack-project": {
     description: "Create a portable, self-contained copy of the open project and its source files.",
     keywords: "pack project portable bundle copy sources",
@@ -220,6 +222,18 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Choose whether a multi-panel page preserves its aspect ratio or fills the available stage.",
     keywords: "aspect window spatial page",
   },
+  "arrange-panels": {
+    description: "Drag and resize the frames of an imported multi-panel page, with snapping to the others; the page export places them as shown.",
+    keywords: "move resize layout frames position panels snap",
+  },
+  "arrange-panels-grid": {
+    description: "Lay the panels of an imported page out in rows and columns with ratios and gaps; a panel may span several.",
+    keywords: "grid layout panels span ratio rows columns gap margin",
+  },
+  "label-panels": {
+    description: "Give every panel of an imported page its label ((a), A, i, 1 ...) in reading order, inside or outside a corner of its frame; labels the page has are kept or replaced, never doubled.",
+    keywords: "panel letters (a) (b) numbering figure labels corner",
+  },
   "page-setup": {
     description: "Set publication-page dimensions and margins for layout and export.",
     keywords: "page size margins width height print export #54",
@@ -257,6 +271,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   // ── commands/plotStyleCommands.ts ──
   "legend-format": { description: "Show or hide the legend, pick its corner, rename its entries.", keywords: "legend labels entries position corner" },
+  "stack-curves": { description: "Lift every curve above the one before it by a step you give, or by the smallest step that leaves no overlap.", keywords: "stack curves offset lines waterfall separate step" },
   "color-gradient": { description: "Spread a colormap across the graph's curves.", keywords: "color colour colormap ramp increment" },
   // ── commands/plotCommands.ts ──
   "link-x-axis": {
@@ -284,8 +299,8 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "multiple y axes triple y multi y third axis offset right axis color",
   },
   "plot-type": {
-    description: "Switch the graph to line, scatter, area, column, box, violin, histogram, contour, double-Y, polar, waterfall, stacked panels, ternary, parallel coordinates, hexbin, 2-D density, Pareto or Bland-Altman.",
-    keywords: "gallery bar histogram heatmap double y polar violin waterfall ternary panels parallel hexbin kde pareto bland altman",
+    description: "Switch the graph to line, scatter, area, column, box, violin, histogram, contour, double-Y, polar, radar, waterfall, stacked panels, ternary, parallel coordinates, hexbin, 2-D density, Pareto or Bland-Altman.",
+    keywords: "gallery bar histogram heatmap double y polar radar spider violin waterfall ternary panels parallel hexbin kde pareto bland altman",
   },
   "graph-template-save": { description: "Save this graph's style (not its data) as a reusable template.", keywords: "style otp" },
   "graph-template-apply": { description: "Restyle this graph with a saved template; its data is kept.", keywords: "style otp" },
@@ -312,6 +327,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   "insert-rect": { description: "Draw a rectangular region or callout on the active plot." },
   "insert-ellipse": { description: "Draw an elliptical region or callout on the active plot." },
   "insert-textbox": { description: "Place a movable rich-text annotation box on the active plot.", keywords: "annotate label note caption" },
+  "insert-sig-bracket": { description: "Click two groups of a box, violin, strip or bar plot to put a significance bracket between them." },
   "insert-inset": { description: "A small graph of any data, on its own axes, over the plot." },
   "insert-image": { description: "A PNG, JPEG or SVG image on the plot." },
   "insert-table": { description: "A small table, typed or from worksheet rows, on the plot." },

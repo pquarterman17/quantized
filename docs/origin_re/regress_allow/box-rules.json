@@ -1,0 +1,33 @@
+{
+  "public:2021555811-hub_UAV-Soil-Moisture-Systematic-Review/origin/soil deep.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "box_whisker_rule_differs",
+      "reason": "Graph1 draws its whiskers at the page's own rule (standard deviation, coefficient 1.5) since F-620 and F-622, so the note that the app's rule differs is gone. Nothing else of the page changes."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "box_whisker_rule_differs",
+      "reason": "The project-level list of the one change above."
+    }
+  ],
+  "public:TJCSGAO_origin-publication-figures/assets/opju/fig04_box_raw_penguins.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "box_quantile_not_read",
+      "reason": "Graph9: the quartile rule of its 3 plots is not read, so the app keeps linear quartiles and the page now says so (F-622)."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "box_quantile_not_read",
+      "reason": "The project-level list of the one change above."
+    }
+  ],
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "box_whisker_rule_differs",
+      "reason": "Graph82 draws its whiskers at the page's own rule since F-620 and F-622, so the note that the app's rule differs is gone. Nothing else of the page changes."
+    }
+  ]
+}

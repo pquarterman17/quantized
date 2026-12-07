@@ -21,7 +21,10 @@ export interface ReferenceStick {
  * Rendered by the uPlot refLinePlugin. */
 export interface RefLine {
   id: string;
-  axis: "x" | "y";
+  /** `"y2"`: a horizontal line on the second Y axis of a double-Y plot (plan item 56, P77). v0.46.0's sanitizeRefLines keeps an entry only
+   *  when its axis is "x" or "y" (`git show v0.46.0:frontend/src/lib/plotviewDecor.ts`), so it DROPS such a line on open + save: never drawn on the first
+   *  axis, never its neighbour lost (SAFE-DROP, `workspaceForwardCompat.ts`). A plot without a second Y axis draws no such line. */
+  axis: "x" | "y" | "y2";
   value: number;
   /** Optional scientific identity for generated lines (for example hkl). */
   label?: string;
@@ -29,6 +32,13 @@ export interface RefLine {
   groupId?: string;
   groupLabel?: string;
   stick?: ReferenceStick;
+  /** The reference line's own look (plan item 56, P77), in ONE nested key as `Annotation.look` is: `c` colour (`#rrggbb`), `w` width
+   *  (CSS px on screen, points in the export: the number every drawn shape's width is), `ds` dash ("solid" or a `lib/shapeStyle.ts`
+   *  dash; absent = the dashed line every reference line was), `o` opacity 0..1, and the label: `lp` where along the line it stands
+   *  ("s" start, "m" middle, "e" end), `la` which side ("a" above a horizontal line / right of a vertical one, "b" the other),
+   *  `sv` the value as the text when `label` is empty. All absent = today's pixels. v0.46.0's sanitizer reads none of them and
+   *  drops them: a plainer line, never a wrong one (SAFE-DROP, `workspaceForwardCompat.ts`). */
+  look?: { c?: string; w?: number; ds?: "solid" | import("./objectLookRead").DashKind; o?: number; lp?: "s" | "m" | "e"; la?: "a" | "b"; sv?: true };
 }
 
 /** A filled rectangular region pinned at data coordinates (Origin `Rect*`
@@ -52,6 +62,9 @@ export interface RegionShade {
    *  inserted shade: it reads the same on a linear or log axis and never
    *  depends on the data's y range (publication-figures audit #11). */
   fullHeight?: boolean;
+  /** The shade's opacity 0..1 (plan item 56, P76); absent = `REGION_SHADE_ALPHA` (0.25), the one every shade had. v0.46.0 drops it
+   *  and draws 0.25: plainer (SAFE-DROP, `workspaceForwardCompat.ts`). */
+  opacity?: number;
 }
 
 /** A text annotation pinned at a data coordinate (label a peak, a feature, a
@@ -101,6 +114,46 @@ export interface Annotation {
   frame?: { fill?: string; stroke?: string; opacity?: number; pad?: number };
   /** Anchor dot: only an explicit `false` hides it (absent = shown, the legacy look). */
   dot?: boolean;
+  /** An imported Origin note (F-347): a plain text box. `x`/`y` are the TOP-LEFT corner of its text, there is no
+   *  dot, and a line break in `text` starts a new line. Absent = the dot-and-label look every other annotation
+   *  keeps (peak and point labels, text the user adds). `"tc"` / `"bc"` (F-365): the point is the top / bottom CENTRE of the box (Origin's anchor 4 / 6: the stars of a
+   *  significance plot); rc3 drops the key like `true` and draws the dot and label at the point, a plainer figure. Forward compatibility, measured
+   *  against `git show v0.46.0-rc3:frontend/src/lib/plotviewDecor.ts` and `figureOverridesSanitize.ts`: both build an
+   *  annotation key by key and read no `corner`, so rc3 drops it on open + save and draws the dot and the label at
+   *  the same point as it always did, lines flattened. A plainer figure, never a wrong value or a wider range:
+   *  SAFE-DROP (workspaceForwardCompat.ts), so no new rung. */
+  corner?: true | "tc" | "bc" | "cc";
+  /** An imported Origin note's look (F-471), in ONE key so the eager sanitizer needs one line: `pt` is its font size in
+   *  points of Origin's page (an export draws it at Origin's size times the page scale, `calc/figure_page_scale.py`; the
+   *  screen at that size over the frame's width, never below the plot's own note size) and `color` its text colour
+   *  (`#RRGGBB`, absent = the plot's text colour); `fw` the width of Origin's frame in points of its page, which `pt` is scaled by on screen. Absent = a note of the plot's own size and colour, as before.
+   *  rc3 reads no `look` and drops it on open + save: it draws the note at the plot's size in the plot's colour, a
+   *  plainer figure, never a wrong value or a wider range (SAFE-DROP, `workspaceForwardCompat.ts`). */
+  look?: {
+    pt?: number;
+    color?: string;
+    fw?: number;
+    /** The font size, in points of Origin's page, of the page's own axis title next to this note (`figure.text_pt`): a statistics plot draws the
+     *  note at `pt / tp` times ITS axis-title size (Origin's letters over bars are a little smaller than its axis titles), so a note keeps its place
+     *  among the plot's own texts at the app's sizes. Absent = sized by `pt` and `fw`. v0.46.0 ignores it (SAFE-DROP). */
+    tp?: number;
+    /** The note popup's own look (plan item 56, P62 to P65): font family, bold, italic, rotation in degrees (counter-clockwise,
+     *  as matplotlib's `rotation`, about the point the note is placed by) and the frame's line width in points. Every key
+     *  absent = today's pixels. Kept as they are by the eager sanitizer (`look` is passed through whole). v0.46.0 keeps `look`
+     *  whole too and reads `pt`, `color` and `fw` only, so it draws such a note horizontal, upright, in the plot's font and
+     *  with a one-pixel frame: a plainer figure, never a wrong value (SAFE-DROP, `workspaceForwardCompat.ts`). */
+    family?: string;
+    b?: true;
+    i?: true;
+    rot?: number;
+    bw?: number;
+    /** The text with colour / size / font / underline span tags (`lib/richSpans.ts`), beside the plain `text`; used only while it is that text. */
+    rich?: string;
+    /** On a statistics plot's category axis: the slot the note follows, `<place at pin time>|<slot key>` (`lib/statNotePin.ts`).
+     *  A key that is not on the axis hides the note; it is never drawn over another slot. v0.46.0 keeps `look` whole, reads
+     *  no `pin`, and draws the note at its x on a line plot (SAFE-DROP). */
+    pin?: string;
+  };
 }
 
 /** A drawn shape pinned on the plot (MAIN #27): mark Hc2 with an arrow, box a
@@ -123,7 +176,11 @@ export interface Shape {
   /** `slope` | `distance` | `angle` | `scalebar` are MEASUREMENTS (`lib/annotationMeasure.ts`):
    *  always data-anchored, labelled in data units. angle: vertex (x1,y1), arms to (x2,y2) and (x3,y3);
    *  scalebar: from (x1,y1) `length` data units along `orient`, ending at (x2,y2). */
-  kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar";
+  kind: "arrow" | "line" | "rect" | "ellipse" | "slope" | "distance" | "angle" | "scalebar" | "polyline" | "polygon" | "curve" | "freehand";
+  /** A polyline, polygon, curve (one smooth line through the points) or freehand stroke: its points in the shape's own coordinates (data,
+   *  or page fractions when `anchor` is "page"), 2 to 1000 of them; `x1`..`y2` are its first and last point. v0.46.0's sanitizeShapes
+   *  knows no such kind and drops the whole shape on open + save: never drawn wrong (SAFE-DROP, `workspaceForwardCompat.ts`). */
+  pts?: [number, number][];
   x1: number;
   y1: number;
   x2: number;
@@ -145,4 +202,13 @@ export interface Shape {
   opacity?: number;
   width?: number;
   dash?: boolean;
+  /** An imported Origin line's `width` as imported, in points of its page (F-472): the page export draws `width` times the
+   *  page scale while it still equals this, and as typed once the user changed it. */
+  originWidth?: number;
+  /** The shape's own arrow heads and dash (plan item 56, P69 and P72), in ONE nested key as `Annotation.look` is: `hd` the ends
+   *  that carry a head ("s", "e" or "se"; absent = an arrow's end head, a line none), `hl` / `hw` the head's length and full width in
+   *  points, `ho` an open head (two strokes, not a filled triangle; an outline for a shape head), `hk` a head of another shape than the arrow (`bar` a cross bar `hw` long, `sq` square, `ci` circle, `di` diamond: centred on the end point, `hl` along the line and `hw` across; absent = the arrow), `ds` the dash (`lib/shapeStyle.ts`). All absent = today's pixels.
+   *  v0.46.0's sanitizer reads no `look` and drops it; the popup keeps the kind consistent with `hd` so that an older release never
+   *  draws a head at the wrong end, and writes a head of another shape as kind "line" so that it draws a plain line, never an arrowhead where a bar was (a plainer figure only). SAFE-DROP, `workspaceForwardCompat.ts`. */
+  look?: { hd?: "s" | "e" | "se"; hl?: number; hw?: number; ho?: true; hk?: "bar" | "sq" | "ci" | "di"; ds?: import("./objectLookRead").DashKind; /** As `Annotation.look.pin`: the slot the shape follows (its first point). */ pin?: string };
 }

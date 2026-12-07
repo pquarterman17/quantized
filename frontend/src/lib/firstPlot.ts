@@ -24,6 +24,7 @@
 // Log Y: when every finite Y1 value is positive and they span more than
 // three decades (XRR, R(T) through a transition). The import toast says so
 // and offers "Linear Y" (store/firstPlotNotice.ts).
+import { flagKind, xFlagTime } from "./columnTimeKinds";
 import { defaultDenseChannels } from "./plotdata";
 import type { DataStruct } from "./types";
 
@@ -87,14 +88,16 @@ function logSpan(ds: DataStruct, xKey: number | null, chs: readonly number[]): n
 export function firstPlot(ds: DataStruct, xKey: number | null, skip: readonly number[] = [], maxSeries = Infinity): FirstPlot {
   const md = ds.metadata ?? {};
   const base = defaultDenseChannels(ds, xKey);
-  const live = base.filter((c) => !skip.includes(c));
+  // A date or time-of-day column is never drawn as a curve by itself: its numbers are seconds, and Y has no date axis.
+  const timeCol = (c: number) => flagKind(md, ds.labels, c) !== null;
+  const live = base.filter((c) => !skip.includes(c) && !timeCol(c));
   let y1 = live;
   let y2: number[] = [];
   if (!Array.isArray(md["default_value_channels"]) && !live.some((c) => ds.cat_levels?.[c])) {
     const xLabel = xKey == null ? String(md["x_column_long"] || md["x_column_name"] || "") : ds.labels[xKey];
     const xUnit = (xKey == null ? String(md["x_column_unit"] ?? "") : (ds.units[xKey] ?? "")).trim();
     const timeX =
-      (xKey == null && md["time_is_datetime"] === true) || TIME_UNIT.test(xUnit) || /^(time|date|elapsed)/i.test(xLabel);
+      (xKey == null && xFlagTime(md)?.kind === "date") || TIME_UNIT.test(xUnit) || /^(time|date|elapsed)/i.test(xLabel);
     const unit = (c: number) => (ds.units[c] ?? "").trim();
     const monitor = (c: number) =>
       (isTemp(ds.labels[c], unit(c)) && !isTemp(xLabel, xUnit)) ||
@@ -117,7 +120,7 @@ export function firstPlot(ds: DataStruct, xKey: number | null, skip: readonly nu
   }
   const shown = new Set([...y1, ...y2]);
   return {
-    yKeys: live.every((c) => shown.has(c)) ? null : base.filter((c) => shown.has(c) || !live.includes(c)),
+    yKeys: live.every((c) => shown.has(c)) && !base.some(timeCol) ? null : base.filter((c) => shown.has(c) || (!live.includes(c) && !timeCol(c))),
     y2Keys: y2.length > 0 ? y2 : null,
     logDecades: logSpan(ds, xKey, y1),
   };

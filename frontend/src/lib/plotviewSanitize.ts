@@ -15,6 +15,7 @@
 import type { PlotView } from "./plotview";
 import { sanitizeRugPick, type CdfY, type RugPick } from "./statCdf";
 import type { Dist2Extra } from "./statDist2Extra";
+import { cleanTableRows } from "./axisTableRows";
 import type { StatMode } from "./statstage";
 import type { RegionShade } from "./types";
 
@@ -44,8 +45,17 @@ export interface StatMarks {
   summary?: StatSummaryMark;
   errorBars?: StatErrorBars;
   connectMeans?: boolean;
-  labelRotation?: 0 | 45 | 90;
+  labelRotation?: number;
   labelWrap?: boolean;
+  /** A two-tier axis draws each outer level under a bracket spanning its run, not separators (`lib/tierBrackets`). */
+  tierBrackets?: boolean;
+  /** Confidence of the "95% CI" error bar, percent above 50 and below 100 (absent: 95). */
+  ciLevel?: number;
+  /** Bar chart: percent of a category's slot its bars take together (10 to 100) and percent of each bar's part left empty (0 to 90); absent: 80 and 15. */
+  barWidth?: number;
+  barGap?: number;
+  /** The group table under the category axis: which of n / mean / sd / se / median (`lib/axisTable`), in that order; absent: no table. */
+  axisTable?: string[];
   /** Significance brackets / compact letters over the groups (opt-in; absent =
    *  "off"). See `lib/statComparisons`. */
   comparisons?: "off" | "brackets" | "letters";
@@ -57,14 +67,25 @@ export interface StatMarks {
   /** Significance marks from supplied p-values (plan item 23). Held as saved; `lib/sigMarks.normalizeSig`
    *  validates it where it is read (lazy), so the eager sanitizer stays small. */
   sig?: unknown;
+  /** The look of each series of a bar chart, by series name (wave 50); held as saved, validated where read (`lib/statSeriesLooks`). */
+  seriesLooks?: unknown;
+  /** A box's quartile and whisker rule (`lib/boxRule`). Held as saved, like `sig`; `boxRule.cleanBoxRule` validates it where it is read. */
+  boxRule?: unknown;
+  /** The look of the significance brackets, stars and letters (`lib/sigLook`). Held as saved; `cleanSigLook` validates it where it is read. */
+  sigLook?: unknown;
+  /** Significance brackets placed by hand (`lib/sigHand`). Held as saved; `cleanSigHand` validates it where it is read. */
+  sigHand?: unknown;
 }
 
 const STAT_MARK_VALUES: Record<string, readonly unknown[]> = {
   points: ["all", "outliers", "none"], jitter: [true, false], summary: ["none", "mean", "median"],
-  errorBars: ["none", "sd", "se", "ci95", "column"], connectMeans: [true, false], labelRotation: [0, 45, 90],
-  labelWrap: [true, false], comparisons: ["off", "brackets", "letters"], compareMethod: ["tukey", "dunnett"],
+  errorBars: ["none", "sd", "se", "ci95", "column"], connectMeans: [true, false],
+  labelWrap: [true, false], tierBrackets: [true, false], comparisons: ["off", "brackets", "letters"], compareMethod: ["tukey", "dunnett"],
   compareExact: [true, false],
 };
+
+/** Numbers a saved choice keeps inside [low, high]: the bar chart's width and gap (percent), the CI level (a hair inside 50..100). */
+const STAT_MARK_RANGES = [["barWidth", 10, 100], ["barGap", 0, 90], ["ciLevel", 50.000001, 99.999999]] as const;
 
 /** A persisted `statMarks`, keeping only well-formed fields (an unknown or
  *  out-of-range value falls back to the mode default by being dropped).
@@ -75,8 +96,11 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
     const o = v as Record<string, unknown>;
     for (const k in STAT_MARK_VALUES) if (STAT_MARK_VALUES[k].includes(o[k])) out[k] = o[k];
     if (typeof o.jitterWidth === "number" && o.jitterWidth > 0 && o.jitterWidth <= 1) out.jitterWidth = o.jitterWidth;
+    if (typeof o.labelRotation === "number" && Math.abs(o.labelRotation) <= 90) out.labelRotation = o.labelRotation; // any angle, degrees
+    for (const [k, lo, hi] of STAT_MARK_RANGES) if (typeof o[k] === "number" && o[k] >= lo && o[k] <= hi) out[k] = o[k];
+    if (cleanTableRows(o.axisTable).length) out.axisTable = cleanTableRows(o.axisTable);
     if (typeof o.compareControl === "string" && o.compareControl) out.compareControl = o.compareControl;
-    if (typeof o.sig === "object" && o.sig) out.sig = o.sig;
+    for (const k of ["sig", "boxRule", "seriesLooks", "sigLook", "sigHand"]) if (typeof o[k] === "object" && o[k]) out[k] = o[k];
   }
   return out as StatMarks;
 }
@@ -85,8 +109,8 @@ export function sanitizeStatMarks(v: unknown): StatMarks {
  *  per-mode choice for — every mode a Stat Stage draw can be, MINUS qq/
  *  histogram, which take no marks at all (`statStageMarks.stamp`'s own
  *  narrowing). */
-export type StatMarksMode = "box" | "violin" | "strip" | "bar";
-const STAT_MARKS_MODES: readonly StatMarksMode[] = ["box", "violin", "strip", "bar"];
+export type StatMarksMode = "box" | "violin" | "strip" | "bar" | "paired";
+const STAT_MARKS_MODES: readonly StatMarksMode[] = ["box", "violin", "strip", "bar", "paired"];
 
 /** P2.6 box 1 (review finding 6): `PlotView.statMarks`'s ACTUAL persisted
  *  shape — one sparse `StatMarks` per mode, never one shared object. A
@@ -143,7 +167,7 @@ export const DISTRIBUTIONS = ["norm", "logistic", "laplace", "uniform"] as const
 export const BIN_RULES = ["fd", "sturges", "scott", "rice", "sqrt", "auto"] as const;
 /** The marginal plot's strips, and the ridgeline's row overlap and KDE bandwidth
  *  (a rule, or scipy's numeric factor as text) — the Stat Stage's option lists. */
-export const MARGINAL_KINDS = ["histogram", "box", "rug"] as const;
+export const MARGINAL_KINDS = ["histogram", "box", "rug", "density", "violin"] as const;
 export const RIDGE_OVERLAPS = [0.8, 1, 1.5, 2, 3] as const;
 export const RIDGE_BWS = ["scott", "silverman", "0.15", "0.3", "0.6"] as const;
 /** Half / split violin, paired and lollipop options (item 20). */
@@ -236,7 +260,8 @@ export interface StatPicks {
 
 const STAT_PICK_VALUES: Record<string, readonly unknown[]> = {
   mode: ["box", "violin", "qq", "histogram", "bar", "strip", "cdf", "marginal", "ridgeline", "sideviolin", "paired", "lollipop", "pareto"], dist: DISTRIBUTIONS, bins: BIN_RULES,
-  fit: [null, ...DISTRIBUTIONS], barStack: [true, false], barPercent: [true, false],
+  // `fit` also lists the positive families a histogram / CDF fits (`lib/statHistOpts.FIT_CURVES`)
+  fit: [null, ...DISTRIBUTIONS, "lognorm", "expon", "weibull_min", "gamma"], barStack: [true, false], barPercent: [true, false],
   cdfY: ["proportion", "count"], cdfBand: [true, false],
   marginal: MARGINAL_KINDS, ridgeEach: [true, false], marginalSplit: [true, false],
   violinSide: VIOLIN_SIDES, pairedCi: [true, false], lollipopStat: LOLLIPOP_STATS, lollipopSort: LOLLIPOP_SORTS, histStack: [true, false],
@@ -326,6 +351,7 @@ export function sanitizeRegionShades(v: unknown): RegionShade[] {
       fill: o.fill,
       ...(o.axis === 0 || o.axis === 1 ? { axis: o.axis } : {}),
       ...(o.fullHeight === true && { fullHeight: true }),
+      ...(typeof o.opacity === "number" && o.opacity >= 0 && o.opacity <= 1 && { opacity: o.opacity }),
     });
   }
   return out;

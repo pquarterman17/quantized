@@ -17,14 +17,19 @@
 // only for a stable fallback id/name and in error messages).
 
 import { sanitizeDataStruct } from "./dataStructSanitize";
+import { verifyMasks } from "./maskCheck";
+import { beforeDates, inFileOrder } from "./bookFileOrder";
 import { decodeDataStruct, isWireCellArray, type WireDataStruct } from "./nonFiniteCells";
 import { noteLegacyNulls, readLegacyNullStruct, type LegacyNullTally } from "./legacyNullCells";
 import { parseDatasetSource } from "./datasetSource";
 import { sanitizeFilter } from "./datafilter";
+import "./filterEngine"; // a project can hold conditions: the engine registers itself with the plot path (lib/filterEngineSlot.ts)
 import { sanitizeColumnDesignations } from "./columnDesignationsSanitize";
 import { sanitizeColumnProps } from "./columnProps";
+import { sanitizeColumnFormulas } from "./columnFormulas";
+import { CELL_FORMULAS_KEY } from "./rowSidecars";
 import { sanitizeCellRules } from "./worksheetRulesModel";
-import { sanitizeFrozenCols, sanitizeHiddenCols } from "./worksheetColumnViewSanitize";
+import { sanitizeFrozenCols, sanitizeFrozenRows, sanitizeHiddenCols } from "./worksheetColumnViewSanitize";
 import { sanitizeBindings } from "./errorRoles";
 import { parseFitSpec } from "./fitSpecParse";
 import { baseColumns } from "./formula";
@@ -152,6 +157,7 @@ export function parseWorkspaceDataset(
     data: sanitizeDataStruct(decodeDataStruct(data)),
   };
   noteLegacyNulls(legacyNulls, nullsBefore, `"${ds.name}"`);
+  ds.data = verifyMasks(ds.data, `"${ds.name}"`, (legacyNulls.notes ??= []));
   if (dd.corrections && typeof dd.corrections === "object") {
     ds.corrections = dd.corrections as CorrectionParams;
   }
@@ -264,6 +270,12 @@ export function parseWorkspaceDataset(
   if (hiddenCols) ds.hiddenCols = hiddenCols;
   const frozenCols = sanitizeFrozenCols(dd.frozenCols, ds.data.labels.length);
   if (frozenCols) ds.frozenCols = frozenCols;
+  const frozenRows = sanitizeFrozenRows(dd.frozenRows);
+  if (frozenRows) ds.frozenRows = frozenRows;
+  if (Array.isArray(dd.labelRows)) ds.labelRows = dd.labelRows.filter((k): k is string => typeof k === "string"); // validated again where it is read (lib/labelRowsView.ts)
+  const colFormulas = sanitizeColumnFormulas(dd.colFormulas, ds.data.labels.length - (ds.formulas?.length ?? 0));
+  if (colFormulas) ds.colFormulas = colFormulas;
+  if (ds.data.metadata?.[CELL_FORMULAS_KEY]) ds.colFormulas ??= {}; // cell formulas (lib/cellFormulaRefs.ts; read defensively where they are used): `{}` is the marker the eager recalculation gates on
   const cellRules = sanitizeCellRules(dd.cellRules, ds.data.labels.length);
   if (cellRules) ds.cellRules = cellRules;
   if (dd.protectedSheet === true) ds.protectedSheet = true; // sheet protection (lib/sheetProtection.ts)
@@ -274,6 +286,7 @@ export function parseWorkspaceDataset(
   // Local data filter (#53): validate predicate columns against the channels.
   const filter = sanitizeFilter(dd.filter, ds.data.labels.length);
   if (filter.length) ds.filter = filter;
+  if (filter.length && dd.filterHide === true) ds.filterHide = true; // "hide filtered rows on the plot" (lib/datafilter.ts): inert without a filter
   const rowStyle = sanitizeRowStyle(dd.rowStyle, ds.data.time.length); // G24
   if (rowStyle) ds.rowStyle = rowStyle;
   // Every recorded field, each validated on its own (lib/fitSpecParse.ts).
@@ -298,7 +311,9 @@ export function parseWorkspaceDataset(
   // snapshot (a real "Save workspace" export always resolves it first);
   // validated the same defensive way as every other optional field here.
   const pending = parsePending(dd.pending);
-  if (pending) ds.pending = pending;
+  // F-590: a stub made before the channels stood in the sheet's order is read again in the file's order.
+  // F-781: a stub from before date columns were converted is read in day numbers again.
+  if (pending) ds.pending = { ...pending, ...(inFileOrder(ds.data) && { fileOrder: true }), ...(beforeDates(ds.data) && { rawDates: true }) };
   const source = parseDatasetSource(dd.source, projectDir);
   if (source) ds.source = source;
   // P1.7 box 5: see the serializer's matching comment in workspace.ts.

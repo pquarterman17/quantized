@@ -58,12 +58,11 @@
 // `removeReport` and `removeFigureDoc` record one too, pinned in
 // store/reportsFigureDocsUndo.test.ts.
 
-import { docRenderable, type FigureDoc } from "../lib/figuredoc";
+import type { FigureDoc } from "../lib/figuredoc";
 import type { ReportEntry, ReportSheet } from "../lib/report";
-import { nextFigureDocId, nextReportId } from "./idSeq";
-import { toast } from "./toasts";
-import { removeFigureDocWithTrash, removeReportWithTrash } from "./trash";
+import { nextReportId } from "./idSeq";
 import { miscActions } from "./miscActionsLazy";
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 
 export interface ReportsFigureDocsSlice {
@@ -108,6 +107,8 @@ type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState
 type SliceGet = () => AppState;
 
 export function createReportsFigureDocsSlice(set: SliceSet, get: SliceGet): ReportsFigureDocsSlice {
+  // Slice 40: the removes, renames, duplicate and opens only lazy chunks call run from store/reportsFigureDocsRun.ts.
+  const lz = moreActions(set, get);
   return {
     // Report sheets (#36). Adding opens the viewer on the new report so the
     // producing workshop's "→ Report" lands somewhere visible immediately.
@@ -127,15 +128,6 @@ export function createReportsFigureDocsSlice(set: SliceSet, get: SliceGet): Repo
           status: `report "${name}" created`,
         };
       })),
-    removeReport: (id) => removeReportWithTrash(get, set, id),
-    renameReport: (id, name) => {
-      const r0 = get().reports.find((r) => r.id === id);
-      if (!r0 || r0.name === name) return; // no-op: no undo step
-      get().recordHistory("rename report");
-      set((s) => ({
-        reports: s.reports.map((r) => (r.id === id ? { ...r, name } : r)),
-      }));
-    },
     updateReportSheet: (id, edit, label) => {
       const entry = get().reports.find((r) => r.id === id);
       const report = entry ? edit(entry.report) : null;
@@ -144,42 +136,17 @@ export function createReportsFigureDocsSlice(set: SliceSet, get: SliceGet): Repo
       set((s) => ({ reports: s.reports.map((r) => (r.id === id ? { ...r, report } : r)) }));
       return true;
     },
+    removeReport: lz.removeReport,
+    renameReport: lz.renameReport,
     setOpenReport: (openReportId) => set({ openReportId }),
     // ── Figure documents (#12) ──────────────────────────────────────────────
-    addFigureDoc: (doc) => (get().recordHistory("save figure"), set((s) => ({
-      figureDocs: [...s.figureDocs, doc], status: `figure "${doc.name}" saved`,
-    }))),
-    removeFigureDoc: (id) => removeFigureDocWithTrash(get, set, id),
-    renameFigureDoc: (id, name) => {
-      const f0 = get().figureDocs.find((f) => f.id === id);
-      if (!f0 || f0.name === name) return; // no-op: no undo step
-      get().recordHistory("rename figure");
-      set((s) => ({ figureDocs: s.figureDocs.map((f) => (f.id === id ? { ...f, name } : f)) }));
-    },
-    duplicateFigureDoc: (id) => {
-      if (!get().figureDocs.some((f) => f.id === id)) return;
-      get().recordHistory("duplicate figure");
-      set((s) => {
-        const src = s.figureDocs.find((f) => f.id === id);
-        if (!src) return {};
-        const copy: FigureDoc = {
-          ...src,
-          id: nextFigureDocId(),
-          name: `${src.name} copy`,
-        };
-        return { figureDocs: [...s.figureDocs, copy] };
-      });
-    },
-    openFigureDraft: (doc) => {
-      if (get().figurePublicationSession) { toast("finish or cancel the current Publication Preview first", "danger"); set({ status: "finish or cancel the current Publication Preview first" }); return; } if (!doc || !docRenderable(doc, new Set(get().datasets.map((dataset) => dataset.id)))) return;
-      if (doc.live && doc.datasetId) get().setActive(doc.datasetId);
-      set({ figureDocSeed: doc, figureBuilderOpen: true });
-    },
-    openFigureDoc: (id) => {
-      const doc = get().figureDocs.find((f) => f.id === id);
-      if (doc) get().openFigureDraft(doc);
-    },
     openFigureDocInWindow: miscActions(set, get).openFigureDocInWindow,
+    addFigureDoc: lz.addFigureDoc,
+    removeFigureDoc: lz.removeFigureDoc,
+    renameFigureDoc: lz.renameFigureDoc,
+    duplicateFigureDoc: lz.duplicateFigureDoc,
+    openFigureDraft: lz.openFigureDraft,
+    openFigureDoc: lz.openFigureDoc,
     clearFigureDocSeed: () => set({ figureDocSeed: null }),
   };
 }

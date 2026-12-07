@@ -34,12 +34,18 @@ export interface ReadoutRow {
   /** A stacked series' running total (it plus the stacked series below it) when
    *  it sits on others; `y` stays its own value. */
   total?: number;
+  /** The value as its axis writes it, when that axis is a date or time axis (`timeText`): a date pair in the cursor. */
+  text?: string;
 }
 
 /** Readout reported by the cursor plugin (null when off-data): the cursor x plus
  *  every *visible* series' y at that shared aligned-data index (a mini tooltip). */
 export interface Readout {
   x: number;
+  /** The cursor x as the X axis writes it, on a date or time-of-day X. */
+  xText?: string;
+  /** The hovered curve reads its X on the second (top) X axis: `x` is a value of that axis. */
+  onTop?: boolean;
   /** The cursor's index into the aligned data (the point labels' row number reads it). */
   idx?: number;
   rows: ReadoutRow[];

@@ -135,3 +135,23 @@ def test_a_malformed_span_entry_is_ignored(bad: Any) -> None:
     ax = FakeAxes()
     apply_error_bars(ax, X, SERIES, [bad], [FakeArtist("#abc")])
     assert ax.calls == []
+
+
+def test_a_whisker_of_a_side_by_side_bar_sits_on_its_own_bar() -> None:
+    """Grouped bars stand apart inside their slot (``side_geometry``); their whiskers follow."""
+    ax = FakeAxes()
+    series = [("A", [10.0, 20.0, 30.0]), ("B", [5.0, 6.0, 7.0])]
+    span = {"y": {"plus": [1, 1, 1], "minus": [1, 1, 1]}}
+    styles = [{"bars": True, "bar_side": True}, {"bars": True, "bar_side": True}]
+    apply_error_bars(ax, X, series, [span, span], [FakeArtist("#abc")] * 2, styles)
+    first, second = ax.calls
+    width = 0.6 / 2  # the group fills 0.6 of the slot (1.0), two bars
+    assert np.allclose(first["x"], X - width / 2)
+    assert np.allclose(second["x"], X + width / 2)
+
+
+def test_a_plain_bar_or_line_keeps_its_whisker_on_the_x() -> None:
+    ax = FakeAxes()
+    span = [{"y": {"plus": [1, 1, 1], "minus": [1, 1, 1]}}]
+    apply_error_bars(ax, X, SERIES, span, [FakeArtist("#abc")], [{"bars": True}])
+    assert np.array_equal(ax.calls[0]["x"], X)

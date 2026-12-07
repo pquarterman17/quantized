@@ -18,11 +18,17 @@
 import type uPlot from "uplot";
 
 import { pickRefLine, type RefLineHit } from "./refLineHit";
+import { readShadeOpacity } from "./objectLookRead";
+import { shadeBox } from "./regionShadeHit";
+import { openFigureDialog } from "../store/figureDialogs";
+import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
 import type { RefLine, RegionShade } from "./types";
 import { REGION_SHADE_ALPHA } from "./uplotOverlays";
 import { pointerOff, pointerVal, scaleVertical } from "./uplotPointerPx";
 const MOVE = "mousemove", UP = "mouseup";
+// The last press on a reference line, kept outside the plugin: the rebuilt plot must still know the click before it.
+let lastRefClick: { id: string | null; time: number } = { id: null, time: 0 };
 
 // The error-bar drawing rides this startup chunk too (lib/uplotErrorDraw.ts).
 export { drawErrorBands, drawErrorBars, drawErrorSpans } from "./uplotErrorDraw";
@@ -30,47 +36,25 @@ export { drawColorScatter } from "./uplotScatterDraw"; // and the colour-mapped 
 export { finishLoop, loopInk, strokeRows } from "./uplotLoopLine"; // and a non-monotonic-x line's stroke
 export { peakMarkerEditPlugin } from "./peakMarkerHit"; // and the workshop click-to-edit plugins (peak markers, baseline anchors)
 export { anchorEditPlugin } from "./uplotAnchors";
-
-/** A shade's vertical extent in canvas px: the full plot height, or its y
- *  values on the shade's scale — a value with no position on a positive-only
- *  scale (log/reciprocal, y <= 0) reads as the plot floor. Null when nothing
- *  of it can be placed. */
-function shadeYSpan(u: uPlot, s: RegionShade, yScale: string): [number, number] | null {
-  const { top, height } = u.bbox;
-  if (s.fullHeight) return [top, top + height];
-  const floor = top + height;
-  const ya = u.valToPos(s.y1, yScale, true);
-  const yb = u.valToPos(s.y2, yScale, true);
-  if (!Number.isFinite(ya) && !Number.isFinite(yb)) return null;
-  return [Number.isFinite(ya) ? ya : floor, Number.isFinite(yb) ? yb : floor];
-}
+export { edgeClip, loopPoints } from "./uplotPointClip"; // and the clip of a custom marker glyph
 
 /** `regionShadePlugin`'s drawClear body (see that shell's doc in
  *  lib/uplotOverlays.ts for the z-order and axis rules). */
 export function drawRegionShades(u: uPlot, shades: readonly RegionShade[]): void {
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const hasY2 = u.scales.y2 != null;
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, width, height);
   ctx.clip();
-  ctx.globalAlpha = REGION_SHADE_ALPHA;
   for (const s of shades) {
-    if (![s.x1, s.x2].every(Number.isFinite)) continue;
-    if (!s.fullHeight && ![s.y1, s.y2].every(Number.isFinite)) continue;
-    const yScale = s.axis === 1 && hasY2 ? "y2" : "y";
-    // An x side with no position on this scale (<= 0 on log, 0 on
-    // reciprocal) runs from the left edge, as the export does
-    // (`calc.figure_decor._floored_span`); both sides missing draws nothing.
-    const xa0 = u.valToPos(s.x1, "x", true);
-    const xb0 = u.valToPos(s.x2, "x", true);
-    if (!Number.isFinite(xa0) && !Number.isFinite(xb0)) continue;
-    const xa = Number.isFinite(xa0) ? xa0 : left;
-    const xb = Number.isFinite(xb0) ? xb0 : left;
-    const ys = shadeYSpan(u, s, yScale);
-    if (!ys) continue;
-    const [ya, yb] = ys;
+    ctx.globalAlpha = readShadeOpacity(s.opacity) ?? REGION_SHADE_ALPHA;
+    // An x side with no position on this scale (<= 0 on log, 0 on reciprocal) runs from the left edge, as the export does
+    // (`calc.figure_decor._floored_span`); both sides missing draws nothing (lib/regionShadeHit).
+    const box = shadeBox(u, s, u.bbox, true);
+    if (!box) continue;
+    const [xa, xb] = box.x;
+    const [ya, yb] = box.y;
     ctx.fillStyle = s.fill;
     ctx.fillRect(Math.min(xa, xb), Math.min(ya, yb), Math.abs(xb - xa), Math.abs(yb - ya));
   }
@@ -109,6 +93,34 @@ export function drawOffScaleRefLine(
   }
   ctx.restore();
 }
+
+/** A line's own colour, width, dash and opacity (`lib/refLineLook.ts`); a line with no look is the dashed hairline in the plot's ink. */
+function applyRefStyle(ctx: CanvasRenderingContext2D, ln: RefLine, ink: string): void {
+  const st = refLineStyle(ln, ink);
+  ctx.strokeStyle = ctx.fillStyle = st.stroke;
+  ctx.lineWidth = st.width;
+  ctx.setLineDash(st.dash);
+  ctx.globalAlpha = st.alpha;
+}
+
+/** A label with a look of its own, where `refLabelSpec` puts it. `at` is the line's canvas px (x for a vertical line, y for a horizontal one). */
+function drawRefLabel(ctx: CanvasRenderingContext2D, ln: RefLine, at: number, bbox: { left: number; top: number; width: number; height: number }, fontPx: number): void {
+  const text = refLabelText(ln);
+  if (!text) return;
+  const sp = refLabelSpec(ln.axis, ln.look?.lp, ln.look?.la);
+  const vertical = ln.axis === "x";
+  const x = vertical ? at + sp.dx : bbox.left + sp.frac * bbox.width + sp.dx;
+  const y = vertical ? bbox.top + (1 - sp.frac) * bbox.height + sp.dy + sp.dyEm * fontPx : at + sp.dy;
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.textAlign = sp.ha;
+  ctx.textBaseline = sp.va === "baseline" ? "alphabetic" : sp.va === "center" ? "middle" : sp.va;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+/** A line of the second Y axis has a place only on a plot that has one (a plot without it draws none, as the export does). */
+const onThisPlot = (u: uPlot, ln: Pick<RefLine, "axis">): boolean => ln.axis !== "y2" || u.scales.y2 != null;
 
 /** Id prefix of the screen-only range edge lines every range tool draws (store/rangeEdges): never picked for a drag. */
 export const RANGE_EDGE_PREFIX = "__fit-range-";
@@ -150,10 +162,10 @@ export function refLinePlugin(
                 // would therefore steal zoom/cursor gestures almost
                 // everywhere. Pattern positions stay fixed; group styling is
                 // edited in the Reference lines Inspector instead.
-                const cands = lines.filter(keep).map((ln) => ({
+                const cands = lines.filter((ln) => keep(ln) && onThisPlot(u, ln)).map((ln) => ({
                   id: ln.id,
                   axis: ln.axis,
-                  px: u.valToPos(ln.value, ln.axis === "x" ? "x" : "y"),
+                  px: u.valToPos(ln.value, ln.axis),
                 }));
                 // Each scale's offset along its own axis: X is vertical on a turned plot (uplotPointerPx).
                 const at = { clientX, clientY };
@@ -178,6 +190,14 @@ export function refLinePlugin(
                   if (!h) return; // not on a line → let uPlot box-zoom proceed
                   e.preventDefault();
                   e.stopPropagation(); // capture-phase: beat uPlot's drag handler
+                  // A double-click on the user's own line opens its popup (plan item 56); the press before it is a plain click, which moves nothing.
+                  const now = e.timeStamp;
+                  const dbl = lastRefClick.id === h.id && now - lastRefClick.time < 400;
+                  lastRefClick = dbl ? { id: null, time: 0 } : { id: h.id, time: now };
+                  if (dbl && !h.id.startsWith(RANGE_EDGE_PREFIX)) {
+                    openFigureDialog({ kind: "refLine", id: h.id });
+                    return;
+                  }
                   const rect = over.getBoundingClientRect();
                   const valAt = (ev: MouseEvent) => pointerVal(u, rect, ev, h.axis);
                   dragId = h.id;
@@ -220,7 +240,7 @@ export function refLinePlugin(
         for (const ln of lines) {
           // Use the live drag value for the line under the cursor.
           const value = ln.id === dragId ? dragValue : ln.value;
-          if (!Number.isFinite(value)) continue;
+          if (!Number.isFinite(value) || !onThisPlot(u, ln)) continue;
           ctx.beginPath();
           if (ln.axis === "x") {
             const px = u.valToPos(value, "x", true);
@@ -231,30 +251,32 @@ export function refLinePlugin(
             if (ln.stick) {
               if (!drawReferenceStick(ctx, ln, px, top, height)) continue;
             } else {
-              ctx.strokeStyle = ctx.fillStyle = color;
-              ctx.setLineDash([5, 4]);
+              applyRefStyle(ctx, ln, color);
               ctx.moveTo(px, top);
               ctx.lineTo(px, top + height);
             }
-            if (!ln.stick && ln.label) {
+            if (!ln.stick && hasLabelLook(ln)) drawRefLabel(ctx, ln, px, { left, top, width, height }, lineHeight / 1.25);
+            else if (!ln.stick && ln.label) {
               labelRow = px < labelRight ? labelRow + 1 : 0;
               const y = top + (labelRow + 1) * lineHeight;
               if (y <= top + height) ctx.fillText(ln.label, px + 3, y);
               labelRight = Math.max(labelRight, px + ctx.measureText(ln.label).width + 3);
             }
           } else {
-            ctx.strokeStyle = ctx.fillStyle = color;
-            ctx.setLineDash([5, 4]);
-            const py = u.valToPos(value, "y", true);
+            applyRefStyle(ctx, ln, color);
+            const py = u.valToPos(value, ln.axis, true);
             if (py < top || py > top + height || !Number.isFinite(py)) {
               drawOffScaleRefLine(ctx, ln, value, py < top ? "high" : "low", u.bbox);
               continue;
             }
             ctx.moveTo(left, py);
             ctx.lineTo(left + width, py);
-            if (ln.label) ctx.fillText(ln.label, left + 4, py - 3);
+            if (hasLabelLook(ln)) drawRefLabel(ctx, ln, py, { left, top, width, height }, lineHeight / 1.25);
+            else if (ln.label) ctx.fillText(ln.label, left + 4, py - 3);
           }
           ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 1;
         }
         ctx.restore();
       },

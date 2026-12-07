@@ -15,7 +15,7 @@ import {
   posteriorCorrelationDiagnostic,
 } from "./reflPosteriorCorrelation";
 
-const MONO = { fontFamily: "var(--font-mono)" } as const;
+const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 
 export default function PosteriorCorrelation({ posterior }: { posterior: SavedPosterior }) {
   const setStatus = useApp((state) => state.setStatus);

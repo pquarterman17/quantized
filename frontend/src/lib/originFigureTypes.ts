@@ -41,16 +41,63 @@ export interface OriginCurve {
    *  fields (92/92 exact across both containers). */
   lineWidth?: number;
   symbolSize?: number;
+  /** Where Origin DRAWS this curve above (or below) its data, in data units (curve_style_offset.py, F-450; never its data): the curve's own
+   *  `SeriesStyle.yOffset`, set only on a linear Y axis (on a log axis Origin's unit is not proven). */
+  yOffset?: number;
+  /** How the curve looks beyond colour, width and shape (io/origin_project/curve_style_look.py,
+   *  F-430 on): the line's dash (`"solid"` is stated only where proven), open or solid symbols, the
+   *  symbol fill's opacity, and a symbol edge / fill colour that is not the line's. Each is the
+   *  `SeriesStyle` field of the same name (`line` for `lineStyle`). */
+  lineStyle?: "solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot";
+  /** Origin's cubic Spline connect (record byte 17 = 9; F-451): the app's natural cubic spline. Other smooth connects are not read. */
+  connect?: "spline";
+  markerFill?: "solid" | "hollow";
+  /** What a closed symbol shows inside (record byte 24 = 4 to 11, F-715): a plus, an X, a line or half in the other colour. */
+  markerInterior?: "dot" | "plus" | "cross" | "hline" | "vline" | "halfleft" | "halfright" | "halftop" | "halfbottom";
+  markerAlpha?: number;
+  markerEdge?: string;
+  markerFillColor?: string;
+  /** The look of a column / bar plot (curve_style_bar.py, F-650 on): `color` is its FILL; `barFill` is "none" for no fill or "gradient" for a fill
+   *  that is not one colour (no colour then); `barEdge` its border colour (or "none") and `barEdgeWidth` points; `barPattern` the number of a
+   *  proven pattern (3 forward, 6 backward, 9 cross) with `barPatternColor` (absent = the border's) and `barPatternWidth` points;
+   *  `barByPoint` a colour per point. */
+  barFill?: "none" | "gradient";
+  barEdge?: string;
+  barEdgeWidth?: number;
+  barPattern?: number;
+  barPatternColor?: string;
+  barPatternWidth?: number;
+  barByPoint?: true;
+  /** The rows Origin plots of this curve's sheet (0-based, inclusive; `opju_curve_window.curve_rows`): the curve's own rows, `SeriesStyle.rows`. */
+  rows?: { from: number; to: number };
+  /** A column plot of a plot group: stands side by side with the other flagged plots of its layer (`SeriesStyle.barSide`, `opju_text_bars.py`). */
+  barSide?: true;
+  /** The fill's opacity 0..1 (`/Global/PatternTransparency` as 1 - t / 100: record byte 286, F-659). */
+  barAlpha?: number;
+  /** The cluster's share of its slot in percent, 10 to 100: Origin's `100 - Gap Between Bars` (record u16 282 / 50, F-795). Absent where the
+   *  plot's overlap is not 0 or the gap is over 90. */
+  barCluster?: number;
   /** Plot type beyond the line family: Origin's vertical "column", horizontal "bar",
    *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
    *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with
    *  no X column, `x` = "": opju_stat_plots.py). Absent for line/scatter and undecoded types. */
-  plotType?: "column" | "bar" | "histogram" | "area" | "step" | "step_pre" | "stacked_area" | "stacked_bar" | "box" | "violin" | "strip" | "half_violin" | "paired" | "ridgeline" | "marginal" | "qq" | "pareto" | "pie";
+  plotType?: "column" | "bar" | "histogram" | "area" | "step" | "step_pre" | "step_mid" | "stacked_area" | "stacked_bar" | "box" | "violin" | "strip" | "half_violin" | "paired" | "ridgeline" | "marginal" | "qq" | "pareto" | "pie";
+  /** F-255: a histogram layer of a multi-layer page whose bins are PROVEN (opju_layer_hist_bins.py): drawn as a histogram series (`SeriesStyle.hist`) on its panel. */
+  histBins?: import("./seriesStyleTypes").HistBins;
+  /** F-483: Origin draws this curve against the row number 1..n (record X id 0); `x` is empty. Only the overlay draws it (`lib/originRowNumbers`). */
+  /** Item 55: a proven XYXY vector plot (`opju_float_vector._as_vector_curve`): the end columns of its own sheet and whether its head is open. The apply draws it as `SeriesStyle.vectors`. */
+  vector?: { x2: string; y2: string; open?: true };
+  xRows?: true;
+  /** F-484: the column carries a sampling interval; the X is `xStart + i * xStep` (row i, 0-based) instead of the row number (absent = 1, 1). */
+  xStart?: number;
+  xStep?: number;
   rowFilter?: { column: string; op: ">" | "<"; value: number; inclusive: boolean }; sizeBy?: string; colorBy?: string; yErr?: string; xRecorded?: boolean; yErrPlus?: string; yErrMinus?: string; xErr?: string; xErrPlus?: string; xErrMinus?: string; errBand?: boolean; // bubble size / colour column (opju_plot_kinds.py); yErr: Y error-bar column, same sheet (opju_error_bars.py), and Origin's other error-bar plots on it: asymmetric Y halves, X bars, a filled Y band; xRecorded: the curve record (.opju token / .opj anchor) names the X, so it beats nearest-preceding-X (A2) ; rowFilter (B-37): the book's proven worksheet data filter, drawn as the curve's row subset (lib/originRowFilter.ts)
 }
 
 export interface OriginFigure {
   name: string;
+  /** F-480: Origin plots only these rows (0-based, inclusive) of every curve of this single-figure page (`opju_curve_window.py`); the apply sets `PlotView.rowRange` to it or refuses (`store/originApplyWindow`). */
+  row_range?: { from: number; to: number };
   x_from: number;
   x_to: number;
   x_log: boolean;
@@ -59,14 +106,44 @@ export interface OriginFigure {
   y_log: boolean;
   source_hint?: string;
   n_curves: number;
-  coordinates?: "polar"; map?: import("./originMapSpec").OriginMapSpec; ternary?: import("./originMapSpec").OriginTernarySpec; bar_layout?: "grouped" | "stacked" | "percent"; pie?: import("./originMapSpec").OriginPieSpec; // bar_layout: Origin's several column series side by side / stacked (to 100 %) per X, the Stat Stage bar chart (opju_bar_kinds.py)
+  coordinates?: "polar"; map?: import("./originMapSpec").OriginMapSpec; ternary?: import("./originMapSpec").OriginTernarySpec; bar_layout?: "grouped" | "stacked" | "percent"; bar_categories?: boolean; pie?: import("./originMapSpec").OriginPieSpec; // bar_layout: Origin's several column series side by side / stacked (to 100 %) per X, the Stat Stage bar chart (opju_bar_kinds.py)
+  /** A heatmap's colour scale, its colour-bar layer (`map_colorbar_of`: the layer number of the map it is the bar of) and the
+   *  bar's title (`map_colorbar_title`, on the map's layer); `opju_map_scale.py` / `opju_map_colorbar.py`. */
+  /** A violin layer of a multi-layer page (`opju_stat_layer.py`, F-560): the page draws it as a statistics panel. Its curves stay in
+   *  `curve_sheet_omitted`, so a reader without the panel draws the layer left out, as before. */
+  stat_layer?: { kind: "violin"; book: string; ys: string[] };
+  map_scale?: import("./originMapSpec").OriginMapScale; map_colorbar_of?: number; map_colorbar_title?: string;
   annotations: string[];
   /** Positioned floating text (Origin Text objects) at DATA coordinates —
    *  the text box's top-left corner, multi-line text "\n"-joined. Only
    *  objects whose position decoded are listed (never guessed); the same
    *  text also appears (per line) in `annotations`. Applied to the store's
    *  plot `annotations` by applyOriginFigure. */
-  annotation_marks?: { text: string; x: number; y: number }[];
+  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc" | "cc"; font?: number; color?: string }[];
+  /** A box / violin / strip page's tick-label RULE (F-387): the row of a column's labels the category axis reads its text from,
+   *  and the prefix put in front of it (absent when empty). The text itself is read live off the drawn columns. */
+  stat_label_row?: "comments" | "long_name";
+  stat_label_prefix?: string;
+  /** "comments" when the page groups its plots by the Comments row: a run of equal comments is one group (F-388). */
+  stat_group_row?: "comments";
+  /** True when box k sits at x = k on this page, so notes in its units can be drawn on the box axis (F-386, F-389). */
+  stat_boxes_at_k?: boolean;
+  /** The pitch inside a group of boxes (in slots) when the page's bracket ends prove it (F-428); absent = the boxes sit at the integers. */
+  stat_group_pitch?: number;
+  /** A box / violin layer's own box settings from its `_BCO2` block, each present only when proven (F-600 to F-609): `whisker` is Origin's
+   *  `WhiskerRange` (0 none, 4 SD, 5 SE, 6 coefficient x IQR, 7 min to max), `box_range` 2 = the 25 to 75 percent box, `whisker_coeff` the
+   *  IQR coefficient, `outliers` whether Origin draws them, `box_type` 0 box / 1 dots / 2 box over dots / 3 and 4 dots beside it / 5 bar,
+   *  `box_style` 0 none / 1 box / 2 I-shaped / 3 diamond / 4 notched, `mean` its mean marker (effective), `symbols` the other enabled percentile
+   *  symbols, `symbol_size` their size in points, `quantile` "default" = Origin's own rule on every plot of the page. */
+  /** One look for every box of the layer, set only where the file proves all of it (`io/origin_project/opju_box_look.py`): every colour `#RRGGBB`. */
+  box_look?: { fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string; mean?: { shape: string; edge: string; fill: string } };
+  stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default" };
+  /** The page's visible significance brackets (F-427): two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them, data units. */
+  stat_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[];
+  /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
+   *  `u` / `v` are the box's top-left corner as fractions of THIS layer's frame (negative above / left of it). Drawn by the
+   *  stage's page text layer. Absent = none. */
+  page_notes?: { text: string; u: number; v: number; font?: number; color?: string }[];
   /** Origin's real axis titles, decoded from the graph's title text objects
    *  (io/origin_project/figures.py). "" / absent = none decoded (the plot then
    *  falls back to the data-derived label). Applied by applyOriginFigure. */
@@ -74,18 +151,34 @@ export interface OriginFigure {
   y_title?: string;
   /** Secondary-Y axis title (double-Y graphs); decoded but not yet wired. */
   y2_title?: string;
+  /** `true`: Origin HIDES this axis title (its `show` = 0, proven by the title object's flag, F-330). Absent = not proven
+   *  (undecoded, a `.opj`, an object with no flag), never "shown". A proven-hidden axis has no title text. */
+  x_title_hidden?: boolean;
+  y_title_hidden?: boolean;
+  y2_title_hidden?: boolean;
+  /** `true`: the title is Origin's own automatic one (`%(?X)` / `%(?Y)`), now the first curve's name in `*_title` (F-500). */
+  x_title_auto?: boolean;
+  y_title_auto?: boolean;
+  y2_title_auto?: boolean;
   /** The plot's own title text object (a CDF page's "CDF Plot of B"; F-141), when the file proves it. */
   plot_title?: string;
-  /** `false`: Origin's page draws no legend (a CDF page, F-149); absent = the file says nothing. */
+  /** `false`: Origin's page draws no legend (a CDF page F-149, a layer with no shown Legend object F-501); absent = the file says nothing. */
   show_legend?: boolean;
   /** A marginal page's decoded histogram bins per strip (F-160): the top strip is X, the right strip Y. */
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
   qq?: { orientation?: string; line?: string; band?: { method: string; level: number } };
   bin_x?: { width: number; start: number };
+  /** A one-layer histogram page's own bins (opju_hist_page_bins.py, F-805): Origin's begin, last edge and width. */
+  hist_bins?: { begin: number; end: number; width: number };
+  /** A ridgeline page's decoded styling (opju_ridgeline_style.py, F-241 to F-243): legend drawn, ridge fills, overlap in row spacings, a shown x title. */
+  ridge?: { legend?: boolean; colors?: string[]; overlap?: number; title?: string; x_hidden?: boolean };
   /** A Pareto page whose own table object holds the Pareto mode's Count / Percent / Cum % cells (opju_pareto.py). */
   pareto_table?: boolean;
   /** The Pareto page's right axis title: the long name of the column proven to be its cumulative line (opju_pareto.py, F-196). */
   pareto_right_title?: string;
+  /** The Pareto page's bar fill / cumulative line colour (`#rrggbb`) when the user changed it from Origin's default (opju_pareto_colors.py). */
+  pareto_bar_color?: string;
+  pareto_line_color?: string;
   bin_y?: { width: number; start: number };
   /** Per-curve legend labels (1-based curve order): either hand-edited
    *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by
@@ -95,6 +188,12 @@ export interface OriginFigure {
    *  only — see its doc) and the cross-book overlay (`buildOverlayDataset`/
    *  `overlayCurveLabels`). */
   legend_labels?: string[];
+  /** Indices of `curves` the layer's legend text does not name: each gets an empty caption, which the legend drops as a row (F-501). */
+  legend_unlisted?: number[];
+  /** The plots (0-based, as `legend_labels` counts them) in the order the layer's one legend text lists them (F-872); absent: plot order. `originLegendState` turns it into the legend's row order. */
+  legend_order?: number[];
+  /** The layer's legend boxes told apart (F-750): each box's plots (0-based, as `legend_labels` counts them) and its top-left in data coordinates, the first box first. Absent: one merged legend. */
+  legend_boxes?: { plots: number[]; pos: { x: number; y: number } }[];
   /** The Legend object's own TITLE — its non-swatch header line(s) (decode
    *  #52; `io/origin_project/figure_text._parse_legend_title`). "" / absent =
    *  the legend carries no title line. Strictly the Legend object's OWN text,
@@ -126,15 +225,44 @@ export interface OriginFigure {
    *  undecoded (older/composite/embedded layer variants) — never guessed.
    *  Drives the spatial multi-panel apply (`lib/originPanels.ts`). */
   frame?: { left: number; top: number; right: number; bottom: number } | null;
+  /** True when the layer lies wholly outside its page (`figure_geometry.layer_off_page`, F-370):
+   *  Origin shows and prints nothing of it, so it is no panel of the page. */
+  off_page?: boolean;
   /** The graph page's (width, height) in the SAME page units as `frame`
-   *  (`figure_geometry.opj_page_size`/`opju_page_size`). null/absent = not
+   *  (`figure_geometry.opj_page_size`, `opju_page_record`). null/absent = not
    *  decoded/implausible — never guessed. Shared by every layer of one page. */
-  page?: { width: number; height: number } | null;
+  page?: { width: number; height: number; resx?: number; resy?: number } | null;
+  /** The font size, in points of the page, of this layer's axis titles and legend (`x_title`, `y_title`, `y2_title`, `legend`; F-471).
+   *  A key is there only when its object states a size. Origin's unit: `text_pt` over the page's `resx` is the text's true size. */
+  text_pt?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number; tick_y?: number; tick_y2?: number };
   /** Filled region-shape objects (`Rect*` bands, decode-plan #41) at DATA
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */
   region_shades?: { x1: number; x2: number; y1: number; y2: number; fill?: string | null }[];
-  data_marks?: { kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number }[];
+  /** `arrow` marks carry the decoded arrowhead (`head`, Origin's units: not drawn yet). */
+  data_marks?: {
+    kind: "rect" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke?: string; width?: number;
+    head?: { length: number; angle: number; open: boolean };
+  }[];
+  /** Lines, arrows, rectangles and ellipses drawn on the page, in this layer's data units, with the style the
+   *  file states (`opju_drawn_shapes`); an arrow's head is at its end (x2, y2). */
+  drawn_shapes?: {
+    kind: "line" | "arrow" | "rect" | "ellipse"; x1: number; y1: number; x2: number; y2: number; name?: string;
+    stroke?: string; width?: number; dash?: boolean; fill?: string; opacity?: number;
+    /** "both": heads at the start and the end (the app draws both: `Shape.look.hd`). */
+    head?: "both";
+    /** A line whose ends are Origin's cross bars (F-760): `hd` the ends and `hk: "bar"`, as the shape popup writes them. */
+    look?: import("./types").Shape["look"];
+  }[];
+  /** Drawn objects left out, by reason (`outside`, `head_outside`, `curve`, ...): never drawn, never guessed. */
+  drawn_shapes_refused?: Record<string, number>;
+  /** Origin's scale type of an axis that is neither linear nor log10 and that the app draws (`opju_scale_wire.py`, F-831); the axis opens on the matching scale (`lib/originScaleType.ts`). */
+  x_scale_type?: OriginScaleType;
+  y_scale_type?: OriginScaleType;
+  /** Axes whose type the app cannot draw (`"y offset_reciprocal"`): drawn linear / log as before, listed as an omission. */
+  axis_scale_not_drawn?: string[];
+  /** Objects placed by a fraction of the axis (marks, shapes, legend) left out because the axis is not linear / log10 (count). */
+  scale_marks_not_drawn?: number;
   /** Conservative decoder coverage assessment. `exact` is reserved for a
    *  future saved-preview/oracle comparison gate; current imports normally
    *  report `best_effort` with explicit omissions. */
@@ -147,3 +275,6 @@ export interface OriginFigure {
   /** `.opju` only, present only when non-empty: see `OriginCurveSheetOmission`. */
   curve_sheet_omitted?: OriginCurveSheetOmission[];
 }
+
+/** The scale types the importer sends (`opju_scale_type.SCALE_NAMES`, those `opju_scale_wire.DRAWN` lists). */
+export type OriginScaleType = "probability" | "probit" | "reciprocal" | "logit" | "ln" | "log2";

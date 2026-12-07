@@ -2,10 +2,13 @@
 // module ceiling). Painted by `mapRender.draw` over the SAME [lo, hi] pair the
 // heatmap uses, so the bar cannot disagree with the pixels it labels.
 
-import { type ColormapName, colormapCss, normalize } from "../../lib/colormap";
+import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
+import { stopsOf } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { niceTicks } from "../../lib/niceTicks";
 import { withUnit } from "../../lib/unitDisplay";
+import { type BarBands, bandTicks, paintBands } from "./mapBarBands";
+import { BAR_W, figureFont, type MapMargins } from "./mapTextLayout";
 
 /** Compact numeric label: ≤4 sig figs, exponential outside [1e-3, 1e5). */
 export function fmt(v: number): string {
@@ -43,34 +46,41 @@ export function drawColorbar(
   p: MapPayload,
   rect: { x: number; y: number; w: number; h: number },
   bx: number, // the bar's left edge (CSS px)
-  cmap: ColormapName,
+  cmap: CmapSpec,
   lo: number | null,
   hi: number | null,
   logZ: boolean,
   ink: string,
   muted: string,
+  m: MapMargins,
+  bands?: BarBands,
 ) {
-  const bw = 14;
+  const t = m.t;
+  const bw = BAR_W;
   const grad = ctx.createLinearGradient(0, rect.y + rect.h, 0, rect.y);
-  for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, colormapCss(cmap, s / 8));
-  ctx.fillStyle = grad;
-  ctx.fillRect(bx, rect.y, bw, rect.h);
+  for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, `rgb(${sampleColormap(stopsOf(cmap), s / 8).join(", ")})`);
+  if (bands && lo != null && hi != null) paintBands(ctx, bands, lo, hi, logZ, (f0, f1) => [bx, rect.y + rect.h - f1 * rect.h, bw, (f1 - f0) * rect.h]);
+  else {
+    ctx.fillStyle = grad;
+    ctx.fillRect(bx, rect.y, bw, rect.h);
+  }
   ctx.strokeStyle = muted;
   ctx.strokeRect(bx + 0.5, rect.y + 0.5, bw, rect.h);
 
   // Endpoint labels show the effective colour range (the log floor when on).
   ctx.fillStyle = muted;
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  ctx.font = figureFont(t.legend);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  if (hi != null) ctx.fillText(fmt(hi), bx + bw + 4, rect.y);
-  if (lo != null) ctx.fillText(fmt(lo), bx + bw + 4, rect.y + rect.h);
+  if (hi != null && !bands) ctx.fillText(fmt(hi), bx + bw + 4, rect.y);
+  if (lo != null && !bands) ctx.fillText(fmt(lo), bx + bw + 4, rect.y + rect.h);
   const base = withUnit(p.zLabel, p.zUnit);
   const title = logZ ? `${base} — log` : base;
   // A long tick label beside the bar's middle would run into the rotated title.
-  const half = (title.length * 11 * 0.6) / 2 + 4;
+  const half = (title.length * t.title * 0.6) / 2 + 4;
   if (lo != null && hi != null) {
-    for (const { y, label } of colorbarTicks(lo, hi, logZ, rect.h)) {
+    const ticks = bands ? bandTicks(bands, lo, hi, logZ, rect.h, t.legend * 1.8, fmt).map((k) => ({ y: k.f * rect.h, label: k.label })) : colorbarTicks(lo, hi, logZ, rect.h);
+    for (const { y, label } of ticks) {
       const sy = rect.y + rect.h - y;
       ctx.beginPath();
       ctx.moveTo(bx + bw - 3, sy);
@@ -79,11 +89,12 @@ export function drawColorbar(
       if (label.length <= 4 || Math.abs(sy - (rect.y + rect.h / 2)) > half) ctx.fillText(label, bx + bw + 4, sy);
     }
   }
+  if (!m.barTitle) return; // a narrow window keeps the numbers and drops the title (`mapMargins`)
   ctx.fillStyle = ink;
   ctx.save();
-  ctx.translate(bx + bw + 30, rect.y + rect.h / 2);
+  ctx.translate(bx + m.barTitleX, rect.y + rect.h / 2);
   ctx.rotate(Math.PI / 2);
-  ctx.font = "11px 'JetBrains Mono', monospace";
+  ctx.font = figureFont(t.title);
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
   ctx.fillText(title, 0, 0);

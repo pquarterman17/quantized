@@ -116,20 +116,13 @@ export function buildSeriesDefs(
       }
       return !out ? b(u, sidx, 0, last) : ink ? ll!.finishLoop(out, ink, u, sidx) : out;
     };
-  const fullPoints = (b: uPlot.Series.Points.PathBuilder): uPlot.Series.Points.PathBuilder =>
-    (u, sidx, _i0, _i1, filt) => {
-      // Only rows with an x get a marker: uPlot reads a null x as 0.
-      const xs = u.data[0] as ArrayLike<number | null | undefined>;
-      // No missing x (the usual case): pass the filter through, never build one per redraw.
-      const gap = !Array.prototype.every.call(xs, (v) => Number.isFinite(v));
-      return b(u, sidx, 0, xs.length - 1, gap ? (filt ?? Array.from(xs, (_, r) => r)).filter((r) => Number.isFinite(xs[r] as number)) : filt);
-    };
-  /** Point-marker config for one series honoring the loop fix. */
-  const loopPoints = (p: uPlot.Series.Points): uPlot.Series.Points => {
-    if (xAscending || !p.show) return p;
-    if (p.paths) return { ...p, paths: fullPoints(p.paths) };
-    return args.pointsPaths ? { ...p, paths: fullPoints(args.pointsPaths) } : p;
-  };
+  // Every window-honouring builder (bars, stacks, steps) gets the same treatment on an unsorted x: uPlot's own
+  // index window is a binary search that assumes ascending x, so a zoom dropped the points in view (the bars of
+  // an NMR stick plot vanished under a box zoom). Tiled in `fullLine`'s runs, a short column is one run.
+  const rows = (b?: uPlot.Series.PathBuilder) => (xAscending || !b ? b : fullLine(b));
+  /** Point-marker config for one series: the unsorted-x fix and the edge clip (lib/uplotPointClip.ts, in the
+   *  region-decor chunk for the eager budget; a plot built before it lands is rebuilt when it settles). */
+  const loopPoints = (p: uPlot.Series.Points): uPlot.Series.Points => regionDecor()?.loopPoints(p, xAscending, args.pointsPaths) ?? p;
 
   // Resolved stroke per display series, populated during the series build
   // below — captured here (rather than recomputed) so the post-loop band
@@ -159,7 +152,7 @@ export function buildSeriesDefs(
       // a theme/background switch re-resolves live. Default palette
       // colours (`--series-N`) pass through unchanged (already
       // theme-designed for contrast; see `resolveDrawColor`'s doc).
-      const stroke = resolveDrawColor(seriesColor(i, style), isDarkBg, inkColor);
+      const stroke = resolveDrawColor(seriesColor(i, style), isDarkBg, inkColor, style?.width ?? args.baseLineWidth ?? 1.5);
       strokes[i] = stroke;
       const label = labels[i];
       const scale = yScaleKey(s.axis); // y, y2, y3 ... (lib/multiY.ts)
@@ -208,7 +201,7 @@ export function buildSeriesDefs(
       const trace = seriesTrace(style, fitCurve || previewCurve ? "Line" : s.overlay ? (args.defaultTrace ?? "Line") : dataTrace); // an explicit style opts out
       const lineW = style?.width ?? (trace === "Scatter" ? 0 : (args.baseLineWidth ?? 1.5));
       const width = screenStrokeWidth(fitCurve || previewCurve ? fitLineWidth(lineW) : lineW);
-      const dash = previewCurve ? DASH.dotted : fitCurve ? FIT_DASH : style?.line ? DASH[style.line] : undefined;
+      const dash = previewCurve ? DASH.dotted : fitCurve ? FIT_DASH : style?.line ? ((style.dash !== "origin" && DASH[style.line]) || marks()?.dashOf(style, lineW)) : undefined;
       // Markers: glyph + size for an explicit `marker` style, or the plain 5px
       // circle of the Scatter / Line + markers default trace —
       // `markers.seriesPoints` owns that decision now, and its doc records why
@@ -221,7 +214,7 @@ export function buildSeriesDefs(
       // A line draws nothing for an ISOLATED point (a one-row file came up blank): where the style
       // chose no markers, mark just those points (the plain 5 px circle of the default Scatter trace; uPlot paints it in
       // the series colour, and no stroke/fill is set so a hidden marker stays "no marker" to the style readers).
-      const points: uPlot.Series.Points = !shaped.show && !style?.bars ? { show: false, size: 5, filter: isolatedPoints } : shaped;
+      const points: uPlot.Series.Points = !shaped.show && !style?.bars && !("qzPaint" in shaped) ? { show: false, size: 5, filter: isolatedPoints } : shaped;
       // Fill-under (MAIN #13): uPlot's native `series.fill`/`fillTo`, derived
       // from this series' own resolved stroke. `{vs}` band fills are NOT a
       // per-series prop — see `resolveFillBands` below (opts.bands).
@@ -232,7 +225,8 @@ export function buildSeriesDefs(
         ...(xAscending ? { gaps: logGaps } : {}),
       };
       // A size-only series (N5): the plugin draws the points; the line stays.
-      if (cbSpec?.flat) def.points = { show: false };
+      if (cbSpec?.flat || style?.vectors) def.points = { show: false };
+      if (style?.vectors) { def.width = 0; delete def.fill; } // the arrows are drawn by `uplotVectors`
       if (qzErr) def.qzErr = qzErr;
       // Per-series step alignment (SeriesStyle.step, GAP_PLOTTYPES "step"
       // mark) — a MORE SPECIFIC override than the "Step" default-trace
@@ -247,35 +241,38 @@ export function buildSeriesDefs(
         // An Origin column / bar graph: bars from zero, filled with the stroke.
         const below = stackedBelow(seriesStyles, axes, i);
         const low = floatLowColumn(seriesStyles, axes, i) ?? undefined;
-        def.paths = low ? barPaths([], low) : below.length ? barPaths(below) : BAR_PATHS;
+        def.paths = rows(low ? barPaths([], low) : style.hist ? marks()?.histPaths : below.length ? barPaths(below) : BAR_PATHS);
         def.fill = translucent(stroke, 70);
         def.points = { show: false };
       } else if (style?.stack && style.fill === "under") {
         // Stacked area: the line at the running total, the fill between the two totals.
-        def.paths = stackedAreaPaths(stackedBelow(seriesStyles, axes, i));
+        def.paths = rows(stackedAreaPaths(stackedBelow(seriesStyles, axes, i)));
         def.fill = translucent(stroke);
-      } else if (style?.connect === "spline" && marks() && !(style.fill && typeof style.fill === "object")) {
-        // N6 Spline connect (wins over a step shape; a fill-under follows it; a fill-BETWEEN keeps
-        // the straight line, as in the export): SPLINE_PATHS strokes the natural cubic spline, or the
-        // row-order polyline where X is not ascending (a loop) / the series is too long.
-        def.paths = marks()!.SPLINE_PATHS;
+      } else if (style?.connect && marks() && !(style.fill && typeof style.fill === "object")) {
+        // N6 connect (spline, monotone, B-spline, segments; wins over a step shape; a fill-under follows it; a
+        // fill-BETWEEN keeps the straight line, as in the export): the kind's curve (lib/connectCurve.ts), or the
+        // row-order polyline where it is refused (X not monotonic for a spline, too many rows).
+        def.paths = marks()!.connectPathsOf(style.connect);
       } else if (style?.step) {
         const builder =
           style.step === "pre" ? args.steppedPathsPre
           : style.step === "mid" ? args.steppedPathsMid
           : args.steppedPaths;
-        if (builder) def.paths = xAscending ? builder : fullLine(builder);
+        if (builder) def.paths = rows(builder);
       } else if (trace === "Step" && !seriesStyles?.[i]?.line && args.steppedPaths) {
         // Stepped trace: apply the caller-supplied step-after path builder
         // (there's no per-series line-shape override, so it's a global default).
         // RAW list, not the resolved `style`: a P3.3 auto dash is a DEFAULT and
         // must not read as an explicit choice, or the pref would un-step this.
-        def.paths = xAscending ? args.steppedPaths : fullLine(args.steppedPaths);
+        def.paths = rows(args.steppedPaths);
       } else if (!xAscending && width > 0 && args.linearPaths) {
         // Loop rendering: draw the line over every point in acquisition order,
         // with the stroke built by lib/uplotLoopLine.ts (bounded raster cost).
         def.paths = fullLine(args.linearPaths, true);
       }
+      // Line transparency (plan item 55): the stroke only. Symbols keep the opaque stroke (uPlot would otherwise
+      // inherit the series' translucent one), the fill above was made from the opaque colour.
+      if (style?.lineAlpha != null && width > 0 && !style.bars) marks()?.fadeLine(def, style.lineAlpha, stroke);
       // Line polish (plan item 17): the gapped / doubled stroke, or a line drawn over its symbols.
       const polish = width > 0 && !fitCurve && !previewCurve ? lineStyleSpec(style) : null;
       if (polish && marks()) {
@@ -289,6 +286,8 @@ export function buildSeriesDefs(
   // `fill: {vs: channel}` — see uplotFill.resolveFillBands's doc for the
   // "vs must be currently plotted" fallback.
   const bands = resolveFillBands(args.plotted ?? [], seriesStyles ?? [], (i) => strokes[i] ?? accentColor);
+  marks()?.applyLooks(seriesArr, bands, args, strokes, colors); // wave 50: fill, pattern, border, bar width
+  marks()?.applyKinds(seriesArr, payload.series, seriesStyles, colors); // wave 52: baseline, 100 % stack, side by side
   // Analysis overlays stay out of the Y autoscale (lib/overlayAutoscale.ts).
   offAutoscale(payload.series, args.hidden).forEach((off, i) => {
     if (off) seriesArr[i + 1]!.auto = false;

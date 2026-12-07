@@ -12,21 +12,41 @@ mutates the passed matplotlib Figure/Axes, no return value.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal
+from typing import Any
 
 from matplotlib.lines import Line2D
 from matplotlib.patches import Ellipse, FancyArrowPatch, Rectangle
 
+from quantized.calc.figure_logguard import shape_off_log
 from quantized.calc.figure_measure_shapes import (
     MEASURE_KINDS,
     apply_measure_shape,
     default_measure_width,
     validate_measure,
 )
+from quantized.calc.figure_shape_heads import EndMarker
+from quantized.calc.figure_shape_look import (
+    has_head_look,
+    head_style,
+    headed_artists,
+    marker_heads,
+    shape_linestyle,
+    validate_shape_look,
+)
+from quantized.calc.figure_shape_paint import parse_css_color, shape_paint
+from quantized.calc.figure_shape_path import (
+    POLY_KINDS,
+    apply_poly_shape,
+    validate_points,
+)
 
-__all__ = ["_apply_shapes", "_validate_shapes"]
+__all__ = ["ARROW_HEAD_PT", "_apply_shapes", "_validate_shapes"]
 
-_SHAPE_KINDS = frozenset({"arrow", "line", "rect", "ellipse"}) | MEASURE_KINDS
+#: An arrow head's size in points besides 4 times its line width (``head_pt``: an Origin page's own,
+#: ``figure_page_scale``).
+ARROW_HEAD_PT = 12.0
+
+_SHAPE_KINDS = frozenset({"arrow", "line", "rect", "ellipse", *POLY_KINDS}) | MEASURE_KINDS
 
 # Default whole-shape opacity (fill AND stroke, ONE knob) mirroring the
 # screen's `defaultShapeOpacity` (lib/uplotShapes.ts): 1 for line/arrow, 0.35
@@ -52,6 +72,16 @@ def _validate_shapes(shapes: Sequence[Mapping[str, Any]] | None) -> None:
             if not isinstance(v, (int, float)) or isinstance(v, bool):
                 raise ValueError(f"shape {key} must be a number")
         validate_measure(sh)
+        if kind in POLY_KINDS:
+            validate_points(sh)
+        validate_shape_look(sh)
+        for ckey in ("stroke", "fill"):
+            cv = sh.get(ckey)
+            if cv is not None:
+                try:
+                    parse_css_color(str(cv))
+                except ValueError as exc:
+                    raise ValueError(f"shape {ckey} must be a colour") from exc
 
 
 def _shape_endpoints(
@@ -68,6 +98,34 @@ def _shape_endpoints(
     if sh.get("anchor") == "page":
         return (x1, 1.0 - y1), (x2, 1.0 - y2), fig.transFigure
     return (x1, y1), (x2, y2), ax.transData
+
+
+def _marked_shaft(
+    sh: Mapping[str, Any], p1: Any, p2: Any, transform: Any, stroke: str, width: float,
+    dash: Any, opacity: float, gid: str,
+) -> Line2D:
+    """The line of a shape whose heads are a bar, square, circle or diamond (the hit target)."""
+    line = Line2D(
+        [p1[0], p2[0]], [p1[1], p2[1]], transform=transform, color=stroke,
+        linewidth=width, linestyle=dash, alpha=opacity,
+    )
+    line.set_gid(gid)
+    return line
+
+
+def _marker_artists(
+    marked: tuple[str, bool, bool, float, float], sh: Mapping[str, Any], p1: Any, p2: Any,
+    transform: Any, stroke: str, width: float, opacity: float,
+) -> list[EndMarker]:
+    kind, start, end, length, wid = marked
+    ends = ((p2, p1) if end else None, (p1, p2) if start else None)
+    return [
+        EndMarker(
+            tip, frm, transform, kind, length, wid, color=stroke, line_width=width,
+            alpha=opacity, filled=not sh.get("head_open"),
+        )
+        for tip, frm in (e for e in ends if e)
+    ]
 
 
 def _apply_shapes(
@@ -93,6 +151,19 @@ def _apply_shapes(
         # SEQUENCE index, which skips unrecognized kinds above exactly as the
         # client's own render does.
         gid = f"shape:{index}"
+        if kind in POLY_KINDS:
+            if any(
+                shape_off_log(ax, {"anchor": sh.get("anchor"), "x1": px, "y1": py})
+                for px, py in sh["pts"]
+            ):
+                continue  # a point with no place on a log axis: the shape is not drawn (F-505)
+            apply_poly_shape(
+                fig, ax, sh, gid, default_width=_DEFAULT_WIDTH,
+                stroke=sh.get("stroke") or _DEFAULT_STROKE,
+            )
+            continue
+        if shape_off_log(ax, sh):
+            continue  # a zero or negative value on a log axis has no place (F-505)
         if kind in MEASURE_KINDS:
             # Measurements read data units, so they are always data-anchored.
             mw = sh.get("width")
@@ -113,19 +184,32 @@ def _apply_shapes(
         # and `... or _DEFAULT_WIDTH` was silently replacing it with the
         # default (1.5) -- unlike the correct `opacity` idiom two lines below.
         width = float(sh["width"]) if sh.get("width") is not None else _DEFAULT_WIDTH
-        dash: Literal["-", "--"] = "--" if sh.get("dash") else "-"
+        dash = shape_linestyle(sh, width)
         opacity = sh.get("opacity")
         opacity = float(opacity) if opacity is not None else _DEFAULT_OPACITY[kind]
-        fill = sh.get("fill") or stroke
+        edge_rgba, face_rgba = shape_paint(stroke, sh.get("fill"), opacity)
         patch: Any
 
-        if kind == "arrow":
+        looked = has_head_look(sh) and kind in ("arrow", "line")
+        marked = marker_heads(sh, width) if looked else None
+        heads = head_style(sh, width) if looked and marked is None else None
+        if marked is not None:
+            ax.add_line(_marked_shaft(sh, p1, p2, transform, stroke, width, dash, opacity, gid))
+            for art in _marker_artists(marked, sh, p1, p2, transform, stroke, width, opacity):
+                ax.add_artist(art)
+        elif kind in ("arrow", "line") and heads is not None:
+            for art in headed_artists(
+                p1, p2, transform=transform, style=heads, stroke=stroke, width=width,
+                linestyle=dash, opacity=opacity, gid=gid, open_heads=bool(sh.get("head_open")),
+            ):
+                ax.add_artist(art)
+        elif kind == "arrow" and not has_head_look(sh):
             patch = FancyArrowPatch(
                 p1,
                 p2,
                 transform=transform,
                 arrowstyle="-|>",
-                mutation_scale=12 + width * 4,
+                mutation_scale=float(sh.get("head_pt", ARROW_HEAD_PT)) + width * 4,
                 # matplotlib's FancyArrowPatch default shrinkA/shrinkB=2pt
                 # insets BOTH ends from the given points (meant for
                 # "annotate near, not touching, an object") -- WYSIWYG with
@@ -140,7 +224,7 @@ def _apply_shapes(
             )
             patch.set_gid(gid)
             ax.add_patch(patch)
-        elif kind == "line":
+        elif kind in ("line", "arrow"):  # a plain line, or an arrow whose heads were all taken off
             line = Line2D(
                 [p1[0], p2[0]],
                 [p1[1], p2[1]],
@@ -160,11 +244,10 @@ def _apply_shapes(
                 x1v - x0,
                 y1v - y0,
                 transform=transform,
-                edgecolor=stroke,
-                facecolor=fill,
+                edgecolor=edge_rgba,
+                facecolor=face_rgba if face_rgba is not None else "none",
                 linewidth=width,
                 linestyle=dash,
-                alpha=opacity,
             )
             patch.set_gid(gid)
             ax.add_patch(patch)
@@ -176,11 +259,10 @@ def _apply_shapes(
                 w,
                 h,
                 transform=transform,
-                edgecolor=stroke,
-                facecolor=fill,
+                edgecolor=edge_rgba,
+                facecolor=face_rgba if face_rgba is not None else "none",
                 linewidth=width,
                 linestyle=dash,
-                alpha=opacity,
             )
             patch.set_gid(gid)
             ax.add_patch(patch)

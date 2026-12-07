@@ -13,6 +13,7 @@ import { plural } from "../../lib/plural";
 import { fmtNum } from "../../lib/format";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import { LIBRARY_NODE_GLYPH, libraryNodeLabel } from "./nodeIcons";
+import { originPreviewDataUrl } from "../../lib/originPreview";
 import { useThumbnail } from "./useThumbnail";
 
 // UX-004: both of these local maps are gone. Tiles used to draw a WORKSHEET
@@ -94,7 +95,22 @@ function ArtifactPreview({ node }: { node: LibraryNode }) {
   );
 }
 
-export default function TilePreview({ node }: { node: LibraryNode }) {
+/** A page tile shows the picture Origin saved inside the page when there is one: layer 1's data plot alone would
+ *  stand for a 12-layer window. The whole page shows (a crop would cut panels off). Without one it falls back to
+ *  layer 1's own preview. No plot is generated here. */
+function SavedPagePreview({ node, src }: { node: Extract<LibraryNode, { kind: "origin-figure" }>; src: string }) {
+  const saved = node.entity.figure.saved_preview;
+  return (
+    <div className="qzk-tile-placeholder qzk-artifact-preview is-ready">
+      <img className="qzk-tile-thumb" style={{ position: "absolute", inset: 0, objectFit: "contain" }} src={src} width={saved?.width} height={saved?.height} alt={`Saved Origin preview of ${node.name}`} decoding="async" />
+      <span className="qzk-preview-badge" aria-hidden="true">{libraryNodeLabel(node)}</span>
+    </div>
+  );
+}
+
+export default function TilePreview({ node, page }: { node: LibraryNode; page?: boolean }) {
+  const saved = page && node.kind === "origin-figure" ? originPreviewDataUrl(node.entity.figure.saved_preview) : null;
+  if (saved && node.kind === "origin-figure") return <SavedPagePreview node={node} src={saved} />;
   if (node.kind === "worksheet") return <WorksheetPreview node={node} />;
   if (node.kind === "folder" || node.kind === "workbook" || node.kind === "origin-group") {
     const children = node.children.length;

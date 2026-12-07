@@ -17,10 +17,12 @@
 // with the analysis view's `rowIds` by `lib/facet.facetSliceRowIds`, the one
 // recipe — so a panel's jitter is the flat plot's, on screen and in export.
 
+import { bandwidthFactor } from "../../lib/statModeLook";
 import { statsBox, statsHistogram, statsViolin } from "../../lib/api";
 import type { statsQQ } from "../../lib/api/statsQQ";
 import type { BoxStatWire } from "../../lib/api/stats";
 import type { BarChartData } from "../../lib/barlayout";
+import type { BoxRule } from "../../lib/boxRule";
 import { buildBarMatrix, seriesStat, withColumnErrors } from "../../lib/barMatrix";
 import type { FacetSlice } from "../../lib/facet";
 import { facetSliceRowIds } from "../../lib/facetDomains";
@@ -60,6 +62,7 @@ export function qqDraw(r: Awaited<ReturnType<typeof statsQQ>>, valueLabel: strin
     valueLabel,
     ...(r.band ? { band: { lower: r.band.lower, upper: r.band.upper, axis: r.band.axis } } : {}),
     ...(orientation ? { orientation } : {}),
+    ...(r.log ? { log: true } : {}),
   };
 }
 
@@ -81,6 +84,7 @@ export function histogramDraw(
     density: Boolean(r.density),
     fit: fitBlock ? { dist: String(fitBlock.dist ?? fit), x: numArr(fitBlock.x), pdf: numArr(fitBlock.pdf) } : undefined,
     valueLabel,
+    ...(typeof fitBlock?.note === "string" ? { note: fitBlock.note } : {}), // a lognormal / exponential / Weibull / gamma fit names its parameters
   };
 }
 
@@ -146,11 +150,14 @@ export async function computeBoxDraw(
   valueLabel: string,
   groupLabel: string,
   points: IndexedGroupSpec[] | null = null,
+  rule?: BoxRule,
 ): Promise<{ draw: StatDrawData; degraded: boolean }> {
   try {
     const r = await statsBox(
       finiteGroups.map((g) => g.values),
       finiteGroups.map((g) => g.label),
+      1.5,
+      rule,
     );
     return {
       draw: { mode: "box", boxes: boxesFromWire(r.boxes), valueLabel, groupLabel, points },
@@ -158,7 +165,7 @@ export async function computeBoxDraw(
     };
   } catch {
     return {
-      draw: { mode: "box", boxes: groupBoxStatsClient(finiteGroups), valueLabel, groupLabel, points },
+      draw: { mode: "box", boxes: groupBoxStatsClient(finiteGroups, 1.5, rule), valueLabel, groupLabel, points },
       degraded: true,
     };
   }
@@ -173,11 +180,14 @@ export async function computeStripDraw(
   points: IndexedGroupSpec[],
   valueLabel: string,
   groupLabel: string,
+  rule?: BoxRule,
 ): Promise<{ draw: StatDrawData; degraded: boolean }> {
   try {
     const r = await statsBox(
       finiteGroups.map((g) => g.values),
       finiteGroups.map((g) => g.label),
+      1.5,
+      rule,
     );
     return {
       draw: { mode: "strip", boxes: boxesFromWire(r.boxes), points, valueLabel, groupLabel },
@@ -185,7 +195,7 @@ export async function computeStripDraw(
     };
   } catch {
     return {
-      draw: { mode: "strip", boxes: groupBoxStatsClient(finiteGroups), points, valueLabel, groupLabel },
+      draw: { mode: "strip", boxes: groupBoxStatsClient(finiteGroups, 1.5, rule), points, valueLabel, groupLabel },
       degraded: true,
     };
   }
@@ -203,24 +213,32 @@ export async function computeViolinDraw(
   finiteGroups: GroupSpec[],
   valueLabel: string,
   groupLabel: string,
+  rule?: BoxRule,
+  /** The kernel bandwidth of the violin's look ("scott", "silverman" or a factor as text); absent = Scott's rule. */
+  bandwidth?: string,
+  /** A log value axis: the density is estimated on ln(value) (`calc.statplots_log`). */
+  log = false,
 ): Promise<StatDrawData> {
   try {
-    const rs = await Promise.all(finiteGroups.map((g) => statsViolin(g.values)));
+    const bw = bandwidth === undefined ? "scott" : (bandwidthFactor(bandwidth) ?? bandwidth);
+    const rs = await Promise.all(finiteGroups.map((g) => (log ? statsViolin(g.values, bw, 128, 0, true) : statsViolin(g.values, bw, 128, 0))));
+    const boxes = groupBoxStatsClient(finiteGroups, 1.5, rule);
     return {
       mode: "violin",
       violins: rs.map((r, i) => ({
         label: finiteGroups[i].label,
         x: r.x,
         density: r.density,
-        quartiles: r.quartiles,
+        // the inner box's quartiles are the rule's (the violin endpoint answers linear ones only)
+        quartiles: rule ? [boxes[i].q1, boxes[i].median, boxes[i].q3] : r.quartiles,
         n: r.n,
       })),
-      boxes: groupBoxStatsClient(finiteGroups),
+      boxes,
       valueLabel,
       groupLabel,
     };
   } catch {
-    return { mode: "box", boxes: groupBoxStatsClient(finiteGroups), valueLabel, groupLabel };
+    return { mode: "box", boxes: groupBoxStatsClient(finiteGroups, 1.5, rule), valueLabel, groupLabel };
   }
 }
 
@@ -286,6 +304,8 @@ export async function computeFacetGroupDraws(
    *  the panel's own composite label text. Null outside a nested plot. */
   nestLabel: string | null = null,
   raw: FacetRaw = null,
+  rule?: BoxRule,
+  log = false,
 ): Promise<FacetDraw[]> {
   const rs = await Promise.all(
     slices.map(async (s): Promise<FacetDraw | null> => {
@@ -299,10 +319,10 @@ export async function computeFacetGroupDraws(
           .filter((g) => g.points.length > 0)
         : null;
       let draw: StatDrawData;
-      if (mode === "box") draw = (await computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts)).draw;
-      else if (mode === "strip") draw = (await computeStripDraw(finiteGroups, pts ?? [], valueLabel, groupLabel)).draw;
+      if (mode === "box") draw = (await computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts, rule)).draw;
+      else if (mode === "strip") draw = (await computeStripDraw(finiteGroups, pts ?? [], valueLabel, groupLabel, rule)).draw;
       else {
-        draw = await computeViolinDraw(finiteGroups, valueLabel, groupLabel);
+        draw = await computeViolinDraw(finiteGroups, valueLabel, groupLabel, rule, undefined, log);
         if (pts && (draw.mode === "violin" || draw.mode === "box")) draw = { ...draw, points: pts };
       }
       // Export fidelity (GUI_INTERACTION #12 slice 4b): carry the raw groups

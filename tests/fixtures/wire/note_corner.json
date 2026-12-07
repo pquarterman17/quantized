@@ -1,0 +1,68 @@
+{
+  "_doc": "An imported Origin note (Annotation.corner) is a plain text box: (x, y) is the TOP-LEFT corner of the text, no anchor dot, a line break starts a new line at line_height = line_spacing x font. Asserted by tests/test_figure_note_text.py (export) and frontend/src/lib/annotationCorner.test.ts (screen). F-365: a centre anchor (corner 'tc' / 'bc', Origin anchor 4 / 6) names the top-centre / bottom-centre of the box: the box's left edge is x - width / 2 and, for 'bc', its top edge is y - lines x line_height (the export aligns the text ha=center and va=top / bottom).",
+  "line_spacing": 1.3,
+  "cases": [
+    {
+      "name": "one line",
+      "text": "Slope = 1.9",
+      "font_px": 11,
+      "lines": 1,
+      "rows": [
+        "Slope = 1.9"
+      ]
+    },
+    {
+      "name": "two lines",
+      "text": "SOP error\nundetermined",
+      "font_px": 11,
+      "lines": 2,
+      "rows": [
+        "SOP error",
+        "undetermined"
+      ]
+    },
+    {
+      "name": "crlf and a larger font",
+      "text": "Test #1\r\nSOC = 50%\r\n20 C",
+      "font_px": 14,
+      "lines": 3,
+      "rows": [
+        "Test #1",
+        "SOC = 50%",
+        "20 C"
+      ]
+    }
+  ],
+  "centred": [
+    {
+      "name": "top centre",
+      "corner": "tc",
+      "text": "***",
+      "font_px": 11,
+      "lines": 1,
+      "va": "top",
+      "ha": "center",
+      "top_lines": 0
+    },
+    {
+      "name": "bottom centre",
+      "corner": "bc",
+      "text": "***",
+      "font_px": 11,
+      "lines": 1,
+      "va": "bottom",
+      "ha": "center",
+      "top_lines": -1
+    },
+    {
+      "name": "bottom centre, two lines",
+      "corner": "bc",
+      "text": "p<0.05\nn=3",
+      "font_px": 14,
+      "lines": 2,
+      "va": "bottom",
+      "ha": "center",
+      "top_lines": -2
+    }
+  ]
+}

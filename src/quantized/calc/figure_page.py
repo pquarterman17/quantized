@@ -46,30 +46,38 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
-import numpy as np
 from numpy.typing import ArrayLike
 
+from quantized.calc import figure_page_bands as fpb
+from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_layout as fpl
-from quantized.calc.figure import draw_series_axes, style_rc
-from quantized.calc.figure_greyscale import apply_greyscale
+from quantized.calc import figure_page_polish as fpp
+from quantized.calc import figure_page_scale as fps
+from quantized.calc.figure import style_rc
 from quantized.calc.figure_labels import safe_mathtext_label
-from quantized.calc.figure_marks import drop_size_by
+from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_page_facets import (
     begin_grid_cell_fallback,
     draw_facet_panel_cell,
     finish_grid_cell_fallback,
 )
+from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
+from quantized.calc.figure_page_labels import clear_labels_of_titles
+from quantized.calc.figure_page_panel import draw_panel
 from quantized.calc.figure_page_panel_labels import (
     _LABEL_TEMPLATES,
     _place_label,
     panel_label,
 )
+from quantized.calc.figure_page_stat import fit_stat_labels
+from quantized.calc.figure_page_title_clear import keep_y_titles_off_frames
 from quantized.calc.figure_page_validate import _validate_page, _validate_page_rects
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_shared_title import share_titles
 from quantized.calc.figure_styles import FigureStyle, figure_style
-from quantized.heavy_import import heavy_imports
 
 __all__ = ["PagePanel", "panel_label", "render_figure_page"]
 
@@ -99,9 +107,8 @@ class PagePanel:
     # are the back-compat fallback (see figure_scale.resolve_axis_scale).
     x_scale: str | None = None
     y_scale: str | None = None
-    # MAIN #24: tick-label number format ({"mode": ..., "digits": ...},
-    # AxisFormat-shaped) -- each panel carries its OWN, mirroring the screen
-    # (a figure page composes several independently-configured plot views).
+    # MAIN #24: tick-label number format ({"mode": ..., "digits": ...}, AxisFormat-shaped) -- each
+    # panel carries its OWN, mirroring the screen (a page composes independently-configured views).
     x_fmt: Mapping[str, Any] | None = None
     y_fmt: Mapping[str, Any] | None = None
     x_step: float | None = None
@@ -109,10 +116,10 @@ class PagePanel:
     series_styles: Sequence[Mapping[str, Any] | None] | None = None
     overrides: Mapping[str, Any] | None = None
     label: str | None = None
-    # #54 residual: page-normalized (x, y, w, h), TOP-LEFT origin. When every
-    # panel on the page sets this, render_figure_page places panels at their
-    # true page coordinates instead of the rows/cols grid -- see the module
-    # docstring. None (the default) keeps the grid path byte-identical.
+    # #54 residual: page-normalized (x, y, w, h), TOP-LEFT origin. When every panel on the page
+    # sets this, render_figure_page places panels at their true page coordinates instead of the
+    # rows/cols grid -- see the module docstring. None (the default) keeps the grid path
+    # byte-identical.
     page_rect: tuple[float, float, float, float] | None = None
     # Secondary (right) Y axis, matplotlib twinx (GUI_INTERACTION #12 slice
     # 4c) -- mirrors calc.figure._render_impl's y2 params verbatim (see its
@@ -141,7 +148,7 @@ class PagePanel:
     # the panel is drawn as a REAL VECTOR sub-grid of matplotlib Axes inside
     # this cell -- `calc.figure_page_facets.draw_facet_panel_cell`, reusing
     # `calc.figure_facets.draw_facet_grid`'s shared per-panel core -- instead
-    # of the ordinary single-Axes `_draw_panel` path below. `x`/`series` are
+    # of the ordinary single-Axes `draw_panel` path below. `x`/`series` are
     # unused (pass empty placeholders); `x_scale`/`y_scale`/`x_log`/`y_log`/
     # `x_fmt`/`y_fmt`/`overrides` (x_lim/grid) apply to EVERY sub-panel, same
     # as the standalone facet renderer; `title` becomes the CELL's own
@@ -156,20 +163,29 @@ class PagePanel:
     # PER PANEL -- a page can freely mix a greyscale panel next to a
     # coloured one, so this is not a page-wide switch like `style`. Mirrors
     # `calc.figure._render_impl`'s own `greyscale` verbatim: rewrites
-    # `series_styles` via `apply_greyscale` before `_draw_panel` draws,
+    # `series_styles` via `apply_greyscale` before `draw_panel` draws,
     # covering the flat/y2 paths the same way the single-figure route does.
     # A faceted panel (`facets` set) honours it too (U2), through its own
     # path: `calc.figure_page_facets` hands it to `draw_facet_grid`, which
     # greys the facet series' styles grid-wide (`greyscale_facet_panels`).
     greyscale: bool = False
+    hide_x: bool = False  # x numbers and title blanked: the x axis is shared with the panel below
+    page_labels: Sequence[Mapping[str, Any]] | None = None  # F-368, see figure_page_labels
+    origin_text: Mapping[str, float] | None = None  # Origin's text sizes (pt), figure_page_scale
+    frame: Mapping[str, Any] | None = None  # a frame of its own round the plot area (P91)
+    # A statistics panel (an Origin violin layer, F-564): ``draw_statplot_axes``'s arguments (kind,
+    # data, labels, title, marks, colours, ...); ``x``/``series`` are unused. Drawn by the SAME
+    # function the statplot figure route uses (``figure_page_panel.draw_panel``).
+    stat: Mapping[str, Any] | None = None
 
 
-def _rect_sort_key(p: PagePanel) -> tuple[float, float]:
-    """Top-to-bottom, left-to-right by ``page_rect`` (y, x) -- the free-
-    placement auto-label order. Caller guarantees ``page_rect`` is set (only
-    used once every panel on the page has one)."""
+def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:
+    """Top-to-bottom, left-to-right by ``page_rect`` (y, x), the larger first on a tie -- the free-
+    placement auto-label order, and the draw order: an inset that shares its parent's corner still
+    follows the parent. Caller guarantees ``page_rect`` is set (only used once every panel on the
+    page has one)."""
     assert p.page_rect is not None
-    return (p.page_rect[1], p.page_rect[0])
+    return (p.page_rect[1], p.page_rect[0], -p.page_rect[2] * p.page_rect[3])
 
 
 def render_figure_page(
@@ -192,6 +208,8 @@ def render_figure_page(
     resize_mode: str = "constrained",
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
     stack: bool = False,
+    origin_page: Mapping[str, Any] | None = None,  # Origin's page scale, figure_page_scale
+    background: str | None = None,  # the page's background colour (#rrggbb); None = the figure's
 ) -> bytes:
     """Compose ``panels`` onto one rows x cols page and render to image bytes.
 
@@ -281,31 +299,66 @@ def render_figure_page(
         ordered = sorted(panels, key=_rect_sort_key)
     else:
         ordered = sorted(panels, key=lambda p: (p.row, p.col))
-    with render_scope(style_rc(st, {})):
-        fig = _build_page_figure(
-            ordered,
-            free_placement=free_placement,
-            w=w,
-            h=h,
-            rows=rows,
-            cols=cols,
-            st=st,
-            label_format=label_format,
-            label_pos=label_pos,
-            row_gap=row_gap,
-            col_gap=col_gap,
-            link_x=link_x,
-            link_y=link_y,
-            align_labels=align_labels,
-            resize_mode=resize_mode,
-        )
+    scale = fps.parse_page_scale(origin_page)
+    f = scale.factor(w) if scale else None  # Origin's points -> this page's (figure_page_scale)
+    st_page = st
+    page_ov: dict[str, Any] = {}
+    if f is not None:
+        text = next((p.origin_text for p in ordered if p.origin_text), None)
+        st_page, page_ov = fps.scaled_style(st, text, f)
+    build = partial(
+        _build_page_figure,
+        ordered,
+        layer_rank={id(p): k for k, p in enumerate(panels)},  # later layers paint above
+        free_placement=free_placement,
+        w=w,
+        h=h,
+        rows=rows,
+        cols=cols,
+        st=st_page,
+        f=f,
+        label_format=label_format,
+        label_pos=label_pos,
+        row_gap=row_gap,
+        col_gap=col_gap,
+        link_x=link_x,
+        link_y=link_y,
+        align_labels=align_labels,
+        resize_mode=resize_mode,
+    )
+    rc = {
+        **style_rc(st_page, page_ov),
+        **fps.page_rc(st, st_page, f or 1.0, origin=f is not None),
+        **page_ink_rc(background),
+    }
+    with render_scope(rc):
+        fig = build()
         if stack:  # x on the bottom panel only, as the canvas stack draws it
             for ax in fig.axes:
                 spec = ax.get_subplotspec()
                 if spec is not None and spec.rowspan.stop < rows:
                     ax.tick_params(axis="x", which="both", labelbottom=False)
                     ax.set_xlabel("")
-        return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
+        fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
+        if free_placement:
+            held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one over its stack
+            share_titles(fig, held[0], held[1]) if held else share_titles(fig, fig.axes)
+        if f is not None:
+            fpf.fit_page(fig)
+        elif free_placement:  # an Origin page without its true size: the same legend fit
+            fpf.fit_legends(fig)
+        if free_placement:
+            keep_notes_in_frame(fig)
+        fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
+        keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
+        clear_labels_of_titles(fig)  # a page label off every panel's axis titles
+        face: dict[str, Any] = {}
+        if background:  # the page's colour behind the panels (their axes keep theirs)
+            fig.patch.set_facecolor(background)
+            face = {"facecolor": background}
+            ink_page_labels(fig, background)
+        as_paths = svg_text_as_paths
+        return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=as_paths, **face)
 
 
 def _build_page_figure(
@@ -325,6 +378,9 @@ def _build_page_figure(
     link_y: bool = False,
     align_labels: bool = False,
     resize_mode: str = "constrained",
+    bands: fpb.BandPlan | None = None,
+    f: float | None = None,
+    layer_rank: Mapping[int, int] | None = None,
 ) -> Any:
     """Build (but do not save) the composed page figure, in
     ``ordered`` placement order. Split out of ``render_figure_page`` so a
@@ -385,7 +441,32 @@ def _build_page_figure(
             # y-flip: page_rect is top-left origin; matplotlib axes rects
             # are bottom-left origin.
             ax = fig.add_axes((x, 1 - y - ph, pw, ph), sharex=sharex, sharey=sharey)
-            _draw_panel(fig, ax, p, st)
+            before = [q.page_rect for q in ordered[:idx] if q.page_rect]
+            inset = fpl.rect_inside(p.page_rect, before)
+            rank = layer_rank or {}
+            mine = rank.get(id(p), 0)
+            below = [  # earlier layers, but never one that is this panel's own inset
+                q.page_rect
+                for q in ordered
+                if q.page_rect
+                and rank.get(id(q), 0) < mine
+                and not fpl.rect_inside(q.page_rect, [p.page_rect])
+            ]
+            over = inset or fpl.rect_overlaps(p.page_rect, below)
+            if over:
+                ax.set_zorder(2)  # an inset or a layer partly over an earlier one: above it, opaque
+            draw_panel(fig, ax, p, st, f)
+            if not over and ax.get_legend() is not None:
+                # A legend anchored near a frame's edge can run past it, over the next panel, whose
+                # opaque face would hide the overflow (the screen draws every legend on top). An
+                # earlier panel draws above a later one, so its overflow is never under the next.
+                ax.set_zorder(1 + (len(ordered) - idx) / (len(ordered) + 1))
+            if inset:
+                fpl.compact_inset_x_axis(ax)  # its ticks and title fit above the parent's axis
+            if f is None:
+                fpp.polish_page_axes(ax, p, bands, idx, w, h)
+            else:  # Origin's sizes times the page scale (figure_page_scale)
+                fpp.polish_page_axes(ax, p, bands, idx, w, h, origin_f=f)
         else:
             assert gs is not None
             ax = fig.add_subplot(
@@ -393,9 +474,10 @@ def _build_page_figure(
                 sharex=sharex,
                 sharey=sharey,
             )
-            _draw_panel(fig, ax, p, st)
+            draw_panel(fig, ax, p, st, f)
         axes.append(ax)
         _place_label(ax, safe_mathtext_label(text), label_pos, st)
+    fpb.remember_axes(fig, axes, ordered if free_placement else [])
     if deferred:
         # Every other page panel is now drawn -- ONE draw pass settles
         # "tight"'s whitespace-trimming solve (empirically confirmed
@@ -407,78 +489,11 @@ def _build_page_figure(
             frame_ax = finish_grid_cell_fallback(fig, p, st, throwaway)
             _place_label(frame_ax, text, label_pos, st)
         if resize_mode == "tight":
-            # Freeze positions: prevent tight_layout from re-running at
-            # the caller's final savefig against a now-different axes set
-            # (the throwaway gone, the facet's real sub-grid present but
-            # built from a plain, unmanaged GridSpec tight_layout has no
+            # Freeze positions: prevent tight_layout from re-running at the caller's final
+            # savefig against a now-different axes set (the throwaway gone, the facet's real
+            # sub-grid present but built from a plain, unmanaged GridSpec tight_layout has no
             # business touching) and silently perturbing everything again.
             fig.set_layout_engine(None)
     if align_labels:
         fig.align_labels()
     return fig
-
-
-def _draw_panel(fig: Any, ax: Any, p: PagePanel, st: FigureStyle) -> None:
-    """Draw one panel's series into ``ax`` -- ``draw_series_axes`` (single
-    axes) normally, or ``figure_y2.render_with_secondary_axis`` (a real
-    ``Axes.twinx()``) when ``p.y2_mask`` marks at least one channel for the
-    secondary axis (GUI_INTERACTION #12 slice 4c) -- mirrors
-    ``calc.figure._render_impl``'s own ``has_y2`` dispatch verbatim, so a
-    doubleY panel on a page looks exactly like its single-figure export.
-
-    Never called for a faceted panel (``p.facets is not None``) -- that
-    branch is handled entirely by ``calc.figure_page_facets.
-    draw_facet_panel_cell`` in ``_build_page_figure``'s own loop above,
-    which draws a real vector sub-grid instead of a single Axes."""
-    # Rich-text guard (GOTO #5) on every user string; see figure.py.
-    series = [(safe_mathtext_label(label), y) for label, y in p.series]
-    ov = dict(p.overrides or {})
-    xv = np.asarray(p.x, dtype=float)
-    title = safe_mathtext_label(p.title)
-    x_label = safe_mathtext_label(p.x_label)
-    y_label = safe_mathtext_label(p.y_label)
-    # P3.3 review fix (F1): same one-line transform calc.figure._render_impl
-    # applies for the single-figure route -- see PagePanel.greyscale's doc.
-    # The screen's multi-panel cells do not size points: omit size-by, warned.
-    styles: Sequence[Mapping[str, Any] | None] | None = drop_size_by(p.series_styles, "page panels")
-    if p.greyscale:
-        styles = apply_greyscale(styles, len(series))
-    y2_mask = list(p.y2_mask) if p.y2_mask is not None else [False] * len(series)
-    if any(y2_mask):
-        # Lazy import: mirrors calc.figure._render_impl's own lazy import of
-        # this module -- keeps the twinx orchestration out of this module's
-        # top-level import list.
-        with heavy_imports("quantized.calc.figure_y2"):
-            from quantized.calc.figure_y2 import render_with_secondary_axis
-
-        render_with_secondary_axis(
-            fig, ax, xv, series, styles, y2_mask,
-            st=st, ov=ov, x_log=p.x_log, y_log=p.y_log,
-            x_scale=p.x_scale, y_scale=p.y_scale,
-            title=title, x_label=x_label, y_label=y_label,
-            x_fmt=p.x_fmt, y_fmt=p.y_fmt, x_step=p.x_step, y_step=p.y_step,
-            y2_label=safe_mathtext_label(p.y2_label), y2_scale=p.y2_scale,
-            y2_fmt=p.y2_fmt, y2_step=p.y2_step, error_spans=p.error_spans,
-        )
-        return
-    draw_series_axes(
-        fig,
-        ax,
-        xv,
-        series,
-        st=st,
-        ov=ov,
-        x_log=p.x_log,
-        y_log=p.y_log,
-        x_scale=p.x_scale,
-        y_scale=p.y_scale,
-        title=title,
-        x_label=x_label,
-        y_label=y_label,
-        series_styles=styles,
-        error_spans=p.error_spans,
-        x_fmt=p.x_fmt,
-        y_fmt=p.y_fmt,
-        x_step=p.x_step,
-        y_step=p.y_step,
-    )

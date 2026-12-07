@@ -20,6 +20,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from matplotlib.projections.polar import PolarAxes
+from matplotlib.text import Annotation
 
 from quantized.app import app
 from quantized.calc.figure_polar import label_angle_deg, radial_range
@@ -90,8 +91,12 @@ def test_rings_range_and_grid_follow_the_request(
     lo = polar["r_lim"][0]
     # matplotlib keeps every ring but the centre one; that label is drawn as text.
     assert list(ax.get_yticks()) == pytest.approx([t for t in polar["r_ticks"] if t > lo])
-    centre = [t.get_text() for t in ax.texts]
+    centre = [t.get_text() for t in ax.texts if not isinstance(t, Annotation)]
     assert centre == ([f"{lo:.4g}"] if lo in polar["r_ticks"] else [])
+    # the outermost ring's value stands inside the circle, as on the canvas, not on the 90° label
+    hi = polar["r_lim"][1]
+    rim = [float(t.get_text()) for t in ax.texts if isinstance(t, Annotation)]
+    assert rim == ([pytest.approx(hi)] if hi in polar["r_ticks"] else [])
     assert [round(float(np.degrees(t))) for t in ax.get_xticks()] == list(range(0, 360, 45))
     assert all(g.get_visible() == polar["grid"] for g in ax.get_ygridlines())
 

@@ -14,6 +14,9 @@
 // `connectMeans` this used to sniff for are gone from the type entirely;
 // every test that needs non-default behaviour sets `marks` directly now).
 
+import { labelRise } from "./statBarLabelRise";
+import { notchHalf } from "../../lib/boxGlyph";
+import { lookOf } from "../../lib/boxLook";
 import type { BarSeriesStat } from "../../lib/barlayout";
 import { stackedTotal } from "../../lib/barMatrix";
 import { resolveStatMarks, errorBounds, errorHalfWidth, type ResolvedStatMarks } from "../../lib/statMarks";
@@ -21,7 +24,10 @@ import { barValueDomain, finiteDomain, type BoxStat } from "../../lib/statstage"
 import { barMarkExtents } from "./statBarMarks";
 import type { StatDrawData } from "./statRender";
 import type { CategoryAxisStyle } from "./statRenderAxes";
+import { tableOfDraw } from "./statAxisTable";
+import type { AxisTable } from "../../lib/axisTable";
 import { slotPlan } from "./statRenderSlots";
+import { curveExtents } from "./statCurveExtent";
 
 type Categorical = Extract<StatDrawData, { mode: "box" | "strip" | "violin" | "bar" }>;
 
@@ -44,31 +50,39 @@ export function drawMarks(d: Categorical): DrawMarks {
  *  `statRenderAxes` header) — the same request `axisStyleWire` posts. */
 export function axisStyleOf(d: StatDrawData | null): CategoryAxisStyle {
   const nestLabel = d && "nestLabel" in d ? d.nestLabel : null;
-  if (!d || !("marks" in d) || !d.marks) return { nestLabel };
+  const cells = d && "tickMerge" in d && d.tickMerge && "tickText" in d ? d.tickText : null;
+  if (!d || !("marks" in d) || !d.marks) return { nestLabel, cells };
   const auto = d.marks.labelRotation === 0 && !d.marks.labelWrap;
-  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, ...(auto ? { fit: "auto" as const } : {}) };
+  return { rotation: d.marks.labelRotation, wrap: d.marks.labelWrap, nestLabel, cells, ...(auto ? { fit: "auto" as const } : {}), ...(d.marks.tierBrackets ? { brackets: true } : {}), ...tableStyle(d) };
 }
 
 /** The tick labels `d` draws, one per AXIS slot (empty slots included). */
 export function axisLabelsOf(d: StatDrawData | null): string[] {
   if (!d) return [];
   if (d.mode === "bar") return d.data.groups.map((g) => g.label);
-  if (d.mode === "box") return slotPlan(d.slots, d.boxes.map((b) => b.label)).labels;
-  if (d.mode === "strip") return slotPlan(d.slots, d.points.map((g) => g.label)).labels;
-  if (d.mode === "violin") return slotPlan(d.slots, d.violins.map((v) => v.label)).labels;
+  if (d.mode === "box") return axisTextOf(d, slotPlan(d.slots, d.boxes.map((b) => b.label)).labels);
+  if (d.mode === "strip") return axisTextOf(d, slotPlan(d.slots, d.points.map((g) => g.label)).labels);
+  if (d.mode === "violin") return axisTextOf(d, slotPlan(d.slots, d.violins.map((v) => v.label)).labels);
   return [];
+}
+
+/** The tick text of a categorical draw: Origin's own (`StatDrawData.tickText`) when it names every axis slot, else the labels given. */
+export function axisTextOf(d: StatDrawData, labels: string[]): string[] {
+  const t = "tickText" in d ? d.tickText : null;
+  return t && t.length === labels.length ? [...t] : labels;
 }
 
 /** The top of the significance brackets / letters (`statCompareLayout`), as a
  *  value-domain candidate: the domain grows to hold them, never clips them. */
 export function comparisonExtent(d: Categorical): number[] {
   const t = d.comparisons?.top;
-  return t !== undefined && Number.isFinite(t) ? [t] : [];
+  const curves = d.mode === "box" ? curveExtents(d, drawMarks(d)) : []; // a curve beside a box may leave the data: the axis holds it too
+  return t !== undefined && Number.isFinite(t) ? [t, ...curves] : curves;
 }
 
 /** The summary marker's error bar for one group, or null. */
 export function summaryErrorBounds(b: BoxStat, m: ResolvedStatMarks): [number, number] | null {
-  return m.summary === "mean" ? errorBounds(b, m.errorBars) : null;
+  return m.summary === "mean" ? errorBounds(b, m.errorBars, m.ciLevel) : null;
 }
 
 /** Every value the summary marker reaches for one group (its centre and its
@@ -86,7 +100,14 @@ export function summaryExtents(b: BoxStat, m: ResolvedStatMarks): number[] {
 export function boxValueDomain(
   boxes: readonly BoxStat[], m: ResolvedStatMarks, extra: readonly number[] = [],
 ): [number, number] {
-  return finiteDomain([...boxes.map((b) => [b.whislo, b.whishi, ...b.fliers]), boxes.flatMap((b) => summaryExtents(b, m)), extra]);
+  return finiteDomain([...boxes.map((b) => [b.whislo, b.whishi, ...b.fliers]), boxes.flatMap((b) => summaryExtents(b, m)), boxes.flatMap((b) => notchExtents(b, m)), extra]);
+}
+
+/** The ends of a notched box's notch (median +- 1.57 IQR / sqrt(n)): they may leave the data range, and the axis grows to hold them (screen and export read this). */
+export function notchExtents(b: BoxStat, m: ResolvedStatMarks): number[] {
+  if (lookOf(m.boxLooks, b.label)?.style !== "notched") return [];
+  const h = notchHalf(b);
+  return [b.median - h, b.median + h];
 }
 
 /** Strip mode's value domain: every point (drawn or not, so hiding points
@@ -120,7 +141,7 @@ export function violinValueDomain(
 export function barErrorHalf(
   d: Extract<StatDrawData, { mode: "bar" }>, s: BarSeriesStat, m: DrawMarks = drawMarks(d),
 ): number {
-  return errorHalfWidth(m.errorBars, s.sem, s.n, s.err);
+  return errorHalfWidth(m.errorBars, s.sem, s.n, s.err, m.ciLevel);
 }
 
 /** Every extent bar mode draws (bar tops/bottoms, error whiskers, 0, and a
@@ -154,9 +175,36 @@ export function barDomainCandidates(
   return out;
 }
 
+/** The pad over the bars (a share of the span) when a value is written on them: a line of text on a plot of ordinary height. */
+export const BAR_VALUE_PAD = 0.2;
+
 /** The bar chart's value domain: the draw's fixed `valueRange` (an Origin
  *  layer's Y range) when it has one, else every drawn extent, padded
  *  (`barValueDomain`). Shared by the painter and the click hit-test. */
 export function barDomain(d: Extract<StatDrawData, { mode: "bar" }>, m: DrawMarks = drawMarks(d)): [number, number] {
-  return d.valueRange ? [d.valueRange[0], d.valueRange[1]] : barValueDomain(barDomainCandidates(d, m));
+  if (d.valueRange) return [d.valueRange[0], d.valueRange[1]];
+  // a value written on the bars needs room over the tallest (one line of text and its gap; `lib/statBarValueRule`)
+  const written = Object.values(m.seriesLooks ?? {}).some((l) => l.barValue);
+  const base = barValueDomain(barDomainCandidates(d, m), written ? BAR_VALUE_PAD : undefined);
+  return written ? withValueRoom(d, base) : base;
 }
+
+/** `domain` with the head room the written values need over the bars: a value turned a quarter turn stands as tall as its text is long, and the
+ *  axis grows until the highest one ends inside it (the value's height in value units grows with the axis, so this settles in a few rounds).
+ *  Screen and export read the same domain, so a value is never written over the bar's own whisker for want of room (`statBarLabelRise`). */
+function withValueRoom(d: Extract<StatDrawData, { mode: "bar" }>, domain: [number, number]): [number, number] {
+  const lo = domain[0];
+  let hi = domain[1];
+  for (let i = 0; i < 8; i++) {
+    const top = Math.max(0, ...labelRise(d, [lo, hi]).boxes.map((b) => b.y1));
+    if (top <= 1) break;
+    hi = lo + top * (hi - lo);
+  }
+  return [lo, hi];
+}
+
+/** The group table of `d` as the axis style carries it (nothing for a draw without one). */
+const tableStyle = (d: StatDrawData): { table?: AxisTable } => {
+  const table = tableOfDraw(d);
+  return table ? { table } : {};
+};

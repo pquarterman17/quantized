@@ -1042,7 +1042,12 @@
                 "enum": [
                   "solid",
                   "dash",
-                  "dot"
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
                 ],
                 "type": "string"
               },
@@ -1061,6 +1066,65 @@
             "default": false,
             "title": "Minor",
             "type": "boolean"
+          },
+          "minorColor": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minorcolor"
+          },
+          "minorDash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minordash"
+          },
+          "minorWidth": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minorwidth"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
           }
         },
         "title": "AxisGridSpec",
@@ -1069,6 +1133,22 @@
       "AxisLabelStyle": {
         "description": "One axis title's Format choices; an absent field keeps the preset's.",
         "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's alignment over the axes (absent: centred).",
+            "title": "Align"
+          },
           "bold": {
             "anyOf": [
               {
@@ -1080,6 +1160,44 @@
             ],
             "title": "Bold"
           },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Title colour `#rrggbb`; absent keeps the axis ink.",
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "pattern": "^[\\w .,()+-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Font family name (the export's font list); absent keeps the preset's.",
+            "title": "Family"
+          },
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title that is not shown: no text, its room goes to the plot.",
+            "title": "Hidden"
+          },
           "italic": {
             "anyOf": [
               {
@@ -1090,6 +1208,56 @@
               }
             ],
             "title": "Italic"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).",
+            "title": "Offset"
+          },
+          "rich": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.",
+            "title": "Rich"
+          },
+          "rotation": {
+            "anyOf": [
+              {
+                "maximum": 360.0,
+                "minimum": -360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.",
+            "title": "Rotation"
           },
           "size": {
             "anyOf": [
@@ -1107,6 +1275,161 @@
           }
         },
         "title": "AxisLabelStyle",
+        "type": "object"
+      },
+      "AxisLineSpec": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "AxisLineSpec",
+        "type": "object"
+      },
+      "AxisLinesSpec": {
+        "description": "The Axis popup's \"Line & ticks\" fields (``calc.axis_lines``).",
+        "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLabelsSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisLineSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "major": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLookSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TickLookSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opposite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OppositeSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "special": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SpecialTickSpec"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Special"
+          }
+        },
+        "title": "AxisLinesSpec",
+        "type": "object"
+      },
+      "AxisTableRow": {
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 400,
+            "title": "Cells",
+            "type": "array"
+          },
+          "label": {
+            "maxLength": 8,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "cells"
+        ],
+        "title": "AxisTableRow",
+        "type": "object"
+      },
+      "AxisTableWire": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AxisTableRow"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "AxisTableWire",
         "type": "object"
       },
       "BSplineRequest": {
@@ -1799,6 +2122,11 @@
             "title": "Book Id",
             "type": "string"
           },
+          "file_order": {
+            "default": false,
+            "title": "File Order",
+            "type": "boolean"
+          },
           "path": {
             "anyOf": [
               {
@@ -1809,6 +2137,11 @@
               }
             ],
             "title": "Path"
+          },
+          "raw_dates": {
+            "default": false,
+            "title": "Raw Dates",
+            "type": "boolean"
           },
           "token": {
             "anyOf": [
@@ -2013,6 +2346,270 @@
         "title": "BoxCutRequest",
         "type": "object"
       },
+      "BoxLayoutFields": {
+        "description": "``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or\ncurve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the\nnumber of slots).",
+        "properties": {
+          "bandwidth": {
+            "anyOf": [
+              {
+                "enum": [
+                  "scott",
+                  "silverman"
+                ],
+                "type": "string"
+              },
+              {
+                "maximum": 100.0,
+                "minimum": 0.001,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandwidth"
+          },
+          "connect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "curves": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CurveFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Curves",
+            "type": "array"
+          },
+          "looks": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/BoxLookFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Looks",
+            "type": "array"
+          },
+          "span": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 2000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Span"
+          },
+          "strips": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PointsFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Strips",
+            "type": "array"
+          },
+          "violins": {
+            "default": [],
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ViolinLookFields"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Violins",
+            "type": "array"
+          }
+        },
+        "title": "BoxLayoutFields",
+        "type": "object"
+      },
+      "BoxLookFields": {
+        "properties": {
+          "cap": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Cap",
+            "type": "number"
+          },
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "edge_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Edge Width",
+            "type": "number"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          },
+          "fill_alpha": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Alpha",
+            "type": "number"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "median": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Median",
+            "type": "string"
+          },
+          "median_mark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "median_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Median Width",
+            "type": "number"
+          },
+          "outliers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "percentiles": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PercentileMark"
+            },
+            "maxItems": 4,
+            "title": "Percentiles",
+            "type": "array"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointsFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "style": {
+            "enum": [
+              "box",
+              "ibeam",
+              "diamond",
+              "notched"
+            ],
+            "title": "Style",
+            "type": "string"
+          },
+          "whisker": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Whisker",
+            "type": "string"
+          },
+          "whisker_dash": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 16,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whisker Dash"
+          },
+          "whisker_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Whisker Width",
+            "type": "number"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "style",
+          "fill",
+          "fill_alpha",
+          "edge",
+          "edge_width",
+          "median",
+          "median_width",
+          "whisker",
+          "whisker_width",
+          "cap",
+          "width"
+        ],
+        "title": "BoxLookFields",
+        "type": "object"
+      },
       "BoxRequest": {
         "properties": {
           "groups": {
@@ -2039,6 +2636,16 @@
             ],
             "title": "Labels"
           },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxRuleFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "whis": {
             "anyOf": [
               {
@@ -2056,6 +2663,116 @@
           "groups"
         ],
         "title": "BoxRequest",
+        "type": "object"
+      },
+      "BoxRuleFields": {
+        "description": "A box's quantile and whisker rule (``calc.box_rule``); unset fields are the default:\nlinear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.",
+        "properties": {
+          "boxHi": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 50.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boxhi"
+          },
+          "boxLo": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 50.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boxlo"
+          },
+          "hi": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hi"
+          },
+          "k": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "K"
+          },
+          "lo": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lo"
+          },
+          "quantile": {
+            "anyOf": [
+              {
+                "enum": [
+                  "linear",
+                  "avg",
+                  "nearest",
+                  "edf",
+                  "weibull",
+                  "np"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantile"
+          },
+          "whisker": {
+            "anyOf": [
+              {
+                "enum": [
+                  "iqr",
+                  "range",
+                  "pct",
+                  "sd",
+                  "se",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whisker"
+          }
+        },
+        "title": "BoxRuleFields",
         "type": "object"
       },
       "BoxStatsRequest": {
@@ -2456,6 +3173,35 @@
         "title": "CarrierConcRequest",
         "type": "object"
       },
+      "CatAxis": {
+        "description": "The levels of a category axis (``calc.axis_levels``): the values (codes) in axis order, and\ntheir labels.",
+        "properties": {
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Labels",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values",
+          "labels"
+        ],
+        "title": "CatAxis",
+        "type": "object"
+      },
       "CategoricalFacet": {
         "description": "One bar-chart small-multiple panel (GUI_INTERACTION #12 slice 4b \u2014\nStatStage bar mode's faceted export). Self-contained (own ``groups``):\na facet-column level can be absent from one slice, so panels never share\none category set.",
         "properties": {
@@ -2663,6 +3409,32 @@
               }
             ]
           },
+          "bar_gap": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Gap"
+          },
+          "bar_width": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Width"
+          },
           "caveat": {
             "anyOf": [
               {
@@ -2817,6 +3589,24 @@
             ],
             "title": "Jitter Width"
           },
+          "legend_loc": {
+            "anyOf": [
+              {
+                "enum": [
+                  "upper left",
+                  "upper right",
+                  "lower left",
+                  "lower right",
+                  "outside"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legend Loc"
+          },
           "palette": {
             "anyOf": [
               {
@@ -2894,6 +3684,28 @@
             "title": "Series",
             "type": "array"
           },
+          "series_looks": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Looks"
+          },
           "show_legend": {
             "default": true,
             "title": "Show Legend",
@@ -2903,6 +3715,28 @@
             "default": false,
             "title": "Stacked",
             "type": "boolean"
+          },
+          "stat_axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatAxes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's axis settings as the statistics canvas draws them."
+          },
+          "stat_notes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatNotes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot's notes and shapes, resolved to the axes' units as drawn."
           },
           "style": {
             "default": "default",
@@ -2935,7 +3769,7 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/AxisLabelStyle"
+                  "$ref": "#/components/schemas/TextFontStyle"
                 },
                 "propertyNames": {
                   "enum": [
@@ -3035,6 +3869,11 @@
       "CategoryAxisStyle": {
         "description": "P2.6 box 1: how the category tick labels are set -- the SAME options\nthe Canvas stage reads (``statRenderAxes.ts``). ``wrap`` is the line\nwidth in characters (``calc.figure_category_axis.wrap_label``);\n``tiered`` draws a nested axis in two tiers with separators. Defaults =\nthe axis before these options.\n\n``tiers`` (P2.6 review finding 4) is the request's OWN [outer, inner]\npair per label (`lib/statMarks.nestedTiers`, split at the nest column's\nown marker rather than the first ``\" / \"`` in the composite string) --\nwhen given, ``calc.figure_category_axis.style_category_axis`` uses these\npairs directly instead of re-splitting the label text itself, so an\nouter level whose own text contains ``\" / \"`` groups correctly. Only\nmeaningful on the FLAT (non-faceted) request's top-level ``axis_style``\n-- a faceted request's per-panel pairs ride ``StatplotFacet.tiers``\ninstead (a nested axis's pairs are per-panel data).",
         "properties": {
+          "brackets": {
+            "default": false,
+            "title": "Brackets",
+            "type": "boolean"
+          },
           "fit": {
             "anyOf": [
               {
@@ -3049,13 +3888,20 @@
           },
           "rotation": {
             "default": 0,
-            "enum": [
-              0,
-              45,
-              90
-            ],
+            "maximum": 90.0,
+            "minimum": -90.0,
             "title": "Rotation",
-            "type": "integer"
+            "type": "number"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisTableWire"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tiered": {
             "default": false,
@@ -3153,6 +3999,11 @@
               }
             ],
             "title": "Fit"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           },
           "y": {
             "default": "proportion",
@@ -3683,10 +4534,44 @@
             "title": "B",
             "type": "integer"
           },
+          "hand": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand"
+          },
           "label": {
             "maxLength": 40,
             "title": "Label",
             "type": "string"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SigLookFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tick": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tick"
           },
           "y": {
             "title": "Y",
@@ -3747,6 +4632,16 @@
             "maxItems": 400,
             "title": "Letters",
             "type": "array"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SigLookFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "maxLength": 300,
@@ -3852,6 +4747,87 @@
           "x"
         ],
         "title": "ConfidenceIntervalsRequest",
+        "type": "object"
+      },
+      "ConnectFields": {
+        "description": "The connect line over the plotted groups: what it joins, and where it starts a new line\n(``breaks`` is parallel to the plotted groups).",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointAtFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "breaks": {
+            "items": {
+              "type": "boolean"
+            },
+            "maxItems": 200,
+            "title": "Breaks",
+            "type": "array"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 16,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "p": {
+            "default": 50.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "P",
+            "type": "number"
+          },
+          "what": {
+            "enum": [
+              "mean",
+              "median",
+              "percentile",
+              "points"
+            ],
+            "title": "What",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "what",
+          "width",
+          "breaks"
+        ],
+        "title": "ConnectFields",
         "type": "object"
       },
       "ConsolidatedItem": {
@@ -6226,6 +7202,107 @@
         "title": "CurrentDensityRequest",
         "type": "object"
       },
+      "CurveFields": {
+        "description": "The curve beside one box: normal or kernel, colours, width, the box's half width.",
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          },
+          "fill_alpha": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Alpha",
+            "type": "number"
+          },
+          "half": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Half",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "normal",
+              "kernel"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "color",
+          "fill",
+          "fill_alpha",
+          "width",
+          "half"
+        ],
+        "title": "CurveFields",
+        "type": "object"
+      },
+      "CurveOffset": {
+        "properties": {
+          "x_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Factor"
+          },
+          "x_offset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Offset"
+          },
+          "y_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Factor"
+          },
+          "y_offset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Offset"
+          }
+        },
+        "title": "CurveOffset",
+        "type": "object"
+      },
       "CurveRequest": {
         "properties": {
           "obs_var": {
@@ -8511,6 +9588,17 @@
               }
             ],
             "title": "Step"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kind and pattern of its columns when all are one date or time kind."
           }
         },
         "required": [
@@ -9142,6 +10230,18 @@
             "title": "Align Labels",
             "type": "boolean"
           },
+          "background": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
           "col_gap": {
             "anyOf": [
               {
@@ -9208,6 +10308,16 @@
             "default": false,
             "title": "Link Y",
             "type": "boolean"
+          },
+          "origin_page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginPageSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "panels": {
             "items": {
@@ -9331,7 +10441,8 @@
                   "enum": [
                     "x",
                     "y",
-                    "y2"
+                    "y2",
+                    "top"
                   ]
                 },
                 "type": "object"
@@ -9342,6 +10453,28 @@
             ],
             "description": "Per-axis title Format (size / bold / italic), as the canvas draws it.",
             "title": "Axis Label Styles"
+          },
+          "curve_offsets": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CurveOffset"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.",
+            "title": "Curve Offsets"
           },
           "dataset": {
             "anyOf": [
@@ -9490,6 +10623,17 @@
             "description": "Per-plotted-series offset in whole DECADES, aligned to `y_keys` (audit P2.3): series i is drawn at y * 10**k_i -- a rigid shift of k_i decades on a log y axis, where an additive stagger means nothing -- and its legend name gains ' \u00d710^k' before the unit, exactly as the canvas shows it (`frontend/src/lib/logOffset.ts`). `dataset` keeps the true values. A non-integer, non-finite or |k| > 30 entry is no offset. UNUSED on the `group_col` and `facets` branches, which the client never sends it for (the canvas does not offset those either). See `calc.plot_log_offsets.apply_log_offsets`.",
             "title": "Log Offsets"
           },
+          "origin_page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginFigureSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An Origin page: every size that is Origin's (series `origin_sized`, notes and shapes `origin_pt`, the text sizes) is drawn at its points times export width / `ref_width_in`. None = a plot that is not Origin's, drawn as before."
+          },
           "overrides": {
             "anyOf": [
               {
@@ -9524,6 +10668,11 @@
             ],
             "description": "Render a polar figure (x = angle, y = radius) instead of an XY plot. Only `/api/export/figure` renders it; XY-only fields are refused with it."
           },
+          "rasterize_dense_markers": {
+            "default": false,
+            "title": "Rasterize Dense Markers",
+            "type": "boolean"
+          },
           "series_styles": {
             "anyOf": [
               {
@@ -9544,7 +10693,7 @@
                 "type": "null"
               }
             ],
-            "description": "Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to \"o\" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` (\"under\" or `{\"vs\": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` (\"pre\"/\"post\"/\"mid\", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.",
+            "description": "Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to \"o\" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` (\"under\" or `{\"vs\": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` (\"pre\"/\"post\"/\"mid\", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); `fill_base` (`\"axis\"` or a Y value a fill-under runs down to), `stack_percent` (a 100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.",
             "title": "Series Styles"
           },
           "style": {
@@ -9562,7 +10711,7 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/AxisLabelStyle"
+                  "$ref": "#/components/schemas/TextFontStyle"
                 },
                 "propertyNames": {
                   "enum": [
@@ -9629,6 +10778,16 @@
               }
             ],
             "title": "Width In"
+          },
+          "x_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "x_fmt": {
             "anyOf": [
@@ -9704,6 +10863,26 @@
               }
             ],
             "title": "X Step Hint"
+          },
+          "x_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "y2_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "y2_fmt": {
             "anyOf": [
@@ -9782,6 +10961,16 @@
             ],
             "title": "Y2 Step Hint"
           },
+          "y2_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "y_axes": {
             "anyOf": [
               {
@@ -9797,6 +10986,16 @@
             ],
             "description": "Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.",
             "title": "Y Axes"
+          },
+          "y_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "y_fmt": {
             "anyOf": [
@@ -9879,6 +11078,16 @@
               }
             ],
             "title": "Y Step Hint"
+          },
+          "y_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/XTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "FigureRequest",
@@ -12328,6 +13537,69 @@
         "title": "HierarchicalRequest",
         "type": "object"
       },
+      "HistFixed": {
+        "description": "Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``\n(absent: the smallest and largest value of all the columns) and the ``closed`` side.",
+        "properties": {
+          "begin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Begin"
+          },
+          "closed": {
+            "default": "left",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Closed",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "maximum": 2000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "HistFixed",
+        "type": "object"
+      },
       "HistogramMultiRequest": {
         "properties": {
           "bins": {
@@ -12355,6 +13627,43 @@
             "minItems": 1,
             "title": "Columns",
             "type": "array"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           }
         },
         "required": [
@@ -12379,6 +13688,11 @@
             "default": "fd",
             "title": "Bins"
           },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
           "data": {
             "items": {
               "type": "number"
@@ -12401,6 +13715,38 @@
               }
             ],
             "title": "Fit"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           }
         },
         "required": [
@@ -13344,6 +14690,25 @@
         "title": "LdaRequest",
         "type": "object"
       },
+      "LegendAt": {
+        "description": "Origin's place for the legend: the box's top-left, data units on the box axis.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "LegendAt",
+        "type": "object"
+      },
       "LevelCrossingRequest": {
         "properties": {
           "direction": {
@@ -14086,6 +15451,118 @@
         "title": "MannKendallRequest",
         "type": "object"
       },
+      "MapBarStyle": {
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "digits": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digits"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "general",
+                  "fixed",
+                  "scientific"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          },
+          "length": {
+            "default": 100.0,
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Length",
+            "type": "number"
+          },
+          "show": {
+            "default": true,
+            "title": "Show",
+            "type": "boolean"
+          },
+          "side": {
+            "default": "right",
+            "enum": [
+              "right",
+              "left",
+              "top",
+              "bottom"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 150.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Pt"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "width": {
+            "default": 5.0,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "title": "MapBarStyle",
+        "type": "object"
+      },
       "MapCellLabels": {
         "description": "Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).",
         "properties": {
@@ -14108,6 +15585,11 @@
                 "type": "null"
               }
             ]
+          },
+          "outer": {
+            "default": false,
+            "title": "Outer",
+            "type": "boolean"
           },
           "precision": {
             "default": 3,
@@ -14463,6 +15945,16 @@
             ],
             "title": "Lines"
           },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "max_lines": {
             "default": 0,
             "maximum": 1000.0,
@@ -14474,6 +15966,16 @@
             "default": "",
             "title": "Note",
             "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapPageStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "polygon": {
             "anyOf": [
@@ -15003,6 +16505,295 @@
         "title": "MapLabel",
         "type": "object"
       },
+      "MapLookContour": {
+        "description": "The resolved contours of the map (kind, every level with its tier, the line style, the label\ntexts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).",
+        "properties": {
+          "alpha": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "bar_tick_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Tick Text"
+          },
+          "bar_ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Ticks"
+          },
+          "colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "dashes": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashes"
+          },
+          "fill_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 402,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Levels"
+          },
+          "kind": {
+            "enum": [
+              "heatLines",
+              "filled",
+              "filledLines",
+              "lines"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label_colour": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Colour"
+          },
+          "label_size_pt": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 60.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Size Pt"
+          },
+          "label_text": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Text"
+          },
+          "levels": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 400,
+            "title": "Levels",
+            "type": "array"
+          },
+          "palette": {
+            "default": false,
+            "title": "Palette",
+            "type": "boolean"
+          },
+          "tiers": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 400,
+            "title": "Tiers",
+            "type": "array"
+          },
+          "width": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 12.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "levels",
+          "tiers"
+        ],
+        "title": "MapLookContour",
+        "type": "object"
+      },
+      "MapLookStop": {
+        "properties": {
+          "at": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "color"
+        ],
+        "title": "MapLookStop",
+        "type": "object"
+      },
+      "MapLookStyle": {
+        "properties": {
+          "bad": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bad"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapBarStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "centre": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centre"
+          },
+          "contour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapLookContour"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "over": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MapLookStop"
+                },
+                "maxItems": 128,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
+          },
+          "under": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Under"
+          }
+        },
+        "title": "MapLookStyle",
+        "type": "object"
+      },
       "MapNativeCells": {
         "description": "The MEASURED cells of a map: a ``(ny, nx)`` lattice of raw values over\nascending axes, which may be far coarser than the displayed ``z_grid``.",
         "properties": {
@@ -15347,6 +17138,119 @@
           "op"
         ],
         "title": "MapOpRequest",
+        "type": "object"
+      },
+      "MapPageNote": {
+        "description": "A text object of the page: the box's top-left corner at a data position.",
+        "properties": {
+          "text": {
+            "maxLength": 200,
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text"
+        ],
+        "title": "MapPageNote",
+        "type": "object"
+      },
+      "MapPageStyle": {
+        "description": "What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).",
+        "properties": {
+          "contour_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contour Levels"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MapPageNote"
+            },
+            "maxItems": 5000,
+            "title": "Notes",
+            "type": "array"
+          },
+          "palette": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "type": "string"
+                },
+                "maxItems": 1100,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Palette"
+          },
+          "x_step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Step"
+          },
+          "y_step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Step"
+          }
+        },
+        "title": "MapPageStyle",
         "type": "object"
       },
       "MapRequest": {
@@ -15713,7 +17617,9 @@
             "enum": [
               "histogram",
               "box",
-              "rug"
+              "rug",
+              "density",
+              "violin"
             ],
             "title": "Kind",
             "type": "string"
@@ -15916,6 +17822,62 @@
           "y"
         ],
         "title": "MarginalRequest",
+        "type": "object"
+      },
+      "MarkFields": {
+        "description": "One symbol: shape, size in points, fill (``None``: open) and edge colour.",
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "square",
+              "triangle",
+              "downtriangle",
+              "diamond",
+              "plus",
+              "cross",
+              "star",
+              "hbar",
+              "vbar",
+              "lefttriangle",
+              "righttriangle",
+              "hexagon",
+              "pentagon",
+              "fivestar"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "size": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "number"
+          }
+        },
+        "required": [
+          "shape",
+          "size",
+          "edge"
+        ],
+        "title": "MarkFields",
         "type": "object"
       },
       "MeanFreePathRequest": {
@@ -16199,6 +18161,181 @@
           "p"
         ],
         "title": "MonolayerTimeRequest",
+        "type": "object"
+      },
+      "MoreLegendWire": {
+        "description": "A legend after the first (``calc.figure_legend_more``): its place as axes fractions (x right,\ny DOWN), its title, and the series it lists as positions in the request's series list.",
+        "properties": {
+          "at": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "At",
+            "type": "array"
+          },
+          "bg": {
+            "anyOf": [
+              {
+                "pattern": "^(#[0-9a-fA-F]{6}|axes)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A #rrggbb colour, or `axes`: the plot's own background.",
+            "title": "Bg"
+          },
+          "bg_alpha": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Alpha"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "maximum": 6.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "frame_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Color"
+          },
+          "frame_width": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Points.",
+            "title": "Frame Width"
+          },
+          "one_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Row"
+          },
+          "row_gap": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ems of the legend font.",
+            "title": "Row Gap"
+          },
+          "rows": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "swatch_len": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ems of the legend font.",
+            "title": "Swatch Len"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "at",
+          "rows"
+        ],
+        "title": "MoreLegendWire",
         "type": "object"
       },
       "MultiRegressionRequest": {
@@ -16725,6 +18862,11 @@
             "title": "Book",
             "type": "string"
           },
+          "book_long": {
+            "default": "",
+            "title": "Book Long",
+            "type": "string"
+          },
           "dataset": {
             "additionalProperties": true,
             "title": "Dataset",
@@ -16771,6 +18913,45 @@
           "datasets"
         ],
         "title": "OpjRequest",
+        "type": "object"
+      },
+      "OppositeSpec": {
+        "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "ticks": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticks"
+          }
+        },
+        "title": "OppositeSpec",
         "type": "object"
       },
       "OptimizeRequest": {
@@ -16892,6 +19073,59 @@
           "datasets"
         ],
         "title": "OriginComRequest",
+        "type": "object"
+      },
+      "OriginFigureSpec": {
+        "description": "An Origin page exported whole: its true width in inches and its decoded text sizes.",
+        "properties": {
+          "frame": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "ref_frac": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Ref Frac",
+            "type": "number"
+          },
+          "ref_width_in": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Ref Width In",
+            "type": "number"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "ref_width_in"
+        ],
+        "title": "OriginFigureSpec",
         "type": "object"
       },
       "OriginGraphSpec": {
@@ -17017,6 +19251,29 @@
           }
         },
         "title": "OriginGraphSpec",
+        "type": "object"
+      },
+      "OriginPageSpec": {
+        "description": "The extent of an imported Origin page this export reproduces (calc.figure_page_scale): its\nwidth in inches on Origin's page and its share of the export's width (1 = the whole page).",
+        "properties": {
+          "ref_frac": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Ref Frac",
+            "type": "number"
+          },
+          "ref_width_in": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000.0,
+            "title": "Ref Width In",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ref_width_in"
+        ],
+        "title": "OriginPageSpec",
         "type": "object"
       },
       "OriginRequest": {
@@ -17164,6 +19421,85 @@
         "title": "PCARequest",
         "type": "object"
       },
+      "PageBracket": {
+        "description": "One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to\nthe level ``bar``, and the bar between them), data units on the box axis.",
+        "properties": {
+          "bar": {
+            "title": "Bar",
+            "type": "number"
+          },
+          "x1": {
+            "title": "X1",
+            "type": "number"
+          },
+          "x2": {
+            "title": "X2",
+            "type": "number"
+          },
+          "y1": {
+            "title": "Y1",
+            "type": "number"
+          },
+          "y2": {
+            "title": "Y2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x1",
+          "y1",
+          "x2",
+          "y2",
+          "bar"
+        ],
+        "title": "PageBracket",
+        "type": "object"
+      },
+      "PageLabelSpec": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "pt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pt"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "u": {
+            "title": "U",
+            "type": "number"
+          },
+          "v": {
+            "title": "V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "text",
+          "u",
+          "v"
+        ],
+        "title": "PageLabelSpec",
+        "type": "object"
+      },
       "PagePanelSpec": {
         "description": "One panel: a single-figure export payload plus its grid placement.\nThe nested figure's own ``fmt`` / ``style`` / ``dpi`` / ``filename`` are\nignored -- those are page-level decisions. ``greyscale`` is the one\nexception (P3.3 review F1): honored PER PANEL, not ignored -- a page can\nmix a greyscale panel next to a coloured one, so it stays a per-figure\nchoice even embedded in a page (see calc.figure_page.PagePanel.greyscale's\nown doc). No-op on a faceted panel, same as the standalone ``/figure``\nroute (FigureRequest.greyscale's own doc).",
         "properties": {
@@ -17177,7 +19513,29 @@
             "type": "integer"
           },
           "figure": {
-            "$ref": "#/components/schemas/FigureRequest"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FigureRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanelFrameSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hide_x": {
+            "default": false,
+            "title": "Hide X",
+            "type": "boolean"
           },
           "label": {
             "anyOf": [
@@ -17189,6 +19547,28 @@
               }
             ],
             "title": "Label"
+          },
+          "origin_text": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Text"
+          },
+          "page_labels": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PageLabelSpec"
+            },
+            "title": "Page Labels",
+            "type": "array"
           },
           "page_rect": {
             "anyOf": [
@@ -17226,6 +19606,16 @@
             "title": "Row Span",
             "type": "integer"
           },
+          "stat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatplotFigureRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "anyOf": [
               {
@@ -17239,11 +19629,44 @@
           }
         },
         "required": [
-          "figure",
           "row",
           "col"
         ],
         "title": "PagePanelSpec",
+        "type": "object"
+      },
+      "PageStar": {
+        "description": "One of an Origin page's significance marks, on the box axis (box k at ``x = k``; the client\nhas already checked it still belongs to the drawn boxes, ``calc.figure_stat_page_marks``).",
+        "properties": {
+          "anchor": {
+            "enum": [
+              "tc",
+              "bc"
+            ],
+            "title": "Anchor",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 8,
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text",
+          "anchor"
+        ],
+        "title": "PageStar",
         "type": "object"
       },
       "PairedOptions": {
@@ -17288,6 +19711,24 @@
           "legend": {
             "default": true,
             "title": "Legend",
+            "type": "boolean"
+          },
+          "line_width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Width"
+          },
+          "lines": {
+            "default": true,
+            "title": "Lines",
             "type": "boolean"
           },
           "tol": {
@@ -17346,6 +19787,32 @@
           "x"
         ],
         "title": "PairedOrOneSampleRequest",
+        "type": "object"
+      },
+      "PanelFrameSpec": {
+        "description": "A frame of its own round a panel's plot area (calc.figure_page_polish.draw_panel_frame).",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "width_pt": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 12.0,
+            "title": "Width Pt",
+            "type": "number"
+          }
+        },
+        "title": "PanelFrameSpec",
         "type": "object"
       },
       "ParetoOptions": {
@@ -19039,8 +21506,271 @@
         "title": "PercentRequest",
         "type": "object"
       },
+      "PercentileMark": {
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "enum": [
+                  "min",
+                  "max"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "P"
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "square",
+              "triangle",
+              "downtriangle",
+              "diamond",
+              "plus",
+              "cross",
+              "star",
+              "hbar",
+              "vbar",
+              "lefttriangle",
+              "righttriangle",
+              "hexagon",
+              "pentagon",
+              "fivestar"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "size": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "number"
+          }
+        },
+        "required": [
+          "shape",
+          "size",
+          "edge",
+          "p"
+        ],
+        "title": "PercentileMark",
+        "type": "object"
+      },
+      "PictureFigureRequest": {
+        "properties": {
+          "dpi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi"
+          },
+          "filename": {
+            "default": "picture",
+            "title": "Filename",
+            "type": "string"
+          },
+          "fmt": {
+            "default": "png",
+            "title": "Fmt",
+            "type": "string"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 40.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MapLabel"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "png": {
+            "maxLength": 17000000,
+            "title": "Png",
+            "type": "string"
+          },
+          "scale_bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapScaleBar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "style": {
+            "default": "default",
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 40.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "x_label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "X Label",
+            "type": "string"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "y_label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "png"
+        ],
+        "title": "PictureFigureRequest",
+        "type": "object"
+      },
+      "PictureGreyRequest": {
+        "properties": {
+          "png": {
+            "maxLength": 17000000,
+            "title": "Png",
+            "type": "string"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          }
+        },
+        "required": [
+          "png"
+        ],
+        "title": "PictureGreyRequest",
+        "type": "object"
+      },
       "PieFigureRequest": {
         "properties": {
+          "clockwise": {
+            "default": true,
+            "title": "Clockwise",
+            "type": "boolean"
+          },
           "colors": {
             "anyOf": [
               {
@@ -19067,6 +21797,50 @@
             ],
             "title": "Dpi"
           },
+          "edge_colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Colors"
+          },
+          "edge_widths": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Widths"
+          },
           "filename": {
             "default": "pie",
             "title": "Filename",
@@ -19084,6 +21858,34 @@
             "title": "Hole",
             "type": "number"
           },
+          "label_parts": {
+            "default": [
+              "percent"
+            ],
+            "items": {
+              "enum": [
+                "name",
+                "value",
+                "percent"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Label Parts",
+            "type": "array"
+          },
+          "label_place": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "off",
+              "slice",
+              "beside"
+            ],
+            "title": "Label Place",
+            "type": "string"
+          },
           "labels": {
             "items": {
               "type": "string"
@@ -19091,6 +21893,40 @@
             "maxItems": 2000,
             "title": "Labels",
             "type": "array"
+          },
+          "legend": {
+            "default": true,
+            "title": "Legend",
+            "type": "boolean"
+          },
+          "min_percent": {
+            "default": 3.0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Percent",
+            "type": "number"
+          },
+          "percent_decimals": {
+            "default": 1,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Percent Decimals",
+            "type": "integer"
+          },
+          "pull": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pull"
           },
           "rings": {
             "items": {
@@ -19104,6 +21940,20 @@
             "title": "Rings",
             "type": "array"
           },
+          "size": {
+            "default": 1.0,
+            "maximum": 1.0,
+            "minimum": 0.2,
+            "title": "Size",
+            "type": "number"
+          },
+          "start_angle": {
+            "default": 90.0,
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Start Angle",
+            "type": "number"
+          },
           "style": {
             "default": "default",
             "title": "Style",
@@ -19113,6 +21963,19 @@
             "default": "",
             "title": "Title",
             "type": "string"
+          },
+          "value_decimals": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Decimals"
           }
         },
         "required": [
@@ -19699,6 +22562,136 @@
         "title": "PlsRequest",
         "type": "object"
       },
+      "PointAtFields": {
+        "description": "Where the points of a \"points\" line stand, per plotted group: the box's half width in slot\nunits, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it.",
+        "properties": {
+          "half": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "title": "Half",
+            "type": "array"
+          },
+          "jitter": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "title": "Jitter",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Labels",
+            "type": "array"
+          },
+          "where": {
+            "items": {
+              "enum": [
+                "over",
+                "left",
+                "right"
+              ],
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Where",
+            "type": "array"
+          }
+        },
+        "required": [
+          "half",
+          "where",
+          "jitter",
+          "labels"
+        ],
+        "title": "PointAtFields",
+        "type": "object"
+      },
+      "PointsFields": {
+        "description": "The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.",
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "jitter": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Jitter",
+            "type": "number"
+          },
+          "opacity": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "type": "number"
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "square",
+              "triangle",
+              "downtriangle",
+              "diamond",
+              "plus",
+              "cross",
+              "star",
+              "hbar",
+              "vbar",
+              "lefttriangle",
+              "righttriangle",
+              "hexagon",
+              "pentagon",
+              "fivestar"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "size": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "number"
+          },
+          "where": {
+            "enum": [
+              "over",
+              "left",
+              "right"
+            ],
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "where",
+          "jitter",
+          "size",
+          "shape",
+          "edge",
+          "opacity"
+        ],
+        "title": "PointsFields",
+        "type": "object"
+      },
       "PoissonRateRequest": {
         "description": "One sample (``x1``, ``t1``, ``rate0``) or two (add ``x2``, ``t2``; ``ratio0``).",
         "properties": {
@@ -19792,6 +22785,17 @@
             "title": "Grid",
             "type": "boolean"
           },
+          "legend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolarLegendSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The legend as the screen draws it; absent = one outside right when there are two curves or more."
+          },
           "polar_map": {
             "anyOf": [
               {
@@ -19802,6 +22806,22 @@
               }
             ],
             "description": "Draw a polar heatmap/contour (pole figure) instead of polar lines."
+          },
+          "r_label_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "const": "off",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Screen angle of the radius labels (90, up, when absent), or 'off'.",
+            "title": "R Label Deg"
           },
           "r_lim": {
             "anyOf": [
@@ -19825,6 +22845,16 @@
             "description": "Radial range [centre, rim]; values outside are clamped, as on the canvas. None = the shared min/max of every plotted series ([0, 1] when degenerate).",
             "title": "R Lim"
           },
+          "r_scale": {
+            "default": "linear",
+            "description": "Radius scale; log needs a positive centre.",
+            "enum": [
+              "linear",
+              "log"
+            ],
+            "title": "R Scale",
+            "type": "string"
+          },
           "r_ticks": {
             "anyOf": [
               {
@@ -19840,6 +22870,28 @@
             "description": "Radial grid rings; None = matplotlib's own.",
             "title": "R Ticks"
           },
+          "radar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RadarSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Draw a radar chart (spoke per row, polygon per column), not polar lines."
+          },
+          "smith": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SmithSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Draw a Smith chart (reflection coefficient of two columns), not polar lines."
+          },
           "theta_direction": {
             "default": "ccw",
             "description": "Direction the angle increases.",
@@ -19849,6 +22901,30 @@
             ],
             "title": "Theta Direction",
             "type": "string"
+          },
+          "theta_label_unit": {
+            "default": "deg",
+            "description": "Unit of the spoke labels: degrees, or fractions of pi (the caption follows).",
+            "enum": [
+              "deg",
+              "rad"
+            ],
+            "title": "Theta Label Unit",
+            "type": "string"
+          },
+          "theta_step_deg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degrees between two spokes (45 when absent).",
+            "title": "Theta Step Deg"
           },
           "theta_unit": {
             "default": "deg",
@@ -19871,9 +22947,84 @@
             ],
             "title": "Theta Zero",
             "type": "string"
+          },
+          "theta_zero_deg": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.",
+            "title": "Theta Zero Deg"
           }
         },
         "title": "PolarFigureSpec",
+        "type": "object"
+      },
+      "PolarLegendSpec": {
+        "description": "Where the polar legend stands and its title (the vocabulary of ``overrides.legend``).\nThe font and look ride ``text_fonts.legend``, as for every layout.",
+        "properties": {
+          "anchor": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "loc": {
+            "default": "auto",
+            "description": "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.",
+            "enum": [
+              "auto",
+              "upper right",
+              "upper left",
+              "lower right",
+              "lower left",
+              "axes",
+              "custom"
+            ],
+            "title": "Loc",
+            "type": "string"
+          },
+          "show": {
+            "default": true,
+            "description": "The plot's legend switch.",
+            "title": "Show",
+            "type": "boolean"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bold heading above the rows.",
+            "title": "Title"
+          }
+        },
+        "title": "PolarLegendSpec",
         "type": "object"
       },
       "PolarMapSpec": {
@@ -20714,6 +23865,21 @@
             "title": "Orientation",
             "type": "string"
           },
+          "stats": {
+            "items": {
+              "enum": [
+                "mean",
+                "sd",
+                "n",
+                "ad",
+                "p"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Stats",
+            "type": "array"
+          },
           "type": {
             "const": "qq",
             "title": "Type",
@@ -20769,6 +23935,11 @@
             ],
             "title": "Line",
             "type": "string"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           }
         },
         "required": [
@@ -20836,6 +24007,117 @@
           }
         },
         "title": "QuantityIn",
+        "type": "object"
+      },
+      "RadarSpec": {
+        "description": "The radar canvas' geometry and texts, all explicit.",
+        "properties": {
+          "curve_names": {
+            "description": "One legend text per curve.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Curve Names",
+            "type": "array"
+          },
+          "direction": {
+            "default": "cw",
+            "description": "Informative: the spoke angles are screen angles already.",
+            "pattern": "^(cw|ccw)$",
+            "title": "Direction",
+            "type": "string"
+          },
+          "fills": {
+            "description": "Per curve: fill the polygon.",
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Fills",
+            "type": "array"
+          },
+          "label_spokes": {
+            "description": "The spokes that carry tick labels.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Label Spokes",
+            "type": "array"
+          },
+          "names": {
+            "description": "One name per spoke.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence under the plot.",
+            "title": "Note"
+          },
+          "ring_labels": {
+            "description": "Per labelled spoke, the texts of ring 0..rings.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Ring Labels",
+            "type": "array"
+          },
+          "rings": {
+            "default": 5,
+            "description": "Ring intervals; ring j stands at j / rings.",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Rings",
+            "type": "integer"
+          },
+          "scales": {
+            "description": "Each spoke's [from, to].",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Scales",
+            "type": "array"
+          },
+          "spoke_deg": {
+            "description": "Each spoke's screen angle, degrees counter-clockwise from 3 o'clock.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 60,
+            "minItems": 3,
+            "title": "Spoke Deg",
+            "type": "array"
+          }
+        },
+        "required": [
+          "spoke_deg",
+          "scales",
+          "names",
+          "curve_names"
+        ],
+        "title": "RadarSpec",
         "type": "object"
       },
       "RecommendRequest": {
@@ -22161,6 +25443,19 @@
       "RidgePanelOptions": {
         "description": "``kind=\"ridgeline\"`` on a facet panel: the flat ridgeline's options\n(``RidgelineOptions``) carried by the panel, since a faceted plot's options ride its panels.",
         "properties": {
+          "alpha": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha"
+          },
           "bw": {
             "anyOf": [
               {
@@ -22199,6 +25494,19 @@
               }
             ],
             "title": "Colors"
+          },
+          "cut": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cut"
           },
           "d_max": {
             "anyOf": [
@@ -22222,6 +25530,11 @@
             "title": "Legend",
             "type": "boolean"
           },
+          "outline": {
+            "default": false,
+            "title": "Outline",
+            "type": "boolean"
+          },
           "overlap": {
             "default": 1.0,
             "title": "Overlap",
@@ -22231,6 +25544,28 @@
             "const": "ridgeline",
             "title": "Type",
             "type": "string"
+          },
+          "x_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Max"
+          },
+          "x_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Min"
           }
         },
         "required": [
@@ -22242,6 +25577,19 @@
       "RidgelineOptions": {
         "description": "``kind=\"ridgeline\"``: row overlap (the tallest peak, in row spacings) and\nthe KDE bandwidth (``calc.statplots_ridgeline``); ranges are enforced there.",
         "properties": {
+          "alpha": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha"
+          },
           "bw": {
             "anyOf": [
               {
@@ -22281,6 +25629,19 @@
             ],
             "title": "Colors"
           },
+          "cut": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cut"
+          },
           "each": {
             "default": false,
             "title": "Each",
@@ -22291,10 +25652,37 @@
             "title": "Legend",
             "type": "boolean"
           },
+          "outline": {
+            "default": false,
+            "title": "Outline",
+            "type": "boolean"
+          },
           "overlap": {
             "default": 1.0,
             "title": "Overlap",
             "type": "number"
+          },
+          "x_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Max"
+          },
+          "x_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Min"
           }
         },
         "title": "RidgelineOptions",
@@ -22313,6 +25701,13 @@
             ],
             "default": "scott",
             "title": "Bw"
+          },
+          "cut": {
+            "default": 2.0,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Cut",
+            "type": "number"
           },
           "groups": {
             "items": {
@@ -23869,6 +27264,68 @@
         "title": "SideViolinOptions",
         "type": "object"
       },
+      "SigLookFields": {
+        "description": "The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);\nnull fields are the plain look (the plot's font, black, 1 pt).",
+        "properties": {
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "line_width": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Width"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "title": "SigLookFields",
+        "type": "object"
+      },
       "SigopRequest": {
         "properties": {
           "args": {
@@ -24878,6 +28335,230 @@
         "title": "SldRequest",
         "type": "object"
       },
+      "SmithArc": {
+        "properties": {
+          "a0": {
+            "description": "Start angle, degrees, counter-clockwise.",
+            "title": "A0",
+            "type": "number"
+          },
+          "a1": {
+            "description": "End angle, degrees, counter-clockwise (after a0).",
+            "title": "A1",
+            "type": "number"
+          },
+          "cx": {
+            "title": "Cx",
+            "type": "number"
+          },
+          "cy": {
+            "title": "Cy",
+            "type": "number"
+          },
+          "r": {
+            "exclusiveMinimum": 0.0,
+            "title": "R",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cx",
+          "cy",
+          "r",
+          "a0",
+          "a1"
+        ],
+        "title": "SmithArc",
+        "type": "object"
+      },
+      "SmithCircle": {
+        "properties": {
+          "cx": {
+            "title": "Cx",
+            "type": "number"
+          },
+          "cy": {
+            "title": "Cy",
+            "type": "number"
+          },
+          "r": {
+            "exclusiveMinimum": 0.0,
+            "title": "R",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cx",
+          "cy",
+          "r"
+        ],
+        "title": "SmithCircle",
+        "type": "object"
+      },
+      "SmithLabel": {
+        "properties": {
+          "dx": {
+            "default": 0.0,
+            "title": "Dx",
+            "type": "number"
+          },
+          "dy": {
+            "default": 0.0,
+            "title": "Dy",
+            "type": "number"
+          },
+          "ha": {
+            "default": "center",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Ha",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "va": {
+            "default": "center",
+            "enum": [
+              "top",
+              "center",
+              "bottom"
+            ],
+            "title": "Va",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text"
+        ],
+        "title": "SmithLabel",
+        "type": "object"
+      },
+      "SmithPointLabel": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text"
+        ],
+        "title": "SmithPointLabel",
+        "type": "object"
+      },
+      "SmithSpec": {
+        "description": "The Smith canvas' geometry and texts, all explicit (Gamma coordinates: x right, y UP).",
+        "properties": {
+          "arcs": {
+            "items": {
+              "$ref": "#/components/schemas/SmithArc"
+            },
+            "title": "Arcs",
+            "type": "array"
+          },
+          "caption": {
+            "default": "",
+            "description": "What the two columns were read as.",
+            "title": "Caption",
+            "type": "string"
+          },
+          "circles": {
+            "items": {
+              "$ref": "#/components/schemas/SmithCircle"
+            },
+            "title": "Circles",
+            "type": "array"
+          },
+          "gamma": {
+            "description": "Gamma of each row; None where nothing is drawn.",
+            "items": {
+              "anyOf": [
+                {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Gamma",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/SmithLabel"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "name": {
+            "default": "",
+            "description": "The legend text of the trace.",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence under the chart.",
+            "title": "Note"
+          },
+          "point_labels": {
+            "items": {
+              "$ref": "#/components/schemas/SmithPointLabel"
+            },
+            "title": "Point Labels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gamma"
+        ],
+        "title": "SmithSpec",
+        "type": "object"
+      },
       "SourceStat": {
         "properties": {
           "path": {
@@ -24949,6 +28630,107 @@
           "entries"
         ],
         "title": "SourceStatResponse",
+        "type": "object"
+      },
+      "SpecialGridSpec": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 8.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "SpecialGridSpec",
+        "type": "object"
+      },
+      "SpecialTickSpec": {
+        "description": "One typed tick with a look of its own (``calc.axis_lines``), found by its position.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "number"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpecialGridSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "length": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "title": "SpecialTickSpec",
         "type": "object"
       },
       "SpectraPcaRequest": {
@@ -25799,7 +29581,7 @@
         "type": "object"
       },
       "StackOptions": {
-        "description": "``kind=\"histogram\"`` of several columns: stack the series on the shared bins.",
+        "description": "``kind=\"histogram\"``: stack the series of several columns on the shared bins, and carry the\nopt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).",
         "properties": {
           "breaks": {
             "items": {
@@ -25818,6 +29600,50 @@
             "maxItems": 4,
             "title": "Breaks",
             "type": "array"
+          },
+          "cum_color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cum Color"
+          },
+          "cumulative": {
+            "default": false,
+            "title": "Cumulative",
+            "type": "boolean"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistFixed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "enum": [
+                  "count",
+                  "percent",
+                  "probability",
+                  "density"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
           },
           "legend": {
             "default": true,
@@ -25961,6 +29787,56 @@
         "title": "StandardCurveRequest",
         "type": "object"
       },
+      "StatAxes": {
+        "properties": {
+          "frame": {
+            "anyOf": [
+              {
+                "const": false,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "tickPx": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tickpx"
+          },
+          "titlePx": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titlepx"
+          },
+          "x": {
+            "$ref": "#/components/schemas/_Side"
+          },
+          "y": {
+            "$ref": "#/components/schemas/_Side"
+          }
+        },
+        "title": "StatAxes",
+        "type": "object"
+      },
       "StatInset": {
         "properties": {
           "at": {
@@ -26065,6 +29941,31 @@
           "y"
         ],
         "title": "StatInsetDomain",
+        "type": "object"
+      },
+      "StatNotes": {
+        "description": "The plot's notes and shapes in the axes' own units, as the line figures carry them.",
+        "properties": {
+          "annotations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 500,
+            "title": "Annotations",
+            "type": "array"
+          },
+          "shapes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 500,
+            "title": "Shapes",
+            "type": "array"
+          }
+        },
+        "title": "StatNotes",
         "type": "object"
       },
       "StationarityRequest": {
@@ -26343,6 +30244,26 @@
             "default": "fd",
             "title": "Bins"
           },
+          "box_layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxLayoutFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "box_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxRuleFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "caveat": {
             "anyOf": [
               {
@@ -26363,6 +30284,34 @@
                 "type": "null"
               }
             ]
+          },
+          "ci_level": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 100.0,
+                "exclusiveMinimum": 50.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci Level"
+          },
+          "color_legend": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Legend"
           },
           "color_levels": {
             "anyOf": [
@@ -26595,6 +30544,50 @@
             ],
             "title": "Labels"
           },
+          "legend_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LegendAt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legend_loc": {
+            "anyOf": [
+              {
+                "enum": [
+                  "upper left",
+                  "upper right",
+                  "lower left",
+                  "lower right",
+                  "at",
+                  "outside"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legend Loc"
+          },
+          "legend_rows": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legend Rows"
+          },
           "marginal": {
             "anyOf": [
               {
@@ -26604,6 +30597,36 @@
                 "type": "null"
               }
             ]
+          },
+          "page_brackets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PageBracket"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Brackets"
+          },
+          "page_stars": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PageStar"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Stars"
           },
           "palette": {
             "anyOf": [
@@ -26692,6 +30715,28 @@
             "title": "Show Points",
             "type": "boolean"
           },
+          "stat_axes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatAxes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page's axis settings as the statistics canvas draws them."
+          },
+          "stat_notes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatNotes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot's notes and shapes, resolved to the axes' units as drawn."
+          },
           "style": {
             "default": "default",
             "title": "Style",
@@ -26723,7 +30768,7 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/AxisLabelStyle"
+                  "$ref": "#/components/schemas/TextFontStyle"
                 },
                 "propertyNames": {
                   "enum": [
@@ -26767,6 +30812,21 @@
             "default": "",
             "title": "X Label",
             "type": "string"
+          },
+          "x_positions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Positions"
           },
           "y_domain": {
             "anyOf": [
@@ -27747,8 +31807,50 @@
         "title": "TTestRequest",
         "type": "object"
       },
+      "TableCellLook": {
+        "properties": {
+          "col": {
+            "minimum": 0.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          },
+          "row": {
+            "minimum": 0.0,
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "col",
+          "look"
+        ],
+        "title": "TableCellLook",
+        "type": "object"
+      },
+      "TableColLook": {
+        "properties": {
+          "col": {
+            "minimum": 0.0,
+            "title": "Col",
+            "type": "integer"
+          },
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          }
+        },
+        "required": [
+          "col",
+          "look"
+        ],
+        "title": "TableColLook",
+        "type": "object"
+      },
       "TableColumn": {
-        "description": "One column: Long Name, unit, kind (``number``/``text``/``datetime``)\nand one cell per row (numbers, strings, or null for a blank).",
+        "description": "One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)\nand one cell per row (numbers, strings, or null for a blank).",
         "properties": {
           "cells": {
             "items": {
@@ -27767,18 +31869,29 @@
             "title": "Cells",
             "type": "array"
           },
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
           "kind": {
             "default": "number",
             "enum": [
               "number",
               "text",
-              "datetime"
+              "datetime",
+              "time"
             ],
             "title": "Kind",
             "type": "string"
           },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "pattern": {
+            "default": "",
+            "title": "Pattern",
             "type": "string"
           },
           "unit": {
@@ -27792,6 +31905,160 @@
           "cells"
         ],
         "title": "TableColumn",
+        "type": "object"
+      },
+      "TableFormula": {
+        "description": "A cell formula: 0-based data row and column of the exported table, and an Excel\nformula whose references number the data rows from 1.",
+        "properties": {
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "col",
+          "text"
+        ],
+        "title": "TableFormula",
+        "type": "object"
+      },
+      "TableLabelRow": {
+        "description": "One more header row under the Comments row: a caption and one text cell per column.",
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "cells"
+        ],
+        "title": "TableLabelRow",
+        "type": "object"
+      },
+      "TableLook": {
+        "description": "One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments.",
+        "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Align"
+          },
+          "bold": {
+            "default": false,
+            "title": "Bold",
+            "type": "boolean"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "italic": {
+            "default": false,
+            "title": "Italic",
+            "type": "boolean"
+          }
+        },
+        "title": "TableLook",
+        "type": "object"
+      },
+      "TableLooks": {
+        "description": "Looks of one sheet, 0-based exported data row and column numbers (a column is ONE record).",
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/TableCellLook"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "cols": {
+            "items": {
+              "$ref": "#/components/schemas/TableColLook"
+            },
+            "title": "Cols",
+            "type": "array"
+          },
+          "merges": {
+            "items": {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Merges",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TableRowLook"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "title": "TableLooks",
         "type": "object"
       },
       "TableNote": {
@@ -27818,6 +32085,24 @@
         "title": "TableNote",
         "type": "object"
       },
+      "TableRowLook": {
+        "properties": {
+          "look": {
+            "$ref": "#/components/schemas/TableLook"
+          },
+          "row": {
+            "minimum": 0.0,
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "look"
+        ],
+        "title": "TableRowLook",
+        "type": "object"
+      },
       "TableSheet": {
         "properties": {
           "columns": {
@@ -27827,6 +32112,30 @@
             "minItems": 1,
             "title": "Columns",
             "type": "array"
+          },
+          "formulas": {
+            "items": {
+              "$ref": "#/components/schemas/TableFormula"
+            },
+            "title": "Formulas",
+            "type": "array"
+          },
+          "label_rows": {
+            "items": {
+              "$ref": "#/components/schemas/TableLabelRow"
+            },
+            "title": "Label Rows",
+            "type": "array"
+          },
+          "looks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableLooks"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "default": "Sheet1",
@@ -28429,6 +32738,318 @@
         "title": "TetragonalDistortionRequest",
         "type": "object"
       },
+      "TextFontStyle": {
+        "description": "A legend or plot-title font: size / bold / italic, and for the LEGEND its own look, the rows\nlisted (display slots, in order), the slots left out, and the legends after the first. Absent =\nthe preset's.",
+        "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's alignment over the axes (absent: centred).",
+            "title": "Align"
+          },
+          "bg": {
+            "anyOf": [
+              {
+                "pattern": "^(#[0-9a-fA-F]{6}|axes)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A #rrggbb colour, or `axes`: the plot's own background.",
+            "title": "Bg"
+          },
+          "bg_alpha": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Alpha"
+          },
+          "bold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bold"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Title colour `#rrggbb`; absent keeps the axis ink.",
+            "title": "Color"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "maximum": 6.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "pattern": "^[\\w .,()+-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Font family name (the export's font list); absent keeps the preset's.",
+            "title": "Family"
+          },
+          "frame_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Color"
+          },
+          "frame_width": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Points.",
+            "title": "Frame Width"
+          },
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title that is not shown: no text, its room goes to the plot.",
+            "title": "Hidden"
+          },
+          "hide": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hide"
+          },
+          "italic": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Italic"
+          },
+          "more": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MoreLegendWire"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "More"
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).",
+            "title": "Offset"
+          },
+          "one_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Row"
+          },
+          "rich": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.",
+            "title": "Rich"
+          },
+          "rotation": {
+            "anyOf": [
+              {
+                "maximum": 360.0,
+                "minimum": -360.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.",
+            "title": "Rotation"
+          },
+          "row_gap": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ems of the legend font.",
+            "title": "Row Gap"
+          },
+          "row_rich": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "maxProperties": 500,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first legend's row texts with colour / size / font / underline span tags (`calc.figure_legend_rich`), by position in the series list; a source is used only while it is that row's text.",
+            "title": "Row Rich"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 200.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Font size in points (the Stage sends canvas px x 0.75, as for an annotation).",
+            "title": "Size"
+          },
+          "swatch_len": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ems of the legend font.",
+            "title": "Swatch Len"
+          }
+        },
+        "title": "TextFontStyle",
+        "type": "object"
+      },
       "ThermalMismatchRequest": {
         "properties": {
           "alpha_film": {
@@ -28514,6 +33135,18 @@
               }
             ],
             "title": "Base"
+          },
+          "breakLook": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Breaklook"
           },
           "breaks": {
             "anyOf": [
@@ -28623,6 +33256,16 @@
             ],
             "title": "Labelchars"
           },
+          "lines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxisLinesSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "minor": {
             "anyOf": [
               {
@@ -28664,6 +33307,29 @@
             ],
             "title": "Offset"
           },
+          "pattern": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pattern"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
           "prefix": {
             "anyOf": [
               {
@@ -28681,7 +33347,9 @@
               {
                 "enum": [
                   "fraction",
-                  "percent"
+                  "percent",
+                  "probit",
+                  "logit"
                 ],
                 "type": "string"
               },
@@ -28690,6 +33358,17 @@
               }
             ],
             "title": "Prob"
+          },
+          "recipOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipoffset"
           },
           "reverse": {
             "anyOf": [
@@ -28740,6 +33419,17 @@
             ],
             "title": "Suffix"
           },
+          "thousands": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thousands"
+          },
           "ticks": {
             "anyOf": [
               {
@@ -28768,6 +33458,108 @@
           }
         },
         "title": "TickFormatSpec",
+        "type": "object"
+      },
+      "TickLabelsSpec": {
+        "properties": {
+          "bold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bold"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show"
+          }
+        },
+        "title": "TickLabelsSpec",
+        "type": "object"
+      },
+      "TickLookSpec": {
+        "description": "One kind of tick (``calc.axis_lines``): direction, length and width in points.",
+        "properties": {
+          "dir": {
+            "anyOf": [
+              {
+                "enum": [
+                  "in",
+                  "out",
+                  "both",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dir"
+          },
+          "length": {
+            "anyOf": [
+              {
+                "maximum": 24.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 6.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "title": "TickLookSpec",
         "type": "object"
       },
       "ToleranceNpRequest": {
@@ -28845,6 +33637,31 @@
       "TopAxisSpec": {
         "description": "A top X axis showing a transform of X (``calc.axis_top``).",
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "digits": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digits"
+          },
           "expr": {
             "anyOf": [
               {
@@ -28878,6 +33695,17 @@
             "title": "Kind",
             "type": "string"
           },
+          "log": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log"
+          },
           "shift": {
             "anyOf": [
               {
@@ -28888,6 +33716,18 @@
               }
             ],
             "title": "Shift"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
           },
           "title": {
             "anyOf": [
@@ -29468,6 +34308,95 @@
         "title": "VarianceTestRequest",
         "type": "object"
       },
+      "ViolinLookFields": {
+        "description": "One violin's look (``frontend/src/lib/statModeLookWire.ts``): body colours, width in slot\nunits, what stands inside it (``inner``) and the mean marker.",
+        "properties": {
+          "edge": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Edge",
+            "type": "string"
+          },
+          "edge_width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Edge Width",
+            "type": "number"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          },
+          "fill_alpha": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Alpha",
+            "type": "number"
+          },
+          "inner": {
+            "enum": [
+              "box",
+              "none",
+              "median",
+              "quartiles",
+              "both"
+            ],
+            "title": "Inner",
+            "type": "string"
+          },
+          "inner_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inner Color"
+          },
+          "inner_width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inner Width"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fill",
+          "fill_alpha",
+          "edge",
+          "edge_width",
+          "width",
+          "inner"
+        ],
+        "title": "ViolinLookFields",
+        "type": "object"
+      },
       "ViolinRequest": {
         "properties": {
           "bw_method": {
@@ -29493,6 +34422,11 @@
             },
             "title": "Data",
             "type": "array"
+          },
+          "log": {
+            "default": false,
+            "title": "Log",
+            "type": "boolean"
           },
           "n_points": {
             "default": 128,
@@ -29817,6 +34751,29 @@
           "facets"
         ],
         "title": "WulffRequest",
+        "type": "object"
+      },
+      "XTime": {
+        "description": "``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the\ncolumn's display pattern (a closed list in ``lib/columnTime.ts``). The axis draws its own\ndate ticks.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "date",
+              "time"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "pattern": {
+            "default": "",
+            "title": "Pattern",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "XTime",
         "type": "object"
       },
       "XrayCalcRequest": {
@@ -30312,6 +35269,91 @@
         "title": "YoudenRequest",
         "type": "object"
       },
+      "_Fmt": {
+        "properties": {
+          "digits": {
+            "default": 2,
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Digits",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "auto",
+            "enum": [
+              "fixed",
+              "sci",
+              "eng",
+              "auto"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Prefix",
+            "type": "string"
+          },
+          "suffix": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Suffix",
+            "type": "string"
+          }
+        },
+        "title": "_Fmt",
+        "type": "object"
+      },
+      "_Grid": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dash",
+                  "dot",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dash"
+          },
+          "major": {
+            "default": false,
+            "title": "Major",
+            "type": "boolean"
+          },
+          "minor": {
+            "default": false,
+            "title": "Minor",
+            "type": "boolean"
+          }
+        },
+        "title": "_Grid",
+        "type": "object"
+      },
       "_Segment": {
         "additionalProperties": false,
         "properties": {
@@ -30345,6 +35387,155 @@
           "cluster"
         ],
         "title": "_Segment",
+        "type": "object"
+      },
+      "_Side": {
+        "properties": {
+          "blank": {
+            "default": false,
+            "title": "Blank",
+            "type": "boolean"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "fmt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Fmt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Grid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lim": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lim"
+          },
+          "minor": {
+            "default": 0,
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Minor",
+            "type": "integer"
+          },
+          "reversed": {
+            "default": false,
+            "title": "Reversed",
+            "type": "boolean"
+          },
+          "scale": {
+            "default": "linear",
+            "enum": [
+              "linear",
+              "log",
+              "ln",
+              "log2"
+            ],
+            "title": "Scale",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "ticks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 400,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticks"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "titleStyle": {
+            "default": "",
+            "maxLength": 20,
+            "title": "Titlestyle",
+            "type": "string"
+          }
+        },
+        "title": "_Side",
         "type": "object"
       },
       "quantized__routes__diffusion__DiffusionLengthRequest": {
@@ -34021,9 +39212,48 @@
         ]
       }
     },
+    "/api/export/picture-figure": {
+      "post": {
+        "operationId": "export_picture_figure_api_export_picture_figure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PictureFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Picture Figure",
+        "tags": [
+          "export"
+        ]
+      }
+    },
     "/api/export/pie-figure": {
       "post": {
-        "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's preview and export, and an Origin pie / doughnut layer's\npublication path (``calc.figure_pie``).",
+        "description": "Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie\nworkshop's export, and an Origin pie / doughnut layer's publication path\n(``calc.figure_pie``).",
         "operationId": "export_pie_figure_api_export_pie_figure_post",
         "requestBody": {
           "content": {
@@ -34056,6 +39286,50 @@
           }
         },
         "summary": "Export Pie Figure",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/export/pie-figure-map": {
+      "post": {
+        "description": "The pie workshop's preview: the PNG of ``/pie-figure`` (base64) and each\nwedge's place in it (``ring``, ``index``, centre, radii in pixels, angles\nin degrees), from the same draw. ``fmt`` is ignored (always PNG).",
+        "operationId": "export_pie_figure_map_api_export_pie_figure_map_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Pie Figure Map Api Export Pie Figure Map Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Pie Figure Map",
         "tags": [
           "export"
         ]
@@ -37544,6 +42818,49 @@
           }
         },
         "summary": "Grid",
+        "tags": [
+          "map-ops"
+        ]
+      }
+    },
+    "/api/map-ops/picture-grey": {
+      "post": {
+        "operationId": "picture_grey_api_map_ops_picture_grey_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PictureGreyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Picture Grey Api Map Ops Picture Grey Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Picture Grey",
         "tags": [
           "map-ops"
         ]

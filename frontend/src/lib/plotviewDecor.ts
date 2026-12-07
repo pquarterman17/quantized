@@ -4,7 +4,7 @@
 
 import type { LegendPos } from "./plotview";
 import { isMeasureKind, MEASURE_KINDS, measureFields } from "./shapeMeasureFields";
-import type { Annotation, AxisLabelOffsets, AxisLabelStyles, ReferenceStick, RefLine, Shape } from "./types";
+import type { Annotation, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles, ReferenceStick, RefLine, Shape } from "./types";
 
 /** The corner-preset nearest a free legend position (MAIN #18's pointer-mode
  *  drag): quadrant of the fractional position within the plot area — the
@@ -64,7 +64,7 @@ export function axisLabelOffsetsOrDefault(v: unknown): AxisLabelOffsets {
 export function axisLabelStylesOrDefault(v: unknown): AxisLabelStyles {
   const out: AxisLabelStyles = {};
   if (!v || typeof v !== "object") return out;
-  for (const k of ["x", "y", "y2"] as const) {
+  for (const k of ["x", "y", "y2", "top"] as const) {
     const style = fontStyleOrNull((v as Record<string, unknown>)[k]);
     if (style) out[k] = style;
   }
@@ -73,17 +73,22 @@ export function axisLabelStylesOrDefault(v: unknown): AxisLabelStyles {
 
 /** One text font from a persisted view: the same subset (size clamped 6..96 px, italic, bold), undefined when nothing valid
  *  is left (the template's font). Also the legend's and the plot title's (`PlotView.legendFont` / `titleFont`). */
-export function fontStyleOrNull(raw: unknown): { size?: number; italic?: boolean; bold?: boolean } | undefined {
+export function fontStyleOrNull(raw: unknown): AxisLabelStyle | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const s = raw as Record<string, unknown>;
-  const style: { size?: number; italic?: boolean; bold?: boolean } = {};
+  const style: AxisLabelStyle = {};
   if (typeof s.size === "number" && Number.isFinite(s.size)) style.size = Math.max(6, Math.min(96, s.size));
   if (s.italic === true) style.italic = true;
   if (s.bold === true) style.bold = true;
+  if (s.look && typeof s.look === "object") style.look = s.look; // key by key where read (lib/titleLook.ts)
   return Object.keys(style).length ? style : undefined;
 }
 
 const ANNOTATION_ANCHORS: readonly Annotation["anchor"][] = ["data", "page"];
+
+/** `{ look }` for a look that is an object, else nothing. Its KEYS are not checked here (this is the eager path): every reader of a
+ *  look (the drawing, the popup, the export wire) reads it through `lib/objectLookRead.ts`, which treats a damaged key as absent. */
+const withLook = <T,>(look: unknown): { look?: T } => (look && typeof look === "object" && !Array.isArray(look) ? { look: look as T } : {});
 
 /** Validate a persisted annotation list (MAIN #21's `.anchor` field). The
  *  other simple overlay list in this sanitizer (`refLines`) is a structural
@@ -126,6 +131,10 @@ export function sanitizeAnnotations(v: unknown): Annotation[] {
       ...(anchor ? { anchor } : {}),
       ...(frame ? { frame } : {}),
       ...(o.dot === false ? { dot: false } : {}),
+      // true (a corner note) or "tc" / "bc" (F-365): a truthy value is kept as it is (kept this short on purpose: the eager
+      // bundle has no room), and every reader treats anything but those two as the top-left corner.
+      ...(o.corner ? { corner: o.corner as Annotation["corner"] } : {}),
+      ...withLook<Annotation["look"]>(o.look), // an imported note's size and colour (F-471) and the popup's look: read key by key, a damaged key is absent
     });
   }
   return out;
@@ -151,8 +160,15 @@ function sanitizeFrame(
   return out;
 }
 
-const SHAPE_KINDS: readonly Shape["kind"][] = ["arrow", "line", "rect", "ellipse", ...MEASURE_KINDS];
+const POLY = ["polyline", "polygon", "curve", "freehand"];
+const SHAPE_KINDS: readonly Shape["kind"][] = ["arrow", "line", "rect", "ellipse", ...MEASURE_KINDS, ...(POLY as Shape["kind"][])];
+
 const SHAPE_ANCHORS: readonly Shape["anchor"][] = ["data", "page"];
+
+/** The points of a many-point shape (`Shape.pts`): 2 to 1000 finite pairs, else undefined. The ONE reader: the sanitizer goes through it, so
+ *  a damaged list is no list and never reaches the canvas, the store or the export server. */
+export const cleanPts = (v: unknown): [number, number][] | undefined =>
+  Array.isArray(v) && v.length > 1 && v.length < 1001 && v.every((p) => Number.isFinite(p?.[0]) && Number.isFinite(p[1])) ? v.map(([x, y]) => [x, y]) : undefined;
 
 /** Validate a persisted shape list (MAIN #27) — the `Shape` analogue of
  *  `sanitizeAnnotations` above: an entry missing its required `id`/`kind`/
@@ -180,6 +196,9 @@ export function sanitizeShapes(v: unknown): Shape[] {
       ? (o.anchor as Shape["anchor"])
       : undefined;
     const isPage = anchor === "page";
+    const poly = POLY.includes(o.kind as string);
+    const pts = poly ? cleanPts(o.pts) : undefined;
+    if (poly && (!pts || (o.kind === "polygon" && pts.length < 3))) continue; // no points, no shape
     out.push({
       id: o.id,
       ...(typeof o.groupId === "string" && o.groupId ? { groupId: o.groupId } : {}),
@@ -189,12 +208,15 @@ export function sanitizeShapes(v: unknown): Shape[] {
       y1: isPage ? clamp01(o.y1 as number) : (o.y1 as number),
       x2: isPage ? clamp01(o.x2 as number) : (o.x2 as number),
       y2: isPage ? clamp01(o.y2 as number) : (o.y2 as number),
+      ...(pts ? { pts } : {}),
+      ...withLook<Shape["look"]>(o.look), // the shape's heads and dash (plan item 56): read key by key
       ...(anchor ? { anchor } : {}),
       ...(typeof o.stroke === "string" ? { stroke: o.stroke } : {}),
       ...(typeof o.fill === "string" ? { fill: o.fill } : {}),
       ...(typeof o.opacity === "number" && Number.isFinite(o.opacity)
         ? { opacity: clamp01(o.opacity) }
         : {}),
+      ...(typeof o.originWidth === "number" ? { originWidth: o.originWidth } : {}), // compared with `width` only (F-472)
       ...(typeof o.width === "number" && Number.isFinite(o.width)
         ? { width: Math.max(0.5, o.width) }
         : {}),
@@ -249,7 +271,7 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
     if (!entry || typeof entry !== "object") continue;
     const raw = entry as Record<string, unknown>;
     const { id, axis, value: position } = raw;
-    if (typeof id !== "string" || !id || (axis !== "x" && axis !== "y") ||
+    if (typeof id !== "string" || !id || (axis !== "x" && axis !== "y" && axis !== "y2") ||
         typeof position !== "number" || !Number.isFinite(position)) continue;
     const line: RefLine = { id, axis, value: position };
     const bounded = (key: "label" | "groupId" | "groupLabel", length: number) => {
@@ -281,6 +303,7 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
       };
       line.stick = next;
     }
+    Object.assign(line, withLook<RefLine["look"]>(raw.look)); // colour, width, dash, label look (plan item 56): read key by key
     lines.push(line);
   }
   return lines;

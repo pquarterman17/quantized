@@ -42,15 +42,15 @@ const NEEDS_ACTIVE: readonly string[] = [
   "figure-save-as", "figure-save-recipe",
   // Plot: axes, display, layout, build and export
   "autoscale", "axis-dialog", "xLog", "yLog", "xTickFormat", "yTickFormat", "y-axis-settings", "grid", "legend",
-  "stacked", "panel-fit", "page-setup", "statMode", "facet-by-column", "break-x-axis", "break-y-axis",
-  "plot-in-new-window", "plot-setup", "layer-contents", "add-curve-from", "color-gradient", "legend-format", "link-x-axis",
+  "stacked", "panel-fit", "arrange-panels", "label-panels", "page-setup", "statMode", "facet-by-column", "break-x-axis", "break-y-axis",
+  "plot-in-new-window", "plot-setup", "layer-contents", "add-curve-from", "color-gradient", "stack-curves", "legend-format", "link-x-axis",
   "link-y-axis", "plot-type", "graph-template-save", "graph-template-apply", "graph-template-default",
   "graph-template-apply-many", "copy-format", "paste-format", "paste-format-parts", "paste-format-many", "send-figure-to-report",
   "waterfall", "waterfall-export", "export-figure", "export-figure-quick", "figure-builder", "figure-page",
   "graph-builder", "ternary-figure", "field-figure", "contour-scattered",
   "plot-parallel", "plot-hexbin", "plot-kde2d", "plot-pareto", "plot-blandAltman",
   // Insert: a drawing tool or layer needs a plot to draw on
-  "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox", "insert-slope", "insert-distance", "insert-angle", "insert-scalebar", "insert-inset", "insert-image",
+  "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox", "insert-slope", "insert-distance", "insert-angle", "insert-scalebar", "insert-sig-bracket", "insert-inset", "insert-image",
   "insert-table",
   // Edit
   "rename-dataset",
@@ -98,9 +98,9 @@ const AUX_OWN_EXPORT: readonly string[] = [
 const AUX_XY_ONLY: readonly string[] = [
   "autoscale", "axis-dialog", "y-axis-settings", "xLog", "yLog", "xTickFormat", "yTickFormat", "exchange-xy", "link-x-axis",
   "link-y-axis", "scale-x-log", "scale-x-linear", "scale-y-log", "scale-y-linear", "view-back", "view-forward", "grid",
-  "legend", "legend-format", "statMode", "inset-mode", "color-gradient", "layer-contents", "add-curve-from", "copy-format",
+  "legend", "legend-format", "statMode", "inset-mode", "color-gradient", "stack-curves", "layer-contents", "add-curve-from", "copy-format",
   "paste-format", "paste-format-parts", "paste-format-many", "graph-template-save", "graph-template-apply", "graph-template-default",
-  "graph-template-apply-many", "stacked", "panel-fit", "facet-by-column", "break-x-axis", "break-y-axis", "waterfall",
+  "graph-template-apply-many", "stacked", "panel-fit", "arrange-panels", "label-panels", "facet-by-column", "break-x-axis", "break-y-axis", "waterfall",
   "waterfall-export", "error-bars", "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox",
   "insert-slope", "insert-distance", "insert-angle", "insert-scalebar",
   "insert-inset", "insert-image", "insert-table",

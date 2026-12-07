@@ -219,7 +219,7 @@ export function createWindowsSlice(set: SliceSet, get: SliceGet): WindowsSlice {
         // singleton fields are all untouched.
         set((st) => ({
           plotWindows: st.plotWindows.map((w) =>
-            w.id === windowId ? { ...w, datasetId, title: reboundWindowTitle(st.plotWindows, st.datasets, w, ds.name) } : w,
+            w.id === windowId ? { ...w, datasetId, title: reboundWindowTitle(st.plotWindows, st.datasets, w, ds.name, st.originFigures) } : w,
           ),
         }));
         get().ensureBookData(datasetId); // #38 — same activation-shaped fetch as below
@@ -240,7 +240,7 @@ export function createWindowsSlice(set: SliceSet, get: SliceGet): WindowsSlice {
         set((st) => ({
           plotWindows: st.plotWindows.map((w) =>
             w.id === windowId
-              ? syncPlotWindow(w, reboundView, { title: reboundWindowTitle(st.plotWindows, st.datasets, w, ds.name), datasetId, errors: ds?.errorRoles, resetErrors: true, resetAxisBreaks: true }) // this branch always applies datasetViewDefaults wholesale, so review F4's reset is unconditional
+              ? syncPlotWindow(w, reboundView, { title: reboundWindowTitle(st.plotWindows, st.datasets, w, ds.name, st.originFigures), datasetId, errors: ds?.errorRoles, resetErrors: true, resetAxisBreaks: true }) // this branch always applies datasetViewDefaults wholesale, so review F4's reset is unconditional
               : w,
           ),
           techniqueViewMemory: memory,

@@ -25,6 +25,7 @@ import {
   wrapLabel,
   type StatErrorBars,
 } from "./statMarks";
+import { wrapToWidth } from "./statLabelFit";
 import { boxStatsClient } from "./statstage";
 
 const WIRE = join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire");
@@ -167,19 +168,29 @@ describe("fitCategoryLabels — the shared long-label rule", () => {
   const FIT = load<{
     char_w: number; line_h: number;
     cases: { name: string; labels: string[]; rotation: 0 | 45 | 90; wrap: boolean; pitch: number;
-      fit: { rotation: 0 | 45 | 90; wrap: boolean } }[];
+      fit: { rotation: 0 | 45 | 90; wrap: boolean; scale: number } }[];
   }>("stat_label_fit.json");
   const measure = (t: string) => Array.from(t).length * FIT.char_w;
   it.each(FIT.cases.map((c) => [c.name, c] as const))("%s", (_name, c) => {
     expect(fitCategoryLabels(c.labels, c.rotation, c.wrap, measure, c.pitch, FIT.line_h)).toEqual(c.fit);
   });
+  it("wrapToWidth breaks at word breaks, never cuts a word, and refuses what needs more lines", () => {
+    expect(wrapToWidth("Hyperspectral optical sensors", measure, 100)).toEqual(["Hyperspectral", "optical sensors"]);
+    expect(wrapToWidth("Hyperspectral optical sensors", measure, 70)).toBeNull(); // a word is wider than the slot
+    expect(wrapToWidth("a b c d e f", measure, 12, 2)).toBeNull();
+    expect(wrapToWidth("", measure, 10)).toEqual([""]);
+  });
   it("measures with the caller's metrics: a wide glyph wraps or turns what a count keeps upright", () => {
     const wide = (t: string) => Array.from(t).length * 12;
     // 17 code points: 102 px counted (fits a 144 px slot), 204 px measured (wraps: "abcde fghij" 132 px + "klmno").
-    expect(fitCategoryLabels(["abcde fghij klmno"], 0, false, measure, 144, 11)).toEqual({ rotation: 0, wrap: false });
-    expect(fitCategoryLabels(["abcde fghij klmno"], 0, false, wide, 144, 11)).toEqual({ rotation: 0, wrap: true });
-    // A 100 px slot cannot hold a 12-character wrapped line at 12 px per glyph: rotated.
-    expect(fitCategoryLabels(["abcde fghij"], 0, false, wide, 100, 11)).toEqual({ rotation: 45, wrap: false });
+    expect(fitCategoryLabels(["abcde fghij klmno"], 0, false, measure, 144, 11)).toEqual({ rotation: 0, wrap: false, scale: 1 });
+    expect(fitCategoryLabels(["abcde fghij klmno"], 0, false, wide, 144, 11)).toEqual({ rotation: 0, wrap: true, scale: 1 });
+    // A 100 px slot holds one 60 px word per line: wrapped at word breaks, not turned.
+    expect(fitCategoryLabels(["abcde fghij"], 0, false, wide, 100, 11)).toEqual({ rotation: 0, wrap: true, scale: 1 });
+    // A 50 px slot is narrower than a word: the text is made smaller (0.8 of the size) before anything turns.
+    expect(fitCategoryLabels(["abcde fghij"], 0, false, wide, 50, 11)).toEqual({ rotation: 0, wrap: true, scale: 0.8 });
+    // Not even at 0.75 of the size does a 60 px word fit 40 px: turned.
+    expect(fitCategoryLabels(["abcde fghij"], 0, false, wide, 40, 11)).toEqual({ rotation: 45, wrap: false, scale: 1 });
   });
 });
 
@@ -225,10 +236,10 @@ describe("sanitizeStatMarks (the .dwk boundary)", () => {
     expect(
       sanitizeStatMarks({
         points: "some", jitter: false, jitterWidth: 2, summary: "median", errorBars: "sd",
-        connectMeans: "yes", labelRotation: 30, labelWrap: true, extra: 1,
+        connectMeans: "yes", labelRotation: 130, labelWrap: true, extra: 1,
       }),
     ).toEqual({ jitter: false, summary: "median", errorBars: "sd", labelWrap: true });
-    expect(sanitizeStatMarks({ jitterWidth: 0.4, labelRotation: 90 })).toEqual({ jitterWidth: 0.4, labelRotation: 90 });
+    expect(sanitizeStatMarks({ jitterWidth: 0.4, labelRotation: 30 })).toEqual({ jitterWidth: 0.4, labelRotation: 30 });
     expect(sanitizeStatMarks(null)).toEqual({});
     expect(sanitizeStatMarks("x")).toEqual({});
   });

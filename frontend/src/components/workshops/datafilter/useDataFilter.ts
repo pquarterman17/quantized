@@ -10,8 +10,10 @@ import { useMemo } from "react";
 import { resolveCategoryLabels } from "../../../lib/barlayout";
 import { categoryLevels } from "../../../lib/categorical";
 import { applicableFilter, filteredOutRows, isActive } from "../../../lib/datafilter";
+import { addEntry, removeEntry, replaceEntry, toggleEntry } from "../../../lib/filterEdit";
+import "../../../lib/filterEngine"; // registers the condition engine with the plot path: the filter may hold the bar's conditions
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
-import type { ColumnFilter, DataFilter } from "../../../lib/types";
+import type { ColumnFilter, DataFilter, Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 
 export interface FilterColumn {
@@ -40,6 +42,12 @@ export interface FilterColumn {
 
 export interface DataFilterState {
   hasData: boolean;
+  /** The sheet and ALL entries of its saved filter (the window's ranges and checklists, and the conditions of the worksheet's bar):
+   *  one filter, shown as chips and switched off or removed here as in the bar. */
+  sheet: Dataset | null;
+  entries: DataFilter;
+  toggleEntry: (i: number) => void;
+  removeEntry: (i: number) => void;
   columns: FilterColumn[];
   kept: number;
   total: number;
@@ -50,6 +58,10 @@ export interface DataFilterState {
   setRange: (col: number, min: number | undefined, max: number | undefined) => void;
   toggleLevel: (col: number, value: number) => void;
   clear: () => void;
+  /** "Hide filtered rows on the plot": the plot and the figure export do not draw the rows the filter drops (not even
+   *  greyed). Off = as before. Only meaningful while a predicate is active. */
+  hideOnPlot: boolean;
+  setHideOnPlot: (on: boolean) => void;
 }
 
 // R9 code-review F3: a single stable empty-array identity for the common
@@ -81,9 +93,12 @@ export function useDataFilter(): DataFilterState {
   const active = useActiveDataset();
   const setDatasetFilter = useApp((s) => s.setDatasetFilter);
   const clearDatasetFilter = useApp((s) => s.clearDatasetFilter);
+  const recordHistory = useApp((s) => s.recordHistory);
 
   const filter = active?.filter ?? NO_FILTER;
-  const currentOf = (col: number) => filter.find((f) => f.col === col);
+  // The window's own entry of a column: its range or its level set (a condition of the bar on the same column is not its to edit).
+  const entryIndex = (col: number) => filter.findIndex((f) => f.col === col && f.kind !== "cond");
+  const currentOf = (col: number) => filter[entryIndex(col)];
 
   const columns = useMemo<FilterColumn[]>(() => {
     if (!active) return [];
@@ -176,12 +191,18 @@ export function useDataFilter(): DataFilterState {
     setDatasetFilter(active.id, next.filter(isActive));
   }
 
+  /** Put `pred` in the place of this column's own entry (its group and on/off state stay), add it, or take the entry out. */
+  function put(col: number, pred: ColumnFilter | null): void {
+    const i = entryIndex(col);
+    if (!pred || !isActive(pred)) commit(i >= 0 ? removeEntry(filter, i) : filter);
+    else commit(i >= 0 ? replaceEntry(filter, i, pred) : addEntry(filter, pred, "and"));
+  }
+
   function setRange(col: number, min: number | undefined, max: number | undefined): void {
-    const rest = filter.filter((f) => f.col !== col);
     const pred: ColumnFilter = { col, kind: "range" };
     if (min !== undefined && Number.isFinite(min)) pred.min = min;
     if (max !== undefined && Number.isFinite(max)) pred.max = max;
-    commit(isActive(pred) ? [...rest, pred] : rest);
+    put(col, pred);
   }
 
   function toggleLevel(col: number, value: number): void {
@@ -192,13 +213,8 @@ export function useDataFilter(): DataFilterState {
     const allowed = new Set(cur?.kind === "set" && cur.values ? cur.values : levels);
     if (allowed.has(value)) allowed.delete(value);
     else allowed.add(value);
-    const rest = filter.filter((f) => f.col !== col);
     // All levels allowed → no constraint (drop the predicate).
-    if (allowed.size === 0 || allowed.size === levels.length) {
-      commit(rest);
-    } else {
-      commit([...rest, { col, kind: "set", values: [...allowed].sort((a, b) => a - b) }]);
-    }
+    put(col, allowed.size === 0 || allowed.size === levels.length ? null : { col, kind: "set", values: [...allowed].sort((a, b) => a - b) });
   }
 
   function clear(): void {
@@ -207,13 +223,24 @@ export function useDataFilter(): DataFilterState {
 
   return {
     hasData: !!active,
+    sheet: active ?? null,
+    entries: filter,
+    toggleEntry: (i) => commit(toggleEntry(filter, i)),
+    removeEntry: (i) => commit(removeEntry(filter, i)),
     columns,
     kept,
     total,
-    active: filter.some(isActive),
+    active: filter.some((e) => isActive(e) && !e.off),
     mismatched,
     setRange,
     toggleLevel,
     clear,
+    hideOnPlot: active?.filterHide === true,
+    // Display only: analysis already drops filtered rows, so nothing is re-derived (no `touchDataset`); one undo step.
+    setHideOnPlot: (on) => {
+      if (!active || (active.filterHide === true) === on) return;
+      recordHistory(on ? "hide filtered rows on the plot" : "show filtered rows on the plot");
+      useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === active.id ? { ...d, filterHide: on ? true : undefined } : d)) }));
+    },
   };
 }

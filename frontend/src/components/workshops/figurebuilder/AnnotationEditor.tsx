@@ -4,6 +4,7 @@ import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../../lib/focu
 import type { FigureOverrides } from "../../../lib/figureOverrides";
 import { NumberField } from "../../primitives/NumberField";
 import { Select } from "../../primitives";
+import AnnotationLookFields from "./AnnotationLookFields";
 import PropertyNumberField from "./PropertyNumberField";
 
 type Annotation = NonNullable<FigureOverrides["annotations"]>[number];
@@ -81,6 +82,7 @@ export default function AnnotationEditor({
             ariaLabel={`annotation ${index + 1} font size`}
             value={annotation.size}
             min={1}
+            presets="font"
             onValue={(size) => updateAnnotation(index, { size })}
           />
           <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
@@ -135,6 +137,7 @@ export default function AnnotationEditor({
             min={0}
             onValue={(pad) => updateAnnotationFrame(index, { pad })}
           />
+          <AnnotationLookFields annotation={annotation} index={index} update={(change) => updateAnnotation(index, change)} />
           <button
             className="qz-btn qz-ghost qz-sm"
             aria-label={`Remove annotation ${index + 1}`}

@@ -656,3 +656,17 @@ describe("Bug 2 REGRESSION: shape hover cursor must survive a sibling annotation
     expect(root.style.cursor).toBe("");
   });
 });
+
+// Pass 30 W2: the wire fixture shared with tests/test_figure_shape_paint.py. The export side asserts the effective
+// alphas; this side asserts the canvas fillStyle (the canvas multiplies the colour's own alpha by globalAlpha).
+import shapeFill from "../../../tests/fixtures/wire/shape_fill.json";
+
+describe("resolveShapeFill against tests/fixtures/wire/shape_fill.json", () => {
+  for (const c of shapeFill.cases) {
+    it(c.name, () => {
+      const shape: { stroke: string; fill?: string } = { stroke: c.stroke };
+      if ("fill" in c) shape.fill = (c as { fill: string }).fill;
+      expect(resolveShapeFill(shape, shapeFill.ink)).toBe(c.screen_fill);
+    });
+  }
+});

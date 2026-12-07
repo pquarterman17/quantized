@@ -1,6 +1,8 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import { bareSecondsUnit } from "./dateAxisUnit";
+import type { ShapePluginArgs } from "./uplotShapePlugins";
 import { thinnedStep } from "./thinFixedStep";
 import type { ErrorSpan } from "./errorbars";
 import type { CutPart } from "./axisBreakNote";
@@ -26,15 +28,16 @@ import type { PlotPayload } from "./plotdata";
 import type { GadgetMode } from "./quickfit";
 import type { RegionStats } from "./regionStats";
 import { richLabelAst, type RichNode } from "./richtext";
-import { clipAxisTitle, drawnOnAxis, sharedAxisTitle } from "./sharedAxisTitle";
-import { logGridSplits, logMajorTickFilter, spansDecade } from "./logTicks";
+import { BLANK_TITLE, clipAxisTitle, drawnOnAxis, isBlankTitle, sharedAxisTitle } from "./sharedAxisTitle";
+import { logGridSplits, logMajorTickFilter, scaleFilter, spansDecade } from "./logTicks";
 import { autoFactorTopPad, autoLogTickValues, autoMultiplierAllowed, autoPlainValues, drawAutoFactors, autoTickValues, autoUnpadded, splitsIncrement, stripNegZero, type TickValues } from "./autoTickValues";
 export { logMajorTickFilter };
 import { decimalsForIncrement, pow10 } from "./ticks";
 import { ERROR_CAP_HALF_PX, errorRange, errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
-import { fixedXRange, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
+import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
 export { xIsAscending }; // its home moved to ./uplotXRange; PlotViewport and the tests still import it from here
+import { dateTickTexts } from "./dateTickText";
 import { dateAwareXFmt, type Annotation, type AxisFormat, type AxisLabelStyle, type AxisScale, type DefaultTrace, type RefLine, type RegionShade, type SeriesStyle, type Shape } from "./types";
 import {
   axisBoxPlugin,
@@ -51,16 +54,20 @@ import { buildSeriesDefs, type SeriesColors } from "./uplotSeries";
 import { loadedAnnotations } from "./annotationsLoader";
 import { regionDecor } from "./regionDecorLoader";
 import { loadedShapes } from "./shapesLoader";
-import type { ShapeEditOpts } from "./uplotShapes";
 import type { PeakMarkerCandidate } from "./peakMarkerHit";
 import type { AnchorPoint } from "./uplotAnchors";
+import { dateAxisSplits } from "./dateAxisSplits";
 import { xLabelRightPad, xTickSpace, yTickSpace } from "./uplotRightPad";
-import { orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
+import { isTurned, orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
 import { withUnit } from "./unitDisplay";
+import { fitTickPx, PLOT_TEMPLATES } from "./plotTemplates";
 import { measuredYAxisSize } from "./uplotAxisSize";
+import type { PanelFrame } from "./panelFrame";
+import { frameReadyHook } from "./plotFrameDraw";
 import type { ResolvedExtraY } from "./multiY";
 export { withUnit }; // eager callers import it here: ~260 B less first-paint JS than direct
 import { readoutStacks, viewHistoryPlugin, wheelZoomPlugin, type PlotViewBounds, type Readout } from "./uplotTools";
+import { FIGURE_FAMILY } from "./figureFont";
 
 export type PlotTool =
   | "pointer"
@@ -191,55 +198,20 @@ export function utcTzDate(ts: number): Date {
   return new Date(at.getTime() + at.getTimezoneOffset() * 60_000);
 }
 
-const SECONDS_PER_DAY = 86_400;
-const SECONDS_PER_MINUTE = 60;
-const _dateFormatters = new Map<string, Intl.DateTimeFormat>();
-
-/** Pick the date/time resolution from the ACTUAL tick spacing, so a date axis
- *  obeys the same "two different ticks can never share a label" guarantee the
- *  numeric modes get by flooring `digits` at the increment.
- *
- *  A fixed template broke it in both directions: `date` over an hourly span
- *  printed the same "Jan 01, 2026" on every tick, and `time` over a multi-day
- *  span printed a wall clock that silently jumped between days. So widen when
- *  the ticks are closer together than the template resolves, and add the
- *  calendar date when they are further apart than a day. */
-function dateTickFormatter(
-  mode: "date" | "time" | "datetime",
-  incr: number,
-): Intl.DateTimeFormat {
-  const step = Number.isFinite(incr) && incr > 0 ? incr : 0;
-  const wantDate = mode !== "time" || step >= SECONDS_PER_DAY;
-  const wantClock = mode !== "date" || (step > 0 && step < SECONDS_PER_DAY);
-  // `time` keeps seconds by default (its historical shape); the others only
-  // add them once the ticks are closer together than a minute.
-  const wantSeconds = wantClock
-    && (mode === "time" ? step === 0 || step < SECONDS_PER_MINUTE : step > 0 && step < SECONDS_PER_MINUTE);
-  const key = `${wantDate}|${wantClock}|${wantSeconds}`;
-  const cached = _dateFormatters.get(key);
-  if (cached) return cached;
-  const options: Intl.DateTimeFormatOptions = { timeZone: "UTC" };
-  if (wantDate) {
-    options.year = "numeric";
-    options.month = "short";
-    options.day = "2-digit";
-  }
-  if (wantClock) {
-    options.hour = "2-digit";
-    options.minute = "2-digit";
-    options.hour12 = false;
-  }
-  if (wantSeconds) options.second = "2-digit";
-  const built = new Intl.DateTimeFormat(undefined, options);
-  _dateFormatters.set(key, built);
-  return built;
-}
-
 /** Build a uPlot axis `values` formatter for a tick mode. `auto` no longer
  *  defers to uPlot's own formatter (see `autoTickValues`'s doc for why);
  *  `fixed`/`sci`/`eng` each floor their configured `digits` at what the
  *  tick increment (`splitsIncrement`) needs — not sci/eng on log decades, whose
  *  mantissa is always 1 — so a dense axis never repeats a label. */
+/** A right axis stands beside the X axis' last number: that number (monospace) is padded with as many no-break spaces as it has
+ *  characters, which turns it inward (its right edge lands on the plot's edge) instead of touching the right axis' first number. */
+export function turnEndIn(f: TickValues): TickValues {
+  return (u, sp, ...rest) => {
+    const max = u.scales.x.max ?? NaN;
+    return f(u, sp, ...rest).map((t, i) => (typeof t === "string" && t.length > 1 && sp[i]! >= max - 1e-9 * (Math.abs(max) + 1) ? t + " ".repeat(t.length) : t));
+  };
+}
+
 /** A date / time / datetime tick mode (`TickMode`). */
 const isDateMode = (mode?: string): mode is "date" | "time" | "datetime" => /date|time/.test(mode ?? "");
 
@@ -250,23 +222,8 @@ export function tickFormatter(fmt?: AxisFormat, scale: AxisScale = "linear", fac
     return factor && autoMultiplierAllowed(fmt) ? autoTickValues : autoPlainValues; // UX audit 8 #8: ×10ⁿ
   }
   if (isDateMode(mode)) {
-    // `Intl.DateTimeFormat.format(new Date(x))` throws RangeError ("Invalid
-    // time value") for NaN AND for any FINITE value beyond the ECMA-262 Date
-    // range (±8.64e15 ms, i.e. |seconds| > 8.64e12) — which a date format
-    // applied to a physics/epoch-ms axis easily exceeds. uPlot has no error
-    // boundary, so an uncaught throw here breaks the whole draw. Degrade to a
-    // blank tick, mirroring the backend's `_AxisTickFormatter` exactly.
-    return (_u, splits, _axisIdx, _foundSpace, foundIncr) => {
-      const formatter = dateTickFormatter(mode, splitsIncrement(splits, foundIncr));
-      return splits.map((value) => {
-        if (value == null || !Number.isFinite(value)) return null;
-        try {
-          return formatter.format(new Date(value * 1_000));
-        } catch {
-          return null;
-        }
-      });
-    };
+    // A value past the range of a Date (a physics or epoch-ms axis given a date format) or NaN reads blank (`iso`), as in the export.
+    return (_u, splits) => dateTickTexts(splits.map((v) => (v == null ? NaN : v)), mode);
   }
   const digits = fmt ? Math.max(0, Math.min(20, Math.round(fmt.digits))) : 2;
   const mantissaIncr = (splits: number[], foundIncr: number) =>
@@ -435,7 +392,7 @@ export function reciprocalAxisSplits(min: number, max: number, targetTicks = 5):
 }
 
 export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: the click-gesture tools' callbacks
-  width: number;
+  width: number; pageInk?: string; // pageInk: the axis text's ink on a page colour of its own (lib/pageInk); absent = the plot background's
   height: number;
   /** Axis scale (MAIN #12 — linear/log/reciprocal), replacing the old
    *  `yLog`/`xLog` booleans as the source of truth. `"reciprocal"` positions
@@ -512,6 +469,7 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   yLim?: [number, number] | null;
   xReversed?: boolean; // x high-to-low: uPlot dir -1 (cursor/posToVal/zoom honour it)
   exchangeXY?: boolean; // Plot > Exchange X-Y axes: the layer turns on its side (lib/uplotOrient.ts)
+  waterfallFill?: boolean; // fill under each curve in the plot background (lib/waterfallFill.ts)
   /** Secondary (right) Y axis: explicit range + scale. An applied Origin
    *  double-Y figure carries layer 2's own axis state here; null/undefined =
    *  autoscale / inherit yScale (the pre-2026-07-06 behaviour). */
@@ -546,11 +504,11 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   /** Pointer-tool direct manipulation for `shapes` — same "non-null only in
    *  pointer mode" convention as `annotationEdit` above (see
    *  `useShapeEdit`, which supplies it). */
-  shapeEdit?: Omit<ShapeEditOpts, "interactive" | "drawKind" | "onDrawCommit"> | null;
+  shapeEdit?: ShapePluginArgs["edit"];
   /** Drag-to-draw a NEW shape (MAIN #27's dock flyout / Insert menu) —
    *  independent of `tool`/pointer mode, composes like peakWizardEdit/
    *  anchorEdit (see `useShapeDraw`, which supplies it). */
-  shapeDraw?: Pick<ShapeEditOpts, "drawKind" | "onDrawCommit"> | null;
+  shapeDraw?: ShapePluginArgs["draw"];
   /** Filled region bands (Origin Rect* shades, decode-plan #41), drawn
    *  translucently behind the grid/data by regionShadePlugin. */
   regionShades?: RegionShade[];
@@ -635,6 +593,8 @@ export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: th
   pointsPaths?: uPlot.Series.Points.PathBuilder;
   /** Draw a full rectangular frame around the plot area (publication "box"). */
   axisBox?: boolean;
+  /** A frame of its own round the plot area (`PlotView.plotFrame`, a cell's own frame); absent = none. */
+  plotFrame?: PanelFrame;
   /** Chart title rendered above the plot (blank/undefined = none). */
   title?: string;
   /** The title's font (`PlotView.titleFont`); absent = the template's. Styled by the rich-label plugin. */
@@ -694,22 +654,27 @@ function scaleDistrProps(
   return { distr: 1 };
 }
 
+/** Whether a plot built `a` px wide and now `b` px wide draws its fitted Screen text at another size (it is built again). */
+export const fontStepped = (px: number | undefined, a: number, b: number): boolean => fitTickPx(px ?? 12, a) !== fitTickPx(px ?? 12, b);
+
 export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Options { // orientArgs: uplotOrient
-  const args = orientArgs(given), { width, height, yScale, xScale, tool, onReadout, xLim, yLim, refLines } = args;
+  const base = orientArgs(given), args = marks()?.percentArgs(base, payload.series) ?? base, { width, height, yScale, xScale, tool, onReadout, xLim, yLim, refLines } = args;
   const { yFmt, y2Fmt, annotations, showGrid, onRegionSelect } = args, xFmt = dateAwareXFmt(args.xFmt, payload.xIsDate); // audit #7: auto on a date X = dates
+  const yDate = dateAwareXFmt(yFmt, payload.yIsDate); // a date or time-of-day column on the left Y reads as one, as on X
+  const y2Date = dateAwareXFmt(y2Fmt ?? yFmt, payload.yTimes?.[2]?.is); // ... and on Y2 (Y3+: lib/uplotMultiY.ts)
   const xAscending = xSortedFast(payload.data[0] as (number | null)[]); // false: a loop, or an x blank at either end
   // This window's EFFECTIVE background (item 18) drives both the axis/grid/
   // ink colours below AND the contrast check on literal per-series colours
   // (`resolveDrawColor`, via buildSeriesDefs) — NOT the app's global theme,
   // since a per-window override can disagree with the surrounding chrome.
-  const { axesBg, gridColor, inkColor, inkDimColor } = resolvePlotBg(args.bg);
-  const axisColor = inkDimColor;
+  const { axesBg, gridColor, inkColor, inkDimColor, isDark } = resolvePlotBg(args.bg);
+  const axisColor = args.pageInk ?? inkDimColor; // text outside the plot area on a page colour of its own (lib/pageInk)
   const accentColor = cssVar("--accent") || "#8b5cf6";
   const accentSoftColor = cssVar("--accent-soft") || "rgba(139,92,246,0.18)";
   const captureSoftColor = cssVar("--capture-soft") || "rgba(200,160,80,0.16)";
   // Owner 2026-07-09 (item 2, "up the default x/y axis legend and label
-  // size"): tick-value font 11px -> 12px default (JetBrains Mono kept —
-  // ticks are DATA, per typography.css's mono/UI split). The axis TITLE
+  // size"): tick-value font 11px -> 12px default (now the figure face, Arimo, the one face of every
+  // plot text, the export's too). The axis TITLE
   // (e.g. "Temperature (K)") is prose, not data, so it gets the UI font
   // instead, explicitly sized (uPlot's own unstyled default was a fixed,
   // un-themed "bold 12px system-ui…" that never tracked a template's
@@ -719,32 +684,38 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // (APS/Nature) or a large one (Presentation/Poster) keeps its title
   // legibly bigger than its own ticks instead of a fixed size that would
   // look mismatched at those templates' more extreme fontSize choices.
-  const tickPx = args.fontSize ?? 12;
-  const monoFamily = cssVar("--font-mono") || "monospace", pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const fit = args.fontSize === PLOT_TEMPLATES[0].fontSize, tickPx = fitTickPx(args.fontSize ?? 12, fit ? width : 1e4); // the Screen text: larger by default, fitted to this plot's width (plotTemplates.fitTickPx)
+  const monoFamily = FIGURE_FAMILY, pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   const font = `${tickPx}px ${monoFamily}`;
   const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
-  const titlePx = tickPx + 2;
-  const uiFamily = cssVar("--font-ui") || "system-ui, sans-serif";
-  const labelFont = `600 ${titlePx}px ${uiFamily}`;
+  const titlePx = tickPx + 2 + +fit;
+  const uiFamily = FIGURE_FAMILY;
+  const labelFont = `${titlePx}px ${uiFamily}`;
   // X-axis label: an explicit override wins; `null` forces blank (item B —
   // an Origin layer's own DECODED-EMPTY title must never be re-synthesized);
   // blank/undefined derives "name (unit)" from the data (today's default).
   const xLabel =
-    args.xAxisLabel === null
+    isBlankTitle(args.xAxisLabel)
       ? ""
       : args.xAxisLabel?.trim() ||
-        withUnit(payload.xLabel, payload.xUnit);
+        withUnit(payload.xLabel, payload.xIsDate && payload.xUnit === "s" ? "" : payload.xUnit); // a date or clock X: "s" is no unit of its ticks
   // Resolved display label per series: an explicit rename wins, else "label (unit)".
-  const labels = payload.series.map((s, i) =>
-    args.seriesLabels?.[i] ?? withUnit(s.label, s.unit),
-  );
+  // a curve on a date or clock axis (Y1, Y2 or Y3+) lists no raw "s" either: the legend reads as its axis title does
+  const labels = payload.series.map((s, i) => {
+    const w = s.axis ?? 0;
+    const bare = bareSecondsUnit(w ? payload.yTimes?.[w + 1]?.is : payload.yIsDate, s);
+    return args.seriesLabels?.[i] ?? withUnit(bare.label, bare.unit);
+  });
   // Y title: the override, else a solo series' legend name, else what several share.
   const soloLabel = (which: number): string | undefined => {
-    if (which === 0 && args.yAxisLabel === null) return undefined;
+    if ((which === 0 && isBlankTitle(args.yAxisLabel)) || (which === 1 && isBlankTitle(args.y2AxisLabel))) return undefined;
     if (which === 0 && args.yAxisLabel?.trim()) return args.yAxisLabel.trim();
     if (which === 1 && args.y2AxisLabel?.trim()) return args.y2AxisLabel.trim();
+    if (which === 0 && payload.yTitle) return payload.yTitle; // an all-histogram plot: the bar height
     const idxs = drawnOnAxis(payload.series, args.hidden, which);
-    return idxs.length === 1 ? labels[idxs[0]] : sharedAxisTitle(idxs.map((i) => payload.series[i]));
+    // a date or clock Y1, Y2 or Y3+: the raw "s" is no unit of its ticks, as on X
+    const bare = (i: number) => bareSecondsUnit(which ? payload.yTimes?.[which + 1]?.is : payload.yIsDate, payload.series[i]);
+    return idxs.length === 1 ? (args.seriesLabels?.[idxs[0]] ?? withUnit(bare(idxs[0]).label, bare(idxs[0]).unit)) : sharedAxisTitle(idxs.map(bare));
   };
   const hasY2 = payload.series.some((s) => (s.axis ?? 0) === 1);
 
@@ -788,7 +759,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // template's title never clips against the plot area (item 2). Floored at
   // uPlot's own prior default (30) for the same never-shrink reason as
   // xAxisSize/yAxisSize below.
-  const labelSize = Math.max(30, titlePx + 20);
+  const labelSize = Math.max(30, titlePx + 20 - 12 * +fit); // the Screen text keeps a title about 11 px clear of its ticks
   const axis = {
     stroke: axisColor,
     font,
@@ -802,14 +773,15 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // The tool-dock plugins below load on demand (axisExtrasHook.ts, warmed once the toolbar mounts): until
   // the chunk arrives none is pushed; the viewport rebuilds when it lands (Stage/useLazyPlotParts.ts).
   const t = toolPlugins();
+  if (t && !xAscending) plugins.push(t.unsortedCursorPlugin());
   if (t && tool === "pan") plugins.push(t.panPlugin());
-  if (t && tool === "cursor") plugins.push(t.readoutPlugin(onReadout, payload.yShift, payload.blockRows, payload.xStep, readoutStacks(payload.series, args.seriesStyles)));
+  if (t && tool === "cursor") plugins.push(t.readoutPlugin(onReadout, payload.yShift, payload.blockRows, payload.xStep, readoutStacks(payload.series, args.seriesStyles), payload));
   if (t && tool === "measure" && args.onMeasure) {
     plugins.push(t.measurePlugin(args.onMeasure, cssVar("--accent") || "#8b5cf6"));
   }
   if (t) plugins.push(...t.gesturePlugins(tool, args, accentColor)); // Lasso Mask and Pick points
   if (t && tool === "stats" && args.onStats) {
-    plugins.push(t.statsPlugin(args.onStats, accentColor));
+    plugins.push(t.statsPlugin(args.onStats, accentColor, payload.series));
   }
   // Integrate / FWHM: when the tool is active, the plugin owns the drag AND draws
   // the committed result; otherwise a draw-only instance keeps a prior result
@@ -875,25 +847,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // plugin `draw` hooks paint in registration order, later = on top. Wired
   // whenever there's something to SHOW (existing shapes) or something to DO
   // (an active draw-new-shape mode, even with zero shapes so far).
-  const shapeKind = args.shapeDraw?.drawKind ?? null;
-  if (shapesMod && ((args.shapes && args.shapes.length > 0) || shapeKind)) {
-    plugins.push(
-      shapesMod.shapesPlugin(args.shapes ?? [], inkColor, {
-        interactive: tool === "pointer" && !!args.shapeEdit, font,
-        selectColor: accentColor,
-        selectedId: args.shapeEdit?.selectedId ?? null,
-        onSelect: args.shapeEdit?.onSelect,
-        onMove: args.shapeEdit?.onMove,
-        onReshape: args.shapeEdit?.onReshape,
-        onContextMenu: args.shapeEdit?.onContextMenu,
-        drawKind: shapeKind,
-        onDrawCommit: args.shapeDraw?.onDrawCommit,
-      }),
-    );
-  }
+  if (shapesMod) plugins.push(...shapesMod.shapePlugins({ shapes: args.shapes, edit: args.shapeEdit, draw: args.shapeDraw }, { ink: inkColor, accent: accentColor, pointer: tool === "pointer", font, dark: isDark }));
   if (annMod && annotations && annotations.length > 0) {
     plugins.push(
       annMod.annotationPlugin(annotations, inkColor, font, {
+        dark: isDark,
         interactive: tool === "pointer" && !!args.annotationEdit,
         selectColor: accentColor, paperColor: axesBg,
         selectedId: args.annotationEdit?.selectedId ?? null,
@@ -921,9 +879,9 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     plugins.push(errorBarsPlugin(legacyBars, inkDimColor, ERROR_CAP_HALF_PX));
   }
   if (args.colorByColumns && args.colorByColumns.size > 0) plugins.push(colorScatterPlugin(args.colorByColumns));
-  plugins.push(...(marks()?.marksPlugins(args.seriesStyles, args.colorByColumns, !!xLim) ?? [])); // N5/N6 (lazy; buildSeriesDefs asks for the load)
+  plugins.push(...(marks()?.marksPlugins(args.seriesStyles, args.colorByColumns, !!xLim, args.waterfallFill ? payload : undefined) ?? [])); // N5/N6 (lazy; buildSeriesDefs asks for the load)
   if (args.axisBox) {
-    plugins.push(axisBoxPlugin(inkDimColor));
+    plugins.push(axisBoxPlugin(inkDimColor, xFmt?.top?.color));
   }
   // View history is pushed BEFORE wheel-zoom so its `wheel` listener on `u.over`
   // is registered first and therefore fires first: at the event target,
@@ -955,12 +913,12 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // present, pointer tool). Facet panels (MultiPanelStage) pass no edit bridge,
   // so plain unmoved titles there stay on uPlot's draw with no extra plugin.
   const rl = richLabels();
-  if (rl && (xDrawn || yDrawn || y2Drawn || titleRich || args.titleFont || (tool === "pointer" && anyAxisLabel && args.axisLabelEdit))) {
+  if (rl && (xDrawn || yDrawn || y2Drawn || sty.top || titleRich || args.titleFont || (tool === "pointer" && anyAxisLabel && args.axisLabelEdit))) {
     plugins.push(
       rl.richLabelsPlugin(
         { x: xRich, y: yRich, y2: y2Rich, title: titleRich },
-        { px: titlePx, family: uiFamily, color: axisColor, weight: "600", titleFont: args.titleFont },
-        args.axisLabelEdit ?? undefined,
+        { px: titlePx, family: uiFamily, color: axisColor, weight: "400", titleFont: args.titleFont },
+        args.axisLabelEdit ? { ...args.axisLabelEdit, sources: { x: xLabel, y: yLabelText, y2: y2LabelText } } : undefined,
         { x: xDrawn, y: yDrawn, y2: y2Drawn },
       ),
     );
@@ -995,9 +953,10 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     x: {
       time: isDateMode(xFmt?.mode),
       dir: args.xReversed ? -1 : 1, ...scaleDistrProps(xScale),
-      ...(xLim ? { range: fixedXRange(xLim) } : loopX ? { range: scannedXRange(loopX) } : errorRange(reach, "x", isPositiveOnlyScale(xScale))),
+      ...(xLim ? fixedXScale(xLim, !!args.xReversed) : loopX ? { range: scannedXRange(loopX) } : errorRange(reach, "x", isPositiveOnlyScale(xScale))),
     },
     y: {
+      time: isDateMode(yDate?.mode),
       ...scaleDistrProps(yScale),
       ...(yLim ? fixedYScale(yLim) : loopY ? { range: () => loopY } : errorRange(reach, 0, isPositiveOnlyScale(yScale))),
     },
@@ -1005,14 +964,16 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // A categorical x-axis (gap #20) overrides a numeric xFmt: the plotted
   // x values are ordinal positions, not physical quantities, so a fixed/sci
   // number format would show "1.0"/"2.0" instead of the real category names.
-  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
+  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx, false, isTurned(args.seriesStyles, args.exchangeXY) ? height - 80 : 0) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
   const xValues = xCat ? xCat.values : tickFormatter(xFmt, xScale);
-  const yValues = tickFormatter(yFmt, yScale);
+  const yCat = payload.yCategories ? categoricalXAxis(payload.yCategories, 0, tickPx, true) : null; // P6: a category Y
+  const yValues = yCat ? yCat.values : tickFormatter(yDate, yScale); // a time-of-day Y reads as a clock through the axis extras (lib/axisExtras.ts)
   // y2Fmt null/undefined inherits yFmt (compatibility default — see the
   // BuildOptsArgs doc), but formatting still resolves against y2's OWN
   // scale. In particular, an auto-format linear primary axis plus a log y2
   // needs decade labels rather than inheriting y's linear formatter.
-  const y2Values = tickFormatter(y2Fmt ?? yFmt, y2ScaleEff);
+  const y2Cat = payload.y2Categories ? categoricalXAxis(payload.y2Categories, 0, tickPx, true) : null; // item 54: a category Y2
+  const y2Values = y2Cat ? y2Cat.values : tickFormatter(y2Date, y2ScaleEff);
   const factorAxes = ([[0, "x", xValues], [1, "y", yValues], [2, "y2", hasY2 && y2Values]] as const).filter((a) => a[2] === autoTickValues).map(([i, k]) => [i, k] as const);
   // A FIXED range (xLim/yLim/y2Lim — an applied Origin figure or a hand-typed
   // Inspector AxisLimits value) bypasses uPlot's own rangeLog decade-snapping
@@ -1029,8 +990,10 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     scale: AxisScale,
     lim: [number, number] | null | undefined,
     signedStep: number | null | undefined,
+    date = false,
   ): uPlot.Axis.Splits | undefined => {
     const step = signedStep == null ? signedStep : Math.abs(signedStep); // a reversed Origin axis stores a negative step
+    if (date && scale === "linear" && !(step != null && step > 0 && lim)) return dateAxisSplits; // a date axis starts at its From value (lib/dateAxisSplits.ts)
     if (scale === "reciprocal") {
       return (_u: uPlot, _axisIdx: number, scaleMin: number, scaleMax: number): number[] =>
         reciprocalAxisSplits(scaleMin, scaleMax);
@@ -1046,8 +1009,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   };
   // The automatic Y density (lib/uplotRightPad.ts) on a linear, numeric axis only.
   const ySpace = (scale: AxisScale, fmt?: AxisFormat) => (scale === "linear" && !isDateMode(fmt?.mode) ? { space: yTickSpace(tickPx) } : {});
-  const xSplits = xCat?.splits ?? splitsFor(xScale, xLim, args.xStep);
-  const ySplits = splitsFor(yScale, yLim, args.yStep);
+  const xSplits = xCat?.splits ?? splitsFor(xScale, xLim, args.xStep, !!scales.x.time);
+  const ySplits = yCat?.splits ?? splitsFor(yScale, yLim, args.yStep, !!scales.y!.time);
   // Tick-area `size` (excludes the label, see uPlot's doc) scales with the
   // tick font too — x is a single text line (height-bound, uPlot's own
   // default 50 already has headroom for the +1px bump) so only a small
@@ -1057,19 +1020,21 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // our prior flat 60 for y) so a smaller publication template (APS/Nature,
   // fontSize 9) never shrinks below what already rendered fine — this only
   // grows room for a bigger font, never takes it away.
-  const xAxisSize = Math.max(50, tickPx + 42);
+  const xAxisSize = Math.max(50, tickPx + 42) - 20 * +fit;
   // Y-axis tick-value band: MEASURED from the drawn tick strings (lib/uplotAxisSize.ts).
-  const yAxisSize = measuredYAxisSize(tickPx, canvasFont, pxr);
+  const yAxisSize = measuredYAxisSize(tickPx, canvasFont, pxr, fit);
   const axes: uPlot.Axis[] = [
     {
       ...axis,
-      size: xAxisSize,
+      size: xCat && "extra" in xCat && xCat.extra ? (u: uPlot) => xAxisSize + xCat.extra!(u) : xAxisSize,
+      ...(xCat && "rotate" in xCat && xCat.rotate ? { rotate: xCat.rotate } : {}),
       // Blank uPlot's own draw only when the plugin draws this title (rich or
       // moved); the labelSize band stays reserved either way.
-      label: xDrawn ? "" : clipAxisTitle(xLabel),
-      ...(xValues ? { values: xValues } : {}),
+      label: xDrawn ? "" : args.xAxisLabel === BLANK_TITLE ? undefined : clipAxisTitle(xLabel), // a hidden title gives its band to the plot (null keeps the panels' blank band)
+      ...(xValues ? { values: hasY2 && !xCat ? turnEndIn(xValues) : xValues } : {}),
       ...(xSplits ? { splits: xSplits } : {}),
-      ...(xScale === "log" ? { filter: logMajorTickFilter } : {}),
+      ...scaleFilter(xScale),
+      ...(xCat && "px" in xCat ? { font: `${xCat.px}px ${monoFamily}` } : {}),
       ...(xCat ? { space: xCat.space } : xScale === "linear" ? { space: xTickSpace(tickPx, !scales.x.time) } : {}),
     },
     {
@@ -1078,17 +1043,18 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       label: yDrawn ? "" : clipAxisTitle(yLabelText),
       ...(yValues ? { values: yValues } : {}),
       ...(ySplits ? { splits: ySplits } : {}),
-      ...(yScale === "log" ? { filter: logMajorTickFilter } : {}),
-      ...ySpace(yScale, yFmt),
+      ...scaleFilter(yScale),
+      ...(yCat ? { space: yCat.space } : ySpace(yScale, yDate)),
     },
   ];
   if (hasY2) {
     const y2Lim = args.y2Lim ?? null;
     scales.y2 = {
       ...scaleDistrProps(y2ScaleEff),
+      time: isDateMode(y2Date?.mode),
       ...(y2Lim ? fixedYScale(y2Lim) : loopY2 ? { range: () => loopY2 } : errorRange(reach, 1, isPositiveOnlyScale(y2ScaleEff))),
     };
-    const y2Splits = splitsFor(y2ScaleEff, y2Lim, args.y2Step);
+    const y2Splits = y2Cat?.splits ?? splitsFor(y2ScaleEff, y2Lim, args.y2Step, !!scales.y2.time);
     // Secondary axis on the right; hide its grid so the two grids don't overlap.
     axes.push({
       ...axis,
@@ -1099,12 +1065,12 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       grid: { show: false },
       ...(y2Values ? { values: y2Values } : {}),
       ...(y2Splits ? { splits: y2Splits } : {}),
-      ...(y2ScaleEff === "log" ? { filter: logMajorTickFilter } : {}),
-      ...ySpace(y2ScaleEff, y2Fmt ?? yFmt),
+      ...scaleFilter(y2ScaleEff),
+      ...(y2Cat ? { space: y2Cat.space } : ySpace(y2ScaleEff, y2Date)),
     });
   }
   // The extras' per-axis lists follow `axes`; Y3+ (lib/uplotMultiY.ts) drops Y2's slot when it has none and appends its own.
-  const look: [unknown[], unknown[], unknown[], unknown[]] = [[xFmt, yFmt, y2Fmt ?? yFmt], [xScale, yScale, y2ScaleEff], [!!xLim, !!yLim, !!args.y2Lim], [args.xStep, args.yStep, args.y2Step]];
+  const look: [unknown[], unknown[], unknown[], unknown[]] = [[xFmt, yDate, y2Date], [xScale, yScale, y2ScaleEff], [!!xLim, !!yLim, !!args.y2Lim], [args.xStep, args.yStep, args.y2Step]];
   const fitSlots = args.yAxes?.length ? extraYAxesPusher()?.(scales, axes, args.yAxes, { axis, payload, hidden: args.hidden, reach, scan: !xAscending, values: (f, s) => tickFormatter(f, s, false), splits: splitsFor, space: yTickSpace(tickPx), distr: scaleDistrProps, label: soloLabel, look }) : undefined;
 
   // Figures-audit #6: the Axis dialog's extras (minor/inward ticks, divide-by,
@@ -1112,9 +1078,10 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // inherits yFmt exactly as its tick formatter above does. The per-axis
   // lists follow `axes` (`look`, above: Y3+ append theirs).
   // The module loads on demand (axisExtrasHook.ts): absent = none drawn yet.
-  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles });
+  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box: args.axisBox });
   if (extrasPlugin) plugins.push(extrasPlugin);
   fitSlots?.(); // after the extras: a grown (offset) Y2 still takes one slot
+  richLabels()?.planAxisTitles(axes, width, height, [sty.x?.size, sty.y?.size, sty.y2?.size].map((v) => v != null)); // a title longer than its axis: wrapped, then smaller
 
   // The same colour read a live repaint uses (seriesColorsFor), so the two agree.
   const { series: seriesArr, bands } = buildSeriesDefs(payload, args, labels, xAscending, seriesColorsFor(args.bg));
@@ -1138,7 +1105,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // painted sliver box) is extracted to `regionSelectPick` — see its doc.
     hooks: {
       setCursor: [regionLiveBoxHook(tool)],
-      draw: [drawAutoFactors], // UX audit 8 #8: the auto ×10ⁿ at the axis end
+      ...(args.plotFrame ? { ready: [frameReadyHook(args.plotFrame)] } : {}),
+      draw: [drawAutoFactors, (u: uPlot) => richLabels()?.drawExtraTitleLines(u)], // the lines of a wrapped axis title beyond the first; // UX audit 8 #8: the auto ×10ⁿ at the axis end
       setSelect: [
         (u: uPlot): void => {
           if (selectSpan(u)[1] <= 0) return;
@@ -1160,7 +1128,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // the instant's own offset makes the local accessors read UTC fields —
     // exact (it follows DST per timestamp) and far cheaper than uPlot.tzDate,
     // which builds an Intl formatter per call.
-    ...(scales.x?.time ? { tzDate: utcTzDate } : {}),
+    ...(Object.values(scales).some((sc) => sc.time) ? { tzDate: utcTzDate } : {}),
     ...orientAxes(scales, axes, args.seriesStyles, args.exchangeXY), // horizontal bars: uplotOrient
     padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length ? null : xLabelRightPad(tickPx), null, null],
     series: seriesArr,

@@ -21,7 +21,7 @@ function fmt(v: number | null | undefined, digits = 4): string {
 }
 
 const th = { textAlign: "right", fontWeight: 400, color: "var(--text-faint)" } as const;
-const mono = { textAlign: "right", fontFamily: "var(--font-mono)" } as const;
+const mono = { textAlign: "right", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 const faint = { color: "var(--text-faint)" } as const;
 const swatch = (c: number) => <span aria-hidden style={{ display: "inline-block", width: 8, height: 8, borderRadius: 4, marginRight: 5, background: clusterColor(c) }} />;
 

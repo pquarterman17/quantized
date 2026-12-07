@@ -3,14 +3,23 @@
 //   - `binX` / `binY`: the marginal histogram strips take bins of one fixed width (and an optional
 //     start) on that axis instead of the named bin rule (`calc/statplots_binwidth.py`);
 //   - `ridgeColors`: palette entries the ridgeline replaces BY INDEX (`calc/statplots_ridge_style.py`),
-//     `ridgeLegend`: a legend of the ridges, `ridgeTitle`: the ridgeline's x axis title.
+//     `ridgeLegend`: a legend of the ridges, `ridgeTitle`: the ridgeline's x axis title;
+//   - the ridgeline's look and window: `ridgeMin` / `ridgeMax` (value-axis limits, either may be absent), `ridgeCut` (bandwidths a
+//     density extends past its data), `ridgeAlpha` (fill opacity) and `ridgeOutline` (an outline over the fill).
 //
 // The eager sanitizer (`plotviewSanitize.sanitizeStatPicks`) only keeps a plain object here, to cost the
 // startup bundle almost nothing; EVERY value is re-validated by `cleanDist2Extra` where it is read (this
 // lazy module), so a malformed saved value is dropped to its default, never drawn and never thrown.
 
-import { binStartRefusal, binWidthRefusal, paretoCutoffRefusal } from "./statOptionRules";
+import { axisLimitRefusal, binStartRefusal, binWidthRefusal, paretoCutoffRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "./statOptionRules";
+import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
+import { cleanHistOpts, type HistFixed, type HistHeight } from "./statHistOpts";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
+
+/** The row of a column's labels that names its box: Origin's Comments or Long name, the Units, or a label row of the file
+ *  (`row:<index>`, `lib/labelRows`). Unknown names are dropped where read (an older release draws the column names). */
+export type StatLabelRow = "comments" | "long_name" | "units" | `row:${number}`;
+export const isStatLabelRow = (v: unknown): v is StatLabelRow => v === "comments" || v === "long_name" || v === "units" || (typeof v === "string" && /^row:\d{1,4}$/.test(v));
 
 export interface BinSpec {
   width: number;
@@ -24,11 +33,46 @@ export interface Dist2Extra {
   ridgeColors?: (string | null)[];
   ridgeLegend?: boolean;
   ridgeTitle?: string;
+  /** The ridgeline's value-axis limits (either may be absent; both set means min < max), the bandwidths each density
+   *  extends past its data (absent: 2), the fill opacity (absent: 0.7) and an outline over the fill. Absent = today's figure. */
+  ridgeMin?: number;
+  ridgeMax?: number;
+  ridgeCut?: number;
+  ridgeAlpha?: number;
+  ridgeOutline?: boolean;
   /** Pareto: the opt-in cut-off reference at this cumulative percent (0 < p < 100), and the right axis title ("Cumulative %"). */
   paretoCutoff?: number;
   paretoRightTitle?: string;
+  /** Pareto: the bars' fill and the cumulative line's colour (`#rrggbb`); absent = the theme's series colours. */
+  paretoBarColor?: string;
+  paretoLineColor?: string;
+  /** The histogram's fixed bins, bar height and cumulative-percent line (`lib/statHistOpts`); absent = the bin rule, a count. */
+  histFixed?: HistFixed;
+  histHeight?: HistHeight;
+  histCum?: true;
   /** The Q-Q plot's orientation, reference line and confidence band (`lib/statQQOpts`). */
   qq?: QQOpts;
+  /** An Origin page's decoded axis titles (`lib/originStatAxes`): the text replaces the stage's generic label; "" (a ridgeline's
+   *  proven-hidden x title) draws none. Absent = the generic label. */
+  xTitle?: string;
+  yTitle?: string;
+  /** An Origin box / violin / strip page's tick-label RULE (`OriginFigure.stat_label_row` / `stat_label_prefix`): the stage reads each
+   *  drawn column's text LIVE (`statLiveText`), so a reordered, removed, renamed or swapped column keeps its own name. A "group by" pick
+   *  or a column with no text in that row drops it (the column names for all). Absent = the column names. */
+  labelRow?: StatLabelRow;
+  labelPrefix?: string;
+  /** "comments": the columns of a run of equal comments are one group, and the box colours repeat by a column's place in its run. */
+  groupRow?: "comments";
+  /** The page's colour legend entries and its significance stars with their binding, and the switch that hides the stars (`lib/statPageMarks`). */
+  legendLabels?: string[];
+  /** What the legend entries name (`LegendBind`), and the sheet's X column drawn as a box (`XBox`, `xBoxHidden`: the user took it out). */
+  legendBind?: LegendBind;
+  xBox?: XBox;
+  xBoxHidden?: true;
+  /** An Origin page with proven box positions (`lib/statGroupPositions`): the pitch inside a group, in slots. */
+  groupPitch?: number;
+  stars?: StarSet;
+  starsHidden?: true;
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -57,11 +101,40 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
     if (colors.some(Boolean)) out.ridgeColors = colors;
   }
   if (o.ridgeLegend === true) out.ridgeLegend = true;
+  if (o.ridgeOutline === true) out.ridgeOutline = true;
+  const num = (v: unknown, refusal: (n: number) => string | null) => (typeof v === "number" && refusal(v) === null ? v : undefined);
+  const lo = num(o.ridgeMin, axisLimitRefusal);
+  const hi = num(o.ridgeMax, axisLimitRefusal);
+  if (lo === undefined || hi === undefined || lo < hi) { // a window with no width is dropped whole: the default range
+    if (lo !== undefined) out.ridgeMin = lo;
+    if (hi !== undefined) out.ridgeMax = hi;
+  }
+  const cut = num(o.ridgeCut, ridgeCutRefusal);
+  if (cut !== undefined) out.ridgeCut = cut;
+  const alpha = num(o.ridgeAlpha, ridgeAlphaRefusal);
+  if (alpha !== undefined) out.ridgeAlpha = alpha;
+  Object.assign(out, cleanHistOpts(o));
   const qq = cleanQQOpts(o.qq);
   if (qq) out.qq = qq;
   if (typeof o.ridgeTitle === "string" && o.ridgeTitle.trim() && o.ridgeTitle.length <= MAX_TITLE) out.ridgeTitle = o.ridgeTitle;
+  for (const k of ["xTitle", "yTitle"] as const) if (typeof o[k] === "string" && (o[k] as string).length <= MAX_TITLE) out[k] = o[k] as string;
+  if (isStatLabelRow(o.labelRow)) out.labelRow = o.labelRow;
+  if (out.labelRow && typeof o.labelPrefix === "string" && o.labelPrefix !== "" && o.labelPrefix.length <= 40) out.labelPrefix = o.labelPrefix;
+  if (o.groupRow === "comments") out.groupRow = "comments";
+  const legend = cleanLegendLabels(o.legendLabels);
+  const stars = cleanStars(o.stars);
+  const bind = cleanLegendBind(o.legendBind, legend);
+  const xBox = cleanXBox(o.xBox);
+  if (xBox) out.xBox = xBox;
+  if (xBox && o.xBoxHidden === true) out.xBoxHidden = true;
+  if (typeof o.groupPitch === "number" && o.groupPitch >= 0.3 && o.groupPitch <= 1) out.groupPitch = o.groupPitch;
+  if (bind) out.legendBind = bind;
+  if (legend) out.legendLabels = legend;
+  if (stars) out.stars = stars;
+  if (stars && o.starsHidden === true) out.starsHidden = true;
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
+  for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();
   return out;
 }
 
@@ -88,3 +161,17 @@ export const ridgeColorOf = (colors: readonly (string | null)[] | undefined, lev
 /** The legend of a ridgeline: one row per ridge, its group name in the ridge's colour (`ridge_legend_rows`'s twin). */
 export const ridgeLegendRows = (labels: readonly string[], colorOf: (k: number) => string) =>
   labels.map((label, k) => ({ label: label || `group ${k + 1}`, color: colorOf(k) }));
+
+/** The ridgeline's look and window as the draw carries them (only what is set), from the saved extra. */
+export const ridgeLookDraw = (e: Dist2Extra | undefined) => ({
+  ...(e?.ridgeMin !== undefined ? { xMin: e.ridgeMin } : {}), ...(e?.ridgeMax !== undefined ? { xMax: e.ridgeMax } : {}),
+  ...(e?.ridgeCut !== undefined ? { cut: e.ridgeCut } : {}), ...(e?.ridgeAlpha !== undefined ? { alpha: e.ridgeAlpha } : {}),
+  ...(e?.ridgeOutline ? { outline: true } : {}),
+});
+
+/** The same, as the export request's ridgeline fields (`x_min`, `x_max`, `cut`, `alpha`, `outline`; `RidgeLook`). */
+export const ridgeLookWire = (d: { xMin?: number; xMax?: number; cut?: number; alpha?: number; outline?: boolean }) => ({
+  ...(d.xMin !== undefined ? { x_min: d.xMin } : {}), ...(d.xMax !== undefined ? { x_max: d.xMax } : {}),
+  ...(d.cut !== undefined ? { cut: d.cut } : {}), ...(d.alpha !== undefined ? { alpha: d.alpha } : {}),
+  ...(d.outline ? { outline: true } : {}),
+});

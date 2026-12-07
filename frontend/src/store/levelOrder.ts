@@ -55,12 +55,12 @@ import { create } from "zustand";
 import {
   categoricalLevels,
   columnOf,
-  groupLevelLabel,
-  isCategoricalChannel,
   levelOrderFor,
   levelsOf,
   orderLevels,
 } from "../lib/categorical";
+import { levelLabelIn } from "../lib/columnTimeLabel";
+import { canOrderLevels, orderRefusal } from "../lib/levelOrderEligible";
 import { resolveRecodeChannel } from "../lib/recode";
 import { editRefusalNotice, isRederived } from "../lib/rederived";
 import type { DataStruct } from "../lib/types";
@@ -170,8 +170,9 @@ export const useLevelOrder = create<LevelOrderState>((set, get) => ({
 
   openLevelOrder: (datasetId, channel) => {
     const ds = useApp.getState().datasets.find((d) => d.id === datasetId);
-    if (!ds || !isCategoricalChannel(ds.data, channel)) {
-      toast(`"${ds?.data.labels[channel] ?? "that column"}" isn't categorical — level order needs a level table.`, "danger");
+    if (!ds || !canOrderLevels(ds.data, channel)) {
+      const why = ds ? orderRefusal(ds.data, channel) : null;
+      toast(`"${ds?.data.labels[channel] ?? "that column"}" isn't categorical — level order needs a level table${why ? `, and ${why}` : ""}.`, "danger");
       return;
     }
     // The recalc rebuilds a re-derived dataset's `data` from raw/its source,
@@ -216,7 +217,7 @@ export const useLevelOrder = create<LevelOrderState>((set, get) => ({
       const ds = datasetId != null ? useApp.getState().datasets.find((d) => d.id === datasetId) : undefined;
       const live = ds ? resolvedChannelOf(ds.data, channel, openLabel) : null;
       if (!ds || live == null) return {};
-      const labelOf = (code: number) => groupLevelLabel(ds.data, live, code);
+      const labelOf = (code: number) => levelLabelIn(ds.data, live, code, ds.columnProps);
       // Array.prototype.sort has been a STABLE sort since ES2019 in every
       // engine this app targets — equal labels keep their incoming (prior
       // draft) relative order, never an arbitrary comparator-dependent one.
@@ -275,7 +276,7 @@ export const useLevelOrder = create<LevelOrderState>((set, get) => ({
     }
     const resolvedChannel = resolved.channel;
     if (resolvedChannel !== channel) set({ channel: resolvedChannel });
-    if (!isCategoricalChannel(ds.data, resolvedChannel)) {
+    if (!canOrderLevels(ds.data, resolvedChannel)) {
       toast(`can't reorder levels for "${ds.data.labels[resolvedChannel]}": no longer categorical`, "danger");
       return false;
     }

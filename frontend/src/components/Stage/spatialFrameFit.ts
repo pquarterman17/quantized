@@ -1,0 +1,138 @@
+// A decoded layer FRAME is Origin's plot-area box (the axes rectangle); the
+// tick labels and axis titles sit OUTSIDE it, in the page's whitespace. uPlot
+// sizes its canvas as the OUTER box (axes included), so handing it a frame
+// rect makes the axis bands eat the frame: a histogram strip whose frame is
+// ~26 % of its scatter's height (SOP_meas Graph4, 236 vs 898 page units)
+// drew an ~8 px plot with a big empty gap under each scatter.
+//
+// `placeFramedPanels` places each panel so its plot area (`u.over`) coincides
+// with its frame rect: the host is shrunk by the outermost panels' axis
+// bands, the frames are laid out in what is left (the same
+// `spatialPixelRects` the screen always used), and every panel's div is grown
+// outward by its own measured bands. The bands are uPlot's own (`u.bbox`),
+// which do not depend on the canvas size, so one pass settles.
+
+import uPlot from "uplot";
+
+import { framedRects, type Outsets } from "../../lib/framedLayout";
+import { labelOutsets } from "../../lib/framedLabelOutsets";
+import { pageCutPx } from "../../lib/panelLayout";
+import { rectsOverlap } from "../../lib/panelOverlap";
+import { stackingOrder } from "../../lib/panelPlace";
+import type { PanelFit } from "../../lib/panelFit";
+import type { SpatialPanel } from "../../lib/multipanel";
+import type { PlotBg } from "../../lib/plotview";
+import type { AxisFormat } from "../../lib/types";
+import { framedBandPlan, panelBandInfo, type BandPlan } from "../../lib/panelBandScale";
+import { resolvePlotBg } from "../../lib/uplotOpts";
+import type { PixelRect } from "../../lib/panelLayout";
+import { placeSpatialPanel } from "./spatialPanelDiv";
+
+export type { Outsets };
+
+/** The bands a statistics panel (no uPlot: the Stat stage draws its own axes in the cell) keeps around its frame, in CSS px:
+ *  the canvas's own margins (`statRender` MARGIN, and a category axis's bottom band). */
+export const STAT_OUTSETS: Outsets = { l: 60, t: 20, r: 20, b: 64 };
+
+/** The axis bands around a panel's plot area, in CSS px. */
+export function plotOutsets(u: uPlot): Outsets {
+  const bb = u.bbox;
+  if (!bb) return { l: 0, t: 0, r: 0, b: 0 };
+  const pr = uPlot.pxRatio || 1;
+  const band = (v: number) => Math.max(0, Math.round(v) || 0);
+  return {
+    l: band(bb.left / pr),
+    t: band(bb.top / pr),
+    r: band(u.width - (bb.left + bb.width) / pr),
+    b: band(u.height - (bb.top + bb.height) / pr),
+  };
+}
+
+/** Lay the panels' PLOT AREAS on the decoded frame rects inside a `w` x `h` host
+ *  (`spatialPixelRects`). Returns false, touching nothing, when the frames are
+ *  untrusted (null rects); else every panel's plot area in host pixels. */
+export function placeFramedPanels(
+  w: number,
+  h: number,
+  panels: readonly SpatialPanel[],
+  fit: PanelFit,
+  pageSetup: { width: number; height: number } | null | undefined,
+  divs: readonly (HTMLElement | undefined)[],
+  plots: readonly (uPlot | undefined)[],
+  bg?: PlotBg,
+): PixelRect[] | null {
+  const inset = panels.map((p) => !!p.inset);
+  const out = plots.map((u, i) => (u ? plotOutsets(u) : panels[i]?.stat ? STAT_OUTSETS : { l: 0, t: 0, r: 0, b: 0 }));
+  let placed = framedRects(w, h, panels, fit, pageSetup, out);
+  if (!placed) return null;
+  // a page label hanging outside its plot area needs a margin of the host, or the host's edge hides it (two passes: the
+  // frames shrink a little when the margin is taken, and a label's distance is a share of its frame)
+  for (let pass = 0; pass < 2; pass++) {
+    const { rects: r0, ml: l0, mt: t0 } = placed;
+    const room = labelOutsets(panels, r0.map((r) => ({ left: r.left + l0, top: r.top + t0, width: r.width, height: r.height })), out);
+    const grown = room === out ? null : framedRects(w, h, panels, fit, pageSetup, room);
+    if (!grown) break;
+    placed = grown;
+  }
+  const { rects, ml, mt, page } = placed;
+  // a layer that stands partly over an earlier one (an Origin inset hanging past its parent's frame) is painted above it
+  // on the same opaque face as a contained inset; frames that only touch are not (the export's `rect_overlaps`)
+  const over = rects.map((r, i) => inset[i] || rects.some((q, j) => {
+    if (j >= i || panels[j].inset?.parent === i) return false; // later layers paint above; a panel's own inset never covers it
+    return rectsOverlap(r, q);
+  }));
+  // a page the user arranged paints its frames in the export's order (back to front); an untouched page keeps its own
+  const rank = panels.some((p) => p.placed) ? stackingOrder(panels) : null;
+  rects.forEach((rect, i) => {
+    const div = divs[i];
+    const u = plots[i];
+    if (!div || (!u && !panels[i].stat)) return;
+    const o = out[i];
+    const outer = {
+      left: rect.left + ml - o.l,
+      top: rect.top + mt - o.t,
+      width: rect.width + o.l + o.r,
+      height: rect.height + o.t + o.b,
+    };
+    placeSpatialPanel(div, outer, over[i], bg);
+    // a panel standing past the page edge is cut there, axis bands and all (lib/panelLayout)
+    const cut = page ? pageCutPx(outer, { left: page.left + ml, top: page.top + mt, width: page.width, height: page.height }) : null;
+    div.style.clipPath = cut && (cut.r > 0 || cut.b > 0) ? `inset(0px ${cut.r}px ${cut.b}px 0px)` : "";
+    if (rank) div.style.zIndex = String(rank[i]);
+    if (over[i]) {
+      // An inset hides its parent only behind its OWN plot area: its axis bands are transparent, or the opaque
+      // face would also wipe the parent's tick labels and axis line that run past the inset's frame.
+      const face = resolvePlotBg(bg).axesBg;
+      div.style.background = `linear-gradient(${face}, ${face}) ${o.l}px ${o.t}px / ${rect.width}px ${rect.height}px no-repeat`;
+    }
+    u?.setSize({ width: outer.width, height: outer.height });
+  });
+  // each plot area in HOST pixels: where the page text layer anchors a label to its panel (lib/pageLabels)
+  return rects.map((r) => ({ left: r.left + ml, top: r.top + mt, width: r.width, height: r.height }));
+}
+
+/** The band plan (`lib/panelBandScale.ts`) for a `w` x `h` host, from the panels' bands measured at scale 1
+ *  (`base`) and their built options' tick shares and title lengths; null when every gap holds its bands. The plan
+ *  asks, at each scale, whether the frames fit in the layout AT THAT scale (`framedRects` with the scaled bands,
+ *  the formula `placeFramedPanels` places by). A panel in `blankX` has its x axis blanked (a shared axis), so its
+ *  reserved band holds no text and asks for no room. */
+export function framedBandPlanFor(
+  w: number,
+  h: number,
+  panels: readonly SpatialPanel[],
+  fit: PanelFit,
+  pageSetup: { width: number; height: number } | null | undefined,
+  base: readonly Outsets[],
+  info: readonly ReturnType<typeof panelBandInfo>[],
+  blankX: ReadonlySet<number> = new Set(),
+): BandPlan | null {
+  const frames = panels.map((p, i) => ({ inset: !!p.inset, out: { ...base[i], b: blankX.has(i) ? 0 : base[i].b }, ...info[i] }));
+  return framedBandPlan(frames, (out) => framedRects(w, h, panels, fit, pageSetup, out)?.rects ?? null);
+}
+
+/** The axis formats a spatial page's panels carry of their OWN (an Origin layer's "Divide by"), as the lazy
+ *  plot-part check needs them: with only the window's shared formats, a page whose every extra lives on a panel
+ *  never loaded the axis-extras chunk, and drew its ticks undivided while the export divided them. */
+export function spatialPanelFmts(panels: readonly SpatialPanel[]): AxisFormat[] {
+  return panels.flatMap((p) => [p.fmt?.x, p.fmt?.y, p.fmt?.y2].filter((f): f is Partial<AxisFormat> => !!f)) as AxisFormat[];
+}

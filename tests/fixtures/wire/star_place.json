@@ -1,0 +1,166 @@
+{
+  "note": "A page star clears the bar of its bracket by gap: over it, or inside the bracket when over would cross the frame's ceiling; a hanging star keeps above the floor. Lengths in one unit, y up.",
+  "cases": [
+    {
+      "name": "bc star whose box meets the bar: stands over it",
+      "anchor": "bc",
+      "y": 20,
+      "bars": [
+        31
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "expect": {
+        "anchor": "bc",
+        "y": 34
+      },
+      "ceil": 1000.0
+    },
+    {
+      "name": "bc star clear of the bar: stays",
+      "anchor": "bc",
+      "y": 20,
+      "bars": [
+        50
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "expect": {
+        "anchor": "bc",
+        "y": 20
+      },
+      "ceil": 1000.0
+    },
+    {
+      "name": "bc star over a bar far below: stays",
+      "anchor": "bc",
+      "y": 20,
+      "bars": [
+        5
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "expect": {
+        "anchor": "bc",
+        "y": 20
+      },
+      "ceil": 1000.0
+    },
+    {
+      "name": "tc star hanging from the bar: hangs under it by the gap",
+      "anchor": "tc",
+      "y": 50,
+      "bars": [
+        50
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "expect": {
+        "anchor": "tc",
+        "y": 47
+      },
+      "ceil": 1000.0
+    },
+    {
+      "name": "tc star with no room under the bar: stands on the bar's inside",
+      "anchor": "tc",
+      "y": 8,
+      "bars": [
+        8
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "expect": {
+        "anchor": "bc",
+        "y": 11
+      },
+      "ceil": 1000.0
+    },
+    {
+      "name": "tc star far from every bar: stays",
+      "anchor": "tc",
+      "y": 80,
+      "bars": [
+        50
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "expect": {
+        "anchor": "tc",
+        "y": 80
+      },
+      "ceil": 1000.0
+    },
+    {
+      "name": "bc star under two bars: over the highest it meets",
+      "anchor": "bc",
+      "y": 20,
+      "bars": [
+        31,
+        36
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "expect": {
+        "anchor": "bc",
+        "y": 34
+      },
+      "ceil": 1000.0
+    },
+    {
+      "name": "bc star with no room over the bar: hangs under it, inside the bracket",
+      "anchor": "bc",
+      "y": 20,
+      "bars": [
+        31
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "ceil": 38.0,
+      "expect": {
+        "anchor": "tc",
+        "y": 28
+      }
+    },
+    {
+      "name": "tc star with no room under the bar and room over: stands over it",
+      "anchor": "tc",
+      "y": 8,
+      "bars": [
+        8
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "ceil": 1000.0,
+      "expect": {
+        "anchor": "bc",
+        "y": 11
+      }
+    },
+    {
+      "name": "tc star with no room either way: hangs under it",
+      "anchor": "tc",
+      "y": 8,
+      "bars": [
+        8
+      ],
+      "size": 10,
+      "gap": 3,
+      "floor": 0,
+      "ceil": 12.0,
+      "expect": {
+        "anchor": "tc",
+        "y": 5
+      }
+    }
+  ]
+}

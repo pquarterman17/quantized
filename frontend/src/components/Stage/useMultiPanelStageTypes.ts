@@ -6,15 +6,17 @@ import type { CSSProperties, RefObject } from "react";
 
 import type { HalfLim } from "../../lib/axisLim";
 import type { Composition } from "../../lib/composition";
-import type { PanelFit } from "../../lib/panelLayout";
+import type { PanelFit, PixelRect } from "../../lib/panelLayout";
 import type { PageSetup } from "../../lib/pagesetup";
 import type { PlotBg } from "../../lib/plotview";
+import type { BuildOptsArgs } from "../../lib/uplotOpts";
 import type { AxisFormat, AxisLabelStyle, AxisScale, Dataset, DefaultTrace, RefLine, SeriesStyle } from "../../lib/types";
 import type { Readout } from "../../lib/uplotTools";
 import type { Accent, ExcludedDisplay, PlotTool, Theme } from "../../store/useApp";
 import type { PanelBoxHandler } from "./panelBoxSelect";
 import type { FacetEncodingRender } from "./useFacetEncoding";
 import type { SpatialLegendEntry } from "./SpatialPanelLegend";
+import type { SpatialPanel } from "../../lib/multipanel";
 
 export interface SpatialLegendPortal {
   key: string;
@@ -24,12 +26,28 @@ export interface SpatialLegendPortal {
   frameXY?: [number, number];
 }
 
+/** A statistics panel's mount point: its cell, into which `StatPanelCell` is portaled (`SpatialPanel.stat`). */
+export interface SpatialStatPortal {
+  key: string;
+  target: HTMLDivElement;
+  panel: SpatialPanel;
+}
+
+/** The page text layer's mount point and each panel's plot area in host pixels (`placeFramedPanels`). */
+export interface PageTextTarget {
+  target: HTMLDivElement;
+  frames: PixelRect[];
+}
+
 export interface MultiPanelStageState {
   hostRef: RefObject<HTMLDivElement | null>;
   hostStyle: CSSProperties;
   readout: Readout | null;
   tool: string;
   spatialLegends: SpatialLegendPortal[];
+  /** The statistics panels' cells (portal a `StatPanelCell` into each). */
+  statCells: SpatialStatPortal[];
+  pageText: PageTextTarget | null;
 }
 
 export interface MultiPanelStageParams {
@@ -60,6 +78,8 @@ export interface MultiPanelStageParams {
   /** The plot title's font (`PlotView.titleFont`), applied to the facet panels' titles (the facet level labels, the one title
    *  this grid draws on screen); the export applies the same field to those titles and to the figure title. */
   titleFont?: AxisLabelStyle;
+  /** The look of the axis titles (`PlotView.axisLabelStyles`) on the stack's and the grid's panels; null = none has one (`lib/staticTitleEdit.ts`). */
+  titleEdit?: BuildOptsArgs["axisLabelEdit"];
   /** Same presentation inputs PlotViewport receives. Multi-panel modes must
    * not silently fall back to uPlot's 12px/1.5px/Line defaults. */
   fontSize?: number;

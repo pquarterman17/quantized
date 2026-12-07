@@ -21,11 +21,13 @@ points (4-72, default :data:`TEXT_SYMBOL_PT`). Rules shared with the canvas:
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_edge_symbols import note_number_reach
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
 
@@ -45,6 +47,7 @@ TEXT_SYMBOL_PT = 10.0
 TEXT_SYMBOL_MAX = 5000
 #: A line drawn with text symbols carries its legend swatch (first character, size).
 TEXT_SWATCH_ATTR = "_qz_text_swatch"
+TEXT_LOOK_ATTR = "_qz_text_look"
 
 
 TEXT_ROW_MAX_CHARS = 32
@@ -58,8 +61,10 @@ def warn_text_source_unresolved(
     rows behind ``where``'s points (a facet grid split by a group or an encoding, or one that
     greys excluded rows), so every point shows the plain text. Never a silent fallback."""
     if not any(
-        isinstance(s, Mapping) and s.get("marker_text_from") is not None
-        and not isinstance(s.get("marker_texts"), list) for s in specs or []
+        isinstance(s, Mapping)
+        and s.get("marker_text_from") is not None
+        and not isinstance(s.get("marker_texts"), list)
+        for s in specs or []
     ):
         return False
     note_figure_warning(
@@ -95,6 +100,27 @@ def text_symbol(spec: Mapping[str, Any] | None) -> tuple[str, float, int] | None
     return text, float(size) if ok else TEXT_SYMBOL_PT, int(every) if good else 1  # type: ignore[arg-type]
 
 
+_FONTS = ("sans-serif", "serif", "monospace")
+
+
+def text_look(spec: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The look of a text symbol (item 55): ``color`` (``#rrggbb``), ``fontweight`` and
+    ``fontfamily`` from ``marker_text_color`` / ``marker_text_bold`` / ``marker_text_font``;
+    invalid values are absent (``symbolSanitize.validTextColor``, ``validTextFont``)."""
+    out: dict[str, Any] = {}
+    if not isinstance(spec, Mapping):
+        return out
+    color = spec.get("marker_text_color")
+    if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        out["color"] = color
+    if spec.get("marker_text_bold") is True:
+        out["fontweight"] = "bold"
+    font = spec.get("marker_text_font")
+    if font in _FONTS:
+        out["fontfamily"] = font
+    return out
+
+
 def _place_texts(
     ax: Any, xs: Any, ys: Any, idx: Any, spec: Mapping[str, Any] | None, colour: Any, zorder: float
 ) -> tuple[str, float] | None:
@@ -120,6 +146,11 @@ def _place_texts(
         )
     if per_row is None and not text.strip():
         return None  # per-row texts that do not fit the rows, and no literal text: the glyphs stay
+    look = text_look(spec)
+    shown = [i for i in rows if (text.strip() if per_row is None else per_row[i])]
+    chars = max((len(text) if per_row is None else len(per_row[i] or "") for i in shown), default=0)
+    if shown:  # the tick numbers a text symbol covers are kept clear, as a glyph's are
+        note_number_reach(ax, xs[shown], ys[shown], 0.5 * size * max(1.0, 0.6 * chars))
     pool = (text if per_row is None else "", *(per_row or []))
     first = next((t for t in pool if t and t.strip()), "")
     for i in rows:
@@ -127,8 +158,16 @@ def _place_texts(
         if not own:
             continue
         ax.text(
-            xs[i], ys[i], own, ha="center", va="center", fontsize=size, color=colour,
-            clip_on=False, zorder=zorder + 0.1, gid="text-symbol",
+            xs[i],
+            ys[i],
+            own,
+            ha="center",
+            va="center",
+            fontsize=size,
+            **{"color": colour, **look},
+            clip_on=False,
+            zorder=zorder + 0.1,
+            gid="text-symbol",
         )
     return (first.strip()[0], size) if first else ("", size)
 
@@ -147,6 +186,8 @@ def apply_text_symbols(line: Any, spec: Mapping[str, Any] | None) -> None:
     if swatch is None:
         return
     line.set_marker("")
+    if text_look(spec):
+        setattr(line, TEXT_LOOK_ATTR, text_look(spec))  # the legend swatch is drawn in it too
     if swatch[0]:
         setattr(line, TEXT_SWATCH_ATTR, swatch)
 
@@ -166,6 +207,32 @@ def apply_point_texts(
     return True
 
 
+def glyph_marker(ch: str, size: float, look: Mapping[str, Any]) -> tuple[Any, float]:
+    """The legend marker of a text symbol: the character in the symbol's own font and weight (a
+    ``TextPath``, upright, as the ``Text`` in the plot), centred on its extents, and the marker size
+    that makes one em ``size`` points. ``(None, 0)`` when the font has no such glyph (an empty path)
+    or the path cannot be built: the caller then keeps the plain math-text glyph."""
+    with heavy_imports("matplotlib.font_manager", "matplotlib.path", "matplotlib.textpath"):
+        from matplotlib.font_manager import FontProperties
+        from matplotlib.path import Path
+        from matplotlib.textpath import TextPath
+    try:
+        prop = FontProperties(
+            family=look.get("fontfamily", "sans-serif"), weight=look.get("fontweight", "normal")
+        )
+        raw = TextPath((0, 0), ch, size=1.0, prop=prop)
+    except (ValueError, RuntimeError):
+        return None, 0.0
+    verts = np.asarray(raw.vertices, dtype=float)
+    if len(verts) < 3 or not np.all(np.isfinite(verts)):
+        return None, 0.0
+    centred = verts - (verts.min(axis=0) + verts.max(axis=0)) / 2
+    reach = float(np.abs(centred).max())
+    if reach <= 0:
+        return None, 0.0
+    return Path(centred, raw.codes), 2.0 * reach * size
+
+
 def text_swatch(handle: Any) -> Any:
     """The legend handle for ``handle``: a text-symbol line gets a proxy line (same colour, dash and
     width) whose marker is its first character, as the canvas swatch shows; any other handle, or a
@@ -174,16 +241,26 @@ def text_swatch(handle: Any) -> Any:
     if not mark:
         return handle
     ch, size = mark
+    look = getattr(handle, TEXT_LOOK_ATTR, None) or {}
     with heavy_imports("matplotlib.lines", "matplotlib.markers"):
         from matplotlib.lines import Line2D
         from matplotlib.markers import MarkerStyle
-    try:
-        glyph = MarkerStyle(r"$\$$" if ch == "$" else f"${ch}$")
-    except ValueError:
-        return handle
+    glyph, marker_size = glyph_marker(ch, size, look)
+    if glyph is None:
+        try:
+            glyph = MarkerStyle(r"$\$$" if ch == "$" else f"${ch}$")
+        except ValueError:
+            return handle
+        marker_size = size
     proxy = Line2D(
-        [], [], color=handle.get_color(), linestyle=handle.get_linestyle(),
-        linewidth=handle.get_linewidth(), marker=glyph, markersize=size, label=handle.get_label(),
+        [],
+        [],
+        color=look.get("color") or handle.get_color(),
+        linestyle=handle.get_linestyle(),
+        linewidth=handle.get_linewidth(),
+        marker=glyph,
+        markersize=marker_size,
+        label=handle.get_label(),
     )
     for name, value in vars(handle).items():
         if name.startswith("_qz"):

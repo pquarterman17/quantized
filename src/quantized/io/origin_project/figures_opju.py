@@ -132,10 +132,10 @@ from bisect import bisect_right
 from typing import Any
 
 from quantized.io.origin_project.annotation_marks import _AUTO_TITLE
-from quantized.io.origin_project.annotation_marks import _clean_annotations as _drop_internal_noise
-from quantized.io.origin_project.figure_geometry import opju_layer_frame, opju_page_size
+from quantized.io.origin_project.figure_geometry import opju_layer_frame
 from quantized.io.origin_project.figure_layers import _log_heuristic
 from quantized.io.origin_project.figure_text import _LEGEND_RE, _texts_in
+from quantized.io.origin_project.opju_axis_frames import axis_title_fields
 from quantized.io.origin_project.opju_axis_real_form import (
     _TAG_SEARCH_SPAN,
     _Y_TRANSITION,
@@ -146,23 +146,40 @@ from quantized.io.origin_project.opju_axis_specimen_form import (
     parse_hybrid_record,
 )
 from quantized.io.origin_project.opju_curve_sheets import without_captions
+from quantized.io.origin_project.opju_curve_window import row_range_field
 from quantized.io.origin_project.opju_curves import (
     allocated_columns_from_bytes,
     book_columns_from_bytes,
     book_metadata_from_bytes,
     extract_curves,
 )
+from quantized.io.origin_project.opju_drawn_shapes import REFUSED_KEY, SHAPES_KEY, drawn_shapes
 from quantized.io.origin_project.opju_figure_curves import (
     column_id_table,
     extract_curves_by_id,
     opju_pages,
 )
 from quantized.io.origin_project.opju_figure_text import routed_figure_text
+from quantized.io.origin_project.opju_flat_noise import clean_flat_annotations
 from quantized.io.origin_project.opju_layer_pages import LayerPages
-from quantized.io.origin_project.opju_layer_record import layer_flags, layer_record
+from quantized.io.origin_project.opju_layer_record import (
+    layer_flags,
+    layer_record,
+    layer_scale_types,
+)
+from quantized.io.origin_project.opju_legend_names import kept_legend_boxes
+from quantized.io.origin_project.opju_legend_order import legend_order_field
+from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt, legend_presence
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
+from quantized.io.origin_project.opju_page_notes import assign_page_notes
+from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
+from quantized.io.origin_project.opju_scale_type import LOG_TYPES
+from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
+from quantized.io.origin_project.opju_text_frames import with_framed_text
+from quantized.io.origin_project.opju_text_records import layer_text_pt
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
+from quantized.io.origin_project.opju_tick_size import layer_tick_pt, with_tick_pt
 
 __all__ = ["extract_figures_opju"]
 
@@ -189,45 +206,6 @@ _OptF = float | None
 _OptB = bool | None
 _RealRecord = tuple[float, float, float, float, _OptB, _OptB, _OptF, _OptF]
 _MAX_FLAT_ANNOTATIONS = 64  # flat-scrape cap (routed text uncapped; XRD peak labels)
-
-# A graph window's embedded PNG thumbnail decodes as junk "text": these chunk
-# names open that blob, so they mark where real annotation text ends.
-_PNG_MARKERS = (
-    "IHDR",
-    "IDAT",
-    "IEND",
-    "PLTE",
-    "pHYs",
-    "tEXt",
-    "zTXt",
-    "iTXt",
-    "sRGB",
-    "gAMA",
-    "cHRM",
-    "bKGD",
-)
-
-
-def _clean_annotations(titles: list[str]) -> list[str]:
-    """Drop non-title noise from a layer's recovered text.
-
-    Two kinds of junk pollute the raw scan: (1) the embedded-PNG thumbnail's image
-    bytes decoded as text, and (2) internal Origin storage/style markers. Truncate
-    at the first PNG chunk marker (image bytes are a contiguous trailing blob) --
-    a concern ``.opj`` doesn't have, so this truncation stays local -- then drop
-    internal markers and bare sheet references via ``figures.py``'s shared
-    ``_clean_annotations`` (``.opj``'s own scan needs the exact same internal-
-    marker filter, see its module docstring's 2026-07-05 note; imported here as
-    ``_drop_internal_noise`` rather than duplicated). What remains is the real
-    graph title(s) — so a figure labels as e.g. "dR/dB", not "SYSTEM".
-    """
-    truncated: list[str] = []
-    for t in titles:
-        if any(t.strip().startswith(m) for m in _PNG_MARKERS):
-            break  # PNG image data begins here; the rest of the list is binary junk
-        truncated.append(t)
-    return _drop_internal_noise(truncated)
-
 
 # ── specimen-form value spans (item 14) ───────────────────────────────────────
 
@@ -279,12 +257,21 @@ def _axis_scales(
 
 def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]:
     """``{"tick_label_divide": ...}`` for a graph-page layer that sets one."""
-    d = opju_tick_divide(b, anchor, end) if graph else {}
-    return {"tick_label_divide": d} if d else {}
+    return {"tick_label_divide": d} if graph and (d := opju_tick_divide(b, anchor, end)) else {}
 
 
-def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
+def _text_pt(b: bytes, p: int, end: int, win_end: int) -> dict[str, dict[str, int]]:
+    """``layer_text_pt`` plus the size of a ``Text`` object adopted as the legend (F-640)."""
+    pt = layer_text_pt(b, p, end)
+    extra = adopted_legend_pt(b, p, end)
+    out = {"text_pt": {**extra, **pt.get("text_pt", {})}} if extra else pt
+    return with_tick_pt(out, layer_tick_pt(b, p, win_end))  # F-871
+
+
+def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, Any]]:
     """Every decodable graph layer in a CPYUA project as a plot-state snapshot.
+
+    ``row_windows`` (the import's) keeps curves one ``row_range`` serves (``opju_curve_window``).
 
     Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each
     dict has ``name``, ``layer``, ``x_from``, ``x_to``, ``x_log``,
@@ -346,7 +333,8 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         name, layer = lp.name_layer(anchor, page_idx)
         # Layer frame quad (12 00 20 22 marker; figure_geometry) -- with
         # the page size this places every panel of a multi-panel page.
-        frame = opju_layer_frame(b, anchor, window_end)
+        size = page_dims(b, page_starts[page_idx]) if is_graph_page else None
+        frame = opju_layer_frame(b, anchor, window_end, size)
         spec = _parse_specimen_record(b, p)
         type_byte: int | None
         real_y_log: bool | None = None
@@ -357,7 +345,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
         if spec is None:
             # fixed .opj offsets first (opju_layer_record) -- never on a book
             # page: its embedded graphs' curve X is not proven (sparkline-like)
-            fixed = layer_record(b, anchor) if is_graph_page or legacy else None
+            fixed = layer_record(b, anchor, drawn=True) if is_graph_page or legacy else None
             real = fixed or _parse_real_record(b, p, window_end)
             if real is None:  # no form parsed: the hybrid (specimen skeleton +
                 # real-form tokens, §13.2 #13), so it never changes a decode
@@ -392,18 +380,32 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
             text_end = min(text_end, dropped[k])
         window = b[anchor:text_end]
         texts = _texts_in(window)
-        titles = _clean_annotations(
+        titles = clean_flat_annotations(
             [t for t in texts if not _AUTO_TITLE.match(t) and "\\l(" not in t]
         )
         legend_ns = [int(n) for t in texts for n in _LEGEND_RE.findall(t)]
-        routed = routed_figure_text(b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log)
+        # Origin's scale type (F-807): a typed axis never reads the decade heuristic
+        types = layer_scale_types(b, anchor) if is_graph_page or legacy else {}
+        x_log = types.get("x") in LOG_TYPES if "x" in types else x_log
+        y_log = types.get("y") in LOG_TYPES if "y" in types else y_log
+        geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
+        routed = routed_figure_text(
+            b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log, geometry, size
+        )
+        # legend / Text objects in the 2026b frames the routed scan does not know (F-290)
+        routed = with_framed_text(routed, b, anchor, text_end, titles, layer, geometry, size)
+        shapes, shapes_refused = drawn_shapes(b, anchor, window_end, geometry, size)  # F-410
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
+        win: list[tuple[int, int]] = []  # the layer's one row window (F-480)
         if legacy:
             curves = extract_curves(
                 b, anchor, window_end, book_columns, books_meta, book_counts_all
             )
         else:
-            curves = extract_curves_by_id(b, anchor, window_end, table, off_sheet, omitted, gates)
+            curves = extract_curves_by_id(
+                b, anchor, window_end, table, off_sheet, omitted, gates,
+                win if row_windows else None,
+            )
         figures.append(
             {
                 "name": name,
@@ -424,20 +426,44 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                 # framed text grammar (opju_figure_text); flat-scrape degrade
                 # (the historical behavior) otherwise.
                 "annotations": routed.annotations if routed else titles[:_MAX_FLAT_ANNOTATIONS],
+                # the flat scrape the folds read as signals (opju_pareto, opju_marginal); dropped
+                # by import_manifest once they ran, never drawn
+                "_flat_text": titles[:_MAX_FLAT_ANNOTATIONS],
                 # Positioned floating text (box top-left, data coords) — only
                 # objects whose fixed-distance position field decoded (see
                 # annotation_marks.py); the rest stay text-only above.
                 "annotation_marks": routed.annotation_marks if routed else [],
-                "x_title": routed.x_title if routed else "",
-                "y_title": routed.y_title if routed else "",
-                "y2_title": routed.y2_title if routed else "",
+                "_page_cands": routed.page_notes if routed else (),  # opju_page_notes, popped there
+                # axis titles: a routed title wins over the 2026b frame (F-210); a proven-hidden
+                # axis has none and says so (F-330)
+                **axis_title_fields(
+                    b,
+                    anchor,
+                    text_end,
+                    (routed.x_title, routed.y_title, routed.y2_title) if routed else None,
+                ),
+                # a layer with no shown Legend object draws no legend (F-501)
+                **(legend_presence(b, anchor, text_end) if is_graph_page and not legacy else {}),
+                **({SHAPES_KEY: shapes} if shapes else {}),
+                **({REFUSED_KEY: shapes_refused} if shapes_refused else {}),
                 "legend_labels": without_captions(  # one caption per KEPT curve
                     routed.legend_labels if routed else [], {i for i, _ in omitted}
+                ),
+                # the legend boxes told apart, where they can be (F-750); absent: one merged legend
+                **(
+                    {"legend_boxes": kb}
+                    if routed
+                    and (kb := kept_legend_boxes(routed.legend_boxes, {i for i, _ in omitted}))
+                    else {}
+                ),
+                **legend_order_field(
+                    routed.legend_order if routed else (), {i for i, _ in omitted}
                 ),
                 # Legend TITLE (Legend object's own header line, "" = none).
                 "legend_title": routed.legend_title if routed else "",
                 # Legend box top-left in data coords, or None (never guessed).
                 "legend_pos": routed.legend_pos if routed else None,
+                **_text_pt(b, p, text_end, window_end),
                 # Panel geometry (page units); page size resolves after the
                 # loop once every frame of the page is known.
                 "frame": (
@@ -450,6 +476,7 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                 "x_step": x_step,
                 "y_step": y_step,
                 "_page_idx": page_idx,
+                "_graph_page": is_graph_page,
                 "curves": curves,  # + a heatmap / contour / ternary plot (opju_map_plots):
                 **layer_map(
                     b,
@@ -460,20 +487,11 @@ def extract_figures_opju(b: bytes) -> list[dict[str, Any]]:
                     pages[page_idx] if is_graph_page and not legacy else None,
                 ),
                 **({"curve_sheet_omitted": [n for _, n in omitted]} if omitted else {}),
+                **row_range_field(win),
             }
         )
-    # Resolve each page's size from its own frames (figure_geometry), then
-    # strip the internal page-index key.
-    frames_by_page: dict[int, list[tuple[int, int, int, int]]] = {}
-    for f in figures:
-        fr = f.get("frame")
-        if fr and f["_page_idx"] >= 0:
-            frames_by_page.setdefault(f["_page_idx"], []).append(
-                (fr["left"], fr["top"], fr["right"], fr["bottom"])
-            )
-    for f in figures:
-        pi = f.pop("_page_idx")
-        f["page"] = (
-            opju_page_size(b, page_starts[pi], frames_by_page.get(pi, [])) if pi >= 0 else None
-        )
+        with_scale_types(figures[-1], types)
+    # Resolve each page's size (opju_page_record), then strip the internal page-index key.
+    assign_page_sizes(figures, b, page_starts)
+    assign_page_notes(figures)
     return figures

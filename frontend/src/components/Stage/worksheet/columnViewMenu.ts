@@ -24,6 +24,8 @@ export interface ColumnViewControls {
   /** Freeze columns 0..col. */
   freezeThrough: (col: number) => void;
   unfreeze: () => void;
+  /** Column width... (a number field) for these columns, -1 the X column. */
+  widthDialog?: (cols: readonly number[]) => void;
   /** The worksheet-level entries (Show formulas, column list, protection), loaded when the menu opens. */
   sheet?: SheetViewControls;
 }
@@ -59,6 +61,16 @@ export function columnViewItems(c: ColumnViewControls, target?: readonly number[
     items.push({
       label: `Hidden columns (${c.hidden.length})`,
       submenu: c.hidden.map((k) => ({ label: `Show ${c.labels[k] ?? `column ${k + 1}`}`, run: () => c.show([k]) })),
+    });
+  }
+  const sized = (target ?? [-1, ...c.selected]).filter((k) => k < 0 || !c.hidden.includes(k));
+  if (c.widthDialog) {
+    const set = c.widthDialog;
+    items.push({
+      label: sized.length > 1 ? `Column width… (${sized.length} columns)` : "Column width…",
+      disabled: sized.length === 0,
+      title: sized.length === 0 ? "select a column first" : "Set the width in pixels, for every selected column at once; saved with the sheet",
+      run: () => set(sized),
     });
   }
   items.push(

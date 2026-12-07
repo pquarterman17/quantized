@@ -18,6 +18,8 @@
 // The export twin draws the SAME geometry (`calc.figure_stat_comparisons`):
 // the layout is computed once, on the client, and posted.
 
+import type { SigLookWire } from "./sigLook";
+
 export type ComparisonDisplay = "off" | "brackets" | "letters";
 export type ComparisonMethod = "tukey" | "dunnett";
 
@@ -51,12 +53,18 @@ export interface StatComparisonsResult {
  *  export, which is what keeps screen and figure agreeing. */
 export interface ComparisonMarks {
   note: string;
-  brackets: { a: number; b: number; y: number; label: string }[];
+  brackets: {
+    a: number; b: number; y: number; label: string;
+    /** A bracket placed by hand (`lib/sigHand`): its record's id, its own end-tick length and its own look (the marks' look under it). */
+    hand?: string; tick?: number; look?: SigLookWire;
+  }[];
   letters: { slot: number; y: number; text: string }[];
   /** Bracket end-tick length, data units. */
   tick: number;
   /** Highest extent (label headroom included), data units — folded into the value domain. */
   top: number;
+  /** The text and line look (`lib/sigLook`); absent = the plain one. */
+  look?: SigLookWire;
 }
 
 /** Stars for an adjusted p ("" when not significant at `COMPARE_ALPHA`). */

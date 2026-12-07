@@ -21,7 +21,7 @@ describe("part ownership tables", () => {
   it("the AxisFormat and SeriesStyle tables name exactly the fields the workspace classifier knows", () => {
     expect(Object.keys(AXIS_FMT_OWNER).sort()).toEqual(Object.keys(AXIS_FORMAT).sort());
     expect(Object.keys(SERIES_OWNER).sort()).toEqual(Object.keys(SERIES_STYLE).sort());
-    expect(Object.keys(AXIS_LABEL_STYLE_OWNER).sort()).toEqual(["bold", "italic", "size"]);
+    expect(Object.keys(AXIS_LABEL_STYLE_OWNER).sort()).toEqual(["bold", "italic", "look", "size"]);
   });
   it("every owner is a real part, and every part owns something", () => {
     const owners = new Set<string>([
@@ -66,6 +66,7 @@ function source(): PlotView {
     yFmt: { mode: "fixed", digits: 1, size: 9, minor: 4 },
     axisLabelStyles: { x: { size: 18, bold: true } },
     legendFont: { size: 15, bold: true }, titleFont: { size: 22, italic: true },
+    legendLook: { frameColor: "#cc0000", bg: "#ffffee", columns: 2, hide: [0], order: [1, 0] },
     xLim: [1, 100], yLim: [0, 5], xStep: 10,
     seriesStyles: {
       0: { color: "#ff0000", width: 3, line: "dashed", marker: true, markerShape: "diamond", markerSize: 9 },
@@ -124,7 +125,7 @@ describe("formatPartsPatch", () => {
   it("grid, legend, frame and background parts", () => {
     expect(run(["colorGrid"]).patch).toMatchObject({ showGrid: false });
     expect(run(["colorGrid"]).patch.xFmt).toMatchObject({ grid: { color: "#123456" } });
-    expect(Object.keys(run(["legend"]).patch).sort()).toEqual(["legendFont", "legendFrameXY", "legendPos", "legendSize", "legendStatic", "legendXY", "showLegend"]);
+    expect(Object.keys(run(["legend"]).patch).sort()).toEqual(["legendFont", "legendFrameXY", "legendLook", "legendPos", "legendSize", "legendStatic", "legendXY", "showLegend"]);
     expect(Object.keys(run(["frame"]).patch).sort()).toEqual(["plotTemplate", "showAxisBox"]);
     expect(run(["colorBackground"]).bg).toBe("dark");
     expect(run(["colorBackground"]).patch).toEqual({});
@@ -140,6 +141,16 @@ describe("formatPartsPatch", () => {
     expect(r.patch.legendFont).toBeUndefined(); // cleared: never written as null
     expect(r.patch.titleFont).toBeUndefined();
     expect("legendFont" in r.patch && r.patch.legendFont === null).toBe(false);
+  });
+
+  it("the legend look rides the legend part WITHOUT its rows; the target keeps its own rows", () => {
+    const styled = { ...t, legendLook: { frameWidth: 3, hide: [1], order: [1, 0] } };
+    const r = formatPartsPatch(sanitizeGraphFormat({ ...captureGraphFormat(source(), [0, 1]), extras: captureExtras(source(), "theme") })!, new Set(["legend"] as FormatPartId[]), [0, 1], styled);
+    expect(r.patch.legendLook).toEqual({ frameColor: "#cc0000", bg: "#ffffee", columns: 2, hide: [1], order: [1, 0] }); // the source's look, the target's rows
+    expect(run(["fontTitles"]).patch).not.toHaveProperty("legendLook");
+    const bare = sanitizeGraphFormat({ ...captureGraphFormat(defaultPlotView(), [0, 1]), extras: captureExtras(defaultPlotView(), "theme") })!;
+    const cleared = formatPartsPatch(bare, new Set(["legend"] as FormatPartId[]), [0, 1], { ...t, legendLook: { frameWidth: 3 } });
+    expect(cleared.patch.legendLook).toBeUndefined(); // an unstyled source clears the target's look: never null, never an empty object
   });
 
   it("limits are opt-in parts: ticked per axis, never in 'everything'", () => {

@@ -1,13 +1,11 @@
 // Data-driven marks for one series (gap audit 3, N5 + N6) — marker size from a
-// column, drop lines to an axis, and the Spline line connect. Shared by the
+// column, drop lines to an axis and rug marks (the line connect moved to the Line tab, `SeriesConnectControl`). Shared by the
 // Inspector's Series style card and the Plot Details dialog (same pattern as
 // `SeriesSymbolErrorControls`), and lazy with both: the canvas reads the fields
 // in `colorscatter` / `uplotDropLines` / `uplotSpline`, the export in
 // `calc/figure_sizes.py` / `calc/figure_marks.py`.
 
-import { channelSplineRefusal } from "../../lib/cubicSpline";
 import { marksFailed, useMarksVersion } from "../../lib/marksLoader";
-import { ownXKey } from "../../lib/perSeriesX";
 import { RUG_LENGTH, RUG_OPACITY } from "../../lib/statCdf";
 import { DEFAULT_SIZE_RANGE, sizeRange } from "../../lib/sizescatter";
 import type { DropLines, SeriesStyle } from "../../lib/types";
@@ -16,7 +14,9 @@ import { Checkbox } from "../primitives/Checkbox";
 import BufferedNumberField from "../primitives/BufferedNumberField";
 import { NumberField } from "../primitives/NumberField";
 import { Select } from "../primitives";
+import SeriesDropLookControls from "./SeriesDropLookControls";
 import { useEffectiveComposition } from "../Stage/useEffectiveComposition";
+import { ARRANGEMENT_NOTICES } from "./seriesArrangementNotice";
 
 const RUGS: { value: DropLines | "none"; label: string }[] = [
   { value: "none", label: "None" },
@@ -40,25 +40,17 @@ interface Props {
   setSeriesStyle: (channel: number, patch: Partial<SeriesStyle>, coalesce?: string) => void;
 }
 
-/** What a plot arrangement cannot draw, and the notice for it (the export of that arrangement warns the same). */
-const NOTICES: Record<string, { text: string; sizeOnly: boolean }> = {
-  break: { text: "Not drawn in x-break panels (the export says so too): this series shows as an ordinary line there.", sizeOnly: false },
-  facet: { text: "Not drawn in facet grids (the export says so too): this series shows as an ordinary line there.", sizeOnly: false },
-  spatial: { text: "Size-by is not drawn in multi-panel cells (the page export says so too): those points keep their normal size.", sizeOnly: true },
-};
-
 export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: apply }: Props) {
   const active = useApp((s) => s.datasets.find((d) => d.id === s.activeId) ?? null);
   const data = active?.data;
   const setStatus = useApp((s) => s.setStatus);
-  const notice = NOTICES[useEffectiveComposition(active)?.kind ?? ""];
-  const hit = (s: Partial<SeriesStyle>) => s.sizeBy != null || (!notice?.sizeOnly && (!!s.dropLines || !!s.connect || !!s.rug));
+  const notice = ARRANGEMENT_NOTICES[useEffectiveComposition(active)?.kind ?? ""];
+  const hit = (s: Partial<SeriesStyle>) => s.sizeBy != null || (!notice?.sizeOnly && (!!s.dropLines || !!s.rug));
   // Marks the arrangement cannot draw: say so in the plot status too.
   const setSeriesStyle: Props["setSeriesStyle"] = (ch, patch, coalesce) => {
     apply(ch, patch, coalesce);
     if (notice && hit(patch)) setStatus(notice.text);
   };
-  const xKey = useApp((s) => s.xKey);
   const labels = data?.labels ?? [];
   const others = labels.map((lab, i) => ({ i, lab })).filter(({ i }) => i !== channel);
   const [minPx, maxPx] = sizeRange(style.sizeRange);
@@ -69,17 +61,12 @@ export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: 
     if (next[0] <= next[1]) setSeriesStyle(channel, { sizeRange: next });
   };
   useMarksVersion(); // the "could not load" notice appears when the load settles
-  // Spline only where the series' OWN X (a multi-X sheet pairs each Y with its own) is strictly
-  // ascending and not too long; otherwise it draws straight, in row order, and says so (the export warns the same).
-  const refusal = style.connect === "spline" && active && data ? channelSplineRefusal(data, ownXKey(active, xKey, channel), channel) : null;
-  const straight = refusal === "loop" || refusal === "long";
-
   return (
     <>
       <div style={row}>
         <Checkbox
           checked={style.sizeBy != null}
-          onChange={(c) => setSeriesStyle(channel, { sizeBy: c ? (others[0]?.i ?? channel) : undefined, sizeRange: undefined })}
+          onChange={(c) => setSeriesStyle(channel, { sizeBy: c ? (others[0]?.i ?? channel) : undefined, sizeRange: undefined, sizeMin: undefined, sizeMax: undefined, sizeScale: undefined })}
         >
           Size by
         </Checkbox>
@@ -97,14 +84,27 @@ export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: 
       </div>
       {style.sizeBy != null && (
         <div style={row}>
+          <span className="qzk-field-lbl" style={{ margin: 0 }}>Column range</span>
+          <BufferedNumberField aria-label="Size-by column minimum" width={80} placeholder="column min" value={style.sizeMin} onValue={(v) => setSeriesStyle(channel, { sizeMin: v })} />
+          <span className="qzk-ds-meta">to</span>
+          <BufferedNumberField aria-label="Size-by column maximum" width={80} placeholder="column max" value={style.sizeMax} onValue={(v) => setSeriesStyle(channel, { sizeMax: v })} />
+          <Select
+            aria-label="Size scale" title="How the position along the range sets the size: linear, or through a square root so the area grows with the value"
+            options={[{ value: "linear", label: "Linear" }, { value: "sqrt", label: "Square root" }]} value={style.sizeScale ?? "linear"}
+            onChange={(e) => setSeriesStyle(channel, { sizeScale: e.target.value === "sqrt" ? "sqrt" : undefined })}
+          />
+        </div>
+      )}
+      {style.sizeBy != null && (
+        <div style={row}>
           <span className="qzk-field-lbl" style={{ margin: 0 }}>Size</span>
           <NumberField
-            aria-label="Smallest marker size" title="Marker size at the column's minimum, in points in the export" unit="pt" width={44}
+            aria-label="Smallest marker size" presets="symbol" title="Marker size at the column's minimum, in points in the export" unit="pt" width={44}
             value={String(minPx)} placeholder={String(DEFAULT_SIZE_RANGE[0])} onChange={setRange(0)}
           />
           <span className="qzk-ds-meta">–</span>
           <NumberField
-            aria-label="Largest marker size" title="Marker size at the column's maximum, in points in the export" unit="pt" width={44}
+            aria-label="Largest marker size" presets="symbol" title="Marker size at the column's maximum, in points in the export" unit="pt" width={44}
             value={String(maxPx)} placeholder={String(DEFAULT_SIZE_RANGE[1])} onChange={setRange(1)}
           />
         </div>
@@ -118,6 +118,9 @@ export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: 
           onChange={(e) => setSeriesStyle(channel, { dropLines: e.target.value === "none" ? undefined : (e.target.value as DropLines) })}
         />
       </div>
+      {style.dropLines && (
+        <SeriesDropLookControls style={style} set={(patch, coalesce) => setSeriesStyle(channel, patch, coalesce)} />
+      )}
       <div style={row}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>Rug</span>
         <Select
@@ -139,15 +142,6 @@ export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: 
           </>
         )}
       </div>
-      <div style={row}>
-        <span className="qzk-field-lbl" style={{ margin: 0 }}>Connect</span>
-        <Select
-          aria-label="Line connect"
-          options={[{ value: "straight", label: "Straight" }, { value: "spline", label: "Spline" }]}
-          value={style.connect ?? "straight"}
-          onChange={(e) => setSeriesStyle(channel, { connect: e.target.value === "spline" ? "spline" : undefined })}
-        />
-      </div>
       {style.stack && (
         <div style={row}>
           <Checkbox
@@ -163,16 +157,9 @@ export default function SeriesMarkMapControls({ channel, style, setSeriesStyle: 
           {notice.text}
         </div>
       )}
-      {straight && (
-        <div className="qzk-ds-meta" role="status" style={{ marginTop: 4, color: "var(--warn, var(--text-faint))", whiteSpace: "normal" }}>
-          {refusal === "long"
-            ? "A spline is not drawn above 20,000 points (the rows are denser than the pixels): this series is drawn with straight segments."
-            : "X is not strictly ascending here (a loop or repeated X), so this series is drawn with straight segments in row order — a spline needs X to be a single-valued function."}
-        </div>
-      )}
-      {marksFailed() && (style.connect || style.dropLines || style.sizeBy != null) && (
+      {marksFailed() && (style.dropLines || style.sizeBy != null) && (
         <div className="qzk-helptext" role="status" style={{ marginTop: 4, color: "var(--warn, var(--text-faint))", whiteSpace: "normal" }}>
-          The spline / drop-line / size-by code could not be loaded, so this series is drawn plain. Reload to retry.
+          The drop-line / size-by code could not be loaded, so this series is drawn plain. Reload to retry.
         </div>
       )}
     </>

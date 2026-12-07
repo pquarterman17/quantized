@@ -22,9 +22,9 @@ import { deriveShapeRows, SHAPE_KIND_GLYPH, shapeSupportsFill } from "./canonica
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../../lib/focusGuard";
 import type { Shape } from "../../../lib/types";
 import { resolveShapeOpacity } from "../../../lib/uplotShapes";
-import { Checkbox } from "../../primitives/Checkbox";
 import { IconButton } from "../../primitives/IconButton";
 import PropertyNumberField from "./PropertyNumberField";
+import ShapeLookFields from "./ShapeLookFields";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -131,7 +131,7 @@ export default function ShapePropertiesPanel({
                 ✕
               </IconButton>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>
+            {!shape.pts && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>
               <PropertyNumberField
                 label="x1" ariaLabel={`${row.label} x1`} value={shape.x1} required
                 onValue={(x1) => x1 === undefined ? undefined : onStyle(row.id, { x1 })}
@@ -148,7 +148,7 @@ export default function ShapePropertiesPanel({
                 label="y2" ariaLabel={`${row.label} y2`} value={shape.y2} required
                 onValue={(y2) => y2 === undefined ? undefined : onStyle(row.id, { y2 })}
               />
-            </div>
+            </div>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>
               <ColorField
                 fieldLabel="stroke" ariaLabel={`${row.label} stroke`} value={shape.stroke}
@@ -167,12 +167,10 @@ export default function ShapePropertiesPanel({
                 onValue={(opacity) => onStyle(row.id, { opacity })}
               />
               <PropertyNumberField
-                label="width" ariaLabel={`${row.label} width`} value={shape.width} min={0}
+                label="width" ariaLabel={`${row.label} width`} value={shape.width} min={0} presets="line"
                 onValue={(width) => onStyle(row.id, { width })}
               />
-              <Checkbox checked={!!shape.dash} onChange={(dash) => onStyle(row.id, { dash })}>
-                dashed
-              </Checkbox>
+              <ShapeLookFields shape={shape} label={row.label} onStyle={(patch) => onStyle(row.id, patch)} />
             </div>
             <div className="qzk-ds-meta">{`resolved opacity: ${resolveShapeOpacity(shape)}`}</div>
           </div>

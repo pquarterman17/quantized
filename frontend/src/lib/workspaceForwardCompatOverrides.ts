@@ -17,7 +17,7 @@ export type OvList<K extends keyof FigureOverrides> = NonNullable<FigureOverride
 // The wire elements inside an overrides object (snake_case, no ids). Same story.
 export const OVERRIDE_SHAPE: Classify<OvList<"shapes">> = {
   kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
-  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, // see SHAPE: gated by the kind value
+  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K, pts: K, // see SHAPE: gated by the kind value (a many-point kind is unknown to v0.46.0, which drops the shape whole)
 };
 export const OVERRIDE_REF_LINE: Classify<OvList<"ref_lines">> = { axis: V, value: V, label: V, group_id: V, group_label: V, stick: V };
 export const OVERRIDE_REGION_SHADE: Classify<OvList<"region_shades">> = { x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, full_height: V };
@@ -45,10 +45,16 @@ export const FIGURE_OVERRIDES: Classify<FigureOverrides> = {
   x_breaks: V, shapes: V, ref_lines: V, region_shades: V, inset: V,
   // Wire-only like `layers` (`overlays` from the gated `PlotView.overlays`): built from the gated `PlotView.exchangeXY` at
   // export time, never persisted by sanitizeFigureOverrides.
-  layers: K, exchange_xy: K, overlays: K, point_labels: K,
+  // `waterfall_fill` is wire-only too: built at export time from the gated `PlotView.waterfallFill` (lib/waterfallFill.ts).
+  layers: K, exchange_xy: K, overlays: K, point_labels: K, waterfall_fill: K, frame: K, // `frame`: wire-only, built at export time from `PlotView.plotFrame` (safe-drop)
+  
 };
 
-// The export-request element is a subset of Annotation: a new key must be one.
+// The export-request element is a subset of Annotation: a new key must be one. The note's own look rides in ONE nested key, `look`
+// (the shape of `Annotation.look`; the Figure Builder's annotation editor writes it): SAFE-DROP, classified by hand against
+// `git show v0.46.0:frontend/src/lib/figureOverridesSanitize.ts`, which builds each override annotation key by key and so drops it on
+// open + save: the note reopens upright, in the plot's font and colour, with a one-pixel frame; never a wrong value, no neighbour
+// lost. Not gated. (The plot's own notes send the same look as flat wire keys, `lib/noteLookWire.ts`, never saved.)
 type _OverrideAnnotationIsAnnotation = Exclude<
   keyof NonNullable<FigureOverrides["annotations"]>[number],
   keyof Annotation

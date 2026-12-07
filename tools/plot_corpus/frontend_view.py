@@ -226,7 +226,8 @@ def has_curve_evidence(figure: Mapping[str, Any]) -> bool:
     A map / ternary layer opens its own stage and is never such a case."""
     if figure.get("map") or figure.get("ternary"):
         return False
-    return bool(figure.get("curves")) or bool(figure.get("curve_sheet_omitted"))
+    marks = figure.get("data_marks")  # floating bars / arrows: no other channel is drawn
+    return bool(figure.get("curves") or figure.get("curve_sheet_omitted") or marks)
 
 
 def default_view(ds: Mapping[str, Any]) -> dict[str, Any]:

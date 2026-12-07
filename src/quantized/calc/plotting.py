@@ -17,7 +17,9 @@ from numpy.typing import NDArray
 from quantized.calc.axis_categories import x_category_labels
 from quantized.calc.figure_greyscale import GREY_SLOT_KEY
 from quantized.calc.figure_labels import series_display_name
+from quantized.calc.figure_vectors_rules import resolve_vectors
 from quantized.datastruct import DataStruct, is_categorical, level_of
+from quantized.unit_display import with_unit
 
 __all__ = [
     "PlotData",
@@ -382,8 +384,19 @@ def resolve_style_channels(
         if isinstance(color_by, int) and not isinstance(color_by, bool):
             if 0 <= color_by < ds.n_channels:
                 resolved["color_by"] = ds.values[:, color_by].tolist()
+                resolved["color_bar_title"] = with_unit(
+                    ds.labels[color_by] if color_by < len(ds.labels) else f"channel {color_by}",
+                    ds.units[color_by] if color_by < len(ds.units) else "",
+                )
+                if isinstance(resolved.get("color_scale"), dict):
+                    # Wave 53: the key reads the column's name, as the canvas' key does.
+                    names = ds.labels
+                    name = names[color_by] if color_by < len(names) else f"channel {color_by}"
+                    resolved["color_label"] = name
             else:
                 resolved.pop("color_by", None)
+        if resolved.get("vectors") is not None:
+            resolve_vectors(ds, resolved)
         size_by = resolved.get("size_by")  # N5: marker size from a column
         if isinstance(size_by, int) and not isinstance(size_by, bool):
             if 0 <= size_by < ds.n_channels:

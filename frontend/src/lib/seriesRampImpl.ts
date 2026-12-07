@@ -7,8 +7,10 @@ import { firstNumber } from "./firstNumber";
 import { effectiveChannels } from "./plotdata";
 import type { FigureDocument } from "./figureDocument";
 import { rampLive, type RampMap, type SeriesRamp } from "./seriesRamp";
-import { documentPinsSeriesStyles, overlayModesMatchTheCanvas, type CycleView } from "./seriesStyleCycle";
-import type { SeriesStyle } from "./seriesStyleTypes";
+import { documentPinsSeriesStyles, MARKER_SHAPE_VALUES, overlayModesMatchTheCanvas, type CycleView } from "./seriesStyleCycle";
+import type { LineStyle, MarkerShape, SeriesStyle } from "./seriesStyleTypes";
+import { KIND_FALLBACK } from "./symbolGeometry";
+import { validKind } from "./symbolLook";
 import type { Dataset, DataStruct } from "./types";
 
 /** Eleven evenly spaced stops per map, sampled from matplotlib's own tables
@@ -100,8 +102,28 @@ const hex2 = (v: number) => v.toString(16).padStart(2, "0");
  *  the map's start (its end when reversed). */
 export function rampColor(ramp: SeriesRamp, k: number, n: number): string {
   const t = n > 1 ? k / (n - 1) : 0;
-  return `#${legibleRgb(ramp.map, sampleRamp(ramp.map, ramp.reverse ? 1 - t : t)).map(hex2).join("")}`;
+  const map = ramp.map ?? "viridis";
+  return `#${legibleRgb(map, sampleRamp(map, ramp.reverse ? 1 - t : t)).map(hex2).join("")}`;
 }
+
+/** The dashes a list may hold (the line styles that need no list of their own). */
+export const LIST_DASHES: readonly LineStyle[] = ["solid", "dashed", "dotted", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"];
+const LIST_MAX = 24; // the eager sanitizer (`seriesRamp.ts`) keeps the same number
+const isHex = (c: unknown): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
+const isDash = (d: unknown): d is LineStyle => LIST_DASHES.includes(d as LineStyle);
+const isSymbol = (v: unknown): v is string => typeof v === "string" && (validKind(v) || MARKER_SHAPE_VALUES.has(v));
+
+/** The lists of `ramp` with every entry that is not valid left out (a saved file is hand-editable). */
+export function cleanLists(ramp: SeriesRamp): { colors?: string[]; dashes?: LineStyle[]; symbols?: string[] } {
+  const keep = <T,>(v: unknown, ok: (x: unknown) => x is T): T[] | undefined => {
+    const out = Array.isArray(v) ? v.slice(0, LIST_MAX).filter(ok) : [];
+    return out.length ? out : undefined;
+  };
+  return { colors: ramp.map ? undefined : keep(ramp.colors, isHex)?.map((c) => c.toLowerCase()), dashes: keep(ramp.dashes, isDash), symbols: keep(ramp.symbols, isSymbol) };
+}
+
+/** The style fields that choose symbol `name`: a kind also keeps its older glyph (`SymbolShapePicker.shapePatch`). */
+export const symbolPatch = (name: string): Partial<SeriesStyle> => (validKind(name) ? { markerKind: name, markerShape: KIND_FALLBACK[name] } : { markerShape: name as MarkerShape });
 
 /** Each curve's rank when ordered by the first number in its label, or null
  *  unless EVERY label has one and no two are equal (review L11: a tie makes the
@@ -124,12 +146,26 @@ export function rampSeriesStyles(
   ramp: SeriesRamp,
   label: (ch: number) => string,
 ): Record<number, SeriesStyle> {
+  const lists = cleanLists(ramp);
+  if (!ramp.map && !lists.colors && !lists.dashes && !lists.symbols) return styles;
   const list = [...new Set(channels)];
   const ranks = (ramp.order === "value" && valueRanks(list.map(label))) || list.map((_, i) => i);
   const out = { ...styles };
+  const nth = <T,>(l: readonly T[] | undefined, i: number): T | undefined => (l ? l[i % l.length] : undefined);
   list.forEach((ch, i) => {
-    // Every curve carries its rank (an own colour keeps its slot), so a greyscale print keeps the order.
-    out[ch] = { ...styles[ch], rampRank: ranks[i], ...(styles[ch]?.color ? {} : { color: rampColor(ramp, ranks[i], list.length) }) };
+    const own = styles[ch];
+    const color = ramp.map ? rampColor(ramp, ranks[i], list.length) : nth(lists.colors, i);
+    const line = nth(lists.dashes, i);
+    const symbol = nth(lists.symbols, i);
+    // Every gradient curve carries its rank (an own colour keeps its slot), so a greyscale print keeps the order.
+    // A curve's own colour, dash and symbol win over every list.
+    out[ch] = {
+      ...own,
+      ...(ramp.map ? { rampRank: ranks[i] } : {}),
+      ...(own?.color || !color ? {} : { color }),
+      ...(own?.line || !line ? {} : { line }),
+      ...(own?.markerShape || own?.markerKind || !symbol ? {} : symbolPatch(symbol)),
+    };
   });
   return out;
 }

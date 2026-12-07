@@ -25,7 +25,7 @@
 import type { CellLabelOptions } from "../../lib/cellLabels";
 import type { NativeCellGrid } from "../../lib/cellLabelsNative";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
-import type { ColormapName } from "../../lib/colormap";
+import type { ColormapName, RGB } from "../../lib/colormap";
 import { exportMapFigure, type MapFigureSpec } from "../../lib/api/mapFigure";
 import { shouldLockAspect } from "../../lib/mapAspect";
 import type { CutSpace } from "../../lib/mapcuts";
@@ -42,19 +42,40 @@ import { effectiveColorLimits, minPositive } from "./mapRender";
 import { extBody } from "./map3dExt";
 import { polygonRing, type Vertex } from "../../lib/roiPolygon";
 import { mapMarks } from "./mapSliceGeometry";
+import { type MapLook, pagePaletteInUse } from "../../lib/mapLook";
+import { legacyContours, resolveContours } from "../../lib/mapLookContour";
+import { lookBody, lookEnds } from "./mapLookExport";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
 import { withUnit } from "../../lib/unitDisplay";
 
-const MPL_CMAP: Record<ColormapName, string> = {
-  viridis: "viridis",
-  magma: "magma",
-  gray: "gray",
-  rdbu: "RdBu_r",
-};
+/** The route's `page`: the page's axis ends, increments, notes and colour scale, as the canvas draws them (`mapPageDraw.ts`). */
+/** The isoline levels the canvas draws over a framed heatmap (`mapRender.drawContours`), in the exported grid's units. */
+function pageContour(p: MapPayload, view: MapExportView): number[] | undefined {
+  if (view.look?.kind || !view.contour.on || !p.page?.frame) return undefined;
+  // the toggle's own levels, none at the data's extremes (a line there is no contour; matplotlib would trace the plateau)
+  const levels = legacyContours(view.contour.levelCount, view.contour.scale, view.logZ ? minPositive(p.zGrid) : p.zMin, p.zMax, view.logZ)?.levels;
+  return levels && (view.logZ ? levels.map(Math.log10) : levels); // a log colour scale exports log10(z)
+}
+
+function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[] | undefined, contour?: number[]): NonNullable<MapFigureSpec["page"]> {
+  const hex = (c: number) => c.toString(16).padStart(2, "0");
+  return {
+    ...(page.frame ? { frame: [...page.frame] } : {}),
+    ...(page.steps[0] !== null ? { x_step: page.steps[0] } : {}),
+    ...(page.steps[1] !== null ? { y_step: page.steps[1] } : {}),
+    ...(palette ? { palette: palette.map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`) } : {}),
+    ...(contour ? { contour_levels: contour } : {}),
+    notes: page.notes,
+  };
+}
 
 export interface MapExportView {
   cmap: ColormapName;
+  /** An imported Origin page's own colour list (stops), drawn while the default colormap is chosen (`lib/mapPageView.ts`). */
+  palette?: readonly RGB[];
+  /** The map's saved look, validated (`lib/mapLook.ts`): palette extras and the colour bar. */
+  look?: MapLook;
   logZ: boolean;
   /** A null side is auto for that side (half-open, `lib/axisLim.ts`). */
   colorLimits: readonly [number | null, number | null] | null;
@@ -96,8 +117,10 @@ function zCell(v: number | null, view: MapExportView): number | null {
   if (view.colorLimits && !view.view3d) {
     // Only a typed side saturates; an auto side is the data's own extent.
     const [lo, hi] = view.colorLimits;
-    if (hi !== null) z = Math.min(hi, z);
-    if (lo !== null && !(view.logZ && lo <= 0)) z = Math.max(lo, z);
+    // a colour given to cells beyond an end (the look's under / over) needs them left where they are
+    const ends = lookEnds(view.look);
+    if (hi !== null && !ends.over) z = Math.min(hi, z);
+    if (lo !== null && !(view.logZ && lo <= 0) && !ends.under) z = Math.max(lo, z);
   }
   return view.logZ ? Math.log10(z) : z;
 }
@@ -151,6 +174,14 @@ function pointsBody(raw: { x: number[]; y: number[]; z: number[] }, view: MapExp
   };
 }
 
+/** The contours the figure draws: the look's kind with its levels, else (a map that names no kind) what the canvas draws for the
+ *  Contour toggle, the heat map with its lines. A page's frame keeps its own lines (`pageContour`). */
+export function contoursOf(p: MapPayload, view: MapExportView) {
+  const zMin = view.logZ ? minPositive(p.zGrid) : p.zMin;
+  const legacy = { count: view.contour.levelCount, scale: view.contour.scale };
+  return resolveContours(view.look, legacy, zMin, p.zMax, view.logZ) ?? (view.contour.on && !view.look?.kind && !p.page?.frame ? legacyContours(legacy.count, legacy.scale, zMin, p.zMax, view.logZ) : null);
+}
+
 /** The /api/export/map-figure body for what this map is showing. Pure. */
 export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportOptions): MapFigureSpec {
   const v3 = view0.view3d;
@@ -171,7 +202,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
         ...(v3.kind === "waterfall" ? { max_lines: WATERFALL_MAX_LINES } : {}),
         ...(v3.kind === "scatter3d" && v3.dropLines ? { drop_lines: true } : {}),
       }
-    : view.contour.on
+    : view.contour.on && !p.page?.frame && !view.look?.kind && raw // a page's frame keeps the heatmap and draws the lines over it (page.contour_levels)
     ? {
         kind: "contourf",
         levels: view.contour.levelCount,
@@ -195,6 +226,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(!v3 && shouldLockAspect(p.xUnit, p.yUnit) ? { equal_aspect: true } : {}),
     ...(marks?.lines.length ? { lines: marks.lines } : {}),
     ...(marks?.labels.length ? { labels: marks.labels } : {}),
+    ...(p.page && !v3 && !raw ? { page: pageBody(p.page, pagePaletteInUse(view.cmap, view.palette, view.look), pageContour(p, view)) } : {}),
     ...(view.polygon && !v3 && polygonRing(view.polygon) ? { polygon: view.polygon.map(([x, y]) => [x, y]) } : {}),
     // The export prints the grid it is given, which a log scale (log10) or colour limits (clamped)
     // change: send the raw values then, as the canvas prints them.
@@ -202,6 +234,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
       cell_labels: {
         format: view.cellLabels.format,
         precision: view.cellLabels.precision,
+        ...(p.page?.frame ? { outer: true } : {}),
         ...(view.cellNative
           ? { native: { x_axis: view.cellNative.xAxis, y_axis: view.cellNative.yAxis, values: view.cellNative.values } }
           : view.logZ || view.colorLimits ? { values: p.zGrid } : {}),
@@ -213,7 +246,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(p.interpolated && !raw && !ext.contour_source ? { note: interpolatedNote(p.interpolated.nPoints) } : {}),
     fmt: o.fmt,
     style: o.style,
-    cmap: MPL_CMAP[view.cmap] ?? "viridis",
+    ...lookBody(view.cmap, view.palette ?? null, view.logZ, view.look, v3 || raw ? null : contoursOf(p, view)),
     title: o.title,
     x_label: withUnit(p.xLabel, p.xUnit),
     y_label: withUnit(p.yLabel, p.yUnit),

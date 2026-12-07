@@ -1,0 +1,148 @@
+// The page's colour legend, significance stars and X-column box of an Origin box / violin / strip page as Stat Stage picks
+// (`StatPicks.dist2Extra`, F-420 to F-429). Pure; `statAxisSeed` calls it.
+//
+//  - The legend entries ride only on a page that groups by Comments (`stat_group_row`), with their BINDING: an entry names columns, so
+//    each plotted channel is saved with the entry (its place in its run of equal comments) it belonged to at import. The stage colours a
+//    box by its column's own entry and draws the legend only while every drawn column is bound (`statLiveText`).
+//  - The stars ride only where the importer proved the axis range (`stat_boxes_at_k`), each with its binding: the dataset the page
+//    was imported on and the channel of every curve in order. A curve whose column is not in the dataset (or two on one column)
+//    refuses the whole set: a binding with a hole proves nothing.
+//  - The X column as a box rides with the dataset and the plotted columns it stood between.
+import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
+import { cleanBoxRule, type BoxRule } from "./boxRule";
+import type { OriginFigure } from "./originFigureTypes";
+import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
+import type { Dataset } from "./types";
+
+type MarksFig = Pick<OriginFigure, "curves" | "legend_labels" | "annotation_marks" | "stat_group_row" | "stat_boxes_at_k" | "stat_brackets" | "legend_pos">;
+
+interface Cols {
+  meta: Record<string, unknown>;
+  letters: string[];
+  xName: string;
+  /** Every curve's channel in order (-1: the sheet's X column), or null when a curve is off this dataset or a column repeats. */
+  chs: number[] | null;
+}
+
+function columnsOf(fig: MarksFig, ds: Dataset): Cols {
+  const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
+  const letters = Array.isArray(meta.origin_column_names) ? (meta.origin_column_names as unknown[]).map(String) : [];
+  const xName = String(meta.x_column_name ?? "");
+  const curves = fig.curves ?? [];
+  const known = curves.every((c) => (xName !== "" && c.y === xName) || letters.includes(c.y)); // a hole proves nothing
+  const chs = curves.map((c) => (xName !== "" && c.y === xName ? -1 : letters.indexOf(c.y)));
+  return { meta, letters, xName, chs: known && new Set(chs).size === chs.length ? chs : null };
+}
+
+function starSet(fig: MarksFig, ds: Dataset, chs: number[] | null): StarSet | undefined {
+  if (!fig.stat_boxes_at_k || !chs) return undefined;
+  const notes = (fig.annotation_marks ?? []).flatMap((m) =>
+    m.anchor && STAR_TEXT.test(m.text) ? [{ x: m.x, y: m.y, text: m.text, anchor: m.anchor }] : []);
+  return cleanStars({ ds: ds.id, cols: (fig.curves ?? []).map((c) => c.y), notes, brackets: fig.stat_brackets });
+}
+
+/** Each curve's entry: its place in its run of equal comments, when every run has exactly as many columns as the page has entries. */
+function legendBind(fig: MarksFig, ds: Dataset, c: Cols, labels: string[] | undefined): LegendBind | undefined {
+  const comments = (c.meta.column_comments ?? {}) as Record<string, unknown>;
+  const texts = (fig.curves ?? []).map((cv) => String(comments[cv.y] ?? ""));
+  if (!labels || !c.chs || texts.length === 0 || texts.some((t) => t === "")) return undefined;
+  let start = 0;
+  const levels = texts.map((t, i) => {
+    if (i > 0 && t !== texts[i - 1]) start = i;
+    return i - start;
+  });
+  const whole = levels.length % labels.length === 0 && levels.every((l, i) => l === i % labels.length);
+  // Origin's place for the legend rides only where the importer proved the box axis the position is measured on
+  const at = fig.stat_boxes_at_k && fig.legend_pos ? { at: fig.legend_pos } : {};
+  return whole ? cleanLegendBind({ ds: ds.id, cols: (fig.curves ?? []).map((cv) => cv.y), levels, ...at }, labels) : undefined;
+}
+
+/** The sheet's X column drawn as one of the page's boxes (Origin plots column A of a sheet as the first box; the Y list cannot hold it):
+ *  its place and the plotted columns around it, only when every other curve is a column of this dataset and X is the default. */
+function xBox(fig: MarksFig, ds: Dataset, c: Cols): XBox | undefined {
+  const curves = fig.curves ?? [];
+  const at = c.xName === "" ? -1 : curves.findIndex((cv) => cv.y === c.xName);
+  const own = curves.every((cv) => cv.x === "" || cv.x === c.xName);
+  const others = curves.filter((_, i) => i !== at).map((cv) => c.letters.indexOf(cv.y));
+  if (at < 0 || !own || others.some((o) => o < 0) || new Set(curves.map((cv) => cv.y)).size !== curves.length) return undefined;
+  return cleanXBox({ ds: ds.id, x: c.xName, at, left: curves[at - 1]?.y ?? null, right: curves[at + 1]?.y ?? null });
+}
+
+export function statMarksSeed(fig: MarksFig, ds: Dataset): { legendLabels?: string[]; legendBind?: LegendBind; stars?: StarSet; xBox?: XBox } {
+  const c = columnsOf(fig, ds);
+  const legendLabels = fig.stat_group_row ? cleanLegendLabels(fig.legend_labels) : undefined;
+  const bind = legendBind(fig, ds, c, legendLabels);
+  const stars = starSet(fig, ds, c.chs);
+  const x = xBox(fig, ds, c);
+  return { ...(legendLabels && bind ? { legendLabels, legendBind: bind } : {}), ...(stars ? { stars } : {}), ...(x ? { xBox: x } : {}) };
+}
+
+const PCT_PAIR: Record<number, [number, number]> = { 1: [10, 90], 2: [5, 95], 3: [1, 99] };
+
+/** Origin's whisker and quantile settings as the stage's box rule (F-620): `WhiskerRange` 6 coefficient x IQR, 7 min to max, 0 none,
+ *  1 / 2 / 3 the 10 / 90, 5 / 95, 1 / 99 percentiles, 4 / 5 mean +/- coefficient x SD / SE (the coefficient is read as the multiplier:
+ *  Origin reports no whisker ends, so that reading is judged by the picture, not by a number); `quantile` "default" is Origin's own rule
+ *  (EDF with averaging), an unread quantile stays the app's linear one. `undefined` when the rule is the app's default. */
+export function boxRuleSeed(box: OriginFigure["stat_box"]): BoxRule | undefined {
+  if (!box) return undefined;
+  const k = box.whisker_coeff;
+  const whisker: BoxRule =
+    box.whisker === 6 ? { whisker: "iqr", k }
+    : box.whisker === 7 ? { whisker: "range" }
+    : box.whisker === 0 ? { whisker: "none" }
+    : box.whisker === 4 ? { whisker: "sd", k }
+    : box.whisker === 5 ? { whisker: "se", k }
+    : box.whisker in PCT_PAIR ? { whisker: "pct", lo: PCT_PAIR[box.whisker][0], hi: PCT_PAIR[box.whisker][1] }
+    : {};
+  return cleanBoxRule({ ...whisker, ...(box.quantile === "default" ? { quantile: "avg" } : {}) });
+}
+
+/** The importer's box look (`OriginFigure.box_look`, F-861 to F-866) as the look of "all groups" (`statMarks.box.seriesLooks["*"]`): the
+ *  author's one fill, border, whisker, median, outlier and mean colours instead of the palette's per-box ones. The mean is a look mark, so
+ *  the stage's own mean summary is left off (the two would draw a mean twice). `base` (the page's marks without a look) when the page proves none. */
+export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMode | undefined): StatMarksByMode | undefined {
+  if (!look) return base;
+  const mark = { on: true, edge: look.outliers, fill: look.outliers };
+  const mean = look.mean ? { mean: { on: true, shape: look.mean.shape, edge: look.mean.edge, fill: look.mean.fill } } : {};
+  return {
+    box: {
+      ...(base?.box ?? {}),
+      summary: "none",
+      errorBars: "none",
+      seriesLooks: {
+        "*": {
+          fillColor: look.fill, fillAlpha: look.alpha, edgeColor: look.edge, whiskerColor: look.whisker, medianColor: look.median,
+          outliers: mark, ...mean,
+        },
+      },
+    },
+  };
+}
+
+/** A box page's own marks as the Stat Stage's options (F-604, F-620): Origin's outliers shown or hidden (`points` "outliers" / "none"), its
+ *  mean marker (`summary` "mean" with no bars: Origin's mean symbol carries none), and its whisker and quantile rule (`boxRule`, see
+ *  `boxRuleSeed`). Dots beside the box are not seeded: the page then lists it (`box_whisker_rule_differs`). */
+export function boxMarksSeed(box: OriginFigure["stat_box"]): StatMarksByMode | undefined {
+  if (!box) return undefined;
+  const boxRule = boxRuleSeed(box);
+  const marks = {
+    points: !box.outliers ? ("none" as const) : ("outliers" as const),
+    ...(box.mean ? { summary: "mean" as const, errorBars: "none" as const } : {}),
+    ...(boxRule ? { boxRule } : {}),
+  };
+  return { box: marks };
+}
+
+/** A violin layer's inner box and mean as the stage's violin options (F-604): a box drawn (`box_style` 1) is the inner median and quartile
+ *  lines, none is `none`; the mean marker is `violinMean`. The stage draws no inner whiskers, so none are seeded. */
+export function violinInnerSeed(box: OriginFigure["stat_box"]): Pick<StatPicks, "violinMarks" | "violinMean"> {
+  if (!box) return {};
+  return { violinMarks: box.box_style === 0 ? "none" : "both", violinMean: box.mean };
+}
+
+/** The same inner box and mean as the PLAIN violin's look (`statMarks.violin.seriesLooks["*"]`, `lib/statModeLook`): the plain violin reads its own
+ *  look, never the half violin's picks, so a window saved before this look existed keeps its inner box. */
+export function violinLookSeed(box: OriginFigure["stat_box"]): StatMarksByMode | undefined {
+  if (!box) return undefined;
+  return { violin: { seriesLooks: { "*": { inner: box.box_style === 0 ? "none" : "both", ...(box.mean ? { mean: { on: true } } : {}) } } } };
+}

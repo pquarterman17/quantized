@@ -135,3 +135,7 @@ export function logGridSplits(u: uPlot, axisIdx: number, splits: number[]): numb
     ? splits.filter((v) => decadeOf(v) !== null)
     : splits;
 }
+
+/** The tick-label filter an axis of `scale` takes: the log rule on a log axis; every label on a reciprocal one (uPlot's default for a custom scale is the log rule, which blanked 2.5 and 5 on 1..5, as the export never did). */
+export const scaleFilter = (scale: string): { filter?: uPlot.Axis["filter"] } =>
+  scale === "log" ? { filter: logMajorTickFilter } : scale === "reciprocal" ? { filter: (_u, splits) => splits } : {};

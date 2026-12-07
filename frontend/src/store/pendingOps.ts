@@ -117,3 +117,6 @@ export async function withOp<T>(label: string, fn: () => Promise<T>): Promise<T>
     endOp(id);
   }
 }
+
+/** The op a page open holds from the moment the page is chosen until its first draw: the Stage shows its own sign for it. */
+export const OPENING_PAGE_OP = "Opening page…";

@@ -79,9 +79,7 @@ describe("pending worksheet extract/copy actions (BUG-009)", () => {
     const source = useApp.getState().datasets[0];
     const { result } = renderHook(() => useWorksheetView(source));
     act(() => {
-      result.current.setFilterCol("-1");
-      result.current.setFilterOp(">");
-      result.current.setFilterV1("1");
+      result.current.sheetFilter.add({ col: -1, kind: "cond", op: "gt", a: 1 }, "and", "view");
     });
 
     act(() => result.current.copyRows());
@@ -103,9 +101,7 @@ describe("pending worksheet extract/copy actions (BUG-009)", () => {
     const source = useApp.getState().datasets[0];
     const { result } = renderHook(() => useWorksheetView(source));
     act(() => {
-      result.current.setFilterCol("-1");
-      result.current.setFilterOp(">");
-      result.current.setFilterV1("1");
+      result.current.sheetFilter.add({ col: -1, kind: "cond", op: "gt", a: 1 }, "and", "view");
     });
     expect(result.current.canExtract).toBe(true);
 

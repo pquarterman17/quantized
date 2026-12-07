@@ -16,6 +16,7 @@ import { buildMenuItems, resolveLabel, runContextAction, type ContextAction } fr
 import type { Annotation } from "../../lib/types";
 import { SERIES_VARS, cssVar } from "../../lib/uplotOpts";
 import { DEFAULT_SHAPE_WIDTH, resolveShapeOpacity } from "../../lib/uplotShapes";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem, Swatch } from "../overlays/ContextMenu";
 import {
@@ -58,6 +59,7 @@ export function annotationMenuItems(id: string, conv: AnnotationConv): ContextMe
   const target = { id, conv };
   return [
     { header: a?.text || "Annotation" },
+    { label: "Properties…", run: () => openFigureDialog({ kind: "note", id, conv }) },
     ...buildMenuItems(annotationEditActions, target),
     // Frame: a parameterized picker (presets + an opacity submenu) — stays
     // hand-built, spliced between the registry blocks (the datasetRowMenu
@@ -109,7 +111,7 @@ export function shapeMenuItems(id: string, conv: ShapeConv): ContextMenuItem[] |
   const updateShape = useApp.getState().updateShape;
   const opacity = resolveShapeOpacity(s);
   const width = s.width ?? DEFAULT_SHAPE_WIDTH;
-  const canFill = s.kind === "rect" || s.kind === "ellipse";
+  const canFill = s.kind === "rect" || s.kind === "ellipse" || s.kind === "polygon";
   const target = { id, conv };
   // The "ink" swatch shows the app's general foreground token as a stand-in
   // (the REAL resolved plot ink color depends on this window's background
@@ -149,6 +151,7 @@ export function shapeMenuItems(id: string, conv: ShapeConv): ContextMenuItem[] |
   ];
   return [
     { header: `${s.kind[0].toUpperCase()}${s.kind.slice(1)}` },
+    { label: "Format…", run: () => openFigureDialog({ kind: "shape", id, conv }) },
     { header: "Stroke" },
     { swatches: strokeSwatches },
     ...(canFill ? ([{ header: "Fill" }, { swatches: fillSwatches }] as ContextMenuItem[]) : []),

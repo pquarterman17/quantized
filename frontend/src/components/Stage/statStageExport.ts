@@ -39,14 +39,14 @@ import {
   type StatplotFigureSpec,
 } from "../../lib/api/figures";
 import type { BarChartData } from "../../lib/barlayout";
-import type { AxisSlot } from "../../lib/groupAxis";
 import { resolveRug, rugWire, type CdfY, type RugPick } from "../../lib/statCdf";
 import type { StatExportOut, StatStageRequest } from "../../lib/statStageBridge";
 import { axisStyleWire, categoricalErrorWire, errorHalfWidth, nestedTiers, type ResolvedStatMarks } from "../../lib/statMarks";
 import type { GroupSpec } from "../../lib/statschooser";
 import { finiteOf, type IndexedGroupSpec, type StatMode } from "../../lib/statstage";
-import type { DataStruct } from "../../lib/types";
+import type { Annotation, DataStruct, Shape } from "../../lib/types";
 import { comparisonWire } from "./statExportDomain";
+import { barLegendWire } from "./statBarLegendPlace";
 import { barMarksWire } from "./statBarMarks";
 import { cdfExportSpec } from "./statCdfExport";
 import { dist2ExportSpec } from "./statDist2Draw";
@@ -55,14 +55,22 @@ import { withLegendOff } from "./statLegendWire";
 import { variantFacetSpec } from "./statFacetVariantExport";
 import type { InsetView } from "../../lib/plotview";
 import { statInsetFragment } from "./statInsetDomain";
-import { colorWire, levelsWire, noteWire, paletteWire } from "./statExportWire";
+import { bracketTiers, ciWire, colorWire, levelsWire, looksWire, noteWire, paletteWire } from "./statExportWire";
 import { groupHistogramSpec, histogramColumns, multiHistogramSpec, stackWire } from "./statHistMulti";
 import { qqExportFields, type QQOpts } from "../../lib/statQQOpts";
 import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
 
 export { canvasYDomain } from "./statExportDomain";
+import { barYDomain } from "./statExportDomain";
+export { onAxis } from "./statOnAxis";
+import { onAxis } from "./statOnAxis";
+import { statNoteExport } from "./statNoteWire";
+import { withResolvedAxes } from "./statAxisPaint";
 import { canvasYDomain } from "./statExportDomain";
+import { axisTextOf } from "./statDrawMarks";
+import { facetTiers } from "../../lib/tierBrackets";
+import { withTable } from "./statAxisTable";
 
 /** Review finding 4: `draw.nestLabel` when `draw` carries one (box/violin/
  *  strip/bar all share `CategoryAxisMarks`), else null — never guessed from
@@ -152,7 +160,7 @@ export function buildExportSpec(
  *  flags and connect-means are box / strip only. */
 function marksWire(mode: StatMode, m: ResolvedStatMarks, rows: number[][] | null) {
   const pts = {
-    points: m.points, jitter_width: m.jitterWidth, point_row_indices: rows, summary: m.summary, error_bars: categoricalErrorWire(m.errorBars),
+    points: m.points, jitter_width: m.jitterWidth, point_row_indices: rows, summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), box_rule: m.boxRule, ...ciWire(m),
   };
   if (mode === "violin") return pts;
   return {
@@ -185,29 +193,6 @@ export interface FacetedExportInputs {
   errorNote?: string | null;
 }
 
-/** Restate raw groups on the draw's axis (P2.6 box 2): one entry per AXIS
- *  slot, an empty slot as `[]` (the backend keeps its tick and marks it
- *  `n=0`), under the SLOT labels — the same ones the screen relabelled its
- *  groups to — plus where the connect-means line must lift (`breaks`: a
- *  hidden empty level sat before that slot). Returns null — keep the groups
- *  as they are — when there is no axis or it does not place exactly these
- *  groups in order. A stale draw never gets here with slots: the stage only
- *  decorates draws computed for the current picks (`useStatStageDraws`). */
-export function onAxis<T>(
-  slots: readonly AxisSlot[] | null | undefined,
-  perGroup: readonly T[],
-  empty: T,
-): { labels: string[]; values: T[]; breaks: boolean[] } | null {
-  if (!slots) return null;
-  const filled = slots.filter((s) => s.group !== null);
-  if (filled.length !== perGroup.length || filled.some((s, i) => s.group !== i)) return null;
-  return {
-    labels: slots.map((s) => s.label),
-    values: slots.map((s) => (s.group === null ? empty : perGroup[s.group])),
-    breaks: slots.map((s) => s.gapBefore === true),
-  };
-}
-
 /** A bar matrix on the wire: NaN means become null (JSON has no NaN; the
  *  route draws no bar for them), and `counts` rides only when n is shown.
  *  `errors` are the half-widths of the error-bar kind on screen (P2.6 box 1:
@@ -217,7 +202,7 @@ export function onAxis<T>(
  *  (`statBarMarks.barMarksWire`; `marksOn` false for stacked). */
 function barWire(d: BarChartData, showN: boolean, m: ResolvedStatMarks | null = null, marksOn = false) {
   const kind = m?.errorBars ?? "se";
-  const half = (s: { sem: number; n: number; err?: number }) => errorHalfWidth(kind, s.sem, s.n, s.err);
+  const half = (s: { sem: number; n: number; err?: number }) => errorHalfWidth(kind, s.sem, s.n, s.err, m?.ciLevel);
   return {
     groups: d.groups.map((g) => g.label),
     series: d.seriesLabels,
@@ -236,8 +221,9 @@ function axisWire(
   m: ResolvedStatMarks | null | undefined,
   labels: readonly string[],
   nestLabel: string | null | undefined = null,
+  cells: readonly string[] | null | undefined = null,
 ) {
-  return m ? axisStyleWire(m, labels, nestLabel) : null;
+  return m ? bracketTiers(axisStyleWire(m, labels, nestLabel, cells), m, cells) : null;
 }
 
 /** Hand one built request to `out.deliver` (the app commands' copy / report,
@@ -249,8 +235,10 @@ function deliver(req: StatStageRequest, signal: AbortSignal | undefined, out: St
   // follow the plot's own legend setting; on is the route's default, so a request that is on is byte-identical to one before.
   const legend = out.showLegend === false ? { show_legend: false } : {};
   const title = out.title ? { title: out.title } : {}; // the plot's title: a flat figure and a facet grid both draw it
+  const axes = out.statAxes ? { stat_axes: out.statAxes } : {}; // the page's axis settings, as the canvas drew them (lib/statAxisView)
+  const notes = out.statNotes ? { stat_notes: out.statNotes } : {}; // the plot's notes and shapes (statNoteWire)
   const r: StatStageRequest =
-    req.route === "statplot" ? { route: req.route, spec: { ...(out.showLegend === false ? withLegendOff(req.spec) : req.spec), ...o, ...title } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend } };
+    req.route === "statplot" ? { route: req.route, spec: { ...(out.showLegend === false ? withLegendOff(req.spec) : req.spec), ...o, ...title, ...axes, ...notes } } : { route: req.route, spec: { ...req.spec, ...o, ...title, ...legend, ...axes, ...notes } };
   if (out.deliver) return out.deliver(r, signal);
   return r.route === "statplot" ? exportStatplotFigure(r.spec, signal) : exportCategoricalFigure(r.spec, signal);
 }
@@ -303,7 +291,7 @@ export async function exportFacetedFigure(
       caveat,
       ...noteWire(o.errorNote),
       axis_style: axisWire(m, facets.flatMap((f) => f.groups)),
-      ...paletteWire(),
+      ...paletteWire(), ...looksWire(m, facets[0].series),
     };
     await deliver({ route: "categorical", spec }, signal, out);
     return;
@@ -341,7 +329,7 @@ export async function exportFacetedFigure(
       // on `f.draw.marks`) — each panel autoscales independently, on screen
       // and in the export alike.
       y_domain: canvasYDomain(f.draw, null),
-      tiers: nestedTiers(labels, nestLabel)?.pairs ?? null,
+      tiers: facetTiers(nestedTiers(labels, nestLabel)?.pairs, m?.tierBrackets === true),
     });
   }
   if (!facets.length) return;
@@ -358,7 +346,7 @@ export async function exportFacetedFigure(
     show_n: showN,
     caveat,
     ...noteWire(o.errorNote),
-    ...(m ? { summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), points: m.points, jitter_width: m.jitterWidth } : {}),
+    ...(m ? { summary: m.summary, error_bars: categoricalErrorWire(m.errorBars), points: m.points, jitter_width: m.jitterWidth, box_rule: m.boxRule, ...ciWire(m) } : {}),
     ...(m?.connectMeans ? { show_connect_means: true } : {}),
     ...paletteWire(),
     // `tiered` (whether nesting is active) is shared; `tiers` itself is
@@ -366,7 +354,7 @@ export async function exportFacetedFigure(
     // to every panel's own different label set (each panel's pairs ride
     // its own `StatplotFacetSpec.tiers` above instead).
     axis_style: style
-      ? { rotation: style.rotation, wrap: style.wrap, tiered: style.tiered, ...(style.fit ? { fit: style.fit } : {}) }
+      ? { rotation: style.rotation, wrap: style.wrap, tiered: style.tiered, ...(style.fit ? { fit: style.fit } : {}), ...(style.brackets ? { brackets: true } : {}) }
       : null,
   };
   await deliver({ route: "statplot", spec }, signal, out);
@@ -397,6 +385,8 @@ export interface StatStageExportInputs extends FacetedExportInputs {
    *  can lag a "then by" change (it is null while recomputing), so the
    *  nested-axis flag comes from here when given, never from a pending draw. */
   nestLabel?: string | null;
+  /** The plot's notes and drawn shapes (the store's `annotations` / `shapes`), drawn in a flat figure as on the stage. */
+  notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[]; raw?: boolean };
   /** The magnifier inset when it is on (the saved window and placement); absent = off. */
   inset?: { saved: InsetView | null } | null;
 }
@@ -408,6 +398,10 @@ export async function exportStatStage(
   fmt: string, o: StatStageExportInputs, signal?: AbortSignal, out: StatExportOut = {},
 ): Promise<void> {
   const { mode, draw } = o;
+  const axes = (draw ?? o.drawFacets?.[0]?.draw)?.axes; // ONE object: what the painters were given, with the axes as they drew them
+  out = { ...out, statAxes: axes ? withResolvedAxes(axes, !!o.drawFacets?.length) : undefined };
+  const notes = o.drawFacets?.length ? null : statNoteExport(draw, o.notes?.annotations ?? [], o.notes?.shapes ?? [], out.statAxes, !!o.notes?.raw);
+  if (notes) out = { ...out, statAxes: notes.axes, statNotes: notes.notes }; // the figure spans the screen's axis and draws what the canvas draws
   const showN = o.showN ?? false;
   const caveat = o.caveat ?? null;
   const inset = statInsetFragment(mode, draw, o.inset, false); // a facet grid refuses it (below: never sent)
@@ -421,13 +415,13 @@ export async function exportStatStage(
     if (!draw || draw.mode !== "bar" || draw.data.groups.length === 0) return;
     await deliver({ route: "categorical", spec: {
       ...barWire(draw.data, showN && !o.barStack, o.marks ?? null, !o.barStack),
-      ...colorWire(draw.colorLevels),
+      ...colorWire(draw.colorLevels), ...looksWire(o.marks, draw.data.seriesLabels),
       axis_style: axisWire(o.marks, draw.data.groups.map((g) => g.label)),
       stacked: o.barStack,
-      ...(draw.valueRange ? { y_domain: draw.valueRange } : {}), // an Origin layer's fixed Y
+      ...barYDomain(draw), // an Origin layer's fixed Y, or the room a value on the bars needs
       caveat,
       ...noteWire(o.errorNote),
-      ...comparisonWire(draw),
+      ...comparisonWire(draw), ...barLegendWire(draw),
       ...inset,
       fmt,
       x_label: o.groupLabel,
@@ -438,7 +432,7 @@ export async function exportStatStage(
   }
   if (mode === "cdf" || mode === "marginal" || mode === "ridgeline" || mode === "sideviolin" || mode === "paired" || mode === "lollipop" || mode === "pareto") {
     const s = mode === "cdf" ? cdfExportSpec(draw, o, fmt) : dist2ExportSpec(draw, o.bins, fmt) ?? dist3ExportSpec(draw, fmt);
-    if (s) await deliver({ route: "statplot", spec: { ...s, ...paletteWire() } }, signal, out);
+    if (s) await deliver({ route: "statplot", spec: { ...s, ...paletteWire(), ...(mode === "cdf" && o.errorNote ? { error_note: o.errorNote } : {}) } }, signal, out);
     return;
   }
   const rug = mode === "histogram" ? rugWire(resolveRug(o.rug)) : {};
@@ -447,7 +441,7 @@ export async function exportStatStage(
   if (byGroup || hc.length > 1) {
     const s = byGroup ?? multiHistogramSpec(o.data, hc, hc.map((c) => o.data.labels[c] ?? ""), o.bins, fmt, o.valueLabel);
     const stack = stackWire(draw);
-    if (s) await deliver({ route: "statplot", spec: { ...s, ...rug, ...stack, ...paletteWire(), ...inset } }, signal, out);
+    if (s) await deliver({ route: "statplot", spec: { ...s, ...rug, ...stack, ...paletteWire(), ...inset, ...(o.errorNote ? { error_note: o.errorNote } : {}) } }, signal, out);
     return;
   }
   // Box's points overlay (JMP_GAP J5 #1) and Strip mode (#3, which always
@@ -459,7 +453,7 @@ export async function exportStatStage(
   // needsPoints`) are exactly the ones the export needs.
   const m = o.marks ?? null;
   let pointRowIndices: number[][] | null = null;
-  if (o.indexedGroups.length && m && m.points !== "none") {
+  if (o.indexedGroups.length && m && (m.points !== "none" || m.boxLooks?.["*"]?.connect?.what === "points")) {
     const finiteIndexed = o.indexedGroups.filter((g) => g.points.length > 0);
     pointRowIndices = finiteIndexed.map((g) => g.points.map((p) => p.rowIndex));
   }
@@ -470,6 +464,7 @@ export async function exportStatStage(
   if (!spec) return;
   if (mode === "qq") Object.assign(spec, qqExportFields(o.qq, o.dist, o.valueLabel)); // the screen's own options and axis titles
   Object.assign(spec, rug, mode === "histogram" ? stackWire(draw) : {}, paletteWire(), inset); // Q-Q / histogram too: the canvas' seriesColor(0); a lone histogram's count-axis break
+  if (o.errorNote && (mode === "histogram" || mode === "qq")) spec.error_note = o.errorNote; // the footnote the screen shows (a log axis' left-out values)
   if (mode === "box" || mode === "violin" || mode === "strip") {
     const slots = draw && (draw.mode === "box" || draw.mode === "violin" || draw.mode === "strip") ? draw.slots : null;
     const axis = onAxis(slots, spec.data as number[][], []);
@@ -482,11 +477,13 @@ export async function exportStatStage(
       if (m?.connectMeans && axis.breaks.some(Boolean)) spec.connect_breaks = axis.breaks;
       if (draw && "colorLevels" in draw) Object.assign(spec, colorWire(draw.colorLevels && onAxis(slots, draw.colorLevels, null)?.values));
     }
+    if (draw) spec.labels = axisTextOf(draw, spec.labels ?? []); // an Origin page's own tick text, when it names every slot
     spec.show_n = showN;
     spec.caveat = caveat;
     if (o.errorNote) spec.error_note = o.errorNote;
     Object.assign(spec, comparisonWire(draw));
-    spec.axis_style = axisWire(m, spec.labels ?? [], o.nestLabel !== undefined ? o.nestLabel : nestLabelOf(draw));
+    spec.axis_style = axisWire(m, spec.labels ?? [], o.nestLabel !== undefined ? o.nestLabel : nestLabelOf(draw), draw && "tickMerge" in draw && draw.tickMerge && "tickText" in draw ? draw.tickText : null);
+    withTable(spec.axis_style, draw);
     // Review finding 2: send the canvas's own y-domain so matplotlib's
     // autoscale-to-drawn-artists can never disagree with it (points/fliers
     // hidden by the current marks would otherwise narrow the export's range).

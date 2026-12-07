@@ -20,6 +20,37 @@ export const binWidthRefusal = (w: number): string | null => (finite(w) && w > 0
 /** A marginal strip's first bin edge: any finite number. */
 export const binStartRefusal = (s: number): string | null => (finite(s) ? null : "the bin start must be a number");
 
+/** A ridgeline value-axis limit: any finite number (one end may be blank). */
+export const axisLimitRefusal = (v: number): string | null => (finite(v) ? null : "the limit must be a number");
+
+/** The most bandwidths a ridgeline density may extend past its data (`RIDGE_CUT_MAX`). */
+export const RIDGE_CUT_MAX = 10;
+
+/** A ridgeline density's extension past its data, in bandwidths: 0 to `RIDGE_CUT_MAX` (the route's `0 <= cut <= 10`). */
+export const ridgeCutRefusal = (c: number): string | null =>
+  finite(c) && c >= 0 && c <= RIDGE_CUT_MAX ? null : `the extension must be within 0 to ${RIDGE_CUT_MAX} bandwidths`;
+
+/** A ridge's fill opacity: above 0, at most 1 (the route's `0 < alpha <= 1`). */
+export const ridgeAlphaRefusal = (a: number): string | null => (finite(a) && a > 0 && a <= 1 ? null : "the opacity must be above 0 and at most 1");
+
+/** The most bins a Stat histogram's fixed width or count may make (`calc/statplots_hist_opts.MAX_BINS`). */
+export const MAX_HIST_BINS = 2000;
+
+/** The refusal of a bin width: above 0, and not more than `MAX_HIST_BINS` bins over begin..end (the draw's own range when blank). */
+export function widthRefusal(w: number, begin: number | undefined, end: number | undefined): string | null {
+  if (!(w > 0)) return "the bin width must be greater than 0";
+  if (begin === undefined || end === undefined || end <= begin) return null;
+  const n = Math.ceil(Math.round(((end - begin) / w) * 1e9) / 1e9);
+  return n > MAX_HIST_BINS ? `a width of ${w} makes ${n} bins; at most ${MAX_HIST_BINS}` : null;
+}
+export const countRefusal = (n: number): string | null =>
+  Number.isInteger(n) && n >= 1 && n <= MAX_HIST_BINS ? null : `the number of bins must be a whole number from 1 to ${MAX_HIST_BINS}`;
+/** An end must be above the begin; a begin below the end (each given the other, or undefined). */
+export const endRefusal = (end: number, begin: number | undefined): string | null =>
+  begin !== undefined && end <= begin ? "the end must be above the begin" : null;
+export const beginRefusal = (begin: number, end: number | undefined): string | null =>
+  end !== undefined && end <= begin ? "the begin must be below the end" : null;
+
 const PLAIN_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
 /** The number a field's text spells, or NaN: plain decimal or scientific notation only. `Number()` also reads "0x10",

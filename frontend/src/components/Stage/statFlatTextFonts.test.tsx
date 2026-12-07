@@ -20,6 +20,7 @@ import { keyCtxFont, paintWithLegendFont } from "./statLegendFont";
 import { drawMarginalKey } from "./statRenderMarginalKey";
 import StatStagePlot from "./StatStagePlot";
 import { useStatStage } from "./useStatStage";
+import { FIGURE_FAMILY } from "../../lib/figureFont";
 
 vi.mock("../../lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../lib/api")>()), statsHistogram: vi.fn() }));
 vi.mock("../../lib/api/figures", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../lib/api/figures")>()), exportStatplotFigure: vi.fn() }));
@@ -99,9 +100,9 @@ describe("the flat canvas", () => {
   const box = { mode: "box" as const, boxes: [], valueLabel: "v", groupLabel: "g" };
   it("paints with the legend font, and a plot with none keeps the painters' own", () => {
     render(<StatStagePlot draw={box} drawFacets={null} theme="dark" accent="violet" sel={null} right={0} legendFont={FIX.view.legendFont} />);
-    expect(seen.at(-1)).toBe("italic 16px sans-serif");
+    expect(seen.at(-1)).toBe(`italic 16px ${FIGURE_FAMILY}`);
     render(<StatStagePlot draw={box} drawFacets={null} theme="dark" accent="violet" sel={null} right={0} />);
-    expect(seen.at(-1)).toBe("11px sans-serif");
+    expect(seen.at(-1)).toBe(`11px ${FIGURE_FAMILY}`);
   });
 });
 
@@ -118,18 +119,18 @@ describe("the marginal corner key", () => {
   const key = { groups: { ids: [0, 1], labels: ["a", "b"], more: 0 } };
   const cell = { x: 0, y: 0, w: 120, h: 160 };
 
-  it("keeps its own 9 px mono and 11 px rows with no font set", () => {
-    expect(keyCtxFont()).toEqual({ font: "9px 'JetBrains Mono', monospace", row: 11, scale: 1 });
+  it("keeps its own 9 px and 11 px rows with no font set", () => {
+    expect(keyCtxFont()).toEqual({ font: `9px ${FIGURE_FAMILY}`, row: 11, scale: 1 });
     const r = rec();
     drawMarginalKey(r.ctx, cell, key, () => "#888", "#000", "#666");
-    expect(r.fonts[0]).toBe("9px 'JetBrains Mono', monospace");
+    expect(r.fonts[0]).toBe(`9px ${FIGURE_FAMILY}`);
     expect(r.ys[1] - r.ys[0]).toBe(11);
   });
 
   it("takes the legend font's size, weight and style, and spaces its rows to the size", () => {
     const r = rec();
     paintWithLegendFont({ size: 20, bold: true }, () => drawMarginalKey(r.ctx, cell, key, () => "#888", "#000", "#666"));
-    expect(r.fonts[0]).toBe("bold 20px 'JetBrains Mono', monospace");
+    expect(r.fonts[0]).toBe(`bold 20px ${FIGURE_FAMILY}`);
     expect(r.ys[1] - r.ys[0]).toBe(25); // 1.25 x the size
     expect(keyCtxFont().row).toBe(11); // one paint only
   });

@@ -140,11 +140,12 @@ export interface BookSource extends BookSourceRef {
   bookId: string;
   rows: number;
   cols: number;
-  /** Carried from `LazyBookEntry.preview_sampled` — see there. NOT for display:
-   *  this one is load-bearing for correctness, and `undefined` means "unknown",
-   *  which callers must treat as the unsafe case (see
+  /** Carried from `LazyBookEntry.preview_sampled` — see there. NOT for display: this one is load-bearing
+   *  for correctness, and `undefined` means "unknown", which callers must treat as the unsafe case (see
    *  `worksheet/textColumns.ts`). */
   previewSampled?: boolean;
+  rawDates?: boolean; // the stub is from before date columns were converted (`metadata.origin_dates` absent): read them as day numbers
+  fileOrder?: boolean; // the stub's channels are in the file's record order (F-590), not the sheet's: read the book that way
 }
 
 // The Origin graph-window types live in ./originFigureTypes (size pin); re-exported.
@@ -215,7 +216,7 @@ export interface ComputedColumn extends SheetLinked {
  *  keeps values in `values` (nominal columns). See lib/datafilter. */
 export interface ColumnFilter {
   col: number;
-  kind: "range" | "set";
+  kind: "range" | "set" | "cond"; // "cond": a condition of lib/filterEngine.ts (tests, text, empty, strict bounds)
   min?: number;
   max?: number;
   values?: number[];
@@ -232,15 +233,14 @@ export type AxisKey = "x" | "y" | "y2";
  *  default position. Persisted in the plot view (`.dwk`), like `legendXY`. */
 export type AxisLabelOffsets = Partial<Record<AxisKey, [number, number]>>;
 
-/** Per-axis title text style (right-click ▸ Format). Any field absent = the
- *  default (size = the template's title size, upright, semibold). Persisted in
- *  the plot view (`.dwk`). */
+/** Per-axis title text style (right-click Format, the Axis popup). Any field absent = the default; persisted in the plot view. */
 export interface AxisLabelStyle {
   size?: number; // font size in CSS px
   italic?: boolean;
   bold?: boolean;
+  look?: import("./titleLook").TitleLook; // family, colour, angle, "Show title", the plot title's place: read key by key (lib/titleLook.ts)
 }
-export type AxisLabelStyles = Partial<Record<AxisKey, AxisLabelStyle>>;
+export type AxisLabelStyles = Partial<Record<AxisKey | "top", AxisLabelStyle>>; // "top": the top X axis' title (font family, bold, italic)
 
 // The fit recipe types (WeightMode / FitWeighting / FitSpec) live in
 // lib/fitTypes.ts; re-exported at the top of this file.
@@ -350,6 +350,7 @@ export interface Dataset {
    *  stay pinned while scrolling sideways. Sorted unique indices / a count;
    *  absent = none. Round-trips .dwk (lib/worksheetColumnView.ts). */
   hiddenCols?: number[];
+  colFormulas?: import("./columnFormulas").ColumnFormulas; cellFormulaErrors?: Record<string, string>; dirtyCells?: { row: number; col: number }[]; // colFormulas: a data column that keeps its formula (lib/columnFormulas.ts, .dwk v11). cellFormulaErrors: "col:row" -> "#KIND — reason" of the cell formulas that failed ("*" = module not loaded yet); derived, never saved. dirtyCells: cells just written, read once by the recalculation that follows (lib/cellFormulaRun.ts)
   frozenCols?: number; cellRules?: import("./worksheetRulesModel").CellRules; // cellRules: conditional format (view only, .dwk v7)
   /** Excluded original-row indices (JMP-style row state, #50). Excluded rows
    *  stay visible in the worksheet (greyed) but drop from analysis everywhere.
@@ -464,7 +465,7 @@ export interface SldPreset {
 
 export type { Annotation, ReferenceStick, RefLine, RegionShade, Shape } from "./plotDecorTypes";
 
-export type { DefaultTrace, DropLines, ErrorBarStyle, LineStyle, MarkerShape, SeriesStyle, StepMode } from "./seriesStyleTypes";
+export type { ConnectKind, DoubleKind, DefaultTrace, DropLines, ErrorBarStyle, LineStyle, MarkerInterior, MarkerKind, MarkerShape, SeriesStyle, StepMode, VectorSpec } from "./seriesStyleTypes";
 
 /** A non-data column role (W5 DataWorkspace column roles). A channel with a role
  *  is excluded from the plot. `label` keeps it in the worksheet + its statistics
@@ -554,10 +555,7 @@ export type {
   ImportSettingsWire,
 } from "./importTypes";
 
-// Reductions wire types (WilliamsonHallResult, FftThicknessResult,
-// SuperlatticeResult, ReflectivityFftResult) moved to lib/reductionTypes.ts
-// (LIBRARY_WORKBOOK_UX_PLAN PR A1) to fund the WorkbookNode/Dataset.workbookId
-// addition below without raising this file's pinned ratchet ceiling.
+// The reductions wire types live in lib/reductionTypes.ts.
 
 export type { ErrorBinding, ErrorSide } from "./errorRoles";
 

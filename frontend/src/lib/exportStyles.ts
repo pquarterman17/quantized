@@ -8,8 +8,16 @@ import { plotStyle } from "./plotStylePrefs";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
+import { validDash, validDashList } from "./dashList";
+import { copyLook } from "./symbolLook";
+import { cleanColorScale, colorScaleWire } from "./colorScale";
+import { sizeFixedWire } from "./sizescatter";
+import { validLineAlpha } from "./lineAlpha";
 import { lineStyleSpec } from "./lineStyleSanitize";
-import { validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
+import { lookWire } from "./barLookWire";
+import { readVectors } from "./vectorGeometry";
+import { kindsWire } from "./barKindsWire";
+import { dropWire, validAlpha, validEvery, validText, validTextSize } from "./symbolSanitize";
 
 export type { ExportSeriesStyle } from "./publicationStyles";
 
@@ -97,7 +105,8 @@ export function buildExportStyles(
       spec.colorDerived = !chosen;
     }
     if (st?.width != null) spec.width = st.width;
-    if (st?.line) spec.line = st.line;
+    if (st?.line && (st.line !== "custom" || validDashList(st.dash))) spec.line = st.line;
+    if (validDash(st?.line, st?.dash)) spec.dash = st!.dash;
     if (st?.marker) {
       spec.marker = true;
       if (st.markerSize != null) spec.marker_size = st.markerSize;
@@ -121,6 +130,9 @@ export function buildExportStyles(
     if (ebHex) spec.error_color = ebHex;
     if (eb?.band) spec.error_band = true; // gap audit 4 G8
     if (eb?.box) spec.error_box = true; // item 24
+    const vec = st?.vectors ? readVectors(st) : null;
+    if (vec) Object.assign(spec, { vectors: vec }); // item 55: wire-only like `hist`; the columns are channel indices the server resolves (`calc/figure_vectors`)
+    if (st?.hist) Object.assign(spec, { hist: st.hist }); // F-255: wire-only, binned by calc/figure_hist (not an ExportSeriesStyle key: it is never persisted)
     if (st?.rampRank != null) spec.ramp_rank = st.rampRank; // G1: greyscale greys in the gradient's order
     // Gap audit 4 G10: edge / fill colours resolved to hex like the error colour;
     // `marker_every` > 1 only (1 is every point, the default).
@@ -131,27 +143,34 @@ export function buildExportStyles(
     if (validAlpha(st?.markerAlpha)) spec.marker_alpha = st.markerAlpha;
     if (validEvery(st?.markerEvery)) spec.marker_every = st.markerEvery;
     if (validText(st?.markerText)) Object.assign(spec, { marker_text: st.markerText, ...(validTextSize(st.markerTextSize) ? { marker_text_size: st.markerTextSize } : {}) }); // item 24
+    if (st) copyLook(st, spec, "out"); // item 55: a shape, an edge width, a text look
     if (st?.markerTextFrom != null && typeof st.markerTextFrom !== "number") spec.marker_text_from = st.markerTextFrom; // item 24: a template keeps the source (a column INDEX is one sheet's layout)
     // Plan item 17 line polish, only where the canvas draws it (`lineStyleApplies`).
     const polish = lineStyleSpec(st);
     if (polish?.gap) spec.symbol_gap = polish.gap;
     if (polish?.front) spec.line_front = true;
     if (polish?.sep) spec.double_line = polish.sep;
+    if (polish?.sep && polish.kind !== "thin-thin") spec.double_kind = polish.kind;
+    if (validLineAlpha(st?.lineAlpha) && !st?.bars && st?.width !== 0) spec.line_alpha = st.lineAlpha; // item 55: a line only
     if (st?.fill && st.fill !== "none") spec.fill = st.fill;
     if (st?.step) spec.step = st.step;
     // Gap audit 3 N5/N6 (`size_by` stays a channel index; the backend resolves it). The glyph
     // rides with it: a size-by series draws its points whether or not `marker` is on.
-    if (st?.sizeBy != null) Object.assign(spec, { size_by: st.sizeBy, size_range: st.sizeRange, marker_shape: st.markerShape });
-    if (st?.dropLines) spec.drop_lines = st.dropLines;
+    if (st?.sizeBy != null) Object.assign(spec, { size_by: st.sizeBy, size_range: st.sizeRange, marker_shape: st.markerShape }, sizeFixedWire(st)); // wave 53: + the fixed range and the square root
+    if (st?.dropLines) Object.assign(spec, { drop_lines: st.dropLines }, dropWire(st)); // wave 53: + colour, width, dash, every n-th
     if (st?.rug) Object.assign(spec, { rug: st.rug, rug_length: st.rugLength, rug_opacity: st.rugOpacity }); // item 20
     if (st?.connect) spec.connect = st.connect;
     if (st?.bars) spec.bars = st.bars;
+    if (st && (st.bars || st.fill || st.hist)) Object.assign(spec, lookWire(st, pos[i] ?? i)); // wave 50: fill, pattern, border, bar width
+    if (st) Object.assign(spec, kindsWire(st, pos[i] ?? i)); // wave 52: fill baseline, 100 % stack, side by side
     if (st?.stack) spec.stack = true;
     if (st?.stack && st.stackTotal) spec.stack_total = true; // item 24
     if (st?.float) spec.float = st.float; // floating column: low / high end (calc.figure_bars.floating_series)
     if (st?.colorBy != null) {
       spec.color_by = st.colorBy;
       spec.colormap = st.colormap ?? "viridis";
+      const look = cleanColorScale(st.colorScale); // wave 53: palette, range, levels, colours beyond it, the key
+      if (look) spec.color_scale = colorScaleWire(look, st.colormap ?? "viridis");
     }
     return Object.keys(spec).length > 0 ? spec : null;
   });

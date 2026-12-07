@@ -27,7 +27,7 @@ import { lineWidthSeriesStyles } from "../../../lib/exportLineWidth";
 import { canvasLineWidth } from "../../../lib/plotTemplates";
 import { ghosterFor } from "../../../lib/excludedRowsExport";
 import type { ExcludedRowsGhoster } from "../../../lib/figureSpec";
-import { droppedRows, pruneToLiveDataset } from "../../../lib/rowstate";
+import { droppedRows, hiddenOnPlot, pruneToLiveDataset } from "../../../lib/rowstate";
 import {
   axisFmtParam,
   type AxisFormat,
@@ -38,6 +38,7 @@ import {
   type SeriesStyle,
 } from "../../../lib/types";
 import type { ExcludedDisplay } from "../../../store/useApp";
+import { maskCurveRows, ownRowsOn, rowsSignature } from "../../../lib/figureCurveRows";
 
 export interface LegacyFigureState {
   /** A re-opened doc's frozen snapshot, else the active dataset's data. Null
@@ -85,6 +86,11 @@ export interface LegacyFigureState {
   pageSetup?: PageSetup | null;
 }
 
+/** The slice of the plot's view the curve-rows mask reads, from this builder's own state (it has no window and no error pairing). */
+function liveRowsView(state: LegacyFigureState): Parameters<typeof maskCurveRows>[0] {
+  return { rowRange: undefined, seriesStyles: state.seriesStyles, yKeys: state.yKeys, xKey: state.xKey, seriesOrder: null, errKeys: {}, facetKey: null, groupKey: state.docGroupCol, polarMode: false, statMode: false, stackMode: false, xFmt: state.xFmt };
+}
+
 /** The channels a spec plots when `yKeys` is the "all channels" null sentinel. */
 function plottedChannels(state: LegacyFigureState, data: DataStruct): number[] {
   return state.yKeys ?? data.labels.map((_, index) => index);
@@ -129,6 +135,9 @@ export function buildLegacyFigureSpec(
   greyExcluded?: ExcludedRowsGhoster,
 ): FigureSpec | null {
   if (!state.data) return null;
+  // A curve's own rows (lib/curveRows.ts): this builder mirrors the LIVE styles when no document is open, so it blanks each limited
+  // curve outside its rows as the document path does (`lib/figureCurveRows`); one that cannot be drawn that way throws its reason.
+  const data = state.docSeriesStyles === undefined && ownRowsOn(state.seriesStyles) ? maskCurveRows(liveRowsView(state), state.data) : state.data;
   // The document form -> the wire form: the grouped colour rule for a PINNED
   // array, and the provenance flag off, on every request (BUG-016 round 3).
   const docStyles = exportStyles(state, state.data);
@@ -154,7 +163,7 @@ export function buildLegacyFigureSpec(
     ? null
     : resolveSecondaryAxis(plotted, state.y2, { scale: state.yScale, fmt: state.yFmt });
   const spec: FigureSpec = withPageSetup(state.pageSetup, {
-    dataset: pruneToLiveDataset(state.data, state.liveDataset),
+    dataset: pruneToLiveDataset(data, state.liveDataset),
     x_key: state.xKey ?? undefined,
     y_keys: state.yKeys ?? undefined,
     x_log: state.xScale === "log",
@@ -174,10 +183,10 @@ export function buildLegacyFigureSpec(
   });
   if (!state.liveDataset) return spec;
   return stableWireDataset(
-    greyExcluded ? greyExcluded(spec, state.data, droppedRows(state.liveDataset)) : spec,
+    greyExcluded ? greyExcluded(spec, data, droppedRows(state.liveDataset), undefined, hiddenOnPlot(state.liveDataset)) : spec,
     state.liveDataset,
     state.data,
-    `${greyExcluded ? "grey" : "omit"}|${String(spec.x_key)}|${String(spec.y_keys)}`,
+    `${greyExcluded ? "grey" : "omit"}|${String(spec.x_key)}|${String(spec.y_keys)}|${rowsSignature({ rowRange: undefined, seriesStyles: state.seriesStyles })}`,
   );
 }
 
@@ -199,7 +208,11 @@ function stableWireDataset(spec: FigureSpec, live: Dataset, data: DataStruct, ke
 /** The preview's request: excluded rows drawn as the canvas draws them
  *  (the app-wide "Excluded rows" mode). */
 export function buildLegacyPreviewSpec(state: LegacyFigureState, mode: ExcludedDisplay): FigureSpec | null {
-  return buildLegacyFigureSpec(state, ghosterFor(mode));
+  try {
+    return buildLegacyFigureSpec(state, ghosterFor(mode));
+  } catch {
+    return null; // curve rows this builder cannot draw: no preview (the export says why)
+  }
 }
 
 /** The named `FigureDoc` "Save as figure" persists (#12). A live doc

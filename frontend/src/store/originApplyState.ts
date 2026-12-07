@@ -21,11 +21,17 @@ export const ORIGIN_FIGURE_MODE_RESET = {
   exchangeXY: false, // a recovered graph is drawn as saved, never beside a stale exchange
   polarMode: false,
   statMode: false,
+  statShowGroupN: true, // a bar chart of one-row bars opens with its counts off (`originBarState`); no other page inherits that
   composition: null,
   facetKey: null,
   groupKey: null,
   waterfall: 0,
   waterfallDx: 0,
+  waterfallFill: undefined,
+  plotFrame: undefined, // a recovered graph has its own frames (or none)
+  pie: undefined,
+  chart: undefined,
+  polar: undefined, // nor the polar options of the page before it // a recovered page never inherits the options of a pie drawn before it
   rowRange: undefined, // a recovered graph is drawn in full
   seriesOrder: null,
   pointLabels: null, // ... nor its point labels

@@ -34,15 +34,19 @@
 // (`claimForPlotIntent`) so they can never silently retarget a plot showing
 // an unrelated dataset.
 
+import { editCell } from "./keptFormulaView";
 import { useEffect, useMemo, useState } from "react";
 
 import { copyText, tableToTSV } from "../../../lib/clipboard";
 import { categoricalLevels } from "../../../lib/categorical";
+import { columnTimeKind } from "../../../lib/columnKind";
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { channelLetter } from "../../../lib/formula";
 import type { TextColumn } from "../../../lib/originTextColumns";
 import { textColumnRowCount, worksheetTextColumns } from "./textColumns";
-import { autofitColWidth, clampColWidth } from "../../../lib/gridwindow";
+import { autofitColWidth } from "../../../lib/gridwindow";
+import { useColumnWidths } from "./useColumnWidths";
+import { useRowView } from "./useRowView";
 import { excludedSet, filteredOutSet } from "../../../lib/rowstate";
 import { planSelectionPlot } from "../../../lib/plotSelectionX";
 import { useFormulaBar } from "./useFormulaBar";
@@ -55,6 +59,7 @@ import { extractSelectedRows, runExtract } from "./extractRowsRun";
 import { gridFormatters } from "./cellFormat";
 import { resolvePendingEdit } from "../../../store/pendingEdit";
 import { openWorksheetAnalysisSelection, openWorksheetGraphBuilder } from "../../../store/worksheetAnalysisHandoff";
+import { setColumnWidths } from "../../../store/worksheetColumnView";
 import {
   analysisWorksheetRows,
   resolvedSourceRow,
@@ -62,7 +67,9 @@ import {
   sortWorksheetRows,
   visibleWorksheetRows,
 } from "./worksheetRows";
+import { type SheetFilter, useSheetFilter } from "./useSheetFilter";
 import { worksheetTsvTable } from "./worksheetTable";
+import { useXHead } from "./useXHead";
 
 export interface WorksheetView {
   data: DataStruct;
@@ -77,17 +84,16 @@ export interface WorksheetView {
   toggleSort: (col: number) => void;
   sortMark: (col: number) => string;
 
-  filterCol: string;
-  filterOp: string;
-  filterV1: string;
-  filterV2: string;
-  setFilterCol: (v: string) => void;
-  setFilterOp: (v: string) => void;
-  setFilterV1: (v: string) => void;
-  setFilterV2: (v: string) => void;
+  /** The ONE filter the bar edits (./useSheetFilter): the saved conditions and the view-only ones. */
+  sheetFilter: SheetFilter;
+  /** Rows the saved filter drops (greyed in the grid). */
+  droppedBySaved: number;
   filterActive: boolean;
 
   order: number[];
+  /** Hidden source rows and the frozen display-row count (W27, W31). */
+  hiddenRows: ReadonlySet<number>;
+  frozenRows: number;
   filtered: number[];
   analysisRows: number[];
   masked: Set<number>;
@@ -130,7 +136,7 @@ export interface WorksheetView {
   addColumnPending: boolean;
   err: string | null;
 
-  onEditCell: (row: number, col: number, value: number) => void;
+  onEditCell: (row: number, col: number, value: number, text?: string) => void;
   onRemoveFormula: (index: number) => void;
 
   xKey: number | null;
@@ -151,12 +157,12 @@ export interface WorksheetView {
   plotSelection: () => void;
   addSelectionToPlot: () => void;
 
-  // Per-column widths + drag resize (MAIN_PLAN #3). SESSION state only, like
-  // the column selection — reset on a dataset switch, never persisted
-  // (per-dataset .dwk persistence is an open owner gate, MAIN_PLAN
-  // "worksheet view-state persistence").
+  // Per-column widths + drag resize (MAIN_PLAN #3). The saved widths
+  // (`Dataset.columnProps[col].width`) with the live drag draft over them; the draft is
+  // written to the sheet, as one undo step, when the drag ends.
   colWidths: Record<number, number>;
   setColWidth: (col: number, width: number) => void;
+  commitColWidths: () => void;
   /** Double-click autofit: size the column to its header + a content sample
    *  (the first rows of the DISPLAY order, formatted exactly as rendered). */
   autofitCol: (col: number) => void;
@@ -227,25 +233,17 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
   const { formula, setFormula, colName, setColName, addColumn, addColumnPending, err } = useFormulaBar(ds, setStatus);
   const [showStats, setShowStats] = useState(false);
-  const [filterCol, setFilterCol] = useState("");
-  const [filterOp, setFilterOp] = useState(">");
-  const [filterV1, setFilterV1] = useState("");
-  const [filterV2, setFilterV2] = useState("");
+  const sheetFilter = useSheetFilter(ds);
   const [pickedCols, setSelectedCols] = useState<Set<number>>(new Set());
   const selectedCols = useShownSelection(pickedCols, ds.hiddenCols); // hidden columns are never selected
-  const [colWidths, setColWidths] = useState<Record<number, number>>({});
+  const { colWidths, setColWidth, commitColWidths } = useColumnWidths(ds);
 
   // On a dataset switch (sheet tab, book switcher, Library click, …) clear the
   // column selection, widths, sort and filter: all keyed by column INDEX, so
   // carried over they point at different columns (or empty the new sheet).
   useEffect(() => {
     setSelectedCols(new Set());
-    setColWidths({});
     setSort(null);
-    setFilterCol("");
-    setFilterOp(">");
-    setFilterV1("");
-    setFilterV2("");
   }, [ds.id]);
 
   // Origin #50 one-shot: select the exact decoded X/Y/error columns after
@@ -354,21 +352,21 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
   // Memoised on the data and the rules only, never the whole Dataset: a rename
   // or an exclusion toggle must not re-sort 1M rows (audit, 1M x 6).
   const filtered = useMemo(
-    () => visibleWorksheetRows(ds.data, ds.pending, { filterCol, filterOp, filterV1, filterV2 }),
-    [ds.data, ds.pending, filterCol, filterOp, filterV1, filterV2],
+    () => visibleWorksheetRows({ data: ds.data, pending: ds.pending, channelTypes: ds.channelTypes }, sheetFilter.view),
+    [ds.data, ds.pending, ds.channelTypes, sheetFilter.view],
   );
-  const order = useMemo(() => sortWorksheetRows(filtered, ds.data, sort), [filtered, ds.data, sort]);
+  const sorted = useMemo(() => sortWorksheetRows(filtered, ds.data, sort), [filtered, ds.data, sort]);
+  const { order, hiddenRows, frozenRows } = useRowView(ds, sorted); // hidden rows leave the display order only
   const analysisRows = useMemo(() => analysisWorksheetRows(filtered, masked), [filtered, masked]);
-  const rowRules = { filterCol, filterOp, filterV1, filterV2, sort };
+  const rowRules = { view: sheetFilter.view, sort };
 
   // Per-column stats footer over the ANALYSIS rows; only changed columns are
   // re-requested (./useWorksheetStats).
   const { colStats, statsErr } = useWorksheetStats(ds.data, analysisRows, showStats);
 
-  const { time, values, labels, units, metadata } = ds.data;
+  const { time, values, labels, units } = ds.data;
   const baseCount = labels.length - (ds.formulas?.length ?? 0);
-  const xName = String(metadata?.["x_column_long"] || metadata?.["x_column_name"] || "x"); // long name, not Origin's "A"
-  const xUnit = String(metadata?.["x_column_unit"] ?? "");
+  const { xName, xUnit } = useXHead(ds); // the long name; the stored unit, and the sampling interval's step when the X was written from one
   const filterActive = filtered.length !== Math.max(time.length, textRowCount);
   const canExtract = analysisRows.length > 0 && analysisRows.length !== Math.max(time.length, textRowCount);
 
@@ -432,17 +430,6 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     setSort((s) => (s && s.col === col ? (s.dir === 1 ? { col, dir: -1 } : null) : { col, dir: 1 }));
   const sortMark = (col: number) => (sort?.col === col ? (sort.dir === 1 ? " ▲" : " ▼") : "");
 
-  // Per-column widths (MAIN_PLAN #3): clamped on every write so a drag can
-  // never store a degenerate width.
-  const setColWidth = (col: number, width: number) =>
-    setColWidths((w) => {
-      const clamped = clampColWidth(width);
-      // Bail on identity when a drag is pinned at the min/max clamp -
-      // otherwise every pointermove forces a full grid re-render for
-      // zero visual change.
-      return w[col] === clamped ? w : { ...w, [col]: clamped };
-    });
-
   // Double-click autofit: header text + the first rows of the DISPLAY order
   // (post filter/sort — what the user is actually looking at), formatted with
   // the grid's own cell formatter so the estimate matches rendered text.
@@ -452,9 +439,9 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
       col < 0
         ? [xName, xUnit ? `X · ${xUnit}` : "X"]
         : [labels[col] ?? "", units[col] ? `· ${units[col]}` : ""];
-    const fmt = gridFormatters(time, values, undefined, metadata?.time_is_datetime === true)(col); // the grid's per-column precision
+    const fmt = gridFormatters(time, values, ds.columnProps, (c) => columnTimeKind(ds, c))(col); // the grid's per-column precision
     for (const r of order.slice(0, AUTOFIT_SAMPLE_ROWS)) samples.push(fmt(col < 0 ? time[r] : values[r]?.[col]));
-    setColWidth(col, autofitColWidth(samples));
+    setColumnWidths(ds.id, { [col]: autofitColWidth(samples) });
   }
 
   // Selection → Graph Builder handoff (MAIN_PLAN #4). The seed rides the
@@ -488,16 +475,12 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     setSort,
     toggleSort,
     sortMark,
-    filterCol,
-    filterOp,
-    filterV1,
-    filterV2,
-    setFilterCol,
-    setFilterOp,
-    setFilterV1,
-    setFilterV2,
+    sheetFilter,
+    droppedBySaved: filteredOut.size,
     filterActive,
     order,
+    hiddenRows,
+    frozenRows,
     filtered,
     analysisRows,
     masked,
@@ -528,7 +511,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     addColumn,
     addColumnPending,
     err,
-    onEditCell: (row, col, value) => setCellValue(ds.id, row, col, value),
+    onEditCell: (row, col, value, text) => editCell(ds, row, col, value, text, () => setCellValue(ds.id, row, col, value, text)),
     onRemoveFormula: (index) => removeFormula(ds.id, index),
     xKey: menuXKey,
     yKeys: menuYKeys,
@@ -544,6 +527,7 @@ export function useWorksheetView(ds: Dataset, windowId?: string): WorksheetView 
     addSelectionToPlot,
     colWidths,
     setColWidth,
+    commitColWidths,
     autofitCol,
     openInGraphBuilder,
     openSelectionInGraphBuilder,

@@ -17,6 +17,7 @@
 // (store/derivedColumnRun.addDerivedColumn) owns undo, the error binding and
 // the recorded step.
 
+import { complexReadNote } from "./complexFormulaNote";
 import { columnsRead, parseExpr } from "./derivedExprAst";
 import { PropagationError, propagateSigma, type SigmaInput } from "./derivedPropagate";
 import { deriveUnit } from "./derivedUnits";
@@ -107,7 +108,7 @@ export function deriveColumns(ds: Dataset, req: DeriveRequest): DeriveOutcome {
   // col("Long Name") is stored as the column's letter (lib/formulaRefs.ts).
   let expr: string;
   try {
-    expr = resolveColumnNames(req.expr.trim(), ds.data.labels);
+    expr = resolveColumnNames(req.expr.trim(), ds.data.labels, ds.columnProps);
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "formula error" }; // an ambiguous col("Name")
   }
@@ -144,7 +145,8 @@ export function deriveColumns(ds: Dataset, req: DeriveRequest): DeriveOutcome {
   });
   if (unitResult.error && !req.allowUnitMismatch) return { ok: false, error: unitResult.error, unitMismatch: true };
   const { unit } = unitResult;
-  const notes = [...unitResult.warnings, ...(unitResult.error ? [`${unitResult.error}; added WITHOUT a unit`] : [])];
+  const complexNote = complexReadNote(ds, expr); // a formula reads the real part of a complex column, and says so
+  const notes = [...unitResult.warnings, ...(unitResult.error ? [`${unitResult.error}; added WITHOUT a unit`] : []), ...(complexNote ? [complexNote] : [])];
   const spec = (extra: DerivedSpec, colNotes: string[]): DerivedSpec | undefined => {
     const out: DerivedSpec = { ...(unit ? { unitAuto: true } : {}), ...(colNotes.length ? { notes: colNotes } : {}), ...extra };
     return Object.keys(out).length ? out : undefined;

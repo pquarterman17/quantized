@@ -61,8 +61,8 @@ function EffectsView({ out }: { out: DoeEffectsResponse }) {
           {out.effects.map((e) => (
             <tr key={e.term}>
               <td>{plainTerm(e.term)}{e.significant ? " *" : ""}</td>
-              <td align="right" style={{ fontFamily: "var(--font-mono)" }}>{fmtNum(e.effect)}</td>
-              <td align="right" style={{ fontFamily: "var(--font-mono)" }}>{e.t_ratio === null ? "" : fmtNum(e.t_ratio)}</td>
+              <td align="right" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{fmtNum(e.effect)}</td>
+              <td align="right" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{e.t_ratio === null ? "" : fmtNum(e.t_ratio)}</td>
               <td><div style={{ height: 8, width: `${(100 * e.abs_effect) / maxAbs}%`, background: e.significant ? "var(--accent)" : "var(--text-faint)" }} /></td>
             </tr>
           ))}

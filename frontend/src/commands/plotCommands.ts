@@ -12,11 +12,12 @@ import { openLayerContents, openPlotSetup, plotSelectedTogether } from "../lib/p
 import { cycleAxisScale, cycleTickMode } from "../lib/plotview";
 import { TURNED_TOOL_NOTE, turnedOf } from "../lib/uplotOrient";
 import type { Action } from "../store/commands";
-import { openFigureDialog } from "../store/figureDialogs";
+import { openFigureDialog, useFigureDialog } from "../store/figureDialogs";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { onLoadFailure, runLazy } from "./fileCommands";
-import { colorGradientCommand, legendFormatCommand, pasteFormatPartsCommand } from "./plotStyleCommands";
+import { sigBracketAction } from "./sigBracketAction";
+import { colorGradientCommand, legendFormatCommand, pasteFormatPartsCommand, stackCurvesCommand } from "./plotStyleCommands";
 
 /** `lib/exchangeXY.ts` (what blocks Plot > Exchange X-Y axes, and the store guard
  *  that keeps it honest) is a lazy chunk the session starts loading with this
@@ -212,6 +213,21 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       run: () => s().cyclePanelFit(),
     },
     {
+      id: "arrange-panels",
+      group: "Plot",
+      section: "Layout",
+      label: "Arrange panels",
+      run: () => (s().composition?.kind === "spatial" ? useFigureDialog.setState((d) => ({ arrange: !d.arrange })) : s().setStatus("Arrange panels needs an imported page")),
+    },
+    { id: "arrange-panels-grid", group: "Plot", section: "Layout", label: "Arrange panels in a grid…", run: () => (s().composition?.kind === "spatial" ? openFigureDialog({ kind: "panels", tab: "Grid" }) : s().setStatus("Arrange panels needs an imported page")) },
+    {
+      id: "label-panels",
+      group: "Plot",
+      section: "Layout",
+      label: "Label all panels…",
+      run: () => void runLazy("Labelling…", () => import("./panelLabelCommands")).then((m) => m.runLabelAllPanels(s), onLoadFailure),
+    },
+    {
       id: "page-setup",
       group: "Plot",
       section: "Layout",
@@ -328,6 +344,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       run: openLayerContents,
     },
     colorGradientCommand, // origin gap audit 4 G1 (commands/plotStyleCommands.ts)
+    stackCurvesCommand, // plan item 55: each curve's own Y offset, stacked
     legendFormatCommand, // audit 6 M
     // Gap audit 3 N3 / 4 G19: the named way to set the windows' X or Y link
     // group ("link-x-axis", "link-y-axis").
@@ -464,6 +481,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       label: "Text box",
       run: () => s().setDrawShapeKind("textbox"),
     },
+    sigBracketAction,
     // Gap audit 3 #15: Origin-style layers — bodies lazy (lib/graphLayerCommands.ts).
     layer("inset", "Inset graph…"),
     layer("image", "Image…"),

@@ -76,12 +76,18 @@ skips that newly-proven check for a ``"ridgeline"`` curve: the page template pro
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
+from quantized.io.origin_project.opju_hist_mixed import split_mixed_layer
+from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, layer_hist_bins
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
+from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_plot_kinds import X_NOT_A_COLUMN as _X_NOT_A_COLUMN
+from quantized.io.origin_project.opju_stat_labels import bottom_label_type, custom_label_text
+from quantized.io.origin_project.opju_stat_layer import page_is_all_violin
 
 __all__ = [
     "BOX_KIND_NOT_DECODED",
@@ -90,6 +96,8 @@ __all__ = [
     "HISTOGRAM_OF_SEVERAL_COLUMNS",
     "STAT_LAYER_IN_PANELS",
     "STAT_LAYER_OF_SEVERAL_BOOKS",
+    "STAT_LABELS_NOT_DECODED",
+    "STAT_SECOND_Y_AXIS",
     "apply_stat_kinds",
 ]
 
@@ -101,6 +109,8 @@ BOX_MARKS_NOT_DECODED = "box_marks_not_decoded"
 STAT_LAYER_IN_PANELS = "stat_layer_in_multi_layer_page"
 HISTOGRAM_OF_SEVERAL_COLUMNS = "histogram_of_several_columns"
 STAT_LAYER_OF_SEVERAL_BOOKS = "stat_layer_of_several_books"
+STAT_SECOND_Y_AXIS = "stat_layer_second_y_axis"
+STAT_LABELS_NOT_DECODED = "stat_labels_not_decoded"
 _BOX_FAMILY = "box"  # provisional plotType of a 206 curve until the page names it
 _BOX_KINDS = (
     # exact: the plain template and its box / data-point variants; a split violin
@@ -111,7 +121,8 @@ _BOX_KINDS = (
     (re.compile(rb"(?i)halfvioli"), "half_violin"),
     (re.compile(rb"(?i)beforeaf"), "paired"),
     (re.compile(rb"(?i)columnsca"), "strip"),
-    (re.compile(rb"(?i)box"), "box"),
+    # not the box INSIDE a ``ViolinBox`` template (a violin with its box overlay, F-128)
+    (re.compile(rb"(?i)(?<!violin)box"), "box"),
 )
 _PLAIN_HIST = ((re.compile(rb"(?i)hist(?![a-z])"), "histogram"),)
 # a 121 plot (ridgeline, F-137) is told by its page template as well, never by the byte alone
@@ -125,7 +136,9 @@ def _rowless(c: Any) -> bool:
     return isinstance(c, dict) and c.get("x") == "" and c.get("plotType") in _STAT_KINDS
 
 
-def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any]]:
+def apply_stat_kinds(
+    figs: list[dict[str, Any]], b: bytes, books: Sequence[Any] = ()
+) -> list[dict[str, Any]]:
     """``figs`` with each layer's row-less stat curves resolved (box family
     by the page template) or omitted again (module docstring)."""
     layers: dict[str, int] = {}
@@ -133,6 +146,14 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
         layers[str(f.get("name") or "")] = layers.get(str(f.get("name") or ""), 0) + 1
     kinds: dict[str, str | None] = {}
     pages: list[tuple[int, str]] | None = None
+    hist_cache = hist_page_layers(figs)  # F-255: a multi-layer page's histogram layers
+    box_curves: dict[str, int] = {}  # row-less box-family curves of each page (opju_stat_layer)
+    for f in figs:
+        for c in f.get("curves") or []:
+            if _rowless(c) and c.get("plotType") == _BOX_FAMILY:
+                key = str(f.get("name") or "")
+                box_curves[key] = box_curves.get(key, 0) + 1
+    violin_pages: dict[str, bool] = {}
     out: list[dict[str, Any]] = []
     for fig in figs:
         fig = _single_column_only(fig)
@@ -143,6 +164,7 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
             continue
         found = {str(curves[i]["plotType"]) for i in rowless}
         kind: str | None = found.pop() if len(found) == 1 else None
+        was_hist = kind == "histogram"
         reason = _X_NOT_A_COLUMN
         name = str(fig.get("name") or "")
         if kind == _BOX_FAMILY and name:
@@ -158,6 +180,16 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
             kind, reason = None, STAT_LAYER_IN_PANELS
         elif len(rowless) != len(curves):
             kind, reason = None, _X_NOT_A_COLUMN
+        elif kind is not None and not _labels_proven(b, name, curves, books):
+            # the category axis reads its tick text from its own label text (bottom label type 13)
+            # and it is not the names the stage would draw (SOP_meas fig_SHAP_stability: SOC,
+            # Temperature, SOH_Q, SOH_R over columns named Capacity, R_50%) or is not stored (F-829)
+            kind, reason = None, STAT_LABELS_NOT_DECODED
+        elif kind is not None and _has_second_y_axis(fig):
+            # a layer with a right-hand Y axis puts some plots on it (ZPL_violin's NV plots on the
+            # left, the SiV / GeV / SnV ones on the right: a plot's axis is not decoded), and
+            # the Stat Stage has one Y: the right-hand plots would draw off their axis (F-821)
+            kind, reason = None, STAT_SECOND_Y_AXIS
         elif len({str(c.get("book")) for c in curves}) > 1:
             # curves of several books apply as an XY overlay, not a Stat Stage
             kind, reason = None, STAT_LAYER_OF_SEVERAL_BOOKS
@@ -174,10 +206,47 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
                 pages = opju_pages(b)
             if not _plain_histogram_page(b, pages, name):
                 kind, reason = None, HISTOGRAM_OF_SEVERAL_COLUMNS
+        if name and reason == STAT_LAYER_IN_PANELS and was_hist:
+            page = [f for f in figs if f.get("name") == name]
+            bins, why = layer_hist_bins(
+                b, name, page, fig, [curves[i] for i in rowless], books, hist_cache
+            )
+            if bins is not None and len(rowless) == len(curves):
+                # proven: applied panel by panel as a histogram series
+                drawn = [{**c, "plotType": "histogram", "histBins": bins} for c in curves]
+                out.append({**fig, "curves": drawn})
+                continue
+            if bins is not None:  # a step line over the bars (F-305): bars only when it is proven
+                split = split_mixed_layer(fig, curves, rowless, bins, books)
+                if split is not None:
+                    out.append(split)
+                    continue
+            elif len(rowless) == len(curves):
+                reason = why or reason
         if kind is not None:
             note = HISTOGRAM_BINS_NOT_DECODED if kind == "histogram" else BOX_MARKS_NOT_DECODED
             out.append({**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind})
             continue
+        stat_layer: dict[str, Any] = {}
+        if (
+            reason == STAT_LAYER_IN_PANELS
+            and name
+            and len(rowless) == len(curves)
+            and {c.get("plotType") for c in curves} == {_BOX_FAMILY}
+            and len({str(c.get("book")) for c in curves}) == 1
+        ):
+            if name not in violin_pages:
+                violin_pages[name] = page_is_all_violin(b, name, box_curves.get(name, 0))
+            if violin_pages[name]:
+                # F-560: drawn as a violin panel; the omission below stays, so a reader without the
+                # panel (v0.46.0) shows the layer left out exactly as before
+                stat_layer = {
+                    "stat_layer": {
+                        "kind": "violin",
+                        "book": str(curves[0].get("book")),
+                        "ys": [str(c.get("y")) for c in curves],
+                    }
+                }
         notes = list(fig.get("curve_sheet_omitted") or [])
         notes += [
             {
@@ -196,9 +265,48 @@ def apply_stat_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, Any
                 "curves": without_positions(curves, rowless),
                 "legend_labels": without_captions(fig.get("legend_labels") or [], rowless),
                 "curve_sheet_omitted": notes,
+                **stat_layer,
             }
         )
     return out
+
+
+def _label_of(books: Sequence[Any], curve: dict[str, Any]) -> str | None:
+    """The name the stage draws for ``curve``: its column's long name, or the book's X long name
+    when the plotted column is the designated X."""
+    book = str(curve.get("book") or "").partition("@")[0]
+    letter = str(curve.get("y") or "")
+    for bk in books:
+        meta = getattr(bk, "metadata", None) or {}
+        if str(meta.get("origin_book") or "") != book:
+            continue
+        if letter == str(meta.get("x_column_name") or "\x00"):
+            return str(meta.get("x_column_long") or "") or None
+        names = [str(n) for n in meta.get("origin_column_names") or []]
+        labels = [str(n) for n in meta.get("origin_column_labels") or []]
+        if letter in names and len(labels) == len(names):
+            return labels[names.index(letter)] or None
+    return None
+
+
+def _labels_proven(b: bytes, name: str, curves: list[dict[str, Any]], books: Sequence[Any]) -> bool:
+    """``False`` when the page's bottom tick labels are a custom text (label type 13) that is not
+    exactly the names the stage draws: Origin shows that text, so any other name is wrong. Every
+    other label type is not judged here."""
+    span = page_span(b, name) if name else None
+    if span is None:
+        return True
+    region = b[span[0] : span[1]]
+    if bottom_label_type(region) != 13:
+        return True
+    text = custom_label_text(region)
+    labels = [_label_of(books, c) for c in curves]
+    return text is not None and None not in labels and " ".join(str(x) for x in labels) == text
+
+
+def _has_second_y_axis(fig: dict[str, Any]) -> bool:
+    """``True`` when the layer titles a second (right-hand) Y axis that is not hidden."""
+    return bool(str(fig.get("y2_title") or "").strip()) and not fig.get("y2_title_hidden")
 
 
 def _single_column_only(fig: dict[str, Any]) -> dict[str, Any]:
@@ -206,8 +314,9 @@ def _single_column_only(fig: dict[str, Any]) -> dict[str, Any]:
     one: Origin draws a layer's column series side by side, quantized's bars
     from zero at each X would overlap them (module docstring)."""
     curves = fig.get("curves") or []
-    if fig.get("bar_layout") or sum(1 for c in curves if c.get("plotType") == "column") <= 1:
-        # a grouped / stacked layer the Stat Stage draws (``opju_bar_kinds``)
+    columns = sum(1 for c in curves if c.get("plotType") == "column")
+    if fig.get("bar_layout") or fig.get("xy_text_bars") or columns <= 1:
+        # a grouped / stacked layer the Stat Stage or the XY stage draws (``opju_bar_kinds``)
         return fig
     return {
         **fig,

@@ -33,11 +33,29 @@ import { spatialWindowRefusals, windowSpatialSheets } from "./panelRowRanges";
 import { analysisData } from "./rowstate";
 import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsChoice";
 import type { ExcludedRowsGhoster } from "./figureSpec";
+import { canExportFramedPage, figureUsesFrames, framedPage, readablePage } from "./framedPageExport";
+import type { SpatialPanel } from "./multipanel";
+import { chosenPageSize, originPageRef, originWidthIn, smallestTextPt, SMALL_TEXT_PT } from "./originPageScale";
+import { toInches } from "./pageGeometry";
+import { OVERLAP_EXPORT_REFUSAL, straddlingLayers } from "./panelOverlap";
+import { pageSizeFields } from "./pageSizeFields";
+import type { PageUnit } from "./pagesetup";
 import { buildSpatialPageRequest, canExportSpatialPage, withSpatialGhosts } from "./spatialPageExport";
 import { beginOp, endOp } from "../store/pendingOps";
 import { toast } from "../store/toasts";
+import { collectStatPanelSpecs } from "./statPanelExport";
 import type { FigurePageSpec } from "./api/figurePage";
 import type { Dataset } from "./types";
+
+/** Plot > Export figure... on a multi-panel page: the screen's frame layout (`lib/framedPageExport`), or the page's own
+ *  export when the user set a page size or no frame is trusted; `flat` (the quick one-plot dialog) only when neither
+ *  is possible. */
+export function runSpatialFigureExport(s: StoreGet, flat: (s: StoreGet) => Promise<void>): Promise<void> {
+  const panels = spatialPanelsOf(s().composition);
+  return canExportSpatialPage(panels, s().pageSetup) || canExportFramedPage(panels)
+    ? runExportSpatialPageCommand(s, { figure: true })
+    : flat(s);
+}
 
 /** Resolve every panel's dataset to full data first (the #38 lazy-book
  *  discipline every other export path follows — a pending preview must
@@ -49,20 +67,50 @@ import type { Dataset } from "./types";
  *  from the exported page the same way it is gone from the on-screen spatial
  *  grid — `analysisData` is the identity fast-path when neither is active,
  *  so an unedited dataset's export stays byte-identical. */
-export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
+export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: boolean } = {}): Promise<void> {
   const st = s();
   const panels = spatialPanelsOf(st.composition);
-  if (!canExportSpatialPage(panels, st.pageSetup)) {
-    const msg = "export page: needs a decoded page and every panel's page position";
+  // "Export figure" lays the decoded frames out as the screen does (lib/framedPageExport); "Export page" never does,
+  // it needs the true page.
+  const framed = !!opts.figure && figureUsesFrames(panels, st.pageSetup);
+  const what = opts.figure ? "export figure" : "export page";
+  // A page of statistics panels is exported whole or not at all: a layer the page cannot draw (a pie, `emptyNote`) would be an
+  // empty frame in the file, so such a page is refused and names what is missing.
+  const missingLayer = panels?.some((p) => p.stat) ? panels.find((p) => p.emptyNote)?.emptyNote : undefined;
+  if (missingLayer) {
+    const msg = `${what}: this page has a layer the export cannot draw, and a page with an empty frame is never written. ${missingLayer}`;
     st.setStatus(msg);
     toast(msg, "danger");
     return;
   }
+  if (!opts.figure && panels && straddlingLayers(panels)) {
+    const msg = `export page: ${OVERLAP_EXPORT_REFUSAL}`;
+    st.setStatus(msg);
+    toast(msg, "danger");
+    return;
+  }
+  if (!framed && !canExportSpatialPage(panels, st.pageSetup)) {
+    const msg = opts.figure
+      ? "export figure: the page's panels have no decoded frame positions"
+      : canExportFramedPage(panels)
+        ? `export page: ${st.pageSetup ? "a layer has no page position, or stands so far off this page that its y axis or over half its plot would be cut" : "this page's size did not decode, so no panel has a page position (the frames did)"}: use Export figure, which lays them out as the screen does`
+        : "export page: needs a decoded page and every panel's page position";
+    st.setStatus(msg);
+    toast(msg, "danger");
+    return;
+  }
+  // An Origin page of proven size is offered at its TRUE size, and every mark and letter on it keeps Origin's size relative to
+  // the page at any size the user picks (`lib/originPageScale.ts`, F-470): the dialog's width and height, blank = the true size.
+  const trueIn = !framed ? originWidthIn(panels!) : null;
+  const ps0 = st.pageSetup;
+  const trueSize = trueIn != null && ps0 && originPageRef(panels!, null)
+    ? { ...ps0, width: trueIn, height: (trueIn * ps0.height) / ps0.width, unit: "in" as const, aspectDerived: true }
+    : null;
   // Prompt BEFORE registering anything — see this file's header. Neither
   // dialog field depends on the resolved panel data, so there is no reason
   // to resolve first and every reason (the ParamDialog backdrop-swallows-
   // the-Cancel-control bug that reason names) not to.
-  const params = await askParams("Export page", [
+  const params = await askParams(opts.figure ? "Export figure" : "Export page", [
     {
       key: "fmt",
       label: "Format",
@@ -86,9 +134,16 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
     // the backend, but this dialog offers no per-panel UI, so "on" means
     // "on for the whole page"). A facet panel would grey too (U2), though
     // `spatialPanelFigure` never emits `.facets` today.
+    ...(framed ? pageSizeFields(null, "blank = sized from the panels' own layout; this is the figure's size, not Origin's page") : []),
+    ...(trueSize ? pageSizeFields(trueSize, sizeHint(panels!, trueSize)) : []),
     GREYSCALE_FIELD,
   ], { confirmLabel: "Export" });
   if (!params) return;
+  const unit = (params.unit as PageUnit | undefined) ?? "in";
+  const inches = (v: unknown): number | null => (v === "" || v == null || !(Number(v) > 0) ? null : toInches(Number(v), unit));
+  const layout = framed ? framedPage(panels!, inches(params.width), inches(params.height)) : null;
+  // the chosen page (true size by default) of an Origin page of proven size: its width in inches
+  const chosen = trueSize ? chosenPageSize(trueSize, params) : null;
   const controller = new AbortController();
   const opId = beginOp("Exporting page…", () => controller.abort());
   try {
@@ -102,31 +157,50 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
       cancelled(s, "export"); // cancelled while resolving panel datasets
       return;
     }
+    const statSpecs = await collectStatPanelSpecs(panels!, controller.signal); // each statistics panel's own request body
+    if ("refusal" in statSpecs) {
+      if (controller.signal.aborted) cancelled(s, "export");
+      else {
+        const msg = `${what}: ${statSpecs.refusal}`;
+        s().setStatus(msg);
+        toast(msg, "danger");
+      }
+      return;
+    }
     const missing = entries.some((e) => e === null);
     const live0 = s();
     // Each panel's rows, as the grid draws them (lib/panelRowRanges, the one function both call): the plot's window on the
     // panels of ITS sheet, a panel's own window on that panel. A window that cannot be applied refuses, as every figure export.
     const loaded = entries.filter((e): e is readonly [string, Dataset] => e !== null).map(([, ds]) => ds);
-    const view = { rowRange: live0.rowRange, panelRowRanges: live0.panelRowRanges, activeId: live0.activeId };
+    const view = { rowRange: live0.rowRange, panelRowRanges: live0.panelRowRanges, panelViews: live0.panelViews, activeId: live0.activeId };
     const refusal = spatialWindowRefusals(panels!, loaded, view)[0];
     if (refusal) {
-      const msg = `export page: ${refusal}`;
+      const msg = `${what}: ${refusal}`;
       s().setStatus(msg);
       toast(msg, "danger");
       return;
     }
     const windowed = windowSpatialSheets(st.composition, panels!, loaded, view);
-    const pagePanels = spatialPanelsOf(windowed.composition) ?? panels!;
+    // a note or shape the stage does not draw (outside its panel's canvas) is not drawn on the page either (lib/spatialMarksOnCanvas)
+    const { withoutOffCanvasMarks } = await import("./spatialMarksOnCanvas");
+    const cells = new Map([...document.querySelectorAll<HTMLElement & { qzPlot?: uPlot; qzIndex?: number }>(".qzk-spatial-panel .uplot")].map((el) => [el.qzIndex, el.qzPlot] as const));
+    const windowedPanels = withoutOffCanvasMarks(spatialPanelsOf(windowed.composition) ?? panels!, (i) => cells.get(i)) as SpatialPanel[];
+    const pagePanels = layout ? framedPage(windowedPanels, layout.pageSetup.width, layout.pageSetup.height)!.panels : windowedPanels;
     const full = new Map(windowed.sheets.map((ds) => [ds.id, ds] as const));
     const datasets = new Map([...full].map(([id, ds]) => [id, analysisData(ds) ?? ds.data] as const));
     const live = s();
+    // the reference every Origin size is scaled by: the whole page ("Export page"), or the frames' box ("Export figure")
+    const originRef = originPageRef(windowedPanels, layout ? pagePanels : null);
+    const smallest = originRef ? smallestTextPt(windowedPanels, originRef, chosen?.w ?? layout?.pageSetup.width ?? 0) : null;
+    if (smallest != null && smallest < SMALL_TEXT_PT) toast(`${what}: the smallest text comes out at ${smallest.toFixed(1)} pt, hard to read below ${SMALL_TEXT_PT} pt; choose a larger size`, "info");
+    const pageSetup = chosen && live.pageSetup ? { ...live.pageSetup, width: chosen.w, height: chosen.h, unit: "in" as const, aspectDerived: true } : null;
     const build = (greyExcluded?: ExcludedRowsGhoster): FigurePageSpec | null =>
       missing
         ? null
         : buildSpatialPageRequest(
             pagePanels,
             datasets,
-            live.pageSetup,
+            layout?.pageSetup ?? pageSetup ?? (live.pageSetup && readablePage(pagePanels, live.pageSetup)),
             {
               xFmt: live.xFmt,
               yFmt: live.yFmt,
@@ -136,6 +210,11 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
               defaultTrace: live.defaultTrace,
               lineWidth: canvasLineWidth(live.plotTemplate, live.defaultLineWidth),
               greyscale: params.greyscale as boolean,
+              statSpecs: statSpecs.specs,
+              legendLook: live.legendLook,
+              originRef,
+              ...(live.pageSetup?.background ? { pageBackground: live.pageSetup.background } : {}),
+              pageNote: (id, i) => live.originFigures.find((e) => e.id === id)?.figure.page_notes?.[i],
             },
             greyExcluded && ((figure, id) => withSpatialGhosts(figure, full.get(id)!, greyExcluded)),
           );
@@ -148,30 +227,38 @@ export async function runExportSpatialPageCommand(s: StoreGet): Promise<void> {
     }
     const spec = picked.value;
     if (!spec) {
-      const msg = "export page failed: a panel's dataset or page geometry is no longer available";
+      const msg = `${what} failed: a panel's dataset or page geometry is no longer available`;
       s().setStatus(msg);
       toast(msg, "danger");
       return;
     }
     const fmt = params.fmt as string;
     await exportFigurePage(
-      { ...spec, fmt, dpi: params.dpi as number, filename: "origin_page" },
+      { ...spec, fmt, dpi: params.dpi as number, filename: opts.figure ? "origin_figure" : "origin_page" },
       controller.signal,
     );
     if (controller.signal.aborted) {
       cancelled(s, "export"); // race guard — see exportActive.ts's own doc
       return;
     }
-    toast(`exported origin_page.${fmt}`, "ok");
+    toast(`exported ${opts.figure ? "origin_figure" : "origin_page"}.${fmt}`, "ok");
   } catch (e: unknown) {
     if (controller.signal.aborted) {
       cancelled(s, "export");
       return;
     }
-    const msg = `export page failed: ${e instanceof Error ? e.message : "error"}`;
+    const msg = `${what} failed: ${e instanceof Error ? e.message : "error"}`;
     s().setStatus(msg);
     toast(msg, "danger");
   } finally {
     endOp(opId);
   }
+}
+
+/** The size fields' hint on an Origin page: what the size is, and a warning when the smallest text would be hard to read. */
+function sizeHint(panels: readonly SpatialPanel[], size: { width: number }): string {
+  const ref = originPageRef(panels, null);
+  const small = ref ? smallestTextPt(panels, ref, size.width) : null;
+  const base = "Origin's own page size; every mark and letter keeps its size relative to the page at any size. Change the width or the height alone and the other follows";
+  return small != null && small < SMALL_TEXT_PT ? `${base}. The smallest text is ${small.toFixed(1)} pt here` : base;
 }

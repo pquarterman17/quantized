@@ -1,0 +1,24 @@
+{
+  "*": [
+    {
+      "kind": "curve_shape_changed",
+      "contains": "connect None -> 'spline'",
+      "reason": "Record byte 17 = 9 is Origin's cubic Spline connect (F-451), drawn by the app's natural cubic spline instead of straight segments. SPEC: a 12-point line plot with only the connect changed saves byte 17 = 9 for LabTalk line.connect 6, and Origin's own PNG lies within a median 2.2 px (max 5.6 px) of the natural cubic spline through the points. COM `get %C -l` equals the byte for every plot of the corpus (F-436). PREV: Origin's PNG of Etna origin.opju Graph3 (15-point curve on the spline at p95 0 px, straight polyline 7.2 px off) and hyperspectral.opju Graph4 (p95 1.0 px against 11.7 px). 32 curves on 8 pages (the other byte-9 plots of the oracle are not imported curves)."
+    },
+    {
+      "kind": "curve_offset_changed",
+      "contains": "yOffset None ->",
+      "reason": "The plot's own Y offset (record offset 458, F-450) is now carried on the curve as `yOffset`, in data units; nothing is drawn from it, so no figure changes. COM `Groups/All/Offset/Y` (the group's list entry of the plot) equals the record for 6 of 6 shifted plots of the XRD template (0, 560.29, 1130.40 on Graph1; 0, 2351.4, 6373.8 on Graph2) and for 6,178 matched zero plots, 0 different."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curve_offset_not_drawn",
+      "reason": "A figure with a shifted curve now says so (`curve_offset_not_drawn`): Origin draws the XRD template's second and third patterns higher than their data, the app draws them at their data. A statement of what is not drawn, not a change of the figure."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curve_offset_not_drawn",
+      "reason": "The project's omission list gains `curve_offset_not_drawn` because three XRD template pages carry shifted curves (F-450)."
+    }
+  ]
+}

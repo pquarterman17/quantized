@@ -37,8 +37,10 @@ export function markerSubpaths(
       return [[[cx, cy - r], [cx + r, cy + r], [cx - r, cy + r]]];
     case "downtriangle":
       return [[[cx, cy + r], [cx - r, cy - r], [cx + r, cy - r]]];
-    case "diamond":
-      return [[[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]]];
+    case "diamond": { // a square of the same size turned 45 degrees, as Origin draws it (a corner is 1.41 r out) and matplotlib's "D"
+      const q = r * Math.SQRT2;
+      return [[[cx, cy - q], [cx + q, cy], [cx, cy + q], [cx - q, cy]]];
+    }
     case "plus":
       return [
         [[cx - r, cy], [cx + r, cy]],
@@ -68,9 +70,9 @@ export function markerPaths(
   size: number,
 ): uPlot.Series.Points.PathBuilder | undefined {
   if (shape === "circle") return undefined;
-  const r = size / 2;
   const closed = FILLED_SHAPES.has(shape);
   return (u, sidx, i0, i1, filt) => {
+    const r = (size / 2) * (window.devicePixelRatio || 1); // positions are device px, and so is uPlot's own circle
     const path = new Path2D();
     const xd = u.data[0] as (number | null)[];
     const yd = u.data[sidx] as (number | null)[];
@@ -174,5 +176,7 @@ export function seriesPoints(
     : style?.markerFill === "solid" ? { fill: stroke } : null;
   return paths
     ? { show: true, size, paths, stroke, ...(FILLED_SHAPES.has(shape) ? (interior ?? { fill: stroke }) : {}) }
-    : { show: true, size, ...interior };
+    // A plain circle is FILLED and as wide as the export draws it (item 55): uPlot's circle is `size` wide over its 1 px edge,
+    // matplotlib's `size` wide PLUS its 1 pt edge, so the canvas asks for one more.
+    : { show: true, size: size + 1, qzSize: size, ...(interior ?? { fill: stroke }) } as uPlot.Series.Points; // `qzSize`: the symbol's own size, which a gap to the line is measured from
 }

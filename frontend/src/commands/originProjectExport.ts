@@ -19,6 +19,7 @@
 // The download is named after the open project, else the single exported
 // book, else "project" — never always "project.opj".
 
+import { shortNameOf } from "../lib/bookShortName";
 import { exportOriginProject } from "../lib/api/originProject";
 import { stemFromName, type StoreGet } from "../lib/exportActive";
 import { withLiveErrorRoles } from "../lib/liveErrorRoles";
@@ -39,14 +40,15 @@ export function opjFileStem(s: StoreGet, picked: readonly Dataset[]): string {
  *  has two or more of the exported datasets (`group` = workbook id, `book` =
  *  its Origin book name, else its name): those export as ONE Origin book
  *  with a sheet each. A dataset alone in its workbook stays its own book. */
-export function workbookGroups(s: StoreGet, picked: readonly Dataset[]): { group: string; book: string }[] {
+export function workbookGroups(s: StoreGet, picked: readonly Dataset[]): { group: string; book: string; book_long?: string }[] {
   const count = new Map<string, number>();
   for (const d of picked) if (d.workbookId) count.set(d.workbookId, (count.get(d.workbookId) ?? 0) + 1);
   return picked.map((d) => {
     const wb = d.workbookId && (count.get(d.workbookId) ?? 0) > 1
       ? s().workbooks.find((w) => w.id === d.workbookId)
       : undefined;
-    return wb ? { group: wb.id, book: wb.originBook || wb.name } : { group: "", book: "" };
+    // The Origin book is named by the SHORT name (lib/bookShortName.ts); the workbook's own name is its long name.
+    return wb ? { group: wb.id, book: shortNameOf(wb) || wb.name, ...(shortNameOf(wb) && shortNameOf(wb) !== wb.name ? { book_long: wb.name } : {}) } : { group: "", book: "" };
   });
 }
 
@@ -89,6 +91,8 @@ export async function runExportOriginProject(s: StoreGet): Promise<void> {
     // the download was the only sign anything had happened).
     if (done) toast(`exported Origin project (${books})`, "ok");
     if (droppedText) toast(`The .opj format cannot hold text columns, not exported: ${droppedText}. The Origin script (.ogs) export keeps them.`, "info");
+    const dates = done?.value.dateColumns ?? "";
+    if (dates) toast(`Date columns are written as Origin day numbers; set their Format to Date in Origin: ${dates}.`, "info");
     const matrices = done?.value.matrixFallbacks ?? 0;
     if (matrices) {
       const why = asMatrix

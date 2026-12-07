@@ -18,6 +18,10 @@ to a series style (``lib/originCurveText.ts::originCurveSeriesStyle``).
   ``plotType`` ``"step_pre"`` -> quantized's ``step: "pre"``. Evidence: the
   ``cdf`` specimen (origin-specimens lane, 2026-11-29): COM ``line_connect``
   8.0, byte 17 = 12, and its PNG draws each rise at the point's own X.
+* **Step horizontal centre** -- byte 17 = 13 (``line.connect = 9``): the
+  riser sits at the x-midpoint between two points, ``plotType`` ``"step_mid"``
+  -> ``step: "mid"`` (F-220). Byte 17 = 14 (``line.connect = 10``, the run at
+  the y-midpoint) has no drawing here and stays a plain line.
 
 Evidence (Origin 2026b Student COM, ``tools/plot_corpus``, 2026-11-15): every
 area specimen's curve record (30 / 30) carries ``0xcc`` and every step
@@ -86,15 +90,18 @@ from quantized.io.origin_project.opju_plot_gates import (
     CONNECT_OFF,
     PLOT_TYPE_OFF,
     STEP_HORIZONTAL,
+    STEP_HORIZONTAL_CENTER,
     STEP_VERTICAL,
     withhold_step_style,
 )
+from quantized.io.origin_project.opju_style_prefix import plot_type_prefix
 
 __all__ = [
     "AREA_PLOT",
     "COLUMN_PLOT",
     "LAYER_BAR_KINDS",
     "LINE_PLOT",
+    "X_FREE",
     "X_NOT_A_COLUMN",
     "apply_plot_kind",
     "mark_rowless",
@@ -104,10 +111,19 @@ __all__ = [
 
 AREA_PLOT = 0xCC  # Origin plot 204
 LINE_PLOT = 0xC8  # Origin plot 200
+LINE_SYMBOL_PLOT = 0xCA  # Origin plot 202 (line + symbol)
 X_NOT_A_COLUMN = "x_not_a_column"  # opju_curve_token_x: the record X id is 0
 # Plot types Origin draws with no X column (box family 206, histogram 219):
 # kept from their Y alone, see ``opju_stat_plots``.
 _ROWLESS = {206: "box", 219: "histogram", 121: "ridgeline"}
+# Row-less kinds whose X plays no part: the second sheet signal's X and plot-type gates answer
+# for an XY curve and skip them (F-800). A box is NOT here: a before-after page shares 206 (F-802).
+X_FREE = frozenset({"ridgeline", "histogram"})
+# Types an unwalkable record's prefix may give (F-248): 121, and 206, whose box / violin /
+# strip kind the page template decides next (``opju_stat_plots``), failing closed to
+# ``box_kind_not_decoded`` when the template names none. NOT 219: a histogram and a
+# marginal strip share it, and no evidence covers a prefix-read 219.
+_PREFIX_OK = frozenset({121, 206})
 # 121 (ridgeline, F-137) is read only where its page template names it
 # (``opju_stat_plots``); a 121 that is not row-less keeps drawing as before. The
 # ridgeline also skips the second sheet signal's plot-type gate (200-203 only) in
@@ -164,12 +180,22 @@ def apply_plot_kind(
         curve["plotType"] = "step"
     elif kind == LINE_PLOT and record[CONNECT_OFF] == STEP_VERTICAL:
         curve["plotType"] = "step_pre"  # vertical first, then hold: uPlot align -1
+    elif kind in (LINE_PLOT, LINE_SYMBOL_PLOT) and record[CONNECT_OFF] == STEP_HORIZONTAL_CENTER:
+        curve["plotType"] = "step_mid"  # riser at the x-midpoint: matplotlib steps-mid
 
 
-def rowless_kind(x_reason: str, record: bytes | None) -> str | None:
-    """``"box"`` / ``"histogram"`` when a curve whose X field reads
-    ``x_reason`` is a 206 / 219 plot with no X column (``opju_stat_plots``),
-    else ``None``: the curve is then drawn from its Y alone."""
+def rowless_kind(
+    x_reason: str, record: bytes | None, b: bytes = b"", tag_pos: int = 0
+) -> str | None:
+    """``"box"`` / ``"histogram"`` / ``"ridgeline"`` when a curve whose X field reads
+    ``x_reason`` is a 206 / 219 / 121 plot with no X column (``opju_stat_plots``),
+    else ``None``: the curve is then drawn from its Y alone. An unwalkable record is
+    read as far as its plot-type byte when ``b`` and ``tag_pos`` are given (F-248),
+    for 121 and 206 only (``_PREFIX_OK``): a 206's kind is then the page template's."""
+    if x_reason == X_NOT_A_COLUMN and record is None and b:
+        prefix = plot_type_prefix(b, tag_pos)
+        if prefix is not None and len(prefix) > PLOT_TYPE_OFF:
+            record = prefix if prefix[PLOT_TYPE_OFF] in _PREFIX_OK else None
     if x_reason != X_NOT_A_COLUMN or record is None or len(record) <= PLOT_TYPE_OFF:
         return None
     return _ROWLESS.get(record[PLOT_TYPE_OFF])

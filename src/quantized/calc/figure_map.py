@@ -21,11 +21,11 @@ from typing import Any
 import matplotlib
 import matplotlib.tri as mtri
 import numpy as np
-from matplotlib import patheffects
 from mpl_toolkits.mplot3d import Axes3D  # noqa: F401  (registers the 3d projection)
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.figure_cell_labels import check_cell_labels, draw_cell_labels
+from quantized.calc.figure_clabel import label_contours as clabel_kept
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_map3d import (
     MAX_SCATTER_POINTS,
@@ -47,6 +47,22 @@ from quantized.calc.figure_map3d_ext import EXT_3D_KINDS
 from quantized.calc.figure_map3d_ext_render import figure_rc, render_ext_figure
 from quantized.calc.figure_map3d_layout import axes_3d, colorbar_axes, finish_3d
 from quantized.calc.figure_map3d_scatter import scatter_active
+from quantized.calc.figure_map_contour import (
+    band_bar_kwargs,
+    draw_look_contours,
+    look_contour,
+    style_band_bar,
+)
+from quantized.calc.figure_map_look import (
+    check_z_limits,
+    look_bar,
+    look_centre,
+    look_cmap_name,
+    look_colormap,
+    place_look_bar,
+)
+from quantized.calc.figure_map_marks import draw_marks as _draw_marks
+from quantized.calc.figure_map_page import apply_page, page_cmap
 from quantized.calc.figure_map_polygon import check_polygon, draw_polygon
 from quantized.calc.figure_map_scalebar import check_scale_bar, draw_scale_bar
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -61,6 +77,7 @@ _CONTOUR_SOURCES = ("grid", "points", "curves")
 # Scattered-source kinds: the two tri-contours, and a 3-D scatter of the raw
 # points themselves (never a regridded surface sampled as points).
 _POINTS_KINDS = ("contour", "contourf", "scatter3d")
+_NO_HEAT = ("filled", "filledLines", "lines")  # the look's kinds that draw no heat map
 
 
 # A contour level count/list above this is a typo or an attack: `np.linspace`
@@ -134,6 +151,8 @@ def render_map_figure(
     scale_bar: Mapping[str, Any] | None = None,
     polygon: Sequence[Sequence[float]] | None = None,
     ext: Mapping[str, Any] | None = None,
+    page: Mapping[str, Any] | None = None,
+    look: Mapping[str, Any] | None = None,
 ) -> bytes:
     """Render a 2-D map to image bytes in the chosen ``kind``.
 
@@ -196,9 +215,14 @@ def render_map_figure(
     ``scale_bar`` (``{length?, label?, unit?, corner, color}``) draws a scale bar in
     the map's X data units in a corner of a 2-D map (``calc.map_scalebar``); ``polygon`` (a list
     of ``[x, y]`` vertices, data coordinates) draws the polygon ROI outline (``calc.map_polygon``).
+
+    ``look`` (``calc.figure_map_look``): the map's own stops, colours under / over the range and for
+    missing cells, a centre value, and the colour bar's side, size, title, ticks and text.
     """
     if fmt not in _FORMATS:
         raise ValueError(f"fmt must be one of {_FORMATS}")
+    if kind in EXT_3D_KINDS or kind in _3D_KINDS:
+        cmap = look_cmap_name(cmap, look)  # a 3-D view takes the look's own stops
     if kind in EXT_3D_KINDS or (kind == "scatter3d" and scatter_active(ext)):
         # 3-D bars / vectors / scatter extras: calc.figure_map3d_ext(_render)
         return render_ext_figure(
@@ -219,7 +243,11 @@ def render_map_figure(
     if kind in _3D_KINDS:
         check_zoom(view_zoom)
     curve_list: list[Any] = []
-    clim = _z_limits(z_limits)
+    clim = check_z_limits(z_limits)
+    colors: Any = page_cmap(page) or cmap  # an imported Origin page's own colour scale
+    if kind not in _3D_KINDS:
+        colors = look_colormap(colors, look)
+    bar = look_bar(look) if kind not in _3D_KINDS else None
     st = figure_style(style)
     resolved_dpi = int(dpi) if dpi is not None else int(st.dpi)
 
@@ -304,11 +332,16 @@ def render_map_figure(
             ax = axes_3d(fig)
         else:
             ax = fig.subplots()
-        mappable = _draw(
-            ax, kind, x, y, z, z_min, z_max, cmap, levels, level_scale,
+        contour = look_contour(look) if kind == "heatmap" and contour_source == "grid" else None
+        mappable = None if contour and contour["kind"] in _NO_HEAT else _draw(
+            ax, kind, x, y, z, z_min, z_max, colors, levels, level_scale,
             label_contours, contour_source=contour_source,
             max_lines=max_lines, curve_list=curve_list,
         )
+        if contour:
+            mappable = draw_look_contours(
+                ax, x, y, z, contour, colors, clim or (z_min, z_max), look, mappable
+            )
         if kind == "scatter3d" and drop_lines:
             draw_drop_lines(ax, x, y, z)
         if kind in _3D_KINDS:
@@ -318,6 +351,9 @@ def render_map_figure(
         if kind == "heatmap":
             ax.set_xlim(x[0], x[-1])
             ax.set_ylim(y[0], y[-1])
+            span = clim or (z_min, z_max)
+            look_centre(mappable, look, span)
+            apply_page(ax, page, x=x, y=y, z=z, cmap=colors, clim=span, font_size=st.font_size)
         if equal_aspect and kind not in _3D_KINDS:
             ax.set_aspect("equal", adjustable="box")
         if kind not in _3D_KINDS:
@@ -335,19 +371,27 @@ def render_map_figure(
             ax.set_zlabel(z_label)
         if colorbar_log10 and kind in _3D_KINDS:
             set_log_zticks(ax, log_decade_ticks)
-        if colorbar and mappable is not None:
+        if colorbar and mappable is not None and bar is None:
             cb = (
                 fig.colorbar(mappable, cax=cax, label=z_label or None) if cax is not None
-                else fig.colorbar(mappable, ax=ax, label=z_label or None, shrink=0.8)
+                else fig.colorbar(
+                    mappable, ax=ax, label=z_label or None, shrink=0.8, **band_bar_kwargs(mappable)
+                )
             )
             if colorbar_log10:
                 ticks = log_decade_ticks(*mappable.get_clim())
                 cb.set_ticks([k for k, _ in ticks], labels=[label for _, label in ticks])
+            style_band_bar(cb, contour)
         if kind in _3D_KINDS:  # a fixed, measured layout (figure_map3d_layout)
             note_3d = safe_mathtext_label(note) if note else ""
             finish_3d(fig, ax, cax, title, st.title_font_size, note_3d, st.font_size * 0.7)
         else:
             fig.tight_layout()
+            if colorbar and mappable is not None and bar is not None:
+                place_look_bar(
+                    fig, ax, mappable, bar, z_label,
+                    log10=colorbar_log10, log_ticks=log_decade_ticks, contour=contour,
+                )
             if cell_labels and contour_source == "grid":
                 draw_cell_labels(
                     fig, ax, mappable, kind, x, y, z, cell_labels,
@@ -375,40 +419,6 @@ def log_decade_ticks(lo: float, hi: float) -> list[tuple[int, str]]:
     step = max(1, math.ceil(n / 6))
     ks = [k0 + i * step for i in range(math.ceil(n / step))]
     return [(k, f"1e{k}" if abs(k) >= 3 else f"{10.0**k:g}") for k in ks]
-
-
-def _draw_marks(
-    ax: Any, lines: Sequence[Sequence[float]], labels: Sequence[Mapping[str, Any]], size: float
-) -> None:
-    """Slices as dashed lines and labels as boxed text, in data coordinates;
-    the axis limits are restored so a mark never widens the frame. White with
-    a dark halo reads over every colormap, as the canvas' accent does on its
-    dark theme."""
-    if not lines and not labels:
-        return
-    xlim, ylim = ax.get_xlim(), ax.get_ylim()
-    halo = [patheffects.withStroke(linewidth=2.6, foreground="black")]
-    for line in lines:
-        x0, y0, x1, y1 = (float(v) for v in line)
-        ax.plot([x0, x1], [y0, y1], color="white", lw=1.25, ls=(0, (6, 3)), path_effects=halo)
-    for lab in labels:
-        ax.text(
-            float(lab["x"]), float(lab["y"]), safe_mathtext_label(str(lab["text"])),
-            ha="center", va="center", fontsize=size * 0.85,
-            bbox={"boxstyle": "round,pad=0.25", "fc": "white", "ec": "0.35", "alpha": 0.85},
-        )
-    ax.set_xlim(xlim)
-    ax.set_ylim(ylim)
-
-
-def _z_limits(z_limits: Sequence[float] | None) -> tuple[float, float] | None:
-    """Validate ``z_limits``: two finite numbers, ascending, or ``None``."""
-    if z_limits is None:
-        return None
-    lim = [float(v) for v in z_limits]
-    if len(lim) != 2 or not all(np.isfinite(lim)) or not lim[0] < lim[1]:
-        raise ValueError("z_limits must be two finite numbers [lo, hi] with lo < hi")
-    return lim[0], lim[1]
 
 
 def _draw(
@@ -454,7 +464,7 @@ def _draw(
             return ax.tricontourf(tri, z, levels=lv, cmap=cmap)
         cs = ax.tricontour(tri, z, levels=lv, cmap=cmap)
         if label_contours:
-            ax.clabel(cs, inline=True, fontsize=7, fmt="%.3g")
+            clabel_kept(ax, cs, inline=True, fontsize=7, fmt="%.3g")
         return cs
 
     if kind == "heatmap":
@@ -469,7 +479,7 @@ def _draw(
             return ax.contourf(x, y, z, levels=lv, cmap=cmap)
         cs = ax.contour(x, y, z, levels=lv, cmap=cmap)
         if label_contours:
-            ax.clabel(cs, inline=True, fontsize=7, fmt="%.3g")
+            clabel_kept(ax, cs, inline=True, fontsize=7, fmt="%.3g")
         return cs
 
     # 3-D kinds (the camera is set once, by set_view, after drawing)

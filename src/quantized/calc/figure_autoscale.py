@@ -61,7 +61,9 @@ from matplotlib.collections import LineCollection, PathCollection
 from matplotlib.container import BarContainer, ErrorbarContainer
 from numpy.typing import NDArray
 
+from quantized.calc.figure_bar_kinds import XY_BARS_ATTR, zero_in_view
 from quantized.calc.figure_bubble_pad import pad_for_bubbles
+from quantized.calc.figure_connect import ROWS_ATTR
 from quantized.calc.figure_orient import TransposedAxes
 from quantized.calc.figure_overlay_scale import is_overlay
 from quantized.calc.figure_ticks import _pow10
@@ -171,6 +173,14 @@ def _scan_range(lo: float, hi: float, axis: str) -> tuple[float, float]:
     )
 
 
+def _col(line: Any, which: int) -> NDArray[np.float64]:
+    """Column ``which`` (0 = x, 1 = y) of what the line stands for: its data rows, else its path."""
+    rows = getattr(line, ROWS_ATTR, None)
+    if rows is not None:
+        return np.asarray(rows[which], dtype=float)
+    return np.asarray(line.get_xdata() if which == 0 else line.get_ydata(), dtype=float)
+
+
 def _x_scanned(axes: list[Any], turned: bool = False) -> bool:
     """Does the canvas range x by its full scan? It does for a non-ascending
     x (``xIsAscending``), an x with a missing value, and for an x whose first or last row no series
@@ -180,17 +190,14 @@ def _x_scanned(axes: list[Any], turned: bool = False) -> bool:
         lines = [ln for ln in a.lines if ln.get_transform() == a.transData and id(ln) not in caps]
         if not lines:
             continue
-        xs = np.asarray(lines[0].get_ydata() if turned else lines[0].get_xdata(), dtype=float)
+        xs = _col(lines[0], 1 if turned else 0)
         if xs.size and not np.all(np.isfinite(xs)):
             return True  # a blank x anywhere: the canvas scans (`xSortedFast`)
         finite = xs[np.isfinite(xs)]
         if finite.size > 1 and np.any(np.diff(finite) < 0):
             return True
-        ys = [
-            np.asarray(ln.get_xdata() if turned else ln.get_ydata(), dtype=float)
-            for ln in lines
-            if len(ln.get_ydata() if turned else ln.get_xdata()) == len(xs)
-        ]
+        cols = [_col(ln, 0 if turned else 1) for ln in lines]
+        ys = [c for c in cols if len(c) == len(xs)]
         for r in (0, len(xs) - 1):
             if xs.size and ys and not any(np.isfinite(y[r]) for y in ys if y.size > r):
                 return True
@@ -228,6 +235,11 @@ def _axes_of(ax: Any, axis: str) -> list[Any]:
     """``ax`` plus every axes sharing its ``axis`` (facets share x)."""
     shared = ax.get_shared_x_axes() if axis == "x" else ax.get_shared_y_axes()
     return list(shared.get_siblings(ax))
+
+
+def _xy_bars(a: Any) -> bool:
+    """Does ``a`` hold an X-Y bar curve (:data:`~quantized.calc.figure_bar_kinds.XY_BARS_ATTR`)?"""
+    return any(getattr(c, XY_BARS_ATTR, None) for c in a.containers)
 
 
 def _real(ax: Any, axis: str) -> tuple[Any, str, bool]:
@@ -291,7 +303,7 @@ def _values(
         # Bars drawn beside lines: each bar's VALUE-axis tip is data (a vertical bar's top,
         # a horizontal one's right end) -- never its zero baseline or its width, which the
         # screen does not range to either.
-        for c in a.containers if a.lines else ():
+        for c in a.containers:
             if not isinstance(c, BarContainer):
                 continue
             vertical = getattr(c, "orientation", "vertical") != "horizontal"
@@ -303,6 +315,17 @@ def _values(
                 if r.get_data_transform() == a.transData
             ]
             pts.append(np.asarray(tips, dtype=float))
+            kind = getattr(c, XY_BARS_ATTR, None)
+            if kind == "stack" or (kind == "zero" and zero_in_view(tips)):
+                # An X-Y bar curve stands on zero: its foot is in view for a stack and for bars
+                # whose values spread (`zero_in_view`), as `lib/uplotErrorRange.barRoom`.
+                pts.append(
+                    np.asarray(
+                        [r.get_y() if vertical else r.get_x() for r in c.patches
+                         if r.get_data_transform() == a.transData],
+                        dtype=float,
+                    )
+                )
             data_drawn = data_drawn or bool(tips)
         for c in a.collections:
             if isinstance(c, PathCollection):
@@ -332,7 +355,7 @@ def shared_autoscale(ax: Any, axis: str, scale: str) -> None:
     if not (ax.get_autoscalex_on() if axis == "x" else ax.get_autoscaley_on()):
         return
     axes = _axes_of(ax, axis)
-    if any(not (a.lines or a.collections) for a in axes):
+    if any(not (a.lines or a.collections or _xy_bars(a)) for a in axes):
         return  # a shared panel not drawn yet: its own call (the last) rules all
     pts, ends = _values(axes, 0 if axis == "x" else 1, value_axis=logical == "y")
     get_lim = ax.get_xlim if axis == "x" else ax.get_ylim

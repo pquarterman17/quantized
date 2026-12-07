@@ -22,9 +22,14 @@
 import type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 import type { BoxStat, StatMode } from "./statstage";
 import { NESTED_LABEL_SEP } from "./statschooser";
-import { tCritical95 } from "./tdist";
+import { tCritical95, tCriticalTwoSided } from "./tdist";
 import type { ComparisonDisplay, ComparisonMethod } from "./statComparisons";
+import { type BoxRule, cleanBoxRule } from "./boxRule";
 import { normalizeSig, type SigMarks } from "./sigMarks";
+import { normalizeSeriesLooks, type SeriesLooks } from "./statSeriesLooks";
+import { normalizeBoxLooks, type BoxLooks } from "./boxLook";
+import { cleanSigLook, type SigLook } from "./sigLook";
+import { cleanTableRows, type TableRow } from "./axisTableRows";
 
 export type { StatMarks, StatErrorBars, StatPointsMode, StatSummaryMark } from "./plotviewSanitize";
 
@@ -36,8 +41,17 @@ export interface ResolvedStatMarks {
   summary: StatSummaryMark;
   errorBars: StatErrorBars;
   connectMeans: boolean;
-  labelRotation: 0 | 45 | 90;
+  labelRotation: number;
   labelWrap: boolean;
+  /** Group brackets under a two-tier axis (present only when chosen). */
+  tierBrackets?: true;
+  /** The confidence of the CI error bar, percent (present only when not 95). */
+  ciLevel?: number;
+  /** Bar chart width and gap, percent (present only when not the defaults 80 and 15). */
+  barWidth?: number;
+  barGap?: number;
+  /** The group table rows under the category axis (present only when some are chosen). */
+  axisTable?: TableRow[];
   comparisons: ComparisonDisplay;
   compareMethod: ComparisonMethod;
   /** Dunnett's control group label; null = the first group. */
@@ -45,6 +59,18 @@ export interface ResolvedStatMarks {
   compareExact: boolean;
   /** Significance marks from supplied p-values (`lib/sigMarks`); absent = none (or a malformed saved one). */
   sig?: SigMarks;
+  /** The look of each series of a bar chart, by the series' name (`lib/statSeriesLooks`); absent = the palette, as before. */
+  seriesLooks?: SeriesLooks;
+  /** The look of each box of a box plot, by the level's name (`lib/boxLook`); absent = the box as drawn before. */
+  boxLooks?: BoxLooks;
+  /** The look of each violin, strip group, or (key `*`) the paired plot, by the level's name (`lib/statModeLook`); absent = as drawn before. */
+  modeLooks?: BoxLooks;
+  /** A box's quartile and whisker rule (`lib/boxRule`), set only when it differs from the default. */
+  boxRule?: BoxRule;
+  /** The look of the significance brackets, stars and letters (`lib/sigLook`); absent = as drawn before. */
+  sigLook?: SigLook;
+  /** Brackets placed by hand, as saved (`lib/sigHand.cleanSigHand` validates where read). */
+  sigHand?: unknown;
 }
 
 /** Characters per line when category labels wrap (screen and export). With
@@ -72,6 +98,42 @@ const sigField = (raw: unknown): { sig?: SigMarks } => {
   return sig ? { sig } : {};
 };
 
+const lookField = (raw: unknown): { seriesLooks?: SeriesLooks } => {
+  const seriesLooks = normalizeSeriesLooks(raw);
+  return seriesLooks ? { seriesLooks } : {};
+};
+
+const boxLookField = (raw: unknown): { boxLooks?: BoxLooks } => {
+  const boxLooks = normalizeBoxLooks(raw);
+  return boxLooks ? { boxLooks } : {};
+};
+
+const modeLookField = (raw: unknown): { modeLooks?: BoxLooks } => {
+  const modeLooks = normalizeBoxLooks(raw);
+  return modeLooks ? { modeLooks } : {};
+};
+
+const boxRuleField = (raw: unknown): { boxRule?: BoxRule } => {
+  const boxRule = cleanBoxRule(raw);
+  return boxRule ? { boxRule } : {};
+};
+
+const sigLookField = (mode: StatMode, raw: unknown): { sigLook?: SigLook } => {
+  const sigLook = mode === "box" || mode === "violin" || mode === "strip" || mode === "bar" ? cleanSigLook(raw) : undefined;
+  return sigLook ? { sigLook } : {};
+};
+
+/** A bar chart's width and gap, percent, only when not the defaults 80 and 15. */
+const barFields = (m: StatMarks): { barWidth?: number; barGap?: number } => ({
+  ...(m.barWidth !== undefined && m.barWidth !== 80 ? { barWidth: m.barWidth } : {}),
+  ...(m.barGap !== undefined && m.barGap !== 15 ? { barGap: m.barGap } : {}),
+});
+
+const tableField = (m: StatMarks): { axisTable?: TableRow[] } => {
+  const axisTable = cleanTableRows(m.axisTable);
+  return axisTable.length ? { axisTable } : {};
+};
+
 /** Resolve the persisted (sparse) marks for `mode`. Bar's error bars
  *  default to SE (its long-standing mean +/- SEM); box / strip's to the 95% CI
  *  (the mean marker's long-standing interval). */
@@ -85,11 +147,18 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
     connectMeans: marks.connectMeans ?? false,
     labelRotation: marks.labelRotation ?? 0,
     labelWrap: marks.labelWrap ?? false,
+    ...(marks.tierBrackets ? { tierBrackets: true as const } : {}),
+    ...(marks.ciLevel !== undefined && marks.ciLevel !== 95 ? { ciLevel: marks.ciLevel } : {}),
+    ...(mode === "bar" ? barFields(marks) : tableField(marks)),
     comparisons: marks.comparisons ?? "off",
     compareMethod: marks.compareMethod ?? "tukey",
     compareControl: marks.compareControl ?? null,
     compareExact: marks.compareExact ?? false,
     ...sigField(marks.sig),
+    ...(mode === "box" ? boxLookField(marks.seriesLooks) : mode === "bar" ? lookField(marks.seriesLooks) : mode === "violin" || mode === "strip" || mode === "paired" ? modeLookField(marks.seriesLooks) : {}),
+    ...boxRuleField(marks.boxRule),
+    ...sigLookField(mode, marks.sigLook),
+    ...(marks.sigHand && (mode === "box" || mode === "violin" || mode === "strip" || mode === "bar") ? { sigHand: marks.sigHand } : {}),
   };
 }
 
@@ -99,7 +168,7 @@ export function resolveStatMarks(mode: StatMode, m: StatMarks | null | undefined
  *  for a statistic, no column value for "column"). Bar mode's per-series
  *  stats carry exactly (mean, SE, n, err), so this is the one formula both
  *  its screen and its export use. */
-export function errorHalfWidth(kind: StatErrorBars, sem: number, n: number, err?: number): number {
+export function errorHalfWidth(kind: StatErrorBars, sem: number, n: number, err?: number, level?: number): number {
   // Figures-audit #8: a one-row cell has no spread to estimate, so the bound
   // error COLUMN's value (a summary table's own SD/SE) is its only meaningful
   // bar. It is its own kind ("from column"), so the error-bar picker names
@@ -108,19 +177,19 @@ export function errorHalfWidth(kind: StatErrorBars, sem: number, n: number, err?
   if (kind === "none" || n < 2 || !Number.isFinite(sem)) return NaN;
   if (kind === "se") return sem;
   if (kind === "sd") return sem * Math.sqrt(n);
-  return tCritical95(n - 1) * sem;
+  return (level === undefined ? tCritical95(n - 1) : tCriticalTwoSided(n - 1, 1 - level / 100)) * sem;
 }
 
 /** A group's error bar `[lo, hi]` about its mean, or null (none to draw).
  *  Reads the box stats' own `sd` / `sem` / `ciLo` / `ciHi` when present (the
  *  backend's numbers), deriving from the SE otherwise. */
-export function errorBounds(b: BoxStat, kind: StatErrorBars): [number, number] | null {
+export function errorBounds(b: BoxStat, kind: StatErrorBars, level?: number): [number, number] | null {
   if (kind === "none" || b.n < 2 || !Number.isFinite(b.mean)) return null;
-  if (kind === "ci95" && Number.isFinite(b.ciLo) && Number.isFinite(b.ciHi)) {
+  if (kind === "ci95" && level === undefined && Number.isFinite(b.ciLo) && Number.isFinite(b.ciHi)) {
     return [b.ciLo as number, b.ciHi as number];
   }
   const sem = b.sem ?? NaN;
-  const half = kind === "sd" && Number.isFinite(b.sd) ? (b.sd as number) : errorHalfWidth(kind, sem, b.n);
+  const half = kind === "sd" && Number.isFinite(b.sd) ? (b.sd as number) : errorHalfWidth(kind, sem, b.n, undefined, level);
   return Number.isFinite(half) ? [b.mean - half, b.mean + half] : null;
 }
 
@@ -142,13 +211,13 @@ const ERROR_BAR_NOTES: Record<Exclude<StatErrorBars, "none" | "column">, string>
  *  export's `error_note` (`calc.figure_group_notes.footnote_text` stacks it
  *  above the caveat), so screen and figure cannot word it differently. ASCII
  *  only, like `groupAxis.balanceCaveat` — matplotlib typesets it. */
-export function errorBarNote(kind: StatErrorBars, fromColumn: string | null = null): string | null {
+export function errorBarNote(kind: StatErrorBars, fromColumn: string | null = null, level?: number): string | null {
   if (kind === "none") return null;
   // Figures-audit #8: bars whose whiskers come from a bound error column say
   // which column, not a statistic the figure never computed. Only the
   // "column" kind draws the column, so only it names one.
   if (kind === "column") return fromColumn ? `Error bars: ${fromColumn} (error column)` : "Error bars: from the error column";
-  return ERROR_BAR_NOTES[kind];
+  return kind === "ci95" && level !== undefined ? `Error bars: ${level}% CI of the mean` : ERROR_BAR_NOTES[kind];
 }
 
 /** Whether a value is outside the group's Tukey whiskers (a box flier). */
@@ -191,43 +260,7 @@ export function wrapLabel(text: string, width = LABEL_WRAP_WIDTH, maxLines = MAX
   return lines;
 }
 
-/** How a category axis's labels are drawn once the long-label rule below
- *  has had its say: the rotation and whether they wrap. */
-export interface LabelFit {
-  rotation: 0 | 45 | 90;
-  wrap: boolean;
-}
-
-/** P2.6 box 1 leftover — the WRAP-OR-ROTATE rule for long upright labels,
- *  shared with `calc.figure_category_axis.fit_category_labels` and pinned by
- *  `tests/fixtures/wire/stat_label_fit.json`. An explicit rotation or wrap
- *  is the user's and wins untouched. Otherwise, in ONE unit (`measure`,
- *  `pitch` and `lineHeight` — px on the canvas, pt in the figure):
- *    1. every label no wider than its slot (`pitch`) stays upright, whole;
- *    2. else, if every label wraps (`wrapLabel`, `LABEL_WRAP_WIDTH`) within
- *       `MAX_WRAP_LINES` uncut AND every wrapped line fits the slot, wrap;
- *    3. else rotate — 45 when the slot pitch keeps 45-degree lines a line
- *       height apart (`pitch >= lineHeight * sqrt 2`), 90 otherwise.
- *  Each side measures its own text (canvas `measureText`, matplotlib's
- *  renderer) and its own slot pitch, so a label that would overlap its
- *  neighbour in THAT medium is the one that wraps or turns there. */
-export function fitCategoryLabels(
-  labels: readonly string[],
-  rotation: 0 | 45 | 90,
-  wrap: boolean,
-  measure: (text: string) => number,
-  pitch: number,
-  lineHeight: number,
-): LabelFit {
-  if (rotation !== 0 || wrap) return { rotation, wrap };
-  if (!labels.length || Math.max(0, ...labels.map(measure)) <= pitch) return { rotation: 0, wrap: false };
-  const wraps = labels.every((l) => {
-    const lines = wrapLabel(l, LABEL_WRAP_WIDTH, MAX_WRAP_LINES + 1);
-    return lines.length <= MAX_WRAP_LINES && lines.every((line) => measure(line) <= pitch);
-  });
-  if (wraps) return { rotation: 0, wrap: true };
-  return { rotation: pitch >= lineHeight * Math.SQRT2 ? 45 : 90, wrap: false };
-}
+export { fitCategoryLabels, type LabelFit } from "./statLabelFit"; // the wrap, smaller, turn rule: `lib/statLabelFit`
 
 /** One maximal run of equal outer levels on a nested axis. */
 export interface TierRun {
@@ -275,6 +308,18 @@ export function nestedTiers(
   return { pairs, inner, runs };
 }
 
+/** An Origin page's merged label cells as the nested axis's pairs: one outer cell per run of equal neighbours
+ *  (Origin's table labels), the inner tier blank. The twin of `nestedTiers` for `Dist2Extra.tickLabels`. */
+export function cellTiers(cells: readonly string[]): { pairs: [string, string][]; inner: string[]; runs: TierRun[] } {
+  const runs: TierRun[] = [];
+  cells.forEach((label, i) => {
+    const prev = runs[runs.length - 1];
+    if (prev && prev.label === label) prev.last = i;
+    else runs.push({ label, first: i, last: i });
+  });
+  return { pairs: cells.map((c): [string, string] => [c, ""]), inner: cells.map(() => ""), runs };
+}
+
 /** The export's `axis_style` for these marks, labels and nest column:
  *  `tiered` exactly when `nestLabel` says the axis IS nested (never sniffed
  *  off the label text — see `nestedTiers`), and `tiers` carries the actual
@@ -286,12 +331,14 @@ export function axisStyleWire(
   r: ResolvedStatMarks,
   labels: readonly string[],
   nestLabel: string | null | undefined,
-): { rotation: 0 | 45 | 90; wrap: number | null; tiered: boolean; tiers?: [string, string][]; fit?: "auto" } {
-  const tiers = nestedTiers(labels, nestLabel);
+  cells?: readonly string[] | null,
+): { rotation: number; wrap: number | null; tiered: boolean; tiers?: [string, string][]; fit?: "auto"; brackets?: true } {
+  const tiers = cells?.length === labels.length ? cellTiers(cells) : nestedTiers(labels, nestLabel);
   const auto = !r.labelWrap && r.labelRotation === 0;
   return {
     rotation: r.labelRotation, wrap: r.labelWrap ? LABEL_WRAP_WIDTH : null, tiered: tiers !== null,
     ...(tiers ? { tiers: tiers.pairs } : {}),
     ...(auto ? { fit: "auto" as const } : {}),
+    ...(tiers && r.tierBrackets ? { brackets: true as const } : {}),
   };
 }

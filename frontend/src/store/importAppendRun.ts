@@ -10,6 +10,7 @@
 import type { uploadFile } from "../lib/api";
 import { lit } from "../lib/macro";
 import type { DataStruct } from "../lib/types";
+import "./missingSweep"; // registers the gate's sweep (store/missingGate.ts)
 import { nextDatasetId } from "./idSeq";
 import { loadPath, pathBasename } from "./importLoaders";
 import { notifyParserNotes, parserNotes, parserNotesSummary } from "./importNotes";

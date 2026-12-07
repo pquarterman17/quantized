@@ -13,7 +13,7 @@ import type { ReflFitRecord } from "./reflFitRecord";
 import type { ReflFitState } from "./useReflFit";
 import { fmtWhen } from "../../../lib/locale";
 
-const MONO = { fontFamily: "var(--font-mono)" } as const;
+const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 const NOTE = { marginTop: 6 } as const;
 
 function when(iso: string): string {

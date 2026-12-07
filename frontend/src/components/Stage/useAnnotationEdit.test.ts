@@ -6,6 +6,7 @@ import { act } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { askAnnotationText } from "../../store/annotationTextDialog";
+import { useFigureDialog } from "../../store/figureDialogs";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 import { useApp } from "../../store/useApp";
 import { pressEscape } from "../../test/pressEscape";
@@ -78,18 +79,40 @@ describe("useAnnotationEdit — bridge callbacks", () => {
     expect(useApp.getState().annotations[0].size).toBe(72); // MAX_ANNOTATION_SIZE
   });
 
-  it("onEditText opens the dialog and commits the resolved text", async () => {
+  it("onEditText (a double-click) opens the note's popup, with where it stands", () => {
+    const { result } = renderHook(() => useAnnotationEdit("pointer"));
+    act(() => result.current.bridge?.onEditText?.("a1", CONV));
+    expect(useFigureDialog.getState().open).toEqual({ kind: "note", id: "a1", conv: CONV });
+    useFigureDialog.setState({ open: null });
+  });
+
+  it("the menu's Edit text… still opens the text dialog and commits the resolved text", async () => {
     mockAskAnnotationText.mockResolvedValue("New label");
     const { result } = renderHook(() => useAnnotationEdit("pointer"));
-    act(() => result.current.bridge?.onEditText?.("a1"));
+    act(() => result.current.bridge?.onContextMenu?.("a1", 0, 0, CONV));
+    const edit = result.current.menu?.items.find((i) => "label" in i && i.label === "Edit text…");
+    act(() => (edit as { run: () => void }).run());
     expect(mockAskAnnotationText).toHaveBeenCalledWith("Edit annotation text", "Tc");
     await waitFor(() => expect(useApp.getState().annotations[0].text).toBe("New label"));
   });
 
-  it("onEditText leaves the text untouched on cancel (askAnnotationText resolves null)", async () => {
+  it("Format… is the first entry of the right-click menu and opens the popup", () => {
+    const { result } = renderHook(() => useAnnotationEdit("pointer"));
+    act(() => result.current.bridge?.onContextMenu?.("a1", 0, 0, CONV));
+    const items = result.current.menu!.items;
+    expect(items[0]).toMatchObject({ header: expect.any(String) });
+    expect(items[1]).toMatchObject({ label: "Properties…" });
+    act(() => (items[1] as { run: () => void }).run());
+    expect(useFigureDialog.getState().open).toEqual({ kind: "note", id: "a1", conv: CONV });
+    useFigureDialog.setState({ open: null });
+  });
+
+  it("Edit text… leaves the text untouched on cancel (askAnnotationText resolves null)", async () => {
     mockAskAnnotationText.mockResolvedValue(null);
     const { result } = renderHook(() => useAnnotationEdit("pointer"));
-    act(() => result.current.bridge?.onEditText?.("a1"));
+    act(() => result.current.bridge?.onContextMenu?.("a1", 0, 0, CONV));
+    const edit = result.current.menu?.items.find((i) => "label" in i && i.label === "Edit text…");
+    act(() => (edit as { run: () => void }).run());
     await Promise.resolve();
     expect(useApp.getState().annotations[0].text).toBe("Tc");
   });

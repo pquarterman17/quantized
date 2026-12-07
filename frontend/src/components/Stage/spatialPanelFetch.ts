@@ -16,8 +16,10 @@ import {
   defaultDecimateWidthHint,
   errorBindingsApplyToPlotted,
 } from "../../lib/plotDecimate";
-import { fetchPlot, maskExcludedPayload, type PlotPayload } from "../../lib/plotdata";
-import { droppedRows } from "../../lib/rowstate";
+import { channelModelingType } from "../../lib/modeling";
+import { categoricalXPayload, fetchPlot, maskExcludedPayload, type PlotPayload } from "../../lib/plotdata";
+import { blocksDecimation, loadMarks, marks } from "../../lib/marksLoader";
+import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import type { Dataset, DefaultTrace } from "../../lib/types";
 import type { ExcludedDisplay } from "../../store/useApp";
 
@@ -73,13 +75,18 @@ export async function fetchSpatialPanel(
       defaultTrace,
       hasErrorBars: Object.keys(p.errKeys ?? {}).length > 0,
       hasErrorSpans: !!p.errors?.length || errorBindingsApplyToPlotted(ds.errorRoles, plottedChannels, { xErrorRenders: false }),
-      hasColorByColumns: false,
+      hasColorByColumns: blocksDecimation(Object.values(p.seriesStyles ?? {}), ds.data.time.length), // a histogram bins every row
     })
       ? defaultDecimateWidthHint()
       : null;
-  const fetched = await fetchPlot(ds.data, p.yLog, p.xLog, plottedChannels, y2, p.xKey, panelDecimateWidth);
+  const fetched = await fetchPlot(ds.data, p.yLog, p.xLog, plottedChannels, y2, p.xKey, panelDecimateWidth, null, null, undefined, ds.columnProps);
+  // a text X (an Origin text column, a picked Category) names its levels on the panel as the single plot and the export do
+  const leveled = categoricalXPayload(fetched, ds.data, p.xKey, p.xKey != null ? channelModelingType(ds, p.xKey) : "continuous");
+  const masked = maskExcludedPayload(leveled, dropped, excludedDisplay, hiddenOnPlot(ds));
+  const styles = p.seriesStyles ?? {};
+  if (plottedChannels.some((ch) => styles[ch]?.hist)) await loadMarks(); // F-255: a histogram panel bins its columns (lazy chunk)
   return {
-    payload: maskExcludedPayload(fetched, dropped, excludedDisplay),
+    payload: marks()?.withHistograms(masked, plottedChannels, styles) ?? masked,
     // Error-bar magnitudes for THIS panel's own dataset/designations
     // (`originFigures.figureChannelSelection` populated `p.errKeys`),
     // keyed to the SAME plottedChannels order the payload's series
@@ -89,15 +96,36 @@ export async function fetchSpatialPanel(
   };
 }
 
-/** The note an EMPTY spatial cell shows (`SpatialPanel.emptyNote`: a layer
- *  whose recorded curves are all left out keeps its place on the page and
- *  draws nothing, ledger R-36), worded and placed like the single plot's
- *  `EmptyGraphNotice`. */
-export function spatialEmptyNote(text: string): HTMLDivElement {
+/** The text size (px) and the top room (px) of an empty cell's note: the note stands below the panel's own label ("(a)", in the cell's top-left
+ *  corner) and its wrapped text fits the rest of the cell, shrinking to 7 px before it is cut. */
+export function emptyNoteFit(text: string, width: number, height: number, base = 12): { font: number; top: number } {
+  let font = base;
+  for (; font > 7; font -= 1) {
+    const top = Math.round(font * 2.4); // the label's row
+    const perLine = Math.max(4, Math.floor((width - 12) / (font * 0.64)));
+    const lines = Math.ceil(text.length / perLine);
+    if (lines * font * 1.35 <= height - top - 2) return { font, top };
+  }
+  return { font, top: Math.round(font * 2.4) };
+}
+
+/** The note an EMPTY spatial cell shows (`SpatialPanel.emptyNote`: a layer whose recorded curves are all left out keeps its place on the page and
+ *  draws nothing, ledger R-36), worded like the single plot's `EmptyGraphNotice`. It fills the plot frame (`over`, the plot's own area) and is
+ *  clear of the panel's label in the corner: its text size and top room follow the frame's size (`emptyNoteFit`), now and whenever it changes. */
+export function spatialEmptyNote(text: string, over?: HTMLElement): HTMLDivElement {
   const note = document.createElement("div");
   note.className = "qzk-ds-meta qzk-spatial-empty-note";
   note.setAttribute("role", "status");
-  Object.assign(note.style, { position: "absolute", inset: "0", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 12%", pointerEvents: "none", textAlign: "center" });
+  Object.assign(note.style, { position: "absolute", inset: "0", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", textAlign: "center", overflow: "hidden", boxSizing: "border-box", padding: over ? "0 6px" : "0 12%" });
   note.textContent = text;
+  if (!over) return note;
+  const refit = () => {
+    const w = over.clientWidth, h = over.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const fit = emptyNoteFit(text, w, h);
+    Object.assign(note.style, { padding: `${fit.top}px 6px 2px`, fontSize: `${fit.font}px`, lineHeight: "1.35" });
+  };
+  refit();
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(refit).observe(over);
   return note;
 }

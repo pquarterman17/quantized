@@ -17,13 +17,17 @@ import {
   originRegionShades,
 } from "./originFigureSelection";
 import type { OriginFigureEntry } from "./originFigures";
+import { rightTitleLabel, titleHidden } from "./originHiddenTitles";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 import { strayMarkMoves } from "./originStrayMarks";
 import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./originOverlayFigure";
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
-import { pageValidRects } from "./panelLayout";
-import type { Dataset, OriginFigure } from "./types";
+import { pageLabelsFor, pageValidRects } from "./panelLayout";
+import { omittedCurveLines } from "./originCurveOmissions";
+import { statLayerPicks } from "./originStatLayer";
+import type { Dataset, OriginFigure, Shape } from "./types";
 
 /** Per-layer dataset + channel selection + fixed axis state for a spatial
  *  multi-panel apply (decode-plan #36), WITHOUT grid placement — pair the
@@ -51,16 +55,18 @@ export function resolveFigurePanels(
     // B1: a layer re-pointed at its own overlay (`store/originApplyPanels`)
     // plots every overlay column; book letters do not apply there.
     const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds) : figureChannelSelection(entry.figure, ds);
-    const empty = !found && figureHasCurveEvidence(entry.figure);
+    const statPicks = statLayerPicks(entry.figure, ds); // a violin layer: a statistics panel (F-560)
+    const empty = !found && !statPicks && figureHasCurveEvidence(entry.figure);
     const datasetId = ds?.id ?? (empty ? fallbackId : undefined);
-    if (!datasetId || (!found && !empty)) return null;
+    if (!datasetId || (!found && !empty && !statPicks)) return null;
     const sel = found ?? EMPTY_SELECTION;
     const fig = entry.figure;
     const legend = originLegendState(fig);
     out.push({
       sourceFigureIds: [entry.id],
       datasetId,
-      ...(empty ? { emptyNote: NO_RESOLVED_CURVES_REASON } : {}),
+      ...(empty ? { emptyNote: leftOutNote(entry.figure) } : {}),
+      ...(statPicks ? { stat: { picks: statPicks } } : {}),
       xKey: sel.xKey,
       yKeys: sel.yKeys,
       xLim: [fig.x_from, fig.x_to],
@@ -75,7 +81,7 @@ export function resolveFigurePanels(
       // "channel (unit)" label; undefined still auto-derives, unchanged.
       // yAxisLabel is untouched — item B keeps y axes "as-is".
       xAxisLabel: fig.x_title === undefined ? undefined : fig.x_title || null,
-      yAxisLabel: fig.y_title || undefined,
+      yAxisLabel: fig.y_title || (titleHidden(fig, "y") ? BLANK_TITLE : undefined), // Origin hides it: blank (F-330)
       seriesStyles: sel.styles,
       seriesLabels: sel.labels,
       ...(legend.legendTitle ? { legendTitle: legend.legendTitle } : {}),
@@ -85,6 +91,7 @@ export function resolveFigurePanels(
       hiddenChannels: sel.hiddenChannels,
       xStep: fig.x_step ?? null,
       yStep: fig.y_step ?? null,
+      ...(fig.text_pt ? { originText: fig.text_pt } : {}),
       // This layer's own tick-label "Divide by" (lib/originTickDivide).
       ...(originPanelFmt(fig) ? { fmt: originPanelFmt(fig) } : {}),
       // Each panel's OWN layer's marks, in that layer's own data coords —
@@ -101,9 +108,23 @@ export function resolveFigurePanels(
       // rendering plumbing for the already-proven Rect* decode, not a new
       // graphic-object interpretation.
       regionShades: originRegionShades([fig], entry.id),
+      // The lines drawn on this layer, in its data units (id prefix as `originDataMarks`: a panel has no user shapes).
+      ...(fig.drawn_shapes?.length ? { shapes: fig.drawn_shapes.map((m, i) => drawnShape(m, `figmark-${entry.id}-${i}`)) } : {}),
     });
   }
   return out.every((p) => p.emptyNote) ? null : out;
+}
+
+/** What an empty cell says: the layer's own left-out lines (a pie layer: why it is not drawn), else the general note. */
+function leftOutNote(fig: OriginFigure): string {
+  const lines = omittedCurveLines(fig);
+  return lines.length ? `Left out of this page: ${lines.join("; ")}` : NO_RESOLVED_CURVES_REASON;
+}
+
+/** One drawn object of the page (`figure.drawn_shapes`) as a data-anchored plot shape with the style the file states. */
+function drawnShape(m: NonNullable<OriginFigure["drawn_shapes"]>[number], id: string): Shape {
+  const { name: _name, head, ...rest } = m;
+  return { id, ...rest, anchor: "data", ...(head === "both" ? { look: { hd: "se" as const } } : {}), ...(m.width ? { originWidth: m.width } : {}) };
 }
 
 /** A layer whose recorded curves all stay undrawn: no channel (fail closed). */
@@ -260,7 +281,7 @@ function mergePanelWithY2(
     y2Lim: y2.yLim,
     y2Log: y2.yLog,
     y2Step: y2.yStep,
-    y2AxisLabel: y2Figure.y2_title || y2Figure.y_title || "",
+    y2AxisLabel: rightTitleLabel(y2Figure),
     ...(withY2PanelFmt(host.fmt, y2Figure) ? { fmt: withY2PanelFmt(host.fmt, y2Figure) } : {}),
     annotations: [
       ...(host.annotations ?? []),
@@ -312,6 +333,7 @@ export function resolveSpatialPanels(
 } | null {
   const all = resolveFigurePanels(family, datasets);
   if (!all) return null;
+  const everyLayer = family; // a folded overlay's labels still belong to its host panel
   const { family: kept, resolved } = foldEmptyOverlays(family, all);
   family = kept;
   const groups = coincidentOverlayGroups(family);
@@ -337,35 +359,44 @@ export function resolveSpatialPanels(
     });
   }
   const page = family[0].figure.page ?? null;
-  const layout = computePanelLayout(
-    reducedIndices.map((i) => family[i].figure.frame ?? null),
-    page,
-  );
+  const frames = reducedIndices.map((i) => family[i].figure.frame ?? null);
+  // A layer may stand PARTLY off its page (F-370: the page size now decodes for such a page, and a layer
+  // wholly off it has left the family). `computePanelLayout` reads a frame past its page as a mismatched
+  // decode and stacks every panel in one column, so it gets no page then: the frames tile as they stand. The page
+  // fit is NOT refused for it: the panel is drawn at its true place and cut at the page edge (F-373,
+  // `pageNormalizedRect` / lib/originPanels), unless the cut would take its y axis or over half of its plot.
+  const overshoots = page != null && frames.some((f) => f != null && (f.right > page.width * 1.1 || f.bottom > page.height * 1.1));
+  const layout = computePanelLayout(frames, overshoots ? null : page);
   // The full-PAGE aspect + per-panel page-normalized rect for the "page" fit
   // (#54 Stage 2) — distinct from `frameRect`/`layoutAspect`, which discard the
   // page's margins by normalizing to the frames' bounding box (PR #47).
   const pageAspect = page && page.width > 0 && page.height > 0 ? page.width / page.height : undefined;
   const panels: SpatialPanel[] = reducedPanels.map((p, pos) => {
     const pageRect = pageNormalizedRect(family[reducedIndices[pos]]?.figure.frame, page);
+    const pageLabels = pageLabelsFor(p.sourceFigureIds, everyLayer);
     return {
       ...p,
       row: layout.placements[pos]?.row ?? pos,
       col: layout.placements[pos]?.col ?? 0,
       frameRect: layout.placements[pos]?.rect,
+      ...(layout.placements[pos]?.inset ? { inset: layout.placements[pos].inset } : {}),
       layoutAspect: layout.aspectRatio,
       ...(pageRect ? { pageRect } : {}),
       ...(pageAspect != null ? { pageAspect } : {}),
+      ...(page?.resx ? { originWidthIn: page.width / page.resx } : {}),
+      ...(pageLabels.length ? { pageLabels } : {}),
     };
   });
   // Overlap is invalid for the tiled-frame clusterer but valid (and required)
   // for Origin insets/free-positioned layers. If every layer has a trusted
   // full-page rectangle, preserve that composition in page mode instead of
   // mislabelling it as undecoded and flattening it to an ordinal stack.
-  const layoutKind = layout.spatial
-    ? "tiled"
-    : pageAspect != null && pageValidRects(panels) != null
-      ? "page"
-      : "ordinal";
+  // A trusted page with an inset keeps page mode (each layer at its exact page
+  // rectangle); the inset-in-its-parent's-cell grid is only for a page whose
+  // size did not decode, where page mode has no rectangles to use.
+  const pageOk = pageAspect != null && pageValidRects(panels) != null;
+  const layoutKind =
+    pageOk && (!layout.spatial || panels.some((p) => p.inset)) ? "page" : layout.spatial ? "tiled" : "ordinal";
   // An empty cell (`emptyNote`) keeps a DECODED page layout (ledger R-36); in
   // the ordinal fallback there is no layout to keep, so the caller's
   // single-layer apply stands, as before.

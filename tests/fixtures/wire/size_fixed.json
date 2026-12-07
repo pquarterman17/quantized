@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "name": "the column's own range, linear (as ever)",
+      "size_by": [
+        0,
+        1,
+        4,
+        9,
+        16,
+        25,
+        100
+      ],
+      "wire": {
+        "color": "#8b5cf6",
+        "colorDerived": true,
+        "size_range": [
+          2,
+          12
+        ]
+      },
+      "diameters": [
+        2,
+        2.1,
+        2.4,
+        2.9,
+        3.6,
+        4.5,
+        12
+      ]
+    },
+    {
+      "name": "a fixed range 0 to 25, values beyond it take the end size",
+      "size_by": [
+        0,
+        1,
+        4,
+        9,
+        16,
+        25,
+        100
+      ],
+      "wire": {
+        "color": "#8b5cf6",
+        "colorDerived": true,
+        "size_range": [
+          2,
+          12
+        ],
+        "size_min": 0,
+        "size_max": 25
+      },
+      "diameters": [
+        2,
+        2.4,
+        3.6,
+        5.6,
+        8.4,
+        12,
+        12
+      ]
+    },
+    {
+      "name": "square root over the column's own range",
+      "size_by": [
+        0,
+        1,
+        4,
+        9,
+        16,
+        25,
+        100
+      ],
+      "wire": {
+        "color": "#8b5cf6",
+        "colorDerived": true,
+        "size_range": [
+          2,
+          12
+        ],
+        "size_scale": "sqrt"
+      },
+      "diameters": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        12
+      ]
+    },
+    {
+      "name": "a fixed range with a square root, a bad pair reads as absent",
+      "size_by": [
+        0,
+        1,
+        4,
+        9,
+        16,
+        25,
+        100
+      ],
+      "wire": {
+        "color": "#8b5cf6",
+        "colorDerived": true,
+        "size_range": [
+          3,
+          14
+        ],
+        "size_scale": "sqrt"
+      },
+      "diameters": [
+        3,
+        4.1,
+        5.2,
+        6.3,
+        7.4,
+        8.5,
+        14
+      ]
+    }
+  ]
+}

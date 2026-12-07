@@ -11,6 +11,7 @@ import { exportStatplotFigure } from "../../lib/api/figures";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import StatStage from "./StatStage";
+import { cancelExportDialog, confirmExportDialog } from "./statExportDialogTestUtil";
 
 vi.mock("../../lib/api/figures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/api/figures")>()),
@@ -35,6 +36,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
   vi.mocked(exportStatplotFigure).mockResolvedValue(undefined);
   useApp.setState({
+    statMode: true,
     theme: "dark", accent: "violet", datasets: [DS], activeId: "pp", selection: null, yKeys: [0], xKey: null,
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: {}, history: [], future: [],
   });
@@ -55,6 +57,8 @@ describe("Pareto in the Statistics stage", () => {
     expect(useApp.getState().statPicks).toMatchObject({ paretoSum: true, paretoTable: true });
 
     await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
     expect(spec).toMatchObject({ kind: "pareto", data: [4, 1, 3, 2, 5, 1], labels: ["bolt", "nut", "bolt", "nut", "bolt", "washer"], y_label: "cost" });
@@ -71,6 +75,7 @@ describe("Pareto in the Statistics stage", () => {
       await userEvent.click(screen.getByRole("radio", { name: "Pareto" }));
       await userEvent.selectOptions(screen.getByRole("combobox", { name: "category" }), "kind");
       await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+      await confirmExportDialog();
       await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
       const d3 = vi.mocked(exportStatplotFigure).mock.calls[0][0].dist3 as { bar_color: string; line_color: string };
       expect([d3.bar_color, d3.line_color]).toEqual(["#8b5cf6", "#ef4444"]);
@@ -89,6 +94,7 @@ describe("Pareto in the Statistics stage", () => {
       await userEvent.click(screen.getByRole("radio", { name: "Pareto" }));
       await userEvent.selectOptions(screen.getByRole("combobox", { name: "category" }), "kind");
       await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+      await confirmExportDialog();
       await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
       const d3 = vi.mocked(exportStatplotFigure).mock.calls[0][0].dist3 as { bar_color: string; line_color: string };
       for (const c of [d3.bar_color, d3.line_color]) expect(c).toMatch(/^#[0-9a-f]{6}$/);
@@ -97,23 +103,35 @@ describe("Pareto in the Statistics stage", () => {
     }
   });
 
-  it("Export sends the format chosen beside it (PDF by default), and a summed table's request names its column (U1, C1)", async () => {
+  it("Export opens the File > Export dialog; its format choice is sent, and a summed table's request names its column (U1, C1)", async () => {
     render(<StatStage />);
     await userEvent.click(screen.getByRole("radio", { name: "Pareto" }));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "category" }), "kind");
-    const format = screen.getByRole("combobox", { name: "export format" });
-    expect([...format.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["PDF", "SVG", "PNG"]);
-    expect(format).toHaveValue("pdf");
+    expect(screen.queryByRole("combobox", { name: "export format" })).toBeNull(); // the inline select is gone
     for (const fmt of ["svg", "png"]) {
-      await userEvent.selectOptions(format, fmt);
       await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+      const keys = await confirmExportDialog({ fmt });
+      expect(keys).toEqual(["fmt", "style", "dpi"]); // the same format / style / DPI fields as Plot > Export figure
       await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(fmt === "svg" ? 1 : 2));
       expect(vi.mocked(exportStatplotFigure).mock.calls.at(-1)?.[0].fmt).toBe(fmt);
+      await waitFor(() => expect(screen.getByRole("button", { name: /Export/ })).not.toBeDisabled());
     }
     await userEvent.click(screen.getByRole("radio", { name: "Sum of" }));
     await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(3));
     expect(vi.mocked(exportStatplotFigure).mock.calls[2][0].dist3).toMatchObject({ count: false, value_label: "cost" });
+    expect(vi.mocked(exportStatplotFigure).mock.calls[2][0].fmt).toBe("pdf"); // the dialog's default format
+  });
+
+  it("cancelling the Export dialog exports nothing", async () => {
+    render(<StatStage />);
+    await userEvent.click(screen.getByRole("radio", { name: "Pareto" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "category" }), "kind");
+    await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await cancelExportDialog();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Export/ })).not.toBeDisabled());
+    expect(vi.mocked(exportStatplotFigure)).not.toHaveBeenCalled();
   });
 
   it("offers only numeric columns to Sum of, and refuses a text column on screen", async () => {
@@ -144,6 +162,7 @@ describe("Pareto in the Statistics stage", () => {
     await userEvent.type(title, "Cumulative Frequency{Enter}");
     expect(useApp.getState().statPicks.dist2Extra).toEqual({ paretoCutoff: 60, paretoRightTitle: "Cumulative Frequency" });
     await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     expect(vi.mocked(exportStatplotFigure).mock.calls[0][0].dist3).toMatchObject({ type: "pareto", cutoff: 60, right_label: "Cumulative Frequency" });
     // a percent outside 0..100 is refused by the field and keeps the last good value

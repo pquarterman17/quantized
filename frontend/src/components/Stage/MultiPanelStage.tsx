@@ -64,18 +64,20 @@
 
 import "uplot/dist/uPlot.min.css";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
 import { breakPanelsOf, facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
 import { plainTextStyles } from "../../lib/facetTextRefusal";
+import { usePublishDockClearance } from "./useDockClearance";
 import FacetRefusalNote, { facetGridRefusal, withNoteStrip, withTitleBand } from "./FacetRefusalNote";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import { droppedRows } from "../../lib/rowstate";
 import { windowedDataset } from "../../lib/rowWindowDataset";
 import { canExportSpatialPage } from "../../lib/spatialPageExport";
+import { pageInkColor } from "../../lib/pageInk";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { canvasGroupCol } from "../../lib/plotGroupSplit";
@@ -96,8 +98,17 @@ import { stackDataset } from "./stackRows";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import PanelRowChips from "./PanelRowChips";
 import { useSpatialPanelWindows } from "./useSpatialPanelWindows";
+import { arrangePanels } from "../../lib/glyphs";
+import { arrangeRefusal, placeOfRect } from "../../lib/panelPlace";
+import { staticTitleEdit } from "../../lib/staticTitleEdit";
+import { panelRangeKey } from "../../lib/panelKey";
+import { useFigureDialog } from "../../store/figureDialogs";
+import { leaveArrange } from "../../store/panelArrange";
 
 const PanelFigureText = lazyRegion(() => import("./PanelFigureText"), "Panel text");
+const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels");
+const PanelArrangeLayer = lazyRegion(() => import("./PanelArrangeLayer"), "Arrange panels");
+const StatPanelCell = lazyRegion(() => import("./StatPanelCell"), "Statistics panel");
 
 export interface MultiPanelStageProps {
   /** The effective arrangement to render — L4 (review round 3): derived
@@ -110,6 +121,8 @@ export interface MultiPanelStageProps {
 }
 
 export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
+  const dockRef = useRef<HTMLDivElement>(null);
+  usePublishDockClearance(dockRef); // the plot title starts below the floating toolbar, not under it
   const setStackMode = useApp((s) => s.setStackMode);
   const active = useActiveDataset();
   const datasets = useApp((s) => s.datasets);
@@ -127,6 +140,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const showAxisBox = useApp((s) => s.showAxisBox);
   const xReversed = useApp((s) => s.xReversed);
   const titleFont = useApp((s) => s.titleFont); // the facet panels' titles (`PlotView.titleFont`)
+  const titleEdit = staticTitleEdit(useApp((s) => s.axisLabelStyles)); // the axis titles' look on the stack's and the grid's panels (no drag or menu there)
   const plotTitle = useApp((s) => s.plotTitle); // an x-break row or a facet grid draws it above the panels (PanelFigureText)
   const plotTemplate = useApp((s) => s.plotTemplate);
   const defaultLineWidth = useApp((s) => s.defaultLineWidth);
@@ -154,6 +168,11 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const pageSetup = useApp((s) => s.pageSetup);
   const ensureBookData = useApp((s) => s.ensureBookData);
   const template = resolveTemplate(plotTemplate);
+  // Arrange panels: the frames are dragged on the page itself, so the stage lays out by "page" while it is on (the stored fit is not touched)
+  const arrangeWhy = arrangeRefusal(spatialPanels);
+  const arranging = useFigureDialog((s) => !!s.arrange) && !arrangeWhy;
+  useEffect(() => { if (!spatialPanels) leaveArrange(); }, [spatialPanels]);
+  useEffect(() => leaveArrange, []);
   // P1.4 residual 3: the focused window's Color / Symbol / Label on its facet grid.
   const facetKey = useApp((s) => s.facetKey);
   const groupKey = useApp((s) => s.groupKey);
@@ -185,11 +204,11 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const spatial = spatialPanels && spatialWin ? { panels: spatialPanels, datasets, windows: spatialWin.windows } : null;
   const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null, spatial });
   const otherSheets = spatialPanels && rowRange ? spatialPanels.some((p, i) => p.datasetId !== active?.id && !spatialWin?.windows[i]?.own) : false;
-  const { hostRef, hostStyle, readout, tool, spatialLegends } = useMultiPanelStage({
+  const { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText } = useMultiPanelStage({
     active: stackActive,
     datasets: spatialSheets,
     composition: spatialWin?.composition ?? drawn,
-    panelFit,
+    panelFit: arranging ? "page" : panelFit,
     pageSetup,
     yScale,
     xScale,
@@ -200,7 +219,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     showGrid,
     showAxisBox,
     xReversed,
-    titleFont,
+    titleFont, titleEdit,
     fontSize: template.fontSize,
     baseLineWidth: canvasLineWidth(plotTemplate, defaultLineWidth),
     defaultTrace,
@@ -226,6 +245,9 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     // exactly as before item 15 — see the item-18 note in MULTI_PLOT_PLAN.
     ensureBookData,
   });
+  // the panels the hook laid out (it drops one whose sheet is gone), in its order: `pageText.frames` index them
+  const labelled = (spatialPanelsOf(spatialWin?.composition ?? drawn) ?? []).filter((p) => spatialSheets.some((d) => d.id === p.datasetId));
+  const [typingLabel, setTypingLabel] = useState<string | null>(null); // the page label just added, open for typing across the layer rebuild
   const { inkColor, isDark: isDarkBg } = resolvePlotBg();
   const isBreak = !!breakPanelsOf(composition);
 
@@ -235,9 +257,28 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
       {((isBreak || facetGrid) && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
+      {pageText && labelled.length
+        ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} target={pageText.target} typing={{ key: typingLabel, set: setTypingLabel }} inkColor={pageInkColor(pageSetup?.background, true) ?? inkColor} fontSize={template.fontSize} />, pageText.target)
+        : null}
+      {arranging && pageText && labelled.length
+        ? createPortal(
+            <PanelArrangeLayer
+              panels={labelled}
+              frames={pageText.frames}
+              keys={(spatialPanels ?? []).flatMap((p, i) => (datasets.some((d) => d.id === p.datasetId) ? [panelRangeKey(p, i)] : []))}
+              bases={(spatialPanels ?? []).flatMap((p) => (datasets.some((d) => d.id === p.datasetId) ? [p.pageRect ? placeOfRect(p.pageRect) : undefined] : []))}
+              onDone={leaveArrange}
+            />,
+            pageText.target,
+          )
+        : null}
       <FacetRefusalNote note={textNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />
+      {statCells.map((c) => {
+        const sheet = datasets.find((d) => d.id === c.panel.datasetId);
+        return sheet ? createPortal(<StatPanelCell panel={c.panel} dataset={sheet} />, c.target, c.key) : null;
+      })}
       {showLegend
         ? spatialLegends.map((legend) =>
             createPortal(
@@ -253,7 +294,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
             ),
           )
         : null}
-      <div className="qzk-glass qzk-float-tools">
+      <div ref={dockRef} className="qzk-glass qzk-float-tools">
         <button
           aria-label="Single plot"
           className="qzk-tool-btn active"
@@ -287,6 +328,15 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
               onClick={() => setPanelFit("window")}
             >
               ⛶
+            </button>
+            <button
+              aria-label="Arrange panels"
+              className={`qzk-tool-btn${arranging ? " active" : ""}`}
+              disabled={!!arrangeWhy}
+              title={arrangeWhy ?? "Arrange panels: drag and resize the frames; the export places them as shown"}
+              onClick={() => useFigureDialog.setState((d) => ({ arrange: !d.arrange }))}
+            >
+              {arrangePanels}
             </button>
             {/* Page fit only when this window has a page model (#54 Stage 2). */}
             {pageSetup && (

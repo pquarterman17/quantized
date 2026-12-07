@@ -6,12 +6,13 @@
 //   * a saved analysis result's settings (`parameters.settings.fitRange`: Baseline, Curve measurements, ...).
 // The caller recorded its undo step first and its snapshot holds `datasets` and `analysisResults`, so one undo restores
 // the sheet and the records together. A fit that read a row which was deleted is left as it was: its recalculation then
-// refuses with the reason (lib/fitReplayRefusal) rather than refit on other rows. Not here: signal-transform recipes.
+// refuses with the reason (lib/fitReplayRefusal) rather than refit on other rows. Signal-transform recipes: store/recipeRowShift.
 
 import type { AnalysisResult, AnalysisResultValue } from "../lib/analysisResult";
 import { shiftRecordedRows, type RecordedRows, type RowEdit } from "../lib/recordedRangeShift";
 import { shiftForDelete, shiftForInsert } from "../lib/rowShift";
 import type { Dataset } from "../lib/types";
+import { shiftLinkedRecipe, shiftSignalStep } from "./recipeRowShift";
 import { useApp } from "./useApp";
 
 const shiftIds = (ids: readonly number[], edit: RowEdit): number[] =>
@@ -57,11 +58,13 @@ function shiftResult(r: AnalysisResult, datasetId: string, edit: RowEdit): Analy
 
 /** Move every recorded row position on `datasetId` for one insert or delete (the sheet already holds its new rows). */
 export function shiftRecordedRanges(datasetId: string, edit: RowEdit): void {
-  const { datasets, analysisResults } = useApp.getState();
-  const nextDatasets = datasets.map((d) => (d.id === datasetId ? shiftPeaks(shiftFit(d, edit), edit) : d));
+  const { datasets, analysisResults, macroSteps } = useApp.getState();
+  const nextDatasets = datasets.map((d) => (d.id === datasetId ? shiftPeaks(shiftFit(d, edit), edit) : shiftLinkedRecipe(d, datasetId, edit)));
+  const nextSteps = macroSteps.map((s) => shiftSignalStep(s, datasetId, edit)); // recorded signal steps and linked outputs: store/recipeRowShift
   const nextResults = analysisResults.map((r) => shiftResult(r, datasetId, edit));
   const dsSame = nextDatasets.every((d, i) => d === datasets[i]);
   const resSame = nextResults.every((r, i) => r === analysisResults[i]);
-  if (dsSame && resSame) return;
-  useApp.setState({ ...(dsSame ? {} : { datasets: nextDatasets }), ...(resSame ? {} : { analysisResults: nextResults }) });
+  const stepsSame = nextSteps.every((s, i) => s === macroSteps[i]);
+  if (dsSame && resSame && stepsSame) return;
+  useApp.setState({ ...(dsSame ? {} : { datasets: nextDatasets }), ...(resSame ? {} : { analysisResults: nextResults }), ...(stepsSame ? {} : { macroSteps: nextSteps }) });
 }

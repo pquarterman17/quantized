@@ -18,6 +18,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from matplotlib import rcParams
+from matplotlib.font_manager import FontProperties
 from matplotlib.ticker import Locator
 
 __all__ = ["CLOCK_MODE", "ClockLocator", "clock_label", "clock_step"]
@@ -27,9 +29,33 @@ _DAY = 86_400.0
 #: Tick increments a clock axis steps by, in seconds (then whole days by
 #: 1-2-5 multiples). The same table as `clockTicks.ts`'s `CLOCK_STEPS`.
 CLOCK_STEPS = (
-    0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5,
-    1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800,
-    3600, 7200, 10800, 21600, 43200, 86400,
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.2,
+    0.5,
+    1,
+    2,
+    5,
+    10,
+    15,
+    30,
+    60,
+    120,
+    300,
+    600,
+    900,
+    1800,
+    3600,
+    7200,
+    10800,
+    21600,
+    43200,
+    86400,
 )
 
 
@@ -86,8 +112,12 @@ class ClockLocator(Locator):
     ``nbins`` across the view -- matplotlib's own 1-2-5 locator would put
     them at 5000 s (01:23:20)."""
 
-    def __init__(self, nbins: int = 7) -> None:
+    def __init__(self, nbins: int = 7, vertical: bool = False, chars: int | None = None) -> None:
         self.nbins = nbins
+        # The widest label a column pattern writes (``calc.time_patterns``): ticks then sit
+        # where labels of that width fit, as on the screen (0.6 em a glyph plus 12 px).
+        self.chars = chars
+        self.vertical = vertical  # a Y axis: a step wherever labels are 30 px apart (the screen's)
 
     def __call__(self) -> Any:
         if self.axis is None:
@@ -99,7 +129,15 @@ class ClockLocator(Locator):
         lo, hi = sorted((float(vmin), float(vmax)))
         if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo:
             return [lo]
-        step = clock_step((hi - lo) / self.nbins)
-        first = math.ceil(lo / step - 1e-9) * step
-        n = min(int((hi - first) / step + 1e-9) + 1, 1000)
-        return [first + i * step for i in range(n)]
+        bins = float(self.nbins)
+        axes = getattr(self.axis, "axes", None)
+        if self.chars and axes is not None and not self.vertical:
+            font = FontProperties(size=rcParams["xtick.labelsize"]).get_size_in_points()
+            slot = self.chars * font * float(axes.figure.dpi) / 72.0 * 0.6 + 12.0
+            bins = max(1.0, float(axes.bbox.width) / slot)
+        if self.vertical and axes is not None:
+            bins = max(1.0, float(axes.bbox.height) / 30.0)
+        step = clock_step((hi - lo) / bins)
+        # the first tick is the axis start, as on screen
+        n = min(int((hi - lo) / step + 1e-9) + 1, 1000)
+        return [lo + i * step for i in range(n)]

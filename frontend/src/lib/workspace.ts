@@ -22,12 +22,14 @@ import type { PlotWindow } from "./plotview";
 import type { RoiDef } from "./roi";
 import type { LibrarySelection } from "../store/libraryPanel";
 import { deserializeRois } from "../store/roisCodec";
-import { sanitizeMapViews, type MapViewMap } from "./mapView";
-import { cleanScaleBars } from "./mapScaleBarOptions";
+import type { MapViewMap } from "./mapView";
+import { sanitizeMapViews } from "./mapViewSanitize";
+import { cleanMapViews } from "./mapViewClean";
 import { noExchange, parseWorkspaceWindows } from "./workspaceWindowsParse";
 import type { WindowPageRefs, WindowPagesSource } from "./workspaceWindowPages";
 import { librarySelectionLiveIds, parseLibrarySelection, parseWorkbookLastChild } from "./workspaceLibraryPanel";
-import { sanitizeTechniqueViewMemory, type TechniqueViewMemoryMap } from "./techniqueViewMemory";
+import { sanitizeTechniqueViewMemory } from "./techniqueViewMemorySanitize";
+import type { TechniqueViewMemoryMap } from "./techniqueViewMemory";
 import type { RecalcMode } from "./recalc";
 import { sanitizeReports, type ReportEntry } from "./report";
 import type { SmartFolder } from "./smartfolders";
@@ -35,7 +37,8 @@ import { sanitizeSmartFolders } from "./smartFoldersSanitize";
 import { sanitizeCollections, type Collection } from "./collections";
 import { sanitizeSavedSampleProfiles, type SavedSampleProfile } from "./sampleGeometry";
 import { sanitizeSavedRecodeMappings, type SavedRecodeMapping } from "./recodeMappings";
-import { sanitizeVisibleDetailsColumns, type LibraryDetailsColumnKey } from "./libraryDetailsColumns";
+import { sanitizeVisibleDetailsColumns } from "./libraryDetailsColumnsSanitize";
+import type { LibraryDetailsColumnKey } from "./libraryDetailsColumns";
 import { sanitizeToolWindowLayout, type ToolWindowLayout } from "./toolwindow";
 import { applyWorkbookMigration, sanitizeWorkbooks, type WorkbookNode } from "./workbooks";
 import { parseOriginFidelity, parseOriginFigures, stringsIn } from "./workspaceOrigin";
@@ -51,6 +54,7 @@ import type { CustomFitModel } from "./fitmodels";
 import type { AnalysisTemplate } from "./template";
 import { splitProjectTemplates } from "./templatesProject";
 import { sanitizeTernaryFigures, type TernaryFiguresMap } from "./ternaryProject";
+import { parseProjectNotes, type ProjectNotesFields } from "./projectNotes";
 import type { Dataset, FolderNode } from "./types";
 import type { AnalysisResult } from "./analysisResult";
 import { workspaceAnalysisResults } from "./analysisResultWorkspace";
@@ -95,7 +99,8 @@ export const WORKSPACE_VERSION_NEW_FEATURES = 6;
 export const WORKSPACE_VERSION_POST_038 = 7; // v7: a field v0.35-v0.38 (they accept v6) drop, lib/workspaceForwardCompat.ts NEW_SINCE_V038
 export const WORKSPACE_VERSION_POST_041 = 8; // v8: a field v0.39-v0.41 (they accept v7) drop, NEW_SINCE_V041 (window layout, row styles)
 export const WORKSPACE_VERSION_POST_045 = 9; // v9: a field v0.42-v0.45 (they accept v8) drop, NEW_SINCE_V045 (FROZEN: v0.46.0-rc2 reads v9)
-export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and earlier (rc2 accepts v9) drop, NEW_SINCE_V046
+export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and earlier (rc2 accepts v9) drop, NEW_SINCE_V046 (FROZEN: v0.46.0-rc3 and v0.46.0 read v10)
+export const WORKSPACE_VERSION_POST_046RC3 = 11; // v11: a field v0.46.0 and earlier (they accept v10) drop, NEW_SINCE_V046RC3 (lib/workspaceRungSets.ts)
 
 /** The persistable slice of app state (input to serialize). The store's AppState
  *  is a structural superset, so `useApp.getState()` can be passed directly where
@@ -104,7 +109,7 @@ export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and ea
  *  live view frozen into its record (the store's `windowsForSave()` getter does
  *  this — never pass `state.plotWindows` raw, or the focused window's on-screen
  *  changes are lost). */
-export interface WorkspaceState extends WindowPagesSource {
+export interface WorkspaceState extends WindowPagesSource, ProjectNotesFields {
   datasets: Dataset[];
   folders?: FolderNode[];
   /** LIBRARY_WORKBOOK_UX_PLAN L0.1's middle hierarchy layer (folder ->
@@ -195,7 +200,7 @@ export interface WorkspaceState extends WindowPagesSource {
 
 /** A parsed workspace — every field populated (folder tree defaults to empty,
  *  active/selection defaulted from the datasets). Assignable to WorkspaceState. */
-export interface LoadedWorkspace {
+export interface LoadedWorkspace extends ProjectNotesFields {
   /** Browser Open only: the picked file's name, so a later download is named after it. */
   fileName?: string;
   datasets: Dataset[];
@@ -327,7 +332,7 @@ export function parseWorkspace(
   if (o.format !== WORKSPACE_FORMAT) {
     throw new Error("not a quantized workspace (.dwk) file");
   }
-  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10) {
+  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10 && o.version !== 11) {
     throw new Error(`unsupported workspace version: ${String(o.version)}`);
   }
   if (!Array.isArray(o.datasets)) {
@@ -376,6 +381,7 @@ export function parseWorkspace(
   );
   const nullWarning = legacyNullWarning(legacyNulls);
   if (nullWarning) migrationWarnings.unshift(nullWarning); // first: the status line shows only [0]
+  migrationWarnings.push(...(legacyNulls.notes ?? [])); // masks dropped by an older release's row edit (lib/maskCheck.ts)
   if (mapXWarning) migrationWarnings.push(mapXWarning);
   const macroSteps = dropStaleFitSteps(sanitizeSteps(o.pipeline), datasets);
   const recalcMode: RecalcMode =
@@ -411,7 +417,7 @@ export function parseWorkspace(
   // discarded rather than rebound onto whatever map opens next — its colour
   // limits and slice positions are in the missing map's own units. `o.mapView`
   // is the FIRST P2.8 commit's single-object shape, migrated by the sanitizer.
-  const mapViews = cleanScaleBars(sanitizeMapViews(o.mapViews ?? o.mapView, dsIds));
+  const mapViews = cleanMapViews(sanitizeMapViews(o.mapViews ?? o.mapView, dsIds));
   const librarySelection = parseLibrarySelection(
     o.librarySelection,
     selectedIds,
@@ -471,6 +477,7 @@ export function parseWorkspace(
     ternaryFigures: sanitizeTernaryFigures(o.ternaryFigures, dsIds),
     namedRanges: sanitizeNamedRanges(o.namedRanges, datasets, workbooks, (m) => migrationWarnings.push(m)),
     windowLayout: parseSavedWindowLayout(o.windowLayout, plotWindows, dsIds, migrationWarnings, viewport),
+    ...parseProjectNotes(o, new Set(migration.folders.map((f) => f.id))),
   };
 }
 

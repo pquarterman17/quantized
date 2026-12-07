@@ -2,6 +2,11 @@
 // region/measure hints, and the region-stats summary panel. Pure presentational
 // (the live values are owned by PlotStage); extracted to keep PlotStage lean.
 
+import { useEffect } from "react";
+
+import { topXLeftOutNote, topXRefusal } from "../../lib/topXReasons";
+import { useApp } from "../../store/useApp";
+import { topForward } from "../../lib/axisTop";
 import { formatMeasurement, type Measurement } from "../../lib/measure";
 import type { RegionStats } from "../../lib/regionStats";
 import type { PlotTool } from "../../lib/uplotOpts";
@@ -18,11 +23,19 @@ interface Props {
   stats: RegionStats | null;
   /** The hovered point's worksheet row (1-based) and its label value, when a label column is set. */
   pointRow?: { row: number; label: string | null } | null;
+  /** Curves flagged `topX` that the plot leaves out: named in the status line, never silent. */
+  topLeftOut?: readonly number[];
 }
 
 /** The readouts, then the row-range chip (it draws only while the plot has a row range: it lives in this lazy chunk,
  *  which every plot mounts, so no eager line gates it). */
 export default function PlotReadouts(props: Props) {
+  const n = props.topLeftOut?.length ?? 0;
+  const setStatus = useApp((s) => s.setStatus);
+  const why = useApp((s) => (n ? topXRefusal(s) : null)); // a string: a stable snapshot
+  useEffect(() => {
+    if (n) setStatus(topXLeftOutNote(n, why));
+  }, [n, why, setStatus]);
   return (
     <>
       <Readouts {...props} />
@@ -32,12 +45,14 @@ export default function PlotReadouts(props: Props) {
 }
 
 function Readouts({ tool, readout, measurement, stats, pointRow }: Props) {
+  const top = useApp((s) => s.xFmt.top);
   // The keyboard cursor (usePlotKeyboard) reports through the same readout under any other tool.
   if (tool === "cursor" || (readout && tool !== "region" && tool !== "measure" && tool !== "stats")) {
     if (!readout) return null;
     return (
       <div className="qzk-glass qzk-readout">
-        <div style={{ color: "var(--text-dim)" }}>x = {readout.x.toPrecision(5)}</div>
+        <div style={{ color: "var(--text-dim)" }}>{readout.onTop ? "top x" : "x"} = {readout.xText ?? readout.x.toPrecision(5)}</div>
+        {top && !readout.onTop && Number.isFinite(topForward(top, readout.x)) && <div style={{ color: "var(--text-dim)" }}>{top.title || "top"} = {top.digits === undefined ? topForward(top, readout.x).toPrecision(5) : topForward(top, readout.x).toFixed(top.digits)}</div>}
         {pointRow && (
           <div style={{ display: "flex", gap: 6, justifyContent: "space-between", color: "var(--text-dim)" }}>
             <span>row {pointRow.row}</span>
@@ -51,7 +66,7 @@ function Readouts({ tool, readout, measurement, stats, pointRow }: Props) {
           >
             <span>{r.label || "y"}</span>
             <span title={r.total === undefined ? undefined : "This series' own value, then the running stacked total"}>
-              {r.y.toPrecision(5)}
+              {r.text ?? r.y.toPrecision(5)}
               {r.total === undefined ? "" : ` (total ${r.total.toPrecision(5)})`}
             </span>
           </div>

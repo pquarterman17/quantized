@@ -38,12 +38,14 @@ from quantized.calc.axis_cross import apply_cross
 from quantized.calc.figure import _plot_kwargs
 from quantized.calc.figure_facets_grid import _grid_setup, _new_grid_figure
 from quantized.calc.figure_greyscale import greyscale_facet_panels
+from quantized.calc.figure_label_step import panel_hint
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import PANEL_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overrides import apply_axis_shape_overrides
 from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
+from quantized.calc.figure_stat_bar_values import apply_stat_bar_values_all
 from quantized.calc.figure_symbols import apply_symbol_details
 from quantized.calc.figure_text_fonts import style_figure, style_legend, style_title
 from quantized.calc.figure_text_symbols import warn_text_source_unresolved
@@ -359,6 +361,7 @@ def render_stat_facets_figure(
                 show_connect_means=show_connect_means, connect_breaks=p.get("connect_breaks"),
                 colors=p.get("colors"),
             )
+            panel_hint(ax, outer)  # this panel thinned its labels: say so on it
             # Review finding 5: at least one panel drew a two-tier nested
             # axis (its own outer-level row) -- the shared x title/caveat
             # band below (there is no single outer axis, unlike the flat
@@ -381,6 +384,7 @@ def render_stat_facets_figure(
             fig.supylabel(y_label)
         style_figure(fig, text_fonts)
         fig.tight_layout(rect=add_caveat(fig, caveat, tiered=any_outer))  # None = default layout
+        apply_stat_bar_values_all(fig)  # values on the bars, layout final
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 
@@ -469,10 +473,11 @@ def render_categorical_facets_figure(
         fig, axes = _new_grid_figure(n, figsize)
         cat_rows = zip(axes, prepared, strict=True)
         for ax, (label, groups, series, vals, errs, cnts, raw_groups, bar_marks, p) in cat_rows:
-            _draw_categorical_bars(
+            outer = _draw_categorical_bars(
                 ax, groups, series, vals, errs, stacked, cnts, axis_style, raw_groups, bar_marks,
-                p.get("colors"), p.get("palette"),
+                p.get("colors"), p.get("palette"), None, p.get("series_looks"), p.get("geometry"),
             )
+            panel_hint(ax, outer)
             ax.set_title(label, fontsize=st.font_size)
             if not st.box_on:
                 ax.spines["top"].set_visible(False)

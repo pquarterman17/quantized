@@ -21,7 +21,7 @@ export default function CurveMeasureReadout({ g }: { g: CurveMeasureState }) {
     const rows = m.r.intersections;
     return (
       <div style={{ marginTop: 12 }} aria-label="Intersections">
-        <div style={{ fontFamily: "var(--font-mono)" }}>
+        <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
           {rows.length === 0 ? "The curves do not meet in the overlapping range" : `${rows.length} intersection${rows.length === 1 ? "" : "s"}`}
           {` (X ${fmt(m.r.x_min)} to ${fmt(m.r.x_max)}${xu})`}
         </div>
@@ -42,7 +42,7 @@ export default function CurveMeasureReadout({ g }: { g: CurveMeasureState }) {
     const rows = m.r.crossings;
     return (
       <div style={{ marginTop: 12 }} aria-label="Level crossings">
-        <div style={{ fontFamily: "var(--font-mono)" }}>
+        <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
           {rows.length === 0 ? `The curve never crosses ${fmt(m.r.level)}${yu}` : `${rows.length} crossing${rows.length === 1 ? "" : "s"} of ${fmt(m.r.level)}${yu}`}
         </div>
         {rows.length > 0 && (
@@ -57,7 +57,7 @@ export default function CurveMeasureReadout({ g }: { g: CurveMeasureState }) {
   const hi = pct(r.high_fraction);
   return (
     <div style={{ marginTop: 12 }} aria-label="Step time">
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--font-size-lg, 15px)" }}>
+      <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-lg, 15px)" }}>
         {r.edge === "rise" ? "Rise" : "Fall"} time ({lo} to {hi} %) = {fmt(r.time)}{xu}
       </div>
       <DataTable

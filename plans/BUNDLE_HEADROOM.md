@@ -1,6 +1,13 @@
 # Bundle headroom campaign
 
-**Current state (2026-11-28, after slice 37):** main (`e0a8b43ba`) sat at 814,501 B against the 816,042 B pin (1,541 B of
+**Current state (2026-12-04, after slice 39):** 49 store actions that only lazy chunks call left the entry chunk behind one more `lazyActions` seam: eager 808,712 -> 791,284 B (-17,428 B), the
+816,042 B pin untouched, so about 24.8 kB are for the queued branches. Next candidates: `batchEditDatasetMetadata`, `renameDataset`, `deleteWorkbook` and the window actions (all read their result or the store right after the call, see "Slice 39"). See "Slice 39".
+
+**Previous state (2026-12-04, after slice 38):** the frame around a plot window is a chunk of its own: eager 815,508 -> 804,121 B (-11,387 B), the
+816,042 B pin untouched, so about 11.9 kB are for the lanes of plan items 53 to 60. Next candidates: about 19 kB of store actions without an
+eager caller. See "Slice 38".
+
+**Previous state (2026-11-28, after slice 37):** main (`e0a8b43ba`) sat at 814,501 B against the 816,042 B pin (1,541 B of
 headroom) after waves 15 and 16. Seven worksheet, Library and Quick Plot action bodies that only lazy chunks call
 (Freeze Copy, Separate's commit, Combine, Open figure document in a window, and the Quick Plot template save, duplicate and
 apply), plus two functions that no eager module calls, left the entry chunk. Eager **814,501 -> 809,416 B (-5,085 B)**;
@@ -4239,6 +4246,102 @@ almost nothing to the entry chunk (the largest eager growths were under 60 lines
   check that each of the five reader chunks imports it.
 
 **Pin:** unmoved, as in slices 28-36: the reclaimed bytes are headroom for the queued branches.
+
+### Slice 38 — the MDI window frame as its own chunk, pin UNMOVED — **DONE (2026-12-04)**
+
+**Measured net eager delta -11,387 B (815,508 B -> 804,121 B; 796.4 kB -> 785.3 kB as `check-bundle-size.mjs` prints, `npm ci`-fresh) - budget UNMOVED**
+
+Lane `headroom-38`, parent `c382498df` (main with 534 B under the 816,042 B pin). `npm ci`, then `npm run build`; exact bytes are the entry chunk plus the Rolldown runtime (a script over `dist/index.html` that applies `check-bundle-size.mjs`'s own two regexes). The pin is untouched.
+
+| step | eager B | delta B |
+|---|---:|---:|
+| parent (`c382498df`) | 815,508 | |
+| `PlotWindowFrame` (with `WindowTitleButtons`, `usePlotWindowGesture`, `windowSnap`) -> its own `lazyRegion` chunk | 804,121 | **-11,387** |
+
+#### How it was found
+
+The slice-37 method, plus an edge scan that was not committed: a `--sourcemap` build and `scripts/profile-eager-bundle.mjs` (465 app modules, 511 kB of the 781 kB attributed), the static import graph of the eager modules, and for every import EDGE the profiled bytes that stop being reachable from `main.tsx` if only that edge goes. Waves 17 to 50 had added nothing that sits behind one cheap edge, but the scan put 11.6 kB behind `WindowCanvas -> PlotWindowFrame`: the frame, its gesture hook, its title buttons and the snap math are used by no other eager module. A second scan (per top-level declaration and per store action, bytes by original source line, joined to a word search for callers in eager and lazy modules) listed what the store slices still hold.
+
+#### The move
+
+- `WindowCanvas.tsx` declares `const PlotWindowFrame = lazyRegion(() => import("./PlotWindowFrame"), "Window frame")` beside the other three window renderers and warms it in a mount effect (`PlotWindowFrame.preload()`, a failure is left to the region). `WindowCanvas` already renders a sole maximized window as `PlotStage` alone, with none of the frame in the DOM; the frame draws only with two or more windows, or a sole window restored down. A project restored with several windows, or the first new window, finds the chunk in or waits one chunk fetch with the Suspense fallback `null`; a chunk that will not load shows the region's "Window frame failed to load." card with a Retry (`lib/lazyRegion.tsx`).
+- `lib/windowSnap.ts` is now reachable only through the frame, so its `REEXPORTED_LAZY_HALVES` row (`windowSnapResize`) went: that guard demands an eager parent. `windowSnap.ts` joined `DRAGGED_OUT` with the frame, `WindowTitleButtons.tsx` and `usePlotWindowGesture.ts`.
+
+#### Tried and put back / not taken
+
+- **A `SEAMS` entry for the frame:** refused by the guard, because `components/workshops/windowlayout/FloatLayer.tsx` (itself lazy) imports the frame statically. Held by `DRAGGED_OUT` (reachability) instead, the slice-34 shape.
+- **Store action bodies behind more `lazyActions` proxies** (the slice-37 shape). The scan lists about 19 kB of actions with no eager word match (`rowState` 2.7 kB, `datasetMeta` 1.6 kB, `workbookTransfer` 1.6 kB, `pageDocuments` 1.4 kB, `reportsFigureDocs` 1.2 kB, `mapView` 1.2 kB, `plotViewSettings` 0.9 kB, `plotRecipes` 0.9 kB, `graphBuilder` 0.7 kB), each needing a proxy, a warm point, a cold test and a check of which callers read the result. Not started: one seam met the 10 kB goal. These are the next candidates.
+- **Not taken, kept for first paint or first key:** `PlotLegend` (10.6 kB), `PlotToolbar` (7.7 kB), `Library` (25.9 kB: a late Library would be a visible skeleton), `useGlobalShortcuts` (3.8 kB, keys pressed before the load would be lost), `useWorkspaceAutosave` (4.1 kB, a change before the load must not escape the autosave). `formula.ts` and `formulaParser` (11.6 kB) are held by `recalc`, `bookData` and `computedColumns`, which evaluate formulas synchronously from many roots.
+
+#### The traps
+
+- **A lazy parent changes a guard's premise.** Once the frame left, `windowSnap.ts` was no longer eager and `REEXPORTED_LAZY_HALVES` failed with "these parents are imported by no eager module". After a seam, rerun `architecture.test.ts` and read EVERY entry it lists.
+- **A test that expected a frame on the first flush** (`lazyRenderSeams.test.tsx`, the panel window) now waits for the frame; the panel body is the second chunk and starts only once its frame is drawn, so "content not there yet" can no longer be asserted without a race.
+- **`vi.resetModules` gives a test a second store.** The failure test seeds the fresh `useApp` it imports after the reset; seeding the old one left the canvas on a single window and the frame never drawn.
+- **An orphan e2e server keeps its port.** A Playwright run whose launch failed left `qz --no-browser` listening on the lane's port with another token; the next run reused it and every spec stopped at "needs its launch link". Check the port before a run.
+
+#### Tests and guards
+
+- `components/windows/WindowCanvas.frameSeam.test.tsx` (new): with two windows the first flush has the frames' host and no frame, the frames land once the chunk resolves, and a chunk that will not load says "Window frame failed to load." and recovers on Retry.
+- `architecture.test.ts`: four `DRAGGED_OUT` entries (`PlotWindowFrame`, `windowSnap`, `WindowTitleButtons`, `usePlotWindowGesture`), one `REEXPORTED_LAZY_HALVES` row removed.
+- Whole vitest suite 31,843 passed (2,863 files); `npx tsc -b --force` clean.
+
+**Pin:** unmoved, as in slices 28-37: the reclaimed bytes are headroom for the queued branches.
+
+### Slice 39 — 49 store actions on demand behind one seam, pin UNMOVED — **DONE (2026-12-04)**
+
+**Measured net eager delta -17,428 B (808,712 B -> 791,284 B; 789.8 kB -> 772.8 kB as `check-bundle-size.mjs` prints) - budget UNMOVED**
+
+Parent `7ce470097` (main). Exact bytes are the entry chunk plus the Rolldown runtime (`bytes.mjs` over `dist/index.html`). The pin is untouched.
+
+| step | actions | eager B | delta B |
+|---|---:|---:|---:|
+| parent (`7ce470097`) | | 808,712 | |
+| `rowState` (5), `datasetMeta` (4), `pageDocuments` (5), `workbookTransfer` (2) | 16 | 804,458 | -4,254 |
+| `mapView` (11), `plotRecipes` (13), `graphBuilder` (5) | 29 | 799,903 | -4,555 |
+| `quickFigureCreate` (1), `quickPlotAction` (1), `viewAppliers` (2) | 4 | 791,318 | -8,585 |
+| warm imports in the callers | | 791,284 | +12 |
+
+#### How it was found
+
+Two uncommitted scans over a `--sourcemap` build. (1) Per declaration: the minified bytes of every store action and top-level function by original source line, joined to a word search for callers in the entry chunk's modules. The word search must STRIP COMMENTS: slice 38's run counted a doc comment that names an action as an eager use, and hid `mapView` (11 actions) and `setChannelRole`. (2) Per import edge: for each static edge, the profiled bytes that stop being reachable from `main.tsx` if only that edge goes. That scan, not the per-action bytes, ranked the work: `quickFigureCreate` and `quickPlotAction` are one action each (0.9 and 0.7 kB) but 3.4 and 2.5 kB behind their imports (`lib/quickPlot`, `lib/quickFigure*`), and together gave -5.9 kB.
+
+#### The move
+
+One seam: `store/moreActionsLazy.ts` (eager proxy, the slice-37 `lazyActions` shape, one failure message), `store/moreActionsRun.ts` (composes ten part modules so none passes the ceiling), `store/moreActionsReady.ts` (top-level `await` of the load, for chunks that read a result on the first call) and `store/moreActionsWarm.ts` (starts the load, holds nothing back). Each slice keeps its interface, doc comments and state, and spreads `lz.<name>` for each moved body. Bodies are moved verbatim (`store/rowStateRun.ts`, `datasetMetaRun.ts`, `pageDocumentsRun.ts`, `workbookTransferMoreRun.ts`, `mapViewRun.ts`, `plotRecipesRun.ts`, `graphBuilderRun.ts`, `quickFigureCreateRun.ts`, `quickPlotActionRun.ts`, `viewAppliersRun.ts`). Helpers both halves use moved to `store/rowStateShared.ts`.
+
+- **How each caller was checked.** For every action, a comment-stripped word search listed every caller; each was read for "does it use the result, or read the store, right after the call". Callers that only fire and forget (menus, buttons, Inspector fields, Library rows, `plotLassoMask`, `plotLayoutCommands`) wait for the load when cold and run in call order. Callers that read the result:
+  - Graph Builder (`savePlotSpec`, `saveAsPlotSpec`, `duplicatePlotSpec`, `facetByColumn` then more store actions), Figure Page (`savePage`, `savePageAs`): `store/figureLifecycleReady.ts` now also imports `moreActionsReady`, and both chunks already import the figure lifecycle gate.
+  - Quick Figure Builder's Create button: imports `moreActionsReady`.
+  - `store/quickPlotRun.ts` (reads the boolean on the same line, and the Library's row menu reaches it, so no gate): calls the body directly (`createQuickPlotActionRun(...)`), no proxy. A static import of a part from a lazy module is allowed; only the seam module itself must not be imported statically.
+  - The Quick Plot template apply in `store/miscActionsRun.ts` (a slice-37 seam body, loaded by lazy chunks only) imports `moreActionsReady`; a first draft called the create body directly and `quickPlotTemplates.test.ts` caught it, because that spec stubs the store action to prove the apply delegates to it.
+  - A gate was NOT used for anything under the Library: a top-level `await` there would delay its first render by one chunk fetch.
+- **Warm points.** The worksheet through `warmCellEdit` (store/cellEdit.ts, which the pane already awaits; `components/Stage/worksheet/*` untouched), and `moreActionsWarm` imported by the Library root, the Notes card, the map stage, its colour dialog and cell labels, the plot context menu and slice menu, `plotLassoMask`, `plotLayoutCommands`, the recipe apply dialog, the recipe manager's actions, `saveFigureAsRecipe`, `importBatchOffers`, and the palette and workbook context actions.
+
+#### Tried and put back / not taken
+
+- **`copyWorkbookToClipboard`** (0.7 kB) stays: its clipboard write must start in the click's own task (`buildForCopy`'s header); a cold call waiting for a chunk spends the user activation and reports "clipboard unavailable".
+- **`batchEditDatasetMetadata`** (0.7 kB): the Library's details and multi-select bar read the count it returns, and the Library cannot take a gate.
+- **`renameDataset`, `renameWorkbook`, `deleteWorkbook`, `moveWorkbookToFolder`, `moveDatasetsToFolder`**: `store/sheetActions.ts`, `store/collapsedWorkbookMoves.ts`, `store/collapsedWorkbookActions.ts` and `store/importTargetFolder.ts` read the store on the next line, and they sit in the Library's import graph. `deleteWorkbook` alone holds `lib/quickPlotTemplates` (2.7 kB) eager.
+- **Window actions** (`rebindWindow`, `closeWindow`, `minimizeWindow`, `toggleMaximizeWindow`, 2.3 kB): `learningSamples`, the harness and the Graph Builder's apply read the window list right after each call.
+- **`importFilesAppended`**: its failed-load contract is "import the files separately", which the generic proxy would replace with "do nothing".
+- **Actions an eager module calls** stay: `setPlotRecipes` (the workspace restore), `addReport` (`lib/sendFigureToReport` trims the history it just wrote), `setWindowGeometry` (`moveWindow` calls it).
+
+#### Traps
+
+- **A comment is not a caller.** Strip comments before the word search; see above.
+- **A static import of a body into the proxy's own caller is legal and is the cheapest way to keep a synchronous reader synchronous.** The architecture guard forbids static imports of the seam module (`moreActionsRun`) only.
+- **The key list is generated, then type-checked.** `KEYS` in `moreActionsLazy.ts` and the composition in `moreActionsRun.ts` were generated from the part modules' returned property names, and `satisfies readonly (keyof MoreActionsRun)[]` fails the build on a typo or a missing part.
+- **A guard that reads a file by name** (`architecture.test.ts` row-state allow list, `Dataset.excludedRows`) moves with the body: `store/rowStateRun.ts` joined it and `store/rowState.ts` left it (the staleness check demanded that).
+
+#### Tests and guards
+
+- `store/moreActions.cold.test.ts` (new, 11 tests): for one action of each of seven slices, a call before the load lands runs once it has with its one undo entry; two quick calls keep their order; warm calls are synchronous and return the body's value (including refusals); an async action called cold resolves; a chunk that will not load is reported once (status and one danger toast), changes nothing, and a later cold call is refused.
+- `architecture.test.ts`: one `SEAMS` entry, `moreActionsReady` in the top-level-await list with its readers checked, 16 `DRAGGED_OUT` entries (ten parts, `lib/quickPlot`, four `lib/quickFigure*`, `plotRecipeApplyLazy`), the row-state allow list.
+- Real app (`qz` on a worktree build, `?harness`, a cold page each): Library row menu Add tag then Ctrl+Z; the e2e specs exclude-include-points-undo (plot menu Exclude / Include, undo), graph-builder (save, reopen), group-facet-journey (facet), break-panels-fit (break at gaps), quick-figure-builder and quick-figure-lifecycle (create, undo, reopen), map-roi-integration and origin-journey-worksheet: 11 passed on `chromium-100`.
+- Run: vitest over `src/components` (Stage/Map*, Inspector, Library, the Graph Builder, Figure Page, Quick Figure Builder and Recipe Manager workshops, the recipe dialog, worksheet), `src/commands` (339 files, 3,260 tests); `architecture` and `lazyImportGuard`; the final `src/store` run is listed in the PR. `npx tsc -b --force` and eslint clean.
+
+**Pin:** unmoved, as in slices 28-38: the reclaimed bytes are headroom for the queued branches.
 
 ## What this does NOT change
 

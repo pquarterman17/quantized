@@ -24,6 +24,7 @@ import type uPlot from "uplot";
 
 import {
   thawEntries,
+  thawScales,
   thawList,
   type FrozenPlotBundle,
 } from "../../lib/plotsnapshot";
@@ -31,6 +32,7 @@ import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import type { PlotBg, PlotView } from "../../lib/plotview";
 import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_PATHS_PRE } from "../../lib/uplotPaths";
 import { useApp } from "../../store/useApp";
+import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import PlotViewport from "../Stage/PlotViewport";
 
 export interface SnapshotPlotWindowProps {
@@ -56,7 +58,7 @@ export default function SnapshotPlotWindow({ frozen, view, bg }: SnapshotPlotWin
   const errorBars = useMemo(() => thawEntries(frozen.errorBars), [frozen]);
   const styleList = useMemo(() => thawList(frozen.styleList), [frozen]);
   const labelList = useMemo(() => thawList(frozen.labelList), [frozen]);
-  const colorByColumns = useMemo(() => thawEntries(frozen.colorByColumns), [frozen]);
+  const colorByColumns = useMemo(() => thawScales(thawEntries(frozen.colorByColumns)), [frozen]);
   const hidden = useMemo(() => frozen.hidden ?? undefined, [frozen]);
 
   return (
@@ -78,6 +80,8 @@ export default function SnapshotPlotWindow({ frozen, view, bg }: SnapshotPlotWin
       yFmt={view.yFmt}
       showGrid={view.showGrid}
       axisBox={view.showAxisBox}
+      plotFrame={view.plotFrame}
+      axisLabelEdit={staticTitleEdit(view.axisLabelStyles, view.axisLabelOffsets)}
       xReversed={view.xReversed}
       exchangeXY={view.exchangeXY}
       fontSize={resolveTemplate(view.plotTemplate).fontSize}

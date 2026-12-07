@@ -47,9 +47,11 @@
 // contract and remain tracked in BUG-009.
 
 import { isActive } from "../lib/datafilter";
-import { keepOnlyExcluded, mergeExcluded, sanitizeExcluded, toggleExcluded } from "../lib/rowstate";
-import type { ColumnFilter, DataFilter, Dataset } from "../lib/types";
+import "./curveRowsLive"; // registers the live reader of the focused plot's curve rows at lib/curveRowsGate (pure helpers ask the gate)
+import type { ColumnFilter, DataFilter } from "../lib/types";
+import { moreActions } from "./moreActionsLazy";
 import { resolvePendingEdit } from "./pendingEdit";
+import { datasetOf, editEpoch, invalidateEdits } from "./rowStateShared";
 import type { AppState } from "./useApp";
 
 export interface RowStateSlice {
@@ -78,107 +80,34 @@ export interface RowStateSlice {
   clearDatasetFilter: (id: string) => void;
 }
 
-// #14: the live selection for excludeSelectedRows/keepOnlySelectedRows — a
-// document window's own map entry, or the legacy active-dataset singleton
-// for the Stage tab (`windowId` omitted); same stale-datasetId guard either way.
-function worksheetOrActiveSelection(
-  s: AppState,
-  windowId: string | undefined,
-): { datasetId: string; rows: number[] } | null {
-  if (windowId) return s.worksheetSelections[windowId] ?? null;
-  const id = s.activeId;
-  return id != null && s.selection?.datasetId === id ? s.selection : null;
-}
-
-/** The dataset `id` names, or null. A lookup ONLY: each action below calls
- *  `resolvePendingEdit` itself rather than going through a wrapper.
- *
- *  That is deliberate, and sabotage is what found it. `architecture.test.ts`'s
- *  pending-edit ratchet detects a boundary by walking back from the offending
- *  updater for the literal `resolvePendingEdit` inside the SAME action — a
- *  wrapper hid the call, so every writer in this file was reported unguarded
- *  even though all five were guarded. Naming the real function at each site is
- *  what lets the ratchet VERIFY the guard rather than take its word, and it
- *  matches `store/pendingEdit.ts`'s header: one rule, one home, called
- *  directly, never re-expressed. A null lookup ABORTS rather than falling
- *  through, so a stale id cannot leave a dead undo entry behind. */
-function datasetOf(get: () => AppState, id: string): Dataset | null {
-  return get().datasets.find((d) => d.id === id) ?? null;
-}
-
-// A clear is allowed immediately on a pending preview. It must also supersede
-// older queued writes, or the old write would land after the newer Clear once
-// full data arrives. Exclusions and filters have independent intent streams.
-const editEpochs = new Map<string, number>();
-const editEpoch = (key: string): number => editEpochs.get(key) ?? 0;
-const invalidateEdits = (key: string): void => { editEpochs.set(key, editEpoch(key) + 1); };
-
 /** Are these two filters the same CONSTRAINT? Compared field by field rather
  *  than by JSON, so key order cannot make two identical filters look different,
  *  and an absent filter reads equal to an empty one (both mean "no
  *  constraint" — `setDatasetFilter` stores `undefined` for an empty list). */
 function sameFilter(a: DataFilter | undefined, b: readonly ColumnFilter[]): boolean {
   const left = a ?? [];
-  if (left.length !== b.length) return false;
-  return left.every((p, i) => {
-    const q = b[i];
-    return (
-      p.col === q.col &&
-      p.kind === q.kind &&
-      p.min === q.min &&
-      p.max === q.max &&
-      (p.values?.length ?? -1) === (q.values?.length ?? -1) &&
-      (p.values ?? []).every((v, k) => v === (q.values ?? [])[k])
-    );
-  });
+  const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y); // per KEY, so key order cannot matter; every field counts (op, text, off, group ...)
+  return (
+    left.length === b.length &&
+    left.every((p, i) => {
+      const k = Object.keys(p) as (keyof ColumnFilter)[];
+      return k.length === Object.keys(b[i]).length && k.every((key) => same(p[key], b[i][key]));
+    })
+  );
 }
 
 export function createRowStateSlice(
-  set: (fn: (s: AppState) => Partial<AppState>) => void,
+  set: (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void,
   get: () => AppState,
 ): RowStateSlice {
+  // Slice 39: five actions only lazy chunks call run from store/rowStateRun.ts.
+  const lz = moreActions(set, get);
   return {
     selection: null,
 
-    toggleRowExcluded: (id, row) => {
-      const ds = datasetOf(get, id);
-      if (!ds) return;
-      const epoch = editEpoch(`rows:${id}`);
-      if (resolvePendingEdit(get, ds, "excluding rows", () => {
-        if (editEpoch(`rows:${id}`) !== epoch) return false;
-        get().toggleRowExcluded(id, row);
-      })) return;
-      get().recordHistory("row exclusion");
-      set((s) => ({
-        datasets: s.datasets.map((d) => {
-          if (d.id !== id) return d;
-          const next = toggleExcluded(d.excludedRows, row);
-          return { ...d, excludedRows: next.length ? next : undefined };
-        }),
-      }));
-      get().touchDataset(id);
-    },
+    toggleRowExcluded: lz.toggleRowExcluded,
 
-    setRowsExcluded: (id, rows) => {
-      const ds = datasetOf(get, id);
-      if (!ds) return;
-      const epoch = editEpoch(`rows:${id}`);
-      if (resolvePendingEdit(get, ds, "excluding rows", () => {
-        if (editEpoch(`rows:${id}`) !== epoch) return false;
-        get().setRowsExcluded(id, rows);
-      })) return;
-      get().recordHistory("row exclusion");
-      set((s) => ({
-        datasets: s.datasets.map((d) => {
-          if (d.id !== id) return d;
-          // Note this clamp is against the PREVIEW row count on a pending
-          // dataset — another reason the guard above has to come first.
-          const clean = sanitizeExcluded(rows, d.data.time.length);
-          return { ...d, excludedRows: clean.length ? clean : undefined };
-        }),
-      }));
-      get().touchDataset(id);
-    },
+    setRowsExcluded: lz.setRowsExcluded,
 
     // NOT pending-guarded, deliberately — see the module header.
     clearRowExclusions: (id) => {
@@ -190,17 +119,7 @@ export function createRowStateSlice(
       get().touchDataset(id);
     },
 
-    toggleRowSelected: (row) => {
-      const id = get().activeId;
-      if (id == null) return;
-      set((s) => {
-        const cur = s.selection?.datasetId === id ? s.selection.rows : [];
-        const rows = cur.includes(row)
-          ? cur.filter((r) => r !== row)
-          : [...cur, row].sort((a, b) => a - b);
-        return { selection: rows.length ? { datasetId: id, rows } : null };
-      });
-    },
+    toggleRowSelected: lz.toggleRowSelected,
 
     setRowSelection: (rows) => {
       const id = get().activeId;
@@ -211,66 +130,9 @@ export function createRowStateSlice(
 
     clearRowSelection: () => set(() => ({ selection: null })),
 
-    excludeSelectedRows: (windowId) => {
-      const sel = worksheetOrActiveSelection(get(), windowId);
-      if (!sel?.rows.length) return;
-      const ds = datasetOf(get, sel.datasetId);
-      if (!ds) return;
-      const epoch = editEpoch(`rows:${sel.datasetId}`);
-      if (resolvePendingEdit(get, ds, "excluding rows", () => {
-        if (editEpoch(`rows:${sel.datasetId}`) !== epoch) return false;
-        get().recordHistory("row exclusion");
-        set((s) => ({
-          datasets: s.datasets.map((d) =>
-            d.id === sel.datasetId ? { ...d, excludedRows: mergeExcluded(d.excludedRows, sel.rows) } : d,
-          ),
-        }));
-        get().touchDataset(sel.datasetId);
-        if (windowId) get().clearWorksheetRowSelection(windowId);
-        else set(() => ({ selection: null }));
-      })) return;
-      get().recordHistory("row exclusion");
-      set((s) => ({
-        datasets: s.datasets.map((d) =>
-          d.id === sel.datasetId ? { ...d, excludedRows: mergeExcluded(d.excludedRows, sel.rows) } : d,
-        ),
-      }));
-      get().touchDataset(sel.datasetId);
-      if (windowId) get().clearWorksheetRowSelection(windowId);
-      else set(() => ({ selection: null }));
-    },
+    excludeSelectedRows: lz.excludeSelectedRows,
 
-    keepOnlySelectedRows: (windowId) => {
-      const sel = worksheetOrActiveSelection(get(), windowId);
-      if (!sel?.rows.length) return;
-      const ds = datasetOf(get, sel.datasetId);
-      if (!ds) return;
-      const epoch = editEpoch(`rows:${sel.datasetId}`);
-      if (resolvePendingEdit(get, ds, "excluding rows", (resolved) => {
-        if (editEpoch(`rows:${sel.datasetId}`) !== epoch) return false;
-        get().recordHistory("row exclusion");
-        set((s) => ({
-          datasets: s.datasets.map((d) => d.id === sel.datasetId
-            ? { ...d, excludedRows: keepOnlyExcluded(sel.rows, resolved.data.time.length) }
-            : d),
-        }));
-        get().touchDataset(sel.datasetId);
-        if (windowId) get().clearWorksheetRowSelection(windowId);
-        else set(() => ({ selection: null }));
-      })) return;
-      get().recordHistory("row exclusion");
-      set((s) => ({
-        datasets: s.datasets.map((d) =>
-          // `keepOnlyExcluded` takes the COMPLEMENT over `time.length`, so on a
-          // pending dataset it would build that complement over the preview's
-          // row count — the guard above is what keeps that from happening.
-          d.id === sel.datasetId ? { ...d, excludedRows: keepOnlyExcluded(sel.rows, d.data.time.length) } : d,
-        ),
-      }));
-      get().touchDataset(sel.datasetId);
-      if (windowId) get().clearWorksheetRowSelection(windowId);
-      else set(() => ({ selection: null }));
-    },
+    keepOnlySelectedRows: lz.keepOnlySelectedRows,
 
     setDatasetFilter: (id, filter) => {
       const ds = datasetOf(get, id);
@@ -303,7 +165,7 @@ export function createRowStateSlice(
       get().recordHistoryCoalesced("data filter", `filter:${id}`);
       set((s) => ({
         datasets: s.datasets.map((d) =>
-          d.id === id ? { ...d, filter: next.length ? next : undefined } : d,
+          d.id === id ? { ...d, filter: next.length ? next : undefined, ...(next.length ? {} : { filterHide: undefined }) } : d,
         ),
       }));
       get().touchDataset(id);
@@ -323,7 +185,7 @@ export function createRowStateSlice(
       // rewind to before the filter existed.
       get().recordHistory("clear data filter");
       set((s) => ({
-        datasets: s.datasets.map((d) => (d.id === id ? { ...d, filter: undefined } : d)),
+        datasets: s.datasets.map((d) => (d.id === id ? { ...d, filter: undefined, filterHide: undefined } : d)),
       }));
       get().touchDataset(id);
     },

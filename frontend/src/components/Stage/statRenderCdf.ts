@@ -6,7 +6,9 @@
 
 import { cdfGeometry, rugTicks, type CdfWire, type Pt, type ResolvedRug } from "../../lib/statCdf";
 import { seriesColor } from "../../lib/uplotOpts";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
+import { axisDomain, axisFrac } from "./statAxisPaint";
 
 /** A rug to paint: its resolved look and one finite-value list per column. */
 export interface RugDraw {
@@ -29,7 +31,8 @@ const fromBottom = (rect: Rect, y: number) => rect.y + rect.h - y * rect.h;
 
 /** One short tick per finite value along the X axis, a row per column. */
 export function drawRug(ctx: CanvasRenderingContext2D, rect: Rect, rug: RugDraw, domain: [number, number]) {
-  const sx = (v: number) => rect.x + ((v - domain[0]) / (domain[1] - domain[0])) * rect.w;
+  const fx = axisFrac("x", domain);
+  const sx = (v: number) => rect.x + fx(v) * rect.w;
   ctx.save();
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
@@ -55,11 +58,13 @@ function path(ctx: CanvasRenderingContext2D, pts: readonly Pt[], sx: (v: number)
 
 export function drawCdf(ctx: CanvasRenderingContext2D, rect: Rect, d: CdfDraw, ink: string, muted: string) {
   const geo = cdfGeometry(d.wire);
-  const [xLo, xHi] = geo.domain;
-  drawNumericXAxis(ctx, rect, geo.domain, d.valueLabel, ink, muted);
-  drawValueAxis(ctx, rect, [0, geo.y_max], d.wire.y === "count" ? "cumulative count" : "cumulative proportion", ink, muted);
-  const sx = (v: number) => rect.x + ((v - xLo) / (xHi - xLo)) * rect.w;
-  const sy = (v: number) => fromBottom(rect, v / geo.y_max);
+  const [xLo, xHi] = axisDomain("x", geo.domain, d.columns.flat());
+  const yDom = axisDomain("y", [0, geo.y_max]);
+  drawNumericXAxis(ctx, rect, [xLo, xHi], d.valueLabel, ink, muted);
+  drawValueAxis(ctx, rect, yDom, d.wire.y === "count" ? "cumulative count" : "cumulative proportion", ink, muted);
+  const fx = axisFrac("x", [xLo, xHi]);
+  const sx = (v: number) => rect.x + fx(v) * rect.w;
+  const sy = (v: number) => fromBottom(rect, (v - yDom[0]) / (yDom[1] - yDom[0]));
 
   ctx.save();
   ctx.beginPath();
@@ -89,16 +94,17 @@ export function drawCdf(ctx: CanvasRenderingContext2D, rect: Rect, d: CdfDraw, i
   ctx.restore();
 
   if (geo.series.length > 1) {
-    ctx.font = "11px sans-serif";
+    const lt = (rect.t ?? LEGACY_TEXT).legend;
+    ctx.font = figureFont(lt);
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     d.labels.forEach((label, k) => {
-      const y = rect.y + 10 + k * 16;
+      const y = rect.y + 10 + k * Math.max(16, lt + 5);
       ctx.fillStyle = seriesColor(k);
       ctx.fillRect(rect.x + rect.w - 120, y - 5, 10, 10);
       ctx.fillStyle = ink;
       ctx.fillText(label, rect.x + rect.w - 104, y);
     });
   }
-  if (d.rug) drawRug(ctx, rect, d.rug, geo.domain);
+  if (d.rug) drawRug(ctx, rect, d.rug, [xLo, xHi]);
 }

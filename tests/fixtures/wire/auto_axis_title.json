@@ -1,0 +1,178 @@
+{
+ "_doc": "Origin's automatic axis title: the first curve's column. Read by tests/test_io_origin_auto_titles.py and frontend/src/lib/originAxisTitles.test.ts.",
+ "book": {
+  "name": "Book1",
+  "xColumn": {
+   "short": "A",
+   "long": "Time",
+   "unit": "s"
+  },
+  "columns": [
+   {
+    "short": "B",
+    "rawLabel": "Stress",
+    "unit": "MPa",
+    "comment": "run 1"
+   },
+   {
+    "short": "C",
+    "rawLabel": "Stress",
+    "unit": "MPa",
+    "comment": ""
+   },
+   {
+    "short": "D",
+    "rawLabel": "D",
+    "unit": "",
+    "comment": ""
+   }
+  ]
+ },
+ "cases": [
+  {
+   "title": "%(?Y)",
+   "curves": [
+    {
+     "x": "A",
+     "y": "B"
+    }
+   ],
+   "auto": true,
+   "axis": "y",
+   "expect": "Stress (MPa)"
+  },
+  {
+   "title": "%(?Y)",
+   "curves": [
+    {
+     "x": "A",
+     "y": "C"
+    }
+   ],
+   "auto": true,
+   "axis": "y",
+   "expect": "Stress (MPa)"
+  },
+  {
+   "title": "%(?Y)",
+   "curves": [
+    {
+     "x": "A",
+     "y": "D"
+    }
+   ],
+   "auto": true,
+   "axis": "y",
+   "expect": "D"
+  },
+  {
+   "title": "%(?Y)",
+   "curves": [
+    {
+     "y": "B"
+    },
+    {
+     "y": "D"
+    }
+   ],
+   "auto": true,
+   "axis": "y",
+   "expect": "Stress (MPa)"
+  },
+  {
+   "title": "%(?X)",
+   "curves": [
+    {
+     "y": "B"
+    }
+   ],
+   "auto": true,
+   "axis": "x",
+   "expect": "Time (s)"
+  },
+  {
+   "title": "%(?Y, @LC)",
+   "curves": [
+    {
+     "y": "B"
+    }
+   ],
+   "auto": false,
+   "axis": "y",
+   "expect": "run 1"
+  },
+  {
+   "title": "%(?Y,@LL)",
+   "curves": [
+    {
+     "y": "B"
+    }
+   ],
+   "auto": false,
+   "axis": "y",
+   "expect": "Stress"
+  },
+  {
+   "title": "%(?Y, @LU)",
+   "curves": [
+    {
+     "y": "B"
+    }
+   ],
+   "auto": false,
+   "axis": "y",
+   "expect": "MPa"
+  },
+  {
+   "title": "%(?Y,@C)",
+   "curves": [
+    {
+     "y": "B"
+    }
+   ],
+   "auto": false,
+   "axis": "y",
+   "expect": "B"
+  },
+  {
+   "title": "%(?Y,@WL)",
+   "curves": [
+    {
+     "y": "B"
+    }
+   ],
+   "auto": false,
+   "axis": "y",
+   "expect": ""
+  },
+  {
+   "title": "%(?Y)",
+   "curves": [
+    {
+     "y": "Z"
+    }
+   ],
+   "auto": false,
+   "axis": "y",
+   "expect": ""
+  },
+  {
+   "title": "%(?Y)",
+   "curves": [],
+   "auto": false,
+   "axis": "y",
+   "expect": ""
+  },
+  {
+   "title": "Field (Oe)",
+   "curves": [
+    {
+     "y": "B"
+    }
+   ],
+   "auto": false,
+   "axis": "y",
+   "expect": "Field (Oe)"
+  }
+ ]
+}

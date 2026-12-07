@@ -21,7 +21,7 @@ export function GraphBrowserPick({ armed, arm }: { armed: boolean; arm: (on: boo
       {points.length > 0 && (
         <ol aria-label="Picked points" style={{ margin: "8px 0 0", paddingLeft: 20, maxHeight: 160, overflow: "auto" }}>
           {points.map((p, i) => (
-            <li key={`${p.datasetId}:${p.row}:${p.xKey}:${p.yKey}`} style={{ fontFamily: "var(--font-mono)", fontSize: 12 }} title={`${p.yLabel} of ${p.datasetName}, row ${p.row + 1}`}>
+            <li key={`${p.datasetId}:${p.row}:${p.xKey}:${p.yKey}`} style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: 12 }} title={`${p.yLabel} of ${p.datasetName}, row ${p.row + 1}`}>
               {fmtNum(p.x)}, {fmtNum(p.y)} <span style={{ color: "var(--text-faint)" }}>{p.yLabel} · {p.datasetName} r{p.row + 1}</span>{" "}
               <button type="button" className="qz-btn qz-ghost" aria-label={`Remove point ${i + 1}`} onClick={() => usePickedPoints.getState().removeAt(i)}>x</button>
             </li>

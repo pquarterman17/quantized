@@ -4,9 +4,10 @@
 //     summary table's visibility is PlotView state — it rides the real `.dwk`
 //     (File ▸ Save workspace, a reload, File ▸ Open workspace), exactly as
 //     `empty levels` / `n` do;
-//   * long upright category labels TURN on the canvas when they are wider
-//     than their slot (`fit: "auto"`, `lib/statMarks.fitCategoryLabels`), and
-//     turn back upright once the slots are wide enough — the canvas publishes
+//   * long upright category labels wrap at their spaces when they are wider
+//     than their slot and TURN on the canvas when no line break can make them
+//     fit (`fit: "auto"`, `lib/statLabelFit.fitCategoryLabels`), and turn
+//     back upright once the slots are wide enough — the canvas publishes
 //     the painted rotation as `data-axis-rotation`; the export asks the figure
 //     to apply the same rule in its own geometry (`axis_style.fit`).
 // Not `@core` — DOM controls, a store field and a network payload; no canvas
@@ -25,12 +26,18 @@ interface StatplotBody {
   axis_style: { tiered: boolean; tiers?: [string, string][]; fit?: string | null } | null;
 }
 
-/** Click Export and return the request body the stage posted, after the real
+/** Click the stage's Export, answer File > Export with its defaults, and return the request body the stage posted, after the real
  *  route answered 200. */
+/** The stage's Export opens the File > Export dialog (format, style, DPI); confirm it as it stands. */
+async function exportThroughDialog(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "⤓ Export", exact: true }).click();
+  await page.getByRole("dialog", { name: /Export figure/ }).getByRole("button", { name: "Export", exact: true }).click();
+}
+
 async function exportBody(page: Page): Promise<StatplotBody> {
   const [req] = await Promise.all([
     page.waitForRequest((r) => r.url().includes("/api/export/statplot-figure") && r.method() === "POST"),
-    page.getByRole("button", { name: /Export/ }).click(),
+    exportThroughDialog(page),
   ]);
   const res = await req.response();
   expect(res?.status()).toBe(200);
@@ -108,21 +115,35 @@ test("a grouped box plot's summary table stays open across a reload", async ({ p
   expect(await showSummaryInStore(page)).toBe(false);
 });
 
-test("long upright category labels turn when wider than their slot, and turn back when it widens", async ({ page }) => {
+test("long category labels with spaces stay upright, wrapped in their slots", async ({ page }) => {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("anneal-long-levels.csv"));
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "Toggle statistics view");
 
-  // Six 37-character labels cannot share a 1360 px window upright (nor wrap
-  // within three lines), so the canvas rotates them 45 degrees.
+  // Six 37-character labels break into at most three lines at 1360 px.
+  await expect(page.getByTestId("stat-canvas-host")).toHaveAttribute("data-axis-rotation", "0");
+  const body = await exportBody(page);
+  expect(body.labels).toHaveLength(6);
+  expect(body.labels[0]).toBe("Anneal temperature under vacuum 400 C");
+  expect(body.axis_style?.fit).toBe("auto");
+});
+
+test("long unbreakable category labels turn when wider than their slot, and turn back when it widens", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("anneal-long-names.csv"));
+  await waitForDatasetCount(page, 1);
+  await runPaletteCommand(page, "Toggle statistics view");
+
+  // The same names joined by underscores have no place to break, so the
+  // canvas rotates them 45 degrees.
   const host = page.getByTestId("stat-canvas-host");
   await expect(host).toHaveAttribute("data-axis-rotation", "45");
 
   // The export carries the same rule for the figure to apply over ITS metrics.
   const body = await exportBody(page);
   expect(body.labels).toHaveLength(6);
-  expect(body.labels[0]).toMatch(/Anneal temperature under vacuum 400 C$/);
+  expect(body.labels[0]).toBe("Anneal_temperature_under_vacuum_400_C");
   expect(body.axis_style?.fit).toBe("auto");
 
   // Wide enough slots keep the same labels upright: the rotation follows the

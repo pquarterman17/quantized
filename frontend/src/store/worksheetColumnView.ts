@@ -5,6 +5,8 @@
 // (lib/worksheetColumnView.ts). Loaded with the worksheet pane (a lazy chunk).
 
 import type { Dataset } from "../lib/types";
+import { clampColWidth } from "../lib/gridwindow";
+import { patchColumnProps } from "../lib/columnProps";
 import { useApp } from "./useApp";
 
 const get = useApp.getState;
@@ -55,4 +57,21 @@ export function setFrozenColumns(id: string, count: number): void {
     hiddenCols: ds.hiddenCols,
     frozenCols: n || undefined,
   });
+}
+
+/** Set the saved width of columns (-1 is X); `null` returns a column to the default width. One undo step.
+ *  A width is layout (`Dataset.columnProps[col].width`), so nothing the data, a plot or an export reads moves. */
+export function setColumnWidths(id: string, widths: Readonly<Record<number, number | null>>): void {
+  const ds = get().datasets.find((d) => d.id === id);
+  if (!ds) return;
+  let columnProps = ds.columnProps;
+  for (const [k, w] of Object.entries(widths)) {
+    const col = Number(k);
+    if (col >= -1 && col < ds.data.labels.length) columnProps = patchColumnProps(columnProps, col, { width: w === null ? undefined : clampColWidth(w) });
+  }
+  if (JSON.stringify(columnProps ?? null) === JSON.stringify(ds.columnProps ?? null)) return;
+  const n = Object.keys(widths).length;
+  get().recordHistory("column width");
+  useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === id ? { ...d, columnProps } : d)) }));
+  get().setStatus(`set the width of ${plural(n, "column")}`);
 }

@@ -18,6 +18,7 @@ import {
 import { DEFAULT_MARKER_PX } from "../../lib/markers";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
 import { drawMarginalKey } from "./statRenderMarginalKey";
 
 export interface MarginalDraw {
@@ -42,7 +43,7 @@ export function marginalRects(rect: Rect): { main: Rect; top: Rect; right: Rect;
   const g = MARGINAL_GAP;
   const mw = rect.w * (1 - r - g);
   const mh = rect.h * (1 - r - g);
-  const main = { x: rect.x, y: rect.y + rect.h * (r + g), w: mw, h: mh };
+  const main = { x: rect.x, y: rect.y + rect.h * (r + g), w: mw, h: mh, t: rect.t };
   return {
     main,
     top: { x: rect.x, y: rect.y, w: mw, h: rect.h * r },
@@ -93,6 +94,20 @@ function drawStrip(
       poly(a0, a1, 0, h);
       ctx.fill();
     }
+  } else if (strip.kind === "density" || strip.kind === "violin") {
+    ctx.globalAlpha = STRIP_ALPHA;
+    if (strip.polygon.length) {
+      ctx.beginPath();
+      strip.polygon.forEach(([a, c], i) => {
+        const [px, py] = at(a, c);
+        if (i) ctx.lineTo(px, py);
+        else ctx.moveTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.stroke();
+    }
   } else if (strip.kind === "box") {
     const [lo, hi] = strip.band ?? MARGINAL_BOX_BAND;
     const mid = (lo + hi) / 2;
@@ -124,7 +139,8 @@ function drawStrip(
 
 export function drawMarginal(ctx: CanvasRenderingContext2D, rect: Rect, d: MarginalDraw, ink: string, muted: string) {
   const geo = marginalGeometry(d.wire);
-  const { x: xd, y: yd } = geo.domain;
+  const xd = axisDomain("x", geo.domain.x); // the page's typed range and reversal
+  const yd = axisDomain("y", geo.domain.y);
   const { main, top, right, corner } = marginalRects(rect);
   const color = seriesColor(0);
   const groupColor = (id: number) => seriesColor(id);

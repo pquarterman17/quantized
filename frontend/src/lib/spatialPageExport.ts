@@ -45,23 +45,30 @@ import {
   secondaryAxisIsLog,
   secondaryAxisWire,
 } from "./axisspec";
+import { readNoteLook } from "./objectLookRead";
+import { regionShadesWire } from "./regionShadeWire";
 import { traceSeriesStyles } from "./exportDefaultTrace";
 import { lineWidthSeriesStyles } from "./exportLineWidth";
-import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
+import { buildExportStyles, toWireSeriesStyles, type ExportSeriesStyle } from "./exportStyles";
 import { legacyErrorBindings } from "./figureDocument";
 import { exportErrorSpans, withSeriesLegends } from "./figureSpecSeries";
 import { annotationSizePt, compactOverrides, gateY2Overrides, type FigureOverrides } from "./figureOverrides";
 import { spatialGridSize, spatialPlottedChannels, type SpatialPanel } from "./multipanel";
-import { pageValidRects } from "./panelLayout";
+import { pageValidRects, suppressedXIndices } from "./panelLayout";
+import { lookKeys } from "./legendLookWire";
+import { readLegendLook } from "./legendLookRead";
+import { originTextWire, withOriginSized, type OriginPageRef } from "./originPageScale";
 import { withPageGreyscale } from "./pageGreyscale";
 import { pageSizeInches } from "./pageGeometry";
 import type { PageSetup } from "./pagesetup";
-import { droppedRows } from "./rowstate";
+import { droppedRows, hiddenOnPlot } from "./rowstate";
 import { cyclesPastPalette } from "./seriesStyleCycle";
-import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type DefaultTrace } from "./types";
+import { axisFmtParam, type AxisFormat, type DataStruct, type Dataset, type DefaultTrace, type SeriesStyle } from "./types";
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import type { FigurePageSpec, PagePanelSpec } from "./api";
-import type { FigureSpec } from "./api/figures";
+import type { FigureSpec, StatplotFigureSpec } from "./api/figures";
+import { FRAME_PT } from "./panelFrame";
+import { statPanelKey } from "./statPanelExport";
 import { withUnit } from "./unitDisplay";
 
 /** One spatial panel's own dataset + channel selection -> the single-figure
@@ -98,6 +105,27 @@ export interface SpatialPageAppearance {
    *  `...(o.greyscale ? { greyscale: true } : {})`). A facet panel would grey
    *  too (U2), though `spatialPanelFigure` below never emits `.facets`. */
   greyscale?: boolean;
+  /** An imported Origin page drawn at Origin's sizes times the page scale (`lib/originPageScale.ts`, F-470): the
+   *  reference the backend scales by. Absent = every size as before (a plot that is not Origin's, or a page without a
+   *  proven size). */
+  originRef?: OriginPageRef | null;
+  /** The page's background colour (`PageSetup.background`); absent = none. */
+  pageBackground?: string;
+  /** The request body of each statistics panel (`lib/statPanelExport`), by panel key: such a panel is sent as `stat`, not as a figure. */
+  statSpecs?: ReadonlyMap<string, StatplotFigureSpec>;
+  /** The page's own legend look (`PlotView.legendLook`): its frame and background are the panels' legends' where it sets them. */
+  legendLook?: unknown;
+  /** A page label's own size and colour (`figure.page_notes[index]`), for a page that has an `originRef`. */
+  pageNote?: (figureId: string, index: number) => { font?: number; color?: string } | undefined;
+}
+
+/** The look of a panel legend's box on the page: the page's own frame and background where it sets them, else the plot's background
+ *  (`"axes"`, the face of the panel's axes) at the screen legend's opacity (the glass, 0.82) and no border. */
+function legendFace(look: unknown): Record<string, unknown> {
+  const own = readLegendLook(look);
+  const keys = own ? lookKeys(own) : {};
+  const pick = (k: string) => (keys[k] !== undefined ? { [k]: keys[k] } : {});
+  return { bg: "axes", bg_alpha: 0.82, frame_width: 0, ...pick("bg"), ...pick("bg_alpha"), ...pick("frame_color"), ...pick("frame_width") };
 }
 
 function panelOverrides(
@@ -105,7 +133,7 @@ function panelOverrides(
   appearance?: SpatialPageAppearance,
 ): FigureOverrides | undefined {
   const labels = panel.seriesLabels ?? {};
-  const hasLegend = Object.keys(labels).length > 0 || !!panel.legendTitle;
+  const hasLegend = (Object.keys(labels).length > 0 || !!panel.legendTitle) && panel.showLegend !== false;
   const annotations = (panel.annotations ?? [])
     // GUI_INTERACTION #12 slice 4c: axis:1 (y2-pinned) annotations are no
     // longer dropped — see the module doc for why rendering them in the
@@ -116,12 +144,22 @@ function panelOverrides(
       x: ann.x,
       y: ann.y,
       text: ann.text,
-      ...(ann.size ? { size: annotationSizePt(ann.size) } : {}),
+      // a size the user set is the user's; an imported note's is Origin's points, scaled by the backend (F-471)
+      ...(ann.size ? { size: annotationSizePt(ann.size) } : readNoteLook(ann.look)?.pt && appearance?.originRef ? { size: readNoteLook(ann.look)!.pt, origin_pt: true } : {}),
+      ...(readNoteLook(ann.look)?.color ? { color: readNoteLook(ann.look)!.color } : {}),
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),
+      ...(ann.corner ? { corner: ann.corner === "tc" || ann.corner === "bc" || ann.corner === "cc" ? ann.corner : (true as const) } : {}),
     }));
+  // The lines drawn on this panel's layer (always finite data units): the window export's wire shape.
+  const shapes = panel.shapes?.map(({ originWidth, ...s }) => ({
+    ...s, id: undefined, anchor: undefined,
+    ...(appearance?.originRef && originWidth != null && s.width === originWidth ? { origin_pt: true as const } : {}), // still Origin's width
+  }));
   return compactOverrides({
+    shapes,
+    region_shades: panel.regionShades?.length ? regionShadesWire(panel.regionShades) : undefined, // the bands the cell draws (they were missing here)
     legend: hasLegend
       ? {
           show: true,
@@ -139,7 +177,7 @@ function panelOverrides(
     // two-pass pattern as lib/exportFigureCommand.ts's liveViewOverrides/
     // runExportFigureCommand split.
     y2_lim: panel.y2Lim ?? undefined,
-    grid: appearance?.showGrid,
+    grid: panel.showGrid ?? appearance?.showGrid,
     spines: appearance
       ? { top: appearance.showAxisBox, right: appearance.showAxisBox }
       : undefined,
@@ -154,6 +192,16 @@ function panelOverrides(
 function panelFmtParam(base: AxisFormat | undefined, own: Partial<AxisFormat> | undefined): AxisFormat | undefined {
   if (!base && !own) return undefined;
   return axisFmtParam({ ...(base ?? { mode: "auto", digits: 2 }), ...own });
+}
+
+/** The styles with the fields still Origin's listed (`origin_sized`), only on a page that has a scale (F-472). */
+function withOriginedSizes(
+  styles: (ExportSeriesStyle | null)[] | null | undefined,
+  plotted: number[],
+  own: Record<number, SeriesStyle>,
+  scaled: boolean,
+): (ExportSeriesStyle | null)[] | null | undefined {
+  return scaled && styles ? withOriginSized(styles, plotted, own) : styles;
 }
 
 function spatialPanelFigure(
@@ -185,7 +233,7 @@ function spatialPanelFigure(
   });
   const y2Set = new Set(y2Axis?.keys ?? []);
   const decodedLabels = panel.seriesLabels ?? {};
-  const hasLegend = Object.keys(decodedLabels).length > 0 || !!panel.legendTitle;
+  const hasLegend = (Object.keys(decodedLabels).length > 0 || !!panel.legendTitle) && panel.showLegend !== false;
   // BUG-014 review round: a decoded Origin caption is PRESENTATION, so it
   // rides `series_styles[i].legend` (used verbatim by
   // `calc.figure_labels.series_display_name`) instead of being written over
@@ -234,21 +282,28 @@ function spatialPanelFigure(
     // records (BUG-016 round 3). The colours themselves are untouched.
     series_styles:
       withSeriesLegends(
-        lineWidthSeriesStyles(
-          traceSeriesStyles(
-            toWireSeriesStyles(
-              buildExportStyles(plotted, panel.seriesStyles ?? {}, null, cyclesPastPalette(appearance?.autoSeriesStyles ?? false, plotted.length)),
-              false,
+        withOriginedSizes(
+          lineWidthSeriesStyles(
+            traceSeriesStyles(
+              toWireSeriesStyles(
+                buildExportStyles(plotted, panel.seriesStyles ?? {}, null, cyclesPastPalette(appearance?.autoSeriesStyles ?? false, plotted.length)),
+                false,
+              ),
+              plotted,
+              appearance?.defaultTrace,
+              panel.seriesStyles ?? {},
             ),
             plotted,
-            appearance?.defaultTrace,
-            panel.seriesStyles ?? {},
+            appearance?.lineWidth,
           ),
           plotted,
-          appearance?.lineWidth,
+          panel.seriesStyles ?? {},
+          !!appearance?.originRef,
         ) ?? null,
         legends,
       ) ?? undefined,
+    // a panel's legend sits on a background, so a row over a curve of its own colour stays readable (`legendFace`)
+    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: legendFace(appearance?.legendLook) } } : {}),
     // The bars the cell canvas draws (`spatialPanelFetch`): Origin's
     // asymmetric / X spans and the symmetric `errKeys` whiskers.
     ...(errors.length ? { error_spans: exportErrorSpans(dataset, plotted, errors) } : {}),
@@ -293,31 +348,49 @@ export function buildSpatialPageRequest(
   if (panels.length === 0 || !pageSetup) return null;
   const rects = pageValidRects(panels);
   if (!rects) return null;
+  // The screen's shared-x decision (`useMultiPanelStage`), from the same function: those panels print no x numbers.
+  const sharedX = suppressedXIndices(panels);
   const panelSpecs: PagePanelSpec[] = [];
   for (let i = 0; i < panels.length; i++) {
     const p = panels[i];
     const dataset = datasets.get(p.datasetId);
     if (!dataset) return null;
-    const built = spatialPanelFigure(p, dataset, appearance);
+    const stat = p.stat ? appearance?.statSpecs?.get(statPanelKey(p)) : undefined;
+    if (p.stat && !stat) return null; // a statistics panel without its request is no page: never an empty frame
+    const built = stat ? ({} as FigureSpec) : spatialPanelFigure(p, dataset, appearance); // a stat panel's figure is not read
     if (!built) return null;
-    const figure = greyPanel ? greyPanel(built, p.datasetId) : built;
+    const figure = greyPanel && !stat ? greyPanel(built, p.datasetId) : built;
     const r = rects[i];
     panelSpecs.push({
       figure,
+      ...(stat ? { stat } : {}),
       row: p.row,
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
+      ...(sharedX.has(i) ? { hide_x: true } : {}),
+      ...(p.frame ? { frame: { ...(p.frame.color ? { color: p.frame.color } : {}), width_pt: p.frame.width ?? FRAME_PT } } : {}),
+      ...(p.pageLabels?.length
+        ? {
+            page_labels: p.pageLabels.map(({ text, u, v, figureId, index }) => {
+              const n = appearance?.originRef ? appearance.pageNote?.(figureId, index) : undefined;
+              return { text, u, v, ...(n?.font ? { pt: n.font } : {}), ...(n?.color ? { color: n.color } : {}) };
+            }),
+          }
+        : {}),
+      ...(appearance?.originRef ? originTextWire(p) : {}),
     });
   }
   const { rows, cols } = spatialGridSize(panels);
   const { width_in, height_in } = pageSizeInches(pageSetup);
   const spec: FigurePageSpec = {
+    ...(appearance?.pageBackground ? { background: appearance.pageBackground } : {}),
     rows,
     cols,
     panels: panelSpecs,
     label_format: "none",
     width_in,
     height_in,
+    ...(appearance?.originRef ? { origin_page: { ref_width_in: appearance.originRef.refWidthIn, ref_frac: appearance.originRef.refFrac } } : {}),
   };
   // P3.3 residual close: the ONE construction site for the page-wide
   // greyscale choice (lib/pageGreyscale.ts's own doc) -- rather than this
@@ -334,7 +407,7 @@ export function buildSpatialPageRequest(
  *  grid's legend is the decoded one and never lists a companion, so a
  *  companion is kept out of the exported legend too. */
 export function withSpatialGhosts(figure: FigureSpec, ds: Dataset, ghoster: ExcludedRowsGhoster): FigureSpec {
-  const grey = ghoster(figure, ds.data, droppedRows(ds));
+  const grey = ghoster(figure, ds.data, droppedRows(ds), undefined, hiddenOnPlot(ds));
   const n = figure.y_keys?.length ?? 0;
   if (grey === figure || !grey.series_styles) return grey;
   return {

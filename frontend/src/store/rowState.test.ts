@@ -14,6 +14,8 @@ import { fetchBookData } from "../lib/api";
 import type { Dataset } from "../lib/types";
 import { useApp } from "./useApp";
 import { resetBookTransportForTests } from "../lib/bookData";
+import "../lib/filterEngine"; // what every path that puts a condition on a sheet imports first
+import { droppedRows } from "../lib/rowstate";
 
 vi.mock("../lib/api", async (orig) => ({
   ...(await orig<typeof import("../lib/api")>()),
@@ -104,6 +106,16 @@ describe("row-state writes resolve pending data and then apply (BUG-009)", () =>
     await vi.waitFor(() => expect(ds().filter).toEqual([{ col: 0, kind: "range", min: 15, max: 35 }]));
     expect(useApp.getState().history).toHaveLength(1);
     expect(useApp.getState().future).toHaveLength(0);
+  });
+
+  it("a condition on a lazy book waits for the full rows and then drops the right ones", async () => {
+    const f = [{ col: 0, kind: "cond" as const, op: "gt" as const, a: 25 }, { col: 0, kind: "cond" as const, op: "lt" as const, a: 55, off: true as const }];
+    useApp.getState().setDatasetFilter("d1", f);
+    expect(ds().filter).toBeUndefined(); // never written against the 4-row preview
+    await vi.waitFor(() => expect(ds().filter).toEqual(f));
+    expect(ds().data.time).toHaveLength(6);
+    expect([...droppedRows(ds())].sort()).toEqual([0, 1]); // 10 and 20 fail "> 25"; the switched-off "< 55" says nothing
+    expect(useApp.getState().history).toHaveLength(1);
   });
 
   it("a newer Clear exclusions supersedes an older queued exclusion", async () => {

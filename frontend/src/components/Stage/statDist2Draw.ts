@@ -20,13 +20,14 @@
 // LEVEL IDS ARE GRID-WIDE: a facet panel is given `parent`, the whole plot's rows, and indexes its
 // levels there, so a level keeps its id (colour, size) in every panel, on screen and in the export.
 
+import { statFileNameWithUnit } from "./statFileName";
 import type { StatplotFigureSpec } from "../../lib/api/figures";
 import { statsMarginal, statsRidgeline } from "../../lib/api/statsDist2";
 import { resolveCategoryLabels } from "../../lib/barlayout";
 import { categoryLevels, isCategoricalChannel } from "../../lib/categorical";
-import { marginalBinFields, type Dist2Extra } from "../../lib/statDist2Extra";
+import { marginalBinFields, ridgeLookDraw, ridgeLookWire, type Dist2Extra } from "../../lib/statDist2Extra";
 import type { MarginalEncodings, MarginalKind } from "../../lib/statMarginal";
-import type { RidgeBw } from "../../lib/statRidgeline";
+import { ridgeWindow, type RidgeBw } from "../../lib/statRidgeline";
 import type { GroupSpec } from "../../lib/statschooser";
 import type { DataStruct } from "../../lib/types";
 import type { MarginalDraw } from "./statRenderMarginal";
@@ -162,11 +163,13 @@ export async function computeRidgelineDraw(
   checkDensityGroups(groups);
   const bw = ridgeBwOf(bwPick);
   const values = groups.map((g) => g.values);
-  const wire = await statsRidgeline(values, bw);
+  const look = ridgeLookDraw(extra);
+  const wire = await statsRidgeline(values, bw, look.cut);
+  ridgeWindow(wire.domain, look.xMin, look.xMax); // a window with no width refuses here, with its reason, before anything draws
   const levels = universe ? groups.map((g) => universe.indexOf(g.label)) : null;
   return {
-    mode: "ridgeline", wire, labels: groups.map((g) => g.label), groups: values, overlap, bw, valueLabel: extra?.ridgeTitle ?? valueLabel, ...(each ? { each } : {}),
-    ...(extra?.ridgeColors ? { colors: extra.ridgeColors } : {}), ...(extra?.ridgeLegend ? { legend: true } : {}),
+    mode: "ridgeline", wire, labels: groups.map((g) => g.label), groups: values, overlap, bw, valueLabel: extra?.ridgeTitle ?? (extra?.xTitle === "" ? "" : valueLabel), ...(each ? { each } : {}),
+    ...(extra?.ridgeColors ? { colors: extra.ridgeColors } : {}), ...(extra?.ridgeLegend ? { legend: true } : {}), ...look,
     ...(levels && levels.every((k) => k >= 0) ? { colorLevels: levels } : {}),
   };
 }
@@ -182,14 +185,14 @@ export function dist2ExportSpec(
     return {
       kind: "marginal", data: [d.wire.x, d.wire.y], labels: [d.xLabel, d.yLabel], bins, fmt,
       marginal: { kind: d.wire.kind, ...d.enc }, x_label: d.xLabel, y_label: d.yLabel,
-      filename: `marginal_${d.yLabel}_vs_${d.xLabel}`,
+      filename: statFileNameWithUnit("marginal", d.yLabel, "vs", d.xLabel),
     };
   }
   if (draw?.mode === "ridgeline") {
     const d = draw as RidgelineDraw;
     return {
-      kind: "ridgeline", data: d.groups, labels: d.labels, fmt, ...(d.colorLevels ? { color_levels: d.colorLevels } : {}), ridgeline: { overlap: d.overlap, bw: d.bw, ...(d.colors ? { colors: d.colors } : {}), ...(d.legend ? { legend: true } : {}), ...(d.each ? { each: true } : {}), ...(d.sharedMax != null && !d.each ? { d_max: d.sharedMax } : {}) },
-      x_label: d.valueLabel, filename: `ridgeline_${d.valueLabel}`,
+      kind: "ridgeline", data: d.groups, labels: d.labels, fmt, ...(d.colorLevels ? { color_levels: d.colorLevels } : {}), ridgeline: { overlap: d.overlap, bw: d.bw, ...(d.colors ? { colors: d.colors } : {}), ...(d.legend ? { legend: true } : {}), ...(d.each ? { each: true } : {}), ...(d.sharedMax != null && !d.each ? { d_max: d.sharedMax } : {}), ...ridgeLookWire(d) },
+      x_label: d.valueLabel, filename: statFileNameWithUnit("ridgeline", d.valueLabel),
     };
   }
   return null;

@@ -1,0 +1,148 @@
+{
+  "gap_pt": 3,
+  "note": "A letter over a bar stays CAP_GAP_PT clear of the cap: its box (1.3 x its size tall) is raised, never lowered. Lengths are points; the axis runs lo..hi over h.",
+  "cases": [
+    {
+      "name": "short plot: lifted",
+      "h": 200,
+      "lo": 0,
+      "hi": 40,
+      "cap": 20,
+      "y": 22,
+      "size": 8,
+      "expect": 22.68
+    },
+    {
+      "name": "clear already: stays",
+      "h": 200,
+      "lo": 0,
+      "hi": 40,
+      "cap": 20,
+      "y": 30,
+      "size": 8,
+      "expect": 30
+    },
+    {
+      "name": "tall plot: stays",
+      "h": 1000,
+      "lo": 0,
+      "hi": 40,
+      "cap": 20,
+      "y": 22,
+      "size": 8,
+      "expect": 22
+    },
+    {
+      "name": "on the cap: lifted",
+      "h": 200,
+      "lo": 0,
+      "hi": 40,
+      "cap": 20,
+      "y": 20,
+      "size": 8,
+      "expect": 22.68
+    }
+  ],
+  "stacks": [
+    {
+      "name": "b over A on a short plot: kept apart",
+      "h": 200,
+      "lo": 0,
+      "hi": 40,
+      "cap": 20,
+      "size": 8,
+      "y": [
+        22,
+        24
+      ],
+      "expect": [
+        22.68,
+        24.76
+      ]
+    },
+    {
+      "name": "b over A on a tall plot: stays",
+      "h": 1000,
+      "lo": 0,
+      "hi": 40,
+      "cap": 20,
+      "size": 8,
+      "y": [
+        22,
+        24
+      ],
+      "expect": [
+        22,
+        24
+      ]
+    },
+    {
+      "name": "order given does not matter",
+      "h": 200,
+      "lo": 0,
+      "hi": 40,
+      "cap": 20,
+      "size": 8,
+      "y": [
+        24,
+        22
+      ],
+      "expect": [
+        24.76,
+        22.68
+      ]
+    },
+    {
+      "name": "a bracket over the bar: the box is lifted over it",
+      "h": 200,
+      "lo": 0,
+      "hi": 40,
+      "cap": 20,
+      "size": 8,
+      "y": [
+        22
+      ],
+      "others": [
+        21
+      ],
+      "expect": [
+        23.68
+      ],
+      "rise": 0
+    },
+    {
+      "name": "the frame's top edge: the box sits wholly above it",
+      "h": 200,
+      "lo": 0,
+      "hi": 40,
+      "cap": 37,
+      "size": 12,
+      "y": [
+        38
+      ],
+      "others": [],
+      "expect": [
+        43.72
+      ],
+      "rise": 18.6
+    },
+    {
+      "name": "a stack that reaches the frame: the next letter goes over it",
+      "h": 200,
+      "lo": 0,
+      "hi": 40,
+      "cap": 36,
+      "size": 8,
+      "y": [
+        37,
+        38
+      ],
+      "others": [],
+      "expect": [
+        38.68,
+        42.68
+      ],
+      "rise": 13.4
+    }
+  ]
+}

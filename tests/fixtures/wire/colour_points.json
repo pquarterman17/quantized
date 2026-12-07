@@ -1,0 +1,1406 @@
+{
+  "cases": [
+    {
+      "name": "colour by on the second Y axis",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "values": [
+            [
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              1,
+              9,
+              0.5,
+              1
+            ],
+            [
+              2,
+              8,
+              1,
+              4
+            ],
+            [
+              3,
+              7,
+              1.5,
+              9
+            ],
+            [
+              4,
+              6,
+              2,
+              16
+            ],
+            [
+              5,
+              5,
+              2.5,
+              25
+            ],
+            [
+              6,
+              4,
+              3,
+              36
+            ],
+            [
+              7,
+              3,
+              3.5,
+              49
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "Z1",
+            "Z2"
+          ],
+          "units": [
+            "",
+            "",
+            "T",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "y2_keys": [
+          1
+        ],
+        "y2_scale": "linear",
+        "y2_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "color_by": 2,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#0d0887",
+                "#220690",
+                "#310597",
+                "#3f049c",
+                "#4c02a1",
+                "#5901a5",
+                "#6600a7",
+                "#7201a8",
+                "#7e03a8",
+                "#8a09a5",
+                "#9511a1",
+                "#a01a9c",
+                "#aa2395",
+                "#b32c8e",
+                "#bc3587",
+                "#c43e7f",
+                "#cc4778",
+                "#d35171",
+                "#da5a6a",
+                "#e06363",
+                "#e66c5c",
+                "#eb7655",
+                "#f0804e",
+                "#f58b47",
+                "#f89540",
+                "#fba139",
+                "#fdac33",
+                "#feb82c",
+                "#fdc527",
+                "#fcd225",
+                "#f8df25",
+                "#f4ed27",
+                "#f0f921"
+              ],
+              "min": 0,
+              "max": 4,
+              "levels": 4,
+              "title": "field"
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "points"
+      },
+      "canvas": {
+        "curves": [
+          {
+            "channel": 1,
+            "fills": [
+              "#0d0887",
+              "#0d0887",
+              "#9c179e",
+              "#9c179e",
+              "#ed7953",
+              "#ed7953",
+              "#f0f921",
+              "#f0f921"
+            ],
+            "px": null,
+            "shape": null,
+            "rows": null,
+            "hollow": false,
+            "swatch": "text"
+          }
+        ],
+        "keys": 1
+      }
+    },
+    {
+      "name": "the same with a colour bar and a plain curve on the first axis",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "values": [
+            [
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              1,
+              9,
+              0.5,
+              1
+            ],
+            [
+              2,
+              8,
+              1,
+              4
+            ],
+            [
+              3,
+              7,
+              1.5,
+              9
+            ],
+            [
+              4,
+              6,
+              2,
+              16
+            ],
+            [
+              5,
+              5,
+              2.5,
+              25
+            ],
+            [
+              6,
+              4,
+              3,
+              36
+            ],
+            [
+              7,
+              3,
+              3.5,
+              49
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "Z1",
+            "Z2"
+          ],
+          "units": [
+            "",
+            "",
+            "T",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "y2_keys": [
+          1
+        ],
+        "y2_scale": "linear",
+        "y2_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "color_by": 2,
+            "colormap": "viridis"
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "points"
+      },
+      "canvas": {
+        "curves": [
+          {
+            "channel": 1,
+            "fills": [
+              "#440154",
+              "#45317c",
+              "#375a8c",
+              "#277e8e",
+              "#24a186",
+              "#4dc06c",
+              "#9fd939",
+              "#fde725"
+            ],
+            "px": null,
+            "shape": null,
+            "rows": null,
+            "hollow": false,
+            "swatch": "text"
+          }
+        ],
+        "keys": 1
+      }
+    },
+    {
+      "name": "two coloured curves, one on each axis, two scales",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "values": [
+            [
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              1,
+              9,
+              0.5,
+              1
+            ],
+            [
+              2,
+              8,
+              1,
+              4
+            ],
+            [
+              3,
+              7,
+              1.5,
+              9
+            ],
+            [
+              4,
+              6,
+              2,
+              16
+            ],
+            [
+              5,
+              5,
+              2.5,
+              25
+            ],
+            [
+              6,
+              4,
+              3,
+              36
+            ],
+            [
+              7,
+              3,
+              3.5,
+              49
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "Z1",
+            "Z2"
+          ],
+          "units": [
+            "",
+            "",
+            "T",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "y2_keys": [
+          1
+        ],
+        "y2_scale": "linear",
+        "y2_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "color_by": 3,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#3b4cc0",
+                "#445acc",
+                "#4e68d8",
+                "#5875e1",
+                "#6282ea",
+                "#6c8ff1",
+                "#779af7",
+                "#82a6fb",
+                "#8db0fe",
+                "#98b9ff",
+                "#a3c2fe",
+                "#aec9fc",
+                "#b9d0f9",
+                "#c3d5f4",
+                "#ccd9ed",
+                "#d5dbe5",
+                "#dddcdc",
+                "#e5d8d1",
+                "#ecd3c5",
+                "#f1ccb8",
+                "#f5c4ac",
+                "#f7ba9f",
+                "#f7b093",
+                "#f6a586",
+                "#f4987a",
+                "#f08b6e",
+                "#eb7d62",
+                "#e46e56",
+                "#dd5f4b",
+                "#d44e41",
+                "#ca3b37",
+                "#be242e",
+                "#b40426"
+              ],
+              "over": "#00c000",
+              "title": "temperature"
+            }
+          },
+          {
+            "color": "#8b5cf6",
+            "color_by": 2,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#0d0887",
+                "#220690",
+                "#310597",
+                "#3f049c",
+                "#4c02a1",
+                "#5901a5",
+                "#6600a7",
+                "#7201a8",
+                "#7e03a8",
+                "#8a09a5",
+                "#9511a1",
+                "#a01a9c",
+                "#aa2395",
+                "#b32c8e",
+                "#bc3587",
+                "#c43e7f",
+                "#cc4778",
+                "#d35171",
+                "#da5a6a",
+                "#e06363",
+                "#e66c5c",
+                "#eb7655",
+                "#f0804e",
+                "#f58b47",
+                "#f89540",
+                "#fba139",
+                "#fdac33",
+                "#feb82c",
+                "#fdc527",
+                "#fcd225",
+                "#f8df25",
+                "#f4ed27",
+                "#f0f921"
+              ],
+              "min": 0,
+              "max": 4,
+              "levels": 4,
+              "title": "field"
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "points"
+      },
+      "canvas": {
+        "curves": [
+          {
+            "channel": 0,
+            "fills": [
+              "#3b4cc0",
+              "#4155c8",
+              "#5470de",
+              "#7699f6",
+              "#a8c5fd",
+              "#e0dbd8",
+              "#f59e80",
+              "#b40426"
+            ],
+            "px": null,
+            "shape": null,
+            "rows": null,
+            "hollow": false,
+            "swatch": "text"
+          },
+          {
+            "channel": 1,
+            "fills": [
+              "#0d0887",
+              "#0d0887",
+              "#9c179e",
+              "#9c179e",
+              "#ed7953",
+              "#ed7953",
+              "#f0f921",
+              "#f0f921"
+            ],
+            "px": null,
+            "shape": null,
+            "rows": null,
+            "hollow": false,
+            "swatch": "text"
+          }
+        ],
+        "keys": 2
+      }
+    },
+    {
+      "name": "a square of size 9",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "values": [
+            [
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              1,
+              9,
+              0.5,
+              1
+            ],
+            [
+              2,
+              8,
+              1,
+              4
+            ],
+            [
+              3,
+              7,
+              1.5,
+              9
+            ],
+            [
+              4,
+              6,
+              2,
+              16
+            ],
+            [
+              5,
+              5,
+              2.5,
+              25
+            ],
+            [
+              6,
+              4,
+              3,
+              36
+            ],
+            [
+              7,
+              3,
+              3.5,
+              49
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "Z1",
+            "Z2"
+          ],
+          "units": [
+            "",
+            "",
+            "T",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "marker": true,
+            "marker_size": 9,
+            "marker_shape": "square",
+            "color_by": 2,
+            "colormap": "viridis"
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "points"
+      },
+      "canvas": {
+        "curves": [
+          {
+            "channel": 0,
+            "fills": [
+              "#440154",
+              "#45317c",
+              "#375a8c",
+              "#277e8e",
+              "#24a186",
+              "#4dc06c",
+              "#9fd939",
+              "#fde725"
+            ],
+            "px": 9,
+            "shape": "square",
+            "rows": null,
+            "hollow": false,
+            "swatch": "text"
+          }
+        ],
+        "keys": 1
+      }
+    },
+    {
+      "name": "an open triangle",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "values": [
+            [
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              1,
+              9,
+              0.5,
+              1
+            ],
+            [
+              2,
+              8,
+              1,
+              4
+            ],
+            [
+              3,
+              7,
+              1.5,
+              9
+            ],
+            [
+              4,
+              6,
+              2,
+              16
+            ],
+            [
+              5,
+              5,
+              2.5,
+              25
+            ],
+            [
+              6,
+              4,
+              3,
+              36
+            ],
+            [
+              7,
+              3,
+              3.5,
+              49
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "Z1",
+            "Z2"
+          ],
+          "units": [
+            "",
+            "",
+            "T",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "marker": true,
+            "marker_size": 8,
+            "marker_shape": "triangle",
+            "marker_fill": "hollow",
+            "color_by": 2,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#0d0887",
+                "#220690",
+                "#310597",
+                "#3f049c",
+                "#4c02a1",
+                "#5901a5",
+                "#6600a7",
+                "#7201a8",
+                "#7e03a8",
+                "#8a09a5",
+                "#9511a1",
+                "#a01a9c",
+                "#aa2395",
+                "#b32c8e",
+                "#bc3587",
+                "#c43e7f",
+                "#cc4778",
+                "#d35171",
+                "#da5a6a",
+                "#e06363",
+                "#e66c5c",
+                "#eb7655",
+                "#f0804e",
+                "#f58b47",
+                "#f89540",
+                "#fba139",
+                "#fdac33",
+                "#feb82c",
+                "#fdc527",
+                "#fcd225",
+                "#f8df25",
+                "#f4ed27",
+                "#f0f921"
+              ],
+              "min": 0,
+              "max": 4,
+              "levels": 4,
+              "title": "field"
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "points"
+      },
+      "canvas": {
+        "curves": [
+          {
+            "channel": 0,
+            "fills": [
+              "#0d0887",
+              "#0d0887",
+              "#9c179e",
+              "#9c179e",
+              "#ed7953",
+              "#ed7953",
+              "#f0f921",
+              "#f0f921"
+            ],
+            "px": 8,
+            "shape": "triangle",
+            "rows": null,
+            "hollow": true,
+            "swatch": "text"
+          }
+        ],
+        "keys": 1
+      }
+    },
+    {
+      "name": "a coloured curve with an offset, on the second axis, sized by a column",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "values": [
+            [
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              1,
+              9,
+              0.5,
+              1
+            ],
+            [
+              2,
+              8,
+              1,
+              4
+            ],
+            [
+              3,
+              7,
+              1.5,
+              9
+            ],
+            [
+              4,
+              6,
+              2,
+              16
+            ],
+            [
+              5,
+              5,
+              2.5,
+              25
+            ],
+            [
+              6,
+              4,
+              3,
+              36
+            ],
+            [
+              7,
+              3,
+              3.5,
+              49
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "Z1",
+            "Z2"
+          ],
+          "units": [
+            "",
+            "",
+            "T",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "y2_keys": [
+          1
+        ],
+        "y2_scale": "linear",
+        "y2_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "size_by": 3,
+            "color_by": 2,
+            "colormap": "viridis",
+            "color_scale": {
+              "stops": [
+                "#0d0887",
+                "#220690",
+                "#310597",
+                "#3f049c",
+                "#4c02a1",
+                "#5901a5",
+                "#6600a7",
+                "#7201a8",
+                "#7e03a8",
+                "#8a09a5",
+                "#9511a1",
+                "#a01a9c",
+                "#aa2395",
+                "#b32c8e",
+                "#bc3587",
+                "#c43e7f",
+                "#cc4778",
+                "#d35171",
+                "#da5a6a",
+                "#e06363",
+                "#e66c5c",
+                "#eb7655",
+                "#f0804e",
+                "#f58b47",
+                "#f89540",
+                "#fba139",
+                "#fdac33",
+                "#feb82c",
+                "#fdc527",
+                "#fcd225",
+                "#f8df25",
+                "#f4ed27",
+                "#f0f921"
+              ],
+              "min": 0,
+              "max": 4,
+              "levels": 4,
+              "title": "field"
+            }
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "curve_offsets": [
+          {},
+          {
+            "y_offset": 3
+          }
+        ],
+        "filename": "points"
+      },
+      "canvas": {
+        "curves": [
+          {
+            "channel": 1,
+            "fills": [
+              "#0d0887",
+              "#0d0887",
+              "#9c179e",
+              "#9c179e",
+              "#ed7953",
+              "#ed7953",
+              "#f0f921",
+              "#f0f921"
+            ],
+            "px": null,
+            "shape": null,
+            "rows": null,
+            "hollow": false,
+            "swatch": "text"
+          }
+        ],
+        "keys": 1
+      }
+    },
+    {
+      "name": "a row's own colour, shape and size on the second axis",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "values": [
+            [
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              1,
+              9,
+              0.5,
+              1
+            ],
+            [
+              2,
+              8,
+              1,
+              4
+            ],
+            [
+              3,
+              7,
+              1.5,
+              9
+            ],
+            [
+              4,
+              6,
+              2,
+              16
+            ],
+            [
+              5,
+              5,
+              2.5,
+              25
+            ],
+            [
+              6,
+              4,
+              3,
+              36
+            ],
+            [
+              7,
+              3,
+              3.5,
+              49
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "Z1",
+            "Z2"
+          ],
+          "units": [
+            "",
+            "",
+            "T",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0,
+          1
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "y2_keys": [
+          1
+        ],
+        "y2_scale": "linear",
+        "y2_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          },
+          {
+            "color": "#8b5cf6",
+            "marker": true,
+            "marker_size": 5,
+            "row_colors": [
+              null,
+              null,
+              "#d62728",
+              null,
+              null,
+              "#2ca02c",
+              null,
+              null
+            ],
+            "row_markers": [
+              null,
+              null,
+              "square",
+              null,
+              null,
+              "triangle",
+              null,
+              null
+            ],
+            "row_sizes": [
+              null,
+              null,
+              12,
+              null,
+              null,
+              9,
+              null,
+              null
+            ],
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "points"
+      },
+      "canvas": {
+        "curves": [
+          {
+            "channel": 1,
+            "fills": [
+              null,
+              null,
+              "#f508",
+              null,
+              null,
+              "#0202",
+              null,
+              null
+            ],
+            "px": null,
+            "shape": null,
+            "rows": [
+              {
+                "row": 2,
+                "fill": "#d62728",
+                "shape": "square",
+                "diam": 12
+              },
+              {
+                "row": 5,
+                "fill": "#2ca02c",
+                "shape": "triangle",
+                "diam": 9
+              }
+            ],
+            "hollow": false,
+            "swatch": "text"
+          }
+        ],
+        "keys": 0
+      }
+    },
+    {
+      "name": "a coloured curve nobody gave a size or a shape",
+      "request": {
+        "dataset": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "values": [
+            [
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              1,
+              9,
+              0.5,
+              1
+            ],
+            [
+              2,
+              8,
+              1,
+              4
+            ],
+            [
+              3,
+              7,
+              1.5,
+              9
+            ],
+            [
+              4,
+              6,
+              2,
+              16
+            ],
+            [
+              5,
+              5,
+              2.5,
+              25
+            ],
+            [
+              6,
+              4,
+              3,
+              36
+            ],
+            [
+              7,
+              3,
+              3.5,
+              49
+            ]
+          ],
+          "labels": [
+            "A",
+            "B",
+            "Z1",
+            "Z2"
+          ],
+          "units": [
+            "",
+            "",
+            "T",
+            "K"
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "linear",
+        "y_scale": "linear",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "color_by": 2,
+            "colormap": "viridis"
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          }
+        },
+        "transparent": false,
+        "filename": "points"
+      },
+      "canvas": {
+        "curves": [
+          {
+            "channel": 0,
+            "fills": [
+              "#440154",
+              "#45317c",
+              "#375a8c",
+              "#277e8e",
+              "#24a186",
+              "#4dc06c",
+              "#9fd939",
+              "#fde725"
+            ],
+            "px": null,
+            "shape": null,
+            "rows": null,
+            "hollow": false,
+            "swatch": "text"
+          }
+        ],
+        "keys": 1
+      }
+    }
+  ]
+}

@@ -40,7 +40,10 @@ def test_geometry_matches_the_canvas_kernel(case: dict[str, Any]) -> None:
     def marked(i: int) -> bool:
         return rows is None or i in rows
 
-    got = line_strokes(case["xs"], ys, marked, case["radius"], case["gap"], case["sep"])
+    got = line_strokes(
+        case["xs"], ys, marked, case["radius"], case["gap"], case["sep"],
+        case.get("kind", "thin-thin"), case.get("w", 0),
+    )
     assert len(got) == len(case["strokes"])
     for g, w in zip(got, case["strokes"], strict=True):
         assert np.asarray(g) == pytest.approx(np.asarray(w, dtype=float), abs=1e-9)
@@ -63,9 +66,9 @@ def _export(
         log.append(("symbols", line))
         real_symbols(line, original, renderer)
 
-    def strokes(line: Any, gap: float, sep: float, renderer: Any) -> None:
+    def strokes(line: Any, gap: float, sep: float, renderer: Any, kind: str = "thin-thin") -> None:
         log.append(("strokes", line))
-        real_strokes(line, gap, sep, renderer)
+        real_strokes(line, gap, sep, renderer, kind)
 
     monkeypatch.setattr(matplotlib.figure.Figure, "savefig", save)
     monkeypatch.setattr(fls, "_draw_symbols", symbols)
@@ -101,12 +104,15 @@ def test_export_draws_what_the_canvas_draws(
 
     # The strokes, in the figure's own display transform.
     ppp = fig.dpi / 72
-    strokes = fls.stroke_polylines(line, ppp, gap, sep)
+    strokes = fls.stroke_polylines(line, ppp, gap, sep, fls.double_kind(spec))
     assert [len(p) for p in strokes] == want["shape"]
     xy = np.asarray(line.get_transform().transform(np.asarray(line.get_xydata())))
     if want["trim_pt"] is not None:
         start = np.asarray(strokes[0][0])
         assert float(np.hypot(*(start - xy[0]))) == pytest.approx(want["trim_pt"] * ppp, rel=1e-9)
+    if want.get("thick_above") is not None:  # display Y runs up in the export
+        ys = [p[0][1] for p in strokes]
+        assert ((ys[0] + ys[1]) / 2 > ys[2]) is want["thick_above"]
     if want["sep_pt"] is not None:
         a, b = np.asarray(strokes[0][0]), np.asarray(strokes[1][0])
         assert float(np.hypot(*(a - b))) == pytest.approx(want["sep_pt"] * ppp, rel=1e-9)
@@ -176,6 +182,23 @@ def _pixel_above_and_at_the_peak(fig: Any) -> tuple[Any, Any, Any]:
     return img[row, col, :3], img[row - int(r_px / 2), col, :3], img[row, col + 1, :3]
 
 
+def _face_pixels_around_the_peak(fig: Any) -> list[Any]:
+    """RGB half a marker radius above, below, left and right of the data peak: the symbol's face,
+    of which the line (whatever its slope at the current layout) covers at most two sides."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    img = np.asarray(canvas.buffer_rgba())
+    ax = fig.axes[0]
+    (line,) = [ln for ln in ax.get_lines() if not str(ln.get_label()).startswith("_")]
+    x, y = ax.transData.transform(line.get_xydata()[3])
+    row, col = int(round(img.shape[0] - y)), int(round(x))
+    d = int(float(line.get_markersize()) / 2 * fig.dpi / 72 / 2)
+    spots = [(row - d, col), (row + d, col), (row, col - d), (row, col + d)]
+    return [img[r, c, :3] for r, c in spots]
+
+
 def test_a_line_in_front_shows_over_a_default_marker(monkeypatch: pytest.MonkeyPatch) -> None:
     """Acceptance #1041: with the default marker and no fill set, the exported symbol was
     solid in the series colour, so the line drawn over it was invisible. The canvas draws
@@ -184,9 +207,12 @@ def test_a_line_in_front_shows_over_a_default_marker(monkeypatch: pytest.MonkeyP
     case = next(c for c in CASES if c["name"] == "line in front of the symbols")
     fig, _ = _export(monkeypatch, case["request"])
     colour = np.array([0xCC, 0x33, 0x11])
-    at_peak, above, _ = _pixel_above_and_at_the_peak(fig)
+    at_peak, _, _ = _pixel_above_and_at_the_peak(fig)
     assert (at_peak == colour).all(), "the line must draw over the symbol"
-    assert (above > 225).all(), "the symbol's face must differ from the line colour"
+    # the layout (tick widths) sets the line's slope, so one side of the face may be crossed by it
+    assert any((p > 225).all() for p in _face_pixels_around_the_peak(fig)), (
+        "the symbol's face must differ from the line colour"
+    )
 
 
 def test_an_explicit_marker_fill_is_not_overridden(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -204,3 +230,12 @@ def test_a_line_behind_keeps_the_solid_default_marker(monkeypatch: pytest.Monkey
     fig, _ = _export(monkeypatch, body)
     _, above, _ = _pixel_above_and_at_the_peak(fig)
     assert tuple(above) == (0x00, 0x99, 0x88)  # solid, in the series colour
+
+
+def test_compound_kinds_validate_and_need_a_separation() -> None:
+    assert fls.double_kind({"double_line": 3, "double_kind": "thick-thin"}) == "thick-thin"
+    assert fls.double_kind({"double_kind": "thick-thin"}) == "thin-thin"
+    assert fls.double_kind({"double_line": 3, "double_kind": "wavy"}) == "thin-thin"
+    assert fls.compound_offsets(6, "thick-thin", 2) == pytest.approx([3.9, 2.1, -3])
+    assert fls.compound_offsets(6, "thin-thick", 2) == pytest.approx([3, -2.1, -3.9])
+    assert fls.compound_offsets(6, "thick-thin", 0) == [3, -3]

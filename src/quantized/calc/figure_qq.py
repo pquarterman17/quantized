@@ -14,10 +14,13 @@ by ``tests/test_stat_qq.py`` and ``statQQParity.test.ts``):
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_qq_stats import qq_stats_lines
+from quantized.calc.figure_stat_rule import QQ_POINT_AREA
 from quantized.calc.statplots import qq_plot
 
 __all__ = ["QQ_KINDS", "QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_apply"]
@@ -25,7 +28,7 @@ __all__ = ["QQ_KINDS", "QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_
 QQ_KINDS = ("qq", "probability")  # the plot kinds that draw a Q-Q and take its options
 
 QQ_ORIENTATIONS = ("theory", "data")
-_QQ_KEYS = {"type", "orientation", "line", "band", "level"}
+_QQ_KEYS = {"type", "orientation", "line", "band", "level", "stats", "log"}
 
 
 def qq_options_apply(opts: dict[str, Any]) -> bool:
@@ -41,9 +44,12 @@ def qq_geometry(res: dict[str, Any], orientation: str = "theory") -> dict[str, l
     obs = [float(o) for o in res["sample_quantiles"]]
     t0, t1 = min(theo), max(theo)
     slope, intercept = float(res["slope"]), float(res["intercept"])
+    def at(t: float) -> float:  # a log plot's line is ln y = slope * t + intercept
+        return math.exp(slope * t + intercept) if res.get("log") else slope * t + intercept
+
     geo: dict[str, list[list[float]]] = {
         "points": [[t, o] for t, o in zip(theo, obs, strict=True)],
-        "line": [[t0, slope * t0 + intercept], [t1, slope * t1 + intercept]],
+        "line": [[t0, at(t0)], [t1, at(t1)]],
     }
     band = res.get("band")
     if band:
@@ -59,7 +65,12 @@ def qq_geometry(res: dict[str, Any], orientation: str = "theory") -> dict[str, l
 
 
 def draw_qq(
-    ax: Any, sample: Any, dist: str, opts: dict[str, Any] | None, *, color: str | None,
+    ax: Any,
+    sample: Any,
+    dist: str,
+    opts: dict[str, Any] | None,
+    *,
+    color: str | None,
     line_width: float,
 ) -> None:
     """Scatter the points, the reference line and (opt-in) the band on ``ax``.
@@ -70,16 +81,47 @@ def draw_qq(
     """
     o = opts or {}
     res = qq_plot(
-        np.asarray(sample, dtype=float), dist=dist, line=o.get("line", "ls"),
-        band=o.get("band"), level=o.get("level", 0.95),
+        np.asarray(sample, dtype=float),
+        dist=dist,
+        line=o.get("line", "ls"),
+        band=o.get("band"),
+        level=o.get("level", 0.95),
+        log=bool(o.get("log")),
     )
     geo = qq_geometry(res, o.get("orientation", "theory"))
     px, py = zip(*geo["points"], strict=True)
-    ax.scatter(px, py, s=12, color=color, gid="qq-points")
+    ax.scatter(px, py, s=QQ_POINT_AREA, color=color, gid="qq-points")
     lx, ly = zip(*geo["line"], strict=True)
     ax.plot(lx, ly, color="0.4", linewidth=line_width, gid="qq-line")
     for key in ("lower", "upper"):
         if key in geo:
             ex, ey = zip(*geo[key], strict=True)
-            ax.plot(ex, ey, color="0.4", linewidth=line_width * 0.75, linestyle=":",
-                    gid=f"qq-band-{key}")
+            ax.plot(
+                ex,
+                ey,
+                color="0.4",
+                linewidth=line_width * 0.75,
+                linestyle=":",
+                gid=f"qq-band-{key}",
+            )
+    rows = o.get("stats") or []
+    if rows:
+        lines = qq_stats_lines(res["sample_quantiles"], rows, dist)
+        ax.text(
+            0.03,
+            0.97,
+            "\n".join(lines),
+            transform=ax.transAxes,
+            ha="left",
+            va="top",
+            fontsize="small",
+            linespacing=1.3,
+            gid="qq-stats",
+            bbox={
+                "boxstyle": "square,pad=0.4",
+                "facecolor": "white",
+                "edgecolor": "0.4",
+                "linewidth": 0.6,
+                "alpha": 0.9,
+            },
+        )

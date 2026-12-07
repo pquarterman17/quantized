@@ -6,6 +6,7 @@
 // object of EXISTING store actions, and renders <ContextMenu>. Origin-imported
 // and native plots share every store field, so both edit identically here.
 
+import "../../store/moreActionsWarm";
 import { type RefObject, useMemo } from "react";
 import type uPlot from "uplot";
 
@@ -207,6 +208,9 @@ export default function PlotContextMenu({ x, y, plotRef, payload, plotted, hidde
       row: near ?? -1,
       excluded: near !== null && excluded.has(near),
       refused: "refused" in hit ? hit.refused : near !== null ? hiddenByFilter(activeDs, near, st.datasets) : undefined,
+      format: near !== null && !("refused" in hit) && st.groupKey === null && (series?.channel ?? plotted[0]) !== undefined // a grouped plot draws no row states
+        ? () => openFigureDialog({ kind: "pointFormat", datasetId: activeDs.id, channel: series?.channel ?? plotted[0], row: near })
+        : undefined,
       toggle: () => near !== null && st.setRowsExcluded(activeDs.id, excluded.has(near) ? [...excluded].filter((r) => r !== near) : [...excluded, near]),
     } : undefined;
 

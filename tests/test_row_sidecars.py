@@ -466,3 +466,100 @@ def test_complex_imaginary_gap_is_none_never_a_string() -> None:
     assert out["text_columns"] == {"T": ["a", "", "b", "c"]}
     assert slice_row_sidecars(meta, [1, 2])["origin_complex_imaginary"] == {"A": [None, 2.5]}
 
+
+
+class TestMaskedCellsSidecar:
+    """The worksheet's masked cells (``lib/cellMask.ts``): ``{channel: [number or ""]}`` is one
+    of the row-indexed sidecars, so every slicer carries it with the rows."""
+
+    def test_slice_renumbers_and_drops_rows_that_left(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
+
+        meta = {CELL_MASK_KEY: {"0": ["", 12.5, "", 7.0], "2": [1.0]}, "keep": 1}
+        out = slice_row_sidecars(meta, [3, 1])  # a reorder that also drops rows 0 and 2
+        assert out[CELL_MASK_KEY] == {"0": [7.0, 12.5]}
+        assert out["keep"] == 1
+
+    def test_a_column_the_slice_empties_is_removed(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
+
+        assert slice_row_sidecars({CELL_MASK_KEY: {"0": ["", 5.0]}}, [])[CELL_MASK_KEY] == {}
+
+    def test_dropped_when_rows_are_replaced(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, drop_row_sidecars
+
+        assert CELL_MASK_KEY not in drop_row_sidecars({CELL_MASK_KEY: {"0": [1.0]}})
+
+
+class TestCellTextInTheMaskSidecar:
+    """A Text and numbers cell's text (``lib/cellText.ts``) shares the mask sidecar: a non-empty
+    string per row beside a masked cell's number, so the one slicer carries both with the rows."""
+
+    def test_text_and_numbers_follow_their_rows(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
+
+        meta = {CELL_MASK_KEY: {"0": ["n/a", 12.5, "", "007"]}}
+        out = slice_row_sidecars(meta, [3, 1, 0])[CELL_MASK_KEY]
+        assert out == {"0": ["007", 12.5, "n/a"]}
+
+
+class TestImaginarySidecar:
+    """A complex column's imaginary part (``lib/complexColumn.ts``) is row-indexed, blank
+    as ``None``, and private to the project file."""
+
+    def test_follows_its_rows_and_a_gap_is_none(self) -> None:
+        from quantized.row_sidecars import IMAG_KEY, slice_row_sidecars
+
+        meta = {IMAG_KEY: {"1": [0.5, None, 3.5]}}
+        out = slice_row_sidecars(meta, [2, 5, 0])[IMAG_KEY]
+        assert out == {"1": [3.5, None, 0.5]}
+
+    def test_never_written_to_an_export(self) -> None:
+        from quantized.io.convert_meta import PRIVATE_METADATA_KEYS
+        from quantized.row_sidecars import IMAG_KEY
+
+        assert IMAG_KEY in PRIVATE_METADATA_KEYS
+
+
+class TestHiddenRowsInTheMaskSidecar:
+    """The worksheet's hidden rows (``lib/cellMask.ts``) ride the mask sidecar as channel ``"-2"``,
+    ``[1 or ""]`` per row. A channel number below zero never moves with a column change."""
+
+    def test_follows_its_rows(self) -> None:
+        from quantized.row_sidecars import CELL_MASK_KEY, slice_row_sidecars
+
+        meta = {CELL_MASK_KEY: {"-2": ["", "", 1, ""], "0": [5.0]}}
+        out = slice_row_sidecars(meta, [2, 0, 1])[CELL_MASK_KEY]
+        assert out == {"-2": [1, "", ""], "0": ["", 5.0]}
+
+    def test_never_written_to_an_export(self) -> None:
+        from quantized.io.convert_meta import PRIVATE_METADATA_KEYS
+        from quantized.row_sidecars import CELL_MASK_KEY
+
+        assert CELL_MASK_KEY in PRIVATE_METADATA_KEYS
+
+
+class TestCellGraphsSidecar:
+    """Pictures of graphs placed in a sheet (``lib/cellGraphs.ts``): one entry at the anchor."""
+
+    def test_the_key_matches_the_typescript_constant(self) -> None:
+        from quantized.row_sidecars import CELL_GRAPHS_KEY
+
+        ts = Path(__file__).resolve().parents[1] / "frontend/src/lib/rowSidecars.ts"
+        assert f'CELL_GRAPHS_KEY = "{CELL_GRAPHS_KEY}"' in ts.read_text(encoding="utf-8")
+
+    def test_the_anchor_follows_its_row_and_goes_with_a_removed_one(self) -> None:
+        from quantized.row_sidecars import CELL_GRAPHS_KEY, slice_row_sidecars
+
+        meta = {CELL_GRAPHS_KEY: {"0": {"4": "3x2:w:win-a"}, "-1": {"1": "2x1:f:fig_1"}}}
+        out = slice_row_sidecars(meta, [2, 3, 4, 5])[CELL_GRAPHS_KEY]
+        # old row 4 is row 2; the anchor on old row 1 was dropped
+        assert out == {"0": {"2": "3x2:w:win-a"}}
+        assert slice_row_sidecars(meta, [0, 1, 2, 3, 5])[CELL_GRAPHS_KEY].get("0") is None
+
+    def test_dropped_by_the_fail_closed_path_and_never_written_to_an_export(self) -> None:
+        from quantized.io.convert_meta import PRIVATE_METADATA_KEYS
+        from quantized.row_sidecars import CELL_GRAPHS_KEY, drop_row_sidecars
+
+        assert CELL_GRAPHS_KEY not in drop_row_sidecars({CELL_GRAPHS_KEY: {"0": {"1": "1x1:w:x"}}})
+        assert CELL_GRAPHS_KEY in PRIVATE_METADATA_KEYS

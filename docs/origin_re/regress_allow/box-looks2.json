@@ -1,0 +1,18 @@
+{
+  "*": [
+    {
+      "kind": "box_look_changed",
+      "reason": "A box plot (206) carries its fill, border and transparency now (F-861): record dwords 194 / 210 and byte 286, found by specimens with one look set and judged against the tree of all 670 box plots (layers sharing one fill: 27 equal, 0 different; border 42 equal, 0 different; transparency 541 equal, 0 different). New wire keys boxFill / boxEdge / boxAlpha on a curve that carried none; no curve is lost or gained and the X-Y `color` is untouched. They are drawn only through a figure box_look (F-865): three layers."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.",
+      "reason": "The page look of F-865 (3 layers: BoxplotPubMed, BoxplotCiteseer, SOP_meas Graph78) is set only where fill, border, whisker, median and mean symbol are all proven and equal for every box: FedPB shows one teal #669999 with red star means in Origin's saved preview, and the seeded whisker / median colours equal the tree for 16 of 16 plots."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "plot_title",
+      "reason": "A box page's title is its shown top X title object XT (F-864): the COM axis-title oracle reads the same text and show flag, and Origin's saved preview of BoxplotPubMed prints it above the plot."
+    }
+  ]
+}

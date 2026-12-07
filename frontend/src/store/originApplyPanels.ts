@@ -8,6 +8,7 @@
 // same on-demand chunk (`store/originApplyLibs.ts`).
 
 import { spatialComposition } from "../lib/composition";
+import { coveredLegendPanels } from "../lib/originLegendCovered";
 import { figureLabel, type OriginFigureEntry } from "../lib/originFigures";
 import { buildOverlayDataset, originOverlayDataset, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
@@ -16,9 +17,12 @@ import type { Dataset } from "../lib/types";
 import { lit } from "../lib/macro";
 import { duplicatedArrangements, focusOpenPage, handoffArrangements, windowShowingPage } from "../lib/windowArrangement";
 import { nextDatasetId } from "./idSeq";
+import { figureWindow } from "./originApplyWindow";
 import type { OriginApplyLibs } from "./originApplyLibs";
+import { forwardDirection } from "../lib/originAxisDirection";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
 import { toast } from "./toasts";
+import { recordPageShown } from "../lib/originSamePage";
 import { registerArrangements } from "./windowArrangementsLazy";
 import type { AppState } from "./useApp";
 
@@ -40,8 +44,12 @@ export function layerOverlays(
   datasets: Dataset[],
 ): { family: OriginFigureEntry[]; datasets: Dataset[] } | null {
   const staged: Dataset[] = [];
+  let refused = false;
   const mapped = family.map((member) => {
-    const data = buildOverlayDataset(member.figure, siblings);
+    // F-480: each layer's own plot range, blanked on its own overlay; a range the sheet cannot hold refuses the page
+    const win = figureWindow(member.figure, datasets.find((d) => d.id === member.datasetId), false);
+    if (win.refusal) refused = true;
+    const data = win.refusal ? null : buildOverlayDataset(member.figure, siblings, undefined, !!win.rowRange, undefined, win.rowRange);
     if (!data) return member;
     const existing = datasets.find((d) => {
       const meta = d.data.metadata ?? {};
@@ -55,7 +63,7 @@ export function layerOverlays(
     staged.push(ds);
     return { ...member, datasetId: ds.id };
   });
-  return staged.length ? { family: mapped, datasets: staged } : null;
+  return staged.length && !refused ? { family: mapped, datasets: staged } : null;
 }
 
 /** Apply `family` (>= 2 resolved layers) as spatial panels; false when any
@@ -77,7 +85,10 @@ export function applySpatialPanels(
   const pool = [...get().datasets.filter((d) => !stagedIds.has(d.id)), ...staged];
   const spatialResult = libs.resolveSpatialPanels(family, pool);
   if (!spatialResult) return false;
-  const { panels: placed, layout, droppedOverlays } = spatialResult;
+  const { panels: placedAll, layout, droppedOverlays } = spatialResult;
+  // a legend Origin places outside its frame, under a layer that stands over that frame, is left out (lib/originLegendCovered)
+  const covered = coveredLegendPanels(placedAll, new Map(family.map((e) => [e.id, e.figure] as const)));
+  const placed = covered.size ? placedAll.map((p, i) => (covered.has(i) ? { ...p, showLegend: false } : p)) : placedAll;
   if (staged.length && (layout === "ordinal" || droppedOverlays > 0)) return false;
   if (staged.length) {
     set((s) => {
@@ -98,6 +109,7 @@ export function applySpatialPanels(
     ...ORIGIN_FIGURE_MODE_RESET,
     ...ORIGIN_FIGURE_Y2_RESET,
     stackMode: true,
+    showLegend: true, // each panel's own switch decides; a stale hide from the figure applied before does not carry over
     composition,
     // #54: a fresh tiled apply starts at the app-wide default fit
     // (Preferences ▸ Plot ▸ Multi-panel fit). The per-window value then
@@ -110,7 +122,7 @@ export function applySpatialPanels(
     // when the page didn't decode. Enables the "page" fit + page export.
     pageSetup: pageSetupFromDecoded(family[0].figure.page ?? null),
     ...ORIGIN_FIGURE_AXIS,
-    ...originDividePatch(get(), {}, topAxisPatch(get().xFmt).xFmt), // panels carry their own factors
+    ...forwardDirection(originDividePatch(get(), {}, topAxisPatch(get().xFmt).xFmt)), // panels carry their own factors and directions
     hiddenChannels: [],
     // Spatial bands live on each SpatialPanel; clear only the singleton
     // overlay list so a prior single plot cannot leak into this view.
@@ -123,6 +135,7 @@ export function applySpatialPanels(
       [s.focusedWindowId]: { datasetId: s.activeId, composition, figureId: family[0].id },
     },
   });
+  recordPageShown(get().focusedWindowId, family[0].id, get().activeId);
   get().recordMacro(`Apply figure ${lit(figName)}`, `qz.applyFigure(${lit(id)})`);
   for (const msg of libs.spatialApplyNotices(layout, placed.length, droppedOverlays)) toast(msg, "info");
   return true;

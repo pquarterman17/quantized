@@ -13,7 +13,14 @@ import type { Dataset } from "../lib/types";
 import { textColumnRowCount, worksheetTextColumns } from "../components/Stage/worksheet/textColumns";
 import { worksheetTableWire } from "../components/Stage/worksheet/worksheetTable";
 import { worksheetNotesWire } from "../components/Stage/worksheet/worksheetNotesWire";
+import { CELL_FORMULAS_KEY } from "../lib/rowSidecars";
+import { worksheetFormulasWire } from "../components/Stage/worksheet/worksheetFormulasWire";
+import { mergeCellCount, mergesOf } from "../lib/cellMerges";
+import { worksheetLooksWire } from "../components/Stage/worksheet/worksheetLooksWire";
+import { worksheetLabelRowsWire } from "../components/Stage/worksheet/worksheetLabelRowsWire";
 import { noteCount } from "../lib/cellNotes";
+import { allMasked } from "../lib/cellMask";
+import { hiddenRowSet } from "../lib/cellMask";
 import { toast } from "../store/toasts";
 
 const FORMATS: Record<string, WorksheetExportFormat> = {
@@ -48,6 +55,9 @@ function noteLine(s: StoreGet, ids: string[]): string {
   return n ? ` ${n} cell note${n === 1 ? " is" : "s are"} included in Excel (.xlsx) as comments; CSV, TSV and PDF cannot carry them.` : "";
 }
 
+/** Does any of the worksheets hold a cell formula? Then the dialog offers the formulas themselves. */
+const hasFormulas = (s: StoreGet, ids: string[]): boolean => ids.some((id) => s().datasets.find((d) => d.id === id)?.data.metadata?.[CELL_FORMULAS_KEY] !== undefined);
+
 export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScope = {}): Promise<void> {
   const ids = targets(s, scope);
   if (ids.length === 0) {
@@ -63,8 +73,14 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       { key: "format", label: "Format", type: "select", default: "CSV (comma-separated)", options: Object.keys(FORMATS),
         hint: several ? "Excel puts every worksheet on its own tab; CSV and TSV write one file each." : undefined },
       { key: "header", label: "Long Name and Units rows", type: "boolean", default: true },
-      { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false },
+      { key: "comments", label: "Comments row", type: "boolean", default: false, hint: "Adds a row of the columns' comments under the units (line breaks kept); needs the header rows" },
+      { key: "labelRows", label: "The label rows this sheet shows", type: "boolean", default: false, hint: "Writes the rows chosen in the worksheet's Label rows menu (its parameters too), in that order, instead of Long Name, Units and the Comments row above" },
+      ...(ids.some((id) => mergeCellCount(mergesOf(s().datasets.find((d) => d.id === id)?.data.metadata)) > 0)
+        ? [{ key: "mergeCells", label: "Merge cells as in the worksheet", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only; Excel keeps only the first value of each merged block, so the other cells' values are not in the file" }]
+        : []),
+      { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false, hint: "Also writes masked cells as blanks; without it a masked cell is written with its number" },
       { key: "skipDisregard", label: "Leave out Disregard columns", type: "boolean", default: false },
+      ...(hasFormulas(s, ids) ? [{ key: "formulas", label: "Formulas instead of values", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only: the file holds no computed values until Excel opens it, so other programs read those cells as empty" }] : []),
     ],
     { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${noteLine(s, ids)}` },
   );
@@ -74,17 +90,26 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
   try {
     const sheets = [];
     let hiddenN = 0;
+    let hiddenRowsN = 0;
+    let blankedMasks = 0; // masked cells written as blanks (only when masked rows are left out)
     for (const id of ids) {
       const ds = await s().resolveDataset(id);
       if (!ds) continue;
       hiddenN += ds.hiddenCols?.length ?? 0; // hiding is view-only: those columns are written too
+      hiddenRowsN += hiddenRowSet(ds.data.metadata).size; // and so are hidden rows
       const masked = answer.skipMasked === true ? excludedSet(ds) : new Set<number>();
       const rows = (scope.rows?.length && !several ? scope.rows : allRows(ds)).filter((r) => !masked.has(r));
       // A spreadsheet's own sheet name ("Run2") over the dataset's ("run.xlsx:Run2").
       const sheet = ds.data.metadata?.sheet_name;
       const name = typeof sheet === "string" && sheet ? sheet : stemFromName(ds.name);
       const skip = answer.skipDisregard === true;
-      sheets.push({ name, columns: worksheetTableWire(ds, rows, skip), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [] });
+      if (answer.skipMasked === true) {
+        const kept = new Set(rows);
+        blankedMasks += allMasked(ds.data).filter((c) => kept.has(c.row)).length;
+      }
+      const chosen = header && answer.labelRows === true ? worksheetLabelRowsWire(ds, skip) : null; // null: the usual header rows
+      const columns = worksheetTableWire(ds, rows, skip, header && (chosen ? chosen.comments : answer.comments === true), answer.skipMasked === true);
+      sheets.push({ name, columns: chosen && !chosen.units ? columns.map((c) => ({ ...c, unit: "" })) : columns, ...(chosen?.rows.length ? { label_rows: chosen.rows } : {}), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [], formulas: fmt === "xlsx" && answer.formulas === true ? worksheetFormulasWire(ds, rows, skip) : [], looks: fmt === "xlsx" ? worksheetLooksWire(ds, rows, skip, { merges: answer.mergeCells === true }) : undefined });
     }
     if (sheets.length === 0) throw new Error("the worksheets are no longer loaded");
     if (fmt === "xlsx" || fmt === "pdf") {
@@ -95,7 +120,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       }
     }
     const what = sheets.length === 1 ? `"${sheets[0].name}"` : `${sheets.length} worksheets`;
-    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}`;
+    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
     s().setStatus(msg);
     toast(msg, "ok");
   } catch (e) {

@@ -52,7 +52,7 @@
 import { resolveCategoryLabels } from "./barlayout";
 import { categoricalLevels, columnOf, levelOrderFor, levelsOf, orderLevels } from "./categorical";
 import { plural } from "./plural";
-import { NESTED_LABEL_SEP, columnDisplayName } from "./statschooser";
+import { NESTED_LABEL_SEP, columnDisplayName, groupLevelNames } from "./statschooser";
 import type { DataStruct } from "./types";
 
 /** Above this many slots, never-occurring slots are left off (see header). */
@@ -85,6 +85,13 @@ export interface AxisSlot {
    *  POSITION or its label (two codes may resolve to the same text). The
    *  summary table / plot selection link keys on it (P2.6 box 4). */
   key?: string;
+  /** Where the slot's box stands, in 1-based slot units (box k of N even slots at x = k): set only by an Origin page with a proven box
+   *  pitch (`lib/statGroupPositions`); absent = the even layout every other plot keeps. */
+  x?: number;
+  /** The axis' span in slot units when the boxes stand by `x` and the span is not the slot count (`lib/boxSpacing`); the axis runs 0.5 .. 0.5 + span. */
+  span?: number;
+  /** The id of the sub-group the slot belongs to (an Origin page's comment): a run of equal ids is one group (`lib/boxSpacing`). */
+  run?: string;
 }
 
 export interface GroupAxis {
@@ -130,8 +137,6 @@ export interface AxisInput {
   valueCols: readonly number[];
   /** No `groupCol`: one slot per channel (the per-plotted-channel fallback). */
   fallbackCols: readonly number[];
-  /** `lot = A` labels (box family) rather than bare `A` (bar). */
-  prefixed: boolean;
 }
 
 /** A channel's level universe: declared codes ∪ codes any row carries, in the
@@ -156,8 +161,8 @@ export function planGroupAxis(
   groupCol: number | null,
   group2Col: number | null,
   fallbackCols: readonly number[],
-  prefixed: boolean,
 ): AxisPlan {
+  const nested = group2Col != null;
   const base = { groupCol, group2Col, fallbackCols };
   if (groupCol == null) {
     return {
@@ -169,11 +174,14 @@ export function planGroupAxis(
       hiddenAbsent: 0,
     };
   }
-  const name = (col: number, text: string) => (prefixed ? `${columnDisplayName(levels, col)} = ${text}` : text);
+  // ONE rule for a group's name (`statschooser.groupLevelNames`): its level TEXT as the author wrote it, a number as the number;
+  // the axis TITLE names the column. A nested axis names each factor (its two tiers have no title of their own).
+  const name = (col: number, text: string) => `${columnDisplayName(levels, col)} = ${text}`;
   const aCodes = levelUniverse(levels, groupCol);
-  const aText = levelText(levels, groupCol, aCodes);
+  const flatNames = nested ? null : groupLevelNames(levels, groupCol, aCodes);
+  const aText = nested ? levelText(levels, groupCol, aCodes) : new Map(aCodes.map((code, i) => [code, flatNames?.[i] ?? String(code)]));
   const aAll = columnOf(levels, groupCol);
-  const aName = (a: number) => name(groupCol, aText.get(a) ?? String(a));
+  const aName = (a: number) => (nested ? name(groupCol, aText.get(a) ?? String(a)) : (aText.get(a) ?? String(a)));
 
   if (group2Col == null) {
     const seen = new Set(aAll);
@@ -267,7 +275,7 @@ export function countGroupAxis(
 
 /** Plan + count in one call (the flat, single-use case). */
 export function buildGroupAxis(input: AxisInput): GroupAxis {
-  const plan = planGroupAxis(input.levels, input.groupCol, input.group2Col, input.fallbackCols, input.prefixed);
+  const plan = planGroupAxis(input.levels, input.groupCol, input.group2Col, input.fallbackCols);
   return countGroupAxis(plan, input.rows, input.dropped, input.valueCols);
 }
 

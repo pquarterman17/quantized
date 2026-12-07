@@ -1,0 +1,339 @@
+{
+ "note": "measure(line) = number of characters; lines as figure_title_fit.wrap_title breaks them",
+ "cases": [
+  {
+   "text": "Book7: Nuclear, Book2: Nuclear, Book6: Nuclear (10⁻⁶ Å⁻²)",
+   "width": 12,
+   "lines": [
+    "Book7:",
+    "Nuclear,",
+    "Book2:",
+    "Nuclear,",
+    "Book6:",
+    "Nuclear",
+    "(10⁻⁶ Å⁻²)"
+   ]
+  },
+  {
+   "text": "Book7: Nuclear, Book2: Nuclear, Book6: Nuclear (10⁻⁶ Å⁻²)",
+   "width": 20,
+   "lines": [
+    "Book7: Nuclear,",
+    "Book2: Nuclear,",
+    "Book6: Nuclear (10⁻⁶",
+    "Å⁻²)"
+   ]
+  },
+  {
+   "text": "Book7: Nuclear, Book2: Nuclear, Book6: Nuclear (10⁻⁶ Å⁻²)",
+   "width": 30,
+   "lines": [
+    "Book7: Nuclear,",
+    "Book2: Nuclear,",
+    "Book6: Nuclear (10⁻⁶ Å⁻²)"
+   ]
+  },
+  {
+   "text": "Book7: Nuclear, Book2: Nuclear, Book6: Nuclear (10⁻⁶ Å⁻²)",
+   "width": 45,
+   "lines": [
+    "Book7: Nuclear, Book2: Nuclear,",
+    "Book6: Nuclear (10⁻⁶ Å⁻²)"
+   ]
+  },
+  {
+   "text": "Book7: Nuclear, Book2: Nuclear, Book6: Nuclear (10⁻⁶ Å⁻²)",
+   "width": 60,
+   "lines": [
+    "Book7: Nuclear, Book2: Nuclear, Book6: Nuclear (10⁻⁶ Å⁻²)"
+   ]
+  },
+  {
+   "text": "Magnetization (emu) / Resistance (Ohm) / Susceptibility",
+   "width": 12,
+   "lines": [
+    "Magnetization",
+    "(emu) /",
+    "Resistance",
+    "(Ohm) /",
+    "Susceptibility"
+   ]
+  },
+  {
+   "text": "Magnetization (emu) / Resistance (Ohm) / Susceptibility",
+   "width": 20,
+   "lines": [
+    "Magnetization (emu)",
+    "/ Resistance (Ohm) /",
+    "Susceptibility"
+   ]
+  },
+  {
+   "text": "Magnetization (emu) / Resistance (Ohm) / Susceptibility",
+   "width": 30,
+   "lines": [
+    "Magnetization (emu) /",
+    "Resistance (Ohm) /",
+    "Susceptibility"
+   ]
+  },
+  {
+   "text": "Magnetization (emu) / Resistance (Ohm) / Susceptibility",
+   "width": 45,
+   "lines": [
+    "Magnetization (emu) / Resistance (Ohm) /",
+    "Susceptibility"
+   ]
+  },
+  {
+   "text": "Magnetization (emu) / Resistance (Ohm) / Susceptibility",
+   "width": 60,
+   "lines": [
+    "Magnetization (emu) / Resistance (Ohm) / Susceptibility"
+   ]
+  },
+  {
+   "text": "Temperature of the sample holder during the measurement (K)",
+   "width": 12,
+   "lines": [
+    "Temperature",
+    "of the",
+    "sample",
+    "holder",
+    "during the",
+    "measurement",
+    "(K)"
+   ]
+  },
+  {
+   "text": "Temperature of the sample holder during the measurement (K)",
+   "width": 20,
+   "lines": [
+    "Temperature of the",
+    "sample holder during",
+    "the measurement (K)"
+   ]
+  },
+  {
+   "text": "Temperature of the sample holder during the measurement (K)",
+   "width": 30,
+   "lines": [
+    "Temperature of the sample",
+    "holder during the measurement",
+    "(K)"
+   ]
+  },
+  {
+   "text": "Temperature of the sample holder during the measurement (K)",
+   "width": 45,
+   "lines": [
+    "Temperature of the sample holder during the",
+    "measurement (K)"
+   ]
+  },
+  {
+   "text": "Temperature of the sample holder during the measurement (K)",
+   "width": 60,
+   "lines": [
+    "Temperature of the sample holder during the measurement (K)"
+   ]
+  },
+  {
+   "text": "a; b; c; d; eeeeeeeeeeeeeeeeeeeeeee",
+   "width": 12,
+   "lines": [
+    "a; b; c; d;",
+    "eeeeeeeeeeeeeeeeeeeeeee"
+   ]
+  },
+  {
+   "text": "a; b; c; d; eeeeeeeeeeeeeeeeeeeeeee",
+   "width": 20,
+   "lines": [
+    "a; b; c; d;",
+    "eeeeeeeeeeeeeeeeeeeeeee"
+   ]
+  },
+  {
+   "text": "a; b; c; d; eeeeeeeeeeeeeeeeeeeeeee",
+   "width": 30,
+   "lines": [
+    "a; b; c; d;",
+    "eeeeeeeeeeeeeeeeeeeeeee"
+   ]
+  },
+  {
+   "text": "a; b; c; d; eeeeeeeeeeeeeeeeeeeeeee",
+   "width": 45,
+   "lines": [
+    "a; b; c; d; eeeeeeeeeeeeeeeeeeeeeee"
+   ]
+  },
+  {
+   "text": "a; b; c; d; eeeeeeeeeeeeeeeeeeeeeee",
+   "width": 60,
+   "lines": [
+    "a; b; c; d; eeeeeeeeeeeeeeeeeeeeeee"
+   ]
+  },
+  {
+   "text": "Short",
+   "width": 12,
+   "lines": [
+    "Short"
+   ]
+  },
+  {
+   "text": "Short",
+   "width": 20,
+   "lines": [
+    "Short"
+   ]
+  },
+  {
+   "text": "Short",
+   "width": 30,
+   "lines": [
+    "Short"
+   ]
+  },
+  {
+   "text": "Short",
+   "width": 45,
+   "lines": [
+    "Short"
+   ]
+  },
+  {
+   "text": "Short",
+   "width": 60,
+   "lines": [
+    "Short"
+   ]
+  },
+  {
+   "text": "Kerr Signal (4), BookFive: Kerr Signal (6), Book5: Kerr Signal (arb. units)",
+   "width": 12,
+   "lines": [
+    "Kerr Signal",
+    "(4),",
+    "BookFive:",
+    "Kerr Signal",
+    "(6), Book5:",
+    "Kerr Signal",
+    "(arb. units)"
+   ]
+  },
+  {
+   "text": "Kerr Signal (4), BookFive: Kerr Signal (6), Book5: Kerr Signal (arb. units)",
+   "width": 20,
+   "lines": [
+    "Kerr Signal (4),",
+    "BookFive: Kerr",
+    "Signal (6), Book5:",
+    "Kerr Signal (arb.",
+    "units)"
+   ]
+  },
+  {
+   "text": "Kerr Signal (4), BookFive: Kerr Signal (6), Book5: Kerr Signal (arb. units)",
+   "width": 30,
+   "lines": [
+    "Kerr Signal (4), BookFive:",
+    "Kerr Signal (6), Book5: Kerr",
+    "Signal (arb. units)"
+   ]
+  },
+  {
+   "text": "Kerr Signal (4), BookFive: Kerr Signal (6), Book5: Kerr Signal (arb. units)",
+   "width": 45,
+   "lines": [
+    "Kerr Signal (4), BookFive: Kerr Signal (6),",
+    "Book5: Kerr Signal (arb. units)"
+   ]
+  },
+  {
+   "text": "Kerr Signal (4), BookFive: Kerr Signal (6), Book5: Kerr Signal (arb. units)",
+   "width": 60,
+   "lines": [
+    "Kerr Signal (4), BookFive: Kerr Signal (6),",
+    "Book5: Kerr Signal (arb. units)"
+   ]
+  },
+  {
+   "text": "One-very-long-unbreakable-word-here and a short tail",
+   "width": 12,
+   "lines": [
+    "One-very-long-unbreakable-word-here",
+    "and a short",
+    "tail"
+   ]
+  },
+  {
+   "text": "One-very-long-unbreakable-word-here and a short tail",
+   "width": 20,
+   "lines": [
+    "One-very-long-unbreakable-word-here",
+    "and a short tail"
+   ]
+  },
+  {
+   "text": "One-very-long-unbreakable-word-here and a short tail",
+   "width": 30,
+   "lines": [
+    "One-very-long-unbreakable-word-here",
+    "and a short tail"
+   ]
+  },
+  {
+   "text": "One-very-long-unbreakable-word-here and a short tail",
+   "width": 45,
+   "lines": [
+    "One-very-long-unbreakable-word-here and a",
+    "short tail"
+   ]
+  },
+  {
+   "text": "One-very-long-unbreakable-word-here and a short tail",
+   "width": 60,
+   "lines": [
+    "One-very-long-unbreakable-word-here and a short tail"
+   ]
+  },
+  {
+   "text": "H (mT)",
+   "width": 12,
+   "lines": [
+    "H (mT)"
+   ]
+  },
+  {
+   "text": "H (mT)",
+   "width": 20,
+   "lines": [
+    "H (mT)"
+   ]
+  },
+  {
+   "text": "H (mT)",
+   "width": 30,
+   "lines": [
+    "H (mT)"
+   ]
+  },
+  {
+   "text": "H (mT)",
+   "width": 45,
+   "lines": [
+    "H (mT)"
+   ]
+  },
+  {
+   "text": "H (mT)",
+   "width": 60,
+   "lines": [
+    "H (mT)"
+   ]
+  }
+ ]
+}

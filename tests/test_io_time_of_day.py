@@ -71,13 +71,14 @@ def test_parse_time_of_day_refuses_everything_else(token: str) -> None:
 # ── detection ───────────────────────────────────────────────────────────────
 
 
-def test_detection_finds_clock_duration_and_ignores_numbers_and_dates() -> None:
+def test_detection_finds_clock_duration_and_dates_and_ignores_numbers() -> None:
     rows = [
         ["12:00:00", "1", "25:00:00", "2026-01-01T00:00:00", "a"],
         ["12:00:01", "2", "1:00:00", "2026-01-01T00:00:01", "b"],
         ["", "3", "n/a", "2026-01-01T00:00:02", "c"],  # missing cells do not count against
     ]
-    assert tod.time_column_kinds(rows, 5) == ["clock", None, "duration", None, None]
+    # a date column is its own kind: offered as "date"
+    assert tod.time_column_kinds(rows, 5) == ["clock", None, "duration", "date", None]
 
 
 def test_detection_needs_80_percent_time_cells() -> None:

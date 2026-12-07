@@ -50,7 +50,17 @@ function rangesMatch(a: readonly [number, number], b: readonly [number, number],
 /** The subset of a `SpatialPanel` this module's geometry needs — kept
  *  narrow (`Pick`) so tests can build plain fixtures without the rest of the
  *  panel's plot-selection fields. */
-export type PanelPos = Pick<SpatialPanel, "row" | "col" | "xLim">;
+export type PanelPos = Pick<SpatialPanel, "row" | "col" | "xLim" | "inset"> & Partial<Pick<SpatialPanel, "pageRect" | "placed">>;
+
+/** Two panels the user placed (or one of them) still touch as a flush stack: the lower one's top meets the upper one's bottom and
+ *  they stand one over the other with the same left and width. A frame that leaves the run is drawn with its own X axis. */
+const FLUSH_TOL = 0.004;
+function stillFlush(a: PanelPos, b: PanelPos): boolean {
+  if (!a.placed && !b.placed) return true; // the import's own stack: as before
+  const p = a.pageRect;
+  const q = b.pageRect;
+  return !!p && !!q && Math.abs(p.top + p.height - q.top) <= FLUSH_TOL && Math.abs(p.left - q.left) <= FLUSH_TOL && Math.abs(p.width - q.width) <= FLUSH_TOL;
+}
 
 export interface PixelRect {
   left: number;
@@ -69,6 +79,22 @@ export function fittedLayoutRect(aspectRatio: number, totalWidth: number, totalH
   }
   const height = totalWidth / aspectRatio;
   return { left: 0, top: (totalHeight - height) / 2, width: totalWidth, height };
+}
+
+/** The page's own box inside a `totalWidth` x `totalHeight` host: the page letterboxed by its aspect (`pageSetup`, else
+ *  the decoded `pageAspect`), or null without one. The "page" fit places every panel in it, and the stage cuts a panel
+ *  that stands past its edge there (`visiblePageRect` below). */
+export function pagePixelBox(
+  panels: readonly Pick<SpatialPanel, "pageAspect">[],
+  totalWidth: number,
+  totalHeight: number,
+  pageSetup?: { width: number; height: number } | null,
+): PixelRect | null {
+  const aspect =
+    pageSetup && pageSetup.width > 0 && pageSetup.height > 0
+      ? pageSetup.width / pageSetup.height
+      : panels[0]?.pageAspect;
+  return aspect != null && Number.isFinite(aspect) && aspect > 0 ? fittedLayoutRect(aspect, totalWidth, totalHeight) : null;
 }
 
 /** Scale trusted normalized frame rectangles into the current stage. Returns
@@ -96,12 +122,8 @@ export function spatialPixelRects(
   // otherwise fall through to frame-based placement below.
   if (mode === "page") {
     const pageRects = pageValidRects(panels);
-    const aspect =
-      pageSetup && pageSetup.width > 0 && pageSetup.height > 0
-        ? pageSetup.width / pageSetup.height
-        : panels[0]?.pageAspect;
-    if (pageRects && aspect != null && Number.isFinite(aspect) && aspect > 0) {
-      const page = fittedLayoutRect(aspect, totalWidth, totalHeight);
+    const page = pagePixelBox(panels, totalWidth, totalHeight, pageSetup);
+    if (pageRects && page) {
       return pageRects.map((rect) => ({
         left: Math.round(page.left + rect.left * page.width),
         top: Math.round(page.top + rect.top * page.height),
@@ -135,8 +157,8 @@ export function spatialPixelRects(
   }));
 }
 
-/** Every panel's `pageRect` as a plain list when ALL are present and in-bounds
- *  ([0,1], positive extent) — else null (fail-closed, mirrors the frame-rect
+/** Every panel's `pageRect` as a plain list when ALL are present and on the page
+ *  (positive extent; one partly past the edge counts while `visiblePageRect` keeps it) — else null (fail-closed, mirrors the frame-rect
  *  guard). Keeps the "page" branch readable; also the shared "can this
  *  spatial view export at true page coordinates?" check (lib/spatialPageExport,
  *  #54 residual) — the fit mode and the export command must never disagree
@@ -147,11 +169,8 @@ export function pageValidRects(
   if (panels.length === 0) return null;
   const out: NormalizedFrameRect[] = [];
   for (const { pageRect: rect } of panels) {
-    if (!rect || ![rect.left, rect.top, rect.width, rect.height].every(Number.isFinite)
-      || rect.left < 0 || rect.top < 0 || rect.width <= 0 || rect.height <= 0
-      || rect.left + rect.width > 1 + 1e-6 || rect.top + rect.height > 1 + 1e-6) {
-      return null;
-    }
+    // A panel may stand partly off the page: it is drawn at its true place and cut at the edge (`visiblePageRect` below).
+    if (!rect || !visiblePageRect(rect)) return null;
     out.push(rect);
   }
   return out;
@@ -168,8 +187,9 @@ export function sharesXWithPanelBelow(
   panels: readonly PanelPos[],
   tolFraction = SHARED_X_TOL_FRACTION,
 ): boolean {
-  const below = panels.find((q) => q.row === panel.row + 1 && q.col === panel.col);
-  return !!below && rangesMatch(panel.xLim, below.xLim, tolFraction);
+  if (panel.inset) return false; // an inset has no neighbour below: it sits inside its parent
+  const below = panels.find((q) => !q.inset && q.row === panel.row + 1 && q.col === panel.col);
+  return !!below && rangesMatch(panel.xLim, below.xLim, tolFraction) && stillFlush(panel, below);
 }
 
 /** Per-row-boundary vertical gap in px (length `rows - 1`, index i = the
@@ -190,7 +210,7 @@ export function rowBoundaryGaps(
   const out: number[] = [];
   for (let r = 0; r < rows - 1; r++) {
     const pairs = panels.filter(
-      (p) => p.row === r && panels.some((q) => q.row === r + 1 && q.col === p.col),
+      (p) => !p.inset && p.row === r && panels.some((q) => !q.inset && q.row === r + 1 && q.col === p.col),
     );
     const flush = pairs.length > 0 && pairs.every((p) => sharesXWithPanelBelow(p, panels, tolFraction));
     out.push(flush ? 0 : gap);
@@ -255,4 +275,113 @@ export function cumulativeOffsets(sizes: readonly number[], gaps: readonly numbe
     acc += sizes[i] + g;
   }
   return out;
+}
+
+// ---- Origin page labels (F-366, F-368) ----
+// Origin page labels on a spatial page (F-366, F-368): the "(a)" Origin pins to the PAGE above and left of a panel. Each
+// is `{u, v}`, its top-left corner as fractions of its OWN panel's frame (u from the frame's left edge, v down from its top
+// edge; negative above / left of it), so it stays beside that panel in every fit mode, after a resize and in both exports.
+// `pageLabelXY` is the ONE position function: the stage's text layer calls it with the panel's frame in pixels, and the
+// export's `calc/figure_page_labels.page_label_xy` is the same arithmetic on the page-normalised frame. Both are pinned by
+// `tests/fixtures/wire/page_labels.json`. Lazy: only the spatial stage, its apply and the page export reach this.
+/** A frame rectangle in any unit with a top-left origin. */
+export interface FrameRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** One label of a spatial panel. `figureId` and `index` name where it lives (the figure entry's `page_notes`). */
+export interface PageLabel {
+  text: string;
+  u: number;
+  v: number;
+  figureId: string;
+  index: number;
+}
+
+/** The label's corner in `frame`'s own units: `left + u * width`, `top + v * height`. */
+export const pageLabelXY = (frame: FrameRect, l: Pick<PageLabel, "u" | "v">): { x: number; y: number } => ({
+  x: frame.left + l.u * frame.width,
+  y: frame.top + l.v * frame.height,
+});
+
+/** The label's corner moved clear of its frame (`calc.figure_page_labels.clear_page_label`, pinned by `tests/fixtures/wire/page_labels.json`):
+ *  a label whose box (`w` by `h`) straddles the frame's left edge or its top edge, or sits over the column of tick numbers left of the frame
+ *  (`band` wide), stands over the frame's top edge instead, `gap` above it, at the same x. Then a label that touches an axis title of ANY
+ *  panel of the page (`avoid`, the titles' boxes) stands `gap` above that title, at the same x, until nothing is touched. A label wholly
+ *  inside, wholly outside, or clear of the frame, its tick numbers and every title stays. Any unit with a top-left origin. */
+export function clearPageLabel(frame: FrameRect, at: { x: number; y: number }, size: { w: number; h: number }, band: number, gap: number, avoid: readonly FrameRect[] = []): { x: number; y: number } {
+  const { x, y } = at;
+  const { left, top, width, height } = frame;
+  const inY = y + size.h > top && y < top + height;
+  const onLeft = x < left && x + size.w > left - band && inY;
+  const onTop = y < top && y + size.h > top && x + size.w > left && x < left + width;
+  let at2 = onLeft || onTop ? { x, y: top - gap - size.h } : { x, y };
+  for (let n = 0; n <= avoid.length; n++) {
+    const touched = avoid.filter((a) => at2.x < a.left + a.width && a.left < at2.x + size.w && at2.y < a.top + a.height && a.top < at2.y + size.h);
+    if (!touched.length) break;
+    at2 = { x: at2.x, y: Math.min(...touched.map((a) => a.top)) - gap - size.h };
+  }
+  return at2;
+}
+
+/** `clearPageLabel` for a label's `text` at font size `em`: its box about 0.6 em a character wide and 1.3 em tall, the band 2.5 em (the tick
+ *  numbers), the gap 0.25 em. The export measures the real text; the rest of the rule is this. */
+export const clearLabelAt = (frame: FrameRect, at: { x: number; y: number }, text: string, em: number, avoid: readonly FrameRect[] = []): { x: number; y: number } =>
+  clearPageLabel(frame, at, { w: text.length * em * 0.6, h: em * 1.3 }, em * 2.5, em * 0.25, avoid);
+
+type Source = { id: string; figure: { page_notes?: { text: string; u: number; v: number }[] } };
+
+/** The labels of one panel: the notes of every figure entry it stands for. A label whose text holds markup (a dollar sign or a backslash) is
+ *  not drawn (the layer shows plain text), and neither is one with a non-finite position. */
+export function pageLabelsFor(figureIds: readonly string[] | undefined, entries: readonly Source[]): PageLabel[] {
+  const out: PageLabel[] = [];
+  for (const id of figureIds ?? []) {
+    entries.find((e) => e.id === id)?.figure.page_notes?.forEach((n, index) => {
+      if (n.text.trim() && !/[$\\]/.test(n.text) && Number.isFinite(n.u) && Number.isFinite(n.v)) {
+        out.push({ text: n.text, u: n.u, v: n.v, figureId: id, index });
+      }
+    });
+  }
+  return out;
+}
+
+// ---- A frame partly off its page (F-373) ----
+// A panel standing PARTLY off its Origin page is cut at the page edge, as Origin cuts it (F-373). This is the SCREEN's
+// half of one rule; the export's is `calc/figure_page_cut.visible_page_rect`, the same arithmetic. Both are pinned by
+// `tests/fixtures/wire/page_cut.json` (`pageEdgeCut.test.ts`, `tests/test_figure_page_cut.py`).
+//
+// The panel is DRAWN at its true place and the page edge cuts it: what stays on the page is drawn, what is past it is
+// not. It is refused (null) instead when the cut would take its y axis (the frame starts left of, or above, the page: the
+// ticks and the title sit outside the frame, off the page) or more than half of its plot (a frame that far out is more
+// likely a mismatched decode than a layer the author meant to cut).
+/** The share of the plot, each way, that must stay on the page. */
+export const PAGE_KEEP_FRACTION = 0.5;
+const EPS = 1e-6;
+
+/** The part of a page-normalised rect that lies on the page, or null when the panel must be refused. A rect wholly on
+ *  the page comes back unchanged. */
+export function visiblePageRect(r: NormalizedFrameRect): NormalizedFrameRect | null {
+  const { left: x, top: y, width: w, height: h } = r;
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null;
+  if (x < -EPS || y < -EPS || x >= 1 || y >= 1) return null;
+  const vw = Math.min(x + w, 1) - x;
+  const vh = Math.min(y + h, 1) - y;
+  if (vw < PAGE_KEEP_FRACTION * w - EPS || vh < PAGE_KEEP_FRACTION * h - EPS) return null;
+  if (x + w <= 1 + EPS && y + h <= 1 + EPS) return r;
+  return { left: x, top: y, width: vw, height: vh };
+}
+
+/** How far a panel's OUTER box (plot area plus axis bands, host px) reaches past the page box, per side: the px the
+ *  stage clips off it. All zero for a panel on the page. */
+export function pageCutPx(
+  outer: { left: number; top: number; width: number; height: number },
+  page: { left: number; top: number; width: number; height: number },
+): { r: number; b: number } {
+  return {
+    r: Math.max(0, outer.left + outer.width - (page.left + page.width)),
+    b: Math.max(0, outer.top + outer.height - (page.top + page.height)),
+  };
 }

@@ -11,8 +11,12 @@ those steps set:
   (``frontend/src/lib/axisEqualAspect.ts``). ``set_aspect("equal",
   adjustable="datalim")`` widens whichever axis has the smaller span, never
   crops; linear X and Y only, otherwise it is left alone.
-* ``grid`` -- ``{"major", "minor", "color", "dash"}``: this axis' grid lines,
-  replacing the plot-wide grid on/off for this axis only.
+* ``grid`` -- ``{"major", "minor", "color", "dash"}`` and, optionally, ``width`` (pt) and
+  ``minorColor`` / ``minorWidth`` / ``minorDash``: this axis' grid lines, replacing the
+  plot-wide grid on/off for this axis only. ``dash`` is solid / dash / dot (the first
+  kinds) or one of ``calc.figure_dash``'s newer kinds.
+* ``lines`` -- the "Line & ticks" fields (``calc.axis_lines``): axis line, tick look,
+  opposite side.
 * ``rotate`` -- X tick labels rotated counter-clockwise, anchored at their
   end as the screen draws them.
 * ``offset`` -- the axis line, ticks and labels pushed outward by that many
@@ -35,16 +39,12 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import AutoMinorLocator
 
 from quantized.calc.axis_cross import apply_cross
+from quantized.calc.axis_lines import apply_axis_lines
+from quantized.calc.axis_style_dash import DASHES, grid_linestyle
 from quantized.calc.axis_top import apply_top_axis
 
 __all__ = ["DASHES", "apply_axis_style"]
 
-# Dash patterns in points -- the screen's `GRID_DASH` (in px at 96/72).
-DASHES: dict[str, tuple[float, tuple[float, float]] | str] = {
-    "solid": "-",
-    "dash": (0.0, (4.0, 2.5)),
-    "dot": (0.0, (1.0, 2.0)),
-}
 _OUTWARD_EDGE = {
     "bottom": (0.0, 1.0, 0.0, 0.0),
     "left": (0.0, 0.0, 0.0, 1.0),
@@ -57,26 +57,45 @@ def _number(v: Any, lo: float, hi: float) -> float | None:
     return float(v) if ok and lo <= v <= hi else None
 
 
+def _grid_look(grid: Mapping[str, Any], minor: bool) -> dict[str, Any]:
+    """colour / width / dash of the major or minor grid: the minor one falls back to the
+    major's own, then to the legacy look (one colour and dash for both)."""
+    def pick(key: str, minor_key: str) -> Any:
+        if minor and grid.get(minor_key) is not None:
+            return grid[minor_key]
+        return grid.get(key)
+
+    color = pick("color", "minorColor")
+    width = pick("width", "minorWidth")
+    dash = pick("dash", "minorDash")
+    lw = _number(width, 0, 8) or 0.8
+    style = grid_linestyle(dash, lw)
+    kw: dict[str, Any] = {"linestyle": style, "linewidth": lw}
+    if isinstance(color, str):
+        kw["color"] = color
+    return {"kw": kw, "explicit": isinstance(color, str)}
+
+
 def _apply_grid(ax: Any, which: str, axis: Any, fmt: Mapping[str, Any], grid_alpha: float) -> None:
     grid = fmt.get("grid")
     if not isinstance(grid, Mapping):
         return
     ax.grid(False, which="both", axis=which)
-    color = grid.get("color")
-    style = DASHES.get(str(grid.get("dash")), "-")
-    base_alpha = 1.0 if isinstance(color, str) else (grid_alpha or 0.3)
-    kw: dict[str, Any] = {"linestyle": style, "linewidth": 0.8}
-    if isinstance(color, str):
-        kw["color"] = color
+    major = _grid_look(grid, False)
     if grid.get("major"):
-        ax.grid(True, which="major", axis=which, alpha=base_alpha, **kw)
+        alpha = 1.0 if major["explicit"] else (grid_alpha or 0.3)
+        ax.grid(True, which="major", axis=which, alpha=alpha, **major["kw"])
     if grid.get("minor") and axis.get_scale() == "linear":
         if not isinstance(fmt.get("minor"), int) or not fmt.get("minor"):
             # Minor grid lines with no minor ticks asked for: one line midway
             # between majors, with no minor tick marks (the screen's rule).
             axis.set_minor_locator(AutoMinorLocator(2))
             ax.tick_params(axis=which, which="minor", length=0)
-        ax.grid(True, which="minor", axis=which, alpha=base_alpha * 0.5, **kw)
+        minor = _grid_look(grid, True)
+        # An own minor colour is drawn as given; otherwise the major look at half strength.
+        own = grid.get("minorColor") is not None
+        base = 1.0 if (own or major["explicit"]) else (grid_alpha or 0.3)
+        ax.grid(True, which="minor", axis=which, alpha=base if own else base * 0.5, **minor["kw"])
 
 
 def _apply_offset(ax: Any, side: str, offset: float) -> None:
@@ -124,12 +143,15 @@ def apply_axis_style(
     if which == "x" and rotate:
         # "xtick" anchors each label at its end, as the canvas draws one.
         ax.tick_params(axis="x", labelrotation=rotate, labelrotation_mode="xtick")
+    elif rotate:  # a Y axis' labels turn about their end too (item 54, P24)
+        ax.tick_params(axis="y", labelrotation=rotate)
     crossing = _number(fmt.get("cross"), -math.inf, math.inf) is not None
     offset = _number(fmt.get("offset"), 0, 72)
     if offset and side in _OUTWARD_EDGE and not crossing:
         _apply_offset(ax, side, offset)
     if crossing:
         apply_cross(ax, which, fmt, side)
+    apply_axis_lines(ax, which, fmt, side=side, scale=axis.get_scale())
     if which == "x" and isinstance(fmt.get("top"), Mapping):
         size = _number(fmt.get("size"), 0, 72)
         apply_top_axis(ax, fmt["top"], label_size=size or None)

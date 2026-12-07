@@ -21,11 +21,9 @@ from fastapi.testclient import TestClient
 from matplotlib.figure import Figure
 
 from quantized.app import app
-from quantized.calc.figure_category_axis import (
-    _axis_metrics,
-    fit_category_labels,
-    style_category_axis,
-)
+from quantized.calc.figure_category_axis import _axis_metrics, style_category_axis
+from quantized.calc.figure_label_fit import fit_category_labels, wrap_to_width
+from quantized.calc.figure_label_step import hinted_label
 
 client = TestClient(app)
 WIRE = Path(__file__).parent / "fixtures" / "wire"
@@ -40,7 +38,7 @@ def test_fit_rule_matches_the_shared_fixture(case: dict[str, Any]) -> None:
         case["labels"], case["rotation"], case["wrap"], lambda s: len(s) * char_w,
         case["pitch"], FIT["line_h"],
     )
-    assert got == (case["fit"]["rotation"], case["fit"]["wrap"])
+    assert got == (case["fit"]["rotation"], case["fit"]["wrap"], case["fit"]["scale"])
 
 
 def _axis(figsize: tuple[float, float], n: int) -> Any:
@@ -96,7 +94,11 @@ def test_an_explicit_option_is_never_overridden_by_auto() -> None:
     style_category_axis(ax, list(range(1, 7)), LONG, wrap=12, fit="auto")
     texts = ax.get_xticklabels()
     assert {t.get_rotation() for t in texts} == {0.0}
-    assert all("\n" in t.get_text() for t in texts)
+    # Six wrapped names are wider than their slots here, so some are thinned (figure_label_step);
+    # every one that shows is still wrapped and upright, as asked.
+    shown = [t.get_text() for t in texts if t.get_text()]
+    assert 1 < len(shown) < 6 and all("\n" in s for s in shown)
+    assert hinted_label(ax, "x") != "x"  # and the axis says that names are hidden
 
 
 def test_unknown_fit_values_are_refused() -> None:
@@ -130,13 +132,52 @@ def test_rotated_label_depth_is_measured_from_text_metrics_not_counted() -> None
 
 def test_route_takes_fit_auto_and_rotates_the_figure_it_draws() -> None:
     base = {
-        "kind": "box", "data": [[1.0, 2.0, 3.0], [2.0, 3.0, 4.0]], "labels": LONG[:2], "fmt": "svg",
+        "kind": "box",
+        "data": [[1.0, 2.0, 3.0], [2.0, 3.0, 4.0]] * 3,
+        "labels": [w.replace(" ", "") for w in LONG],
+        "fmt": "svg",
     }
     r = client.post("/api/export/statplot-figure", json={**base, "axis_style": {"fit": "auto"}})
     assert r.status_code == 200, r.text
     assert "rotate(-45" in r.text
     plain = client.post("/api/export/statplot-figure", json=base)
     assert plain.status_code == 200
-    assert "rotate(-45" not in plain.text  # a legacy request: the options as given
+    # a legacy request no longer keeps names that stand on each other: figure_tick_crowd turns them
+    assert "rotate(-45" in plain.text
     r = client.post("/api/export/statplot-figure", json={**base, "axis_style": {"fit": "always"}})
     assert r.status_code == 422
+
+
+WORDS = [
+    "Hyperspectral optical sensors", "Multispectral imaging sensors", "Radar", "Thermal infrared",
+]
+
+
+def test_wrap_to_width_breaks_at_words_and_never_cuts_one() -> None:
+    def width(s: str) -> float:
+        return len(s) * 6.0
+
+    assert wrap_to_width("Hyperspectral optical sensors", width, 100) == [
+        "Hyperspectral", "optical sensors",
+    ]
+    assert wrap_to_width("Hyperspectral optical sensors", width, 70) is None  # a word is wider
+    assert wrap_to_width("a b c d e f", width, 12, max_lines=2) is None  # three lines needed
+    assert wrap_to_width("", width, 10) == [""]
+
+
+def test_long_names_are_wrapped_whole_in_the_slot_not_turned() -> None:
+    ax = _axis((5, 3), 4)
+    style_category_axis(ax, [1, 2, 3, 4], WORDS, fit="auto")
+    texts = ax.get_xticklabels()
+    assert {t.get_rotation() for t in texts} == {0.0}
+    assert "".join(t.get_text().replace("\n", " ") for t in texts) == "".join(WORDS)
+    assert any("\n" in t.get_text() for t in texts)
+
+
+def test_a_slot_too_narrow_for_the_longest_word_shrinks_the_text_then_turns() -> None:
+    ax = _axis((3.2, 3), 4)
+    style_category_axis(ax, [1, 2, 3, 4], WORDS, fit="auto")
+    sizes = {round(float(t.get_fontsize()), 2) for t in ax.get_xticklabels()}
+    base = float(_axis((3.2, 3), 4).get_xticklabels()[0].get_fontsize())
+    rotations = {t.get_rotation() for t in ax.get_xticklabels()}
+    assert rotations == {0.0} and max(sizes) < base or rotations == {45.0}

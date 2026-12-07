@@ -23,7 +23,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from quantized.app import app
-from quantized.calc.figure_multi_y import SLOT_PT
+from quantized.calc.multi_y_slots import DATE_SLOT_PT, SLOT_PT
 
 client = TestClient(app)
 
@@ -51,13 +51,17 @@ def _figure(monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> Any:
 
 
 def _owner(fig: Any) -> dict[str, Any]:
-    """Each drawn series' label -> the axes it was drawn on."""
-    return {
-        ln.get_label(): ax
-        for ax in fig.axes
-        for ln in ax.get_lines()
-        if not ln.get_label().startswith("_")
-    }
+    """Each drawn series' label -> the axes whose scale it is drawn on (a curve of a twin may be
+    seated in the host axes to be painted in the screen's order: it keeps its twin's transform)."""
+    out: dict[str, Any] = {}
+    for host in fig.axes:
+        for ln in host.get_lines():
+            if ln.get_label().startswith("_"):
+                continue
+            out[ln.get_label()] = next(
+                (a for a in fig.axes if ln.get_transform() is a.transData), host
+            )
+    return out
 
 
 def _right_axes(fig: Any) -> list[tuple[float, Any]]:
@@ -92,6 +96,7 @@ def _hex(c: Any) -> str:
 
 def test_the_slot_is_one_constant_on_both_sides() -> None:
     assert DATA["slot_pt"] == SLOT_PT
+    assert DATA["date_slot_pt"] == DATE_SLOT_PT  # a date axis takes the wide slot on both sides
 
 
 @pytest.mark.parametrize("case", CASES, ids=IDS)
@@ -114,7 +119,9 @@ def test_every_series_rides_the_axis_the_canvas_draws_it_on(
             assert ax is fig.axes[0], s
         else:
             assert offsets[id(ax)] == pytest.approx(want[s["axis"]], abs=0.6), s
-        line = next(ln for ln in ax.get_lines() if ln.get_label() == s["label"])
+        line = next(
+            ln for a in fig.axes for ln in a.get_lines() if ln.get_label() == s["label"]
+        )
         assert _hex(line.get_color()) == _hex(s["color"])
     legend = fig.axes[0].get_legend()
     assert [t.get_text() for t in legend.get_texts()] == [s["label"] for s in shown]

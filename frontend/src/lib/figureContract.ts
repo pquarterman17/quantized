@@ -63,6 +63,8 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   axisLabelOffsets: canonical("axes.labelOffsets"),
   axisLabelStyles: canonical("axes.labelStyles"),
   legendFont: canonical("legend.font", "The legend's text size, bold and italic."),
+  moreLegends: canonical("legend.more", "The legends after the first: place, title, look and the curves each lists."),
+  legendLook: canonical("legend.look", "The legend box: frame, background, text family and colour, columns, swatch, row gap, and which rows it lists in what order."),
   titleFont: canonical("plot.titleFont", "The plot title's text size, bold and italic."),
   plotTemplate: canonical("style.templateId", "Keep the selected template identity without reapplying it over later edits."),
   showAxisBox: canonical("axes.box.visible"),
@@ -123,8 +125,15 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   hiddenChannels: canonical("series.hiddenChannels"),
   waterfall: canonical("plot.waterfall.verticalOffset"),
   waterfallDx: canonical("plot.waterfall.horizontalOffset"),
+  waterfallFill: canonical("plot.waterfall.fill"),
+  plotFrame: canonical("plot.frame", "A frame of its own round the plot area (colour, width in points; lib/panelFrame.ts); a panel or a cell of a window holds the same record as its `frame`."),
+  axesParked: canonical("plot.axesParked"),
   rowRange: canonical("plot.rowRange", "Worksheet row positions the plot draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
+  panelViews: canonical("plot.panelViews", "Each imported panel's own range, scale, step, titles, tick format and grid over the import's, by panel key (docs/panels_own_contract.md)."),
   panelRowRanges: canonical("plot.panelRowRanges", "Each panel's own worksheet row window on a page of panels (ROW_RANGE_CONTRACT 3.6), by panel key."),
+  chart: canonical("plot.chart"),
+  polar: canonical("plot.polar", "The polar view's options (lib/polarOptions.ts), kept in the document's view like the pie's."),
+  pie: canonical("plot.pie", "The Pie window's options (lib/pieOptions.ts), kept in the document's view like the stat options."),
   panelFit: canonical("page.panelFit"),
   pageSetup: canonical("page.setup"),
 } satisfies FieldContractMap<PlotView>;
@@ -183,6 +192,12 @@ export const FIGURE_DOC_FIELD_CONTRACT = {
 export const FIGURE_SPEC_FIELD_CONTRACT = {
   dataset: derived(null, "Resolve or snapshot bound data when building the render request."),
   x_key: derived("bindings.x.channel"),
+  x_time: derived(null, "From the X column format, at request time."),
+  x_cat: derived(null, "From the X column's levels, at request time."),
+  y_cat: derived(null, "From the left Y columns' levels, at request time."),
+  y2_cat: derived(null, "From the second Y axis' columns' levels, at request time."),
+  y_time: derived(null, "From the Y columns' format, at request time."),
+  y2_time: derived(null, "From the Y2 columns' format, at request time."),
   y_keys: derived("bindings.y.channels"),
   x_log: unsupported("Legacy wire fallback; derive x_scale instead of storing a duplicate boolean."),
   y_log: unsupported("Legacy wire fallback; derive y_scale instead of storing a duplicate boolean."),
@@ -248,6 +263,7 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
     "series.styles",
     "P2.3: each plotted series' whole-decade offset, read at render time from its canonical series style (SeriesStyle.logOffset, lib/logOffset.ts) -- not a second copy of it. Nothing here is stored on the document.",
   ),
+  curve_offsets: derived("series.styles"), // wave 53: resolved at render time from the styles (lib/curveOffsets.ts); nothing is stored
   analysis_overlays: derived(
     "overlays",
     "Gap audit 6 lane K: which appended series are analysis overlays (fit, band, baseline, peaks), set by lib/figureSpecOverlays when it appends them, so they never feed an auto Y title. Nothing here is stored on the document.",
@@ -263,6 +279,10 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
   svg_text_as_paths: unsupported(
     "PR #492: a per-request transport choice made by Copy Figure for its clipboard SVG (glyphs as outlines so the paste needs no installed font). Not a figure property and never stored on the document -- file exports keep editable SVG text.",
   ),
+  rasterize_dense_markers: unsupported(
+    "A per-export choice made in the export dialog (off by default; vector stays the default): never stored on the document.",
+  ),
+  origin_page: derived(null, "F-530: from SeriesStyle.originPt.page at request time."),
 } satisfies FieldContractMap<FigureSpec>;
 
 export const FIGURE_FIELD_CONTRACTS = {

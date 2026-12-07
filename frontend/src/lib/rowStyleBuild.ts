@@ -15,7 +15,9 @@
 // alone (`mergeRowStyle`), so "colour by sample, mark by phase" is two
 // runs.
 
-import { categoryLevels, columnOf, groupLevelLabel } from "./categorical";
+import { categoryLevels, columnOf } from "./categorical";
+import type { ColumnProps } from "./columnProps";
+import { levelLabelIn } from "./columnTimeLabel";
 import { colormap, normalize, type ColormapName } from "./colormap";
 import { encodingData } from "./plotEncodingScales";
 import type { RowStyle, RowStyleLegend } from "./rowStyle";
@@ -42,7 +44,7 @@ const hex2 = (n: number): string => n.toString(16).padStart(2, "0");
 /** The slot token of level index `k` (`s1`..`s8`). */
 export const levelSlot = (k: number): string => `s${(k % 8) + 1}`;
 
-export function buildRowStyle(source: DataStruct, req: RowStyleRequest): RowStyleResult {
+export function buildRowStyle(source: DataStruct, req: RowStyleRequest, columnProps?: Record<number, ColumnProps>): RowStyleResult {
   if (!req.color && !req.marker) return { ok: false, reason: "Choose colour, marker or both." };
   // A text column is appended as a categorical channel, exactly as a Graph Builder factor is.
   const data = typeof req.column === "string" ? encodingData(source, { group: null, color: null, symbol: null, label: null, text: [req.column] }) : source;
@@ -78,7 +80,7 @@ export function buildRowStyle(source: DataStruct, req: RowStyleRequest): RowStyl
   const color = req.color ? cells.map((v) => (at(v) === undefined ? "" : levelSlot(at(v) as number))) : undefined;
   const marker = req.marker ? cells.map((v) => (at(v) === undefined ? "" : AUTO_MARKER_CYCLE[(at(v) as number) % AUTO_MARKER_CYCLE.length])) : undefined;
   const entries = levels.map((v, k) => ({
-    label: groupLevelLabel(data, column, v),
+    label: levelLabelIn(data, column, v, columnProps),
     ...(req.color ? { color: levelSlot(k) } : {}),
     ...(req.marker ? { marker: AUTO_MARKER_CYCLE[k % AUTO_MARKER_CYCLE.length] } : {}),
   }));
@@ -89,5 +91,5 @@ export function buildRowStyle(source: DataStruct, req: RowStyleRequest): RowStyl
  *  are replaced independently ("colour by sample, mark by phase" is two runs).
  *  The legend describes the LATEST build only (provisional, owner to confirm). */
 export function mergeRowStyle(current: RowStyle | undefined, fresh: RowStyle): RowStyle {
-  return { color: fresh.color ?? current?.color, marker: fresh.marker ?? current?.marker, ...(fresh.legend ? { legend: fresh.legend } : {}) };
+  return { color: fresh.color ?? current?.color, marker: fresh.marker ?? current?.marker, ...(current?.size ? { size: current.size } : {}), ...(fresh.legend ? { legend: fresh.legend } : {}) };
 }

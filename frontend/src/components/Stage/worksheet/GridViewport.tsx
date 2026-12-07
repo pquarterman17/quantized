@@ -18,8 +18,7 @@
 // for shift-range extension. Text columns (item 8) are unvirtualized — always
 // rendered in full, never part of the row/column windowing math — but
 // POSITIONED per the file's own column order, not always trailing (`useTextColumnLayout`).
-
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import { categoricalLevels } from "../../../lib/categorical";
 import type { TextColumn } from "../../../lib/originTextColumns";
@@ -29,32 +28,44 @@ import {
   DEFAULT_FALLBACK_ROWS,
   gutterWidthFor,
   DEFAULT_ROW_OVERSCAN,
-  revealScrollOffset,
 } from "../../../lib/gridwindow";
 import type { OriginDesignation } from "../../../lib/columnmeta";
 import type { ColumnProps } from "../../../lib/columnProps";
+import { headNote } from "./keptFormulaView";
 import type { MirrorStatus } from "../../../lib/mirrorColumn";
 import type { CellTint } from "../../../lib/worksheetRules";
 import type { CalcResult, ChannelRole, DataStruct, ModelingType } from "../../../lib/types";
 import GridHeader from "./GridHeader";
+import { shortNames } from "../../../lib/columnShortNames";
+import type { LabelHeaderProps } from "./useLabelHeader";
 import { gridFormatters, useFormatEpoch } from "./cellFormat";
 import { withFormulaText, type FormulaText } from "./formulaView";
+import type { CellFx } from "./cellFormulaView";
+import { CELL_MASK_KEY } from "../../../lib/cellMask";
+import { typeOfFor, useCellExtras } from "./useCellExtras";
+import { useRowBand } from "./useRowBand";
+import { useCellMerges } from "./useCellMerges";
+import MergeNote from "./MergeNote";
+import { NO_ROW_VIEW, type RowView } from "./useRowView";
 import { CELL_NOTES_KEY } from "../../../lib/rowSidecars";
-import GridRow, { type GridRowCursor, type GridRowProps } from "./GridRow";
+import { useCellLooks } from "./useCellLooks";
+import GridRow from "./GridRow";
+import type { GridRowCursor, GridRowProps } from "./gridRowProps";
 import GridStatsFooter from "./GridStatsFooter";
+import { timeColumnWidth, useColumnKinds } from "./useColumnKinds";
 import { useCellEdit, type CellEditApi } from "./useCellEdit";
 import { useLineSelect } from "./useLineSelect";
 import { useColResize } from "./useColResize";
-import { readRowHeight, useGridScroll } from "./useGridScroll";
+import { useGridScroll } from "./useGridScroll";
 import { useColumnMarks, useGridColumnAxis } from "./useGridColumnAxis";
-import { revealColumnStart } from "./revealColumnStart";
+import { useGridReveal } from "./useGridReveal";
 import { useTextColumnLayout } from "./useTextColumnLayout";
 
 const NO_COLS: ReadonlySet<number> = new Set();
-const DATE_X_COL_WIDTH = 168; // px: a full "YYYY-MM-DD HH:MM:SS" in mono
 
-export interface GridViewportProps {
+export interface GridViewportProps extends LabelHeaderProps {
   data: DataStruct;
+  datasetId?: string; // the sheet's id: a picture of a graph in it (lib/cellGraphs.ts) edits through it
   xName: string;
   xUnit: string;
   /** Display order (post local-filter + sort) of ORIGINAL row indices. */
@@ -71,11 +82,8 @@ export interface GridViewportProps {
   onSelectColRange: (cols: number[]) => void;
   onToggleSelect: (r: number) => void;
   onSelectRange: (rows: number[]) => void;
-  onEditCell: (row: number, col: number, value: number) => void;
-  /** P1.6b item 7: commit a categorical cell's picked/typed LABEL — see
-   *  GridRow's doc for why this is separate from `onEditCell`. Optional; a
-   *  categorical column still displays/edits via the plain numeric path
-   *  when omitted (every pre-existing caller/test). */
+  onEditCell: (row: number, col: number, value: number, text?: string) => void;
+  /** P1.6b item 7: commit a categorical cell's picked/typed LABEL (GridRow explains why it is not `onEditCell`); optional. */
   onEditCategoricalCell?: (row: number, col: number, label: string) => void;
   /** Channels at index >= baseCount are computed (formula) columns. */
   baseCount: number;
@@ -96,16 +104,16 @@ export interface GridViewportProps {
   /** Read-only Origin text columns (item 8) — see module doc above. */
   textCols: TextColumn[];
   /** Per-column width overrides (MAIN_PLAN #3), keyed by column index (-1 =
-   *  the pinned x column). Session state, owned by useWorksheetView; empty →
+   *  the pinned x column). Saved with the sheet (`Dataset.columnProps[col].width`), owned by useWorksheetView; empty →
    *  the uniform-width fast path (windowing is one divide, no offsets). */
   colWidths?: Record<number, number>;
   /** Live width update during a header-edge drag. */
   onResizeCol?: (col: number, width: number) => void;
+  /** The drag ended after moving: save the width. */
+  onResizeEnd?: () => void;
   /** Double-click a header edge: autofit the column to a content sample. */
   onAutofitCol?: (col: number) => void;
-  /** P1.6b item 6 — see GridHeader's own doc for what each does; all three
-   *  optional together (omitting hides the badge, matching every existing
-   *  caller/test). */
+  /** P1.6b item 6 — see GridHeader's doc; all three optional together (omitted: no badge). */
   modelingTypeOf?: (col: number) => ModelingType;
   channelTypes?: Record<number, ModelingType>;
   onChangeChannelType?: (col: number, t: ModelingType | null) => void;
@@ -121,15 +129,16 @@ export interface GridViewportProps {
   columnProps?: Record<number, ColumnProps>;
   /** Double-click a header: the Long Name / Units / Comments editor. */
   onHeaderDoubleClick?: (col: number, e: React.MouseEvent) => void;
-  /** Worksheet view (lib/worksheetColumnView.ts): hidden value columns are not
-   *  drawn; the first `frozenCols` columns stay pinned while scrolling sideways.
-   *  `onShowCols` un-hides a run from the header's "hidden" marker. */
+  /** Worksheet view (lib/worksheetColumnView.ts): hidden columns are not drawn; the first `frozenCols` stay pinned;
+   *  `onShowCols` un-hides a run from the header's marker. */
   hiddenCols?: ReadonlySet<number>;
+  /** Hidden source rows (gap marks) and the frozen display-row count (W27, W31). */
+  rowView?: Pick<RowView, "hiddenRows" | "frozenRows">;
   frozenCols?: number;
   onShowCols?: (cols: number[]) => void;
   tintOf?: CellTint; // conditional format (lib/worksheetRules.ts)
-  /** Show formulas (./formulaView.ts): formula columns draw this text instead of their values. */
-  formulaText?: Record<number, FormulaText>;
+  formulaText?: Record<number, FormulaText>; // Show formulas (./formulaView.ts): formula columns draw this text instead of their values
+  fx?: CellFx; // cell formulas: a corner mark, errors, and their text under Show formulas (./cellFormulaView.ts)
 }
 
 /** What the cursor hook hands the grid: the per-cell marks and handlers
@@ -154,6 +163,7 @@ export interface GridReveal {
 
 export default function GridViewport({
   data,
+  datasetId,
   xName,
   xUnit,
   order,
@@ -184,6 +194,7 @@ export default function GridViewport({
   textCols,
   colWidths = {},
   onResizeCol = () => {},
+  onResizeEnd,
   onAutofitCol = () => {},
   modelingTypeOf,
   channelTypes,
@@ -194,32 +205,36 @@ export default function GridViewport({
   columnProps,
   onHeaderDoubleClick,
   hiddenCols = NO_COLS,
+  rowView = NO_ROW_VIEW,
   frozenCols = 0,
   onShowCols,
   tintOf,
   formulaText,
+  fx,
+  labelView,
+  onEditLabel,
 }: GridViewportProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const looks = useCellLooks(data.metadata);
   const { scroll, setScroll, metrics, onScroll } = useGridScroll(scrollRef);
   const { onRowNumClick, onHeaderClick } = useLineSelect(
     order,
     { toggle: onToggleSelect, range: onSelectRange },
     { toggle: onToggleColSelect, range: onSelectColRange },
   );
-  const xIsDate = data.metadata?.time_is_datetime === true; // audit #7: a date X shows and edits as dates
-  const ownCellEdit = useCellEdit(onEditCell, undefined, xIsDate);
+  const kindOf = useColumnKinds(data, columnProps); // dates, times, months and weekdays show and edit as such
+  const ownCellEdit = useCellEdit(onEditCell, undefined, kindOf, typeOfFor(data, columnProps));
   const cellEdit = cursor?.cellEdit ?? ownCellEdit;
-  // Per-column number precision: each drawn column is scanned once per data change.
-  // A column with a user display format (Column Properties) uses that instead.
-  const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, xIsDate || (data.metadata?.time_is_clock === true && "clock")), [data.time, data.values, columnProps, xIsDate, data.metadata, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
-
+  const epoch = useFormatEpoch(); const fmtOf = useMemo(() => gridFormatters(data.time, data.values, columnProps, kindOf), [data.time, data.values, columnProps, kindOf, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- epoch: Numbers prefs rebuild the cell text
+  const shorts = useMemo(() => shortNames(columnProps, data.labels.length), [columnProps, data.labels.length]); // short names (lib/columnShortNames.ts)
   const shownFmt = useMemo(() => withFormulaText(fmtOf, formulaText), [fmtOf, formulaText]);
+  const { tally, complexOf } = useCellExtras(data, columnProps, shownFmt); // text and code counts for the footer, a complex cell as text
   const [colWidth, colCount] = [DEFAULT_COL_WIDTH, data.labels.length];
-  const gutterWidth = gutterWidthFor(order.length + 1);
+  const gutterWidth = gutterWidthFor(data.time.length + 1); // the ORIGINAL row numbers: a filter leaves them large
   // Per-column widths (MAIN_PLAN #3): resized columns override the default; -1 (x) too.
   // A date X needs room for "2026-03-01 12:00:00" (audit #7) until the user sizes it.
-  const widthOf = (c: number) => colWidths[c] ?? (c < 0 && xIsDate ? DATE_X_COL_WIDTH : colWidth);
-  const colResize = useColResize(widthOf, onResizeCol);
+  const widthOf = (c: number) => colWidths[c] ?? timeColumnWidth(kindOf(c)) ?? colWidth;
+  const colResize = useColResize(widthOf, onResizeCol, onResizeEnd);
   // Hidden/frozen columns and the windowed run over the rest (./useGridColumnAxis.ts).
   const axis = useGridColumnAxis({
     colCount,
@@ -232,7 +247,6 @@ export default function GridViewport({
     gutterWidth,
   });
   const { visibleCols, leadingSpacer: leadingColSpacer, trailingSpacer: trailingColSpacer, frozenCols: pinnedCols } = axis;
-
   const rowCount = order.length + (cursor?.entryRow ? 1 : 0);
   const rowWindow = computeAxisWindow(scroll.top, metrics.height, rowCount, {
     itemSize: metrics.rowHeight,
@@ -240,37 +254,22 @@ export default function GridViewport({
     fallbackCount: DEFAULT_FALLBACK_ROWS,
   });
 
-  const visibleRows = order.slice(rowWindow.start, Math.min(rowWindow.end, order.length));
-  const leadingRowSpacer = rowWindow.offset;
+  const band = useRowBand(scrollRef, order, rowView.frozenRows, rowView.hiddenRows, rowWindow, metrics.rowHeight);
+  const visibleRows = order.slice(band.from, Math.min(rowWindow.end, order.length));
+  const leadingRowSpacer = band.leading;
   const trailingRowSpacer = (rowCount - rowWindow.end) * metrics.rowHeight;
   const { anchors: textAnchors, layout: textLayout } = useTextColumnLayout(data, textCols, visibleCols, hiddenCols, pinnedCols);
   const { runs, colPos } = useColumnMarks(colCount, hiddenCols, textCols, textAnchors);
 
-  // Reveal (store/worksheetReveal.ts): scroll once per request key. Reads the
-  // live element — rows sit under the sticky header, and the gutter
-  // + x column are pinned — then mirrors the result into `scroll` so the window
-  // moves this render, not after the browser's async scroll event.
-  const revealed = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !reveal || revealed.current === reveal.key) return;
-    revealed.current = reveal.key;
-    const rh = readRowHeight(el);
-    const headerH = (el.firstElementChild as HTMLElement | null)?.offsetHeight || rh;
-    const top = revealScrollOffset(reveal.pos * rh, rh, el.scrollTop, el.clientHeight - headerH, true);
-    const c = reveal.column;
-    const start = revealColumnStart({ column: c, textCols, textAnchors, hidden: hiddenCols, pinned: pinnedCols, colCount, textWidth: colWidth, startOfCol: axis.startOfCol, startAfterCol: axis.startAfterCol });
-    const value = typeof c === "number" && c >= 0 && c < colCount;
-    const size = (value && colWidths[c]) || colWidth;
-    const avail = el.clientWidth - axis.fixedWidth;
-    const left = start == null ? el.scrollLeft : revealScrollOffset(start, size, el.scrollLeft, avail, false);
-    el.scrollTop = top;
-    el.scrollLeft = left;
-    setScroll({ top, left });
-  }, [reveal, textCols, textAnchors, colCount, colWidth, colWidths, axis, xIsDate, setScroll, hiddenCols, pinnedCols]);
+  // Reveal (store/worksheetReveal.ts): scroll once per request key (./useGridReveal.ts).
+  useGridReveal({ scrollRef, reveal, band, textCols, textAnchors, colCount, colWidth, colWidths, axis, hiddenCols, pinnedCols, setScroll });
 
   // The blank entry row (cursor.entryRow) renders at display position
   // `order.length`, past every data row; it has no original row yet.
+  const pinnedSet = useMemo(() => new Set(pinnedCols), [pinnedCols]);
+  const renderedCols = useMemo(() => [...pinnedCols, ...visibleCols], [pinnedCols, visibleCols]);
+  const textBetween = useCallback((c: number) => textLayout.after(c).length > 0, [textLayout]);
+  const merges = useCellMerges({ metadata: data.metadata, order, hiddenRows: rowView.hiddenRows, hiddenCols, textBetween, renderedCols, pinned: pinnedSet, widthOf, rowHeight: metrics.rowHeight, firstPos: band.from, sheetRows: data.time.length, sheetCols: data.labels.length });
   const entryPos = order.length;
   const rowAt = (pos: number, r: number, entry: boolean) => (
     <GridRow
@@ -306,8 +305,16 @@ export default function GridViewport({
       frozenLeft={axis.frozenLeft}
       colPos={colPos}
       tintOf={tintOf}
+      lookOf={looks.of}
       notes={data.metadata?.[CELL_NOTES_KEY] as GridRowProps["notes"]}
+      fx={fx}
+      masked={data.metadata?.[CELL_MASK_KEY] as GridRowProps["masked"]}
+      codeOf={(c) => columnProps?.[c]?.missing}
+      complexOf={complexOf}
+      hiddenBefore={entry ? 0 : band.gapOf(pos, r)}
       inWindow={!entry && !!plotRows && r >= plotRows.from && r <= plotRows.to}
+      mergeOf={merges.drawn.length ? (col) => merges.of(r, pos, col) : undefined}
+      sheet={datasetId ? { id: datasetId, metadata: data.metadata } : undefined}
     />
   );
 
@@ -333,6 +340,7 @@ export default function GridViewport({
         baseCount={baseCount}
         formulaErrors={formulaErrors}
         mirrors={mirrors}
+        kindOf={kindOf}
         visibleCols={visibleCols}
         leadingSpacer={leadingColSpacer}
         trailingSpacer={trailingColSpacer}
@@ -352,15 +360,20 @@ export default function GridViewport({
         channelTypes={channelTypes}
         onChangeChannelType={onChangeChannelType}
         onHeaderDoubleClick={onHeaderDoubleClick}
-        commentOf={(c) => columnProps?.[c]?.comment}
+        commentOf={(c) => headNote(columnProps?.[c])}
+        labelView={labelView}
+        onEditLabel={onEditLabel}
+        shortOf={(c) => shorts.get(c)}
         frozenCols={pinnedCols}
         frozenLeft={axis.frozenLeft}
         hiddenRuns={runs}
         onShowCols={onShowCols}
         colPos={colPos}
       />
+      <MergeNote merged={merges.hidden} pictures={merges.hiddenPictures} />
+      {band.frozen((pos, r) => rowAt(pos, r, false))}
       {leadingRowSpacer > 0 && <div style={{ height: leadingRowSpacer }} aria-hidden="true" />}
-      {visibleRows.map((r, i) => rowAt(rowWindow.start + i, r, false))}
+      {visibleRows.map((r, i) => rowAt(band.from + i, r, false))}
       {cursor?.entryRow && rowWindow.end > entryPos && rowAt(entryPos, cursor.entryRowIndex, true)}
       {trailingRowSpacer > 0 && <div style={{ height: trailingRowSpacer }} aria-hidden="true" />}
       {showStats && (
@@ -377,7 +390,7 @@ export default function GridViewport({
           rowHeight={metrics.rowHeight}
           textLayout={textLayout}
           frozenCols={pinnedCols}
-          frozenLeft={axis.frozenLeft}
+          frozenLeft={axis.frozenLeft} kindOf={kindOf} tally={tally}
         />
       )}
     </div>

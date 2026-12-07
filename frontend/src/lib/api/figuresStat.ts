@@ -2,6 +2,10 @@
 // (`routes/export_statplots`), split out of `figures.ts` (its 500-line module
 // ceiling). `figures.ts` re-exports everything here, so no importer changed.
 
+import type { ConnectWire, CurveWire } from "../boxConnect";
+import type { BoxLookWire } from "../boxLook";
+import type { BoxRule } from "../boxRule";
+import type { StripLookWire, ViolinLookWire } from "../statModeLookWire";
 import type { ComparisonMarks } from "../statComparisons";
 import type { StatInsetWire } from "../statInset";
 import { postDownload } from "./http";
@@ -12,6 +16,7 @@ import { postDownload } from "./http";
  *  failed independently of its sibling facets) carries `kind: "box"` so the
  *  export shows the SAME degrade rather than a fresh recompute; omitted
  *  falls back to the request's own top-level `kind`. */
+import type { TextFontWire } from "./figures";
 export interface StatplotFacetSpec {
   label: string;
   kind?: StatplotFigureSpec["kind"];
@@ -56,7 +61,7 @@ export interface StatplotFigureSpec {
   /** The magnifier inset of a flat box / violin / histogram plot (`calc/statplots_inset.py`). */
   inset?: StatInsetWire;
   /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
-  text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
+  text_fonts?: Partial<Record<"legend" | "title", TextFontWire>>;
   kind: "box" | "violin" | "qq" | "probability" | "histogram" | "strip" | "cdf" | "marginal" | "ridgeline" | "sideviolin" | "paired" | "lollipop" | "pareto";
   data: number[][] | number[];
   labels?: string[] | null;
@@ -94,12 +99,31 @@ export interface StatplotFigureSpec {
   // Significance brackets / compact letters, laid out (lib/statComparisons
   // `ComparisonMarks`; calc.figure_stat_comparisons draws them).
   comparisons?: ComparisonMarks | null;
+  /** An Origin box page's colour legend (entry k names colour k) and significance stars (`calc.figure_stat_page_marks`), flat panel only. */
+  /** The x of every box (1-based slot units) on an Origin page with proven box positions (`lib/statGroupPositions`); absent = x = 1..N. */
+  x_positions?: number[] | null;
+  /** Plan item 53: the boxes' looks (one wire object per plotted box, null = none) and the axis span (`lib/boxLook`, `Stage/statExportDomain`). */
+  box_layout?: {
+    looks: (BoxLookWire | null)[]; span?: number; curves?: (CurveWire | null)[]; connect?: ConnectWire;
+    violins?: (ViolinLookWire | null)[]; strips?: (StripLookWire | null)[]; bandwidth?: string | number;
+  } | null;
+  color_legend?: string[] | null;
+  /** Where the colour legend stands (`legendPlace`): Origin's own place ("at", with `legend_at`), a corner that covers nothing, or outside the
+   *  plot above the `n=` captions ("outside", in `legend_rows` rows): one rule for screen and figure. */
+  legend_loc?: "upper left" | "upper right" | "lower left" | "lower right" | "at" | "outside" | null;
+  legend_at?: { x: number; y: number } | null;
+  legend_rows?: 1 | 2 | null;
+  page_stars?: { x: number; y: number; text: string; anchor: "tc" | "bc" }[] | null;
+  /** Origin's significance brackets (two arms and a bar, data units), drawn under the stars' conditions. */
+  page_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[] | null;
   // P2.6 box 1 (calc.figure_stat_marks / calc.figure_category_axis): raw
   // points, jitter width, summary marker, error bars, label options.
   points?: "all" | "outliers" | "none" | null;
   jitter_width?: number | null;
   summary?: "none" | "mean" | "median" | null;
   error_bars?: "none" | "sd" | "se" | "ci95" | null;
+  ci_level?: number | null; // percent, for "ci95"; absent: 95
+  box_rule?: BoxRule | null; // a box's quartile and whisker rule (lib/boxRule), absent: the default
   axis_style?: CategoryAxisStyleWire | null;
   /** Per group: the connect-means line lifts BEFORE it (a hidden empty level
    *  sat there). Absent = only empty groups and nested boundaries break it. */
@@ -127,7 +151,7 @@ export interface StatplotFigureSpec {
   /** Item 20: `kind: "marginal"` (`data` = `[xs, ys]`) draws a histogram / box / rug on each axis;
    *  `kind: "ridgeline"` (`data` = one list per group) takes the row overlap and KDE bandwidth. */
   marginal?: {
-    kind: "histogram" | "box" | "rug";
+    kind: "histogram" | "box" | "rug" | "density" | "violin";
     /** Opt-in encodings, one value per complete row (`calc.statplots_marginal`): a group split
      *  (ids + names), a colour column, a size column. A group split and a colour column are exclusive. */
     group?: number[];
@@ -149,10 +173,15 @@ export interface StatplotFigureSpec {
    *  (`data` = `[before, after]`), lollipop (one list per group), or a stacked multi-column histogram. */
   dist3?:
     | { type: "sideviolin"; style: "half" | "split"; slots: number[]; sides: ("left" | "right")[]; slot_labels: string[]; levels: string[]; bw: "scott" | "silverman" | number; marks?: "median" | "quartiles" | "both"; mean?: boolean; rain?: boolean; legend?: boolean; breaks?: [number, number][] }
-    | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; legend?: boolean; breaks?: [number, number][] }
+    | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; lines?: boolean; line_width?: number; legend?: boolean; breaks?: [number, number][] }
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string; cutoff?: number }
-    | { type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][] }
+    | {
+      type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][];
+      /** The opt-in fixed bins, bar height and cumulative line (`lib/statHistOpts.histWire`), with the colour of a lone series' line. */
+      fixed?: { width?: number; count?: number; begin?: number; end?: number; closed: "left" | "right" };
+      height?: "count" | "percent" | "probability" | "density"; cumulative?: boolean; cum_color?: string;
+    }
     | { type: "qq"; orientation: "theory" | "data"; line: "ls" | "quartile" | "moment"; band?: "order" | "wald"; level?: number }
     | { type: "ridgeline"; overlap: number; bw: "scott" | "silverman" | number; each?: boolean; colors?: (string | null)[]; legend?: boolean }
     | null;
@@ -162,12 +191,16 @@ export interface StatplotFigureSpec {
  *  CategoryAxisStyle) — rotation, wrap width in characters, two-tier nested
  *  axis. Built by `lib/statMarks.axisStyleWire` from the screen's options. */
 export interface CategoryAxisStyleWire {
-  rotation: 0 | 45 | 90;
+  rotation: number;
   wrap: number | null;
   tiered: boolean;
   /** "auto": the figure applies the wrap-or-rotate rule in its own geometry
    *  (`calc.figure_category_axis.fit_category_labels`). */
   fit?: "auto" | null;
+  /** The group table under the axis: the strings the canvas prints (`lib/axisTable`). */
+  table?: { rows: { label: string; cells: string[] }[] };
+  /** Group brackets under a two-tier axis instead of separators. */
+  brackets?: boolean;
 }
 
 /** Render a statistical plot (box/violin/Q-Q/histogram) server-side
@@ -213,10 +246,12 @@ export interface CategoricalFigureSpec {
   /** The magnifier inset of a flat bar plot (`calc/statplots_inset.py`). */
   inset?: StatInsetWire;
   /** A facet grid only: the legend's and the plot title's font (`PlotView.legendFont` / `titleFont`, size in points), applied to every panel's title and legend and the figure title. */
-  text_fonts?: Partial<Record<"legend" | "title", { size?: number; bold?: boolean; italic?: boolean }>>;
+  text_fonts?: Partial<Record<"legend" | "title", TextFontWire>>;
   /** `PlotView.showLegend`: a multi-series bar draws its series legend only while it is on (absent = on). */
   show_legend?: boolean;
-  groups: string[]; // category tick labels, in axis order
+  /** The corner the canvas put that legend in when a note or a significance mark stands where it would be (`statBarLegendPlace`); absent = the preset's place. */
+  legend_loc?: string;
+  groups: string[]; // category tick labels, in axis order, in axis order
   series: string[]; // series (legend) labels, in stack/cluster order
   values: (number | null)[][]; // [group][series] bar height (mean); null = no data (P2.6 box 2)
   errors: (number | null)[][]; // [group][series] error half-width: SEM, or SD / 95% CI (P2.6 box 1); null = no whisker

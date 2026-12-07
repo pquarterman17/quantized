@@ -97,14 +97,20 @@ from __future__ import annotations
 
 import struct
 
+from quantized.io.origin_project.curve_style_bar import BAR_PLOT_BYTES, bar_fields
+from quantized.io.origin_project.curve_style_box import box_fields
+from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
+from quantized.io.origin_project.curve_style_offset import offset_fields
+from quantized.io.origin_project.curve_style_unset import draws_no_line
+
 __all__ = [
     "ORIGIN_PALETTE",
     "SYSTEM_COLOR_LIST",
     "apply_increment_colors",
     "ocolor_to_rgb",
-    "opju_style_record",
     "raw_color",
     "style_fields",
+    "symbol_shape",
 ]
 
 _RECORD_LEN = 519  # the .opj curve-anchor record length (515 variant differs past 492)
@@ -164,45 +170,71 @@ _SYMBOL_SHAPES = {
     6: "plus",
     7: "cross",
     8: "star",
+    # Origin's other shapes, named by its own contact sheet (F-713, specimens_w52.md section 1).
+    9: "hbar",
+    10: "vbar",
+    15: "lefttriangle",
+    16: "righttriangle",
+    17: "hexagon",
+    18: "fivestar",
+    19: "pentagon",
+    44: "square",  # a filled square like 1; no corpus plot holds it (specimens_w52 section 1)
+    100: "square",
 }
+
+
+def symbol_shape(kind: int) -> str | None:
+    """The app's marker name of an Origin symbol kind (the number a record or a box's mean symbol
+    stores), or ``None`` for a kind no picture names."""
+    return _SYMBOL_SHAPES.get(kind)
+
+
+# Kinds Origin draws NO symbol for (21 to 110 but 44 and 100; 23, 30, 67, 101 and 524543 are in the
+# corpus, whose low byte is read here): the plot is a plain line, as for size 0 (F-714).
+_NO_SYMBOL_KINDS_FROM = 21
 
 # Same byte table opju_codec._STYLE_BYTES validated (fig_pairs oracle).
 # 0xca = Origin plot:=202, officially documented as line + symbol:
 # https://docs.originlab.com/x-function/ref/plotxy/
 # 0xe7/0xe9 remain unmapped -- never guessed.
 _CONNECT_STYLE = {0xC8: "line", 0xC9: "scatter", 0xCA: "line_symbol"}
+_LINE_SYMBOL_BYTE = 0xCA
 
-# ── auto/increment colours (2026-07-06, §13.2 #2) ────────────────────────────
+# ── a group's colours (2026-07-06, §13.2 #2; rewritten with the unpacked record, F-580) ──
 #
-# A curve whose colour field holds the EXACT u32 ``0x81010151`` is an
-# "increment placeholder": Origin resolves it at render time by walking its
-# active colour list. Pinned by-construction (style_group/style_ungrouped/
-# style_group12 specimens, generate_specimens_style.py) with a RENDER-PIXEL
-# oracle (expGraph PNG, sampled line colours — the COM ``layer.plotN.color``
-# property reports only the group-level colour, so pixels are the only
-# per-member ground truth):
+# The group "increment" does not rewrite a member's record: Origin stores the head's colour in
+# every member of the older form and walks its colour list at draw time. That colour is the list's
+# first, ``#515151``, and it was long mistaken for a placeholder (``0x81010151``) because three
+# equal bytes are one packed token (``opju_style_record``): the field is the plain direct RGB
+# ``0x01515151``. Pinned by-construction (style_group / style_group12 / style_mixed specimens,
+# generate_specimens_style.py) with a RENDER-PIXEL oracle (expGraph PNG, sampled line colours: the
+# COM ``layer.plotN.color`` reports only the group-level colour) and the member read-back
+# (``group_member_oracle``):
 #
-# * record byte 6 carries the plot's group role: ``0x09`` standalone,
-#   ``0x29`` group head, ``0x19`` group member (byte-diff of the grouped vs
-#   ungrouped specimens, otherwise identical records).
-# * a GROUPED placeholder takes SYSTEM_COLOR_LIST[k], k = index within its
-#   group (verified for k=0..11, twelve distinct colours, no wrap);
-# * an UNGROUPED placeholder always renders the list's FIRST colour.
+# * record byte 6 carries the plot's group role: ``0x29`` group head, ``0x19`` group member of the
+#   form the specimens write (byte-diff of the grouped vs ungrouped specimens);
+# * a ``0x19`` member whose stored colour is that ``#515151`` is drawn in SYSTEM_COLOR_LIST[k],
+#   k = its index within the group (verified for k = 0..11, twelve distinct colours, no wrap). A
+#   member that stores any other colour is drawn in it (``style_mixed``: members 3 and 4);
+# * every other plot reads as stored: a head, a plot in no group, and a member of the NEWER form
+#   (``0x10`` / ``0x11``), which stores its own colour (corpus: 4 of 4 groups with a member of
+#   that form that stores ``#515151`` are drawn ``#515151``, ``WB_updated26October2023``
+#   Graph2 at place 2 among them; the 27 ``0x19`` members that store it are all the specimens'
+#   and are all drawn by place).
 #
 # SYSTEM_COLOR_LIST is Origin's default "System Color List" (2018+); the 12
-# entries below are the pixel-verified ones. A project using a CUSTOM colour
-# list is Origin-side state we cannot see — any 0x81-typed value OTHER than
-# the observed 0x81010151 payload is left unresolved (None) rather than
-# guessed, and members past index 11 are likewise left unresolved.
-# Values are calibrated/verified — do not "fix".
+# entries below are the pixel-verified ones. A project using a CUSTOM colour list is Origin-side
+# state we cannot see; members past index 11 are left unresolved. Values are
+# calibrated/verified: do not "fix".
 SYSTEM_COLOR_LIST: tuple[str, ...] = (
     "#515151", "#F14040", "#1A6FDF", "#37AD6B", "#B177DE", "#CC9900",
     "#00CBCC", "#7D4E4E", "#8E8E00", "#FB6501", "#6699CC", "#6FB802",
 )  # fmt: skip
 
-_INCREMENT_PLACEHOLDER = 0x81010151
 _GROUP_ROLE_OFF = 6
-_GROUP_ROLES = {0x09: "standalone", 0x29: "head", 0x19: "member"}
+_LIST_FIRST = 0x01515151  # ``#515151``, the list's first colour, as the file stores it
+_HEAD_ROLES = frozenset({0x29, 0x20, 0x21})  # a group head (0x29 specimen form, 0x20 / 0x21 newer)
+_MEMBER_ROLE = 0x19  # a member of the form that stores the head's colour
 
 
 def ocolor_to_rgb(raw: int) -> str | None:
@@ -238,19 +270,51 @@ _FILL_SENTINELS = frozenset({0xFFFFFFF7, 0xFFFFFFFC})
 _FILL_COLOR_OFF = 302
 
 
+def symbols_hidden(record: bytes) -> bool:
+    """True when Origin draws NO symbols for this line + symbol record.
+
+    Two shapes of record say so. (1) Its symbol SIZE (offset 25) is 0: Origin's
+    ``layer.plotN.symbol.size`` and ``get %C -z`` read 0 for every one of the 275 such plots of the
+    corpus's 1,856 ``plot:=202`` ones, and its pictures draw thin lines (falcon
+    ``fig_pipelinesimulation``; ledger F-400 to F-402). (2) Its shape (offset 23) is 0 and the plot
+    is NOT a group member (record byte 6 not 0x10 / 0x11 / 0x19): its own shape is "none" whatever
+    the size (falcon ``resaccommodation`` plot 1 and ``fig_analysis`` panel c, the only two such
+    records of every ``.opju`` of the corpus, both read back shape 0 and both drawn without symbols
+    in Origin's own picture). A group MEMBER's shape 0 is "take the group's shape": a generated
+    double-Y specimen (6 members, byte 6 = 0x19) draws circles for it, so that stays a symbol plot
+    (ledger F-431).
+    """
+    if len(record) <= _SYMBOL_SIZE_OFF + 1 or record[_STYLE_BYTE_OFF] != _LINE_SYMBOL_BYTE:
+        return False
+    if struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0] == 0:
+        return True
+    kind = record[_SYMBOL_KIND_OFF]
+    if kind >= _NO_SYMBOL_KINDS_FROM and kind not in _SYMBOL_SHAPES:
+        return True  # a kind Origin draws nothing for (F-714)
+    return kind == 0 and record[_GROUP_ROLE_OFF] not in MEMBER_ROLES
+
+
+def symbols_drawn(record: bytes) -> bool:
+    """Whether the plot's colour is its SYMBOL colour: a shape is set and symbols are not hidden."""
+    return (
+        len(record) > _SYMBOL_KIND_OFF
+        and record[_SYMBOL_KIND_OFF] > 0
+        and not symbols_hidden(record)
+    )
+
+
 def _color_fields_aligned(record: bytes) -> bool:
     """True when the colour group demonstrably sits at its offsets: byte 310
     is the default ``0xff`` (the original gate), or the fill colour at 302 is
     one of the two sentinels Origin writes (``auto`` / ``-4``). An explicit
     fill colour with a non-default 310 stays unread: the edge colour at 306 is
-    then not what the plot visibly shows (the bubble specimens). The
-    read-through is limited to symbol plots (kind > 0), the only class the
-    evidence covers (the corpus's only line record that would pass, in Hc2
-    data, is not a drawn curve), so a line colour at 362 stays gated."""
+    then not what the plot visibly shows (the bubble specimens). A LINE record
+    (kind 0) passes the same way since F-543: the member read-back
+    (``group_member_oracle``) holds 64 of 64 restyled line plots of one project
+    (``2020_cupcts``, byte 310 ``0x28``, line colour a palette index 0..23) at the
+    index plus one, and the corpus census compares every other such record."""
     if record[_COLOR_TERM_OFF] == 0xFF:
         return True
-    if record[_SYMBOL_KIND_OFF] == 0:
-        return False
     fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
     return fill in _FILL_SENTINELS
 
@@ -266,20 +330,38 @@ def raw_color(record: bytes) -> int | None:
     """
     if len(record) < _LINE_COLOR_OFF + 4 or not _color_fields_aligned(record):
         return None
-    off = _SYMBOL_COLOR_OFF if record[_SYMBOL_KIND_OFF] > 0 else _LINE_COLOR_OFF
+    off = _SYMBOL_COLOR_OFF if symbols_drawn(record) else _LINE_COLOR_OFF
     field = struct.unpack_from("<I", record, off)[0]
     if field == _AUTO and off == _SYMBOL_COLOR_OFF:
         # An "auto" symbol colour follows the plot's line colour when that is
-        # explicit (palette / RGB); a placeholder or auto line stays None.
+        # explicit (palette / RGB); an auto line stays None.
         # Evidence: docs/origin_re/curve_colors.md "Auto symbol colour".
         line = struct.unpack_from("<I", record, _LINE_COLOR_OFF)[0]
         field = line if line >> 24 in (0, 1) else _AUTO
+        if line == _LIST_FIRST and record[_STYLE_BYTE_OFF] not in _CONNECT_STYLE:
+            field = _AUTO  # a column's symbols are not its colour: its fill is, and it is not read
     if field == _AUTO:
         return None  # auto/increment: resolved Origin-side, not decodable here
     kind = field >> 24
     if kind == 0:
         return field + 1 if field < len(ORIGIN_PALETTE) else None  # disk is 0-based
+    if (
+        kind == 1
+        and field != _LIST_FIRST
+        and record[_STYLE_BYTE_OFF] not in _CONNECT_STYLE
+        and _is_grey(field)
+    ):
+        # A grey is a run of three equal bytes, one packed token that the old chunk grammar lost,
+        # so no plot of another kind (a column, a bar, an area: its colour is its FILL, which this
+        # field is not) ever had one read. Only the line / scatter / line + symbol plots are
+        # judged against Origin (F-580): the others stay unresolved, as they were.
+        return None
     return field if kind == 1 else None
+
+
+def _is_grey(field: int) -> bool:
+    """A direct ocolor ``0x01BBGGRR`` whose three channels are equal."""
+    return (field & 0xFF) == ((field >> 8) & 0xFF) == ((field >> 16) & 0xFF)
 
 
 def style_fields(record: bytes) -> dict[str, str | float]:
@@ -294,112 +376,105 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     if len(record) < _LINE_COLOR_OFF + 4:
         return out
     style = _CONNECT_STYLE.get(record[_STYLE_BYTE_OFF])
+    hidden = symbols_hidden(record)
+    if style == "line_symbol" and hidden:
+        style = "line"  # Origin draws no symbols (size 0): a plain line
+    elif style == "line_symbol" and draws_no_line(record):
+        style = "scatter"  # symbols only (F-542)
     if style:
         out["style"] = style
     shape = _SYMBOL_SHAPES.get(record[_SYMBOL_KIND_OFF])
-    if shape:
+    if shape and not hidden:
         out["symbol"] = shape
     width500 = struct.unpack_from("<H", record, _LINE_WIDTH_OFF)[0]
     if 0 < width500 <= _PT500_MAX:
         out["lineWidth"] = width500 / 500.0
     size500 = struct.unpack_from("<H", record, _SYMBOL_SIZE_OFF)[0]
-    if 0 < size500 <= _PT500_MAX:
+    if 0 < size500 <= _PT500_MAX and not hidden:
         out["symbolSize"] = size500 / 500.0
     raw = raw_color(record)
     if raw is not None:
         rgb = ocolor_to_rgb(raw)
         if rgb:
             out["color"] = rgb
+    shown = symbols_drawn(record) and style in ("scatter", "line_symbol")
+    # the dash belongs to any plot with a line, also a step plot whose style is withheld downstream
+    out.update(look_fields(record, symbols=shown, line=style != "scatter"))
+    out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
+    if shown:
+        _split_symbol_colors(record, out)
+    if record[_STYLE_BYTE_OFF] in BAR_PLOT_BYTES:
+        out.pop("color", None)  # a bar's body is its FILL, not the line colour read above (F-650)
+        out.update(bar_fields(record, ORIGIN_PALETTE))
+    out.update(box_fields(record, ORIGIN_PALETTE))  # a box's fill, border and transparency (F-861)
     return out
 
 
-def _effective_color_field(record: bytes) -> int | None:
-    """The raw u32 of the plot's effective colour field (symbol colour for
-    symbol plots, line colour otherwise), or ``None`` on a short record."""
-    if len(record) < _LINE_COLOR_OFF + 4:
-        return None
-    off = _SYMBOL_COLOR_OFF if record[_SYMBOL_KIND_OFF] > 0 else _LINE_COLOR_OFF
-    return int(struct.unpack_from("<I", record, off)[0])
+def _explicit_rgb(record: bytes, off: int) -> str | None:
+    """The colour at ``off`` when it is an explicit ocolor (palette or direct), else ``None``."""
+    field = int(struct.unpack_from("<I", record, off)[0])
+    kind = field >> 24
+    if kind == 0 and field < len(ORIGIN_PALETTE):
+        return ORIGIN_PALETTE[field]  # disk is 0-based
+    return ocolor_to_rgb(field) if kind == 1 else None
+
+
+def _own_symbol_color(record: bytes, out: dict[str, str | float], sym: str) -> None:
+    """The symbols are drawn in ``sym``, not in the line's colour: their edge and, for a solid
+    symbol whose own fill colour (302) is automatic, the fill too, as Origin fills it (F-542;
+    ``RunTime_TEP`` Graph1: a blue line with triangles that are green all over in its picture)."""
+    out["markerEdge"] = sym
+    fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
+    if out.get("markerFill") == "solid" and fill in _FILL_SENTINELS:
+        out["markerFillColor"] = sym
+
+
+def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
+    """A symbol colour that is not the line's: ``color`` becomes the LINE colour (offset 362) and
+    ``markerEdge`` the symbol's (306), where both are explicit and differ (20 of the 287 ungrouped
+    line + symbol plots with a read-back; every line colour read equals Origin's ``get %C -c``,
+    262 of 262). The symbol FILL colour (302) is NOT read: no solid symbol of the corpus has a fill
+    that differs from its edge (the 5 plots whose fill does are open symbols, which ignore it).
+    A group member is split too: the read-back of its LINE colour is its own (49 of 49 members that
+    hold both equal ``get %C -c``), but the edge colour read back is the group's, so its
+    ``markerEdge`` is the old symbol-colour reading, not proven by the read-back (as in F-403)."""
+    sym = out.get("color")
+    if out.get("style") != "line_symbol" or not isinstance(sym, str):
+        return
+    if record[_COLOR_TERM_OFF] != 0xFF or out.get("markerFill") == "hollow":
+        return
+    line = _explicit_rgb(record, _LINE_COLOR_OFF)
+    if line and line != sym:
+        out["color"] = line
+        _own_symbol_color(record, out, sym)
 
 
 def apply_increment_colors(
     curves: list[dict[str, str | float]], records: list[bytes | None]
 ) -> None:
-    """Resolve auto/increment placeholder colours in-place for one layer's
-    curves (plot order). See the SYSTEM_COLOR_LIST block comment for the
-    verified rule. ``records[i]`` is curve ``i``'s style record (``None``
-    when unavailable). Only a curve with NO decoded ``color``, whose
-    effective colour field is the exact ``0x81010151`` placeholder, and
-    whose group role byte is recognized, is filled — everything else is
-    left untouched (never guessed).
-    """
+    """Draw the ``0x19`` members of a group in the colours of Origin's list, in place for one
+    layer's curves (plot order; see the block comment above). ``records[i]`` is curve ``i``'s style
+    record (``None`` when unavailable). Only a member whose decoded colour is the list's first
+    (what every member of that form stores) takes the colour of its place; everything else is left
+    as read, never guessed."""
     group_index: int | None = None  # None = not inside a group
     for curve, record in zip(curves, records, strict=True):
         if record is None or len(record) <= _GROUP_ROLE_OFF:
             group_index = None
             continue
-        role = _GROUP_ROLES.get(record[_GROUP_ROLE_OFF])
-        if role == "head":
+        role = record[_GROUP_ROLE_OFF]
+        if role in _HEAD_ROLES:
             group_index = 0
-        elif role == "member":
+        elif role == _MEMBER_ROLE:
             group_index = group_index + 1 if group_index is not None else None
-        else:  # standalone or unrecognized: any open group ends here
+        else:  # a plot in no group, or a member of the newer form: any open group ends here
             group_index = None
-        if "color" in curve or _effective_color_field(record) != _INCREMENT_PLACEHOLDER:
+        if role != _MEMBER_ROLE or curve.get("color") != SYSTEM_COLOR_LIST[0]:
             continue
-        if role == "standalone":
-            curve["color"] = SYSTEM_COLOR_LIST[0]
-        elif role in ("head", "member") and group_index is not None:
-            if group_index < len(SYSTEM_COLOR_LIST):
-                curve["color"] = SYSTEM_COLOR_LIST[group_index]
-            # past the verified list: leave unresolved, never wrap-guess
-
-
-def opju_style_record(b: bytes, tag_pos: int) -> bytes | None:
-    """Reconstruct the 519-byte curve-anchor record from the CPYUA sparse
-    stream whose id chunk (``80 01/03 <id>``) starts at ``tag_pos``.
-
-    Follows the chunk grammar in the module docstring. Returns ``None``
-    unless the stream demonstrably completes the record (reaches offset
-    519 exactly, as every validated real stream does) -- a partial
-    reconstruction could misread an unreached zero region as palette black,
-    which is exactly the wrong-color failure this gate forbids."""
-    buf = bytearray(_RECORD_LEN)
-    pos = 1  # the id chunk's skip starts after the record's offset-0 byte
-    p = tag_pos
-    n = len(b)
-    while p < n and pos < _RECORD_LEN:
-        t = b[p]
-        if 0x80 <= t <= 0xBF:  # tagged chunk: skip zeros, then literal bytes
-            if p + 2 > n:
-                return None
-            ln = b[p + 1]
-            if p + 2 + ln > n:
-                return None
-            pos += (t - 0x80) + 3
-            payload = b[p + 2 : p + 2 + ln]
-            end = min(pos + ln, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = payload[: end - pos]
-            pos += ln
-            p += 2 + ln
-        elif 0xC0 <= t <= 0xC3:  # RLE run: (t-0xc0)+3 copies of the next byte
-            if p + 2 > n:
-                return None
-            run = (t - 0xC0) + 3
-            end = min(pos + run, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = bytes([b[p + 1]]) * (end - pos)
-            pos += run
-            p += 2
-        elif 0 < t < 0x80:  # bare literal continuation
-            if p + 1 + t > n:
-                return None
-            end = min(pos + t, _RECORD_LEN)
-            if pos < _RECORD_LEN:
-                buf[pos:end] = b[p + 1 : p + 1 + (end - pos)]
-            pos += t
-            p += 1 + t
-        else:  # 0x00 / unknown escape: the stream ended before the record did
-            return None
-    return bytes(buf) if pos >= _RECORD_LEN else None
+        if group_index is None:
+            del curve["color"]  # a member with no head: its place is unknown, never guessed
+            continue
+        if group_index < len(SYSTEM_COLOR_LIST):
+            curve["color"] = SYSTEM_COLOR_LIST[group_index]
+        else:
+            del curve["color"]  # past the verified list: unresolved, never wrap-guessed

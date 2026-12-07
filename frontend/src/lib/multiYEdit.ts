@@ -3,6 +3,7 @@
 // Plot ▸ Y Axis Settings… run. Loaded with them, never eagerly.
 
 import { useApp } from "../store/useApp";
+import { DATE_MIXED, joinsYAxis } from "./dateYAxes";
 import { MAX_EXTRA_Y, newExtraYAxis, type ExtraYAxis } from "./multiY";
 
 export interface MultiYState {
@@ -65,6 +66,10 @@ function commit(get: () => MultiYStore, label: string, patch: Partial<MultiYStat
  *  move then lands in that one undo step. */
 export function setSeriesYAxis(get: () => MultiYStore, ch: number, n: number): void {
   const before = get();
+  const app = useApp.getState();
+  const active = app.datasets.find((d) => d.id === app.activeId);
+  const there = n === 1 ? (app.yKeys ?? []).filter((k) => k !== ch && !before.y2Keys?.includes(k) && !before.yAxisOf[k]) : n === 2 ? before.y2Keys ?? [] : Object.keys(before.yAxisOf).map(Number).filter((k) => before.yAxisOf[k] === n);
+  if (!joinsYAxis(active, ch, there.filter((k) => k !== ch))) return before.setStatus(`not plotted on Y${n}: ${DATE_MIXED}`); // the axis' curves are one kind
   const patch = assignYAxis(before, ch, n);
   if (!patch) return before.setStatus(`Y${n}: at most ${MAX_EXTRA_Y + 2} Y axes, numbered in order`);
   const { y2Keys, ...rest } = patch;

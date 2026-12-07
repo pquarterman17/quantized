@@ -473,3 +473,34 @@ Stage with a pie window over it. `opju_curve_sheets._unbound_reason` therefore
 admits a text X only for `plotType` `pie`; the rest stay `x_not_imported` until
 grouped columns over text categories draw as columns. Guards:
 `tests/test_io_origin_text_x_pie.py`.
+
+## Lane category-columns (2026-12-03): column charts over text categories (F-520 to F-522)
+
+**Cause 1, a decode gap (F-520, F-521).** Every column chart over a text X of the public corpus opened as lines or
+nothing, and the reason was not the X: the plot type was never read. The curve record of an older Origin build is 515
+bytes, not 519 (about 790 of 12,600 records in 13 projects: `cropsinsilico` Figure4, `shawxgf` tilapia,
+`ericmuckley` cleaned_data), and 11 more records hold a skip tag followed by an RLE code. Both were `None`: no plot
+type, group role, colour or width. `opju_short_record` / `opju_record_walk` (now `opju_style_record`, F-580) read them; the read-back (`curve_style_oracle`,
+14,125 plots) judges every decoded style field: 0 different (plot type 6,968 equal, it was 6,868). Two fields of the 515
+layout the read-back contradicts are withheld (restyled symbol colour 3 of 3, scatter symbol 1 of 1).
+
+**Cause 2, one chart for all of them (F-522).** The Stat Stage bar chart already has the category axis, error columns,
+stacking and 100 %: F-104's gate asked for one numeric own X, so a text X was left out (`x_not_imported`, a sheet N)
+or drew as lines (one sheet; `_single_column_only`). `opju_category_bars` states the rule (one layer, upright, one
+plot group of columns or stacked columns, every X a Text column, categories that JOIN by text, a value only beside a
+category cell) and the frontend builds the chart's one dataset from the live books (`originCategoryJoin`: a bar is
+the curve's value in the row whose cell is the category; error columns are the whiskers). `_bar_layout` also stops
+accepting an own X that is no numeric column (an X that did not import has no names to show: tilapia gubing would
+have shown 0, 1, 2 for Origin's 0, 28, 56).
+
+| page | before | now |
+|---|---|---|
+| Figure4 Graph3, 6, 8, 10 (4 grouped columns, 3 categories, sheet N) | left out `x_not_imported` | category chart, 4 bars per category |
+| `RSOS_SC_micstruc` RSOS_SC_BAR (10 series, 6 categories) | left out | category chart |
+| `mobilebandwidth` Figure_19 Graph1 (2 series + error columns) | two lines | category chart with whiskers |
+| Figure4 Graph1, 7, 9, TEA Graph6 (two-layer pages) | left out / lines | left out `text_x_bars_not_drawn` (the Stage draws one-layer pages) |
+| TEA Graph13 / 19, `Degree of impact` Graph278 (turned 215) | `x_not_imported` | `plot_type_not_drawn` (F-108: grouped sideways bars are not drawn) |
+| tilapia gucao, putaotang, zongdanguchun (sheet 2 X not imported) | `x_not_imported` | `x_not_imported` (true: the X column did not import) |
+
+Not decoded: Origin's bar colours, fill patterns, widths and gaps (the stage's own), a significance mark beside a bar
+(page text), and the gap / overlap of a group (the record states none the corpus read-back shows).

@@ -395,3 +395,18 @@ describe("readable labels for sheet-reference curves", () => {
     expect(overlayCurveLabels(buildOverlayDataset(two, [parent, q])!)).toEqual({});
   });
 });
+
+describe("a curve's own rows on an overlay", () => {
+  it("move to where the curve's block sits (each block stacks after the one before)", () => {
+    const a = book("a", "Book1", [1, 2, 3, 4, 5], { B: [1, 2, 3, 4, 5] });
+    const b = book("b", "Book2", [1, 2, 3, 4], { B: [9, 8, 7, 6] });
+    const fig = figure([
+      { book: "Book1", x: "A", y: "B", rows: { from: 1, to: 2 } },
+      { book: "Book2", x: "A", y: "B", rows: { from: 0, to: 99 } }, // past the sheet: cut at its last row
+    ]);
+    const out = buildOverlayDataset(fig, [a, b]);
+    const styles = overlayCurveStyles(out);
+    expect(styles[0]?.rows).toEqual({ from: 1, to: 2 });
+    expect(styles[1]?.rows).toEqual({ from: 5, to: 8 }); // block 2 starts at row 5 of the overlay
+  });
+});

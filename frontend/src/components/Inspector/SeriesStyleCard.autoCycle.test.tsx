@@ -3,7 +3,8 @@
 // DRAWN value (the same `resolveSeriesStyle` the canvas uses), marked "(auto)",
 // not the stored one. Choosing a value still stores an explicit style.
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { pickIcon } from "../../test/iconSelect";
+import { fireEvent, render, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { Dataset, SeriesStyle } from "../../lib/types";
@@ -84,16 +85,14 @@ describe("SeriesStyleCard — drawn style under the auto cycle (P3.3)", () => {
 
   it("the marker-shape picker shows the cycled glyph, and picking it stores it", () => {
     const { container } = renderCard(true, { 1: { marker: true } });
-    const select = within(row(container, 1)).getByTitle("Marker shape") as HTMLSelectElement;
-    expect(select.selectedOptions[0].textContent).toMatch(/square \(auto\)/);
-    fireEvent.change(select, { target: { value: "square" } });
+    expect(within(row(container, 1)).getByRole("combobox", { name: "Marker shape" })).toHaveTextContent(/Square \(auto\)/);
+    pickIcon("Marker shape", "square");
     expect(useApp.getState().seriesStyles[1]?.markerShape).toBe("square");
   });
 
   it("an explicit marker shape wins and is not marked auto", () => {
     const { container } = renderCard(true, { 1: { marker: true, markerShape: "star" } });
-    const select = within(row(container, 1)).getByTitle("Marker shape") as HTMLSelectElement;
-    expect(select.value).toBe("star");
-    expect(screen.queryByText(/\(auto\)$/, { selector: "option" })).toBeNull();
+    expect(within(row(container, 1)).getByRole("combobox", { name: "Marker shape" })).toHaveAttribute("data-value", "star");
+    expect(within(row(container, 1)).getByRole("combobox", { name: "Marker shape" })).not.toHaveTextContent(/\(auto\)/);
   });
 });

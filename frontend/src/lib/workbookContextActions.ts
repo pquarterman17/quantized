@@ -23,6 +23,7 @@
 // pipeline; only the commit mode differs. Neither is a fallback the other
 // silently degrades to — see store/reimportAll.ts's module doc.
 
+import "../store/moreActionsWarm";
 import { openLibraryNode } from "../components/Library/libraryOpen";
 import type { ContextAction } from "./contextActions";
 import { computeDependencyImpact, formatDependencyImpact, hasDependencyImpact } from "./dependencyImpact";
@@ -34,6 +35,8 @@ import { openQuickPlotWith, openQuickPlotWithForWorkbook } from "../store/quickP
 import { runQuickPlot } from "../store/quickPlotRun";
 import { openCombineDialog } from "../store/combineDialog";
 import { workbookDeleteBlockers } from "../store/workbookActions";
+import { isOriginBookDataset } from "./grouping";
+import { runLazy } from "./runLazy";
 import { workbookProperties } from "./workbookProperties";
 import { useWorkbookPropertiesDialog } from "../store/workbookPropertiesDialog";
 
@@ -150,6 +153,20 @@ export const workbookCoreActions: ContextAction<WorkbookActionTarget>[] = [
     run: (t) => t.onBrowse?.(),
   },
   { id: "workbook.rename", label: "Rename…", run: (t) => t.onRename() },
+  // Plan item 61 (W35): the book's short name, an identifier unique in the project (lib/bookShortName.ts); the name above is the long one.
+  {
+    id: "workbook.shortName",
+    label: "Short name…",
+    run: (t) => void runLazy("Loading names…", () => import("../components/Library/askShortName")).then((m) => m.askShortName(t.node.entity, useApp.getState().workbooks)),
+  },
+  // Plan item 61 (W33): a blank sheet at the end of the book (store/sheetActions.ts). An Origin book keeps Origin's sheets.
+  {
+    id: "workbook.addSheet",
+    label: "Add sheet",
+    enabled: (t) => memberCount(t) > 0 && !t.node.children.some((c) => c.kind === "worksheet" && isOriginBookDataset(c.entity)),
+    disabledReason: (t) => (memberCount(t) > 0 ? "an Origin book keeps Origin's sheets and their order" : "this workbook has no worksheets"),
+    run: (t) => void runLazy("Loading sheets…", () => import("../store/sheetActions")).then((m) => m.addSheet(memberIds(t)[0])),
+  },
   // PR J slice 2 (L0.32-L0.34): seeds the Combine dialog with THIS workbook
   // as the starting selection — the dialog itself is where the user
   // "chooses/confirms the selection" (uncheck any member before naming the

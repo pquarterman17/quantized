@@ -21,23 +21,31 @@ import { Checkbox } from "../primitives/Checkbox";
 import { IconButton } from "../primitives/IconButton";
 import { NumberField } from "../primitives/NumberField";
 import { SegmentedControl } from "../primitives/SegmentedControl";
-import { Select } from "../primitives";
 import Card from "../primitives/Card";
+import IconSelect from "../primitives/IconSelect";
+import { symbolLabel, symbolOptions } from "../primitives/iconPictures";
 import { pickSeriesYError } from "../../store/pickSeriesYError";
 import SeriesFillColorControls from "./SeriesFillColorControls";
 import SeriesMarkMapControls from "./SeriesMarkMapControls";
 import SeriesBarsControl from "./SeriesBarsControl";
+import SeriesConnectControl from "./SeriesConnectControl";
+import SeriesLineAlphaControl from "./SeriesLineAlphaControl";
 import SeriesLineStyleControls from "./SeriesLineStyleControls";
 import SeriesSymbolErrorControls from "./SeriesSymbolErrorControls";
+import { DASH_NAMES } from "../../lib/dashListUi";
+import SeriesDashControl from "./SeriesDashControl";
 import { PT_EXPORT_HINT } from "../../lib/exportPoints";
+import { originSymbolNumber, shownSymbolSize } from "../../lib/originSymbolShown";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 
 const PALETTE = [1, 2, 3, 4, 5, 6, 7, 8];
-const LINE_NAMES: Record<LineStyle, string> = { solid: "Solid", dashed: "Dashed", dotted: "Dotted" };
+const LINE_NAMES: Record<LineStyle, string> = { ...DASH_NAMES, dashed: "Dashed", dotted: "Dotted" };
 const LINE_OPTS: { value: LineStyle; label: string; ariaLabel: string }[] = [
   { value: "solid", label: "──", ariaLabel: LINE_NAMES.solid },
   { value: "dashed", label: "╌╌", ariaLabel: LINE_NAMES.dashed },
   { value: "dotted", label: "···", ariaLabel: LINE_NAMES.dotted },
 ];
+const MARKER_ICONS = symbolOptions(MARKER_SHAPES);
 const shapeLabel = (s: MarkerShape) => MARKER_SHAPES.find((m) => m.value === s)?.label ?? s;
 
 /** Where the focused canvas draws each channel: its position in the plotted
@@ -231,7 +239,7 @@ function StyleRow({
             value={style.width != null ? String(style.width) : ""}
             width={52}
             placeholder="1.5"
-            aria-label="Line width"
+            aria-label="Line width" presets="line"
             unit="pt"
             title={PT_EXPORT_HINT}
             onChange={commitWidth}
@@ -248,7 +256,7 @@ function StyleRow({
             options={LINE_OPTS}
             aria-label="Line style"
             value={drawnLine}
-            onChange={(v) => setSeriesStyle(channel, { line: v })}
+            onChange={(v) => setSeriesStyle(channel, { line: v, dash: style.dash === "origin" ? undefined : style.dash })}
           />
           {drawn.autoLine && (
             <span className="qzk-field-lbl" style={{ margin: 0 }} title="Set by the automatic style cycle.">
@@ -268,20 +276,21 @@ function StyleRow({
             <>
               {/* An auto glyph gets its own leading "(auto)" entry, so picking
                   that same shape below still stores it explicitly. */}
-              <Select
-                options={
-                  autoShape
-                    ? [{ value: "", label: `${shapeLabel(autoShape)} (auto)` }, ...MARKER_SHAPES]
-                    : MARKER_SHAPES
-                }
+              <IconSelect
+                aria-label="Marker shape"
+                options={autoShape ? [{ value: "", label: `${symbolLabel(shapeLabel(autoShape))} (auto)`, icon: null }, ...MARKER_ICONS] : MARKER_ICONS}
                 value={autoShape ? "" : (style.markerShape ?? "circle")}
-                title="Marker shape"
-                onChange={(e) => {
-                  if (e.target.value) setSeriesStyle(channel, { markerShape: e.target.value as MarkerShape });
+                onChange={(v) => {
+                  const shape = v;
+                  if (!shape) return;
+                  const patch = { markerShape: shape as MarkerShape, markerKind: undefined };
+                  if (originSymbolNumber(style) === undefined) return setSeriesStyle(channel, { markerShape: shape as MarkerShape });
+                  // an imported curve: the new shape draws Origin's number at its own ratio, as the popup does
+                  void runLazy("Loading the symbol sizes…", () => import("../../lib/originSymbolPopup")).then((m) => setSeriesStyle(channel, m.withShapeSize(style, shape, patch)), onLoadFailure);
                 }}
               />
               <NumberField
-                value={style.markerSize != null ? String(style.markerSize) : ""}
+                value={shownSymbolSize(style) != null ? String(shownSymbolSize(style)) : ""}
                 width={44}
                 placeholder="5"
                 unit="pt"
@@ -289,7 +298,9 @@ function StyleRow({
                 onChange={(v) => {
                   if (v.trim() === "") return setSeriesStyle(channel, { markerSize: undefined });
                   const n = Number(v);
-                  if (Number.isFinite(n) && n > 0) setSeriesStyle(channel, { markerSize: n });
+                  if (!Number.isFinite(n) || n <= 0) return;
+                  if (originSymbolNumber(style) === undefined) return setSeriesStyle(channel, { markerSize: n });
+                  void runLazy("Loading the symbol sizes…", () => import("../../lib/originSymbolPopup")).then((m) => setSeriesStyle(channel, m.sizeEditPatch(style, style.markerKind ?? style.markerShape ?? "circle", n)), onLoadFailure);
                 }}
               />
             </>
@@ -301,6 +312,9 @@ function StyleRow({
           markers={style.marker ?? false} errors={errCol != null} drawnColor={drawnColor}
         />
 
+        <SeriesDashControl channel={channel} style={style} drawnLine={drawnLine} setSeriesStyle={setSeriesStyle} />
+        <SeriesLineAlphaControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
+        <SeriesConnectControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} />
         <SeriesLineStyleControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} markers={style.marker ?? false} />
 
         <SeriesFillColorControls

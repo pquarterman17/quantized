@@ -45,8 +45,24 @@ Tests: `tests/test_export_linear_autoscale.py` (with its canvas half
 * `font_size` scales the preset's title and legend sizes with it (a larger base
   never leaves a smaller title); `title_size`, `label_size`, `tick_size` and
   `legend_size` set each element (`calc/figure_fonts.py`).
-* Font names resolve against the installed families (`GET /api/export/fonts`).
-  Arial / Helvetica → Liberation Sans (or Arimo), Times New Roman → Liberation
+* **One figure face.** Every figure text is Arimo (metric-compatible with
+  Arial; SIL OFL 1.1), on screen and in the export. The canvas loads it as WOFF2
+  (`@fontsource/arimo`, `frontend/src/styles/figureFonts.css`, constants in
+  `frontend/src/lib/figureFont.ts`) and the first paint waits for it; matplotlib
+  gets four static TTFs shipped in `src/quantized/fonts` (sources and licence beside
+  them), registered by `calc/figure_bundled_fonts.py` before the first render. The
+  default preset (no named font) is Arimo always, so screen and export match. A preset that names
+  Arial or Helvetica (Nature, APS, presentation, poster, web) embeds the real font when the host has
+  it, because a journal's preflight reads the embedded font name, and falls back to Arimo, which has
+  Arial's metrics, when it does not: the layout is the same either way. DejaVu stays as the per-glyph fallback for symbols Arimo lacks. A
+  figure saved without a chosen font now draws in Arimo (no freeze of the old
+  DejaVu look); one with an explicitly chosen font keeps it. The Times presets keep
+  Times New Roman (Tinos is not bundled). Title weight: screen and export are both
+  regular (400), the publication norm. PDF and EPS keep Type 42 (embedded TrueType);
+  SVG keeps `svg.fonttype none`, so the text stays editable and names Arimo (a
+  viewer without it substitutes; the text-as-paths option removes that).
+* Other font names resolve against the installed families (`GET /api/export/fonts`).
+  Times New Roman → Liberation
   Serif (or Tinos), Courier New → Liberation Mono (or Cousine), Calibri →
   Carlito, Cambria → Caladea — metric-compatible, so line breaks and label
   widths match. A family with no installed substitute falls back to DejaVu and

@@ -1,0 +1,115 @@
+"""The text notes of a figure (``annotations`` of the overrides), drawn on one axes.
+
+Split out of ``calc.figure_overrides`` so the line figures and the statistics figures
+(``calc.figure_stat_notes``) draw a note by the same code: its anchor dot, its frame, its font, its
+corner and its look. Pure layer: mutates the given axes.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import matplotlib as mpl
+from matplotlib.lines import Line2D
+
+from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_logguard import off_log
+from quantized.calc.figure_note_frame import mark_corner_note
+from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, with_look
+from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
+from quantized.calc.figure_page_note import keep_on_page
+from quantized.calc.figure_rich_notes import attach_note_runs, note_run_lines
+
+__all__ = ["apply_annotations"]
+
+_HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def apply_annotations(
+    fig: Any, ax: Any, annotations: Sequence[Mapping[str, Any]], font_size: float
+) -> None:
+    """Draw every note of ``annotations`` on ``ax``; ``font_size`` (points) is a note's own size."""
+    for i, raw_ann in enumerate(annotations):
+        ann = with_look(raw_ann)  # the editor's nested look, as the flat keys
+        # MAIN #18: a per-annotation `size` (points on the wire: the view->
+        # override mapper converts the canvas px, the pointer tool's corner-handle
+        # font-size resize) wins over the property panel's global
+        # font_size override -- matches the screen, where each annotation's
+        # OWN size (Annotation.size) always overrides the plot's base font.
+        size = ann.get("size")
+        ann_kw: dict[str, Any] = {}
+        x, y = float(ann.get("x", 0.0)), float(ann.get("y", 0.0))
+        if ann.get("anchor") != "page" and off_log(ax, x, y):
+            continue  # no place on a log axis (F-505)
+        if ann.get("anchor") == "page":
+            # MAIN #21: page-anchored on screen (CANVAS fractions, x
+            # rightward/y DOWNWARD -- see Annotation.anchor's doc) -> figure
+            # fraction placement (x rightward/y UPWARD) rather than
+            # axes-data coords, so the label stays pinned to the same page
+            # position independent of the axes' data range. The Y AXIS IS
+            # FLIPPED between the two conventions -- canvas y=0 is the top,
+            # figure fraction y=0 is the bottom -- so `1 - y` is required,
+            # not optional. Canvas fractions and matplotlib figure fractions
+            # are NOT geometrically identical (the canvas includes the axes
+            # margins at a different proportion than matplotlib's own
+            # figure margins) -- this is deliberately Origin-parity-in-
+            # spirit (pin to the page, stay put through zoom/pan), not
+            # pixel-identical placement between screen and export.
+            ann_kw["xycoords"] = "figure fraction"
+            y = 1.0 - y
+        frame = ann.get("frame")
+        fontsize = float(size) if size else float(font_size)
+        run_lines = note_run_lines(ann.get("rich"), str(ann.get("text", "")))  # colour / size / ...
+        if frame and not run_lines:
+            # MAIN #27 "text box": a bbox behind the annotation text (calc.figure_note_look).
+            ann_kw["bbox"] = frame_bbox(frame, fontsize)
+        # The canvas marks every annotation's anchor with a 3 px dot and sets
+        # the label 6 px right of it, its bottom 2 px above (uplotOverlays'
+        # annotationLayout); 1 CSS px = 0.75 pt.
+        # `dot: false` (new plain text / text boxes) hides it, as on screen;
+        # absent = dot, so every older figure keeps its look.
+        # A corner note (an imported Origin text box) has neither: its top-left corner is the point.
+        corner = is_corner(ann)
+        if ann.get("dot") is not False and not corner:
+            _anchor_dot(fig, ax, i, x, y, page=ann.get("anchor") == "page")
+        note_text = str(ann.get("text", ""))
+        if corner:
+            note_text = corner_text(note_text)
+        place: dict[str, Any] = (
+            corner_kwargs(ann.get("corner"))
+            if corner
+            else {"xytext": (4.5, 1.5), "textcoords": "offset points", "va": "bottom"}
+        )
+        colour = ann.get("color")
+        if isinstance(colour, str) and _HEX_COLOUR.fullmatch(colour):  # an imported note's own
+            ann_kw["color"] = colour
+        note = ax.annotate(
+            safe_mathtext_label(note_text),
+            xy=(x, y),
+            fontsize=fontsize,
+            **place,
+            **note_look_kwargs(ann),
+            **ann_kw,
+        )
+        if corner:
+            mark_corner_note(note)
+            note._qz_framed = bool(frame)  # a note with a box of its own keeps it
+        if ann.get("anchor") == "page":
+            keep_on_page(fig, note, x, y)
+        if run_lines:
+            attach_note_runs(note, run_lines, frame)  # the overlay draws the runs and the frame
+
+
+def _anchor_dot(fig: Any, ax: Any, i: int, x: float, y: float, *, page: bool) -> None:
+    """Annotation ``i``'s anchor dot, in the text colour: the canvas' 3 px dot
+    (6 px across = 4.5 pt). ``add_artist`` rather than ``plot`` so an anchor
+    outside the data never widens the autoscaled axes; ``gid`` names it in
+    the SVG."""
+    ax.add_artist(Line2D(
+        [x], [y], marker="o", markersize=4.5, linestyle="none",
+        color=mpl.rcParams["text.color"], markeredgewidth=0,
+        transform=fig.transFigure if page else ax.transData, clip_on=False,
+        gid=f"annotation_dot_{i}",
+    ))

@@ -1,0 +1,239 @@
+// The notes and drawn shapes over a statistics plot (the focused stage's flat plot). The plot's own objects (`annotations`, `shapes` of the
+// store, the very ones the X-Y plot and the Origin import fill) are drawn by the X-Y plot's note and shape plugins over a map of the
+// painted plot (`statNoteFrame`, `statNoteHost`): select, move, resize, double-click for the popup, right-click for the menu, Delete,
+// and undo are the X-Y plot's, and the popups are the same two. A category axis keeps each object on its slot (`lib/statNotePin`).
+import { useEffect, useRef, useState, type RefObject } from "react";
+
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID, noteConvRaw, pinAt, pinShift, placeOnAxis, readPin, shapeConvRaw, shiftNote, shiftShape, unshiftAll } from "../../lib/statNotePin";
+import { STAR_TEXT } from "../../lib/statPageMarks";
+import type { Annotation, Shape } from "../../lib/types";
+import { useApp } from "../../store/useApp";
+import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
+import { loadObjectMenus } from "./objectMenusLoader";
+import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
+import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
+import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
+import { mountNoteHost } from "./statNoteHost";
+import { barCaps, barOver, liftLetters, linesOver } from "./statNoteClearCap";
+import { inkedNote, inkedShape } from "../../lib/statNoteInk";
+import { useAnnotationEdit } from "./useAnnotationEdit";
+import { useShapeEdit } from "./useShapeEdit";
+
+interface Props {
+  hostRef: RefObject<HTMLDivElement | null>;
+  data: StatDrawData | null;
+  painted: StatPainted | null;
+  theme: string;
+  /** Set when a click on an object ends: the stage must not read the same click as a slot pick. */
+  onObjectTouched: () => void;
+  /** A page panel's own objects: drawn where the page put them, not editable, no menu. Absent = the window's (the store's). */
+  fixed?: { annotations: readonly Annotation[]; shapes: readonly Shape[] };
+  /** Entries a right-click on the empty plot adds to its menu (the significance-bracket tool's, on a group). */
+  extraMenuItems?: (clientX: number, clientY: number) => ContextMenuItem[];
+}
+
+const lookWith = (look: Annotation["look"] | Shape["look"], pin: string) => ({ ...look, pin });
+
+/** A centred text box under the axis (a typed axis title) stays on the canvas: the room below the plot is the painter's, a title Origin placed
+ *  lower than that is drawn as low as the canvas goes (the figure has the room). */
+function keepInside(n: Annotation, frame: NoteFrame, canvasH: number, px: number): Annotation {
+  const lowest = canvasH - px * 0.75 - 2;
+  return frame.yPx(n.y) > lowest ? { ...n, y: frame.yVal(lowest) } : n;
+}
+
+/** A significance star or "ns" an Origin page anchors at its centre: the page marks' own (`originStatMarks.starSet`). */
+const isStar = (a: Annotation): boolean => (a.corner === "tc" || a.corner === "bc") && STAR_TEXT.test(a.text.trim());
+
+/** The page's own objects that were never pinned: they were written for the axis as the page drew it, which is the axis now. */
+function adoptable(o: { id: string; anchor?: string; look?: { pin?: string } }, prefix: string): boolean {
+  return o.id.startsWith(prefix) && o.anchor !== "page" && !o.look?.pin;
+}
+
+export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectTouched, fixed, extraMenuItems }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const storeNotes = useApp((s) => s.annotations);
+  const storeShapes = useApp((s) => s.shapes);
+  const xLim = useApp((s) => s.xLim);
+  // the page's significance stars are the stage's page marks (`statPageMarks`), drawn there where their boxes are proven: never also as notes
+  const annotations = (fixed?.annotations ?? storeNotes).filter((a) => !isStar(a)) as Annotation[];
+  const shapes = (fixed?.shapes ?? storeShapes) as Shape[];
+  const tool = useApp((s) => s.plotTool);
+  const armed = useApp((s) => s.drawShapeKind);
+  const updateAnnotation = useApp((s) => s.updateAnnotation);
+  const updateShape = useApp((s) => s.updateShape);
+  const selA = useApp((s) => s.selectedAnnotationId);
+  const selS = useApp((s) => s.selectedShapeId);
+  const aEdit = useAnnotationEdit(tool);
+  const sEdit = useShapeEdit(tool);
+  const [here, setHere] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  const [hiddenCount, setHiddenCount] = useState(0);
+  const frameOrWhy = noteFrame(data, painted);
+  const frame: NoteFrame | null = hasFrame(frameOrWhy) ? frameOrWhy : null;
+  const why = hasFrame(frameOrWhy) ? "" : frameOrWhy.why;
+  const live = useRef({ annotations, shapes }); // the objects as of this render, for the gesture callbacks
+  live.current = { annotations, shapes };
+  const touched = useRef(onObjectTouched);
+  touched.current = onObjectTouched;
+
+  // The page's own objects take their slots the first time the axis is drawn (not an edit: no undo step)
+  useEffect(() => {
+    if (!frame?.keys || fixed) return;
+    const keys = frame.keys;
+    // written for the axis the page drew, 0.5 to N + 0.5; another axis than that one is not the page's
+    if (xLim && (Math.abs((xLim[0] ?? NaN) - 0.5) > 1e-6 || Math.abs((xLim[1] ?? NaN) - (keys.length + 0.5)) > 1e-6)) return;
+    // outside the axis (a panel letter) and a text box centred on the axis (a typed axis title, `corner` "cc") belong to no slot
+    const fix = (x: number, corner?: unknown): string => (corner === "cc" ? `0|mid:${keys.length}` : x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys, frame.xs));
+    const notes = annotations.some((a) => adoptable(a, FIGURE_NOTE_ID));
+    const marks = shapes.some((s) => adoptable(s, FIGURE_MARK_ID));
+    if (!notes && !marks) return;
+    useApp.setState((s) => ({
+      annotations: notes ? s.annotations.map((a) => (adoptable(a, FIGURE_NOTE_ID) ? { ...a, look: lookWith(a.look, fix(a.x, a.corner)) } : a)) : s.annotations,
+      shapes: marks ? s.shapes.map((o) => (adoptable(o, FIGURE_MARK_ID) ? { ...o, look: lookWith(o.look, fix(o.x1)) } : o)) : s.shapes,
+    }));
+  }, [frame, annotations, shapes, xLim, fixed]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    const canvas = canvasRef.current;
+    if (!host || !canvas || !frame || !painted) {
+      canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+      setHiddenCount(0);
+      return;
+    }
+    const keys = frame.keys;
+    const notes = placeOnAxis(annotations, fixed ? null : keys, shiftNote, frame?.xs);
+    const marks = placeOnAxis(shapes, fixed ? null : keys, shiftShape, frame?.xs);
+    const caps = barCaps(data, marks.drawn);
+    setHiddenCount(notes.hidden + marks.hidden);
+    const shiftOf = (o: Annotation | Shape): number => (keys ? pinShift(o, keys, frame?.xs) ?? 0 : 0);
+    // a moved object stands on the slot where its first point now is (a page-fixed one, outside the axis, keeps its place)
+    const repin = (o: Annotation | Shape | undefined, drawnX: number): { pin: string; by: number } | null => {
+      if (!keys || !o || o.anchor === "page" || readPin(o.look)?.at === 0) return null;
+      const pin = pinAt(drawnX, keys, frame?.xs);
+      return { pin, by: pinShift({ id: "", anchor: "data", look: { pin } }, keys, frame?.xs) ?? 0 };
+    };
+    const rawBy = (id: string, kind: "n" | "s"): number => {
+      const o = kind === "n" ? live.current.annotations.find((n) => n.id === id) : live.current.shapes.find((n) => n.id === id);
+      return o ? shiftOf(o) : 0;
+    };
+    const a = fixed ? null : aEdit.bridge;
+    const s = fixed ? null : sEdit.bridge;
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const stale = new AbortController();
+    // an armed Insert tool: the gesture lands on the slot under its first point, stored in the even layout's units like "Add note here"
+    const commit = (kind: DrawShapeKind, x1: number, y1: number, x2: number, y2: number, extra?: Parameters<typeof commitDrawn>[5]) => {
+      touched.current();
+      // a gesture starts inside the plot (over the axes, the captions and the titles nothing is drawn); the far end stays inside it too
+      const r = frame.rect;
+      if (frame.xPx(x1) < r.x || frame.xPx(x1) > r.x + r.w || frame.yPx(y1) < r.y || frame.yPx(y1) > r.y + r.h) return;
+      const [cx, cy] = [(px: number) => Math.min(r.x + r.w, Math.max(r.x, px)), (py: number) => Math.min(r.y + r.h, Math.max(r.y, py))];
+      if (kind !== "textbox" && !extra?.pts) { x2 = frame.xVal(cx(frame.xPx(x2))); y2 = frame.yVal(cy(frame.yPx(y2))); }
+      const pin = keys ? pinAt(x1, keys, frame.xs) : undefined;
+      const by = pin && keys ? pinShift({ id: "", anchor: "data", look: { pin } }, keys, frame.xs) ?? 0 : 0;
+      const q = unshiftAll({ x1, x2, ...(extra?.x3 !== undefined ? { x3: extra.x3 } : {}), ...(extra?.pts ? { pts: extra.pts } : {}) }, by);
+      commitDrawn(kind, q.x1, y1, q.x2, y2, { ...extra, ...(q.x3 !== undefined ? { x3: q.x3 } : {}), ...(q.pts ? { pts: q.pts } : {}) }, pin);
+    };
+    // letters over a bar clear the bar's cap by a gap in points (`statNoteClearCap`); the stack of letters over one bar keeps its order
+    const inkC = cssVar("--text", "#e6e6e6");
+    const inked = notes.drawn.map((n0) => { const n = inkedNote(n0, theme === "dark", inkC); return { n, size: n.size ?? noteSizePx(n, frame.title) }; });
+    const over = inked.map(({ n, size }) => (size ? barOver(n, caps) : null));
+    const { ys } = liftLetters(frame, inked.flatMap(({ n, size }, i) => (over[i] ? [{ y: n.y, bar: over[i]!, sizePx: size!, others: linesOver(n, caps, over[i]!) }] : [])), frame.yVal(frame.rect.y));
+    let k = 0;
+    const lifted = inked.map(({ n, size }, i) => ({ n: over[i] ? { ...n, y: ys[k++]! } : n, size }));
+    const mount = mountNoteHost({
+      signal: stale.signal,
+      ...(armed && !fixed ? { draw: { kind: armed, commit } } : {}),
+      host, canvas, frame, w: painted.w, h: painted.h, dpr,
+      ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
+      annotations: lifted.map(({ n, size }) => {
+        const m = size ? { ...n, size: size * dpr } : n;
+        return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m;
+      }), shapes: marks.drawn.map((o) => inkedShape(o, theme === "dark", cssVar("--text", "#e6e6e6"))), // a size is in CSS px; the overlay draws in device px
+      selectedAnnotation: selA, selectedShape: selS,
+      annotationEdit: a && {
+        ...a,
+        onSelect: (id) => { if (id !== null) touched.current(); a.onSelect?.(id); },
+        onMove: (id, x, y) => {
+          const o = live.current.annotations.find((n) => n.id === id);
+          const rp = repin(o, x);
+          if (rp && o) updateAnnotation(id, { x: x - rp.by, y, look: { ...o.look, pin: rp.pin } });
+          else a.onMove?.(id, x - (o ? shiftOf(o) : 0), y);
+        },
+        onResize: (id, size) => a.onResize?.(id, size / dpr),
+        // "Pin to page / data" and the popup convert through the DRAWN place; the stored x is that place less the slot's move
+        onEditText: (id, conv, at) => a.onEditText?.(id, conv && noteConvRaw(conv, rawBy(id, "n")), at),
+        onContextMenu: (id, cx, cy, conv) => a.onContextMenu?.(id, cx, cy, noteConvRaw(conv, rawBy(id, "n"))),
+      },
+      shapeEdit: s && {
+        ...s,
+        onSelect: (id) => { if (id !== null) touched.current(); s.onSelect?.(id); },
+        onMove: (id, x1, y1, x2, y2, arm) => {
+          const o = live.current.shapes.find((n) => n.id === id);
+          const rp = repin(o, x1);
+          if (rp && o) {
+            updateShape(id, { x1: x1 - rp.by, y1, x2: x2 - rp.by, y2, ...(arm ? { x3: (arm as { x3: number }).x3 - rp.by, y3: (arm as { y3: number }).y3 } : {}), look: { ...o.look, pin: rp.pin } });
+            return;
+          }
+          const by = o ? shiftOf(o) : 0;
+          s.onMove?.(id, x1 - by, y1, x2 - by, y2, arm && { ...arm, x3: (arm as { x3: number }).x3 - by } as typeof arm);
+        },
+        onOpen: (id, conv) => s.onOpen?.(id, shapeConvRaw(conv, rawBy(id, "s"))),
+        onContextMenu: (id, cx, cy, conv) => s.onContextMenu?.(id, cx, cy, shapeConvRaw(conv, rawBy(id, "s"))),
+        onReshape: (id, patch) => {
+          const o = live.current.shapes.find((n) => n.id === id);
+          s.onReshape?.(id, unshiftAll(patch, o ? shiftOf(o) : 0));
+        },
+      },
+    });
+    return () => {
+      stale.abort();
+      void mount.then((m) => m?.dispose());
+    };
+  }, [hostRef, frame, painted, data, annotations, shapes, aEdit.bridge, sEdit.bridge, selA, selS, theme, fixed, armed, updateAnnotation, updateShape]);
+
+  // right-click on the empty plot: "Add note here"
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || !frame || tool !== "pointer" || fixed) return;
+    const onMenu = (e: MouseEvent) => {
+      const b = host.getBoundingClientRect();
+      const [x, y] = [e.clientX - b.left, e.clientY - b.top];
+      const r = frame.rect;
+      if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) return;
+      e.preventDefault();
+      setHere({ x: e.clientX, y: e.clientY, dx: frame.xVal(x), dy: frame.yVal(y) });
+    };
+    host.addEventListener("contextmenu", onMenu);
+    return () => host.removeEventListener("contextmenu", onMenu);
+  }, [hostRef, frame, tool, fixed]);
+
+  const line = why && (annotations.length > 0 || shapes.length > 0) ? why
+    : hiddenCount > 0 ? `${hiddenCount} note${hiddenCount === 1 ? "" : "s"} or shape${hiddenCount === 1 ? "" : "s"} not drawn: the category they were written for is not on the axis` : "";
+
+  const addHere = () => {
+    if (!here || !frame) return;
+    const look = frame.keys ? { pin: pinAt(here.dx, frame.keys, frame.xs) } : undefined;
+    const by = look && frame.keys ? pinShift({ id: "", anchor: "data", look }, frame.keys, frame.xs) ?? 0 : 0; // boxes at their own places: stored in the even layout's units
+    void loadObjectMenus().then((m) => m.createAnnotationFromDialog({ x: here.dx - by, y: here.dy, title: "Add note", flipToPointer: true, ...(look ? { look } : {}) }));
+  };
+
+  return (
+    <>
+      {(annotations.length > 0 || shapes.length > 0 || (armed && !fixed)) && ( // a plot with no objects keeps the one canvas it always had (until a tool is armed)
+        <canvas ref={canvasRef} data-testid="stat-note-canvas" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
+      )}
+      {line && <div data-testid="stat-notes-note" role="note" style={{ position: "absolute", left: 16, bottom: 2, fontSize: 10, fontStyle: "italic", color: "var(--text-dim)", pointerEvents: "none" }}>{line}</div>}
+      {aEdit.menu && <ContextMenu x={aEdit.menu.x} y={aEdit.menu.y} items={aEdit.menu.items} help={{ label: "annotations", query: "text box" }} onClose={aEdit.closeMenu} />}
+      {sEdit.menu && <ContextMenu x={sEdit.menu.x} y={sEdit.menu.y} items={sEdit.menu.items} help={{ label: "shapes", query: "draw a" }} onClose={sEdit.closeMenu} />}
+      {here && (
+        <ContextMenu
+          x={here.x}
+          y={here.y}
+          items={[{ label: "Add note here…", run: addHere }, ...(extraMenuItems?.(here.x, here.y) ?? [])]}
+          help={{ label: "annotations", query: "text box" }}
+          onClose={() => setHere(null)}
+        />
+      )}
+    </>
+  );
+}

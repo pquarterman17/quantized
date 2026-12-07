@@ -10,6 +10,7 @@ vi.mock("../Stage/useEffectiveComposition", () => ({
 
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import SeriesConnectControl from "./SeriesConnectControl";
 import SeriesMarkMapControls from "./SeriesMarkMapControls";
 
 const dataset: Dataset = {
@@ -21,7 +22,12 @@ const dataset: Dataset = {
 function Host() {
   const style = useApp((s) => s.seriesStyles[0]) ?? {};
   const set = useApp((s) => s.setSeriesStyle);
-  return <SeriesMarkMapControls channel={0} style={style} setSeriesStyle={set} />;
+  return (
+    <>
+      <SeriesConnectControl channel={0} style={style} setSeriesStyle={set} />
+      <SeriesMarkMapControls channel={0} style={style} setSeriesStyle={set} />
+    </>
+  );
 }
 
 beforeEach(() => {

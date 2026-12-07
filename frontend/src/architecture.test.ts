@@ -982,7 +982,10 @@ const TS_MODULE_PINS: Record<string, number> = {
   // 683 -> 616 (2026-11-28, item 31): the plain stack leg's payload fetch and per-panel styles moved to `useStackPayload.ts`.
   // 616 -> 522 (2026-11-28, fonts2): the hook's params interface moved to `useMultiPanelStageTypes.ts`, funding the facet
   // panels' title font.
-  "/components/Stage/useMultiPanelStage.ts": 522,
+  // 522 -> 516 (2026-12-01, hist-insets): the panel host's placement (and an inset's raise) moved to `spatialPanelDiv.ts`.
+  // 516 -> 515 (2026-12-02, falcon-panels): the five path builders (now incl. the step ones) pass as one `PATH_BUILDER_OPTS` spread.
+  // 515 -> GRADUATED (2026-12-02, panel-bands, 458 lines): the per-panel uPlot options moved to `spatialPanelOpts.ts`,
+  // funding the band-scale rebuild (`lib/panelBandScale.ts`).
   // useStatStage.ts GRADUATED 2026-09-27 (pin was 546; P2.6 box 4): its
   // public types (params + the returned state) moved to
   // components/Stage/useStatStageTypes.ts, re-exported unchanged, which put
@@ -1057,7 +1060,8 @@ const TS_MODULE_PINS: Record<string, number> = {
   // drag-to-place dispatch whole to previewDrag.ts, which dropped the hook
   // under the general ceiling and off this list entirely.
   // 593 -> 550 (wave 22): the draw-a-new-shape gesture moved whole to lib/shapeDrawGesture.ts.
-  "/lib/uplotShapes.ts": 550,
+  // 550 -> 516 (wave 47): the default opacity, stroke, fill, width and dash moved to lib/shapeLook.ts.
+  // uplotShapes.ts GRADUATED (pin was 516): drawing one shape moved whole to lib/shapeDraw.ts (plan item 56), 476 lines.
   // components/Stage/statRender.ts GRADUATED (P2.6 box 2, pin was 505): the
   // bar painter moved whole to statRenderBar.ts (the missing-level work
   // changes it more than any other mode) and the `n=` caption helper to
@@ -1250,6 +1254,11 @@ function enclosingActionName(src: string, at: number): string | null {
 }
 
 const PENDING_EDIT_EXEMPT = new Map<string, string>([
+  [
+    "sheetActions.ts",
+    "refuses a dataset that is still `pending` (`sheetRefusal`) before any write; it only sets `workbookId` (placement), the label " +
+      "`metadata.sheet_name` of a plain sheet it just refused to be pending, and creates NEW datasets whose data is cloned from a loaded one.",
+  ],
   [
     "reimport.ts",
     "REPLACES data deliberately with freshly fetched bytes and clears `pending` in " +
@@ -1473,7 +1482,9 @@ describe("row-state model guard (#50 universal linking)", () => {
       // in the same commit: it no longer names `.excludedRows` anywhere, and a
       // stale allow entry is exactly the dishonesty the sibling
       // "grandfathered list stays honest" test exists to prevent.
-      "/store/rowState.ts",
+      // The five exclusion / selection bodies moved out of store/rowState.ts into this on-demand part (bundle
+      // diet slice 39); rowState.ts no longer names the field, so it left this list.
+      "/store/rowStateRun.ts",
       // The applyCorrections body, moved out of store/corrections.ts behind
       // an import() (bundle diet slice 21); corrections.ts no longer names it.
       "/store/correctionsRun.ts",
@@ -2027,6 +2038,7 @@ const DATASET_CHANNEL_REMAP_EXCLUDED: Record<string, string> = {
   bgRef: "reference-background pick: a dataset id + interp method string, not a column index",
   installEpoch: "session-only counter of lazy-book installs, not channel-indexed",
   protectedSheet: "sheet-wide protection flag (lib/sheetProtection.ts), not channel-indexed",
+  filterHide: "one boolean for the whole Data filter (`hide filtered rows on the plot`, lib/datafilter.ts), not channel-indexed",
   rowStyle: "G24 per-ROW colour/marker cells (remapped by row ops, store/sortRows + cellEditRun); its legend names the source column by label, not index",
   notes: "free-text notes, not channel-indexed",
   tags: "free-text tag list, not channel-indexed",
@@ -2104,7 +2116,14 @@ const PLOTVIEW_CHANNEL_REMAP_EXCLUDED: Record<string, string> = {
   shapes: "Shape[] pinned at data/page coordinates, not a column index",
   waterfall: "numeric offset step, not a column index",
   waterfallDx: "numeric X offset step (a fraction of the x-span), not a column index",
+  chart: "the radar chart's options are angles, ranges and a text column key, not a channel index",
+  waterfallFill: "a switch (fill under the curves), not a column index",
+  plotFrame: "a frame (colour, width in points), not a column index",
+  polar: "the polar view's options are angles and radii, not channel indexes",
+  pie: "the Pie window's options are keyed by slice label, not a column index",
+  panelViews: "per-panel overrides keyed by panel identity and sheet; a curve's look and name inside one are keyed by channel and follow a column shift through `remapPanelViews` (store/columnRemovalRefs.ts), the rest (range, scale, step, titles, tick format, grid, legend, links to other panels by their key) names no column",
   panelRowRanges: "per-panel worksheet row windows keyed by panel identity and sheet (store/panelRowRangeShift remaps them), not a column index",
+  axesParked: "the other plot's range, step and typed titles (axis values and text), not a column index",
   rowRange: "worksheet row positions (insert/delete remap them, store/rowRangeShift), not a column index",
   seriesRamp: "a colormap name + reverse/order flags (gap audit 4 G1), not a column index",
   overlays: "line-of-fit / smoother / ellipse options (band, level, span; gap audit 8), applied to every plotted curve -- not a column index",
@@ -2359,6 +2378,8 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   rightCollapsed: "right panel collapsed; shell layout UI",
   stageTab: "Plot/Worksheet stage tab; shell navigation UI",
   openReportId: "which report window is open; UI open state",
+  openNoteIds: "which note windows are open; UI open state (lib/projectNotes.ts)",
+  resultsLog: "the results log is an append-only record of what was run, not an edit: an undo does not unwrite it (lib/projectNotes.ts)",
   openAnalysisResultId: "which analysis-result workspace is open; UI open state",
   prefsOpen: "Preferences dialog visibility; UI state",
   cmdkOpen: "Command Palette visibility; UI state",
@@ -2367,6 +2388,7 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   status: "status-bar text; transient announcement, not data",
   statusDanger: "status-bar failure marker for the current status text; transient, not data",
   statusWarn: "status-bar warning marker for the current status text; transient, not data",
+  sheetCursor: "the worksheet cell cursor's top-left cell, for Insert > Graph into sheet; session state, never saved, not data",
 
   // persisted user preferences (own localStorage lifecycle via store/prefs.ts, not project edits)
   theme: "prefs",
@@ -2453,7 +2475,6 @@ const HISTORY_EXCLUDED: Record<string, string> = {
 
   // derived/dirty-tracking and runtime state
   staleDatasets: "derived recalculation dirty set; recomputed, not authored",
-  staleFits: "derived fit dirty set; recomputed, not authored",
   macroRecording: "macro recorder armed flag; runtime state",
   pipelineRunning: "pipeline execution flag; runtime state",
 
@@ -2736,6 +2757,7 @@ describe("the Origin-apply half stays lazily reachable (BUNDLE_HEADROOM slice 1)
     "/lib/originSpatialPanels.ts", // the other half of the same lazy pair
     "/lib/thumbnailArtifacts.ts", // reached only via lib/thumbnailGenerators
     "/lib/originRecordedX.ts", // imported only by store/originApplyRun (the lazy apply body)
+    "/lib/originStatLayer.ts", // imported only by originSpatialPanels (the lazy pair); absent from the eager table
   ];
 
   it("scans the modules it claims to", () => {
@@ -2863,6 +2885,8 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     { module: "/store/figureLifecycleRun.ts", loader: "/store/figureLifecycleLazy.ts", call: 'import("./figureLifecycleRun")' },
     // SLICE 37 (2026-11-28): seven worksheet / Library / Quick Plot actions only lazy chunks call (store/miscActionsLazy.ts is their proxy).
     { module: "/store/miscActionsRun.ts", loader: "/store/miscActionsLazy.ts", call: 'import("./miscActionsRun")' },
+    // SLICE 39 (2026-12-04): 49 slice actions only lazy chunks call, across ten slices (store/moreActionsLazy.ts is their proxy).
+    { module: "/store/moreActionsRun.ts", loader: "/store/moreActionsLazy.ts", call: 'import("./moreActionsRun")' },
     // Figures integration (2026-11-13, budget after the main merges): the canvas
     // title drawing and the axis double-click hit test.
     { module: "/lib/uplotRichLabels.ts", loader: "/lib/richLabelsLoader.ts", call: 'import("./uplotRichLabels")' },
@@ -3493,6 +3517,13 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     "/components/overlays/ToolWindowFrame.tsx",
     "/lib/workshopHelp.ts",
     "/components/windows/PanelCell.tsx",
+    // SLICE 38 (2026-12-03): the MDI frame around a plot window and what only it reaches.
+    // Drawn only with two or more windows, so the default first paint has none of it. Not a
+    // SEAMS entry: the window-layout workshop (itself lazy) imports the frame statically.
+    "/components/windows/PlotWindowFrame.tsx",
+    "/lib/windowSnap.ts",
+    "/components/windows/WindowTitleButtons.tsx",
+    "/components/windows/usePlotWindowGesture.ts",
     "/components/windows/PanelOverlayWindow.tsx",
     "/components/Stage/PolarStageCore.tsx",
     "/lib/polar.ts",
@@ -3826,6 +3857,28 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     // and the library-apply decision; every other importer of these is a lazy chunk or type-only).
     "/lib/figureDocumentPublication.ts",
     "/store/figurePublicationLibrary.ts",
+    // SLICE 39 (2026-12-04): the ten part modules of store/moreActionsRun.ts (a seam, so each part is only
+    // reachable through it, or through a lazy caller that calls one directly), and what only they reach: the
+    // Quick Plot / Quick Figure libraries and the recipe apply loader.
+    "/store/rowStateRun.ts",
+    "/store/datasetMetaRun.ts",
+    "/store/pageDocumentsRun.ts",
+    "/store/workbookTransferMoreRun.ts",
+    "/store/mapViewRun.ts",
+    "/store/plotRecipesRun.ts",
+    "/store/graphBuilderRun.ts",
+    "/store/quickFigureCreateRun.ts",
+    "/store/quickPlotActionRun.ts",
+    "/store/viewAppliersRun.ts",
+    "/lib/quickPlot.ts",
+    "/lib/quickFigureCommit.ts",
+    "/lib/quickFigureLabels.ts",
+    "/lib/quickFigureMapping.ts",
+    "/lib/quickFigureSeriesX.ts",
+    "/store/plotRecipeApplyLazy.ts",
+    // SLICE 40: the load / Remove all bodies (a part of the same seam).
+    "/store/workspaceHydrationRun.ts",
+    "/store/reportsFigureDocsRun.ts",
   ];
 
   /** The eager chunk's module set, computed the way Rollup computes it: walk
@@ -3911,6 +3964,22 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     "/store/figureLifecycleReady.ts",
     // SLICE 37 (2026-11-28): the same gate for the worksheet / Library / Quick Plot action bodies (MISC_ACTIONS_READERS).
     "/store/miscActionsReady.ts",
+    // SLICE 39 (2026-12-04): the same gate for the slice actions in store/moreActionsRun.ts (MORE_ACTIONS_READERS).
+    "/store/moreActionsReady.ts",
+  ];
+  const MORE_ACTIONS_READERS = [
+    // The Graph Builder, the Figure Page, the Publication Preview opener and the figure builder reach it
+    // through the figure lifecycle gate, which holds back for both sets of bodies.
+    "/store/figureLifecycleReady.ts",
+    "/components/workshops/quickfigurebuilder/QuickFigureBuilderWorkspace.tsx",
+    // Duplicate, Copy to project and Import of a recipe read the new id at once.
+    "/components/workshops/recipemanager/recipeManagerActions.ts",
+    // The Quick Plot template apply (a seam body) reads the Quick Figure create result.
+    "/store/miscActionsRun.ts",
+    // SLICE 40: Open, the autosave restore and Remove all read what loadWorkspace / clearAll leave on the next line.
+    "/lib/openWorkspaceReplace.ts",
+    "/lib/autosaveRestoreApply.ts",
+    "/commands/fileCommandsLazy.ts",
   ];
   const MISC_ACTIONS_READERS = [
     "/components/overlays/SeparateWorksheetsDialog.tsx",
@@ -3967,6 +4036,10 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     for (const m of MISC_ACTIONS_READERS) {
       expect(byPath.get(m) ?? "", `${m} reads a result of those actions on its first call`).toMatch(/^import "[./]+\/store\/miscActionsReady";/m);
     }
+    expect(byPath.get("/store/moreActionsReady.ts") ?? "", "the gate waits for the bodies").toMatch(/^await warmMoreActions\(\);/m);
+    for (const m of MORE_ACTIONS_READERS) {
+      expect(byPath.get(m) ?? "", `${m} reads a result of those actions on its first call`).toMatch(/^import "[./]+(?:\/store)?\/moreActionsReady";/m);
+    }
   });
 
   /** SLICE 15 (2026-10-01): lazy-only halves moved verbatim out of an EAGER
@@ -3987,7 +4060,8 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     { parent: "/lib/rowSidecars.ts", half: "/lib/rowSidecarsConcat.ts" },
     { parent: "/lib/datafilter.ts", half: "/lib/datafilterSanitize.ts" },
     // SLICE 32 (2026-11-23).
-    { parent: "/store/collapsedWorkbookActions.ts", half: "/store/collapsedWorkbookMoves.ts" },
+    // (collapsedWorkbookActions -> collapsedWorkbookMoves left this list 2026-12-03: the Delete key now reaches the
+    // dataset removal through lib/deleteSelection, a lazy chunk, so no eager module imports the parent at all.)
     { parent: "/lib/api.ts", half: "/lib/apiLazy.ts" },
     { parent: "/lib/autosaveGenerations.ts", half: "/lib/autosaveGenerationRules.ts" },
     { parent: "/lib/nonFiniteCells.ts", half: "/lib/nonFiniteCellsStruct.ts" },
@@ -4012,7 +4086,6 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     { parent: "/lib/plotDecimate.ts", half: "/lib/plotDecimateBuckets.ts" },
     { parent: "/store/windowHydration.ts", half: "/store/windowHydrationStaged.ts" },
     { parent: "/store/toasts.ts", half: "/store/toastsMigration.ts" },
-    { parent: "/lib/windowSnap.ts", half: "/lib/windowSnapResize.ts" },
     { parent: "/lib/api/http.ts", half: "/lib/api/httpExtras.ts" },
     { parent: "/lib/types.ts", half: "/lib/typesBook.ts" },
     { parent: "/lib/pointLabels.ts", half: "/lib/pointLabelNames.ts" },

@@ -13,9 +13,10 @@ import type uPlot from "uplot";
 import { setActiveGestureCancel } from "./gestureCancel";
 import { computeMeasurement, type Measurement } from "./measure";
 import { nearestIndex } from "./plotHitTest";
+import type { PlotPayload } from "./plotdata";
 import { computeRegionStats, type RegionStats } from "./regionStats";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
-import { stackBase } from "./uplotStack";
+import { shown, stackBase } from "./uplotStack";
 import { setScalesPx, type Readout, type ReadoutRow } from "./uplotTools";
 
 /**
@@ -165,6 +166,7 @@ export function measurePlugin(
 export function statsPlugin(
   onStats: (s: RegionStats | null) => void,
   color: string,
+  series?: readonly { aff?: [number, number] }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
 ): uPlot.Plugin {
   // Live band in DATA x-coords (null = nothing selected yet).
   let band: { x0: number; x1: number } | null = null;
@@ -181,7 +183,11 @@ export function statsPlugin(
       labels.push(typeof lbl === "string" ? lbl : `series ${s}`);
       visible.push(u.series[s]?.show !== false);
     }
-    const data = u.data as unknown as (number | null)[][];
+    const raw = u.data as unknown as (number | null)[][];
+    const data = raw.map((col, s) => {
+      const a = series?.[s - 1]?.aff;
+      return a ? col.map((v) => (v == null ? v : (v - a[1]) / a[0])) : col;
+    });
     onStats(computeRegionStats(data, labels, band.x0, band.x1, visible));
   };
 
@@ -265,6 +271,27 @@ function nearestValue(col: ArrayLike<number | null | undefined> | undefined, idx
   return null;
 }
 
+/** The cursor MARKERS of a plot whose x is in no order (a loop, a stick plot), in every tool: uPlot finds the row under
+ *  the cursor by a binary search, which names a wrong one there, or a point outside the axis. The nearest row WITH an x,
+ *  by a scan; uPlot asks once per series on each move, so the scan is kept for the x it was made at. */
+export function unsortedCursorPlugin(): uPlot.Plugin {
+  return {
+    hooks: {
+      init: (u: uPlot) => {
+        const own = u.cursor.dataIdx;
+        if (!own) return;
+        let xs: unknown;
+        let at: number;
+        let row: number | null;
+        u.cursor.dataIdx = (self, si, ci, vx) => {
+          if (xs !== self.data[0] || at !== vx) row = nearestIndex((xs = self.data[0]) as number[], (at = vx));
+          return own(self, si, row ?? ci, vx);
+        };
+      },
+    },
+  };
+}
+
 /** Report every visible series' value at the nearest-x cursor index (or null when
  *  off-plot / no visible series have a value there). The cursor index is shared
  *  across the aligned data, so one lookup per column gives a full readout.
@@ -273,20 +300,31 @@ function nearestValue(col: ArrayLike<number | null | undefined> | undefined, idx
  *  the data, not where the display moved it. `stacks[s]` lists the data columns
  *  a stacked series `s` sits on (`uplotStack.readoutStacks`): its row then also
  *  carries the running `total`. */
+/** `v` as the axis on scale `key` writes a tick (the column's pattern, else the automatic date or clock text, to the second), or
+ *  undefined when that axis is not a date or time axis. The cursor shows dates, not seconds since 1970. */
+function timeText(u: uPlot, key: string, v: number): string | undefined {
+  const i = (u.axes ?? []).findIndex((a) => a.scale === key);
+  const ax = u.axes?.[i];
+  return (u.scales?.[key]?.time || (ax?.values as { text?: boolean } | undefined)?.text) && typeof ax?.values === "function" ? String(ax.values(u, [v], i, 0, 1)[0]) : undefined;
+}
+
 export function readoutPlugin(
   onReadout: (r: Readout | null) => void,
   shift?: number[],
   blockRows?: number,
   xStep?: number,
   stacks?: readonly (readonly number[])[],
+  disp?: Pick<PlotPayload, "series" | "xAff" | "xTop">, // per-curve offsets and factors (lib/curveOffsets.ts), taken back off like the waterfall's
 ): uPlot.Plugin {
   return {
     hooks: {
       setCursor: (u: uPlot) => {
-        // An x that STARTS with a missing value is not sorted for uPlot's binary-search cursor (a
-        // null reads as 0): the nearest row WITH an x, by a scan. Its index is still the source row.
-        const lead = !Number.isFinite(u.data[0][0] ?? NaN) && u.cursor.left != null && u.cursor.left >= 0;
-        const idx = lead ? nearestIndex(u.data[0] as number[], u.posToVal(u.cursor.left!, "x")) : u.cursor.idx;
+        // uPlot's cursor index is a binary search over x. It is wrong when x is in no order (`series[0].sorted` 0: a
+        // loop, a stick plot) and when x starts blank (a null reads as 0). Both take the nearest row WITH an x, by a
+        // scan. Its index is still the source row.
+        const lead = !Number.isFinite(u.data[0][0] ?? NaN);
+        const scan = ((u.series[0].sorted as number | undefined) === 0 || lead) && u.cursor.left != null && u.cursor.left >= 0;
+        const idx = scan ? nearestIndex(u.data[0] as number[], u.posToVal(u.cursor.left!, "x")) : u.cursor.idx;
         if (idx == null) {
           onReadout(null);
           return;
@@ -302,11 +340,14 @@ export function readoutPlugin(
           const y = nearestValue(u.data[s], idx);
           if (y == null) continue;
           const lbl = u.series[s]?.label;
-          const own = y - (shift?.[s] ?? 0);
-          const below = stacks?.[s];
+          const a = disp?.series[s - 1]?.aff;
+          const own = a ? (y - a[1]) / a[0] : y - (shift?.[s] ?? 0);
+          const below = stacks?.[s] && shown(u, stacks[s]);
+          const text = timeText(u, u.series[s]?.scale ?? "y", own);
           rows.push({
             label: typeof lbl === "string" ? lbl : "",
             y: own,
+            ...(text ? { text } : {}),
             ...(below?.length ? { total: own + stackBase(u.data as never, below, idx) } : {}),
           });
         }
@@ -314,7 +355,9 @@ export function readoutPlugin(
           onReadout(null);
           return;
         }
-        onReadout({ x: blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, rows, idx });
+        const xText = timeText(u, "x", x);
+        const xa = blockRows ? disp?.xAff?.[Math.floor(idx / blockRows)] : undefined;
+        onReadout({ x: xa ? (x - xa[1]) / xa[0] : blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, ...(xText ? { xText } : {}), ...(blockRows && disp?.xTop?.[Math.floor(idx / blockRows)] ? { onTop: true } : {}), rows, idx });
       },
     },
   };

@@ -1,0 +1,11 @@
+{
+  "note": "countStep(widest, pitch, gap): the step at which n=K captions widest wide, gap apart, clear each other in slots pitch wide. Same unit on both sides.",
+  "cases": [
+    {"widest": 27, "pitch": 46, "gap": 4, "step": 1},
+    {"widest": 26, "pitch": 30, "gap": 4, "step": 1},
+    {"widest": 27, "pitch": 20, "gap": 4, "step": 2},
+    {"widest": 30, "pitch": 10, "gap": 4, "step": 4},
+    {"widest": 27, "pitch": 0, "gap": 4, "step": 1},
+    {"widest": 0, "pitch": 5, "gap": 0, "step": 1}
+  ]
+}

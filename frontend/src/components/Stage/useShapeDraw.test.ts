@@ -129,7 +129,7 @@ describe("useShapeDraw — committing a text box (MAIN #27's 'one text system')"
     expect(ann).toMatchObject({ x: 5, y: 6, text: "Hc2" });
     expect(ann.frame).toBeDefined();
     expect(ann.dot).toBe(false); // a text box has no anchor dot
-    expect(ann.size).toBe(14); // axis-title size, not the 12 px tick-label default
+    expect(ann.size).toBe(18); // axis-title size (16 px ticks + 2), not the tick-label default
     expect(useApp.getState().shapes).toEqual([]); // never a Shape
     expect(useApp.getState().selectedAnnotationId).toBe(ann.id);
   });
@@ -226,5 +226,31 @@ describe("useShapeDraw — Escape cancels the mode", () => {
     renderHook(() => useShapeDraw());
     await pressEscape();
     expect(useApp.getState().drawShapeKind).toBeNull();
+  });
+});
+
+describe("useShapeDraw — the many-point kinds", () => {
+  it("says how the drawing ends, and a finished one is ONE shape, ONE undo step, selected, back on the pointer", () => {
+    useApp.setState({ drawShapeKind: "polyline", history: [], future: [] });
+    const { result } = renderHook(() => useShapeDraw());
+    expect(useApp.getState().status).toMatch(/double-click or Enter/);
+    act(() => result.current.shapeDraw!.onDrawCommit!("polyline", 1, 2, 6, 4, { pts: [[1, 2], [3, 5], [6, 4]] }));
+    const st = useApp.getState();
+    expect(st.shapes).toHaveLength(1);
+    expect(st.shapes[0]).toMatchObject({ kind: "polyline", x1: 1, y1: 2, x2: 6, y2: 4, pts: [[1, 2], [3, 5], [6, 4]] });
+    expect(st.history).toHaveLength(1);
+    expect(st.drawShapeKind).toBeNull();
+    expect(st.plotTool).toBe("pointer");
+    expect(st.selectedShapeId).toBe(st.shapes[0]!.id);
+    act(() => st.undo());
+    expect(useApp.getState().shapes).toEqual([]);
+  });
+  it("Escape ends an armed freehand tool without leaving a shape", async () => {
+    useApp.setState({ drawShapeKind: "freehand", history: [] });
+    renderHook(() => useShapeDraw());
+    await pressEscape();
+    expect(useApp.getState().drawShapeKind).toBeNull();
+    expect(useApp.getState().shapes).toEqual([]);
+    expect(useApp.getState().history).toHaveLength(0);
   });
 });

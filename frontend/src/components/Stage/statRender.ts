@@ -15,19 +15,24 @@
 
 import type { BarChartData } from "../../lib/barlayout";
 import type { AxisSlot } from "../../lib/groupAxis";
+import type { HistOpts } from "../../lib/statHistOpts";
 import type { StatView } from "../../lib/statInset";
 import { glyphColor } from "../../lib/statColor";
 import type { ComparisonMarks } from "../../lib/statComparisons";
 import type { ResolvedStatMarks } from "../../lib/statMarks";
-import { niceTicks } from "../../lib/niceTicks";
-import { axisLabelsOf, axisStyleOf, drawMarks, violinValueDomain } from "./statDrawMarks";
+import { axisLabelsOf, axisStyleOf, axisTextOf, drawMarks, violinValueDomain } from "./statDrawMarks";
 import { categoryAxisLayout, drawCategoryAxis } from "./statRenderAxes";
 import {
   violinOutline,
   type BoxStat,
   type IndexedGroupSpec,
 } from "../../lib/statstage";
+import { legendBand, type PageMarks } from "./statPageMarks";
+import type { LegendObject } from "./statLegendObjects";
+import { barLegendBand } from "./statBarLegendPlace";
+import { letterRoom, type LetterSource } from "./statLetterRoom";
 import { drawComparisons } from "./statDrawComparisons";
+import { drawPageMarks } from "./statDrawPageMarks";
 import { drawBar } from "./statRenderBar";
 import { drawBoxesWithMarks, drawJitteredPoints, drawStrip, drawSummaryMarker } from "./statRenderBox";
 import { drawCdf, type CdfDraw, type RugDraw } from "./statRenderCdf";
@@ -35,11 +40,21 @@ import { drawHistogram } from "./statRenderHist";
 import { drawMarginal, type MarginalDraw } from "./statRenderMarginal";
 import { drawLollipop, drawPaired, drawSideViolin, lollipopLeft, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
 import { drawQQ } from "./statRenderQQ";
-import { drawPareto, paretoMargins, type ParetoDraw } from "./statRenderPareto";
+import { drawPareto, paretoMargins, rightMargin, type ParetoDraw } from "./statRenderPareto";
 import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRidgeline";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
+import { markScale } from "../../lib/statMarkRule";
+import { paintViolin, violinLooksOf } from "./statViolinLookPaint";
 import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelection";
+import { textSizes, type TextSizes } from "../../lib/niceTicks";
+import type { StatAxisView } from "../../lib/statAxisView";
+import { drawNumericXAxis, drawUncaptionedTitles, drawValueAxis } from "./statAxisDraw";
+import { axisDomain, captureAxes, paintWithAxes, valueY, type DrawnAxis } from "./statAxisPaint";
+import { legendRoom } from "./statHistCumulative";
+import { noteBand } from "./statHistNote";
+import { leftMargin, numericBottom } from "./statTextLayout";
+import { forgetDrawnTexts } from "./statTitleHit";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
 
@@ -88,6 +103,11 @@ export interface CategoryAxisMarks {
    *  `NESTED_LABEL_SEP` in the string, so a NESTED outer level whose own
    *  text contains " / " groups correctly too. */
   nestLabel?: string | null;
+  /** An Origin page's tick text, one per AXIS slot (`statLiveText`: the page's label row read live off the drawn columns); it
+   *  replaces the slot labels on screen and in the export. Absent = the column names. */
+  tickText?: readonly string[] | null;
+  /** Equal neighbours of `tickText` are drawn as ONE centred cell: set only when at least two neighbours are equal. */
+  tickMerge?: boolean;
   /** P1.4 Color-by: each plotted group's colour LEVEL (`lib/statColor`; bar:
    *  each drawn category's), null/absent = coloured by position. */
   colorLevels?: (number | null)[] | null;
@@ -96,9 +116,15 @@ export interface CategoryAxisMarks {
   comparisons?: ComparisonMarks | null;
   /** The Stat inset's window over the value axis (`StatInsetBox`); absent = the whole plot. */
   view?: StatView | null;
+  /** An Origin page's colour legend and significance stars, resolved live (`statPageMarks`); null/absent = none. */
+  pageMarks?: PageMarks | null;
+  /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no colour legend; absent = drawn. */
+  showLegend?: boolean;
 }
 
-export type StatDrawData =
+/** What a painter is handed; `axes` (stamped by the stage) is the page's axis settings (`lib/statAxisView`), absent = none. */
+export type StatDrawData = StatDrawUnion & { axes?: StatAxisView | null; logDropped?: number; logRefused?: string };
+type StatDrawUnion =
   | {
       mode: "box";
       boxes: BoxStat[];
@@ -134,6 +160,10 @@ export type StatDrawData =
       band?: { lower: number[]; upper: number[]; axis?: string };
       /** "data": the sample on X and the theoretical quantiles on Y. */
       orientation?: "data";
+      /** A log value axis: the log-normal plot, the line is `ln y = slope * t + intercept` (`lib/statLogMask`). */
+      log?: boolean;
+      /** Opt-in (`lib/statQQBox`): the rows of the statistics box. */
+      stats?: readonly ("mean" | "sd" | "n" | "ad" | "p")[];
     }
   | {
       mode: "histogram";
@@ -161,6 +191,12 @@ export type StatDrawData =
       view?: StatView | null;
       /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no series legend; absent = drawn. */
       showLegend?: boolean;
+      /** The opt-in bins / height / cumulative line this draw was made with (`lib/statHistOpts`; `statHistOptDraw`), the Y title
+       *  they give, the cumulative-percent line of each series (a right axis, 0 to 100) and the note under the plot. */
+      histOpts?: HistOpts;
+      yCaption?: string;
+      cumulative?: { lines: number[][]; names: string[] };
+      note?: string;
     }
   | CdfDraw
   | MarginalDraw
@@ -182,6 +218,10 @@ export type StatDrawData =
       showN?: boolean;
       /** Draw the series legend (several series only): the plot's `showLegend`, stamped by the stage; the export takes the same flag. */
       showLegend?: boolean;
+      /** The plot's notes and shapes its legend must not cover (`statBarLegendPlace`), in slot units; absent = none. */
+      legendObjects?: LegendObject[];
+      /** The plot's notes and shapes the layout reads the significance letters from, for the top margin they need (`statLetterRoom`); absent = none. */
+      letterSrc?: LetterSource;
       /** The value axis's fixed range (an Origin layer's Y range), bars
        *  clipped to it; null/absent = autoscale (`statDrawMarks.barDomain`). */
       valueRange?: [number, number] | null;
@@ -225,6 +265,9 @@ export type Rect = {
    *  rather than an uncapped one nothing else agrees with. Absent when
    *  `data` has no category axis at all (bottom is the plain margin). */
   maxBottom?: number;
+  /** The text sizes this plot is drawn with (`lib/niceTicks.textSizes(w)`); absent = the legacy 10/11 px. */
+  t?: TextSizes;
+  canvasW?: number; // the canvas width `plotRect` was made for (a histogram wraps its note to it)
 };
 
 export function cssVar(name: string, fallback: string): string {
@@ -251,21 +294,28 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   // fit it (shorter wrap, then no rotation, then an outright clamp) instead
   // of this function clamping the NUMBER externally while the painter drew
   // an uncapped one nothing here agreed with.
-  const maxBottom = Math.max(MARGIN.bottom, h * 0.45);
-  const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, MARGIN.left)
-    : data?.mode === "ridgeline" ? ridgelineLeft(data, w, MARGIN.left) : MARGIN.left; // the row names need room
-  const pm = data?.mode === "pareto" ? paretoMargins(data, MARGIN.bottom) : MARGIN; // the right axis, the table
-  const rectW = Math.max(1, w - left - pm.right);
+  const t = withAxisSizes(textSizes(w), data?.axes);
+  const baseLeft = leftMargin(t), baseBottom = numericBottom(t);
+  const maxBottom = Math.max(baseBottom, h * 0.45);
+  const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, baseLeft, t.tick)
+    : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
+  const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
+    : data?.mode === "histogram" && data.cumulative && !data.stack ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
+  const rectW = Math.max(1, w - left - pm.right - barLegendBand(data)); // a bar legend with no free corner stands right of the frame
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
-    ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length).bottom
-    : pm.bottom;
+    ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
+    : pm.bottom + (data?.mode === "histogram" ? noteBand(data.note, w, t) : 0); // a histogram's note sits under its X title
+  const top0 = MARGIN.top + legendBand(data, rectW) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
+  const top = top0 + letterRoom(data, h - top0 - bottom, t.title, MARGIN.top); // a letter lifted over the frame needs the room above it
   return {
     x: left,
-    y: MARGIN.top,
+    y: top,
     w: rectW,
-    h: Math.max(1, h - MARGIN.top - bottom),
+    h: Math.max(1, h - top - bottom),
     maxBottom,
+    t,
+    canvasW: w,
   };
 }
 
@@ -273,16 +323,24 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
  *  layout's OWN (`fit: "auto"` or the cap may have changed the option),
  *  or null when `data` has no category axis. Published on the canvas host
  *  as `data-axis-rotation` so the DOM (and an e2e run) can read it. */
-export function paintedAxisRotation(w: number, h: number, data: StatDrawData | null): 0 | 45 | 90 | null {
+export function paintedAxisRotation(w: number, h: number, data: StatDrawData | null): number | null {
   const labels = axisLabelsOf(data);
   if (!labels.length) return null;
   const rect = plotRect(w, h, data);
-  return categoryAxisLayout(labels, axisStyleOf(data), rect.maxBottom, rect.w / labels.length).rotation;
+  return categoryAxisLayout(labels, axisStyleOf(data), rect.maxBottom, rect.w / labels.length, rect.t?.tick).rotation;
 }
 
-export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDrawData | null) {
+/** What one paint of a plot laid out: its plot rectangle, the canvas size in CSS px and the axes it drew (the notes layer's map). */
+export interface StatPainted {
+  rect: Rect;
+  w: number;
+  h: number;
+  axes: Partial<Record<"x" | "y", DrawnAxis>>;
+}
+
+export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDrawData | null): StatPainted | null {
   const ctx = canvas.getContext("2d");
-  if (!ctx) return; // jsdom / headless — nothing to paint
+  if (!ctx) return null; // jsdom / headless — nothing to paint
   const W = host.clientWidth || 600;
   const H = host.clientHeight || 400;
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
@@ -290,20 +348,31 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  forgetDrawnTexts(canvas);
   const rotation = paintedAxisRotation(W, H, data);
   if (host.dataset) {
     if (rotation === null) delete host.dataset.axisRotation;
     else host.dataset.axisRotation = String(rotation);
   }
-  if (!data) return;
+  if (!data) return null;
 
   const ink = cssVar("--text", "#e6e6e6");
   const muted = cssVar("--text-dim", "#9aa");
   const rect = plotRect(W, H, data);
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
-  if (data.mode !== "marginal") ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h); // it frames its own panels
+  if (data.mode !== "marginal") strokeFrame(ctx, rect, data.axes?.frame === false); // it frames its own panels
+  const { axes } = captureAxes(() =>
+    paintWithAxes(data.axes, () => {
+      paintMode(ctx, rect, data, ink, muted);
+      if (data.axes) drawUncaptionedTitles(ctx, rect, data.mode, data.mode === "lollipop" && !!data.horizontal, ink);
+    }),
+  );
+  if ("selection" in data && data.selection) drawSlotSelection(ctx, rect, data.selection, cssVar("--accent", ink));
+  return { rect, w: W, h: H, axes };
+}
 
+function paintMode(ctx: CanvasRenderingContext2D, rect: Rect, data: StatDrawData, ink: string, muted: string) {
   if (data.mode === "box") drawBoxesWithMarks(ctx, rect, data, ink, muted);
   else if (data.mode === "strip") drawStrip(ctx, rect, data, ink, muted);
   else if (data.mode === "violin") drawViolins(ctx, rect, data, ink, muted);
@@ -317,72 +386,32 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   else if (data.mode === "lollipop") drawLollipop(ctx, rect, data, ink, muted);
   else if (data.mode === "pareto") drawPareto(ctx, rect, data, ink, muted);
   else drawHistogram(ctx, rect, data, ink, muted);
-  if ("selection" in data && data.selection) drawSlotSelection(ctx, rect, data.selection, cssVar("--accent", ink));
 }
 
-// ── Shared axes (also used by statRenderBox.ts / statRenderBar.ts) ──────────
-
-export function drawValueAxis(
-  ctx: CanvasRenderingContext2D,
-  rect: Rect,
-  domain: [number, number],
-  caption: string,
-  ink: string,
-  muted: string,
-) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
-  ctx.strokeStyle = muted;
-  ctx.fillStyle = muted;
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  for (const v of niceTicks(domain[0], domain[1])) {
-    const sy = rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
-    ctx.beginPath();
-    ctx.moveTo(rect.x - 4, sy);
-    ctx.lineTo(rect.x, sy);
-    ctx.stroke();
-    ctx.fillText(fmt(v), rect.x - 7, sy);
-  }
-  ctx.save();
-  ctx.fillStyle = ink;
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.translate(14, rect.y + rect.h / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText(caption, 0, 0);
-  ctx.restore();
+/** The plot's frame: all four sides, or (the page's "axis box" off) the left and the bottom only. */
+function strokeFrame(ctx: CanvasRenderingContext2D, rect: Rect, open: boolean) {
+  if (!open) return void ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h);
+  ctx.beginPath();
+  ctx.moveTo(rect.x + 0.5, rect.y + 0.5);
+  ctx.lineTo(rect.x + 0.5, rect.y + rect.h + 0.5);
+  ctx.lineTo(rect.x + rect.w + 0.5, rect.y + rect.h + 0.5);
+  ctx.stroke();
 }
 
-export function drawNumericXAxis(
-  ctx: CanvasRenderingContext2D,
-  rect: Rect,
-  domain: [number, number],
-  caption: string,
-  ink: string,
-  muted: string,
-) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
-  ctx.fillStyle = muted;
-  ctx.strokeStyle = muted;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  for (const v of niceTicks(domain[0], domain[1])) {
-    const sx = rect.x + ((v - domain[0]) / (domain[1] - domain[0])) * rect.w;
-    ctx.beginPath();
-    ctx.moveTo(sx, rect.y + rect.h);
-    ctx.lineTo(sx, rect.y + rect.h + 4);
-    ctx.stroke();
-    ctx.fillText(fmt(v), sx, rect.y + rect.h + 6);
-  }
-  ctx.fillStyle = ink;
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.fillText(caption, rect.x + rect.w / 2, rect.y + rect.h + 24);
+/** The text sizes with the page's typed tick-label and title size laid over them (one pair for the plot). */
+function withAxisSizes(t: TextSizes, axes: StatAxisView | null | undefined): TextSizes {
+  if (!axes || (axes.tickPx === null && axes.titlePx === null)) return t;
+  const tick = axes.tickPx ?? t.tick;
+  return { ...t, tick, title: axes.titlePx ?? (axes.tickPx === null ? t.title : tick + 3), note: axes.tickPx === null ? t.note : Math.round(tick * 13 / 16) };
 }
+
+// ── Shared axes (also used by statRenderBox.ts / statRenderBar.ts): `statAxisDraw.ts` ──
+
+export { drawNumericXAxis, drawValueAxis };
 
 // ── Violin ───────────────────────────────────────────────────────────────────
 
-function drawViolins(
+export function drawViolins(
   ctx: CanvasRenderingContext2D,
   rect: Rect,
   d: Extract<StatDrawData, { mode: "violin" }>,
@@ -391,16 +420,17 @@ function drawViolins(
 ) {
   if (!d.violins.length) return;
   const m = drawMarks(d);
-  const domain = d.view?.y ?? violinValueDomain(d, m);
+  const domain = d.view?.y ?? axisDomain("y", violinValueDomain(d, m), d.violins.flatMap((v) => v.x));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = slotPlan(d.slots, d.violins.map((v) => v.label));
-  drawCategoryAxis(ctx, rect, plan.slots, plan.labels, d.groupLabel, ink, muted, axisStyleOf(d));
+  drawCategoryAxis(ctx, rect, plan.slots, axisTextOf(d, plan.labels), d.groupLabel, ink, muted, axisStyleOf(d));
   drawEmptySlotMarkers(ctx, rect, plan.slots, plan.empty, muted);
   if (d.showN !== false) drawSlotCounts(ctx, rect, plan, d.violins.map((v) => v.n), muted);
 
-  const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
+  const vy = valueY(rect, domain);
   const hollow = cssVar("--axes-bg", "#fff");
   const clipped = clipToView(ctx, rect, d.view);
+  const looks = violinLooksOf(d, m);
 
   d.violins.forEach((v, i) => {
     const slot = plan.slots[plan.groupSlot[i]];
@@ -409,43 +439,9 @@ function drawViolins(
     const color = glyphColor(d.colorLevels, i);
     const outline = violinOutline(v.x, v.density);
     if (outline.length < 2) return;
-
-    ctx.beginPath();
-    outline.forEach((p, k) => {
-      const px = cx + p.halfWidth * hw;
-      const py = vy(p.value);
-      if (k === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    for (let k = outline.length - 1; k >= 0; k--) {
-      const p = outline[k];
-      ctx.lineTo(cx - p.halfWidth * hw, vy(p.value));
-    }
-    ctx.closePath();
-    ctx.globalAlpha = 0.32;
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-
-    // The inner glyph has the BOX's semantics (P2.6 box 1), on screen and in
-    // the export (`calc.figure_stat_marks.draw_violin_inner`): a thick ink
-    // bar from q1 to q3 and a hollow dot at the median.
-    const [q1, med, q3] = v.quartiles;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx, vy(q1));
-    ctx.lineTo(cx, vy(q3));
-    ctx.stroke();
-    ctx.fillStyle = hollow;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, vy(med), 2.5, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.stroke();
+    const wire = looks?.[i] ?? null;
+    const vhw = wire ? (wire.width / 2) * (rect.w / plan.span) : hw;
+    paintViolin(ctx, { outline, cx, hw: vhw, vy, color, ink, hollow, quartiles: v.quartiles, mean: d.boxes?.[i]?.mean ?? null, wire, scale: markScale(rect.w) });
 
     // P2.6 box 1: raw points over the violin (all / outliers only), then the
     // summary marker on top, as box / strip draw them.
@@ -458,6 +454,7 @@ function drawViolins(
   });
   if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
+  drawPageMarks(ctx, rect, d, vy, domain, ink);
 }
 
 // Re-exported so `statRenderBox.ts` and the tests keep one import site.

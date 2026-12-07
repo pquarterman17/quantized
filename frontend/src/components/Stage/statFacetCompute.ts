@@ -4,6 +4,7 @@
 // `computeFacetBarDraws`, the variants through `computeFacetVariantDraws`. The hook owns the
 // state: it passes the writers in `sink` and keeps the cancel flag.
 
+import type { BoxRule } from "../../lib/boxRule";
 import type { FacetSlice } from "../../lib/facet";
 import type { StatMarksMode } from "../../lib/plotviewSanitize";
 import { computeFacetVariantDraws, type FacetVariant, type FacetVariantOpts } from "./statFacetVariants";
@@ -23,6 +24,10 @@ export interface FacetComputeInputs {
   groupLabel: string;
   /** The analysis view's row ids when the panels draw raw points (null: no points). */
   points: { rowIds: readonly number[] | null } | null;
+  /** The box's quartile / whisker rule (`lib/boxRule`), undefined for the default. */
+  boxRule?: BoxRule;
+  /** A log value axis: a violin's density is estimated on ln(value) (values at or below zero are already left out). */
+  log?: boolean;
   bar: {
     channels: readonly number[];
     labels: readonly string[];
@@ -53,7 +58,9 @@ export function runFacetCompute(p: FacetComputeInputs, sink: FacetSink): void {
       sink.setError(skipped.length ? `no panel can be drawn (${skipped.join("; ")})` : "no finite values to group");
     } else {
       sink.set(results);
-      sink.setNote(skipped.length ? `not drawn: ${skipped.join("; ")}` : null);
+      // a histogram panel's own note (the values its fixed bins left out), under the plot with the panels that were not drawn
+      const notes = [...(skipped.length ? [`not drawn: ${skipped.join("; ")}`] : []), ...results.flatMap((f) => (f.draw.mode === "histogram" && f.draw.note ? [`${f.label}: ${f.draw.note}`] : []))];
+      sink.setNote(notes.length ? notes.join("; ") : null);
     }
   };
   if (p.marksMode === "bar") {
@@ -75,7 +82,7 @@ export function runFacetCompute(p: FacetComputeInputs, sink: FacetSink): void {
   }
   void computeFacetGroupDraws(
     p.slices, p.marksMode as "box" | "violin" | "strip", p.groupCol, p.valueCol, p.plotted, p.valueLabel, p.groupLabel, p.nestCol, p.nestLabel,
-    p.points,
+    p.points, p.boxRule, p.log,
   )
     .then((r) => finish(r))
     .catch(sink.fail)

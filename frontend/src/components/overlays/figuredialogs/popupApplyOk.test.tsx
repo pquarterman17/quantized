@@ -71,7 +71,7 @@ const plotDetails: Driver = {
     over.getBoundingClientRect = () => rect(100, 100, 500, 400);
     document.body.appendChild(over);
     const plot = {
-      over, data: [[0, 100, 200, 300], [10, 20, 150, 40]], series: [{}, { scale: "y" }],
+      over, data: [[0, 100, 200, 300], [10, 20, 150, 40]], series: [{}, { scale: "y" }], scales: { x: {}, y: {} },
       posToVal: (px: number) => px, valToPos: (v: number) => v,
     } as unknown as uPlot;
     renderHook(() => usePlotStageActions({ current: plot }, null, null, undefined, [0, 9]));

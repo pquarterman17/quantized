@@ -39,6 +39,8 @@ export const nodeEditableFigure = "◇";
 export const nodePublicationFigure = "◆";
 export const nodePage = "▢";
 export const nodeReport = "¶";
+export const nodeLog = "☷"; // the project's Results log group (components/Library/ResultsLogSection.tsx)
+export const nodeNote = "✐"; // the project's Notes group and its rows (components/Library/NotesSection.tsx)
 export const frozen = "❄";
 /** A mirror column (a worksheet column that follows another worksheet's). */
 export const columnMirror = "⇆";
@@ -50,6 +52,8 @@ export const sheet = "▦";
 export const importData = "⇪";
 /** Open in a new window / panel snapshot window. */
 export const newWindow = "⊞";
+/** Arrange panels: drag and resize the frames of an imported page. */
+export const arrangePanels = "⌗";
 
 // ── Plot toolbar: tools (lib/plotToolbarDefs.ts). ──
 export const toolPointer = "➤";
@@ -78,6 +82,10 @@ export const shapeSlope = "◿";
 export const shapeDistance = "⟷";
 export const shapeAngle = "∠";
 export const shapeScalebar = "⊣";
+export const shapePolyline = "⤳";
+export const shapePolygon = "⬡";
+export const shapeCurve = "⟿";
+export const shapeFreehand = "✍";
 
 // ── Plot toolbar: view / export actions. ──
 export const actionReset = "⊡";
@@ -119,6 +127,8 @@ export const plotViolin = "⋈";
 export const plotDoubleY = "⇵";
 export const plotPolar = "◴";
 export const plotPolarMap = "◍";
+export const plotRadar = "✵";
+export const plotSmith = "⟳";
 export const plotWaterfall = "≋";
 export const plotTernary = "△";
 export const plotTernaryMap = "◬";

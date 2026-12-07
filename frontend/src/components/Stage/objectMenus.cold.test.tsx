@@ -161,13 +161,14 @@ describe("object menus, cold: a gesture queued on the load", () => {
     expect(result.current.menu).toBeNull();
   });
 
-  it("a label double-click opens the text editor once the chunk lands", async () => {
+  it("a label double-click opens the note's popup at once: it needs no menu chunk", async () => {
     const t = await fresh();
     const { result } = renderHook(() => t.useAnnotationEdit("pointer"));
     act(() => result.current.bridge?.onEditText?.("a1"));
+    const { useFigureDialog } = await import("../../store/figureDialogs");
+    expect(useFigureDialog.getState().open).toEqual({ kind: "note", id: "a1" });
+    useFigureDialog.setState({ open: null });
     expect(t.ask).not.toHaveBeenCalled();
-    await t.land();
-    expect(t.ask).toHaveBeenCalledWith("Edit annotation text", "Tc");
   });
 
   it("a placed text box opens its dialog once the chunk lands, though the commit flipped the tool", async () => {

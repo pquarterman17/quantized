@@ -9,6 +9,8 @@ import { seriesColor } from "../../lib/seriesStyleCycle";
 import type { ErrorBarStyle, SeriesStyle } from "../../lib/types";
 import SeriesTextSourceControls from "./SeriesTextSourceControls";
 import { NumberField } from "../primitives/NumberField";
+import { Select } from "../primitives";
+import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 
 type Fill = "auto" | "solid" | "hollow";
@@ -128,13 +130,25 @@ export default function SeriesSymbolErrorControls({ channel, style, setSeriesSty
           {(style.markerText || style.markerTextFrom) && (
             <NumberField
               value={style.markerTextSize != null ? String(style.markerTextSize) : ""} width={44} placeholder="10" unit="pt"
-              aria-label="Text symbol size" title="Text symbol size in points (4-72)"
+              aria-label="Text symbol size" presets="font" title="Text symbol size in points (4-72)"
               onChange={(v) => {
                 const n = Number(v);
                 if (v.trim() === "") setSeriesStyle(channel, { markerTextSize: undefined });
                 else if (Number.isFinite(n) && n >= 4 && n <= 72) setSeriesStyle(channel, { markerTextSize: n });
               }}
             />
+          )}
+          {(style.markerText || style.markerTextFrom) && (
+            <>
+              <Select
+                aria-label="Text symbol font" title="Font family of the text symbol"
+                options={[{ value: "sans-serif", label: "Sans" }, { value: "serif", label: "Serif" }, { value: "monospace", label: "Mono" }]}
+                value={style.markerTextFont ?? "sans-serif"}
+                onChange={(e) => setSeriesStyle(channel, { markerTextFont: e.target.value === "sans-serif" ? undefined : (e.target.value as SeriesStyle["markerTextFont"]) })}
+              />
+              <Checkbox checked={style.markerTextBold === true} onChange={(c) => setSeriesStyle(channel, { markerTextBold: c || undefined })}>Bold</Checkbox>
+              <ColorWell label="text" value={style.markerTextColor} series={series} onChange={(c) => setSeriesStyle(channel, { markerTextColor: c })} />
+            </>
           )}
         </div>
       )}
@@ -154,14 +168,14 @@ export default function SeriesSymbolErrorControls({ channel, style, setSeriesSty
           <span className="qzk-ds-meta">cap</span>
           <NumberField
             value={eb.cap != null ? String(eb.cap) : ""} width={44} placeholder="2" unit="pt"
-            aria-label="Error bar cap size" title="Cap size in points in the export (0 = no caps)" onChange={num("cap", 0)}
+            aria-label="Error bar cap size" presets="cap" title="Cap size in points in the export (0 = no caps)" onChange={num("cap", 0)}
           />
           </span>
           <span style={grp}>
           <span className="qzk-ds-meta">width</span>
           <NumberField
             value={eb.width != null ? String(eb.width) : ""} width={44} placeholder="1" unit="pt"
-            aria-label="Error bar line width" title="Error bar line width in points in the export" onChange={num("width", 0.1)}
+            aria-label="Error bar line width" presets="line" title="Error bar line width in points in the export" onChange={num("width", 0.1)}
           />
           </span>
         </div>

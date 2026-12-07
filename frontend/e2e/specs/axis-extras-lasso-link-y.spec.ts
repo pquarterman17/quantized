@@ -43,7 +43,7 @@ test("probability Y with custom ticks crossing X = 0, a lasso mask, and linked Y
   // ── Axis dialog: probability (0–1) Y, custom labelled ticks, cross X at 0 ──
   await runPaletteCommand(page, "X axis settings…");
   const dialog = page.getByRole("dialog", { name: "Axis" });
-  await dialog.getByRole("tab", { name: "Y" }).click();
+  await dialog.getByRole("radio", { name: "Y" }).click();
   await dialog.getByRole("combobox", { name: "Y axis Type" }).selectOption("probit");
   await dialog.getByRole("textbox", { name: "Y axis From" }).fill("0");
   await expect(dialog.getByRole("alert")).toContainText("strictly between 0 and 1");
@@ -102,7 +102,7 @@ test("probability Y with custom ticks crossing X = 0, a lasso mask, and linked Y
   // ── A linked window whose Y scale changes kind leaves the group, and says so ──
   await runPaletteCommand(page, "X axis settings…");
   const again = page.getByRole("dialog", { name: "Axis" });
-  await again.getByRole("tab", { name: "Y" }).click();
+  await again.getByRole("radio", { name: "Y" }).click();
   await again.getByRole("combobox", { name: "Y axis Type" }).selectOption("log");
   await again.getByRole("button", { name: "OK" }).click();
   await expect.poll(async () => (await state(page)).linkY.filter((g) => g === null).length).toBe(1);

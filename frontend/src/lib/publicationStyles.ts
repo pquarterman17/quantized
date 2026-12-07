@@ -25,14 +25,20 @@
  * unrecoverable from the stored data, so this file does not guess: an
  * unflagged colour stays unflagged and the wire boundary fails closed on it.
  * See `sanitizeExportSeriesStyles` below and BUG-016 round 5. */
+import type { ConnectKind, DoubleKind, LineStyle } from "./seriesStyleTypes";
 import { validLength } from "./lineStyleSanitize";
 import { MARKER_SHAPE_VALUES } from "./seriesStyleCycle";
+
+/** Every line kind this build draws (`dashListUi.DASH_KINDS`, a test holds them together) and the point-only `none`. */
+const LINE_KIND = /^(none|solid|custom|dotted|dash(ed|dot(dot)?)|short(dash(dot)?|dot))$/;
 
 export interface ExportSeriesStyle {
   color?: string;
   width?: number;
   /** `none` is the publication-renderer representation of point-only scatter. */
-  line?: "solid" | "dashed" | "dotted" | "none";
+  line?: LineStyle | "none";
+  /** The custom dash list when `line` is `"custom"` (points; `calc.figure_dash`), or `"origin"` on a dashed / dotted line. */
+  dash?: number[] | "origin";
   marker?: boolean;
   marker_size?: number;
   /** The wire form of `SeriesStyle.markerShape`, mapped to a matplotlib marker
@@ -42,6 +48,18 @@ export interface ExportSeriesStyle {
    *  unrecognized value falls back to a circle rather than raising, matching
    *  `line`/`step`'s existing degrade-gracefully contract. */
   marker_shape?: string;
+  /** One of Origin's other shapes (`SeriesStyle.markerKind`); `marker_shape` then holds its older fallback glyph. */
+  marker_kind?: string;
+  /** The symbol edge width, points (`SeriesStyle.markerEdgeWidth`). */
+  marker_edge_width?: number;
+  /** The look of a text symbol (`SeriesStyle.markerTextColor` / `markerTextBold` / `markerTextFont`). */
+  marker_text_color?: string;
+  marker_text_bold?: boolean;
+  marker_text_font?: string;
+  /** What a closed symbol shows inside, and the jitter of the symbols (`SeriesStyle.markerInterior` / `jitterX` / `jitterY`). */
+  marker_interior?: string;
+  jitter_x?: number;
+  jitter_y?: number;
   /** `SeriesStyle.markerFill` (gap audit 2 #6): `"hollow"` → matplotlib
    *  `markerfacecolor="none"` (`calc.figure._plot_kwargs`). */
   marker_fill?: "solid" | "hollow";
@@ -72,6 +90,13 @@ export interface ExportSeriesStyle {
   symbol_gap?: number;
   line_front?: boolean;
   double_line?: number;
+  /** The compound kind of a double line: `"thick-thin"` / `"thin-thick"` (absent = two equal strokes; `calc.figure_line_style`). */
+  double_kind?: DoubleKind;
+  /** Line transparency: the stroke's opacity 0..1 (`calc.figure_line_alpha`); symbols keep theirs. */
+  line_alpha?: number;
+  /** Row positions of the request's dataset a plain LINE curve leaves out (its "every n-th row"): the line joins the kept points
+   *  (`calc.figure_skip_rows`). Wire only, added where the request is built (`lib/figureCurveRows.withSkipRows`), never saved. */
+  skip_rows?: number[];
   /** Gap audit 4 G1: the curve's rank in its graph's colour gradient, so a
    *  greyscale export keeps the order (`calc.figure_greyscale`). */
   ramp_rank?: number;
@@ -84,10 +109,21 @@ export interface ExportSeriesStyle {
    *  (`calc.figure_sizes`). */
   size_by?: number;
   size_range?: [number, number];
+  /** Wave 53: the fixed column range and the square-root map of `size_by` (`calc.figure_sizes`), and the colour scale of `color_by`
+   *  (`lib/colorScale.colorScaleWire`, `calc.figure_color_scale`); each is validated where it is drawn. */
+  size_min?: number;
+  size_max?: number;
+  size_scale?: "sqrt";
+  color_scale?: Record<string, unknown>;
   /** Gap audit 3 N6: drop lines to the X axis / Y axis (`calc.figure_marks.
    *  apply_drop_lines`) and the spline connect (`calc.figure_marks.spline_dense`). */
   drop_lines?: "x" | "y" | "both";
-  connect?: "spline";
+  /** Wave 53: the look of the drop lines (`calc.figure_drop_look`). */
+  drop_color?: string;
+  drop_width?: number;
+  drop_dash?: "dotted" | "solid" | "dashed" | "dashdot";
+  drop_every?: number;
+  connect?: ConnectKind;
   /** Item 20: rug ticks on an axis (`calc.figure_series_rug`); length and opacity optional. */
   rug?: "x" | "y" | "both";
   rug_length?: number;
@@ -96,6 +132,29 @@ export interface ExportSeriesStyle {
    *  the wire form of `SeriesStyle.step`/`StepMode`; mapped to matplotlib's
    *  `drawstyle` by `calc.figure._plot_kwargs`. */
   step?: "pre" | "post" | "mid";
+  /** Wave 50, the look of a bar or an area (`SeriesStyle.fillColor` ... `barWidth`; `calc.figure_bar_look`, `calc.figure_patterns`). */
+  fill_color?: string;
+  fill_alpha?: number;
+  fill_pattern?: string;
+  pattern_color?: string;
+  pattern_width?: number;
+  pattern_gap?: number;
+  edge_color?: string;
+  edge_width?: number;
+  bar_width?: number;
+  /** Wave 52 (`calc.figure_bar_kinds`): the baseline of a fill-under, a 100 % stack, and bars side by side. */
+  fill_base?: "axis" | number;
+  stack_percent?: boolean;
+  bar_side?: boolean;
+  bar_gap?: number;
+  /** Wave 52, the value written on each bar (`calc.figure_bar_values`). */
+  bar_value?: "outside" | "inside" | "centre" | "foot";
+  bar_value_fmt?: "fixed" | "sci";
+  bar_value_digits?: number;
+  bar_value_size?: number;
+  bar_value_color?: string;
+  bar_value_turn?: boolean;
+  bar_value_share?: "percent";
   /** `SeriesStyle.bars`: drawn by `calc.figure_bars` as bars from zero. */
   bars?: boolean | "horizontal";
   /** `SeriesStyle.stack`: stacked on the series before it (`calc.figure_bars.stacked_series`). */
@@ -198,7 +257,8 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
       style.colorDerived = raw.colorDerived;
     }
     if (typeof raw.width === "number" && Number.isFinite(raw.width) && raw.width >= 0) style.width = raw.width;
-    if (raw.line === "solid" || raw.line === "dashed" || raw.line === "dotted" || raw.line === "none") style.line = raw.line;
+    // A custom list is validated by its readers.
+    if (typeof raw.line === "string" && LINE_KIND.test(raw.line)) style.line = raw.line as ExportSeriesStyle["line"];
     if (typeof raw.marker === "boolean") style.marker = raw.marker;
     // Restored alongside `marker`: without this a saved FigureDocument's exact
     // publication styles came back shape-less and every marker reverted to a
@@ -227,13 +287,19 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     // N5/N6 marks pass through as stored: the backend validates each one (`calc.figure_marks`,
     // `calc.plotting.resolve_style_channels`), and an invalid one draws nothing, never a 500.
     // So do gap audit 4's error band and symbol details (`calc.figure_errorbars`, `calc.figure_symbols`).
-    for (const k of ["size_by", "size_range", "drop_lines", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from"] as const) {
+    for (const k of ["size_by", "size_range", "drop_lines", "drop_color", "drop_width", "drop_dash", "drop_every", "rug", "rug_length", "rug_opacity", "connect", "error_band", "error_box", "stack_total", "marker_edge", "marker_face", "marker_alpha", "marker_every", "marker_text", "marker_text_size", "marker_text_from", "marker_kind", "marker_edge_width", "marker_text_color", "marker_text_bold", "marker_text_font", "marker_interior", "jitter_x", "jitter_y", "dash", "line_alpha", "double_kind"] as const) {
       if (raw[k] != null) (style as Record<string, unknown>)[k] = raw[k];
     }
+    for (const k in raw) if (/^(fill_[cap]|pattern_|edge_|bar_w|size_[ms]|color_sc)/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 50: the look of a bar / an area
     if (validLength(raw.symbol_gap)) style.symbol_gap = raw.symbol_gap; // plan item 17
     if (validLength(raw.double_line)) style.double_line = raw.double_line;
     if (raw.line_front === true) style.line_front = true;
     if (raw.stack === true) style.stack = true;
+    if (raw.fill_base === "axis" || (typeof raw.fill_base === "number" && Number.isFinite(raw.fill_base))) style.fill_base = raw.fill_base;
+    if (raw.stack_percent === true) style.stack_percent = true;
+    if (raw.bar_side === true) style.bar_side = true;
+    for (const k in raw) if (/^bar_value/.test(k) && raw[k] != null) (style as Record<string, unknown>)[k] = raw[k]; // wave 52: validated where drawn (`calc.figure_bar_values`)
+    if (typeof raw.bar_gap === "number" && raw.bar_gap >= 0 && raw.bar_gap <= 1) style.bar_gap = raw.bar_gap;
     if (raw.float === "low" || raw.float === "high") style.float = raw.float;
     if (raw.step === "pre" || raw.step === "post" || raw.step === "mid") style.step = raw.step;
     // `legend` is NOT restored -- see its own doc on ExportSeriesStyle above:

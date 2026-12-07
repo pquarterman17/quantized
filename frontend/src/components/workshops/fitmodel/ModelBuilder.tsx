@@ -24,7 +24,7 @@ const listStyle = {
 function KindTag({ kind, text }: { kind: "continuous" | "nominal"; text: boolean }) {
   return (
     <span className="qzk-ds-meta"
-      title={text ? "nominal: a text column read from the worksheet's text cells (provisional)" : kind} style={{ color: "var(--text-faint)", fontFamily: "var(--font-mono)" }}>
+      title={text ? "nominal: a text column read from the worksheet's text cells (provisional)" : kind} style={{ color: "var(--text-faint)", fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
       {kind === "nominal" ? "N" : "C"}
     </span>
   );

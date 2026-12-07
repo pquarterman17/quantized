@@ -4,6 +4,7 @@
 // saved result's recipe handed back by "Edit / rerun" in the Library.
 
 import { create } from "zustand";
+import type { SaveColumnOptions } from "../lib/fitModelColumns";
 import type { FitModelRecipe } from "../lib/fitModelRecipe";
 
 /** The column a reopened result's X window was read on, waiting for the window to land in the tool's slot (the slot's
@@ -19,6 +20,9 @@ interface FitModelStoreState {
   open: boolean;
   request: FitModelRecipe | null;
   pendingRangeColumn: PendingRangeColumn | null;
+  /** Save columns options a reopened output was saved with; null = the section's defaults (type-only import: the store stays eager-light). */
+  saveColumns: SaveColumnOptions | null;
+  setSaveColumns: (saveColumns: SaveColumnOptions | null) => void;
   setPendingRangeColumn: (pending: PendingRangeColumn | null) => void;
   setOpen: (open: boolean) => void;
   openWith: (request: FitModelRecipe) => void;
@@ -29,8 +33,10 @@ export const useFitModelStore = create<FitModelStoreState>((set) => ({
   open: false,
   request: null,
   pendingRangeColumn: null,
+  saveColumns: null,
+  setSaveColumns: (saveColumns) => set({ saveColumns }),
   setPendingRangeColumn: (pendingRangeColumn) => set({ pendingRangeColumn }),
-  setOpen: (open) => set({ open }),
+  setOpen: (open) => set(open ? { open } : { open, saveColumns: null }),
   openWith: (request) => set({ open: true, request }),
   consumeRequest: () => set({ request: null }),
 }));

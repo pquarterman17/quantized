@@ -35,13 +35,12 @@
 // fidelity, not a uniform re-request of the top-level picked mode.
 
 import { useEffect, useMemo, useState } from "react";
-
 import { type BarChartData } from "../../lib/barlayout";
 import { facetSlices } from "../../lib/facet";
 import { effectiveChannels } from "../../lib/plotdata";
 import { levelChannels } from "../../lib/statLevelChannels";
-import { sharedAxisTitle } from "../../lib/sharedAxisTitle";
 import { useStatRows } from "./useStatRows";
+import { useLogMask } from "./useLogMask";
 import type { GroupSpec } from "../../lib/statschooser";
 import {
   categoricalChannels,
@@ -57,22 +56,25 @@ import { useStatBarSeries } from "./useStatBarSeries";
 import { figureErrorNote } from "./statErrorNote";
 import { applyLevels, levelAxes } from "./statStageLevels";
 import { needsPoints, stageMarks, withErrorColumn, withMarks, withNestLabel } from "./statStageMarks";
+import { useLegendObjects, withLiveLayout } from "./statBoxSpacing";
+import { withXBox } from "./statXColumnBox";
 import {
   computeBarData,
   computeBoxDraw,
   computeStripDraw,
   computeViolinDraw,
 } from "./useStatStageCompute";
-import { computeMarginalDraw, computeRidgelineDraw } from "./statDist2Draw";
-import { computeGroupedDraw, computePairedDraw } from "./statDist3Draw";
+import { computeColumnDraw } from "./statColumnDraw";
+import { computeRidgelineDraw } from "./statDist2Draw";
+import { computeGroupedDraw } from "./statDist3Draw";
 import { isDistGroupMode } from "./statDrawKinds";
 import { useBrokenDraw } from "./statBreakStamp";
 import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
-import { computeParetoDraw } from "./statParetoDraw";
+import { channelTitleOf, titledLabels, withValueRange } from "./statAxisLabels";
 import { drawNote } from "./statDrawNote";
-import { computeSampleDraw } from "./statSampleDraw";
+import { useAxisStamp } from "./useStatAxisStamp";
 import { useStatComparisons } from "./useStatComparisons";
 import { useStatMarksState } from "./useStatMarksState";
 import { useStatStageDraws } from "./useStatStageDraws";
@@ -96,7 +98,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   // points are actually drawn. Two separate `analysisData`/`analysisRowIds`
   // calls used to re-derive the same exclusion ∪ filter Set twice per
   // `active` change regardless of mode; this computes it once.
-  const { data, rowIds } = useStatRows(active, params.rowRange); // + the plot's row window
+  const { data: rawData, rowIds } = useStatRows(active, params.rowRange); // + the plot's row window
 
   const columns = useMemo<StatColumn[]>(
     () => (active ? active.data.labels.map((lab, i) => ({ index: i, label: lab })) : []),
@@ -108,14 +110,12 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     const cats = new Set(categoricalChannels(active));
     return withPickedXGroup(columns.filter((c) => cats.has(c.index)), xGroup);
   }, [active, columns, xGroup]);
-
   const levelCols = useMemo(() => levelChannels(active), [active]); // columns the colour / size pickers read as levels
   const plotted = useMemo(
     () =>
-      active ? effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder) : [],
-    [active, yKeys, xKey, seriesOrder],
+      active ? withXBox(effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder), params.picks?.mode, params.picks?.dist2Extra, active.id, active.data.metadata) : [],
+    [active, yKeys, xKey, seriesOrder, params.picks?.mode, params.picks?.dist2Extra],
   );
-
   // The picks (persisted per window) + the columns' defaults/seed/staleness
   // rules — see useStatStagePicks.ts. Declared before the compute effect so
   // its seed effect runs first.
@@ -133,12 +133,13 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     histCols, setHistCols, cdfY, setCdfY, cdfBand, setCdfBand, rug, setRug, dist2, setDist2, setDist2Extra,
   } = useStatStagePicks({ active, categoricalCols, seed, onSeedConsumed, picks: params.picks, onPicksChange: params.onPicksChange });
   // P2.6 box 1: the categorical marks (state: useStatMarksState.ts).
-  const { marksMode, marks, patchMarks } = useStatMarksState(mode, params);
+  const { marksMode, marks, patchMarks, boxRule, violinBw } = useStatMarksState(mode, params);
   const grouped = effectiveGroupCol != null;
   const splitHist = mode === "histogram" && dist2.histSplit && grouped; // a histogram series per "group by" level
   const splitMarginal = mode === "marginal" && dist2.marginalSplit && grouped; // the marginal's strips split by the "group by" level (its own pick, not the histogram's `histSplit`)
   const facetVar = facetVariant(mode); // the item 20 variants draw one panel per facet level too
   const facetOn = effectiveFacetCol != null && (marksMode != null || facetVar != null);
+  const { data, log, stamp: logStamp } = useLogMask(rawData, mode, params.axes, dist2.extra.qq?.orientation === "data" || (mode === "lollipop" && dist2.lollipopHoriz), { valueCol, plotted, histCols }, facetOn); // a log value axis leaves out the values at or below zero
   // The marks before the bar data is known: points / summary (all that
   // `wantPoints` / `barRaw` read). The error-bar kind settles below (`rm`).
   const rmBase = useMemo(() => stageMarks(mode, marks, grouped), [mode, marks, grouped]);
@@ -181,20 +182,18 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
 
   // In box / violin / strip every plotted channel is a group when no group column is picked, so the value axis
   // is titled over ALL of them (the joint title other multi-channel plots use), not the first alone. Other modes keep their label.
-  const channelTitle =
-    (mode === "box" || mode === "violin" || mode === "strip") && effectiveGroupCol == null && plotted.length > 1 && data
-      ? sharedAxisTitle(plotted.map((c) => ({ label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" })))
-      : undefined;
-  const valueLabel = channelTitle ?? columns.find((c) => c.index === valueCol)?.label ?? (valueCol < 0 ? "x" : "value");
+  const channelTitle = channelTitleOf(mode, effectiveGroupCol, plotted, data);
+  const valueLabel0 = channelTitle ?? columns.find((c) => c.index === valueCol)?.label ?? (valueCol < 0 ? "x" : "value");
   const labelOf = (i: number | null): string | null =>
     i == null ? null : (columns.find((c) => c.index === i)?.label ?? "group");
   // Nested: "lot / wafer", matching the `lot = 1 / wafer = 3` tick convention
   // `statschooser.nestedLabel` writes, so the axis names both factors in the
   // same order and with the same separator the ticks below it use.
-  const groupLabel =
+  const groupLabel0 =
     effectiveGroupCol != null
       ? [labelOf(effectiveGroupCol), labelOf(nestCol)].filter((l) => l != null).join(" / ")
       : "channel";
+  const { valueLabel, groupLabel } = titledLabels(mode, dist2.extra, valueLabel0, groupLabel0); // an Origin page's own axis titles
   // Review finding 4: the STRUCTURAL "is this axis nested" signal, stamped
   // on every draw (`nestLabel`) so a two-tier axis is never inferred from a
   // label's own text (`lib/statMarks.nestedTiers`'s doc).
@@ -204,7 +203,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   // local math. Which channels become bars, and their error columns: see
   // useStatBarSeries.ts (figures-audit #8).
   const { barValueChannels, barLabels, barValueLabel, barErrorChannels } = useStatBarSeries(
-    active, plotted, valueCol, effectiveGroupCol, nestCol, columns, valueLabel,
+    active, plotted, valueCol, effectiveGroupCol, nestCol, columns, valueLabel, dist2.extra.yTitle, params.errKeys, params.seriesLabels,
   );
   // P2.6 box 1: a grouped bar's points / median need each cell's raw rows.
   const barRaw = mode === "bar" && needsBarRaw(rmBase);
@@ -257,7 +256,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       setDrawData(null);
       runFacetCompute({
         slices: slices ?? [], marksMode, variant: facetVar, groupCol: effectiveGroupCol, nestCol, nestLabel, valueCol, plotted,
-        valueLabel, groupLabel, points: wantPoints ? { rowIds } : null,
+        valueLabel, groupLabel, points: wantPoints ? { rowIds } : null, boxRule, log,
         bar: { channels: barValueChannels, labels: barLabels, valueLabel: barValueLabel, stack: barStack, errChannels: barErrorChannels, raw: barRaw ? { rowIds } : null },
         variantOpts: {
           groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach, extra: dist2.extra,
@@ -289,15 +288,15 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       // re-fetches the box stats.
       setBusy(true);
       if (mode === "box") {
-        void computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts)
+        void computeBoxDraw(finiteGroups, valueLabel, groupLabel, pts, boxRule)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
-            setDrawData(withNestLabel(draw, nestLabel));
+            setDrawData(withNestLabel(withValueRange(draw, valueRange), nestLabel));
             if (degraded) setNote("backend unavailable — computed locally");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
       } else if (mode === "strip") {
-        void computeStripDraw(finiteGroups, finiteIndexedGroups, valueLabel, groupLabel)
+        void computeStripDraw(finiteGroups, finiteIndexedGroups, valueLabel, groupLabel, boxRule)
           .then(({ draw, degraded }) => {
             if (cancelled) return;
             setDrawData(withNestLabel(draw, nestLabel));
@@ -316,11 +315,11 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         // Never fabricate a KDE offline — computeViolinDraw itself degrades
         // to the exact same box stats Box mode would show for these groups
         // (its `mode: "box"` on the returned draw IS the degrade signal).
-        void computeViolinDraw(finiteGroups, valueLabel, groupLabel)
+        void computeViolinDraw(finiteGroups, valueLabel, groupLabel, boxRule, violinBw, log)
           .then((draw) => {
             if (cancelled) return;
             const withPoints = pts && (draw.mode === "violin" || draw.mode === "box") ? { ...draw, points: pts } : draw;
-            setDrawData(withNestLabel(withPoints, nestLabel));
+            setDrawData(withNestLabel(withValueRange(withPoints, valueRange), nestLabel));
             if (draw.mode === "box") setNote("violin (KDE) unavailable — showing box plot");
           })
           .catch(failed).finally(() => !cancelled && setBusy(false));
@@ -336,13 +335,12 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     } else {
       // Q-Q / histogram / CDF: one backend call for the picked column(s).
       setBusy(true);
-      (mode === "pareto"
-        ? Promise.resolve().then(() => computeParetoDraw(data, { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra }))
-        : mode === "paired"
-        ? Promise.resolve().then(() => computePairedDraw(data, { yCol: valueCol, histCols, ci: dist2.pairedCi }))
-        : mode === "marginal"
-        ? computeMarginalDraw(data, { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra })
-        : computeSampleDraw(mode, data, { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined }))
+      computeColumnDraw(mode, data, {
+        pareto: { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra },
+        paired: { yCol: valueCol, histCols, ci: dist2.pairedCi },
+        marginal: { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra },
+        sample: { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined, extra: dist2.extra, log },
+      })
         .then((d) => { if (!cancelled) { setDrawData(d); const n = drawNote(d); if (n) setNote(n); } }) // item 20: no server
         .catch(failed)
         .finally(() => !cancelled && setBusy(false));
@@ -379,6 +377,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     dist2.pairedCi,
     dist2.paretoSum,
     dist2.paretoTable,
+    boxRule, violinBw, log,
     splitHist,
     dist,
     bins,
@@ -416,7 +415,8 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     () => applyLevels(axes, { hideEmpty: hideEmpty || effectiveGroupCol === -1, showN, color }, drawData, drawFacets, { draw: freshDraw, facets: freshFacets }),
     [axes, hideEmpty, showN, color, drawData, drawFacets, freshDraw, freshFacets, effectiveGroupCol],
   );
-  const marked = useMemo(() => withMarks(levels.draw, levels.drawFacets, rm), [levels, rm]);
+  const live = useLegendObjects(useMemo(() => withLiveLayout(levels.draw, data, axes, dist2.extra, active?.id, rm), [levels.draw, data, axes, dist2.extra, active?.id, rm])); // an Origin page's tick rule, read off the drawn columns
+  const marked = useMemo(() => withMarks(live, levels.drawFacets, rm), [live, levels, rm]);
   // Gap audit 8 lane SIG: significance brackets / letters (opt-in; useStatComparisons.ts).
   const cmp = useStatComparisons({
     mode, marks: rm, draw: marked.draw, faceted: effectiveFacetCol != null && !!marksMode, groups, data,
@@ -426,7 +426,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const rugged = useStampedDraw(cmp.draw, data, histCols, valueCol, rug, dist2); // + the item 20 options (statDist3Stamp)
   const stampedFacets = useStampedFacets(marked.drawFacets, dist2); // the same options on every panel
   const broken = useBrokenDraw(rugged, params.yBreaks); // the plot's Y-axis breaks, on the plots whose value axis is Y
-  const shown = useMemo(() => ({ draw: broken, drawFacets: stampedFacets }), [broken, stampedFacets]);
+  const shown = useAxisStamp(broken, stampedFacets, mode, params.axes, logStamp); // + the page's axis settings (lib/statAxisView)
   // P2.6 box 1: the error-bar footnote, from the SAME draws the screen shows.
   const errorNote = useMemo(() => figureErrorNote(shown.draw, shown.drawFacets), [shown]);
 

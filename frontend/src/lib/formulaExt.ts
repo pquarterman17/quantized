@@ -16,6 +16,7 @@
 // loads (formulaRefs.recomputeExtensionPending).
 
 import type { ColumnShift } from "./channelRemap";
+import type { CellFormulas } from "./cellFormulaRefs";
 import type { NamedRange } from "./namedRanges";
 import type { ComputedColumn, DataStruct, Dataset } from "./types";
 import type { FormulaFn, FormulaRowContext, SheetBinding } from "./formulaTypes";
@@ -33,6 +34,9 @@ export interface ComplexOps {
   ops(base: ParserOps, name: string): ParserOps;
 }
 
+/** The sheet's `columnProps`, of which name resolution reads only the short names (lib/columnShortNames.ts). */
+export type ColumnShorts = Readonly<Record<number, { short?: string } | undefined>>;
+
 export interface FormulaExtension {
   complex: ComplexOps;
   /** After `cond`, with `?` next: `cond ? a : b`. */
@@ -42,7 +46,7 @@ export interface FormulaExtension {
   /** cumsum / sheet / col / an aggregate over a range — undefined when
    *  `fname(` is none of them. */
   tryParseCall(fname: string, ops: ParserOps, consts: Record<string, number>): FormulaFn | undefined;
-  resolveColumnNames(expr: string, labels: readonly string[]): string;
+  resolveColumnNames(expr: string, labels: readonly string[], props?: ColumnShorts): string;
   rowContextExtras(
     metadata: DataStruct["metadata"],
     labels: readonly string[],
@@ -59,12 +63,36 @@ export interface FormulaExtension {
     priorRanges?: readonly SheetBinding[],
     target?: string,
   ): { sheets: SheetBinding[] | undefined; ranges?: SheetBinding[] } | { error: string };
-  renameSheetRefs(datasets: readonly Dataset[], id: string, newName: string): { datasets: Dataset[]; changed: string[] };
+  /** `oldName`: the name the worksheet had, which the cell formulas that read it by name (lib/cellFormulaRename.ts) still hold. */
+  renameSheetRefs(datasets: readonly Dataset[], id: string, newName: string, oldName?: string): { datasets: Dataset[]; changed: string[] };
   renameRefusal(datasets: readonly Dataset[], id: string, newName: string): string | null;
   shiftSheetRefs(datasets: readonly Dataset[], id: string, shift: ColumnShift): { datasets: Dataset[]; changed: string[] };
   /** The level table of the categorical column a mirror column (lib/mirrorColumn.ts)
    *  reads, or null when `f` is no mirror or its source column has none. */
   mirrorLevels(f: ComputedColumn): readonly string[] | null;
+  /** A dataset with its data columns' kept formulas and its cell formulas evaluated (lib/cellFormulaRun.ts); `manual` adds the "when asked" ones, `only` one column; `Dataset.dirtyCells` narrows the cells to their dependents. */
+  calcColumns(d: Dataset, manual?: boolean, only?: number): Dataset;
+  /** The names of the other worksheets whose cells `d` reads through cell formulas. */
+  cellSheetsRead(d: Dataset): string[];
+  /** The text side of cell formulas (lib/cellFormulaRefs.ts, lib/cellFormulaRun.ts), for the store actions and the column operations. */
+  cells: {
+    /** Why `text` cannot be a formula as typed (its syntax or a name), or null. */
+    problem(text: string): string | null;
+    /** Why a formula at (row, col) closes a cycle with the others `cf` holds, or null. */
+    cycleReason(d: Dataset, cf: CellFormulas, row: number, col: number): string | null;
+    /** The worksheet names and column indices (-1 = X) a formula reads, as typed (`sheet` undefined: its own sheet). */
+    refs(text: string): { sheet?: string; col: number; text: string }[];
+    /** `cf` with `changes` applied (`text` null removes); the same object when nothing changed, undefined when none is left. */
+    put(cf: CellFormulas | undefined, changes: readonly { row: number; col: number; text: string | null }[]): CellFormulas | undefined;
+    /** How many formulas `cf` holds. */
+    count(cf: CellFormulas | undefined): number;
+    /** The formula copied `dr` rows and `dc` columns away: relative references move, `$` ones stay. */
+    shift(text: string, dr: number, dc: number): string;
+    /** `d`'s formulas after a column was removed, inserted or moved (their keys follow the columns, their references are re-lettered). */
+    relabel(d: Dataset, shift: ColumnShift): Dataset;
+  };
+  /** Why a row operation on `ds` (a reorder `order`, or an insert or delete when omitted) is refused: its own formulas would lose their meaning, or another worksheet reads it by cell address. Null when none. */
+  cellOrderRefusal(ds: Dataset, datasets: readonly Dataset[], order?: readonly number[]): string | null;
   /** Columns of worksheet `id` other worksheets read via sheet(): index -> reader names. */
   sheetColumnsRead(datasets: readonly Dataset[], id: string): Map<number, string[]>;
   /** The named ranges `ranges` changed (their rows or columns moved, or they were re-pointed): every formula reading one

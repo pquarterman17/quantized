@@ -11,12 +11,14 @@
 import type uPlot from "uplot";
 
 import { cutNote } from "./axisBreakCut";
+import { topAxisLift } from "./axisDivideLabel";
 import type { AxisBreak } from "./axisBreaks";
 import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { stackBase, stackedBelow } from "./uplotStack";
 import { canvasToView, isUprightView } from "./uplotTurnView";
+import { figureFont } from "./figureFont";
 
 /** One plotted panel (the whole plot, or one panel of an x-break row): what the note reads. */
 export interface CutPart {
@@ -86,12 +88,13 @@ export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): 
   const { ctx } = u;
   const pr = devicePixelRatio || 1;
   ctx.save();
-  ctx.font = `italic ${Math.round(10.5 * pr)}px sans-serif`;
+  ctx.font = figureFont(Math.round(10.5 * pr), "italic ");
   ctx.fillStyle = ink;
   ctx.globalAlpha = 0.75;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  const y = u.bbox.top - (6 + 13 * line) * pr;
+  // Above a top axis (a top X axis, or the opposite side's labels) as well: the band it keeps is the axis', not the note's.
+  const y = u.bbox.top - topAxisLift(u, pr) - (6 + 13 * line) * pr;
   if (isUprightView(u)) {
     const at = canvasToView(u, u.bbox.left, y); // the view's bbox keeps the plot's own left and top
     ctx.fillText(note, at.x, at.y);

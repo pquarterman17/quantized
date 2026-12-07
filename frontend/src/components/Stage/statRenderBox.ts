@@ -12,6 +12,7 @@
 // spot on screen and in the exported figure.
 
 import { deterministicJitter } from "../../lib/jitter";
+import { FLIER_RADIUS, POINT_RADIUS } from "./statDotSize";
 import { isOutlier, type ResolvedStatMarks, type StatPointsMode } from "../../lib/statMarks";
 import {
   boxStatsClient,
@@ -23,6 +24,7 @@ import {
 import { glyphColor } from "../../lib/statColor";
 import {
   axisStyleOf,
+  axisTextOf,
   boxValueDomain,
   comparisonExtent,
   drawMarks,
@@ -38,8 +40,16 @@ import {
   type StatDrawData,
 } from "./statRender";
 import { drawComparisons } from "./statDrawComparisons";
+import { drawPageMarks } from "./statDrawPageMarks";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
+import { boxLooksOf, paintLookedBox, paintLookedPoints } from "./statBoxLookPaint";
+import { stripDotDiameter } from "../../lib/statMarkRule";
+import { stripLooksOf, stripShown } from "./statStripLook";
+import { boxConnectOf, boxCurvesOf, paintConnect, paintCurve } from "./statBoxConnectPaint";
+import { curveProfileOf } from "./statCurveExtent";
 import { clipToView } from "./statViewClip";
+import { axisDomain, valueY } from "./statAxisPaint";
+import { boxDrawn, stripDrawn } from "./statScaleValues";
 
 /** Jittered raw-point overlay for one category slot (JMP_GAP J5 #1): each
  *  point's horizontal offset is `deterministicJitter(rowIndex, category) *
@@ -64,6 +74,8 @@ export function drawJitteredPoints(
   selected?: ReadonlySet<number> | null,
   which: StatPointsMode = "all",
   fences?: Pick<BoxStat, "whislo" | "whishi">,
+  /** The dot's radius in px (the strip's follows the plot's width, `lib/statMarkRule`). */
+  radius = POINT_RADIUS,
 ) {
   if (which === "none" || !group.points.length) return;
   const f = which === "outliers" ? (fences ?? boxStatsClient(group.points.map((p) => p.value))) : null;
@@ -73,7 +85,7 @@ export function drawJitteredPoints(
   const at = (p: { rowIndex: number }) => cx + deterministicJitter(p.rowIndex, group.label) * halfWidth * jitterFrac;
   for (const p of shown) {
     ctx.beginPath();
-    ctx.arc(at(p), vy(p.value), 2, 0, 2 * Math.PI);
+    ctx.arc(at(p), vy(p.value), radius, 0, 2 * Math.PI);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -208,7 +220,7 @@ function drawGroupAxis(
   muted: string,
 ): SlotPlan {
   const plan = slotPlan(d.slots, labels);
-  drawCategoryAxis(ctx, rect, plan.slots, plan.labels, d.groupLabel, ink, muted, axisStyleOf(d));
+  drawCategoryAxis(ctx, rect, plan.slots, axisTextOf(d, plan.labels), d.groupLabel, ink, muted, axisStyleOf(d));
   drawEmptySlotMarkers(ctx, rect, plan.slots, plan.empty, muted);
   if (d.showN !== false) drawSlotCounts(ctx, rect, plan, groupN, muted);
   return plan;
@@ -225,20 +237,29 @@ export function drawBoxesWithMarks(
 ) {
   if (!d.boxes.length) return;
   const m = drawMarks(d);
-  const domain = d.view?.y ?? boxValueDomain(d.boxes, m, comparisonExtent(d));
+  const domain = d.view?.y ?? axisDomain("y", boxValueDomain(d.boxes, m, comparisonExtent(d)), boxDrawn(d.boxes, m));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = drawGroupAxis(ctx, rect, d, d.boxes.map((b) => b.label), d.boxes.map((b) => b.n), ink, muted);
   const slots = plan.groupSlot.map((i) => plan.slots[i]);
 
-  const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
+  const vy = valueY(rect, domain);
   const clipped = clipToView(ctx, rect, d.view);
+  const looks = boxLooksOf(d, m); // plan item 53: the boxes the user gave a look are painted by statBoxLookPaint
+  const curves = boxCurvesOf(d, m); // and the curves beside them, and the connect line over them (statBoxConnectPaint)
+  const connect = boxConnectOf(d, m);
 
   d.boxes.forEach((b, i) => {
     const slot = slots[i];
     const cx = rect.x + slot.cx * rect.w;
-    const hw = slot.halfWidth * rect.w;
+    const wire = looks?.[i] ?? null;
+    const boxHw = wire ? (wire.width / 2) * (rect.w / plan.span) : slot.halfWidth * rect.w;
+    const hw = boxHw; // the points follow the box the user made wider (or narrower)
     const color = glyphColor(d.colorLevels, i);
 
+    const curve = curves?.[i];
+    if (curve) paintCurve(ctx, curve, curveProfileOf(d, i, curve.kind), cx, rect.w / plan.span, vy);
+    if (wire) paintLookedBox(ctx, b, cx, boxHw, vy, wire, d.points?.[i]?.points.map((p) => p.value) ?? null, m.boxRule?.quantile);
+    else {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.25;
     ctx.beginPath();
@@ -277,13 +298,15 @@ export function drawBoxesWithMarks(
       ctx.fillStyle = color;
       for (const f of b.fliers) {
         ctx.beginPath();
-        ctx.arc(cx, vy(f), 2.5, 0, 2 * Math.PI);
+        ctx.arc(cx, vy(f), FLIER_RADIUS, 0, 2 * Math.PI);
         ctx.fill();
       }
     }
+    }
 
     const pointsGroup = d.points?.[i];
-    if (pointsGroup && m.points === "all") {
+    if (pointsGroup && m.points === "all" && wire?.points) paintLookedPoints(ctx, pointsGroup, cx, hw, vy, wire.points, d.selectedRows);
+    else if (pointsGroup && m.points === "all") {
       drawJitteredPoints(ctx, pointsGroup, cx, hw, vy, color, m.jitterWidth, d.selectedRows);
     }
     drawSummaryMarker(ctx, cx, b, vy, ink, m);
@@ -291,9 +314,11 @@ export function drawBoxesWithMarks(
 
   // Connect-means line last (JMP_GAP J5 residual) so it draws on top of
   // every box glyph.
-  if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
+  if (connect) paintConnect(ctx, d, connect, m, slots.map((s) => rect.x + s.cx * rect.w), vy, ink, rect.w / plan.span);
+  else if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
   if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
+  drawPageMarks(ctx, rect, d, vy, domain, ink);
 }
 
 // ── Strip (points-only, JMP_GAP J5 #3) ──────────────────────────────────────
@@ -307,14 +332,15 @@ export function drawStrip(
 ) {
   if (!d.points.length) return;
   const m = drawMarks(d);
-  const domain = stripValueDomain(d);
+  const domain = axisDomain("y", stripValueDomain(d), stripDrawn(d, m));
   drawValueAxis(ctx, rect, domain, d.valueLabel, ink, muted);
   const plan = drawGroupAxis(
     ctx, rect, d, d.points.map((g) => g.label), d.points.map((g) => g.points.length), ink, muted,
   );
   const slots = plan.groupSlot.map((i) => plan.slots[i]);
 
-  const vy = (v: number) => rect.y + rect.h - ((v - domain[0]) / (domain[1] - domain[0])) * rect.h;
+  const vy = valueY(rect, domain);
+  const looks = stripLooksOf(d, m); // S35: the points the user gave a look are painted with their own symbol
 
   d.points.forEach((g, i) => {
     const slot = slots[i];
@@ -323,7 +349,9 @@ export function drawStrip(
     const color = glyphColor(d.colorLevels, i);
 
     const b = d.boxes[i];
-    drawJitteredPoints(ctx, g, cx, hw, vy, color, m.jitterWidth, d.selectedRows, m.points, b);
+    const wire = looks?.[i];
+    if (wire && m.points !== "none") paintLookedPoints(ctx, stripShown(g, b, m.points), cx, hw, vy, wire, d.selectedRows);
+    else drawJitteredPoints(ctx, g, cx, hw, vy, color, m.jitterWidth, d.selectedRows, m.points, b, stripDotDiameter(rect.w) / 2);
     if (b) drawSummaryMarker(ctx, cx, b, vy, ink, m);
   });
 
@@ -331,4 +359,5 @@ export function drawStrip(
   // jittered points.
   if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
+  drawPageMarks(ctx, rect, d, vy, domain, ink);
 }

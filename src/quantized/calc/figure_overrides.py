@@ -16,9 +16,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-import matplotlib as mpl
-from matplotlib.lines import Line2D
-
 from quantized.calc.figure_axis_titles import apply_axis_titles, validate_axis_titles
 from quantized.calc.figure_decor import (
     _apply_ref_lines,
@@ -27,14 +24,16 @@ from quantized.calc.figure_decor import (
     _validate_region_shades,
 )
 from quantized.calc.figure_fonts import validate_typography
+from quantized.calc.figure_frame import apply_frame, validate_frame
 from quantized.calc.figure_inset import validate_inset
-from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
 from quantized.calc.figure_legend_order import draw_legend
+from quantized.calc.figure_note_look import validate_note_looks
+from quantized.calc.figure_notes import apply_annotations
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
-from quantized.calc.figure_text_fonts import apply_text_fonts, validate_text_fonts
+from quantized.calc.figure_text_fonts import apply_text_fonts, apply_title_runs, validate_text_fonts
 
 __all__ = ["_apply_overrides", "_validate_overrides", "apply_axis_shape_overrides", "legend_kwargs"]
 
@@ -49,6 +48,7 @@ _LEGEND_LOCS = frozenset({
 # the screen draws it. Columns hold at most this many entries.
 _AUTO_INSIDE_MAX = 8
 _OUTSIDE_COLUMN_ROWS = 18
+
 
 
 def _validate_overrides(ov: Mapping[str, Any]) -> None:
@@ -103,7 +103,9 @@ def _validate_overrides(ov: Mapping[str, Any]) -> None:
                 raise ValueError("x_breaks entries must be sorted and non-overlapping")
             prev_hi = hi
     _validate_shapes(ov.get("shapes"))
+    validate_note_looks(ov.get("annotations"))
     validate_axis_titles(ov.get("axis_titles"))
+    validate_frame(ov.get("frame"))
     validate_text_fonts(ov.get("text_fonts"))
     _validate_ref_lines(ov.get("ref_lines"))
     _validate_region_shades(ov.get("region_shades"))
@@ -183,6 +185,7 @@ def legend_kwargs(
     kw: dict[str, Any] = {"frameon": frame, "fontsize": st.legend_font_size}
     if title:
         kw["title"] = str(title)
+        kw["alignment"] = "left"  # the canvas' title is left-aligned, in the rows' own weight
     if loc == "auto":
         loc = "outside right" if n_series > _AUTO_INSIDE_MAX else "best"
         if loc == "outside right":
@@ -212,6 +215,7 @@ def legend_kwargs(
             loc="upper left",
             bbox_to_anchor=(float(anchor[0]), 1.0 - float(anchor[1])),
             bbox_transform=ax.transAxes,
+            borderaxespad=0.0,  # the corner IS the place, as on the canvas (no 0.5 em shift in)
         )
     else:
         kw["loc"] = loc
@@ -242,6 +246,7 @@ def _apply_overrides(
     apply_axis_titles(fig, {"x": ax, "y": ax}, ov.get("axis_titles"))
     # The legend and the plot title font (calc.figure_text_fonts).
     apply_text_fonts(ax, ov.get("text_fonts"))
+    apply_title_runs(ax, ov.get("text_fonts"))  # runs inside the plot title (P47)
 
     # Export-fidelity gap (2026-08-11): region shades paint first (they must
     # sit BEHIND the grid/data -- see figure_decor's zorder doc), then
@@ -253,64 +258,7 @@ def _apply_overrides(
     _apply_region_shades(ax, ov.get("region_shades"))
     _apply_ref_lines(ax, ov.get("ref_lines"))
 
-    for i, ann in enumerate(ov.get("annotations", [])):
-        # MAIN #18: a per-annotation `size` (points on the wire: the view->
-        # override mapper converts the canvas px, the pointer tool's corner-handle
-        # font-size resize) wins over the property panel's global
-        # font_size override -- matches the screen, where each annotation's
-        # OWN size (Annotation.size) always overrides the plot's base font.
-        size = ann.get("size")
-        ann_kw: dict[str, Any] = {}
-        x, y = float(ann.get("x", 0.0)), float(ann.get("y", 0.0))
-        if ann.get("anchor") == "page":
-            # MAIN #21: page-anchored on screen (CANVAS fractions, x
-            # rightward/y DOWNWARD -- see Annotation.anchor's doc) -> figure
-            # fraction placement (x rightward/y UPWARD) rather than
-            # axes-data coords, so the label stays pinned to the same page
-            # position independent of the axes' data range. The Y AXIS IS
-            # FLIPPED between the two conventions -- canvas y=0 is the top,
-            # figure fraction y=0 is the bottom -- so `1 - y` is required,
-            # not optional. Canvas fractions and matplotlib figure fractions
-            # are NOT geometrically identical (the canvas includes the axes
-            # margins at a different proportion than matplotlib's own
-            # figure margins) -- this is deliberately Origin-parity-in-
-            # spirit (pin to the page, stay put through zoom/pan), not
-            # pixel-identical placement between screen and export.
-            ann_kw["xycoords"] = "figure fraction"
-            y = 1.0 - y
-        frame = ann.get("frame")
-        fontsize = float(size) if size else float(ov.get("font_size", st.font_size))
-        if frame:
-            # MAIN #27 "text box": a bbox behind the annotation text. `pad`
-            # is screen CSS px around the measured text; matplotlib's
-            # `boxstyle="square,pad=N"` pad is in units of the font size, so
-            # convert exactly: px -> pt (x 0.75) -> font-size fractions. It
-            # used to divide by a fixed 4, which made the exported box ~3x
-            # the screen's and let it cover an arrow drawn to it (audit #11
-            # live check). fc/ec default to a plain white-card-on-black-
-            # border look -- the screen's own paper/ink pair on a print page.
-            ann_kw["bbox"] = dict(
-                boxstyle=f"square,pad={float(frame.get('pad', 4)) * 0.75 / fontsize}",
-                fc=frame.get("fill") or "white",
-                ec=frame.get("stroke") or "black",
-                alpha=frame.get("opacity", 1.0),
-            )
-        # The canvas marks every annotation's anchor with a 3 px dot and sets
-        # the label 6 px right of it, its bottom 2 px above (uplotOverlays'
-        # annotationLayout); 1 CSS px = 0.75 pt.
-        # `dot: false` (new plain text / text boxes) hides it, as on screen;
-        # absent = dot, so every older figure keeps its look.
-        if ann.get("dot") is not False:
-            _anchor_dot(fig, ax, i, x, y, page=ann.get("anchor") == "page")
-        ax.annotate(
-            safe_mathtext_label(str(ann.get("text", ""))),
-            xy=(x, y),
-            xytext=(4.5, 1.5),
-            textcoords="offset points",
-            va="bottom",
-            fontsize=fontsize,
-            **ann_kw,
-        )
+    apply_annotations(fig, ax, ov.get("annotations", []), float(ov.get("font_size", st.font_size)))
 
     margins = ov.get("margins")
     if margins is not None:
@@ -325,16 +273,4 @@ def _apply_overrides(
     # drew (annotations included), matching export intent: shapes mark up
     # the finished figure.
     _apply_shapes(fig, ax, ov.get("shapes"), float(ov.get("font_size", st.font_size)))
-
-
-def _anchor_dot(fig: Any, ax: Any, i: int, x: float, y: float, *, page: bool) -> None:
-    """Annotation ``i``'s anchor dot, in the text colour: the canvas' 3 px dot
-    (6 px across = 4.5 pt). ``add_artist`` rather than ``plot`` so an anchor
-    outside the data never widens the autoscaled axes; ``gid`` names it in
-    the SVG."""
-    ax.add_artist(Line2D(
-        [x], [y], marker="o", markersize=4.5, linestyle="none",
-        color=mpl.rcParams["text.color"], markeredgewidth=0,
-        transform=fig.transFigure if page else ax.transData, clip_on=False,
-        gid=f"annotation_dot_{i}",
-    ))
+    apply_frame(ax, ov.get("frame"))  # a frame of its own: over the axes' lines, under nothing

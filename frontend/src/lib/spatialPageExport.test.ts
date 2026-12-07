@@ -50,6 +50,14 @@ describe("canExportSpatialPage", () => {
 });
 
 describe("buildSpatialPageRequest", () => {
+  it("sends the page's background colour only when it has one", () => {
+    const data = new Map([["ds1", ds()]]);
+    const ps = defaultPageSetup();
+    const base = { xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 }, showGrid: false, showAxisBox: true } as const;
+    expect(buildSpatialPageRequest([panel()], data, ps, base)).not.toHaveProperty("background");
+    expect(buildSpatialPageRequest([panel()], data, ps, { ...base, pageBackground: "#ffe4b5" })?.background).toBe("#ffe4b5");
+  });
+
   it("passes each panel's pageRect through untouched as [x, y, w, h]", () => {
     const p = panel({ pageRect: { left: 0.05, top: 0.15, width: 0.4, height: 0.5 } });
     const spec = buildSpatialPageRequest([p], new Map([["ds1", ds()]]), defaultPageSetup());
@@ -171,6 +179,13 @@ describe("buildSpatialPageRequest", () => {
       { x: 0.2, y: 0.4, text: "primary" },
       { x: 0.3, y: 0.5, text: "secondary" },
     ]);
+  });
+
+  it("a Figure Page panel carries the lines drawn on its layer, in data units, and none when it has none", () => {
+    const line = { id: "figmark-k-0", kind: "arrow" as const, x1: 0.5, y1: 0, x2: 0.9, y2: 1, anchor: "data" as const, stroke: "#EF0000", width: 1.5, dash: true, fill: "#00000000", opacity: 0.4 };
+    const req = buildSpatialPageRequest([panel({ shapes: [line] }), panel({ col: 1 })], new Map([["ds1", ds()]]), defaultPageSetup())!;
+    expect(req.panels[0].figure.overrides?.shapes).toEqual([{ kind: "arrow", x1: 0.5, y1: 0, x2: 0.9, y2: 1, stroke: "#EF0000", width: 1.5, dash: true, fill: "#00000000", opacity: 0.4 }]);
+    expect(req.panels[1].figure.overrides?.shapes).toBeUndefined();
   });
 
   it("a Figure Page panel carries a text box's dot:false and its size converted from canvas px to pt", () => {

@@ -36,11 +36,16 @@ mark field at all). GROUPED bars take raw points and the summary marker
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
+from quantized.calc.box_rule import check_rule
+from quantized.calc.figure_box_look import scatter_looked
+from quantized.calc.figure_stat_dots import point_area
+from quantized.calc.figure_stat_rule import VIOLIN_BAR_PT, VIOLIN_DOT_EDGE_PT, VIOLIN_DOT_PT
 from quantized.calc.statplots import box_stats as _box_stats
 from quantized.calc.statplots import deterministic_jitter as _jitter
 from quantized.calc.statplots import error_bar_bounds
@@ -87,6 +92,10 @@ class StatMarks:
     #: violin: the box-semantics inner glyph (q1-q3 bar + median dot) instead
     #: of matplotlib's mean + extrema lines -- any request that sets a mark.
     violin_quartiles: bool = False
+    #: box: the quantile and whisker rule (``calc.box_rule``); ``None``: linear, 1.5 x IQR.
+    box_rule: dict[str, Any] | None = None
+    #: the confidence of a ``ci95`` error bar, percent (``None``: 95).
+    ci_level: float | None = None
 
 
 def resolve_marks(
@@ -98,6 +107,8 @@ def resolve_marks(
     jitter_width: float | None = None,
     summary: str | None = None,
     error_bars: str | None = None,
+    box_rule: dict[str, Any] | None = None,
+    ci_level: float | None = None,
 ) -> StatMarks:
     """Resolve a request's mark fields for ``kind`` (box / strip / violin).
 
@@ -120,6 +131,8 @@ def resolve_marks(
         raise ValueError(f"summary must be one of {SUMMARY_MARKS}")
     if jitter_width is not None and not 0.0 <= float(jitter_width) <= 1.0:
         raise ValueError("jitter_width must be within [0, 1]")
+    if ci_level is not None and not 50.0 < float(ci_level) < 100.0:
+        raise ValueError("ci_level must be a percentage above 50 and below 100")
     new_style = any(v is not None for v in (points, jitter_width, summary, error_bars))
     legacy_points = points is None
     if legacy_points:
@@ -158,6 +171,8 @@ def resolve_marks(
         box_showmeans=legacy_summary and not show_mean_ci,
         box_width=SLOT_WIDTH if new_geometry else None,
         violin_quartiles=new_style,
+        box_rule=check_rule(box_rule) if box_rule else None,
+        ci_level=None if ci_level is None else float(ci_level),
     )
 
 
@@ -181,11 +196,12 @@ def scatter_points(
     ax: Any,
     groups: list[np.ndarray],
     labels: list[str],
-    ticks: list[int],
+    ticks: list[float],
     row_indices: list[list[int]],
     marks: StatMarks,
     box_stats: list[dict[str, Any]] | None = None,
     colors: list[str | None] | None = None,
+    looks: Sequence[Mapping[str, Any] | None] | None = None,
 ) -> None:
     """The jittered raw-point overlay: ``marks.scatter`` values of each group
     (``"outliers"``: only those outside ``box_stats``' Tukey whiskers -- the
@@ -200,30 +216,40 @@ def scatter_points(
     across all three). ``None`` (default) falls back to computing it here,
     byte-identical to before this fix. ``colors`` (P1.4 Color-by, parallel
     to ``groups``): each group's points in its glyph colour, as the screen
-    draws them; ``None`` = the neutral grey."""
+    draws them; ``None`` = the neutral grey. ``looks`` (parallel to ``groups``, plan item 53): a box
+    with a look spreads its points over ITS half width, and its own points look draws them."""
     if marks.scatter is None:
         return
     spread = marks.half_width * marks.jitter_width
     stats = box_stats if box_stats is not None else [None] * len(groups)
     tints = colors if colors is not None else [None] * len(groups)
     rows = zip(groups, labels, ticks, row_indices, stats, tints, strict=True)
-    for g, lab, tick, idx, cached, tint in rows:
+    for k, (g, lab, tick, idx, cached, tint) in enumerate(rows):
         if g.size == 0:
             continue
+        look = looks[k] if looks else None
         keep = np.ones(g.size, dtype=bool)
         if marks.scatter == "outliers":
             b = cached if cached is not None else _box_stats(g)
             keep = (g < b["whislo"]) | (g > b["whishi"])
         if not keep.any():
             continue
-        xs = [tick + _jitter(i, lab) * spread for i, k in zip(idx, keep, strict=True) if k]
-        ax.scatter(xs, g[keep], s=10, color=tint or "0.25", alpha=0.6, zorder=4, linewidths=0)
+        if look is not None and look.get("points"):
+            kept = [i for i, kp in zip(idx, keep, strict=True) if kp]
+            half = float(look["width"]) / 2.0
+            scatter_looked(ax, g[keep], kept, lab, tick, half, look["points"])
+            continue
+        sp = float(look["width"]) / 2.0 * marks.jitter_width if look is not None else spread
+        xs = [tick + _jitter(i, lab) * sp for i, kp in zip(idx, keep, strict=True) if kp]
+        ax.scatter(
+            xs, g[keep], s=point_area(ax), color=tint or "0.25", alpha=0.6, zorder=4, linewidths=0,
+        )
 
 
 def overlay_summary(
     ax: Any,
     groups: list[np.ndarray],
-    ticks: list[int],
+    ticks: list[float],
     marks: StatMarks,
     box_stats: list[dict[str, Any]] | None = None,
 ) -> None:
@@ -243,7 +269,7 @@ def overlay_summary(
         if marks.summary == "median":
             ax.plot([tick], [b["median"]], marker="s", color="black", markersize=5, zorder=5)
             continue
-        bounds = error_bar_bounds(b, marks.error_bars)
+        bounds = error_bar_bounds(b, marks.error_bars, marks.ci_level)
         mean = b["mean"]
         yerr = [[mean - bounds[0]], [bounds[1] - mean]] if bounds else None
         ax.errorbar(
@@ -252,7 +278,7 @@ def overlay_summary(
         )
 
 
-def draw_violin_inner(ax: Any, ticks: list[int], box_stats: list[dict[str, Any]]) -> None:
+def draw_violin_inner(ax: Any, ticks: list[float], box_stats: list[dict[str, Any]]) -> None:
     """The violin's inner glyph, with the BOX's semantics: a thick black bar
     from q1 to q3 and a hollow dot at the median -- the screen's
     ``statRender.drawViolins`` draws the same two marks from the SAME linear-
@@ -261,12 +287,12 @@ def draw_violin_inner(ax: Any, ticks: list[int], box_stats: list[dict[str, Any]]
     ``gid`` so a test (or an SVG reader) can find them."""
     for tick, b in zip(ticks, box_stats, strict=True):
         ax.plot(
-            [tick, tick], [b["q1"], b["q3"]], color="black", linewidth=3,
+            [tick, tick], [b["q1"], b["q3"]], color="black", linewidth=VIOLIN_BAR_PT,
             solid_capstyle="butt", zorder=3, gid="violin-quartiles",
         )
         ax.plot(
-            [tick], [b["median"]], marker="o", linestyle="None", markersize=5,
-            markerfacecolor="white", markeredgecolor="black", markeredgewidth=0.8,
+            [tick], [b["median"]], marker="o", linestyle="None", markersize=VIOLIN_DOT_PT,
+            markerfacecolor="white", markeredgecolor="black", markeredgewidth=VIOLIN_DOT_EDGE_PT,
             zorder=3.5, gid="violin-median",
         )
 
@@ -299,7 +325,9 @@ def _bar_cell_marks(
             keep = (vals < b["whislo"]) | (vals > b["whishi"])
         xs = [cx + _jitter(r, label) * spread for r, k in zip(rows, keep, strict=True) if k]
         if xs:
-            ax.scatter(xs, vals[keep], s=10, color="0.25", alpha=0.6, zorder=4, linewidths=0)
+            ax.scatter(
+                xs, vals[keep], s=point_area(ax), color="0.25", alpha=0.6, zorder=4, linewidths=0,
+            )
     if summary == "mean" and np.isfinite(mean):
         ax.plot([cx], [mean], marker="D", color="black", markersize=6, zorder=5)
     elif summary == "median" and b is not None:

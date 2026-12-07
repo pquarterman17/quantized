@@ -21,11 +21,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-__all__ = ["USER_DESIGNATIONS", "error_axes", "user_designations"]
+__all__ = ["FACTOR_DESIGNATIONS", "USER_DESIGNATIONS", "error_axes", "user_designations"]
 
 #: The designations "Set As" can give a column, as the exact strings the
 #: Origin readers emit (``io/origin_project/windows.py``'s ``_DESIGNATION``).
 USER_DESIGNATIONS = frozenset({"X", "Y", "Z", "Y-error", "X-error", "label", "disregard"})
+
+#: Origin's factor designations (statistics tools), which "Set As" also offers.
+#: Only the ``.opj`` writer has a file code for them (7 and 8); the LabTalk
+#: and consolidated-CSV writers have none, so they are read only on request.
+FACTOR_DESIGNATIONS = frozenset({"group", "subject"})
 
 
 def error_axes(metadata: Mapping[str, Any], n_channels: int) -> dict[int, str] | None:
@@ -47,19 +52,23 @@ def error_axes(metadata: Mapping[str, Any], n_channels: int) -> dict[int, str] |
     return out
 
 
-def user_designations(metadata: Mapping[str, Any], n_channels: int) -> dict[int, str]:
+def user_designations(
+    metadata: Mapping[str, Any], n_channels: int, *, factors: bool = False
+) -> dict[int, str]:
     """``{channel: designation}`` from ``metadata["user_column_designations"]``.
 
     Keys may arrive as JSON strings (``"3"``). A non-integer or out-of-range
     key, or a designation outside `USER_DESIGNATIONS`, is skipped, never
-    guessed at; an absent or malformed map gives ``{}``."""
+    guessed at; an absent or malformed map gives ``{}``. ``factors=True`` also
+    keeps ``group`` and ``subject`` (`FACTOR_DESIGNATIONS`)."""
+    allowed = USER_DESIGNATIONS | FACTOR_DESIGNATIONS if factors else USER_DESIGNATIONS
     raw = metadata.get("user_column_designations")
     if not isinstance(raw, Mapping):
         return {}
     out: dict[int, str] = {}
     for key, value in raw.items():
         text = str(key).strip()
-        if not (text.isascii() and text.isdigit()) or value not in USER_DESIGNATIONS:
+        if not (text.isascii() and text.isdigit()) or value not in allowed:
             continue
         channel = int(text)
         if channel < n_channels:

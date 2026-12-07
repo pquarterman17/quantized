@@ -59,10 +59,29 @@
 // range DISPLAY ("Edit / Re-fit" reopening on it) is lost, never the subset. Not gated. The Peak analyzer's published
 // model-fit table writes the same two provenance keys (`rowIds`, `fitRange`), so the same classification holds.
 //
+// NESTED KEYS of `StatPicks.dist2Extra` and the Stat maps: workspaceForwardCompatStat.ts.
+//
 // NESTED KEY `fitRange` inside a committed result's settings (Baseline subtract, Curve measurements: the subset range the
 // result was made over; `AnalysisResult.parameters`, an open map): KEPT. v0.45.0's sanitizeAnalysisResults reads
 // `parameters` through its generic `resultValue` (nested objects and arrays survive), so the record round-trips. Not gated.
 //
+// NESTED KEYS `ColumnProps.width` (a saved column width) and `ColumnProps.format.thousands` / `pattern` plus the kinds `eng` / `percent` / `custom` and the date kinds `date` / `time` / `month` / `weekday` (worksheet display formats; a date kind carries `digits: 0` and a `pattern` from lib/columnTime.ts's closed lists, so no key is new): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts`: its sanitizeColumnProps builds each entry from listed keys only and drops a format whose kind it does not know, so v0.46.0 opens the sheet at the default width and in the automatic number format (a thousands flag on a decimal format is dropped alone; a column formatted as a date shows its seconds-since-1970 number, and a Format conversion has already written that number, so nothing is drawn wrong); layout and display only, never a value, and the neighbouring comment / spec / tags survive. Not gated.
+// NESTED KEY `ColumnProps.short` (a column's short name, lib/columnShortNames.ts): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts`:
+// its sanitizeColumnProps builds each entry from listed keys only, so v0.46.0 opens the sheet with the letters and drops the name on its next save. A formula
+// that was typed with the name is STORED WITH THE COLUMN'S LETTER (resolved when it is added, as col("Long Name") is), so it means the same there: no wrong value,
+// nothing lost but the name, and no version step. Not gated.
+// NESTED KEYS `ColumnProps.type` ("text" or "mixed": a Text, or Text and numbers, column) and `ColumnProps.missing` (the column's missing-value codes, numbers and words), and the TEXT of a Text cell inside the existing masked-cell sidecar `__quantized_masked_cells` (a non-empty string where a masked cell has its number): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts` and `workspaceDatasetParse.ts`. v0.46.0's sanitizeColumnProps builds each entry from listed keys only, so it drops `type` and `missing` on open and save; it keeps `metadata` whole, so the sidecar stays. What v0.46.0 SHOWS is never a wrong number: a text cell and a code cell are blank in `data.values` (NaN), so it draws a blank where the user's text or code was, and it plots no -9999. A file saved by v0.46.0 after it moved rows is caught by the seal (lib/maskCheck.ts: the check covers text cells too) and the sidecar is dropped with a load warning, so a text is never read against another row. A column holding text cells and no `type` reads as Text and numbers. Not gated.
+// NESTED KEY `ColumnProps.part` (a part column of a complex column: `{ of, part }`): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/columnProps.ts` (listed keys only, so it is dropped on open and save). It only ever stands beside a complex column, which is GATED (value `ColumnProps.type=complex`, workspaceValueGates.ts, v11): v0.46.0 never reads such a file. A file whose complex column was Split keeps the part columns as plain real columns named Im(Z), |Z|, arg(Z) (deg): static numbers that say what they are. The metadata sidecar `__quantized_imaginary` rides the same gate.
+// New values of `connect` (monotone, bspline, segments): SAFE-DROP against v0.46.0, see `connectKinds.ts`.
+// NESTED KEYS `AxisFormat.top.step` (the top X axis' tick step), `.digits` (its label decimals) and `.color` (its line, tick and label colour): SAFE-DROP, classified by hand against `git show v0.46.0:frontend/src/lib/axisFormat.ts`: its sanitizeAxisExtras builds `top` from kind, expr, factor, shift, wavelength and title only, so v0.46.0 draws the same top axis with its automatic ticks, label decimals and the bottom axis' colour; every tick label is still the true value of the formula, so nothing is drawn wrong. `top` itself is already gated. Not gated again.
+// NESTED KEY `AxisFormat.top.log` (decade ticks on the top X axis, lib/axisTopLog.ts): SAFE-DROP, same measurement as step / digits / color above: v0.46.0 sanitizeAxisExtras builds `top` from known keys only, so it draws the same axis with evenly spaced nice ticks; each label is still the true value of the formula, so nothing is drawn wrong. A typed top From / To is NOT a key: it is solved into `factor` and `shift` (lib/axisTopDraft.ts), which every release reads. A curve own X column on the top axis uses the existing `SeriesStyle.topX` value gate (TOP_X_CURVES). Not gated again.
+// NESTED KEY `Shape.look.hk` (a line's bar, square, circle or diamond head): SAFE-DROP, `Shape.look` is dropped whole by v0.46.0's sanitizeShapes; the popup
+// writes such a shape as kind "line", so v0.46.0 draws a plain line (git show v0.46.0:frontend/src/lib/plotviewDecor.ts), never an arrowhead where a bar was.
+// NEW KINDS `Shape.kind` = polyline / polygon / curve / freehand and the key `Shape.pts` (their points): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`:
+// its sanitizeShapes `continue`s past a shape whose kind is not in its list, so the whole shape is dropped on open + save: never drawn as a line between its ends, no neighbour lost.
+// NEW VALUE `RefLine.axis = "y2"` (a line on the second Y axis): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotviewDecor.ts`: its
+// sanitizeRefLines `continue`s past an entry whose axis is neither "x" nor "y", so the line is dropped on open + save, never drawn on the first axis, no neighbour lost.
+// NESTED KEYS `color` / `family` / `bold` / `italic` / `rotate` and `frame.width` of an override annotation: SAFE-DROP, see workspaceForwardCompatOverrides.ts.
 // EXTENDING (a branch that adds a persisted field):
 // 1. tsc names the map to edit; classify the field. "v034" only for fields that
 //    existed in v0.34.0 (they will not be new).
@@ -91,20 +110,21 @@ import type { RecipeMapView, RecipeVisual } from "./plotRecipeSchema";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import type { MapAnnotation } from "./mapView";
-import type { InsetView } from "./plotviewDecor";
-import type { StatMarks, StatPicks } from "./plotviewSanitize";
-import type { Annotation, Dataset, RefLine, RegionShade, Shape } from "./types";
+import type { Dataset } from "./types";
+import { ANNOTATION, ANNOTATION_FRAME, INSET_VIEW, REF_LINE, REGION_SHADE, SHAPE } from "./workspaceForwardCompatDecor"; // labels, shapes, lines, bands, insets
+export { ANNOTATION, ANNOTATION_FRAME, INSET_VIEW, REF_LINE, REGION_SHADE, SHAPE };
 import {
   FIGURE_OVERRIDES, OVERRIDE_BOX, OVERRIDE_INSET, OVERRIDE_LEGEND, OVERRIDE_REF_LINE, OVERRIDE_REGION_SHADE,
   OVERRIDE_SHAPE, OVERRIDE_SPINES, OVERRIDE_STICK, OVERRIDE_TICKS, REFERENCE_STICK,
 } from "./workspaceForwardCompatOverrides"; // the FigureOverrides maps
 export type { OvList } from "./workspaceForwardCompatOverrides";
+import { STAT_MARKS, STAT_PICKS } from "./workspaceForwardCompatStat";
 import { metadataFeaturesOf } from "./workspaceMetadataGate";
-import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046 } from "./workspaceRungSets";
-export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046 }; // the rung sets live in workspaceRungSets.ts
+import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 } from "./workspaceRungSets";
+export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
-import { checkResultRange, checkSavedRois, checkTemplates, checkValueGates, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO } from "./workspaceValueGates";
+import { categoryOrdinalsOn, CATEGORY_ORDINALS, TOP_X_CURVES, topXCurvesOn, FILTER_CONDITIONS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, COMPLEX_COLUMN, complexColumnOn, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO, POLAR_RADIANS } from "./workspaceValueGates";
 
 // "safe-drop": v0.34.0 drops the field on open + save, and what is lost is never user data or a view the file
 // depends on (sheet protection: only the lock), so it does not gate the file. Pinned in the test (SAFE_DROP).
@@ -126,6 +146,10 @@ export const PLOT_VIEW: Classify<PlotView> = {
   facetKey: V, y2Keys: V, y2Lim: V, y2Scale: V, y2Step: V, y2AxisLabel: V, refLines: V, annotations: V,
   regionShades: V, shapes: V, seriesStyles: V, seriesLabels: V, errKeys: V, seriesOrder: V, hiddenChannels: V,
   waterfall: V, waterfallDx: V, panelFit: V, pageSetup: V,
+  // SAFE-DROP: the parked range, step and titles of the plot a window is not showing (`lib/statAxisFields`). v0.46.0's
+  // sanitizer picks known keys, so it drops them on open + save: a file saved while a window shows statistics then reads
+  // the STATISTICS titles as the X-Y ones (it never drew them on a statistics plot), nothing else changes.
+  axesParked: S, panelViews: S, // panelViews: SAFE-DROP against v0.46.0 (its sanitizePlotView picks known keys, so a page it opens draws Origin's panel values with truthful axes; see lib/panelViews.ts)
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizePlotView picks known
   // keys, so a window it opens would draw every row. Gated at v9 (NEW_SINCE_V045).
   rowRange: G,
@@ -135,6 +159,34 @@ export const PLOT_VIEW: Classify<PlotView> = {
   // MEASURED against v0.45.0 (`git show v0.45.0:frontend/src/lib/plotview.ts`): its sanitizer picks known keys, so a
   // window it opens would draw the legend and the title in the template's font. Gated at v9 (NEW_SINCE_V045).
   legendFont: G, titleFont: G,
+  // `pie` (the Pie window's options, lib/pieOptions.ts): SAFE-DROP, measured against `git show v0.46.0:frontend/src/lib/plotview.ts`:
+  // its sanitizePlotView picks known keys, so it drops the key on open + save. v0.46.0 never saved the pie's picks and draws
+  // the plain pie (percent on the slices), so only the options are lost, never data or a neighbour. Not gated.
+  pie: S,
+  // `waterfallFill` (fill under each waterfall / stacked curve in the plot background, lib/waterfallFill.ts): SAFE-DROP, measured against
+  // `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws the
+  // same curves without the fill (the curves in front no longer hide those behind): only a look is lost, never data or a neighbour.
+  waterfallFill: S,
+  // `plotFrame` (a frame of its own round a single plot's plot area: colour, width; lib/panelFrame.ts): SAFE-DROP, like `panelViews.frame` it rides
+  // beside: v0.46.0's sanitizePlotView picks known keys, so it drops the key on open + save and draws the plot without the frame (the axes and the
+  // data are as they were); only a look is lost. Not gated.
+  plotFrame: S,
+  // NEW KEY `legendLook` (the legend box look, left-out rows and row order): SAFE-DROP against `git show v0.46.0:frontend/src/lib/plotview.ts`:
+  // its sanitizePlotView picks known keys, so v0.46.0 draws the legend with the preset's look, every row, in drawing order. Not gated.
+  legendLook: S,
+  // NEW KEY `moreLegends` (the legends after the first): SAFE-DROP against the same file: v0.46.0 opens the file with the first legend only, listing
+  // EVERY row (its left-out rows are `legendLook`, dropped the same way); the curves are untouched, only the extra boxes are lost. Not gated.
+  moreLegends: S,
+  // `polar` (angle direction and zero, spoke step, radius range, step and scale, where the radius labels stand; lib/polarOptions.ts): SAFE-DROP, measured
+  // against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys, so it drops the key on open + save and draws
+  // the plain polar plot. Every value it holds is an angle or radius the plot's own labels still state truthfully (a different orientation or
+  // scale of the same data), never data. The angle's UNIT is deliberately NOT stored: v0.46.0 would read radians as degrees, which no
+  // safe-drop can excuse (it needs the next file-version step).
+  polar: S,
+  // `chart` (radar chart kind + options; lib/chartView.ts): GATED, measured against `git show v0.46.0:frontend/src/lib/plotview.ts`: its sanitizePlotView picks known keys,
+  // so it drops the key and keeps `polarMode: true`, and the sheet reopens as an angle-against-radius polar plot (X read as degrees): a different statement
+  // about the same numbers. So a file holding it is written as v11 (NEW_SINCE_V046RC3), which v0.46.0 refuses rather than misdraws.
+  chart: G,
   layers: G, exchangeXY: G, yAxes: G, yAxisOf: G, seriesRamp: G, overlays: G, pointLabels: G,
 };
 
@@ -142,6 +194,11 @@ export const PLOT_WINDOW: Classify<PlotWindow> = {
   id: V, kind: V, title: V, datasetId: V, geometry: V, z: V, winState: V, view: V, ["document"]: V, bg: V, // computed key: not a document write (architecture F1 guard)
   linkGroup: V, snapshot: V, pinned: V, panel: V,
   linkYGroup: G,
+  // `pageId` (which Origin page a map window shows, lib/mapPageView.ts): SAFE-DROP, measured against
+  // `git show v0.46.0:frontend/src/lib/plotWindows.ts`: sanitizePlotWindows builds each window key by key and has no
+  // `pageId`, so v0.46.0 drops it on open + save. Its map window then reads the matrix's own look (a plainer map, as
+  // before the key existed; the matrix books themselves are carried in the file), never other data. Not gated.
+  pageId: S,
 };
 
 // 0.34's sanitizePlotView passes `seriesStyles` through as an unchecked cast,
@@ -149,10 +206,12 @@ export const PLOT_WINDOW: Classify<PlotWindow> = {
 export const SERIES_STYLE: Classify<SeriesStyle> = {
   color: V, width: V, line: V, marker: V, markerSize: V, markerShape: V, fill: V, colorBy: V, colormap: V,
   step: V, logOffset: V, bars: V, explicit: V, stack: K, float: K, rowStates: K,
-  markerFill: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K,
-  sizeBy: K, sizeRange: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K,
-  symbolGap: K, lineFront: K, doubleLine: K, stackTotal: K, markerText: K, markerTextSize: K,
+  markerFill: K, markerKind: K, markerEdgeWidth: K, markerInterior: K, jitterX: K, jitterY: K, markerEdge: K, markerFillColor: K, markerAlpha: K, markerEvery: K, rampRank: K, errorBar: K, originPt: K, // kept like every key (0.34 casts the map; ignores it, plainer)
+  sizeBy: K, sizeRange: K, colorScale: K, sizeMin: K, sizeMax: K, sizeScale: K, vectors: K, dropLines: K, connect: K, rug: K, rugLength: K, rugOpacity: K, xOffset: K, yOffset: K, xFactor: K, yFactor: K, topX: K, // topX: kept AND ignored by v0.46.0, which would draw the curve on the bottom axis: a VALUE GATE (TOP_X_CURVES), see workspaceValueGates.ts. wave 53 offsets (lib/curveOffsets.ts): v0.46.0 keeps and ignores them
+  symbolGap: K, lineFront: K, doubleLine: K, lineAlpha: K, dash: K, doubleKind: K, stackTotal: K, markerText: K, markerTextSize: K, markerTextColor: K, markerTextBold: K, markerTextFont: K,
+  hist: K, // F-255: v0.46.0-rc3 copies the style (cleanSymbols spreads it), so a reader draws the raw Y as an ordinary series, never widening data
   markerTextFrom: K, // v0.45.0's cleanSymbols copies the style and drops only invalid known keys (measured by reading it)
+  fillColor: K, fillAlpha: K, fillPattern: K, patternColor: K, patternWidth: K, patternGap: K, edgeColor: K, edgeWidth: K, barWidth: K, fillBase: K, stackPercent: K, barSide: K, barGap: K, barValue: K, barValueFmt: K, barValueDigits: K, barValueSize: K, barValueColor: K, barValueTurn: K, barValueShare: K, dropColor: K, dropWidth: K, dropDash: K, dropEvery: K, rows: G, labels: K, // wave 53 `labels` (per-curve point labels): v0.46.0 spreads the style and ignores the key, so its plot shows the plot-wide labels of the file, or none: never a wrong label, nothing lost; wave 53 drop line look: v0.46.0 spreads the style (cleanSymbols) and draws the plain dotted drop line in the curve's colour: nothing wrong, nothing lost; // wave 52 (fillBase ... barGap): v0.46.0 spreads the style too and draws the fill to zero, a plain stack of true values, bars overlapping as before: nothing wrong, nothing lost. Wave 50 look of a bar / area: v0.46.0's cleanSymbolStyles + cleanLineStyles spread the style (`git show v0.46.0:frontend/src/lib/symbolSanitize.ts`), so kept and ignored; `color` still draws the bar
 };
 
 // The point-label setting (`PlotView.pointLabels`). v0.41.0 reads a `{ key, mode, topN }` label and its
@@ -163,15 +222,19 @@ export const POINT_LABELS: Classify<PointLabels> = { key: V, mode: V, topN: V, a
 export const AXIS_FORMAT: Classify<AxisFormat> = {
   mode: V, digits: V, divide: V, minor: V, ticks: V, size: V, base: V, breaks: V,
   prob: G, custom: G, cross: G, reverse: G, equal: G, anchor: G, rotate: G, offset: G, grid: G, top: G, prefix: G, suffix: G, divideMark: G,
+  // `breakLook` (break gap / share / step, "one axis" on X): SAFE-DROP vs v0.46.0's sanitizeAxisExtras (known keys only): a Y break draws today's gap and
+  // scale (same true tick labels), an X break reads as the plain axis (its activeBreaks never breaks X); nothing is drawn wrong.
+  breakLook: S, thousands: S, percent: S, pattern: S, recipOffset: S, category: S, labelFrom: S, // the last three: SAFE-DROP vs v0.46.0, reasoning in lib/axisNumberLook.ts
+  lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 
 // Publication (export) styles ARE sanitized by 0.34: new keys are dropped.
 export const EXPORT_SERIES_STYLE: Classify<ExportSeriesStyle> = {
   color: V, width: V, line: V, marker: V, marker_size: V, marker_shape: V, fill: V, color_by: V, colormap: V,
-  step: V, bars: V, stack: G, legend: V, colorDerived: V, float: G,
+  step: V, bars: V, stack: G, legend: V, colorDerived: V, float: G, skip_rows: S, // skip_rows: wire only, never saved
   marker_fill: G, error_cap: G, error_width: G, error_color: G, error_band: G, error_box: G, stack_total: G, marker_edge: G, marker_face: G,
-  marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
-  symbol_gap: G, line_front: G, double_line: G, marker_text: G, marker_text_size: G, marker_text_from: G,
+  marker_alpha: G, marker_every: G, ramp_rank: G, size_by: G, size_range: G, color_scale: S, size_min: S, size_max: S, size_scale: S, drop_lines: G, connect: G, rug: G, rug_length: G, rug_opacity: G,
+  symbol_gap: G, line_front: G, double_line: G, line_alpha: S, marker_kind: S, marker_edge_width: S, marker_interior: S, jitter_x: S, jitter_y: S, marker_text_color: S, marker_text_bold: S, marker_text_font: S, dash: S, double_kind: S, marker_text: G, marker_text_size: G, marker_text_from: G, fill_color: S, fill_alpha: S, fill_pattern: S, pattern_color: S, pattern_width: S, pattern_gap: S, edge_color: S, edge_width: S, bar_width: S, fill_base: S, stack_percent: S, bar_side: S, bar_gap: S, bar_value: S, bar_value_fmt: S, bar_value_digits: S, bar_value_size: S, bar_value_color: S, bar_value_turn: S, bar_value_share: S, drop_color: S, drop_width: S, drop_dash: S, drop_every: S, // wave 53 drop look: v0.46.0 lists keys (it reads drop_lines only) so the plain drop line returns; // wave 50 and 52 SAFE-DROP: v0.46.0's sanitizeExportSeriesStyles reads listed keys only (`git show v0.46.0:frontend/src/lib/publicationStyles.ts`): the bar reopens in its colour, no data lost; file stays v10
 };
 
 // The canonical figure document: a window's `document`, an editable figure.
@@ -206,69 +269,6 @@ export const RECIPE_VISUAL: Classify<RecipeVisual> = {
   yAxes: G, yAxisOf: G,
 };
 
-// A text label. v0.34.0's two annotation sanitizers (plotviewDecor's, used by the
-// view, plot-spec decor and recipes, and figureOverridesSanitize's) pick known
-// keys, so a `dot` is dropped on open + save, and since an absent `dot` means
-// "draw the dot" the loss is permanent and undetectable: gated, and only
-// `dot: false` counts (see checkType). Measured against `git archive v0.34.0`.
-export const ANNOTATION: Classify<Annotation> = {
-  id: V, groupId: V, x: V, y: V, text: V, axis: V, size: V, anchor: V, frame: V,
-  dot: G,
-};
-// The annotation's text-box backing rect (`Annotation.frame`), in every 0.34 file.
-export const ANNOTATION_FRAME: Classify<NonNullable<Annotation["frame"]>> = { fill: V, stroke: V, opacity: V, pad: V };
-
-// The other persisted decoration elements. Each type existed in v0.34.0 with
-// exactly these keys (`git show v0.34.0:frontend/src/lib/...`), so a NEW key
-// fails `tsc` here until it is classified, instead of being credited to the
-// parent list field. The kitchen sink fills one `Required<T>` element of each.
-// The measurement kinds (slope, distance, angle, scalebar) and their fields (x3, y3, length, orient, text,
-// triangle) are new: 0.34's sanitizeShapes drops any shape of another `kind`, whole. The fields only ever
-// ride on such a shape, so the GATED VALUE `Shape.kind=measure` (GATED_VALUES) is what forces v8; the
-// fields themselves are "kept-by-034" only in the sense that they need no gate of their own.
-export const SHAPE: Classify<Shape> = {
-  id: V, groupId: V, kind: V, x1: V, y1: V, x2: V, y2: V, anchor: V, stroke: V, fill: V, opacity: V, width: V, dash: V,
-  x3: K, y3: K, length: K, orient: K, text: K, triangle: K, arc: K,
-};
-export const REF_LINE: Classify<RefLine> = { id: V, axis: V, value: V, label: V, groupId: V, groupLabel: V, stick: V };
-export const REGION_SHADE: Classify<RegionShade> = { id: V, x1: V, x2: V, y1: V, y2: V, fill: V, axis: V, fullHeight: V };
-// `stat` (the Stat kind a window was zoomed on): SAFE-DROP, measured against `git show v0.46.0-rc2:frontend/src/lib/plotviewDecor.ts`.
-// Its sanitizeInset builds the inset key by key and reads no `stat`, so rc2 drops the tag on open + save and shows the window as it did
-// before the tag existed. It never widens what is replayed (a window only picks what a Stat plot magnifies); newer builds re-seed an
-// untagged window. Not gated.
-export const INSET_VIEW: Classify<InsetView> = { x: V, y: V, y2: V, yZoom: V, at: V, lines: V, stat: S };
-export const STAT_MARKS: Classify<StatMarks> = {
-  points: V, jitter: V, jitterWidth: V, summary: V, errorBars: V, connectMeans: V, labelRotation: V, labelWrap: V,
-  // Significance brackets / letters (gap audit 8 lane SIG): 0.34 and 0.38's
-  // sanitizeStatMarks keep only the keys they list, so a saved choice would be dropped.
-  comparisons: G, compareMethod: G, compareControl: G, compareExact: G,
-  // Supplied-p-value significance marks (item 23): v0.45.0's sanitizeStatMarks keeps only the keys it lists (measured), so it drops `sig`.
-  sig: G,
-};
-// The Stat Stage picks (`PlotView.statPicks`): 0.34's sanitizeStatPicks keeps
-// only the keys it lists, so an Origin 100 % stack would reopen as a plain
-// stack of raw values, and its saved Y range would be lost.
-export const STAT_PICKS: Classify<StatPicks> = {
-  mode: V, dist: V, bins: V, fit: V, barStack: V, cols: V, barPercent: G, valueRange: G, histCols: G,
-  // CDF plot + rug (plan item 20): a cdf-mode save always carries cdfY, so it is never silently a box plot in 0.34.
-  cdfY: G, cdfBand: G, rug: G,
-  // Marginal + ridgeline (item 20): each such save always carries its own gated field(s), so 0.34 never reopens it as a box plot.
-  marginal: G, ridgeOverlap: G, ridgeBw: G,
-  // Marginal size-by column and the per-ridge scale: v0.45.0's sanitizeStatPicks keeps only the keys it lists, so it drops both.
-  ridgeEach: G, marginalSize: G, marginalColor: G, marginalSplit: G,
-  // Half / split violin, paired, lollipop and stacked histogram (item 20): each new mode's save carries its own gated pick(s).
-  violinSide: G, pairedCi: G, lollipopStat: G, lollipopSort: G, histStack: G,
-  // Item 20 variants: v0.45.0's sanitizeStatPicks keeps only the keys it lists (measured), so each is dropped.
-  violinMarks: G, pairedDirection: G, lollipopHoriz: G, histSplit: G,
-  // Item 20 extras: the same, so a v0.45.0 reader would drop each of these keys too.
-  violinMean: G, violinRain: G, pairedTol: G, histPercent: G, lollipopWhisker: G,
-  // Lollipop whisker caps and the ridgeline grid on one scale: v0.45.0 keeps only the keys it lists, so both are dropped.
-  lollipopCaps: G, ridgeShared: G,
-  // Marginal bin width, ridgeline colours / legend / x title (one object): rc2's sanitizeStatPicks keeps only the keys it lists, so it drops it.
-  dist2Extra: G,
-  // Pareto: v0.46.0-rc2 reads no `pareto` mode (it would reopen as a box plot) and keeps none of these keys; NEW_SINCE_V046.
-  paretoSum: G, paretoTable: G,
-};
 // A map view's pinned text (`mapViews[id].annotations`): a different type from `Annotation`.
 export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text: V, space: V };
 // The per-dataset map view (`.dwk` `mapViews[datasetId]`). 0.34's
@@ -277,6 +277,13 @@ export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text
 export const MAP_VIEW: Classify<MapViewState> = {
   colormap: V, logZ: V, colorLimits: V, slices: V, annotations: V,
   view3d: G, cellLabels: G, scaleBar: G,
+  // `look` (palette extras and the colour bar: lib/mapLook.ts): SAFE-DROP, classified by hand against
+  // `git show v0.46.0:frontend/src/lib/mapView.ts`. Its sanitizeMapView builds the entry field by field and reads no
+  // `look`, so v0.46.0 drops it on open + save and draws the map with its colormap (viridis unless the file says
+  // another of the four) and the plain bar: plainer, never a wrong value, and `colormap`, `logZ`, `colorLimits`, the
+  // slices and the labels beside it are kept. Not gated.
+  // The look also holds the map's kind, levels and lines (a map kept the Contour toggle before): the same key, so the same drop.
+  look: S,
 };
 
 // A plot recipe's captured map view (`plotRecipes[].map`): 0.34's sanitizeMapView
@@ -292,9 +299,9 @@ export const DATASET: Classify<Dataset> = {
   channelRoles: V, columnDesignations: V, errorRoles: V, importedAt: V, channelTypes: V, excludedRows: V,
   filter: V, pending: V, source: V, versionOf: V, workbookId: V,
   // Session-only (lazy-book install counter): never serialized, so 0.34 is unaffected.
-  installEpoch: K,
-  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G,
-  protectedSheet: S, // lib/sheetProtection.ts: an older release loses only the lock
+  installEpoch: K, cellFormulaErrors: K, dirtyCells: K, // both derived at recalculation, never serialized
+  linkedCurves: G, rowStyle: G, columnProps: G, hiddenCols: G, frozenCols: G, cellRules: G, colFormulas: G, frozenRows: S, labelRows: S, // labelRows (lib/labelRowsView.ts): view only, names of kinds and no column numbers; v0.46.0 keeps the metadata and draws the default header, nothing wrong, nothing lost. // frozenRows (lib/cellMask.ts): view only, an older release shows the rows unfrozen
+  protectedSheet: S, filterHide: S, // protectedSheet (lib/sheetProtection.ts): an older release loses only the lock. filterHide (lib/datafilter.ts), measured vs v0.46.0: its parser reads listed keys, so it keeps the filter and greys the rows as ever; only the tick is lost
 };
 
 // Top-level `.dwk` keys added after v0.34.0. 0.34's parseWorkspace builds its
@@ -336,6 +343,7 @@ export const WORKSPACE_TOP: Classify<Record<NewTopKey, unknown>> = {
   // only the page (rebuilt from the saved figure entries and datasets) is lost, exactly as before the key existed; nothing is replayed more
   // widely. Not gated, so no v10 rung entry.
   windowPages: S,
+  projectNotes: S, projectComment: S, resultsLog: S, // SAFE-DROP, measured against v0.46.0: the reasoning is in lib/projectNotes.ts's header
 };
 
 /** Every classification map by type name (the test's ratchet reads this). */
@@ -398,7 +406,7 @@ export function featuresV046WouldDrop(doc: unknown): string[] {
 }
 
 /** A field value v0.34.0 drops although the field itself is a v0.34 one. */
-export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
+export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", CATEGORY_ORDINALS, TOP_X_CURVES, FILTER_CONDITIONS, COMPLEX_COLUMN, RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, POLAR_RADIANS, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -432,7 +440,7 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
   checkType(doc, "Workspace", found);
   // Typed containers, by path. Dataset cells (`data`/`raw`) are never walked; only their metadata KEYS are read.
   const datasets = Array.isArray(doc.datasets) ? doc.datasets : [];
-  for (const d of datasets) { checkType(d, "Dataset", found); for (const f of metadataFeaturesOf(d)) found.add(f); }
+  for (const d of datasets) { checkType(d, "Dataset", found); for (const f of metadataFeaturesOf(d)) found.add(f); if (complexColumnOn(d)) found.add(COMPLEX_COLUMN); }
   for (const r of Array.isArray(doc.analysisResults) ? doc.analysisResults : []) { checkResultRange(r, found); checkResultRecipe(r, found); }
   checkSavedRois(doc.savedRois, found);
   checkTemplates(doc.analysisTemplates, found);
@@ -461,6 +469,8 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
     checkSignalRecipe(v, found);
     if ("seriesStyles" in v && "yFmt" in v) checkType(v, "mark" in v && "axisBreaks" in v ? "RecipeVisual" : "PlotView", found);
     if (key === "xFmt" || key === "yFmt" || key === "y2Fmt") checkType(v, "AxisFormat", found);
+    if (topXCurvesOn(v)) found.add(TOP_X_CURVES);
+    if (isObj(v.xFmt) && categoryOrdinalsOn(v)) found.add(CATEGORY_ORDINALS); // P6: positions v0.46.0 would draw as values
     if (key === "overlays" && groupShapesOn(v)) found.add("PlotOverlays.groupShapes");
     if (key === "fitRange" && fitRangePicksOn(v)) found.add(FIT_RANGE_ROW_IDS);
     if (key === "statPicks") checkType(v, "StatPicks", found);
@@ -475,3 +485,8 @@ export function featuresV034WouldDrop(doc: unknown): string[] {
   }
   return [...found].sort();
 }
+
+// NESTED KEY `TernaryField.look` (the ternary field's palette name and reversal; lib/ternaryProject.ts): SAFE-DROP, classified by hand
+// against `git show v0.46.0:frontend/src/lib/ternaryProject.ts`. Its sanitizeTernaryField builds the field key by key and reads no
+// `look`, so v0.46.0 drops it on open + save and draws the figure with `cmap` (viridis unless the file names another of the four),
+// the neighbours (kind, levels, lines, Z range, path style) kept. Never a wrong value. Not gated; `ternaryFigures` is gated already.

@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from quantized.data_roots import allowed_data_roots
 from quantized.datastruct import DataStruct
 from quantized.desktop_consent import consented_path
+from quantized.io.origin_dates import convert_project
 from quantized.io.origin_project import (
     drop_empty_library_books,
     read_origin_project_all,
@@ -237,6 +238,11 @@ def _import_with_books(
         raw = path.read_bytes()
         ds, all_books = read_origin_project_all(path, raw=raw)
         books = drop_empty_library_books(all_books)
+        # The figures are read from the raw books, then the date columns they plot are
+        # converted together with those figures (io/origin_dates.py): one decision.
+        figs, fidelity = origin_figures_and_fidelity(raw, suffix, books, primary=ds)
+        dated = convert_project(raw, suffix, ds, books, figs)
+        ds, books, figs = dated.primary, dated.books, dated.figures
         if full_books:
             # Byte-for-byte the pre-#38 shape: every book inline, top level
             # unchanged (no metadata slimming — tooling built against the old
@@ -252,18 +258,22 @@ def _import_with_books(
                 payload["books"] = [
                     _book_primary_marker(b)
                     if _origin_book_id(b) == primary_id
+                    else _book_payload(b)
+                    if b.metadata.get("origin_channels_moved")
                     else _book_preview_payload(b)
                     for b in books
                 ]
                 payload["book_source"] = _book_source_ref(path, upload_token)
                 cache_project_books(path, books)
-        figs, fidelity = origin_figures_and_fidelity(raw, suffix, books, primary=ds)
         if figs:
             payload["figures"] = figs
         # Data the reader could not import (an undecoded dataset, a matrix
         # book) joins the same manifest the graph omissions are listed in.
         diagnostics = ds.metadata.get("origin_data_diagnostics")
-        payload["origin_fidelity"] = with_data_diagnostics(fidelity, diagnostics)
+        fidelity = with_data_diagnostics(fidelity, diagnostics)
+        if dated.notes:  # a date column left as day numbers is a loss the report names
+            fidelity = {**fidelity, "omissions": sorted({*fidelity["omissions"], *dated.notes})}
+        payload["origin_fidelity"] = fidelity
         return payload, None
 
     payload, ds = plain_import_payload(path, upload_name)

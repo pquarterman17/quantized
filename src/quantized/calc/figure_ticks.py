@@ -33,8 +33,7 @@ matplotlib recomputing ticks between attachment and draw.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
-from datetime import UTC, datetime
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from matplotlib.ticker import AutoLocator, Formatter, MultipleLocator
@@ -42,14 +41,24 @@ from matplotlib.ticker import AutoLocator, Formatter, MultipleLocator
 from quantized.calc.axis_categories import CATEGORY_MODE
 from quantized.calc.axis_extras import apply_axis_extras
 from quantized.calc.clock_ticks import CLOCK_MODE, ClockLocator, clock_label
+from quantized.calc.date_label_axis import fitted_labels
+from quantized.calc.date_tick_text import date_tick_texts
 from quantized.calc.date_ticks import DateLocator
 from quantized.calc.figure_category_ticks import CategoryFormatter, apply_category_axis
 from quantized.calc.figure_tick_hint import HintLocator
+from quantized.calc.number_pattern import ParsedPattern, parse_number_pattern, tick_number_text
+from quantized.calc.number_pattern import decimals_for_increment as _decimals_for_increment  # noqa: F401 (re-exported)
 from quantized.calc.tick_hint import TickHint
 from quantized.calc.tick_multiplier import install_auto_formatter
+from quantized.calc.time_patterns import format_time_cell, is_known_pattern, widest_time_label
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["apply_tick_formats", "apply_tick_steps", "axis_tick_formatter"]
+__all__ = [
+    "_decimals_for_increment",
+    "apply_tick_formats",
+    "apply_tick_steps",
+    "axis_tick_formatter",
+]
 
 _MODES = ("fixed", "sci", "eng", "date", "time", "datetime", CLOCK_MODE)
 
@@ -69,22 +78,6 @@ def _js_round(v: float) -> int:
     disagrees with JS at exact X.5 digit counts. Only the sign/tie-break at
     ``.5`` differs; both agree everywhere else."""
     return math.floor(v + 0.5)
-
-
-def _decimals_for_increment(incr: float, max_decimals: int = 20) -> int:
-    """Port of the frontend's ``decimalsForIncrement`` (``lib/ticks.ts``):
-    the decimal-place FLOOR a fixed-decimal tick formatter must never go
-    below, so ticks ``incr`` apart never collapse to the same label. Starts
-    from the log10 order of magnitude, then round-trips (format -> parse ->
-    compare) upward for "nice" non-power-of-10 steps whose exact decimal form
-    needs a digit or two more than ``-log10(incr)`` alone implies."""
-    if not (incr > 0) or not math.isfinite(incr):
-        return 0
-    d = max(0, min(max_decimals, math.ceil(-math.log10(incr) - 1e-9)))
-    tol = max(incr * 1e-6, 1e-15)
-    while d < max_decimals and abs(float(f"{incr:.{d}f}") - incr) > tol:
-        d += 1
-    return d
 
 
 def _mantissa_decimal_floor(incr: float, exp: int) -> int:
@@ -171,48 +164,31 @@ def _format_eng(v: float, digits: int, incr: float) -> str:
     return _strip_neg_zero(f"{sign}{m_str}e{exp_str}")
 
 
-_SECONDS_PER_DAY = 86_400
-_SECONDS_PER_MINUTE = 60
-
-
-def _date_tick_pattern(mode: str, incr: float) -> str:
-    """Pick the ``strftime`` resolution from the ACTUAL tick spacing, so a
-    date axis obeys the same "two different ticks can never share a label"
-    guarantee the numeric modes get by flooring ``digits`` at the increment.
-
-    Mirrors the frontend's ``dateTickFormatter`` decision table exactly (the
-    two engines must agree, or an exported figure's date ticks read
-    differently from the interactive plot they were composed in). A fixed
-    template broke it both ways: ``date`` over an hourly span repeated one
-    label, and ``time`` over a multi-day span showed a wall clock that
-    silently jumped between days.
-    """
-    step = incr if math.isfinite(incr) and incr > 0 else 0.0
-    want_date = mode != "time" or step >= _SECONDS_PER_DAY
-    want_clock = mode != "date" or 0 < step < _SECONDS_PER_DAY
-    want_seconds = want_clock and (
-        (step == 0 or step < _SECONDS_PER_MINUTE)
-        if mode == "time"
-        else 0 < step < _SECONDS_PER_MINUTE
-    )
-    parts = []
-    if want_date:
-        parts.append("%Y-%m-%d")
-    if want_clock:
-        parts.append("%H:%M:%S" if want_seconds else "%H:%M")
-    return " ".join(parts) if parts else "%Y-%m-%d"
-
-
 class _AxisTickFormatter(Formatter):
     """A ``matplotlib.ticker.Formatter`` for one non-``auto`` ``AxisFormat``
     mode. See the module doc for why this is a ``Formatter`` subclass
     (reading ``self.axis`` lazily) rather than a ``FuncFormatter`` closure."""
 
-    def __init__(self, mode: str, digits: float, label_chars: int | None = None) -> None:
+    def __init__(
+        self,
+        mode: str,
+        digits: float,
+        label_chars: int | None = None,
+        thousands: bool = False,
+        percent: bool = False,
+        pattern: ParsedPattern | None = None,
+        time_pattern: tuple[str, str] | None = None,
+    ) -> None:
         self.mode = mode
+        # a fixed format with a thousands separator, percent or a pattern (`calc.number_pattern`)
+        self.thousands, self.percent, self.pattern = thousands, percent, pattern
+        # (kind, pattern): the date or time column's own display pattern (`calc.time_patterns`)
+        self.time_pattern = time_pattern
         self.digits = max(0, min(20, _js_round(digits)))
         # the screen's drawn label width (a calendar mode's tick spacing)
         self.label_chars = label_chars
+        self._fit_key: tuple[Any, ...] | None = None
+        self._fit: dict[float, str] | None = None
 
     def __call__(self, x: float, pos: int | None = None) -> str:
         # `self.axis` is typed as a union of matplotlib's real `Axis` and two
@@ -223,34 +199,93 @@ class _AxisTickFormatter(Formatter):
         # the increment floor, same as the "no axis attached yet" case.
         get_locs = getattr(self.axis, "get_majorticklocs", None)
         locs = get_locs() if callable(get_locs) else ()
-        return self.text(x, _splits_increment(locs))
+        label = self._label(x, locs)
+        if self.mode in ("date", "time", "datetime") and len(locs) > 1:
+            fit = self._fitted(tuple(float(v) for v in locs))
+            if fit is not None:
+                return fit.get(float(x), label)
+        return label
+
+    def _label(self, x: float, locs: Any) -> str:
+        label = self.text(x, _splits_increment(locs))
+        if self.time_pattern is not None and label:
+            # a label equal to the one before it (a pattern coarser than the ticks) is left blank
+            before = [v for v in locs if math.isfinite(v) and v < x]
+            if before and self.text(max(before), 0.0) == label:
+                return ""
+        return label
+
+    def _fitted(self, locs: tuple[float, ...]) -> dict[float, str] | None:
+        """Readable date labels (``calc/date_label_axis``): the labels of every tick at once, kept
+        for the draw that asked (the key holds what the answer depends on)."""
+        axis: Any = self.axis
+        axes = getattr(axis, "axes", None)
+        if axes is None or not hasattr(axis, "get_view_interval"):
+            return None
+        key = (locs, tuple(axis.get_view_interval()), tuple(axes.bbox.bounds), axes.figure.dpi)
+        if self._fit_key != key:
+            if self.time_pattern is None:  # the automatic text of the ticks in view
+                lo, hi = sorted(float(v) for v in axis.get_view_interval())
+                shown = [x for x in locs if math.isfinite(x) and lo <= x <= hi]
+                text = dict(zip(shown, date_tick_texts(shown, self.mode), strict=True))
+                full = [text.get(x) or "" for x in locs]
+            else:
+                full = [self._label(x, locs) if math.isfinite(x) else "" for x in locs]
+            self._fit_key = key
+            self._fit = fitted_labels(
+                self.axis, locs, full, auto=self.time_pattern is None, mode=self.mode
+            )
+        return self._fit
+
+    def texts(self, ticks: Sequence[float]) -> list[str | None]:
+        """The labels of ``ticks`` as one axis' set (a calendar axis' spacing measures them)."""
+        if self.time_pattern is not None:
+            return [self.text(x, 0.0) for x in ticks]
+        return date_tick_texts(ticks, self.mode)
 
     def text(self, x: float, incr: float) -> str:
         """The label for ``x`` with ``incr`` as the precision floor (a log
         axis' ``LogTickLabels`` supplies its own, as the screen does)."""
+        if self.time_pattern is not None and self.mode in (CLOCK_MODE, "date", "time", "datetime"):
+            return format_time_cell(x, *self.time_pattern)
         if self.mode == CLOCK_MODE:  # a time of day, never a date (`clock_ticks`)
             return clock_label(x, incr)
         if self.mode in ("date", "time", "datetime"):
-            # `datetime.fromtimestamp` raises OSError/OverflowError for an
-            # out-of-range epoch and ValueError for NaN. That happens when a
-            # date tick format is applied to a NON-time axis (huge physics
-            # values) -- the UI now gates against that (TickFormat only offers
-            # date modes on date-recognized columns), but a hand-authored spec
-            # or a stray non-finite tick could still reach here, and this
-            # Formatter runs deep enough that the exception escaped the routes'
-            # `except (ValueError, KeyError, IndexError)` as an OSError -> HTTP
-            # 500 (the narrow-except class fixed repo-wide 2026-07-19). Degrade
-            # to a blank tick instead of crashing the whole export.
-            try:
-                stamp = datetime.fromtimestamp(x, tz=UTC)
-            except (OSError, OverflowError, ValueError):
-                return ""
-            return stamp.strftime(_date_tick_pattern(self.mode, incr))
+            # this tick and the one `incr` after it (`calc.date_tick_text`); a non-date reads blank
+            pair = [x, x + incr] if math.isfinite(incr) and incr > 0 else [x]
+            return date_tick_texts(pair, self.mode)[0] or ""
         if self.mode == "sci":
             return _format_sci(x, self.digits, incr)
         if self.mode == "eng":
             return _format_eng(x, self.digits, incr)
+        if self.thousands or self.percent or self.pattern is not None:
+            return tick_number_text(
+                x,
+                incr,
+                self.digits,
+                thousands=self.thousands,
+                percent=self.percent,
+                pattern=self.pattern,
+            )
         return _format_fixed(x, self.digits, incr)
+
+
+def _time_pattern_of(fmt: Mapping[str, Any], mode: str) -> tuple[str, str] | None:
+    """The (kind, pattern) a date or clock format carries from the route, if it is a known one."""
+    kind, pattern = fmt.get("timeKind"), fmt.get("timePattern")
+    if (
+        mode in ("date", "time", "datetime", CLOCK_MODE)
+        and kind in ("date", "time")
+        and is_known_pattern(kind, pattern)
+    ):
+        return (str(kind), str(pattern))
+    return None
+
+
+def _clock_chars(fmt: Mapping[str, Any] | None) -> int | None:
+    """The widest label of the clock column's own pattern, if it has one."""
+    pattern = _time_pattern_of(fmt or {}, str((fmt or {}).get("mode")))
+    return widest_time_label(*pattern) if pattern else None
 
 
 def axis_tick_formatter(fmt: Mapping[str, Any] | None) -> Formatter | None:
@@ -267,7 +302,18 @@ def axis_tick_formatter(fmt: Mapping[str, Any] | None) -> Formatter | None:
     digits = fmt.get("digits", 2)
     chars = fmt.get("labelChars")
     width = int(chars) if isinstance(chars, int) and chars > 0 else None
-    return _AxisTickFormatter(str(mode), float(digits), width)
+    pattern = fmt.get("pattern")
+    parsed = parse_number_pattern(pattern) if isinstance(pattern, str) else None
+    fixed = mode == "fixed"  # the three number looks belong to the decimal format only
+    return _AxisTickFormatter(
+        str(mode),
+        float(digits),
+        width,
+        thousands=fixed and fmt.get("thousands") is True,
+        percent=fixed and fmt.get("percent") is True,
+        pattern=parsed if fixed and isinstance(parsed, ParsedPattern) else None,
+        time_pattern=_time_pattern_of(fmt, str(mode)),
+    )
 
 
 def apply_tick_formats(
@@ -278,9 +324,12 @@ def apply_tick_formats(
     chokepoint shared by ``figure.draw_series_axes`` (single-figure export +
     figure-page panels) and ``figure_break.render_breaks_impl`` (broken-axis
     panels) -- MAIN #24."""
-    if x_fmt and x_fmt.get("mode") == CATEGORY_MODE:  # Origin text X: labels at 1..N
+    if x_fmt and x_fmt.get("mode") == CATEGORY_MODE:  # a text X: labels at their positions
         apply_category_axis(ax, x_fmt)
         x_fmt = None
+    if y_fmt and y_fmt.get("mode") == CATEGORY_MODE:  # a picked or text Y: its levels
+        apply_category_axis(ax, y_fmt, "y")
+        y_fmt = None
     pairs = ((ax.xaxis, ax.get_xscale(), x_fmt), (ax.yaxis, ax.get_yscale(), y_fmt))
     for axis, scale, fmt in pairs:
         formatter = axis_tick_formatter(fmt)
@@ -299,14 +348,24 @@ def apply_tick_formats(
             # Whole minutes / hours -- unless a typed step or the screen's
             # hint (`apply_tick_steps`, run first) already placed the ticks.
             locator = axis.get_major_locator()
-            if (fmt or {}).get("mode") == CLOCK_MODE and type(locator) is AutoLocator:
-                axis.set_major_locator(ClockLocator())
+            hinted = isinstance(locator, HintLocator)  # the screen's step, else a round one
+            if (fmt or {}).get("mode") == CLOCK_MODE and (type(locator) is AutoLocator or hinted):
+                clock = ClockLocator(vertical=axis is ax.yaxis, chars=_clock_chars(fmt))
+                if isinstance(locator, HintLocator):
+                    locator.fall_back_to(clock)
+                else:
+                    axis.set_major_locator(clock)
             # A calendar mode puts its ticks where the screen does (09:00,
             # 12:00), not at 5000 s multiples (`calc/date_ticks.py`).
             is_date = (fmt or {}).get("mode") in ("date", "time", "datetime")
             auto = type(locator) is AutoLocator
-            if is_date and auto and isinstance(formatter, _AxisTickFormatter):
-                axis.set_major_locator(DateLocator(formatter.text, formatter.label_chars))
+            if is_date and (auto or hinted) and isinstance(formatter, _AxisTickFormatter):
+                vert = axis is ax.yaxis
+                dates = DateLocator(formatter.texts, formatter.label_chars, vertical=vert)
+                if isinstance(locator, HintLocator):
+                    locator.fall_back_to(dates)
+                else:
+                    axis.set_major_locator(dates)
     # Figures-audit #6: the Axis dialog's extras ride the same mapping.
     apply_axis_extras(ax, x_fmt, y_fmt)
 
@@ -329,6 +388,7 @@ def apply_tick_steps(
     ``MultipleLocator`` anchors ticks at integer multiples of the step, the
     same convention as the interactive ``fixedLinearAxisSplits`` helper.
     """
+
     def apply_one(
         axis: Any, limits: tuple[float, float], step: float | None, scale: str, label: str
     ) -> None:
@@ -353,6 +413,8 @@ def apply_tick_steps(
 
     if isinstance(ax.xaxis.get_major_formatter(), CategoryFormatter):
         x_step = None  # the category locator already thinned to integer positions
+    if isinstance(ax.yaxis.get_major_formatter(), CategoryFormatter):
+        y_step = None
     if x_scale in ("linear", "log"):
         apply_one(ax.xaxis, ax.get_xlim(), x_step, x_scale, labels[0])
     if y_scale in ("linear", "log"):

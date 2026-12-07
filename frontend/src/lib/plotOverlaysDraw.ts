@@ -16,6 +16,7 @@ import { keyPalette } from "./plotKeyPalette";
 import type { PlotPayload } from "./plotdata";
 import { overlaysWire, type PlotOverlays } from "./plotOverlays";
 import type { SeriesStyle } from "./seriesStyleTypes";
+import { figureFont } from "./figureFont";
 
 type Num = number | null;
 interface Curve { x: Num[]; y: Num[] }
@@ -43,7 +44,7 @@ export function overlayInputs(
     return { refusal: "not drawn: the plot is thinned for display (use the Scatter default trace to plot every point)" };
   }
   if (payload.yShift) return { refusal: "not drawn on a waterfall (its offsets are display-only)" };
-  if (payload.xCategories || payload.blockRows) return { refusal: "not drawn on a categorical or block-offset X axis" };
+  if (payload.xCategories || payload.yCategories || payload.blockRows) return { refusal: "not drawn on a category axis or a block-offset X axis" };
   const cols: number[] = [];
   const series: { label: string; y: Num[] }[] = [];
   payload.series.forEach((s, i) => {
@@ -224,8 +225,7 @@ function drawKey(u: uPlot, rows: KeyRow[], px: number): void {
   if (rows.length === 0) return;
   const { ctx } = u;
   const { width } = u.bbox;
-  const css = getComputedStyle(document.documentElement);
-  const font = `${11 * px}px ${css.getPropertyValue("--font-mono").trim() || "monospace"}`;
+  const font = figureFont(11 * px);
   const { bg, ink } = keyPalette(u); // the plot's own background and its ink: right in dark and light
   ctx.save();
   ctx.font = font;

@@ -4,15 +4,17 @@
 // no raster). The export draws the same (`tests/test_stat_marks_violin_bar.py`
 // reads the matplotlib artists back for the same options).
 
+import { MARK_PT, markScale } from "../../lib/statMarkRule";
 import { describe, expect, it } from "vitest";
 
-import { groupedBarSlots, seriesStat } from "../../lib/barMatrix";
+import { barGeometry } from "../../lib/barGeometry";
+import { seriesStat } from "../../lib/barMatrix";
 import { deterministicJitter } from "../../lib/jitter";
 import { errorBounds, resolveStatMarks, type ResolvedStatMarks } from "../../lib/statMarks";
 import { barValueDomain, boxStatsClient, categorySlots } from "../../lib/statstage";
 import { withBarRaw } from "./statBarMarks";
 import { barDomainCandidates, violinValueDomain } from "./statDrawMarks";
-import { draw as drawStat, type StatDrawData } from "./statRender";
+import { draw as drawStat, plotRect, type StatDrawData } from "./statRender";
 import { drawCategoryAxis } from "./statRenderAxes";
 import { drawBar } from "./statRenderBar";
 
@@ -71,12 +73,13 @@ describe("violin: the box's inner glyph and the summary marker", () => {
     const d = violin(marks("violin"));
     const rec = paint(d);
     const dom = violinValueDomain(d);
-    const thick = rec.segs.filter((s) => s.w === 3);
+    const scale = markScale(plotRect(460, 268, d).w); // the inner bar and dot take the export's sizes, scaled to the plot (`lib/statMarkRule`)
+    const thick = rec.segs.filter((s) => Math.abs(s.w - MARK_PT.violinBar * scale) < 1e-9);
     expect(thick).toHaveLength(1);
     const span = Math.abs(thick[0].y0 - thick[0].y1);
     // q1..q3 = 0.5 value units of a domain the painter scaled to the rect.
-    expect(span).toBeCloseTo((0.5 / (dom[1] - dom[0])) * (268 - 20 - 48), 6);
-    expect(rec.arcs.filter((a) => a.r === 2.5)).toHaveLength(1);
+    expect(span).toBeCloseTo((0.5 / (dom[1] - dom[0])) * plotRect(460, 268, d).h, 6);
+    expect(rec.arcs.filter((a) => Math.abs(a.r - (MARK_PT.violinDot * scale) / 2) < 1e-9)).toHaveLength(1);
     expect(rec.diamonds).toHaveLength(0);
   });
 
@@ -102,9 +105,8 @@ describe("grouped bars: raw points and the summary marker", () => {
   });
   const geometry = () => {
     const slot = categorySlots(1)[0];
-    const catFullW = slot.halfWidth * 2 * RECT.w;
-    const sub = groupedBarSlots(1)[0];
-    return { cx: RECT.x + slot.cx * RECT.w + sub.offset * catFullW, hw: sub.halfWidth * catFullW };
+    const sub = barGeometry(1, false)[0]; // the shared bar rule (lib/barGeometry): the export's, in slots
+    return { cx: RECT.x + slot.cx * RECT.w + sub.offset * RECT.w, hw: (sub.width * RECT.w) / 2 };
   };
 
   it("all: every point, jittered by (row, category) times the bar's half-width", () => {

@@ -15,9 +15,11 @@
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
+import { runQuickExport } from "../../lib/exportFigureView";
 import { withTextGroupChannels } from "../../lib/groupableColumns";
 import type { StatMode } from "../../lib/statstage";
 import { setStatHideEmptyLevels, setStatMarks, setStatPicks, setStatShowGroupN, setStatShowSummary } from "../../store/statLevelOptions";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
@@ -29,11 +31,15 @@ import StatFacetPicker from "./StatFacetPicker";
 import { isDistGroupMode } from "./statDrawKinds";
 import StatDistControls from "./StatDistControls";
 import StatMarksControls from "./StatMarksControls";
+import StatGroupBrackets from "./StatGroupBrackets";
+import StatPageMarksControls from "./StatPageMarksControls";
+import { starsNoteOf } from "./statPageMarks";
 import StatStagePlot from "./StatStagePlot";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import StatSummaryTable from "./StatSummaryTable";
 import { useStatGroupSelection } from "./useStatGroupSelection";
 import { useToolsClearance } from "./useToolsClearance";
+import { useStatAxisFields } from "./useStatAxisFields";
 import { useStatStage } from "./useStatStage";
 import { useRegisterStatStageExporter } from "./useStatStageExport";
 import { xBreakRefusal } from "../../lib/statBreaks";
@@ -41,6 +47,7 @@ import { focusedXBreaks } from "./useEffectiveComposition";
 import { statInsetRefusalOf } from "./statInsetDomain";
 import { INSET_MODE } from "../../lib/plotToolbarDefs";
 import ToolbarIcon from "./ToolbarIcons";
+import StatTrayToggle, { trayStartsOpen, useTrayRowCap } from "./StatTrayToggle";
 
 const MODE_OPTIONS: { value: StatMode; label: string }[] = [
   { value: "box", label: "Box" },
@@ -69,27 +76,30 @@ const BAR_STACK_OPTIONS: { value: "grouped" | "stacked" | "percent"; label: stri
   { value: "percent", label: "100 %" },
 ];
 
-const EXPORT_FORMATS = ["pdf", "svg", "png"].map((f) => ({ value: f, label: f.toUpperCase() }));
 
 export default function StatStage() {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const titleFont = useApp((s) => s.titleFont); // a facet grid's panel titles and legends (#1276)
   const legendFont = useApp((s) => s.legendFont);
+  const legendLook = useApp((s) => s.legendLook);
   const showLegend = useApp((s) => s.showLegend);
   const plotTitle = useApp((s) => s.plotTitle);
   const setStatMode = useApp((s) => s.setStatMode);
+  const setPlotTitle = useApp((s) => s.setPlotTitle);
   const setInsetMode = useApp((s) => s.setInsetMode);
   const storeActive = useActiveDataset();
   const active = useMemo(() => (storeActive ? withTextGroupChannels(storeActive) : null), [storeActive]); // CSV text columns join the group / facet pickers
   const yKeys = useApp((s) => s.yKeys);
   const xKey = useApp((s) => s.xKey);
   const seriesOrder = useApp((s) => s.seriesOrder);
+  const errKeys = useApp((s) => s.errKeys);
   const statStageSeed = useApp((s) => s.statStageSeed);
   const clearStatStageSeed = useApp((s) => s.clearStatStageSeed);
   // P2.6 box 2: persisted with the plot (PlotView), so they ride the .dwk.
   const hideEmptyLevels = useApp((s) => s.statHideEmptyLevels);
   const showGroupN = useApp((s) => s.statShowGroupN);
+  const seriesLabels = useApp((s) => s.seriesLabels); // an Origin legend's captions name the bars' series
   const showSummary = useApp((s) => s.statShowSummary); // box 4's table, persisted likewise
   const rowRange = useApp((s) => s.rowRange); // the plot's row window
   const marks = useApp((s) => s.statMarks); // P2.6 box 1, persisted likewise
@@ -103,18 +113,22 @@ export default function StatStage() {
     yKeys,
     xKey,
     seriesOrder,
+    errKeys,
     rowRange,
     seed: statStageSeed,
     onSeedConsumed: clearStatStageSeed,
     hideEmptyLevels,
     showGroupN,
+    seriesLabels,
     marks,
     onMarksChange: setStatMarks,
     picks,
     yBreaks,
     onPicksChange: setStatPicks,
+    axes: useStatAxisFields(), // the page's axis settings: range, step, format, grid, titles (lib/statAxisView)
   });
   useRegisterStatStageExporter(st.exportFigure); // the app's Export / Copy / Send figure route here
+  const starsNote = starsNoteOf(st.draw, st.dist2.extra, !!st.drawFacets);
   const insetWhy = insetMode ? statInsetRefusalOf(st.mode, st.draw, !!st.drawFacets) : null;
   const categorical = st.mode === "box" || st.mode === "violin" || st.mode === "bar" || st.mode === "strip";
   const ridge = isDistGroupMode(st.mode); // ridgeline, half / split violin, lollipop: groups like a violin, but no marks, facets or summary table
@@ -127,15 +141,14 @@ export default function StatStage() {
   const dockOpen = categorical && showSummary;
   const [toolsRef, toolsClearance] = useToolsClearance(); // the plot and dock sit below the bar
   const [exporting, setExporting] = useState(false);
-  const [exportFmt, setExportFmt] = useState("pdf"); // the format the ⤓ Export button sends (vector PDF stays the default)
-
+  const [moreOpen, setMoreOpen] = useState(trayStartsOpen); // a short window starts with the first row only
+  const trayRef = useTrayRowCap(toolsRef, moreOpen ? 0.6 : 0.45, st.mode, categorical); // no row cut by the cap
+  // ⤓ Export opens the SAME File > Export dialog (format, style, DPI) for this stat figure: the command finds
+  // the focused stage's exporter (lib/statStageBridge) and reports the outcome in the status bar itself.
   async function onExport() {
     setExporting(true);
     try {
-      const done = await st.exportFigure(exportFmt);
-      useApp.getState().setStatus(done ? "exported statistical-plot figure" : "export cancelled");
-    } catch (e) {
-      useApp.getState().setStatus(e instanceof Error ? e.message : "export failed");
+      await runQuickExport(useApp.getState);
     } finally {
       setExporting(false);
     }
@@ -177,9 +190,12 @@ export default function StatStage() {
         errorNote={st.errorNote}
         titleFont={titleFont}
         legendFont={legendFont}
+        legendLook={legendLook}
         showInset={insetMode && !insetWhy}
         showLegend={showLegend}
         title={plotTitle}
+        onAxis={(axis, numberTick) => openFigureDialog({ kind: "axis", axis, ...(numberTick ? { tab: "labels" as const } : {}) })} // a number tick opens the Tick labels tab
+        onTitleEdit={setPlotTitle}
       />
       {dockOpen && sel.summary && (
         <div
@@ -192,9 +208,9 @@ export default function StatStage() {
       )}
 
       <div
-        ref={toolsRef}
+        ref={trayRef}
         className="qzk-glass qzk-float-tools"
-        style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", maxWidth: "92vw", justifyContent: "center", maxHeight: "40%", overflowY: "auto" }}
+        style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", maxWidth: "calc(100% - 24px)", justifyContent: "center", maxHeight: moreOpen ? "60%" : "45%", overflow: "auto" }}
       >
         <button
           aria-label="Cartesian plot"
@@ -219,6 +235,7 @@ export default function StatStage() {
         <SegmentedControl options={MODE_OPTIONS} value={st.mode} onChange={st.setMode} />
         <span className="qzk-tool-sep" />
 
+        <div style={{ display: moreOpen ? "contents" : "none" }}>
         {(categorical || ridge) && (
           <>
             <Picker label="group by">
@@ -245,6 +262,9 @@ export default function StatStage() {
                   }
                 />
               </Picker>
+            )}
+            {st.groupCol != null && st.group2Col != null && st.mode !== "bar" && (
+              <StatGroupBrackets on={st.marks.tierBrackets === true} setMarks={st.setMarks} />
             )}
             {st.groupCol != null && st.mode !== "bar" && (
               <Picker label="value">
@@ -285,9 +305,11 @@ export default function StatStage() {
             connect-means and label options -- persisted on the PlotView. */}
         {categorical && (
           <StatMarksControls
-            mode={st.mode} marks={st.marks} setMarks={st.setMarks} grouped={st.groupCol != null} stacked={st.barStack} errorColumn={st.errorColumn} comparisons={st.comparisons}
+            mode={st.mode} marks={st.marks} setMarks={st.setMarks} grouped={st.groupCol != null} stacked={st.barStack} errorColumn={st.errorColumn} comparisons={st.comparisons} faceted={st.facetCol != null}
           />
         )}
+
+        {categorical && <StatPageMarksControls st={st} />}
 
         {/* P2.6 box 2: an empty level keeps its slot (n=0) unless hidden;
             the per-group n captions are optional. Both persist (PlotView). */}
@@ -311,23 +333,17 @@ export default function StatStage() {
         <StatDist2Controls st={st} />
         <StatDist3Controls st={st} />
         <StatParetoControls st={st} />
-
-        <span className="qzk-tool-sep" />
-        <Select
-          aria-label="export format"
-          options={EXPORT_FORMATS}
-          value={exportFmt}
-          onChange={(e) => setExportFmt(e.target.value)}
-          title="PDF and SVG are vector; PNG is a raster image"
-        />
+        </div>
+        {moreOpen && <span className="qzk-tool-sep" />}
+        <StatTrayToggle open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)} />
         <Button
           size="sm"
           disabled={(!st.draw && !st.drawFacets) || exporting}
           onClick={() => void onExport()}
           title={
             st.drawFacets
-              ? `Render this facet grid server-side and download it (${exportFmt.toUpperCase()})`
-              : `Render this plot server-side and download it (${exportFmt.toUpperCase()})`
+              ? "Export this facet grid: opens the Export figure dialog (format, style, DPI)"
+              : "Export this plot: opens the Export figure dialog (format, style, DPI)"
           }
         >
           ⤓ Export
@@ -354,11 +370,12 @@ export default function StatStage() {
           {st.error}
         </div>
       )}
-      {(st.note || st.groupNotice || hasXBreaks || insetWhy) && (
+      {(st.note || st.groupNotice || hasXBreaks || insetWhy || starsNote) && (
         <div className="qzk-glass qzk-readout" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", maxWidth: "70%" }}>
           {st.note && <div>{st.note}</div>}
           {hasXBreaks && <div role="note" data-testid="stat-x-break-note">{xBreakRefusal(st.mode)}</div>}
           {insetWhy && <div role="note" data-testid="stat-inset-note">{insetWhy}</div>}
+          {starsNote && <div role="note" data-testid="stat-stars-note">{starsNote}</div>}
           {/* One line; the per-level breakdown (dropped rows per level) is its tooltip. */}
           {st.groupNotice && (
             <div data-testid="stat-group-notice" title={st.groupNotice.detail}>

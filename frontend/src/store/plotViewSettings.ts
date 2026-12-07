@@ -47,13 +47,16 @@
 // each. They were written and run GREEN against the pre-extraction code in
 // useApp.ts, and pass unchanged against this module.
 
+import { timeKindAt } from "../lib/plotXTime";
 import type { HalfLim } from "../lib/axisLim";
+import type { ParkedAxes } from "../lib/statAxisFields";
 import { lit } from "../lib/macro";
 import type { PageSetup } from "../lib/pagesetup";
 import { nextPanelFit, type PanelFit } from "../lib/panelFit";
 import { overlaysOn, type PlotOverlays } from "../lib/plotOverlays";
 import { sanitizePointLabels, type PointLabels } from "../lib/pointLabels";
 import type { RowRange } from "../lib/rowRange";
+import { onLoadFailure, runLazy } from "../lib/runLazy";
 import type { SeriesRamp } from "../lib/seriesRamp";
 import { effectiveChannels } from "../lib/plotdata";
 import type { AxisFormat, AxisScale, SeriesStyle } from "../lib/types";
@@ -108,7 +111,7 @@ export interface PlotViewSettingsSlice {
   setYKeys: (yKeys: number[] | null) => void;
   setGroupKey: (groupKey: number | null) => void;
   setY2Keys: (y2Keys: number[] | null) => void;
-  addRefLine: (axis: "x" | "y", value: number) => void;
+  addRefLine: (axis: "x" | "y" | "y2", value: number) => void;
   removeRefLine: (id: string) => void;
   updateRefLine: (id: string, value: number) => void;
   /** `historyToken`: forward the token an enclosing `withHistoryBatch` gave
@@ -158,6 +161,10 @@ export interface PlotViewSettingsSlice {
   rowRange?: RowRange;
   /** A spatial page: each panel's own window (lib/panelRowRanges.ts), by the panel's key. Written by `setPanelRowRange` (store/panelRowRangeSet.ts, lazy). */
   panelRowRanges?: Record<string, RowRange>;
+  /** A spatial page: each panel's own axes over the import's (lib/panelViews.ts), by the panel's key. Written by `store/panelViewSet.ts` (lazy). */
+  panelViews?: Record<string, import("../lib/panelViews").PanelView>;
+  /** The other plot's range, step and titles (`lib/statAxisFields`): X-Y while this window shows statistics, and back. */
+  axesParked?: ParkedAxes;
 }
 
 /** Is a multi-panel layout engaged — the per-channel stack, a facet binding, a
@@ -206,8 +213,15 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
     cyclePanelFit: () => { get().recordHistory("change panel fit"); set((s) => ({ panelFit: nextPanelFit(s.panelFit, s.pageSetup != null) })); },
     setPageSetup: (pageSetup) => { get().recordHistory("change page setup"); set({ pageSetup }); },
     setInsetMode: (insetMode) => { get().recordHistory("toggle inset"); set({ insetMode }); },
-    setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode }); },
-    setStatMode: (statMode) => { get().recordHistory("toggle statistics plot"); set({ statMode }); },
+    setPolarMode: (polarMode) => { get().recordHistory("toggle polar plot"); set({ polarMode, chart: undefined }); },
+    setStatMode: (statMode) => {
+      get().recordHistory("toggle statistics plot");
+      const { statMode: was, focusedWindowId: win } = get();
+      set({ statMode });
+      // Each plot keeps its own range, step and titles (`lib/statAxisFields`: lazy, the start-up bundle does not carry it).
+      // Read when the module is there: a second toggle made meanwhile swaps after this one, and another window is left alone.
+      void runLazy("Loading statistics axes…", () => import("../lib/statAxisFields")).then((m) => set((s) => (s.focusedWindowId === win ? m.swapAxes({ ...s, statMode: was }, statMode) : {})), onLoadFailure);
+    },
     // On: `setStackMode(false)` turns the whole layout off (facet, break and
     // stack in ONE undo entry). Off: the plain per-channel stack, as before.
     toggleStackLayout: () => get().setStackMode(!stackLayoutOn(get())),
@@ -246,11 +260,23 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       set({ groupKey });
       get().recordMacro(`Group by channel ${groupKey ?? "none"}`, `qz.setGroupKey(${lit(groupKey)})`);
     },
-    setYKeys: (yKeys) => {
+    setYKeys: (picked) => {
+      // The left Y axis is a date, a time of day or numbers, never a mix: a pick of another kind than its first is refused, with the reason.
+      const d = get().datasets.find((x) => x.id === get().activeId);
+      const kind = (c: number) => (d ? timeKindAt(d.data, d.columnProps, c) : null);
+      const keep = picked?.filter((c) => kind(c) === kind(picked[0]));
+      if (keep && keep.length < picked!.length) get().setStatus("not plotted on Y: a date, a time of day and numbers do not share a Y axis");
+      const yKeys = keep ?? picked;
       get().recordHistory("change Y channels"); set({ yKeys });
       get().recordMacro(`Y channels → ${yKeys ? yKeys.join(",") : "all"}`, `qz.setYKeys(${lit(yKeys)})`);
     },
-    setY2Keys: (y2Keys) => {
+    setY2Keys: (picked) => {
+      // Y2, like Y, is a date, a time of day or numbers, never a mix: a pick of another kind than the first is refused, with the reason (the Y3+ twin: lib/multiYEdit.ts).
+      const d = get().datasets.find((x) => x.id === get().activeId);
+      const kind = (c: number) => (d ? timeKindAt(d.data, d.columnProps, c) : null);
+      const kept = picked?.filter((c) => get().y2Keys?.includes(c) || kind(c) === kind(picked[0]));
+      if (picked && kept!.length < picked.length) get().setStatus("not plotted on Y2: a date, a time of day and numbers do not share a Y axis");
+      const y2Keys = kept?.length ? kept : null;
       get().recordHistory("change Y2 channels");
       // A Y2 channel leaves its Y3+ axis (gap audit 4 G11): Y2 wins a direct assignment.
       const yAxisOf = { ...get().yAxisOf };

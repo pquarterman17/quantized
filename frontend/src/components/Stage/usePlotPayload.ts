@@ -20,6 +20,7 @@ import { hasRichErrorBindings } from "../../lib/errorRoles";
 import { channelModelingType } from "../../lib/modeling";
 import {
   categoricalXPayload,
+  categoricalYPayload,
   composeDisplayPayload,
   effectiveChannels,
   fetchPlot,
@@ -36,13 +37,16 @@ import { applyGroupSplit, canvasGroupCol, groupSplitChannelMap } from "../../lib
 import { applyLogOffsets } from "../../lib/logOffset";
 import { legendUnitOnAxis } from "../../lib/legendUnitOnAxis";
 import { useRowWindow } from "../../lib/rowWindowLoader";
-import { droppedRows } from "../../lib/rowstate";
+import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import { useStableByValue } from "../../lib/useStableValue";
 import { useLogOffsetScaling, useOffsetErrorBars, useOffsetErrorSpans, useOffsetLabelList } from "./usePlotPayloadLogOffsets";
 import { useEncodedLists, useStageEncoding } from "./usePlotEncoding";
 import { useRowStateColumns } from "./useRowStateColumns";
 import { waterfallXFetchWindow, withFullXSpan } from "../../lib/waterfallOffset";
 import { useWaterfallX } from "./useWaterfallX";
+import { anyCurveOffset } from "../../lib/curveOffsetSet";
+import { topXLeftOut } from "../../lib/topXCurves";
+import { withY2Categories } from "../../lib/catY2";
 import { usePerSeriesX } from "./usePerSeriesX";
 import type { PlotPayloadParams, PlotPayloadResult } from "./usePlotPayloadTypes";
 export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./usePlotPayloadTypes
@@ -54,7 +58,7 @@ export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./u
  *  eligibility flips); re-composes (no re-fetch) whenever an overlay, the
  *  waterfall offset, the exclusion mode, or the row selection changes. */
 export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
-  const { active, xKey, selection, blockRows, overlays } = usePerSeriesX(p.active, p.xKey, p.selection, p); // gap-2 #2: own X; overlays in their bound block
+  const { active, xKey, selection, blockRows, overlays, topBlocks } = usePerSeriesX(p.active, p.xKey, p.selection, p); // gap-2 #2: own X; overlays in their bound block
   // ONE state, two fields, so `payloadDatasetId` is a property OF these rows.
   const [fetched, setFetched] = useState<{ payload: PlotPayload; datasetId: string } | null>(null);
   const payload = fetched?.payload ?? null;
@@ -102,10 +106,10 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   const data = active?.data;
   const activeId = active?.id;
   const roles = active?.channelRoles;
+  const columnProps = active?.columnProps; // a date or time column the user formatted draws a date or clock axis
   // The plot's row window, when it fits the sheet (an unfit one is not applied; the chip says so). By value: a view read from a document is a fresh object.
   const { from: rowFrom, to: rowTo } = p.rowRange ?? {}; // by value: a view read from a document is a fresh object
   const rowRange = useMemo(() => (rowFrom === undefined ? undefined : { from: rowFrom, to: rowTo! }), [rowFrom, rowTo]);
-  const rowWindow = useRowWindow(rowRange);
 
   // Rows dropped from the plot: manually excluded (#50) ∪ filter-failed (#53).
   // Stabilized by content so a rename doesn't recompose the O(rows) display.
@@ -113,6 +117,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     useMemo(() => droppedRows(active), [active]),
     (set) => [...set].join(","),
   );
+  // The Data filter's "hide filtered rows on the plot": those rows are drawn nowhere, not even greyed.
+  const filterHidden = useMemo(() => hiddenOnPlot(active), [active]);
 
   const groupCol = canvasGroupCol(p.groupKey, p.y2Keys); // P1.5: degrades to ungrouped + y2 (lib/plotGroupSplit)
 
@@ -141,6 +147,9 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     () => encoded?.plotted ?? (groupCodes ? groupSplitChannelMap(fetchChannels, groupCodes) : fetchChannels),
     [fetchChannels, groupCodes, encoded],
   );
+  // The rows each drawn curve has of its own (lib/curveRows.ts), by value so a colour edit does not recompose; "" = none.
+  const curvesKey = useMemo(() => (Object.values(p.seriesStyles).some((st) => st?.rows) ? JSON.stringify(plotted.map((ch) => p.seriesStyles[ch]?.rows ?? null)) : ""), [plotted, p.seriesStyles]);
+  const rowWindow = useRowWindow(rowRange, curvesKey !== "");
   const waterfall = encoded ? 0 : p.waterfall;
   const waterfallDx = encoded || grouped || blockRows ? 0 : (p.waterfallDx ?? 0); // the X step: refused with a split, as on the wire
 
@@ -150,21 +159,33 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       ...overlays, // lib/overlayPlacement: each in its bound block on a per-series-X view, untouched otherwise
     });
 
+  // A curve's own offset / factor (lib/curveStage.ts, lazy): off with a waterfall, a split or a per-series-X sheet, which are in charge.
+  const curveOn = offsetsApply && !blockRows && !p.waterfallDx && anyCurveOffset(p.seriesStyles);
+  const topAff = p.topPlan?.aff ?? undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `p` is spread for the fields CurveOpts names; they are the deps
+  const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays, topAff } : undefined), [curveOn, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys, topAff?.[0], topAff?.[1]]);
+  // Flagged curves this drawing cannot place on the top axis are LEFT OUT (hidden), never drawn at their raw X (a wrong value).
+  const leftOut = useMemo(
+    () => (blockRows && !p.topPlan?.alone ? (topBlocks ? topBlocks.leftOut : topXLeftOut(p.topPlan, p.seriesStyles, false)) : topXLeftOut(p.topPlan, p.seriesStyles, curveOn && !Object.values(p.seriesStyles).some((st) => typeof st?.fill === "object"))), // own-X blocks: lib/perSeriesTopX.ts
+    [p.topPlan, p.seriesStyles, curveOn, blockRows, topBlocks],
+  );
+
   // Fold overlays + exclusion mask + selection brush in (see composeDisplayPayload).
-  const displayPayload = useMemo(
+  const composedPayload = useMemo(
     () =>
       payload && rowWindow
         ? rowWindow(legendUnitOnAxis(composeDisplayPayload(applyLogOffsets(payload, plotted, p.seriesStyles, offsetsApply), {
             id: activeId ?? null,
             waterfall,
             dropped,
+            hidden: filterHidden,
             excludedDisplay: p.excludedDisplay,
             fitOverlay: scaledFitOverlay,
             baselineOverlay: scaledBaselineOverlay,
             peakOverlay: scaledPeakOverlay,
             derivOverlay: scaledDerivOverlay,
             selection,
-          }), groupCol === null && !encoded ? p.active?.data : undefined), rowRange, data?.time.length ?? Infinity) // UX8-C: shared-unit legend; then the plot's row window (hidden rows draw and range nothing)
+          }), groupCol === null && !encoded ? p.active?.data : undefined), rowRange, data?.time.length ?? Infinity, curvesKey || undefined) // UX8-C: shared-unit legend; then the plot's row window (hidden rows draw and range nothing)
         : null,
     // `offsetsKey` stands in for `p.seriesStyles` (finding 8: this O(rows)
     // memo must not recompose on a colour/marker-only edit) -- see its doc.
@@ -177,10 +198,10 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       scaledDerivOverlay,
       waterfall,
       activeId,
-      dropped,
+      dropped, filterHidden,
       p.excludedDisplay,
       selection,
-      rowRange, rowWindow,
+      rowRange, rowWindow, curvesKey,
     ],
   );
 
@@ -188,13 +209,15 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // overrides land on the right line. Plotted channels come first (in yKeys order,
   // matching the backend), overlays after — those get `undefined` (defaults).
   const loaded = useMarksVersion();
+  const displayPayload = useMemo(() => (composedPayload && marks()?.withHistograms(composedPayload, plotted, p.seriesStyles)) || composedPayload, [composedPayload, plotted, p.seriesStyles, loaded]); // eslint-disable-line react-hooks/exhaustive-deps -- loaded: the chunk settling; F-255 histogram series (lazy)
   const encodedLists = useEncodedLists(encoded, displayPayload, p.seriesStyles, p.seriesLabels); // P1.4
   const styleList = useMemo(() => {
     if (!displayPayload) return undefined;
     const list = encodedLists?.styleList ?? displayPayload.series.map((_, i) => (i < plotted.length ? p.seriesStyles[plotted[i]] : undefined));
     // Plan item 24: per-point text symbols read their row's text (lazy). A group split or an encoding keeps every
     // row; a per-series-X view repeats the SHEET's rows per block, so its texts come from the sheet (`p.active`).
-    return marks()?.withMarkerTexts(list, plotted, blockRows ? p.active : active, displayPayload.data) ?? list;
+    const texted = marks()?.withMarkerTexts(list, plotted, blockRows ? p.active : active, displayPayload.data) ?? list;
+    return marks()?.withVectors(texted, plotted, active, displayPayload) ?? texted; // item 55: the arrows' columns
   }, [displayPayload, plotted, p.seriesStyles, loaded, blockRows, active, encodedLists]); // eslint-disable-line react-hooks/exhaustive-deps -- loaded: the chunk settling
 
   // Legend-rename overrides (finding 6 offset disclosure) and error-bar
@@ -219,9 +242,9 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // — index ≥ plotted.length — are never hidden).
   const hidden = useMemo(
     () =>
-      displayPayload?.series.map((_, i) => i < plotted.length && p.hiddenChannels.includes(plotted[i])) ??
+      displayPayload?.series.map((_, i) => i < plotted.length && (p.hiddenChannels.includes(plotted[i]) || leftOut.includes(plotted[i]))) ??
       undefined,
-    [displayPayload, plotted, p.hiddenChannels],
+    [displayPayload, plotted, p.hiddenChannels, leftOut],
   );
 
   // Fetch series whenever the request's inputs change: the dataset's `data`,
@@ -244,7 +267,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   const decimateEligible =
     !!active &&
     active.data.time.length > DECIMATE_MIN_POINTS &&
-    !rowRange && // a bucketed set holds almost none of a short window's rows
+    !rowRange && !curvesKey && // a bucketed set holds almost none of a short window's rows
     !hasOverlayCompanions({
       ...overlays, // the PLACED overlays: one that is not drawn does not block decimation
       selection,
@@ -258,7 +281,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       // M1: same bindings rule `errorSpans` below uses; this path draws X-error whiskers.
       hasErrorSpans: errorBindingsApplyToPlotted(useDocumentErrors ? documentErrors : active.errorRoles, plotted, { xErrorRenders: true }),
       hasColorByColumns: colorByColumns.size > 0 || blocksDecimation(Object.values(p.seriesStyles), active.data.time.length), // size-by: row-indexed
-      hasGroupSplit: groupCol !== null || encoded !== null,
+      hasGroupSplit: groupCol !== null || encoded !== null || curveOn, // X blocks: a windowed refetch could not map the zoom back to the rows
     });
   // xCategories producer (gap #20 residual): a categorical-typed x channel
   // (nominal/ordinal — user override or inferred, see lib/modeling.ts) gets
@@ -266,7 +289,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // categoricalTickFormatter draws real tick names instead of the raw channel
   // numbers. A primitive, so a `channelTypes` edit refetches only when it
   // changes THIS. No-op for a continuous x/time axis (xKey === null).
-  const xType = active && xKey != null ? channelModelingType(active, xKey) : "continuous";
+  const xType = p.xCategory ? "ordinal" : active && xKey != null ? channelModelingType(active, xKey) : "continuous";
 
   useEffect(() => {
     let cancelled = false;
@@ -292,9 +315,13 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       p.y2Keys,
       xKey,
       decimateWidth,
+      null,
+      null,
+      undefined,
+      columnProps,
     ).then((raw) => {
       if (cancelled) return;
-      const cat = categoricalXPayload(raw, data, xKey, xType), withCategories = blockRows ? { ...cat, blockRows } : cat;
+      const cat = withY2Categories(categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), data, fetchChannels, p.y2Category), withCategories = blockRows ? { ...cat, blockRows } : cat;
       // P1.5: group split (P1.4: or the encoded one) runs LAST, client-side, on the never-decimated fetch.
       const composed = encoded
         ? encoded.apply(withCategories)
@@ -319,6 +346,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     data,
     activeId,
     xType,
+    p.yCategory,
+    p.y2Category,
     p.yScale,
     p.xScale,
     fetchChannels,
@@ -328,6 +357,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     groupCol,
     groupCodes,
     encoded,
+    columnProps,
   ]);
 
   // P3.4 zoom-refetch residual: when the BASE payload above came back
@@ -378,10 +408,11 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       xMin,
       xMax,
       controller.signal,
+      columnProps,
     )
       .then((raw) => {
         if (cancelled) return;
-        const cat = categoricalXPayload(raw, data, xKey, xType), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
+        const cat = withY2Categories(categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), data, fetchChannels, p.y2Category), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
         setFetched({ payload: base ? withFullXSpan(windowed, base) : windowed, datasetId: activeId });
       })
       .catch(() => {
@@ -395,7 +426,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     };
     // `payload` is read but NOT listed — see this effect's header comment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchLim, data, activeId, xType, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows]);
+  }, [fetchLim, data, activeId, xType, p.yCategory, p.y2Category, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
 
   // #36 / G4: the canonical-role error spans -- see usePlotPayloadLogOffsets.ts's
   // `useOffsetErrorSpans` for the document-vs-dataset authority rule.
@@ -403,7 +434,13 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     active, plotted, grouped, useDocumentErrors ? documentErrors! : active?.errorRoles, p.seriesStyles, offsetsApply,
   );
   // Waterfall X step: LAST, over the composed payload + its row-aligned companions; refused with a split, as on the wire.
-  const shown = useWaterfallX(displayPayload, payload, waterfallDx, { errorBars, errorSpans, colorByColumns });
+  const shown = useWaterfallX(displayPayload, payload, waterfallDx, { errorBars, errorSpans, colorByColumns }, curve);
+
+  const own = plotted.find((c) => !p.y2Keys?.includes(c));
+  // the sheet and the columns the axes show: tick labels taken from a column read it (lib/labelColumn.ts)
+  const labelled = useMemo(() => (shown.displayPayload && data ? { ...shown.displayPayload, labelSrc: { data, x: xKey ?? -1, y: own } } : shown.displayPayload), [shown.displayPayload, data, xKey, own]);
+
+  const withTop = useMemo(() => (labelled && topBlocks && blockRows ? { ...labelled, xAff: topBlocks.xAff, xTop: topBlocks.xTop } : labelled), [labelled, topBlocks, blockRows]);
 
   return {
     payload,
@@ -413,6 +450,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     labelList: encodedLists?.labelList ?? labelList,
     legendLabels: encodedLists?.labelList,
     hidden,
+    topLeftOut: leftOut,
     ...shown, // displayPayload + errorBars/errorSpans/colorByColumns, X-offset laid out when set
+    displayPayload: withTop,
   };
 }

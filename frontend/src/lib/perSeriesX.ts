@@ -33,8 +33,11 @@ import type { Dataset, DataStruct } from "./types";
 export function curveX(ds: Pick<Dataset, "data" | "columnDesignations">, shared: number | null): (number | null | undefined)[] {
   const designations = effectiveDesignations(ds.data, ds.columnDesignations).slice(0, ds.data.labels.length);
   let lastX: number | null = shared !== null && designations[shared] === "X" ? null : shared;
+  // The numbers of a mostly-text X column (F-712) stay a value channel, but the axis is its CATEGORIES (`.time`): that channel is no X.
+  const m = ds.data.metadata as { x_column_name?: unknown; origin_text_columns?: object; origin_column_names?: unknown[] } | undefined;
+  const textX = (c: number) => m?.x_column_name === "" && !!m.origin_text_columns && String(m.origin_column_names?.[c]) in m.origin_text_columns;
   return designations.map((d, c) => {
-    if (d === "X") lastX = c;
+    if (d === "X" && !textX(c)) lastX = c;
     return (d === "Y" || d === undefined) && c !== shared ? lastX : undefined;
   });
 }

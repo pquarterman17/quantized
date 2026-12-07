@@ -1,4 +1,5 @@
-import { PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS } from "./rowSidecars";
+import { CELL_GRAPHS_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS } from "./rowSidecars";
+import { stackLooks, transposeLooks } from "./looksReshape";
 import type { DataStruct } from "./types";
 import { joinKeyColumn, type JoinKey } from "./worksheetJoin";
 
@@ -58,10 +59,14 @@ function provenance(ds: DataStruct, operation: string): Record<string, unknown> 
     "time_is_datetime",
     "time_timezone",
     "time_is_clock", // the HH:MM:SS axis of a time-of-day X
+    "time_columns", // date / clock columns by LABEL: a reshape renames and reorders them
     "x_column_name",
     "x_column_unit",
     "x_category_labels", // an Origin text X's cells name the OLD axis's positions
     PREVIEW_SOURCE_ROWS,
+    CELL_MERGES_KEY, // a merged block does not survive a reshape
+    CELL_GRAPHS_KEY, // nor does a picture of a graph
+    CELL_LOOKS_KEY, // rebuilt by transpose and stack (lib/looksReshape.ts); dropped by the others
     ...ROW_INDEXED_SIDECARS,
   ]) {
     delete rest[k];
@@ -91,6 +96,7 @@ export function transposeWorksheet(ds: DataStruct): DataStruct {
     units: Array.from({ length: rows }, () => ""),
     metadata: {
       ...provenance(ds, "transpose"),
+      ...transposeLooks(ds.metadata),
       transpose_source_labels: ds.labels,
       transpose_source_units: ds.units,
     },
@@ -122,6 +128,7 @@ export function stackWorksheet(ds: DataStruct, channels: readonly number[]): Dat
     units: ["", "mixed"],
     metadata: {
       ...provenance(ds, "stack"),
+      ...stackLooks(ds.metadata, ds.time.length, selected),
       stack_source_channels: selected,
       origin_text_columns: { Source: sourceLabels },
     },

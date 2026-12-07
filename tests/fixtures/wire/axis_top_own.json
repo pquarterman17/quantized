@@ -1,0 +1,174 @@
+{
+ "cases": [
+  {
+   "name": "a log top axis over a linear map: decades, then 2 and 5",
+   "top": {
+    "kind": "linear",
+    "factor": 1,
+    "log": true
+   },
+   "range": [
+    1,
+    100000
+   ],
+   "ticks": [
+    {
+     "pos": 1.0,
+     "label": "1"
+    },
+    {
+     "pos": 10000.0,
+     "label": "10000"
+    },
+    {
+     "pos": 20000.0,
+     "label": "20000"
+    },
+    {
+     "pos": 50000.0,
+     "label": "50000"
+    },
+    {
+     "pos": 100000.0,
+     "label": "100000"
+    }
+   ]
+  },
+  {
+   "name": "a log top axis on 1000/T",
+   "top": {
+    "kind": "reciprocal",
+    "factor": 1000,
+    "log": true
+   },
+   "range": [
+    10,
+    300
+   ],
+   "ticks": [
+    {
+     "pos": 10.0,
+     "label": "100"
+    },
+    {
+     "pos": 33.333333333,
+     "label": "30"
+    },
+    {
+     "pos": 50.0,
+     "label": "20"
+    },
+    {
+     "pos": 100.0,
+     "label": "10"
+    },
+    {
+     "pos": 125.0,
+     "label": "8"
+    },
+    {
+     "pos": 142.857142857,
+     "label": "7"
+    },
+    {
+     "pos": 166.666666667,
+     "label": "6"
+    },
+    {
+     "pos": 200.0,
+     "label": "5"
+    },
+    {
+     "pos": 250.0,
+     "label": "4"
+    }
+   ]
+  },
+  {
+   "name": "a log top axis of an exponential expression",
+   "top": {
+    "kind": "expr",
+    "expr": "10^(x/10)",
+    "log": true
+   },
+   "range": [
+    0,
+    40
+   ],
+   "ticks": [
+    {
+     "pos": 0.0,
+     "label": "1"
+    },
+    {
+     "pos": 10.0,
+     "label": "10"
+    },
+    {
+     "pos": 20.0,
+     "label": "100"
+    },
+    {
+     "pos": 30.0,
+     "label": "1000"
+    },
+    {
+     "pos": 40.0,
+     "label": "10000"
+    }
+   ]
+  },
+  {
+   "name": "a log top axis with a value below zero shows nothing",
+   "top": {
+    "kind": "linear",
+    "factor": 1,
+    "shift": -5,
+    "log": true
+   },
+   "range": [
+    0,
+    5
+   ],
+   "ticks": []
+  },
+  {
+   "name": "a log top axis reaching exponent form",
+   "top": {
+    "kind": "linear",
+    "factor": 1e-06,
+    "log": true
+   },
+   "range": [
+    1,
+    1000
+   ],
+   "ticks": [
+    {
+     "pos": 1.0,
+     "label": "1e-6"
+    },
+    {
+     "pos": 80.0,
+     "label": "8e-5"
+    },
+    {
+     "pos": 200.0,
+     "label": "0.0002"
+    },
+    {
+     "pos": 500.0,
+     "label": "0.0005"
+    },
+    {
+     "pos": 700.0,
+     "label": "0.0007"
+    },
+    {
+     "pos": 1000.0,
+     "label": "0.001"
+    }
+   ]
+  }
+ ]
+}

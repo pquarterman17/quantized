@@ -10,7 +10,7 @@ import { resolveStatMarks } from "../../lib/statMarks";
 import { boxStatsClient } from "../../lib/statstage";
 import { seriesStat } from "../../lib/barMatrix";
 import { boxValueDomain, drawMarks, stripValueDomain } from "./statDrawMarks";
-import { alignGroups, groupSlots, groupTops, layoutComparisons, type CategoricalDraw } from "./statCompareLayout";
+import { alignGroups, groupSlots, groupTops, layoutComparisons, span, type CategoricalDraw } from "./statCompareLayout";
 import { drawComparisons } from "./statDrawComparisons";
 import { comparisonWire } from "./statExportDomain";
 import type { StatDrawData } from "./statRender";
@@ -55,6 +55,14 @@ describe("brackets", () => {
     expect(at(1, 2).y).toBeGreaterThan(at(0, 1).y); // shares slot 1: one step above
     expect(at(0, 2).y).toBeGreaterThan(at(1, 2).y); // spans both
     expect(m.top).toBeGreaterThan(at(0, 2).y); // label headroom
+  });
+
+  it("leaves a label's line height between stacked levels on a 75 pt reference axis (a single-column export keeps it clear)", () => {
+    const d = box();
+    const m = layoutComparisons(d, result([pair(0, 1, 0.001), pair(1, 2, 0.001), pair(0, 2, 0.001)]), [0, 1, 2]);
+    const ys = m.brackets.map((b) => b.y).sort((x, y) => x - y);
+    const label = (1.15 + 0.3) * (9 / 75) * span(d);
+    for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(label - 1e-9);
   });
 
   it("keeps non-overlapping brackets on the same level", () => {
@@ -141,6 +149,14 @@ describe("bar", () => {
     expect(tops[2]).toBeGreaterThan(10);
     const m = layoutComparisons(bar, result([pair(0, 2, 0.001)]), [0, 1, 2]);
     expect(m.brackets[0].y).toBeGreaterThan(tops[2]);
+  });
+
+  it("a bracket clears the n= caption of a bar with the plain look, and not when the captions are off", () => {
+    const tops = groupTops(bar as CategoricalDraw);
+    const shown = layoutComparisons(bar, result([pair(0, 2, 0.001)]), [0, 1, 2]);
+    const hidden = layoutComparisons({ ...bar, showN: false }, result([pair(0, 2, 0.001)]), [0, 1, 2]);
+    expect(shown.brackets[0].y).toBeGreaterThan(hidden.brackets[0].y);
+    expect(shown.brackets[0].y - tops[2]).toBeGreaterThan(hidden.brackets[0].y - tops[2]);
   });
 });
 

@@ -23,5 +23,7 @@ export function withLegendOff(spec: StatplotFigureSpec): StatplotFigureSpec {
     return d3 ? { ...f, dist3: d3 } : f;
   });
   const ridge = spec.ridgeline?.legend ? { ridgeline: { ...spec.ridgeline, legend: false } } : {};
-  return { ...spec, ...(dist3 ? { dist3 } : {}), ...ridge, ...(facets ? { facets } : {}) };
+  const rest = { ...spec }; // an Origin box page's colour legend is the plot's legend too
+  delete rest.color_legend;
+  return { ...rest, ...(dist3 ? { dist3 } : {}), ...ridge, ...(facets ? { facets } : {}) };
 }

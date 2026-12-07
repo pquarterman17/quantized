@@ -16,19 +16,26 @@ const WHY: Record<string, (recorded: string) => string> = {
   sheet_x_not_found: (r) => `no X column was found on ${r}; Origin may plot it by row or column position`,
   error_bar_plot: () => "it is an error-bar plot; its bars draw only from a decoded error column",
   error_bar_no_curve: () => "it is an error-bar plot naming no curve of this graph layer; Origin draws no bars for it",
+  box_rule_not_the_apps: () => "its box chart is drawn with a rule (whiskers, box range or box style) that this app's box does not follow, so its boxes would differ from Origin's",
   y_is_sheet_x: (r) => `${r} was imported with this column as its X`,
   y_is_x_column: () => "it plots an X column, against an X stored in a form not decoded yet",
   x_token_differs: () => "the graph stores another X for it, in a form not decoded yet",
   worksheet_filter: () => "its workbook has a data filter whose condition is not proven yet; Origin plots only the rows it keeps",
-  plot_type_not_drawn: () => "Origin draws it as a plot type not rebuilt here (e.g. a histogram)",
+  plot_type_not_drawn: () => "Origin draws it as a plot type not rebuilt here (e.g. a pie in a page of several graphs)",
   hidden_in_origin: () => "hidden in the Origin graph (Origin does not draw it); its column is still imported",
   x_not_a_column: () => "Origin plots it against row numbers or bins, not an X column",
   x_column_unknown: () => "its X column could not be found in the project",
   x_other_book: () => "its X column is in another workbook",
   plot_row_range: () => "Origin plots only part of its rows; that range is not rebuilt here",
   box_kind_not_decoded: () => "its box-chart kind (box, violin, strip…) could not be read",
+  histogram_inset_not_placed: () => "the histogram layer has no place on the page: its frame is undecoded, nested in several layers, or overlaps another layer's frame partly",
+  histogram_axis_differs_from_bins: () => "the layer's axis range shows none of its histogram bins",
+  histogram_height_unproven: () => "the histogram's height (count, relative frequency or density) could not be read",
+  histogram_cumulative_line_not_drawn: () => "it is the cumulative percent (0 to 100) of the layer's histogram, which the layer's count axis cannot show and no other axis is decoded for; the layer draws its bars only",
   stat_layer_in_multi_layer_page: () => "a statistics plot in a multi-panel graph is not rebuilt here",
   stat_layer_of_several_books: () => "a statistics plot drawn from several workbooks is not rebuilt here",
+  stat_labels_not_decoded: () => "the category axis names its boxes from something other than the column names, which is not decoded here",
+  stat_layer_second_y_axis: () => "the layer has a second Y axis that some of its statistics plots sit on, which is not rebuilt here",
   histogram_of_several_columns: () => "a histogram of several columns is not rebuilt here (one column at a time is)",
   stat_plot_x_not_decoded: () => "Origin draws it as a box chart or histogram from an X not decoded yet",
   map_plot_not_decoded: () => "it is a heatmap or contour whose data could not be bound",
@@ -41,7 +48,7 @@ const WHY: Record<string, (recorded: string) => string> = {
  *  sheet it plots could not be proven"; a plot whose column is unknown reads
  *  "A plot: ...". */
 export function omittedCurveLines(figure: OriginFigure): string[] {
-  return ((figure.curve_sheet_omitted ?? []) as OriginCurveSheetOmission[]).map((o) => {
+  return ((figure.curve_sheet_omitted ?? []) as OriginCurveSheetOmission[]).filter((o) => !(figure.stat_layer && o.reason === "stat_layer_in_multi_layer_page")).map((o) => { // a violin panel draws that one
     const why = WHY[o.reason]?.(o.recorded) ?? o.reason.replaceAll("_", " ");
     const who = o.book ? `${o.book} column ${o.y}${o.x ? ` (X ${o.x})` : ""}` : "A plot";
     return `${who}: ${why}`;

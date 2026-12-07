@@ -95,6 +95,44 @@ describe("runExportWorksheet", () => {
     expect(body.sheets[0].columns[2].cells).toEqual(["c", "a"]);
   });
 
+  it("writes the values of cell formulas by default and the formulas only on the explicit choice, offered only when the sheet holds one", async () => {
+    const withFormula = sheet("f", { data: { ...sheet("f").data, values: [[10, 1], [20, 2], [30, 3]], labels: ["R", "S"], units: ["", ""], metadata: { x_column_name: "T", x_column_unit: "K", __quantized_cell_formulas: { "1": { "0": "=A1*2" } } } } });
+    useApp.setState({ datasets: [withFormula, sheet("a")], activeId: "f", selectedIds: [] });
+    vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)"));
+    await runExportWorksheet(useApp.getState);
+    expect(vi.mocked(exportWorksheetTable).mock.calls[0][0].sheets[0].formulas).toEqual([]);
+    const field = (vi.mocked(askParams).mock.calls[0][1] as { key: string; default?: unknown; hint?: string }[]).find((f) => f.key === "formulas");
+    expect(field).toMatchObject({ default: false });
+    expect(field?.hint).toMatch(/no computed values until Excel opens/);
+    vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)", { formulas: true }));
+    await runExportWorksheet(useApp.getState);
+    expect(vi.mocked(exportWorksheetTable).mock.calls[1][0].sheets[0].formulas).toEqual([{ row: 0, col: 2, text: "=B1*2" }]);
+    vi.mocked(askParams).mockClear();
+    useApp.setState({ activeId: "a" });
+    vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)"));
+    await runExportWorksheet(useApp.getState);
+    expect((vi.mocked(askParams).mock.calls[0][1] as { key: string }[]).some((f) => f.key === "formulas")).toBe(false);
+  });
+
+  it("merged cells: the choice is offered only when the sheet has merges, off by default (every value is written), and sends the ranges only when ticked", async () => {
+    const merged = sheet("m");
+    merged.data.metadata = { ...merged.data.metadata, __quantized_cell_merges: { 0: { 0: "m1", 1: "m1" }, "-1": { 0: "m1", 1: "m1" } } };
+    useApp.setState({ datasets: [sheet("a")], activeId: "a", selectedIds: [] });
+    vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)"));
+    await runExportWorksheet(useApp.getState);
+    expect(vi.mocked(askParams).mock.calls[0][1].map((f) => f.key)).not.toContain("mergeCells");
+    useApp.setState({ datasets: [merged], activeId: "m", selectedIds: [] });
+    await runExportWorksheet(useApp.getState);
+    const field = vi.mocked(askParams).mock.calls[1][1].find((f) => f.key === "mergeCells");
+    expect(field).toMatchObject({ default: false });
+    expect(field?.hint).toMatch(/only the first value/);
+    expect(vi.mocked(exportWorksheetTable).mock.calls[1][0].sheets[0].looks).toBeUndefined(); // default: no merged range, every cell's value
+    expect(vi.mocked(exportWorksheetTable).mock.calls[1][0].sheets[0].columns[0].cells).toEqual([1, 2, 3]);
+    vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)", { mergeCells: true }));
+    await runExportWorksheet(useApp.getState);
+    expect(vi.mocked(exportWorksheetTable).mock.calls[2][0].sheets[0].looks?.merges).toEqual([[0, 0, 1, 1]]);
+  });
+
   it("does nothing on Cancel", async () => {
     useApp.setState({ datasets: [sheet("a")], activeId: "a", selectedIds: [] });
     vi.mocked(askParams).mockResolvedValue(null);

@@ -24,21 +24,12 @@ on a LOG axis is unverified — the linear formula above is applied regardless
   and ``frac_b`` at **27** — two consecutive LE doubles. Confirmed exact on
   every oracle instance and plausibility-scanned across ~2000 ``Text*``/
   ``Line*`` headers corpus-wide (all decode to sane layer fractions).
-* ``.opju`` (CPYUA): a tagged field ``85 13 <frac_a:8> <frac_b:8> 80 00 …``
-  ending exactly **32 bytes before** the object-name header that
-  ``opju_figure_text._object_headers`` locates (i.e. tag at ``h-32``,
-  ``frac_a`` at ``h-30``, ``frac_b`` at ``h-22``, and the constant ``80 00``
-  field boundary right after ``frac_b`` at ``h-14``). Confirmed at that
-  exact distance for every positioned ``Text*`` header in the 5-file real
-  corpus, and exact against both oracle instances.
+* ``.opju`` (CPYUA): the same two doubles at offsets 19 and 27 of the text object's UNPACKED
+  header (``opju_text_records``, F-441); the packed bytes show them behind five different tags at
+  different distances, which is why the fixed-distance read of 2026-07-05 missed most objects.
 
-**Known negatives (omitted, never guessed):** RockingCurve.opju's composite
-panel-label Texts use an ``86 13`` tag and UnpolPlots.opju one ``85 1f``
-variant — same neighbourhood, different framing, no oracle coverage — so
-those objects keep their text in ``annotations`` but ship no position. The
-oracle's ``attach`` mode is decoded for ``.opj`` (2026-11-20): attach 1 =
-PAGE fractions, header byte 40 bit 0 (:func:`opj_page_attached`). ``.opju``
-page attachment is not decoded.
+The oracle's ``attach`` mode is decoded for ``.opj`` (2026-11-20): attach 1 = PAGE fractions, header
+byte 40 bit 0 (:func:`opj_page_attached`); ``.opju`` reads the same byte of the unpacked header.
 
 Pure library: bytes in → dicts out. No fastapi/pydantic/routes imports.
 """
@@ -50,6 +41,7 @@ import re
 import struct
 from typing import Any
 
+from quantized.io.origin_project.opju_text_records import TextRecord
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
 __all__ = [
@@ -61,7 +53,7 @@ __all__ = [
     "opj_page_attached",
     "opj_text_rotation",
     "opj_text_fractions",
-    "opju_text_fractions",
+    "record_fractions",
     "page_point_fractions",
 ]
 
@@ -120,19 +112,7 @@ _OPJ_FRACB_OFFSET = 27
 # .opj: attach mode, bit 0 = position stored as PAGE fractions (opj_page_attached).
 _OPJ_ATTACH_OFFSET = 40
 
-# .opju: the position field's tag pair and its fixed distance before the
-# object-name header (see module docstring). The `80 00` right after frac_b
-# is the next field's boundary — constant across every corpus instance, kept
-# as a cheap structural check against false tag matches. Three tag flavours
-# carry the same <fracA:8><fracB:8> payload, each at its own fixed distance:
-# `85 13` at header-32 (Text* objects, the original 2026-07-05 decode),
-# `86 13` at header-32 (panel-label Text objects — verified 2026-07-06 when
-# the expanded annotations COM oracle finally covered RockingCurve's
-# instances under the identical fraction model; previously a known-negative),
-# and `85 1f` at header-33 (Legend objects and some panel Texts — resolved
-# 2026-07-06 via the legend-position oracle).
-_OPJU_POS_TAG_LOOKBACK = {b"\x85\x13": 32, b"\x86\x13": 32, b"\x85\x1f": 33}
-_OPJU_POS_SENTINEL = b"\x80\x00"
+# .opju: the same two doubles sit at offsets 19 and 27 of the unpacked header (opju_text_records).
 
 # Corpus-wide the fractions stay within ~[-0.2, 4] (text can sit outside the
 # layer frame); a misread double is astronomically large or non-finite.
@@ -309,22 +289,21 @@ def opj_object_fractions(
     return page_point_fractions(anchor[0], anchor[1], frame)
 
 
-def opju_text_fractions(b: bytes, header_pos: int) -> tuple[float, float] | None:
-    """``(frac_a, frac_b)`` for the ``.opju`` text object whose name header
-    starts at ``header_pos``, or ``None`` when the fixed-distance ``85 13``
-    field isn't there (the known ``86 13``/``85 1f`` variants, or no position
-    at all — omitted, never guessed; see the module docstring)."""
-    for tag, lookback in _OPJU_POS_TAG_LOOKBACK.items():
-        q = header_pos - lookback
-        if q < 0 or b[q : q + 2] != tag:
-            continue
-        if b[q + 18 : q + 20] != _OPJU_POS_SENTINEL:
-            continue
-        frac_a = float(struct.unpack_from("<d", b, q + 2)[0])
-        frac_b = float(struct.unpack_from("<d", b, q + 10)[0])
-        if _plausible(frac_a) and _plausible(frac_b):
-            return frac_a, frac_b
-    return None
+def record_fractions(r: TextRecord) -> tuple[float, float] | None:
+    """``(frac_a, frac_b)`` of the ``.opju`` text object ``r`` when its point is an unrotated,
+    visible, layer-fraction top-left corner, or ``None`` (omitted, never guessed).
+
+    The pair is the unpacked header's two float64 (F-441); an object attached to the page or to the
+    data (F-359), a rotated one (F-338), a hidden one, or one whose anchor names another point of
+    the box is not a layer-fraction corner.
+    """
+    if r.attach != 0 or r.rotation != 0 or r.hidden or r.anchor not in (0, 1):
+        return None
+    if r.anchor == 0 and r.halign != 0:
+        return None
+    if not (_plausible(r.a) and _plausible(r.b)):
+        return None
+    return r.a, r.b
 
 
 def build_mark(

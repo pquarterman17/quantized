@@ -49,7 +49,12 @@ describe("findBook", () => {
     const fresh = struct({
       books: [{ lazy: false, primary: true, id: "Book1", labels: ["m"], units: ["emu"], metadata: {}, rows: 3, cols: 1 }],
     });
-    expect(findBook(fresh, "Book1")?.id).toBe("Book1");
+    expect((findBook(fresh, "Book1") as { id: string }).id).toBe("Book1");
+  });
+
+  it("finds an inline book (a moved sheet is sent loaded) by origin_book", () => {
+    const inline = struct({ metadata: { origin_book: "Book3" } });
+    expect(findBook(struct({ books: [inline] }), "Book3")).toBe(inline);
   });
 
   it("returns undefined when the book no longer exists", () => {
@@ -238,6 +243,72 @@ describe("resolveFreshData", () => {
       cols: 1,
     });
     expect(result).toBe(full);
+  });
+
+  // F-590: a dataset holding the file's old channel order is read again in that order.
+  const sheetBook = (primary: boolean, names: string[]) =>
+    primary
+      ? { lazy: false as const, primary: true as const, id: "Book2", labels: names, units: names.map(() => ""), metadata: { origin_column_names: names, origin_channel_order: "sheet" }, rows: 3, cols: 3 }
+      : { lazy: true as const, id: "Book2", labels: names, units: names.map(() => ""), metadata: { origin_column_names: names, origin_channel_order: "sheet" }, rows: 3, cols: 3, preview: { time: [0], values: [[1]] } };
+  const oldDs = (names: string[], stamp?: string) =>
+    ds({ data: { ...ds().data, metadata: { origin_book: "Book2", origin_column_names: names, ...(stamp && { origin_channel_order: stamp }) } } });
+
+  it("asks for the file's order, for a lazy and for a primary book, when an old dataset's channels moved", async () => {
+    for (const primary of [false, true]) {
+      fetchBookData.mockClear();
+      const full = struct({ labels: ["B", "D", "C"] });
+      fetchBookData.mockResolvedValueOnce(full);
+      const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [sheetBook(primary, ["B", "C", "D"])] });
+      expect(await resolveFreshData(oldDs(["B", "D", "C"]), fresh)).toBe(full);
+      expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, fileOrder: true });
+    }
+  });
+
+  it("asks for the file's order through the source path for a single-book project", async () => {
+    const full = struct({ labels: ["B", "D", "C"] });
+    fetchBookData.mockResolvedValueOnce(full);
+    const old = { ...oldDs(["B", "D", "C"]), source: { kind: "path" as const, path: "/p.opju" } };
+    const fresh = struct({ labels: ["B", "C", "D"], metadata: { origin_book: "Book2", origin_column_names: ["B", "C", "D"], origin_channel_order: "sheet" } });
+    expect(await resolveFreshData(old, fresh)).toBe(full);
+    expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, fileOrder: true });
+  });
+
+  it("reads an inline moved book as it is, or in the file's order for an old dataset", async () => {
+    const inline = struct({ labels: ["B", "C", "D"], metadata: { origin_book: "Book2", origin_column_names: ["B", "C", "D"], origin_channel_order: "sheet", origin_channels_moved: true } });
+    const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [inline] });
+    expect(await resolveFreshData(oldDs(["B", "C", "D"], "sheet"), fresh)).toEqual({ ...inline, books: undefined });
+    const full = struct({ labels: ["B", "D", "C"] });
+    fetchBookData.mockResolvedValueOnce(full);
+    expect(await resolveFreshData(oldDs(["B", "D", "C"]), fresh)).toBe(full);
+    expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, fileOrder: true });
+  });
+
+  // F-781: a dataset from before date columns were converted holds day numbers: its re-read asks for them.
+  it("asks for the day numbers when an old dataset's book now has converted date columns", async () => {
+    const withDates = (primary: boolean) => {
+      const b = sheetBook(primary, ["B", "C"]);
+      return { ...b, metadata: { ...b.metadata, origin_dates: { converted: ["A"], kept: {} } } };
+    };
+    for (const primary of [false, true]) {
+      fetchBookData.mockClear();
+      const full = struct({ labels: ["B", "C"] });
+      fetchBookData.mockResolvedValueOnce(full);
+      const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [withDates(primary)] });
+      const old = oldDs(["B", "C"], "sheet");
+      expect(await resolveFreshData(old, fresh)).toBe(full);
+      expect(fetchBookData).toHaveBeenCalledWith({ kind: "path", path: "/p.opju", bookId: "Book2", rows: 3, cols: 3, rawDates: true });
+      fetchBookData.mockClear();
+      const current = ds({ data: { ...old.data, metadata: { ...old.data.metadata, origin_dates: { converted: ["A"], kept: {} } } } });
+      await resolveFreshData(current, fresh);
+      expect(fetchBookData.mock.calls.some(([src]) => (src as { rawDates?: boolean }).rawDates)).toBe(false); // this release's dataset is read as it is
+    }
+  });
+
+  it("does not ask when the order is the same, or the dataset is already in the sheet's order", async () => {
+    const fresh = struct({ book_source: { kind: "path", path: "/p.opju" }, books: [sheetBook(true, ["B", "C", "D"])] });
+    expect((await resolveFreshData(oldDs(["B", "C", "D"]), fresh)).labels).toEqual(["B", "C", "D"]);
+    expect((await resolveFreshData(oldDs(["B", "D", "C"], "sheet"), fresh)).labels).toEqual(["B", "C", "D"]);
+    expect(fetchBookData).not.toHaveBeenCalled();
   });
 
   it("throws when the dataset's book no longer exists in the refreshed file", async () => {

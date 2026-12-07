@@ -19,7 +19,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
+from quantized.io.origin_project.opj_mixed_x import merge_mixed_text_x
 from quantized.io.origin_project.origin_richtext import clean_richtext
+from quantized.io.origin_project.sheet_order import in_sheet_order, sheet_column_order
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 
 __all__ = ["ORIGIN_DAY_NUMBER_OF_UNIX_EPOCH", "Columns", "TextColumns", "column_format_hint"]
@@ -168,6 +170,7 @@ def _build_book(
     sheet_columns: dict[str, ColumnMeta] | None = None,
     lost_columns: bool = False,
     x_unconfirmed: str | None = None,
+    file_order: bool = False,
 ) -> DataStruct:
     """Assemble one workbook into a DataStruct.
 
@@ -217,6 +220,12 @@ def _build_book(
     like a designated X that failed to decode, with the reason in
     ``metadata["x_column_unrecovered_reason"]``.
 
+    ``file_order`` (F-590) keeps the numeric channels in the order the dataset records stand in the
+    file, as every release up to v0.46.0 did. Left off, a sheet whose order is proven
+    (``sheet_order``) puts its channels in Origin's sheet order and the book says so
+    (``metadata["origin_channel_order"] == "sheet"``); a workspace made before holds channel numbers
+    of the old order, and its not-yet-loaded books are read again with this on.
+
     ``imag_cols`` are the imaginary parts of this book's complex columns
     (same short names and row order as their real parts in ``cols``),
     attached under ``metadata["origin_complex_imaginary"]`` — the numeric
@@ -245,6 +254,9 @@ def _build_book(
         col_meta = (
             books_meta[base_book].columns if base_book in books_meta and not sheet_no else {}
         )
+    order = sheet_column_order(
+        source_format, [c for c, _ in cols], [c for c, _ in text_cols or []], col_meta
+    )
     maxlen = max((len(v) for _, v in cols), default=0)
     if row_aligned_text:
         maxlen = max(maxlen, text_rows)
@@ -258,22 +270,34 @@ def _build_book(
     # Book3; the hc2convert.opj "A6221Lockin*" TDI family — 34 of 74 books). Use
     # a synthetic row-index axis instead, keep every decoded column as a value
     # series, and flag the loss in metadata (``x_column_recovered``).
+    declared_x = next((c for c, m in col_meta.items() if m.designation == "X"), None)
+    # A designated X that is mostly text plus a few numbers is a text (category) X (opj_mixed_x).
+    text_cols, text_x = merge_mixed_text_x(cols, text_cols, declared_x)
     decoded_x = next(
         (j for j, (c, _) in enumerate(cols) if (m := col_meta.get(c)) and m.designation == "X"),
         None,
     )
-    declared_x = next((c for c, m in col_meta.items() if m.designation == "X"), None)
+    if text_x:
+        decoded_x = None  # its numbers stay a channel; the axis is the text categories
     # No numeric column at all (an all-text book): nothing can be the axis.
     x_unrecovered = (
         decoded_x is None
         and (declared_x is not None or lost_columns or x_unconfirmed is not None)
     ) or not cols
 
+    channels_moved = False
     if x_unrecovered:
         ordered = list(cols)
     else:
         x_idx = decoded_x if decoded_x is not None else 0
         ordered = [cols[x_idx]] + [cv for j, cv in enumerate(cols) if j != x_idx]
+    if not file_order:
+        # The X is picked from the file's order, as before (the same columns stand on both axes);
+        # only the channels beside it are put in the sheet's order (F-590).
+        keep = 0 if x_unrecovered else 1
+        by_sheet = in_sheet_order(ordered[keep:], order)
+        channels_moved = [c for c, _ in by_sheet] != [c for c, _ in ordered[keep:]]
+        ordered = ordered[:keep] + by_sheet
 
     def _pad(a: NDArray[np.float64]) -> NDArray[np.float64]:
         return a if len(a) == maxlen else np.concatenate([a, np.full(maxlen - len(a), np.nan)])
@@ -336,6 +360,12 @@ def _build_book(
         **_category_labels(text_cols, declared_x if x_unrecovered else None, maxlen),
         "origin_report_sheets": {c: rows for c, rows in (report_cols or [])},
     }
+    if order and text_cols:  # where the text columns stand among the channels (F-570)
+        meta["origin_column_order"] = order
+    if not file_order:  # the channels are in the sheet's order (F-590): absent = the file's
+        meta["origin_channel_order"] = "sheet"
+        if channels_moved:  # elsewhere than the file's order: never a lazy stub
+            meta["origin_channels_moved"] = True
     formats = {
         c: hint
         for c, m in col_meta.items()

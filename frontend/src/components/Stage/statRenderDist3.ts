@@ -16,12 +16,16 @@ import {
   type SideViolinStyle,
   type ViolinMarks,
 } from "../../lib/statDist3";
+import { MARK_PT, markScale } from "../../lib/statMarkRule";
+import type { PairedLookWire } from "../../lib/statModeLookWire";
 import { directionColors } from "../../lib/statDirection";
 import { seriesColor } from "../../lib/uplotOpts";
 import { legendCtxFont } from "./statLegendFont";
 import { LEGEND_ROW, legendSpot, segmentPoints } from "./statLegendSpot";
 import { geometryCutNote, valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
+import { axisDomain } from "./statAxisPaint";
+import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 import { drawBrokenValueAxis, drawCutNote, rowOf } from "./statRenderBreaks";
 
 export const SIDE_FILL_ALPHA = 0.7;
@@ -65,6 +69,8 @@ export interface PairedDraw {
   showLegend?: boolean;
   /** The absolute "no change" tolerance of the direction (stamped on; 0 = exact equality). */
   tol?: number;
+  /** The paired plot's look (lines on or off, width, the three direction colours; `lib/statModeLookWire`), stamped on (`statStageMarks`). */
+  looks?: PairedLookWire | null;
   labels: [string, string];
   valueLabel: string;
   yBreaks?: [number, number][];
@@ -106,12 +112,13 @@ function drawPositions(
   ink: string,
   muted: string,
 ) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const tick = (rect.t ?? LEGACY_TEXT).tick;
+  ctx.font = figureFont(tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  const room = Math.max(3, Math.floor(rect.w / Math.max(1, labels.length) / 6));
+  const room = Math.max(3, Math.floor(rect.w / Math.max(1, labels.length) / (0.6 * tick)));
   labels.forEach((s, k) => {
     const x = sx(k);
     ctx.beginPath();
@@ -136,9 +143,10 @@ function trace(ctx: CanvasRenderingContext2D, pts: readonly Pt[], sx: (v: number
 
 export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: SideViolinDraw, ink: string, muted: string) {
   const geo = sideViolinGeometry(d.wire, d.positions, d.sides, d.style, d.groups, d.innerMarks, { mean: d.meanMarker, rain: d.rain && d.style === "half" });
-  const axis = valueAxis(d.yBreaks, geo.y_domain);
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
-  drawValue(ctx, rect, geo.y_domain, axis, d.valueLabel, ink, muted);
+  const yd = axisDomain("y", geo.y_domain); // the page's typed range and reversal
+  const axis = valueAxis(d.yBreaks, yd);
+  const { sx, sy } = mapper(rect, geo.x_domain, yd, axis);
+  drawValue(ctx, rect, yd, axis, d.valueLabel, ink, muted);
   if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
   const names = d.slotLabels.length === geo.slots ? d.slotLabels : Array.from({ length: geo.slots }, (_, i) => String(i + 1));
   drawPositions(ctx, rect, sx, names, ink, muted);
@@ -210,17 +218,20 @@ export function drawSideViolin(ctx: CanvasRenderingContext2D, rect: Rect, d: Sid
 
 export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedDraw, ink: string, muted: string) {
   const geo = pairedGeometry(d.series, d.ci, !!d.direction, d.tol ?? 0);
-  const axis = valueAxis(d.yBreaks, geo.y_domain);
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
-  drawValue(ctx, rect, geo.y_domain, axis, d.valueLabel, ink, muted);
+  const yd = axisDomain("y", geo.y_domain); // the page's typed range and reversal
+  const axis = valueAxis(d.yBreaks, yd);
+  const { sx, sy } = mapper(rect, geo.x_domain, yd, axis);
+  drawValue(ctx, rect, yd, axis, d.valueLabel, ink, muted);
   if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
   drawPositions(ctx, rect, sx, d.labels, ink, muted);
   ctx.save();
   clipTo(ctx, rect);
-  const dirs = geo.directions ? (directionColors() ?? [muted, muted, muted]) : null;
+  const base = geo.directions ? (directionColors() ?? [muted, muted, muted]) : null;
+  const dirs = base && base.map((c, k) => d.looks?.colors[k] ?? c); // a colour the user set wins over the theme's
+  const drawLines = d.looks?.lines !== false;
   ctx.globalAlpha = dirs ? DIRECTION_ALPHA : LINE_ALPHA;
-  ctx.lineWidth = dirs ? 1.2 : 1;
-  geo.lines.forEach(([a, b], i) => {
+  ctx.lineWidth = d.looks?.width ?? (dirs ? 1.2 : 1);
+  if (drawLines) geo.lines.forEach(([a, b], i) => {
     // the theme ink: the dim text colour is near-invisible against the dark plot
     ctx.strokeStyle = dirs ? dirs[["up", "down", "same"].indexOf(geo.directions![i])] : ink;
     trace(ctx, [a, b], sx, sy);
@@ -231,7 +242,7 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
     ctx.fillStyle = seriesColor(k);
     for (const [x, y] of geo[side]) {
       ctx.beginPath();
-      ctx.arc(sx(x), sy(y), 3, 0, 2 * Math.PI);
+      ctx.arc(sx(x), sy(y), (MARK_PT.pairedPoint * markScale(rect.w)) / 2, 0, 2 * Math.PI);
       ctx.fill();
     }
   });
@@ -253,7 +264,7 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
     ctx.fill();
   }
   ctx.restore();
-  if (dirs && geo.legend && d.showLegend !== false) {
+  if (dirs && drawLines && geo.legend && d.showLegend !== false) {
     ctx.font = legendCtxFont();
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -273,19 +284,20 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
 }
 
 /** The left margin a horizontal lollipop needs for its category names (6 px a character). */
-export function lollipopLeft(d: LollipopDraw, w: number, base: number): number {
+export function lollipopLeft(d: LollipopDraw, w: number, base: number, tick = 10): number {
   const longest = Math.max(0, ...d.labels.map((s) => s.length));
-  return Math.min(Math.max(base, 6 * longest + 14), Math.max(base, w * 0.35));
+  return Math.min(Math.max(base, 0.6 * tick * longest + 14), Math.max(base, w * 0.35));
 }
 
 /** Category names right-aligned at the left of the plot, one per Y position. */
 function drawPositionsY(ctx: CanvasRenderingContext2D, rect: Rect, sy: (v: number) => number, at: readonly number[], names: readonly string[], ink: string, muted: string) {
-  ctx.font = "10px 'JetBrains Mono', monospace";
+  const tick = (rect.t ?? LEGACY_TEXT).tick;
+  ctx.font = figureFont(tick);
   ctx.fillStyle = muted;
   ctx.strokeStyle = muted;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  const room = Math.max(3, Math.floor((rect.x - 12) / 6));
+  const room = Math.max(3, Math.floor((rect.x - 12) / (0.6 * tick)));
   at.forEach((p, k) => {
     ctx.beginPath();
     ctx.moveTo(rect.x - 4, sy(p));
@@ -302,14 +314,16 @@ export const lollipopYLabel = (d: Pick<LollipopDraw, "series" | "valueLabel">): 
 export function drawLollipop(ctx: CanvasRenderingContext2D, rect: Rect, d: LollipopDraw, ink: string, muted: string) {
   const horizontal = !!d.horizontal;
   const geo = lollipopGeometry(d.series, horizontal, !!d.caps);
-  const axis = horizontal ? null : valueAxis(d.yBreaks, geo.y_domain); // a horizontal Y axis holds names
-  const { sx, sy } = mapper(rect, geo.x_domain, geo.y_domain, axis);
+  const xd = horizontal ? axisDomain("x", geo.x_domain) : geo.x_domain; // the page's typed range and reversal, on the value axis
+  const yd = horizontal ? geo.y_domain : axisDomain("y", geo.y_domain);
+  const axis = horizontal ? null : valueAxis(d.yBreaks, yd); // a horizontal Y axis holds names
+  const { sx, sy } = mapper(rect, xd, yd, axis);
   const names = d.series.order.map((i) => d.labels[i] ?? `group ${i + 1}`);
   if (geo.positions) {
-    drawNumericXAxis(ctx, rect, geo.x_domain, lollipopYLabel(d), ink, muted);
+    drawNumericXAxis(ctx, rect, xd, lollipopYLabel(d), ink, muted);
     drawPositionsY(ctx, rect, sy, geo.positions, names, ink, muted);
   } else {
-    drawValue(ctx, rect, geo.y_domain, axis, lollipopYLabel(d), ink, muted);
+    drawValue(ctx, rect, yd, axis, lollipopYLabel(d), ink, muted);
     if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
     drawPositions(ctx, rect, sx, names, ink, muted);
   }
@@ -317,7 +331,7 @@ export function drawLollipop(ctx: CanvasRenderingContext2D, rect: Rect, d: Lolli
   clipTo(ctx, rect);
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
-  trace(ctx, horizontal ? [[0, geo.y_domain[0]], [0, geo.y_domain[1]]] : [[geo.x_domain[0], 0], [geo.x_domain[1], 0]], sx, sy);
+  trace(ctx, horizontal ? [[0, yd[0]], [0, yd[1]]] : [[xd[0], 0], [xd[1], 0]], sx, sy);
   ctx.stroke();
   const color = seriesColor(0);
   ctx.strokeStyle = color;

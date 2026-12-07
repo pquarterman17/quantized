@@ -45,13 +45,15 @@ import { traceSeriesStyles } from "./exportDefaultTrace";
 import { lineWidthSeriesStyles } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
 import type { ExportSeriesStyle } from "./publicationStyles";
-import { overlayDecadesFromStyles } from "./logOffset";
+import { curveXOn, overlayAffine } from "./curveOffsets";
+import { topXPlan } from "./topXCurves";
 import { exportLogOffsetsApply } from "./logOffsetWire";
 import { effectiveChannels } from "./plotdata";
 import type { PlotView } from "./plotview";
-import { droppedRows } from "./rowstate";
+import { droppedRows, hiddenOnPlot } from "./rowstate";
 import { seriesColor } from "./seriesStyleCycle";
 import { overlayLayout, placeOverlay, type OverlayLayout } from "./overlayPlacement";
+import { ownRowsOn } from "./figureCurveRows";
 import { windowOverlayInputs } from "./figureRowRange";
 import { FIT_SERIES_LABEL, specCanCarryOverlays } from "./overlaySpecShape";
 import { fitLineWidth, traceWithFit } from "./fitOverlayStyle";
@@ -67,7 +69,8 @@ export type OverlayView = Pick<
   PlotView,
   | "xKey" | "yKeys" | "seriesOrder" | "hiddenChannels" | "seriesStyles" | "waterfall"
   | "groupKey" | "facetKey" | "stackMode" | "polarMode" | "statMode" | "plotTemplate"
-> & Partial<Pick<PlotView, "rowRange">>;
+  | "waterfallDx" | "xScale" | "yScale" | "y2Scale" | "y2Keys" // a curve's own offset reads its axes (lib/curveOffsets.ts)
+> & Partial<Pick<PlotView, "rowRange" | "xFmt" | "exchangeXY">>;
 
 /** What is not view state: the analysis overlays (store state the canvas reads
  *  too) and the Preferences trace / line width the spec builder was handed. */
@@ -122,8 +125,9 @@ function wireRows(spec: FigureSpec, ds: Dataset, grey: boolean): number[] | null
   for (let r = 0; r < n; r++) if (!dropped.has(r)) kept.push(r);
   if (dropped.size === 0) return len === n ? kept : null;
   if (len === kept.length) return kept;
-  // `withExcludedGhosts` re-orders the rows as [...kept, ...lost].
-  if (grey && len === n) return [...kept, ...new Array<number>(n - kept.length).fill(-1)];
+  // `withExcludedGhosts` re-orders the rows as [...kept, ...lost]; `lost` leaves out the rows the Data filter hides on the plot.
+  const ghosts = dropped.size - hiddenOnPlot(ds).size;
+  if (grey && len === kept.length + ghosts) return [...kept, ...new Array<number>(ghosts).fill(-1)];
   return null;
 }
 
@@ -175,7 +179,7 @@ export function placeAnalysisOverlays(
   // A row window: the figure holds the window's rows (lib/figureRowRange.ts), so the overlays are cut to them, as the
   // screen hides an overlay outside the window. `ds` stays the whole sheet for what the SCREEN decides (its grey
   // companions, the palette positions); the cut copy answers what the wire holds.
-  const windowed = windowOverlayInputs(view.rowRange, ds, sources);
+  const windowed = ownRowsOn(view.seriesStyles) ? null : windowOverlayInputs(view.rowRange, ds, sources); // curves with rows of their own: nothing was cut (lib/figureCurveRows.ts)
   const out = windowed ? appendOverlays(spec, windowed.ds, view, windowed.sources, grey, ds) : appendOverlays(spec, ds, view, sources, grey);
   if (out === spec) return { spec, dropped: drawnOverlayLabels(ds, view, sources) };
   const carried = new Set(out.dataset.labels.slice(spec.dataset.labels.length));
@@ -213,15 +217,16 @@ function appendOverlays(
   // same view, the spec's `group_col`), NOT the presence of
   // `spec.log_offsets` (omitted when no LISTED channel is offset).
   const offsetsApply = exportLogOffsetsApply(view, null); // group_col: null (a grouped spec returned above)
-  const factorFor = (o: { binding?: OverlayBinding | null }): number =>
-    offsetsApply ? 10 ** overlayDecadesFromStyles(o.binding, view.seriesStyles, layout.shown, []) : 1;
+  if (offsetsApply && curveXOn({ ...view, topAff: view.xFmt ? topXPlan({ exchangeXY: false, ...view, xFmt: view.xFmt }).aff : null }, layout.shown)) return spec; // a curve with an X part: the canvas draws no analysis curves either
+  const affFor = (o: { binding?: OverlayBinding | null }): [number, number] =>
+    offsetsApply ? overlayAffine(o.binding, view, layout.shown, []) : [1, 0];
   const present = candidates.flatMap(([label, o, points]) => {
     if (!o || o.y.length < n) return []; // placement already dropped another dataset's
     const edges = (o.band ?? []).every((e) => e.y.length >= n) ? (o.band ?? []) : [];
     return [
-      { label, legend: label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, factor: factorFor(o) },
+      { label, legend: label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o) },
       ...edges.map((e, k) => ({
-        label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: k + 1, fit: false, factor: factorFor(o),
+        label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: k + 1, fit: false, aff: affFor(o),
       })),
     ];
   });
@@ -234,14 +239,14 @@ function appendOverlays(
     ...row.slice(0, width),
     ...present.map((o) => {
       const v = rows[i] < 0 ? null : o.y[rows[i]];
-      return v == null || !Number.isFinite(v) ? Number.NaN : v * o.factor;
+      return v == null || !Number.isFinite(v) ? Number.NaN : v * o.aff[0] + o.aff[1];
     }),
   ]);
   // The canvas colours each display series by its position: channels, then
   // their grey companions when any row is greyed, then the overlays. The channel
   // count is the canvas' plotted list (`usePlotPayload.fetchChannels`), hidden ones included.
   const canvasSeries = effectiveChannels(ds.data, view.yKeys, view.xKey, ds.channelRoles, view.seriesOrder).length;
-  const before = canvasSeries * (grey.screen && droppedRows(screenDs).size > 0 ? 2 : 1);
+  const before = canvasSeries * (grey.screen && droppedRows(screenDs).size > hiddenOnPlot(screenDs).size ? 2 : 1);
   const lineKeys = present.map((_p, i) => width + i);
   const base: ExportSeriesStyle[] = present.map(({ legend, points, band }, i) => {
     // A band edge takes its curve's colour (the canvas does the same), though

@@ -2,6 +2,7 @@
 // PlotPayload into one-series-per-panel payloads and computing panel heights are
 // the testable core; the uPlot-instance wiring lives in MultiPanelStage.
 
+import { panelTimeFlags } from "./panelTimeFlags";
 import type uPlot from "uplot";
 
 import type { AxisFormat } from "./axisFormat";
@@ -9,7 +10,7 @@ import type { NormalizedFrameRect } from "./originPanels";
 import type { PlotPayload } from "./plotdata";
 import { cyclesPastPalette, displayPositions, resolveSeriesStyle, type SeriesCycle } from "./seriesStyleCycle";
 import type { ErrorBinding } from "./errorRoles";
-import type { Annotation, RegionShade, SeriesStyle } from "./types";
+import type { Annotation, RegionShade, SeriesStyle, Shape } from "./types";
 
 /** One payload per plotted series: each keeps the shared x column + a single
  *  y-series, so each renders in its own stacked panel against the same x. */
@@ -21,6 +22,7 @@ export function splitPayload(p: PlotPayload): PlotPayload[] {
 
     xLabel: p.xLabel,
     xUnit: p.xUnit,
+    ...panelTimeFlags(p, s.axis), // a date X, and this curve's own date Y, as the whole plot reads them
     // A reduced payload names its rows (lib/stackBoxRows.ts selects through them): the panels keep what the payload says.
     ...(p.rowIds ? { rowIds: p.rowIds } : {}),
     ...(p.decimated ? { decimated: true } : {}),
@@ -106,6 +108,14 @@ export interface SpatialPanel {
   /** This panel's own decoded Origin rectangular bands in its data coords.
    *  Missing/empty means no proven band; renderers never synthesize one. */
   regionShades?: RegionShade[];
+  /** This layer's text sizes in points of Origin's page (`figure.text_pt`, F-471): the page export draws them times the
+   *  page scale. Absent = none decoded (the preset's sizes stay). */
+  originText?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number };
+  /** The page's TRUE width in inches (`page.width / page.resx`, F-470); absent when its resolution did not decode, and
+   *  then no export scales anything. */
+  originWidthIn?: number;
+  /** Lines the user drew on this panel's layer, in its data coords (`figure.drawn_shapes`). */
+  shapes?: Shape[];
   /** Secondary (right) Y axis for THIS panel — set when a frame-coincident
    *  y2 overlay layer merged into it (decode-plan #36 residual: the
    *  PNR/S7/Book33 repro, where a 3-layer graph rendered as a bogus 1x3
@@ -119,8 +129,27 @@ export interface SpatialPanel {
   y2Log?: boolean | null;
   y2Step?: number | null;
   y2AxisLabel?: string;
+  /** A statistics layer (an Origin violin on a multi-layer page, `lib/originStatLayer`): the cell hosts the Stat stage's own
+   *  drawing of `picks` over `datasetId` instead of a uPlot, and the page export draws the same through the statplot figure. */
+  stat?: { picks: import("./plotviewSanitize").StatPicks };
+  /** This panel's own grid switch over the page's (`PlotView.panelViews`, lib/panelViews.ts); absent = the page's. */
+  showGrid?: boolean;
+  /** This panel's axes linked to other panels' (`PlotView.panelViews`, lib/panelLinks.ts); its `xLim`/`yLim` are then the linked range. */
+  links?: { x?: import("./panelLinks").ResolvedLink; y?: import("./panelLinks").ResolvedLink };
+  /** A frame of its own round this panel's plot area (`PanelView.frame`, lib/panelFrame.ts); absent = none. */
+  frame?: import("./panelFrame").PanelFrame;
+  /** `false`: this panel draws no legend (`PlotView.panelViews`); absent = the page's switch. */
+  showLegend?: boolean;
+  /** Set when `pageRect` is not Origin's: the user placed this panel (or its parent, for an inset) with Arrange panels (lib/panelPlace.ts). */
+  placed?: true;
   row: number;
   col: number;
+  /** Set when this layer is an INSET of another panel (its frame lies inside
+   *  that panel's frame, `originInsets.insetParents`): `parent` indexes the
+   *  `panels` array. An inset sits in its parent's `row`/`col`, takes no part
+   *  in the shared-x wall logic, and is painted above its parent on an
+   *  opaque background at its own frame rectangle. */
+  inset?: { parent: number };
   /** Trusted decoded frame within the tiled frames' bounding box. Optional so
    *  ordinal/untrusted and non-Origin producers keep the equal-grid path. */
   frameRect?: NormalizedFrameRect;
@@ -136,6 +165,9 @@ export interface SpatialPanel {
    *  — the letterbox aspect for "page" fit when the window has no `pageSetup`
    *  override yet. */
   pageAspect?: number;
+  /** Origin page labels pinned to this panel (`lib/pageLabels`): drawn by the stage's page text layer and sent to the page
+   *  export. Absent = none. */
+  pageLabels?: import("./panelLayout").PageLabel[];
 }
 
 /** The channels a spatial panel actually plots: its `yKeys` minus any

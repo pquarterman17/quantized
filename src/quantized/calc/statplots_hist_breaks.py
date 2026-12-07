@@ -25,7 +25,9 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.axis_break_cut import cut_note
+from quantized.calc.figure_hist_opts import uses_options
 from quantized.calc.statplots import histogram_multi
+from quantized.calc.statplots_hist_opts import extra_note, histogram_options
 from quantized.calc.statplots_stack import stack_geometry
 
 __all__ = ["hist_cut_note", "hist_tops", "hist_value_domain"]
@@ -48,12 +50,33 @@ def hist_value_domain(tops: Sequence[float], percent: bool) -> tuple[float, floa
     return (0.0, hi * (1.0 + PAD)) if hi > 0 else (0.0, 1.0)
 
 
-def hist_cut_note(data: Sequence[Any], bins: str | int, opts: dict[str, Any] | None) -> str | None:
-    """The cut note of a histogram request (``data``: one list per column; a lone sample is
-    ``[sample]``) whose ``opts`` carry breaks."""
+def hist_cut_note(
+    data: Sequence[Any], bins: str | int, opts: dict[str, Any] | None, fit: str | None = None
+) -> str | None:
+    """The footnote of a histogram request (``data``: one list per column; a lone sample is
+    ``[sample]``): the cut note of its ``opts`` breaks, then the left-out values and the fit's
+    parameters of its opt-in bins and fit (``calc.statplots_hist_opts``, the screen's note)."""
     o = opts or {}
-    if not o.get("breaks") or len(data) < 1:
+    if len(data) < 1:
         return None
-    h = histogram_multi([np.asarray(g, dtype=float).ravel() for g in data], bins=bins)
+    if uses_options(o):
+        r = histogram_options(
+            [np.asarray(g, dtype=float).ravel() for g in data], bins=bins, fixed=o.get("fixed"),
+            height=o.get("height"), cumulative=bool(o.get("cumulative")),
+            fit=fit if len(data) == 1 else None, log=bool(o.get("log")),
+        )
+        opt_note = extra_note(r, "\n")  # one footnote line each
+        if not o.get("breaks"):
+            return opt_note
+        return "\n".join(n for n in (_cut(data, bins, o), opt_note) if n) or None
+    return _cut(data, bins, o)
+
+
+def _cut(data: Sequence[Any], bins: str | int, o: dict[str, Any]) -> str | None:
+    if not o.get("breaks"):
+        return None
+    h = histogram_multi(
+        [np.asarray(g, dtype=float).ravel() for g in data], bins=bins, log=bool(o.get("log"))
+    )
     stack = bool(o.get("stack"))
     return cut_note(hist_tops(h, stack, stack and bool(o.get("percent"))), o["breaks"])

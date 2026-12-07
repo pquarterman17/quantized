@@ -14,11 +14,13 @@ export async function statsCdf(
   y: CdfY = "proportion",
   band = false,
   fit?: string | null,
+  log = false,
 ): Promise<CdfWire> {
   try {
-    return await postJSON("/api/statplots/cdf", { columns, y, band, ...(fit ? { fit } : {}) });
+    return await postJSON("/api/statplots/cdf", { columns, y, band, ...(fit ? { fit } : {}), ...(log ? { log } : {}) });
   } catch (err) {
     if (err instanceof HttpError) throw err; // the server answered: its reason stands
+    if (log) throw new Error(`a CDF on a log axis needs the server (${err instanceof Error ? err.message : "not reachable"})`);
     if (fit) throw new Error(`a fitted CDF needs the server (${err instanceof Error ? err.message : "not reachable"})`);
     return { ...(await import("../statCdfLocal")).cdfWireLocal(columns, y, band), local: true };
   }

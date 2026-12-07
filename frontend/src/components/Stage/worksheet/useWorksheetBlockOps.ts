@@ -11,6 +11,10 @@
 // Ctrl+Z to reverse would not be a usable undo model.
 
 import { copyText } from "../../../lib/clipboard";
+import { columnTypeOf, copiedText } from "../../../lib/cellText";
+import { columnTimeKind } from "../../../lib/columnKind";
+import { isoText } from "../../../lib/columnTime";
+import { parseTimeCell } from "../../../lib/columnTimeParse";
 import { setNoteClip } from "../../../lib/cellNotesClip";
 import { copyTableAsync, tableToHtml, tableToPlain } from "../../../lib/clipboardTable";
 import { trimGrid } from "../../../lib/clipboardTrim";
@@ -28,9 +32,12 @@ import {
 import type { SeriesDirection, SeriesUnit } from "../../../lib/gridSeries";
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import { mirrorBlockWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
-import { notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
+import { looksAfter, notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
 import { useApp } from "../../../store/useApp";
+import { askThenEdit } from "./keptFormulaView";
 import { runSeriesFill } from "./seriesFillRun";
+import { maskOps, type MaskOps } from "./cellMaskOps";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 
 export interface BlockOpsSource {
   datasetId: string;
@@ -65,14 +72,20 @@ export interface BlockOpsApi {
   pasteTrimmed?: () => void;
   clearBlock: () => void;
   fillDown: () => void;
+  fillRight?: () => void;
   /** Fill a number series (or, with `unit`, a date series) down or across the selection. */
   fillSeries?: (direction: SeriesDirection, unit?: SeriesUnit) => void;
-  /** The X column holds dates, so the date series entries apply. */
+  /** A selected column holds dates, so the date series entries apply. */
   hasDates?: boolean;
   /** Insert blank rows above the selection (MAIN_PLAN #34). */
   insertRows: () => void;
   /** Delete the selected rows (MAIN_PLAN #34). */
   deleteRows: () => void;
+  /** Mask Cells over the selected block (W25; ./cellMaskOps.ts). */
+  mask?: MaskOps;
+  /** Matrix from the selected block (its SOURCE rows, ascending) and from three XYZ columns (plan item 58). */
+  mapRange?: () => void;
+  xyzToMatrix?: () => void;
   /** True when a rectangular selection exists to act on. */
   hasBlock: boolean;
   /** True when rows are selected — the row operations need rows, not a block. */
@@ -89,6 +102,9 @@ function ordered(xs: readonly number[]): number[] {
   return [...new Set(xs)].sort((a, b) => a - b);
 }
 
+// The matrix questions load on first use (store/matrixDialogs.ts).
+const asking = () => runLazy("Loading matrix tools…", () => import("../../../store/matrixDialogs"));
+
 export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
   const setCellBlock = useApp((s) => s.setCellBlock);
   const insertRowsAction = useApp((s) => s.insertRows);
@@ -101,6 +117,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
   });
   // The dataset the copy options format from (a selector: a stable reference).
   const ds = useApp((s) => s.datasets.find((x) => x.id === src.datasetId));
+  const ask = (editCols: readonly number[], go: () => void): void => askThenEdit(ds, editCols, go); // columns that keep a formula: ask once
   function refused(): boolean {
     if (refusal) src.setStatus(refusal);
     return refusal != null;
@@ -118,6 +135,14 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     rows: src.rowCount,
     writableCols: src.writableCols,
     levelsAt: src.levelsAt,
+    timeParse: (c, text) => {
+      const ct = ds ? columnTimeKind(ds, c) : null;
+      return ct ? parseTimeCell(text, ct) : null; // dates, times, months and weekdays are read as such
+    },
+    typeAt: (c) => {
+      const t = ds && c >= 0 ? columnTypeOf(ds, c) : "number";
+      return t === "number" ? undefined : t; // a Text, Text and numbers or complex column takes text
+    },
   };
   const hasBlock = rows.length > 0 && cols.length > 0;
 
@@ -131,7 +156,8 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
 
   /** The block as the grid displays it (categorical labels, blanks). */
   function displayGrid(block: number[]): string[][] {
-    return block.map((r) => cols.map((c) => clipboardCellText(src.valueAt(r, c), c >= 0 ? src.levelsAt?.(c) : null)));
+    // A date goes out as ISO text (lossless, and any pattern reads it back); a time, month or weekday as its number.
+    return block.map((r) => cols.map((c) => (ds && copiedText(ds, r, c)) || (ds && columnTimeKind(ds, c)?.kind === "date" ? isoText(src.valueAt(r, c)) : clipboardCellText(src.valueAt(r, c), c >= 0 ? src.levelsAt?.(c) : null))));
   }
 
   function copyBlock() {
@@ -149,7 +175,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     const headers = ds ? cols.map((c) => headerOf(ds, c)) : null;
     void copyTableAsync(tableToHtml(headers, grid), text).then((r) => {
       const ok = r !== false;
-      if (ok) setNoteClip(text, ds?.data.metadata, block, cols); // an in-app paste can carry the notes
+      if (ok) setNoteClip(text, ds?.data.metadata, block, cols, true); // an in-app paste can carry the notes
       src.setStatus(ok ? `copied ${block.length}×${cols.length} block` : "clipboard unavailable");
     });
   }
@@ -204,13 +230,13 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
           return;
         }
         const targets = pasteTargetRows(src.order, anchor);
-        const { edits, clippedCells, readOnlyCells, skippedCells, newLevels } = pasteEdits(
+        const { edits, clippedCells, readOnlyCells, skippedCells, newLevels, firstRefusal } = pasteEdits(
           grid,
           targets,
           cols[0],
           bounds,
         );
-        const skipped = skippedCells ? `skipped ${skippedCells} non-numeric` : "";
+        const skipped = skippedCells ? `skipped ${skippedCells} ${firstRefusal ? `it could not read (${firstRefusal})` : "non-numeric"}` : "";
         if (edits.length === 0) {
           src.setStatus(skipped ? `nothing pasted, ${skipped}` : "nothing pasted (outside the sheet or read-only columns)");
           return;
@@ -224,6 +250,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
         if (edits.length >= LARGE_PASTE_CELLS) {
           src.setStatus(`pasting ${edits.length.toLocaleString()} cells…`);
         }
+        ask([...new Set(edits.map((e) => e.col))], () => {
         // D16: an in-app paste replaces the pasted cells' notes (after the paste, which owns the undo entry).
         notesAfterPaste(setCellBlock(src.datasetId, edits, "paste cells", newLevels), src.datasetId, text, edits, targets, cols[0], grid);
         // Say what was DROPPED. Silently ignoring overflow is how a user ends up
@@ -239,6 +266,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
             extra.map((e) => `, ${e}`).join("") +
             (notes.length ? ` — dropped ${notes.join(", ")}` : ""),
         );
+        });
       })
       .catch(() => src.setStatus("clipboard read unavailable"));
   }
@@ -255,25 +283,51 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       src.setStatus("nothing to clear (read-only columns)");
       return;
     }
-    setCellBlock(src.datasetId, edits, "clear cells");
-    src.setStatus(`cleared ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    ask(cols, () => {
+      setCellBlock(src.datasetId, edits, "clear cells");
+      src.setStatus(`cleared ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    });
   }
 
   function fillDown() {
     if (refused() || mirrorRefused(cols)) return;
-    const edits = fillDownEdits(viewRows(), cols, bounds, src.valueAt);
+    const edits = fillDownEdits(viewRows(), cols, bounds, src.valueAt, (r, c) => (ds ? copiedText(ds, r, c) : undefined));
     if (edits.length === 0) {
       src.setStatus("select at least two rows to fill down");
       return;
     }
-    setCellBlock(src.datasetId, edits, "fill down");
-    src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    const from = [...new Set(viewRows())].filter((r) => r >= 0 && r < bounds.rows)[0];
+    ask(cols, () => {
+      setCellBlock(src.datasetId, edits, "fill down");
+      carryFormulas(edits.map((e) => ({ from: { row: from, col: e.col }, to: { row: e.row, col: e.col } })));
+      src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    });
+  }
+
+  /** Cell formulas of a fill follow the cells they fill (store/cellFormulaRun.ts); the module loads only for a sheet that has some. */
+  function carryFormulas(pairs: { from: { row: number; col: number }; to: { row: number; col: number } }[]): void {
+    if (ds?.colFormulas) void runLazy("Loading formulas…", () => import("../../../store/cellFormulaRun")).then((m) => m.fillFormulas(src.datasetId, pairs), onLoadFailure);
+  }
+
+  function fillRight() {
+    if (refused() || mirrorRefused(cols)) return;
+    const [first, ...rest] = [...cols].filter((c) => c >= 0);
+    const edits = viewRows().flatMap((row) => {
+      const v = src.valueAt(row, first);
+      return v == null || first === undefined ? [] : rest.filter((c) => c < bounds.writableCols).map((col) => ({ row, col, value: v }));
+    });
+    if (edits.length === 0) return src.setStatus("select at least two columns to fill right");
+    ask(rest, () => {
+      setCellBlock(src.datasetId, edits, "fill right");
+      carryFormulas(edits.map((e) => ({ from: { row: e.row, col: first }, to: { row: e.row, col: e.col } })));
+      src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+    });
   }
 
   function fillSeries(direction: SeriesDirection, unit?: SeriesUnit) {
     if (refused() || mirrorRefused(cols)) return;
     // Across walks the columns of each row in DISPLAY order; down walks the rows.
-    runSeriesFill(ds, src, viewRows(), cols, bounds, setCellBlock, direction, unit);
+    ask(cols, () => runSeriesFill(ds, src, viewRows(), cols, bounds, setCellBlock, direction, unit));
   }
 
   function cutBlock() {
@@ -299,11 +353,15 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       }
       // A cut MOVES the notes: the cleared cells give them up here, and the paste record (taken at copy time) attaches them.
       // Say so when it did: a cut with no paste after it has taken the notes off the sheet (Undo puts them back).
-      notesAfter(setCellBlock(src.datasetId, edits, "cut cells"), (m) => {
-        const moved = m.clearNotes(src.datasetId, edits);
-        if (moved > 0) src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"} and ${moved} note${moved === 1 ? "" : "s"} — paste to move them, Undo to put them back`);
+      ask(cols, () => {
+        const cut = setCellBlock(src.datasetId, edits, "cut cells");
+        looksAfter(cut, (m) => m.clearLooks(src.datasetId, edits)); // the cut cells give up their own looks too (the copy record carries them)
+        notesAfter(cut, (m) => {
+          const moved = m.clearNotes(src.datasetId, edits);
+          if (moved > 0) src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"} and ${moved} note${moved === 1 ? "" : "s"} — paste to move them, Undo to put them back`);
+        });
+        src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
       });
-      src.setStatus(`cut ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
     });
   }
 
@@ -338,10 +396,14 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     pasteTrimmed: () => pasteBlock(true),
     clearBlock,
     fillDown,
+    fillRight,
     fillSeries,
-    hasDates: ds?.data.metadata?.time_is_datetime === true,
+    hasDates: ds != null && cols.some((c) => columnTimeKind(ds, c)?.kind === "date"),
     insertRows,
     deleteRows,
+    mask: maskOps(ds, viewRows(), cols),
+    mapRange: () => void asking().then((m) => m.mapFromRangeAsking(src.datasetId, rows, cols), onLoadFailure),
+    xyzToMatrix: () => void asking().then((m) => m.xyzToMatrixAsking(src.datasetId), onLoadFailure),
     hasBlock,
     hasRows: rows.length > 0,
   };

@@ -77,6 +77,7 @@ from quantized.io.origin_project.opju_record_meta import (
 )
 from quantized.io.origin_project.opju_reports import scan_marked_report_columns
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
+from quantized.io.origin_project.opju_vm_import import virtual_matrix_books
 from quantized.io.origin_project.opju_worksheet import MatrixBook, scan_worksheet
 from quantized.io.origin_project.windows import BookMeta
 from quantized.io.origin_project.windows_opju import opju_window_metadata
@@ -106,6 +107,10 @@ class _ParseResult:
     losses: dict[str, dict[str, list[str]]] = dataclasses.field(default_factory=dict)
     # book -> why it has no data (``opju_no_data``): only when nothing decoded
     placeholders: dict[str, dict[str, str]] = dataclasses.field(default_factory=dict)
+    # virtual matrices as matrix books (``opju_vm_import``)
+    vm_books: list[DataStruct] = dataclasses.field(default_factory=list)
+    # Numeric channels in the file's record order (every release up to v0.46.0), not the sheet's.
+    file_order: bool = False
 
 
 def _undecoded_census(fidelity: dict[str, object]) -> str:
@@ -267,6 +272,19 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         }
         for m in scan.matrices
     ]
+    taken = [*books, *text_books, *report_books, *(m.name for m in scan.matrices)]
+    vm_books = virtual_matrix_books(b, books, text_books, books_meta, inventory, taken)
+    for d in vm_books:
+        info = d.metadata["origin_matrix"]
+        inventory.append(
+            {
+                "name": d.metadata["origin_book"],
+                "long_name": d.metadata["origin_book"],
+                "ncols": info["cols"],
+                "nrows": info["rows"],
+                "matrix": True,
+            }
+        )
     return _ParseResult(
         books=books,
         text_books=text_books,
@@ -278,6 +296,7 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         column_status=scan.column_status,
         losses=scan.losses,
         placeholders=placeholders,
+        vm_books=vm_books,
     )
 
 
@@ -296,11 +315,15 @@ def _primary_key(books: OrderedDict[str, Columns]) -> str:
     return max(pool, key=lambda k: sum(len(v) for _, v in books[k]))
 
 
-def parse_opju(path: Path, *, raw: bytes | None = None) -> _ParseResult:
+def parse_opju(
+    path: Path, *, raw: bytes | None = None, file_order: bool = False
+) -> _ParseResult:
     """Public single-parse entry point — see ``opj.parse_opj``. Lets a caller
     that needs both the primary book (:func:`build_opju_primary`) and every
-    book (:func:`build_opju_books`) parse the project once."""
-    return _parse(path, raw=raw)
+    book (:func:`build_opju_books`) parse the project once. ``file_order`` keeps the channels in
+    the file's record order (F-590)."""
+    parsed = _parse(path, raw=raw)
+    return dataclasses.replace(parsed, file_order=True) if file_order else parsed
 
 
 def _book(parsed: _ParseResult, key: str, *, primary: bool = False) -> DataStruct:
@@ -325,6 +348,7 @@ def _book(parsed: _ParseResult, key: str, *, primary: bool = False) -> DataStruc
         x_unconfirmed=x_unconfirmed(
             key, cols, parsed.books_meta, parsed.column_status.get(key, [])
         ),
+        file_order=parsed.file_order,
     )
     extra: dict[str, object] = {"origin_worksheet_losses": book_losses(parsed.losses.get(key))}
     meta = ds.metadata
@@ -407,7 +431,7 @@ def build_opju_books(parsed: _ParseResult) -> list[DataStruct]:
     return [_book(parsed, k, primary=k == first) for k in keys] + [
         _matrix_book(parsed, m, primary=first is None and i == 0)
         for i, m in enumerate(parsed.matrices)
-    ]
+    ] + list(parsed.vm_books)
 
 
 @import_scoped

@@ -1,0 +1,39 @@
+{
+  "defaults": { "gap_percent": 3, "tip_percent": 2 },
+  "cases": [
+    { "name": "nothing set", "saved": {}, "clean": null, "wire": null },
+    { "name": "not an object", "saved": [1], "clean": null, "wire": null },
+    {
+      "name": "the text part",
+      "saved": { "family": "DejaVu Serif", "size": 9, "bold": true, "color": "#AA0000" },
+      "clean": { "family": "DejaVu Serif", "size": 9, "bold": true, "color": "#aa0000" },
+      "wire": { "family": "DejaVu Serif", "size": 9, "bold": true, "color": "#aa0000", "line_width": null }
+    },
+    {
+      "name": "the line and the layout, which the wire does not carry",
+      "saved": { "lineWidth": 2, "gap": 6, "tip": 4 },
+      "clean": { "lineWidth": 2, "gap": 6, "tip": 4 },
+      "wire": { "family": null, "size": null, "bold": false, "color": null, "line_width": 2 }
+    },
+    {
+      "name": "layout only draws the plain text and line",
+      "saved": { "gap": 0, "tip": 10 },
+      "clean": { "gap": 0, "tip": 10 },
+      "wire": null
+    },
+    {
+      "name": "wrong values are dropped",
+      "saved": { "size": 0, "bold": "yes", "color": "red", "lineWidth": -1, "gap": 21, "tip": "1", "family": "  " },
+      "clean": null,
+      "wire": null
+    }
+  ],
+  "export": [
+    { "look": null, "text": { "fontsize": "small", "color": "black" }, "line": { "color": "black", "linewidth": 1.0 } },
+    {
+      "look": { "family": null, "size": 9, "bold": true, "color": "#aa0000", "line_width": 2 },
+      "text": { "fontsize": 9.0, "color": "#aa0000", "fontweight": "bold" },
+      "line": { "color": "#aa0000", "linewidth": 2.0 }
+    }
+  ]
+}

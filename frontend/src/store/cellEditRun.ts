@@ -42,7 +42,9 @@
 // paste?), a typed LABEL is always resolvable to one of the first two
 // options, so nothing is ever silently dropped.
 
-import { isCategoricalChannel, categoricalLevels } from "../lib/categorical";
+import { keptRefusal } from "../lib/columnFormulas";
+import { categoricalLevels } from "../lib/categorical";
+import { withEditTexts } from "../lib/cellText";
 import { insertRowIndexes, sidecarRowCount, sliceRowSidecars } from "../lib/rowSidecars";
 import { sliceRowStyle } from "../lib/rowStyle";
 import { resolvePendingEdit } from "./pendingEdit";
@@ -60,6 +62,7 @@ import { noteCellEdit } from "../lib/api/datasetCache";
 import type { CellEdit } from "../lib/clipboardGrid";
 import type { Dataset } from "../lib/types";
 import { shiftRowRangesForDelete, shiftRowRangesForInsert } from "./rowRangeShift";
+import { isValidExistingCode, withNewLevels } from "./cellEditLevels";
 import { recompute, type AppState } from "./useApp";
 
 /** setCellValue/setCategoricalCell's fast path (PERF item, 2026-09): try the
@@ -87,7 +90,8 @@ function noted(d: Dataset, next: Dataset): Dataset {
   return next;
 }
 
-function recomputeAfterCellEdit(d: Dataset, row: number): Dataset {
+function recomputeAfterCellEdit(d: Dataset, row: number, col: number): Dataset {
+  if (d.colFormulas) return recompute({ ...d, dirtyCells: [{ row, col }] }); // a kept formula reads any column; `dirtyCells`: the cell formulas that depend on this one
   if (!d.formulas?.length) return d;
   const incremental = computeFormulasIncremental(asAlreadyComputed(d.data), d.formulas, [row], d.formulaErrors);
   if (!incremental) return recompute(d);
@@ -98,29 +102,8 @@ function recomputeAfterCellEdit(d: Dataset, row: number): Dataset {
   };
 }
 
-/** Is `value` a code the categorical level table at `col` already has an
- *  entry for? NaN (missing) is handled by the CALLER, not here — this only
- *  judges a real, finite candidate code. */
-function isValidExistingCode(ds: Dataset, col: number, value: number): boolean {
-  if (col < 0 || !isCategoricalChannel(ds.data, col)) return true; // guard doesn't apply
-  const levels = categoricalLevels(ds.data, col)!;
-  return Number.isInteger(value) && value >= 0 && value < levels.length;
-}
-
-/** `cat_levels` with a paste's new labels appended (lib/clipboardGrid's
- *  `newLevels`, whose codes already point past the current table), or null
- *  when the paste adds none. Mirrors setCategoricalCell's "extend" branch. */
-function withNewLevels(ds: Dataset, added?: Readonly<Record<number, readonly string[]>>) {
-  let out: Record<number, string[]> | null = null;
-  for (const [key, labels] of Object.entries(added ?? {})) {
-    const levels = categoricalLevels(ds.data, Number(key));
-    if (levels && labels.length) out = { ...(out ?? ds.data.cat_levels), [key]: [...levels, ...labels] };
-  }
-  return out;
-}
-
 export interface CellEditSlice {
-  setCellValue: (id: string, row: number, col: number, value: number) => void;
+  setCellValue: (id: string, row: number, col: number, value: number, text?: string) => void;
   /** Apply MANY edits as ONE operation — one undo entry, one recompute, one
    *  macro line. As N setCellValue calls a paste would need N presses of
    *  Ctrl+Z to reverse, which is not an undo model anyone can use.
@@ -227,6 +210,8 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
       shiftRowRangesForInsert(id, at, count);
       restampAfterRowEdit(ds, refs);
       rememberRowEditCurves(ds, wasCurve, get());
+      const dropped = droppedCurveNote(wasCurve, ds, edit);
+      if (dropped) get().setStatus(dropped, "warn");
       get().recordMacro(`Insert ${count} row(s) in ${ds.name}`, `qz.insertRows(${lit(ds.name)}, ${at}, ${count})`);
       get().touchDataset(id);
     },
@@ -291,7 +276,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
       get().recordMacro(`Delete ${deleted.size} row(s) from ${ds.name}`, `qz.deleteRows(${lit(ds.name)}, ${deleted.size})`);
       get().touchDataset(id);
     },
-  setCellValue: (id, row, col, value) => {
+  setCellValue: (id, row, col, value, text) => {
     const ds = get().datasets.find((d) => d.id === id);
     if (!ds || refuseRederived(get, ds)) return;
     // PENDING FIRST, ALWAYS. A previous round moved this below the row check for
@@ -312,12 +297,15 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
     // ds.data.time.length` filter below.
     if (row < 0 || row >= ds.data.time.length) return;
     const baseCount = ds.data.labels.length - (ds.formulas?.length ?? 0);
+    const keptWhy = keptRefusal(ds, [col], "editing its cells"); // any caller that did not ask first (a macro, the palette)
+    if (keptWhy) return void get().setStatus(keptWhy);
     if (col >= baseCount) {
       // A computed column is read-only; a mirror says why and names the way out.
       const why = mirrorEditReason(ds, col, get().datasets);
       if (why) refuseMirrorEdit(why);
       return;
     }
+    if (ds.columnProps?.[col]?.part) return get().setStatus(`"${ds.data.labels[col]}" shows a part of a complex column and follows it: edit the complex column`); // a part column is read-only
     if (Number.isFinite(value) && !isValidExistingCode(ds, col, value)) {
       const levels = categoricalLevels(ds.data, col)!;
       get().setStatus(
@@ -340,11 +328,12 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
           data = { ...d.data, time };
         } else {
           data = { ...d.data, values: patchCell(d.data.values, row, col, value) };
+          data = withEditTexts(data, [{ row, col, text }], d.columnProps); // a Text, Text and numbers or complex cell (lib/cellText.ts)
         }
         // peakTable (audit P2.1 review round 2): a typed-over value is a
         // change to the data any saved fit was measured from, so the durable
         // table goes with it — the same rule store/corrections.ts applies.
-        return noted(d, recomputeAfterCellEdit({ ...d, data, peakTable: undefined }, row));
+        return noted(d, recomputeAfterCellEdit({ ...d, data, peakTable: undefined }, row, col));
       }),
     }));
     get().recordMacro(
@@ -380,9 +369,12 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
     // A paste's new labels are validated as levels of THIS write (one undo).
     const catLevels = withNewLevels(ds, newLevels);
     const guardDs = catLevels ? { ...ds, data: { ...ds.data, cat_levels: catLevels } } : ds;
+    const keptWhy = keptRefusal(ds, [...new Set(edits.map((e) => e.col))], "writing into its cells");
+    if (keptWhy) return void get().setStatus(keptWhy);
     const usable = edits.filter(
       (e) =>
         e.col < baseCount &&
+        !ds.columnProps?.[e.col]?.part &&
         e.row >= 0 &&
         e.row < ds.data.time.length &&
         (!Number.isFinite(e.value) || isValidExistingCode(guardDs, e.col, e.value)),
@@ -423,8 +415,9 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
         // CONFIRMED 1 — a paste is the BULK sibling of typing a value, one
         // keystroke away from the path that already cleared. An interior x
         // (2θ) cell in particular moved the fit's own abscissa.
-        const data = catLevels ? { ...d.data, time, values, cat_levels: catLevels } : { ...d.data, time, values };
-        return noted(d, recompute({ ...d, data, peakTable: undefined }));
+        const grid = catLevels ? { ...d.data, time, values, cat_levels: catLevels } : { ...d.data, time, values };
+        const data = withEditTexts(grid, usable, d.columnProps); // Text cells (lib/cellText.ts): `text` is written, any other write ends a cell's text
+        return noted(d, recompute({ ...d, data, peakTable: undefined, ...(d.colFormulas && { dirtyCells: usable }) }));
       }),
     }));
     get().recordMacro(`${label} on ${ds.name}`, `qz.setCells(${lit(ds.name)}, ${usable.length})`);
@@ -480,7 +473,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
         // peakTable: the third cell writer, cleared for the same reason as the
         // two above — a level code IS a number in `values`, so a fit measured
         // from this worksheet is measured from data this just rewrote.
-        return noted(d, recomputeAfterCellEdit({ ...d, data, peakTable: undefined }, row));
+        return noted(d, recomputeAfterCellEdit({ ...d, data, peakTable: undefined }, row, col));
       }),
     }));
     get().recordMacro(

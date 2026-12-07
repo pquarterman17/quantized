@@ -9,6 +9,8 @@ export interface OriginFidelityEntry {
 
 const LABELS: Record<string, string> = {
   advanced_axis_types: "advanced axis types",
+  axis_scale_not_drawn: "an axis scale type the app cannot draw (drawn linear / log)",
+  scale_marks_not_drawn: "text, legend and shapes placed on a probability, probit, reciprocal or logit axis",
   curve_sheet_mismatch: "curves to check: recorded on another sheet",
   curve_sheet_unresolved: "curves left out (their sheet not proven): see Recover",
   curves_left_out: "curves left out (X, rows or plot type not proven): see Recover",
@@ -25,6 +27,7 @@ const LABELS: Record<string, string> = {
   line_symbol_mode: "line + symbol mode",
   line_width: "line widths",
   no_graph_records: "no graph records found",
+  off_page_layer: "off the page in Origin: not drawn as a panel",
   rich_text_run_formatting: "per-run rich-text formatting",
   saved_graph_preview: "saved Origin preview",
   some_curve_colors: "some curve colors",

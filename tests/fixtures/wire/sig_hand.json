@@ -1,0 +1,233 @@
+{
+ "groups": [
+  {
+   "label": "a",
+   "values": [
+    1,
+    2,
+    3,
+    2.5
+   ]
+  },
+  {
+   "label": "b",
+   "values": [
+    4,
+    5,
+    6,
+    5.5
+   ]
+  },
+  {
+   "label": "c",
+   "values": [
+    9,
+    10,
+    11,
+    10.5
+   ]
+  },
+  {
+   "label": "d",
+   "values": [
+    3,
+    4,
+    5,
+    9
+   ]
+  }
+ ],
+ "auto": [
+  {
+   "a": 0,
+   "b": 2,
+   "p": 0.001
+  },
+  {
+   "a": 1,
+   "b": 3,
+   "p": 0.03
+  }
+ ],
+ "cases": [
+  {
+   "name": "one by hand, stacked clear of the automatic ones",
+   "hand": [
+    {
+     "id": "h1",
+     "a": "a",
+     "b": "b",
+     "text": "ns"
+    }
+   ],
+   "skipped": 0,
+   "brackets": [
+    {
+     "a": 0,
+     "b": 2,
+     "y": 11.348,
+     "label": "**"
+    },
+    {
+     "a": 1,
+     "b": 3,
+     "y": 13.61,
+     "label": "*"
+    },
+    {
+     "a": 0,
+     "b": 1,
+     "y": 6.348,
+     "label": "ns",
+     "hand": "h1"
+    }
+   ],
+   "top": 15.6284
+  },
+  {
+   "name": "dragged, styled, detached and missing",
+   "hand": [
+    {
+     "id": "h1",
+     "a": "a",
+     "b": "c",
+     "text": "**",
+     "y": 14.5
+    },
+    {
+     "id": "h2",
+     "a": "c",
+     "b": "d",
+     "text": "p = 0.03",
+     "color": "#aa0000",
+     "lineWidth": 2,
+     "size": 9,
+     "bold": true,
+     "tip": 4
+    },
+    {
+     "id": "h3",
+     "a": "a",
+     "b": "gone",
+     "text": "*"
+    }
+   ],
+   "skipped": 1,
+   "brackets": [
+    {
+     "a": 1,
+     "b": 3,
+     "y": 13.61,
+     "label": "*"
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "y": 16.162,
+     "label": "p = 0.03",
+     "hand": "h2",
+     "tick": 0.464,
+     "look": {
+      "family": null,
+      "size": 9,
+      "bold": true,
+      "color": "#aa0000",
+      "line_width": 2
+     }
+    },
+    {
+     "a": 0,
+     "b": 2,
+     "y": 16.7272,
+     "label": "**",
+     "hand": "h1"
+    }
+   ],
+   "top": 18.7456
+  },
+  {
+   "name": "dense: every pair significant, a hand bracket over them (stacked labels met lines before)",
+   "auto": [
+    {
+     "a": 0,
+     "b": 1,
+     "p": 1e-05
+    },
+    {
+     "a": 0,
+     "b": 2,
+     "p": 1e-05
+    },
+    {
+     "a": 0,
+     "b": 3,
+     "p": 1e-05
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "p": 1e-05
+    },
+    {
+     "a": 1,
+     "b": 3,
+     "p": 1e-05
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "p": 1e-05
+    }
+   ],
+   "hand": [
+    {
+     "id": "h1",
+     "a": "a",
+     "b": "d",
+     "text": "*"
+    }
+   ],
+   "skipped": 0,
+   "brackets": [
+    {
+     "a": 0,
+     "b": 1,
+     "y": 6.348,
+     "label": "****"
+    },
+    {
+     "a": 1,
+     "b": 2,
+     "y": 11.348,
+     "label": "****"
+    },
+    {
+     "a": 2,
+     "b": 3,
+     "y": 12.218,
+     "label": "****"
+    },
+    {
+     "a": 0,
+     "b": 2,
+     "y": 13.436,
+     "label": "****"
+    },
+    {
+     "a": 1,
+     "b": 3,
+     "y": 15.698,
+     "label": "****"
+    },
+    {
+     "a": 0,
+     "b": 3,
+     "y": 17.7512,
+     "label": "*",
+     "hand": "h1"
+    }
+   ],
+   "top": 19.7696
+  }
+ ]
+}

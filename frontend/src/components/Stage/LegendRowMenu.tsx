@@ -1,0 +1,44 @@
+// The right-click menu of one legend row (rename, show / hide the curve, move to the other Y axis, move earlier / later, the Legend
+// popup). Lazy: `PlotLegend` loads it on the first right-click, so the legend itself pays for none of these items at first paint.
+import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
+import { openFigureDialog } from "../../store/figureDialogs";
+import { addMoreLegend, newLegendRefusal } from "../../store/moreLegends";
+import { useApp } from "../../store/useApp";
+
+export interface LegendRowMenuTarget { x: number; y: number; channel: number; i: number }
+
+export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }: {
+  menu: LegendRowMenuTarget;
+  plotted: number[];
+  onClose: () => void;
+  onRename: (channel: number) => void;
+  move: (i: number, dir: -1 | 1) => void;
+}) {
+  const hiddenChannels = useApp((s) => s.hiddenChannels);
+  const toggleHidden = useApp((s) => s.toggleHidden);
+  const y2Keys = useApp((s) => s.y2Keys);
+  const setY2Keys = useApp((s) => s.setY2Keys);
+  // Toggle a plotted channel between the primary (left) and secondary (right) Y axis: the right-click equivalent of the dual-Y picker in the Channels card.
+  const toggleY2 = (channel: number) => {
+    const set = new Set(y2Keys ?? []);
+    if (set.has(channel)) set.delete(channel);
+    else set.add(channel);
+    setY2Keys(set.size ? [...set] : null);
+  };
+  const isHidden = hiddenChannels.includes(menu.channel);
+  const visibleCount = plotted.filter((c) => !hiddenChannels.includes(c)).length;
+  const onY2 = (y2Keys ?? []).includes(menu.channel);
+  const items: ContextMenuItem[] = [
+    { label: "Properties…", run: () => openFigureDialog({ kind: "legend" }) },
+    { label: "Move to a new legend", run: () => { const id = addMoreLegend([menu.channel]); if (id) openFigureDialog({ kind: "legend", id }); }, disabled: !!newLegendRefusal(), title: newLegendRefusal() ?? "Takes this curve out of the first legend into a legend of its own" },
+    { separator: true },
+    { label: "Rename…", run: () => onRename(menu.channel) },
+    { label: isHidden ? "Show" : "Hide", run: () => toggleHidden(menu.channel), disabled: !isHidden && visibleCount <= 1 },
+    { separator: true },
+    { label: onY2 ? "Move to left Y axis" : "Move to right Y axis", run: () => toggleY2(menu.channel) },
+    { separator: true },
+    { label: "Move earlier (draw under)", run: () => move(menu.i, -1), disabled: menu.i === 0 },
+    { label: "Move later (draw over)", run: () => move(menu.i, 1), disabled: menu.i === plotted.length - 1 },
+  ];
+  return <ContextMenu x={menu.x} y={menu.y} help={{ label: "plot series", query: "plot" }} onClose={onClose} items={items} />;
+}

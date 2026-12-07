@@ -26,6 +26,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.io.origin_project.curve_style_color import _SYMBOL_SHAPES, ocolor_to_rgb
+from quantized.io.origin_project.curve_style_look import DASH_STYLE
 
 __all__ = [
     "EXPECTED_KIND",
@@ -275,19 +276,24 @@ def compare_styles(
     req = requested or {}
     fields: list[tuple[str, str, Any, str | None]] = []
     if "c" in req:
-        fields.append(("color", "c", ocolor_to_rgb(int(plot.get("get_color") or 0)), "color"))
+        # a column / bar plot is drawn in its FILL (``layer.plotN.color``): ``get %C -c`` is its
+        # line colour, which is not what Origin draws (F-650)
+        bar = plot.get("plot_type") in (203, 213, 215)
+        want_c = int((plot.get("color") if bar else plot.get("get_color")) or 0)
+        fields.append(("color", "c", ocolor_to_rgb(want_c), "color"))
     if "w" in req:
         fields.append(("line_width", "w", plot.get("line_width"), "lineWidth"))
     if "d" in req:
-        # OriginCurve has no dash field: quantized never imports it.
-        fields.append(("dash", "d", plot.get("get_dash"), None))
+        # the dash is the curve's ``lineStyle`` (a zero is solid; a custom list has no name)
+        dash = int(plot.get("get_dash") or 0)
+        fields.append(("dash", "d", {0: "solid", **DASH_STYLE}.get(dash), "lineStyle"))
     if "k" in req:
         kind = int(plot.get("symbol_kind") or 0)
         fields.append(("symbol", "k", _SYMBOL_SHAPES.get(kind, f"kind {kind}"), "symbol"))
     if "z" in req:
         fields.append(("symbol_size", "z", plot.get("symbol_size"), "symbolSize"))
     for name, _code, want, key in fields:
-        if key is None:
+        if key is None or want is None:
             out[name] = verdict("omitted", origin=want, reason="no_field_in_OriginCurve")
             continue
         got = None if decoded is None else decoded.get(key)
@@ -306,7 +312,7 @@ def compare_styles(
 
 
 _DRAWN_TYPES = (
-    "column", "bar", "area", "step", "step_pre", "stacked_area", "stacked_bar",
+    "column", "bar", "area", "step", "step_pre", "step_mid", "stacked_area", "stacked_bar",
 )
 
 
@@ -335,7 +341,7 @@ def drawn_kind(curves: Sequence[Mapping[str, Any]]) -> str:
 # A stack of ONE series is the series itself (Origin stacks each plot on the
 # ones before it): its picture is the unstacked kind (DECODE_LEDGER F-101 area,
 # F-102 column, both PREV). Only for a layer with exactly one non-error plot.
-_STACK_OF_ONE = {"stacked_column": "column", "stacked_area": "area"}
+_STACK_OF_ONE = {"stacked_column": "column", "stacked_area": "area", "stacked_bar": "bar"}
 
 
 def score_plot_type(

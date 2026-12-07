@@ -1,0 +1,9 @@
+{
+  "public:falcon-sqh_TSTE-dec_dispatch_EPN_DHN/figures.opju": [
+    {
+      "kind": "plot_type_changed",
+      "contains": "step_mid",
+      "reason": "byte 17 = 13 is line.connect 9, step horizontal centre (ledger F-220): the five steps specimens differ in byte 17 alone and step_h_center reads COM line_connect 9 with a PNG whose risers sit at the x-midpoints. All 25 changed curves are the line+symbol (202) curves of fig_data / fig_analysis / fig_pipeline_simulation* (29 records, the only byte-13 records in 373 files), and Origin's own saved previews of those pages draw stepped lines with the symbols on the middle of each horizontal run"
+    }
+  ]
+}

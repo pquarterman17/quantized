@@ -26,14 +26,30 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.axis_lines import without_opposite
 from quantized.calc.axis_style import apply_axis_style
-from quantized.calc.figure import _apply_fill, _plot_kwargs, draw_series_axes
-from quantized.calc.figure_axis_titles import apply_axis_titles
+from quantized.calc.figure import _plot_kwargs, draw_series_axes
+from quantized.calc.figure_axis_titles import apply_axis_titles, read_downward
+from quantized.calc.figure_bar_kinds import (
+    PERCENT_LIM,
+    apply_axis_fills,
+    artist_color,
+    bar_room,
+    percent_on,
+)
+from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_bars import stacked_series
+from quantized.calc.figure_colorscatter import draw_color_scatter
 from quantized.calc.figure_cut_note import Y2_NOTE_PREFIX, apply_line_cut_note
-from quantized.calc.figure_decor import _apply_region_shades, _split_region_shades_by_axis
+from quantized.calc.figure_decor import (
+    _apply_ref_lines,
+    _apply_region_shades,
+    _split_region_shades_by_axis,
+)
 from quantized.calc.figure_errorbars import apply_error_bars
+from quantized.calc.figure_fill_apply import apply_fill as _apply_fill
 from quantized.calc.figure_inset import apply_inset
+from quantized.calc.figure_interleave import interleave_curves
 from quantized.calc.figure_layers import apply_layers
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_marks import (
@@ -44,12 +60,17 @@ from quantized.calc.figure_marks import (
     fill_xy,
     warn_marks_not_drawn,
 )
-from quantized.calc.figure_orient import oriented
+from quantized.calc.figure_orient import TransposedAxes, oriented
 from quantized.calc.figure_overrides import legend_kwargs
+from quantized.calc.figure_paint_order import CurveOrder
 from quantized.calc.figure_scale import apply_axis_scale, drawable_lim, resolve_axis_scale
+from quantized.calc.figure_scale_bars import defer_bars
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_text_fonts import apply_text_fonts
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
+from quantized.calc.figure_twin_legend import raise_legends
+from quantized.calc.figure_twin_legend_gap import clear_right_axes
+from quantized.calc.multi_y_slots import slot_pt
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["draw_secondary_axes", "render_with_secondary_axis"]
@@ -166,27 +187,41 @@ def draw_secondary_axes(
     Returns the per-series drawn artist, in ``series`` order.
     """
     artists: list[Any] = []
-    series, series_styles = stacked_series(xv, series, series_styles)
+    log = resolve_axis_scale(y_scale, False) == "log"
+    series, series_styles = stacked_series(xv, series, series_styles, percent_ok=not log)
+    order = CurveOrder(ax2)  # a later curve covers an earlier one, within this axis, as on screen
     for i, (label, y) in enumerate(series):
+        order.mark()
         spec = series_styles[i] if series_styles and i < len(series_styles) else None
         yv = np.asarray(y, dtype=float)
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
+        if spec and spec.get("color_by") is not None:  # wave 53: colour by column on this axis too
+            turned = isinstance(ax2, TransposedAxes)
+            cx, cy = (yv, xv) if turned else (xv, yv)
+            real = ax2.real if turned else ax2
+            artists.append(draw_color_scatter(fig, real, cx, cy, label, spec, st))
+            continue
         if "color" not in kw:
             kw["color"] = f"C{(color_offset + i) % 10}"
-        line, _ = draw_marked_series(ax2, xv, yv, label, kw, spec, bars=False)
-        _apply_fill(ax2, *fill_xy(line, xv, yv, spec), series, i, spec, line.get_color())
+        line, color = draw_marked_series(ax2, xv, yv, label, kw, spec)  # bars here too
+        _apply_fill(ax2, *fill_xy(line, xv, yv, spec), series, i, spec, color)
         artists.append(line)
+    order.close()  # the curves end here: the error bars below are not a curve's
     apply_error_bars(ax2, xv, series, error_spans, artists, series_styles)
+    order.apply()
     resolved_y_scale = resolve_axis_scale(y_scale, False)
     apply_axis_scale(ax2, "y", resolved_y_scale)
     apply_tick_steps(ax2, None, y_step, "linear", resolved_y_scale, ("X", "Y2"))
     apply_tick_formats(ax2, None, y_fmt)
+    if not log and percent_on(series_styles):
+        ax2.set_ylim(*PERCENT_LIM)  # a 100 % stack on the secondary axis runs 0 to 100
     # A value inside the secondary axis' own break is named too, on the stacked totals just drawn.
     apply_line_cut_note(
         ax2, xv, series, series_styles, error_spans, y_fmt, resolved_y_scale, prefix=Y2_NOTE_PREFIX
     )
     if y_label:
         ax2.set_ylabel(y_label)
+        read_downward(ax2.yaxis.label)  # as the canvas draws a right title, and Origin
     # Mirrors calc.figure_overrides._apply_overrides's `if ticks.get("minor"):
     # ax.minorticks_on()` for the primary axes -- the secondary axes gets
     # NO other override, per this function's own "NO overrides sweep" doc.
@@ -271,6 +306,7 @@ def render_with_secondary_axis(
     extra axes but no Y2 series the twin above is kept (the inset and the
     shades expect it) but drawn as nothing.
     """
+    defer_bars(fig)  # colour bars beside the twins wait for the final layout (figure_scale_bars)
     axis_of = _axis_of(y2_mask, extra_y, len(series))
     primary, primary_styles, _, _ = _split_by_mask(series, series_styles, [a != 0 for a in axis_of])
     y2_mask = [a == 1 for a in axis_of]
@@ -299,7 +335,8 @@ def render_with_secondary_axis(
         st=st, ov=primary_ov, x_log=x_log, y_log=y_log, x_scale=x_scale, y_scale=y_scale,
         title=title, x_label=x_label, y_label=y_label,
         series_styles=primary_styles, error_spans=primary_spans,
-        x_fmt=x_fmt, y_fmt=y_fmt, x_step=x_step, y_step=y_step,
+        x_fmt=x_fmt, y_fmt=without_opposite(y_fmt) if y2_series else y_fmt,
+        x_step=x_step, y_step=y_step,
     )
     ax2 = oriented(ax, series_styles, bool(ov.get("exchange_xy"))).twinx()  # turned: along the top
     # ov["ticks"]["minor"] already covers "is EITHER axis log" (the frontend
@@ -331,10 +368,14 @@ def render_with_secondary_axis(
     # After the y2 limits (audit #11): a shade's log-floor clamp and its
     # off-scale warning read the FINAL secondary range.
     _apply_region_shades(ax2, secondary_shades)
+    if y2_series:
+        _apply_ref_lines(ax2, ov.get("ref_lines"), y2=True)
     y2_drops: list[DropLine] = []
     specs = y2_styles or [None] * len(y2_series)
     for (_, y), spec, art in zip(y2_series, specs, y2_artists, strict=False):
-        collect_drop(y2_drops, xv, np.asarray(y, dtype=float), spec, art.get_color())
+        collect_drop(y2_drops, xv, np.asarray(y, dtype=float), spec, artist_color(art))
+    apply_axis_fills(ax2)  # a fill down to the axis or to a value needs the final limits
+    apply_bar_values(ax2)
     apply_drop_lines(ax2, y2_drops)  # N6: to the secondary axes' final bottom / left edge
     if ov.get("inset"):  # the inset's secondary-axis curves draw no rug: said, not skipped
         warn_marks_not_drawn(y2_styles, "the inset's secondary axis", ("rug",))
@@ -345,12 +386,19 @@ def render_with_secondary_axis(
     )
     extras = _draw_extras(
         fig, ax, xv, series, series_styles, spans, axis_of, extra_y,
-        st=st, first_slot=1 if y2_series else 0, color_offset=len(primary) + len(y2_series),
-        minor_ticks=minor_ticks,
+        st=st, first_pt=slot_pt(y2_fmt) if y2_series else 0.0,
+        color_offset=len(primary) + len(y2_series), minor_ticks=minor_ticks,
     )
+    if ov.get("x_lim") is None:  # half a slot before the first and after the last bar
+        bar_room(ax, ax2, *(twin for twin, _ in extras))
+    twins = {1: ax2} if y2_series else {}
+    twins.update(zip(sorted({a for a in axis_of if a >= 2}), (t for t, _ in extras), strict=False))
+    interleave_curves({0: ax, **twins}, axis_of)  # curves of Y1/Y2 interleaved as on screen
     apply_layers(extras[-1][0] if extras else ax2, ov)  # over every twin's curves
     groups = [artists, y2_artists, *(arts for _, arts in extras)]
     _combined_legend(fig, ax, st, ov, groups, axis_of, n_series=len(series))
+    clear_right_axes(fig, ax, [ax2, *(twin for twin, _ in extras)])  # off the right axes' numbers
+    raise_legends([ax, ax2, *(twin for twin, _ in extras)])  # legends above every axis' curves
     return [a for g in groups for a in g]
 
 
@@ -385,6 +433,11 @@ def _draw_extras(
         mask = [a == 2 + k for a in axis_of]
         _, _, sub, sub_styles = _split_by_mask(series, series_styles, mask)
         if sub:  # an axis with no series is not drawn (the canvas draws none)
+            # A share is Y and Y2 only: a further axis keeps true values, as the canvas.
+            sub_styles = [
+                {k: v for k, v in s.items() if k != "stack_percent"} if s else s
+                for s in sub_styles or []
+            ] or sub_styles
             own = [s for s, on in zip(spans, mask, strict=False) if on]
             subsets.append((spec, sub, sub_styles, own))
     return draw_extra_axes(fig, ax, xv, subsets, draw_axis=draw_secondary_axes, **kw)

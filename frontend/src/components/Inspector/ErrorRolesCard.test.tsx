@@ -4,7 +4,7 @@
 
 import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ErrorRolesCard from "./ErrorRolesCard";
 import { useApp } from "../../store/useApp";
@@ -228,7 +228,7 @@ describe("ErrorRolesCard", () => {
       expect(document.activeElement).not.toBe(document.body);
     });
 
-    it("absorbs Delete on a focused remove control instead of letting it remove the dataset", () => {
+    it("absorbs Delete on a focused remove control instead of letting it remove the dataset", async () => {
       // Now that ✕ takes focus, an unabsorbed Delete would reach the global
       // Delete shortcut and remove the active DATASET, not this one binding.
       // The real global listener is mounted, so this checks that outcome.
@@ -245,8 +245,9 @@ describe("ErrorRolesCard", () => {
       expect(useApp.getState().datasets).toHaveLength(1);
       expect(live().errorRoles).toHaveLength(1);
       // Control: the same key from <body> does remove it, so the listener is live.
+      // The key loads its resolver on demand (lib/deleteSelection), so the removal lands a tick later.
       fireEvent.keyDown(document.body, { key: "Delete" });
-      expect(useApp.getState().datasets).toHaveLength(0);
+      await vi.waitFor(() => expect(useApp.getState().datasets).toHaveLength(0));
     });
 
     it("names a binding whose column is gone the way the row shows it", () => {

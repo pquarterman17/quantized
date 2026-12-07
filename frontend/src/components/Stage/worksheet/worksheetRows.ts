@@ -1,45 +1,27 @@
+import { applicableFilter } from "../../../lib/datafilter";
+import { failingRows } from "../../../lib/filterEngine";
 import { excludedSet } from "../../../lib/rowstate";
-import type { Dataset } from "../../../lib/types";
+import type { ColumnFilter, Dataset } from "../../../lib/types";
 import { textColumnRowCount, worksheetTextColumns } from "./textColumns";
 
 export interface WorksheetRowRules {
-  filterCol: string;
-  filterOp: string;
-  filterV1: string;
-  filterV2: string;
+  /** The bar's "view only" conditions (session state): the rows they drop leave the grid, and nothing else reads them. */
+  view: ColumnFilter[];
   sort: { col: number; dir: 1 | -1 } | null;
 }
 
-function passes(v: number | undefined, op: string, a: number, b: number): boolean {
-  if (v == null || !Number.isFinite(v)) return false;
-  switch (op) {
-    case ">": return v > a;
-    case ">=": return v >= a;
-    case "<": return v < a;
-    case "<=": return v <= a;
-    case "==": return v === a;
-    case "!=": return v !== a;
-    case "between": return v >= a && v <= b;
-    default: return true;
-  }
-}
-
-/** The rows the local filter keeps (all rows when it is off). Depends only on
- * the data and the filter rules, so callers can memoise on exactly those. */
-export function visibleWorksheetRows(
-  data: Dataset["data"],
-  pending: Dataset["pending"],
-  rules: Omit<WorksheetRowRules, "sort">,
-): number[] {
+/** The rows the view-only conditions keep (all rows when there are none). Depends only on
+ * the data and the conditions, so callers can memoise on exactly those. */
+export function visibleWorksheetRows(ds: Pick<Dataset, "data" | "pending" | "channelTypes">, view: readonly ColumnFilter[]): number[] {
+  const { data, pending } = ds;
   const textRows = textColumnRowCount(worksheetTextColumns(data, pending));
-  const all = Array.from({ length: Math.max(data.time.length, textRows) }, (_, i) => i);
-  if (rules.filterCol === "") return all;
-  const col = Number(rules.filterCol);
-  const number = (value: string) => (value.trim() === "" ? Number.NaN : Number(value));
-  const a = number(rules.filterV1);
-  const b = number(rules.filterV2);
-  if (Number.isNaN(a) || (rules.filterOp === "between" && Number.isNaN(b))) return all;
-  return all.filter((row) => passes(col < 0 ? data.time[row] : data.values[row]?.[col], rules.filterOp, a, b));
+  const rows = Math.max(data.time.length, textRows); // the grid can be longer than the numbers (a longer text column): those rows read as blank cells
+  const all = Array.from({ length: rows }, (_, i) => i);
+  // The same entries a saved filter would use (a range on a nominal column is not used there, so not here either), the same engine.
+  const used = applicableFilter({ ...ds, id: "", name: "", filter: [...view] });
+  if (!used.length) return all;
+  const dropped = failingRows(used, data, rows);
+  return dropped.size ? all.filter((row) => !dropped.has(row)) : all;
 }
 
 /** A total order over extracted sort keys (NaN = blank): blanks last in either
@@ -83,7 +65,7 @@ export function analysisWorksheetRows(visible: number[], excluded: ReadonlySet<n
  * full Origin book. This must not reuse indices calculated from a sampled
  * preview: those indices describe preview positions, not source rows. */
 export function resolveWorksheetRows(source: Dataset, rules: WorksheetRowRules) {
-  const visible = visibleWorksheetRows(source.data, source.pending, rules);
+  const visible = visibleWorksheetRows(source, rules.view);
   // Built ONCE: rebuilding it per row was O(rows × excluded).
   const analysis = analysisWorksheetRows(visible, excludedSet(source));
   return { visible, analysis, ordered: sortWorksheetRows(visible, source.data, rules.sort) };

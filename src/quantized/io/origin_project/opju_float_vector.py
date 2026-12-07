@@ -35,6 +35,29 @@ arrow of Graph6 is horizontal (the end Y equals the start Y on all 227 rows)
 from a station line to the profile the layer's other plot draws (end X vs end
 Y), as the preview shows. The arrowhead's size is not decoded.
 
+Floating column, default width (F-230) -- PROVEN on the ``floating`` specimens
+(``col_2`` / ``col_3`` / ``col_4``; Origin's own pictures, 2 / 3 / 4 columns
+on 12 rows): n plots in one group (head ``0x20`` then members ``0x10``) on one
+sheet, with NO modifier block, give n - 1 bars. Bar k spans plot k - 1's Y to
+plot k's Y, plots paint in order (a later bar covers an earlier one), and the
+bar is 0.8 of the X spacing wide, centred on X (measured: 100 px bars on a
+125 px spacing). ``col_3`` row 3 (B 4.74, C 1.004, D 4.862) is all one colour
+from 1.0 to 4.86, the last bar covering the first; ``col_4`` row 1 (B 2.352,
+C 4.916, D 4.418, E 4.327) shows 2.352..4.327 / 4.327..4.418 / 4.418..4.916.
+The covered parts are not emitted (a translucent rect would darken the
+overlap). Read only on a uniform, ascending X (the 0.8 is measured on one);
+any modifier block (Graph26 has 32) keeps the plot out. The bars' fill is a
+palette ``FillColorList`` that no record byte carries (``fill_red`` changes
+the saved list only), so it is not decoded. A FloatBar page (``floatbar_3``) is
+the same plots in an exchanged-axes layer and stays out: shapes are not turned.
+
+Vector arrowhead (F-231), PROVEN on the ``vector`` specimens: record byte 102 =
+head length (45 -> 90 in ``head_len_long``, 65 on ``xyxy``), byte 104 = head
+angle (30 -> 60 in ``head_angle_wide``), byte 105 bit 0 = open head (62 -> 63 in
+``head_open``; the XYXY plots read 62 / 254, closed). Origin's own units; the
+shape's head is not scaled by them, they ride on each arrow as ``head``.
+XYAM (208) stays out (F-232): its arrow is a length in points, auto-scaled.
+
 Both need a one-page layer (shapes are the page's, not a panel's) and are
 capped at ``MAX_MARKS`` rows.
 """
@@ -57,6 +80,7 @@ __all__ = [
     "VECTOR_PLOT",
     "apply_mark_modifiers",
     "resolve_marks",
+    "vector_head",
 ]
 
 FLOAT_PLOT = 207
@@ -67,11 +91,12 @@ Y_END_DESIG = 14
 MAX_MARKS = 2000
 DATA_MARKS = "data_marks"
 DATA_MARKS_NOT_DECODED = "data_marks_not_decoded"
-SCRATCH_KEYS = ("floatWidth", "vectorX2", "vectorY2")  # curve keys read here, then dropped
+# curve keys read here, then dropped
+SCRATCH_KEYS = ("floatWidth", "floatMods", "vectorX2", "vectorY2", "vectorHead")
 
 
 def apply_mark_modifiers(
-    curve: MutableMapping[str, str | float],
+    curve: MutableMapping[str, Any],
     mods: list[tuple[int, str]] | None,
     record: bytes | None,
 ) -> None:
@@ -83,6 +108,8 @@ def apply_mark_modifiers(
     book = str(curve.get("book", ""))
     codes = [c for c, _ in mods]
     kind = record[PLOT_TYPE_OFF]
+    if kind == FLOAT_PLOT:
+        curve["floatMods"] = True  # a modifier block: not the default-width shape
     if kind == FLOAT_PLOT and codes == [WIDTH_DESIG]:
         if col := _sheet_column(mods[0][1], book):
             curve["floatWidth"] = col
@@ -91,6 +118,83 @@ def apply_mark_modifiers(
         cx, cy = _sheet_column(by[X_END_DESIG], book), _sheet_column(by[Y_END_DESIG], book)
         if cx and cy:
             curve["vectorX2"], curve["vectorY2"] = cx, cy
+            if head := vector_head(record):
+                curve["vectorHead"] = head
+
+
+HEAD_LENGTH_OFF, HEAD_ANGLE_OFF, HEAD_FLAGS_OFF = 102, 104, 105
+
+
+def vector_head(record: bytes | None) -> dict[str, float | bool] | None:
+    """The arrowhead of a 218 record (module docstring): Origin's length and
+    angle units and whether it is open; ``None`` for a short record."""
+    if record is None or len(record) <= HEAD_FLAGS_OFF:
+        return None
+    return {
+        "length": float(record[HEAD_LENGTH_OFF]),
+        "angle": float(record[HEAD_ANGLE_OFF]),
+        "open": bool(record[HEAD_FLAGS_OFF] & 1),
+    }
+
+
+DEFAULT_WIDTH = 0.8  # of the X spacing (F-230)
+
+
+def _uncovered(lo: float, hi: float, later: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """``[lo, hi]`` minus the union of ``later`` intervals, as pieces."""
+    pieces = [(lo, hi)]
+    for a, b in later:
+        cut: list[tuple[float, float]] = []
+        for p, q in pieces:
+            if b <= p or a >= q:
+                cut.append((p, q))
+                continue
+            if a > p:
+                cut.append((p, a))
+            if b < q:
+                cut.append((b, q))
+        pieces = cut
+    return [(p, q) for p, q in pieces if q > p]
+
+
+def _floating_default(
+    curves: list[dict[str, Any]], books: Sequence[Any]
+) -> list[dict[str, Any]] | None:
+    """The visible bars of the default-width shape (F-230), else ``None``."""
+    head, members = curves[0], curves[1:]
+    if head.get("plotGroup") != "head" or any(m.get("plotGroup") != "member" for m in members):
+        return None
+    if any(c.get("floatMods") or c.get("floatWidth") for c in curves):
+        return None
+    book, x = str(head.get("book")), str(head.get("x"))
+    if any((str(c.get("book")), str(c.get("x"))) != (book, x) for c in members):
+        return None
+    cols = _columns(books, book, [x, *(str(c.get("y")) for c in curves)])
+    if cols is None or cols[0].size < 2:
+        return None
+    xs, ys = cols[0], cols[1:]
+    step = np.diff(xs)
+    if not (np.all(np.isfinite(step)) and step[0] > 0 and np.allclose(step, step[0], rtol=1e-6)):
+        return None
+    half = DEFAULT_WIDTH * float(step[0]) / 2
+    marks: list[dict[str, Any]] = []
+    for i in range(xs.size):
+        vals = [float(y[i]) for y in ys]
+        if not all(np.isfinite(v) for v in vals):
+            continue
+        spans = [(min(a, b), max(a, b)) for a, b in zip(vals, vals[1:], strict=False)]
+        for k, (lo, hi) in enumerate(spans):
+            for p, q in _uncovered(lo, hi, spans[k + 1 :]):
+                marks.append(
+                    {
+                        "kind": "rect",
+                        "x1": float(xs[i]) - half,
+                        "y1": p,
+                        "x2": float(xs[i]) + half,
+                        "y2": q,
+                    }
+                )
+    return marks
 
 
 def _column(books: Sequence[Any], book: str, col: str) -> np.ndarray | None:
@@ -160,6 +264,8 @@ def _vector(curve: dict[str, Any], books: Sequence[Any]) -> list[dict[str, Any]]
     if isinstance(curve.get("lineWidth"), (int, float)):
         extra["width"] = max(0.5, float(curve["lineWidth"]))
     x, y, x2, y2 = cols
+    if isinstance(curve.get("vectorHead"), dict):
+        extra["head"] = curve["vectorHead"]
     return [
         {
             "kind": "arrow",
@@ -171,6 +277,18 @@ def _vector(curve: dict[str, Any], books: Sequence[Any]) -> list[dict[str, Any]]
         }
         for i in np.flatnonzero(ok)
     ]
+
+
+def _as_vector_curve(curve: dict[str, Any]) -> None:
+    """Re-type the proven 218 plot as a vector curve: ``curve["vector"]`` names its end columns (of
+    its own sheet) and the head's ``open`` flag (the length and angle units are not proven)."""
+    head = curve.get("vectorHead")
+    curve["vector"] = {
+        "x2": str(curve["vectorX2"]),
+        "y2": str(curve["vectorY2"]),
+        **({"open": True} if isinstance(head, dict) and head.get("open") else {}),
+    }
+    curve.pop("plotType", None)
 
 
 def resolve_marks(
@@ -188,9 +306,20 @@ def resolve_marks(
         if not pos:
             continue
         got = None
-        if layers == 1 and len(pos) == size:
+        if (
+            layers == 1
+            and len(pos) == size
+            and not (kind == "floating" and not curves[pos[0]].get("floatWidth"))
+        ):
             plots = [curves[i] for i in pos]
             got = _floating(plots, books) if kind == "floating" else _vector(plots[0], books)
+            if kind == "vector" and got:
+                # Item 55: the four columns are known, so the plot is a vector CURVE (XYXY) the app
+                # draws, edits and exports as arrows; it stays in ``curves``, no marks are made.
+                _as_vector_curve(curves[pos[0]])
+                continue
+        elif layers == 1 and kind == "floating" and len(pos) >= 2:
+            got = _floating_default([curves[i] for i in pos], books)
         if got:
             marks += got
             drawn += pos

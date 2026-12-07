@@ -24,17 +24,23 @@ choice, not a data edit.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
+from quantized.calc.axis_categories import XAxisKind
+from quantized.calc.figure_bar_kinds import percent_title
+from quantized.calc.figure_excluded import EXCLUDED_SUFFIX
 from quantized.calc.figure_labels import series_display_name, shared_axis_title
 from quantized.calc.plot_log_offsets import log_offset_decades, log_offset_suffix
-from quantized.calc.plotting import PlotSeries
+from quantized.calc.plotting import PlotSeries, _resolve
+from quantized.datastruct import DataStruct
 
 __all__ = [
     "derived_axis_label",
     "legend_unit_on_axis",
     "series_legends",
     "series_names",
+    "channel_axis_title",
     "solo_axis_label",
 ]
 
@@ -127,6 +133,18 @@ def apply_offset_disclosure_to_renames(
     ]
 
 
+def y_title_series(series: Sequence[PlotSeries], kinds: Sequence[XAxisKind]) -> list[PlotSeries]:
+    """The curves as their Y titles read them: on a date or clock axis (``kinds[s.axis]``: the left
+    Y, Y2, then each Y3+) the raw "s" is no unit of its ticks (as on X, ``x_title_unit``; on screen
+    ``lib/dateAxisUnit.ts``). The legend keeps its own names."""
+
+    def hide(s: PlotSeries) -> bool:
+        k = kinds[s.axis] if 0 <= s.axis < len(kinds) else None
+        return bool(k and (k.is_datetime or k.is_clock) and s.unit == "s")
+
+    return [replace(s, unit="") if hide(s) else s for s in series]
+
+
 def derived_axis_label(explicit: str | None, label: str, unit: str) -> str:
     """An explicit caller override wins; otherwise derive "label (unit)"."""
     return explicit if explicit is not None else series_display_name(label, unit)
@@ -157,8 +175,52 @@ def solo_axis_label(
     flags = list(overlays or [])
     idxs = [
         i for i, s in enumerate(series)
-        if s.axis == axis and not (i < len(flags) and flags[i])
+        if s.axis == axis
+        and not (i < len(flags) and flags[i])
+        # a grey companion never names the axis: by its channel label (the unit follows the
+        # suffix in its legend name) or by a renamed legend that carries the suffix
+        and not s.label.endswith(EXCLUDED_SUFFIX)
+        and not names[i].endswith(EXCLUDED_SUFFIX)
     ]
     if len(idxs) == 1:
         return names[idxs[0]]
     return shared_axis_title([series[i] for i in idxs])
+
+
+class _Channel:
+    """A plotted channel as ``shared_axis_title`` reads it: the data's label and unit."""
+
+    def __init__(self, label: str, unit: str) -> None:
+        self.label = label
+        self.unit = unit
+
+
+def channel_axis_title(explicit: str | None, ds: DataStruct, keys: Sequence[int | str]) -> str:
+    """The Y title of a figure whose series are split per level (a colour / symbol encoding or a
+    group column): the caller's title, else what the plotted CHANNELS share
+    (``calc.figure_labels.shared_axis_title``), as the canvas titles that axis. The split
+    series' own names ("Rxy (T=10)") and a legend rename never count."""
+    if explicit is not None:
+        return explicit
+    idx = [_resolve(ds, k) for k in keys]
+    chans = [_Channel(ds.labels[i], str(ds.units[i] or "")) for i in idx]
+    return shared_axis_title(chans)
+
+
+def percent_titles(
+    req: Any,
+    styles: Sequence[Mapping[str, Any] | None] | None,
+    plot_series: Sequence[PlotSeries],
+    y_label: str,
+    y2_label: str,
+) -> tuple[str, str]:
+    """The Y and Y2 titles with a 100 % stack's axis titled as such
+    (``calc.figure_bar_kinds.percent_title``), unless the request gave a title or the axis
+    is log."""
+    axes = [s.axis for s in plot_series]
+    scale = "log" if req.y_scale == "log" or (req.y_scale is None and req.y_log) else "linear"
+    scale2 = "log" if req.y2_scale == "log" else "linear"
+    return (
+        percent_title(req.y_label, y_label, styles, axes, 0, scale),
+        percent_title(req.y2_label, y2_label, styles, axes, 1, scale2),
+    )

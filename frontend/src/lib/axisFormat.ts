@@ -2,6 +2,8 @@
 // line pin) when the figures-audit #6 Axis dialog added its optional extras.
 // lib/types.ts re-exports every name here. Pure, dependency-free.
 
+import type { AxisLines } from "./axisLines";
+
 /** Axis tick number format. `auto` = increment-aware locale-grouped labels
  *  (MAIN #20: overrides uPlot's own default formatter, which caps at 3
  *  fraction digits regardless of the actual tick spacing — see
@@ -41,7 +43,22 @@ export interface AxisFormat {
   /** Gap audit 4 G17 (`lib/axisScales.ts`, `calc/axis_scales.py`): on a
    *  LINEAR axis, Origin's "Probability" scale -- positions by the normal
    *  quantile (probit) of a fraction in (0, 1) or a percent in (0, 100); */
-  prob?: "fraction" | "percent";
+  prob?: "fraction" | "percent" | "probit" | "logit";
+  // (item 54, P5, `lib/axisScales.ts`: "probit" and "logit" are Origin's Probit and Logit scales, values in percent. An older
+  // release drops these two values and draws a plain linear axis with the true tick labels.)
+  /** The decimal ("fixed") format's number looks (`lib/tickFormats.ts`, `calc/number_pattern.py`): commas in the
+   *  integer digits; percent (the value x 100 and a "%": 0.5 reads "50%"); a custom pattern (the worksheet's own
+   *  language, lib/columnProps.ts), which then decides every digit. Ride on mode "fixed", so an older release
+   *  that drops them still draws the true values as plain decimals. */
+  /** Origin's Offset reciprocal scale on a LINEAR axis (`lib/axisOffsetRecip.ts`, `calc/axis_offset_recip.py`): a value v sits at -1 / (v + c); c is this number. */
+  recipOffset?: number;
+  /** The axis shows its column's levels as categories (P6, `lib/catLevels.ts`): a numeric column picked as Category. A text column needs no key. */
+  category?: boolean;
+  /** Tick labels from a column (P29, `lib/labelColumn.ts`): the column's NAME; a tick at each row's axis value, labelled with the row's text. */
+  labelFrom?: string;
+  thousands?: boolean;
+  percent?: boolean;
+  pattern?: string;
   /** explicit major tick positions, with an optional label for each (a blank
    *  or missing label keeps the number); */
   custom?: CustomTicks;
@@ -58,6 +75,10 @@ export interface AxisFormat {
    *  `calc/axis_breaks.py`). Sorted, non-overlapping, at most `MAX_AXIS_BREAKS`.
    *  The X axis breaks as side-by-side panels instead (`lib/facet.ts`). */
   breaks?: [number, number][];
+  /** How the breaks are drawn (`lib/axisBreakLook.ts`, validated where it is read): `rows` give a break (named by its own `at` = from)
+   *  its gap (% of the axis), the share of the axis the part after it takes (%) and that part's own step; `one` = an X axis
+   *  breaks as ONE axis with a gap (absent = the side-by-side panels command). */
+  breakLook?: BreakLook;
   /** Gap #5 (the Axis dialog, Lane 3) -- screen `lib/axisStyleExtras.ts`,
    *  export `calc/axis_style.py`: draw this Y / Y2 axis high-to-low (X uses
    *  `PlotView.xReversed`); */
@@ -77,14 +98,25 @@ export interface AxisFormat {
   grid?: AxisGrid;
   /** X only: a second X axis along the top showing a transform of X. */
   top?: TopAxis;
+  /** Item 54: the axis line, tick look and opposite side (`lib/axisLines.ts`, `calc/axis_lines.py`). */
+  lines?: AxisLines;
 }
+
+/** Grid dash kinds: the first two predate the shared dash list (`lib/dashList.ts`), the rest are its names. */
+export type GridDash = "solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot";
+const GRID_DASHES = "dash dot dashdot dashdotdot shortdash shortdot shortdashdot";
 
 export interface AxisGrid {
   major: boolean;
   minor: boolean;
   /** `#rrggbb`; absent = the theme's grid colour. */
   color?: string;
-  dash?: "solid" | "dash" | "dot";
+  dash?: GridDash;
+  /** Item 54: major line width, pt (absent = 1 px), and the minor lines' own look (absent = the major's). */
+  width?: number;
+  minorColor?: string;
+  minorWidth?: number;
+  minorDash?: GridDash;
 }
 
 export interface CustomTicks {
@@ -118,9 +150,19 @@ export interface TopAxis {
   shift?: number;
   wavelength?: number;
   title?: string;
+  /** Tick spacing in the top axis' own unit (absent = automatic), decimals of its labels, and one colour for its line, ticks and labels. */
+  /** Linear only: curves flagged `topX` are drawn against this axis (`lib/topXCurves.ts`). */
+  own?: boolean;
+  /** Ticks at decades, 2 and 5 (`lib/axisTopLog.ts`) instead of evenly spaced nice numbers; the values stay positive. */
+  log?: boolean;
+  step?: number;
+  digits?: number;
+  color?: string;
 }
 
 export const MAX_AXIS_BREAKS = 4;
+export interface BreakRow { at: number; gap?: number; share?: number; step?: number }
+export interface BreakLook { one?: boolean; rows?: BreakRow[] }
 /** Longest tick-label prefix / suffix. */
 export const MAX_AFFIX = 12;
 /** An affix as drawn: backslashes dropped (export would read one before a "$" as mathtext), at most
@@ -139,6 +181,23 @@ export function normalizeBreaks(raw: unknown): [number, number][] | undefined {
   const out: [number, number][] = [];
   for (const b of pairs) if (out.length < MAX_AXIS_BREAKS && (out.length === 0 || b[0] >= out[out.length - 1][1])) out.push(b);
   return out.length ? out : undefined;
+}
+
+/** `fmt` without its axis line / tick / opposite-side look: small-multiples and X-break panels, where the export draws none. */
+export const withoutLines = (fmt: AxisFormat): AxisFormat => {
+  const { lines: _l, ...rest } = fmt;
+  void _l;
+  return fmt.lines ? rest : fmt;
+};
+
+/** A grid look's valid keys: `minor` = "" for the major lines, "minor" for the minor ones. */
+function gridLook(color: unknown, dash: unknown, width: unknown, minor: "" | "minor"): Record<string, unknown> {
+  const k = (n: string): string => (minor ? minor + n[0].toUpperCase() + n.slice(1) : n);
+  return {
+    ...(typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? { [k("color")]: color } : {}),
+    ...(typeof dash === "string" && GRID_DASHES.split(" ").includes(dash) ? { [k("dash")]: dash } : {}),
+    ...(typeof width === "number" && width > 0 && width <= 8 ? { [k("width")]: width } : {}),
+  };
 }
 
 /** `fmt` with only its VALID Axis-dialog extras kept -- a file/template
@@ -160,12 +219,17 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
     ...(ticks === "in" || ticks === "out" || ticks === "both" ? { ticks } : {}),
     ...(pos(size, 72) ? { size } : {}),
     ...(base === "e" || base === "2" ? { base } : {}),
-    ...(fmt.prob === "fraction" || fmt.prob === "percent" ? { prob: fmt.prob } : {}),
+    ...(/^(fraction|percent|probit|logit)$/.test(fmt.prob ?? "") ? { prob: fmt.prob } : {}),
+    ...(mode === "fixed" && { ...(fmt.thousands === true && { thousands: true }), ...(fmt.percent === true && { percent: true }), ...(typeof fmt.pattern === "string" && fmt.pattern.length <= 40 && { pattern: fmt.pattern }) }),
     ...(cleanAffix(prefix) ? { prefix: cleanAffix(prefix) } : {}),
     ...(cleanAffix(suffix) ? { suffix: cleanAffix(suffix) } : {}),
     ...(custom ? { custom } : {}),
     ...(fin(fmt.cross) ? { cross: fmt.cross } : {}),
     ...(breaks ? { breaks } : {}),
+    ...(fmt.breakLook && typeof fmt.breakLook === "object" ? { breakLook: fmt.breakLook } : {}),
+    ...(fin(fmt.recipOffset) ? { recipOffset: fmt.recipOffset } : {}),
+    ...(fmt.category === true && { category: true }),
+    ...(typeof fmt.labelFrom === "string" && fmt.labelFrom && fmt.labelFrom.length <= 100 && { labelFrom: fmt.labelFrom }),
     ...(fmt.reverse === true ? { reverse: true } : {}),
     ...(fmt.equal === true ? { equal: true } : {}),
     ...(fin(fmt.anchor) ? { anchor: fmt.anchor } : {}),
@@ -174,9 +238,10 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
     ...(g && typeof g === "object" ? { grid: {
       major: g.major === true,
       minor: g.minor === true,
-      ...(typeof g.color === "string" && /^#[0-9a-f]{6}$/i.test(g.color) ? { color: g.color } : {}),
-      ...(g.dash === "dash" || g.dash === "dot" ? { dash: g.dash } : {}),
+      ...gridLook(g.color, g.dash, g.width, ""),
+      ...gridLook(g.minorColor, g.minorDash, g.minorWidth, "minor"),
     } } : {}),
+    ...(fmt.lines && typeof fmt.lines === "object" ? { lines: fmt.lines } : {}), // validated where it is read (lib/axisLines.ts)
     ...(t && (t.kind === "reciprocal" || t.kind === "dspacing" || t.kind === "linear" || t.kind === "expr") ? { top: {
       kind: t.kind,
       ...(t.kind === "expr" && typeof t.expr === "string" && t.expr.trim() ? { expr: t.expr.slice(0, 200) } : {}),
@@ -184,14 +249,19 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
       ...(fin(t.shift) ? { shift: t.shift } : {}),
       ...(pos(t.wavelength, 100) ? { wavelength: t.wavelength } : {}),
       ...(typeof t.title === "string" && t.title ? { title: t.title.slice(0, 200) } : {}),
+      ...(t.kind === "linear" && t.own === true ? { own: true } : {}),
+      ...(t.log === true ? { log: true } : {}),
+      ...(pos(t.step, Infinity) ? { step: t.step } : {}),
+      ...(Number.isInteger(t.digits) && pos(t.digits === 0 ? 1 : t.digits, 12) ? { digits: t.digits } : {}),
+      ...(typeof t.color === "string" && /^#[0-9a-f]{6}$/i.test(t.color) ? { color: t.color.toLowerCase() } : {}),
     } } : {}),
   };
 }
 
 /** True when `fmt` carries any Axis-dialog extra (figures-audit #6). */
 export function hasAxisExtras(fmt: AxisFormat | null | undefined): boolean {
-  return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length
-    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix);
+  return !!fmt && (fmt.divide !== undefined || !!fmt.minor || fmt.ticks !== undefined || fmt.size !== undefined || fmt.base !== undefined || !!fmt.breaks?.length || !!fmt.breakLook
+    || !!fmt.reverse || !!fmt.equal || fmt.anchor !== undefined || !!fmt.rotate || !!fmt.offset || !!fmt.grid || !!fmt.top || !!fmt.prob || !!fmt.custom || fmt.cross !== undefined || !!fmt.prefix || !!fmt.suffix || !!fmt.lines || !!(fmt.thousands || fmt.percent || fmt.pattern) || fmt.recipOffset !== undefined || !!fmt.labelFrom);
 }
 
 /** MAIN #24: an export request's `x_fmt`/`y_fmt` wire field — `undefined`

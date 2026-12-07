@@ -43,6 +43,18 @@ describe("StatDist2Controls", () => {
     expect(st.setBins).toHaveBeenCalledWith("sturges");
   });
 
+  it("marginal: density and violin margins are picked like the others and offer no bin rule", () => {
+    const st = state({});
+    render(<StatDist2Controls st={st} />);
+    fireEvent.click(screen.getByText("density"));
+    expect(st.setDist2).toHaveBeenLastCalledWith({ marginal: "density" });
+    fireEvent.click(screen.getByText("violin"));
+    expect(st.setDist2).toHaveBeenLastCalledWith({ marginal: "violin" });
+    const dens = { ...state({}).dist2, marginal: "violin" as const };
+    render(<StatDist2Controls st={state({ dist2: dens })} />);
+    expect(screen.queryAllByLabelText("bins")).toHaveLength(1); // the histogram render's, not the violin one's
+  });
+
   it("marginal: the bin rule only shows for histogram margins", () => {
     render(<StatDist2Controls st={state({ dist2: { marginal: "rug", ridgeOverlap: 1, ridgeBw: "scott", violinSide: "half", pairedCi: false, lollipopStat: "mean", lollipopSort: "none", histStack: false, violinMarks: "none", pairedDirection: false, lollipopHoriz: false, histSplit: false, violinMean: false, violinRain: false, pairedTol: 0, histPercent: false, lollipopWhisker: "none", lollipopCaps: false, ridgeShared: false, ridgeEach: false, marginalSplit: false, paretoSum: false, paretoTable: false, extra: {} } })} />);
     expect(screen.queryByLabelText("bins")).toBeNull();
@@ -95,5 +107,25 @@ describe("StatDist2Controls", () => {
     expect(st.setDist2).toHaveBeenLastCalledWith({ marginalColor: undefined });
     fireEvent.change(screen.getByLabelText("size"), { target: { value: "0" } });
     expect(st.setDist2).toHaveBeenLastCalledWith({ marginalSize: 0 });
+  });
+});
+
+describe("the bin rule says which axes it still governs (wave 34 U2)", () => {
+  const withExtra = (extra: object) => state({ dist2: { ...state({}).dist2, extra } as never });
+  it("applies to both axes until a width is set", () => {
+    render(<StatDist2Controls st={withExtra({})} />);
+    expect(screen.getByLabelText("bins")).toBeEnabled();
+  });
+  it("applies to y only with an x width, and to x only with a y width", () => {
+    const { unmount } = render(<StatDist2Controls st={withExtra({ binX: { width: 2 } })} />);
+    expect(screen.getByLabelText("bins (y only)")).toBeEnabled();
+    unmount();
+    render(<StatDist2Controls st={withExtra({ binY: { width: 2 } })} />);
+    expect(screen.getByLabelText("bins (x only)")).toBeEnabled();
+  });
+  it("is disabled, and says why, when both axes have a width", () => {
+    render(<StatDist2Controls st={withExtra({ binX: { width: 2 }, binY: { width: 1 } })} />);
+    expect(screen.getByLabelText("bins")).toBeDisabled();
+    expect(screen.getByTitle("Both axes have a bin width, so the rule is not used")).toBeInTheDocument();
   });
 });

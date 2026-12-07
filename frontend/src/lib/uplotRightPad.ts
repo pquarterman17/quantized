@@ -1,4 +1,4 @@
-// Room for the x tick labels (monospace digits, 0.6 em per character), and the
+// Room for the x tick labels (measured in the figure face), and the
 // automatic tick density of every linear axis:
 //
 // - the right padding: uPlot's automatic one is a fixed 25 px (half its
@@ -30,10 +30,11 @@
 import type uPlot from "uplot";
 
 import { pow10 } from "./ticks";
+import { textWidth } from "./figureTextWidth";
 
 /** Right padding (CSS px) holding half a 7-character x tick label past the
  *  frame at tick font `px`, never below uPlot's own 25. */
-export const xLabelRightPad = (px: number): number => Math.max(25, Math.ceil(px * 7 * 0.3) + 4);
+export const xLabelRightPad = (px: number): number => Math.max(25, Math.ceil(textWidth("-20,000", px) / 2) + 4);
 
 /** matplotlib's automatic major increment for [lo, hi] on an axis `length`
  *  long at tick font `font` (same units), `per` font sizes per tick. */
@@ -65,7 +66,10 @@ export const yTickSpace =
 export const xTickSpace =
   (px: number, auto: boolean) =>
   (u: uPlot, _i: number, lo: number, hi: number, dim: number): number => {
-    let n = 0;
-    for (const v of (u.axes[0] as { _values?: (string | null)[] | null })._values ?? []) n = Math.max(n, v?.length ?? 0);
+    const prev = (u.axes[0] as { _values?: (string | null)[] | null })._values;
+    // A date label counts as ten characters at least, whatever is drawn: the labels of a whole-day axis and of a clock axis
+    // differ in width, and a spacing that followed them would flip between the two at every draw.
+    let n = auto ? 0 : 10;
+    for (const v of prev ?? []) n = Math.max(n, v?.replace(/^[\d-]{10} (?=\d\d:)/, "").length ?? 0); // the date once above a clock reads as one more line, not width
     return Math.max(Math.ceil((n + 2) * px * 0.6), auto ? autoSpace(lo, hi, dim, px, 3, 2) : 50);
   };

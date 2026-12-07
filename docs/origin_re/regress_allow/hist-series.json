@@ -1,0 +1,27 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "36 histogram curves of the multi-layer pages Graph41 (layers 6 and 12), Graph46 (layer 11), Graph54 (layer 14) are drawn as histogram series (ledger F-255..F-264). Each layer passed EVERY condition of opju_layer_hist_bins: its 3 / 15 records sit under one node-block head, its DataHeight reads the count shape (SPEC: the count specimens base, end_whole, one_column, inset, stacked carry the same bytes and Origin's own read-back reads 0), the triple (-30, 80, 20) gives edges -30..90 (ceil(5.5) = 6 bins, last bin full: SPEC base == end_whole) and the axis oracle (ground_truth_public/axis_ranges.json) reads x -30..90 for exactly these layers, no value lies outside the edges or on the final edge, and the layer's frame is not inside another's. The realdata anchor test_sop_meas_drawn_histogram_layers_end_where_the_oracle_axis_ends recomputes the edges against the oracle at run time."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "stat_layer_in_multi_layer_page",
+      "reason": "the same 36 curves: they were left out as stat_layer_in_multi_layer_page and are now drawn (see curve_gained); no curve is both drawn and omitted."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "histogram_inset_not_placed",
+      "reason": "46 histogram curves whose layer frame lies strictly inside another layer's frame on the same page (Graph3, Graph35, Graph36, fig_SOPvsHPPC_A123 layer 2 and fig_CCCVerror layers 9 and 10) are inset layers: Origin draws the bars INSIDE the scatter's frame, which the panel stage cannot place yet, so they stay omitted, with an honest reason instead of the generic multi-panel one. Frames come from the decoded layer geometry; the brief's 29 curves are Graph3, Graph35, Graph36 and fig_SOPvsHPPC_A123 (6 + 6 + 11 + 6), and fig_CCCVerror layers 9 (11 curves) and 10 (6 curves) are inside the frames of layers 1-6 the same way."
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "histogram_axis_differs_from_bins",
+      "reason": "149 histogram curves (Graph4, Graph70 -30..70; fig_CCCVerror's strips, Graph54, Graph41, Graph46 and others -30..80) sit in layers whose decoded x range (equal to the axis oracle's, which the user narrowed) ends before the last bin edge 90 the triple gives (-30, 80, 20, full last bin). Origin refreshes a record's saved triple only on a redraw, so the file's triple cannot be confirmed to be what was drawn; the layer stays omitted rather than draw bars Origin clips."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the four drawn layers' fidelity set changes by exactly the honest consequence of binding their curves: curves_left_out and exact_curve_bindings go (their histogram curves are bound) and some_curve_colors / some_curve_styles come (a histogram curve's own colour and style are not decoded, so the bars take the palette). Graph41 layers 6 and 12, Graph46 layer 11, Graph54 layer 14 only."
+    }
+  ]
+}

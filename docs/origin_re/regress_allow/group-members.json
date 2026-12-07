@@ -1,0 +1,70 @@
+{
+ "*": [
+  {
+   "kind": "color_changed",
+   "contains": "color None -> '#",
+   "reason": "A colour that was not decoded now is, on records the merged branch reads (515-byte records, F-520): symbols drawn in the group list's colour on a placeholder line (F-541), restyled line records whose palette index is the colour (F-543, `2020_cupcts` Graph3: 64 of 64 read back the index plus one), heads with the 0x83010151 placeholder (F-544: 7 of 7 read back #515151, six PDOS projects and rmsd), black symbols of restyled records (F-542). Judged against Origin's own read-back of every member (group_member_oracle: the layer ungrouped in memory, pages whose picture did not change): curve_style_compare colour 5,527 equal and 0 different (3,803 equal and 0 different without the member read-back), the .opj oracle 0 different."
+  },
+  {
+   "kind": "color_changed",
+   "contains": "color '#000000' -> '#515151'",
+   "reason": "A head (role 0x21) whose symbol colour is the zero index while its line colour is the increment placeholder is drawn in the group list's first colour: the member read-back says #515151 for 4 of 4 such plots (RunTime_TEP_IDES_RPRA_CAWB Graph1 and VFC Graph7, two copies of each), where the zero index read black (F-541)."
+  },
+  {
+   "kind": "plot_type_changed",
+   "contains": "symbol None -> '",
+   "reason": "The symbol shape of a scatter of the 515-byte layout, which the merged branch withheld on the strength of one LabTalk read-back that answered for another plot (cleaned_data Graph9 B, F-542). Every such scatter equals its read-back: curve_style_compare symbol 2,448 equal, 0 different without the member read-back (the generated symbol_kinds specimen aside, F-545)."
+  },
+  {
+   "kind": "marker_look_changed",
+   "contains": "markerEdge None -> '#000000'",
+   "reason": "A line + symbol head whose symbol colour is the explicit zero index on a placeholder line colour states a black symbol edge (F-541): 4 of 4 such plots read back #000000 as the symbol edge colour (curve_style_compare marker edge 115 equal, 0 different)."
+  },
+  {
+   "kind": "fidelity_omissions_changed",
+   "contains": "some_curve_colors",
+   "reason": "Fewer layers say that some curve colours are not decoded: 42 layers whose curves now all have their colour (F-541 to F-544). Colour: 0 different against the read-back."
+  },
+  {
+   "kind": "project_omissions_changed",
+   "contains": "some_curve_colors",
+   "reason": "The project-level union of the layer notes above: 17 projects lose some_curve_colors."
+  }
+ ],
+ "*cleaned_data.opju": [
+  {
+   "kind": "plot_type_changed",
+   "contains": "style 'line_symbol' -> 'scatter'",
+   "reason": "Line + symbol plots whose line connect is 0, \"No Line\" (F-542): Origin draws their symbols alone (get %C -l 0 for all ten; Origin's saved pictures of cleaned_data Graph10 to Graph13 and of SpecGraph1 show symbols and no line)."
+  },
+  {
+   "kind": "line_style_changed",
+   "contains": "-> None",
+   "reason": "Line + symbol plots whose line connect is 0, \"No Line\" (F-542): Origin draws their symbols alone (get %C -l 0 for all ten; Origin's saved pictures of cleaned_data Graph10 to Graph13 and of SpecGraph1 show symbols and no line). A plot without a line has no dash."
+  }
+ ],
+ "*_e2e_v2.opju": [
+  {
+   "kind": "plot_type_changed",
+   "contains": "style 'line_symbol' -> 'scatter'",
+   "reason": "Line + symbol plots whose line connect is 0, \"No Line\" (F-542): Origin draws their symbols alone (get %C -l 0 for all ten; Origin's saved pictures of cleaned_data Graph10 to Graph13 and of SpecGraph1 show symbols and no line)."
+  },
+  {
+   "kind": "line_style_changed",
+   "contains": "-> None",
+   "reason": "Line + symbol plots whose line connect is 0, \"No Line\" (F-542): Origin draws their symbols alone (get %C -l 0 for all ten; Origin's saved pictures of cleaned_data Graph10 to Graph13 and of SpecGraph1 show symbols and no line). A plot without a line has no dash."
+  }
+ ],
+ "*_e2e_v3.opju": [
+  {
+   "kind": "plot_type_changed",
+   "contains": "style 'line_symbol' -> 'scatter'",
+   "reason": "Line + symbol plots whose line connect is 0, \"No Line\" (F-542): Origin draws their symbols alone (get %C -l 0 for all ten; Origin's saved pictures of cleaned_data Graph10 to Graph13 and of SpecGraph1 show symbols and no line)."
+  },
+  {
+   "kind": "line_style_changed",
+   "contains": "-> None",
+   "reason": "Line + symbol plots whose line connect is 0, \"No Line\" (F-542): Origin draws their symbols alone (get %C -l 0 for all ten; Origin's saved pictures of cleaned_data Graph10 to Graph13 and of SpecGraph1 show symbols and no line). A plot without a line has no dash."
+  }
+ ]
+}

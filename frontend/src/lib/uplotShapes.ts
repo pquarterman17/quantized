@@ -28,10 +28,10 @@ import type uPlot from "uplot";
 import { canvasToOverCss, claimCursor, cursorClaimed, overPointerToCanvas } from "./annotationHit";
 import { CLICK_PX } from "./pointGesture";
 import { handlesInCanvas, overlayFrame, reshapeHandle, shapeGeoms, type ShapeGeoms } from "./turnedOverlayHit";
-import { pointerVal } from "./uplotPointerPx";
-import { drawArrowhead } from "./arrowhead";
+import { moveShapePoints } from "./shapeMove";
+import { pointerOff, pointerVal } from "./uplotPointerPx";
+import { drawOneShape, shapeDrawStyle } from "./shapeDraw";
 import {
-  boundingEllipse,
   hitTestShapeBody,
   shapeHandles,
   shapeReshapeFields,
@@ -39,42 +39,11 @@ import {
 import type { Shape } from "./types";
 import { armOf, defaultMeasureWidth, drawMeasureShape, isMeasureKind } from "./uplotMeasureShapes";
 import { runShapeDraw, type DrawLive } from "./shapeDrawGesture";
-import { canvasPxToPageXY, clampPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx } from "./annotationGeometry";
+import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray } from "./shapeLook";
+import { canvasPxToPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx, shapeOffLog } from "./annotationGeometry";
+import { figureFont } from "./figureFont";
 
-/** Default whole-shape opacity (fill AND stroke, ONE knob — MAIN #27) when
- *  the shape carries no explicit override: 1 for line/arrow (a mark should
- *  read at full strength); 0.35 for rect/ellipse (so a freshly drawn box
- *  reads as visibly translucent OVER the data it's marking, never hiding
- *  it). */
-export function defaultShapeOpacity(kind: Shape["kind"]): number {
-  return kind === "rect" || kind === "ellipse" ? 0.35 : 1;
-}
-
-export function resolveShapeOpacity(shape: Pick<Shape, "kind" | "opacity">): number {
-  return shape.opacity ?? defaultShapeOpacity(shape.kind);
-}
-
-/** Default stroke = the plot's own annotation ink color (matches every
- *  other un-styled overlay — ref lines, annotation text). */
-export function resolveShapeStroke(shape: Pick<Shape, "stroke">, inkColor: string): string {
-  return shape.stroke ?? inkColor;
-}
-
-/** Default fill = the shape's OWN resolved stroke — never a separately
- *  stored color (fill is only ever meaningful for rect/ellipse; callers
- *  simply don't apply it to arrow/line). */
-export function resolveShapeFill(shape: Pick<Shape, "fill" | "stroke">, inkColor: string): string {
-  return shape.fill ?? resolveShapeStroke(shape, inkColor);
-}
-
-export const DEFAULT_SHAPE_WIDTH = 1.5;
-
-/** Canvas `setLineDash` array for a shape's `dash` flag — a fixed pattern,
- *  a bit heavier than `refLinePlugin`'s (a shape's stroke usually reads
- *  thicker than a hairline reference line). */
-export function shapeDashArray(shape: Pick<Shape, "dash">): number[] {
-  return shape.dash ? [9, 5] : [];
-}
+export { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray };
 
 /** One shape's on-canvas geometry — the SINGLE implementation shared by the
  *  draw pass and the pointer-mode hit-test/selection outline (same "one
@@ -101,6 +70,7 @@ export function shapeLayout(
     const p2 = pageViewPx(u, pageXYToCanvasPx({ x: shape.x2, y: shape.y2 }, canvasW, canvasH));
     return { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
   }
+  if (shapeOffLog(u, shape)) return null; // a zero or negative value on a log axis has no place (F-505)
   return {
     x1: u.valToPos(shape.x1, "x", true),
     y1: u.valToPos(shape.y1, "y", true),
@@ -112,52 +82,6 @@ export function shapeLayout(
   };
 }
 
-interface ResolvedShapeStyle {
-  stroke: string;
-  fill: string;
-  opacity: number;
-  width: number;
-  dash: number[];
-}
-
-function drawOneShape(
-  ctx: CanvasRenderingContext2D,
-  kind: Shape["kind"],
-  l: ShapeLayout,
-  style: ResolvedShapeStyle,
-): void {
-  ctx.save();
-  ctx.globalAlpha = style.opacity;
-  ctx.strokeStyle = style.stroke;
-  ctx.fillStyle = style.fill;
-  ctx.lineWidth = style.width;
-  ctx.setLineDash(style.dash);
-  if (kind === "line" || kind === "arrow") {
-    ctx.beginPath();
-    ctx.moveTo(l.x1, l.y1);
-    ctx.lineTo(l.x2, l.y2);
-    ctx.stroke();
-    if (kind === "arrow") {
-      ctx.setLineDash([]);
-      drawArrowhead(ctx, l.x1, l.y1, l.x2, l.y2, 8 + style.width * 2, style.stroke);
-    }
-  } else if (kind === "rect") {
-    const x = Math.min(l.x1, l.x2);
-    const y = Math.min(l.y1, l.y2);
-    const w = Math.abs(l.x2 - l.x1);
-    const h = Math.abs(l.y2 - l.y1);
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeRect(x, y, w, h);
-  } else {
-    const { cx, cy, rx, ry } = boundingEllipse(l.x1, l.y1, l.x2, l.y2);
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
 /** A shape's data<->page anchor conversion (MAIN #27, mirrors
  *  `uplotOverlays.annotationAnchorConversions`) — both endpoints, computed
  *  from the shape's CURRENT on-canvas position regardless of its CURRENT
@@ -165,6 +89,8 @@ function drawOneShape(
  *  direction matches the requested pin, so the shape's on-screen position
  *  never jumps when the anchor flips. */
 export interface ShapeAnchorConversion {
+  /** A many-point shape's points in this anchor (lib/uplotPolyShapes); absent for the plain kinds. */
+  pts?: [number, number][];
   x1: number;
   y1: number;
   x2: number;
@@ -190,6 +116,10 @@ export function shapeAnchorConversions(
   };
 }
 
+let lastShapeClick: { id: string | null; time: number } = { id: null, time: 0 };
+/** Forget the last click (tests). */
+export const resetShapeClick = (): void => { lastShapeClick = { id: null, time: 0 }; };
+
 export interface ShapeEditOpts {
   /** Non-null id draws a selection outline + handles for that ONE shape. */
   selectedId?: string | null;
@@ -201,13 +131,15 @@ export interface ShapeEditOpts {
   onMove?: (id: string, x1: number, y1: number, x2: number, y2: number, arm?: { x3: number; y3: number }) => void;
   /** Commit a completed handle-drag reshape (see `shapeHit.shapeReshapeFields`
    *  for which fields a given handle index patches). */
-  onReshape?: (id: string, patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">>) => void;
+  onReshape?: (id: string, patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3" | "pts">>) => void;
   onContextMenu?: (
     id: string,
     clientX: number,
     clientY: number,
     conv: { toPage: ShapeAnchorConversion; toData: ShapeAnchorConversion },
   ) => void;
+  /** A double-click on a shape: opens its popup. `conv` is the data<->page conversion of where it stands. */
+  onOpen?: (id: string, conv: { toPage: ShapeAnchorConversion; toData: ShapeAnchorConversion }) => void;
   /** Non-null while a shape-DRAWING mode is active (dock flyout / Insert
    *  menu pick) — a drag anywhere on the canvas creates a new shape of this
    *  kind, independent of `interactive`/the toolbar tool (composes like
@@ -224,7 +156,7 @@ export interface ShapeEditOpts {
    *  kind, ANY click (including zero movement) for `"textbox"`. */
   onDrawCommit?: (
     kind: Shape["kind"] | "textbox", x1: number, y1: number, x2: number, y2: number,
-    extra?: Partial<Pick<Shape, "x3" | "y3" | "length" | "orient">>,
+    extra?: Partial<Pick<Shape, "x3" | "y3" | "length" | "orient" | "pts">>,
   ) => void;
   /** The plot's base CSS font, for the measurement labels. */
   font?: string;
@@ -234,7 +166,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
   // Live overrides while a pointer-mode gesture owns the pointer (plugin-
   // local canvas redraw only; the store commits ONCE on release) — same
   // pattern as annotationPlugin's `dragMove`/`dragResize`.
-  let dragMove: { id: string; x1: number; y1: number; x2: number; y2: number } | null = null;
+  let dragMove: { id: string; x1: number; y1: number; x2: number; y2: number; x3?: number; y3?: number } | null = null;
   let dragReshape: { id: string; patch: Partial<Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">> } | null = null;
   let drawLive: DrawLive | null = null;
   let destroyed = false;
@@ -246,8 +178,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
 
   const live = (s: Shape): Shape => {
     if (dragMove?.id === s.id) {
-      // an angle's second arm rides along with the move
-      const arm = s.x3 !== undefined && s.y3 !== undefined ? { x3: s.x3 + dragMove.x1 - s.x1, y3: s.y3 + dragMove.y1 - s.y1 } : {};
+      // an angle's second arm rides along with the move (moved with the rest, in pixels: lib/shapeMove)
+      const arm = dragMove.x3 !== undefined && dragMove.y3 !== undefined ? { x3: dragMove.x3, y3: dragMove.y3 } : {};
       return { ...s, x1: dragMove.x1, y1: dragMove.y1, x2: dragMove.x2, y2: dragMove.y2, ...arm };
     }
     if (dragReshape?.id === s.id) return { ...s, ...dragReshape.patch };
@@ -420,40 +352,40 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   // empty-canvas click and deselect/reset-view).
                   e.stopImmediatePropagation();
                   o.onSelect?.(hit);
+                  // A double-click opens the shape's popup (plan item 56). The last click is kept outside the plugin: selecting
+                  // a shape rebuilds the plot, and the rebuilt plugin must still know the click before it.
+                  const now = e.timeStamp; // the event's own time: a slow redraw between two clicks must not turn them into two single clicks
+                  const dbl = lastShapeClick.id === hit && now - lastShapeClick.time < 400;
+                  if (dbl) lastShapeClick = { id: null, time: 0 }; // else the release below records a plain click
+                  if (dbl && o.onOpen) {
+                    o.onOpen(hit, shapeAnchorConversions(u, gs.find((x) => x.id === hit)!.geom));
+                    return;
+                  }
                   const s = shapes.find((x) => x.id === hit)!;
                   dragMove = { id: hit, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 };
                   const overRect = over.getBoundingClientRect();
                   const gesture = { root: rect, over: overRect }; // read before the rebuild a selection causes
+                  // ONE offset in pixels for every point (an angle's arm included), limited as a whole against the canvas: a log or probability
+                  // axis keeps the object's size, and an object against the edge keeps its form (lib/shapeMove).
+                  const pts: [number, number][] = [[s.x1, s.y1], [s.x2, s.y2], ...(s.x3 !== undefined && s.y3 !== undefined ? [[s.x3, s.y3] as [number, number]] : [])];
+                  const [cw, chh] = [u.ctx.canvas.width, u.ctx.canvas.height];
+                  const scale = rect.width > 0 ? cw / rect.width : 1;
                   const onMoveEv = (ev: MouseEvent) => {
-                    if (s.anchor === "page") {
-                      const nowCanvas = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
-                      const cw = u.ctx.canvas.width;
-                      const chh = u.ctx.canvas.height;
-                      const dx = cw > 0 ? (nowCanvas.x - downCanvas.x) / cw : 0;
-                      const dy = chh > 0 ? (nowCanvas.y - downCanvas.y) / chh : 0;
-                      const c1 = clampPageXY(s.x1 + dx, s.y1 + dy, cw, chh);
-                      const c2 = clampPageXY(s.x2 + dx, s.y2 + dy, cw, chh);
-                      dragMove = { id: hit, x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y };
-                      u.redraw();
-                      return;
-                    }
-                    // Each axis reads the pointer along ITS OWN direction (a turned plot runs X up the side).
-                    const dxData = pointerVal(u, overRect, ev, "x") - pointerVal(u, overRect, e, "x");
-                    const dyData = pointerVal(u, overRect, ev, "y") - pointerVal(u, overRect, e, "y");
-                    // Bug 3: clamp each endpoint independently so a far
-                    // off-canvas drag can't commit coords unreachable by a
-                    // later click (mirrors the page-anchor branch above,
-                    // which already clamps c1/c2 independently via clampPageXY).
-                    const c1 = clampToCanvas(u, s.x1 + dxData, s.y1 + dyData, 6, gesture);
-                    const c2 = clampToCanvas(u, s.x2 + dxData, s.y2 + dyData, 6, gesture);
-                    dragMove = { id: hit, x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y };
+                    const nowCanvas = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
+                    const delta = s.anchor === "page"
+                      ? { x: cw > 0 ? (nowCanvas.x - downCanvas.x) / cw : 0, y: chh > 0 ? (nowCanvas.y - downCanvas.y) / chh : 0 }
+                      : { x: (pointerOff(u, overRect, ev, "x") - pointerOff(u, overRect, e, "x")) * scale, y: (pointerOff(u, overRect, ev, "y") - pointerOff(u, overRect, e, "y")) * scale };
+                    const [p1, p2, p3] = moveShapePoints(u, pts, s.anchor, delta, gesture);
+                    dragMove = { id: hit, x1: p1![0], y1: p1![1], x2: p2![0], y2: p2![1], ...(p3 ? { x3: p3[0], y3: p3[1] } : {}) };
                     u.redraw();
                   };
                   const onUp = (ev: MouseEvent) => {
                     document.removeEventListener("mousemove", onMoveEv);
                     document.removeEventListener("mouseup", onUp);
                     const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
-                    if (dragMove && Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX) {
+                    const moved = Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX;
+                    lastShapeClick = moved ? { id: null, time: 0 } : { id: hit, time: ev.timeStamp }; // only a press that was a click can start a double-click
+                    if (dragMove && moved) {
                       o.onMove?.(dragMove.id, dragMove.x1, dragMove.y1, dragMove.x2, dragMove.y2, armOf(live(shapes.find((x) => x.id === dragMove!.id)!)));
                     }
                     dragMove = null;
@@ -494,14 +426,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
           const s = live(s0);
           const l = shapeLayout(u, s);
           if (!l) continue;
-          const style: ResolvedShapeStyle = {
-            stroke: resolveShapeStroke(s, inkColor),
-            fill: s.kind === "rect" || s.kind === "ellipse" ? resolveShapeFill(s, inkColor) : "transparent",
-            opacity: resolveShapeOpacity(s),
-            width: s.width ?? DEFAULT_SHAPE_WIDTH,
-            dash: shapeDashArray(s),
-          };
-          if (isMeasureKind(s.kind)) drawMeasureShape(u, ctx, s, l, { ...style, width: s.width ?? defaultMeasureWidth(s.kind) }, opts?.font ?? "11px monospace");
+          const style = shapeDrawStyle(s, inkColor);
+          if (isMeasureKind(s.kind)) drawMeasureShape(u, ctx, s, l, { ...style, width: s.width ?? defaultMeasureWidth(s.kind) }, opts?.font ?? figureFont(11));
           else drawOneShape(ctx, s.kind, l, style);
           if (opts?.interactive && opts.selectedId === s0.id) {
             const selColor = opts.selectColor ?? inkColor;
@@ -529,7 +455,7 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
         if (drawLive && drawLive.kind !== "textbox") {
           const l = shapeLayout(u, drawLive);
           if (l && isMeasureKind(drawLive.kind)) {
-            drawMeasureShape(u, ctx, { id: "", ...drawLive } as Shape, l, { stroke: inkColor, opacity: 1, width: defaultMeasureWidth(drawLive.kind), dash: [4, 3] }, opts?.font ?? "11px monospace");
+            drawMeasureShape(u, ctx, { id: "", ...drawLive } as Shape, l, { stroke: inkColor, opacity: 1, width: defaultMeasureWidth(drawLive.kind), dash: [4, 3] }, opts?.font ?? figureFont(11));
           } else if (l) {
             drawOneShape(ctx, drawLive.kind, l, {
               stroke: inkColor,

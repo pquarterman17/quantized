@@ -66,7 +66,7 @@ from quantized.io.origin_project.annotation_marks import (
     _clean_annotations,
     build_mark,
     frac_to_data,
-    opju_text_fractions,
+    record_fractions,
 )
 from quantized.io.origin_project.figure_text import (
     _first_title,
@@ -74,6 +74,10 @@ from quantized.io.origin_project.figure_text import (
     _parse_legend_labels,
     _parse_legend_title,
 )
+from quantized.io.origin_project.opju_legend_names import adopted_legends, merge_legend_lines
+from quantized.io.origin_project.opju_legend_order import legend_order
+from quantized.io.origin_project.opju_text_marks import Geometry, framed_mark
+from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
 __all__ = ["FigureText", "routed_figure_text"]
@@ -112,6 +116,14 @@ class FigureText(NamedTuple):
     # read from the Legend name header. None when no legend, no axes, or
     # the position field didn't decode (omitted, never guessed).
     legend_pos: dict[str, float] | None
+    # Notes pinned to the PAGE that no layer frame holds (opju_text_frames, F-366): candidates the
+    # page pass pins to a panel (opju_page_notes). Empty on every other route.
+    page_notes: tuple[dict[str, Any], ...] = ()
+    # The layer's legend boxes told apart (F-750): ``{"plots": [0-based plot numbers],
+    # "pos": {"x", "y"}}`` each, the first box first; empty where they stay merged into one legend.
+    legend_boxes: tuple[dict[str, Any], ...] = ()
+    # Plots (0-based) in the order the ONE legend text lists them (F-872); empty: as plotted.
+    legend_order: tuple[int, ...] = ()
 
 
 def _object_headers(b: bytes, start: int, end: int) -> list[tuple[int, str]]:
@@ -166,6 +178,8 @@ def routed_figure_text(
     axes: tuple[float, float, float, float] | None = None,
     x_log: bool = False,
     y_log: bool = False,
+    geometry: Geometry | None = None,
+    page: tuple[int, int] | None = None,
 ) -> FigureText | None:
     """Route one figure window's text objects into the ``.opj``-shaped buckets.
 
@@ -184,7 +198,7 @@ def routed_figure_text(
 
     ``axes`` is the layer's ``(x_from, x_to, y_from, y_to)``; when given,
     every annotation-bucket text whose own name header carries the
-    fixed-distance position field (``annotation_marks.opju_text_fractions``)
+    layer-fraction top-left corner (``annotation_marks.record_fractions``)
     also emits a positioned ``annotation_marks`` entry — the whole
     multi-line object as ONE mark. Objects without the field (or an
     unpaired text, which has no header to read from) stay text-only.
@@ -193,6 +207,11 @@ def routed_figure_text(
     if not texts:
         return None
     headers = _object_headers(b, start, end)
+    records = text_records(b, start, end)
+    adopted = adopted_legends(headers, records)  # a Text object that is the legend (F-640)
+    adopted_at = {pos for pos, _ in adopted}
+    # each legend box: (adopted from a Text object, its lines, its place in data coordinates)
+    legend_boxes: list[tuple[bool, list[str], dict[str, float] | None]] = []
     buckets: dict[str, list[str]] = {
         "x_title": [],
         "y_title": [],
@@ -211,27 +230,52 @@ def routed_figure_text(
             pending = (pos, value)
             continue
         header_pos: int | None = None
+        pending_name = ""
         if pending is not None and pos - pending[0] <= _MAX_NAME_TO_TEXT:
-            bucket = _object_bucket(pending[1])
+            bucket = "legend" if pending[0] in adopted_at else _object_bucket(pending[1])
             header_pos = pending[0]
+            pending_name = pending[1]
         else:
             bucket = "annotations"  # unpaired text: same default bucket .opj uses
         pending = None
         if bucket not in buckets:
             continue
         lines = [line for line in re.split(r"\r\n|[\r\n]", value) if line.strip()]
-        buckets[bucket].extend(lines)
+        if bucket != "legend":
+            buckets[bucket].extend(lines)
         if bucket == "annotations" and header_pos is not None and axes is not None:
+            rec = record_at(records, header_pos, pending_name)
             mark = build_mark(
-                opju_text_fractions(b, header_pos), lines, *axes, x_log, y_log
+                record_fractions(rec) if rec else None, lines, *axes, x_log, y_log
             )
+            if mark is None and rec is not None and geometry is not None:
+                # a note centred on a point of the data or the axes: a typed axis title (F-665)
+                where = framed_mark(rec, geometry, page)
+                if where is not None and where[2] == "cc":
+                    shown = build_mark((0.0, 0.0), lines, *axes, x_log, y_log)
+                    if shown is not None:
+                        mark = {"text": shown["text"], "x": where[0], "y": where[1], "anchor": "cc"}
             if mark is not None:
-                marks.append(mark)
-        if bucket == "legend" and header_pos is not None and axes is not None:
-            fracs = opju_text_fractions(b, header_pos)
-            if fracs is not None and legend_pos is None:
-                lx, ly = frac_to_data(fracs[0], fracs[1], *axes, x_log, y_log)
-                legend_pos = {"x": lx, "y": ly}
+                marks.append(mark | (text_look(rec) if rec else {}))
+        if bucket == "legend":
+            spot: dict[str, float] | None = None
+            if header_pos is not None and axes is not None:
+                rec = record_at(records, header_pos, pending_name)
+                fracs = record_fractions(rec) if rec else None
+                if fracs is not None:
+                    lx, ly = frac_to_data(fracs[0], fracs[1], *axes, x_log, y_log)
+                    spot = {"x": lx, "y": ly}
+            legend_boxes.append((header_pos in adopted_at, lines, spot))
+
+    # one legend per layer: a Legend object's box comes first, then the adopted Text boxes; the
+    # first box places it and its caption of a plot wins (F-641)
+    legend_boxes.sort(key=lambda box: box[0])
+    if adopted_at:
+        buckets["legend"] = merge_legend_lines([lines for _, lines, _ in legend_boxes])
+        legend_pos = legend_boxes[0][2] if legend_boxes else None
+    else:
+        buckets["legend"] = [t for _, lines, _ in legend_boxes for t in lines]
+        legend_pos = next((spot for _, _, spot in legend_boxes if spot is not None), None)
 
     def _title(lines: list[str]) -> str:
         # .opj's _texts_in drops the %(?X)/%(?Y) auto-templates via its letter
@@ -248,4 +292,5 @@ def routed_figure_text(
         annotations=[clean_richtext(a) for a in _clean_annotations(notes)[:12]],
         annotation_marks=marks,
         legend_pos=legend_pos,
+        legend_order=legend_order(buckets["legend"]) if len(legend_boxes) == 1 else (),
     )

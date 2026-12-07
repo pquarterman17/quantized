@@ -177,7 +177,7 @@ export default function SubstratesTab() {
             }}
           >
             <span>
-              <b style={{ fontFamily: "var(--font-mono)" }}>{s.name}</b>
+              <b style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{s.name}</b>
             </span>
             <span style={{ color: "var(--text-faint)" }}>{s.formula}</span>
           </button>
@@ -191,7 +191,7 @@ export default function SubstratesTab() {
 
       {selected && (
         <div style={{ marginTop: 10 }}>
-          <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--font-size-lg)" }}>
+          <div style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-lg)" }}>
             {selected.formula} — {selected.orientation}
           </div>
           <div className="qz-meta-row">

@@ -60,7 +60,9 @@ def _labels(ax: Any) -> list[str]:
 
 def test_auto_on_a_date_x_exports_dates(monkeypatch: pytest.MonkeyPatch) -> None:
     labels = _labels(_axes(monkeypatch, _body({"time_is_datetime": True})))
-    assert labels and all(lbl.startswith("2026-03-01") for lbl in labels), labels
+    # the date once, on the first tick; the others read as a clock
+    assert labels and labels[0].startswith("2026-03-01"), labels
+    assert all(":" in lbl for lbl in labels), labels
 
 
 def test_a_numeric_x_and_an_explicit_format_are_unchanged(

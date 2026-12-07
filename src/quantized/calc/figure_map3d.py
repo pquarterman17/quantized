@@ -142,6 +142,8 @@ def set_view(ax: Any, elev: float, azim: float, zoom: float) -> None:
     # azimuth); the screen camera is the limit approaching the pole, which a
     # 1e-6 degree step reproduces exactly.
     pole = 90.0 - 1e-6
+    # a camera the user moved is the user's picture: the export fit does not shrink its box
+    ax._qz_view = (elev, azim, zoom) != (30.0, -60.0, 1.0)
     ax.view_init(elev=max(-pole, min(pole, elev)), azim=azim)
     ax.set_proj_type("ortho")
     ax.set_box_aspect((4, 4, 3), zoom=zoom)

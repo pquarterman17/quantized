@@ -13,7 +13,7 @@
 .qz-result-book-settings div { display: flex; gap: 4px; }
 .qz-result-book-settings dt { color: var(--text-dim); }
 .qz-result-book-settings dt::after { content: ":"; }
-.qz-result-book-settings dd { margin: 0; font-family: var(--font-mono); }
+.qz-result-book-settings dd { margin: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .qz-result-book-warnings { margin: 0; padding-left: 18px; color: var(--warn); }
 .qz-result-book-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .qz-result-book-section { border: 1px solid var(--border); border-radius: var(--radius); }

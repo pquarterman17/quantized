@@ -18,6 +18,7 @@ import { ghosterFor } from "../../../lib/excludedRowsExport";
 import type { FigureDocument } from "../../../lib/figureDocument";
 import { buildFigureSpecFromDocument, resolveFigureDocumentData } from "../../../lib/figureSpec";
 import type { LiveTickSteps } from "../../../lib/liveTickSteps";
+import { rowsSignature } from "../../../lib/figureCurveRows";
 import { withLiveTickHints } from "../../../lib/liveTickStepsSpec";
 import type { DataStruct, Dataset, DefaultTrace } from "../../../lib/types";
 import type { ExcludedDisplay } from "../../../store/useApp";
@@ -101,7 +102,7 @@ export function computeCanonicalReadiness(
     // A frozen document renders its own snapshot and never prunes, so only a
     // live one has a masked wire dataset worth keeping stable.
     const spec = dataset && document.data.mode !== "frozen"
-      ? stableWireDataset(built, dataset, data, `${mode}|${String(built.x_key)}|${String(built.y_keys)}`)
+      ? stableWireDataset(built, dataset, data, `${mode}|${String(built.x_key)}|${String(built.y_keys)}|${rowsSignature(document.plot.view)}`)
       : built;
     return { state: "ready", data, spec };
   } catch (error) {

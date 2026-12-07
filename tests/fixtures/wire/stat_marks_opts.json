@@ -223,8 +223,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "dist3": {
@@ -408,8 +408,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "dist3": {
@@ -582,8 +582,8 @@
      ]
     ],
     "labels": [
-     "grp = A",
-     "grp = B"
+     "A",
+     "B"
     ],
     "fmt": "svg",
     "x_label": "value",
@@ -615,8 +615,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "ridgeline",
@@ -655,8 +655,8 @@
        ]
       ],
       "labels": [
-       "grp = A",
-       "grp = B"
+       "A",
+       "B"
       ],
       "dist3": {
        "type": "ridgeline",

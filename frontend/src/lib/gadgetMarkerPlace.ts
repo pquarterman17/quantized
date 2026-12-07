@@ -14,6 +14,7 @@ import type uPlot from "uplot";
 import { measureMarkers, type GadgetMeasure } from "./gadgetMeasure";
 import { effectiveChannels } from "./plotdata";
 import type { SeriesStyle } from "./seriesStyleTypes";
+import { hasCurveOffset } from "./curveOffsetSet";
 import { waterfallApplies, waterfallXApplies } from "./waterfallOffset";
 import type { Dataset } from "./types";
 
@@ -41,6 +42,7 @@ export function markerWhy(s: PlaceView, yKey: number): string | null {
   if (i < 0) return "that curve is not plotted";
   // A waterfall offsets the DRAWN curves only (its offsets are display-only): the first stays put.
   if (plotted.length > 1 && waterfallXApplies(s.waterfallDx)) return "the waterfall shifts the curves along X";
+  if (hasCurveOffset(s.seriesStyles[yKey])) return s.seriesStyles[yKey]?.topX ? "that curve is drawn on the top X axis (the numbers are the true values)" : "that curve is drawn with an offset or factor of its own (the numbers are the true values)";
   if (i > 0 && waterfallApplies(s.waterfall)) return "the waterfall lifts that curve (its offsets are display-only)";
   return null;
 }

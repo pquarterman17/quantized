@@ -51,6 +51,8 @@ export interface HistorySnapshot {
   originFidelity: AppState["originFidelity"];
   reports: AppState["reports"];
   analysisResults: AppState["analysisResults"];
+  /** The Library's "out of date" fit marks: a row edit sets one, so undo and redo carry it with the sheet it belongs to. */
+  staleFits: AppState["staleFits"];
   figureDocs: AppState["figureDocs"];
   editableFigures: AppState["editableFigures"];
   pages: AppState["pages"];
@@ -101,6 +103,8 @@ export interface HistorySnapshot {
   // rename/re-query/delete is an undoable project edit, same class as
   // `quickPlotTemplates`/`smartFolders` right above.
   collections: AppState["collections"];
+  projectNotes: AppState["projectNotes"]; // the project's notes and comment: undo steps (the results log is an append-only record and is not)
+  projectComment: AppState["projectComment"];
   savedRecodeMappings: AppState["savedRecodeMappings"]; // gap audit 5 lane J, same class as the profiles below
   savedSampleProfiles: AppState["savedSampleProfiles"]; // MAIN_PLAN #42 named sample profiles, same class as `collections`
   // P2.7 follow-up — the opened project's fit-model records this build could
@@ -136,6 +140,7 @@ export function snapshotOf(s: AppState): HistorySnapshot {
     originFidelity: s.originFidelity,
     reports: s.reports,
     analysisResults: s.analysisResults,
+    staleFits: s.staleFits,
     figureDocs: s.figureDocs,
     editableFigures: s.editableFigures,
     pages: s.pages,
@@ -153,6 +158,8 @@ export function snapshotOf(s: AppState): HistorySnapshot {
     plotRecipes: s.plotRecipes,
     collections: s.collections,
     savedSampleProfiles: s.savedSampleProfiles,
+    projectNotes: s.projectNotes,
+    projectComment: s.projectComment,
     savedRecodeMappings: s.savedRecodeMappings,
     fitModelCarry: s.fitModelCarry,
     macroSteps: s.macroSteps,
@@ -253,7 +260,9 @@ export function restorePatch(s: AppState, snap: HistorySnapshot): Partial<AppSta
 function liveNavigation(s: AppState, restored: PlotWindow | undefined): NavigationView | undefined {
   const w = restored && s.plotWindows.find((l) => l.id === restored.id && l.kind === "plot");
   if (!w || plotWindowDatasetId(w) !== plotWindowDatasetId(restored)) return undefined;
-  return navigationView(w.id === s.focusedWindowId ? s : plotWindowView(w));
+  const live = w.id === s.focusedWindowId ? s : plotWindowView(w);
+  // an undone X-Y / statistics switch gives that plot its own range back
+  return live.statMode === plotWindowView(restored).statMode ? navigationView(live) : undefined;
 }
 
 /** Restored window `w` with its stored zoom/pan replaced by the live one

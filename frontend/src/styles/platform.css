@@ -31,7 +31,7 @@
   top: 18%;
   left: 50%;
   transform: translateX(-50%);
-  width: min(460px, 90vw);
+  width: max(min(460px, 90vw), min(var(--qz-tabs-w, 0px), 96vw)); /* a tabbed popup is as wide as its tab row, up to the window */
   display: flex;
   flex-direction: column;
   gap: var(--pad);
@@ -45,6 +45,7 @@
   background: var(--surface-1);
   backdrop-filter: none;
 }
+[data-dialog-footer]:empty { display: none !important; }
 .qz-dialog h2 {
   margin: 0 0 var(--pad);
   font-size: var(--font-size);
@@ -409,6 +410,75 @@
   padding-block: 1px;
   white-space: nowrap;
 }
+/* While a modal popup is open the stack becomes the row of chips in the status bar (the layout of two collapsed
+   panels): a toast docked over a side panel sat over the popup's OK / Cancel / Apply in a small window. A dialog
+   ends at 88% of the window height, so the bottom strip stays clear. Written with the specificity of the rules above
+   and placed after them. */
+.qzk-app:has(.qz-overlay-backdrop) .qzk-toaster.qzk-toaster {
+  top: auto;
+  right: auto;
+  bottom: 1px;
+  left: 50%;
+  max-width: 70vw;
+  max-height: none;
+  overflow: hidden;
+  transform: translateX(-50%);
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+}
+.qzk-app:has(.qz-overlay-backdrop) .qzk-toast-alerts { flex-direction: row; min-width: 0; } /* min-width: a failure's long text shrinks to its ellipsis, its start stays in view */
+.qzk-app:has(.qz-overlay-backdrop) .qzk-toast-alerts:empty { margin: 0 0 0 -6px; }
+/* one line; a long message ends in an ellipsis (the status bar holds the whole text), never cut mid-letter */
+.qzk-app:has(.qz-overlay-backdrop) .qzk-toast.qzk-toast {
+  display: block;
+  min-width: 0;
+  padding-block: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qzk-app:has(.qz-overlay-backdrop) .qzk-toast-close { display: none; }
+/* The toast sits on the status bar's row: the bar's own text is hidden meanwhile (still read by screen readers: opacity, not
+   visibility) and the toast is opaque, so no text shows through or is cut by it. */
+.qzk-app:has(.qz-overlay-backdrop):has(.qzk-toast) .qzk-statusbar > * { opacity: 0; }
+.qzk-app:has(.qz-overlay-backdrop) .qzk-toast.qzk-toast { background: var(--surface-1); backdrop-filter: none; }
+
+/* A small window (the 800 x 600 of the layout audit, narrower than 900 px or shorter than 640 px) takes the same row of chips
+   in the status bar with no modal open: a toast docked over the Inspector covered its controls, and with both panels folded it
+   stood over the foot of the plot's X axis. Declarations are the modal block's (tests/stylesheet check they agree); the
+   selectors carry `.qzk-main` so they outrank the panel-docked placements above. */
+@media (max-width: 899px), (max-height: 639px) {
+  .qzk-app.qzk-app:has(.qzk-main) .qzk-toaster.qzk-toaster {
+    top: auto;
+    right: auto;
+    bottom: 1px;
+    left: 50%;
+    max-width: 70vw;
+    max-height: none;
+    overflow: hidden;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .qzk-app.qzk-app:has(.qzk-main) .qzk-toast-alerts { flex-direction: row; min-width: 0; } /* min-width: a failure's long text shrinks to its ellipsis, its start stays in view */
+  .qzk-app.qzk-app:has(.qzk-main) .qzk-toast-alerts:empty { margin: 0 0 0 -6px; }
+  /* one line; a long message ends in an ellipsis (the status bar holds the whole text), never cut mid-letter */
+  .qzk-app.qzk-app:has(.qzk-main) .qzk-toast.qzk-toast {
+    display: block;
+    min-width: 0;
+    padding-block: 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .qzk-app.qzk-app:has(.qzk-main) .qzk-toast-close { display: none; }
+  /* The toast sits on the status bar's row: the bar's own text is hidden meanwhile (still read by screen readers: opacity, not
+     visibility) and the toast is opaque, so no text shows through or is cut by it. */
+  .qzk-app:has(.qzk-toast) .qzk-statusbar > * { opacity: 0; }
+  .qzk-app.qzk-app:has(.qzk-main) .qzk-toast.qzk-toast { background: var(--surface-1); backdrop-filter: none; }
+}
 /* The interaction-hints card docks in the same side column (reopened from
    Help over a plot, a fixed 310px card stuck out of the 296px Inspector over
    the x-axis); while it is open the toasts take the top of that column. */
@@ -667,7 +737,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui); font-variant-numeric: tabular-nums;
   font-size: var(--font-size-sm);
   padding: 2px 5px;
 }

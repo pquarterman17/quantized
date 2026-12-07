@@ -23,7 +23,7 @@ import type { ExportSeriesStyle } from "../exportStyles";
 import type { FigureOverrides } from "../figureOverrides";
 import type { FigureHitmap } from "../previewmap";
 import type { ExtraYAxisWire } from "../multiYWire";
-import type { AxisFormat, AxisKey, AxisLabelStyle, AxisScale, DataStruct } from "../types";
+import type { AxisFormat, AxisKey, AxisScale, DataStruct } from "../types";
 import type { ErrorPair } from "../api";
 import type { components } from "./schema";
 
@@ -71,9 +71,33 @@ export interface FigureEncodingSpec {
   text_columns?: string[];
 }
 
+/** One title's font on the wire: size in points, bold / italic, and the look (`lib/exportAxisTitles.ts`). */
+export interface TitleWire {
+  size?: number; bold?: boolean; italic?: boolean; family?: string; color?: string;
+  /** An axis title's angle, degrees counter-clockwise; `hidden`: no title (the room goes to the plot). */
+  rotation?: number; hidden?: boolean;
+  /** An axis title's text with colour / size / font / underline span tags (`lib/richSpans.ts`), sent only while it is the plain label's text. */
+  rich?: string;
+  /** The plot title's alignment over the axes and its dragged offset (`[dx, dy]` screen px read as points). */
+  align?: "left" | "right"; offset?: [number, number];
+}
+/** One text font on the wire: size (points) / bold / italic, and for the legend its look keys (`lib/legendLookWire.ts`). */
+export type TextFontWire = { size?: number; bold?: boolean; italic?: boolean } & Record<string, unknown>;
+
 export interface FigureSpec {
   dataset: DataStruct;
   x_key?: number | string;
+  /** The plotted X column's kind (date, time of day) from the worksheet's column format (lib/figureXTime.ts). */
+  x_time?: { kind: "date" | "time"; pattern: string };
+  /** The left Y axis' kind, when every curve on it is a date or time column (lib/figureXTime.ts). */
+  y_time?: { kind: "date" | "time"; pattern: string };
+  /** The same for Y2, when every curve on it is a date or time column. */
+  y2_time?: { kind: "date" | "time"; pattern: string };
+  /** The levels of a category X / left Y (lib/figureCatSpec.ts). */
+  x_cat?: { values: number[]; labels: string[] };
+  y_cat?: { values: number[]; labels: string[] };
+  /** The levels of a category second Y axis (item 54; lib/catY2.ts). */
+  y2_cat?: { values: number[]; labels: string[] };
   y_keys?: (number | string)[];
   x_log?: boolean;
   y_log?: boolean;
@@ -155,6 +179,11 @@ export interface FigureSpec {
    *  needs no installed font (Copy Figure's clipboard SVG — see
    *  lib/officeClipboard.ts). Omitted/`false` = editable text, the default. */
   svg_text_as_paths?: boolean;
+  /** SVG / PDF / EPS of over 20,000 markers: draw the markers as one picture inside the vector page (the export dialog's "Rasterize dense markers"). Omitted = fully vector. */
+  rasterize_dense_markers?: boolean;
+  /** An imported single-panel Origin page (F-530, `lib/originPageScale.ts`): its true width in inches and its decoded text
+   *  sizes; every size that is Origin's is drawn at its points times export width / `ref_width_in`. Omitted = not Origin's. */
+  origin_page?: { ref_width_in: number; ref_frac?: number; text?: Record<string, number>; frame?: number[] };
   /** PRIMARY_SOFTWARE_AUDIT_PLAN P3.3: print-safe export -- every series'
    *  colour is overridden to a grey ramp and the dash/marker cycle is
    *  forced server-side (`calc.figure_greyscale`). Omitted/`false` = today's
@@ -206,16 +235,19 @@ export interface FigureSpec {
    *  series i at y · 10^k with " ×10^k" in its legend, exactly as the canvas does
    *  (`lib/logOffset.ts`). Omitted when nothing is offset, with a waterfall, and for group_col/facets. */
   log_offsets?: number[];
+  /** Per-curve offset and factor aligned to `y_keys`, RESOLVED (a log axis's decades folded into the factor): drawn at `v * factor + offset`
+   *  (`lib/curveOffsets.ts`, `calc.plot_curve_offsets`). Omitted with a waterfall, a group split, facets or an encoding. */
+  curve_offsets?: import("../curveOffsets").CurveOffsetWire[];
   analysis_overlays?: boolean[]; // per y_keys: an analysis overlay (lib/figureSpecOverlays), never in an auto Y title
   /** Property-panel overrides (#11): fonts/legend/ticks/spines/limits/margins. */
   overrides?: FigureOverrides | null;
   /** Axis-title Format (`PlotView.axisLabelStyles`); size in points (canvas px x 0.75). */
-  axis_label_styles?: Partial<Record<AxisKey, AxisLabelStyle>>;
+  axis_label_styles?: Partial<Record<AxisKey | "top", TitleWire>>;
   /** The axis titles' dragged offsets (`PlotView.axisLabelOffsets`), `[dx, dy]`
    *  CSS px, x right / y DOWN, read as points. */
   axis_label_offsets?: Partial<Record<AxisKey, [number, number]>>;
   /** The legend's and the plot title's font (`PlotView.legendFont` / `titleFont`); size in points (canvas px x 0.75). */
-  text_fonts?: Partial<Record<"legend" | "title", AxisLabelStyle>>;
+  text_fonts?: Partial<Record<"legend" | "title", TextFontWire>>;
   filename?: string;
 }
 

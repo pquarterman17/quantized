@@ -109,7 +109,8 @@ import type { ErrorSpan } from "./errorbars";
 import type { FigureDocument } from "./figureDocument";
 import type { PlotPayload } from "./plotdata";
 import type { LegendPos, PlotView } from "./plotview";
-import { DASH, SERIES_VARS } from "./seriesStyleCycle";
+import { dashPattern } from "./dashList";
+import { SERIES_VARS } from "./seriesStyleCycle";
 import type { AxisScale, DataStruct, LineStyle, SeriesStyle } from "./types";
 
 // ── the canonical structural payload ────────────────────────────────────────
@@ -153,7 +154,7 @@ export interface CanonicalDecor {
   /** `dot`: whether the anchor dot is drawn (absent = drawn) -- screen and export must agree. */
   annotations: { x: number; y: number; text: string; dot: boolean; size: number | null }[];
   shapes: { kind: string; x1: number; y1: number; x2: number; y2: number }[];
-  refLines: { axis: "x" | "y"; value: number }[];
+  refLines: { axis: "x" | "y" | "y2"; value: number }[];
   regionShades: { x1: number; x2: number; y1: number; y2: number; fill: string }[];
 }
 
@@ -289,7 +290,7 @@ export function displayLabel(labels: readonly string[], units: readonly string[]
 }
 
 export function dashOf(line: LineStyle | undefined | null): number[] | null {
-  const pattern = line ? DASH[line] : undefined;
+  const pattern = dashPattern(line ?? undefined);
   return pattern ? [...pattern] : null;
 }
 

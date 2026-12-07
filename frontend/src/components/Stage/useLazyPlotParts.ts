@@ -32,7 +32,7 @@ import { awaitsOriginEscapes, originEscapesSettled } from "../../lib/originEscap
 import type { AxisFormat, SeriesStyle } from "../../lib/types";
 import { isTurned, orientTurnReady, orientTurnSettled } from "../../lib/uplotOrient";
 import { regionDecorReady, regionDecorSettled } from "../../lib/regionDecorLoader";
-import { loadMarks, marksPending, usesMarks } from "../../lib/marksLoader";
+import { loadMarks, marksPending, wantsMarks } from "../../lib/marksLoader";
 import { richLabelsReady, richLabelsSettled } from "../../lib/richLabelsLoader";
 import { annotationsReady, annotationsSettled } from "../../lib/annotationsLoader";
 import { shapesReady, shapesSettled } from "../../lib/shapesLoader";
@@ -70,18 +70,19 @@ export const startupOverlayCount = (o: Record<string, object | null | undefined>
 /** The `LazyDecorNeeds` of a viewport's labels, payload and overlays. */
 export function plotDecorNeeds(
   labels: readonly (string | null | undefined)[],
-  payload: { xLabel?: string; xIsDate?: boolean | "clock" | "date"; series: readonly { label: string }[] } | null | undefined,
+  payload: { xLabel?: string; xIsDate?: boolean | "clock" | "date"; xTimePattern?: string; yIsDate?: boolean | "clock" | "date"; yTimePattern?: string; yTimes?: object; series: readonly { label: string }[] } | null | undefined,
   annotations: readonly { text?: string }[] | null | undefined,
   overlays: number,
   styles?: readonly (SeriesStyle | undefined)[],
   exchange?: boolean,
+  fill?: boolean, // the waterfall fill rides the marks chunk too (lib/uplotWaterfallFill.ts)
 ): LazyDecorNeeds {
   return {
     texts: [...labels, payload?.xLabel, ...(payload?.series.map((s) => s.label) ?? []), ...(annotations ?? []).map((a) => a.text)],
     overlays: overlays > 0,
     ...(isTurned(styles, exchange) ? { turned: true } : {}),
-    ...(styles?.some(usesMarks) ? { marks: true } : {}),
-    ...(payload?.xIsDate === "clock" ? { clock: true } : {}),
+    ...(fill || styles?.some(wantsMarks) ? { marks: true } : {}),
+    ...(payload?.xIsDate || payload?.xTimePattern || payload?.yIsDate || payload?.yTimes ? { clock: true } : {}), // a date axis fits its labels in the extras (lib/dateLabelAxis.ts)
   };
 }
 

@@ -15,6 +15,24 @@ const EXT_OWNER: readonly (readonly [string, RegExp])[] = [["bars3d", /^bar/], [
 /** Overlay options added by item 24 (centroid, hull, the mean ellipse): `PlotView.overlays` / `overrides.overlays`. */
 export const groupShapesOn = (o: Obj): boolean => !!o.centroid || !!o.hull || (isObj(o.ellipse) && o.ellipse.kind === "mean");
 
+/** A view whose axis is a Category axis (`AxisFormat.category`, P6) AND holds something placed by the axis' values: typed limits or a
+ *  step, typed ticks, notes, shapes or reference lines. They are saved as level POSITIONS (0, 1, 2 ...), which v0.46.0 and earlier
+ *  would draw against the raw values (a numeric column picked as Category, or a text column whose level order is not its codes'):
+ *  a wrong picture. So such a file is v11 (`NEW_SINCE_V046RC3`). A Category axis with none of them reads as plain numbers there. */
+export const CATEGORY_ORDINALS = "AxisFormat.category=ordinals";
+/** A curve read on the SECOND X axis (`SeriesStyle.topX` with `AxisFormat.top.own`, lib/topXCurves.ts). v0.46.0 keeps the style key and ignores it, and
+ *  its sanitizer drops `own`, so it would draw the curve against the BOTTOM axis, at positions the top axis labels contradict: a wrong picture.
+ *  So such a file is v11 (`NEW_SINCE_V046RC3`). A top axis with `own` and no flagged curve draws the same there. */
+export const TOP_X_CURVES = "SeriesStyle.topX";
+export const topXCurvesOn = (v: Obj): boolean =>
+  isObj(v.xFmt) && isObj(v.xFmt.top) && v.xFmt.top.own === true && isObj(v.seriesStyles) && Object.values(v.seriesStyles).some((s) => isObj(s) && s.topX === true);
+
+export const categoryOrdinalsOn = (v: Obj): boolean => {
+  const on = (f: unknown, lim: unknown, step: unknown): boolean => isObj(f) && f.category === true && (lim != null || step != null || isObj(f.custom));
+  const placed = [v.annotations, v.shapes, v.refLines].some((l) => Array.isArray(l) && l.length > 0);
+  return on(v.xFmt, v.xLim, v.xStep) || on(v.yFmt, v.yLim, v.yStep) || on(v.y2Fmt, v.y2Lim, v.y2Step) || (placed && [v.xFmt, v.yFmt, v.y2Fmt].some((f) => isObj(f) && f.category === true));
+};
+
 /** A saved result that records the row range its tool read (OG20, `lib/inputRowRange.ts`):
  *  `analysisResults[].parameters.rowRange`. MEASURED by reading v0.45.0's `analysisResult.ts`: its `parameters`
  *  sanitizer keeps any nested JSON, so the key is not dropped, but v0.45.0 would show the result with no sign of
@@ -75,12 +93,32 @@ export const SAVED_ROI_PLAIN_BOX = "RoiDef.rect.space=map";
  *  gate. Gated at v10 (NEW_SINCE_V046). */
 export const STAT_MODE_PARETO = "StatPicks.mode=pareto";
 
+/** A polar plot whose angle column is in RADIANS (`PlotView.polar.unit`, lib/polarOptions.ts). MEASURED by reading v0.46.0's
+ *  `sanitizePlotView` (`git show v0.46.0:frontend/src/lib/plotview.ts`, no `polar` key) and its `PolarStageCore` (`polarToXY(angle[k], ...)`
+ *  reads the column as degrees): it would open the file with every angle 57 times too small, a wrong picture. So such a file is v11
+ *  (`NEW_SINCE_V046RC3`). The label unit alone (`polar.labelUnit`) is a safe drop: v0.46.0 writes the same angles in degrees. */
+export const POLAR_RADIANS = "PolarOptions.unit=rad";
+
 export function checkSavedRois(list: unknown, found: Set<string>): void {
   for (const r of Array.isArray(list) ? list : []) {
     if (!isObj(r)) continue;
     if (r.kind === "polygon") found.add(SAVED_ROI_POLYGON);
     if (r.kind === "rect" && isObj(r.rect) && r.rect.space === "map") found.add(SAVED_ROI_PLAIN_BOX);
   }
+}
+
+/** A complex column (lib/complexColumn.ts): a column with `columnProps[c].type = "complex"`, and its imaginary parts in the sidecar
+ *  `__quantized_imaginary`. MEASURED against `git show v0.46.0:frontend/src/lib/columnProps.ts` and `workspaceDatasetParse.ts`:
+ *  v0.46.0 drops the `type` on open and keeps the metadata, so it would show the real part alone, as a plain column, and its
+ *  exports and a re-save would carry on without the imaginary part and without a word. The label `Re(Z)` says what the numbers are,
+ *  but the loss of half the data is not for a release to do quietly: a file holding one is written as v11, which v0.46.0 refuses. */
+export const COMPLEX_COLUMN = "ColumnProps.type=complex";
+
+/** Does serialized dataset `d` hold a complex column (a column type or an imaginary sidecar, in its data or its raw)? */
+export function complexColumnOn(d: unknown): boolean {
+  if (!isObj(d)) return false;
+  if (isObj(d.columnProps) && Object.values(d.columnProps).some((p) => isObj(p) && p.type === "complex")) return true;
+  return [d.data, d.raw].some((part) => isObj(part) && isObj(part.metadata) && isObj(part.metadata.__quantized_imaginary) && Object.keys(part.metadata.__quantized_imaginary).length > 0);
 }
 
 /** Add to `found` the value-level gated features of `o`, an object of `type`. */
@@ -92,8 +130,34 @@ export function checkValueGates(o: Obj, type: string, found: Set<string>): void 
     if (isObj(ext) && Object.keys(ext).some((k) => EXT_OWNER.find(([, re]) => re.test(k))?.[0] === kind || !EXT_OWNER.some(([, re]) => re.test(k)))) found.add("Map3dView.ext");
     if (o.view3d.kind === "bars3d" || o.view3d.kind === "vectors3d") found.add("Map3dView.kind=bars_vectors");
   }
+  // A curve's own rows (v11): the styles of a plot view are a map by channel, so the nested key is found from the view.
+  if (type === "PlotView" && isObj(o.seriesStyles) && Object.values(o.seriesStyles).some((st) => isObj(st) && isObj(st.rows))) found.add("SeriesStyle.rows");
+  if (type === "PlotView" && isObj(o.polar) && o.polar.unit === "rad") found.add(POLAR_RADIANS);
+  if (type === "Dataset" && filterNeedsNewFile(o.filter)) found.add(FILTER_CONDITIONS);
   if (type === "AxisFormat" && o.base !== undefined && o.base !== "e") found.add("AxisFormat.base=2");
   if (type === "StatPicks" && o.mode === "pareto") found.add(STAT_MODE_PARETO);
   // A slope / distance / angle / scale-bar shape: 0.34 drops the whole shape.
   if ((type === "Shape" || type === "OverrideShape") && typeof o.kind === "string" && isMeasureKind(o.kind)) found.add(`${type}.kind=measure`);
+}
+
+/** A dataset's saved filter that holds a condition (not equal, strict bound, empty, a text test), a switched-off entry or two groups
+ *  (`datasets[].filter`, lib/filterEngine.ts). MEASURED by reading v0.46.0's `sanitizeFilter` (`git show v0.46.0:frontend/src/lib/datafilterSanitize.ts`):
+ *  it builds each entry from `range` / `set` by listed keys and skips any other kind, so it would DROP a condition (keeping rows the file
+ *  drops: plots, fits and statistics read other rows) and would apply an entry that is off (`off` is not a listed key). Two groups would
+ *  read as one (`g` is dropped: AND instead of OR). Gated at v11 (NEW_SINCE_V046RC3). A filter the old window could have written is
+ *  written in its old form and keeps its version. */
+export const FILTER_CONDITIONS = "Dataset.filter=conditions";
+
+/** Does this saved filter need the version-11 file? True when it holds a condition, a switched-off entry or two groups: v0.46.0 reads
+ *  `range` and `set` by listed keys, so it would drop a condition (keeping rows the file drops) and apply an entry that is off. */
+export function filterNeedsNewFile(list: unknown): boolean {
+  if (!Array.isArray(list)) return false;
+  const groups = new Set<number>();
+  for (const f of list) {
+    if (!f || typeof f !== "object") continue;
+    const o = f as Record<string, unknown>;
+    if (o.kind === "cond" || o.off === true) return true;
+    groups.add(typeof o.g === "number" ? o.g : 0);
+  }
+  return groups.size > 1;
 }

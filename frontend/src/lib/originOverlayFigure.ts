@@ -7,6 +7,7 @@
 // segment-concatenation core stays in the parent, which the eager "Plot
 // selected together" path also uses.
 
+import { withOriginPage } from "./originPageInfo";
 import {
   curveDisplayName,
   legendCaption,
@@ -19,6 +20,9 @@ import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type Overlay
 import { framesCoincide } from "./originPanels";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
+import { hasMaskedCells, maskOverlay } from "./originOverlayMask";
+import { windowOverlay } from "./originOverlayWindow";
+import { hasRowNumbers, rowNumberView } from "./originRowNumbers";
 import type { AxisFormat, TopAxis } from "./axisFormat";
 import type { Dataset, DataStruct, OriginFigure, SeriesStyle } from "./types";
 
@@ -106,7 +110,7 @@ export function overlayCurveLabels(data: DataStruct | null | undefined): Record<
   if (!Array.isArray(arr)) return {};
   const out: Record<number, string> = {};
   arr.forEach((s, i) => {
-    if (s) out[i] = s as string;
+    if (typeof s === "string") out[i] = s; // "" = no legend row (F-501)
   });
   return out;
 }
@@ -157,7 +161,8 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
     const book = bookOf(c);
     // A worksheet-filtered curve draws from a copy holding only the rows the
     // filter keeps; one it cannot evaluate is skipped, never drawn with all rows.
-    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book;
+    if (c.xRows && c.rowFilter) return; // two views of one book do not compose: not drawn, never guessed
+    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book && c.xRows ? rowNumberView(book, c.xStart, c.xStep) : book;
     if (!ds) return;
     const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
     const yCh = channelOf(meta, c.y);
@@ -183,18 +188,19 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       yCh,
       label: `${c.book}: ${label}`,
       unit: ds.data.units[yCh] ?? "",
-      style: originCurveSeriesStyle(c),
+      style: withOriginPage(originCurveSeriesStyle(c, figure), figure), // Origin's page rides with the sizes (F-530)
       designation: cd ? String(cd[c.y] ?? "Y") : "Y",
-      legendLabel:
-        curveIdx < legend.length && legend[curveIdx]
-          ? legendCaption(legend[curveIdx], curveNames)
-          : readableSheetCurveLabel(
-              c.book,
-              c.y,
-              ds.data.labels[yCh] || "",
-              meta,
-              curveNames[(figure.curves ?? []).findIndex((p) => p.book === c.book.split("@")[0])],
-            ),
+      legendLabel: figure.legend_unlisted?.includes(curveIdx)
+        ? "" // no row in Origin's legend; the curve stays plotted (F-501)
+        : (curveIdx < legend.length && legend[curveIdx]
+            ? legendCaption(legend[curveIdx], curveNames)
+            : readableSheetCurveLabel(
+                c.book,
+                c.y,
+                ds.data.labels[yCh] || "",
+                meta,
+                curveNames[(figure.curves ?? []).findIndex((p) => p.book === c.book.split("@")[0])],
+              )) || undefined, // an empty caption elsewhere stays "no caption", as before
     });
     const at = bound.length - 1; // this curve's overlay column
     // Origin's error-bar plot on this curve (OriginCurve.yErr): its column
@@ -237,6 +243,10 @@ export function buildOverlayDataset(
   /** B2: `y2Figure` is instead a TOP-X layer (`overlayTopXPair`): its curves
    *  share the main Y axis, and their X is mapped onto the main layer's X. */
   topX?: TopXMap,
+  /** F-480: Origin's plot range (0-based, inclusive) of every curve of the layer; rows outside it are blanked. */
+  window?: { from: number; to: number },
+  /** F-550: draw no point for a masked cell. Off for a Stat page, which draws its own view of the sheet. */
+  masks = true,
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
   const rightRaw = y2Figure
@@ -245,9 +255,15 @@ export function buildOverlayDataset(
   const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
-  const own = ownX || hasRowFilter(figure, y2Figure);
-  const out = assembleOverlay([...main.bound, ...right.bound], figure.name || "", own);
-  if (!out) return out;
+  const allBound = [...main.bound, ...right.bound];
+  // F-550: a curve with masked cells draws only through this overlay, whose copy of its Y cells is blank there.
+  const masked = masks && hasMaskedCells(allBound);
+  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked;
+  const assembled = assembleOverlay(allBound, figure.name || "", own);
+  if (!assembled) return assembled;
+  const { overlay: stacked, hidden } = masked ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };
+  if (Object.keys(hidden).length) stacked.metadata = { ...stacked.metadata, origin_masked_hidden: hidden };
+  const out = window ? windowOverlay(stacked, allBound, window) : stacked;
   // Error-bar columns (#778) for BOTH layers; the right layer's indices sit
   // after the main layer's, so they shift by main.bound.length.
   const n = main.bound.length;

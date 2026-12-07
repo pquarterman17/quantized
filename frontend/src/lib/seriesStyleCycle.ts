@@ -58,7 +58,7 @@ import type { LineStyle, MarkerShape, SeriesStyle } from "./types";
  *  canvas dash against `ExportSeriesStyle.line` without importing the plot
  *  builder. `Stage/LegendSample.tsx` keeps its own SVG `stroke-dasharray`
  *  spelling of the same three styles (a different unit system, not a copy). */
-export const DASH: Record<LineStyle, number[] | undefined> = {
+export const DASH: Record<string, number[] | undefined> = {
   solid: undefined,
   dashed: [8, 4],
   dotted: [2, 4],
@@ -270,8 +270,11 @@ export function windowCyclesSeriesStyles(
   // the same refusals. `count` is the canvas' plotted-channel count.
   // Gap audit 4 G1: a colour gradient never repeats a hue, so it does not engage the cycle past
   // the palette (where it applies the cycle's other refusals all hold, so both sides agree).
-  const ok = !!cyclesPastPalette(on, rampLive(view.seriesRamp) ? 0 : count) && !documentPinsSeriesStyles(doc) && !doc?.bindings?.encoding && overlayExportsSeriesStyles(view);
-  return ok && (on || true); // a number is the subgroup size (item 24)
+  // A gradient never repeats a hue (a colour list may), so only a gradient replaces the cycle past the palette.
+  const ramp = view.seriesRamp;
+  const pref = ramp?.vary ?? on; // the graph's own answer (the curve lists' dialog) for the preference
+  // A number is the subgroup size (item 24).
+  return !!cyclesPastPalette(pref, rampLive(ramp) && ramp?.map ? 0 : count) && !documentPinsSeriesStyles(doc) && !doc?.bindings?.encoding && overlayExportsSeriesStyles(view) && (pref || true);
 }
 
 /** The preference `on`, or `count` plotted series past the palette's eight

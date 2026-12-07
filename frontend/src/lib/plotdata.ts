@@ -5,14 +5,16 @@
 import type uPlot from "uplot";
 
 import { plotSeries } from "./api";
-import { isDateOnly } from "./dateOnly";
-import { categoryLevels, resolveCategoryLabels } from "./barlayout";
+import { xTimeFlags, yTimeFlags } from "./plotXTime";
+import { catLevels } from "./catLevels";
 import { originCategoryX } from "./categoricalTicks";
 import { isCategorical } from "./modeling";
 import { peakOverlayEmpty } from "./peakOverlayEmpty";
 import { isChannelIndex, mapColumn } from "./plotColumnOps";
+import { maskExcludedPayload } from "./plotMask";
+export { maskExcludedPayload } from "./plotMask"; // its home moved to ./plotMask (module-size pin)
 export { rowsInXRange } from "./plotColumnOps"; // its home moved to ./plotColumnOps (module-size pin)
-import type { BaselineOverlay, ChannelRole, DataStruct, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
+import type { BaselineOverlay, ChannelRole, DataStruct, Dataset, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
 import { waterfallApplies, waterfallStep } from "./waterfallOffset";
 
 export interface PlotSeriesSpec {
@@ -44,7 +46,7 @@ export interface PlotPayload {
   data: uPlot.AlignedData;
   series: PlotSeriesSpec[];
   xLabel: string;
-  xUnit: string;
+  xUnit: string; yTitle?: string; // yTitle: an all-histogram plot's Y title (`histSeries.histTitles`), used while none is typed
   /** Categorical x-axis (gap #20): when present, `data[0]` holds ORDINAL
    *  positions (0, 1, 2, …) rather than raw channel values, and
    *  `xCategories[i]` is the tick label for position `i`. Optional and
@@ -54,6 +56,10 @@ export interface PlotPayload {
    *  category-chart payloads; absent (undefined) for every ordinary
    *  numeric plot. */
   xCategories?: string[];
+  /** The left Y axis shows these levels (`categoricalYPayload`): its values are positions 0, 1, 2 ... */
+  yCategories?: string[];
+  /** The sheet and the columns the axes show, for tick labels taken from a column (`AxisFormat.labelFrom`, lib/labelColumn.ts). */
+  labelSrc?: { data: DataStruct; x: number; y?: number };
   /** Position of `xCategories[0]` (default 0; 1 for an Origin text X, whose
    *  category index is 1-based — `originCategoryX`). */
   xCategoryBase?: number;
@@ -77,6 +83,13 @@ export interface PlotPayload {
   /** The x column is timestamps (epoch seconds, `metadata.time_is_datetime`) / `"clock"` a time of day (seconds since
    *  midnight, `metadata.time_is_clock`): an `auto` X format draws dates / a clock (`axisFormat.dateAwareXFmt`, audit #7). */
   xIsDate?: boolean | "clock" | "date";
+  /** The X column's own display pattern (a closed list, lib/columnTimeKinds.ts) when the user chose one: its ticks read in it (lib/timeTickLabels.ts). */
+  xTimePattern?: string;
+  /** The same for the left Y axis, when every curve on it is a column of one date or time kind (`lib/plotXTime.ts`). */
+  yIsDate?: boolean | "clock" | "date";
+  yTimePattern?: string;
+  /** The same for Y2 and Y3+, by axis number (2 = Y2): the axes whose curves are all one date or time kind (`lib/plotXTime.ts`). */
+  yTimes?: Record<number, { is: true | "date" | "clock"; pattern?: string }>;
   blockRows?: number; xStep?: number; // waterfall X offset: rows per x block, block b slid by b·xStep (lib/waterfallX.ts)
   yShift?: number[]; // per data column, the waterfall stagger added for display; the cursor readout takes it back off
   rowWindow?: boolean; // hidden rows outside PlotView.rowRange (lib/plotRowWindow.ts): the export holds only the window, so its x is unpadded when ascending
@@ -93,6 +106,7 @@ export function buildColumns(
   y2Keys: number[] | null = null,
   xKey: number | null = null,
   yChannels: number[] | null = null,
+  columnProps?: Dataset["columnProps"], // the user's Format choices: a date column reads as one
 ): PlotPayload {
   const xSrc = xKey == null ? ds.time : ds.values.map((row) => row[xKey]);
   const x = xSrc.map((v) => (Number.isFinite(v) ? v : null));
@@ -112,16 +126,11 @@ export function buildColumns(
         ? String(ds.metadata?.["x_column_long"] || ds.metadata?.["x_column_name"] || "x")
         : (ds.labels[xKey] ?? "x"),
     xUnit: xKey == null ? String(ds.metadata?.["x_column_unit"] ?? "") : (ds.units[xKey] ?? ""),
-    ...xTimeFlags(ds, xKey),
+    ...xTimeFlags(ds, xKey, columnProps),
+    ...yTimeFlags(ds, yChannels, y2Keys, columnProps),
   };
 }
 
-/** The payload's `xIsDate`, only when set (payloads compare deep-equal): the plotted x (`xKey`, null = `ds.time`)
- *  is a timestamp column (`"date"`: every value midnight), or `"clock"` a time-of-day one. */
-export function xTimeFlags(ds: DataStruct, xKey: number | null): Pick<PlotPayload, "xIsDate"> {
-  const m = xKey == null ? ds.metadata : undefined, d = m?.["time_is_datetime"] === true ? (isDateOnly(ds.time) ? "date" : true) : m?.["time_is_clock"] === true && "clock";
-  return d ? { xIsDate: d } : {};
-}
 
 /** The xCategories PRODUCER (gap #20 residual): the field and its consumer
  *  (`lib/uplotOpts.ts`'s `categoricalTickFormatter`) already existed; nothing
@@ -143,15 +152,28 @@ export function categoricalXPayload(
   xKey: number | null,
   modelingType: ModelingType,
 ): PlotPayload {
-  if (xKey == null) return originCategoryX(payload, data, xKey);
-  if (!isCategorical(modelingType)) return payload;
-  const levels = categoryLevels(data, xKey);
-  if (levels.length === 0) return payload;
-  const labels = resolveCategoryLabels(data, xKey, levels);
+  if (xKey == null) {
+    const o = originCategoryX(payload, data, xKey);
+    if (o !== payload || !isCategorical(modelingType)) return o; // a picked Category on the sheet's own X goes on below
+  } else if (!isCategorical(modelingType)) return payload;
+  const cat = catLevels(data, [xKey ?? -1], true);
+  if (!cat) return payload;
+  const { levels, labels } = cat;
   const position = new Map(levels.map((lvl, i) => [lvl, i]));
   const [x, ...ys] = payload.data as (number | null)[][];
   const ordinal = mapColumn(x, (v) => (v == null ? null : (position.get(v) ?? null)));
   return { ...payload, data: [ordinal, ...ys] as uPlot.AlignedData, xCategories: labels };
+}
+
+/** The same for the left Y axis (P6): its curves' values become ordinal positions and `yCategories` names them. A text column
+ *  is a category axis by itself; a numeric one only when the user picked Category (`forced`). */
+export function categoricalYPayload(payload: PlotPayload, data: DataStruct, channels: readonly number[], y2: readonly number[] | null | undefined, forced: boolean): PlotPayload {
+  const own = channels.filter((c) => !y2?.includes(c));
+  const cat = payload.series.length === channels.length ? catLevels(data, own, forced) : null;
+  if (!cat) return payload;
+  const position = new Map(cat.levels.map((lvl, i) => [lvl, i]));
+  const cols = (payload.data as (number | null)[][]).map((col, i) => (i && payload.series[i - 1].axis === 0 ? mapColumn(col, (v) => (v == null ? null : (position.get(v) ?? null))) : col));
+  return { ...payload, data: cols as uPlot.AlignedData, yCategories: cat.labels };
 }
 
 /** How many rows have BOTH a finite x and a finite y — a channel's "usable
@@ -284,37 +306,6 @@ function fromResponse(r: PlotSeriesResponse): PlotPayload {
   };
 }
 
-/** Honor row exclusion (#50) + the local filter (#53) on the plot without
- *  changing the x length (so overlays/error-bars/waterfall stay aligned): null
- *  the `dropped` rows out of every data series so they aren't drawn. In "grey"
- *  mode also append a muted points-companion per series so the dropped points
- *  stay visible but de-emphasized. Identity when nothing is dropped. Applied to
- *  the raw fetched payload, BEFORE overlays are spliced on. */
-export function maskExcludedPayload(
-  payload: PlotPayload,
-  dropped: Set<number>,
-  mode: "hide" | "grey",
-): PlotPayload {
-  if (dropped.size === 0) return payload;
-  const [x, ...ys] = payload.data as (number | null)[][];
-  const keptOnly = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) ? null : v)));
-  if (mode === "hide") return { ...payload, data: [x, ...keptOnly] as uPlot.AlignedData };
-  const ghosts = ys.map((col) => mapColumn(col, (v, r) => (dropped.has(r) ? v : null)));
-  return {
-    ...payload,
-    data: [x, ...keptOnly, ...ghosts] as uPlot.AlignedData,
-    series: [
-      ...payload.series,
-      ...payload.series.map((s) => ({
-        ...s,
-        label: `${s.label} (excluded)`,
-        kind: "points" as const,
-        muted: true,
-      })),
-    ],
-  };
-}
-
 /** Append an accent-highlighted points-companion per series for the selected
  *  rows (value where selected, null elsewhere) so the plot echoes the worksheet
  *  selection. Runs last (on the already-masked/overlaid payload), so a selected
@@ -364,6 +355,8 @@ export interface DisplayCompose {
   id: string | null;
   waterfall: number;
   dropped: Set<number>;
+  /** Filter-dropped rows drawn nowhere (a subset of `dropped`, `rowstate.hiddenOnPlot`); absent = none. */
+  hidden?: Set<number>;
   excludedDisplay: "hide" | "grey";
   fitOverlay: FitOverlay | null;
   baselineOverlay: BaselineOverlay | null;
@@ -381,7 +374,7 @@ export interface DisplayCompose {
  *  overlay stays index-aligned with the base series. */
 export function composeDisplayPayload(payload: PlotPayload, o: DisplayCompose): PlotPayload {
   const base = applyWaterfall(payload, o.waterfall);
-  const masked = maskExcludedPayload(base, o.dropped, o.excludedDisplay);
+  const masked = maskExcludedPayload(base, o.dropped, o.excludedDisplay, o.hidden);
   const withFit = withFitOverlay(masked, o.fitOverlay, o.id);
   const withBase = withBaselineOverlay(withFit, o.baselineOverlay, o.id);
   const withPeaks = withPeakOverlay(withBase, o.peakOverlay, o.id);
@@ -604,6 +597,7 @@ export async function fetchPlot(
   xMin: number | null = null,
   xMax: number | null = null,
   signal?: AbortSignal,
+  columnProps?: Dataset["columnProps"],
 ): Promise<PlotPayload> {
   // No rows (a live graph whose curves are all unresolved): nothing to ask the
   // server -- it answers 422 for labels without rows. The client builder gives
@@ -625,7 +619,7 @@ export async function fetchPlot(
       signal,
     );
     const data = r.kept ? (await import("./plotUngap")).ungap(r.data, r.kept) as typeof r.data : r.data;
-    return dropTrailingEmptyRows({ ...fromResponse({ ...r, data }), ...xTimeFlags(ds, xKey) });
+    return dropTrailingEmptyRows({ ...fromResponse({ ...r, data }), ...xTimeFlags(ds, xKey, columnProps), ...yTimeFlags(ds, yKeys, y2Keys, columnProps) });
   } catch (err) {
     // An intentional cancellation (a newer commit superseded this fetch)
     // must never be treated as "we're offline" -- the offline fallback below

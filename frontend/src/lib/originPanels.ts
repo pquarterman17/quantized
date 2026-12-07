@@ -6,12 +6,11 @@
 // layer's resolved dataset/channel selection (see `originFigures.ts`'s
 // `resolveFigurePanels`) to build the drawn multi-panel view.
 
-export interface FrameQuad {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
+import { visiblePageRect } from "./panelLayout";
+import { area, isDegenerate, overlapArea, type FrameQuad } from "./frameGeometry";
+import { insetParents } from "./originInsets";
+
+export type { FrameQuad };
 
 export interface PageSize {
   width: number;
@@ -23,6 +22,11 @@ export interface PanelPlacement {
   index: number;
   row: number;
   col: number;
+  /** Set when this frame is an INSET of another layer's frame
+   *  (`originInsets.insetParents`): `parent` indexes the input `frames`. An
+   *  inset sits in its parent's `row`/`col`, is left out of the row/column
+   *  clustering and of the bounding box, and is painted above its parent. */
+  inset?: { parent: number };
   /** Frame rectangle normalized to the trusted tiled frames' bounding box.
    *  Absent on ordinal fallback placements. */
   rect?: NormalizedFrameRect;
@@ -56,19 +60,13 @@ export interface PanelLayout {
  *  of the page span — Origin's own panel layouts use clean fractions, but
  *  tolerate real-world slop (rounding in the decoded page-unit ints). */
 const CLUSTER_TOL_FRACTION = 0.08;
-/** An overlap this large relative to the SMALLER frame's own area means the
- *  two frames aren't tiling the page (a real multi-panel layout never stacks
- *  panels on top of each other) — bail to the ordinal fallback rather than
- *  report a bogus grid. */
-const OVERLAP_TOL_FRACTION = 0.02;
-
 /** Overlap fraction — relative to BOTH frames' own areas — above which two
  *  frames are considered to occupy essentially the SAME page rectangle.
  *  Origin's double-Y idiom draws a y2 overlay layer at its host's EXACT
  *  frame (verified against the PNR/S7/Book33 corpus figure: layers 2 and 3
  *  decode byte-identical frame quads), so near-total MUTUAL overlap is a
  *  "same panel" signal — structurally different from the partial/one-sided
- *  overlap `OVERLAP_TOL_FRACTION` guards against above (a real multi-panel
+ *  overlap `originInsets.OVERLAP_TOL_FRACTION` guards against ( (a real multi-panel
  *  layout whose decoded frames disagree, which should still bail to the
  *  ordinal fallback). Consumed by `originFigures.coincidentOverlayGroups`, which
  *  also checks the figure-level y2-ness heuristics (dataset/curves/y-range/
@@ -91,23 +89,6 @@ export function framesCoincide(a: FrameQuad, b: FrameQuad): boolean {
   const bArea = area(b);
   if (aArea <= 0 || bArea <= 0) return false;
   return ov / aArea > COINCIDENT_OVERLAP_FRACTION && ov / bArea > COINCIDENT_OVERLAP_FRACTION;
-}
-
-function isDegenerate(f: FrameQuad): boolean {
-  return !(f.right > f.left) || !(f.bottom > f.top);
-}
-
-function area(f: FrameQuad): number {
-  return Math.max(0, f.right - f.left) * Math.max(0, f.bottom - f.top);
-}
-
-function overlapArea(a: FrameQuad, b: FrameQuad): number {
-  const l = Math.max(a.left, b.left);
-  const r = Math.min(a.right, b.right);
-  const t = Math.max(a.top, b.top);
-  const bo = Math.min(a.bottom, b.bottom);
-  if (r <= l || bo <= t) return 0;
-  return (r - l) * (bo - t);
 }
 
 /** One column, input order top-to-bottom — the safe default for an Origin
@@ -142,16 +123,16 @@ function clusterIndices(values: number[], tol: number): number[] {
 /** How far a frame may exceed the declared page bound and still be trusted
  *  (page-unit rounding slop) — beyond this the frame/page pair disagree
  *  (e.g. a mismatched decode), so the geometry isn't trustworthy. Mirrors
- *  the backend's own `opju_page_size` structural-validation spirit. */
+ *  the spirit of the backend's own structural checks. */
 const PAGE_SLOP_FACTOR = 1.1;
 
 /** A layer frame normalized to the FULL page rectangle (0..1), or null when
  *  the page/frame is missing or degenerate. Unlike `computePanelLayout`'s
  *  bounding-box normalization (which discards the page's margins/whitespace so
  *  the frames tile edge-to-edge — PR #47), this keeps each frame's TRUE page
- *  position, for the "page" fit (#54 Stage 2). Frames that slightly overshoot
- *  the page bound (page-unit rounding) still normalize; a wildly out-of-page
- *  frame yields null (fail-closed). */
+ *  position, for the "page" fit (#54 Stage 2). A frame that overshoots the page
+ *  still normalizes while `visiblePageRect` keeps it (lib/originPanels); one that
+ *  would lose its y axis or over half its plot yields null (fail-closed). */
 export function pageNormalizedRect(
   frame: FrameQuad | null | undefined,
   page: PageSize | null | undefined,
@@ -164,12 +145,9 @@ export function pageNormalizedRect(
     width: (frame.right - frame.left) / page.width,
     height: (frame.bottom - frame.top) / page.height,
   };
-  // Fail closed if the frame lands well outside the page (a mismatched decode)
-  // — a small overshoot from page-unit rounding is tolerated by the slop.
-  const slop = 1.1;
-  if (rect.left < -0.05 || rect.top < -0.05 || rect.left + rect.width > slop || rect.top + rect.height > slop) {
-    return null;
-  }
+  // A frame may stand partly off the page (F-373): it is cut at the edge. `visiblePageRect` decides, and fails closed
+  // when the cut would take its y axis or over half of its plot (a mismatched decode).
+  if (!visiblePageRect(rect)) return null;
   return rect;
 }
 
@@ -180,9 +158,12 @@ export function pageNormalizedRect(
  *  so the geometry is untrusted); the clustering tolerance itself is always
  *  scaled off the frames' own bounding box. Returns `spatial: false` (a
  *  plain top-to-bottom single-column stack, in input order) when any frame
- *  is missing or degenerate, when frames overlap rather than tile the page,
+ *  is missing or degenerate, when frames overlap rather than tile the page
+ *  (a partial overlap, or an inset nested past one level: `originInsets`),
  *  when the page doesn't plausibly contain them, or when there is nothing
- *  to place. */
+ *  to place. A frame inside exactly one other frame is an INSET: its
+ *  placement carries `inset.parent`, it joins its parent's `row`/`col` and
+ *  neither the clustering nor the bounding box sees it. */
 export function computePanelLayout(
   frames: ReadonlyArray<FrameQuad | null | undefined>,
   page?: PageSize | null,
@@ -193,14 +174,11 @@ export function computePanelLayout(
   }
   if (frames.some((f) => !f || isDegenerate(f))) return ordinalFallback(n);
   const quads = frames as FrameQuad[];
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      const ov = overlapArea(quads[i], quads[j]);
-      if (ov <= 0) continue;
-      const smaller = Math.min(area(quads[i]), area(quads[j]));
-      if (smaller > 0 && ov / smaller > OVERLAP_TOL_FRACTION) return ordinalFallback(n);
-    }
-  }
+  // Insets (a frame inside another layer's frame) leave the tiled grid; any
+  // other overlap, or an inset nested past one level, keeps the fallback.
+  const parents = insetParents(quads);
+  if (!parents) return ordinalFallback(n);
+  const tiled = quads.map((_, i) => i).filter((i) => parents[i] === null);
   if (page && page.width > 0 && page.height > 0) {
     const maxRight = Math.max(...quads.map((f) => f.right));
     const maxBottom = Math.max(...quads.map((f) => f.bottom));
@@ -208,20 +186,25 @@ export function computePanelLayout(
       return ordinalFallback(n); // frame/page disagree — don't trust either
     }
   }
-  const bboxW = Math.max(...quads.map((f) => f.right)) - Math.min(...quads.map((f) => f.left));
-  const bboxH = Math.max(...quads.map((f) => f.bottom)) - Math.min(...quads.map((f) => f.top));
+  const grid = tiled.map((i) => quads[i]);
+  const minLeft = Math.min(...grid.map((f) => f.left));
+  const minTop = Math.min(...grid.map((f) => f.top));
+  const bboxW = Math.max(...grid.map((f) => f.right)) - minLeft;
+  const bboxH = Math.max(...grid.map((f) => f.bottom)) - minTop;
   if (bboxW <= 0 || bboxH <= 0) return ordinalFallback(n);
-  const rowOf = clusterIndices(quads.map((f) => f.top), CLUSTER_TOL_FRACTION * bboxH);
-  const colOf = clusterIndices(quads.map((f) => f.left), CLUSTER_TOL_FRACTION * bboxW);
-  const minLeft = Math.min(...quads.map((f) => f.left));
-  const minTop = Math.min(...quads.map((f) => f.top));
+  const rowOf = clusterIndices(grid.map((f) => f.top), CLUSTER_TOL_FRACTION * bboxH);
+  const colOf = clusterIndices(grid.map((f) => f.left), CLUSTER_TOL_FRACTION * bboxW);
+  const cell = (i: number): { row: number; col: number } => {
+    const k = tiled.indexOf(parents[i] ?? i);
+    return { row: rowOf[k], col: colOf[k] };
+  };
   return {
     rows: Math.max(...rowOf) + 1,
     cols: Math.max(...colOf) + 1,
     placements: quads.map((frame, i) => ({
       index: i,
-      row: rowOf[i],
-      col: colOf[i],
+      ...cell(i),
+      ...(parents[i] !== null ? { inset: { parent: parents[i] as number } } : {}),
       rect: {
         left: (frame.left - minLeft) / bboxW,
         top: (frame.top - minTop) / bboxH,

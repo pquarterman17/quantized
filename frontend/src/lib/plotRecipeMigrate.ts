@@ -47,6 +47,12 @@ import type { SeriesStyle } from "./types";
 
 type Raw = Record<string, unknown>;
 
+/** `{ inset }` for a well-formed `{ parent: <index >= 0> }`, else nothing (a plain panel). */
+function insetOf(v: unknown): { inset?: { parent: number } } {
+  const parent = typeof v === "object" && v !== null ? (v as Raw).parent : undefined;
+  return typeof parent === "number" && Number.isInteger(parent) && parent >= 0 ? { inset: { parent } } : {};
+}
+
 /** v1 -> v2: the preview, outlier policy and transformation reference did not
  *  exist, so they are recorded as "not captured" (null) -- never invented. */
 function v1ToV2(o: Raw): Raw {
@@ -189,6 +195,7 @@ function sanitizePanel(v: unknown): RecipePanel | null {
     regionShades: sanitizeRegionShades(o.regionShades),
     row: o.row as number,
     col: o.col as number,
+    ...insetOf(o.inset),
     frameRect: rect(o.frameRect),
     layoutAspect: finite(o.layoutAspect) && o.layoutAspect > 0 ? o.layoutAspect : undefined,
     pageRect: rect(o.pageRect),

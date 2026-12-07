@@ -92,6 +92,15 @@ export function fixedXRange(lim: [number, number]): uPlot.Range.Function {
   return fn;
 }
 
+/** The x scale for a FIXED limit: `fixedXRange`, plus the axis direction. A descending pair
+ *  (an Origin axis drawn right to left: its reverse switch, or a stored from > to) is handed
+ *  over ascending with `dir: -1`, as `fixedYScale` does for Y. The "Reverse X" view flag
+ *  on a descending pair stays reversed, never cancelling: the export's rule
+ *  (`calc/figure_overrides.py`, "never double flips"), so screen and export agree. */
+export function fixedXScale([a, b]: [number, number], reversed: boolean): Pick<uPlot.Scale, "range" | "dir"> {
+  return { range: fixedXRange(a > b ? [b, a] : [a, b]), dir: a > b || reversed ? -1 : 1 };
+}
+
 /** A [min, max] x data domain lightly padded — the canvas' x margin rule.
  *  Log AND reciprocal pad multiplicatively (their domain is positive only). */
 export function padXDomain([min, max]: readonly [number, number], positiveOnly: boolean): [number, number] {

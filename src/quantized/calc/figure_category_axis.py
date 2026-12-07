@@ -13,7 +13,7 @@ draws the same axis in both places:
   and ``statMarks.test.ts`` hold them together.
 * :func:`nested_tiers` -- a NESTED axis (every label ``A = a / B = b``) split
   into its inner tick labels and the runs of equal outer levels.
-* :func:`style_category_axis` -- applies rotation (0 / 45 / 90), wrapping, and
+* :func:`style_category_axis` -- applies rotation (any angle from -90 to 90), wrapping, and
   the two-tier nested layout: inner labels at the ticks, each outer level
   centred once under its run on a second tier, and a separator between runs.
   With every option off it touches nothing -- byte-identical output.
@@ -39,12 +39,27 @@ import matplotlib as mpl
 from matplotlib.font_manager import FontProperties
 
 from quantized.calc.figure_group_notes import NESTED_LABEL_SEP
+from quantized.calc.figure_label_fit import (
+    LABEL_SCALES,
+    fit_category_labels,
+    split_words_keep_math,
+    wrap_to_width,
+)
+from quantized.calc.figure_label_step import category_label_step, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_tier_brackets import (
+    BRACKET_TIP,
+    bracket_name_width,
+    bracket_names,
+    draw_tier_brackets,
+)
 
 __all__ = [
     "LABEL_ROTATIONS",
     "LABEL_WRAP_WIDTH",
+    "refit_visible_labels",
     "MAX_WRAP_LINES",
+    "LABEL_SCALES",
     "fit_category_labels",
     "nested_tiers",
     "style_category_axis",
@@ -52,7 +67,7 @@ __all__ = [
 ]
 
 LABEL_ROTATIONS = (0, 45, 90)
-MAX_WRAP_LINES = 3
+MAX_WRAP_LINES = 3  # twin of figure_label_fit.MAX_WRAP_LINES
 #: Characters per wrapped line (``lib/statMarks.LABEL_WRAP_WIDTH``) -- what
 #: ``fit_category_labels`` wraps at; the wire's ``wrap`` carries it explicitly.
 LABEL_WRAP_WIDTH = 12
@@ -109,30 +124,6 @@ def wrap_label(text: str, width: int, max_lines: int = MAX_WRAP_LINES) -> list[s
     return _pack_words(text.split(" "), max(1, int(width)), max_lines)
 
 
-def _split_words_keep_math(text: str) -> list[str]:
-    """Split on spaces like ``text.split(" ")``, except a raw ``$...$`` span
-    -- even one containing a space -- is kept as ONE token, so the greedy
-    packer above can never break it across two lines. An odd number of
-    ``$`` (no genuine closed span) falls back to a plain split, mirroring
-    ``safe_mathtext_label``'s own "odd count -> literal, not math" reading."""
-    if text.count("$") % 2 == 1:
-        return text.split(" ")
-    words: list[str] = []
-    cur = ""
-    in_math = False
-    for ch in text:
-        if ch == "$":
-            in_math = not in_math
-            cur += ch
-        elif ch == " " and not in_math:
-            words.append(cur)
-            cur = ""
-        else:
-            cur += ch
-    words.append(cur)
-    return words
-
-
 def _wrap_label_axis(text: str, width: int, max_lines: int = MAX_WRAP_LINES) -> list[str]:
     """P2.6 review finding 8 -- the category-axis wrap: the SAME greedy
     packing as :func:`wrap_label`, over MATH-SPAN-preserving tokens
@@ -141,7 +132,7 @@ def _wrap_label_axis(text: str, width: int, max_lines: int = MAX_WRAP_LINES) -> 
     label (before ``safe_mathtext_label`` escaping changes its character
     count); each returned line is still raw -- the caller sanitizes once,
     per line, right before display."""
-    return _pack_words(_split_words_keep_math(text), max(1, int(width)), max_lines)
+    return _pack_words(split_words_keep_math(text), max(1, int(width)), max_lines)
 
 
 def _runs_from_outers(outers: Sequence[str]) -> list[tuple[str, int, int]]:
@@ -189,37 +180,6 @@ def nested_tiers(labels: Sequence[str]) -> tuple[list[str], list[tuple[str, int,
     return inner, _runs_from_outers(outers)
 
 
-def fit_category_labels(
-    labels: Sequence[str],
-    rotation: int,
-    wrap: bool,
-    measure: Callable[[str], float],
-    pitch: float,
-    line_height: float,
-) -> tuple[int, bool]:
-    """``(rotation, wrap)`` for these tick labels -- the wrap-or-rotate rule
-    (module doc), the twin of ``lib/statMarks.fitCategoryLabels``. An
-    explicit ``rotation`` or ``wrap`` is the caller's and comes back
-    untouched. Otherwise, in ONE unit (``measure``, ``pitch`` and
-    ``line_height``): every label no wider than its slot stays upright;
-    else, when every label wraps (:func:`wrap_label`, :data:`LABEL_WRAP_WIDTH`)
-    within :data:`MAX_WRAP_LINES` uncut AND every wrapped line fits the slot,
-    wrapped; else rotated -- 45 when the pitch keeps 45-degree lines a line
-    height apart (``pitch >= line_height * sqrt 2``), 90 otherwise."""
-    if rotation or wrap:
-        return rotation, wrap
-    if not labels or max(measure(s) for s in labels) <= pitch:
-        return 0, False
-
-    def wraps(s: str) -> bool:
-        lines = wrap_label(s, LABEL_WRAP_WIDTH, MAX_WRAP_LINES + 1)
-        return len(lines) <= MAX_WRAP_LINES and all(measure(ln) <= pitch for ln in lines)
-
-    if all(wraps(s) for s in labels):
-        return 0, True
-    return (45 if pitch >= line_height * math.sqrt(2) else 90), False
-
-
 def _axis_metrics(ax: Any, n_slots: int) -> tuple[Callable[[str], float], float, float]:
     """``(measure, font size, slot pitch)`` for ``ax``'s tick labels, all in
     points, from the figure's OWN renderer (``Figure._get_renderer``: the Agg
@@ -247,7 +207,7 @@ def _axis_metrics(ax: Any, n_slots: int) -> tuple[Callable[[str], float], float,
 
 
 def _label_depth_pt(
-    labels: Sequence[str], rotation: int, fontsize: float, measure: Callable[[str], float],
+    labels: Sequence[str], rotation: float, fontsize: float, measure: Callable[[str], float],
 ) -> float:
     """How far below the axis line the (possibly wrapped / rotated) tick
     labels reach, in points -- where the outer tier starts. The widest line
@@ -259,7 +219,7 @@ def _label_depth_pt(
     if rotation == 0:
         return pad + max(len(ls) for ls in lines) * fontsize * 1.25
     longest = max(measure(line) for ls in lines for line in ls)
-    theta = math.radians(rotation)
+    theta = math.radians(abs(rotation))
     tall = max(len(ls) for ls in lines) * fontsize * 1.25
     return pad + longest * math.sin(theta) + tall * math.cos(theta)
 
@@ -269,12 +229,14 @@ def style_category_axis(
     ticks: Sequence[float],
     labels: Sequence[str],
     *,
-    rotation: int = 0,
+    rotation: float = 0,
     wrap: int | None = None,
     tiered: bool = False,
     tiers: Sequence[Sequence[str]] | None = None,
     raw_labels: Sequence[str] | None = None,
     fit: str | None = None,
+    brackets: bool = False,
+    table: Any = None,  # the group table: drawn by ``figure_axis_table`` from the caller, not here
 ) -> Any | None:
     """Apply the category-axis options to ``ax`` (whose ticks sit at
     ``ticks``, labelled ``labels``). Returns the outer-tier secondary axis
@@ -286,6 +248,9 @@ def style_category_axis(
     own text metrics and slot pitch (:func:`_axis_metrics`); a set that
     fits upright leaves the axis untouched exactly as before. ``None`` (a
     legacy request) applies the options as given.
+
+    ``brackets`` (plan item 53, S24) draws each outer level under a bracket spanning its run
+    instead of the separators between runs (``figure_tier_brackets``); a flat axis ignores it.
 
     ``tiered`` only takes effect when every label is nested; a flat axis
     ignores it. P2.6 review finding 4: ``tiers`` (``[[outer, inner], ...]``,
@@ -312,8 +277,9 @@ def style_category_axis(
     of ``raw_labels``/``labels`` fed it: never before wrapping, so wrapping
     always sees the true character count. Omitted (``None``) falls back to
     ``labels`` for the wrap too, byte-identical to before this fix."""
-    if rotation not in LABEL_ROTATIONS:
-        raise ValueError(f"label rotation must be one of {LABEL_ROTATIONS}")
+    angle_ok = isinstance(rotation, int | float) and math.isfinite(rotation)
+    if not (angle_ok and -90 <= rotation <= 90):
+        raise ValueError("label rotation must be an angle from -90 to 90 degrees")
     if fit not in _FITS:
         raise ValueError(f"label fit must be one of {_FITS}")
     raw = [str(s) for s in raw_labels] if raw_labels is not None else [str(s) for s in labels]
@@ -327,24 +293,50 @@ def style_category_axis(
     tiers_result = resolved
     inner_raw = tiers_result[0] if tiers_result else raw
     measure: Callable[[str], float] | None = None
+    scale = 1.0
+    auto_lines: list[list[str]] | None = None
     if fit == "auto" and not rotation and not wrap:
         measure, size, pitch = _axis_metrics(ax, len(ticks))
-        rotation, do_wrap = fit_category_labels(inner_raw, 0, False, measure, pitch, size * 1.25)
-        wrap = LABEL_WRAP_WIDTH if do_wrap else None
-    if tiers_result is None and not wrap and not rotation:
+        line_h = size * 1.25
+        if brackets and tiers_result:
+            pitch -= size * 0.6  # brackets: one character of air between neighbouring labels
+        rotation, do_wrap, scale = fit_category_labels(inner_raw, 0, False, measure, pitch, line_h)
+        if do_wrap:  # broken at word breaks to the slot's own width (never cut), maybe smaller
+            fitted = [wrap_to_width(s, measure, pitch / scale) for s in inner_raw]
+            if all(f is not None for f in fitted):
+                auto_lines = [f for f in fitted if f is not None]
+    if tiers_result is None and not auto_lines and not wrap and not rotation:
         return None
-    if wrap:
-        wrapped = (_wrap_label_axis(s, wrap) for s in inner_raw)
+    if auto_lines is not None:
+        wrapped = auto_lines
+        inner = ["\n".join(safe_mathtext_label(ln) for ln in lns) for lns in wrapped]
+    elif wrap:
+        wrapped = [_wrap_label_axis(s, wrap) for s in inner_raw]
         inner = ["\n".join(safe_mathtext_label(ln) for ln in lns) for lns in wrapped]
     else:
+        wrapped = [[s] for s in inner_raw]
         inner = [safe_mathtext_label(s) for s in inner_raw]
+    # Slots too narrow for turned (or wrapped) labels: keep every step-th and say so in the x title
+    # (``lib/categoryLabelStep``; ``figure_label_step.with_label_hint`` at the caller).
+    line_measure, line_size, line_pitch = _axis_metrics(ax, len(ticks))
+    widest = max((line_measure(ln) for lns in wrapped for ln in lns), default=0.0) * scale
+    step = category_label_step(rotation, widest, line_pitch, line_size * 1.25)
+    remember_step(ax, step)
+    # what `refit_visible_labels` needs if the view is zoomed later (the magnifier inset)
+    widths = [max(line_measure(ln) for ln in lns) * scale for lns in wrapped]
+    ax._qz_label_state = (list(ticks), inner, rotation, widths)
     ax.set_xticks(list(ticks))
-    ax.set_xticklabels(inner)
+    ax.set_xticklabels(thinned(inner, step))
+    if scale != 1.0:  # smaller, not cut: the tick size times the share the rule found
+        for text in ax.get_xticklabels():
+            text.set_fontsize(float(text.get_fontsize()) * scale)
     if rotation:
         for text in ax.get_xticklabels():
             text.set_rotation(rotation)
-            text.set_horizontalalignment("right" if rotation == 45 else "center")
-            text.set_rotation_mode("anchor" if rotation == 45 else "default")
+            turned = abs(rotation) != 90  # other angles end on the tick; 90 is centred under it
+            end = "right" if rotation > 0 else "left"
+            text.set_horizontalalignment(end if turned else "center")
+            text.set_rotation_mode("anchor" if turned else "default")
     if tiers_result is None:
         return None
     runs = tiers_result[1]
@@ -353,23 +345,82 @@ def style_category_axis(
     if measure is None:
         measure = _axis_metrics(ax, len(ticks))[0]
     depth = _label_depth_pt(inner, rotation, fontsize, measure)
+    if brackets:
+        depth += BRACKET_TIP  # the tips stand clear of the labels above
     outer = ax.secondary_xaxis("bottom")
     outer.spines["bottom"].set_position(("outward", depth))
     outer.spines["bottom"].set_visible(False)
     # Separators: major ticks at each run boundary, pointing UP through the
     # inner-label band to the axis line.
     bounds = [(ticks[last] + ticks[last + 1]) / 2 for _, _, last in runs[:-1]]
-    outer.set_xticks(bounds)
-    outer.set_xticklabels([""] * len(bounds))
-    outer.tick_params(
-        axis="x", which="major", direction="in", length=depth, width=0.8, color=_SEPARATOR,
-    )
+    if brackets:
+        outer.set_xticks([])
+        draw_tier_brackets(ax, ticks, runs, depth)
+    else:
+        outer.set_xticks(bounds)
+        outer.set_xticklabels([""] * len(bounds))
+        outer.tick_params(
+            axis="x", which="major", direction="in", length=depth, width=0.8, color=_SEPARATOR,
+        )
     # The outer level, once, centred under its run.
     centers = [(ticks[first] + ticks[last]) / 2 for _, first, last in runs]
     outer.set_xticks(centers, minor=True)
     # Review finding 8: the outer tier's own text was never sanitized before
     # (a latent gap, not this finding's own bug) -- fixed here alongside it,
     # since `runs` is now built from the SAME raw pipeline either way.
-    outer.set_xticklabels([safe_mathtext_label(r[0]) for r in runs], minor=True)
+    cells = not any(inner_raw)  # Origin's merged cells (blank inner tier)
+    if brackets:  # names wrap under their bracket, or all turn (``figure_tier_brackets``)
+        lines, turned = bracket_names(
+            [r[0] for r in runs],
+            [bracket_name_width(r[2] - r[1] + 1, line_pitch) for r in runs],
+            line_measure, line_size * 1.25,
+        )
+        outer.set_xticklabels(
+            [chr(10).join(safe_mathtext_label(ln) for ln in lns) for lns in lines], minor=True,
+        )
+        if turned:
+            for text in outer.get_xticklabels(minor=True):
+                text.set_rotation(90)
+    else:
+        texts = [
+            _fit_cell(r[0], (r[2] - r[1] + 1) * line_pitch, line_measure) if cells else r[0]
+            for r in runs
+        ]
+        outer.set_xticklabels([safe_mathtext_label(t) for t in texts], minor=True)
     outer.tick_params(axis="x", which="minor", length=0)
     return outer
+
+
+def _fit_cell(text: str, width: float, measure: Callable[[str], float]) -> str:
+    """``text`` cut with an ellipsis until it fits ``width`` (points, as ``measure``): a merged
+    cell's label stays in its run. A text that fits, or one character, is returned as it was."""
+    if measure(text) <= width or len(text) <= 1:
+        return text
+    cut = text
+    while len(cut) > 1 and measure(cut + "\u2026") > width:
+        cut = cut[:-1]
+    return cut + "\u2026" if cut != text else text
+
+
+def refit_visible_labels(ax: Any) -> None:
+    """Thin ``ax``'s turned or wrapped x labels again for the slots VISIBLE in its current x limits
+    (call after the limits are set: the magnifier inset zooms a plot that was styled whole).
+
+    The step comes from the visible categories only (axis width over the zoomed span), and the
+    kept labels are counted from the FIRST visible category, never from index 0: the label at the
+    left edge of the view always shows, and the choice cannot depend on a category outside it.
+    The screen paints an inset as its own plot of the visible run, so it makes the same two
+    choices. Does nothing for an axis ``style_category_axis`` left upright and unwrapped."""
+    state = getattr(ax, "_qz_label_state", None)
+    if state is None:
+        return
+    ticks, inner, rotation, widths = state
+    lo, hi = sorted(ax.get_xlim())
+    visible = [i for i, t in enumerate(ticks) if lo - 1e-9 <= t <= hi + 1e-9]
+    if not visible:
+        return
+    _, size, pitch = _axis_metrics(ax, max(1.0, hi - lo))
+    step = category_label_step(rotation, max(widths[i] for i in visible), pitch, size * 1.25)
+    keep = set(visible[::step])
+    remember_step(ax, step)
+    ax.set_xticklabels([s if i in keep else "" for i, s in enumerate(inner)])

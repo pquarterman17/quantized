@@ -22,6 +22,7 @@
 // `PlotView.statPicks`, so a background stat window shows the plot it was
 // left on — minus a facet pick: it draws one flat panel, never a facet grid.
 
+import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import { useId, useMemo } from "react";
 import { createPortal } from "react-dom";
 
@@ -34,7 +35,11 @@ import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import type { PlotBg, PlotView } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { polarLegendRows } from "../../lib/polarLegend";
+import BackgroundLegend from "./BackgroundLegend";
 import PolarStageCore from "../Stage/PolarStageCore";
+import RadarStageCore from "../Stage/RadarStageCore";
+import SmithStageCore from "../Stage/SmithStageCore";
 import StatStagePlot from "../Stage/StatStagePlot";
 import { useBreakSeriesStyles, useWindowCycles } from "../Stage/useBreakSeriesStyles";
 import { useRampedStyles } from "../Stage/useSeriesRamp";
@@ -61,16 +66,44 @@ export interface BackgroundModeProps {
 export function BackgroundPolarWindow({ dataset, view }: BackgroundModeProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
+  const text = useMemo(() => ({ title: view.plotTitle, titleFont: view.titleFont, captionStyle: view.axisLabelStyles.x }), [view.plotTitle, view.titleFont, view.axisLabelStyles.x]);
+  if (view.chart?.kind === "smith") {
+    return <SmithStageCore dataset={dataset} yKeys={view.yKeys} seriesStyles={view.seriesStyles} seriesLabels={view.seriesLabels} showGrid={view.showGrid} showLegend={view.showLegend} chart={view.chart} title={view.plotTitle} rowRange={view.rowRange} theme={theme} accent={accent} />;
+  }
+  if (view.chart?.kind === "radar") {
+    return (
+      <RadarStageCore
+        dataset={dataset}
+        yKeys={view.yKeys}
+        seriesStyles={view.seriesStyles}
+        seriesLabels={view.seriesLabels}
+        showGrid={view.showGrid}
+        showLegend={view.showLegend}
+        chart={view.chart}
+        title={view.plotTitle}
+        rowRange={view.rowRange}
+        theme={theme}
+        accent={accent}
+      />
+    );
+  }
+  const legend = view.showLegend ? polarLegendRows(dataset, view.yKeys, view.seriesStyles) : null;
+  const { inkColor, isDark } = resolvePlotBg();
   return (
-    <PolarStageCore
-      dataset={dataset}
-      yKeys={view.yKeys}
-      seriesStyles={view.seriesStyles}
-      showGrid={view.showGrid}
-      rowRange={view.rowRange}
-      theme={theme}
-      accent={accent}
-    />
+    <div className="qzk-bg-stage">
+      <PolarStageCore
+        dataset={dataset}
+        yKeys={view.yKeys}
+        seriesStyles={view.seriesStyles}
+        showGrid={view.showGrid}
+        options={view.polar}
+        rowRange={view.rowRange}
+        text={text}
+        theme={theme}
+        accent={accent}
+      />
+      {legend && <BackgroundLegend dataset={dataset} view={view} {...legend} isDarkBg={isDark} inkColor={inkColor} staggeredRows={0} polar />}
+    </div>
   );
 }
 
@@ -92,20 +125,23 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
     yKeys: view.yKeys,
     xKey: view.xKey,
     seriesOrder: view.seriesOrder,
+    errKeys: view.errKeys,
     seed: null,
     onSeedConsumed: noSeedConsumed,
     hideEmptyLevels: view.statHideEmptyLevels,
     showGroupN: view.statShowGroupN,
+    seriesLabels: view.seriesLabels,
     marks: view.statMarks,
     picks,
     yBreaks: view.yFmt.breaks,
     rowRange: view.rowRange,
+    axes: view,
   });
   return (
     <>
       {/* The focused stage's plot shell (no facets, no selection link), so
           the P2.6 error-bar footnote rides the background window too. */}
-      <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={view.showLegend} title={view.plotTitle} />
+      <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={view.showLegend} title={view.plotTitle} legendFont={view.legendFont} legendLook={view.legendLook} />
       {st.error && (
         <div
           className="qzk-ds-meta"
@@ -187,8 +223,8 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
   const sheets = useApp((s) => (spatialPanels ? s.datasets : NO_DATASETS));
   const autoSeriesStyles = useApp((s) => s.autoSeriesStyles);
   const spatialWin = useMemo(
-    () => (spatialPanels ? windowSpatialSheets(composition, spatialPanels, sheets, { rowRange: view.rowRange, panelRowRanges: view.panelRowRanges, activeId: dataset.id }) : null),
-    [composition, spatialPanels, sheets, view.rowRange, view.panelRowRanges, dataset.id],
+    () => (spatialPanels ? windowSpatialSheets(composition, spatialPanels, sheets, { rowRange: view.rowRange, panelRowRanges: view.panelRowRanges, panelViews: view.panelViews, activeId: dataset.id }) : null),
+    [composition, spatialPanels, sheets, view.rowRange, view.panelRowRanges, view.panelViews, dataset.id],
   );
   const { hostRef, hostStyle, spatialLegends } = useMultiPanelStage({
     active: stackActive,
@@ -208,6 +244,7 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     showAxisBox: view.showAxisBox,
     xReversed: view.xReversed,
     titleFont: view.titleFont,
+    titleEdit: staticTitleEdit(view.axisLabelStyles),
     fontSize: template.fontSize,
     baseLineWidth: canvasLineWidth(view.plotTemplate, defaultLineWidth),
     defaultTrace,

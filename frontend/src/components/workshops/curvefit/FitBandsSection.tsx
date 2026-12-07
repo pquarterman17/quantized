@@ -46,7 +46,7 @@ function FitBandsBody({ target }: { target: FitBandsTarget }) {
           {b.halfWidth != null && (
             <>
               <span>
-                {levelLabel(b.level)} CI ± <span style={{ fontFamily: "var(--font-mono)" }}>{fmt(b.halfWidth)}</span> (median)
+                {levelLabel(b.level)} CI ± <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{fmt(b.halfWidth)}</span> (median)
               </span>
               <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6 }}>
                 <Button size="sm" disabled={b.plotDisabledReason != null} title={b.plotDisabledReason ?? undefined} onClick={b.plot}>

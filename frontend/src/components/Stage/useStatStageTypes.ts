@@ -4,6 +4,7 @@
 // is behaviour, this file is contract. `useStatStage` re-exports every name
 // here, so its importers are unchanged.
 
+import type { StatAxisFields } from "../../lib/statAxisView";
 import type { GroupNotice } from "../../lib/groupAxis";
 import type { RowRange } from "../../lib/rowRange";
 import type { StatMarksByMode, StatMarksMode, StatPicks } from "../../lib/plotviewSanitize";
@@ -31,6 +32,8 @@ export interface UseStatStageParams {
   yKeys: number[] | null;
   xKey: number | null;
   seriesOrder: number[] | null;
+  /** The plot's own error columns (`PlotView.errKeys`, value -> error channel): a bar's whisker, over the dataset's roles. */
+  errKeys?: Readonly<Record<number, number>>;
   /** The plot's row window: only these worksheet rows are read (`useStatRows`); absent = every row. */
   rowRange?: RowRange | null;
   /** Graph Builder "send to stage" cross-panel seed — a FOCUSED-stage
@@ -44,6 +47,9 @@ export interface UseStatStageParams {
    *  `statShowGroupN` (defaults false / true: see `lib/plotview`). */
   hideEmptyLevels?: boolean;
   showGroupN?: boolean;
+  /** The plot's own names for its series (`PlotView.seriesLabels`, channel -> caption: an Origin legend's text, or a rename): a bar
+   *  chart names its series by them, as the line plot's legend does. */
+  seriesLabels?: Record<number, string>;
   /** P2.6 box 1 — the window's persisted `PlotView.statMarks` (review
    *  finding 6: per-mode, `lib/plotviewSanitize.StatMarksByMode` — the hook
    *  reads out its OWN current mode's bucket, `marksByMode?.[mode]`, never
@@ -61,6 +67,8 @@ export interface UseStatStageParams {
    *  and vertical lollipop plot (`lib/statBreaks`). Absent = none. */
   yBreaks?: readonly (readonly [number, number])[] | null;
   onPicksChange?: (update: (p: StatPicks) => StatPicks, label?: string) => void;
+  /** The window's axis fields (`lib/statAxisView`): range, step, format, grid, titles, sizes. Absent = none set. */
+  axes?: StatAxisFields | null;
 }
 
 export interface StatStageState {

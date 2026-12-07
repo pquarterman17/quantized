@@ -50,9 +50,11 @@ from quantized.routes import (
     export_figure_batch,
     export_figures,
     export_figures_aux,
+    export_figures_pie,
     export_fonts,
     export_multivar,
     export_page,
+    export_picture,
     export_statplots,
     export_table,
     export_ternary_paths,
@@ -84,6 +86,7 @@ from quantized.routes import (
     parsers,
     peaks,
     peaks_batch,
+    picture_grey,
     plot,
     prefs,
     project_search,
@@ -296,10 +299,12 @@ def create_app(
     application.include_router(export_figure_batch.router)
     application.include_router(export_figures.router)
     application.include_router(export_figures_aux.router)
+    application.include_router(export_figures_pie.router)
     application.include_router(export_ternary_paths.router)
     application.include_router(export_fonts.router)
     application.include_router(export_statplots.router)
     application.include_router(export_multivar.router)
+    application.include_router(export_picture.router)
     application.include_router(export_table.router)
     application.include_router(export_page.router)
     application.include_router(report_export.router)
@@ -340,6 +345,7 @@ def create_app(
     application.include_router(map_ops.router)
     application.include_router(map_stack_fit.router)
     application.include_router(map_grid.router)
+    application.include_router(picture_grey.router)
     application.include_router(map_analysis.router)
     application.include_router(transform.router)
     application.include_router(sims.router)

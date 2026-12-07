@@ -15,7 +15,9 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from quantized.calc.figure_category_axis import refit_visible_labels
 from quantized.calc.figure_inset import indicate_region
+from quantized.calc.figure_label_step import panel_hint
 
 __all__ = ["draw_stat_inset"]
 
@@ -35,6 +37,8 @@ def draw_stat_inset(ax: Any, spec: Mapping[str, Any], draw_on: Callable[[Any], A
     y0, y1 = float(spec["y"][0]), float(spec["y"][1])
     ins.set_xlim(x0, x1)
     ins.set_ylim(y0, y1)
+    refit_visible_labels(ins)  # thin by the slots the zoom leaves visible, not by all of them
+    panel_hint(ins)
     ins.tick_params(labelsize="small")
     indicate_region(ax, ax, (x0, x1, y0, y1), spec["at"], spec.get("lines", True) is not False)
     return ins

@@ -7,6 +7,7 @@
 // data; everything below is plain arrays in, plain numbers out, so every
 // branch unit-tests standalone (lib/polar.ts is the precedent).
 
+import { type BoxRule, checkBoxRule, percentileBy, whiskerEnds } from "./boxRule";
 import { channelModelingType, isCategorical } from "./modeling";
 import {
   NESTED_LABEL_SEP,
@@ -283,17 +284,24 @@ export function boxStatsClient(
   values: readonly number[],
   whis: number | "range" = 1.5,
   label = "",
+  rule?: BoxRule,
 ): BoxStat {
   const v = values.filter((x) => Number.isFinite(x));
   if (v.length === 0) throw new Error("boxStatsClient needs at least one finite value");
   const sorted = [...v].sort((a, b) => a - b);
-  const q1 = percentileLinear(sorted, 25);
-  const median = percentileLinear(sorted, 50);
-  const q3 = percentileLinear(sorted, 75);
+  const r = rule ? checkBoxRule(rule) : null;
+  const pick = (p: number) => (r ? percentileBy(sorted, p, r.quantile) : percentileLinear(sorted, p));
+  const q1 = pick(r?.boxLo ?? 25);
+  const median = pick(50);
+  const q3 = pick(r?.boxHi ?? 75);
   const iqr = q3 - q1;
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  const sdAll = v.length >= 2 ? Math.sqrt(v.reduce((acc, x) => acc + (x - mean) ** 2, 0) / (v.length - 1)) : NaN;
   let whislo: number;
   let whishi: number;
-  if (whis === "range") {
+  if (r) {
+    [whislo, whishi] = whiskerEnds(sorted, q1, q3, mean, sdAll, r);
+  } else if (whis === "range") {
     whislo = sorted[0];
     whishi = sorted[sorted.length - 1];
   } else {
@@ -304,18 +312,15 @@ export function boxStatsClient(
     whislo = below.length ? below[0] : q1;
     whishi = above.length ? above[above.length - 1] : q3;
   }
-  const fliers = sorted.filter((x) => x < whislo || x > whishi);
-  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  const fliers = r && (r.whisker === "range" || r.whisker === "none") ? [] : sorted.filter((x) => x < whislo || x > whishi);
   // Mean +/- 95% CI (JMP_GAP J5 #2): mirrors calc.statplots.box_stats's sem/
   // ci_lo/ci_hi exactly (ddof=1 sample std, t(0.975, n-1) critical value) so
   // the offline fallback shows the SAME marker the backend would.
+  const sd = sdAll;
   let sem = NaN;
-  let sd = NaN;
   let ciLo = mean;
   let ciHi = mean;
   if (v.length >= 2) {
-    const variance = v.reduce((acc, x) => acc + (x - mean) ** 2, 0) / (v.length - 1);
-    sd = Math.sqrt(variance);
     sem = sd / Math.sqrt(v.length);
     const tCrit = tCritical95(v.length - 1);
     ciLo = mean - tCrit * sem;
@@ -328,8 +333,9 @@ export function boxStatsClient(
 export function groupBoxStatsClient(
   groups: readonly GroupSpec[],
   whis: number | "range" = 1.5,
+  rule?: BoxRule,
 ): BoxStat[] {
-  return groups.map((g) => boxStatsClient(g.values, whis, g.label));
+  return groups.map((g) => boxStatsClient(g.values, whis, g.label, rule));
 }
 
 /** Connect-group-means "interaction plot" line (JMP_GAP J5 residual): the

@@ -14,7 +14,7 @@
 
 import { useMemo } from "react";
 
-import { symmetricBinding } from "../../lib/errorRoles";
+import { effectiveYError } from "../../lib/errorRoles";
 import type { Dataset } from "../../lib/types";
 import type { StatColumn } from "./useStatStageTypes";
 
@@ -22,18 +22,24 @@ export interface StatBarSeries {
   barValueChannels: readonly number[];
   barLabels: readonly string[];
   barValueLabel: string;
-  /** Per bar channel: the channel bound as its symmetric Y error, or null. */
+  /** Per bar channel: its symmetric Y error column (the plot's own pick, else the dataset's role), or null. */
   barErrorChannels: readonly (number | null)[];
 }
 
-/** The pure rule, exported for tests. */
+type ErrKeys = Readonly<Record<number, number>>;
+const NO_ERR_KEYS: ErrKeys = {};
+const NO_CAPTIONS: Readonly<Record<number, string>> = {};
+
+/** The pure rule, exported for tests. `errKeys`: the plot's own value -> error column picks (an Origin page records
+ *  them per curve; a sheet that states no column roles has nothing else, tilapia `gucao`). */
 export function barSeriesChannels(
   plotted: readonly number[],
   valueCol: number,
   categoryCols: readonly (number | null)[],
   errorRoles: Dataset["errorRoles"],
+  errKeys: ErrKeys = NO_ERR_KEYS,
 ): number[] {
-  const errorChannels = new Set((errorRoles ?? []).map((b) => b.channel));
+  const errorChannels = new Set([...(errorRoles ?? []).map((b) => b.channel), ...Object.values(errKeys)]);
   const kept = plotted.filter((c) => !categoryCols.includes(c) && !errorChannels.has(c));
   return kept.length ? kept : plotted.length ? [...plotted] : [valueCol];
 }
@@ -46,23 +52,27 @@ export function useStatBarSeries(
   nestCol: number | null,
   columns: readonly StatColumn[],
   valueLabel: string,
+  title?: string,
+  errKeys: ErrKeys = NO_ERR_KEYS,
+  captions: Readonly<Record<number, string>> = NO_CAPTIONS,
 ): StatBarSeries {
   const roles = active?.errorRoles;
   const barValueChannels = useMemo(
-    () => barSeriesChannels(plotted, valueCol, [groupCol, nestCol], roles),
-    [plotted, valueCol, groupCol, nestCol, roles],
+    () => barSeriesChannels(plotted, valueCol, [groupCol, nestCol], roles, errKeys),
+    [plotted, valueCol, groupCol, nestCol, roles, errKeys],
   );
   const barValueLabel = useMemo(() => {
+    if (title) return title; // an Origin page's own value-axis title (or its proven-blank one) beats the column's name
     if (barValueChannels.length > 1) return "value";
     return columns.find((c) => c.index === barValueChannels[0])?.label ?? valueLabel;
-  }, [barValueChannels, columns, valueLabel]);
+  }, [barValueChannels, columns, valueLabel, title]);
   const barLabels = useMemo(
-    () => barValueChannels.map((c) => columns.find((col) => col.index === c)?.label ?? `col ${c}`),
-    [barValueChannels, columns],
+    () => barValueChannels.map((c) => captions[c] || (columns.find((col) => col.index === c)?.label ?? `col ${c}`)),
+    [barValueChannels, columns, captions],
   );
   const barErrorChannels = useMemo(
-    () => barValueChannels.map((c) => symmetricBinding(roles ?? [], c, "y")),
-    [barValueChannels, roles],
+    () => barValueChannels.map((c) => effectiveYError(errKeys, roles, c)),
+    [barValueChannels, roles, errKeys],
   );
   return { barValueChannels, barLabels, barValueLabel, barErrorChannels };
 }

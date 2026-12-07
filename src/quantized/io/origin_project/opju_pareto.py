@@ -34,7 +34,8 @@ Mapped from the file's text objects (F-195, F-196), each only on its own proof:
 NOT mapped: the 80 % reference level and its dashed lines. The picture draws them but the file
 stores no reference level (no 80 or 0.8 double anywhere in the page; the template's own objects
 are not in the file), so the frontend's opt-in cut-off keeps its own 80 % default (F-197).
-Origin's colours are likewise unproven (F-169).
+Origin's bar fill and line colour are read separately, when the user changed them
+(``opju_pareto_colors``, F-320 to F-324).
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
+from quantized.io.origin_project.opju_text_frames import layer_text
 
 __all__ = ["PARETO_TABLE", "apply_pareto"]
 
@@ -118,7 +120,7 @@ def _texts(one: Mapping[str, Any], book: Any, x: str, cum: str) -> dict[str, Any
     cat = book.metadata.get("origin_text_column_labels")
     cat = cat.get(x) if isinstance(cat, Mapping) else None
     title = str(cat.get("long_name") or "").strip() if isinstance(cat, Mapping) else ""
-    if title and TITLE_TEMPLATE in (one.get("annotations") or []) and not one.get("plot_title"):
+    if title and TITLE_TEMPLATE in layer_text(one) and not one.get("plot_title"):
         out["plot_title"] = title
     right = _long_name(book, cum)
     if right:
@@ -134,7 +136,7 @@ def _table_book(
     want = np.array(
         [[float(c) for c in row] for row in cells]
     ).T  # category by Count / Percent / Cum %
-    for name in layer.get("annotations") or []:
+    for name in layer_text(layer):
         b = _book(books, str(name))
         if b is None:
             continue

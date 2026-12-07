@@ -66,7 +66,9 @@ describe("openLevelOrder", () => {
   });
 
   it("refuses (toast, stays closed) on a non-categorical column", () => {
-    useApp.setState({ datasets: [{ ...catDataset(), data: { ...catDataset().data, cat_levels: undefined } }] });
+    // 40 distinct numbers is a measurement, not a category (a few distinct values would be orderable: levelOrderAnyColumn.test.ts).
+    const many = Array.from({ length: 40 }, (_, i) => i);
+    useApp.setState({ datasets: [{ ...catDataset(), data: { ...catDataset().data, time: many, values: many.map((v) => [v]), cat_levels: undefined } }] });
     useLevelOrder.getState().openLevelOrder("d1", 0);
     expect(useLevelOrder.getState().open).toBe(false);
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/isn't categorical/), "danger");

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from origin_packing import pack_record
 from quantized.io.origin_project.fidelity import assess_origin_figures
 from quantized.io.origin_project.opju_map_plots import (
     MAP_NOT_DECODED,
@@ -43,11 +44,15 @@ def _column(cid: int, code: int, name: str, assoc: int = 0, f37: int = 1, f38: i
 
 
 def _token(cid: int, plot_type: int) -> bytes:
-    """A curve token + its 519-byte record (``opju_style_record``) of ``plot_type``."""
+    """A curve token: the packed object of a 519-byte record (``opju_style_record``) of
+    ``plot_type`` whose id chunk is ``80 03 <id> 03`` (130 bytes of style data keep its stream in
+    the 128 to 255 range of every stored one)."""
     rec = bytearray(519)
+    rec[0] = 1
+    rec[4:7] = cid.to_bytes(2, "little") + b""
     rec[PLOT_TYPE_OFF] = plot_type
-    head = b"\x00\x01\x01\x01\x80\x03" + cid.to_bytes(2, "little") + b"\x03"
-    return head + _literals(bytes(rec[7:]))
+    rec[380:510] = bytes((i * 7) % 251 + 1 for i in range(130))
+    return pack_record(bytes(rec), prefix=b"\x00")[0]
 
 
 def _page(name: str, template: str = "Line") -> bytes:

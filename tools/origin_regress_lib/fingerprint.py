@@ -12,13 +12,17 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-SCHEMA = 2  # 2: figures carry idx/page; omitted entries keep every field
+# 5: figures carry plot_title and the box_look; boxFill / boxEdge / boxAlpha on curves;
+# 4: curves carry connect and yOffset; 3: the look keys; 2: figures carry idx/page and omitted
+# entries keep every field
+SCHEMA = 5
 _AXIS_KEYS = ("x_from", "x_to", "x_log", "y_from", "y_to", "y_log")
 # Curve fields kept verbatim; any field whose name suggests an error role
 # (yErr / plus / minus / xErr / band) is kept too, so new roles are seen.
 _CURVE_KEYS = (
     "book", "sheet", "x", "y", "xRecorded", "plotType", "style", "symbol",
-    "color", "hidden",
+    "color", "hidden", "lineStyle", "markerFill", "markerInterior", "markerAlpha", "markerEdge",
+    "connect", "yOffset", "boxFill", "boxEdge", "boxAlpha",
 )  # fmt: skip
 _ROLE_HINTS = ("err", "plus", "minus", "band")
 _OMIT_LISTS = ("curve_sheet_omitted", "omitted_curves", "curve_omissions")
@@ -42,6 +46,19 @@ def curve_fp(c: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _look_fp(f: dict[str, Any]) -> dict[str, Any]:
+    """The figure-level looks: its title and the box page look, flattened one level."""
+    out: dict[str, Any] = {}
+    if f.get("plot_title"):
+        out["plot_title"] = _scalar(f["plot_title"])
+    for k, v in sorted((f.get("box_look") or {}).items()):
+        if isinstance(v, dict):
+            out.update({f"box_look.{k}.{kk}": _scalar(vv) for kk, vv in sorted(v.items())})
+        else:
+            out[f"box_look.{k}"] = _scalar(v)
+    return out
+
+
 def figure_fp(f: dict[str, Any], idx: int = 0) -> dict[str, Any]:
     # Every field of an omitted entry is kept (not just book/X/Y), so entries
     # that lack a binding stay distinguishable instead of collapsing together.
@@ -58,16 +75,21 @@ def figure_fp(f: dict[str, Any], idx: int = 0) -> dict[str, Any]:
         "axes": {k: _scalar(f.get(k)) for k in _AXIS_KEYS},
         "curves": [curve_fp(c) for c in f.get("curves") or []],
         "omitted": omitted,
+        "look": _look_fp(f),
         "fid": sorted((f.get("fidelity") or {}).get("omissions", [])),
     }
 
 
 def book_fp(b: dict[str, Any]) -> dict[str, Any]:
     labels = repr(list(b.get("labels") or []))
+    # A book sent in full (a lazy preview carries id/rows/cols; a loaded
+    # entry carries time/values and the id in its metadata) fingerprints the
+    # same as its preview, so loading a book is not a book_lost + book_gained.
+    values = b.get("values") or []
     return {
-        "id": b.get("id"),
-        "rows": b.get("rows"),
-        "cols": b.get("cols"),
+        "id": b.get("id") or (b.get("metadata") or {}).get("origin_book"),
+        "rows": b.get("rows") if "rows" in b else len(b.get("time") or []),
+        "cols": b.get("cols") if "cols" in b else (len(values[0]) if values else 0),
         "labels": hashlib.sha1(labels.encode("utf-8", "replace")).hexdigest()[:12],
     }
 

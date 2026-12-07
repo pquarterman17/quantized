@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { sanitizeMapView } from "./mapView";
+import { sanitizeMapView } from "./mapViewSanitize";
 import { sanitizePlotView } from "./plotview";
 import { uniqueIds } from "./uniqueIds";
 

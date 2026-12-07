@@ -31,6 +31,8 @@ import type { PageSetup } from "../lib/pagesetup";
 import type { PanelFit } from "../lib/panelLayout";
 import { defaultPlotView, type PlotView } from "../lib/plotview";
 import type { Annotation, AxisFormat, AxisLabelStyle, AxisScale, RefLine, SeriesStyle } from "../lib/types";
+import type { LegendLook } from "../lib/legendLookRead";
+import type { MoreLegend } from "../lib/moreLegends";
 import type { LegendPos } from "./useApp";
 
 export interface PlotViewFieldsSlice {
@@ -41,6 +43,8 @@ export interface PlotViewFieldsSlice {
   legendPos: LegendPos; // which corner the floating legend pins to
   legendStatic: boolean; // clean read-only legend (Origin apply, decode #52)
   legendTitle: string | null; // legend header text (Origin apply, decode #52)
+  moreLegends?: MoreLegend[]; // the legends after the first (PlotView field; written by store/moreLegends.ts)
+  legendLook?: LegendLook; // the legend box look and rows (PlotView field; written by store/legendLook.ts)
   legendFont?: AxisLabelStyle; // legend text font (PlotView field; written by store/textFonts.ts)
   titleFont?: AxisLabelStyle; // plot title font (PlotView field; written by store/textFonts.ts)
   plotTemplate: string; // on-screen publication template (base font + line width)
@@ -111,7 +115,12 @@ export interface PlotViewFieldsSlice {
   errKeys: Record<number, number>; // y-channel index → channel holding its ± error (error bars)
   seriesOrder: number[] | null; // explicit plotted-channel draw order (null = natural/yKeys order)
   hiddenChannels: number[]; // channels toggled off via the interactive legend (kept in payload, not drawn)
+  chart?: PlotView["chart"]; // radar while polarMode is on (lib/chartView.ts); absent = the plain polar plot
+  polar?: PlotView["polar"]; // the polar view's options (lib/polarOptions.ts); absent = the plain polar plot
+  pie?: PlotView["pie"]; // the Pie window's options (lib/pieOptions.ts); absent = the plain pie
   waterfall: number; // waterfall offset as a fraction of the y-span (0 = off)
+  plotFrame?: PlotView["plotFrame"]; // a frame of its own round the plot area (lib/panelFrame.ts); the Axis popup writes it, one undo step
+  waterfallFill: boolean | undefined; // fill under each curve in the plot background (lib/waterfallFill.ts); the Channels card writes it, one undo step
 }
 
 /** `defaultGrid` is the persisted pref (store/prefs.ts) that seeds `showGrid`.

@@ -108,7 +108,7 @@ export default function FigureBuilderView() {
                 ? `Editing ${f.documentName}${f.dirty ? " — unpublished changes" : ""}. Apply updates this figure; ${f.dirty ? "Cancel closes the preview and discards the unpublished changes after you confirm" : "Close closes the preview with nothing to discard"}.`
                 : "Settings here affect saved and exported output; they do not change the editable Stage plot."}
             </div>
-            <FigureOutputControls fmt={f.fmt} setFmt={f.setFmt} style={f.style} setStyle={f.setStyle} dpi={f.dpi} setDpi={f.setDpi} sizeCm={f.busy ? null : sizeCm} />
+            <FigureOutputControls fmt={f.fmt} setFmt={f.setFmt} style={f.style} setStyle={f.setStyle} dpi={f.dpi} setDpi={f.setDpi} rasterDense={f.rasterDense} setRasterDense={f.setRasterDense} sizeCm={f.busy ? null : sizeCm} />
             {/* Rich-text labels (GOTO #5): `$...$` math renders in the export
                 via matplotlib mathtext; Ω opens the symbol palette. */}
             <label className="qzk-field-lbl">Title</label>
@@ -220,6 +220,7 @@ export default function FigureBuilderView() {
               openGroup={f.focusGroup}
               openNonce={f.focusNonce}
               pageSetup={f.pageSetup}
+              originPage={f.originPage}
               setPageSetup={f.setPageSetup}
             />
 

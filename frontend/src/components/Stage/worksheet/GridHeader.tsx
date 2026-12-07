@@ -32,16 +32,23 @@
 // double-click autofits to a content sample. Handles stopPropagation so the
 // select-click gesture above never fires from a resize.
 
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 
-import { columnMetaList, type ColumnMeta, type OriginDesignation } from "../../../lib/columnmeta";
-import { DESIGNATION_BADGE, type TextColumn } from "../../../lib/originTextColumns";
+import { columnAligns } from "../../../lib/cellLooks";
+import { columnMetaList, type OriginDesignation } from "../../../lib/columnmeta";
+import type { TextColumn } from "../../../lib/originTextColumns";
 import { userParamRows, userParamValue } from "../../../lib/userParams";
-import { channelLetter } from "../../../lib/formula";
 import type { ChannelRole, DataStruct, ModelingType } from "../../../lib/types";
 import type { MirrorStatus } from "../../../lib/mirrorColumn";
+import LabelRowLines from "./LabelRowLines";
+import { headerTitle, roleText } from "./gridHeaderText";
+import type { LabelHeaderProps } from "./useLabelHeader";
 import ColumnTypeSelect from "./ColumnTypeSelect";
+import DayNumberMark from "./DayNumberMark";
 import MirrorBadge from "./MirrorBadge";
+import RemoveFormulaButton from "./RemoveFormulaButton";
+import { originNumberUnit } from "../../../lib/originColumnHint";
+import type { ColumnTime } from "../../../lib/columnTime";
 import HiddenColumnsMarker from "./HiddenColumnsMarker";
 import type { TextColumnLayout } from "./textColumns";
 import type { ColumnAria } from "../../../lib/worksheetColumnView";
@@ -49,7 +56,7 @@ import type { ColumnAria } from "../../../lib/worksheetColumnView";
 /** The `col` the corner "#" cell reports through `onHeaderContext` (-1 is the X column). */
 export const CORNER_COL = -2;
 
-export interface GridHeaderProps {
+export interface GridHeaderProps extends LabelHeaderProps {
   data: DataStruct;
   xName: string;
   xUnit: string;
@@ -110,49 +117,16 @@ export interface GridHeaderProps {
   onShowCols?: (cols: number[]) => void;
   /** True column numbers (`aria-colindex`) — see GridRow. */
   colPos?: ColumnAria;
+  /** Which columns hold dates / times (lib/columnKind.ts): an Origin day-number column that is not one yet carries a mark. */
+  kindOf?: (col: number) => ColumnTime | null;
+  /** A column's short name (lib/columnShortNames.ts); the header shows it where it showed the letter. */
+  shortOf?: (col: number) => string | undefined;
 }
 
 /** Narrowest column (px) that still shows the modeling-type chip beside the role line. */
 export const CHIP_MIN_WIDTH = 96;
 const NO_FROZEN: number[] = [];
 const FROZEN_EDGE = "2px 0 0 var(--accent)"; // where the pinned columns end
-/** True short-name-aware role badge for one value channel: computed columns
- *  always show "ƒx"; a user's "Set As" designation wins next (it also wrote
- *  the matching channelRole, so badge and role agree); then an explicit
- *  channelRole (label/ignore) (a stronger, user-set signal); otherwise an
- *  Origin designation badge
- *  stands in for the bare formula-engine letter when one is decoded (item 4
- *  — the letter can disagree with Origin's own short name once an early
- *  column is consumed as X); plain data falls back to the letter, unchanged
- *  from before item 4. */
-function roleText(
-  col: number,
-  computed: boolean,
-  role: ChannelRole | undefined,
-  meta: ColumnMeta | undefined,
-  userSet?: OriginDesignation,
-): string {
-  if (computed) return "ƒx";
-  if (userSet) return DESIGNATION_BADGE[userSet];
-  if (role) return role;
-  if (meta?.designation) return DESIGNATION_BADGE[meta.designation];
-  return channelLetter(col);
-}
-
-function headerTitle(
-  col: number,
-  computed: boolean,
-  role: ChannelRole | undefined,
-  meta: ColumnMeta | undefined,
-): string {
-  const base = computed
-    ? `${channelLetter(col)} — computed column`
-    : role
-      ? `${channelLetter(col)} — ${role} column`
-      : channelLetter(col);
-  return meta?.comment ? `${base}\n${meta.comment}` : base;
-}
-
 export default function GridHeader({
   data,
   xName,
@@ -187,7 +161,16 @@ export default function GridHeader({
   hiddenRuns,
   onShowCols,
   colPos,
+  kindOf,
+  labelView,
+  onEditLabel,
+  shortOf,
 }: GridHeaderProps) {
+  // A column the sheet aligns as a whole (a cell look) has its header aligned the same way, over its own text.
+  const aligns = useMemo(() => columnAligns(data.metadata), [data.metadata]);
+  const custom = labelView?.custom === true; // a sheet whose label rows were chosen: the long name and units show only when listed
+  const listed = (k: string) => !custom || labelView!.rows.some((r) => r.key === k);
+  const dayUnit = (c: number) => (c < baseCount && !kindOf?.(c) ? originNumberUnit(data, c) : null);
   const colMeta = columnMetaList(data);
   // User parameter rows (Temperature, Sample, ...): one "name: value" line per
   // parameter the column has a value for.
@@ -204,11 +187,15 @@ export default function GridHeader({
   // The Comments row: the user's own (columnProps), else the book's.
   const comment = (col: number, book: string | undefined) => {
     const text = commentOf?.(col) ?? book;
-    return text ? (
+    if (!text) return null;
+    // The header shows the first line; the whole comment, line breaks kept, is in the tooltip.
+    const [first, ...rest] = text.split(/\r?\n/);
+    return (
       <span className="comment" title={text}>
-        {text}
+        {first}
+        {rest.length > 0 && " …"}
       </span>
-    ) : null;
+    );
   };
   const selStyle = (selected: boolean): React.CSSProperties =>
     selected ? { background: "var(--accent-soft)", borderBottomColor: "var(--accent)", borderBottomWidth: 2 } : {};
@@ -278,6 +265,7 @@ export default function GridHeader({
             width: widthOf(c),
             flexShrink: 0,
             opacity: dimmed ? 0.55 : 1,
+            ...(aligns[c] ? { textAlign: aligns[c] } : {}),
             ...selStyle(selectedCols.has(c)),
           }}
           onClick={(e) => onHeaderClick(c, e)}
@@ -285,25 +273,14 @@ export default function GridHeader({
           onDoubleClick={onHeaderDoubleClick && ((e) => onHeaderDoubleClick(c, e))}
           data-col={c}
           aria-colindex={colPos?.value[c]}
-          title={headerTitle(c, computed, channelRoles[c], meta) + (mirrors?.[c] ? `
+          title={headerTitle(c, computed, channelRoles[c], meta, shortOf?.(c)) + (mirrors?.[c] ? `
 Mirror: ${mirrors[c].detail}` : "")}
         >
-          {data.labels[c]}
-          {computed && (
-            <button
-              className="qzk-col-x"
-              title="remove computed column"
-              aria-label="remove computed column"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemoveFormula(c - baseCount);
-              }}
-            >
-              ×
-            </button>
-          )}
+          {listed("longName") && data.labels[c]}
+          {computed && <RemoveFormulaButton onRemove={() => onRemoveFormula(c - baseCount)} />}
           {mirrors?.[c] && <MirrorBadge status={mirrors[c]} />}
-          {computed && !mirrors?.[c] && formulaErrors?.[data.labels[c]] && (
+          {dayUnit(c) && <DayNumberMark unit={dayUnit(c)!} />}
+          {!mirrors?.[c] && formulaErrors?.[data.labels[c]] && (
             <span className="qzk-formula-err" title={`Formula error: ${formulaErrors[data.labels[c]]}`}>
               ⚠
             </span>
@@ -311,8 +288,8 @@ Mirror: ${mirrors[c].detail}` : "")}
           {(() => {
             const role = (
               <span className="role">
-                {roleText(c, computed, channelRoles[c], meta, userSet)}
-                {data.units[c] && (
+                {roleText(c, computed, channelRoles[c], meta, userSet, shortOf?.(c))}
+                {data.units[c] && listed("units") && (
                   <>
                     {" · "}
                     <span className="unit">{data.units[c]}</span>
@@ -337,8 +314,7 @@ Mirror: ${mirrors[c].detail}` : "")}
               </div>
             );
           })()}
-          {comment(c, meta?.comment)}
-          {paramLines(c)}
+          {custom ? <LabelRowLines rows={labelView!.rows} col={c} data={data} drop={labelView!.drop} cellWidth={widthOf(c)} onEdit={onEditLabel} /> : <>{comment(c, meta?.comment)}{paramLines(c)}</>}
           {hiddenMarker(c)}
           {resizeHandle(c)}
         </div>
@@ -368,10 +344,10 @@ Mirror: ${mirrors[c].detail}` : "")}
         data-col={-1}
         aria-colindex={colPos ? 2 : undefined}
       >
-        {xName}
+        {listed("longName") && xName}
         <span className="role">
           X
-          {xUnit && (
+          {xUnit && listed("units") && (
             <>
               {" · "}
               <span className="unit">{xUnit}</span>
@@ -379,7 +355,7 @@ Mirror: ${mirrors[c].detail}` : "")}
           )}
           {sortMark(-1)}
         </span>
-        {comment(-1, undefined)}
+        {custom ? <LabelRowLines rows={labelView!.rows} col={-1} data={data} drop={labelView!.drop} cellWidth={widthOf(-1)} onEdit={onEditLabel} /> : comment(-1, undefined)}
         {hiddenMarker(-1)}
         {resizeHandle(-1)}
       </div>

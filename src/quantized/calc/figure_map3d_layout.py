@@ -75,6 +75,7 @@ def finish_3d(
         (right_in - _INSET_LEFT - _INSET_RIGHT) / w_in,
         top - bottom - (_INSET_BOTTOM + _INSET_TOP) / h_in,
     ))
+    fig.__dict__["_qz_col3d"] = (right, bottom, top)  # the column the axis text must stay in
     clip = Rectangle((0.0, bottom), right, top - bottom, transform=fig.transFigure)
     for artist in [*ax.collections, *ax.lines]:
         artist.set_clip_path(clip)

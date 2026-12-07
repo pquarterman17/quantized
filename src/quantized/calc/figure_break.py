@@ -235,7 +235,7 @@ def render_breaks_impl(
             colored = bool(mk and mk.base is not None)
             drawn = ax.plot(x[shown], yv, label="_nolegend_" if colored else label, **kw)
             if colored and mk and i == 0:
-                legend_proxy(ax, mk, label, x, series[si][1])  # legend entry: the scale colours
+                legend_proxy(ax, mk, label, x, series[si][1], spec)  # the glyph, in the text colour
             if mk and spec:
                 mark_colors[si] = drawn[0].get_color()
                 col = mark_colors[si]
@@ -283,6 +283,7 @@ def render_breaks_impl(
     if not y_broken:  # ONE range for every panel, the screen's (calc.figure_break_range)
         apply_break_y_range(axes, resolved_y_scale)
     if y_fmt and y_broken:
+        # Panels draw today's look, as the screen does (no `look`).
         apply_y_breaks(axes[0], y_fmt.get("breaks"), y_fmt.get("minor"), data_axes=axes)
     any_panel = np.zeros(len(x), dtype=bool)
     for lo, hi in bounds:

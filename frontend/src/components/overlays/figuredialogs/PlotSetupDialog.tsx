@@ -9,12 +9,17 @@ import { useId, useMemo, useState } from "react";
 
 import { effectiveDesignations } from "../../../lib/columnmeta";
 import { liveRoles, OWN_X, planPlotSetup, selectionRoles, withRole, type PlotRole, type PlotSetupSeed } from "../../../lib/plotSetup";
-import { applyPlotSetup } from "./plotSetupApply";
+import { applyPlotSetup, pickRowNumberAndApply } from "./plotSetupApply";
 import { ownXLabelOf } from "../../../lib/plotSetupLabels";
+import { ROW_NUMBER_LABEL, rowNumberChannel } from "../../../lib/rowNumberColumn";
 import { useApp } from "../../../store/useApp";
 import PlotListTab from "./PlotListTab";
+import PopupTabs from "./PopupTabs";
+
+const SETUP_TABS = ["roles", "plots"] as const;
 
 const ROLES: readonly [PlotRole, string][] = [["x", "X"], ["y", "Y"], ["yErr", "Y err"], ["xErr", "X err"], ["label", "Label"]];
+const ROW_NUMBER_ROW = -2; // the virtual "Row number" row of a sheet that has no such column yet
 const cell = { textAlign: "center", padding: "2px 6px" } as const;
 
 export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSeed; onClose: () => void }) {
@@ -24,7 +29,7 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
   const yKeys = useApp((s) => s.yKeys);
   const pointLabels = useApp((s) => s.pointLabels);
   const ds = datasets.find((d) => d.id === (seed?.datasetId ?? activeId)) ?? null;
-  const [tab, setTab] = useState<"roles" | "plots">("roles");
+  const [tab, setTab] = useState<(typeof SETUP_TABS)[number]>("roles");
   const [roles, setRoles] = useState<Record<number, PlotRole>>(() => {
     if (!ds) return {};
     const live = { xKey, yKeys, pointLabels };
@@ -32,15 +37,16 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
   });
   const problemsId = useId();
   const desig = useMemo(() => (ds ? effectiveDesignations(ds.data, ds.columnDesignations) : []), [ds]);
-  const result = ds ? planPlotSetup(ds, roles, pointLabels) : { plan: null, problems: ["No dataset to plot."] };
-  const rows = ds ? [OWN_X, ...ds.data.labels.keys()] : [];
-  const tabBtn = (id: "roles" | "plots", text: string) => (
-    <button type="button" className="qz-btn" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>
-  );
+  // A sheet without a "Row number" column offers it as a virtual first-class X row; Apply adds the column (store/rowNumberX).
+  const virtualRows = ds !== null && rowNumberChannel(ds) === null;
+  const wantsRows = virtualRows && roles[ROW_NUMBER_ROW] === "x";
+  const planRoles = wantsRows ? withRole(Object.fromEntries(Object.entries(roles).filter(([c]) => Number(c) !== ROW_NUMBER_ROW)), OWN_X, "x") : roles;
+  const result = ds ? planPlotSetup(ds, planRoles, pointLabels) : { plan: null, problems: ["No dataset to plot."] };
+  const rows = ds ? [OWN_X, ...(virtualRows ? [ROW_NUMBER_ROW] : []), ...ds.data.labels.keys()] : [];
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      <div style={{ display: "flex", gap: 6 }}>{tabBtn("roles", "Roles")}{tabBtn("plots", "Plot list")}</div>
+      <PopupTabs tabs={SETUP_TABS} tab={tab} onTab={setTab} label="Plot setup" idPrefix="setup" labels={{ roles: "Roles", plots: "Plot list" }} />
       {tab === "plots" ? (
         <PlotListTab onShow={onClose} />
       ) : !ds ? (
@@ -57,7 +63,7 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
               </thead>
               <tbody>
                 {rows.map((c) => {
-                  const name = c === OWN_X ? `${ownXLabelOf(ds.data)} (sheet's own X)` : ds.data.labels[c] ?? `column ${c + 1}`;
+                  const name = c === OWN_X ? `${ownXLabelOf(ds.data)} (sheet's own X)` : c === ROW_NUMBER_ROW ? `${ROW_NUMBER_LABEL} (adds a column)` : ds.data.labels[c] ?? `column ${c + 1}`;
                   const hint = c >= 0 && desig[c] ? desig[c] : "";
                   return (
                     <tr key={c}>
@@ -70,7 +76,7 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
                             type="radio"
                             name={`role-${c}`}
                             aria-label={`${name}: ${t}`}
-                            disabled={c === OWN_X && r !== "x"}
+                            disabled={(c === OWN_X || c === ROW_NUMBER_ROW) && r !== "x"}
                             checked={roles[c] === r}
                             onChange={() => setRoles((cur) => withRole(cur, c, r))}
                           />
@@ -105,7 +111,8 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
               aria-describedby={result.problems.length > 0 ? problemsId : undefined}
               onClick={() => {
                 if (!result.plan) return;
-                applyPlotSetup(ds.id, result.plan);
+                if (wantsRows) pickRowNumberAndApply(ds.id, planRoles, pointLabels);
+                else applyPlotSetup(ds.id, result.plan);
                 onClose();
               }}
             >

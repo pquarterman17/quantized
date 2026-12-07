@@ -1,0 +1,11 @@
+{
+  "_comment": "The footnote a log value axis adds to a violin, histogram, CDF or Q-Q plot for the values at or below zero it leaves out. calc.statplots_log.dropped_note and frontend lib/statLogMask.logDroppedNote both produce exactly these strings.",
+  "notes": [
+    { "kind": "violin", "n": 1, "note": "Log axis: 1 value is at or below zero and not drawn (left out of the density estimate)." },
+    { "kind": "violin", "n": 3, "note": "Log axis: 3 values are at or below zero and not drawn (left out of the density estimate)." },
+    { "kind": "histogram", "n": 2, "note": "Log axis: 2 values are at or below zero and not drawn (left out of the bins)." },
+    { "kind": "cdf", "n": 5, "note": "Log axis: 5 values are at or below zero and not drawn (left out of the curve)." },
+    { "kind": "qq", "n": 1, "note": "Log axis: 1 value is at or below zero and not drawn (left out of the quantiles)." },
+    { "kind": "qq", "n": 0, "note": null }
+  ]
+}

@@ -2,7 +2,7 @@
 // object supplied by the builder; canonical sessions persist that object on
 // their transient FigureDocument draft.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../../lib/focusGuard";
 import { LEGEND_LOCS, type FigureOverrides } from "../../../lib/figureOverrides";
@@ -93,6 +93,7 @@ export default function PropertyPanels({
   openGroup = null,
   openNonce,
   pageSetup,
+  originPage,
   setPageSetup,
 }: {
   overrides: FigureOverrides;
@@ -144,6 +145,7 @@ export default function PropertyPanels({
   openNonce?: number;
   /** Audit #5: the figure's page (shared with Page setup / Export). */
   pageSetup?: PageSetup | null;
+  originPage?: ComponentProps<typeof CanvasPanel>["originPage"];
   setPageSetup?: (next: PageSetup) => void;
 }) {
   const patch = (change: Partial<FigureOverrides>) => setOverrides({ ...overrides, ...change });
@@ -199,10 +201,15 @@ export default function PropertyPanels({
             onChange={(event) => patch({ ticks: { ...overrides.ticks, dir: (event.target.value || undefined) as "in" | "out" | undefined } })}
           />
         </span>
-        <Num label="tick length" value={overrides.ticks?.len} min={0} onValue={(len) => patch({ ticks: { ...overrides.ticks, len } })} />
+        <Num label="tick length" value={overrides.ticks?.len} min={0} presets="tick" onValue={(len) => patch({ ticks: { ...overrides.ticks, len } })} />
         <Checkbox checked={overrides.ticks?.minor ?? false} onChange={(minor) => patch({ ticks: { ...overrides.ticks, minor: minor || undefined } })}>minor ticks</Checkbox>
         <Checkbox checked={overrides.spines?.top ?? true} onChange={(top) => patch({ spines: { ...overrides.spines, top } })}>top spine</Checkbox>
         <Checkbox checked={overrides.spines?.right ?? true} onChange={(right) => patch({ spines: { ...overrides.spines, right } })}>right spine</Checkbox>
+        {(tickFormats?.xFmt.lines || tickFormats?.yFmt.lines) && (
+          <div className="qzk-helptext" style={{ width: "100%" }}>
+            An axis with its own line, tick or opposite-side look (axis popup, Line &amp; ticks) keeps it over the tick direction, tick length and spines above.
+          </div>
+        )}
         <Checkbox checked={overrides.grid ?? false} onChange={(grid) => patch({ grid: grid || undefined })}>grid</Checkbox>
         <div
           ref={breaksRef}
@@ -369,7 +376,7 @@ export default function PropertyPanels({
       )}
 
       <Group title="Page & canvas" forceOpen={openGroup === "Canvas"} openNonce={openNonce}>
-        <CanvasPanel overrides={overrides} patch={patch} pageSetup={pageSetup} setPageSetup={setPageSetup} />
+        <CanvasPanel overrides={overrides} patch={patch} pageSetup={pageSetup} originPage={originPage} setPageSetup={setPageSetup} />
       </Group>
 
       <Group title="Annotations" forceOpen={openGroup === "Annotations"} openNonce={openNonce}>

@@ -12,7 +12,9 @@ import type { PlotSeriesSpec } from "../../lib/plotdata";
 import { snapshotView } from "../../lib/plotview";
 import { textFontCss } from "../../lib/textFontCss";
 import { useActiveDataset, useApp } from "../../store/useApp";
+import { titleLookCss } from "../../lib/titleLook";
 import BackgroundLegend from "../windows/BackgroundLegend";
+import { TITLE_TOP } from "./FacetRefusalNote";
 
 interface Group { series: PlotSeriesSpec[]; channels: number[] }
 
@@ -61,7 +63,7 @@ export default function PanelFigureText({ hostRef, composition, isDarkBg, inkCol
   if (!active) return null;
   const legend = (g: Group) => (
     <BackgroundLegend
-      dataset={active} view={view} series={g.series} plotted={g.channels} staggeredRows={0}
+      dataset={active} view={view} series={g.series} plotted={g.channels} staggeredRows={0} noMore
       styleList={g.channels.map((ch) => view.seriesStyles[ch])} hidden={g.channels.map((ch) => view.hiddenChannels.includes(ch))}
       isDarkBg={isDarkBg} inkColor={inkColor} defaultTrace={defaultTrace}
     />
@@ -69,7 +71,7 @@ export default function PanelFigureText({ hostRef, composition, isDarkBg, inkCol
   return (
     <>
       {(brk || facet) && view.plotTitle.trim() ? (
-        <div className="u-title" style={{ position: "absolute", top: 8, left: 8, right: 8, textAlign: "center", ...textFontCss(view.titleFont) }}>
+        <div className="u-title" style={{ position: "absolute", top: TITLE_TOP, left: 8, right: 8, textAlign: "center", ...textFontCss(view.titleFont), ...titleLookCss(view.titleFont) }}>
           {view.plotTitle}
         </div>
       ) : null}

@@ -18,7 +18,9 @@ export function displayUnit(unit: string): string {
         .replace(/(?<![\w.])([a-zµÅ]+)(-?[1-9])(?![\w.^])/gi, (_m, r: string, e: string) => r + sup(e));
 }
 
-/** `"label (unit)"` with the unit in its display spelling, else `label`. */
+/** `"label (unit)"` with the unit in its display spelling, else `label`; a greyed companion keeps its suffix last. */
 export function withUnit(label: string, unit: string | undefined): string {
-  return unit ? `${label} (${displayUnit(unit)})` : label;
+  if (!unit) return label;
+  const cut = label.endsWith(" (excluded)") ? label.length - 11 : label.length;
+  return `${label.slice(0, cut)} (${displayUnit(unit)})${label.slice(cut)}`;
 }

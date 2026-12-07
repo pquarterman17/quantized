@@ -34,6 +34,8 @@ import type { AnalysisResult } from "../../lib/analysisResult";
 import type { DataStruct, Dataset } from "../../lib/types";
 import { alignGroups, isCategorical, layoutComparisons } from "./statCompareLayout";
 import type { StatDrawData } from "./statRender";
+import { joinSentences } from "../../lib/joinSentences";
+import { useHandBrackets } from "./useHandBrackets";
 
 export interface StatComparisonsParams {
   mode: StatMode;
@@ -75,6 +77,16 @@ export function groupsRefusal(groups: readonly GroupSpec[]): string | null {
   return small ? `Comparisons need at least 2 values per group ("${small.label}" has ${small.values.length})` : null;
 }
 
+/** The plotted group a saved Dunnett control names: its label, or - for a workspace saved when a group read "col = level" - the
+ *  level text after the column name, when exactly one group has it. */
+function controlIndex(groups: readonly GroupSpec[], control: string): number {
+  const exact = groups.findIndex((g) => g.label === control);
+  const cut = control.indexOf(" = ");
+  if (exact >= 0 || cut < 0) return exact;
+  const hits = groups.flatMap((g, i) => (g.label === control.slice(cut + 3) ? [i] : []));
+  return hits.length === 1 ? hits[0] : -1;
+}
+
 /** Run the test and return the drawn-independent result, or `{ error }`. */
 export async function runComparisons(
   groups: readonly GroupSpec[], marks: ResolvedStatMarks, signal?: { cancelled: boolean },
@@ -87,7 +99,7 @@ export async function runComparisons(
     const r = (await statsTukey(values, COMPARE_ALPHA)) as { pairs?: { i: number; j: number; p: number }[] };
     pairs = (r.pairs ?? []).map((q) => ({ a: q.i, b: q.j, p: q.p }));
   } else {
-    const at = marks.compareControl === null ? 0 : groups.findIndex((g) => g.label === marks.compareControl);
+    const at = marks.compareControl === null ? 0 : controlIndex(groups, marks.compareControl);
     if (at < 0) return { error: `Dunnett control "${marks.compareControl}" is not a plotted group` };
     control = groups[at].label;
     const r = await statsDunnett({ groups: values, control: at, alpha: COMPARE_ALPHA, alternative: "two-sided" });
@@ -98,7 +110,7 @@ export async function runComparisons(
   return buildComparisons(marks.compareMethod, marks.comparisons, marks.compareExact, groups.map((g) => mean(g.values)), pairs, control);
 }
 
-export function useStatComparisons(p: StatComparisonsParams): StatComparisonsState {
+function useAutoComparisons(p: StatComparisonsParams): StatComparisonsState {
   const { mode, marks, draw, faceted, groups, data, groupCol, valueCol, plotted, barSeries, barStack } = p;
   const categorical = mode === "box" || mode === "violin" || mode === "strip" || mode === "bar";
   // Supplied p-values (`marks.sig`) replace the inline test: nothing is run for them.
@@ -123,6 +135,7 @@ export function useStatComparisons(p: StatComparisonsParams): StatComparisonsSta
       : given ? (tested.length < 2 ? "Significance marks need at least 2 groups" : null)
       : refusal(marks.compareMethod, marks.comparisons) ?? groupsRefusal(tested);
 
+  const lookKey = JSON.stringify(marks.sigLook ?? null); // the look changes the layout, not the test
   const key = `${marks.compareMethod}|${marks.comparisons}|${marks.compareControl}|${marks.compareExact}`;
   const [done, setDone] = useState<{ groups: readonly GroupSpec[]; key: string; out: StatComparisonsResult | { error: string } } | null>(null);
   useEffect(() => {
@@ -149,8 +162,21 @@ export function useStatComparisons(p: StatComparisonsParams): StatComparisonsSta
     if (!isCategorical(draw)) return { draw, note: null, error: null, labels };
     const idx = alignGroups(draw, tested);
     if (!idx) return { draw, note: null, error: "The plotted groups changed; comparison skipped", labels };
-    const comparisons = layoutComparisons(draw, out, idx);
-    return { draw: { ...draw, comparisons }, note: out.note, error: null, labels };
+    const comparisons = layoutComparisons(draw, out, idx, marks.sigLook);
+    // An Origin page's fixed value range (`view.y`) would hold the brackets outside the window, drawing nothing (pass 30
+    // U2). While they are on the window grows to take them, and the footnote says so; `draw` itself keeps the page's range,
+    // so switching comparisons off gives it back. The export reads `view.y` too (`canvasYDomain`), so it grows with it.
+    const [lo, hi] = draw.mode !== "bar" && draw.view?.y ? draw.view.y : [NaN, NaN];
+    const grown = Number.isFinite(comparisons.top) && comparisons.top > hi;
+    const view = grown ? { view: { ...draw.view, y: [lo, comparisons.top] as [number, number] } } : {};
+    const grownNote = grown ? `Value axis extended to ${comparisons.top.toPrecision(3)} to fit them (off restores the page's).` : null;
+    return { draw: { ...draw, comparisons, ...view } as StatDrawData, note: joinSentences([out.note, grownNote]), error: null, labels };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, blocked, done, tested, key, draw, given, sigKey, results, datasets]);
+  }, [on, blocked, done, tested, key, draw, given, sigKey, results, datasets, lookKey]);
+}
+
+/** The automatic brackets and letters, with the brackets placed by hand (`marks.sigHand`) added: the draw returned untouched when there are none. */
+export function useStatComparisons(p: StatComparisonsParams): StatComparisonsState {
+  const auto = useAutoComparisons(p);
+  return useHandBrackets(auto, p);
 }

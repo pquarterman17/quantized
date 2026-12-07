@@ -43,6 +43,7 @@
 import { copyTextAsync } from "../lib/clipboard";
 import { plural } from "../lib/plural";
 import type { BuildTransferResult } from "../lib/workbookTransfer";
+import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
 import { nextFigureId } from "./figureLifecycle";
 import { toast } from "./toasts";
@@ -80,7 +81,7 @@ type TransferRun = typeof import("./workbookTransferRun");
 type CopyBuilt = Extract<BuildTransferResult, { ok: true }>;
 
 /** The Paste/Duplicate bodies, or null after reporting that `what` could not run. */
-async function transferRun(get: SliceGet, what: string): Promise<TransferRun | null> {
+export async function transferRun(get: SliceGet, what: string): Promise<TransferRun | null> {
   try {
     return await import("./workbookTransferRun");
   } catch (e) {
@@ -128,7 +129,7 @@ async function buildForCopy(
  *  refused paste left the previous action's success message standing on the
  *  status bar. All nine go through here now (store/workbookTransferRun.ts's
  *  bodies get it through their `TransferCtx`). */
-function fail(get: SliceGet, msg: string): void {
+export function fail(get: SliceGet, msg: string): void {
   get().setStatus(msg);
   toast(msg, "danger");
 }
@@ -168,6 +169,9 @@ export interface WorkbookTransferSlice {
 
 export function createWorkbookTransferSlice(set: SliceSet, get: SliceGet): WorkbookTransferSlice {
   const ctx = { set, get, fail, figureId: nextFigureId };
+  // Slice 39: the Paste-availability probe and Duplicate run from store/workbookTransferMoreRun.ts. Copy stays
+  // here: its clipboard write must start inside the click's own task (see buildForCopy), so it cannot wait for a chunk.
+  const lz = moreActions(set, get);
   return {
     copyWorkbookToClipboard: async (workbookId) => {
       const workbook = get().workbooks.find((w) => w.id === workbookId);
@@ -208,18 +212,7 @@ export function createWorkbookTransferSlice(set: SliceSet, get: SliceGet): Workb
       toast(`copied "${name}"`, "ok");
     },
 
-    canPasteWorkbook: async () => {
-      try {
-        const text = await navigator.clipboard?.readText();
-        if (typeof text !== "string") return false;
-        // Not `transferRun()`: this probe answers a plain boolean and must
-        // never toast — a Paste command merely asking "is anything pastable?"
-        // has not failed at anything the user did.
-        return (await import("../lib/workbookTransfer")).canPasteText(text);
-      } catch {
-        return false;
-      }
-    },
+    canPasteWorkbook: lz.canPasteWorkbook,
 
     pasteWorkbookFromClipboard: async (targetFolderId) => {
       let text: string;
@@ -238,21 +231,6 @@ export function createWorkbookTransferSlice(set: SliceSet, get: SliceGet): Workb
       if (run) await run.pasteWorkbook(ctx, text, targetFolderId);
     },
 
-    duplicateWorkbook: async (workbookId) => {
-      const workbook = get().workbooks.find((w) => w.id === workbookId);
-      const name = workbook?.name ?? "workbook";
-      const hasPending = get().datasets.some((d) => d.workbookId === workbookId && d.pending);
-      if (hasPending) {
-        get().setStatus(`resolving worksheets before duplicating "${name}"…`);
-        try {
-          await get().resolvePendingDatasets();
-        } catch (e) {
-          fail(get, `duplicate "${name}" failed — couldn't load every worksheet: ${e instanceof Error ? e.message : "error"}`);
-          return null;
-        }
-      }
-      const run = await transferRun(get, `duplicate "${name}"`);
-      return run ? run.duplicateWorkbook(ctx, workbookId, name, workbook?.folderId) : null;
-    },
+    duplicateWorkbook: lz.duplicateWorkbook,
   };
 }

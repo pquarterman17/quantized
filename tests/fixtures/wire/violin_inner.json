@@ -1,0 +1,18 @@
+{
+  "note": "The width of a violin's outline at a value, linearly interpolated (statMarkRule.widthAt, figure_violin_look.width_at); the lines inside a violin run that wide each side of the axis. profile = [value, half width 0..1].",
+  "profile": [[0, 0.0], [1, 0.5], [2, 1.0], [3, 0.4], [4, 0.0]],
+  "cases": [
+    { "value": 0, "half": 0.0 },
+    { "value": 0.5, "half": 0.25 },
+    { "value": 2, "half": 1.0 },
+    { "value": 2.5, "half": 0.7 },
+    { "value": 4, "half": 0.0 },
+    { "value": 5, "half": 0.0 },
+    { "value": -1, "half": 0.0 }
+  ],
+  "inner": [
+    { "kind": "median", "q": [1, 2, 3], "lines": [{ "value": 2, "half": 1.0, "dashed": false }] },
+    { "kind": "quartiles", "q": [1, 2, 3], "lines": [{ "value": 1, "half": 0.5, "dashed": true }, { "value": 3, "half": 0.4, "dashed": true }] },
+    { "kind": "both", "q": [1, 2, 3], "lines": [{ "value": 2, "half": 1.0, "dashed": false }, { "value": 1, "half": 0.5, "dashed": true }, { "value": 3, "half": 0.4, "dashed": true }] }
+  ]
+}

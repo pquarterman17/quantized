@@ -1703,6 +1703,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/picture-figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Picture Figure */
+        post: operations["export_picture_figure_api_export_picture_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/pie-figure": {
         parameters: {
             query?: never;
@@ -1715,10 +1732,32 @@ export interface paths {
         /**
          * Export Pie Figure
          * @description Render a pie / (multi-ring) doughnut chart (PDF/SVG/PNG/TIFF): the pie
-         *     workshop's preview and export, and an Origin pie / doughnut layer's
-         *     publication path (``calc.figure_pie``).
+         *     workshop's export, and an Origin pie / doughnut layer's publication path
+         *     (``calc.figure_pie``).
          */
         post: operations["export_pie_figure_api_export_pie_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export/pie-figure-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Pie Figure Map
+         * @description The pie workshop's preview: the PNG of ``/pie-figure`` (base64) and each
+         *     wedge's place in it (``ring``, ``index``, centre, radii in pixels, angles
+         *     in degrees), from the same draw. ``fmt`` is ignored (always PNG).
+         */
+        post: operations["export_pie_figure_map_api_export_pie_figure_map_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3412,6 +3451,23 @@ export interface paths {
          * @description Grid scattered X/Y/Z columns into a new map (or its kriging variance).
          */
         post: operations["grid_api_map_ops_grid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-ops/picture-grey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Picture Grey */
+        post: operations["picture_grey_api_map_ops_picture_grey_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8827,7 +8883,7 @@ export interface components {
             /** Color */
             color?: string | null;
             /** Dash */
-            dash?: ("solid" | "dash" | "dot") | null;
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
             /**
              * Major
              * @default false
@@ -8838,21 +8894,101 @@ export interface components {
              * @default false
              */
             minor?: boolean;
+            /** Minorcolor */
+            minorColor?: string | null;
+            /** Minordash */
+            minorDash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /** Minorwidth */
+            minorWidth?: number | null;
+            /** Width */
+            width?: number | null;
         };
         /**
          * AxisLabelStyle
          * @description One axis title's Format choices; an absent field keeps the preset's.
          */
         AxisLabelStyle: {
+            /**
+             * Align
+             * @description The plot title's alignment over the axes (absent: centred).
+             */
+            align?: ("left" | "right") | null;
             /** Bold */
             bold?: boolean | null;
+            /**
+             * Color
+             * @description Title colour `#rrggbb`; absent keeps the axis ink.
+             */
+            color?: string | null;
+            /**
+             * Family
+             * @description Font family name (the export's font list); absent keeps the preset's.
+             */
+            family?: string | null;
+            /**
+             * Hidden
+             * @description An axis title that is not shown: no text, its room goes to the plot.
+             */
+            hidden?: boolean | null;
             /** Italic */
             italic?: boolean | null;
+            /**
+             * Offset
+             * @description The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).
+             */
+            offset?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Rich
+             * @description An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.
+             */
+            rich?: string | null;
+            /**
+             * Rotation
+             * @description An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.
+             */
+            rotation?: number | null;
             /**
              * Size
              * @description Font size in points (the Stage sends canvas px x 0.75, as for an annotation).
              */
             size?: number | null;
+        };
+        /** AxisLineSpec */
+        AxisLineSpec: {
+            /** Color */
+            color?: string | null;
+            /** Show */
+            show?: boolean | null;
+            /** Width */
+            width?: number | null;
+        };
+        /**
+         * AxisLinesSpec
+         * @description The Axis popup's "Line & ticks" fields (``calc.axis_lines``).
+         */
+        AxisLinesSpec: {
+            labels?: components["schemas"]["TickLabelsSpec"] | null;
+            line?: components["schemas"]["AxisLineSpec"] | null;
+            major?: components["schemas"]["TickLookSpec"] | null;
+            minor?: components["schemas"]["TickLookSpec"] | null;
+            opposite?: components["schemas"]["OppositeSpec"] | null;
+            /** Special */
+            special?: components["schemas"]["SpecialTickSpec"][] | null;
+        };
+        /** AxisTableRow */
+        AxisTableRow: {
+            /** Cells */
+            cells: string[];
+            /** Label */
+            label: string;
+        };
+        /** AxisTableWire */
+        AxisTableWire: {
+            /** Rows */
+            rows: components["schemas"]["AxisTableRow"][];
         };
         /** BSplineRequest */
         BSplineRequest: {
@@ -9123,8 +9259,18 @@ export interface components {
         BookDataRequest: {
             /** Book Id */
             book_id: string;
+            /**
+             * File Order
+             * @default false
+             */
+            file_order?: boolean;
             /** Path */
             path?: string | null;
+            /**
+             * Raw Dates
+             * @default false
+             */
+            raw_dates?: boolean;
             /** Token */
             token?: string | null;
         };
@@ -9212,17 +9358,111 @@ export interface components {
             /** Y Min */
             y_min: number;
         };
+        /**
+         * BoxLayoutFields
+         * @description ``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or
+         *     curve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the
+         *     number of slots).
+         */
+        BoxLayoutFields: {
+            /** Bandwidth */
+            bandwidth?: ("scott" | "silverman") | number | null;
+            connect?: components["schemas"]["ConnectFields"] | null;
+            /**
+             * Curves
+             * @default []
+             */
+            curves?: (components["schemas"]["CurveFields"] | null)[];
+            /**
+             * Looks
+             * @default []
+             */
+            looks?: (components["schemas"]["BoxLookFields"] | null)[];
+            /** Span */
+            span?: number | null;
+            /**
+             * Strips
+             * @default []
+             */
+            strips?: (components["schemas"]["PointsFields"] | null)[];
+            /**
+             * Violins
+             * @default []
+             */
+            violins?: (components["schemas"]["ViolinLookFields"] | null)[];
+        };
+        /** BoxLookFields */
+        BoxLookFields: {
+            /** Cap */
+            cap: number;
+            /** Edge */
+            edge: string;
+            /** Edge Width */
+            edge_width: number;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            mean?: components["schemas"]["MarkFields"] | null;
+            /** Median */
+            median: string;
+            median_mark?: components["schemas"]["MarkFields"] | null;
+            /** Median Width */
+            median_width: number;
+            outliers?: components["schemas"]["MarkFields"] | null;
+            /**
+             * Percentiles
+             * @default []
+             */
+            percentiles?: components["schemas"]["PercentileMark"][];
+            points?: components["schemas"]["PointsFields"] | null;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "box" | "ibeam" | "diamond" | "notched";
+            /** Whisker */
+            whisker: string;
+            /** Whisker Dash */
+            whisker_dash?: number[] | null;
+            /** Whisker Width */
+            whisker_width: number;
+            /** Width */
+            width: number;
+        };
         /** BoxRequest */
         BoxRequest: {
             /** Groups */
             groups: number[][];
             /** Labels */
             labels?: string[] | null;
+            rule?: components["schemas"]["BoxRuleFields"] | null;
             /**
              * Whis
              * @default 1.5
              */
             whis?: number | string;
+        };
+        /**
+         * BoxRuleFields
+         * @description A box's quantile and whisker rule (``calc.box_rule``); unset fields are the default:
+         *     linear quartiles, 1.5 x IQR whiskers. A wrong name is a 422 here, never a silent default.
+         */
+        BoxRuleFields: {
+            /** Boxhi */
+            boxHi?: number | null;
+            /** Boxlo */
+            boxLo?: number | null;
+            /** Hi */
+            hi?: number | null;
+            /** K */
+            k?: number | null;
+            /** Lo */
+            lo?: number | null;
+            /** Quantile */
+            quantile?: ("linear" | "avg" | "nearest" | "edf" | "weibull" | "np") | null;
+            /** Whisker */
+            whisker?: ("iqr" | "range" | "pct" | "sd" | "se" | "none") | null;
         };
         /**
          * BoxStatsRequest
@@ -9383,6 +9623,17 @@ export interface components {
             ni: number;
         };
         /**
+         * CatAxis
+         * @description The levels of a category axis (``calc.axis_levels``): the values (codes) in axis order, and
+         *     their labels.
+         */
+        CatAxis: {
+            /** Labels */
+            labels: string[];
+            /** Values */
+            values: number[];
+        };
+        /**
          * CategoricalFacet
          * @description One bar-chart small-multiple panel (GUI_INTERACTION #12 slice 4b —
          *     StatStage bar mode's faceted export). Self-contained (own ``groups``):
@@ -9418,6 +9669,10 @@ export interface components {
         /** CategoricalFigureRequest */
         CategoricalFigureRequest: {
             axis_style?: components["schemas"]["CategoryAxisStyle"] | null;
+            /** Bar Gap */
+            bar_gap?: number | null;
+            /** Bar Width */
+            bar_width?: number | null;
             /** Caveat */
             caveat?: string | null;
             /** Color Levels */
@@ -9451,6 +9706,8 @@ export interface components {
             inset?: components["schemas"]["StatInset"] | null;
             /** Jitter Width */
             jitter_width?: number | null;
+            /** Legend Loc */
+            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right" | "outside") | null;
             /** Palette */
             palette?: string[] | null;
             /** Points */
@@ -9461,6 +9718,10 @@ export interface components {
             raw_rows?: number[][][] | null;
             /** Series */
             series: string[];
+            /** Series Looks */
+            series_looks?: ({
+                [key: string]: unknown;
+            } | null)[] | null;
             /**
              * Show Legend
              * @default true
@@ -9471,6 +9732,10 @@ export interface components {
              * @default false
              */
             stacked?: boolean;
+            /** @description The page's axis settings as the statistics canvas draws them. */
+            stat_axes?: components["schemas"]["StatAxes"] | null;
+            /** @description The plot's notes and shapes, resolved to the axes' units as drawn. */
+            stat_notes?: components["schemas"]["StatNotes"] | null;
             /**
              * Style
              * @default default
@@ -9489,7 +9754,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -9538,14 +9803,19 @@ export interface components {
          *     instead (a nested axis's pairs are per-panel data).
          */
         CategoryAxisStyle: {
+            /**
+             * Brackets
+             * @default false
+             */
+            brackets?: boolean;
             /** Fit */
             fit?: "auto" | null;
             /**
              * Rotation
              * @default 0
-             * @enum {integer}
              */
-            rotation?: 0 | 45 | 90;
+            rotation?: number;
+            table?: components["schemas"]["AxisTableWire"] | null;
             /**
              * Tiered
              * @default false
@@ -9588,6 +9858,11 @@ export interface components {
             columns: number[][];
             /** Fit */
             fit?: string | null;
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
             /**
              * Y
              * @default proportion
@@ -9803,8 +10078,13 @@ export interface components {
             a: number;
             /** B */
             b: number;
+            /** Hand */
+            hand?: string | null;
             /** Label */
             label: string;
+            look?: components["schemas"]["SigLookFields"] | null;
+            /** Tick */
+            tick?: number | null;
             /** Y */
             y: number;
         };
@@ -9835,6 +10115,7 @@ export interface components {
              * @default []
              */
             letters?: components["schemas"]["ComparisonLetter"][];
+            look?: components["schemas"]["SigLookFields"] | null;
             /** Note */
             note: string;
             /**
@@ -9886,6 +10167,32 @@ export interface components {
             level?: number;
             /** X */
             x: (number | null)[];
+        };
+        /**
+         * ConnectFields
+         * @description The connect line over the plotted groups: what it joins, and where it starts a new line
+         *     (``breaks`` is parallel to the plotted groups).
+         */
+        ConnectFields: {
+            at?: components["schemas"]["PointAtFields"] | null;
+            /** Breaks */
+            breaks: boolean[];
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: number[] | null;
+            /**
+             * P
+             * @default 50
+             */
+            p?: number;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "mean" | "median" | "percentile" | "points";
+            /** Width */
+            width: number;
         };
         /** ConsolidatedItem */
         ConsolidatedItem: {
@@ -10720,6 +11027,38 @@ export interface components {
             /** I */
             i: number;
         };
+        /**
+         * CurveFields
+         * @description The curve beside one box: normal or kernel, colours, width, the box's half width.
+         */
+        CurveFields: {
+            /** Color */
+            color: string;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            /** Half */
+            half: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "normal" | "kernel";
+            /** Width */
+            width: number;
+        };
+        /** CurveOffset */
+        CurveOffset: {
+            /** X Factor */
+            x_factor?: number | null;
+            /** X Offset */
+            x_offset?: number | null;
+            /** Y Factor */
+            y_factor?: number | null;
+            /** Y Offset */
+            y_offset?: number | null;
+        };
         /** CurveRequest */
         CurveRequest: {
             /**
@@ -11511,6 +11850,8 @@ export interface components {
             scale?: string | null;
             /** Step */
             step?: number | null;
+            /** @description The kind and pattern of its columns when all are one date or time kind. */
+            time?: components["schemas"]["XTime"] | null;
         };
         /** ExtractRequest */
         ExtractRequest: {
@@ -11801,6 +12142,8 @@ export interface components {
              * @default false
              */
             align_labels?: boolean;
+            /** Background */
+            background?: string | null;
             /** Col Gap */
             col_gap?: number | null;
             /** Cols */
@@ -11839,6 +12182,7 @@ export interface components {
              * @default false
              */
             link_y?: boolean;
+            origin_page?: components["schemas"]["OriginPageSpec"] | null;
             /** Panels */
             panels: components["schemas"]["PagePanelSpec"][];
             /**
@@ -11893,6 +12237,11 @@ export interface components {
             axis_label_styles?: {
                 [key: string]: components["schemas"]["AxisLabelStyle"];
             } | null;
+            /**
+             * Curve Offsets
+             * @description Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.
+             */
+            curve_offsets?: (components["schemas"]["CurveOffset"] | null)[] | null;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
@@ -11946,6 +12295,8 @@ export interface components {
              * @description Per-plotted-series offset in whole DECADES, aligned to `y_keys` (audit P2.3): series i is drawn at y * 10**k_i -- a rigid shift of k_i decades on a log y axis, where an additive stagger means nothing -- and its legend name gains ' ×10^k' before the unit, exactly as the canvas shows it (`frontend/src/lib/logOffset.ts`). `dataset` keeps the true values. A non-integer, non-finite or |k| > 30 entry is no offset. UNUSED on the `group_col` and `facets` branches, which the client never sends it for (the canvas does not offset those either). See `calc.plot_log_offsets.apply_log_offsets`.
              */
             log_offsets?: number[] | null;
+            /** @description An Origin page: every size that is Origin's (series `origin_sized`, notes and shapes `origin_pt`, the text sizes) is drawn at its points times export width / `ref_width_in`. None = a plot that is not Origin's, drawn as before. */
+            origin_page?: components["schemas"]["OriginFigureSpec"] | null;
             /** Overrides */
             overrides?: {
                 [key: string]: unknown;
@@ -11955,8 +12306,13 @@ export interface components {
             /** @description Render a polar figure (x = angle, y = radius) instead of an XY plot. Only `/api/export/figure` renders it; XY-only fields are refused with it. */
             polar?: components["schemas"]["PolarFigureSpec"] | null;
             /**
+             * Rasterize Dense Markers
+             * @default false
+             */
+            rasterize_dense_markers?: boolean;
+            /**
              * Series Styles
-             * @description Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to "o" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` ("under" or `{"vs": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` ("pre"/"post"/"mid", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.
+             * @description Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to "o" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` ("under" or `{"vs": <channel>}`, MAIN #13); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` ("pre"/"post"/"mid", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); `fill_base` (`"axis"` or a Y value a fill-under runs down to), `stack_percent` (a 100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.
              */
             series_styles?: ({
                 [key: string]: unknown;
@@ -11977,7 +12333,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -12001,6 +12357,7 @@ export interface components {
             waterfall_x_offsets?: number[] | null;
             /** Width In */
             width_in?: number | null;
+            x_cat?: components["schemas"]["CatAxis"] | null;
             x_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** X Key */
             x_key?: number | string | null;
@@ -12017,6 +12374,8 @@ export interface components {
             x_step?: number | null;
             /** X Step Hint */
             x_step_hint?: number | null;
+            x_time?: components["schemas"]["XTime"] | null;
+            y2_cat?: components["schemas"]["CatAxis"] | null;
             y2_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** Y2 Keys */
             y2_keys?: (number | string)[] | null;
@@ -12028,11 +12387,13 @@ export interface components {
             y2_step?: number | null;
             /** Y2 Step Hint */
             y2_step_hint?: number | null;
+            y2_time?: components["schemas"]["XTime"] | null;
             /**
              * Y Axes
              * @description Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.
              */
             y_axes?: components["schemas"]["ExtraYAxisSpec"][] | null;
+            y_cat?: components["schemas"]["CatAxis"] | null;
             y_fmt?: components["schemas"]["TickFormatSpec"] | null;
             /** Y Keys */
             y_keys?: (number | string)[] | null;
@@ -12049,6 +12410,7 @@ export interface components {
             y_step?: number | null;
             /** Y Step Hint */
             y_step_hint?: number | null;
+            y_time?: components["schemas"]["XTime"] | null;
         };
         /** FileMatchOut */
         FileMatchOut: {
@@ -12889,6 +13251,27 @@ export interface components {
             /** X */
             x: number[][];
         };
+        /**
+         * HistFixed
+         * @description Fixed bins: a ``width`` or a number of bins (``count``), an optional ``begin`` and ``end``
+         *     (absent: the smallest and largest value of all the columns) and the ``closed`` side.
+         */
+        HistFixed: {
+            /** Begin */
+            begin?: number | null;
+            /**
+             * Closed
+             * @default left
+             * @enum {string}
+             */
+            closed?: "left" | "right";
+            /** Count */
+            count?: number | null;
+            /** End */
+            end?: number | null;
+            /** Width */
+            width?: number | null;
+        };
         /** HistogramMultiRequest */
         HistogramMultiRequest: {
             /**
@@ -12898,6 +13281,19 @@ export interface components {
             bins?: string | number;
             /** Columns */
             columns: number[][];
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
         };
         /** HistogramRequest */
         HistogramRequest: {
@@ -12906,6 +13302,11 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
             /** Data */
             data: number[];
             /**
@@ -12915,6 +13316,14 @@ export interface components {
             density?: boolean;
             /** Fit */
             fit?: string | null;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
         };
         /** HitOut */
         HitOut: {
@@ -13298,6 +13707,16 @@ export interface components {
             /** X */
             x: number[][];
         };
+        /**
+         * LegendAt
+         * @description Origin's place for the legend: the box's top-left, data units on the box axis.
+         */
+        LegendAt: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** LevelCrossingRequest */
         LevelCrossingRequest: {
             /**
@@ -13630,6 +14049,50 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** MapBarStyle */
+        MapBarStyle: {
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Digits */
+            digits?: number | null;
+            /** Format */
+            format?: ("general" | "fixed" | "scientific") | null;
+            /**
+             * Italic
+             * @default false
+             */
+            italic?: boolean;
+            /**
+             * Length
+             * @default 100
+             */
+            length?: number;
+            /**
+             * Show
+             * @default true
+             */
+            show?: boolean;
+            /**
+             * Side
+             * @default right
+             * @enum {string}
+             */
+            side?: "right" | "left" | "top" | "bottom";
+            /** Size Pt */
+            size_pt?: number | null;
+            /** Step */
+            step?: number | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Width
+             * @default 5
+             */
+            width?: number;
+        };
         /**
          * MapCellLabels
          * @description Print each cell's value on a 2-D grid map (``calc.figure_cell_labels``).
@@ -13642,6 +14105,11 @@ export interface components {
              */
             format?: "general" | "fixed" | "scientific";
             native?: components["schemas"]["MapNativeCells"] | null;
+            /**
+             * Outer
+             * @default false
+             */
+            outer?: boolean;
             /**
              * Precision
              * @default 3
@@ -13783,6 +14251,7 @@ export interface components {
             levels?: number | number[];
             /** Lines */
             lines?: number[][] | null;
+            look?: components["schemas"]["MapLookStyle"] | null;
             /**
              * Max Lines
              * @default 0
@@ -13793,6 +14262,7 @@ export interface components {
              * @default
              */
             note?: string;
+            page?: components["schemas"]["MapPageStyle"] | null;
             /** Polygon */
             polygon?: number[][] | null;
             /** Sc Color */
@@ -13961,6 +14431,75 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /**
+         * MapLookContour
+         * @description The resolved contours of the map (kind, every level with its tier, the line style, the label
+         *     texts): the canvas draws the same list (``frontend/src/lib/mapLookContour.ts``).
+         */
+        MapLookContour: {
+            /**
+             * Alpha
+             * @default 1
+             */
+            alpha?: number;
+            /** Bar Tick Text */
+            bar_tick_text?: string[] | null;
+            /** Bar Ticks */
+            bar_ticks?: number[] | null;
+            /** Colour */
+            colour?: string | null;
+            /** Dashes */
+            dashes?: (number[] | null)[] | null;
+            /** Fill Levels */
+            fill_levels?: number[] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heatLines" | "filled" | "filledLines" | "lines";
+            /** Label Colour */
+            label_colour?: string | null;
+            /** Label Size Pt */
+            label_size_pt?: number | null;
+            /** Label Text */
+            label_text?: string[] | null;
+            /** Levels */
+            levels: number[];
+            /**
+             * Palette
+             * @default false
+             */
+            palette?: boolean;
+            /** Tiers */
+            tiers: number[];
+            /**
+             * Width
+             * @default 1
+             */
+            width?: number;
+        };
+        /** MapLookStop */
+        MapLookStop: {
+            /** At */
+            at: number;
+            /** Color */
+            color: string;
+        };
+        /** MapLookStyle */
+        MapLookStyle: {
+            /** Bad */
+            bad?: string | null;
+            bar?: components["schemas"]["MapBarStyle"] | null;
+            /** Centre */
+            centre?: number | null;
+            contour?: components["schemas"]["MapLookContour"] | null;
+            /** Over */
+            over?: string | null;
+            /** Stops */
+            stops?: components["schemas"]["MapLookStop"][] | null;
+            /** Under */
+            under?: string | null;
         };
         /**
          * MapNativeCells
@@ -14139,6 +14678,39 @@ export interface components {
             z_col?: number | string | null;
         };
         /**
+         * MapPageNote
+         * @description A text object of the page: the box's top-left corner at a data position.
+         */
+        MapPageNote: {
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * MapPageStyle
+         * @description What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).
+         */
+        MapPageStyle: {
+            /** Contour Levels */
+            contour_levels?: number[] | null;
+            /** Frame */
+            frame?: number[] | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes?: components["schemas"]["MapPageNote"][];
+            /** Palette */
+            palette?: string[] | null;
+            /** X Step */
+            x_step?: number | null;
+            /** Y Step */
+            y_step?: number | null;
+        };
+        /**
          * MapRequest
          * @description Three channels of a (scattered) dataset -> a regular 2-D grid for heatmap.
          *
@@ -14274,7 +14846,7 @@ export interface components {
              * @default histogram
              * @enum {string}
              */
-            kind?: "histogram" | "box" | "rug";
+            kind?: "histogram" | "box" | "rug" | "density" | "violin";
             /** Size */
             size?: number[] | null;
             /**
@@ -14325,6 +14897,23 @@ export interface components {
             x: number[];
             /** Y */
             y: number[];
+        };
+        /**
+         * MarkFields
+         * @description One symbol: shape, size in points, fill (``None``: open) and edge colour.
+         */
+        MarkFields: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
         };
         /** MeanFreePathRequest */
         MeanFreePathRequest: {
@@ -14455,6 +15044,54 @@ export interface components {
              * @default 300
              */
             temperature?: number;
+        };
+        /**
+         * MoreLegendWire
+         * @description A legend after the first (``calc.figure_legend_more``): its place as axes fractions (x right,
+         *     y DOWN), its title, and the series it lists as positions in the request's series list.
+         */
+        MoreLegendWire: {
+            /** At */
+            at: [
+                number,
+                number
+            ];
+            /**
+             * Bg
+             * @description A #rrggbb colour, or `axes`: the plot's own background.
+             */
+            bg?: string | null;
+            /** Bg Alpha */
+            bg_alpha?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Columns */
+            columns?: number | null;
+            /** Family */
+            family?: string | null;
+            /** Frame Color */
+            frame_color?: string | null;
+            /**
+             * Frame Width
+             * @description Points.
+             */
+            frame_width?: number | null;
+            /** One Row */
+            one_row?: boolean | null;
+            /**
+             * Row Gap
+             * @description Ems of the legend font.
+             */
+            row_gap?: number | null;
+            /** Rows */
+            rows: number[];
+            /**
+             * Swatch Len
+             * @description Ems of the legend font.
+             */
+            swatch_len?: number | null;
+            /** Title */
+            title?: string | null;
         };
         /** MultiRegressionRequest */
         MultiRegressionRequest: {
@@ -14655,6 +15292,11 @@ export interface components {
              * @default
              */
             book?: string;
+            /**
+             * Book Long
+             * @default
+             */
+            book_long?: string;
             /** Dataset */
             dataset: {
                 [key: string]: unknown;
@@ -14684,6 +15326,15 @@ export interface components {
              * @default false
              */
             matrices_as_matrix?: boolean;
+        };
+        /** OppositeSpec */
+        OppositeSpec: {
+            /** Labels */
+            labels?: boolean | null;
+            /** Line */
+            line?: boolean | null;
+            /** Ticks */
+            ticks?: boolean | null;
         };
         /** OptimizeRequest */
         OptimizeRequest: {
@@ -14733,6 +15384,25 @@ export interface components {
             datasets: components["schemas"]["ConsolidatedItem"][];
         };
         /**
+         * OriginFigureSpec
+         * @description An Origin page exported whole: its true width in inches and its decoded text sizes.
+         */
+        OriginFigureSpec: {
+            /** Frame */
+            frame?: number[] | null;
+            /**
+             * Ref Frac
+             * @default 1
+             */
+            ref_frac?: number;
+            /** Ref Width In */
+            ref_width_in: number;
+            /** Text */
+            text?: {
+                [key: string]: number;
+            } | null;
+        };
+        /**
          * OriginGraphSpec
          * @description Current plot-state snapshot for the ``.ogs`` GRAPH block (item 26) —
          *     wire model for ``io.origin.GraphSpec``. Indices are 0-based value-channel
@@ -14773,6 +15443,20 @@ export interface components {
              * @default false
              */
             y_log?: boolean;
+        };
+        /**
+         * OriginPageSpec
+         * @description The extent of an imported Origin page this export reproduces (calc.figure_page_scale): its
+         *     width in inches on Origin's page and its share of the export's width (1 = the whole page).
+         */
+        OriginPageSpec: {
+            /**
+             * Ref Frac
+             * @default 1
+             */
+            ref_frac?: number;
+            /** Ref Width In */
+            ref_width_in: number;
         };
         /** OriginRequest */
         OriginRequest: {
@@ -14849,6 +15533,36 @@ export interface components {
             scale?: boolean;
         };
         /**
+         * PageBracket
+         * @description One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to
+         *     the level ``bar``, and the bar between them), data units on the box axis.
+         */
+        PageBracket: {
+            /** Bar */
+            bar: number;
+            /** X1 */
+            x1: number;
+            /** X2 */
+            x2: number;
+            /** Y1 */
+            y1: number;
+            /** Y2 */
+            y2: number;
+        };
+        /** PageLabelSpec */
+        PageLabelSpec: {
+            /** Color */
+            color?: string | null;
+            /** Pt */
+            pt?: number | null;
+            /** Text */
+            text: string;
+            /** U */
+            u: number;
+            /** V */
+            v: number;
+        };
+        /**
          * PagePanelSpec
          * @description One panel: a single-figure export payload plus its grid placement.
          *     The nested figure's own ``fmt`` / ``style`` / ``dpi`` / ``filename`` are
@@ -14867,9 +15581,24 @@ export interface components {
              * @default 1
              */
             col_span?: number;
-            figure: components["schemas"]["FigureRequest"];
+            figure?: components["schemas"]["FigureRequest"] | null;
+            frame?: components["schemas"]["PanelFrameSpec"] | null;
+            /**
+             * Hide X
+             * @default false
+             */
+            hide_x?: boolean;
             /** Label */
             label?: string | null;
+            /** Origin Text */
+            origin_text?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Page Labels
+             * @default []
+             */
+            page_labels?: components["schemas"]["PageLabelSpec"][];
             /** Page Rect */
             page_rect?: [
                 number,
@@ -14884,8 +15613,27 @@ export interface components {
              * @default 1
              */
             row_span?: number;
+            stat?: components["schemas"]["StatplotFigureRequest"] | null;
             /** Title */
             title?: string | null;
+        };
+        /**
+         * PageStar
+         * @description One of an Origin page's significance marks, on the box axis (box k at ``x = k``; the client
+         *     has already checked it still belongs to the drawn boxes, ``calc.figure_stat_page_marks``).
+         */
+        PageStar: {
+            /**
+             * Anchor
+             * @enum {string}
+             */
+            anchor: "tc" | "bc";
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /**
          * PairedOptions
@@ -14916,6 +15664,13 @@ export interface components {
              * @default true
              */
             legend?: boolean;
+            /** Line Width */
+            line_width?: number | null;
+            /**
+             * Lines
+             * @default true
+             */
+            lines?: boolean;
             /**
              * Tol
              * @default 0
@@ -14943,6 +15698,19 @@ export interface components {
             x: number[];
             /** Y */
             y?: number[] | null;
+        };
+        /**
+         * PanelFrameSpec
+         * @description A frame of its own round a panel's plot area (calc.figure_page_polish.draw_panel_frame).
+         */
+        PanelFrameSpec: {
+            /** Color */
+            color?: string | null;
+            /**
+             * Width Pt
+             * @default 1
+             */
+            width_pt?: number;
         };
         /**
          * ParetoOptions
@@ -15503,12 +16271,94 @@ export interface components {
             /** Values */
             values: number[];
         };
+        /** PercentileMark */
+        PercentileMark: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /** P */
+            p: number | ("min" | "max");
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+        };
+        /** PictureFigureRequest */
+        PictureFigureRequest: {
+            /** Dpi */
+            dpi?: number | null;
+            /**
+             * Filename
+             * @default picture
+             */
+            filename?: string;
+            /**
+             * Fmt
+             * @default png
+             */
+            fmt?: string;
+            /** Height In */
+            height_in?: number | null;
+            /** Labels */
+            labels?: components["schemas"]["MapLabel"][] | null;
+            /** Png */
+            png: string;
+            scale_bar?: components["schemas"]["MapScaleBar"] | null;
+            /**
+             * Style
+             * @default default
+             */
+            style?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Width In */
+            width_in?: number | null;
+            /** X */
+            x?: number[] | null;
+            /**
+             * X Label
+             * @default
+             */
+            x_label?: string;
+            /** Y */
+            y?: number[] | null;
+            /**
+             * Y Label
+             * @default
+             */
+            y_label?: string;
+        };
+        /** PictureGreyRequest */
+        PictureGreyRequest: {
+            /** Png */
+            png: string;
+            /** X */
+            x?: number[] | null;
+            /** Y */
+            y?: number[] | null;
+        };
         /** PieFigureRequest */
         PieFigureRequest: {
+            /**
+             * Clockwise
+             * @default true
+             */
+            clockwise?: boolean;
             /** Colors */
             colors?: string[] | null;
             /** Dpi */
             dpi?: number | null;
+            /** Edge Colors */
+            edge_colors?: (string | null)[] | null;
+            /** Edge Widths */
+            edge_widths?: (number | null)[] | null;
             /**
              * Filename
              * @default pie
@@ -15524,10 +16374,50 @@ export interface components {
              * @default 0
              */
             hole?: number;
+            /**
+             * Label Parts
+             * @default [
+             *       "percent"
+             *     ]
+             */
+            label_parts?: ("name" | "value" | "percent")[];
+            /**
+             * Label Place
+             * @default auto
+             * @enum {string}
+             */
+            label_place?: "auto" | "off" | "slice" | "beside";
             /** Labels */
             labels: string[];
+            /**
+             * Legend
+             * @default true
+             */
+            legend?: boolean;
+            /**
+             * Min Percent
+             * @default 3
+             */
+            min_percent?: number;
+            /**
+             * Percent Decimals
+             * @default 1
+             */
+            percent_decimals?: number;
+            /** Pull */
+            pull?: number[] | null;
             /** Rings */
             rings: number[][];
+            /**
+             * Size
+             * @default 1
+             */
+            size?: number;
+            /**
+             * Start Angle
+             * @default 90
+             */
+            start_angle?: number;
             /**
              * Style
              * @default default
@@ -15538,6 +16428,8 @@ export interface components {
              * @default
              */
             title?: string;
+            /** Value Decimals */
+            value_decimals?: number | null;
         };
         /** PiecewiseFitRequest */
         PiecewiseFitRequest: {
@@ -15822,6 +16714,47 @@ export interface components {
             y: number[][];
         };
         /**
+         * PointAtFields
+         * @description Where the points of a "points" line stand, per plotted group: the box's half width in slot
+         *     units, ``over`` / ``left`` / ``right``, the jitter, and the label that seeds it.
+         */
+        PointAtFields: {
+            /** Half */
+            half: number[];
+            /** Jitter */
+            jitter: number[];
+            /** Labels */
+            labels: string[];
+            /** Where */
+            where: ("over" | "left" | "right")[];
+        };
+        /**
+         * PointsFields
+         * @description The raw points' own look: where they stand, jitter, symbol, size, colour, opacity.
+         */
+        PointsFields: {
+            /** Edge */
+            edge: string;
+            /** Fill */
+            fill?: string | null;
+            /** Jitter */
+            jitter: number;
+            /** Opacity */
+            opacity: number;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
+            /** Size */
+            size: number;
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "over" | "left" | "right";
+        };
+        /**
          * PoissonRateRequest
          * @description One sample (``x1``, ``t1``, ``rate0``) or two (add ``x2``, ``t2``; ``ratio0``).
          */
@@ -15877,8 +16810,15 @@ export interface components {
              * @default true
              */
             grid?: boolean;
+            /** @description The legend as the screen draws it; absent = one outside right when there are two curves or more. */
+            legend?: components["schemas"]["PolarLegendSpec"] | null;
             /** @description Draw a polar heatmap/contour (pole figure) instead of polar lines. */
             polar_map?: components["schemas"]["PolarMapSpec"] | null;
+            /**
+             * R Label Deg
+             * @description Screen angle of the radius labels (90, up, when absent), or 'off'.
+             */
+            r_label_deg?: number | "off" | null;
             /**
              * R Lim
              * @description Radial range [centre, rim]; values outside are clamped, as on the canvas. None = the shared min/max of every plotted series ([0, 1] when degenerate).
@@ -15888,10 +16828,21 @@ export interface components {
                 number
             ] | null;
             /**
+             * R Scale
+             * @description Radius scale; log needs a positive centre.
+             * @default linear
+             * @enum {string}
+             */
+            r_scale?: "linear" | "log";
+            /**
              * R Ticks
              * @description Radial grid rings; None = matplotlib's own.
              */
             r_ticks?: number[] | null;
+            /** @description Draw a radar chart (spoke per row, polygon per column), not polar lines. */
+            radar?: components["schemas"]["RadarSpec"] | null;
+            /** @description Draw a Smith chart (reflection coefficient of two columns), not polar lines. */
+            smith?: components["schemas"]["SmithSpec"] | null;
             /**
              * Theta Direction
              * @description Direction the angle increases.
@@ -15899,6 +16850,18 @@ export interface components {
              * @enum {string}
              */
             theta_direction?: "ccw" | "cw";
+            /**
+             * Theta Label Unit
+             * @description Unit of the spoke labels: degrees, or fractions of pi (the caption follows).
+             * @default deg
+             * @enum {string}
+             */
+            theta_label_unit?: "deg" | "rad";
+            /**
+             * Theta Step Deg
+             * @description Degrees between two spokes (45 when absent).
+             */
+            theta_step_deg?: number | null;
             /**
              * Theta Unit
              * @description Unit of the angle column (the x channel, or `time`).
@@ -15913,6 +16876,41 @@ export interface components {
              * @enum {string}
              */
             theta_zero?: "E" | "N" | "W" | "S";
+            /**
+             * Theta Zero Deg
+             * @description Where 0 sits, as a screen angle in degrees counter-clockwise from east; wins over `theta_zero`.
+             */
+            theta_zero_deg?: number | null;
+        };
+        /**
+         * PolarLegendSpec
+         * @description Where the polar legend stands and its title (the vocabulary of ``overrides.legend``).
+         *     The font and look ride ``text_fonts.legend``, as for every layout.
+         */
+        PolarLegendSpec: {
+            /** Anchor */
+            anchor?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Loc
+             * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.
+             * @default auto
+             * @enum {string}
+             */
+            loc?: "auto" | "upper right" | "upper left" | "lower right" | "lower left" | "axes" | "custom";
+            /**
+             * Show
+             * @description The plot's legend switch.
+             * @default true
+             */
+            show?: boolean;
+            /**
+             * Title
+             * @description A bold heading above the rows.
+             */
+            title?: string | null;
         };
         /**
          * PolarMapSpec
@@ -16282,6 +17280,8 @@ export interface components {
              * @enum {string}
              */
             orientation?: "theory" | "data";
+            /** Stats */
+            stats?: ("mean" | "sd" | "n" | "ad" | "p")[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -16310,6 +17310,11 @@ export interface components {
              * @enum {string}
              */
             line?: "ls" | "quartile" | "moment";
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
         };
         /** QuantileFitRequest */
         QuantileFitRequest: {
@@ -16341,6 +17346,67 @@ export interface components {
             unit?: string;
             /** Value */
             value?: number | null;
+        };
+        /**
+         * RadarSpec
+         * @description The radar canvas' geometry and texts, all explicit.
+         */
+        RadarSpec: {
+            /**
+             * Curve Names
+             * @description One legend text per curve.
+             */
+            curve_names: string[];
+            /**
+             * Direction
+             * @description Informative: the spoke angles are screen angles already.
+             * @default cw
+             */
+            direction?: string;
+            /**
+             * Fills
+             * @description Per curve: fill the polygon.
+             */
+            fills?: boolean[];
+            /**
+             * Label Spokes
+             * @description The spokes that carry tick labels.
+             */
+            label_spokes?: number[];
+            /**
+             * Names
+             * @description One name per spoke.
+             */
+            names: string[];
+            /**
+             * Note
+             * @description The sentence under the plot.
+             */
+            note?: string | null;
+            /**
+             * Ring Labels
+             * @description Per labelled spoke, the texts of ring 0..rings.
+             */
+            ring_labels?: string[][];
+            /**
+             * Rings
+             * @description Ring intervals; ring j stands at j / rings.
+             * @default 5
+             */
+            rings?: number;
+            /**
+             * Scales
+             * @description Each spoke's [from, to].
+             */
+            scales: [
+                number,
+                number
+            ][];
+            /**
+             * Spoke Deg
+             * @description Each spoke's screen angle, degrees counter-clockwise from 3 o'clock.
+             */
+            spoke_deg: number[];
         };
         /** RecommendRequest */
         RecommendRequest: {
@@ -16821,6 +17887,8 @@ export interface components {
          *     (``RidgelineOptions``) carried by the panel, since a faceted plot's options ride its panels.
          */
         RidgePanelOptions: {
+            /** Alpha */
+            alpha?: number | null;
             /**
              * Bw
              * @default scott
@@ -16828,6 +17896,8 @@ export interface components {
             bw?: ("scott" | "silverman") | number;
             /** Colors */
             colors?: (string | null)[] | null;
+            /** Cut */
+            cut?: number | null;
             /** D Max */
             d_max?: number | null;
             /**
@@ -16841,6 +17911,11 @@ export interface components {
              */
             legend?: boolean;
             /**
+             * Outline
+             * @default false
+             */
+            outline?: boolean;
+            /**
              * Overlap
              * @default 1
              */
@@ -16850,6 +17925,10 @@ export interface components {
              * @enum {string}
              */
             type: "ridgeline";
+            /** X Max */
+            x_max?: number | null;
+            /** X Min */
+            x_min?: number | null;
         };
         /**
          * RidgelineOptions
@@ -16857,6 +17936,8 @@ export interface components {
          *     the KDE bandwidth (``calc.statplots_ridgeline``); ranges are enforced there.
          */
         RidgelineOptions: {
+            /** Alpha */
+            alpha?: number | null;
             /**
              * Bw
              * @default scott
@@ -16864,6 +17945,8 @@ export interface components {
             bw?: ("scott" | "silverman") | number;
             /** Colors */
             colors?: (string | null)[] | null;
+            /** Cut */
+            cut?: number | null;
             /**
              * Each
              * @default false
@@ -16875,10 +17958,19 @@ export interface components {
              */
             legend?: boolean;
             /**
+             * Outline
+             * @default false
+             */
+            outline?: boolean;
+            /**
              * Overlap
              * @default 1
              */
             overlap?: number;
+            /** X Max */
+            x_max?: number | null;
+            /** X Min */
+            x_min?: number | null;
         };
         /** RidgelineRequest */
         RidgelineRequest: {
@@ -16887,6 +17979,11 @@ export interface components {
              * @default scott
              */
             bw?: string | number;
+            /**
+             * Cut
+             * @default 2
+             */
+            cut?: number;
             /** Groups */
             groups: number[][];
             /**
@@ -17451,6 +18548,26 @@ export interface components {
              */
             type: "sideviolin";
         };
+        /**
+         * SigLookFields
+         * @description The text and line look of the significance marks (``lib/sigLook`` ``SigLookWire``);
+         *     null fields are the plain look (the plot's font, black, 1 pt).
+         */
+        SigLookFields: {
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Line Width */
+            line_width?: number | null;
+            /** Size */
+            size?: number | null;
+        };
         /** SigopRequest */
         SigopRequest: {
             /** Args */
@@ -17831,6 +18948,113 @@ export interface components {
              */
             xray_wavelength?: number;
         };
+        /** SmithArc */
+        SmithArc: {
+            /**
+             * A0
+             * @description Start angle, degrees, counter-clockwise.
+             */
+            a0: number;
+            /**
+             * A1
+             * @description End angle, degrees, counter-clockwise (after a0).
+             */
+            a1: number;
+            /** Cx */
+            cx: number;
+            /** Cy */
+            cy: number;
+            /** R */
+            r: number;
+        };
+        /** SmithCircle */
+        SmithCircle: {
+            /** Cx */
+            cx: number;
+            /** Cy */
+            cy: number;
+            /** R */
+            r: number;
+        };
+        /** SmithLabel */
+        SmithLabel: {
+            /**
+             * Dx
+             * @default 0
+             */
+            dx?: number;
+            /**
+             * Dy
+             * @default 0
+             */
+            dy?: number;
+            /**
+             * Ha
+             * @default center
+             * @enum {string}
+             */
+            ha?: "left" | "center" | "right";
+            /** Text */
+            text: string;
+            /**
+             * Va
+             * @default center
+             * @enum {string}
+             */
+            va?: "top" | "center" | "bottom";
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** SmithPointLabel */
+        SmithPointLabel: {
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * SmithSpec
+         * @description The Smith canvas' geometry and texts, all explicit (Gamma coordinates: x right, y UP).
+         */
+        SmithSpec: {
+            /** Arcs */
+            arcs?: components["schemas"]["SmithArc"][];
+            /**
+             * Caption
+             * @description What the two columns were read as.
+             * @default
+             */
+            caption?: string;
+            /** Circles */
+            circles?: components["schemas"]["SmithCircle"][];
+            /**
+             * Gamma
+             * @description Gamma of each row; None where nothing is drawn.
+             */
+            gamma: ([
+                number,
+                number
+            ] | null)[];
+            /** Labels */
+            labels?: components["schemas"]["SmithLabel"][];
+            /**
+             * Name
+             * @description The legend text of the trace.
+             * @default
+             */
+            name?: string;
+            /**
+             * Note
+             * @description The sentence under the chart.
+             */
+            note?: string | null;
+            /** Point Labels */
+            point_labels?: components["schemas"]["SmithPointLabel"][];
+        };
         /** SourceStat */
         SourceStat: {
             /** Path */
@@ -17852,6 +19076,28 @@ export interface components {
         SourceStatResponse: {
             /** Entries */
             entries: components["schemas"]["SourceStat"][];
+        };
+        /** SpecialGridSpec */
+        SpecialGridSpec: {
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /** Width */
+            width?: number | null;
+        };
+        /**
+         * SpecialTickSpec
+         * @description One typed tick with a look of its own (``calc.axis_lines``), found by its position.
+         */
+        SpecialTickSpec: {
+            /** At */
+            at: number;
+            /** Color */
+            color?: string | null;
+            grid?: components["schemas"]["SpecialGridSpec"] | null;
+            /** Length */
+            length?: number | null;
         };
         /** SpectraPcaRequest */
         SpectraPcaRequest: {
@@ -18181,7 +19427,8 @@ export interface components {
         };
         /**
          * StackOptions
-         * @description ``kind="histogram"`` of several columns: stack the series on the shared bins.
+         * @description ``kind="histogram"``: stack the series of several columns on the shared bins, and carry the
+         *     opt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).
          */
         StackOptions: {
             /** Breaks */
@@ -18189,6 +19436,16 @@ export interface components {
                 number,
                 number
             ][];
+            /** Cum Color */
+            cum_color?: string | null;
+            /**
+             * Cumulative
+             * @default false
+             */
+            cumulative?: boolean;
+            fixed?: components["schemas"]["HistFixed"] | null;
+            /** Height */
+            height?: ("count" | "percent" | "probability" | "density") | null;
             /**
              * Legend
              * @default true
@@ -18266,6 +19523,17 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** StatAxes */
+        StatAxes: {
+            /** Frame */
+            frame?: false | null;
+            /** Tickpx */
+            tickPx?: number | null;
+            /** Titlepx */
+            titlePx?: number | null;
+            x?: components["schemas"]["_Side"];
+            y?: components["schemas"]["_Side"];
+        };
         /** StatInset */
         StatInset: {
             /** At */
@@ -18304,6 +19572,20 @@ export interface components {
                 number,
                 number
             ];
+        };
+        /**
+         * StatNotes
+         * @description The plot's notes and shapes in the axes' own units, as the line figures carry them.
+         */
+        StatNotes: {
+            /** Annotations */
+            annotations?: {
+                [key: string]: unknown;
+            }[];
+            /** Shapes */
+            shapes?: {
+                [key: string]: unknown;
+            }[];
         };
         /** StationarityRequest */
         StationarityRequest: {
@@ -18379,9 +19661,15 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            box_layout?: components["schemas"]["BoxLayoutFields"] | null;
+            box_rule?: components["schemas"]["BoxRuleFields"] | null;
             /** Caveat */
             caveat?: string | null;
             cdf?: components["schemas"]["CdfOptions"] | null;
+            /** Ci Level */
+            ci_level?: number | null;
+            /** Color Legend */
+            color_legend?: string[] | null;
             /** Color Levels */
             color_levels?: (number | null)[] | null;
             comparisons?: components["schemas"]["ComparisonMarks"] | null;
@@ -18423,7 +19711,16 @@ export interface components {
             kind: string;
             /** Labels */
             labels?: string[] | null;
+            legend_at?: components["schemas"]["LegendAt"] | null;
+            /** Legend Loc */
+            legend_loc?: ("upper left" | "upper right" | "lower left" | "lower right" | "at" | "outside") | null;
+            /** Legend Rows */
+            legend_rows?: (1 | 2) | null;
             marginal?: components["schemas"]["MarginalOptions"] | null;
+            /** Page Brackets */
+            page_brackets?: components["schemas"]["PageBracket"][] | null;
+            /** Page Stars */
+            page_stars?: components["schemas"]["PageStar"][] | null;
             /** Palette */
             palette?: string[] | null;
             /** Point Row Indices */
@@ -18452,6 +19749,10 @@ export interface components {
              * @default false
              */
             show_points?: boolean;
+            /** @description The page's axis settings as the statistics canvas draws them. */
+            stat_axes?: components["schemas"]["StatAxes"] | null;
+            /** @description The plot's notes and shapes, resolved to the axes' units as drawn. */
+            stat_notes?: components["schemas"]["StatNotes"] | null;
             /**
              * Style
              * @default default
@@ -18470,7 +19771,7 @@ export interface components {
              * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
              */
             text_fonts?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
+                [key: string]: components["schemas"]["TextFontStyle"];
             } | null;
             /**
              * Title
@@ -18487,6 +19788,8 @@ export interface components {
              * @default
              */
             x_label?: string;
+            /** X Positions */
+            x_positions?: number[] | null;
             /** Y Domain */
             y_domain?: [
                 number,
@@ -18855,27 +20158,115 @@ export interface components {
             /** Y */
             y?: number[] | null;
         };
+        /** TableCellLook */
+        TableCellLook: {
+            /** Col */
+            col: number;
+            look: components["schemas"]["TableLook"];
+            /** Row */
+            row: number;
+        };
+        /** TableColLook */
+        TableColLook: {
+            /** Col */
+            col: number;
+            look: components["schemas"]["TableLook"];
+        };
         /**
          * TableColumn
-         * @description One column: Long Name, unit, kind (``number``/``text``/``datetime``)
+         * @description One column: Long Name, unit, kind (``number``/``text``/``datetime``/``time``)
          *     and one cell per row (numbers, strings, or null for a blank).
          */
         TableColumn: {
             /** Cells */
             cells: (number | string | null)[];
             /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
              * Kind
              * @default number
              * @enum {string}
              */
-            kind?: "number" | "text" | "datetime";
+            kind?: "number" | "text" | "datetime" | "time";
             /** Name */
             name: string;
+            /**
+             * Pattern
+             * @default
+             */
+            pattern?: string;
             /**
              * Unit
              * @default
              */
             unit?: string;
+        };
+        /**
+         * TableFormula
+         * @description A cell formula: 0-based data row and column of the exported table, and an Excel
+         *     formula whose references number the data rows from 1.
+         */
+        TableFormula: {
+            /** Col */
+            col: number;
+            /** Row */
+            row: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * TableLabelRow
+         * @description One more header row under the Comments row: a caption and one text cell per column.
+         */
+        TableLabelRow: {
+            /** Cells */
+            cells: string[];
+            /** Name */
+            name: string;
+        };
+        /**
+         * TableLook
+         * @description One cell look: ``#rrggbb`` colours (the frontend owns the palette), closed alignments.
+         */
+        TableLook: {
+            /** Align */
+            align?: ("left" | "center" | "right") | null;
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /** Color */
+            color?: string | null;
+            /** Fill */
+            fill?: string | null;
+            /**
+             * Italic
+             * @default false
+             */
+            italic?: boolean;
+        };
+        /**
+         * TableLooks
+         * @description Looks of one sheet, 0-based exported data row and column numbers (a column is ONE record).
+         */
+        TableLooks: {
+            /** Cells */
+            cells?: components["schemas"]["TableCellLook"][];
+            /** Cols */
+            cols?: components["schemas"]["TableColLook"][];
+            /** Merges */
+            merges?: [
+                number,
+                number,
+                number,
+                number
+            ][];
+            /** Rows */
+            rows?: components["schemas"]["TableRowLook"][];
         };
         /**
          * TableNote
@@ -18889,10 +20280,21 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** TableRowLook */
+        TableRowLook: {
+            look: components["schemas"]["TableLook"];
+            /** Row */
+            row: number;
+        };
         /** TableSheet */
         TableSheet: {
             /** Columns */
             columns: components["schemas"]["TableColumn"][];
+            /** Formulas */
+            formulas?: components["schemas"]["TableFormula"][];
+            /** Label Rows */
+            label_rows?: components["schemas"]["TableLabelRow"][];
+            looks?: components["schemas"]["TableLooks"] | null;
             /**
              * Name
              * @default Sheet1
@@ -19171,6 +20573,102 @@ export interface components {
             /** C Relaxed */
             c_relaxed?: number | null;
         };
+        /**
+         * TextFontStyle
+         * @description A legend or plot-title font: size / bold / italic, and for the LEGEND its own look, the rows
+         *     listed (display slots, in order), the slots left out, and the legends after the first. Absent =
+         *     the preset's.
+         */
+        TextFontStyle: {
+            /**
+             * Align
+             * @description The plot title's alignment over the axes (absent: centred).
+             */
+            align?: ("left" | "right") | null;
+            /**
+             * Bg
+             * @description A #rrggbb colour, or `axes`: the plot's own background.
+             */
+            bg?: string | null;
+            /** Bg Alpha */
+            bg_alpha?: number | null;
+            /** Bold */
+            bold?: boolean | null;
+            /**
+             * Color
+             * @description Title colour `#rrggbb`; absent keeps the axis ink.
+             */
+            color?: string | null;
+            /** Columns */
+            columns?: number | null;
+            /**
+             * Family
+             * @description Font family name (the export's font list); absent keeps the preset's.
+             */
+            family?: string | null;
+            /** Frame Color */
+            frame_color?: string | null;
+            /**
+             * Frame Width
+             * @description Points.
+             */
+            frame_width?: number | null;
+            /**
+             * Hidden
+             * @description An axis title that is not shown: no text, its room goes to the plot.
+             */
+            hidden?: boolean | null;
+            /** Hide */
+            hide?: number[] | null;
+            /** Italic */
+            italic?: boolean | null;
+            /** More */
+            more?: components["schemas"]["MoreLegendWire"][] | null;
+            /**
+             * Offset
+             * @description The plot title's dragged offset `[dx, dy]`, screen px as points (y DOWN).
+             */
+            offset?: [
+                number,
+                number
+            ] | null;
+            /** One Row */
+            one_row?: boolean | null;
+            /**
+             * Rich
+             * @description An axis title's text with colour / size / font / underline span tags (`calc.rich_spans`), beside the plain label; used only while it is the same text.
+             */
+            rich?: string | null;
+            /**
+             * Rotation
+             * @description An axis title's angle in degrees counter-clockwise (0 flat, 90 reads upward); absent keeps the axis' own.
+             */
+            rotation?: number | null;
+            /**
+             * Row Gap
+             * @description Ems of the legend font.
+             */
+            row_gap?: number | null;
+            /**
+             * Row Rich
+             * @description The first legend's row texts with colour / size / font / underline span tags (`calc.figure_legend_rich`), by position in the series list; a source is used only while it is that row's text.
+             */
+            row_rich?: {
+                [key: string]: string;
+            } | null;
+            /** Rows */
+            rows?: number[] | null;
+            /**
+             * Size
+             * @description Font size in points (the Stage sends canvas px x 0.75, as for an annotation).
+             */
+            size?: number | null;
+            /**
+             * Swatch Len
+             * @description Ems of the legend font.
+             */
+            swatch_len?: number | null;
+        };
         /** ThermalMismatchRequest */
         ThermalMismatchRequest: {
             /** Alpha Film */
@@ -19209,6 +20707,10 @@ export interface components {
             anchor?: number | null;
             /** Base */
             base?: ("e" | "2") | null;
+            /** Breaklook */
+            breakLook?: {
+                [key: string]: unknown;
+            } | null;
             /** Breaks */
             breaks?: [
                 number,
@@ -19231,6 +20733,7 @@ export interface components {
             grid?: components["schemas"]["AxisGridSpec"] | null;
             /** Labelchars */
             labelChars?: number | null;
+            lines?: components["schemas"]["AxisLinesSpec"] | null;
             /** Minor */
             minor?: number | null;
             /**
@@ -19241,10 +20744,16 @@ export interface components {
             mode?: "auto" | "fixed" | "sci" | "eng" | "date" | "time" | "datetime" | "clock";
             /** Offset */
             offset?: number | null;
+            /** Pattern */
+            pattern?: string | null;
+            /** Percent */
+            percent?: boolean | null;
             /** Prefix */
             prefix?: string | null;
             /** Prob */
-            prob?: ("fraction" | "percent") | null;
+            prob?: ("fraction" | "percent" | "probit" | "logit") | null;
+            /** Recipoffset */
+            recipOffset?: number | null;
             /** Reverse */
             reverse?: boolean | null;
             /** Rotate */
@@ -19253,9 +20762,34 @@ export interface components {
             size?: number | null;
             /** Suffix */
             suffix?: string | null;
+            /** Thousands */
+            thousands?: boolean | null;
             /** Ticks */
             ticks?: ("in" | "out" | "both") | null;
             top?: components["schemas"]["TopAxisSpec"] | null;
+        };
+        /** TickLabelsSpec */
+        TickLabelsSpec: {
+            /** Bold */
+            bold?: boolean | null;
+            /** Color */
+            color?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Show */
+            show?: boolean | null;
+        };
+        /**
+         * TickLookSpec
+         * @description One kind of tick (``calc.axis_lines``): direction, length and width in points.
+         */
+        TickLookSpec: {
+            /** Dir */
+            dir?: ("in" | "out" | "both" | "none") | null;
+            /** Length */
+            length?: number | null;
+            /** Width */
+            width?: number | null;
         };
         /** ToleranceNpRequest */
         ToleranceNpRequest: {
@@ -19304,6 +20838,10 @@ export interface components {
          * @description A top X axis showing a transform of X (``calc.axis_top``).
          */
         TopAxisSpec: {
+            /** Color */
+            color?: string | null;
+            /** Digits */
+            digits?: number | null;
             /** Expr */
             expr?: string | null;
             /** Factor */
@@ -19313,8 +20851,12 @@ export interface components {
              * @enum {string}
              */
             kind: "reciprocal" | "dspacing" | "linear" | "expr";
+            /** Log */
+            log?: boolean | null;
             /** Shift */
             shift?: number | null;
+            /** Step */
+            step?: number | null;
             /** Title */
             title?: string | null;
             /** Wavelength */
@@ -19520,6 +21062,33 @@ export interface components {
              */
             method?: "bartlett" | "levene" | "brown-forsythe" | "f-test";
         };
+        /**
+         * ViolinLookFields
+         * @description One violin's look (``frontend/src/lib/statModeLookWire.ts``): body colours, width in slot
+         *     units, what stands inside it (``inner``) and the mean marker.
+         */
+        ViolinLookFields: {
+            /** Edge */
+            edge: string;
+            /** Edge Width */
+            edge_width: number;
+            /** Fill */
+            fill: string;
+            /** Fill Alpha */
+            fill_alpha: number;
+            /**
+             * Inner
+             * @enum {string}
+             */
+            inner: "box" | "none" | "median" | "quartiles" | "both";
+            /** Inner Color */
+            inner_color?: string | null;
+            /** Inner Width */
+            inner_width?: number | null;
+            mean?: components["schemas"]["MarkFields"] | null;
+            /** Width */
+            width: number;
+        };
         /** ViolinRequest */
         ViolinRequest: {
             /**
@@ -19534,6 +21103,11 @@ export interface components {
             cut?: number;
             /** Data */
             data: number[];
+            /**
+             * Log
+             * @default false
+             */
+            log?: boolean;
             /**
              * N Points
              * @default 128
@@ -19679,6 +21253,24 @@ export interface components {
              * @enum {string}
              */
             symmetry?: "cubic" | "inversion" | "none";
+        };
+        /**
+         * XTime
+         * @description ``date`` is epoch seconds (UTC), ``time`` seconds since midnight; ``pattern`` is the
+         *     column's display pattern (a closed list in ``lib/columnTime.ts``). The axis draws its own
+         *     date ticks.
+         */
+        XTime: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "date" | "time";
+            /**
+             * Pattern
+             * @default
+             */
+            pattern?: string;
         };
         /** XrayCalcRequest */
         XrayCalcRequest: {
@@ -19884,6 +21476,47 @@ export interface components {
             /** Tpr */
             tpr: number[];
         };
+        /** _Fmt */
+        _Fmt: {
+            /**
+             * Digits
+             * @default 2
+             */
+            digits?: number;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode?: "fixed" | "sci" | "eng" | "auto";
+            /**
+             * Prefix
+             * @default
+             */
+            prefix?: string;
+            /**
+             * Suffix
+             * @default
+             */
+            suffix?: string;
+        };
+        /** _Grid */
+        _Grid: {
+            /** Color */
+            color?: string | null;
+            /** Dash */
+            dash?: ("solid" | "dash" | "dot" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /**
+             * Major
+             * @default false
+             */
+            major?: boolean;
+            /**
+             * Minor
+             * @default false
+             */
+            minor?: boolean;
+        };
         /** _Segment */
         _Segment: {
             /** Cluster */
@@ -19892,6 +21525,56 @@ export interface components {
             x: number[];
             /** Y */
             y: number[];
+        };
+        /** _Side */
+        _Side: {
+            /**
+             * Blank
+             * @default false
+             */
+            blank?: boolean;
+            /** Domain */
+            domain?: [
+                number,
+                number
+            ] | null;
+            fmt?: components["schemas"]["_Fmt"] | null;
+            grid?: components["schemas"]["_Grid"] | null;
+            /** Lim */
+            lim?: [
+                number | null,
+                number | null
+            ] | null;
+            /**
+             * Minor
+             * @default 0
+             */
+            minor?: number;
+            /**
+             * Reversed
+             * @default false
+             */
+            reversed?: boolean;
+            /**
+             * Scale
+             * @default linear
+             * @enum {string}
+             */
+            scale?: "linear" | "log" | "ln" | "log2";
+            /** Step */
+            step?: number | null;
+            /** Ticks */
+            ticks?: number[] | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Titlestyle
+             * @default
+             */
+            titleStyle?: string;
         };
         /** DiffusionLengthRequest */
         quantized__routes__diffusion__DiffusionLengthRequest: {
@@ -22702,6 +24385,39 @@ export interface operations {
             };
         };
     };
+    export_picture_figure_api_export_picture_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_pie_figure_api_export_pie_figure_post: {
         parameters: {
             query?: never;
@@ -22722,6 +24438,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pie_figure_map_api_export_pie_figure_map_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PieFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -25491,6 +27242,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GridRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    picture_grey_api_map_ops_picture_grey_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureGreyRequest"];
             };
         };
         responses: {

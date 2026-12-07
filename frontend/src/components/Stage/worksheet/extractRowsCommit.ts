@@ -5,11 +5,21 @@
 // `addDataset`. `useWorksheetView` keeps the gesture; this keeps the contract.
 
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { timeFormatsOf } from "../../../lib/columnTimeCarry";
 import { planSourceLink, stampSourceLink } from "../../../lib/sourceRowLink";
 import type { Dataset } from "../../../lib/types";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { installSourceIdentities } from "../../../store/sourceRowLink";
 import { describeExtract, type ExtractPlan } from "./extractRows";
+import { intervalOf, intervalOfSlice } from "../../../lib/samplingInterval";
+import { patchColumnProps } from "../../../lib/columnProps";
+
+/** `patch` with the extracted rows' sampling interval, when the source's X was written from one and the rows keep an even step. */
+function extractedInterval(patch: Partial<Dataset>, source: Dataset, time: readonly number[]): Partial<Dataset> {
+  const like = intervalOf(source);
+  const iv = like ? intervalOfSlice(time, like) : undefined;
+  return iv ? { ...patch, columnProps: patchColumnProps(patch.columnProps, -1, { interval: iv }) } : patch;
+}
 
 /** Commit the extract. The child records which source rows it holds (`__quantized_source_rows`, ROW_RANGE_CONTRACT
  *  section 4), so Go to Source finds them after the source is sorted, grown or shrunk; above the cap it is
@@ -30,7 +40,7 @@ export function commitExtract(
     settings: { rows: plan.data.time.length, of: source.data.time.length },
     xKey: null, // the rows are cut along the worksheet's own X
     name, data, ...(options.quiet ? { quiet: true } : {}),
-    ...(options.patch ? { patch: options.patch } : {}),
+    patch: { ...extractedInterval(timeFormatsOf(source), source, plan.data.time), ...options.patch }, // the rows keep the column layout: a date column stays a date column; an even X keeps its interval, the first X moved to the first extracted row
   });
   if (outcome.kind === "refused") return { status: outcome.reason, tone: "danger" };
   if (outcome.kind === "existing") {

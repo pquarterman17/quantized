@@ -12,6 +12,7 @@ import StatStage from "../components/Stage/StatStage";
 import { loadOriginApplyLibs } from "./originApplyLibs";
 import { useApp } from "./useApp";
 import { mainWindow } from "./windowDefaults";
+import { confirmExportDialog } from "../components/Stage/statExportDialogTestUtil";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../lib/api/figures", async (importOriginal) => ({
@@ -73,6 +74,7 @@ describe("applyOriginFigure: a Pareto page", () => {
     expect(screen.queryByTestId("stat-stage-error")).toBeNull();
     expect(screen.queryByText(/left out/)).toBeNull(); // the sheet's 6th row has no category AND no count: nothing is lost
     await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
     expect(spec).toMatchObject({ kind: "pareto", labels: ["alpha", "beta", "gamma", "delta", "eps"] });
@@ -99,6 +101,7 @@ describe("applyOriginFigure: a Pareto page", () => {
     await waitFor(() => expect(screen.getByRole("textbox", { name: "right axis title" })).toHaveValue("Cumulative Frequency"));
     expect(screen.getByRole("checkbox", { name: "reference" })).not.toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: /Export/ }));
+    await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0];
     expect(spec.title).toBe("A");

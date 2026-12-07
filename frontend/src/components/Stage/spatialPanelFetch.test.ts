@@ -53,14 +53,14 @@ describe("fetchSpatialPanel draws excluded rows as the app mode says", () => {
 
   it("hide: the excluded row is a gap", async () => {
     const { payload } = await fetchSpatialPanel(PANEL, dataset([1]), "Line", "hide");
-    expect(payload.data[1]).toEqual([1, null, 3]);
+    expect(payload.data[1]).toEqual([1, undefined, 3]);
     expect(payload.series).toHaveLength(1);
   });
 
   it("grey: the excluded row moves to a muted '(excluded)' companion", async () => {
     const { payload } = await fetchSpatialPanel(PANEL, dataset([1]), "Line", "grey");
     expect(payload.data.slice(1)).toEqual([
-      [1, null, 3],
+      [1, undefined, 3],
       [null, 2, null],
     ]);
     expect(payload.series[1]).toMatchObject({ label: "signal (excluded)", kind: "points", muted: true });
@@ -108,5 +108,35 @@ describe("spatialEmptyNote", () => {
     expect(note.textContent).toBe("No curves: left out");
     expect(note.style.pointerEvents).toBe("none");
     expect(note.style.position).toBe("absolute");
+  });
+});
+
+describe("fetchSpatialPanel names the levels of a text X", () => {
+  it("an Origin text X column gives the panel its category labels, as the single plot and the export do", async () => {
+    const ds = dataset();
+    ds.data = { ...ds.data, time: [1, 2, 3], metadata: { x_category_labels: ["As deposited", "325 °C", "525 °C"], x_column_name: "Sample" } };
+    const { payload } = await fetchSpatialPanel(PANEL, ds, "Line", "grey");
+    expect(payload.xCategories).toEqual(["As deposited", "325 °C", "525 °C"]);
+    expect(payload.xCategoryBase).toBe(1);
+  });
+  it("a numeric X is left alone", async () => {
+    const { payload } = await fetchSpatialPanel(PANEL, dataset(), "Line", "grey");
+    expect(payload.xCategories).toBeUndefined();
+  });
+});
+
+describe("the note of an empty cell stands clear of the panel's own label", () => {
+  it("starts below the label row and shrinks its text to fit a small cell", async () => {
+    const { emptyNoteFit, spatialEmptyNote } = await import("./spatialPanelFetch");
+    const text = "Left out of this page: Book5 column B (X A): Origin draws it as a plot type not rebuilt here (e.g. a pie in a page of several graphs)";
+    const fit = emptyNoteFit(text, 240, 105);
+    expect(fit.top).toBeGreaterThanOrEqual(fit.font * 2);
+    expect(Math.ceil(text.length / Math.floor((240 - 12) / (fit.font * 0.64))) * fit.font * 1.35).toBeLessThanOrEqual(105 - fit.top);
+    const over = document.createElement("div");
+    Object.defineProperty(over, "clientWidth", { value: 240 });
+    Object.defineProperty(over, "clientHeight", { value: 105 });
+    const el = spatialEmptyNote(text, over);
+    expect(el.style.paddingTop).toBe(`${fit.top}px`);
+    expect(spatialEmptyNote("x").style.paddingTop).toBe("0px"); // no cell given: as before
   });
 });

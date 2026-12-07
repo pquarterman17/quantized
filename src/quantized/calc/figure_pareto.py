@@ -7,10 +7,13 @@ Artists carry gids (``pareto-bar-<k>``, ``pareto-line``, ``pareto-table``) for t
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.calc.figure_category_axis import _axis_metrics
+from quantized.calc.figure_label_step import category_label_plan, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
 from quantized.heavy_import import heavy_imports
@@ -19,7 +22,8 @@ __all__ = ["draw_pareto", "check_pareto_colors"]
 
 # The table under the axis is its header (the category names) plus the geometry's rows, each this
 # fraction of the axes height; the x title is pinned just below it (as the canvas draws it), so
-# the category names, the rows and the title never share a line.
+# the category names, the rows and the title never share a line. The cells are centred under their
+# category (as the canvas draws them), so a value never sits to the right of its name.
 TABLE_ROW_FRACTION = 0.07
 TITLE_GAP = 0.02
 
@@ -43,6 +47,22 @@ def check_pareto_colors(opts: Mapping[str, Any]) -> None:
                 else f"{value!r} is not a colour"
             )
             raise ValueError(f"{field} must be a colour such as #rrggbb ({note})")
+
+
+def _category_labels(ax: Any, names: Sequence[str]) -> None:
+    """The names under the bars: upright when they fit their slots, else turned 45 degrees (90 when
+    the slots are narrower than 45-degree lines need), only every ``step``-th kept and the x title
+    saying so (``lib/categoryLabelStep``, the canvas's twin). Names that fit keep the layout they
+    always had: upright up to six categories, 45 degrees beyond."""
+    measure, size, pitch = _axis_metrics(ax, len(names))
+    line_h = size * 1.25
+    widest = max((measure(s) for s in names), default=0.0)
+    rotation, step = category_label_plan(widest, pitch, line_h)
+    if rotation == 0 and len(names) > 6 and pitch >= line_h * math.sqrt(2):
+        rotation = 45  # the legacy turn: more than six names, and 45-degree lines do not touch
+    remember_step(ax, step)
+    ax.set_xticklabels(thinned(names, step), rotation=rotation,
+                       ha="right" if rotation == 45 else "center")
 
 
 def draw_pareto(
@@ -76,7 +96,10 @@ def draw_pareto(
     ax.set_ylim(*geo["y_domain"])
     ax2 = ax.twinx()
     xs, ys = zip(*geo["line"], strict=True)
-    ax2.plot(xs, ys, color=line_color, marker="o", markersize=4, zorder=3, gid="pareto-line")
+    # not clipped: the line starts on the axes' bottom-left corner and ends on the top-right one
+    # (100 %), and a clipped marker there would be drawn half (the canvas draws it whole)
+    ax2.plot(xs, ys, color=line_color, marker="o", markersize=4, zorder=3, gid="pareto-line",
+             clip_on=False)
     ax2.set_ylim(*geo["y2_domain"])
     ref = geo.get("cutoff")
     if ref:  # Origin's reference: dashed, right axis to the line, then down to the category axis
@@ -93,13 +116,12 @@ def draw_pareto(
         height = TABLE_ROW_FRACTION * (len(tab["rows"]) + 1)
         t = ax.table(
             cellText=tab["cells"], rowLabels=tab["rows"], colLabels=names,
-            bbox=[0.0, -height, 1.0, height], cellLoc="right", edges="open",
+            bbox=[0.0, -height, 1.0, height], cellLoc="center", edges="open",
         )
         ax.xaxis.set_label_coords(0.5, -height - TITLE_GAP)
         t.set_gid("pareto-table")
         t.auto_set_font_size(False)
         t.set_fontsize(8)
     else:
-        ax.set_xticklabels(names, rotation=45 if len(names) > 6 else 0,
-                           ha="right" if len(names) > 6 else "center")
+        _category_labels(ax, names)
     return geo

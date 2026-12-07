@@ -7,6 +7,7 @@
 // `calc/figure_qq.qq_geometry`, pinned by `tests/fixtures/wire/stat_qq.json`).
 
 import { qqLevelRefusal } from "./statOptionRules";
+import { cleanQQStats, type QQStatRow } from "./statQQBox";
 
 export type QQLine = "ls" | "quartile" | "moment";
 export type QQBandMethod = "order" | "wald";
@@ -16,6 +17,8 @@ export interface QQOpts {
   /** Absent = least squares. */
   line?: "quartile" | "moment";
   band?: { method: QQBandMethod; level: number };
+  /** The statistics box (`lib/statQQBox`): which rows, in the canonical order; absent = no box. */
+  stats?: QQStatRow[];
 }
 
 export const QQ_LINE_LABELS: Record<QQLine, string> = { ls: "least squares", quartile: "quartile (Q1-Q3)", moment: "mean and SD" };
@@ -33,6 +36,8 @@ export function cleanQQOpts(v: unknown): QQOpts | undefined {
   if (b && (b.method === "order" || b.method === "wald") && typeof b.level === "number" && qqLevelRefusal(b.level) === null) {
     out.band = { method: b.method, level: b.level };
   }
+  const stats = cleanQQStats(o.stats);
+  if (stats) out.stats = stats;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -49,8 +54,8 @@ export interface QQGeometryInput {
   /** `axis: "sample"` (Origin's vertical interval): the edges are on the theoretical axis, at each sample value. */
   band?: { lower: number[]; upper: number[]; axis?: string } | null;
   orientation?: "data";
-  /** The theoretical-quantile extent of the reference line; absent = the points' own (the export's). */
-  span?: [number, number];
+  /** A log value axis (`calc.statplots_log`): the fit is of ln(value), so the line is `ln y = slope * t + intercept`. */
+  log?: boolean;
 }
 export type Vertex = [number, number];
 export interface QQGeometry {
@@ -63,12 +68,13 @@ export interface QQGeometry {
 /** Vertices of the points, the reference line (smallest to largest theoretical quantile) and the band
  *  edges, in plot (x, y) order; `orientation: "data"` swaps every vertex. */
 export function qqGeometry(d: QQGeometryInput): QQGeometry {
-  const [t0, t1] = d.span ?? [Math.min(...d.theo), Math.max(...d.theo)];
+  const [t0, t1] = [Math.min(...d.theo), Math.max(...d.theo)]; // the line spans the data's theoretical range, as the export's
   const swap = d.orientation === "data";
+  const at = (t: number) => (d.log ? Math.exp(d.slope * t + d.intercept) : d.slope * t + d.intercept);
   const v = (x: number, y: number): Vertex => (swap ? [y, x] : [x, y]);
   const g: QQGeometry = {
     points: d.theo.map((t, i) => v(t, d.obs[i])),
-    line: [v(t0, d.slope * t0 + d.intercept), v(t1, d.slope * t1 + d.intercept)],
+    line: [v(t0, at(t0)), v(t1, at(t1))],
   };
   if (d.band) {
     const b = d.band;
@@ -90,6 +96,7 @@ export function qqExportFields(o: QQOpts | undefined, dist: string, valueLabel: 
       orientation: data ? ("data" as const) : ("theory" as const),
       line: o?.line ?? ("ls" as const),
       ...(o?.band ? { band: o.band.method, level: o.band.level } : {}),
+      ...(o?.stats ? { stats: o.stats } : {}),
     },
     x_label: data ? sample : theory,
     y_label: data ? theory : sample,

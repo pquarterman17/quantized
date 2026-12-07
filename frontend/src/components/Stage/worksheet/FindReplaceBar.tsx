@@ -9,6 +9,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
 import type { Dataset } from "../../../lib/types";
+import { columnTally } from "../../../lib/cellText";
+import { askThenEdit } from "./keptFormulaView";
+import { useColumnKinds } from "./useColumnKinds";
 import { findCells, replaceCells, type FindCell, type FindOptions } from "../../../lib/worksheetFind";
 import { useApp } from "../../../store/useApp";
 
@@ -55,15 +58,17 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
     findRef.current?.select();
   }, [focusTick]);
 
-  const opts: FindOptions = { query, matchCase, wholeCell, insideNumbers };
+  const timeAt = useColumnKinds(ds.data, ds.columnProps); // dates, times, months and weekdays are searched as the grid shows them
+  const opts: FindOptions = { query, matchCase, wholeCell, insideNumbers, timeAt };
   const scoped = inSelection && selection ? selection : null;
   const hits = useMemo(
-    () => findCells(ds.data, { query, matchCase, wholeCell }, order, { ...scoped, skip: hidden }),
-    [ds.data, query, matchCase, wholeCell, order, scoped, hidden],
+    () => findCells(ds.data, { query, matchCase, wholeCell, timeAt }, order, { ...scoped, skip: hidden }),
+    [ds.data, query, matchCase, wholeCell, timeAt, order, scoped, hidden],
   );
+  const textCells = useMemo(() => columnTally(ds.data, ds.columnProps).text, [ds.data, ds.columnProps]); // the search reads numbers: text cells (lib/cellText.ts) are not searched, and the bar says so
   const inHidden = useMemo(
-    () => (hidden?.size ? findCells(ds.data, { query, matchCase, wholeCell }, order, scoped ?? {}).length - hits.length : 0),
-    [ds.data, query, matchCase, wholeCell, order, scoped, hidden, hits.length],
+    () => (hidden?.size ? findCells(ds.data, { query, matchCase, wholeCell, timeAt }, order, scoped ?? {}).length - hits.length : 0),
+    [ds.data, query, matchCase, wholeCell, timeAt, order, scoped, hidden, hits.length],
   );
   const current = hits.length ? Math.min(index, hits.length - 1) : -1;
   const at = current >= 0 ? hits[current] : null;
@@ -99,9 +104,11 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
       setNote(r.readOnly ? "those cells are in computed columns, which are read-only" : "nothing could be replaced");
       return;
     }
-    setCellBlock(ds.id, r.edits, "replace cells");
-    const extra = [r.skipped ? `${r.skipped} left (the result is not a number)` : "", r.readOnly ? `${r.readOnly} in computed columns left` : ""].filter(Boolean);
-    setNote(`replaced ${r.edits.length} cell${r.edits.length === 1 ? "" : "s"}${extra.length ? ` — ${extra.join(", ")}` : ""} (Ctrl+Z undoes it)`);
+    askThenEdit(ds, [...new Set(r.edits.map((e) => e.col))], () => {
+      setCellBlock(ds.id, r.edits, "replace cells");
+      const extra = [r.skipped ? `${r.skipped} left (the result is not a number)` : "", r.readOnly ? `${r.readOnly} in computed columns left` : ""].filter(Boolean);
+      setNote(`replaced ${r.edits.length} cell${r.edits.length === 1 ? "" : "s"}${extra.length ? ` — ${extra.join(", ")}` : ""} (Ctrl+Z undoes it)`);
+    });
     if (!keepIndex) setIndex(0);
     // A replacement that still contains the query leaves that cell matching:
     // step past it so Replace never sticks on one cell.
@@ -168,7 +175,7 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
       <label className="qzk-field-lbl" style={{ margin: 0 }}>
         <input type="checkbox" aria-label="Replace inside numbers (edits digits)" checked={insideNumbers} onChange={(e) => setInsideNumbers(e.target.checked)} /> Replace inside numbers (edits digits)
       </label>
-      <span className="qzk-ds-meta" aria-live="polite">{query || wholeCell ? plural(hits.length, "match") : ""}{inHidden > 0 ? ` (${inHidden} more in hidden column${inHidden === 1 ? "" : "s"})` : ""}</span>
+      <span className="qzk-ds-meta" aria-live="polite">{query || wholeCell ? plural(hits.length, "match") : ""}{inHidden > 0 ? ` (${inHidden} more in hidden column${inHidden === 1 ? "" : "s"})` : ""}{textCells > 0 ? ` — ${textCells} text cell${textCells === 1 ? "" : "s"} not searched` : ""}</span>
       <button className="qz-btn qz-sm" aria-label="Find previous" disabled={!hits.length} onClick={() => step(-1)}>↑</button>
       <button className="qz-btn qz-sm" aria-label="Find next" disabled={!hits.length} onClick={() => step(1)}>↓</button>
       {replace && (

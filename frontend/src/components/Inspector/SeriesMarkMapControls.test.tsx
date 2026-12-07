@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import SeriesConnectControl from "./SeriesConnectControl";
 import SeriesMarkMapControls from "./SeriesMarkMapControls";
 
 const mk = (time: number[]): Dataset => ({
@@ -22,7 +23,12 @@ const mk = (time: number[]): Dataset => ({
 function Host({ channel = 0 }: { channel?: number }) {
   const style = useApp((s) => s.seriesStyles[channel]) ?? {};
   const set = useApp((s) => s.setSeriesStyle);
-  return <SeriesMarkMapControls channel={channel} style={style} setSeriesStyle={set} />;
+  return (
+    <>
+      <SeriesConnectControl channel={channel} style={style} setSeriesStyle={set} />
+      <SeriesMarkMapControls channel={channel} style={style} setSeriesStyle={set} />
+    </>
+  );
 }
 
 beforeEach(() => {
@@ -34,9 +40,9 @@ describe("SeriesMarkMapControls", () => {
     render(<Host />);
     fireEvent.click(screen.getByRole("checkbox", { name: /Size by/ }));
     expect(useApp.getState().seriesStyles[0]?.sizeBy).toBe(1);
-    fireEvent.change(screen.getByRole("textbox", { name: "Largest marker size" }), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText("Largest marker size"), { target: { value: "20" } });
     expect(useApp.getState().seriesStyles[0]?.sizeRange).toEqual([3, 20]);
-    fireEvent.change(screen.getByRole("textbox", { name: "Smallest marker size" }), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("Smallest marker size"), { target: { value: "30" } });
     expect(useApp.getState().seriesStyles[0]?.sizeRange).toEqual([3, 20]); // min > max is refused
     fireEvent.click(screen.getByRole("checkbox", { name: /Size by/ }));
     expect(useApp.getState().seriesStyles[0]?.sizeBy).toBeUndefined();

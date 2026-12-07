@@ -258,8 +258,16 @@ def test_rotation_and_wrap_set_the_tick_labels() -> None:
     assert [t.get_text() for t in texts] == ["Anneal\ntemperature\n450 C", "B"]
     assert {t.get_rotation() for t in texts} == {45.0}
     assert {t.get_horizontalalignment() for t in texts} == {"right"}
-    with pytest.raises(ValueError):
-        style_category_axis(ax, [0, 1], ["x", "y"], rotation=30)
+    for bad in (120, -91, float("nan")):  # S23: any angle from -90 to 90 is drawn, nothing else
+        with pytest.raises(ValueError):
+            style_category_axis(ax, [0, 1], ["x", "y"], rotation=bad)
+    for angle, align in ((30, "right"), (-30, "left"), (60, "right"), (-90, "center")):
+        fig2 = Figure()
+        ax2 = fig2.subplots()
+        style_category_axis(ax2, [0, 1], ["Anneal", "B"], rotation=angle)
+        got = ax2.get_xticklabels()
+        assert {t.get_rotation() % 360 for t in got} == {float(angle) % 360}
+        assert {t.get_horizontalalignment() for t in got} == {align}
 
 
 # Review finding 8: wrap on the RAW label (before `safe_mathtext_label`
@@ -414,7 +422,7 @@ def test_route_renders_every_new_option() -> None:
 def test_route_rejects_bad_option_values() -> None:
     base = {"kind": "box", "data": _GROUPS, "labels": _LABELS}
     for bad in ({"points": "some"}, {"summary": "mode"}, {"error_bars": "iqr"},
-                {"jitter_width": 2}, {"axis_style": {"rotation": 30}},
+                {"jitter_width": 2}, {"axis_style": {"rotation": 100}},
                 {"axis_style": {"wrap": 1}}):
         r = client.post("/api/export/statplot-figure", json={**base, **bad})
         assert r.status_code == 422, bad
@@ -561,9 +569,9 @@ def test_box_stats_computed_once_per_group_shared_across_scatter_summary_connect
     real_box_stats = fs._box_stats
     assert fsm._box_stats is real_box_stats  # same underlying function, two aliases
 
-    def counting(g: Any) -> Any:
+    def counting(g: Any, **kw: Any) -> Any:
         calls.append(len(g))
-        return real_box_stats(g)
+        return real_box_stats(g, **kw)
 
     monkeypatch.setattr(fs, "_box_stats", counting)
     monkeypatch.setattr(fsm, "_box_stats", counting)
@@ -585,9 +593,9 @@ def test_box_stats_skipped_entirely_when_nothing_needs_it(monkeypatch: pytest.Mo
     calls: list[int] = []
     real_box_stats = fs._box_stats
 
-    def counting(g: Any) -> Any:
+    def counting(g: Any, **kw: Any) -> Any:
         calls.append(len(g))
-        return real_box_stats(g)
+        return real_box_stats(g, **kw)
 
     monkeypatch.setattr(fs, "_box_stats", counting)
     monkeypatch.setattr(fsm, "_box_stats", counting)
@@ -595,3 +603,18 @@ def test_box_stats_skipped_entirely_when_nothing_needs_it(monkeypatch: pytest.Mo
     assert calls == []
     _draw("violin", {"points": "outliers", "summary": "mean", "error_bars": "se"})
     assert len(calls) == len(_GROUPS)
+
+
+_CI_LEVEL = _load("stat_ci_level.json")
+
+
+@pytest.mark.parametrize("case", _CI_LEVEL["cases"], ids=lambda c: f"{c['level']}pct")
+def test_ci_level_matches_the_fixture_and_the_printed_table(case: dict[str, Any]) -> None:
+    from quantized.calc.statplots import box_stats, error_bar_bounds
+
+    stats = box_stats(_CI_LEVEL["values"])
+    lo, hi = error_bar_bounds(stats, "ci95", case["level"]) or (math.nan, math.nan)
+    assert (lo, hi) == pytest.approx(tuple(case["bounds"]), rel=1e-12)
+    half = (hi - lo) / 2 / _CI_LEVEL["se"]
+    assert half == pytest.approx(case["t_table"], abs=5e-4)  # the printed table, 3 decimals
+    assert error_bar_bounds(stats, "ci95", 95) == error_bar_bounds(stats, "ci95")

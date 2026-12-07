@@ -22,9 +22,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.figure_bubble_pad import tag_bubbles
+from quantized.calc.figure_color_scale import with_scale
 from quantized.calc.figure_colorscatter import MARKER_CODES, _hollow
 from quantized.calc.figure_colorscatter_rows import _scale_fills
+from quantized.calc.figure_scale_bars import bar_title
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["SeriesMarks", "draw_panel_marks", "finish_marks", "legend_proxy", "series_marks"]
 
@@ -54,16 +57,23 @@ def series_marks(spec: Mapping[str, Any] | None, n: int) -> SeriesMarks | None:
     zz = np.full(n, np.nan)
     raw = np.asarray(z, dtype=float)[:n]
     zz[: len(raw)] = raw
+    if isinstance(spec.get("color_scale"), Mapping):  # wave 53: the series' own colour scale
+        spec = with_scale(spec, zz)
     gradient = bool(spec.get("color_stops") and spec.get("color_lim"))
     base, mappable = _scale_fills(zz, spec, gradient)
     return SeriesMarks(base, mappable, diam)
 
 
 def legend_proxy(
-    ax: Any, marks: SeriesMarks, label: str, x: NDArray[np.float64], y: Any
+    ax: Any,
+    marks: SeriesMarks,
+    label: str,
+    x: NDArray[np.float64],
+    y: Any,
+    spec: Mapping[str, Any] | None = None,
 ) -> None:
-    """The legend entry of a colour-by series on the first panel: a colour-mapped scatter
-    handle, as the flat plot's own scatter gives (its legend shows the scale's colours).
+    """The legend entry of a colour-by series on the first panel: a scatter handle drawn as the
+    flat plot's own (the glyph in the legend's text colour, ``figure_color_swatch``).
     The series' (invisible) line is kept out of the legend. The proxy has six points coloured
     evenly over the scale's range; they are created on a real data point of the series (so the
     axes' limits do not move) and then blanked, since scatter drops NaN points together with
@@ -79,6 +89,9 @@ def legend_proxy(
         norm=marks.mappable.norm, label=label,
     )
     sc.set_offsets(np.full((6, 2), np.nan))
+    with heavy_imports("quantized.calc.figure_color_swatch"):
+        from quantized.calc.figure_color_swatch import own_swatch
+    own_swatch(sc, spec or {})
 
 
 def draw_panel_marks(
@@ -138,7 +151,7 @@ def finish_marks(
         if mk.mappable is not None:
             gradient = bool(spec.get("color_stops") and spec.get("color_lim"))
             if not gradient or spec.get("colorbar", True):
-                text = str(spec.get("colorbar_label") or "") if gradient else ""
+                text = bar_title(spec)
                 fig.colorbar(mk.mappable, ax=list(axes), label=text)
         if mk.diam is not None:
             add_size_legend(axes[-1], spec, color if mk.base is None else "0.35", "o")

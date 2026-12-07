@@ -3,6 +3,7 @@
 // in render (architecture.test.ts's getState()-in-render ratchet). Only the
 // lazy FigureDialogs chunk imports this module.
 
+import { swapAxes } from "./statAxisFields";
 import { applyWaterfall } from "../commands/waterfallCommand";
 import type { AxisId } from "../store/figureDialogs";
 import { useApp } from "../store/useApp";
@@ -10,13 +11,14 @@ import { setPlots2Mode, type Plots2Kind } from "./plots2Mode";
 import { setPolarMapMode } from "./polarMapMode";
 import { openAuxFigure } from "./ternaryPending";
 import { axisDraft, type AxisDraft } from "./axisDialogModel";
+import { pageSeededView } from "./statPageAxes";
 import { PLOT_TYPE_COMMANDS, PLOT_TYPES, plotTypePatch, plotTypeUnavailable, type PlotTypeId } from "./plotTypes";
 import { effectiveChannels } from "./plotdata";
 import { PLOT_PRESETS, STACKS_COLUMNS, plotPresetPatch, plotPresetUnavailable, type PlotPresetId } from "./plotTypePresets";
 
 /** The live view's settings for `axis`, as an editable draft. */
 export function currentAxisDraft(axis: AxisId): AxisDraft {
-  return axisDraft(useApp.getState(), axis);
+  return axisDraft(pageSeededView(useApp.getState()), axis); // an imported statistics page shows the titles and range it draws
 }
 
 /** Y2's draft as it would be with no scale and no tick format of its own
@@ -65,7 +67,7 @@ export function applyPlotType(id: PlotTypeId, openTernary?: () => void, presetId
   }
   s.recordHistory(`plot type: ${label.toLowerCase()}`);
   const patch = presetId ? plotPresetPatch(presetId, s, plotted) : plotTypePatch(id, s, plotted);
-  useApp.setState({ ...patch, stageTab: "plot" });
+  useApp.setState({ chart: undefined, ...patch, ...(patch.statMode === undefined ? {} : swapAxes(s, patch.statMode)), stageTab: "plot" });
   s.setStatus(presetId && STACKS_COLUMNS.has(presetId) && plotted.length < 2 ? `${label} needs two or more plotted Y columns to stack; this is the plain histogram` : `plot type: ${label}`);
 }
 

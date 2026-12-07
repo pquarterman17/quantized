@@ -30,7 +30,8 @@ def test_the_export_follows_the_shared_rule(case: dict[str, Any]) -> None:
     assert fmt is not None and fmt["mode"] == ("date" if case["date_only"] else "datetime")
     if case["tick"]:
         formatter: Any = axis_tick_formatter(fmt)
-        assert formatter.text(time[0], 86400.0) == case["tick"]
+        shown = [t for t in time if t == t]  # the ticks the axis would carry: the column's values
+        assert formatter.texts(shown)[0] == case["tick"]
 
 
 def test_an_explicit_format_and_a_numeric_x_are_untouched() -> None:
@@ -51,6 +52,6 @@ def test_a_date_only_figure_has_no_clock_in_its_ticks(monkeypatch: pytest.Monkey
     body["dataset"]["values"] = [[float(i)] for i in range(7)]
     labels = _labels(_axes(monkeypatch, body))
     assert labels and all(lbl.startswith("2024-03-") and ":" not in lbl for lbl in labels), labels
-    body["dataset"]["time"][3] += 3600.0  # one time of day: back to date + time
+    body["dataset"]["time"][3] += 3600.0  # a value at a time of day: the ticks are still whole days
     labels = _labels(_axes(monkeypatch, body))
-    assert labels and all(":" in lbl for lbl in labels), labels
+    assert labels and all(lbl.startswith("2024-03-") and ":" not in lbl for lbl in labels), labels

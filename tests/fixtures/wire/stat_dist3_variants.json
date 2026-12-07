@@ -2813,15 +2813,15 @@
      ]
     ],
     "labels": [
-     "lot = 1",
-     "lot = 2",
-     "lot = 3"
+     "1",
+     "2",
+     "3"
     ],
     "bins": "sturges",
     "fmt": "svg",
     "x_label": "value",
     "y_label": "count",
-    "filename": "histogram_lot = 1_lot = 2_lot = 3",
+    "filename": "histogram_1_2_3",
     "dist3": {
      "type": "stack",
      "stack": true

@@ -16,8 +16,11 @@
 // X column (-1) is the row axis here and is never deleted or moved.
 // Loaded with the worksheet pane (a lazy chunk), never at first paint.
 
+import { shortNameRefusal } from "../lib/columnShortNames";
+import { formulaExtension } from "../lib/formulaExt";
 import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
 import { patchColumnProps } from "../lib/columnProps";
+import { renameTimeColumn } from "../lib/columnTimeCarry";
 import { channelLetter } from "../lib/formula";
 import { baseColumns } from "../lib/formulaInputs";
 import { lit } from "../lib/macro";
@@ -36,6 +39,9 @@ import {
 } from "../lib/worksheetColumnOps";
 import { columnRemovalRefsPatch } from "./columnRemovalRefs";
 import { withRecomputedFormulas } from "./computedColumns";
+import { CELL_FORMULAS_KEY } from "../lib/rowSidecars";
+import { relabelKept } from "../lib/columnFormulasShift";
+import { recompute } from "./recompute";
 import { resolvePendingEdit } from "./pendingEdit";
 import { useApp, type AppState } from "./useApp";
 
@@ -61,13 +67,23 @@ const columnName = (d: Dataset, col: number): string => d.data.labels[col] ?? `c
 
 /** One structure edit applied to dataset `d`: the rebuilt base, the formulas
  *  re-lettered and re-evaluated, and the index-keyed fields remapped. */
-function withColumnEdit(d: Dataset, edit: ColumnEdit, label?: string): Dataset {
+export function withColumnEdit(d: Dataset, edit: ColumnEdit, label?: string): Dataset {
   const base = applyColumnEdit(baseColumns(d.data, formulaCount(d)), edit, label);
   const { formulas, forcedErrors } = remapSurvivingFormulas(d.formulas ?? [], edit.shift);
   const { data, formulaErrors } = withRecomputedFormulas(base, formulas);
   const errors = Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors;
   const next: Dataset = { ...d, formulas: formulas.length ? formulas : undefined, data, formulaErrors: errors };
-  return { ...next, ...remapDatasetChannels(next, edit.shift) }; // from `next`: the notes remap returns `data`
+  const shifted = relabelCells(relabelKept({ ...next, ...remapDatasetChannels(next, edit.shift) }, edit.shift), edit.shift); // from `next`: the notes remap returns `data`
+  return shifted.colFormulas ? recompute(shifted) : shifted; // a kept formula that read the removed column now blanks its own
+}
+
+/** `d`'s cell formulas after a column change (lib/cellFormulaRows.ts through the formula module); without the module they cannot be re-lettered, so they go and the values stay. */
+function relabelCells(d: Dataset, shift: ColumnShift): Dataset {
+  if (!d.data.metadata?.[CELL_FORMULAS_KEY]) return d;
+  const x = formulaExtension();
+  if (x) return x.cells.relabel(d, shift);
+  const { [CELL_FORMULAS_KEY]: _gone, ...metadata } = d.data.metadata;
+  return { ...d, data: { ...d.data, metadata } };
 }
 
 /** Dataset `d` with the computed column at full index `col` removed — the
@@ -79,14 +95,15 @@ function withoutFormula(d: Dataset, col: number): Dataset {
   const { data, formulaErrors } = withRecomputedFormulas(baseColumns(d.data, formulaCount(d)), formulas);
   const errors = Object.keys(forcedErrors).length ? { ...formulaErrors, ...forcedErrors } : formulaErrors;
   const next: Dataset = { ...d, formulas: formulas.length ? formulas : undefined, data, formulaErrors: errors };
-  return { ...next, ...remapDatasetChannels(next, col) };
+  const shifted = relabelCells(relabelKept({ ...next, ...remapDatasetChannels(next, col) }, col), col);
+  return shifted.colFormulas ? recompute(shifted) : shifted;
 }
 
 /** Commit a sequence of (dataset, shift) steps as ONE store write: each step
  *  replaces dataset `id` and runs the column-shift guard against the state
  *  the previous step produced, so N deletes remap outside references N times
  *  in order, exactly as N separate commands would — under one undo entry. */
-function commitSteps(id: string, label: string, steps: ((d: Dataset) => [Dataset, ColumnShift])[]): void {
+export function commitSteps(id: string, label: string, steps: ((d: Dataset) => [Dataset, ColumnShift])[]): void {
   get().recordHistory(label);
   useApp.setState((s) => {
     let cur: AppState = s;
@@ -143,7 +160,16 @@ export function deleteColumns(id: string, cols: readonly number[]): void {
     ),
   );
   const skippedX = cols.includes(-1) ? " (the X column stays)" : "";
-  get().setStatus(`deleted ${names.join(", ")}${skippedX} — Undo restores ${targets.length === 1 ? "it" : "them"}`);
+  const lost = (ds.filter ?? []).filter((f) => targets.includes(f.col)).length; // conditions follow their column; one on a deleted column goes with it
+  const filterNote = lost ? `; ${lost} filter condition${lost > 1 ? "s" : ""} went too` : "";
+  // A kept formula that read a deleted column keeps its values and its text, set to never: say so.
+  const after = get().datasets.find((d) => d.id === id);
+  const frozen = Object.entries(ds.colFormulas ?? {})
+    .filter(([, f]) => f.mode !== "never")
+    .map(([c]) => columnName(ds, Number(c)))
+    .filter((n) => after?.colFormulas?.[after.data.labels.indexOf(n)]?.mode === "never");
+  const kept = frozen.length ? `; ${frozen.map((n) => `"${n}"`).join(", ")} read${frozen.length === 1 ? "s" : ""} a deleted column, so ${frozen.length === 1 ? "its" : "their"} values stay and the formula is set to never recalculate` : "";
+  get().setStatus(`deleted ${names.join(", ")}${skippedX}${filterNote}${kept} — Undo restores ${targets.length === 1 ? "it" : "them"}`);
   get().recordMacro(
     `Delete ${targets.length} column(s) from ${ds.name}`,
     `qz.deleteColumns(${lit(ds.name)}, ${lit(targets)})`,
@@ -215,6 +241,8 @@ export interface HeaderPatch {
   /** Spec limits / tags (G27); `null` clears. Only set when changed. */
   spec?: SpecLimits | null;
   tags?: string[] | null;
+  /** The column's short name (lib/columnShortNames.ts); blank clears. A refused name changes nothing and says why. */
+  short?: string;
 }
 
 /** Edit a column's Long Name / Units / Comments header rows in place. A
@@ -226,7 +254,10 @@ export function setColumnHeader(id: string, col: number, patch: HeaderPatch): vo
   const label = patch.label?.trim();
   const unit = patch.unit?.trim();
   const cur = ds.columnProps?.[col];
+  const refusal = patch.short !== undefined && col >= 0 ? shortNameRefusal(ds.data, ds.columnProps, col, patch.short) : null;
+  if (refusal) return void get().setStatus(`short name not set: ${refusal}`, "danger");
   const props: Partial<ColumnProps> | null = {
+    ...(patch.short !== undefined && col >= 0 ? { short: patch.short.trim() || undefined } : {}),
     ...(patch.comment !== undefined ? { comment: patch.comment.trim() || undefined } : {}),
     ...(patch.spec !== undefined ? { spec: cleanSpec(patch.spec) } : {}),
     ...(patch.tags !== undefined ? { tags: cleanTags(patch.tags) } : {}),
@@ -255,6 +286,7 @@ export function setColumnHeader(id: string, col: number, patch: HeaderPatch): vo
           ...data,
           labels: label ? data.labels.map((l, i) => (i === col ? label : l)) : data.labels,
           units: unit !== undefined ? data.units.map((u, i) => (i === col ? unit : u)) : data.units,
+          ...(label ? { metadata: renameTimeColumn(data.metadata, data.labels[col], label) } : {}), // a date column keeps its flag
         };
       } else if (col < 0) {
         const meta = { ...data.metadata };
@@ -266,7 +298,26 @@ export function setColumnHeader(id: string, col: number, patch: HeaderPatch): vo
     }),
   }));
   get().touchDataset(id);
+  if (patch.short?.trim()) rewriteNamedFormulas(id); // a formula that already held the name now means the column
   get().setStatus(`updated the header of "${col < 0 ? label || "X" : label || columnName(ds, col)}"`);
+}
+
+/** Stored formulas hold letters (a short name is resolved when a formula is added), so a rename leaves nothing stale; the one
+ *  exception is a formula that used a word that named no column when it was typed and does now. Re-resolve each, so it follows. */
+function rewriteNamedFormulas(id: string): void {
+  const ds = get().datasets.find((d) => d.id === id);
+  const ext = formulaExtension();
+  if (!ds?.formulas || !ext) return;
+  ds.formulas.forEach((f, i) => {
+    if (f.recode) return;
+    let expr: string;
+    try {
+      expr = ext.resolveColumnNames(f.expr, ds.data.labels, ds.columnProps);
+    } catch {
+      return; // ambiguous: left as it was
+    }
+    if (expr !== f.expr) get().updateFormula(id, i, { expr });
+  });
 }
 
 /** Set Column Values on an existing computed column: its new name and
@@ -295,6 +346,6 @@ export function setColumnFormat(id: string, cols: readonly number[], format: Num
       return { ...d, columnProps };
     }),
   }));
-  const what = format ? `${format.kind === "decimal" ? "decimal places" : format.kind === "sci" ? "scientific" : "significant digits"} (${format.digits})` : "Auto";
-  get().setStatus(`number format ${what} on ${targets.length} column${targets.length === 1 ? "" : "s"} — display only`);
+  const what = format ? `${format.kind === "custom" || format.pattern ? `pattern ${format.pattern}` : `${format.kind} (${format.digits})`}` : "Auto";
+  get().setStatus(`${format?.pattern && format.kind !== "custom" ? "column" : "number"} format ${what} on ${targets.length} column${targets.length === 1 ? "" : "s"} — display only`);
 }

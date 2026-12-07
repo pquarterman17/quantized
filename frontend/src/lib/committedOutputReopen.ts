@@ -137,7 +137,9 @@ export function replaceBlockedReason(result: AnalysisResult, output: Dataset | u
   if (typeof recorded !== "string") {
     return "This result was added before its output could be checked for edits, so it is kept; the commit adds a new output.";
   }
-  const attached: string[] = WORKSHEET_EDITS.filter((field) => output[field] !== undefined);
+  // A producer's own display settings (the report sheet's column widths) are not edits made for the old data.
+  const ignored = DISPLAY_ONLY[result.producer.id] ?? [];
+  const attached: string[] = WORKSHEET_EDITS.filter((field) => output[field] !== undefined && !ignored.includes(field));
   // A linked worksheet the TOOL made (Curie–Weiss) carries its own link; any other link is an edit.
   const link = output.derivedFrom;
   if (link && !(link.datasetId === result.sources[0]?.datasetId && link.pipeline === result.producer.id)) attached.push("derivedFrom");
@@ -150,10 +152,13 @@ export function replaceBlockedReason(result: AnalysisResult, output: Dataset | u
   return null;
 }
 
+/** Fields a producer writes itself for display (widths, formats): carried over by a replace, never an edit. */
+const DISPLAY_ONLY: Readonly<Record<string, readonly string[]>> = { "curvefit-report": ["columnProps"] };
+
 /** Worksheet state a user attaches to an output that is shaped by its data
  *  (column indexes, rows, fits): a replace could not carry it over honestly. */
 const WORKSHEET_EDITS = [
-  "formulas", "channelRoles", "columnDesignations", "columnProps", "hiddenCols", "frozenCols", "cellRules", "excludedRows",
+  "formulas", "channelRoles", "columnDesignations", "columnProps", "hiddenCols", "frozenCols", "cellRules", "colFormulas", "excludedRows",
   "filter", "fitSpec", "peakTable", "reflFits", "linkedCurves", "corrections", "bgRef", "raw",
 ] as const satisfies readonly (keyof Dataset)[];
 

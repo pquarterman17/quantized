@@ -42,8 +42,10 @@ depends on the layer's other plots:
 * **several stacked areas / stacked bars** (214 / 216) of a one-layer page on
   one X, 100 % flag read and off, keep their ``plotType`` and draw as the
   gallery's stacked series (``opju_stack_series``).
+* **a stack of one bar** (216) in an exchanged one-layer page with the 100 %
+  flag read and clear is the plain horizontal bar (``"bar"``, F-221).
 * **anything else** -- a grouped sideways layer, a stack whose 100 % flag is
-  unknown, a stacked layer of a multi-layer page, a stack of one bar, a
+  unknown, a stacked layer of a multi-layer page, a 100 % stack of one bar, a
   ``"not_drawn"`` kind -- is LEFT OUT (``plot_type_not_drawn``): drawn as
   lines these show values where Origin shows none (a bar-of-pie, the
   unstacked tops of a stack).
@@ -70,6 +72,13 @@ from typing import Any
 
 import numpy as np
 
+from quantized.io.origin_project.opju_category_bars import (
+    BAR_CATEGORIES,
+    TEXT_X_BAR,
+    all_text_x,
+    category_curves,
+    category_layout,
+)
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
 from quantized.io.origin_project.opju_float_vector import (
@@ -81,6 +90,7 @@ from quantized.io.origin_project.opju_float_vector import (
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_pie import PIE_MARKS_NOT_DECODED, pie_spec
 from quantized.io.origin_project.opju_stack_series import stacks_as_series
+from quantized.io.origin_project.opju_text_bars import XY_BARS, text_bars_xy
 
 __all__ = [
     "BAR_LAYOUT",
@@ -91,8 +101,11 @@ __all__ = [
 ]
 
 PLOT_TYPE_NOT_DRAWN = "plot_type_not_drawn"
+# a column plot over a text X on a sheet the category chart (``opju_category_bars``) does not cover
+TEXT_X_NOT_DRAWN = "text_x_bars_not_drawn"
 BAR_LAYOUT = "bar_layout"  # "grouped" / "stacked": the Stat Stage bar chart
-# drawn, but with quantized's own bar colours, width and gaps (Origin's not decoded)
+# drawn, but with quantized's own bar width and gaps (Origin's not decoded; the fill, border and
+# pattern are: ``curve_style_bar``)
 BAR_MARKS_NOT_DECODED = "bar_marks_not_decoded"
 _TEMPLATES = (
     (re.compile(rb"(?i)stackcolp"), "percent"),
@@ -109,7 +122,8 @@ _PROVISIONAL = frozenset(
         "not_drawn", "pie", "floating", "vector",
     }
 )
-_SCRATCH = ("plotGroup", "pieHole", *SCRATCH_KEYS)  # provisional curve keys, read here and dropped
+# provisional curve keys, read here and dropped
+_SCRATCH = ("plotGroup", "pieHole", "pieAzimuth", "pieCcw", TEXT_X_BAR, *SCRATCH_KEYS)
 
 
 def book_column(books: Sequence[Any], book: str, col: str) -> np.ndarray | None:
@@ -164,20 +178,40 @@ def _is_book_x(books: Sequence[Any], book: str, col: str) -> bool:
     return False
 
 
-def _bar_layout(curves: list[dict[str, Any]], kind: str, layers: int, books: Sequence[Any]) -> bool:
+def _numeric_book_x(books: Sequence[Any], book: str, col: str) -> bool:
+    """``True`` when ``col`` is the imported book's numeric X column."""
+    bk = next((b for b in books if str(b.metadata.get("origin_book") or "") == book), None)
+    x_name = str(getattr(bk, "metadata", {}).get("x_column_name") or "") if bk else ""
+    return bool(x_name) and col == x_name
+
+
+def _bar_layout(
+    curves: list[dict[str, Any]],
+    kind: str,
+    layers: int,
+    books: Sequence[Any],
+    exchanged: object = None,
+) -> bool:
     """The several-series column layer is Origin's grouped / stacked bar
-    chart quantized's Stat Stage draws (module docstring)."""
+    chart quantized's Stat Stage draws (module docstring); over text categories
+    ``opju_category_bars`` decides."""
     if layers != 1 or len(curves) < 2 or any(c.get("plotType") != kind for c in curves):
         return False
+    if all_text_x(curves, books):
+        return category_layout(curves, kind, layers, exchanged, _grouped(curves), books)
     if len({(str(c.get("book")), str(c.get("x"))) for c in curves}) != 1:
         return False
     if any(c.get("yErr") for c in curves) or not _grouped(curves):
         return False
     book, x = str(curves[0].get("book")), str(curves[0].get("x"))
-    return _is_book_x(books, book, x) and _even_unique_x(books, book, x)
+    # a NUMERIC own X only: a sheet with no numeric X draws its categories from a Text column
+    # (``category_layout``), and an X column that never imported has no names to show (F-522)
+    return _numeric_book_x(books, book, x) and _even_unique_x(books, book, x)
 
 
-def _left_out(fig: dict[str, Any], positions: list[int]) -> dict[str, Any]:
+def _left_out(
+    fig: dict[str, Any], positions: list[int], reason: str = PLOT_TYPE_NOT_DRAWN
+) -> dict[str, Any]:
     curves = list(fig.get("curves") or [])
     notes = list(fig.get("curve_sheet_omitted") or [])
     for i in positions:
@@ -189,7 +223,7 @@ def _left_out(fig: dict[str, Any], positions: list[int]) -> dict[str, Any]:
                 "x": str(c.get("x", "")),
                 "y": str(c.get("y", "")),
                 "recorded": book,
-                "reason": PLOT_TYPE_NOT_DRAWN,
+                "reason": reason,
             }
         )
     return {
@@ -228,8 +262,9 @@ def _turned(curves: list[dict[str, Any]], by_kind: dict[str, list[int]], layers:
 
 
 def _draw_marks(fig: dict[str, Any], plotted: int, books: Sequence[Any]) -> dict[str, Any]:
-    """Floating-column and vector plots that prove (``opju_float_vector``)
-    become ``data_marks`` and leave ``curves``; the others are re-typed
+    """Floating-column plots that prove (``opju_float_vector``) become ``data_marks`` and leave
+    ``curves``; a vector plot that proves stays a curve with its end columns; the others are
+    re-typed
     ``"not_drawn"`` so the pass below leaves them out. ``plotted`` = layers
     of the page that hold curves (an empty colour-field layer is not drawn)."""
     curves = [dict(c) for c in fig.get("curves") or []]
@@ -244,7 +279,7 @@ def _draw_marks(fig: dict[str, Any], plotted: int, books: Sequence[Any]) -> dict
         left = [i for i, c in enumerate(curves) if c.get("plotType") in ("floating", "vector")]
     for i in left:
         curves[i]["plotType"] = "not_drawn"
-    if not marks:
+    if not marks:  # (a proved vector plot is a curve now: re-typed in `curves`)
         return {**fig, "curves": curves}
     keep = [i for i in range(len(curves)) if i not in set(drawn)]
     return {
@@ -265,10 +300,32 @@ def _stack_percent(fig: dict[str, Any], template: str | None) -> bool | None:
     return {"percent": True, "stacked": False}.get(template or "")
 
 
+def _one_bar_stack(fig: dict[str, Any], curves: list[dict[str, Any]], layers: int) -> bool:
+    """A one-layer exchanged-axes page whose ONLY plot is a stacked bar (216)
+    with its 100 % flag read and clear: Origin stacks each plot on the ones
+    before it, so one plot is the plain horizontal bar (``one_bar_stack/bar_1``
+    PNG, ledger F-221). A 100 % flag unread or set leaves it out (a flat 100 %)."""
+    return (
+        layers == 1
+        and len(curves) == 1
+        and curves[0].get("plotType") == "stacked_bar"
+        and fig.get("stack_percent") is False
+    )
+
+
 def _resolve(
     fig: dict[str, Any], layers: int, template: str | None, books: Sequence[Any], plotted: int
 ) -> dict[str, Any]:
     out = _resolve_kinds(fig, layers, template, books, plotted)
+    if not out.get(BAR_CATEGORIES):
+        out = text_bars_xy(out, books)  # else the XY stage draws them over their text categories
+    drawn = out.get(BAR_CATEGORIES) or out.get(XY_BARS)
+    if not drawn:  # admitted for the category chart / the XY text layers, which did not prove
+        for kind, why in ((None, "x_not_imported"), ("column", TEXT_X_NOT_DRAWN)):
+            cs = out.get("curves") or []
+            is_line = kind is None
+            left = [i for i in category_curves(cs) if (cs[i].get("plotType") is None) is is_line]
+            out = _left_out(out, left, why) if left else out
     curves = [{k: v for k, v in c.items() if k not in _SCRATCH} for c in out.get("curves") or []]
     return {**out, "curves": curves}
 
@@ -296,6 +353,9 @@ def _resolve_kinds(
     if exchanged is True and stacks_as_series(fig, curves, "stacked_bar", layers):
         out["curves"] = curves  # kept as drawn: bars on their side, stacked
         return out
+    if exchanged is True and _one_bar_stack(fig, curves, layers):
+        curves[0]["plotType"] = "bar"  # a stack of one bar is the bar itself (F-221)
+        by_kind = {"bar": [0]}
     if exchanged is True:
         turned = _turned(curves, by_kind, layers)
         out["curves"] = curves
@@ -322,16 +382,24 @@ def _resolve_kinds(
     if len(stacked) == 1 and "column" not in by_kind and percent is False:
         # a stack of one (a 100 % stack of one is a flat 100 %: left out)
         curves[stacked[0]]["plotType"] = "column"
-    elif stacked and percent is not None and _bar_layout(curves, "stacked_column", layers, books):
+    elif (
+        stacked
+        and percent is not None
+        and _bar_layout(curves, "stacked_column", layers, books, exchanged)
+    ):
         for i in stacked:
             curves[i]["plotType"] = "column"
         out[BAR_LAYOUT] = "percent" if percent else "stacked"
         out[BAR_MARKS_NOT_DECODED] = True
+        if all_text_x(curves, books):
+            out[BAR_CATEGORIES] = True
     else:
         gone += stacked
-    if not stacked and not bar and _bar_layout(curves, "column", layers, books):
+    if not stacked and not bar and _bar_layout(curves, "column", layers, books, exchanged):
         out[BAR_LAYOUT] = "grouped"
         out[BAR_MARKS_NOT_DECODED] = True
+        if all_text_x(curves, books):
+            out[BAR_CATEGORIES] = True
     out["curves"] = curves
     return _left_out(out, sorted(gone)) if gone else out
 
@@ -354,7 +422,9 @@ def apply_bar_kinds(
         kinds = {str(c.get("plotType")) for c in fig.get("curves") or []}
         # an exchanged-axes layer is resolved whatever it plots: a line drawn
         # upright there puts its points where Origin does not (``_turned``)
-        if not kinds & (_PROVISIONAL | {"column"}) and fig.get("axes_exchanged") is not True:
+        tagged = any(c.get(TEXT_X_BAR) for c in fig.get("curves") or [])
+        plain = not kinds & (_PROVISIONAL | {"column"}) and fig.get("axes_exchanged") is not True
+        if plain and not tagged:
             out.append(fig)
             continue
         name = str(fig.get("name") or "")

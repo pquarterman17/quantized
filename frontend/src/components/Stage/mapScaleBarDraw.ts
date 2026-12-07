@@ -6,6 +6,8 @@
 import { BAR_PX, resolveScaleBar, scaleBarLayout } from "../../lib/mapScaleBar";
 import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
 import type { MapPayload } from "../../lib/mapdataFetch";
+import { mapExtent } from "./mapPageDraw";
+import { figureFont } from "../../lib/figureFont";
 
 export const SCALE_BAR_FONT_PX = 11;
 
@@ -15,14 +17,25 @@ export function drawMapScaleBar(
   rect: { x: number; y: number; w: number; h: number },
   bar: MapScaleBar,
 ): void {
-  const span = Math.abs(p.xAxis[p.xAxis.length - 1] - p.xAxis[0]);
-  const r = resolveScaleBar(bar, span, p.xUnit);
+  const e = mapExtent(p); // the X span the frame shows, a page's frame included
+  paintScaleBar(ctx, Math.abs(e.xmax - e.xmin), p.xUnit, rect, bar);
+}
+
+/** The bar over an X axis `span` wide in `unit`, in the plot `rect`: the one painter the map and a true-colour picture share. */
+export function paintScaleBar(
+  ctx: CanvasRenderingContext2D,
+  span: number,
+  unit: string,
+  rect: { x: number; y: number; w: number; h: number },
+  bar: MapScaleBar,
+): void {
+  const r = resolveScaleBar(bar, span, unit);
   if (!r) return;
   ctx.save();
   ctx.beginPath();
   ctx.rect(rect.x, rect.y, rect.w, rect.h);
   ctx.clip();
-  ctx.font = `${SCALE_BAR_FONT_PX}px 'JetBrains Mono', monospace`;
+  ctx.font = figureFont(SCALE_BAR_FONT_PX);
   const m = ctx.measureText(r.text) as TextMetrics | undefined; // undefined: a bare test stub
   const lay = scaleBarLayout(bar.corner, rect.w, rect.h, (r.length / span) * rect.w, m?.width ?? 0, SCALE_BAR_FONT_PX * 1.2);
   ctx.strokeStyle = bar.color;

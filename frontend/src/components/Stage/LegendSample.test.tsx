@@ -19,7 +19,19 @@ describe("LegendSample marker interior", () => {
     expect(fillOf("hollow", "circle")).toBe("none");
     expect(fillOf("hollow", "square")).toBe("none");
     expect(fillOf("solid", "circle")).toBe("#f00");
-    expect(fillOf(undefined, "circle")).toBe("#fff"); // unchanged default
+    expect(fillOf(undefined, "circle")).toBe("#f00"); // the default circle is filled, as the canvas and the export draw it
     expect(fillOf(undefined, "square")).toBe("#f00");
+  });
+});
+
+describe("LegendSample line transparency (plan item 55)", () => {
+  it("fades the line stroke and not the symbol; an unfaded or bar swatch is as before", () => {
+    const { container } = render(<LegendSample color="#f00" style={{ marker: true, lineAlpha: 0.4 }} />);
+    expect(container.querySelector("line")?.getAttribute("stroke-opacity")).toBe("0.4");
+    expect(container.querySelector("circle")?.getAttribute("stroke-opacity")).toBeNull();
+    const plain = render(<LegendSample color="#f00" style={{ marker: true }} />);
+    expect(plain.container.querySelector("line")?.hasAttribute("stroke-opacity")).toBe(false);
+    const bars = render(<LegendSample color="#f00" style={{ bars: true, lineAlpha: 0.4 }} />);
+    expect(bars.container.querySelector("line")?.hasAttribute("stroke-opacity")).toBe(false);
   });
 });

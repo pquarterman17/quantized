@@ -14,13 +14,14 @@
 // Pure.
 
 import { axisFmtKeys, seriesKeys, wholeViewKeys, BACKGROUND_PART, type PartSet } from "./formatParts";
+import { statLookPatch } from "./graphFormatStat";
 import { graphFormatPatch, type GraphFormat } from "./graphFormat";
 import type { FormatExtraViewKey } from "./graphFormatExtras";
 import type { PlotBg, PlotView } from "./plotview";
 import type { AxisFormat, SeriesStyle } from "./types";
 
 /** The target graph: its live view. */
-export type PartsTarget = Pick<PlotView, "xFmt" | "yFmt" | "y2Fmt" | "seriesStyles"> & Partial<Pick<PlotView, "yAxes" | "yAxisOf" | "y2Keys">>;
+export type PartsTarget = Pick<PlotView, "xFmt" | "yFmt" | "y2Fmt" | "seriesStyles"> & Partial<Pick<PlotView, "yAxes" | "yAxisOf" | "y2Keys" | "legendLook" | "statMarks">>;
 
 export interface PartsResult {
   /** The view fields to write. Only fields a ticked part owns, so {} when nothing applies. */
@@ -98,8 +99,15 @@ export function formatPartsPatch(format: GraphFormat, parts: PartSet, plotted: r
   // Whole fields. A field the format does not carry (no extras, no gradient, no Y3+ axes) leaves the target's alone.
   for (const k of wholeViewKeys(parts)) if (k in source) patch[k] = structuredClone(source[k]);
   // A font the format does not set is ABSENT on a view, never null: ticked, it clears the target's.
-  for (const k of ["legendFont", "titleFont"]) if (patch[k] === null) patch[k] = undefined;
+  for (const k of ["legendFont", "titleFont", "legendLook"]) if (patch[k] === null) patch[k] = undefined;
+  // The format carries the legend's look, not its rows: those name the target's own curves and stay.
+  if ("legendLook" in patch) {
+    const { hide, order } = current.legendLook ?? {};
+    const merged = { ...(patch.legendLook as object), ...(hide ? { hide } : {}), ...(order ? { order } : {}) };
+    patch.legendLook = Object.keys(merged).length ? merged : undefined;
+  }
   Object.assign(patch, fmtPatch(parts, full, current));
+  if (parts.has("statLook")) Object.assign(patch, statLookPatch(format.statLook, current)); // the look keys only, merged into the target's own marks
   const series = seriesPatch(format, parts, plotted, current);
   if (series.styles) patch.seriesStyles = series.styles;
   const bg = parts.has(BACKGROUND_PART) ? format.extras?.bg : undefined;

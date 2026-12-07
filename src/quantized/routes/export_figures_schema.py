@@ -34,8 +34,10 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from quantized.calc.axis_categories import XAxisKind, category_aware_x_fmt
-from quantized.calc.axis_dates import date_aware_x_fmt
+from quantized.calc.axis_categories import XAxisKind
+from quantized.calc.axis_lines import clean_lines
+from quantized.routes.export_figures_tickfmt import axis_tick_fmt, tick_fmt
+from quantized.routes.export_figures_xtime import SecondaryAxes
 
 __all__ = [
     "SERIES_STYLES_DOC",
@@ -76,7 +78,12 @@ SERIES_STYLES_DOC = (
     "array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the "
     "line stops that far short of each symbol / is drawn as two strokes that far apart) and "
     "`line_front` (true: the line over its symbols), for a plain line only "
-    "(`calc.figure_line_style`). An entry is a loose dict (never a strict "
+    "(`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / "
+    "`pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a "
+    "bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); "
+    '`fill_base` (`"axis"` or a Y value a fill-under runs down to), `stack_percent` (a '
+    "100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). "
+    "An entry is a loose dict (never a strict "
     "pydantic sub-model): a bad or unrecognized value in ANY key degrades "
     "gracefully -- dropped, or rendered with matplotlib's default -- rather "
     "than 422ing the whole export. Under `group_col` (BUG-016) each entry is "
@@ -167,8 +174,8 @@ WATERFALL_X_OFFSETS_DOC = (
 SVG_TEXT_AS_PATHS_DOC = (
     "SVG only (ignored for pdf/png/tiff): write every glyph -- mathtext "
     "included -- as a path outline instead of live `<text>` (matplotlib "
-    "`svg.fonttype = \"path\"` for this render; the default `false` keeps "
-    "the export-wide `\"none\"`, i.e. editable text). The outlined SVG needs "
+    '`svg.fonttype = "path"` for this render; the default `false` keeps '
+    'the export-wide `"none"`, i.e. editable text). The outlined SVG needs '
     "no installed font, which is what the Copy Figure clipboard SVG asks for: "
     "a paste target lacking the render's fonts (DejaVu Sans, cmsy10) would "
     "otherwise substitute its own. On `/api/export/figure-page` the PAGE "
@@ -268,13 +275,77 @@ class FigureFacet(BaseModel):
     channels: list[int] | None = None
 
 
+GridDash = Literal[
+    "solid", "dash", "dot", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"
+]
+
+
+class TickLookSpec(BaseModel):
+    """One kind of tick (``calc.axis_lines``): direction, length and width in points."""
+
+    dir: Literal["in", "out", "both", "none"] | None = None
+    length: float | None = Field(default=None, ge=0, le=24)
+    width: float | None = Field(default=None, gt=0, le=6)
+
+
+class AxisLineSpec(BaseModel):
+    show: bool | None = None
+    width: float | None = Field(default=None, gt=0, le=8)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class OppositeSpec(BaseModel):
+    line: bool | None = None
+    ticks: bool | None = None
+    labels: bool | None = None
+
+
+class TickLabelsSpec(BaseModel):
+    show: bool | None = None
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    family: str | None = Field(default=None, max_length=64)
+    bold: bool | None = None
+
+
+class SpecialGridSpec(BaseModel):
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    width: float | None = Field(default=None, gt=0, le=8)
+    dash: GridDash | None = None
+
+
+class SpecialTickSpec(BaseModel):
+    """One typed tick with a look of its own (``calc.axis_lines``), found by its position."""
+
+    at: float = Field(allow_inf_nan=False)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    length: float | None = Field(default=None, ge=0, le=24)
+    grid: SpecialGridSpec | None = None
+
+
+class AxisLinesSpec(BaseModel):
+    """The Axis popup's "Line & ticks" fields (``calc.axis_lines``)."""
+
+    line: AxisLineSpec | None = None
+    major: TickLookSpec | None = None
+    minor: TickLookSpec | None = None
+    opposite: OppositeSpec | None = None
+    labels: TickLabelsSpec | None = None
+    special: list[SpecialTickSpec] | None = Field(default=None, max_length=50)
+
+
 class AxisGridSpec(BaseModel):
     """One axis' grid lines (the screen's ``AxisGrid``)."""
 
     major: bool = False
     minor: bool = False
     color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
-    dash: Literal["solid", "dash", "dot"] | None = None
+    dash: GridDash | None = None
+    # Item 54: a width of its own (pt) and a look of its own for the minor lines
+    # (absent = the major's, as before).
+    width: float | None = Field(default=None, gt=0, le=8)
+    minorColor: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    minorWidth: float | None = Field(default=None, gt=0, le=8)
+    minorDash: GridDash | None = None
 
 
 class TopAxisSpec(BaseModel):
@@ -288,6 +359,11 @@ class TopAxisSpec(BaseModel):
     shift: float | None = None
     wavelength: float | None = Field(default=None, gt=0, le=100)
     title: str | None = Field(default=None, max_length=200)
+    step: float | None = Field(default=None, gt=0)
+    digits: int | None = Field(default=None, ge=0, le=12)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    # Ticks at decades, 2 and 5 (``calc.axis_top_log``) instead of evenly spaced nice numbers.
+    log: bool | None = None
 
 
 class CustomTicksSpec(BaseModel):
@@ -316,12 +392,22 @@ class TickFormatSpec(BaseModel):
     ticks: Literal["in", "out", "both"] | None = None
     size: float | None = Field(default=None, gt=0, le=72)
     base: Literal["e", "2"] | None = None
+    # Origin's Offset reciprocal on a linear axis (``calc.axis_offset_recip``): v at -1 / (v + c).
+    recipOffset: float | None = Field(default=None, allow_inf_nan=False)
+    # The decimal format's number looks (``calc.number_pattern``): commas in the integer digits,
+    # a percent (value x 100 + "%"), or a custom pattern (an invalid one is ignored).
+    thousands: bool | None = None
+    percent: bool | None = None
+    pattern: str | None = Field(default=None, max_length=40)
     # Text around each numeric tick label (``calc.axis_extras``).
     prefix: str | None = Field(default=None, max_length=12)
     suffix: str | None = Field(default=None, max_length=12)
     # Y-axis breaks (``calc.axis_breaks``): elided ``[lo, hi]`` stretches of a
     # linear Y / Y2 axis. Validated there; an invalid entry is dropped.
     breaks: list[tuple[float, float]] | None = Field(default=None, max_length=4)
+    # How each break is drawn (``calc.axis_break_look``): validated where it is read, so an
+    # invalid value is dropped, never a 422.
+    breakLook: dict[str, Any] | None = None
     # Gap-audit-2 #5: the axis-look fields (``calc.axis_style``).
     reverse: bool | None = None
     anchor: float | None = Field(default=None, allow_inf_nan=False)  # item 24
@@ -332,9 +418,18 @@ class TickFormatSpec(BaseModel):
     top: TopAxisSpec | None = None
     # Gap audit 4 G17: probability scale, custom ticks, axis crossing
     # (``calc.axis_scales``, ``calc.axis_cross``).
-    prob: Literal["fraction", "percent"] | None = None
+    prob: Literal["fraction", "percent", "probit", "logit"] | None = None
     custom: CustomTicksSpec | None = None
     cross: float | None = None
+    # Item 54: axis line, tick look and opposite side (``calc.axis_lines``). An invalid
+    # piece is dropped, never a 422: a file's value is untrusted and the screen
+    # draws what is valid of it.
+    lines: AxisLinesSpec | None = None
+
+    @field_validator("lines", mode="before")
+    @classmethod
+    def _clean_lines(cls, v: Any) -> Any:
+        return clean_lines(v)
 
 
 @dataclass(frozen=True)
@@ -365,23 +460,19 @@ class _ResolvedFigure:
     # an auto X format then draws dates (`_x_tick_fmt`), as the screen does --
     # or an Origin text (category) column, drawn as its labels at 1..N.
     x_axis: XAxisKind = XAxisKind()
+    y_axis: XAxisKind = XAxisKind()  # the left Y: a date or time-of-day axis (``resolve_y_axis``)
+    secondary: SecondaryAxes = SecondaryAxes()  # Y2 and Y3+ the same (``resolve_secondary_axes``)
 
 
 def _x_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[str, Any] | None:
-    """``_tick_fmt`` for the X axis, date-aware (worksheet audit #7):
-    ``auto`` on a timestamp X draws calendar dates on export as on screen."""
-    fmt = date_aware_x_fmt(
-        _tick_fmt(spec),
-        resolved.x_axis.is_datetime,
-        resolved.x_axis.is_clock,
-        resolved.x_axis.is_date_only,
-    )
-    fmt = category_aware_x_fmt(fmt, resolved.x_axis.categories)
-    return dict(fmt) if fmt is not None else None
+    """``_tick_fmt`` for the X axis, date-aware (worksheet audit #7): ``auto`` on a timestamp X
+    draws calendar dates on export as on screen."""
+    return axis_tick_fmt(tick_fmt(spec), resolved.x_axis)
 
 
-def _tick_fmt(spec: TickFormatSpec | None) -> dict[str, Any] | None:
-    """``TickFormatSpec`` (route-layer pydantic) -> the plain mapping
-    ``calc.figure_ticks.axis_tick_formatter`` expects (calc/ never imports
-    pydantic — see the layering guard)."""
-    return spec.model_dump() if spec is not None else None
+def _y_tick_fmt(spec: TickFormatSpec | None, resolved: _ResolvedFigure) -> dict[str, Any] | None:
+    """``_tick_fmt`` for the left Y axis, date-aware like X (Y2, Y3+: ``secondary_tick_fmt``)."""
+    return axis_tick_fmt(tick_fmt(spec), resolved.y_axis)
+
+
+_tick_fmt = tick_fmt  # TickFormatSpec -> the plain mapping (routes/export_figures_tickfmt.py)

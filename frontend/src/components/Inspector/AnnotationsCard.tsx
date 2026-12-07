@@ -137,6 +137,7 @@ export default function AnnotationsCard() {
               <NumberField
                 value={String(a.size ?? "")}
                 width={40}
+                presets="font"
                 placeholder="px"
                 aria-label={`Annotation ${i + 1} size`}
                 onChange={(v) => {

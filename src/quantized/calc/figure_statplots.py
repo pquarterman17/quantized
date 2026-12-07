@@ -14,11 +14,14 @@ from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
-from matplotlib.colors import to_rgba
 from numpy.typing import ArrayLike
 
+from quantized.calc.figure_axis_table import set_x_title
+from quantized.calc.figure_box_draw import draw_boxes
+from quantized.calc.figure_box_looked import curved_boxes, looked_boxes, point_looks
 from quantized.calc.figure_category_axis import style_category_axis
 from quantized.calc.figure_cdf import draw_cdf
+from quantized.calc.figure_count_labels import thinned_counts
 from quantized.calc.figure_dist2 import DIST2_KINDS, render_dist2_figure
 from quantized.calc.figure_dist3 import DIST3_KINDS, render_dist3_figure
 from quantized.calc.figure_fonts import font_family_rc
@@ -27,28 +30,37 @@ from quantized.calc.figure_group_notes import (
     annotate_top_counts,
     mark_empty_slots,
 )
-from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
+from quantized.calc.figure_hist_multi import draw_histogram_multi, draw_histogram_one, is_multi
+from quantized.calc.figure_hist_opts import legend_row_pad, lift_title, uses_options
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_qq import QQ_KINDS, draw_qq, qq_options_apply
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_rug import draw_rug
 from quantized.calc.figure_stat_colors import check_aligned, color_boxes, color_violins
 from quantized.calc.figure_stat_comparisons import draw_comparisons
+from quantized.calc.figure_stat_dots import flier_props
+from quantized.calc.figure_stat_groups import clean_groups_with_indices
 from quantized.calc.figure_stat_inset import draw_stat_inset
 from quantized.calc.figure_stat_marks import (
-    draw_violin_inner,
     overlay_summary,
     resolve_marks,
     scatter_points,
 )
-from quantized.calc.figure_statplots_means import draw_connect_means_line
+from quantized.calc.figure_stat_page_marks import (
+    draw_page_marks,
+    hide_out_of_range_brackets,
+    outside_legend_pad,
+)
+from quantized.calc.figure_stat_positions import positions_or_slots
+from quantized.calc.figure_statplots_means import draw_connect_lines
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
+from quantized.calc.figure_violin_look import draw_violin_marks, draw_violins
 from quantized.calc.statplots import box_stats as _box_stats
-from quantized.calc.statplots import histogram as _histogram
 from quantized.calc.statplots_inset import inset_refusal
+from quantized.calc.statplots_log import log_options, positive_groups
 
-__all__ = ["STATPLOT_KINDS", "render_statplot_figure"]
+__all__ = ["STATPLOT_KINDS", "draw_statplot_axes", "render_statplot_figure"]
 
 _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 # "strip" (JMP_GAP J5 #3): a points-only categorical plot, same category
@@ -57,17 +69,6 @@ _FORMATS = ("pdf", "svg", "eps", "png", "tiff")
 STATPLOT_KINDS = ("box", "violin", "qq", "probability", "histogram", "strip", "cdf",
                   *DIST2_KINDS, *DIST3_KINDS)
 _GROUPED = ("box", "violin", "strip")
-
-
-def _clean_groups(groups: list[ArrayLike]) -> list[np.ndarray]:
-    out = []
-    for g in groups:
-        v = np.asarray(g, dtype=float).ravel()
-        v = v[np.isfinite(v)]
-        if v.size == 0:
-            raise ValueError("every group must have at least one finite value")
-        out.append(v)
-    return out
 
 
 def render_statplot_figure(
@@ -104,6 +105,9 @@ def render_statplot_figure(
     dist2: dict[str, Any] | None = None,
     text_fonts: Mapping[str, Any] | None = None,  # legend / plot-title font (figure_text_fonts)
     inset: Mapping[str, Any] | None = None,  # magnifier inset (calc.statplots_inset)
+    page_marks: dict[str, Any] | None = None,  # an Origin page's legend + stars
+    x_positions: list[float] | None = None,  # box x of an Origin page (figure_stat_positions)
+    box_layout: Mapping[str, Any] | None = None,  # {looks, span}: figure_box_look, the axis span
 ) -> bytes:
     """Render a statistical plot to image bytes.
 
@@ -194,6 +198,8 @@ def render_statplot_figure(
         raise ValueError(f"kind must be one of {STATPLOT_KINDS}")
     if comparisons and kind not in _GROUPED:
         raise ValueError(f"significance marks apply to {_GROUPED}, not {kind!r}")
+    if page_marks and kind not in _GROUPED:
+        raise ValueError(f"an Origin page's legend and stars apply to {_GROUPED}, not {kind!r}")
     if inset is not None:  # the one predicate the screen's note and the route's 422 call too
         why = inset_refusal(
             kind, nested=bool((axis_style or {}).get("tiered")),
@@ -206,10 +212,8 @@ def render_statplot_figure(
         raise ValueError("cdf options apply to kind 'cdf' only")
     if rug and kind not in ("histogram", "cdf"):
         raise ValueError("rug marks apply to 'histogram' and 'cdf' plots only")
-    is_qq = kind in QQ_KINDS
-    if dist2 is not None and is_qq and not qq_options_apply(dist2):
-        raise ValueError(f"these options do not apply to kind {kind!r}")
-    if dist2 is not None and not is_qq and kind not in (*DIST2_KINDS, *DIST3_KINDS, "histogram"):
+    own = (*DIST2_KINDS, *DIST3_KINDS, "histogram")
+    if dist2 is not None and not (qq_options_apply(dist2) if kind in QQ_KINDS else kind in own):
         raise ValueError(f"these options do not apply to kind {kind!r}")
     if kind in DIST3_KINDS:
         return render_dist3_figure(
@@ -223,6 +227,7 @@ def render_statplot_figure(
             x_label=x_label, y_label=y_label, dpi=dpi, width_in=width_in, height_in=height_in,
             colors=colors, svg_text_as_paths=svg_text_as_paths, text_fonts=text_fonts,
         )
+    log, dist2, cdf = log_options(kind, (text_fonts or {}).get("axes"), dist2, cdf)  # a log axis
     st = figure_style(style)
     resolved_dpi = int(dpi) if dpi is not None else int(st.dpi)
     figsize = (width_in or st.fig_width_in, height_in or st.fig_height_in)
@@ -239,81 +244,81 @@ def render_statplot_figure(
     }
 
     with render_scope(rc):
-        # Rich-text labels (GOTO #5): de-math INVALID $...$ so savefig never
-        # raises. Inside render_scope (review fix): every trial-parse below
-        # reacquires the SAME re-entrant lock this scope already holds --
-        # one real acquire per render, not one per label.
-        title = safe_mathtext_label(title)
-        x_label = safe_mathtext_label(x_label)
-        y_label = safe_mathtext_label(y_label)
-        # Review finding 8: the RAW labels ride alongside the sanitized ones
-        # -- `_draw_statplot` needs sanitized text for its own direct ticklabel
-        # uses (boxplot/violinplot/strip, and the "any empty" fallback), but
-        # `style_category_axis`'s WRAP must measure the raw text (escaping
-        # changes character counts) and is given `raw_labels` for that.
-        raw_labels = [str(g) for g in labels] if labels else None
-        labels = [safe_mathtext_label(str(g)) for g in labels] if labels else labels
         fig = new_figure(figsize=figsize)
         ax = fig.subplots()
-        def draw_on(a: Any, *, magnifier: bool = False) -> Any:  # the plot, or its inset's repeat
-            return _draw_statplot(
-                a, kind, data, labels, dist, bins, fit, st,
-                show_points=show_points, point_row_indices=point_row_indices,
-                show_mean_ci=show_mean_ci, show_connect_means=show_connect_means,
-                show_n=show_n and not magnifier, connect_breaks=connect_breaks, marks=marks,
-                axis_style=axis_style, raw_labels=raw_labels, colors=colors,
-                comparisons=None if magnifier else comparisons, cdf=cdf, rug=rug, hist_opts=dist2,
-            )
-
-        outer = draw_on(ax)
-        if y_domain is not None:
-            ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
-        if inset is not None:
-            draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))
-        layout_rect = add_caveat(fig, caveat)
-        if title:
-            ax.set_title(title)
-        if x_label:
-            (outer or ax).set_xlabel(x_label)
-        if y_label:
-            ax.set_ylabel(y_label)
-        if not st.box_on:
-            ax.spines["top"].set_visible(False)
-            ax.spines["right"].set_visible(False)
+        rect: list[Any] = []
+        draw_statplot_axes(
+            ax, kind, data, labels, st, dist=dist, bins=bins, fit=fit, title=title,
+            x_label=x_label, y_label=y_label, y_domain=y_domain, inset=inset,
+            between=lambda: rect.append(add_caveat(fig, caveat)),  # before the title
+            show_points=show_points, point_row_indices=point_row_indices,
+            show_mean_ci=show_mean_ci, show_connect_means=show_connect_means, show_n=show_n,
+            connect_breaks=connect_breaks, marks=marks, axis_style=axis_style, colors=colors,
+            comparisons=comparisons, cdf=cdf, rug=rug, hist_opts=dist2, page_marks=page_marks,
+            x_positions=x_positions, box_layout=box_layout, log=log and kind == "violin",
+        )
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
-        fig.tight_layout(rect=layout_rect)  # None = the default layout
+        lift_title(ax)
+        fig.tight_layout(rect=rect[0])  # None = the default layout
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 
-def _clean_groups_with_indices(
-    data: list[ArrayLike], row_indices: list[list[int]] | None,
-) -> tuple[list[np.ndarray], list[list[int]]]:
-    """Like ``_clean_groups`` but keeps each surviving value's row index
-    aligned (masks both by the SAME finite mask) -- ``show_points``'s jitter
-    needs the ORIGINAL dataset row index, not a point's position after
-    dropping non-finite values. A missing/length-mismatched ``row_indices``
-    entry degrades to a plain ``0..n-1`` sequence for that group (never
-    raises -- jitter identity with the screen is best-effort, not load-
-    bearing for the plot to render).
+def draw_statplot_axes(
+    ax: Any,
+    kind: str,
+    data: list[ArrayLike] | ArrayLike,
+    labels: list[str] | None,
+    st: Any,
+    *,
+    dist: str = "norm",
+    bins: str | int = "fd",
+    fit: str | None = None,
+    title: str = "",
+    x_label: str = "",
+    y_label: str = "",
+    y_domain: tuple[float, float] | list[float] | None = None,
+    inset: Mapping[str, Any] | None = None,
+    between: Any = None,
+    **draw: Any,
+) -> None:
+    """ONE statistical plot into ``ax``: what ``render_statplot_figure`` draws in its own figure and
+    ``figure_page_panel`` inside a page panel, so the two cannot differ. Runs inside the caller's
+    ``render_scope``; ``draw`` = ``_draw_statplot``'s keywords; ``between``: before the title."""
+    title = safe_mathtext_label(title)
+    x_label = safe_mathtext_label(x_label)
+    y_label = safe_mathtext_label(y_label)
+    # finding 8: the WRAP of `style_category_axis` measures the RAW labels (escaping changes counts)
+    raw_labels = [str(g) for g in labels] if labels else None
+    labels = [safe_mathtext_label(str(g)) for g in labels] if labels else labels
 
-    A group with no finite value is kept, EMPTY, at its position (P2.6 box
-    2: its slot stays on the axis with an ``n=0`` marker); only a request in
-    which EVERY group is empty is refused."""
-    groups: list[np.ndarray] = []
-    idxs: list[list[int]] = []
-    for i, g in enumerate(data):
-        v = np.asarray(g, dtype=float).ravel()
-        mask = np.isfinite(v)
-        groups.append(v[mask])
-        raw_idx = row_indices[i] if row_indices is not None and i < len(row_indices) else None
-        if raw_idx is not None and len(raw_idx) == v.size:
-            idx_arr = np.asarray(raw_idx, dtype=int)[mask]
-            idxs.append([int(x) for x in idx_arr])
+    def draw_on(a: Any, *, magnifier: bool = False) -> Any:  # the plot, or its inset's repeat
+        kw = dict(draw)
+        if magnifier:
+            kw.update(show_n=False, comparisons=None, page_marks=None)
+        return _draw_statplot(
+            a, kind, data, labels, dist, bins, fit, st, raw_labels=raw_labels, **kw)
+
+    outer = draw_on(ax)
+    if y_domain is not None:
+        ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
+    hide_out_of_range_brackets(ax)
+    if inset is not None:
+        draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))
+    if between is not None:
+        between()
+    if title:
+        pad = outside_legend_pad(draw.get("page_marks")) or legend_row_pad(ax)  # a legend up there
+        if pad is None:
+            ax.set_title(title)
         else:
-            idxs.append(list(range(int(mask.sum()))))
-    if not any(g.size for g in groups):
-        raise ValueError("at least one group must have a finite value")
-    return groups, idxs
+            ax.set_title(title, pad=pad)
+    table = (draw.get("axis_style") or {}).get("table")
+    set_x_title(ax, outer, x_label, table)  # a thinned axis says so
+    if y_label:
+        ax.set_ylabel(y_label)
+    if not st.box_on:
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
 
 
 def _draw_statplot(
@@ -340,6 +345,10 @@ def _draw_statplot(
     cdf: dict[str, Any] | None = None,
     rug: dict[str, Any] | None = None,
     hist_opts: dict[str, Any] | None = None,
+    page_marks: dict[str, Any] | None = None,
+    x_positions: list[float] | None = None,
+    box_layout: Mapping[str, Any] | None = None,
+    log: bool = False,
 ) -> Any | None:
     """Draw one panel. Returns the outer-tier axis of a two-tier nested
     category axis (the x title goes on it), else ``None``.
@@ -352,9 +361,11 @@ def _draw_statplot(
     if kind in _GROUPED:
         if not isinstance(data, list) or not data:
             raise ValueError(f"{kind} needs a non-empty list of groups")
-        all_groups, all_idx = _clean_groups_with_indices(data, point_row_indices)
+        all_groups, all_idx = clean_groups_with_indices(data, point_row_indices)
+        all_groups, all_idx = positive_groups(all_groups, all_idx) if log else (all_groups, all_idx)
         check_aligned(colors, len(all_groups), "group")
-        all_ticks = list(range(1, len(all_groups) + 1))
+        span = (box_layout or {}).get("span") or len(all_groups)  # the axis runs 0.5 .. 0.5 + span
+        all_ticks: list[float] = positions_or_slots(x_positions, len(all_groups), span)
         cat_labels = labels or [f"group {i + 1}" for i in range(len(all_groups))]
         empty = [g.size == 0 for g in all_groups]
         # Only FILLED slots get a glyph; an empty one keeps its tick (below).
@@ -374,33 +385,32 @@ def _draw_statplot(
             # mean-triangle (showmeans) -- one mean glyph, not two.
             box_kw: dict[str, Any] = {
                 "showmeans": mk.box_showmeans, "showfliers": mk.fliers,
-                "patch_artist": tint is not None,
+                "patch_artist": tint is not None, "flierprops": flier_props(ax),
             }
             if mk.box_width is not None:
                 box_kw["widths"] = mk.box_width
-            if any(empty):
-                # boxplot sizes boxes from the spread of the positions it is
-                # GIVEN (clip(0.15*ptp, 0.15, 0.5)); pass the width the full
-                # axis would get, so where the empty slots fall cannot change
-                # every box's width.
-                box_kw.setdefault("widths", float(np.clip(0.15 * (len(all_ticks) - 1), 0.15, 0.5)))
-                parts = ax.boxplot(groups, positions=ticks, **box_kw)
-                ax.set_xticks(all_ticks)
-                ax.set_xticklabels(labels or [str(t) for t in all_ticks])
-            else:
-                parts = ax.boxplot(groups, tick_labels=labels, **box_kw)
+            positioned = any(empty) or x_positions is not None
+            if positioned:
+                # boxplot sizes boxes from the spread of the positions it is GIVEN
+                # (clip(0.15*ptp, 0.15, 0.5)); pass the width the full axis would get,
+                # so where the empty slots fall cannot change every box's width.
+                box_kw.setdefault(
+                    "widths",
+                    0.6 if x_positions is not None
+                    else float(np.clip(0.15 * (len(all_ticks) - 1), 0.15, 0.5)),
+                )
+            tk = positioned and all_ticks
+            parts = draw_boxes(ax, groups, ticks, labels, tk, mk.box_rule, box_kw)
             if tint is not None:
                 color_boxes(parts, tint)
+            looked_boxes(ax, parts, box_layout, groups, ticks, mk.box_rule)  # item 53
         elif kind == "violin":
             # A new-style request draws the screen's glyph width (the points'
             # jitter is scaled to it); matplotlib's own default is 0.5. Its
             # inner glyph is the box's (q1-q3 bar + median dot, drawn below
             # once the stats exist); only a legacy request keeps matplotlib's
             # mean + extrema lines.
-            vparts = ax.violinplot(
-                groups, positions=ticks, widths=mk.box_width or 0.5,
-                showmeans=not mk.violin_quartiles, showextrema=not mk.violin_quartiles,
-            )
+            vparts = draw_violins(ax, groups, ticks, mk, box_layout, log)
             if tint is not None:
                 color_violins(vparts, tint)
             if labels or any(empty):
@@ -409,39 +419,45 @@ def _draw_statplot(
         else:  # strip (JMP_GAP J5 #3): points-only, no box/violin glyph
             ax.set_xticks(all_ticks)
             ax.set_xticklabels(cat_labels)
-        if kind == "strip" or any(empty):
-            ax.set_xlim(0.5, len(all_groups) + 0.5)
-        # Review finding 10: `box_stats` (quantiles/whiskers/mean/sem/CI) is
-        # the SAME expensive-ish per-group computation all three of these
-        # want -- computed ONCE here and shared, rather than once each,
-        # whenever at least one of them actually needs it (an outliers
-        # scatter reads the Tukey whiskers; a summary marker or the
-        # connect-means line reads the mean; a new-style violin's inner
-        # glyph reads the quartiles). A LEGACY violin with no points/summary
-        # needs none of this, so it stays skipped entirely.
-        connect_wanted = kind in ("box", "strip") and show_connect_means and len(groups) > 1
+        if kind == "strip" or any(empty) or x_positions is not None or curved_boxes(box_layout):
+            ax.set_xlim(0.5, 0.5 + span)
+        # Review finding 10: `box_stats` is computed ONCE and shared by the outliers scatter, the
+        # summary marker, the connect-means line and a new-style violin's inner glyph (a legacy
+        # violin with no points or summary needs none of it).
+        connect_box = (box_layout or {}).get("connect") if kind == "box" else None  # item 53
+        connect_wanted = (
+            kind in ("box", "strip") and show_connect_means and len(groups) > 1 and not connect_box
+        )
         inner = kind == "violin" and mk.violin_quartiles
-        need_stats = mk.scatter == "outliers" or mk.summary != "none" or connect_wanted or inner
-        box_stats_cache = [_box_stats(g) for g in groups] if need_stats and groups else None
+        need_stats = (
+            mk.scatter == "outliers" or mk.summary != "none" or connect_wanted or inner
+            or bool(connect_box)
+        )
+        box_stats_cache = (
+            [_box_stats(g, rule=mk.box_rule) for g in groups] if need_stats and groups else None
+        )
         if inner and box_stats_cache is not None:
-            draw_violin_inner(ax, ticks, box_stats_cache)
-        scatter_points(ax, groups, filled_labels, ticks, row_indices, mk, box_stats_cache, tint)
+            draw_violin_marks(ax, ticks, box_stats_cache, vparts, box_layout)
+        looks = point_looks(kind, box_layout, mk.half_width)  # item 53: follow the box; strip: own
+        scatter_points(
+            ax, groups, filled_labels, ticks, row_indices, mk, box_stats_cache, tint, looks
+        )
         # Box, strip AND violin (P2.6 box 1): a legacy violin resolves to no
         # summary, so its output is unchanged.
         overlay_summary(ax, groups, ticks, mk, box_stats_cache)
-        if connect_wanted:
-            axis_tiers = (axis_style or {}).get("tiers")
-            all_stats: list[dict[str, Any] | None] = [None] * len(all_groups)
-            if box_stats_cache is not None:
-                for i, gi in enumerate(filled):
-                    all_stats[gi] = box_stats_cache[i]
-            draw_connect_means_line(
-                ax, all_groups, all_ticks, cat_labels, connect_breaks, axis_tiers, all_stats,
-            )
+        draw_connect_lines(
+            ax, connect_wanted, connect_box, (all_groups, all_ticks, cat_labels, filled),
+            (groups, ticks, row_indices, box_stats_cache), connect_breaks, axis_style, mk.box_rule,
+        )
         draw_comparisons(ax, comparisons, all_ticks)
+        draw_page_marks(ax, span, page_marks)
         mark_empty_slots(ax, all_ticks, empty)
         if show_n:
-            annotate_top_counts(ax, all_ticks, [g.size for g in all_groups])
+            captions = [f"n={int(g.size)}" for g in all_groups]
+            annotate_top_counts(
+                ax, all_ticks, [g.size for g in all_groups], thinned_counts(ax, captions),
+            )
+        ax._qz_slot_ticks = all_ticks  # the group table's columns (figure_axis_table)
         return style_category_axis(
             ax, all_ticks, cat_labels, raw_labels=raw_labels or cat_labels, **(axis_style or {}),
         )
@@ -453,13 +469,19 @@ def _draw_statplot(
         draw_cdf(ax, cols, labels, cdf, fit, colors, rug, st.line_width)
         return None
     if kind == "histogram" and is_multi(data):  # several columns, shared bins (figure_hist_multi)
-        draw_histogram_multi(ax, data, labels, bins, colors, opts=hist_opts)  # type: ignore[arg-type]
+        draw_histogram_multi(
+            ax, data, labels, bins, colors, opts=hist_opts, line_width=st.line_width  # type: ignore[arg-type]
+        )
         draw_rug(ax, data, colors, rug)  # type: ignore[arg-type]
         return None
-    if kind == "histogram" and fit is None and (hist_opts or {}).get("breaks"):
-        # a lone histogram with a count-axis break: the several-column drawing of one column
+    broken = fit is None and (hist_opts or {}).get("breaks")
+    if kind == "histogram" and (uses_options(hist_opts) or broken):
+        # a lone histogram with a count-axis break or the opt-in bins / height / cumulative line:
+        # the several-column drawing of one column (it draws the fit curve too)
         one_col = [np.asarray(data, dtype=float).ravel()]
-        draw_histogram_multi(ax, one_col, labels, bins, colors, opts=hist_opts)
+        draw_histogram_multi(
+            ax, one_col, labels, bins, colors, opts=hist_opts, fit=fit, line_width=st.line_width
+        )
         draw_rug(ax, one_col, colors, rug)
         return None
     sample = np.asarray(data, dtype=float).ravel()
@@ -473,16 +495,6 @@ def _draw_statplot(
         ax.set_ylabel(ax.get_ylabel() or "Sample quantiles")
         return None
 
-    # histogram
-    h = _histogram(sample, bins=bins, density=fit is not None, fit=fit)
-    edges = np.asarray(h["edges"])
-    # The canvas: each bin filled at alpha 0.45, edged opaque, in that colour.
-    hist_colors: dict[str, Any] = (
-        {"color": to_rgba(one, 0.45), "edgecolor": one} if one
-        else {"color": "0.6", "edgecolor": "white"}
-    )
-    ax.hist(sample, bins=edges, density=fit is not None, linewidth=0.5, **hist_colors)
-    if fit is not None and "fit" in h:
-        ax.plot(h["fit"]["x"], h["fit"]["pdf"], color="0.1", linewidth=st.line_width)
+    draw_histogram_one(ax, sample, bins, fit, one, st.line_width, hist_opts)
     draw_rug(ax, [sample], [one], rug)
     return None

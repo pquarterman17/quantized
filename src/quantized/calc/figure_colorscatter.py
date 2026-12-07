@@ -24,6 +24,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.figure_bubble_pad import tag_bubbles
+from quantized.calc.figure_edge_symbols import note_marked_scatter
+from quantized.calc.figure_scale_bars import add_bar, bar_title
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_text_symbols import apply_point_texts
@@ -43,8 +45,28 @@ GRADIENT_STOPS = (
 
 # 8 `MarkerShape` glyphs -> matplotlib codes; wire key `marker_shape` (sent by
 # `lib/exportStyles`; was hardcoded "o", so every shape exported as a circle).
-MARKER_CODES = {"circle": "o", "square": "s", "triangle": "^", "downtriangle": "v",
-                "diamond": "D", "plus": "+", "cross": "x", "star": "*"}
+class _MarkerCodes(dict[str, str]):
+    """The glyph names -> matplotlib codes. ``star`` is the canvas's asterisk (four open segments),
+    NOT matplotlib's filled ``*`` (Origin's kind ``fivestar`` is that one): its lookup returns the
+    shared asterisk path, built on first use so that importing this module still loads no
+    matplotlib. Membership and iteration keep the plain names."""
+
+    def __getitem__(self, key: str) -> Any:
+        if key == "star":
+            with heavy_imports("quantized.calc.figure_symbol_kinds"):
+                from quantized.calc.figure_symbol_kinds import asterisk_path
+
+            return asterisk_path()
+        return super().__getitem__(key)
+
+    def get(self, key: Any, default: Any = None) -> Any:
+        return self[key] if key in self else default
+
+
+MARKER_CODES = _MarkerCodes(
+    {"circle": "o", "square": "s", "triangle": "^", "downtriangle": "v",
+     "diamond": "D", "plus": "+", "cross": "x", "star": "*"}
+)
 
 
 def _hollow(sc: Any, spec: Mapping[str, Any]) -> Any:
@@ -112,9 +134,12 @@ def _draw_gradient(
     """The P1.4 gradient branch: explicit per-point fills, the series' glyph,
     and (for the first series only, ``colorbar``) one colourbar over the sent
     range from the sent stops."""
+    with heavy_imports("quantized.calc.figure_color_scale"):
+        from quantized.calc.figure_color_scale import scale_colors, scale_mappable
     stops = [str(s) for s in spec["color_stops"]]
     lo, hi = (float(v) for v in spec["color_lim"])
-    fills = gradient_colors(z, lo, hi, stops)
+    # Equal to gradient_colors unless the series has its own colour scale (wave 53).
+    fills = scale_colors(z, lo, hi, stops, spec)
     keep = np.isfinite(xv) & np.isfinite(yv) & np.array([f is not None for f in fills], dtype=bool)
     shape = spec.get("marker_shape") if spec.get("marker") else None
     marker = MARKER_CODES.get(shape, "o") if isinstance(shape, str) else "o"
@@ -122,14 +147,8 @@ def _draw_gradient(
     s_arr = size[keep] if isinstance(size, np.ndarray) else size
     sc = ax.scatter(xv[keep], yv[keep], c=colors, marker=marker, s=s_arr, label=label)
     if spec.get("colorbar", True):
-        with heavy_imports("matplotlib.cm", "matplotlib.colors"):
-            from matplotlib.cm import ScalarMappable
-            from matplotlib.colors import LinearSegmentedColormap, Normalize
-        mappable = ScalarMappable(
-            norm=Normalize(vmin=lo, vmax=hi if hi > lo else lo + 1.0),
-            cmap=LinearSegmentedColormap.from_list("qz_gradient", stops),
-        )
-        fig.colorbar(mappable, ax=ax, label=str(spec.get("colorbar_label") or ""))
+        mappable, extend = scale_mappable(spec, lo, hi, stops)
+        add_bar(fig, ax, mappable, label=bar_title(spec), extend=extend)
     return _hollow(sc, spec)
 
 
@@ -161,7 +180,30 @@ def draw_color_scatter(
     quantity, not a categorical series-to-series distinction, so forcing it
     to grey would delete information rather than make the figure print-safe.
     """
+    host = getattr(ax, "real", ax)  # a turned plot's real Axes holds the artists
+    before = len(host.collections)
+    out = _draw_color_scatter(fig, ax, xv, yv, label, spec, st)
+    if not (spec.get("marker_text") is not None or spec.get("marker_texts") is not None):
+        for sc in host.collections[before:]:
+            note_marked_scatter(sc)  # a symbol on the frame is drawn whole, as on the canvas
+    return out
+
+
+def _draw_color_scatter(
+    fig: Any,
+    ax: Any,
+    xv: NDArray[np.float64],
+    yv: NDArray[np.float64],
+    label: str,
+    spec: Mapping[str, Any],
+    st: FigureStyle,
+) -> Any:
     z = np.asarray(spec["color_by"], dtype=float)
+    # Wave 53: the series' own colour scale, turned into the gradient keys it draws through.
+    if isinstance(spec.get("color_scale"), Mapping):
+        with heavy_imports("quantized.calc.figure_color_scale"):
+            from quantized.calc.figure_color_scale import with_scale
+        spec = with_scale(spec, z)
     n = min(len(xv), len(yv), len(z))
     size: float | NDArray[np.float64] = float(spec.get("marker_size") or st.marker_size) ** 2
     diam = size_diameters(spec, n)  # N5: marker size from a column
@@ -185,8 +227,10 @@ def draw_color_scatter(
         out = _draw_gradient(fig, ax, xv[:n], yv[:n], z[:n], label, spec, size)
     else:
         cmap = str(spec.get("colormap") or "viridis")
-        out = ax.scatter(xv[:n], yv[:n], c=z[:n], cmap=cmap, s=size, label=label)
-        fig.colorbar(out, ax=ax)
+        shape = spec.get("marker_shape") if spec.get("marker") else None  # the curve's chosen glyph
+        marker = MARKER_CODES.get(shape, "o") if isinstance(shape, str) else "o"
+        out = ax.scatter(xv[:n], yv[:n], c=z[:n], cmap=cmap, s=size, label=label, marker=marker)
+        add_bar(fig, ax, out, label=bar_title(spec))
     if diam is not None:
         if states is None:  # the row-state draw tags each of its own collections
             tag_bubbles(out, diam)
@@ -195,6 +239,9 @@ def draw_color_scatter(
         # Plan item 24: the text replaces the dots, in the series colour as the canvas draws it.
         apply_point_texts(ax, out, xv, yv, spec, spec.get("color") or "0.35")
         return out
-    if states is not None or (spec.get("color_stops") and spec.get("color_lim")):
-        return out
-    return _hollow(out, spec)
+    if not (states is not None or (spec.get("color_stops") and spec.get("color_lim"))):
+        out = _hollow(out, spec)
+    with heavy_imports("quantized.calc.figure_color_swatch"):
+        from quantized.calc.figure_color_swatch import own_swatch
+    own_swatch(out, spec)  # wave 53: a chosen size or shape is the legend row's glyph
+    return out

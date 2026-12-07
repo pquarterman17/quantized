@@ -38,9 +38,9 @@ describe.each(cases)("$name", (c) => {
       xFmt: { mode: "auto", digits: 2 },
     });
     const values = opts.axes?.[0]?.values as (u: uPlot, s: number[], a: number, f: number, i: number) => (string | null)[];
-    const first = c.time.find((t) => t != null);
-    if (first == null) return;
-    const [label] = values({} as uPlot, [first], 0, 0, 86400);
+    const shown = c.time.filter((t): t is number => t != null);
+    if (!shown.length) return;
+    const [label] = values({} as uPlot, shown, 0, 0, 86400); // the column's own values as the ticks
     expect(/00:00/.test(label ?? "")).toBe(!c.date_only);
   });
 });

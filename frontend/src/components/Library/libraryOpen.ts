@@ -14,6 +14,7 @@
 
 import type { FlatLibraryNode, LibraryNode } from "../../lib/libraryHierarchy";
 import { figureLayerFamily } from "../../lib/originFigures";
+import { openPageWithSign } from "../../lib/pageOpenSign";
 import { useApp } from "../../store/useApp";
 import { arrangementsNow } from "../../store/windowArrangementsLazy";
 import { focusedWindowGuardsAgainst } from "../../store/windowOpenGuard";
@@ -37,10 +38,13 @@ export function originFigureOpenOpts(entryId: string): { newWindow: true } | und
 /** A Library OPEN of an Origin graph. A graph window already open on its own spatial page is brought forward (a minimized
  *  one restored) instead of opening a second copy; otherwise the apply and its new-window rule above. A page is found by
  *  the graph window it was applied from, so a window rebound to other data no longer counts. */
-export function openOriginFigure(entryId: string): void {
+export function openOriginFigure(entryId: string, opts?: { newWindow?: boolean }): void {
   const s = useApp.getState();
-  // `arrangementsNow` is null until a page has ever been made: then no window shows one.
-  if (!arrangementsNow()?.focusOpenPage(s, entryId)) s.applyOriginFigure(entryId, originFigureOpenOpts(entryId));
+  // `arrangementsNow` is null until a page has ever been made: then no window shows one. The apply and the first draw
+  // can take seconds on a large page, so they run behind the Stage's sign (lib/pageOpenSign.ts).
+  if (!opts && arrangementsNow()?.focusOpenPage(s, entryId)) return;
+  const how = opts ?? originFigureOpenOpts(entryId);
+  void openPageWithSign(() => s.applyOriginFigure(entryId, how));
 }
 
 /** Record L0.6's remembered child for `workbookId` — a no-op when the node
@@ -82,7 +86,8 @@ export function isRowSelected(
   selectedIds: ReadonlySet<string>,
   selection: { kind: string; id: string } | null,
 ): boolean {
-  return isSelected(row.node, selectedIds, selection)
+  // An expanded page row (lib/libraryPages.ts) is not selected: its own layer-1 row below it is.
+  return (isSelected(row.node, selectedIds, selection) && !(row.pageLayers && row.expanded))
     || (row.workbook != null && selection?.kind === "workbook" && selection.id === row.workbook.entityId);
 }
 
@@ -164,5 +169,5 @@ export function openLibraryNode(node: LibraryNode): void {
       useApp.setState({ openAnalysisResultId: node.entityId });
       break;
   }
-  recordWorkbookOpen(owningWorkbookId(node), node.key);
+  recordWorkbookOpen(owningWorkbookId(node), `${node.kind}:${node.entityId}`); // not node.key: a page row's key is its own
 }

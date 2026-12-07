@@ -15,6 +15,7 @@
 // for a slice of its own). Same rules: round-trips `.dwk`, undoable, never
 // applied automatically (store/recode.ts applies one only when picked).
 
+import type { ProjectNote, ResultLogEntry } from "../lib/projectNotes";
 import type { SavedRecodeMapping } from "../lib/recode";
 import type { SavedSampleProfile } from "../lib/sampleGeometry";
 import type { AppState } from "./useApp";
@@ -29,6 +30,12 @@ export interface SampleProfilesSlice {
   setSavedSampleProfiles: (update: (list: SavedSampleProfile[]) => SavedSampleProfile[], label: string) => void;
   /** Written only by store/recode.ts (lazy), as one undo step + one set. */
   savedRecodeMappings: SavedRecodeMapping[];
+  /** The project's own notes, comment and results log (lib/projectNotes.ts). Written by the lazy store/projectNotesRun.ts. */
+  projectNotes: ProjectNote[];
+  projectComment: string;
+  resultsLog: ResultLogEntry[];
+  /** Note windows open now (session only). */
+  openNoteIds: string[];
 }
 
 export function createSampleProfilesSlice(set: SliceSet, get: SliceGet): SampleProfilesSlice {
@@ -41,5 +48,9 @@ export function createSampleProfilesSlice(set: SliceSet, get: SliceGet): SampleP
       set({ savedSampleProfiles: next });
     },
     savedRecodeMappings: [],
+    projectNotes: [],
+    projectComment: "",
+    resultsLog: [],
+    openNoteIds: [],
   };
 }

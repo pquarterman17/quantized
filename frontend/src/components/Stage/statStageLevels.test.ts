@@ -44,7 +44,7 @@ const flat = (over: Partial<LevelsInput> = {}) => levelAxes(lv(over))!.flat;
 
 const boxDraw = (...labels: string[]): StatDrawData => ({
   mode: "box",
-  boxes: (labels.length ? labels : ["grp = A", "grp = B"]).map((l, i) => boxStatsClient(i === 0 ? [1, 2, 3] : [4], 1.5, l)),
+  boxes: (labels.length ? labels : ["A", "B"]).map((l, i) => boxStatsClient(i === 0 ? [1, 2, 3] : [4], 1.5, l)),
   valueLabel: "y",
   groupLabel: "grp",
 });
@@ -53,9 +53,9 @@ describe("decorateDraw", () => {
   it("box: threads the groups onto the full axis — the declared-only level is an empty slot", () => {
     const { draw, aligned } = decorateDraw(boxDraw(), flat(), false, true);
     expect(draw.mode === "box" && draw.slots?.map((s) => [s.label, s.group])).toEqual([
-      ["grp = A", 0],
-      ["grp = B", 1],
-      ["grp = C", null],
+      ["A", 0],
+      ["B", 1],
+      ["C", null],
     ]);
     expect(draw.mode === "box" && draw.showN).toBe(true);
     // B: one usable row, one NaN, one excluded — all counted on the slot.
@@ -72,13 +72,13 @@ describe("decorateDraw", () => {
     } as StatDrawData;
     const { draw } = decorateDraw(d, flat(), false, true);
     if (draw.mode !== "box") throw new Error("mode");
-    expect(draw.boxes.map((b) => b.label)).toEqual(["grp = A", "grp = B"]);
-    expect(draw.points?.map((g) => g.label)).toEqual(["grp = A", "grp = B"]);
+    expect(draw.boxes.map((b) => b.label)).toEqual(["A", "B"]);
+    expect(draw.points?.map((g) => g.label)).toEqual(["A", "B"]);
   });
 
   it("hide-empty keeps only the plotted groups on the axis", () => {
     const { draw } = decorateDraw(boxDraw(), flat(), true, false);
-    expect(draw.mode === "box" && draw.slots?.map((s) => s.label)).toEqual(["grp = A", "grp = B"]);
+    expect(draw.mode === "box" && draw.slots?.map((s) => s.label)).toEqual(["A", "B"]);
     expect(draw.mode === "box" && draw.showN).toBe(false);
   });
 
@@ -120,7 +120,18 @@ describe("applyLevels", () => {
       "Caveat: n < 3 in 1 group · 1 empty level (n=0) · 2 rows dropped (1 non-finite, 1 excluded/filtered)",
     );
     expect(r.notice?.caveat).toContain("n < 3 in 1 group");
-    expect(r.notice?.detail).toContain("grp = C: n=0 (never occurs)");
+    expect(r.notice?.detail).toContain("C: n=0 (never occurs)");
+  });
+
+  it("bar: a table whose every bar is ONE row raises no small-n caveat; a bar of several rows still does", () => {
+    const bar = (ns: number[]): StatDrawData => ({
+      mode: "bar",
+      data: { seriesLabels: ["y"], groups: ns.map((n, i) => ({ label: "AB"[i], series: [{ mean: 2, sem: Number.NaN, n }] })) },
+      valueLabel: "y", groupLabel: "grp", stacked: false,
+    });
+    const caveat = (ns: number[]) => applyLevels(levelAxes(lv({ mode: "bar" })), SHOW, bar(ns), null).notice?.caveat ?? null;
+    expect(caveat([1, 1])).toBeNull();
+    expect(caveat([1, 5])).toContain("n < 3 in 1 group");
   });
 
   it("a STALE draw (computed for other picks) is neither decorated nor described", () => {
@@ -137,11 +148,11 @@ describe("applyLevels", () => {
   });
 
   const f0: StatDrawData = {
-    mode: "box", boxes: [boxStatsClient([1, 2], 1.5, "grp = A")], valueLabel: "y", groupLabel: "grp",
+    mode: "box", boxes: [boxStatsClient([1, 2], 1.5, "A")], valueLabel: "y", groupLabel: "grp",
   };
   const f1: StatDrawData = {
     mode: "box",
-    boxes: [boxStatsClient([3], 1.5, "grp = A"), boxStatsClient([4], 1.5, "grp = B")],
+    boxes: [boxStatsClient([3], 1.5, "A"), boxStatsClient([4], 1.5, "B")],
     valueLabel: "y", groupLabel: "grp",
   };
 
@@ -149,8 +160,8 @@ describe("applyLevels", () => {
     const r = applyLevels(levelAxes(lv({ facetCol: 2 })), SHOW, null, [{ label: "f0", draw: f0 }, { label: "f1", draw: f1 }]);
     const labels = r.drawFacets?.map((f) => (f.draw.mode === "box" ? f.draw.slots?.map((s) => `${s.label}:${s.group}`) : null));
     expect(labels).toEqual([
-      ["grp = A:0", "grp = B:null", "grp = C:null"],
-      ["grp = A:0", "grp = B:1", "grp = C:null"],
+      ["A:0", "B:null", "C:null"],
+      ["A:0", "B:1", "C:null"],
     ]);
     // Panel groups are what the caveat counts (f1's two singletons, f0's pair).
     expect(r.notice?.caveat).toContain("n < 3 in 3 groups");
@@ -189,7 +200,7 @@ describe("applyLevels", () => {
   });
 
   it("faceted: a panel that cannot be threaded onto its axis makes the notice say 'hidden'", () => {
-    const odd: StatDrawData = { ...boxDraw("grp = A"), boxes: [boxStatsClient([1, 2], 1.5, "a"), boxStatsClient([9], 1.5, "?")] } as StatDrawData;
+    const odd: StatDrawData = { ...boxDraw("A"), boxes: [boxStatsClient([1, 2], 1.5, "a"), boxStatsClient([9], 1.5, "?")] } as StatDrawData;
     const r = applyLevels(levelAxes(lv({ facetCol: 2 })), SHOW, null, [{ label: "f0", draw: odd }, { label: "f1", draw: f1 }]);
     expect(r.notice?.line).toContain("1 empty level hidden");
     expect(r.notice?.line).not.toContain("(n=0)");

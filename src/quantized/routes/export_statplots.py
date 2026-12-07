@@ -5,10 +5,9 @@ Split into its own router file (rather than staying in
 god-module ceiling — it reached 493 lines once JMP_GAP J5's box/strip mark
 fields landed on ``StatplotFigureRequest`` (the same reason
 ``export_figures_aux.py`` and ``export_page.py`` were split out earlier).
-(``routes/export_facets.py``, the standalone ``POST /api/export/facets-figure``
-route this comment used to also name, was deleted in the fix-round-3 cleanup
-(R5/R6) — a shadow duplicate of ``export_figures.py``'s ``FigureRequest.facets``
-branch with zero frontend consumers, which had already drifted from it.)
+(``routes/export_facets.py``, the standalone ``POST /api/export/facets-figure`` route, was
+deleted in the fix-round-3 cleanup (R5/R6): a drifted shadow duplicate of
+``export_figures.py``'s ``FigureRequest.facets`` branch with no frontend consumer.)
 
 The cut follows the same seam ``export_figures_aux.py`` used: these routes
 take PRE-AGGREGATED arrays (per-group samples, a category x series matrix),
@@ -19,9 +18,8 @@ mode — which is why they travel together.
 
 Wraps ``calc.figure_statplots`` (box/violin/Q-Q/probability/histogram/strip),
 ``calc.figure_categorical`` (grouped/stacked bars) and ``calc.figure_facets``
-(the small-multiples grid for both). Output formats: PDF/SVG/PNG/TIFF. No
-formatting logic here — renderers own it. Filenames are sanitized before
-reaching the Content-Disposition header.
+(the small-multiples grid for both). Output formats: PDF/SVG/PNG/TIFF. No formatting logic here —
+renderers own it. Filenames are sanitized before reaching the Content-Disposition header.
 """
 
 from __future__ import annotations
@@ -40,8 +38,13 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes.export_axis_table import AxisTableWire
+from quantized.routes.export_axis_table import axis_style_dict as _axis_style
+from quantized.routes.export_bar_geometry import BarGeometryFields
 from quantized.routes.export_figures_axis_titles import text_fonts_of
 from quantized.routes.export_figures_schema import SVG_TEXT_AS_PATHS_DOC
+from quantized.routes.export_statplots_axes import StatInsetAxesFields
+from quantized.routes.export_statplots_box import BoxLayoutFields, box_layout_wire
 from quantized.routes.export_statplots_cdf import CdfOptions, RugOptions
 from quantized.routes.export_statplots_cdf import dump as _dump
 from quantized.routes.export_statplots_dist2 import MarginalOptions, RidgelineOptions
@@ -54,7 +57,15 @@ from quantized.routes.export_statplots_dist3 import (
     render_facets,
 )
 from quantized.routes.export_statplots_facet import StatplotFacet
-from quantized.routes.export_statplots_inset import StatInsetFields
+from quantized.routes.export_statplots_marks import (
+    BoxRuleFields,
+    ComparisonMarks,
+    LegendAt,
+    LegendLoc,
+    PageBracket,
+    PageStar,
+    page_marks_of,
+)
 
 router = APIRouter(prefix="/api/export", tags=["export"])
 
@@ -76,15 +87,14 @@ class CategoryAxisStyle(BaseModel):
     -- a faceted request's per-panel pairs ride ``StatplotFacet.tiers``
     instead (a nested axis's pairs are per-panel data)."""
 
-    rotation: Literal[0, 45, 90] = 0
+    rotation: float = Field(default=0, ge=-90, le=90, allow_inf_nan=False)  # degrees, ccw
     wrap: int | None = Field(default=None, ge=4, le=60)
     tiered: bool = False
     tiers: list[tuple[str, str]] | None = None
-    # The long-label leftover: "auto" = with rotation 0 and no wrap, the
-    # figure wraps or rotates labels wider than their slot by the rule it
-    # shares with the canvas (`calc.figure_category_axis.fit_category_labels`),
-    # in its OWN geometry. None (a legacy request) applies the options as given.
+    # "auto": wrap or rotate labels wider than their slot (`fit_category_labels`).
     fit: Literal["auto"] | None = None
+    table: AxisTableWire | None = None  # the group table under the axis (`calc.figure_axis_table`)
+    brackets: bool = False  # group brackets, not separators (`figure_tier_brackets`)
 
 
 def _note(c: ComparisonMarks | None) -> str | None:
@@ -92,37 +102,7 @@ def _note(c: ComparisonMarks | None) -> str | None:
     return c.note if c else None
 
 
-def _axis_style(style: CategoryAxisStyle | None) -> dict[str, Any] | None:
-    return style.model_dump() if style is not None else None
-
-
-class ComparisonBracket(BaseModel):
-    a: int = Field(ge=0)
-    b: int = Field(ge=0)
-    y: float = Field(allow_inf_nan=False)
-    label: str = Field(max_length=40)
-
-
-class ComparisonLetter(BaseModel):
-    slot: int = Field(ge=0)
-    y: float = Field(allow_inf_nan=False)
-    text: str = Field(max_length=40)
-
-
-class ComparisonMarks(BaseModel):
-    """Significance brackets / compact letters, ALREADY laid out by the client
-    (``lib/statComparisons.ComparisonMarks``): the figure draws them and names
-    the test in ``note`` (``calc.figure_stat_comparisons``). Slots are axis
-    category slots; ``y`` / ``tick`` / ``top`` are value-axis units."""
-
-    note: str = Field(max_length=300)
-    brackets: list[ComparisonBracket] = Field(default=[], max_length=400)
-    letters: list[ComparisonLetter] = Field(default=[], max_length=400)
-    tick: float = Field(default=0.0, allow_inf_nan=False)
-    top: float | None = Field(default=None, allow_inf_nan=False)
-
-
-class StatplotFigureRequest(StatInsetFields):
+class StatplotFigureRequest(StatInsetAxesFields):
     kind: str  # box|violin|qq|probability|histogram|strip|cdf|+ the item 20 kinds
     # groups (box/violin/strip), columns (cdf, histogram of several) or one sample
     data: list[list[float]] | list[float]
@@ -174,17 +154,25 @@ class StatplotFigureRequest(StatInsetFields):
     error_note: str | None = Field(default=None, max_length=200)
     # Gap audit 8 lane SIG: significance brackets / letters (flat panel only).
     comparisons: ComparisonMarks | None = None
-    # Per group: lift the connect-means line BEFORE it (a hidden empty level
-    # sat there -- the screen's AxisSlot.gapBefore). None = no forced breaks.
+    # An Origin box page's colour legend (entry k names colour k, in the request's palette) and
+    # significance stars (flat panel only): `calc.figure_stat_page_marks`.
+    color_legend: list[str] | None = Field(default=None, max_length=12)
+    page_stars: list[PageStar] | None = Field(default=None, max_length=400)
+    page_brackets: list[PageBracket] | None = Field(default=None, max_length=400)
+    x_positions: list[float] | None = Field(default=None, max_length=200)  # box x of an Origin page
+    box_layout: BoxLayoutFields | None = None  # the boxes' looks, the axis span
+    legend_loc: LegendLoc | None = None
+    legend_at: LegendAt | None = None
+    legend_rows: Literal[1, 2] | None = None
+    # Per group: lift the connect-means line BEFORE it (the screen's AxisSlot.gapBefore).
     connect_breaks: list[bool] | None = None
-    # P2.6 box 1 (calc.figure_stat_marks): raw-point visibility, jitter
-    # width (fraction of the glyph half-width; 0 = none), the summary marker
-    # and the mean's error bars. None = the request before these fields,
-    # rendered as before (`show_points` / `show_mean_ci` keep their meaning).
+    # P2.6 box 1 (calc.figure_stat_marks): raw points, jitter, summary, error bars; None = old.
     points: Literal["all", "outliers", "none"] | None = None
     jitter_width: float | None = Field(default=None, ge=0.0, le=1.0)
     summary: Literal["none", "mean", "median"] | None = None
     error_bars: Literal["none", "sd", "se", "ci95"] | None = None
+    ci_level: float | None = Field(default=None, gt=50.0, lt=100.0)  # percent, for "ci95"
+    box_rule: BoxRuleFields | None = None  # a box's quartile and whisker rule (calc.box_rule)
     axis_style: CategoryAxisStyle | None = None
     # P2.6 review finding 2: an explicit y-axis range (the canvas's own
     # box/strip value domain, `Stage/statStageExport.canvasYDomain`),
@@ -211,7 +199,8 @@ class StatplotFigureRequest(StatInsetFields):
     def marks(self) -> dict[str, Any] | None:
         fields = {
             "points": self.points, "jitter_width": self.jitter_width,
-            "summary": self.summary, "error_bars": self.error_bars,
+            "summary": self.summary, "error_bars": self.error_bars, "ci_level": self.ci_level,
+            "box_rule": self.box_rule.rule() if self.box_rule else None,
         }
         out = {k: v for k, v in fields.items() if v is not None}
         return out or None
@@ -236,6 +225,10 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
         raise HTTPException(status_code=422, detail="CDF and rug marks are not drawn on facets")
     if req.comparisons and req.facets:
         raise HTTPException(status_code=422, detail="significance marks are not drawn on facets")
+    if (req.color_legend or req.page_stars or req.page_brackets) and req.facets:
+        raise HTTPException(
+            status_code=422, detail="an Origin page's legend and stars are not drawn on facets",
+        )
     try:
         if req.facets and req.kind in FACET_KINDS:
             img = render_facets(
@@ -283,12 +276,12 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
             data: Any = req.data
             # a histogram of several columns sends one list per column (shared bins)
             multi = req.kind == "histogram" and bool(data) and isinstance(data[0], list)
-            lone = req.kind == "histogram" and not multi and req.fit is None and bool(data)
+            lone = req.kind == "histogram" and not multi and bool(data)
             grouped = multi or req.kind in LISTED_KINDS
             data = [list(g) for g in data] if grouped else list(data)
             # the plotted values inside an elided count stretch (calc.axis_break_cut)
             hist_note = (
-                hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3))
+                hist_cut_note(data if multi else [data], req.bins, _dump(req.dist3), req.fit)
                 if (multi or lone) and req.dist3 else None
             )
             img = render_statplot_figure(
@@ -317,6 +310,11 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 svg_text_as_paths=req.svg_text_as_paths, cdf=_dump(req.cdf), rug=_dump(req.rug),
                 dist2=_dump(req.marginal or req.ridgeline or req.dist3),
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(),
+                page_marks=page_marks_of(
+                    req.color_legend, req.page_stars, req.palette, req.legend_loc,
+                    req.page_brackets, req.legend_at, req.legend_rows,
+                ),
+                x_positions=req.x_positions, box_layout=box_layout_wire(req.box_layout),
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)
@@ -366,7 +364,7 @@ def _bar_marks(
     return out or None
 
 
-class CategoricalFigureRequest(StatInsetFields):
+class CategoricalFigureRequest(StatInsetAxesFields, BarGeometryFields):
     groups: list[str]  # category tick labels, in axis order
     series: list[str]  # series (legend) labels, in stack/cluster order
     # [group][series] bar height (mean). `null` = no finite value in that
@@ -397,10 +395,8 @@ class CategoricalFigureRequest(StatInsetFields):
     y_label: str = ""
     dpi: int = 200
     filename: str = "bar"
-    # GUI_INTERACTION #12 slice 4b: one bar-chart mini-panel per StatStage
-    # "facet by" level. None/absent = today's single-panel behaviour,
-    # byte-identical; `groups`/`series`/`values` above are still required by
-    # the schema but unused in that case.
+    # One bar-chart mini-panel per StatStage "facet by" level (slice 4b); absent =
+    # the single panel, byte-identical (`groups`/`series`/`values` are then unused).
     facets: list[CategoricalFacet] | None = None
     axis_style: CategoryAxisStyle | None = None  # P2.6 box 1, see StatplotFigureRequest
     # P2.6 box 1 (calc.figure_stat_marks.overlay_bar_marks), GROUPED bars of
@@ -418,6 +414,7 @@ class CategoricalFigureRequest(StatInsetFields):
     # by series) and the palette as hex -- see StatplotFigureRequest.
     color_levels: list[int | None] | None = None
     palette: list[str] | None = None
+    series_looks: list[dict[str, Any] | None] | None = None  # per-series look, calc.figure_bar_look
     svg_text_as_paths: bool = Field(default=False, description=SVG_TEXT_AS_PATHS_DOC)
 
     def bar_marks(self) -> dict[str, Any] | None:
@@ -458,7 +455,8 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                     "label": f.label, "groups": f.groups, "series": f.series,
                     "values": f.values, "errors": f.errors, "counts": f.counts,
                     "bar_marks": f.bar_marks(), "colors": level_colors(f.color_levels, req.palette),
-                    "palette": req.palette,
+                    "palette": req.palette, "series_looks": req.series_looks,
+                    "geometry": req.bar_rule(),
                 }
                 for f in req.facets
             ]
@@ -487,8 +485,10 @@ def export_categorical_figure(req: CategoricalFigureRequest) -> Response:
                 comparisons=req.comparisons.model_dump() if req.comparisons else None,
                 axis_style=_axis_style(req.axis_style), bar_marks=req.bar_marks(),
                 colors=level_colors(req.color_levels, req.palette), palette=req.palette,
+                series_looks=req.series_looks, geometry=req.bar_rule(),
                 svg_text_as_paths=req.svg_text_as_paths, y_domain=req.y_domain,
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(), show_legend=req.show_legend,
+                legend_loc=req.legend_loc,
             )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)

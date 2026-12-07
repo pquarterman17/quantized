@@ -22,12 +22,18 @@
 //              a raw value has no place inside a stack);
 //   * all    — label rotation and wrapping.
 
+import StatAxisTableRows from "./StatAxisTableRows";
+import StatBarGeometry from "./StatBarGeometry";
+import StatCiLevel from "./StatCiLevel";
+import { DEFAULT_BAR_GAP, DEFAULT_BAR_WIDTH } from "../../lib/barGeometry";
+import StatLabelAngle from "./StatLabelAngle";
 import type { ReactNode } from "react";
 
 import type { StatMode } from "../../lib/statstage";
 import type { ResolvedStatMarks, StatMarks } from "../../lib/statMarks";
 import { Checkbox } from "../primitives/Checkbox";
 import { Select } from "../primitives";
+import StatBoxRuleControls from "./StatBoxRuleControls";
 import StatSigControls from "./StatSigControls";
 
 const POINTS = [
@@ -58,11 +64,6 @@ const METHODS = [
   { value: "tukey", label: "Tukey HSD" },
   { value: "dunnett", label: "Dunnett" },
 ];
-const ROTATIONS = [
-  { value: "0", label: "0°" },
-  { value: "45", label: "45°" },
-  { value: "90", label: "90°" },
-];
 
 const ERROR_HINT =
   "Error bars about the group mean: SD = sample SD (n-1); SE = SD/√n; 95% CI = mean ± t(0.975, n-1)·SE. None below n = 2.";
@@ -90,11 +91,13 @@ export interface StatMarksControlsProps {
   /** Significance marks: why none are drawn (null: fine), and the compared
    *  groups' labels (the Dunnett control picker). Absent: no such controls. */
   comparisons?: { error: string | null; labels: string[] };
+  /** A facet grid is drawn: it has no group table. */
+  faceted?: boolean;
 }
 
 const STACKED_HINT = "Stacked bars carry no raw points or summary marker — switch the layout to grouped";
 
-export default function StatMarksControls({ mode, marks, setMarks, grouped, stacked = false, errorColumn = null, comparisons }: StatMarksControlsProps) {
+export default function StatMarksControls({ mode, marks, setMarks, grouped, stacked = false, errorColumn = null, comparisons, faceted = false }: StatMarksControlsProps) {
   const boxFamily = mode === "box" || mode === "strip";
   const categorical = boxFamily || mode === "violin" || mode === "bar";
   const off = mode === "bar" && stacked;
@@ -140,6 +143,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
           />
         </Picker>
       )}
+      {(mode === "box" || mode === "violin") && <StatBoxRuleControls rule={marks.boxRule} setMarks={setMarks} />}
       {categorical && (
         <Picker label="summary">
           <Select
@@ -162,8 +166,11 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
             value={marks.errorBars}
             onChange={(e) => setMarks({ errorBars: e.target.value as StatMarks["errorBars"] }, "set error bars")}
           />
+          {marks.errorBars === "ci95" && <StatCiLevel level={marks.ciLevel ?? 95} live={errorsLive} setMarks={setMarks} />}
         </Picker>
       )}
+      {mode === "bar" && <StatBarGeometry width={marks.barWidth ?? DEFAULT_BAR_WIDTH} gap={marks.barGap ?? DEFAULT_BAR_GAP} setMarks={setMarks} />}
+      {categorical && mode !== "bar" && <StatAxisTableRows rows={marks.axisTable ?? []} faceted={faceted} setMarks={setMarks} />}
       {/* Connect-means "interaction plot" line (JMP_GAP J5 residual): only
           meaningful once a categorical "group by" column picks the
           categories -- hidden under the per-plotted-channel fallback. */}
@@ -210,7 +217,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
               exact p
             </Checkbox>
           )}
-          {marks.comparisons !== "off" && comparisons.error && (
+          {(marks.comparisons !== "off" || !!marks.sigHand) && comparisons.error && (
             <span data-testid="stat-compare-error" role="status" style={{ fontSize: 11, color: "var(--text-dim)" }}>
               {comparisons.error}
             </span>
@@ -226,14 +233,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
         </>
       )}
       <Picker label="labels">
-        <Select
-          aria-label="label rotation"
-          options={ROTATIONS}
-          value={String(marks.labelRotation)}
-          onChange={(e) =>
-            setMarks({ labelRotation: Number(e.target.value) as 0 | 45 | 90 }, "rotate category labels")
-          }
-        />
+        <StatLabelAngle angle={marks.labelRotation} setMarks={setMarks} />
       </Picker>
       <Checkbox
         checked={marks.labelWrap}

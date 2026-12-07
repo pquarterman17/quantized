@@ -9,47 +9,17 @@
 import type uPlot from "uplot";
 import { canvasToOverCss } from "./annotationHit";
 import { canvasToView } from "./uplotTurnView";
+import { richLines, spanAst } from "./richSpans";
 import { richLabelAst, type RichNode } from "./richtext";
-import { measureRich, type RichFont } from "./richtextCanvas";
-import type { Annotation } from "./types";
+import { measureRich } from "./richtextCanvas";
+import { cornerRows, type CornerRow } from "./annotationCorner";
+import { readNoteLook } from "./objectLookRead";
+import { notePivot, noteRotation } from "./noteRotate";
+import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
+import { keepInFrame, settleBox, type Box } from "./noteKeepInFrame";
+import type { Annotation, Shape } from "./types";
 
-/** The leading `<n>px` in a CSS font shorthand (uplotOpts always builds one,
- *  e.g. `"11px monospace"`), or 11 when it can't be parsed — used to estimate
- *  a label's line height for the vertical clamp below (no canvas access
- *  needed, so it stays plain math). Exported for the pointer-mode edit
- *  plugin's own line-height math (annotationLayout below). */
-export function fontPx(font: string): number {
-  const m = /(\d+(?:\.\d+)?)px/.exec(font);
-  return m ? parseFloat(m[1]) : 11;
-}
-
-/** The family list after the leading `<n>px` in a CSS font shorthand — the
- *  counterpart to `fontPx` above. Used to build a `RichFont` (px + family)
- *  for the shared rich-text canvas renderer (richtextCanvas.ts) without
- *  widening `annotationPlugin`'s plain-CSS-string `font` parameter — MAIN
- *  #25 reuses the GOTO #5 renderer for annotation text exactly as-is. */
-export function fontFamily(font: string): string {
-  const m = /\d+(?:\.\d+)?px\s+(.+)$/.exec(font);
-  return m ? m[1] : font;
-}
-
-/** Per-annotation font override: `a.size` (px) replaces the base font's
- *  leading `<n>px`, keeping the family — absent/zero returns `baseFont`
- *  unchanged (today's behaviour for every annotation with no `size`). */
-export function annotationFont(baseFont: string, size?: number): string {
-  if (!size) return baseFont;
-  return baseFont.replace(/\d+(?:\.\d+)?px/, `${size}px`);
-}
-
-/** The RichFont (px + family) for one annotation's font override — the SAME
- *  px `annotationFont` resolves (baseFont's leading `<n>px`, or `a.size`
- *  when set) paired with the plain-text family from `baseFont`. Both the
- *  hit-test width measurement (`annotationLayout`) and the rich draw pass
- *  build their font from this ONE function, so a resized rich annotation's
- *  hit box always matches what's actually drawn (MAIN #25). */
-export function annotationRichFont(baseFont: string, size?: number): RichFont {
-  return { px: fontPx(annotationFont(baseFont, size)), family: fontFamily(baseFont) };
-}
+export { annotationFont, annotationRichFont, fontFamily, fontPx };
 
 /** Clamp a fraction to [0, 1] — the shared clamp every page-anchor helper
  *  below uses (same convention as `plotview.ts`'s `legendXYOrNull`). */
@@ -98,6 +68,22 @@ export function pageViewPx(u: Pick<uPlot, "bbox"> & Partial<Pick<uPlot, "scales"
 export function overCssToData(u: Pick<uPlot, "posToVal"> & Partial<Pick<uPlot, "scales">>, css: { x: number; y: number }, yKey = "y"): { x: number; y: number } {
   const turned = u.scales?.x?.ori === 1;
   return { x: u.posToVal(turned ? css.y : css.x, "x"), y: u.posToVal(turned ? css.x : css.y, yKey) };
+}
+
+/** A data-anchored value that has no place on a LOG axis: zero or negative. uPlot clamps such a value to the axis edge, which
+ *  stacked every note and line of an Origin page on the frame (XPS `Br_3d`, log Y); the object is not drawn instead (and is back
+ *  when the scale goes back). A value merely outside the view keeps its place, off the plot, as on a linear axis. */
+export function offLogScale(u: Partial<Pick<uPlot, "scales">>, key: string, v: number): boolean {
+  return (u.scales?.[key]?.distr as number | undefined) === 3 && !(v > 0); // uPlot's log distribution
+}
+
+/** Whether any data-anchored point of a shape is off a log axis (`offLogScale`). */
+export function shapeOffLog(
+  u: Partial<Pick<uPlot, "scales">>,
+  s: Pick<Shape, "x1" | "y1" | "x2" | "y2" | "x3" | "y3">,
+): boolean {
+  const ys: [number, number | undefined][] = [[s.y1, s.x1], [s.y2, s.x2], [s.y3 ?? 1, s.x3]];
+  return ys.some(([y, x]) => offLogScale(u, "y", y) || (x !== undefined && offLogScale(u, "x", x)));
 }
 
 /** Clamp a page-anchor fraction so its CANVAS pixel stays `pad` px inside the
@@ -184,8 +170,84 @@ export interface AnnotationLayout {
    *  wide it renders — raw `$...$` markup is longer than its rendered
    *  glyphs, so measuring the raw string would overhang the hit box. */
   rich: RichNode[] | null;
+  /** A corner note (`Annotation.corner`): its measured lines. `px`/`py` is the box's top-left corner, `tx`/`ty` the
+   *  first line's text origin and bottom baseline; absent for every other annotation. */
+  rows?: CornerRow[];
+  /** The font px this note is drawn at when it is not `a.size` (an imported note's own size, `noteLookPx`). */
+  size?: number;
+  /** The note's rotation in degrees (`Annotation.look.rot`, lib/noteRotate.ts); absent = upright. */
+  rot?: number;
+  pivot?: { x: number; y: number };
 }
+
+/** An imported Origin note's font px (`Annotation.look`, F-471): its point size over the width of Origin's frame times the
+ *  plot's width, so the note keeps Origin's size relative to the plot; never below the plot's own note size, so a small plot
+ *  stays readable. `undefined` for any other note, and for one whose size the user set (`a.size`). */
+export function noteLookPx(plotWidthPx: number, a: Annotation, baseFont: string): number | undefined {
+  const { pt, fw } = readNoteLook(a.look) ?? {};
+  if (a.size || typeof pt !== "number" || typeof fw !== "number" || !(pt > 0) || !(fw > 0)) return undefined;
+  return Math.max(fontPx(baseFont), (pt * plotWidthPx) / fw);
+}
+
+/** `l` with the note's rotation and the point it turns about (lib/noteRotate.ts) when it has one. */
+const withRot = (l: AnnotationLayout, a: Annotation, u: Partial<Pick<uPlot, "scales">>): AnnotationLayout => {
+  const rot = noteRotation({ look: readNoteLook(a.look) }, u.scales?.x?.ori === 1);
+  return rot ? { ...l, rot, pivot: notePivot(a.corner, annotationBox(l)) } : l;
+};
+
+/** An imported corner note that crosses its plot frame, drawn moved back inside it (smaller only when it is larger than the frame): drawing only.
+ *  `peers` (the plot's notes) and the panel's legend are what the moved note must not land on: it then goes beside them, or stays where Origin put it. */
 export function annotationLayout(
+  u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
+  a: Annotation,
+  baseFont: string,
+  peers?: readonly Annotation[],
+): AnnotationLayout | null {
+  const l = rawLayout(u, a, baseFont);
+  if (!l?.rows || !a.id.startsWith("figann-") || l.rot || a.corner === "cc" || a.size) return l;
+  const px = l.size ?? fontPx(baseFont);
+  const fit = keepInFrame(annotationBox(l), u.bbox, px);
+  if (!fit) return l;
+  const small = fit.k < 1 ? rawLayout(u, { ...a, size: Math.max(px * fit.k, 6) }, baseFont) : null;
+  const moved = small ? shiftLayout(small, u.bbox) : { ...l, px: l.px + fit.dx, py: l.py + fit.dy, tx: l.tx + fit.dx, ty: l.ty + fit.dy };
+  if (!peers) return moved;
+  const box = annotationBox(moved);
+  const at = settleBox(box, u.bbox, noteObstacles(u, a, baseFont, peers));
+  if (!at) return l; // no place clear of the others: where Origin put it
+  const dx = at.left - box.left, dy = at.top - box.top;
+  return dx || dy ? { ...moved, px: moved.px + dx, py: moved.py + dy, tx: moved.tx + dx, ty: moved.ty + dy } : moved;
+}
+
+/** The boxes a moved note keeps clear of, in canvas px: the panel's legend (DOM) and the first-pass boxes of the other imported notes. */
+function noteObstacles(u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">, a: Annotation, baseFont: string, peers: readonly Annotation[]): Box[] {
+  const out: Box[] = [];
+  for (const p of peers) {
+    if (p.id === a.id || !p.id.startsWith("figann-")) continue;
+    const l = annotationLayoutAlone(u, p, baseFont);
+    if (l?.rows) out.push(annotationBox(l));
+  }
+  const root = (u as Partial<uPlot>).root;
+  const over = (u as Partial<uPlot>).over;
+  if (root && over) {
+    const o = over.getBoundingClientRect();
+    const k = o.width > 0 ? u.bbox.width / o.width : 1;
+    // every legend standing over this plot area, also one of the panel laid over it (an inset layer)
+    root.parentElement?.parentElement?.querySelectorAll(".qzk-spatial-legend").forEach((legend) => {
+      const r = legend.getBoundingClientRect();
+      if (r.width > 0 && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) out.push({ left: u.bbox.left + (r.left - o.left) * k, top: u.bbox.top + (r.top - o.top) * k, width: r.width * k, height: r.height * k });
+    });
+  }
+  return out;
+}
+
+const annotationLayoutAlone = (u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">, a: Annotation, baseFont: string): AnnotationLayout | null => annotationLayout(u, a, baseFont);
+
+function shiftLayout(l: AnnotationLayout, frame: { left: number; top: number; width: number; height: number }): AnnotationLayout {
+  const fit = keepInFrame(annotationBox(l), frame, l.size ?? 12);
+  return fit ? { ...l, px: l.px + fit.dx, py: l.py + fit.dy, tx: l.tx + fit.dx, ty: l.ty + fit.dy } : l;
+}
+
+function rawLayout(
   u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
   a: Annotation,
   baseFont: string,
@@ -206,28 +268,42 @@ export function annotationLayout(
   // through valToPos exactly as before this field existed.
   const hasY2 = u.scales.y2 != null;
   const yScale = a.axis === 1 && hasY2 ? "y2" : "y";
+  if (a.anchor !== "page" && (offLogScale(u, "x", a.x) || offLogScale(u, yScale, a.y))) return null;
   // A page anchor stays where it is on the page when the plot turns: `u` is the upright view then, so the canvas pixel goes through it.
   const { x: px, y: py } =
     a.anchor === "page"
       ? pageViewPx(u, pageXYToCanvasPx({ x: a.x, y: a.y }, canvasW, canvasH))
       : { x: u.valToPos(a.x, "x", true), y: u.valToPos(a.y, yScale, true) };
-  const font = annotationFont(baseFont, a.size);
+  const look = readNoteLook(a.look); // a damaged key is absent (lib/objectLookRead.ts)
+  const size = a.size ?? noteLookPx(u.bbox.width, a, baseFont);
+  const font = annotationFont(baseFont, size, look);
   u.ctx.font = font;
+  if (a.corner && a.text) {
+    // A plain text box: the corner is the text's top-left, lines kept, never moved off the point (no label flip).
+    const rows = cornerRows(u.ctx, a.text, annotationRichFont(baseFont, size, look), richLines(look?.rich, a.text));
+    const lineHeight = fontPx(font) * 1.3;
+    const textWidth = Math.max(...rows.map((r) => r.width));
+    // F-365: a centre anchor names the box's top-centre ("tc") or bottom-centre ("bc") point; the box is moved to match.
+    const left = a.corner === "tc" || a.corner === "bc" || a.corner === "cc" ? px - textWidth / 2 : px;
+    const top = a.corner === "bc" ? py - lineHeight * rows.length : a.corner === "cc" ? py - (lineHeight * rows.length) / 2 : py; // "cc" (F-665): the box's centre
+    return withRot({ px: left, py: top, tx: left, ty: top + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows, size }, a, u);
+  }
   // MAIN #25: `a.text` gets the SAME `$...$` micro-syntax as titles/axis
   // labels (GOTO #5) — richLabelAst is the one gate (hasMarkup fast-path +
   // parse + validate) every rich surface uses, so invalid markup falls back
   // to null (plain-text measurement/draw) exactly like the canvas/DOM/export
   // renderers already do.
-  const rich = a.text ? richLabelAst(a.text) : null;
+  const spans = richLines(look?.rich, a.text);
+  const rich = a.text ? (spans?.length === 1 ? spanAst(spans[0]) : richLabelAst(a.text)) : null;
   const textWidth = !a.text
     ? 0
     : rich
-      ? measureRich(u.ctx, rich, annotationRichFont(baseFont, a.size))
+      ? measureRich(u.ctx, rich, annotationRichFont(baseFont, size, look))
       : u.ctx.measureText(a.text).width;
   const { x: tx, align } = clampAnnotationLabelX(px, textWidth, 6, 0, canvasW);
   const lineHeight = fontPx(font) * 1.3;
   const ty = Math.max(py - 2, lineHeight);
-  return { px, py, tx, ty, textWidth, align, lineHeight, rich };
+  return withRot({ px, py, tx, ty, textWidth, align, lineHeight, rich, size }, a, u);
 }
 
 /** The label's bounding box (canvas pixels), derived from its layout — used
@@ -238,7 +314,7 @@ export function annotationBox(l: AnnotationLayout): { left: number; top: number;
     left: l.align === "left" ? l.tx : l.tx - l.textWidth,
     top: l.ty - l.lineHeight,
     width: l.textWidth,
-    height: l.lineHeight,
+    height: l.lineHeight * (l.rows?.length ?? 1),
   };
 }
 
@@ -330,10 +406,13 @@ export interface AnnotationEditOpts {
   selectColor?: string;
   /** A text box's default fill: the plot background token (`axesBg`). */
   paperColor?: string;
+  /** The plot's background is dark: imported black follows the ink (`lib/statNoteInk`; the screen only). */
+  dark?: boolean;
   onSelect?: (id: string | null) => void;
   onMove?: (id: string, x: number, y: number) => void;
   onResize?: (id: string, size: number) => void;
-  onEditText?: (id: string) => void;
+  /** A double-click on a note: types it in place, or (`at.alt`) opens its popup. `conv` is the data<->page conversion of its current place (see onContextMenu); `at.box` is where the note is drawn, in client px. */
+  onEditText?: (id: string, conv?: { toPage: { x: number; y: number }; toData: { x: number; y: number } }, at?: { box: { left: number; top: number; width: number; height: number }; alt: boolean }) => void;
   /** `conv` (MAIN #21) is the hit annotation's data<->page anchor conversion,
    *  precomputed at menu-open time from its CURRENT on-canvas position (see
    *  `annotationAnchorConversions`) — the menu builder (React side) has no

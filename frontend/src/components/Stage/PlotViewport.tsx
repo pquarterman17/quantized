@@ -22,7 +22,7 @@ import {
 import { classifyLimChange, type Lim } from "../../lib/plotLimApply";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars";
 import type { LivePaintRef } from "../../lib/uplotLivePaint";
-import { buildOpts } from "../../lib/uplotOpts";
+import { buildOpts, fontStepped } from "../../lib/uplotOpts";
 import { xSortedFast } from "../../lib/uplotXRange";
 import { useStableByEquality } from "../../lib/useStableByEquality";
 import { registerSyncPlot, windowXSyncHook, windowYSyncHook } from "../../lib/windowsync";
@@ -42,10 +42,10 @@ import { NO_LABELS } from "../../lib/pointLabelText";
 import { titleBandPx } from "../../lib/textFontCss";
 import { useResolvedLims } from "./useResolvedLims";
 import { usePlotKeyboard } from "./usePlotKeyboard";
-
 // The props interface lives in plotViewportProps.ts (moved verbatim to keep
 // this component under its 400-line ceiling); re-exported for importers.
 import type { PlotViewportProps } from "./plotViewportProps";
+import { useFigureFontEpoch } from "../../lib/figureFont";
 export type { PlotViewportProps };
 
 /** The uPlot host + its create/resize/destroy effect. Renders a single
@@ -75,7 +75,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     y: lims.y,
     y2: args.y2Lim ?? null,
   });
-  const [rebuildEpoch, setRebuildEpoch] = useState(0);
+  const [rebuildEpoch, setRebuildEpoch] = useState(0), fontEpoch = useFigureFontEpoch(); // fontEpoch: the figure face arrived after the first paint, build once more
   // Numbers prefs (tick locale / Scientific) change the tick labels: rebuild.
   const fmtEpoch = useFormatEpoch();
   const decimateRowsRef = useRef<typeof import("../../lib/plotDecimateRows") | null>(null);
@@ -161,7 +161,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     // current view instead of whatever lim happened to be true the last time
     // THIS effect ran.
     const curLims = limsRef.current;
-    const opts = buildOpts(displayPayload, {
+    const opts = (args.fitOpts ?? ((_w: number, _h: number, o: uPlot.Options) => o))(w, h, buildOpts(displayPayload, {
       ...args,
       seriesLabels,
       errorBars,
@@ -183,7 +183,7 @@ export default function PlotViewport(props: PlotViewportProps) {
         onMove: anchorEdit.moveAnchor,
         onRemove: anchorEdit.removeAnchor,
       },
-    });
+    }));
     paintRef.current = args; // what useLivePaint patches from
     // Frame-rect bridge (decode #52): publish the plotting-area rect as CSS
     // vars on `.qzk-stage` so a frame-anchored PlotLegend can place itself via
@@ -279,6 +279,7 @@ export default function PlotViewport(props: PlotViewportProps) {
       if (width === lastWidth && height === lastHeight) return;
       lastWidth = width;
       lastHeight = height;
+      if (fontStepped(args.fontSize, width, w) || args.fitStepped?.(width, height, w, h)) setRebuildEpoch((e) => e + 1);
       plotRef.current?.setSize({ width, height });
     });
     ro.observe(host);
@@ -329,7 +330,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     accent,
     peakWizardEdit,
     anchorEdit,
-    rebuildEpoch,
+    rebuildEpoch, fontEpoch,
     fmtEpoch,
     plotRef,
     frameVars,
@@ -344,7 +345,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     args.y2Fmt,
     yAxes,
     args.showGrid,
-    args.axisBox, args.xReversed, args.exchangeXY,
+    args.axisBox, args.xReversed, args.exchangeXY, args.waterfallFill, args.plotFrame,
     args.fontSize,
     args.defaultTrace,
     args.wheelZoom,
@@ -383,7 +384,7 @@ export default function PlotViewport(props: PlotViewportProps) {
   // A non-monotonic-x line is drawn by the region-decor chunk too (lib/uplotLoopLine.ts).
   const decor = plotDecorNeeds(
     [args.title, args.xAxisLabel, args.yAxisLabel, args.y2AxisLabel, ...(seriesLabels ?? [])],
-    displayPayload, args.annotations, startupOverlayCount({ w: peakWizardEdit || anchorEdit ? { on: 1 } : null, r: args.refLines, s: args.regionShades, errorBars, errorSpans, colorByColumns, l: xAscending ? null : displayPayload?.series }), args.seriesStyles, args.exchangeXY,
+    displayPayload, args.annotations, startupOverlayCount({ w: peakWizardEdit || anchorEdit ? { on: 1 } : null, r: args.refLines, s: args.regionShades, errorBars, errorSpans, colorByColumns, l: xAscending ? null : displayPayload?.series }), args.seriesStyles, args.exchangeXY, args.waterfallFill,
   );
   useLazyPlotParts([args.xFmt, args.yFmt, args.y2Fmt], args.tool, () => setRebuildEpoch((e) => e + 1), { ...decor, regionResult: !!(args.integral || args.fwhmResult), shapes: !!(args.shapes?.length || args.shapeDraw?.drawKind), annotations: !!args.annotations?.length });
 

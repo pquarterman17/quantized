@@ -9,10 +9,12 @@
 import type uPlot from "uplot";
 
 import { compileFormula } from "./formula";
+import { anyCurveOffset } from "./curveOffsetSet";
 import { logOffsetDecades } from "./logOffset";
 import { waterfallApplies } from "./waterfallOffset";
 import type { FitPreviewCurve } from "./fitPreviewSlot";
 import type { PlotPayload } from "./plotdata";
+import type { SeriesStyle } from "./seriesStyleTypes";
 
 /** The legend / series name of the preview curve. */
 export const FIT_PREVIEW_LABEL = "initial guess";
@@ -54,8 +56,8 @@ export function evaluatePreview(expr: string, params: readonly number[], x: read
 /** A waterfall or a decade offset moves the DRAWN data away from the values the
  *  model describes (the real fit overlay is shifted with it; this one is not),
  *  so the preview is not drawn while either is on, and the panel says why. */
-export const previewShifted = (waterfall: number, styles: Readonly<Record<number, { logOffset?: unknown } | undefined>>): boolean =>
-  waterfallApplies(waterfall) || Object.values(styles).some((s) => logOffsetDecades(s?.logOffset) !== 0);
+export const previewShifted = (waterfall: number, styles: Readonly<Record<number, SeriesStyle | undefined>>): boolean =>
+  waterfallApplies(waterfall) || Object.values(styles).some((s) => logOffsetDecades(s?.logOffset) !== 0) || anyCurveOffset(styles);
 
 /** `payload` plus the preview as one extra, dotted series, when it is for the
  *  plotted dataset and X channel; the payload untouched otherwise. */
@@ -65,7 +67,7 @@ export function withFitPreview(
   plotted: { datasetId: string | null; xKey: number | null; shifted?: boolean },
 ): PlotPayload | null {
   if (!payload || !curve || curve.datasetId !== plotted.datasetId || curve.xKey !== plotted.xKey || plotted.shifted) return payload;
-  if (payload.xCategories) return payload; // a category axis has no numeric x to evaluate at
+  if (payload.xCategories || payload.yCategories) return payload; // a category axis has no numeric x to evaluate at
   const y = evaluatePreview(curve.expr, curve.params, payload.data[0] as readonly (number | null)[]);
   if (!y) return payload;
   return {

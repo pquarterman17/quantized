@@ -1,0 +1,17 @@
+{
+  "_doc": "Closed shapes (rect, ellipse): screen (lib/uplotShapes.resolveShapeFill) vs export (calc/figure_shape_paint.shape_paint). screen_fill is the canvas fillStyle (globalAlpha = opacity multiplies it natively); face_alpha is the export face's effective alpha = the fill colour's own alpha * opacity, null = no fill drawn; edge_alpha = stroke alpha * opacity.",
+  "ink": "#eeeeee",
+  "cases": [
+    {"name": "fill absent takes the stroke", "stroke": "#ff0000", "opacity": 0.35, "screen_fill": "#ff0000", "face_rgb": [1, 0, 0], "face_alpha": 0.35, "edge_alpha": 0.35},
+    {"name": "origin no-fill is a clear colour", "stroke": "#000000", "fill": "#00000000", "opacity": 1, "screen_fill": "#00000000", "face_alpha": null, "edge_alpha": 1},
+    {"name": "clear colour at the default opacity", "stroke": "#000000", "fill": "#00000000", "opacity": 0.35, "screen_fill": "#00000000", "face_alpha": null, "edge_alpha": 0.35},
+    {"name": "none", "stroke": "#336699", "fill": "none", "opacity": 1, "screen_fill": "transparent", "face_alpha": null, "edge_alpha": 1},
+    {"name": "empty string", "stroke": "#336699", "fill": "", "opacity": 0.5, "screen_fill": "transparent", "face_alpha": null, "edge_alpha": 0.5},
+    {"name": "transparent", "stroke": "#336699", "fill": "transparent", "opacity": 1, "screen_fill": "transparent", "face_alpha": null, "edge_alpha": 1},
+    {"name": "rgba with its own alpha and an opacity", "stroke": "#000000", "fill": "rgba(0, 128, 255, 0.5)", "opacity": 0.5, "screen_fill": "rgba(0, 128, 255, 0.5)", "face_rgb": [0, 0.50196, 1], "face_alpha": 0.25, "edge_alpha": 0.5},
+    {"name": "rgba with alpha 0", "stroke": "#000000", "fill": "rgba(0, 0, 0, 0)", "opacity": 1, "screen_fill": "rgba(0, 0, 0, 0)", "face_alpha": null, "edge_alpha": 1},
+    {"name": "opaque fill at opacity 1", "stroke": "#000000", "fill": "#00ff00", "opacity": 1, "screen_fill": "#00ff00", "face_rgb": [0, 1, 0], "face_alpha": 1, "edge_alpha": 1},
+    {"name": "8-digit hex with alpha 0x80", "stroke": "#000000", "fill": "#ff000080", "opacity": 1, "screen_fill": "#ff000080", "face_rgb": [1, 0, 0], "face_alpha": 0.50196, "edge_alpha": 1},
+    {"name": "stroke with its own alpha", "stroke": "#00000080", "fill": "none", "opacity": 1, "screen_fill": "transparent", "face_alpha": null, "edge_alpha": 0.50196}
+  ]
+}

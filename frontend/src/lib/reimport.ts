@@ -6,6 +6,7 @@
 // instance, matching lib/dataset.ts's convention.
 
 import { fetchBookData } from "./api";
+import { needsFileOrder, needsRawDates } from "./bookFileOrder";
 import { columnMetaList } from "./columnmeta";
 import { ROW_INDEXED_SIDECARS } from "./rowSidecars";
 import { isLazyBookEntry, isPrimaryBookMarker } from "./types";
@@ -20,16 +21,15 @@ export function datasetBookId(ds: Dataset): string | null {
   return typeof raw === "string" && raw ? raw : null;
 }
 
-/** Find `bookId`'s entry in a freshly re-read file's `books[]` (a re-import
- *  never requests the `full_books` escape hatch, so every real entry is a
- *  marker/preview, never an inline DataStruct — narrowed accordingly). */
+/** Find `bookId`'s entry in a freshly re-read file's `books[]`: a marker or a preview, or (F-590: a book whose
+ *  channels the importer moved is sent loaded, never as a preview) an inline DataStruct, named by `origin_book`. */
 export function findBook(
   fresh: DataStruct,
   bookId: string,
-): PrimaryBookMarker | LazyBookEntry | undefined {
-  return fresh.books?.filter(
-    (b): b is PrimaryBookMarker | LazyBookEntry => isPrimaryBookMarker(b) || isLazyBookEntry(b),
-  ).find((b) => b.id === bookId);
+): PrimaryBookMarker | LazyBookEntry | DataStruct | undefined {
+  return fresh.books?.find((b) =>
+    isPrimaryBookMarker(b) || isLazyBookEntry(b) ? b.id === bookId : b.metadata?.["origin_book"] === bookId,
+  );
 }
 
 /** The dataset-level DataStruct from a re-read. Spread-first so additive
@@ -54,12 +54,28 @@ function core(d: DataStruct, labels = d.labels, units = d.units, metadata = d.me
  *  refreshed file, or the refreshed file lost its book-source reference. */
 export async function resolveFreshData(ds: Dataset, fresh: DataStruct): Promise<DataStruct> {
   const bookId = datasetBookId(ds);
-  if (bookId == null || !fresh.books?.length) return core(freshSheet(fresh, sheetNameOf(ds.data)) ?? fresh);
+  if (bookId == null || !fresh.books?.length) {
+    const flat = core(freshSheet(fresh, sheetNameOf(ds.data)) ?? fresh);
+    const path = ds.source?.path; // a single-book project: F-590 below, through the file's path
+    const fileOrder = needsFileOrder(ds.data, flat.metadata);
+    const rawDates = needsRawDates(ds.data, flat.metadata); // F-781
+    return bookId != null && path && (fileOrder || rawDates)
+      ? fetchBookData({ kind: "path", path, bookId, rows: flat.time.length, cols: flat.labels.length, ...(fileOrder && { fileOrder }), ...(rawDates && { rawDates }) })
+      : flat;
+  }
   const book = findBook(fresh, bookId);
   if (!book) throw new Error(`book "${bookId}" no longer exists in the re-imported file`);
-  if (isPrimaryBookMarker(book)) return core(fresh, book.labels, book.units, book.metadata);
+  // F-590: a dataset made before the channels stood in the sheet's order is read in the file's, so its
+  // channel numbers (view, fits, formulas) still mean the same columns.
+  const fileOrder = needsFileOrder(ds.data, book.metadata);
+  const rawDates = needsRawDates(ds.data, book.metadata); // F-781: the dataset holds day numbers; so does its re-read
+  const old = fileOrder || rawDates;
+  const inline = !isPrimaryBookMarker(book) && !isLazyBookEntry(book);
+  if (isPrimaryBookMarker(book) && !old) return core(fresh, book.labels, book.units, book.metadata);
+  if (inline && !old) return core(book);
   if (!fresh.book_source) throw new Error("re-imported file is missing its book source reference");
-  const src: BookSource = { ...fresh.book_source, bookId: book.id, rows: book.rows, cols: book.cols };
+  const [rows, cols] = inline ? [book.time.length, book.labels.length] : [book.rows, book.cols];
+  const src: BookSource = { ...fresh.book_source, bookId, rows, cols, ...(fileOrder && { fileOrder }), ...(rawDates && { rawDates }) };
   return fetchBookData(src);
 }
 

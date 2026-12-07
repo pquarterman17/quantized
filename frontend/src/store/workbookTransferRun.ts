@@ -7,6 +7,7 @@
 // failure-safe contract both bodies keep: build fully, then one
 // `recordHistory` and one `set()`.
 
+import { dropClashingShortNames } from "../lib/bookShortName";
 import { formulaExtension } from "../lib/formulaExt";
 import { plural } from "../lib/plural";
 import type { Dataset } from "../lib/types";
@@ -126,7 +127,7 @@ function withRelinkedSheets(datasets: Dataset[], pasted: readonly Dataset[]): Da
  *  have been called by the caller, immediately before this. */
 function applyPasteResult(set: SliceSet, result: PasteResult): void {
   set((s) => ({
-    workbooks: [...s.workbooks, result.workbook],
+    workbooks: [...s.workbooks, ...dropClashingShortNames(s.workbooks, [result.workbook])],
     datasets: withRelinkedSheets([...s.datasets, ...result.datasets], result.datasets),
     editableFigures: [...s.editableFigures, ...result.editableFigures],
     reports: [...s.reports, ...result.reports],
