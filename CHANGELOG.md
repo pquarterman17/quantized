@@ -6,6 +6,22 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-07
+
+### Added
+
+- A Category scale on the third and further Y axes, each naming its own levels on screen and in the export, and a Category second Y axis that survives beside them; the fit preview, overlays and slicer read those levels (#1622, #1624).
+- A typed top-axis From / To now works while the bottom X axis is autoscaled, on screen and in the export (#1626).
+- Log value axis on a facet grid of histograms, on screen and in the export; a log-axis CDF is computed offline when the server is unreachable (#1625, #1623).
+- A statistics figure placed on a Figure Page slot draws as its statistics plot in the preview, export and copy; a bar chart on a slot is refused with a reason (#1627).
+- Facet panel titles and bar-chart legend rows on a statistics plot type in place on double-click, one undo step each (#1629).
+- Export page draws pages whose layers stand partly over one another, later layers over earlier as on screen; nine corpus pages that were refused now export (#1630).
+- Imported Origin box pages draw their maximum, minimum, 1 % and 99 % symbols from the file (#1628).
+
+### Fixed
+
+- Imported Origin axes that Origin shows without tick numbers no longer draw them (#1621).
+
 ## [0.48.0] - 2026-12-07
 
 ### Added
