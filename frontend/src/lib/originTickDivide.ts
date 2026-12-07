@@ -7,6 +7,7 @@
 // `AxisFormat.divideMark: false`.
 
 import type { AxisFormat } from "./axisFormat";
+import { figureHiddenLabels, type HiddenLabels, originLabelsFmt } from "./originTickLabels";
 import type { OriginFigure } from "./types";
 
 /** The decoded figure field: tick labels read value / factor, per axis side. */
@@ -24,6 +25,8 @@ export interface OriginDivides {
   x?: number;
   y?: number;
   y2?: number;
+  /** The axes whose numbers Origin hides (`lib/originTickLabels.ts`). */
+  hidden?: HiddenLabels;
 }
 
 /** `fmt` dividing by `divide` the way Origin does; without a factor, the
@@ -46,12 +49,17 @@ export function withDateAnchor(fmt: AxisFormat, anchor: number | undefined): Axi
   return rest;
 }
 
+const hiddenPart = (main: OriginFigure, upper?: OriginFigure | null): { hidden?: HiddenLabels } => {
+  const hidden = figureHiddenLabels(main, upper);
+  return Object.keys(hidden).length ? { hidden } : {};
+};
+
 /** The decoded factors of one Origin layer — or a double-Y pair, whose upper
  *  layer's own Y axis is the plot's right axis. */
 export function figureDivides(main: OriginFigure, upper?: OriginFigure | null): OriginDivides {
   const own = sides(main);
   const right = upper ? sides(upper) : own;
-  return { xAnchor: dateAnchor(main), x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right };
+  return { xAnchor: dateAnchor(main), x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right, ...hiddenPart(main, upper) };
 }
 
 type PanelFmt = { x?: Partial<AxisFormat>; y?: Partial<AxisFormat>; y2?: Partial<AxisFormat> };
@@ -85,8 +93,8 @@ interface Fmts {
  *  inherits yFmt, which would otherwise divide the right axis by the left
  *  axis' factor. */
 export function originDividePatch(s: Fmts, d: OriginDivides, xFmt: AxisFormat = s.xFmt): Fmts {
-  const yFmt = originDivideFmt(s.yFmt, d.y);
-  const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false;
-  const y2Fmt = involved ? originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2) : s.y2Fmt;
-  return { xFmt: withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), yFmt, y2Fmt };
+  const yFmt = originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y);
+  const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false;
+  const y2Fmt = involved ? originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2) : s.y2Fmt;
+  return { xFmt: originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), yFmt, y2Fmt };
 }
