@@ -28,6 +28,7 @@ from scipy import stats as sps
 
 from quantized.calc.box_rule import check_rule, percentile, whiskers
 from quantized.calc.statplots_fitdist import POSITIVE_FAMILIES, fit_distribution, fit_note
+from quantized.calc.statplots_log import log_edges, positive, qq_to_values, rule_edges
 from quantized.calc.statplots_qq import (
     band_edges,
     check_qq_options,
@@ -235,24 +236,31 @@ def violin_kde(
     bw_method: str | float = "scott",
     n_points: int = 128,
     cut: float = 2.0,
+    log: bool = False,
 ) -> dict[str, Any]:
     """Gaussian-KDE density for a violin plot.
+
+    ``log``: a log value axis (``calc.statplots_log``): the values at or below zero are left out,
+    the density is estimated on ln(value) and ``x`` is the grid back at the values.
 
     Evaluates ``scipy.stats.gaussian_kde`` on a grid spanning the data
     extended by ``cut`` bandwidths on each side (seaborn's convention). The
     returned ``density`` integrates to ~1 over the grid; the caller mirrors
     it about the category axis to draw the violin.
     """
-    v = _finite(data)
+    v = positive(data) if log else _finite(data)
     if v.size < 2:
         raise ValueError("violin_kde needs at least 2 finite values")
     if float(np.ptp(v)) == 0.0:
         raise ValueError("violin_kde needs non-constant data")
-    kde = sps.gaussian_kde(v, bw_method=bw_method)
+    w = np.log(v) if log else v  # the estimate's own coordinate
+    kde = sps.gaussian_kde(w, bw_method=bw_method)
     bw = float(np.sqrt(kde.covariance[0, 0]))  # effective bandwidth (std units)
-    lo, hi = float(v.min()) - cut * bw, float(v.max()) + cut * bw
+    lo, hi = float(w.min()) - cut * bw, float(w.max()) + cut * bw
     grid = np.linspace(lo, hi, int(n_points))
     density = np.asarray(kde(grid), dtype=float)
+    if log:
+        grid = np.exp(grid)
     return {
         "x": [float(x) for x in grid],
         "density": [float(d) for d in density],
@@ -275,8 +283,13 @@ def qq_plot(
     line: str = "ls",
     band: str | None = None,
     level: float = 0.95,
+    log: bool = False,
 ) -> dict[str, Any]:
     """Quantile-quantile / probability-plot coordinates against ``dist``.
+
+    ``log`` (a log value axis, ``calc.statplots_log``): the log-normal plot. Values at or below
+    zero are left out, everything is fitted to ln(value) and the sample quantiles, the line
+    (``ln y = slope * t + intercept``) and the band are read at the values; the result says ``log``.
 
     Sorts the sample (``sample_quantiles``) and pairs it with the theoretical
     quantiles (``theoretical_quantiles``) of ``dist`` at Blom plotting
@@ -292,6 +305,11 @@ def qq_plot(
     spread has none: ``r_squared`` is ``None`` and ``r_squared_reason`` says "no spread".
     """
     check_qq_options(dist, line, band, level)
+    if log:
+        v0 = positive(data)
+        if v0.size < 3:
+            raise ValueError("qq_plot needs at least 3 finite values above zero on a log axis")
+        return qq_to_values(qq_plot(np.log(v0), dist=dist, line=line, band=band, level=level))
     v = _finite(data)
     if v.size < 3:
         raise ValueError("qq_plot needs at least 3 finite values")
@@ -343,8 +361,12 @@ def histogram(
     bins: str | int = "fd",
     density: bool = False,
     fit: str | None = None,
+    log: bool = False,
 ) -> dict[str, Any]:
     """Histogram with a data-driven bin rule and an optional fit overlay.
+
+    ``log`` (a log X axis, ``calc.statplots_log``): values at or below zero are left out and the
+    rule runs on ln(value), so the bins are log-spaced; a density is per unit of the value.
 
     ``bins`` is a numpy bin rule (``"fd"``, ``"sturges"``, ``"scott"``,
     ``"rice"``, ``"sqrt"``, ``"auto"``) or an explicit integer count.
@@ -352,7 +374,7 @@ def histogram(
     fitted PDF sampled on a fine grid over the data range, for the
     distribution-fit overlay.
     """
-    v = _finite(data)
+    v = positive(data) if log else _finite(data)
     if v.size < 1:
         raise ValueError("histogram needs at least 1 finite value")
     if v.size == 1 and fit is not None:
@@ -362,7 +384,10 @@ def histogram(
     # One point: numpy's rule would give a zero-width range; draw the single
     # unit-wide bin centred on it (Origin's one-bin histogram), whatever `bins`.
     one = [float(v[0]) - 0.5, float(v[0]) + 0.5] if v.size == 1 else None
-    counts, edges = np.histogram(v, bins=one if one else bins, density=density)
+    if log:
+        counts, edges = np.histogram(v, bins=log_edges(v, bins), density=density)
+    else:
+        counts, edges = np.histogram(v, bins=one if one else bins, density=density)
     centers = 0.5 * (edges[:-1] + edges[1:])
     out: dict[str, Any] = {
         "counts": [float(c) for c in counts],
@@ -375,7 +400,8 @@ def histogram(
     }
     if fit is not None:
         rv, params = fit_distribution(v, fit)
-        grid = np.linspace(float(v.min()), float(v.max()), 256)
+        lo, hi = float(v.min()), float(v.max())
+        grid = np.geomspace(lo, hi, 256) if log and hi > lo else np.linspace(lo, hi, 256)
         pdf = np.asarray(rv.pdf(grid, *params), dtype=float)
         out["fit"] = {
             "dist": fit,
@@ -392,6 +418,7 @@ def histogram_multi(
     columns: Sequence[NDArray[np.float64] | list[float]],
     *,
     bins: str | int = "fd",
+    log: bool = False,
 ) -> dict[str, Any]:
     """Several columns binned on ONE shared set of edges (Origin's multi-column
     histogram): the bin rule runs on the pooled finite values, so every
@@ -401,12 +428,12 @@ def histogram_multi(
         raise ValueError("histogram needs at least one column")
     if isinstance(bins, int) and bins > _MAX_BINS:
         raise ValueError(f"bins {bins} is too large; at most {_MAX_BINS}")
-    finite = [_finite(c) for c in columns]
+    finite = [positive(c) if log else _finite(c) for c in columns]
     pooled = np.concatenate(finite)
     if pooled.size < 1:
         raise ValueError("histogram needs at least 1 finite value")
     one = [float(pooled[0]) - 0.5, float(pooled[0]) + 0.5] if np.unique(pooled).size == 1 else None
-    edges = np.histogram_bin_edges(pooled, bins=one if one else bins)
+    edges = rule_edges(pooled, bins, one, log)
     series = [
         {"counts": [float(c) for c in np.histogram(v, bins=edges)[0]], "n": int(v.size)}
         for v in finite

@@ -57,10 +57,10 @@ def draw_histogram_multi(
     if uses_options(o):  # fixed bins, a height, a cumulative line, a fitted curve (one module)
         h = histogram_options(
             cols, bins=bins, fixed=o.get("fixed"), height=o.get("height"),
-            cumulative=bool(o.get("cumulative")), fit=fit,
+            cumulative=bool(o.get("cumulative")), fit=fit, log=bool(o.get("log")),
         )
     else:
-        h = histogram_multi(cols, bins=bins)
+        h = histogram_multi(cols, bins=bins, log=bool(o.get("log")))
     edges = np.asarray(h["edges"])
     bars = stack_geometry(h, percent)["bars"] if stack else None
     for i, s in enumerate(h["series"]):
@@ -90,10 +90,16 @@ def draw_histogram_multi(
 
 
 def draw_histogram_one(
-    ax: Any, sample: Any, bins: str | int, fit: str | None, color: str | None, line_width: float
+    ax: Any, sample: Any, bins: str | int, fit: str | None, color: str | None, line_width: float,
+    opts: dict[str, Any] | None = None,
 ) -> None:
-    """The plain one-column histogram: the named bin rule, a density when a fit is drawn."""
-    h = _histogram(sample, bins=bins, density=fit is not None, fit=fit)
+    """The plain one-column histogram: the named bin rule, a density when a fit is drawn
+    (``opts["log"]``: log-spaced bins over the values above zero)."""
+    log = bool((opts or {}).get("log"))
+    h = _histogram(sample, bins=bins, density=fit is not None, fit=fit, log=log)
+    sample = np.asarray(sample, dtype=float)
+    if log:
+        sample = sample[np.isfinite(sample) & (sample > 0)]
     edges = np.asarray(h["edges"])
     # The canvas: each bin filled at alpha 0.45, edged opaque, in that colour.
     colors: dict[str, Any] = (

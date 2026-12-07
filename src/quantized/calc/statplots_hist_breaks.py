@@ -63,7 +63,7 @@ def hist_cut_note(
         r = histogram_options(
             [np.asarray(g, dtype=float).ravel() for g in data], bins=bins, fixed=o.get("fixed"),
             height=o.get("height"), cumulative=bool(o.get("cumulative")),
-            fit=fit if len(data) == 1 else None,
+            fit=fit if len(data) == 1 else None, log=bool(o.get("log")),
         )
         opt_note = extra_note(r, "\n")  # one footnote line each
         if not o.get("breaks"):
@@ -75,6 +75,8 @@ def hist_cut_note(
 def _cut(data: Sequence[Any], bins: str | int, o: dict[str, Any]) -> str | None:
     if not o.get("breaks"):
         return None
-    h = histogram_multi([np.asarray(g, dtype=float).ravel() for g in data], bins=bins)
+    h = histogram_multi(
+        [np.asarray(g, dtype=float).ravel() for g in data], bins=bins, log=bool(o.get("log"))
+    )
     stack = bool(o.get("stack"))
     return cut_note(hist_tops(h, stack, stack and bool(o.get("percent"))), o["breaks"])

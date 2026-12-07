@@ -35,6 +35,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.statplots_fitdist import fit_distribution, fit_note
+from quantized.calc.statplots_log import rule_edges
 
 __all__ = [
     "CAPTIONS",
@@ -175,9 +176,12 @@ def histogram_options(
     height: str | None = None,
     cumulative: bool = False,
     fit: str | None = None,
+    log: bool = False,
 ) -> dict[str, Any]:
     """The histogram of ``columns`` (one list each, shared edges) under the options above.
 
+    ``log`` (a log X axis, ``calc.statplots_log``): values at or below zero are left out and the
+    rule's edges are log-spaced; fixed bins are refused (their width is linear).
     ``{"edges", "series": [{"counts" (the heights), "raw", "n", "cumulative"?}], "n_bins", "n",
     "bins", "height", "caption", "outside", "note", "fit"?}``; ``fit`` only for ONE column."""
     if height is not None and height not in HEIGHTS:
@@ -185,8 +189,12 @@ def histogram_options(
     if isinstance(bins, int) and bins > _MAX_RULE_BINS:
         raise ValueError(f"bins {bins} is too large; at most {_MAX_RULE_BINS}")
     spec = fixed_bins(fixed)
+    if log and spec is not None:
+        raise ValueError(
+            "fixed bins are linear: on a log axis the bins are log-spaced, so clear the fixed bins"
+        )
     cols = [np.asarray(c, dtype=float).ravel() for c in columns]
-    cols = [c[np.isfinite(c)] for c in cols]
+    cols = [c[np.isfinite(c) & (c > 0)] if log else c[np.isfinite(c)] for c in cols]
     pooled = np.concatenate(cols) if cols else np.empty(0)
     if pooled.size < 1:
         raise ValueError("histogram needs at least 1 finite value")
@@ -199,7 +207,7 @@ def histogram_options(
     else:
         first = float(pooled[0])
         one = [first - 0.5, first + 0.5] if np.unique(pooled).size == 1 else None
-        edges = np.histogram_bin_edges(pooled, bins=one if one else bins)
+        edges = rule_edges(pooled, bins, one, log)
     closed = spec.closed if spec else "left"
     kind = height or ("density" if fit is not None else "count")
     width = np.diff(edges)
@@ -232,7 +240,7 @@ def histogram_options(
         rv, params = fit_distribution(v, fit)
         span = (edges[0], edges[-1]) if spec else (pooled.min(), pooled.max())
         lo, hi = float(span[0]), float(span[1])
-        grid = np.linspace(lo, hi, _GRID)
+        grid = np.geomspace(lo, hi, _GRID) if log and hi > lo else np.linspace(lo, hi, _GRID)
         pdf = np.asarray(rv.pdf(grid, *params), dtype=float)
         w = float(width[0])
         scale = {"count": v.size * w, "percent": 100.0 * w, "probability": w, "density": 1.0}[kind]
