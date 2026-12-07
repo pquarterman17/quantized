@@ -50,6 +50,9 @@ const CASES: Case[] = [
   { name: "eight years", mode: "date", lo: at(2018, 5, 3), hi: at(2026, 9, 9) },
   { name: "the date format over less than a day still shows the clock", mode: "date", lo: at(2026, 3, 1, 9, 3), hi: at(2026, 3, 1, 17, 26) },
   { name: "the time format over a fortnight shows the date", mode: "time", lo: at(2026, 3, 2), hi: at(2026, 3, 16) },
+  { name: "from mid-day over three days", mode: "datetime", lo: at(2026, 3, 1, 12), hi: at(2026, 3, 4, 12) },
+  { name: "a few minutes, from half past", mode: "datetime", lo: at(2026, 3, 1, 9, 0, 30), hi: at(2026, 3, 1, 9, 4, 10) },
+  { name: "months, from the 31st", mode: "date", lo: at(2025, 1, 31), hi: at(2026, 6, 30) },
 ];
 
 const live: uPlot[] = [];
@@ -155,11 +158,15 @@ describe("a date axis ticks at the same round positions on screen and in export"
     }
   });
 
-  it("puts the first ticks on round times, not on the view's own start", async () => {
+  it("starts exactly at the axis start and steps from it, not at round times", async () => {
     const { cases } = await fresh();
+    for (const c of cases) expect(c.ticks[0]).toBe(c.lo); // Origin: the date axis begins at its From value
     const afternoon = cases[0]!;
-    expect(afternoon.ticks.every((t) => t % 3600 === 0)).toBe(true); // 12:00, 15:00 (never 09:03 + n)
-    expect(afternoon.ticks[0]).toBeGreaterThan(afternoon.lo);
+    expect(afternoon.ticks.map((t, i) => i && t - afternoon.ticks[i - 1]!).slice(1).every((d) => d === afternoon.ticks[1]! - afternoon.ticks[0]!)).toBe(true);
+    const midDay = cases[9]!; // From at 12:00: the ticks stay on it
+    expect(midDay.ticks.every((t) => t % 3600 === 0 && (t - midDay.lo) % (midDay.ticks[1]! - midDay.ticks[0]!) === 0)).toBe(true);
+    const months = cases[11]!; // from 31 January, three months at a time: the day clamps to the month's last
+    expect(months.ticks.slice(0, 3).map((t) => new Date(t * 1000).toISOString().slice(0, 10))).toEqual(["2025-01-31", "2025-04-30", "2025-07-31"]);
     expect(cases[4]!.clock).toBe(false); // the date format over a fortnight: dates only
     expect(cases[7]!.clock).toBe(true); // ...and over an afternoon, the clock, on both sides
   });

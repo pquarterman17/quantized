@@ -56,6 +56,7 @@ import { regionDecor } from "./regionDecorLoader";
 import { loadedShapes } from "./shapesLoader";
 import type { PeakMarkerCandidate } from "./peakMarkerHit";
 import type { AnchorPoint } from "./uplotAnchors";
+import { dateAxisSplits } from "./dateAxisSplits";
 import { xLabelRightPad, xTickSpace, yTickSpace } from "./uplotRightPad";
 import { isTurned, orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
 import { withUnit } from "./unitDisplay";
@@ -981,8 +982,10 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     scale: AxisScale,
     lim: [number, number] | null | undefined,
     signedStep: number | null | undefined,
+    date = false,
   ): uPlot.Axis.Splits | undefined => {
     const step = signedStep == null ? signedStep : Math.abs(signedStep); // a reversed Origin axis stores a negative step
+    if (date && scale === "linear" && !(step != null && step > 0 && lim)) return dateAxisSplits; // a date axis starts at its From value (lib/dateAxisSplits.ts)
     if (scale === "reciprocal") {
       return (_u: uPlot, _axisIdx: number, scaleMin: number, scaleMax: number): number[] =>
         reciprocalAxisSplits(scaleMin, scaleMax);
@@ -998,8 +1001,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   };
   // The automatic Y density (lib/uplotRightPad.ts) on a linear, numeric axis only.
   const ySpace = (scale: AxisScale, fmt?: AxisFormat) => (scale === "linear" && !isDateMode(fmt?.mode) ? { space: yTickSpace(tickPx) } : {});
-  const xSplits = xCat?.splits ?? splitsFor(xScale, xLim, args.xStep);
-  const ySplits = yCat?.splits ?? splitsFor(yScale, yLim, args.yStep);
+  const xSplits = xCat?.splits ?? splitsFor(xScale, xLim, args.xStep, !!scales.x.time);
+  const ySplits = yCat?.splits ?? splitsFor(yScale, yLim, args.yStep, !!scales.y!.time);
   // Tick-area `size` (excludes the label, see uPlot's doc) scales with the
   // tick font too — x is a single text line (height-bound, uPlot's own
   // default 50 already has headroom for the +1px bump) so only a small
@@ -1043,7 +1046,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       time: isDateMode(y2Date?.mode),
       ...(y2Lim ? fixedYScale(y2Lim) : loopY2 ? { range: () => loopY2 } : errorRange(reach, 1, isPositiveOnlyScale(y2ScaleEff))),
     };
-    const y2Splits = splitsFor(y2ScaleEff, y2Lim, args.y2Step);
+    const y2Splits = splitsFor(y2ScaleEff, y2Lim, args.y2Step, !!scales.y2.time);
     // Secondary axis on the right; hide its grid so the two grids don't overlap.
     axes.push({
       ...axis,

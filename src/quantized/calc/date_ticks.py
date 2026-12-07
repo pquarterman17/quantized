@@ -1,6 +1,6 @@
 """Round tick positions for the calendar tick modes (``date`` / ``time`` /
 ``datetime``) on export -- a port of what uPlot does on screen, so an exported
-figure's ticks fall at 09:00 and 12:00 where the screen's do, not at the
+figure's ticks fall where the screen's do (the same step, from the axis start), not at the
 5000 s multiples of matplotlib's numeric ``AutoLocator`` (09:03, 10:26).
 
 The screen (``scales.x.time`` in ``frontend/src/lib/uplotOpts.ts``) takes
@@ -9,11 +9,10 @@ uPlot's own rule, ported here in UTC (the screen pins ``tzDate`` to UTC):
 * the increment is the smallest entry of uPlot's ``timeIncrsS`` table whose
   spacing on the plot is at least ``space`` px, where ``space`` is the wider
   of 50 px and ``(label characters + 2) x 0.6`` font sizes (``xTickSpace``);
-* below a day the ticks sit at whole increments after midnight; at a day or
-  more they start at the first midnight in view and step by the increment;
-  month and year increments sit on the first of a month / of January,
-  starting one increment after the first month / year in view when the view
-  does not begin exactly on one (uPlot's own, slightly odd, rule).
+* the first tick sits exactly at the axis start (its From value, as Origin's
+  date axis does) and the rest one increment apart from it, whatever the
+  increment; month and year increments step by calendar months from the
+  start's day (``frontend/src/lib/dateAxisSplits.ts`` is the screen's twin).
 
 The label width in that rule is what the screen DREW. An export request may
 carry it (``label_chars``, the longest drawn tick label, from the screen's
@@ -26,6 +25,7 @@ the matplotlib ``Locator`` class below is the only matplotlib touch.
 
 from __future__ import annotations
 
+import calendar
 import math
 import re
 from collections.abc import Callable, Sequence
@@ -94,12 +94,6 @@ def _stamp(secs: float) -> datetime:
     return datetime.fromtimestamp(secs, tz=UTC)
 
 
-def _first_of(year: int, month0: int) -> float:
-    """Epoch seconds of the first of month ``month0`` (0-based, may overflow) of ``year``."""
-    y, m = divmod(year * 12 + month0, 12)
-    return datetime(y, m + 1, 1, tzinfo=UTC).timestamp()
-
-
 def date_increment(lo: float, hi: float, plot_px: float, min_space: float) -> float | None:
     """The tick increment (s) uPlot's ``findIncr`` picks: the smallest one that
     keeps ticks ``min_space`` px apart on a ``plot_px`` wide plot. None when none does."""
@@ -109,32 +103,33 @@ def date_increment(lo: float, hi: float, plot_px: float, min_space: float) -> fl
     return next((i for i in INCREMENTS if plot_px * i / delta >= min_space), None)
 
 
+def _add_months(base: datetime, months: int) -> float:
+    """Epoch seconds of ``base`` moved ``months`` calendar months on: the same day and time of
+    day, the day clamped to the month's last (31 January + 1 month = 28 February)."""
+    y, m = divmod(base.year * 12 + base.month - 1 + months, 12)
+    day = min(base.day, calendar.monthrange(y, m + 1)[1])
+    return base.replace(year=y, month=m + 1, day=day).timestamp()
+
+
 def _splits(lo: float, hi: float, incr: float) -> list[float]:
-    """uPlot's ``timeAxisSplits`` in UTC."""
+    """The ticks of a date axis: the first AT the axis start (its From value, as Origin's date
+    axis does) and the rest one increment apart from it -- not at round multiples of the
+    increment. A month or year increment steps by calendar months from the start's day."""
     out: list[float] = []
-    lo_d = _stamp(lo)
     if incr >= _MONTH:
-        year_step = round(incr / _YEAR) if incr >= _YEAR else 0
-        mo_step = round(incr / _MONTH) if incr < _YEAR else 0
-        min_min = _first_of(lo_d.year, 0 if year_step else lo_d.month - 1)
-        if lo == min_min:
-            split = lo
-        else:
-            split = _first_of(lo_d.year + year_step, (0 if year_step else lo_d.month - 1) + mo_step)
-        base = _stamp(split)
+        months = round(incr / _MONTH) if incr < _YEAR else 12 * round(incr / _YEAR)
+        base = _stamp(lo)
         i = 0
-        while True:
-            nxt = _first_of(base.year + year_step * i, base.month - 1 + mo_step * i)
-            if nxt > hi:
-                return out
+        while i < 2000:
+            nxt = lo if i == 0 else _add_months(base, months * i)
+            if nxt > hi + 1e-9:
+                break
             out.append(nxt)
             i += 1
-    midnight = lo_d.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
-    step0 = _DAY if incr >= _DAY else incr
-    first = midnight + math.ceil(round((lo - midnight) / step0, 9)) * step0
+        return out
     j = 0
-    while first + j * incr <= hi + 1e-9 and j < 2000:
-        out.append(round(first + j * incr, 3))
+    while lo + j * incr <= hi + 1e-9 and j < 2000:
+        out.append(round(lo + j * incr, 3))
         j += 1
     return out
 

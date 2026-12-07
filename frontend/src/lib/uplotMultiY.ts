@@ -16,7 +16,7 @@ import { errorRange, fullYExtents, type BarEnds } from "./uplotErrorRange";
 import type { PlotPayload } from "./plotdata";
 import { logMajorTickFilter } from "./logTicks";
 
-type Splits = (scale: AxisScale, lim: [number, number] | null, step: number | null) => uPlot.Axis.Splits | undefined;
+type Splits = (scale: AxisScale, lim: [number, number] | null, step: number | null, date?: boolean) => uPlot.Axis.Splits | undefined;
 
 export interface MultiYContext {
   /** The shared axis look (font, title band, ink). */
@@ -67,7 +67,7 @@ export function pushExtraYAxes(scales: uPlot.Scales, axes: uPlot.Axis[], extra: 
     };
     const ink = a.color ?? (ctx.axis.stroke as string);
     const values = ctx.values(fmtOf(a), a.scale);
-    const splits = ctx.splits(a.scale, a.lim, a.step);
+    const splits = ctx.splits(a.scale, a.lim, a.step, !!scales[`y${a.n}`]!.time);
     const space = a.scale === "linear" && !/date|time/.test(fmtOf(a).mode ?? "") ? ctx.space : undefined;
     axes.push({
       ...ctx.axis,

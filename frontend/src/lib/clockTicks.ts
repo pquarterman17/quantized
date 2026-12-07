@@ -68,8 +68,8 @@ export function clockLabel(x: number, step: number): string {
 
 /** uPlot X-axis parts for a clock axis (the `categoricalXAxis` shape), or
  *  null when `fmt` is not `clock` or the X scale is not linear (a log clock
- *  keeps its own locator and plain labels, as the export does). Ticks fall at
- *  whole clock increments at least `space` px apart -- or, with a typed X
+ *  keeps its own locator and plain labels, as the export does). Ticks start at the
+ *  axis start and follow at whole clock increments at least `space` px apart -- or, with a typed X
  *  increment (`xStep`), where `uplotOpts.splitsFor` puts them (`splits`
  *  left out) -- and read `clockLabel`. */
 export function clockXAxis(
@@ -86,8 +86,8 @@ export function clockXAxis(
     const perUnit = foundIncr > 0 && foundSpace > 0 ? foundSpace / foundIncr : 0;
     step = clockStep(perUnit > 0 ? space / perUnit : (scaleMax - scaleMin) / 7);
     const out: number[] = [];
-    const first = Math.ceil(scaleMin / step - 1e-9);
-    for (let i = first; i * step <= scaleMax + 1e-9 && out.length < 1000; i++) out.push(i * step);
+    // The first tick is the axis start (its From value, as Origin's time axis does); the rest follow one step apart.
+    for (let i = 0; scaleMin + i * step <= scaleMax + 1e-9 && out.length < 1000; i++) out.push(scaleMin + i * step);
     return out;
   };
   const typed = xStep != null && xStep !== 0;

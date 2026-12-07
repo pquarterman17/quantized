@@ -19,6 +19,9 @@ client = TestClient(app)
 _T0 = datetime(2026, 3, 1, 12, 0, tzinfo=UTC).timestamp()
 
 
+#: The axis starts where its data does, so a month-long column may open on the day before.
+AROUND = ("2026-02-", "2026-03-")
+
 def _axes(monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> Any:
     kept: list[Any] = []
     real = matplotlib.figure.Figure.savefig
@@ -57,7 +60,7 @@ def _labels(ax: Any) -> list[str]:
 
 def test_a_flagged_date_column_on_y_draws_dates(monkeypatch: pytest.MonkeyPatch) -> None:
     labels = _labels(_axes(monkeypatch, _body({"time_columns": {"Stamp": "datetime"}}, [0])))
-    assert labels and all(lbl.startswith("2026-03-") for lbl in labels), labels
+    assert labels and all(lbl.startswith(AROUND) for lbl in labels), labels
 
 
 def test_the_pattern_a_request_carries_decides_the_y_ticks(monkeypatch: pytest.MonkeyPatch) -> None:

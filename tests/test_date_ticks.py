@@ -78,8 +78,9 @@ def test_the_label_width_rides_the_export_request_to_the_ticks(
     assert len(wide) < len(plain)
 
 
-def test_a_real_figure_ticks_on_round_times(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Half-hourly data from 09:03: every exported label is on the half hour, never 09:03."""
+def test_a_real_figure_ticks_from_the_axis_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Half-hourly data from 09:03: the first label is the axis start (09:03, Origin's From) and the
+    rest follow one step apart, never matplotlib's 5000 s multiples (10:26, 11:50)."""
     from test_export_date_x_axis import _axes, _body, _labels
 
     t0 = 1772355780.0  # 2026-03-01 09:03 UTC
@@ -87,7 +88,8 @@ def test_a_real_figure_ticks_on_round_times(monkeypatch: pytest.MonkeyPatch) -> 
     body["dataset"]["time"] = [t0 + 1800.0 * i for i in range(17)]
     body["dataset"]["values"] = [[float(i)] for i in range(17)]
     labels = _labels(_axes(monkeypatch, body))
-    assert labels and all(lbl.endswith((":00", ":30")) for lbl in labels), labels
+    assert labels and labels[0].endswith("09:03"), labels
+    assert all(lbl.endswith(":03") for lbl in labels), labels
 
 
 YCASES = json.loads(FIXTURE.read_text("utf-8"))["ycases"]
@@ -142,9 +144,9 @@ def test_a_date_y_axis_words_its_labels_as_the_screen_does(case: dict[str, Any])
     assert drawn and all(g == w for g, w in drawn)
 
 
-def test_a_hint_that_does_not_fit_falls_back_to_round_clock_and_date_steps() -> None:
-    """The screen's step (1800 s) does not fit the export's Y: the axis keeps ITS round steps
-    (30 min, 1 h ...), never matplotlib's 5000 s (08:20:00, 09:43:20)."""
+def test_a_hint_that_does_not_fit_falls_back_to_clock_and_date_steps() -> None:
+    """The screen's step (1800 s) does not fit the export's Y: the axis keeps ITS own steps
+    (30 min, 1 h ...) from the axis start, never matplotlib's 5000 s (08:20:00, 09:43:20)."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -160,6 +162,6 @@ def test_a_hint_that_does_not_fit_falls_back_to_round_clock_and_date_steps() -> 
         apply_tick_formats(ax, None, {"mode": mode, "digits": 2})
         fig.canvas.draw()
         labels = [t.get_text() for t in ax.get_yticklabels() if t.get_text()]
-        assert labels and all(lbl.endswith(":00") or lbl.endswith(":30") for lbl in labels), labels
+        assert labels and len({lbl[-2:] for lbl in labels}) == 1, labels  # one step, from one start
         assert not any(lbl.count(":") == 2 for lbl in labels), labels
         plt.close(fig)
