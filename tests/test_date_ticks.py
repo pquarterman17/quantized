@@ -165,3 +165,24 @@ def test_a_hint_that_does_not_fit_falls_back_to_clock_and_date_steps() -> None:
         assert labels and len({lbl[-2:] for lbl in labels}) == 1, labels  # one step, from one start
         assert not any(lbl.count(":") == 2 for lbl in labels), labels
         plt.close(fig)
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
+def test_the_export_words_the_ticks_as_the_screen_does(case: dict[str, Any]) -> None:
+    """The label TEXT of the screen's ticks is the export's: a bare date only when every tick is
+    at midnight, else the time, with the date on the first label and where the day changes."""
+    from quantized.calc.date_tick_text import date_tick_texts
+
+    assert date_tick_texts(case["ticks"], case["mode"]) == case["texts"]
+
+
+def test_noon_ticks_keep_their_time_and_midnight_ticks_lose_it() -> None:
+    from quantized.calc.date_tick_text import date_tick_texts
+
+    noon = [1772366400.0 + 86_400 * i for i in range(3)]  # 2026-03-01 12:00 and a day apart
+    got = date_tick_texts(noon, "datetime")
+    assert got == ["2026-03-01 12:00", "2026-03-02 12:00", "2026-03-03 12:00"]
+    midnight = date_tick_texts([t - 43_200 for t in noon], "datetime")
+    assert midnight == ["2026-03-01", "2026-03-02", "2026-03-03"]
+    half = [1772355630.0 + 60 * i for i in range(3)]  # 09:00:30 a minute apart: the seconds stay
+    assert date_tick_texts(half, "datetime") == ["2026-03-01 09:00:30", "09:01:30", "09:02:30"]

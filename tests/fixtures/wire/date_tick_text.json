@@ -114,7 +114,7 @@
   ]
  },
  {
-  "name": "ten-day ticks from a noon axis start read as dates",
+  "name": "ten-day ticks from a noon axis start keep the time (a bare date means midnight)",
   "mode": "datetime",
   "ticks": [
    1653998400,
@@ -123,10 +123,10 @@
    1656590400
   ],
   "texts": [
-   "2022-05-31",
-   "2022-06-10",
-   "2022-06-20",
-   "2022-06-30"
+   "2022-05-31 12:00",
+   "2022-06-10 12:00",
+   "2022-06-20 12:00",
+   "2022-06-30 12:00"
   ]
  },
  {

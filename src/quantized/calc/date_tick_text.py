@@ -1,7 +1,6 @@
 """The automatic text of date ticks: the twin of ``frontend/src/lib/dateTickText.ts``.
 
-ISO-like, its parts following the span the ticks cover. Ticks all at midnight (or a whole number
-of days apart at one time of day) read as dates (a
+ISO-like, its parts following the span the ticks cover. Ticks all at midnight read as dates (a
 year, a month or a day, by the coarsest they all are); otherwise a time of day, with seconds when
 the ticks are closer than a minute, and the date once, on the first tick and where the day changes,
 never on every tick of one day. The ``time`` format keeps the clock alone while the ticks are closer
@@ -40,12 +39,9 @@ def date_tick_texts(ticks: Sequence[float], mode: str) -> list[str | None]:
     for a, b in zip(t, t[1:], strict=False):
         if b > a and (not step or b - a < step):
             step = b - a
-    # whole days apart at one time of day (anchored at a noon axis start): the date says it all
-    days = bool(t) and step >= _DAY and step % _DAY == 0 and all(x % _DAY == t[0] % _DAY for x in t)
-    whole = (
-        (all(x % _DAY == 0 for x in t) and (mode != "time" or step >= _DAY))
-        or (mode == "date" and not step)
-        or (days and mode != "time")
+    # a bare date reads as midnight: the time goes only when EVERY tick is at midnight
+    whole = (all(x % _DAY == 0 for x in t) and (mode != "time" or step >= _DAY)) or (
+        mode == "date" and not step
     )
     stamps = [iso(x) or "" for x in t]
     part = 10

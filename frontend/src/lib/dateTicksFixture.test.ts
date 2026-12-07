@@ -31,6 +31,7 @@ import "./uplotPaths";
 
 import { loadAxisExtras } from "./axisExtrasHook";
 import { multiYView, newExtraYAxis } from "./multiY";
+import { type DateMode, dateTickTexts } from "./dateTickText";
 import { buildColumns } from "./plotdata";
 import type { DataStruct, TickMode } from "./types";
 import { buildOpts } from "./uplotOpts";
@@ -124,7 +125,7 @@ async function fresh() {
     const s = await screen(c);
     cases.push({
       name: c.name, mode: c.mode, lo: c.lo, hi: c.hi, plot_px: Math.round(s.plot_px * 100) / 100, font_px: 12,
-      ticks: s.ticks, label_chars: Math.max(...s.labels.map((l) => l?.replace(/^[\d-]{10} (?=\d\d:)/, "").length ?? 0)), clock: s.labels.some((l) => /\d:\d\d/.test(l ?? "")),
+      ticks: s.ticks, texts: dateTickTexts(s.ticks, c.mode as DateMode), label_chars: Math.max(...s.labels.map((l) => l?.replace(/^[\d-]{10} (?=\d\d:)/, "").length ?? 0)), clock: s.labels.some((l) => /\d:\d\d/.test(l ?? "")),
     });
   }
   const ycases = [];
@@ -163,7 +164,8 @@ describe("a date axis ticks at the same round positions on screen and in export"
     for (const c of cases) expect(c.ticks[0]).toBe(c.lo); // Origin: the date axis begins at its From value
     const afternoon = cases[0]!;
     expect(afternoon.ticks.map((t, i) => i && t - afternoon.ticks[i - 1]!).slice(1).every((d) => d === afternoon.ticks[1]! - afternoon.ticks[0]!)).toBe(true);
-    const midDay = cases[9]!; // From at 12:00: the ticks stay on it
+    const midDay = cases[9]!; // From at 12:00: the ticks stay on it, and none reads as a bare date (a bare date means midnight)
+    expect(midDay.texts.filter((l) => l && !/\d\d:\d\d/.test(l)).length).toBe(0); // none is worded as a bare date: a bare date means midnight
     expect(midDay.ticks.every((t) => t % 3600 === 0 && (t - midDay.lo) % (midDay.ticks[1]! - midDay.ticks[0]!) === 0)).toBe(true);
     const months = cases[11]!; // from 31 January, three months at a time: the day clamps to the month's last
     expect(months.ticks.slice(0, 3).map((t) => new Date(t * 1000).toISOString().slice(0, 10))).toEqual(["2025-01-31", "2025-04-30", "2025-07-31"]);
