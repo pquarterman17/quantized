@@ -31,6 +31,7 @@ import { runCancellable } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { panelFigure, panelRenderInputs } from "./panelResolve";
+import { statDocumentOf, statPagePanel } from "../../../lib/figurePageStatSlots";
 
 const PREVIEW_DPI = 90; // screen-resolution page preview; export/copy use the chosen DPI
 /** A7 "Office clipboard" convention: 300 DPI is the same publication floor
@@ -95,7 +96,14 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i];
       if (!slot.source) continue;
-      const figure = await panelFigure(slot.source, greyExcluded);
+      // A statistics figure is drawn by the Stat stage's own pipeline (statSlots.ts), never as an XY plot of its sheet
+      const statDoc = statDocumentOf(slot.source);
+      const stat = statDoc ? await statPagePanel(i, statDoc) : null;
+      if (stat && "refusal" in stat) {
+        setError(`slot ${i + 1}: "${slot.source.name}" ${stat.refusal}`);
+        return null;
+      }
+      const figure = stat ? stat.panel.figure : await panelFigure(slot.source, greyExcluded);
       if (!figure) {
         // A dead source (window closed, dataset gone) must FAIL the build,
         // not silently drop the panel and re-letter the rest (review
@@ -105,6 +113,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
       }
       panels.push({
         figure,
+        ...(stat ? { stat: stat.panel.stat } : {}),
         row: Math.floor(i / cols),
         col: i % cols,
         ...(slot.label !== null ? { label: slot.label } : {}),
