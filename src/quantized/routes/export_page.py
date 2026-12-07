@@ -19,7 +19,6 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
 
-from quantized.calc.figure_page_layout import straddling_layers
 from quantized.heavy_import import heavy_imports
 from quantized.routes._errors import CALC_ERRORS_WITH_LOCK, raise_calc_error
 from quantized.routes._export_common import (
@@ -303,11 +302,6 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     origin_text=spec.origin_text,
                     frame=spec.frame.model_dump() if spec.frame else None,
                 )
-            )
-        if (pair := straddling_layers([p.page_rect for p in panels])) is not None:
-            raise ValueError(
-                "a layer that overlaps another is not exported as a page yet; "
-                f"export the figure instead (layers {pair[0] + 1} and {pair[1] + 1})"
             )
         data = render_figure_page(
             panels,

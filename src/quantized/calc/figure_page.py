@@ -454,7 +454,7 @@ def _build_page_figure(
             ]
             over = inset or fpl.rect_overlaps(p.page_rect, below)
             if over:
-                ax.set_zorder(2)  # an inset or a layer partly over an earlier one: above it, opaque
+                ax.set_zorder(2 + (mine + 1) / (len(ordered) + 1))  # later layers over earlier
             draw_panel(fig, ax, p, st, f)
             if not over and ax.get_legend() is not None:
                 # A legend anchored near a frame's edge can run past it, over the next panel, whose

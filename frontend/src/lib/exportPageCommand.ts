@@ -37,7 +37,6 @@ import { canExportFramedPage, figureUsesFrames, framedPage, readablePage } from 
 import type { SpatialPanel } from "./multipanel";
 import { chosenPageSize, originPageRef, originWidthIn, smallestTextPt, SMALL_TEXT_PT } from "./originPageScale";
 import { toInches } from "./pageGeometry";
-import { OVERLAP_EXPORT_REFUSAL, straddlingLayers } from "./panelOverlap";
 import { pageSizeFields } from "./pageSizeFields";
 import type { PageUnit } from "./pagesetup";
 import { buildSpatialPageRequest, canExportSpatialPage, withSpatialGhosts } from "./spatialPageExport";
@@ -79,12 +78,6 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   const missingLayer = panels?.some((p) => p.stat) ? panels.find((p) => p.emptyNote)?.emptyNote : undefined;
   if (missingLayer) {
     const msg = `${what}: this page has a layer the export cannot draw, and a page with an empty frame is never written. ${missingLayer}`;
-    st.setStatus(msg);
-    toast(msg, "danger");
-    return;
-  }
-  if (!opts.figure && panels && straddlingLayers(panels)) {
-    const msg = `export page: ${OVERLAP_EXPORT_REFUSAL}`;
     st.setStatus(msg);
     toast(msg, "danger");
     return;

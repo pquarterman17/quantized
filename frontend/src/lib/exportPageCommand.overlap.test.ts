@@ -34,12 +34,13 @@ describe("Export page with overlapping layers", () => {
     vi.mocked(askParams).mockResolvedValue({ fmt: "pdf", dpi: 300 });
   });
 
-  it("refuses a layer standing partly over another, with its reason", async () => {
+  it("exports a layer standing partly over another, in the page's layer order", async () => {
     load([panel(0, 0, 0.1, 0.1, 0.6, 0.6), panel(0, 0, 0.5, 0.5, 0.4, 0.4)]);
     await runExportSpatialPageCommand(useApp.getState);
-    expect(exportFigurePage).not.toHaveBeenCalled();
-    expect(askParams).not.toHaveBeenCalled();
-    expect(toastSpy).toHaveBeenCalledWith(expect.stringContaining("a layer that overlaps another is not exported as a page yet; export the figure instead"), "danger");
+    expect(toastSpy).not.toHaveBeenCalledWith(expect.anything(), "danger");
+    expect(exportFigurePage).toHaveBeenCalledTimes(1);
+    const body = vi.mocked(exportFigurePage).mock.calls[0][0] as { panels: { page_rect: number[] }[] };
+    expect(body.panels.map((p) => p.page_rect)).toEqual([[0.1, 0.1, 0.6, 0.6], [0.5, 0.5, 0.4, 0.4]]);
   });
 
   it.each([

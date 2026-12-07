@@ -279,13 +279,13 @@ def _rect_page(rects: list[list[float]]) -> dict:
     return {"rows": 1, "cols": 1, "fmt": "png", "panels": panels}
 
 
-def test_layer_standing_partly_over_another_is_refused() -> None:
+def test_layer_standing_partly_over_another_is_drawn() -> None:
     r = client.post("/api/export/figure-page", json=_rect_page(_OVER))
-    assert r.status_code == 422
-    assert "a layer that overlaps another is not exported as a page yet" in r.text
+    assert r.status_code == 200, r.text
+    assert r.content.startswith(bytes([0x89]) + b"PNG")
 
 
-def test_nested_inset_and_side_by_side_layers_still_export() -> None:
+def test_nested_inset_and_side_by_side_layers_export() -> None:
     for rects in (_INSET, _SIDE):
         r = client.post("/api/export/figure-page", json=_rect_page(rects))
         assert r.status_code == 200, r.text
