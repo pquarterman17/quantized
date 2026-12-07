@@ -23,11 +23,12 @@ export interface TopXView {
 }
 
 /** Why curves cannot be drawn against a top X axis in this view, as a key (`lib/topXReasons.ts` words it; the eager canvas only needs "is it null"). */
-export type TopXBlock = "y2" | "off" | "zero" | "log" | "break" | "date" | "exchange" | "waterfall" | "type" | "group";
+export type TopXBlock = "range" | "y2" | "off" | "zero" | "log" | "break" | "date" | "exchange" | "waterfall" | "type" | "group";
 
 export function topXBlock(v: TopXView): TopXBlock | null {
   const t = v.xFmt.top;
   if (!t?.own || t.kind !== "linear") return "off";
+  if (t.rangeFrom !== undefined || t.rangeTo !== undefined) return "range"; // a range resolved at draw time: the curves would chase the autoscale they move
   if (!t.factor) return "zero";
   if (v.xScale !== "linear" && !(v.xScale === "log" && !t.shift && t.factor > 0)) return "log"; // a log bottom axis takes a plain factor: x = value / factor
   if (v.xFmt.breaks?.length || v.xFmt.breakLook?.one) return "break";

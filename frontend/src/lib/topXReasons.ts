@@ -3,6 +3,7 @@
 import { topXBlock, type TopXBlock, type TopXView } from "./topXCurves";
 
 const WORDS: Record<TopXBlock, string> = {
+  range: "A top X axis for curves needs the bottom X axis' From and To typed: a top range typed over an autoscaled axis is placed at draw time.",
   y2: "A top X axis for curves needs one Y axis: a second Y axis cannot take a per-curve X.",
   off: "Set the top axis to Linear with 'Curves can use it' on (Axis > X > Top axis).",
   zero: "The top axis needs a factor other than 0.",

@@ -88,7 +88,7 @@ export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
   topStep: string;
   /** Linear top axis only: curves flagged `topX` are drawn against it (lib/topXCurves.ts). */
   topOwn: boolean;
-  /** Log ticks (decades, 2, 5; lib/axisTopLog.ts), and a typed range of the top axis that is solved into factor and shift (lib/axisTopDraft.ts; never saved as such). */
+  /** Log ticks (decades, 2, 5; lib/axisTopLog.ts), and a typed range of the top axis: solved into factor and shift when the bottom limits are typed, else saved as `from` / `to` (lib/axisTopDraft.ts). */
   topLog: boolean;
   topFrom: string;
   topTo: string;
@@ -202,8 +202,8 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     topStep: str(fmt.top?.step),
     topOwn: fmt.top?.own === true,
     topLog: fmt.top?.log === true,
-    topFrom: "",
-    topTo: "",
+    topFrom: str(fmt.top?.rangeFrom),
+    topTo: str(fmt.top?.rangeTo),
     topDigits: str(fmt.top?.digits),
     topColor: fmt.top?.color ?? "",
     tickAt: fmt.custom?.at.join(", ") ?? "",
@@ -359,7 +359,7 @@ function gridOf(d: AxisDraft): AxisGrid | undefined {
   };
 }
 
-const topFitOf = (d: AxisDraft) => ({ topFrom: d.topFrom, topTo: d.topTo, from: d.from, to: d.to, scale: d.scale === "linear" ? "linear" : d.scale === "log" || d.scale === "ln" || d.scale === "log2" ? "log" : "other" });
+const topFitOf = (d: AxisDraft) => ({ topFrom: d.topFrom, topTo: d.topTo, from: d.from, to: d.to, scale: d.scale === "linear" ? "linear" : d.scale === "log" || d.scale === "ln" || d.scale === "log2" ? "log" : "other", own: d.topOwn });
 
 function topOf(d: AxisDraft): TopAxis | undefined {
   if (d.topKind === "none") return undefined;
@@ -372,6 +372,7 @@ function topOf(d: AxisDraft): TopAxis | undefined {
   const color = d.topColor.trim().toLowerCase();
   const fit = d.topKind === "linear" ? topRangeFit(topFitOf(d)) : null;
   const [fitFactor, fitShift] = Array.isArray(fit) ? fit : [null, null]; // a typed range wins over the typed factor and shift
+  const kept = fit !== null && typeof fit === "object" && !Array.isArray(fit) ? fit : null; // autoscaled bottom: the range itself is saved
   return {
     kind: d.topKind,
     ...(d.topLog ? { log: true } : {}),
@@ -380,8 +381,9 @@ function topOf(d: AxisDraft): TopAxis | undefined {
     ...(digits !== null && Number.isInteger(digits) && digits >= 0 && digits <= 12 ? { digits } : {}),
     ...(/^#[0-9a-f]{6}$/.test(color) ? { color } : {}),
     ...(d.topKind === "expr" ? { expr: d.topExpr.trim() } : {}),
-    ...(d.topKind !== "dspacing" && d.topKind !== "expr" && (fitFactor ?? factor) !== null ? { factor: fitFactor ?? factor! } : {}),
-    ...(d.topKind === "linear" && (fitShift ?? shift) !== null ? { shift: fitShift ?? shift! } : {}),
+    ...(d.topKind !== "dspacing" && d.topKind !== "expr" && !kept && (fitFactor ?? factor) !== null ? { factor: fitFactor ?? factor! } : {}),
+    ...(d.topKind === "linear" && !kept && (fitShift ?? shift) !== null ? { shift: fitShift ?? shift! } : {}),
+    ...(kept ? { rangeFrom: kept.from, rangeTo: kept.to } : {}),
     ...(d.topKind === "dspacing" && wavelength !== null ? { wavelength } : {}),
     ...(title ? { title } : {}),
   };

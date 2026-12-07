@@ -33717,6 +33717,28 @@
             ],
             "title": "Log"
           },
+          "rangeFrom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rangefrom"
+          },
+          "rangeTo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rangeto"
+          },
           "shift": {
             "anyOf": [
               {

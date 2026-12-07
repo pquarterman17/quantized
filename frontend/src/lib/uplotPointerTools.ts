@@ -357,7 +357,7 @@ export function readoutPlugin(
         }
         const xText = timeText(u, "x", x);
         const xa = blockRows ? disp?.xAff?.[Math.floor(idx / blockRows)] : undefined;
-        onReadout({ x: xa ? (x - xa[1]) / xa[0] : blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, ...(xText ? { xText } : {}), ...(blockRows && disp?.xTop?.[Math.floor(idx / blockRows)] ? { onTop: true } : {}), rows, idx });
+        onReadout({ x: xa ? (x - xa[1]) / xa[0] : blockRows && xStep ? x - Math.floor(idx / blockRows) * xStep : x, ...(xText ? { xText } : {}), ...(blockRows && disp?.xTop?.[Math.floor(idx / blockRows)] ? { onTop: true } : {}), ...(u.scales?.x?.min != null && u.scales.x.max != null ? { xRange: [u.scales.x.min, u.scales.x.max] as [number, number] } : {}), rows, idx });
       },
     },
   };

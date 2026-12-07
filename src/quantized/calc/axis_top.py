@@ -26,6 +26,7 @@ from matplotlib.ticker import Formatter, Locator
 
 from quantized.calc.axis_top_expr import expr_inverse, expr_of, expr_span
 from quantized.calc.axis_top_log import log_label, log_ranked
+from quantized.calc.axis_top_range import LiveTop, has_top_range
 from quantized.calc.figure_axis_titles import style_title_label
 
 __all__ = [
@@ -380,6 +381,8 @@ def apply_top_axis(
     when ``top`` is absent or cannot be drawn)."""
     if not top or top.get("kind") not in ("reciprocal", "dspacing", "linear", "expr"):
         return None
+    if has_top_range(top):  # a typed From / To follows the bottom range drawn: read lazily
+        top = LiveTop(top, ax.get_xlim)
     if top.get("kind") == "expr" and expr_of(top) is None:
         return None
     if top.get("kind") == "dspacing" and not _f(top, "wavelength", 0.0) > 0:

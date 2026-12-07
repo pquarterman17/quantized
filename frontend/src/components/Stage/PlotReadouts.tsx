@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { topXLeftOutNote, topXRefusal } from "../../lib/topXReasons";
 import { useApp } from "../../store/useApp";
 import { topForward } from "../../lib/axisTop";
+import { topAtRange } from "../../lib/axisTopRange";
 import { formatMeasurement, type Measurement } from "../../lib/measure";
 import type { RegionStats } from "../../lib/regionStats";
 import type { PlotTool } from "../../lib/uplotOpts";
@@ -45,7 +46,8 @@ export default function PlotReadouts(props: Props) {
 }
 
 function Readouts({ tool, readout, measurement, stats, pointRow }: Props) {
-  const top = useApp((s) => s.xFmt.top);
+  const topSaved = useApp((s) => s.xFmt.top);
+  const top = topSaved && readout?.xRange ? topAtRange(topSaved, readout.xRange[0], readout.xRange[1]) : topSaved; // a typed top range reads the range drawn
   // The keyboard cursor (usePlotKeyboard) reports through the same readout under any other tool.
   if (tool === "cursor" || (readout && tool !== "region" && tool !== "measure" && tool !== "stats")) {
     if (!readout) return null;

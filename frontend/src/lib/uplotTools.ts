@@ -46,6 +46,8 @@ export interface Readout {
   xText?: string;
   /** The hovered curve reads its X on the second (top) X axis: `x` is a value of that axis. */
   onTop?: boolean;
+  /** The bottom X scale as drawn: a top axis with a typed range resolves against it (lib/axisTopRange.ts). */
+  xRange?: [number, number];
   /** The cursor's index into the aligned data (the point labels' row number reads it). */
   idx?: number;
   rows: ReadoutRow[];

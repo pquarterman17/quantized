@@ -148,6 +148,10 @@ export interface TopAxis {
   expr?: string;
   factor?: number;
   shift?: number;
+  /** Linear only: a typed range of the top axis, kept when the bottom X axis is autoscaled. Each renderer maps the bottom axis' minimum to `from`
+   *  and its maximum to `to` over the range it draws (`lib/axisTopRange.ts`); absent on every document that saves `factor` / `shift`. */
+  rangeFrom?: number;
+  rangeTo?: number;
   wavelength?: number;
   title?: string;
   /** Tick spacing in the top axis' own unit (absent = automatic), decimals of its labels, and one colour for its line, ticks and labels. */
@@ -247,6 +251,7 @@ export function sanitizeAxisExtras(fmt: AxisFormat): AxisFormat {
       ...(t.kind === "expr" && typeof t.expr === "string" && t.expr.trim() ? { expr: t.expr.slice(0, 200) } : {}),
       ...(fin(t.factor) && t.factor !== 0 ? { factor: t.factor } : {}),
       ...(fin(t.shift) ? { shift: t.shift } : {}),
+      ...(t.kind === "linear" && fin(t.rangeFrom) && fin(t.rangeTo) && t.rangeFrom !== t.rangeTo ? { rangeFrom: t.rangeFrom, rangeTo: t.rangeTo } : {}),
       ...(pos(t.wavelength, 100) ? { wavelength: t.wavelength } : {}),
       ...(typeof t.title === "string" && t.title ? { title: t.title.slice(0, 200) } : {}),
       ...(t.kind === "linear" && t.own === true ? { own: true } : {}),
