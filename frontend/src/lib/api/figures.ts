@@ -240,7 +240,7 @@ export interface FigureSpec {
   /** Property-panel overrides (#11): fonts/legend/ticks/spines/limits/margins. */
   overrides?: FigureOverrides | null;
   /** Axis-title Format (`PlotView.axisLabelStyles`); size in points (canvas px x 0.75). */
-  axis_label_styles?: Partial<Record<AxisKey, TitleWire>>;
+  axis_label_styles?: Partial<Record<AxisKey | "top", TitleWire>>;
   /** The axis titles' dragged offsets (`PlotView.axisLabelOffsets`), `[dx, dy]`
    *  CSS px, x right / y DOWN, read as points. */
   axis_label_offsets?: Partial<Record<AxisKey, [number, number]>>;

@@ -32,6 +32,7 @@ import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import type { PlotBg, PlotView } from "../../lib/plotview";
 import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_PATHS_PRE } from "../../lib/uplotPaths";
 import { useApp } from "../../store/useApp";
+import { staticTitleEdit } from "../../lib/staticTitleEdit";
 import PlotViewport from "../Stage/PlotViewport";
 
 export interface SnapshotPlotWindowProps {
@@ -79,6 +80,8 @@ export default function SnapshotPlotWindow({ frozen, view, bg }: SnapshotPlotWin
       yFmt={view.yFmt}
       showGrid={view.showGrid}
       axisBox={view.showAxisBox}
+      plotFrame={view.plotFrame}
+      axisLabelEdit={staticTitleEdit(view.axisLabelStyles, view.axisLabelOffsets)}
       xReversed={view.xReversed}
       exchangeXY={view.exchangeXY}
       fontSize={resolveTemplate(view.plotTemplate).fontSize}

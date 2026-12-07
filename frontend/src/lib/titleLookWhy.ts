@@ -11,8 +11,6 @@ type Where = Pick<PlotView, "statMode" | "polarMode" | "stackMode"> & { facetKey
 export function titleLookWhy(s: Where): string | null {
   if (s.statMode && s.polarMode) return "not on a polar plot.";
   if (s.statMode) return "a statistics plot draws its axis titles in its own font and place.";
-  if (s.facetKey !== null && s.facetKey !== undefined) return "not on small-multiples panels yet.";
-  if (s.stackMode) return "not on stacked panels yet.";
   return null;
 }
 

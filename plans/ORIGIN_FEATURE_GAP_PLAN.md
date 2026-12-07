@@ -733,13 +733,13 @@ are complete; the others shipped their main part and keep the sub-tasks listed u
     - Source: `ORIGIN_OPTION_CONTROL_AUDIT.md` (26 rows); the IDs stand behind each line.
     - [x] Axis line, major and minor ticks (direction, length, width), the opposite side's line, ticks and labels on their own, grid width and a minor grid with its own look: the tab "Line & ticks" of the axis popup (#1473; P12, P13, P14, P15, P18, P19)
     - [x] A frame per panel of an imported page, with a colour and width of its own (#1549; P91)
-    - [ ] The same frame on a single plot or a panel window cell (only the panels of an imported page have it)
+    - [x] The same frame on a single plot or a panel window cell (done, lane frame-titles): `PlotView.plotFrame` for a single plot (safe-drop in the `.dwk` ladder, no new rung), `PanelView.frame` for a cell; the Axis popup's Frame rows, on screen and in the export (`overrides.frame`)
     - [x] Tick labels: show or hide, colour, font, bold, an angle on Y too, and a colour, length and grid line per special tick (#1479; P21, P22, P23, P24, P30)
     - [x] Tick labels from a column or a label row (#1525; P29)
     - [x] `LSA_fig6` `Graph2`: a lying bar page with about 35 names draws one of them; Origin draws all, in small type. As many as fit, and smaller type before names are dropped (done, #1554, `b82c9c807`, `921217390`, `f9644981b`)
     - [x] Titles: "Show title", font, colour, angle and place, the plot title anywhere; colour, font, size and underline inside one text (#1497, #1500, #1507, #1516; P38, P42, P43, P44, P45, most of P47)
     - [x] The same inside a legend row (#1558; P47, now Have); Origin's codes `\c`, `\f`, `\p`, `\u` stay plain text until a file and Origin's picture prove them (F-784)
-    - [ ] Title looks on polar, small-multiple and stacked plots and in background windows; colour and angle of the top X title
+    - [x] Title looks on polar, small-multiple and stacked plots and in background windows; colour and angle of the top X title (done, lane frame-titles): the stack's and the grid's panels, the background and snapshot windows and the polar plot's title and caption take the look; the top X title takes colour and angle (`axisLabelStyles.top.look`); stack and grid exports carry them. Left: the shared Y title of a grid on screen is still one per panel; a polar caption's look has no popup of its own (it is the X title's)
     - [x] Scales and formats: Probability, Probit, Logit, Offset reciprocal, Category on X and Y, thousands separators, percent, custom numbers, date patterns and a date Y axis (#1512, #1519, #1525; P4, P5, P6, P25, P26)
     - [ ] Category on the second and further Y axes; Origin's scale codes 2 to 13 (F-780, needs an Origin session with one file per code; decoded as F-807, not yet set on the app's axis) (closed: date ticks read by one rule on screen and in the export, the first tick of a date axis at Origin's axis start, #1582; a clock X's "(s)" was already right; the right Y title direction already matched, #1581)
     - [x] Breaks: gap size and marks, an X break on one plot (#1502; P16)

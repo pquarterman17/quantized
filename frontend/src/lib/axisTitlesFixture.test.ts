@@ -271,7 +271,7 @@ describe("axis-title Format + drag, screen == export", () => {
     expect(request(c).overrides?.x_breaks).toEqual(c.breaks);
   });
 
-  it("a facet grid sends neither: its canvas draws plain titles", () => {
+  it("a facet grid sends the titles' look but no drag: its panels share one title per axis", () => {
     const view = { ...viewOf(CASES[1]), facetKey: 1 };
     const document = createFigureDocument({ id: "w1-doc", name: "F", datasetId: "d1", view, facetKey: 1 });
     const get = (() => ({
@@ -280,7 +280,7 @@ describe("axis-title Format + drag, screen == export", () => {
     })) as unknown as StoreGet;
     const spec = buildStageFigureSpec(get, DS, "f", { fmt: "svg", style: "default", dpi: 100, title: "" });
     expect(spec.facets?.length).toBeGreaterThan(0);
-    expect(spec.axis_label_styles).toBeUndefined();
+    expect(spec.axis_label_styles).toMatchObject({ x: { size: 12 }, y: { size: 15 } }); // the look, as the grid draws it (`MultiPanelStage`, `staticTitleEdit`)
     expect(spec.axis_label_offsets).toBeUndefined();
   });
 

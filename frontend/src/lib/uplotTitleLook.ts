@@ -123,12 +123,41 @@ export function enableTitleDrag(root: HTMLElement, getStyle: () => AxisLabelStyl
   });
 }
 
-/** The top X axis' title (uPlot draws it, in the axis' `labelFont`): family, bold and italic of `styles.top`. Its colour is the
- *  axis' own and it stays flat, which is why the popup offers only these three there. */
-export function styleTopTitle(opts: uPlot.Options, st: AxisLabelStyle | undefined, plotFamily: string, px: number): void {
+/** The top X axis' title: family, bold and italic of `styles.top` go to uPlot's own draw. A title with a colour of its own or an angle
+ *  is drawn by `drawTopTitle` instead: its text is returned (uPlot's label is blanked, its band kept and widened to the turned box). */
+export function styleTopTitle(opts: uPlot.Options, st: AxisLabelStyle | undefined, plotFamily: string, px: number): string | null {
   const axis = opts.axes?.find((a) => (a.side as number | undefined) === 0 && a.label);
-  if (!axis || !st) return;
+  if (!axis || !st) return null;
   axis.labelFont = `${st.italic ? "italic " : ""}${weightOf(st, "400")} ${px}px ${familyOf(lookOf(st).family, plotFamily)}`;
+  const look = lookOf(st);
+  if (look.color === undefined && look.rot === undefined) return null;
+  const text = typeof axis.label === "string" ? axis.label : null;
+  if (!text) return null;
+  axis.label = ""; // uPlot keeps the band (`label != null`) and draws nothing in it
+  const ctx = look.rot === undefined ? null : measurer();
+  if (ctx) {
+    ctx.save();
+    const m = measureRichBox(ctx, [{ kind: "text", text, italic: !!st.italic }], { px, family: familyOf(look.family, plotFamily), weight: weightOf(st, "400"), italic: st.italic });
+    ctx.restore();
+    const need = turnedBox(m.width, Math.max(px, m.ascent + m.descent), look.rot ?? 0).h - px;
+    if (need > 0) axis.labelSize = (axis.labelSize ?? 30) + Math.ceil(need);
+  }
+  return text;
+}
+
+/** Draw the top X axis' title `text` in its own colour and at its angle, about the centre of the band it takes above the axis. */
+export function drawTopTitle(u: uPlot, text: string, st: AxisLabelStyle, plotFamily: string, px: number, pxr: number): void {
+  const idx = u.axes.findIndex((a) => (a.side as number | undefined) === 0 && (a as { _lpos?: number })._lpos != null);
+  const axis = u.axes[idx] as (uPlot.Axis & { _lpos?: number }) | undefined;
+  if (!axis || axis._lpos == null) return;
+  const look = lookOf(st);
+  const stroke = typeof axis.stroke === "function" ? axis.stroke(u, idx) : axis.stroke;
+  const ink = look.color ?? (typeof stroke === "string" ? stroke : "#000");
+  const lpos = Math.round((axis._lpos - (axis.labelGap ?? 0)) * pxr);
+  const font = { px: px * pxr, family: familyOf(look.family, plotFamily), weight: weightOf(st, "400"), italic: st.italic };
+  u.ctx.save();
+  drawTurned(u.ctx, [{ kind: "text", text, italic: !!st.italic }], font, ink, look.rot ?? 0, 0, lpos, [Math.round(u.bbox.left + u.bbox.width / 2), Math.round(u.bbox.top + u.bbox.height / 2)], [0, 0], pxr);
+  u.ctx.restore();
 }
 
 /** `ast` as its span version when the style carries span tags for exactly this text, else `ast` as it was. */

@@ -30,6 +30,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_axis_titles import style_shared_titles
 from quantized.calc.figure_facets import draw_facet_grid
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
@@ -144,6 +145,8 @@ def _facet_grid(
         style_title(title_artist, ov.get("text_fonts"))
         xlabel_artist = fig.supxlabel(x_label) if x_label else None
         ylabel_artist = fig.supylabel(y_label) if y_label else None
+        # the axis titles' look (no drag on a grid)
+        style_shared_titles(xlabel_artist, ylabel_artist, ov.get("axis_titles"))
         fig.tight_layout()
         yield _BuiltFacetGrid(
             fig=fig, axes=flat[:n], panel_artists=panel_artists,

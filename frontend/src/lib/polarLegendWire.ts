@@ -6,19 +6,23 @@
 import type { FigureSpec } from "./api/figures";
 import { textFontsWire } from "./exportAxisTitles";
 import { legendPosToLoc } from "./figureOverrides";
+import type { PlotView } from "./plotview";
 import type { PolarLegendView } from "./polarLegend";
 
 type PolarWire = NonNullable<FigureSpec["polar"]>;
 
-/** The `polar.legend` block and the request's `text_fonts` (the legend's font; the polar plot draws no title of its own). */
-export function polarLegendWire(v: PolarLegendView, plotted: readonly number[]): { legend: PolarWire["legend"]; text_fonts?: FigureSpec["text_fonts"] } {
-  if (!v.showLegend) return { legend: { show: false } };
+/** The `polar.legend` block and the request's `text_fonts` (the legend's font and look, and the plot title's: family, colour, size, alignment, offset). */
+export function polarLegendWire(v: PolarLegendView & Partial<Pick<PlotView, "titleFont" | "plotTitle">>, plotted: readonly number[]): { legend: PolarWire["legend"]; text_fonts?: FigureSpec["text_fonts"] } {
+  if (!v.showLegend) {
+    const only = textFontsWire({ legendFont: undefined, titleFont: v.titleFont, legendLook: undefined }, plotted, v.plotTitle).text_fonts;
+    return { legend: { show: false }, ...(only?.title ? { text_fonts: { title: only.title } } : {}) };
+  }
   const title = v.legendTitle ? { title: v.legendTitle } : {};
   const legend: PolarWire["legend"] = v.legendFrameXY
     ? { show: true, loc: "axes", anchor: v.legendFrameXY, ...title }
     : v.legendXY
       ? { show: true, loc: "custom", anchor: v.legendXY, ...title }
       : { show: true, loc: legendPosToLoc(v.legendPos) as "auto", ...title };
-  const fonts = textFontsWire({ legendFont: v.legendFont, titleFont: undefined, legendLook: v.legendLook }, plotted).text_fonts?.legend;
-  return { legend, ...(fonts ? { text_fonts: { legend: fonts } } : {}) };
+  const fonts = textFontsWire({ legendFont: v.legendFont, titleFont: v.titleFont, legendLook: v.legendLook }, plotted, v.plotTitle).text_fonts;
+  return { legend, ...(fonts ? { text_fonts: fonts } : {}) };
 }

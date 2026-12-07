@@ -1,5 +1,5 @@
-// "Frame" rows of a panel's Axis popup: a rectangle of the panel's own round its plot area (on or off, colour, width in points), drawn
-// on screen and in "Export page". Absent = the page as it is. Three rows of the popup's own grid (label, then the field), so none is
+// "Frame" rows of the Axis popup of a panel, a cell of a panel window or a single plot: a rectangle of its own round the plot area (on or off,
+// colour, width in points), drawn on screen and in the export. Absent = the page as it is. Three rows of the popup's own grid (label, then the field), so none is
 // wider than the popup.
 import SizeCombo from "../../primitives/SizeCombo";
 import type { CSSProperties, ReactNode } from "react";
@@ -19,17 +19,17 @@ function Line({ label, mark, children }: { label: string; mark?: string | null; 
   );
 }
 
-export default function PanelFrameRow({ draft, set, mark }: { draft: FrameDraft; set: (d: FrameDraft) => void; mark: string | null }) {
+export default function PanelFrameRow({ draft, set, mark, what = "panel" }: { draft: FrameDraft; set: (d: FrameDraft) => void; mark: string | null; what?: "panel" | "plot" }) {
   return (
     <>
       <Line label="Frame" mark={mark}>
-        <input type="checkbox" aria-label="Panel frame" title="A frame of its own round this panel's plot area" checked={draft.on} onChange={(e) => set({ ...draft, on: e.target.checked })} />
+        <input type="checkbox" aria-label={`${what === "plot" ? "Plot" : "Panel"} frame`} title={`A frame of its own round this ${what}'s plot area`} checked={draft.on} onChange={(e) => set({ ...draft, on: e.target.checked })} />
       </Line>
       <Line label="Frame color">
         <AxisColorField label="Frame color" value={draft.color} disabled={!draft.on} onChange={(v) => set({ ...draft, color: v })} />
       </Line>
       <Line label="Frame width (pt)">
-        <SizeCombo presets="line" label="Frame width" onPick={(v) => set({ ...draft, width: v })}><input className="qz-input qz-num" style={{ minWidth: 0, width: "100%" }} aria-label="Frame width" disabled={!draft.on} placeholder={String(FRAME_PT)} value={draft.width} onChange={(e) => set({ ...draft, width: e.target.value })} /></SizeCombo>
+        <SizeCombo presets="line" label="Frame width" onPick={(v) => set({ ...draft, width: v })}><input className="qz-input qz-num" style={{ minWidth: 0, width: "100%" }} aria-label="Frame width" placeholder={String(FRAME_PT)} value={draft.width} onChange={(e) => set({ ...draft, width: e.target.value })} /></SizeCombo>
       </Line>
     </>
   );

@@ -257,6 +257,7 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
           yFmt={view.yFmt}
           showGrid={view.showGrid}
           axisBox={CELL_VIEW.showAxisBox}
+          plotFrame={view.plotFrame}
           fontSize={resolveTemplate(CELL_VIEW.plotTemplate).fontSize}
           baseLineWidth={canvasLineWidth(CELL_VIEW.plotTemplate, defaultLineWidth)}
           defaultTrace={defaultTrace}
