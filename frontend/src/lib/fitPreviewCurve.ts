@@ -8,6 +8,7 @@
 
 import type uPlot from "uplot";
 
+import { hasYCategories } from "./catAxes";
 import { compileFormula } from "./formula";
 import { anyCurveOffset } from "./curveOffsetSet";
 import { logOffsetDecades } from "./logOffset";
@@ -67,7 +68,7 @@ export function withFitPreview(
   plotted: { datasetId: string | null; xKey: number | null; shifted?: boolean },
 ): PlotPayload | null {
   if (!payload || !curve || curve.datasetId !== plotted.datasetId || curve.xKey !== plotted.xKey || plotted.shifted) return payload;
-  if (payload.xCategories || payload.yCategories) return payload; // a category axis has no numeric x to evaluate at
+  if (payload.xCategories || hasYCategories(payload)) return payload; // a category X has no numeric x to evaluate at; a category Y (Y1, Y2 or Y3+) holds positions, and the preview (the model in the fitted column's units, on no axis of its own) cannot be placed on it
   const y = evaluatePreview(curve.expr, curve.params, payload.data[0] as readonly (number | null)[]);
   if (!y) return payload;
   return {
