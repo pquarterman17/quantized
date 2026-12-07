@@ -6,7 +6,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-07
+
 ### Added
+
+- Copying worksheet cells (Ctrl+C) also puts an HTML table with a header row on the clipboard, so a paste into Word or Excel arrives as a real table; the plain text is unchanged, so a paste back into Quantized still round-trips (#1617).
 
 - Log value axes on violin, histogram, CDF and Q-Q statistics plots, on screen and in the export; values at or below zero are left out with a footnote (#1614). Range and reversal on marginal and lollipop plots (#1614).
 - A top X axis for a curve with its own X data, a typed top From / To, a log top axis, and a Category scale on the second Y axis (#1613).
@@ -17,6 +21,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Exported Y tick numbers use their own size, legend rows keep Origin's row spacing, a clock legend row no longer shows raw seconds, and a small-multiples title clears the toolbar (#1616).
 - Exported tick numbers of an imported Origin page use the size the page stores, and legend rows follow the order of Origin's legend text (#1612).
 - A date or time axis starts at its From value, as in Origin, on screen and in export; a date tick label drops its time only when every tick is at midnight, so a noon tick no longer reads as a bare date (#1609).
 - Exported legends anchored to the frame sit at their exact corner instead of being pushed in by the border pad; a further legend stays inside its frame, and symbols and size bubbles at the frame edge are drawn whole (#1608).
