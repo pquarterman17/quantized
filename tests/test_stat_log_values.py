@@ -26,7 +26,8 @@ from quantized.calc.statplots_log import dropped_note, log_value_axis
 
 matplotlib.use("Agg")
 client = TestClient(app)
-WIRE = json.loads((Path(__file__).parent / "fixtures" / "wire" / "stat_log_values.json").read_text("utf-8"))
+WIRE_FILE = Path(__file__).parent / "fixtures" / "wire" / "stat_log_values.json"
+WIRE = json.loads(WIRE_FILE.read_text("utf-8"))
 RNG = np.random.default_rng(7)
 LOGNORMAL = [float(v) for v in np.exp(RNG.normal(1.0, 0.8, 80))]
 WITH_ZEROS = [*LOGNORMAL, 0.0, -3.0, 0.0]
@@ -67,7 +68,7 @@ def test_histogram_bins_are_log_spaced() -> None:
     ratios = edges[1:] / edges[:-1]
     assert np.allclose(ratios, ratios[0])  # equal width on a log axis
     linear = histogram(LOGNORMAL, bins=8)
-    assert not np.allclose(np.diff(linear["edges"]), np.diff(linear["edges"])[0] * 0 + np.diff(edges))
+    assert not np.allclose(np.diff(linear["edges"]), np.diff(edges))
     multi = histogram_multi([WITH_ZEROS, LOGNORMAL[:20]], bins=6, log=True)
     e2 = np.asarray(multi["edges"])
     assert np.allclose(e2[1:] / e2[:-1], (e2[1:] / e2[:-1])[0])
@@ -101,7 +102,8 @@ def test_qq_is_the_lognormal_plot() -> None:
     ref = qq_plot(np.log(LOGNORMAL), band="order")
     assert res["log"] is True and res["n"] == len(LOGNORMAL)
     assert res["sample_quantiles"] == pytest.approx(np.sort(LOGNORMAL))
-    assert res["slope"] == pytest.approx(ref["slope"]) and res["intercept"] == pytest.approx(ref["intercept"])
+    assert res["slope"] == pytest.approx(ref["slope"])
+    assert res["intercept"] == pytest.approx(ref["intercept"])
     assert res["band"]["lower"] == pytest.approx(np.exp(ref["band"]["lower"]))
     geo = qq_geometry(res)
     (t0, y0), (t1, y1) = geo["line"]
@@ -117,7 +119,8 @@ def test_the_routes_take_log() -> None:
     assert min(v["x"]) > 0
     h = client.post("/api/statplots/histogram", json={**body, "bins": 6}).json()
     assert h["edges"][0] > 0 and h["n"] == len(LOGNORMAL)
-    hm = client.post("/api/statplots/histogram-multi", json={"columns": [WITH_ZEROS], "log": True}).json()
+    multi = {"columns": [WITH_ZEROS], "log": True}
+    hm = client.post("/api/statplots/histogram-multi", json=multi).json()
     assert hm["edges"][0] > 0
     q = client.post("/api/statplots/qq", json=body).json()
     assert q["log"] is True
