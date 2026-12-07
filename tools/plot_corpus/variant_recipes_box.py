@@ -117,12 +117,81 @@ def _looks() -> list[Variant]:
                 reads=(Read(f"pct_{key}", "lbox", f"Percentile/{key}"),),
             )
         )
+    out += _looks_w2()
     out.append(
         Variant(
             "symbol_size_12",
             steps=("lbox Percentile/Size=12",),
             asked={"pct_size": 12.0},
             reads=(Read("pct_size", "lbox", "Percentile/Size"),),
+        )
+    )
+    return out
+
+
+def _looks_w2() -> list[Variant]:
+    """Outlier colour / shape / size, line widths, further percentile symbols (box-looks3)."""
+    red = "rgb:220,30,30"
+    sub = "Outliers/OutlierSub"
+    own = f"fmt 0:0 {GROUP}/{sub}/AutoSymbol 0"  # a symbol of its own, not the automatic one
+    out = [
+        Variant(
+            f"outlier_{n}",
+            steps=(own, f"fmt 0:0 {GROUP}/{sub}/{leaf} {val}"),
+            reads=(Read(n, "fmt", f"0:0|{GROUP}/{sub}/{leaf}"),),
+        )
+        for n, leaf, val in (
+            ("edge_red", "EdgeColor", red),
+            ("fill_red", "FillColor", red),
+            ("size_12", "Size", "12"),
+            ("shape_3", "Shape", "3"),
+        )
+    ]
+    out.append(Variant("outlier_auto_off", steps=(own,)))
+    out += [
+        _plot("median_width_3", "BoxChart/Lines/MedianLineWidth", "3", "median_width", 3.0),
+        _plot("whisker_width_3", "BoxChart/Lines/WhiskerVertLineWidth", "3", "whisker_width", 3.0),
+        _plot("caps_width_3", "BoxChart/Lines/WhiskerCapsWidth", "3", "caps_width", 3.0),
+    ]
+    for leaf, key, bit in (("Max", "max", "EnableMax"), ("Min", "min", "EnableMin"),
+                           ("99", "99", "Enable99"), ("1", "1", "Enable1")):  # fmt: skip
+        out.append(
+            Variant(
+                f"pct_{key}_shape_3",
+                steps=(f"lbox Percentile/{bit}=1", f"lbox Percentile/Shape{leaf}=3"),
+                reads=(Read(f"shape_{key}", "lbox", f"Percentile/Shape{leaf}"),),
+            )
+        )
+    for leaf, key, bit in (("Min", "min", "EnableMin"), ("99", "99", "Enable99"),
+                           ("1", "1", "Enable1")):  # fmt: skip
+        out.append(
+            Variant(
+                f"pct_{key}_interior_0",
+                steps=(f"lbox Percentile/{bit}=1", f"lbox Percentile/Interior{leaf}=0"),
+                reads=(Read(f"interior_{key}", "lbox", f"Percentile/Interior{leaf}"),),
+            )
+        )
+    # the symbols drawn where no outlier dot hides them (outliers off)
+    on_max, on_min = "lbox Percentile/EnableMax=1", "lbox Percentile/EnableMin=1"
+    int_max, int_min = "lbox Percentile/InteriorMax=0", "lbox Percentile/InteriorMin=0"
+    for name, extra in (
+        ("pct_max_noout", (on_max,)),
+        ("pct_both_noout", (on_max, on_min)),
+        ("pct_both_noout_int0", (on_max, on_min, int_max, int_min)),
+    ):
+        out.append(Variant(name, steps=("lbox BoxChart/Outliers=0", *extra)))
+    out.append(
+        Variant(
+            "pct_both_noout_edge2",
+            steps=("lbox BoxChart/Outliers=0", "lbox Percentile/EnableMax=1",
+                   "lbox Percentile/EnableMin=1", "lbox Percentile/EdgeColor=2"),
+        )
+    )  # fmt: skip
+    out.append(
+        Variant(
+            "pct_max_interior_0",
+            steps=("lbox Percentile/EnableMax=1", "lbox Percentile/InteriorMax=0"),
+            reads=(Read("interior_max", "lbox", "Percentile/InteriorMax"),),
         )
     )
     return out

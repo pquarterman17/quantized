@@ -1,0 +1,9 @@
+{
+  "public:TaisePu_FedPB/Results/FedPB.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "BoxplotCora/L1: box_look.",
+      "reason": "BoxplotCora shows the maximum symbol (F-884), which left its look unseeded in F-865; the bytes of that symbol's kind and interior are now read (specimens moved each byte alone) and it is the same look as its two siblings BoxplotPubMed and BoxplotCiteseer (teal #669999, red star mean, black whiskers and median), plus a red bar for the maximum in the layer's symbol colour. Only this page of the corpus changes; no curve is lost or gained."
+    }
+  ]
+}

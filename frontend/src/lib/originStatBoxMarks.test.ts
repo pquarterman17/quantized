@@ -118,6 +118,11 @@ describe("boxLookSeed", () => {
     expect(got?.points).toBe("outliers");
     expect(all(boxLookSeed(look, base))).toMatchObject({ fillColor: "#669999", fillAlpha: 1, edgeColor: "#000000", medianColor: "#112233", mean: { on: true, shape: "fivestar", edge: "#ff0000" }, outliers: { on: true, edge: "#000000" } });
   });
+  it("seeds the further percentile symbols the layer shows (F-884)", () => {
+    const got = all(boxLookSeed({ ...look, percentiles: [{ p: "max", shape: "hbar", edge: "#ff0000", fill: "#ff0000" }] }, undefined));
+    expect(got?.percentiles).toEqual([{ p: "max", on: true, shape: "hbar", edge: "#ff0000", fill: "#ff0000" }]);
+    expect(all(boxLookSeed(look, undefined))?.percentiles).toBeUndefined();
+  });
   it("leaves the marks alone without a look, and draws no mean mark where the layer shows none", () => {
     const base = boxMarksSeed(box());
     expect(boxLookSeed(undefined, base)).toBe(base);

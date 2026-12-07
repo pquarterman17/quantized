@@ -8,7 +8,9 @@ look is proven and the same for every box of the layer; any part that is not lea
 the app draws it.
 
 ``box_look`` keys (all ``#RRGGBB``): ``fill``, ``alpha`` (1 = opaque), ``edge``, ``whisker``,
-``median``, ``outliers`` and, where the mean is shown, ``mean`` = ``{"shape", "edge", "fill"}``.
+``median``, ``outliers`` and, where the mean is shown, ``mean`` = ``{"shape", "edge", "fill"}``;
+``percentiles`` = a list of ``{"p": 1 | 99 | "max" | "min", "shape", "edge", "fill"}`` for the
+percentile symbols that are on (F-884).
 
 What is read, and where:
 
@@ -30,8 +32,9 @@ box plots of the corpus, so they take the border colour. A page that coloured th
 told apart (booked, ledger F-866).
 
 Fails closed: a page of several figures, a plot count that is not the curve count, a box that is
-not the plain 25 to 75 box, another percentile symbol (min, max, 1 %, 99 %, median: their
-look is not drawn), a block that does not read, an interior other than solid, a colour
+not the plain 25 to 75 box, the median symbol on (its look is not read), a further percentile
+symbol of an unknown kind or a non-solid interior (bars excepted), a block that does not read,
+an interior other than solid, a colour
 index outside the palette, or differing plots read NOTHING.
 
 Pure library: bytes and figures in, figures out.
@@ -55,6 +58,9 @@ __all__ = ["apply_box_look", "plot_line_colours"]
 
 _AUTO = 0xFFFFFFF7
 _WHISKER_AT, _MEDIAN_AT = 61, 77
+_EXTRA_BITS = 0x1B  # min, 1 %, 99 %, max: drawn from ``percentiles``
+_SYMBOLS = (("1", 0x02, 1), ("99", 0x08, 99), ("max", 0x10, "max"), ("min", 0x01, "min"))
+_DRAWN_BITS = 0x04 | _EXTRA_BITS
 _FOLLOW = (-9, -4)  # a symbol colour that is the automatic one: the border's
 
 
@@ -93,6 +99,26 @@ def _mean_look(opts: dict[str, Any], edge: str) -> dict[str, str] | None:
     return {"shape": shape, "edge": line, "fill": fill}
 
 
+def _percentile_marks(opts: dict[str, Any], edge: str) -> list[dict[str, Any]] | None:
+    """The 1 %, 99 %, maximum and minimum symbols that are on, each ``{"p", "shape", "edge",
+    "fill"}``; ``None`` when one cannot be drawn as Origin does. The colours are the layer's one
+    ``Percentile`` edge / fill (the specimen with edge 2 draws both dashes green), automatic = the
+    border's. A bar (horizontal / vertical) has no inside: its interior is not told apart (the
+    specimens with interior 3 and 0 draw the same dash); any other kind needs a solid interior, as
+    the mean does."""
+    out: list[dict[str, Any]] = []
+    for key, bit, p in _SYMBOLS:
+        if not opts["enable"] & bit:
+            continue
+        shape = symbol_shape(int(opts["pct_shape"][key]))
+        solid = int(opts["pct_interior"][key]) == 0 or shape in ("hbar", "vbar")
+        look = _mean_look({**opts, "mean_shape": opts["pct_shape"][key], "mean_interior": 0}, edge)
+        if shape is None or not solid or look is None:
+            return None
+        out.append({"p": p, "shape": shape, "edge": look["edge"], "fill": look["fill"]})
+    return out
+
+
 def _same(curves: Sequence[dict[str, Any]], key: str) -> Any:
     """The value of ``key`` when every curve has the same one, else ``None``."""
     found = {c.get(key) for c in curves}
@@ -123,7 +149,7 @@ def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any
         or lines is None
         or opts["box_type"] != 0
         or opts["box_style"] != 1
-        or opts["enable"] & ~0x04
+        or opts["enable"] & ~_DRAWN_BITS  # the median symbol's look is not read
     ):
         return None
     look: dict[str, Any] = {
@@ -139,6 +165,11 @@ def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any
         if mean is None:
             return None
         look["mean"] = mean
+    if opts["enable"] & _EXTRA_BITS:
+        marks = _percentile_marks(opts, str(edge))
+        if marks is None:
+            return None
+        look["percentiles"] = marks
     return look
 
 
