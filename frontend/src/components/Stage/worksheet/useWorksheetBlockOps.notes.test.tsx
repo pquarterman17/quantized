@@ -13,6 +13,7 @@ import { useWorksheetBlockOps } from "./useWorksheetBlockOps";
 
 let clip = "";
 vi.mock("../../../lib/clipboard", () => ({
+  clipboardImageSupported: () => false,
   copyText: async (t: string) => {
     clip = t;
     return true;
