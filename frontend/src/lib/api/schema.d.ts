@@ -20831,6 +20831,8 @@ export interface components {
              * @enum {string}
              */
             kind: "reciprocal" | "dspacing" | "linear" | "expr";
+            /** Log */
+            log?: boolean | null;
             /** Shift */
             shift?: number | null;
             /** Step */

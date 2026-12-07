@@ -33,6 +33,15 @@ def test_log_labels_are_plain_then_exponent() -> None:
     assert [log_label(v) for v in values] == want
 
 
+def test_the_log_flag_survives_the_export_request() -> None:
+    """``top.log`` is a field of the request schema: without it the export drew linear ticks."""
+    from quantized.routes.export_figures_schema import TopAxisSpec
+
+    spec = TopAxisSpec(kind="expr", expr="10^(x/10)", log=True).model_dump()
+    labels = [t[2] for t in top_ticks(spec, 0, 40)]
+    assert labels == ["1", "10", "100", "1000", "10000"]
+
+
 def test_log_candidates_widen_by_rank() -> None:
     assert sorted(log_ranked(1, 100, 1)) == [1, 10, 100]
     assert sorted(log_ranked(1, 100, 2)) == [1, 2, 5, 10, 20, 50, 100]

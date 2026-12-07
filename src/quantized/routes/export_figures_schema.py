@@ -362,6 +362,8 @@ class TopAxisSpec(BaseModel):
     step: float | None = Field(default=None, gt=0)
     digits: int | None = Field(default=None, ge=0, le=12)
     color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    # Ticks at decades, 2 and 5 (``calc.axis_top_log``) instead of evenly spaced nice numbers.
+    log: bool | None = None
 
 
 class CustomTicksSpec(BaseModel):

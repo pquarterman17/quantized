@@ -56,5 +56,17 @@ export function placeTopBlocks(
   });
   // A flagged curve with no block of its own in the view (its X is not one of the blocks) is not placed either.
   for (const c of mine) if (!placed.includes(c) && !leftOut.includes(c)) leftOut.push(c);
-  return { data: { ...built.data, time }, xAff, xTop, leftOut, placed };
+  return { data: { ...built.data, time, metadata: bottomTitle(ds.data, built.data, built.blocks, xTop) }, xAff, xTop, leftOut, placed };
+}
+
+/** The view's metadata with the bottom X title naming only the blocks still on the bottom axis (the top axis has its own title); unchanged when none is. */
+function bottomTitle(src: DataStruct, data: DataStruct, blocks: (number | null)[], onTop: readonly boolean[]): DataStruct["metadata"] {
+  const meta = data.metadata ?? {};
+  const sm = src.metadata ?? {};
+  const rest = blocks.filter((_, i) => !onTop[i]);
+  if (!rest.length || rest.length === blocks.length) return meta;
+  const name = (x: number | null) => (x === null ? String(sm.x_column_long || sm.x_column_name || "x") : (data.labels[x] ?? `col ${x + 1}`));
+  const unit = (x: number | null) => (x === null ? String(sm.x_column_unit ?? "") : (data.units[x] ?? ""));
+  const units = [...new Set(rest.map(unit))];
+  return { ...meta, x_column_long: [...new Set(rest.map(name))].join(" / "), x_column_unit: units.length === 1 ? units[0] : "" };
 }
