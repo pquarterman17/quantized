@@ -7,6 +7,7 @@ carry each row, in order. Synthetic data only.
 from __future__ import annotations
 
 import io
+import zipfile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,10 +35,18 @@ def _with(rows: tuple[ExportLabelRow, ...]) -> ExportSheet:
     return ExportSheet("s", _cols(), label_rows=rows)
 
 
+def _xlsx_parts(blob: bytes) -> dict[str, bytes]:
+    """An .xlsx's parts minus its creation stamp. openpyxl writes the wall-clock
+    time into docProps/core.xml and every zip entry's header, so two workbooks
+    written either side of a second boundary differ in bytes but not in content."""
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        return {n: z.read(n) for n in z.namelist() if n != "docProps/core.xml"}
+
+
 def test_no_label_rows_is_the_usual_export() -> None:
     plain = ExportSheet("s", _cols())
     assert format_delimited(_with(())) == format_delimited(plain)
-    assert format_xlsx([_with(())]) == format_xlsx([plain])
+    assert _xlsx_parts(format_xlsx([_with(())])) == _xlsx_parts(format_xlsx([plain]))
     assert format_delimited(plain).splitlines()[:3] == ["A,B", "K,", ",note"]
 
 
