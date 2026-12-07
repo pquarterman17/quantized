@@ -5,6 +5,8 @@
 import { axisFmtParam, type AxisFormat, type AxisScale } from "./types";
 import { resolveExtraYAxes, type ExtraYAxis, type ResolvedExtraY } from "./multiY";
 import { axisTimeSpec, type XTimeWire } from "./figureXTime";
+import { catLevels } from "./catLevels";
+import { wire as catWire, type CatWire } from "./figureCatSpec";
 import { bareSecondsUnit } from "./dateAxisUnit";
 import { yAxisTime } from "./plotXTime";
 import { sharedAxisTitle } from "./sharedAxisTitle";
@@ -22,6 +24,8 @@ export interface ExtraYAxisWire {
   color?: string;
   /** The axis' kind when all its curves are one date or time column (lib/figureXTime.ts). */
   time?: XTimeWire;
+  /** The levels this axis shows, when its curves are text or the user picked Category for it (calc/axis_levels.py). */
+  cat?: CatWire;
 }
 
 /** The title the canvas derives for an extra axis with none of its own:
@@ -62,10 +66,11 @@ export function exportExtraYAxes(
     const label = extraAxisTitle(a, data, view.seriesLabels, !!(live && yAxisTime(live.data, a.keys, live.columnProps)));
     const fmt = axisFmtParam(a.fmt);
     const time = axisTimeSpec(live, a.keys);
+    const cat = live ? catWire(catLevels(live.data, a.keys, !!a.fmt.category)) : undefined;
     return {
       keys: a.keys, scale: a.scale,
       ...(label ? { label } : {}), ...(fmt ? { fmt } : {}), ...(a.step ? { step: a.step } : {}),
-      ...(a.lim ? { lim: a.lim } : {}), ...(a.color ? { color: a.color } : {}), ...(time ? { time } : {}),
+      ...(a.lim ? { lim: a.lim } : {}), ...(a.color ? { color: a.color } : {}), ...(time ? { time } : {}), ...(cat ? { cat } : {}),
     };
   });
   return { axes, taken: new Set(axes.flatMap((a) => a.keys)), wire: wire.length ? wire : undefined, log: axes.some((a) => a.scale === "log") };

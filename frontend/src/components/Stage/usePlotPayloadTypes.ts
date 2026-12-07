@@ -1,6 +1,7 @@
 // The parameter and result shapes of `usePlotPayload` (components/Stage/usePlotPayload.ts),
 // moved out of it verbatim (module-size ceiling). Types only: no runtime code.
 
+import type { ExtraCat } from "../../lib/catExtraY";
 import type { HalfLim } from "../../lib/axisLim";
 import type { ColorScatterSpec } from "../../lib/colorscatter";
 import type { ErrorBinding } from "../../lib/errorRoles";
@@ -23,8 +24,10 @@ export interface PlotPayloadParams {
   /** The user picked Category (`AxisFormat.category`) for X / the left Y: their columns show their levels (lib/catLevels.ts). */
   xCategory?: boolean;
   yCategory?: boolean;
-  /** The user picked Category for the second Y axis (`y2Fmt.category`; a Y2 that follows Y never is one); null: the view has Y3 and further axes, which draw no category. */
+  /** The user picked Category for the second Y axis (`y2Fmt.category`; a Y2 that follows Y never is one). */
   y2Category?: boolean | null;
+  /** The Y3 and further axes in play (lib/catExtraY.ts): their series get levels of their own; null/absent = none. */
+  extraCat?: ExtraCat | null;
   yKeys: number[] | null;
   /** P1.5 "Group" well channel -- one series per level (plotGroupSplit.ts).
    *  Ignored when `y2Keys` is non-empty (mirrors the backend's own

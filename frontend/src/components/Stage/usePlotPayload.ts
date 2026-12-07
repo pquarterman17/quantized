@@ -19,8 +19,6 @@ import { hasOverlayCompanions } from "./overlayCompanions";
 import { hasRichErrorBindings } from "../../lib/errorRoles";
 import { channelModelingType } from "../../lib/modeling";
 import {
-  categoricalXPayload,
-  categoricalYPayload,
   composeDisplayPayload,
   effectiveChannels,
   fetchPlot,
@@ -46,7 +44,7 @@ import { waterfallXFetchWindow, withFullXSpan } from "../../lib/waterfallOffset"
 import { useWaterfallX } from "./useWaterfallX";
 import { anyCurveOffset } from "../../lib/curveOffsetSet";
 import { topXLeftOut } from "../../lib/topXCurves";
-import { withY2Categories } from "../../lib/catY2";
+import { withAxisCategories } from "../../lib/catExtraY";
 import { usePerSeriesX } from "./usePerSeriesX";
 import type { PlotPayloadParams, PlotPayloadResult } from "./usePlotPayloadTypes";
 export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./usePlotPayloadTypes
@@ -134,6 +132,9 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // never offset or stagger, and drop errors / colour-mapping as it does.
   const encoded = useStageEncoding(active, p.encoding, groupCol, p.y2Keys, fetchChannels);
   const grouped = encoded ? encoded.split : groupCol !== null; // a factor splits the series
+  // The category stages' inputs; a split or an encoded view draws no Y3+ axis (lib/multiY.ts), so its series stay on Y1/Y2.
+  const catExtra = encoded || groupCol !== null ? null : (p.extraCat ?? null);
+  const catOpts = useMemo(() => ({ y2Keys: p.y2Keys, y: !!p.yCategory, y2: p.y2Category, extra: catExtra }), [p.y2Keys, p.yCategory, p.y2Category, catExtra]);
   // The group channel's own per-row codes (row-aligned to active.data) --
   // feeds both the channel-map expansion below and applyGroupSplit's call.
   const groupCodes = useMemo(
@@ -321,7 +322,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       columnProps,
     ).then((raw) => {
       if (cancelled) return;
-      const cat = withY2Categories(categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), data, fetchChannels, p.y2Category), withCategories = blockRows ? { ...cat, blockRows } : cat;
+      const cat = withAxisCategories(raw, data, xKey, xType, fetchChannels, catOpts), withCategories = blockRows ? { ...cat, blockRows } : cat;
       // P1.5: group split (P1.4: or the encoded one) runs LAST, client-side, on the never-decimated fetch.
       const composed = encoded
         ? encoded.apply(withCategories)
@@ -346,8 +347,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     data,
     activeId,
     xType,
-    p.yCategory,
-    p.y2Category,
+    catOpts,
     p.yScale,
     p.xScale,
     fetchChannels,
@@ -412,7 +412,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     )
       .then((raw) => {
         if (cancelled) return;
-        const cat = withY2Categories(categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), data, fetchChannels, p.y2Category), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
+        const cat = withAxisCategories(raw, data, xKey, xType, fetchChannels, catOpts), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
         setFetched({ payload: base ? withFullXSpan(windowed, base) : windowed, datasetId: activeId });
       })
       .catch(() => {
@@ -426,7 +426,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     };
     // `payload` is read but NOT listed — see this effect's header comment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchLim, data, activeId, xType, p.yCategory, p.y2Category, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
+  }, [fetchLim, data, activeId, xType, catOpts, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
 
   // #36 / G4: the canonical-role error spans -- see usePlotPayloadLogOffsets.ts's
   // `useOffsetErrorSpans` for the document-vs-dataset authority rule.

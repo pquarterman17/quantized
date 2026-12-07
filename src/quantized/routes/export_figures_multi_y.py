@@ -24,7 +24,7 @@ from quantized.calc.axis_categories import XAxisKind
 from quantized.calc.plotting import PlotData
 from quantized.routes.export_figures_schema import TickFormatSpec
 from quantized.routes.export_figures_tickfmt import secondary_tick_fmt
-from quantized.routes.export_figures_xtime import SecondaryAxes, XTime
+from quantized.routes.export_figures_xtime import CatAxis, SecondaryAxes, XTime
 
 __all__ = ["ExtraYAxisSpec", "MultiYFields", "extra_y_kwargs", "refuse_multi_y", "tag_extra_axes"]
 
@@ -46,6 +46,11 @@ class ExtraYAxisSpec(BaseModel):
     time: XTime | None = Field(
         default=None,
         description="The kind and pattern of its columns when all are one date or time kind.",
+    )
+    cat: CatAxis | None = Field(
+        default=None,
+        description="The levels its curves show (a text column, or Category picked): their values "
+        "become positions 0, 1, 2 ... (calc.axis_levels).",
     )
 
     @field_validator("lim")

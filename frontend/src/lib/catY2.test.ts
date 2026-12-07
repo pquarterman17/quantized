@@ -71,7 +71,7 @@ describe("category Y2 wire fixture", () => {
     const st = (category: boolean) => ({ xKey: null, y2Keys: [1], xFmt: { mode: "auto" as const, digits: 2 }, yFmt: { mode: "auto" as const, digits: 2 }, y2Fmt: category ? { mode: "auto" as const, digits: 2, category: true as const } : null });
     expect(catSpec(st(true), ds, [2, 1], false).y2_cat).toEqual({ values: [1, 3, 5, 1000], labels: ["1", "3", "5", "1000"] });
     expect(catSpec(st(false), ds, [2, 1], false).y2_cat).toBeUndefined(); // following Y's format: numbers
-    expect(catSpec(st(true), ds, [2, 1], false, true).y2_cat).toBeUndefined(); // Y3+ present: the canvas draws no category
+    expect(catSpec(st(true), ds, [2, 1], false, new Set([2])).y2_cat).toEqual({ values: [1, 3, 5, 1000], labels: ["1", "3", "5", "1000"] }); // a Y3 column is not Y2's
     expect(catSpec(st(true), ds, [2, 1], true).y2_cat).toBeUndefined();
   });
 });

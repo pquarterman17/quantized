@@ -15,6 +15,8 @@ import { MULTI_Y_DATE_SLOT_PT, MULTI_Y_SLOT_PT, type ResolvedExtraY } from "./mu
 import { errorRange, fullYExtents, type BarEnds } from "./uplotErrorRange";
 import type { PlotPayload } from "./plotdata";
 import { logMajorTickFilter } from "./logTicks";
+import { categoricalXAxis } from "./categoricalTicks";
+import "./catExtraY"; // PlotPayload.extraCategories
 
 type Splits = (scale: AxisScale, lim: [number, number] | null, step: number | null, date?: boolean) => uPlot.Axis.Splits | undefined;
 
@@ -28,6 +30,8 @@ export interface MultiYContext {
   scan: boolean;
   values: (fmt: AxisFormat, scale: AxisScale) => uPlot.Axis["values"];
   splits: Splits;
+  /** The tick font size, px (a category axis spaces its levels by it). */
+  tick: number;
   /** The automatic tick density of a linear numeric axis (lib/uplotRightPad.ts). */
   space: uPlot.Axis["space"];
   distr: (scale: AxisScale) => Pick<uPlot.Scale, "distr" | "fwd" | "bwd">;
@@ -66,9 +70,11 @@ export function pushExtraYAxes(scales: uPlot.Scales, axes: uPlot.Axis[], extra: 
       ...(a.lim ? { range: a.lim } : loop ? { range: () => loop } : errorRange(ctx.reach, which, positive(a.scale))),
     };
     const ink = a.color ?? (ctx.axis.stroke as string);
-    const values = ctx.values(fmtOf(a), a.scale);
-    const splits = ctx.splits(a.scale, a.lim, a.step, !!scales[`y${a.n}`]!.time);
-    const space = a.scale === "linear" && !/date|time/.test(fmtOf(a).mode ?? "") ? ctx.space : undefined;
+    const levels = ctx.payload.extraCategories?.[a.n]; // item 54: a category axis names its levels at positions 0, 1, 2 ...
+    const cat = levels ? categoricalXAxis(levels, 0, ctx.tick, true) : null;
+    const values = cat ? cat.values : ctx.values(fmtOf(a), a.scale);
+    const splits = cat ? cat.splits : ctx.splits(a.scale, a.lim, a.step, !!scales[`y${a.n}`]!.time);
+    const space = cat ? cat.space : a.scale === "linear" && !/date|time/.test(fmtOf(a).mode ?? "") ? ctx.space : undefined;
     axes.push({
       ...ctx.axis,
       scale: `y${a.n}`,
