@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 from quantized.calc.axis_break_math import MAX_AXIS_BREAKS, normalize_breaks
 from quantized.calc.figure_qq import QQ_KINDS
 from quantized.calc.statplots_breaks import breaks_apply, x_break_refusal
+from quantized.calc.statplots_log import log_value_axis
 from quantized.calc.statplots_ridge_style import ridge_palette
 from quantized.heavy_import import heavy_imports
 from quantized.routes.export_figures_axis_titles import TextFontFields
@@ -294,14 +295,19 @@ def render_facets(
     dpi: int | None,
     svg_text_as_paths: bool,
     text_fonts: dict[str, Any] | None = None,
+    error_note: str | None = None,
+    caveat: str | None = None,
 ) -> bytes:
-    """The faceted figure of an item 20 variant: each panel's own groups and options."""
+    """The faceted figure of an item 20 variant: each panel's own groups and options. A log
+    value axis on a histogram grid (``text_fonts["axes"]``) bins every panel on ln(value); the
+    footnote (``error_note``, ``caveat``) is the screen's own line under the grid."""
     with heavy_imports(
         "quantized.calc.figure_facets_dist3", "quantized.calc.figure_facets_marginal",
-        "quantized.calc.figure_stat_colors",
+        "quantized.calc.figure_stat_colors", "quantized.calc.figure_group_notes",
     ):
         from quantized.calc.figure_facets_dist3 import render_dist3_facets_figure
         from quantized.calc.figure_facets_marginal import render_marginal_facets_figure
+        from quantized.calc.figure_group_notes import footnote_text
         from quantized.calc.figure_stat_colors import position_colors
 
     if kind == "ridgeline" and facets and facets[0].dist3 is not None:
@@ -325,10 +331,15 @@ def render_facets(
             mpanels, bins=bins, title=title, x_label=x_label, y_label=y_label, fmt=fmt,
             style=style, dpi=dpi, svg_text_as_paths=svg_text_as_paths, text_fonts=text_fonts,
         )
+    log = log_value_axis(kind, (text_fonts or {}).get("axes"))
+
+    def options(f: Any) -> dict[str, Any] | None:  # a log axis: each panel's bins run on ln(value)
+        own = f.dist3.model_dump() if f.dist3 else None
+        return {**(own or {}), "log": True} if log else own
+
     panels = [
         {
-            "label": f.label, "data": f.data, "labels": f.labels,
-            "options": f.dist3.model_dump() if f.dist3 else None,
+            "label": f.label, "data": f.data, "labels": f.labels, "options": options(f),
             "colors": position_colors(f.color_levels, palette, count(f)),
         }
         for f in facets
@@ -336,4 +347,5 @@ def render_facets(
     return render_dist3_facets_figure(
         panels, kind=kind, bins=bins, title=title, x_label=x_label, y_label=y_label, fmt=fmt,
         style=style, dpi=dpi, svg_text_as_paths=svg_text_as_paths, text_fonts=text_fonts,
+        caveat=footnote_text(error_note, caveat),
     )

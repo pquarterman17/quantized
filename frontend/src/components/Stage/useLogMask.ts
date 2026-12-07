@@ -26,23 +26,19 @@ export interface LogMasked {
   stamp: LogStamp;
 }
 
-const FACET_HISTOGRAM = "Log axis: a facet grid of histograms keeps its linear bins, so its X axis is drawn linear.";
-
 export function useLogMask(
   raw: DataStruct | null,
   mode: StatMode,
   fields: StatAxisFields | null | undefined,
   turned: boolean,
   cols: { valueCol: number; plotted: readonly number[]; histCols: readonly number[] },
-  facetOn: boolean,
 ): LogMasked {
   const axes = useMemo(() => (fields ? statAxisView(fields, mode, turned) : null), [fields, mode, turned]);
   const asked = isLogValueAxis(mode, axes, turned);
-  const refused = asked && facetOn && mode === "histogram" ? FACET_HISTOGRAM : null;
-  const on = asked && !refused;
+  const on = asked; // a facet grid of histograms bins each panel on the log axis too (`statFacetVariants`)
   const { valueCol, plotted, histCols } = cols;
   return useMemo(() => {
     const masked = on && raw ? maskNonPositive(raw, valueColumns(mode, valueCol, plotted, histCols)) : null;
-    return { data: masked ? masked.data : raw, log: on, stamp: { dropped: masked?.dropped ?? 0, refused, turned } };
-  }, [raw, on, refused, turned, mode, valueCol, plotted, histCols]);
+    return { data: masked ? masked.data : raw, log: on, stamp: { dropped: masked?.dropped ?? 0, refused: null, turned } };
+  }, [raw, on, turned, mode, valueCol, plotted, histCols]);
 }

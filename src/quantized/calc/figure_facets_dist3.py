@@ -17,6 +17,7 @@ from typing import Any
 from quantized.calc.figure_dist2 import draw_ridgeline, ridge_look
 from quantized.calc.figure_dist3 import DIST3_KINDS, draw_dist3_panel
 from quantized.calc.figure_facets_grid import _grid_setup, _new_grid_figure
+from quantized.calc.figure_group_notes import add_caveat, supxlabel_above_caveat
 from quantized.calc.figure_hist_multi import draw_histogram_multi, is_multi
 from quantized.calc.figure_label_step import panel_hint
 from quantized.calc.figure_labels import safe_mathtext_label
@@ -78,8 +79,9 @@ def render_dist3_facets_figure(
     dpi: int | None = None,
     svg_text_as_paths: bool = False,
     text_fonts: Mapping[str, Any] | None = None,
+    caveat: str | None = None,
 ) -> bytes:
-    """Render the faceted variant to image bytes."""
+    """Render the faceted variant to image bytes (``caveat``: the footnote under the grid)."""
     if not panels:
         raise ValueError("panels must be non-empty")
     n = len(panels)
@@ -93,12 +95,11 @@ def render_dist3_facets_figure(
                 ax.spines["right"].set_visible(False)
         if title:
             fig.suptitle(safe_mathtext_label(title))
-        if x_label:
-            fig.supxlabel(safe_mathtext_label(x_label))
+        supxlabel_above_caveat(fig, safe_mathtext_label(x_label) if x_label else "", caveat)
         if y_label:
             fig.supylabel(safe_mathtext_label(y_label))
         style_figure(fig, text_fonts)
-        fig.tight_layout()
+        fig.tight_layout(rect=add_caveat(fig, caveat))  # None = the default layout
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),
             svg_text_as_paths=svg_text_as_paths,
