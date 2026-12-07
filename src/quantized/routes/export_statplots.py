@@ -235,6 +235,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 req.kind, req.facets, palette=req.palette, bins=req.bins, title=req.title,
                 x_label=req.x_label, y_label=req.y_label, fmt=req.fmt, style=req.style, dpi=dpi,
                 svg_text_as_paths=req.svg_text_as_paths, text_fonts=text_fonts_of(req),
+                error_note=req.error_note, caveat=req.caveat,
             )
         elif req.facets:
             with heavy_imports(
