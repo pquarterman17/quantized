@@ -29,7 +29,7 @@ export function topXBlock(v: TopXView): TopXBlock | null {
   const t = v.xFmt.top;
   if (!t?.own || t.kind !== "linear") return "off";
   if (!t.factor) return "zero";
-  if (v.xScale !== "linear") return "log";
+  if (v.xScale !== "linear" && !(v.xScale === "log" && !t.shift && t.factor > 0)) return "log"; // a log bottom axis takes a plain factor: x = value / factor
   if (v.xFmt.breaks?.length || v.xFmt.breakLook?.one) return "break";
   if (/date|time/.test(v.xFmt.mode)) return "date";
   if (v.exchangeXY) return "exchange";

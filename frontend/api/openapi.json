@@ -10869,6 +10869,16 @@
               }
             ]
           },
+          "y2_cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "y2_fmt": {
             "anyOf": [
               {
@@ -33664,6 +33674,17 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "log": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log"
           },
           "shift": {
             "anyOf": [

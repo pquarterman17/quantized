@@ -153,12 +153,12 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
   const setDraft = (f: (d: AxisDraft) => AxisDraft) => setDrafts((all) => ({ ...all, [current]: f(all[current] ?? fresh(current)) }));
   const pickX = useApp((s) => s.xKey), pickY = useApp((s) => s.yKeys), pickY2 = useApp((s) => s.y2Keys); // the plotted columns (a Category axis needs levels in them)
   const catData = useActiveDataset()?.data;
-  const xCat = drafts.x?.scale === "category", yCat = drafts.y?.scale === "category";
+  const xCat = drafts.x?.scale === "category", yCat = drafts.y?.scale === "category", y2Cat = drafts.y2?.scale === "category" && !drafts.y2.sameAsY;
   const catErrors = useMemo(() => {
     if (!catData) return [];
     const view = { xKey: pickX, yKeys: pickY, y2Keys: pickY2 }, all = defaultDenseChannels(catData, pickX);
-    return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true)].filter((m): m is string => !!m);
-  }, [catData, xCat, yCat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
+    return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true), y2Cat && catRefusal(catData, axisColumns(view, "y2", all), true)].filter((m): m is string => !!m);
+  }, [catData, xCat, yCat, y2Cat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
   const probNote = useProbNote(catData, draft.scale, current, pickX, pickY, pickY2);
   const errors = [...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links), ...frameErrors(panelFrame)] : [...axisDraftsErrors(drafts), ...(plain ? frameErrors(panelFrame) : [])]), ...catErrors];
   // a field the panel overrides: marked, with the import's value in its tooltip
@@ -173,7 +173,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "autoRange" | "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
+  const text = (k: Exclude<keyof AxisDraft, "autoRange" | "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "topLog" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
     <Row label={label} mark={mark(k)}>
       <AxisTextInput
         label={`${AXIS_NAMES[current]} ${label}`} value={draft[k]} placeholder={placeholder} disabled={!!why(k)} title={why(k) ?? undefined}
@@ -251,7 +251,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
       <AxisTitleLook axis={current} name={AXIS_NAMES[current]} draft={draft} set={set} lookWhy={lookWhy} styleWhy={styleWhy} showWhy={scope ? (panelAxisWhy("titleShow", current, ctx)) : lookWhy} />
       <Row label="Type" mark={mark("scale")}>
         <select className="qz-select" aria-label={`${AXIS_NAMES[current]} Type`} disabled={!!why("scale")} title={why("scale") ?? undefined} value={draft.sameAsY ? "same" : draft.scale} onChange={(e) => pickScale(e.target.value)}>
-          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && !(current === "y2" && o.value === "category") && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {(current === "y2" ? [{ value: "same", label: "Same as Y" }, ...SCALES] : SCALES).filter((o) => (!stat || LOG_SCALES.includes(o.value)) && (!scope || PANEL_SCALES.includes(o.value))).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </Row>
       {probNote && <span role="note" className="qzk-field-lbl" style={{ margin: 0 }}>{probNote}</span>}
@@ -346,7 +346,9 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
           {draft.topKind === "linear" && text("topShift", "Shift", "0")}
           {draft.topKind === "dspacing" && text("topWavelength", "Wavelength (Å)", CU_KALPHA)}
           {draft.topKind !== "none" && text("topTitle", "Title", draft.topKind === "dspacing" ? "d (Å)" : "none")}
-          {draft.topKind === "linear" && <AxisTopOwn draft={draft} set={set} />}
+          {draft.topKind === "linear" && text("topFrom", "Range From", "from the factor")}
+          {draft.topKind === "linear" && text("topTo", "Range To", "from the factor")}
+          {draft.topKind !== "none" && <AxisTopOwn draft={draft} set={set} />}
           {draft.topKind !== "none" && text("topStep", "Tick step", "auto")}
           {draft.topKind !== "none" && text("topDigits", "Decimals", "auto")}
           {draft.topKind !== "none" && <Row label="Top axis color"><AxisColorField label="Top axis color" value={draft.topColor} onChange={(v) => set("topColor", v)} /></Row>}

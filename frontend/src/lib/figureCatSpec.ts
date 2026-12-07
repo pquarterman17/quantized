@@ -13,17 +13,20 @@ const wire = (c: ReturnType<typeof catLevels>): CatWire | undefined => (c ? { va
 /** `x_cat` / `y_cat` for a plot of `plotted` channels. `splits`: a group split, an encoding, facets or X breaks, whose series are
  *  not the channels, so the left Y is not a category axis there (the canvas' rule). */
 export function catSpec(
-  st: { xKey: number | null; y2Keys: readonly number[] | null; xFmt: AxisFormat; yFmt: AxisFormat },
+  st: { xKey: number | null; y2Keys: readonly number[] | null; xFmt: AxisFormat; yFmt: AxisFormat; y2Fmt?: AxisFormat | null },
   live: Dataset | null | undefined,
   plotted: readonly number[],
   splits: boolean,
-): { x_cat?: CatWire; y_cat?: CatWire } {
+  taken = false,
+): { x_cat?: CatWire; y_cat?: CatWire; y2_cat?: CatWire } {
   const ds = live?.data;
   if (!live || !ds) return {};
   const own = st.xKey == null && Array.isArray(ds.metadata?.x_category_labels); // Origin's text X: the metadata
   const xCat = !own && (!!st.xFmt.category || (st.xKey != null && isCategorical(channelModelingType(live, st.xKey)))) ? wire(catLevels(ds, [st.xKey ?? -1], true)) : undefined;
   const yCat = splits ? undefined : wire(catLevels(ds, plotted.filter((c) => !st.y2Keys?.includes(c)), !!st.yFmt.category));
-  return { ...(xCat ? { x_cat: xCat } : {}), ...(yCat ? { y_cat: yCat } : {}) };
+  // Y2 (item 54): its own curves, none where Y3 and further axes are drawn (the canvas draws no category there either)
+  const y2Cat = splits || taken ? undefined : wire(catLevels(ds, plotted.filter((c) => st.y2Keys?.includes(c)), !!st.y2Fmt?.category));
+  return { ...(xCat ? { x_cat: xCat } : {}), ...(yCat ? { y_cat: yCat } : {}), ...(y2Cat ? { y2_cat: y2Cat } : {}) };
 }
 
 /** `x_fmt` / `y_fmt`: the axes' formats, with the ticks a label column gives (P29, `lib/labelColumn.ts`). */

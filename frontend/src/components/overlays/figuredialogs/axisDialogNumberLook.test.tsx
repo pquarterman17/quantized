@@ -111,11 +111,11 @@ describe("Axis popup: Category and labels from a column", () => {
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 
-  it("the Y2 axis offers no Category", () => {
+  it("the Y2 axis offers Category too", () => {
     useApp.setState({ y2Keys: [1] });
     openFigureDialog({ kind: "axis", axis: "y2" });
     render(<FigureDialogs />);
-    expect(screen.getByRole("combobox", { name: "Y2 (right) axis Type" }).innerHTML).not.toContain("category");
+    expect(screen.getByRole("combobox", { name: "Y2 (right) axis Type" }).innerHTML).toContain("category");
   });
 
   it("takes the tick labels from a column by name, in one step; typed tick positions win", () => {

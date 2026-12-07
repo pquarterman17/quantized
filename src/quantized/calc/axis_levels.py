@@ -33,13 +33,20 @@ def apply_levels(
     y2_mask: Sequence[bool],
     x_cat: Mapping[str, Any] | None,
     y_cat: Mapping[str, Any] | None,
+    y2_cat: Mapping[str, Any] | None = None,
 ) -> tuple[Any, list[tuple[str, Any]]]:
-    """``x`` and the left-axis ``series`` with their category axes mapped to positions."""
+    """``x`` and the ``series`` with their category axes mapped to positions: ``y_cat`` the left
+    axis, ``y2_cat`` the second Y axis (the ``y2_mask`` series)."""
     if x_cat:
         x = map_levels(x, x_cat["values"])
     if y_cat:
         series = [
             (name, v if on_y2 else map_levels(v, y_cat["values"]))
+            for (name, v), on_y2 in zip(series, y2_mask, strict=True)
+        ]
+    if y2_cat:
+        series = [
+            (name, map_levels(v, y2_cat["values"]) if on_y2 else v)
             for (name, v), on_y2 in zip(series, y2_mask, strict=True)
         ]
     return x, series

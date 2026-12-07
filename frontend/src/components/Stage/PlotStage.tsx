@@ -65,7 +65,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   const yStep = useApp((s) => s.yStep);
   const xFmt = useApp((s) => s.xFmt);
   const yFmt = useApp((s) => s.yFmt);
-  const y2Fmt = useApp((s) => s.y2Fmt);
+  const y2Fmt = useApp((s) => s.y2Fmt), yAxisOfStore = useApp((s) => s.yAxisOf);
   const plotTitle = useApp((s) => s.plotTitle);
   const titleFont = useApp((s) => s.titleFont);
   const xAxisLabel = useApp((s) => s.xAxisLabel);
@@ -167,7 +167,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     y2Scale,
     xKey,
     xCategory: xFmt.category,
-    yCategory: yFmt.category,
+    yCategory: yFmt.category, y2Category: Object.keys(yAxisOfStore).length ? null : !!y2Fmt?.category,
     yKeys,
     groupKey,
     y2Keys,

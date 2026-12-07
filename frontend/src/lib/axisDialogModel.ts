@@ -31,6 +31,7 @@ import { cleanAffix, inheritedAxisFormat, MAX_CUSTOM_TICKS, type AxisGrid, type 
 import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type LinesDraft } from "./axisLinesModel";
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
+import { topRangeFit } from "./axisTopDraft";
 import { drawableOn, inProbDomain } from "./axisScales";
 import { hasSpans, RICH_MAX, richFor, stripSpans } from "./richSpans";
 import { labelFor, lookOf, titleHidden, withLook } from "./titleLook";
@@ -87,6 +88,10 @@ export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
   topStep: string;
   /** Linear top axis only: curves flagged `topX` are drawn against it (lib/topXCurves.ts). */
   topOwn: boolean;
+  /** Log ticks (decades, 2, 5; lib/axisTopLog.ts), and a typed range of the top axis that is solved into factor and shift (lib/axisTopDraft.ts; never saved as such). */
+  topLog: boolean;
+  topFrom: string;
+  topTo: string;
   topDigits: string;
   topColor: string;
   /** G17: custom major positions and labels, comma-separated (blank = auto). */
@@ -196,6 +201,9 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     topTitle: fmt.top?.title ?? "",
     topStep: str(fmt.top?.step),
     topOwn: fmt.top?.own === true,
+    topLog: fmt.top?.log === true,
+    topFrom: "",
+    topTo: "",
     topDigits: str(fmt.top?.digits),
     topColor: fmt.top?.color ?? "",
     tickAt: fmt.custom?.at.join(", ") ?? "",
@@ -321,6 +329,9 @@ export function axisDraftErrors(d: AxisDraft, axis: AxisId, other?: string): str
   if (off !== null && (off < 0 || off > 72)) out.push("Offset must be from 0 to 72 pt.");
   if (d.gridColor.trim() !== "" && !/^#[0-9a-f]{6}$/i.test(d.gridColor.trim())) out.push("Grid color must be #rrggbb, or blank for the theme color.");
   out.push(...linesErrors(d, { crossing: d.cross.trim() !== "", offset: num(d.offset) !== null && num(d.offset) !== 0, top: d.topKind !== "none", x: axis === "x" }));
+  const fit = d.topKind === "none" ? null : topRangeFit(topFitOf(d));
+  if (typeof fit === "string") out.push(fit);
+  else if (fit && d.topKind !== "linear") out.push("A typed top range needs the Linear top axis.");
   const top = topOf(d);
   const why = top && topAxisProblem(top);
   if (why) out.push(why);
@@ -348,6 +359,8 @@ function gridOf(d: AxisDraft): AxisGrid | undefined {
   };
 }
 
+const topFitOf = (d: AxisDraft) => ({ topFrom: d.topFrom, topTo: d.topTo, from: d.from, to: d.to, scale: d.scale === "linear" ? "linear" : d.scale === "log" || d.scale === "ln" || d.scale === "log2" ? "log" : "other" });
+
 function topOf(d: AxisDraft): TopAxis | undefined {
   if (d.topKind === "none") return undefined;
   const factor = num(d.topFactor);
@@ -357,15 +370,18 @@ function topOf(d: AxisDraft): TopAxis | undefined {
   const step = num(d.topStep);
   const digits = num(d.topDigits);
   const color = d.topColor.trim().toLowerCase();
+  const fit = d.topKind === "linear" ? topRangeFit(topFitOf(d)) : null;
+  const [fitFactor, fitShift] = Array.isArray(fit) ? fit : [null, null]; // a typed range wins over the typed factor and shift
   return {
     kind: d.topKind,
+    ...(d.topLog ? { log: true } : {}),
     ...(d.topKind === "linear" && d.topOwn ? { own: true } : {}),
     ...(step !== null && step > 0 ? { step } : {}),
     ...(digits !== null && Number.isInteger(digits) && digits >= 0 && digits <= 12 ? { digits } : {}),
     ...(/^#[0-9a-f]{6}$/.test(color) ? { color } : {}),
     ...(d.topKind === "expr" ? { expr: d.topExpr.trim() } : {}),
-    ...(d.topKind !== "dspacing" && d.topKind !== "expr" && factor !== null ? { factor } : {}),
-    ...(d.topKind === "linear" && shift !== null ? { shift } : {}),
+    ...(d.topKind !== "dspacing" && d.topKind !== "expr" && (fitFactor ?? factor) !== null ? { factor: fitFactor ?? factor! } : {}),
+    ...(d.topKind === "linear" && (fitShift ?? shift) !== null ? { shift: fitShift ?? shift! } : {}),
     ...(d.topKind === "dspacing" && wavelength !== null ? { wavelength } : {}),
     ...(title ? { title } : {}),
   };

@@ -558,6 +558,8 @@ describe("forward compatibility with v0.34.0", () => {
     expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true }; v.yStep = 1; })).toBe(WORKSPACE_VERSION_POST_046RC3);
     expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true, custom: { at: [1, 2] } }; })).toBe(WORKSPACE_VERSION_POST_046RC3);
     expect(v11((v) => { v.yFmt = { ...v.yFmt, category: true }; v.refLines = [{ id: "r", axis: "y", value: 2 }]; })).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(v11((v) => { v.y2Fmt = { ...v.yFmt, category: true }; })).toBe(base); // a Category Y2 alone reads as plain numbers too
+    expect(v11((v) => { v.y2Fmt = { ...v.yFmt, category: true }; v.y2Lim = [0, 3]; })).toBe(WORKSPACE_VERSION_POST_046RC3);
     expect(v11((v) => { v.xLim = [0, 3]; })).toBe(base); // limits on a plain axis are as before
   });
 

@@ -46,6 +46,7 @@ import { waterfallXFetchWindow, withFullXSpan } from "../../lib/waterfallOffset"
 import { useWaterfallX } from "./useWaterfallX";
 import { anyCurveOffset } from "../../lib/curveOffsetSet";
 import { topXLeftOut } from "../../lib/topXCurves";
+import { withY2Categories } from "../../lib/catY2";
 import { usePerSeriesX } from "./usePerSeriesX";
 import type { PlotPayloadParams, PlotPayloadResult } from "./usePlotPayloadTypes";
 export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./usePlotPayloadTypes
@@ -57,7 +58,7 @@ export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./u
  *  eligibility flips); re-composes (no re-fetch) whenever an overlay, the
  *  waterfall offset, the exclusion mode, or the row selection changes. */
 export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
-  const { active, xKey, selection, blockRows, overlays } = usePerSeriesX(p.active, p.xKey, p.selection, p); // gap-2 #2: own X; overlays in their bound block
+  const { active, xKey, selection, blockRows, overlays, topBlocks } = usePerSeriesX(p.active, p.xKey, p.selection, p); // gap-2 #2: own X; overlays in their bound block
   // ONE state, two fields, so `payloadDatasetId` is a property OF these rows.
   const [fetched, setFetched] = useState<{ payload: PlotPayload; datasetId: string } | null>(null);
   const payload = fetched?.payload ?? null;
@@ -164,7 +165,10 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `p` is spread for the fields CurveOpts names; they are the deps
   const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays, topAff } : undefined), [curveOn, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys, topAff?.[0], topAff?.[1]]);
   // Flagged curves this drawing cannot place on the top axis are LEFT OUT (hidden), never drawn at their raw X (a wrong value).
-  const leftOut = useMemo(() => topXLeftOut(p.topPlan, p.seriesStyles, curveOn && !Object.values(p.seriesStyles).some((st) => typeof st?.fill === "object")), [p.topPlan, p.seriesStyles, curveOn]);
+  const leftOut = useMemo(
+    () => (blockRows && !p.topPlan?.alone ? (topBlocks ? topBlocks.leftOut : topXLeftOut(p.topPlan, p.seriesStyles, false)) : topXLeftOut(p.topPlan, p.seriesStyles, curveOn && !Object.values(p.seriesStyles).some((st) => typeof st?.fill === "object"))), // own-X blocks: lib/perSeriesTopX.ts
+    [p.topPlan, p.seriesStyles, curveOn, blockRows, topBlocks],
+  );
 
   // Fold overlays + exclusion mask + selection brush in (see composeDisplayPayload).
   const composedPayload = useMemo(
@@ -317,7 +321,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       columnProps,
     ).then((raw) => {
       if (cancelled) return;
-      const cat = categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), withCategories = blockRows ? { ...cat, blockRows } : cat;
+      const cat = withY2Categories(categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), data, fetchChannels, p.y2Category), withCategories = blockRows ? { ...cat, blockRows } : cat;
       // P1.5: group split (P1.4: or the encoded one) runs LAST, client-side, on the never-decimated fetch.
       const composed = encoded
         ? encoded.apply(withCategories)
@@ -343,6 +347,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     activeId,
     xType,
     p.yCategory,
+    p.y2Category,
     p.yScale,
     p.xScale,
     fetchChannels,
@@ -407,7 +412,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     )
       .then((raw) => {
         if (cancelled) return;
-        const cat = categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
+        const cat = withY2Categories(categoricalYPayload(categoricalXPayload(raw, data, xKey, xType), data, fetchChannels, p.y2Keys, !!p.yCategory), data, fetchChannels, p.y2Category), windowed = blockRows ? { ...cat, blockRows } : cat; // keeps the full-range X step basis:
         setFetched({ payload: base ? withFullXSpan(windowed, base) : windowed, datasetId: activeId });
       })
       .catch(() => {
@@ -421,7 +426,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     };
     // `payload` is read but NOT listed — see this effect's header comment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchLim, data, activeId, xType, p.yCategory, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
+  }, [fetchLim, data, activeId, xType, p.yCategory, p.y2Category, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
 
   // #36 / G4: the canonical-role error spans -- see usePlotPayloadLogOffsets.ts's
   // `useOffsetErrorSpans` for the document-vs-dataset authority rule.
@@ -435,6 +440,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   // the sheet and the columns the axes show: tick labels taken from a column read it (lib/labelColumn.ts)
   const labelled = useMemo(() => (shown.displayPayload && data ? { ...shown.displayPayload, labelSrc: { data, x: xKey ?? -1, y: own } } : shown.displayPayload), [shown.displayPayload, data, xKey, own]);
 
+  const withTop = useMemo(() => (labelled && topBlocks && blockRows ? { ...labelled, xAff: topBlocks.xAff, xTop: topBlocks.xTop } : labelled), [labelled, topBlocks, blockRows]);
+
   return {
     payload,
     payloadDatasetId: fetched?.datasetId ?? null,
@@ -445,6 +452,6 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     hidden,
     topLeftOut: leftOut,
     ...shown, // displayPayload + errorBars/errorSpans/colorByColumns, X-offset laid out when set
-    displayPayload: labelled,
+    displayPayload: withTop,
   };
 }

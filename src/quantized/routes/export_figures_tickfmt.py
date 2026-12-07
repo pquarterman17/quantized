@@ -47,4 +47,7 @@ def axis_tick_fmt(fmt: Mapping[str, Any] | None, axis: XAxisKind) -> dict[str, A
 def secondary_tick_fmt(spec: TickFormatSpec | None, axis: XAxisKind) -> dict[str, Any] | None:
     """``tick_fmt`` for Y2 or a Y3+ axis: the date step of the left Y, a number axis unchanged."""
     fmt = tick_fmt(spec)
+    if axis.categories:  # a picked or text Y2: its levels at their positions
+        cat = category_aware_x_fmt(fmt, axis.categories, axis.cat_base)
+        return dict(cat) if cat is not None else None
     return axis_tick_fmt(fmt, axis) if axis.is_datetime or axis.is_clock else fmt

@@ -28,7 +28,7 @@ describe("topXAff and topXRefusal", () => {
   });
 
   it.each<[string, Partial<TopXView>, RegExp]>([
-    ["a log bottom axis", { xScale: "log" }, /linear bottom X axis/],
+    ["a log bottom axis with a shift", { xScale: "log" }, /linear bottom X axis/],
     ["an X break", { xFmt: { mode: "auto", digits: 2, breaks: [[1, 2]], top: { kind: "linear", factor: 2, own: true } } }, /X break/],
     ["a date X", { xFmt: { mode: "date", digits: 2, top: { kind: "linear", factor: 2, own: true } } as AxisFormat }, /date or time/],
     ["exchanged X and Y", { exchangeXY: true }, /exchanged/],
@@ -38,6 +38,13 @@ describe("topXAff and topXRefusal", () => {
   ])("refuses %s with the reason, and draws nothing moved", (_n, over, why) => {
     expect(topXRefusal(view(over))).toMatch(why);
     expect(topXAff(view(over))).toBeNull();
+  });
+
+  it("takes a log bottom axis when the map is a plain factor", () => {
+    const plain = view({ xScale: "log" }, { kind: "linear", factor: 4, own: true });
+    expect(topXRefusal(plain)).toBeNull();
+    expect(topXAff(plain)).toEqual([0.25, -0]);
+    expect(topXRefusal(view({ xScale: "log" }, { kind: "linear", factor: -4, own: true }))).toMatch(/log one/);
   });
 
   it("refuses without the Curves switch, with a zero factor, and for a second-Y curve", () => {
