@@ -41,6 +41,8 @@ export interface FacetVariantOpts extends GroupedOpts {
   /** The ridgeline's row overlap and per-ridge scale (its bandwidth is `bw`). */
   ridgeOverlap: number;
   ridgeEach: boolean;
+  /** A log X axis on a histogram grid: each panel bins on ln(value), as the plot drawn alone does (values at or below zero are already left out). */
+  log?: boolean;
   /** The opt-in marginal bin width and ridgeline colours / legend / x title (every panel takes the same). */
   extra?: Dist2Extra;
   /** Every panel's rows together (the analysis view): the plot-wide level universe for the panels'
@@ -61,12 +63,12 @@ async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, un
     // plain histogram of this panel's rows: the value column and the extra columns, shared bins
     const cols = histogramColumns(o.valueCol, o.histCols, s.data.labels.length);
     const specs = cols.map((c) => ({ label: s.data.labels[c] ?? `column ${c}`, values: finiteOf(s.data, c) }));
-    return computeGroupHistogramDraw(specs, o.bins, o.valueLabel, 1, hist);
+    return computeGroupHistogramDraw(specs, o.bins, o.valueLabel, 1, hist, o.log);
   }
   const groups = resolveGroups(s.data, o.groupCol, o.valueCol, o.plotted, o.group2Col).filter((g) => g.values.length > 0);
   if (!groups.length) throw new Error("no finite values to group");
   if (v === "ridgeline") return computeRidgelineDraw(groups, o.valueLabel, o.ridgeOverlap, o.bw, o.ridgeEach, universe, o.extra);
-  const draw = await (v === "histogram" ? computeGroupHistogramDraw(groups, o.bins, o.valueLabel, 2, hist) : computeGroupedDraw(v, groups, o));
+  const draw = await (v === "histogram" ? computeGroupHistogramDraw(groups, o.bins, o.valueLabel, 2, hist, o.log) : computeGroupedDraw(v, groups, o));
   return universe ? withFacetLevels(draw, groups, universe) : draw;
 }
 

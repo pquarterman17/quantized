@@ -139,7 +139,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const splitMarginal = mode === "marginal" && dist2.marginalSplit && grouped; // the marginal's strips split by the "group by" level (its own pick, not the histogram's `histSplit`)
   const facetVar = facetVariant(mode); // the item 20 variants draw one panel per facet level too
   const facetOn = effectiveFacetCol != null && (marksMode != null || facetVar != null);
-  const { data, log, stamp: logStamp } = useLogMask(rawData, mode, params.axes, dist2.extra.qq?.orientation === "data" || (mode === "lollipop" && dist2.lollipopHoriz), { valueCol, plotted, histCols }, facetOn); // a log value axis leaves out the values at or below zero
+  const { data, log, stamp: logStamp } = useLogMask(rawData, mode, params.axes, dist2.extra.qq?.orientation === "data" || (mode === "lollipop" && dist2.lollipopHoriz), { valueCol, plotted, histCols }); // a log value axis leaves out the values at or below zero
   // The marks before the bar data is known: points / summary (all that
   // `wantPoints` / `barRaw` read). The error-bar kind settles below (`rm`).
   const rmBase = useMemo(() => stageMarks(mode, marks, grouped), [mode, marks, grouped]);
@@ -259,7 +259,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         valueLabel, groupLabel, points: wantPoints ? { rowIds } : null, boxRule, log,
         bar: { channels: barValueChannels, labels: barLabels, valueLabel: barValueLabel, stack: barStack, errChannels: barErrorChannels, raw: barRaw ? { rowIds } : null },
         variantOpts: {
-          groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach, extra: dist2.extra,
+          groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach, extra: dist2.extra, log,
           marginal: { kind: dist2.marginal, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols },
           side: dist2.violinSide, bw: dist2.ridgeBw, stat: dist2.lollipopStat, sort: dist2.lollipopSort, nestLabel,
           valueLabel: mode === "histogram" || effectiveGroupCol != null ? valueLabel : "value", // the flat draws' own label rule
