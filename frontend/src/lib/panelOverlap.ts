@@ -1,7 +1,7 @@
 // Which layers of an Origin page stand PARTLY over another layer's frame (an inset that hangs past its parent). "Export
-// page" refuses such a page: its placement is not rebuilt in the page export yet. A nested inset (fully inside its parent)
-// and panels side by side (frames that only touch) are not such a pair. The same rule, in Python, is
-// `calc.figure_page_layout.straddling_layers`; change one, change both.
+// page" draws them like any other layer, each at its own frame, later layers over earlier (`calc.figure_page`'s
+// `rect_overlaps`, the same 2 % rule). A nested inset (fully inside its parent) and panels side by side (frames that only
+// touch) are not such a pair.
 
 import type { NormalizedFrameRect } from "./originPanels";
 
@@ -32,5 +32,3 @@ export function straddlingLayers(panels: readonly { pageRect?: NormalizedFrameRe
   }
   return null;
 }
-
-export const OVERLAP_EXPORT_REFUSAL = "a layer that overlaps another is not exported as a page yet; export the figure instead";
