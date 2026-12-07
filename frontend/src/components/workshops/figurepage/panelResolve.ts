@@ -57,6 +57,7 @@ import { pagePanelLabels, resolvePagePanel } from "../../../lib/pageDocumentActi
 import { withPageGreyscale } from "../../../lib/pageGreyscale";
 import { type PlotWindow } from "../../../lib/plotview";
 import { useApp, type AppState } from "../../../store/useApp";
+import { statLibraryRefusal } from "../../../lib/figurePageStatSlots";
 
 // PagePanelSpec is re-exported here only so callers that import panelFigure's
 // return-adjacent types don't need a second import line; buildSpec (still in
@@ -384,6 +385,8 @@ export async function buildPageSpecFromDocument(
       throw new Error(`panel ${label}: referenced figure no longer exists — open the page to clear or reassign it`);
     }
     const document = resolution.figure;
+    const statRefusal = statLibraryRefusal(document);
+    if (statRefusal) throw new Error(`panel ${label}: ${statRefusal}`);
     const dataset =
       document.data.mode === "live" && document.bindings.datasetId
         ? await useApp.getState().resolveDataset(document.bindings.datasetId)

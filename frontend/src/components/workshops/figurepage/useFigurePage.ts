@@ -53,6 +53,7 @@ import { askConfirm } from "../../overlays/ConfirmDialog";
 import { exportDpiFor } from "../../../lib/exportPrefs";
 import { usePageLifecycle } from "./usePageLifecycle";
 import { usePagePreviewExport } from "./usePagePreviewExport";
+import { useStatSlots } from "./useStatSlots";
 import "../../../store/figureLifecycleReady";
 
 // F3.3: a FRESH id per mount (never a shared literal) — this hook has at most
@@ -108,6 +109,7 @@ export function useFigurePage() {
     rows, cols, style, labelFormat, labelPos, layout, fmt, dpi, greyscale,
   });
   const { labels } = lifecycle;
+  const statSlots = useStatSlots(slots); // the statistics figures among the slots: StatSlotProbes mounts their stages
 
   const datasetIds = useMemo(() => new Set(datasets.map((dataset) => dataset.id)), [datasets]);
 
@@ -466,6 +468,7 @@ export function useFigurePage() {
     error: pv.error,
     busy: pv.busy,
     buildSpec: pv.buildSpec,
+    statSlots,
     exportNow: pv.exportNow,
     copyNow: pv.copyNow,
   };

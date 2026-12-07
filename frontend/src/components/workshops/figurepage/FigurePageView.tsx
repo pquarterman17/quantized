@@ -45,6 +45,7 @@ import { useApp } from "../../../store/useApp";
 import { FIGURE_FORMATS } from "../figurebuilder/useFigureBuilder";
 import { presetOptions } from "../../../lib/figurePresets";
 import SlotGrid, { PANEL_SOURCE_MIME } from "./SlotGrid";
+import StatSlotProbes from "./StatSlotProbes";
 import { useFigurePage } from "./useFigurePage";
 
 /** null (auto) <-> the NumberField's blank-string convention. */
@@ -375,6 +376,7 @@ export default function FigurePageView() {
           </div>
         </div>
       </div>
+      <StatSlotProbes found={p.statSlots ?? []} />
     </ToolWindow>
   );
 }
