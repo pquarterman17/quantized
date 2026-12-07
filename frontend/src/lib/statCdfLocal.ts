@@ -8,7 +8,7 @@
 // Same conventions as the server's (see `calc/statplots_cdf.py`): the ECDF is right-continuous with one step per
 // DISTINCT finite value (ties make one taller step); the band is the DKW inequality
 // `eps = sqrt(ln(2 / alpha) / (2 n))` clipped to [0, 1]; the domain is the pooled finite range padded by 5 % of its
-// width each side (a constant sample gets +-0.5). A FITTED CDF needs scipy's maximum likelihood fit and is not
+// width each side (a constant sample gets +-0.5). A log X axis leaves out values at or below zero (the caller's footnote counts them). A FITTED CDF needs scipy's maximum likelihood fit and is not
 // available offline: the caller refuses it with a reason.
 
 import type { CdfWire, CdfWireSeries, CdfY } from "./statCdf";
@@ -23,9 +23,15 @@ export const dkwEpsilon = (n: number, alpha = DKW_ALPHA): number => Math.sqrt(Ma
 
 /** `columns` as `POST /api/statplots/cdf` answers for them with no fit; throws, as the server refuses, on a column
  *  with no finite value or a bad column count. */
-export function cdfWireLocal(columns: readonly (readonly number[])[], y: CdfY = "proportion", band = false, alpha = DKW_ALPHA): CdfWire {
+export function cdfWireLocal(
+  columns: readonly (readonly number[])[],
+  y: CdfY = "proportion",
+  band = false,
+  alpha = DKW_ALPHA,
+  log = false,
+): CdfWire {
   if (!(columns.length >= 1 && columns.length <= MAX_COLUMNS)) throw new Error(`a CDF plot takes 1 to ${MAX_COLUMNS} columns`);
-  const cols = columns.map(finiteSorted);
+  const cols = columns.map((c) => finiteSorted(log ? c.filter((v) => v > 0) : c));
   if (cols.some((c) => c.length === 0)) throw new Error("every column needs at least one finite value");
   let lo = Infinity;
   let hi = -Infinity;
@@ -33,7 +39,10 @@ export function cdfWireLocal(columns: readonly (readonly number[])[], y: CdfY = 
     lo = Math.min(lo, c[0]);
     hi = Math.max(hi, c[c.length - 1]);
   }
-  const pad = hi > lo ? 0.05 * (hi - lo) : 0.5;
+  // A log X axis pads the domain on ln(value), as `calc.statplots_cdf.cdf_series(log=True)` does (values <= 0 are left out above).
+  const [dLo, dHi] = log ? [Math.log(lo), Math.log(hi)] : [lo, hi];
+  const pad = dHi > dLo ? 0.05 * (dHi - dLo) : 0.5;
+  const domain: [number, number] = log ? [Math.exp(dLo - pad), Math.exp(dHi + pad)] : [lo - pad, hi + pad];
   const series = cols.map((v): CdfWireSeries => {
     const n = v.length;
     const scale = y === "count" ? n : 1;
@@ -59,5 +68,5 @@ export function cdfWireLocal(columns: readonly (readonly number[])[], y: CdfY = 
     }
     return entry;
   });
-  return { y, domain: [lo - pad, hi + pad], y_max: y === "count" ? Math.max(...cols.map((c) => c.length)) : 1, alpha, fit: null, series };
+  return { y, domain, y_max: y === "count" ? Math.max(...cols.map((c) => c.length)) : 1, alpha, fit: null, series };
 }

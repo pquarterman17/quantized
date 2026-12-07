@@ -12,7 +12,7 @@ import { statsCdf } from "./api/statsCdf";
 import { cdfWireLocal, dkwEpsilon } from "./statCdfLocal";
 import type { CdfWire } from "./statCdf";
 
-interface Case { name: string; columns: (number | null)[][]; y: "proportion" | "count"; band: boolean; expected: CdfWire }
+interface Case { name: string; log?: boolean; columns: (number | null)[][]; y: "proportion" | "count"; band: boolean; expected: CdfWire }
 const CASES = (JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "stat_cdf_local.json"), "utf-8")) as { cases: Case[] }).cases;
 const near = (a: readonly number[], b: readonly number[]) => {
   expect(a).toHaveLength(b.length);
@@ -24,7 +24,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("the CDF computed in the browser", () => {
   it.each(CASES)("$name matches numpy", (c) => {
-    const got = cdfWireLocal(cols(c), c.y, c.band);
+    const got = cdfWireLocal(cols(c), c.y, c.band, undefined, c.log ?? false);
     expect(got.y).toBe(c.expected.y);
     near(got.domain, c.expected.domain);
     expect(got.y_max).toBe(c.expected.y_max);
@@ -66,6 +66,15 @@ describe("statsCdf offline", () => {
     near(r.series[0].y, [1 / 3, 2 / 3, 1]);
   });
 
+  it("computes a log-axis CDF offline: values at or below zero are left out", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    const r = await statsCdf([[8, -1, 0, 2, 2]], "count", false, null, true);
+    expect(r.local).toBe(true);
+    near(r.series[0].x, [2, 8]);
+    near(r.series[0].y, [2, 3]);
+    expect(r.domain[0]).toBeGreaterThan(0); // padded on ln(value), so it stays positive
+  });
+
   it("refuses a fitted CDF offline, with the reason", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await expect(cdf("norm")).rejects.toThrow(/needs the server/);
@@ -90,5 +99,16 @@ describe("the Stat Stage's CDF draw with no server", () => {
     near(wire.series[0].y, [1, 3]); // counts at or below: one value <= 1, three <= 2
     expect((draw as { wire: CdfWire }).wire.local).toBe(true); // the stage turns this into its note ("computed locally")
     await expect(computeSampleDraw("cdf", data, { ...opts, fit: "norm" } as never)).rejects.toThrow(/needs the server/);
+  });
+
+  it("draws a log-axis CDF locally, leaving out values at or below zero", async () => {
+    const { computeSampleDraw } = await import("../components/Stage/statSampleDraw");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    const data = { time: [0, 1, 2, 3], values: [[4], [-1], [0], [1]], labels: ["V"], units: [""], metadata: {} };
+    const opts = { valueCol: 0, histCols: [], dist: "norm", bins: "auto", fit: null, valueLabel: "V", cdfY: "count" as const, cdfBand: false, log: true };
+    const wire = (await computeSampleDraw("cdf", data, opts as never) as { wire: CdfWire }).wire;
+    expect(wire.local).toBe(true);
+    near(wire.series[0].x, [1, 4]);
+    near(wire.series[0].y, [1, 2]);
   });
 });
