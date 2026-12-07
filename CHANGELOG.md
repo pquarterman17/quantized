@@ -8,6 +8,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- Log value axes on violin, histogram, CDF and Q-Q statistics plots, on screen and in the export; values at or below zero are left out with a footnote (#1614). Range and reversal on marginal and lollipop plots (#1614).
+- A top X axis for a curve with its own X data, a typed top From / To, a log top axis, and a Category scale on the second Y axis (#1613).
 - Imported Origin box pages open in their author's look: box fill, border, transparency, whisker and median colours, the mean marker and the page title, where every part is read from the file and the same for all boxes (#1610).
 - A double-click on a number tick label opens the Axis popup on its Labels tab (#1609). Frame titles and a frame round the plot area (#1607).
 - In-place text editing on the Origin model: a double-click on an axis title, the plot title, a legend row, a note, a panel label or a text tick label types into it where it is drawn; Enter commits one undo step, Escape cancels, and Alt+double-click, right-click > Properties or More... open the full popup (#1599).
@@ -15,6 +17,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Exported tick numbers of an imported Origin page use the size the page stores, and legend rows follow the order of Origin's legend text (#1612).
 - A date or time axis starts at its From value, as in Origin, on screen and in export; a date tick label drops its time only when every tick is at midnight, so a noon tick no longer reads as a bare date (#1609).
 - Exported legends anchored to the frame sit at their exact corner instead of being pushed in by the border pad; a further legend stays inside its frame, and symbols and size bubbles at the frame edge are drawn whole (#1608).
 - The `.ogs` export set the wrong column formats for dates (a Date column opened in Origin as Time, a Time column as text); dates and times now open as dates and times in Origin, verified in Origin 2026b (#1596). v0.47.0 shipped the wrong formats.
