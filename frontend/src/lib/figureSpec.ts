@@ -356,7 +356,7 @@ function buildFigureSpecForView(
     ...xTimeSpec(extras.liveDataset, st.xKey), // a date or time-of-day X column draws as one in every export
     y_keys: plotted,
     ...yTimeSpec(extras.liveDataset, plotted, st.y2Keys, multiY.taken), // a date or time-of-day Y column draws as one, on Y1 and Y2
-    ...catSpec(st, extras.liveDataset, plotted, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null, multiY.taken.size > 0), // a category X / Y / Y2
+    ...catSpec(st, extras.liveDataset, plotted, !!xBreaks || facets !== undefined || groupCol !== null || encoding !== null, multiY.taken), // a category X / Y / Y2
     x_scale: st.xScale,
     y_scale: st.yScale,
     ...axisFmtSpec(st, extras.liveDataset?.data, plotted),

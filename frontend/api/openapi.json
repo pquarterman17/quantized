@@ -9494,6 +9494,17 @@
       "ExtraYAxisSpec": {
         "description": "One extra Y axis: its channels and how it draws.",
         "properties": {
+          "cat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatAxis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The levels its curves show (a text column, or Category picked): their values become positions 0, 1, 2 ... (calc.axis_levels)."
+          },
           "color": {
             "anyOf": [
               {

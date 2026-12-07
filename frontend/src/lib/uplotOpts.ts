@@ -1071,7 +1071,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   }
   // The extras' per-axis lists follow `axes`; Y3+ (lib/uplotMultiY.ts) drops Y2's slot when it has none and appends its own.
   const look: [unknown[], unknown[], unknown[], unknown[]] = [[xFmt, yDate, y2Date], [xScale, yScale, y2ScaleEff], [!!xLim, !!yLim, !!args.y2Lim], [args.xStep, args.yStep, args.y2Step]];
-  const fitSlots = args.yAxes?.length ? extraYAxesPusher()?.(scales, axes, args.yAxes, { axis, payload, hidden: args.hidden, reach, scan: !xAscending, values: (f, s) => tickFormatter(f, s, false), splits: splitsFor, space: yTickSpace(tickPx), distr: scaleDistrProps, label: soloLabel, look }) : undefined;
+  const fitSlots = args.yAxes?.length ? extraYAxesPusher()?.(scales, axes, args.yAxes, { axis, payload, hidden: args.hidden, reach, scan: !xAscending, values: (f, s) => tickFormatter(f, s, false), splits: splitsFor, space: yTickSpace(tickPx), tick: tickPx, distr: scaleDistrProps, label: soloLabel, look }) : undefined;
 
   // Figures-audit #6: the Axis dialog's extras (minor/inward ticks, divide-by,
   // tick font, Ln) -- null, and nothing changed, when no axis has one. y2

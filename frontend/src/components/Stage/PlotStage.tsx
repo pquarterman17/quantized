@@ -49,7 +49,7 @@ import { usePlotStageActions } from "./usePlotStageActions";
 import { shapeToolBlock, useShapeDraw } from "./useShapeDraw";
 import { useShapeEdit } from "./useShapeEdit";
 import { useStageContextMenu } from "./useStageContextMenu";
-import { useStageMultiY } from "./useMultiY"; import { useTopPlan } from "./useTopAff";
+import { useStageMultiY } from "./useMultiY"; import { useExtraCat } from "./useExtraCat"; import { useTopPlan } from "./useTopAff";
 export type PlotStageProps = { activeDataset?: Dataset | null; rowSelection?: { datasetId: string; rows: number[] } | null; onRowsSelected?: (rows: number[]) => void };
 export default function PlotStage({ activeDataset, rowSelection, onRowsSelected }: PlotStageProps = {}) {
   const liveActive = useActiveDataset(), focusedDocument = useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document);
@@ -65,7 +65,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   const yStep = useApp((s) => s.yStep);
   const xFmt = useApp((s) => s.xFmt);
   const yFmt = useApp((s) => s.yFmt);
-  const y2Fmt = useApp((s) => s.y2Fmt), yAxisOfStore = useApp((s) => s.yAxisOf);
+  const y2Fmt = useApp((s) => s.y2Fmt), extraCat = useExtraCat();
   const plotTitle = useApp((s) => s.plotTitle);
   const titleFont = useApp((s) => s.titleFont);
   const xAxisLabel = useApp((s) => s.xAxisLabel);
@@ -167,7 +167,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     y2Scale,
     xKey,
     xCategory: xFmt.category,
-    yCategory: yFmt.category, y2Category: Object.keys(yAxisOfStore).length ? null : !!y2Fmt?.category,
+    yCategory: yFmt.category, y2Category: !!y2Fmt?.category, extraCat,
     yKeys,
     groupKey,
     y2Keys,
