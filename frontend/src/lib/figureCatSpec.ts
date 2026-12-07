@@ -10,7 +10,8 @@ import { axisFmtParam, type AxisFormat, type Dataset } from "./types";
 export interface CatWire { values: number[]; labels: string[] }
 export const wire = (c: ReturnType<typeof catLevels>): CatWire | undefined => (c ? { values: c.levels, labels: c.labels } : undefined);
 
-/** `x_cat` / `y_cat` for a plot of `plotted` channels. `taken`: the channels of Y3 and further axes. `splits`: a group split, an encoding, facets or X breaks, whose series are
+/** `x_cat` / `y_cat` for a plot of `plotted` channels (the level channels: the canvas counts a hidden series toward an axis' levels, so the caller
+ *  passes the hidden ones too). `taken`: the channels of Y3 and further axes. `splits`: a group split, an encoding, facets or X breaks, whose series are
  *  not the channels, so the left Y is not a category axis there (the canvas' rule). */
 export function catSpec(
   st: { xKey: number | null; y2Keys: readonly number[] | null; xFmt: AxisFormat; yFmt: AxisFormat; y2Fmt?: AxisFormat | null },

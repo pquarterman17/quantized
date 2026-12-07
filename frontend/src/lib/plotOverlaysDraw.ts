@@ -12,6 +12,7 @@
 import type uPlot from "uplot";
 
 import { postJSON } from "./api/http";
+import { onCategoryAxis } from "./catAxes";
 import { keyPalette } from "./plotKeyPalette";
 import type { PlotPayload } from "./plotdata";
 import { overlaysWire, type PlotOverlays } from "./plotOverlays";
@@ -49,7 +50,7 @@ export function overlayInputs(
   const series: { label: string; y: Num[] }[] = [];
   payload.series.forEach((s, i) => {
     const st = styles?.[i];
-    if (s.overlay || s.band !== undefined || s.muted || s.selected || s.axis === 1 || hidden?.[i] || s.kind === "points") return;
+    if (s.overlay || s.band !== undefined || s.muted || s.selected || s.axis === 1 || onCategoryAxis(payload, s) || hidden?.[i] || s.kind === "points") return;
     if (st?.bars || st?.stack) return;
     cols.push(i + 1);
     series.push({ label: s.label, y: payload.data[i + 1] as Num[] });

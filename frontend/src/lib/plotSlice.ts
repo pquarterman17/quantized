@@ -16,8 +16,10 @@
 import type uPlot from "uplot";
 
 import { visibleCurves } from "./browseGraph";
+import { yAxisLevels } from "./catAxes";
 import { planViewFilter, type FilterPlan } from "./graphFilter";
 import type { RebindState } from "./curveRebind";
+import type { ExtraYAxis } from "./multiYModel";
 import type { PlotPayload } from "./plotdata";
 import { selectSpan } from "./uplotPointer";
 
@@ -44,23 +46,31 @@ export type SlicePlan = { plan: FilterPlan; skippedY: string | null };
 
 /** The Data Filter edits that keep the rows inside `box`: its X window and, when the plot shows exactly one
  *  curve on a scale the box has edges for and the Y is not staggered, its Y window. */
-export function planSliceFilter(s: RebindState & { y2Keys: readonly number[] | null }, box: SliceBox, payload: Pick<PlotPayload, "yShift" | "blockRows" | "xCategories" | "yCategories"> & { series?: readonly { aff?: unknown }[] }): SlicePlan {
+export function planSliceFilter(s: RebindState & { y2Keys: readonly number[] | null; yAxes?: readonly ExtraYAxis[]; yAxisOf?: Readonly<Record<number, number>> }, box: SliceBox, payload: Pick<PlotPayload, "yShift" | "blockRows" | "xCategories" | "yCategories" | "y2Categories" | "extraCategories"> & { series?: readonly { aff?: unknown }[] }): SlicePlan {
   const none = (why: string): SlicePlan => ({ plan: { ok: false, why }, skippedY: null });
   if (payload.xCategories || payload.yCategories) return none("A category axis has no window to filter on.");
   if (payload.blockRows) return none("This plot staggers X (waterfall): its X values are not the data's, so a window on them cannot filter the rows.");
   const channels = visibleCurves(s);
-  const edge = channels.length === 1 ? (s.y2Keys?.includes(channels[0]) ? box.y2 : box.y) : undefined;
+  // The one curve's axis: a Y3+ axis (its channel's `yAxisOf`, when that axis exists; it wins over Y2, as on the canvas) has no edge in the box, and a
+  // category axis holds positions, not the column's values, so its window cannot filter the rows (the X window still can).
+  const ch = channels.length === 1 ? channels[0] : undefined, n = ch === undefined ? undefined : s.yAxisOf?.[ch];
+  const extra = n !== undefined && !!s.yAxes?.[n - 3] ? n : undefined;
+  const axis = extra !== undefined ? extra - 1 : ch !== undefined && s.y2Keys?.includes(ch) ? 1 : 0;
+  const edge = ch === undefined || extra !== undefined ? undefined : axis === 1 ? box.y2 : box.y;
+  const onLevels = ch !== undefined && !!yAxisLevels(payload, axis);
   const staggered = (payload.yShift ?? []).some((v) => v !== 0) || !!payload.series?.some((c) => c.aff); // a waterfall or a curve offset/factor
   const skippedY = !box.y
     ? null
     : channels.length !== 1
       ? "the Y window needs exactly one visible curve"
-      : staggered
-        ? "the plot is staggered (waterfall or a curve offset), so its Y is not the data's"
-        : edge
-          ? null
-          : "the box has no edge on that curve's Y axis";
-  const withY = !!edge && !staggered;
+      : onLevels
+        ? "that curve's Y axis shows categories, so its values are positions, not the data's"
+        : staggered
+          ? "the plot is staggered (waterfall or a curve offset), so its Y is not the data's"
+          : edge
+            ? null
+            : "the box has no edge on that curve's Y axis";
+  const withY = !!edge && !staggered && !onLevels;
   return { plan: planViewFilter({ ...s, xLim: box.x, yLim: withY ? edge! : null }, withY), skippedY };
 }
 
