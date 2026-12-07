@@ -261,7 +261,7 @@ def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]
     return {"tick_label_divide": d} if graph and (d := opju_tick_divide(b, anchor, end)) else {}
 
 
-def _text_pt(b: bytes, p: int, end: int, win_end: int) -> dict[str, dict[str, int]]:
+def _text_pt(b: bytes, p: int, end: int, win_end: int) -> dict[str, Any]:
     """``layer_text_pt`` plus the size of a ``Text`` object adopted as the legend (F-640)."""
     pt = layer_text_pt(b, p, end)
     extra = adopted_legend_pt(b, p, end)
