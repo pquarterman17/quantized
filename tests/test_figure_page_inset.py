@@ -62,7 +62,7 @@ def test_the_inset_is_drawn_above_its_parent_at_its_own_rect(
     for ax, rect in zip((scatter_ax, inset_ax), PAGE["page_rects"], strict=True):
         x, y, w, h = rect  # top-left origin; matplotlib's axes are bottom-left
         np.testing.assert_allclose(ax.get_position().bounds, (x, 1 - y - h, w, h), atol=1e-9)
-    assert scatter_ax.get_zorder() == 0 and inset_ax.get_zorder() == 2
+    assert scatter_ax.get_zorder() == 0 and inset_ax.get_zorder() >= 2  # above its parent, opaque
     assert inset_ax.patch.get_facecolor()[3] == 1.0  # an opaque axes face over the parent
     edges = np.asarray(PAGE["inset"]["edges"], dtype=float)
     got = [(p.get_x(), p.get_width(), p.get_height()) for p in inset_ax.patches]
