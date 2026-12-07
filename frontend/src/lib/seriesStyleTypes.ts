@@ -355,7 +355,7 @@ export interface CurveRows { from?: number; to?: number; every?: number }
 export interface OriginPageInfo {
   w: number;
   h: number;
-  text?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number };
+  text?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number };
   /** The layer's frame as fractions of the page: left, top, right, bottom. Absent = not decoded. */
   frame?: [number, number, number, number];
 }

@@ -75,6 +75,7 @@ from quantized.io.origin_project.figure_text import (
     _parse_legend_title,
 )
 from quantized.io.origin_project.opju_legend_names import adopted_legends, merge_legend_lines
+from quantized.io.origin_project.opju_legend_order import legend_order
 from quantized.io.origin_project.opju_text_marks import Geometry, framed_mark
 from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext
@@ -121,6 +122,8 @@ class FigureText(NamedTuple):
     # The layer's legend boxes told apart (F-750): ``{"plots": [0-based plot numbers],
     # "pos": {"x", "y"}}`` each, the first box first; empty where they stay merged into one legend.
     legend_boxes: tuple[dict[str, Any], ...] = ()
+    # Plots (0-based) in the order the ONE legend text lists them (F-872); empty: as plotted.
+    legend_order: tuple[int, ...] = ()
 
 
 def _object_headers(b: bytes, start: int, end: int) -> list[tuple[int, str]]:
@@ -289,4 +292,5 @@ def routed_figure_text(
         annotations=[clean_richtext(a) for a in _clean_annotations(notes)[:12]],
         annotation_marks=marks,
         legend_pos=legend_pos,
+        legend_order=legend_order(buckets["legend"]) if len(legend_boxes) == 1 else (),
     )

@@ -75,6 +75,7 @@ from quantized.io.origin_project.opju_legend_names import (
     merge_legend_lines,
     split_legend_boxes,
 )
+from quantized.io.origin_project.opju_legend_order import legend_order
 from quantized.io.origin_project.opju_text_marks import (
     Geometry,
     framed_mark,
@@ -242,6 +243,7 @@ def _framed(
     page_notes: list[dict[str, Any]] = []
     legend_pos: dict[str, float] | None = None
     apart: list[dict[str, Any]] = []  # the boxes told apart (F-750)
+    order: tuple[int, ...] = ()
     found = False
     for i, (pos, name) in enumerate(headers):
         legend = name.lower() == "legend" or pos in adopted_at
@@ -279,6 +281,7 @@ def _framed(
         boxes.sort(key=lambda box: box[2])
         lines = merge_legend_lines([ln for _, ln, _ in boxes]) if adopted_at else boxes[0][1]
         labels = _legend_labels(lines, layer, bool(adopted_at))
+        order = legend_order(lines) if len(boxes) == 1 and labels else ()  # F-872
         if adopted_at and labels and len(boxes) > 1:
             apart = split_legend_boxes(
                 [
@@ -302,7 +305,7 @@ def _framed(
         return FigureText("", "", "", [], "", [], [], None), []
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
     return FigureText(
-        "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes), tuple(apart)
+        "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes), tuple(apart), order
     ), legend_lines
 
 
@@ -347,6 +350,7 @@ def with_framed_text(
         page_notes=routed.page_notes if routed.annotations else framed.page_notes,
         legend_pos=routed.legend_pos if routed.legend_labels else framed.legend_pos,
         legend_boxes=framed.legend_boxes,
+        legend_order=routed.legend_order if routed.legend_labels else framed.legend_order,
     )
 
 

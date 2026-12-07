@@ -142,7 +142,7 @@ def test_a_legend_wider_than_its_frame_shrinks_inside_it() -> None:
 def test_a_page_that_states_only_a_right_title_still_sizes_its_ticks() -> None:
     from quantized.calc import figure_page_scale as fps
 
-    assert fps.tick_pt({"y2_title": 22}) == 22
+    assert fps.tick_pt({"y2_title": 22}) == 22 * fps.TICK_RATIO  # no decoded tick size (F-871)
 
 
 def test_notes_follow_the_page_only_when_they_are_origins() -> None:
