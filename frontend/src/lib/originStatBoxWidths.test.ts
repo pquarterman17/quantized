@@ -52,5 +52,8 @@ describe("sizes that are Origin's on the wire", () => {
     expect(w).not.toHaveProperty("origin_sized");
     expect(w).not.toHaveProperty("cap_width");
     expect(cleanBoxLook({ originPt: { edgeWidth: 1.5, markSize: 99, nonsense: 1 }, capWidth: 2 })).toEqual({ originPt: { edgeWidth: 1.5 }, capWidth: 2 });
+    // the ranges of the look's own numbers: widths 0.1 to 10, the symbol 1 to 30
+    expect(cleanBoxLook({ originPt: { edgeWidth: 11, medianWidth: 0.05, whiskerWidth: 10, capWidth: 0.1, markSize: 0.5 } })).toEqual({ originPt: { whiskerWidth: 10, capWidth: 0.1 } });
+    expect(cleanBoxLook({ originPt: { markSize: 30 } })).toEqual({ originPt: { markSize: 30 } });
   });
 });

@@ -32,9 +32,9 @@ page, ``calc.figure_page_scale``), each only where the file states it and every 
 ``box_look["widths"]`` = ``{"whisker", "caps", "median", "edge"}`` and a ``"size"`` on the mean and
 each percentile mark. The three line dwords of the ``51`` chunk (65 whisker, 73 caps, 81 median) are
 ``0x00FF0000`` automatic (the key is left out: the app's width stands) or a set width (byte 3 is 1,
-low 16 bits = pt x 500); a plot that differs from the others, a dword that is neither, or a width
-outside 0.1 to 10 pt leaves that ONE width out. The border width is the head's record u16 at 208
-(``boxEdgeWidth``), the symbol size ``_BCO2`` u16 at 108 (1 to 30 pt).
+byte 2 0x00 or 0xFF, low 16 bits = pt x 500); a plot that differs from the others, a dword
+that is neither, or a width outside 0.1 to 10 pt leaves that ONE width out. The border width is
+the head's record u16 at 208 (``boxEdgeWidth``), the symbol size ``_BCO2`` u16 at 108 (1 to 30 pt).
 
 Outlier dots: no byte of their colour is located; Origin's read-back says automatic on all 623
 box plots of the corpus, so they take the border colour. A page that coloured them would not be
@@ -110,7 +110,9 @@ def plot_line_widths(chunks: Sequence[bytes]) -> dict[str, float]:
             continue
         (field,) = found
         width = (field & 0xFFFF) / _WIDTH_PER_POINT
-        if field >> 24 == 1 and _in(width, _WIDTH_RANGE):
+        # set: byte 3 is 1 and byte 2 is 0x00 (the specimens) or 0xFF (the corpus's set dwords);
+        # any other byte 2 is not proven
+        if field >> 24 == 1 and (field >> 16) & 0xFF in (0x00, 0xFF) and _in(width, _WIDTH_RANGE):
             out[key] = width
     return out
 

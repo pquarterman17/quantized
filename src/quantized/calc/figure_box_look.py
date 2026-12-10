@@ -19,6 +19,7 @@ from matplotlib.colors import to_rgba
 
 from quantized.calc.box_rule import percentile
 from quantized.calc.figure_box_glyph import box_glyph
+from quantized.calc.figure_page_scale import ORIGIN_SIZED_ATTR
 from quantized.calc.figure_symbol_kinds import KIND_OUTLINE, apply_symbol_kind, asterisk_path
 from quantized.calc.statplots import deterministic_jitter
 
@@ -42,12 +43,13 @@ def _stroke(
     colour: str,
     width: float,
     dash: Sequence[float] | None = None,
+    origin: bool = False,
 ) -> None:
     # absolute points: matplotlib scales a dash tuple by the line width
     style: Any = (0, tuple(d / width for d in dash)) if dash else "-"
     for line in lines:
         xs, ys = zip(*line, strict=True)
-        ax.plot(
+        (drawn,) = ax.plot(
             xs,
             ys,
             color=colour,
@@ -61,6 +63,8 @@ def _stroke(
             scalex=False,
             scaley=False,
         )
+        if origin:
+            setattr(drawn, ORIGIN_SIZED_ATTR, True)
 
 
 def draw_mark(
@@ -93,6 +97,8 @@ def draw_mark(
     )
     if shape in KIND_OUTLINE:
         apply_symbol_kind(line, {"marker_kind": shape})
+    if mark.get("origin_pt"):
+        setattr(line, ORIGIN_SIZED_ATTR, True)  # already times the page scale (F-887)
 
 
 def percentile_value(values: np.ndarray, p: float | str, quantile: str = "linear") -> float:
@@ -135,12 +141,15 @@ def apply_box_looks(
         cx, s = float(ticks[i]), stats[i]
         g = box_glyph(s, cx, float(look["width"]) / 2.0, str(look["style"]), float(look["cap"]))
         dash = look.get("whisker_dash")
-        _stroke(ax, g["whiskers"], look["whisker"], float(look["whisker_width"]), dash)
+        sized = set(look.get("origin_sized") or ())  # only after the page scale ran (F-887)
+        wk, ed = "whisker_width" in sized, "edge_width" in sized
+        _stroke(ax, g["whiskers"], look["whisker"], float(look["whisker_width"]), dash, wk)
         cap_w = look.get("cap_width") or look["whisker_width"]  # caps follow the whisker unless set
-        _stroke(ax, g["caps"], look["whisker"], float(cap_w))
+        cap_sized = "cap_width" in sized if look.get("cap_width") else wk
+        _stroke(ax, g["caps"], look["whisker"], float(cap_w), None, cap_sized)
         if g["body"] is not None:
             xs, ys = zip(*g["body"], strict=True)
-            ax.fill(
+            (body,) = ax.fill(
                 xs,
                 ys,
                 facecolor=to_rgba(look["fill"], float(look["fill_alpha"])),
@@ -149,8 +158,13 @@ def apply_box_looks(
                 joinstyle="miter",
                 zorder=_Z,
             )
-        _stroke(ax, g["ibeam"], look["edge"], float(look["edge_width"]))
-        _stroke(ax, [g["median"]], look["median"], float(look["median_width"]))
+            if ed:
+                setattr(body, ORIGIN_SIZED_ATTR, True)
+        _stroke(ax, g["ibeam"], look["edge"], float(look["edge_width"]), None, ed)
+        _stroke(
+            ax, [g["median"]], look["median"], float(look["median_width"]), None,
+            "median_width" in sized,
+        )  # fmt: skip
         if look.get("outliers"):
             for f in s["fliers"]:
                 draw_mark(ax, look["outliers"], cx, float(f))

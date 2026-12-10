@@ -47,6 +47,7 @@ from quantized.calc.figure_shapes import ARROW_HEAD_PT
 from quantized.calc.figure_styles import FigureStyle
 
 __all__ = [
+    "ORIGIN_SIZED_ATTR",
     "SMALL_TEXT_PT",
     "TICK_RATIO",
     "LEGEND_ROW_GAP",
@@ -75,6 +76,9 @@ SMALL_TEXT_PT = 5.0
 _MAX_REF_IN = 1000.0
 _SERIES_KEYS = {"width": "width", "marker_size": "marker_size"}  # origin_sized name -> style key
 _PADS = {"axes.labelpad": 4.0, "xtick.major.pad": 3.5, "ytick.major.pad": 3.5}  # matplotlib's
+#: Set on a drawn artist whose size is already Origin's times ``f``: the panel's glyph shrink
+#: (``figure_page_stat.scale_glyphs``) leaves it alone: the size is scaled ONCE, by ``f`` (F-887).
+ORIGIN_SIZED_ATTR = "_qz_origin_sized"
 _BOX_WIDTHS = ("edge_width", "median_width", "whisker_width", "cap_width")
 _BOX_MARKS = ("outliers", "mean", "median_mark")
 _TEXT_KEYS = ("x_title", "y_title", "y2_title", "legend", "tick", "tick_y", "tick_y2")
@@ -214,14 +218,14 @@ def scale_styles(
 
 
 def _scaled_look(look: Mapping[str, Any], f: float) -> dict[str, Any]:
-    new = {k: v for k, v in look.items() if k != "origin_sized"}
+    new = dict(look)  # ``origin_sized`` stays: it now says "already scaled" (artists are tagged)
     sized = set(look.get("origin_sized") or ())
     for key in _BOX_WIDTHS:
         v = new.get(key)
         if key in sized and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
             new[key] = float(v) * f
-    if "whisker_width" in sized and new.get("whisker_dash"):
-        new["whisker_dash"] = [float(d) * f for d in new["whisker_dash"]]  # a dash follows its line
+    # a whisker dash is never scaled: the wire does not say whether it is a width-relative kind or a
+    # list the user typed, and a typed list is drawn as typed
     for key in _BOX_MARKS:
         if isinstance(new.get(key), Mapping):
             new[key] = _scaled_mark(new[key], f)
@@ -231,7 +235,7 @@ def _scaled_look(look: Mapping[str, Any], f: float) -> dict[str, Any]:
 
 
 def _scaled_mark(mark: Mapping[str, Any], f: float) -> dict[str, Any]:
-    out = {k: v for k, v in mark.items() if k != "origin_pt"}
+    out = dict(mark)
     v = out.get("size")
     if mark.get("origin_pt") and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
         out["size"] = float(v) * f

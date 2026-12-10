@@ -163,7 +163,10 @@ function cleanOriginPt(raw: unknown): BoxOriginPt | undefined {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
   const o = raw as Record<string, unknown>;
   const out: BoxOriginPt = {};
-  for (const k of ORIGIN_PT_KEYS) if (num(o[k], 0.1, 30)) out[k] = o[k];
+  for (const k of ORIGIN_PT_KEYS) {
+    const v = o[k];
+    if (num(v, k === "markSize" ? 1 : 0.1, k === "markSize" ? 30 : 10)) out[k] = v;
+  }
   return Object.keys(out).length ? out : undefined;
 }
 

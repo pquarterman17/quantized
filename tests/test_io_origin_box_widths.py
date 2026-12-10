@@ -48,6 +48,10 @@ def test_boxes_that_differ_or_a_dword_that_is_no_width_leave_that_width_out() ->
     assert bl.plot_line_widths([_chunk(whisker=_set(3)), _chunk()]) == {}  # one automatic
     assert bl.plot_line_widths([_chunk(whisker=0x7F0005DC)]) == {}  # byte 3 is not "set"
     assert bl.plot_line_widths([_chunk(whisker=_set(0))]) == {}  # 0 pt
+    # byte 2: 0x00 (specimens) and 0xFF (corpus) are set; any other value is not proven
+    assert bl.plot_line_widths([_chunk(whisker=0x01000000 | 500)]) == {"whisker": 1.0}
+    assert bl.plot_line_widths([_chunk(whisker=0x01FF0000 | 500)]) == {"whisker": 1.0}
+    assert bl.plot_line_widths([_chunk(whisker=0x01800000 | 500)]) == {}
     assert bl.plot_line_widths([_chunk(whisker=_set(11))]) == {}  # outside 0.1 to 10 pt
     assert bl.plot_line_widths([_chunk(), b"\x00" * 10]) == {}  # a chunk too short
     assert bl.plot_line_widths([]) == {}
@@ -100,14 +104,14 @@ def test_only_the_sizes_the_look_lists_as_origins_are_scaled() -> None:
     got = out["looks"][0]
     assert got["edge_width"] == 0.75 and got["median_width"] == 0.5
     assert got["whisker_width"] == 2.0  # typed by the user: as typed
-    assert got["mean"]["size"] == 5.0 and "origin_pt" not in got["mean"]
+    assert got["mean"]["size"] == 5.0 and got["mean"]["origin_pt"] is True  # kept: already scaled
     assert got["percentiles"][0]["size"] == 10.0  # not Origin's
-    assert "origin_sized" not in got
+    assert got["origin_sized"] == ["edge_width", "median_width"]  # kept: tags the artists
 
 
-def test_a_dash_follows_a_scaled_whisker_and_nothing_scales_without_a_page() -> None:
+def test_a_whisker_dash_is_not_scaled_and_nothing_scales_without_a_page() -> None:
     look = _look(origin_sized=["whisker_width"], whisker_dash=[4.0, 2.0])
-    assert fps.scale_box_layout({"looks": [look]}, 2.0)["looks"][0]["whisker_dash"] == [8.0, 4.0]  # type: ignore[index]
+    assert fps.scale_box_layout({"looks": [look]}, 2.0)["looks"][0]["whisker_dash"] == [4.0, 2.0]  # type: ignore[index]
     layout = {"looks": [look]}
     assert fps.scale_box_layout(layout, None) is layout
     assert fps.scale_box_layout(None, 2.0) is None
