@@ -38,6 +38,7 @@ __all__ = [
     "apply_stat_box_settings",
     "page_box_blocks",
     "page_box_layers",
+    "symbol_size",
 ]
 
 #: Figure-level fidelity note: Origin's box is not the app's (box range or box style).
@@ -55,7 +56,7 @@ _SIZE_AT, _SIZE_PER_POINT = (
 _KINDS = frozenset({"box", "violin"})
 
 
-def _symbol_size(block: bytes) -> float | None:
+def symbol_size(block: bytes) -> float | None:
     (raw,) = struct.unpack_from("<H", block, _SIZE_AT)
     return raw / _SIZE_PER_POINT if 0 < raw <= 60 * _SIZE_PER_POINT else None
 
@@ -96,7 +97,7 @@ def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | 
         got.pop("pct_shape", None)  # the further percentile symbols' look: ``opju_box_look``
         got.pop("pct_interior", None)
         got["symbols"] = [name for bit, name in _SYMBOLS.items() if enable & bit]
-        size = _symbol_size(block)
+        size = symbol_size(block)
         if size is not None:
             got["symbol_size"] = size
         if default_rule:

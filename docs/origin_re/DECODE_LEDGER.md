@@ -48,7 +48,7 @@ IDs are stable; never renumber. `R-nn` points to section 4.
 **Guard status (2026-11-24, after the mask / filter lane):** 11 rows carry **UNGUARDED**.
 No guard at all (4): F-009, F-086, F-096, R-27. Partly
 guarded (7): F-027, F-093, F-103, F-107, B-21, R-03c, R-11. Update
-these counts whenever a row gains or loses a guard.
+these counts whenever a row gains or loses a guard. (F-885 and F-887, 2026-12-10: guarded; the counts do not change.)
 
 ### 2.1 `.opju` page and window records
 

@@ -47,6 +47,7 @@ from quantized.calc.figure_shapes import ARROW_HEAD_PT
 from quantized.calc.figure_styles import FigureStyle
 
 __all__ = [
+    "ORIGIN_SIZED_ATTR",
     "SMALL_TEXT_PT",
     "TICK_RATIO",
     "LEGEND_ROW_GAP",
@@ -54,6 +55,7 @@ __all__ = [
     "page_rc",
     "panel_overrides",
     "parse_page_scale",
+    "scale_box_layout",
     "scale_styles",
     "scaled_style",
     "tick_pt",
@@ -74,6 +76,11 @@ SMALL_TEXT_PT = 5.0
 _MAX_REF_IN = 1000.0
 _SERIES_KEYS = {"width": "width", "marker_size": "marker_size"}  # origin_sized name -> style key
 _PADS = {"axes.labelpad": 4.0, "xtick.major.pad": 3.5, "ytick.major.pad": 3.5}  # matplotlib's
+#: Set on a drawn artist whose size is already Origin's times ``f``: the panel's glyph shrink
+#: (``figure_page_stat.scale_glyphs``) leaves it alone: the size is scaled ONCE, by ``f`` (F-887).
+ORIGIN_SIZED_ATTR = "_qz_origin_sized"
+_BOX_WIDTHS = ("edge_width", "median_width", "whisker_width", "cap_width")
+_BOX_MARKS = ("outliers", "mean", "median_mark")
 _TEXT_KEYS = ("x_title", "y_title", "y2_title", "legend", "tick", "tick_y", "tick_y2")
 
 
@@ -208,6 +215,43 @@ def scale_styles(
                 new[key] = float(v) * f
         out.append(new)
     return out
+
+
+def _scaled_look(look: Mapping[str, Any], f: float) -> dict[str, Any]:
+    new = dict(look)  # ``origin_sized`` stays: it now says "already scaled" (artists are tagged)
+    sized = set(look.get("origin_sized") or ())
+    for key in _BOX_WIDTHS:
+        v = new.get(key)
+        if key in sized and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+            new[key] = float(v) * f
+    # a whisker dash is never scaled: the wire does not say whether it is a width-relative kind or a
+    # list the user typed, and a typed list is drawn as typed
+    for key in _BOX_MARKS:
+        if isinstance(new.get(key), Mapping):
+            new[key] = _scaled_mark(new[key], f)
+    if new.get("percentiles"):
+        new["percentiles"] = [_scaled_mark(m, f) for m in new["percentiles"]]
+    return new
+
+
+def _scaled_mark(mark: Mapping[str, Any], f: float) -> dict[str, Any]:
+    out = dict(mark)
+    v = out.get("size")
+    if mark.get("origin_pt") and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+        out["size"] = float(v) * f
+    return out
+
+
+def scale_box_layout(layout: Mapping[str, Any] | None, f: float | None) -> Mapping[str, Any] | None:
+    """A statistics panel's ``box_layout`` with the box looks' sizes that are Origin's (F-887)
+    times ``f``: the line widths a look lists in ``origin_sized`` and the symbols marked
+    ``origin_pt`` (the frontend lists one only while it still equals the imported value, so a width
+    the user typed is drawn as typed). The page scale's one place for boxes. ``f`` ``None`` (not an
+    Origin page) leaves the layout as it is."""
+    if f is None or not layout or not layout.get("looks"):
+        return layout
+    looks = [_scaled_look(look, f) if look else look for look in layout["looks"]]
+    return {**layout, "looks": looks}
 
 
 def _scaled_items(items: Any, f: float, key: str) -> list[dict[str, Any]] | None:

@@ -27,6 +27,15 @@ What is read, and where:
   mean marker and outlier dots red when only the border is set. A mean fill of ``-4`` or ``-9`` is
   its edge colour (the specimen draws a triangle mean solid in its automatic colour).
 
+Line widths and symbol size (F-885, F-887), all in ORIGIN POINTS (the frontend scales them with the
+page, ``calc.figure_page_scale``), each only where the file states it and every box agrees:
+``box_look["widths"]`` = ``{"whisker", "caps", "median", "edge"}`` and a ``"size"`` on the mean and
+each percentile mark. The three line dwords of the ``51`` chunk (65 whisker, 73 caps, 81 median) are
+``0x00FF0000`` automatic (the key is left out: the app's width stands) or a set width (byte 3 is 1,
+byte 2 0x00 or 0xFF, low 16 bits = pt x 500); a plot that differs from the others, a dword
+that is neither, or a width outside 0.1 to 10 pt leaves that ONE width out. The border width is
+the head's record u16 at 208 (``boxEdgeWidth``), the symbol size ``_BCO2`` u16 at 108 (1 to 30 pt).
+
 Outlier dots: no byte of their colour is located; Origin's read-back says automatic on all 623
 box plots of the corpus, so they take the border colour. A page that coloured them would not be
 told apart (booked, ledger F-866).
@@ -51,12 +60,16 @@ from quantized.io.origin_project.curve_style_bar import colour_of
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, symbol_shape
 from quantized.io.origin_project.opju_box_options import box_options
 from quantized.io.origin_project.opju_page_titles import page_span
-from quantized.io.origin_project.opju_stat_box_settings import page_box_blocks
+from quantized.io.origin_project.opju_stat_box_settings import page_box_blocks, symbol_size
 from quantized.io.origin_project.opju_stat_labels import _plot_chunks
 
-__all__ = ["apply_box_look", "plot_line_colours"]
+__all__ = ["apply_box_look", "plot_line_colours", "plot_line_widths"]
 
 _AUTO = 0xFFFFFFF7
+_WIDTH_AT = {"whisker": 65, "caps": 73, "median": 81}
+_WIDTH_PER_POINT = 500
+_WIDTH_RANGE = (0.1, 10.0)  # the app's own range for a line width
+_SIZE_RANGE = (1.0, 30.0)  # and for a symbol
 _WHISKER_AT, _MEDIAN_AT = 61, 77
 _EXTRA_BITS = 0x1B  # min, 1 %, 99 %, max: drawn from ``percentiles``
 _SYMBOLS = (("1", 0x02, 1), ("99", 0x08, 99), ("max", 0x10, "max"), ("min", 0x01, "min"))
@@ -78,6 +91,41 @@ def plot_line_colours(chunks: Sequence[bytes]) -> tuple[str | None, str | None] 
             return None
         out.append(rgb)
     return out[0], out[1]
+
+
+def _in(value: float, span: tuple[float, float]) -> bool:
+    return span[0] <= value <= span[1]
+
+
+def plot_line_widths(chunks: Sequence[bytes]) -> dict[str, float]:
+    """``{"whisker", "caps", "median"}`` widths in Origin points of the plots' ``51`` chunks, each
+    only where EVERY plot states the same set width (F-885). Automatic (``0x00FF0000``), differing,
+    unreadable or out-of-range ones are left out (the app's width stands)."""
+    out: dict[str, float] = {}
+    for key, at in _WIDTH_AT.items():
+        if not chunks or any(len(c) < at + 4 for c in chunks):
+            continue
+        found = {struct.unpack_from("<I", c, at)[0] for c in chunks}
+        if len(found) != 1:
+            continue
+        (field,) = found
+        width = (field & 0xFFFF) / _WIDTH_PER_POINT
+        # set: byte 3 is 1 and byte 2 is 0x00 (the specimens) or 0xFF (the corpus's set dwords);
+        # any other byte 2 is not proven
+        if field >> 24 == 1 and (field >> 16) & 0xFF in (0x00, 0xFF) and _in(width, _WIDTH_RANGE):
+            out[key] = width
+    return out
+
+
+def _edge_width(curves: Sequence[dict[str, Any]]) -> float | None:
+    """The border width every curve that states one agrees on (a member states none), in points."""
+    found = {c.get("boxEdgeWidth") for c in curves} - {None}
+    if len(found) != 1:
+        return None
+    (width,) = found
+    if not isinstance(width, (int, float)) or not _in(float(width), _WIDTH_RANGE):
+        return None
+    return float(width)
 
 
 def _index_colour(value: int) -> str | None:
@@ -160,16 +208,23 @@ def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any
         "median": lines[1] or edge,
         "outliers": edge,
     }
+    got = symbol_size(blocks[layer - 1] or b"")
+    size = {"size": got} if got is not None and _in(got, _SIZE_RANGE) else {}
     if opts["mean"]:
         mean = _mean_look(opts, str(edge))
         if mean is None:
             return None
-        look["mean"] = mean
+        look["mean"] = {**mean, **size}
     if opts["enable"] & _EXTRA_BITS:
         marks = _percentile_marks(opts, str(edge))
         if marks is None:
             return None
-        look["percentiles"] = marks
+        look["percentiles"] = [{**m, **size} for m in marks]
+    widths = plot_line_widths(chunks)
+    if (edge_w := _edge_width(curves)) is not None:
+        widths["edge"] = edge_w
+    if widths:
+        look["widths"] = widths
     return look
 
 

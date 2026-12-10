@@ -116,6 +116,7 @@ def _draw_stat_panel(fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float 
     args = dict(p.stat or {})
     notes = args.pop("notes", None)  # this panel's text and lines, in axes units
     y_range = args.pop("y_range", None)
+    args["box_layout"] = fps.scale_box_layout(args.get("box_layout"), f)  # F-887
     draw_statplot_axes(ax, args.pop("kind"), args.pop("data"), args.pop("labels", None), st, **args)
     if notes:
         with heavy_imports("quantized.calc.figure_stat_notes"):

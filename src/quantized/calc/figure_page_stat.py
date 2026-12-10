@@ -23,6 +23,7 @@ from matplotlib.transforms import Bbox
 
 from quantized.calc.figure_label_fit import LABEL_SCALES, wrap_to_width
 from quantized.calc.figure_page_bands import ellipsize
+from quantized.calc.figure_page_scale import ORIGIN_SIZED_ATTR
 
 __all__ = ["MIN_SCALE", "STAT_ATTR", "fit_stat_labels", "mark_stat_axes", "scale_glyphs"]
 
@@ -182,11 +183,15 @@ def scale_glyphs(ax: Any, fig_width_in: float, ref_width_in: float) -> float:
     if k >= 1.0:
         return 1.0
     for line in ax.get_lines():
+        if getattr(line, ORIGIN_SIZED_ATTR, False):
+            continue  # Origin's size, already times the page scale (F-887)
         line.set_linewidth(line.get_linewidth() * k)
         line.set_markersize(line.get_markersize() * k)
         line.set_markeredgewidth(line.get_markeredgewidth() * k)
     for coll in ax.collections:
         coll.set_linewidth([w * k for w in coll.get_linewidth()])
     for patch in ax.patches:
+        if getattr(patch, ORIGIN_SIZED_ATTR, False):
+            continue
         patch.set_linewidth(patch.get_linewidth() * k)
     return k
