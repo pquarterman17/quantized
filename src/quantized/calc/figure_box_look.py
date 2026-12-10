@@ -136,7 +136,8 @@ def apply_box_looks(
         g = box_glyph(s, cx, float(look["width"]) / 2.0, str(look["style"]), float(look["cap"]))
         dash = look.get("whisker_dash")
         _stroke(ax, g["whiskers"], look["whisker"], float(look["whisker_width"]), dash)
-        _stroke(ax, g["caps"], look["whisker"], float(look["whisker_width"]))
+        cap_w = look.get("cap_width") or look["whisker_width"]  # caps follow the whisker unless set
+        _stroke(ax, g["caps"], look["whisker"], float(cap_w))
         if g["body"] is not None:
             xs, ys = zip(*g["body"], strict=True)
             ax.fill(

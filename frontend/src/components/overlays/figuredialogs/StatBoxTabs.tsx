@@ -73,6 +73,8 @@ export function WhiskersTab({ look, set, base }: TabProps): ReactNode {
         <span className="qzk-field-lbl" style={label}>Cap length</span>
         <Num label="Cap length" value={look.capLength} lo={0} hi={100} unit="%" placeholder={String(D.capLength)} title="Cap length in percent of the box width; 0 draws no caps" onSet={(v) => set({ capLength: v })} />
         <span className="qzk-ds-meta">of the box width</span>
+        <span className="qzk-ds-meta">cap width</span>
+        <Num label="Cap width" value={look.capWidth} lo={0.1} hi={10} unit="pt" presets="line" placeholder="whisker's" title="The caps' line width; empty follows the whisker width" onSet={(v) => set({ capWidth: v })} />
       </div>
     </div>
   );

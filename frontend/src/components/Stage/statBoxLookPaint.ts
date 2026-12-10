@@ -74,7 +74,7 @@ export function paintLookedBox(
   ctx.lineCap = "butt";
   ctx.lineJoin = "miter";
   stroke(ctx, g.whiskers, vy, w.whisker, w.whisker_width, w.whisker_dash);
-  stroke(ctx, g.caps, vy, w.whisker, w.whisker_width, null);
+  stroke(ctx, g.caps, vy, w.whisker, w.cap_width ?? w.whisker_width, null);
   if (g.body) {
     ctx.beginPath();
     g.body.forEach(([x, y], k) => (k ? ctx.lineTo(x, vy(y)) : ctx.moveTo(x, vy(y))));

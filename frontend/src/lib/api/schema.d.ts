@@ -9407,6 +9407,8 @@ export interface components {
         BoxLookFields: {
             /** Cap */
             cap: number;
+            /** Cap Width */
+            cap_width?: number | null;
             /** Edge */
             edge: string;
             /** Edge Width */
@@ -9421,6 +9423,11 @@ export interface components {
             median_mark?: components["schemas"]["MarkFields"] | null;
             /** Median Width */
             median_width: number;
+            /**
+             * Origin Sized
+             * @default []
+             */
+            origin_sized?: ("edge_width" | "median_width" | "whisker_width" | "cap_width")[];
             outliers?: components["schemas"]["MarkFields"] | null;
             /**
              * Percentiles
@@ -14922,6 +14929,11 @@ export interface components {
             /** Fill */
             fill?: string | null;
             /**
+             * Origin Pt
+             * @default false
+             */
+            origin_pt?: boolean;
+            /**
              * Shape
              * @enum {string}
              */
@@ -16291,6 +16303,11 @@ export interface components {
             edge: string;
             /** Fill */
             fill?: string | null;
+            /**
+             * Origin Pt
+             * @default false
+             */
+            origin_pt?: boolean;
             /** P */
             p: number | ("min" | "max");
             /**

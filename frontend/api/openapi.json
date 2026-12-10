@@ -2472,6 +2472,19 @@
             "title": "Cap",
             "type": "number"
           },
+          "cap_width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap Width"
+          },
           "edge": {
             "pattern": "^#[0-9a-fA-F]{6}$",
             "title": "Edge",
@@ -2524,6 +2537,21 @@
             "maximum": 10.0,
             "title": "Median Width",
             "type": "number"
+          },
+          "origin_sized": {
+            "default": [],
+            "items": {
+              "enum": [
+                "edge_width",
+                "median_width",
+                "whisker_width",
+                "cap_width"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Origin Sized",
+            "type": "array"
           },
           "outliers": {
             "anyOf": [
@@ -17859,6 +17887,11 @@
             ],
             "title": "Fill"
           },
+          "origin_pt": {
+            "default": false,
+            "title": "Origin Pt",
+            "type": "boolean"
+          },
           "shape": {
             "enum": [
               "circle",
@@ -21539,6 +21572,11 @@
               }
             ],
             "title": "Fill"
+          },
+          "origin_pt": {
+            "default": false,
+            "title": "Origin Pt",
+            "type": "boolean"
           },
           "p": {
             "anyOf": [

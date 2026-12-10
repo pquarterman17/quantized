@@ -59,6 +59,16 @@ export interface PercentileLook extends MarkLook {
   p: PercentileKey;
 }
 
+/** The sizes of a look that the file imported, in Origin's points (F-887): a size is Origin's, drawn times the page scale, while it still equals its
+ *  value here (`originSizedWire`); one the user changed since is drawn as typed. `markSize` is the one size of the mean and percentile symbols. */
+export interface BoxOriginPt {
+  edgeWidth?: number;
+  medianWidth?: number;
+  whiskerWidth?: number;
+  capWidth?: number;
+  markSize?: number;
+}
+
 export interface BoxLook extends ModeLookExtra {
   style?: BoxStyle;
   fillColor?: string;
@@ -69,6 +79,10 @@ export interface BoxLook extends ModeLookExtra {
   medianWidth?: number;
   whiskerColor?: string;
   whiskerWidth?: number;
+  /** The caps' line width; absent = the whisker's. */
+  capWidth?: number;
+  /** What the import found, in Origin's points. */
+  originPt?: BoxOriginPt;
   whiskerLine?: (typeof DASH_KINDS)[number];
   whiskerDash?: number[];
   /** Cap length in percent of the box width (0 = no caps). */
@@ -141,8 +155,18 @@ function cleanPercentiles(raw: unknown): PercentileLook[] | undefined {
 }
 
 const NUMBERS: readonly (readonly [keyof BoxLook, number, number])[] = [
-  ["fillAlpha", 0, 1], ["edgeWidth", 0.1, 10], ["medianWidth", 0.1, 10], ["whiskerWidth", 0.1, 10], ["capLength", 0, 100], ["width", 5, 100], ["gap", 0, 300],
+  ["fillAlpha", 0, 1], ["edgeWidth", 0.1, 10], ["medianWidth", 0.1, 10], ["whiskerWidth", 0.1, 10], ["capWidth", 0.1, 10], ["capLength", 0, 100], ["width", 5, 100], ["gap", 0, 300],
 ];
+const ORIGIN_PT_KEYS = ["edgeWidth", "medianWidth", "whiskerWidth", "capWidth", "markSize"] as const;
+
+function cleanOriginPt(raw: unknown): BoxOriginPt | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const out: BoxOriginPt = {};
+  for (const k of ORIGIN_PT_KEYS) if (num(o[k], 0.1, 30)) out[k] = o[k];
+  return Object.keys(out).length ? out : undefined;
+}
+
 const COLOURS = ["fillColor", "edgeColor", "medianColor", "whiskerColor"] as const;
 
 /** One level's look, keeping only the keys that validate (a wrong type, an out-of-range number or an unknown name is dropped). */
@@ -161,6 +185,8 @@ export function cleanBoxLook(raw: unknown): BoxLook | undefined {
     const m = cleanMark(o[k]);
     if (m) out[k] = m;
   }
+  const pt = cleanOriginPt(o.originPt);
+  if (pt) out.originPt = pt;
   const pcts = cleanPercentiles(o.percentiles);
   if (pcts) out.percentiles = pcts;
   const pts = cleanPoints(o.points);
@@ -205,6 +231,8 @@ export interface MarkWire {
   size: number;
   fill: string | null;
   edge: string;
+  /** The size is Origin's (points of its page): the export draws it times the page scale. */
+  origin_pt?: true;
 }
 export interface BoxLookWire {
   style: BoxStyle;
@@ -217,6 +245,10 @@ export interface BoxLookWire {
   whisker: string;
   whisker_width: number;
   whisker_dash: number[] | null;
+  /** The caps' width where the look sets one (else the whisker's). */
+  cap_width?: number;
+  /** The widths above that are still Origin's, in its points: the export draws them times the page scale (`calc/figure_page_scale.py`, F-887). */
+  origin_sized?: ("edge_width" | "median_width" | "whisker_width" | "cap_width")[];
   /** Half of a cap in percent of the half box width. */
   cap: number;
   /** The box width in slot units (the screen's `slot.halfWidth * 2`). */
@@ -233,11 +265,24 @@ const MARK_DEFAULT: Record<"outliers" | "mean" | "median", { shape: string; size
   outliers: { shape: "circle", size: 5 }, mean: { shape: "square", size: 6 }, median: { shape: "circle", size: 6 },
 };
 
-export function markWire(m: MarkLook | undefined, def: { shape: string; size: number }, base: string, visible: boolean): MarkWire | null {
+export function markWire(m: MarkLook | undefined, def: { shape: string; size: number }, base: string, visible: boolean, originSize?: number): MarkWire | null {
   if (!(m?.on ?? visible)) return null;
   const shape = m?.shape ?? def.shape;
   const edge = m?.edge ?? base;
-  return { shape, size: m?.size ?? def.size, fill: OPEN_MARK_SHAPES.has(shape) ? null : (m?.fill ?? base), edge };
+  const own = originSize != null && m?.size === originSize ? { origin_pt: true as const } : {};
+  return { shape, size: m?.size ?? def.size, fill: OPEN_MARK_SHAPES.has(shape) ? null : (m?.fill ?? base), edge, ...own };
+}
+
+/** The line widths of `look` that are still the imported ones (F-887). */
+function originSizedWidths(look: BoxLook): NonNullable<BoxLookWire["origin_sized"]> {
+  const o = look.originPt;
+  if (!o) return [];
+  return [
+    ...(o.edgeWidth != null && look.edgeWidth === o.edgeWidth ? ["edge_width" as const] : []),
+    ...(o.medianWidth != null && look.medianWidth === o.medianWidth ? ["median_width" as const] : []),
+    ...(o.whiskerWidth != null && look.whiskerWidth === o.whiskerWidth ? ["whisker_width" as const] : []),
+    ...(o.capWidth != null && look.capWidth === o.capWidth ? ["cap_width" as const] : []),
+  ];
 }
 
 /** The raw points' wire object: the unset parts are what the plot draws its points with (a 4 pt circle in the box's colour at 55 % opacity). */
@@ -254,6 +299,8 @@ export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean,
   const edgeW = look.edgeWidth ?? D.edgeWidth;
   const whiskerWidth = look.whiskerWidth ?? D.whiskerWidth;
   const dash = dashPattern(look.whiskerLine, look.whiskerDash, whiskerWidth);
+  const sized = originSizedWidths(look);
+  const pt = look.originPt?.markSize;
   return {
     style: look.style ?? "box",
     fill: look.fillColor ?? base,
@@ -265,14 +312,16 @@ export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean,
     whisker: look.whiskerColor ?? base,
     whisker_width: whiskerWidth,
     whisker_dash: dash && dash.length ? dash : null,
+    ...(look.capWidth != null ? { cap_width: look.capWidth } : {}),
+    ...(sized.length ? { origin_sized: sized } : {}),
     cap: look.capLength ?? D.capLength,
     width,
     outliers: markWire(look.outliers, MARK_DEFAULT.outliers, base, outliersShown),
-    mean: markWire(look.mean, MARK_DEFAULT.mean, base, false),
+    mean: markWire(look.mean, MARK_DEFAULT.mean, base, false, pt),
     median_mark: markWire(look.median, MARK_DEFAULT.median, base, false),
     points: look.points ? pointsWire(look.points, base, jitter) : null,
     percentiles: (look.percentiles ?? []).flatMap((p) => {
-      const w = markWire(p, typeof p.p === "number" ? { shape: "cross", size: 6 } : { shape: "hbar", size: 8 }, base, false);
+      const w = markWire(p, typeof p.p === "number" ? { shape: "cross", size: 6 } : { shape: "hbar", size: 8 }, base, false, pt);
       return w ? [{ ...w, p: p.p }] : [];
     }),
   };

@@ -215,7 +215,8 @@ def test_boxplot_pubmed_is_one_teal_with_red_star_means_and_a_title() -> None:
         "whisker": "#000000",
         "median": "#000000",
         "outliers": "#000000",
-        "mean": {"shape": "fivestar", "edge": "#FF0000", "fill": "#FF0000"},
+        "mean": {"shape": "fivestar", "edge": "#FF0000", "fill": "#FF0000", "size": 10.0},
+        "widths": {"edge": 1.5},  # F-887: the border, in Origin points; the lines are automatic
     }
     assert fig["plot_title"] == "Box-plot of performance on PubMed"
     assert "mean_shape" not in fig["stat_box"]  # the look rides apart from stat_box
@@ -227,7 +228,7 @@ def test_a_page_with_the_maximum_symbol_is_one_teal_with_a_red_bar() -> None:
     look = cora["box_look"]
     assert look["fill"] == "#669999" and look["mean"]["shape"] == "fivestar"
     assert look["percentiles"] == [
-        {"p": "max", "shape": "hbar", "edge": "#FF0000", "fill": "#FF0000"}
+        {"p": "max", "shape": "hbar", "edge": "#FF0000", "fill": "#FF0000", "size": 10.0}
     ]
     assert cora["plot_title"] == "Box-plot of performance on Cora"
 

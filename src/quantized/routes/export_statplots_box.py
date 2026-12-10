@@ -45,6 +45,8 @@ class MarkFields(BaseModel):
     size: float = Field(ge=1.0, le=30.0, allow_inf_nan=False)
     fill: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     edge: str = Hex
+    # Origin's own size: drawn times the page scale (`calc.figure_page_scale`, F-887)
+    origin_pt: bool = False
 
 
 class PercentileMark(MarkFields):
@@ -74,6 +76,11 @@ class BoxLookFields(BaseModel):
     whisker: str = Hex
     whisker_width: float = Field(gt=0.0, le=10.0, allow_inf_nan=False)
     whisker_dash: list[float] | None = Field(default=None, min_length=1, max_length=16)
+    cap_width: float | None = Field(default=None, gt=0.0, le=10.0, allow_inf_nan=False)
+    # the widths above that are still Origin's, drawn times the page scale (F-887)
+    origin_sized: list[Literal["edge_width", "median_width", "whisker_width", "cap_width"]] = Field(
+        default=[], max_length=4
+    )
     cap: float = Field(ge=0.0, le=100.0, allow_inf_nan=False)
     width: float = Field(gt=0.0, le=1.0, allow_inf_nan=False)
     outliers: MarkFields | None = None

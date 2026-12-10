@@ -10,6 +10,7 @@
 //  - The X column as a box rides with the dataset and the plotted columns it stood between.
 import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
 import { cleanBoxRule, type BoxRule } from "./boxRule";
+import type { BoxLook } from "./boxLook";
 import type { OriginFigure } from "./originFigureTypes";
 import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import type { Dataset } from "./types";
@@ -97,14 +98,31 @@ export function boxRuleSeed(box: OriginFigure["stat_box"]): BoxRule | undefined 
   return cleanBoxRule({ ...whisker, ...(box.quantile === "default" ? { quantile: "avg" } : {}) });
 }
 
+/** The widths the file stated, in Origin's points, as the look's own widths and the record of what the import found (`BoxLook.originPt`), so the
+ *  export draws them times the page scale until the user changes one (F-887). Nothing for a width the file leaves automatic. */
+function originLineWidths(look: NonNullable<OriginFigure["box_look"]>): Pick<BoxLook, "edgeWidth" | "medianWidth" | "whiskerWidth" | "capWidth" | "originPt"> {
+  const w = look.widths ?? {};
+  const markSize = look.mean?.size ?? look.percentiles?.[0]?.size;
+  const own = {
+    ...(w.edge != null ? { edgeWidth: w.edge } : {}),
+    ...(w.median != null ? { medianWidth: w.median } : {}),
+    ...(w.whisker != null ? { whiskerWidth: w.whisker } : {}),
+    ...(w.caps != null ? { capWidth: w.caps } : {}),
+  };
+  const pt = { ...own, ...(markSize != null ? { markSize } : {}) };
+  return Object.keys(pt).length ? { ...own, originPt: pt } : {};
+}
+
 /** The importer's box look (`OriginFigure.box_look`, F-861 to F-866) as the look of "all groups" (`statMarks.box.seriesLooks["*"]`): the
  *  author's one fill, border, whisker, median, outlier and mean colours instead of the palette's per-box ones. The mean is a look mark, so
  *  the stage's own mean summary is left off (the two would draw a mean twice). `base` (the page's marks without a look) when the page proves none. */
 export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMode | undefined): StatMarksByMode | undefined {
   if (!look) return base;
   const mark = { on: true, edge: look.outliers, fill: look.outliers };
-  const mean = look.mean ? { mean: { on: true, shape: look.mean.shape, edge: look.mean.edge, fill: look.mean.fill } } : {};
-  const percentiles = look.percentiles?.length ? { percentiles: look.percentiles.map((q) => ({ p: q.p, on: true, shape: q.shape, edge: q.edge, fill: q.fill })) } : {};
+  const sized = (s: number | undefined): { size?: number } => (s != null ? { size: s } : {});
+  const mean = look.mean ? { mean: { on: true, shape: look.mean.shape, edge: look.mean.edge, fill: look.mean.fill, ...sized(look.mean.size) } } : {};
+  const percentiles = look.percentiles?.length ? { percentiles: look.percentiles.map((q) => ({ p: q.p, on: true, shape: q.shape, edge: q.edge, fill: q.fill, ...sized(q.size) })) } : {};
+  const lines = originLineWidths(look);
   return {
     box: {
       ...(base?.box ?? {}),
@@ -113,7 +131,7 @@ export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMod
       seriesLooks: {
         "*": {
           fillColor: look.fill, fillAlpha: look.alpha, edgeColor: look.edge, whiskerColor: look.whisker, medianColor: look.median,
-          outliers: mark, ...mean, ...percentiles,
+          outliers: mark, ...mean, ...percentiles, ...lines,
         },
       },
     },

@@ -1,0 +1,36 @@
+{
+  "public:TaisePu_FedPB/Results/FedPB.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.widths.edge",
+      "reason": "The border width of the three seeded FedPB box pages (Cora, PubMed, Citeseer) is now read from the head curve record's u16 at 208 (F-861; 750 = 1.5 pt, Origin's own default border, equal on all three pages) and seeded as the look's border width in Origin points, scaled with the page on export (F-887). No curve, colour or binding changes."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.mean.size",
+      "reason": "The mean symbol size of the same three pages is now read from _BCO2 u16 at 108 (F-601: 5000 = 10 pt; F-602 judged the symbol size against Origin's read-back of all 670 box layers, 0 different) instead of the app's 6 px; the layer-wide Percentile/Size, so every symbol of the layer shares it."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.percentiles",
+      "reason": "BoxplotCora's maximum symbol (F-884) now carries the same layer-wide Percentile/Size, 10 pt (_BCO2 u16 at 108, judged by F-602); only its size is new, the p / shape / colours are unchanged (the fingerprint hashes the list)."
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph78/L1: box_look.widths.median",
+      "reason": "Graph78's two plots both hold the median-line dword 0x01ff01f4 (byte 3 = 1 set, 500 / 500 = 1 pt; F-885 judged set median widths equal to Origin's read-back, 23 of 23) where the other lines stay automatic; now seeded in Origin points."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph78/L1: box_look.widths.edge",
+      "reason": "Graph78's head curve record states a border of 250 = 0.5 pt (u16 at 208, F-861), the same on every curve that states one; seeded in Origin points, scaled with the page on export (F-887)."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph78/L1: box_look.mean.size",
+      "reason": "The layer's mean symbol size is _BCO2 u16 at 108 = 1500 = 3 pt (F-601, judged by F-602) instead of the app's 6 px."
+    }
+  ]
+}
