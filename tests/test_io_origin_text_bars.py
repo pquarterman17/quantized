@@ -96,7 +96,7 @@ def _clustered(kind: str = "bar", cluster: float | None = 80.0) -> list[dict[str
 
 
 def test_a_grouped_sideways_layer_is_side_by_side_horizontal_bars() -> None:
-    """F-894: not stacked, a plain cluster (the gap read, so the overlap is 0), text categories."""
+    """F-895: not stacked, a plain cluster (the gap read, so the overlap is 0), text categories."""
     for kind in ("bar", "column"):  # Origin's 215 and a 203 plot of a turned layer
         fig = _fig(_clustered(kind), axes_exchanged=True, layer_stacked=False)
         (f,) = _apply([fig], [_BK])
@@ -222,7 +222,7 @@ def test_realdata_tea_pages(corpus_dir: Path) -> None:
     bars, line = _page(corpus_dir, rel, "Graph6")
     assert [c["plotType"] for c in bars["curves"]] == ["column"]
     assert [c["y"] for c in line["curves"]] == ["C"] and "plotType" not in line["curves"][0]
-    assert all(not f["curves"] for f in _page(corpus_dir, rel, "Graph9"))  # stacked sideways: F-894
+    assert all(not f["curves"] for f in _page(corpus_dir, rel, "Graph9"))  # stacked sideways: F-895
     (stacked,) = _page(corpus_dir, rel, "Graph9")  # byte 104 bit 0x20 = Origin's Stack/Offset 1
     assert stacked["layer_stacked"] is True and stacked["axes_exchanged"] is True
     (grouped,) = _page(corpus_dir, rel, "Graph13")

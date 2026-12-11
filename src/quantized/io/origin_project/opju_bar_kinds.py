@@ -251,7 +251,7 @@ def _turned(
     plot on one sheet X -- Origin draws ungrouped bars at the same positions,
     overlapping (``LSA_fig6`` Graph6 / 8, ``opju_pie.plot_group``). A GROUPED
     sideways layer (not stacked, a plain cluster) is typed as bars for the XY text-bar stage
-    to place side by side (``opju_sideways_group``, F-894; ``_resolve`` leaves it out when
+    to place side by side (``opju_sideways_group``, F-895; ``_resolve`` leaves it out when
     that does not prove). Every other curve is returned, to be left out: a stacked or
     spread sideways layer, stacks, and a line drawn upright in a turned layer would put its
     points where Origin does not."""

@@ -136,7 +136,7 @@ def test_the_layer_not_the_plot_type_turns_the_bars() -> None:
 
 
 def test_a_turned_layer_draws_nothing_else_and_unknown_orientation_fails_closed() -> None:
-    # a STACKED sideways layer (TEA_ExcelGraphs Graph9, F-894), a turned panel of a
+    # a STACKED sideways layer (TEA_ExcelGraphs Graph9, F-895), a turned panel of a
     # multi-layer page (SOP_meas Graph65 L5):
     # not drawn, never upright
     (mixed,) = _apply([_fig(["bar", "column"], axes_exchanged=True)])

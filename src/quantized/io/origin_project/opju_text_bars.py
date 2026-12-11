@@ -19,7 +19,7 @@ series (``lib/uplotOrient``) and a curve's rows are its own window (``lib/curveR
 * a plot group (a head and its members, two or more plots) is drawn side by side (``barSide``) in an
   upright layer; plots that are each their own group overlap at one position, as Origin draws
   them; a turned layer keeps the standalone case and a grouped, unstacked one with a plain
-  cluster (``opju_sideways_group``, F-894: the first plot lowest);
+  cluster (``opju_sideways_group``, F-895: the first plot lowest);
 * the layer is not a stack (a 213 / 216 plot stays as ``opju_bar_kinds`` decides).
 
 Origin's bar widths and gaps are not decoded: the figure says ``bar_marks_not_decoded``.

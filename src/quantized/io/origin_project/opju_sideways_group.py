@@ -1,4 +1,4 @@
-"""A GROUPED sideways bar layer (Origin's horizontal bar chart of several series), ledger F-894.
+"""A GROUPED sideways bar layer (Origin's horizontal bar chart of several series), ledger F-895.
 
 Origin draws the plots of one plot group (a head and its members, record byte 6) of an
 exchanged-axes layer side by side inside each category, the FIRST plot lowest (X runs up the left
