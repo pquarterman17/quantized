@@ -106,7 +106,7 @@ Counts (filtered layers): a 75, c1 22, c2 6.
 
 ## After F-910
 
-19 of the 22 c1 layers (16 pages) keep their layer with the reason `column_id_unresolved` instead of being filtered
+19 of the 22 c1 layers (17 pages) keep their layer with the reason `column_id_unresolved` instead of being filtered
 (Origin lists plots for all 19: checked layer by layer against this read-back, 0 without plots). The 3 left are the
 RSOS_SC pages, whose project has no column-id table at all (every dataset is loose), so the legacy curve path runs
 and names nothing. Binding the data is the real gap and needs its own proof: a loose dataset is not a book (F-037),
