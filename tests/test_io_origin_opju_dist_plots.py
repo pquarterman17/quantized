@@ -65,8 +65,9 @@ def test_a_121_on_another_template_is_left_out(template: str) -> None:
     assert bare["curves"] == []
 
 
-def test_stacked_histogram_page_stays_left_out() -> None:
-    """The template names a stacked histogram, but does not prove the layout (F-138)."""
+def test_stacked_histogram_page_stays_left_out_without_the_layer_bit() -> None:
+    """The template names a stacked histogram but does not prove the layout (F-138): without
+    the layer's own stack bit (``layer_stacked``) a ``HistStack`` page stays out."""
     two = [{"name": "G1", "curves": [_curve("B", "histogram"), _curve("C", "histogram")]}]
     for template in ("HistStack", "HISTPROB", "Line"):
         (out,) = apply_stat_kinds(two, _MAGIC + _graph_page("G1", template))
@@ -74,6 +75,38 @@ def test_stacked_histogram_page_stays_left_out() -> None:
         assert {n["reason"] for n in out["curve_sheet_omitted"]} == {HISTOGRAM_OF_SEVERAL_COLUMNS}
     (plain,) = apply_stat_kinds(two, _MAGIC + _graph_page("G1", "Hist"))
     assert {c["plotType"] for c in plain["curves"]} == {"histogram"}
+    assert "hist_stacked" not in plain
+
+
+@pytest.mark.parametrize("template", ["HistStack", "Hist", "HIST"])
+def test_a_layer_with_the_stack_bit_draws_a_stacked_histogram(template: str) -> None:
+    """F-824: the layer's ``Stack/Offset`` 1 (byte 104 bit 0x20) is what stacks, whatever the
+    template says: the figure keeps both columns and carries ``hist_stacked``."""
+    two = [
+        {
+            "name": "G1",
+            "layer_stacked": True,
+            "curves": [_curve("B", "histogram"), _curve("C", "histogram")],
+        }
+    ]
+    (out,) = apply_stat_kinds(two, _MAGIC + _graph_page("G1", template))
+    assert [c["plotType"] for c in out["curves"]] == ["histogram", "histogram"]
+    assert out["hist_stacked"] is True and not out.get("curve_sheet_omitted")
+
+
+@pytest.mark.parametrize("template", ["HISTPROB", "Line"])
+def test_the_stack_bit_does_not_open_a_template_it_cannot_read(template: str) -> None:
+    """A probability histogram (normalisation not decoded) or a page naming another template
+    stays out even when stacked."""
+    two = [
+        {
+            "name": "G1",
+            "layer_stacked": True,
+            "curves": [_curve("B", "histogram"), _curve("C", "histogram")],
+        }
+    ]
+    (out,) = apply_stat_kinds(two, _MAGIC + _graph_page("G1", template))
+    assert out["curves"] == [] and "hist_stacked" not in out
 
 
 # ── realdata anchors (Origin 2026b COM, wave 25 specimens, local only) ────────
@@ -130,16 +163,14 @@ def test_realdata_ridgeline_is_the_kde_of_the_columns_values() -> None:
 
 
 @pytest.mark.realdata
-def test_realdata_stacked_histogram_specimen_and_corpus_pages_stay_left_out(
-    corpus_dir: Path,
-) -> None:
-    """The specimen (``HistStack``, two columns) draws stacked in Origin, but the corpus
-    shows the same template drawn side by side (SOP_meas Graph16's saved preview, whose plot
-    records equal the stacked Graph21's), so the layout is not in the template or the plot
-    record: every such page stays left out (F-138)."""
+def test_realdata_stacked_histogram_specimen_and_corpus_pages(corpus_dir: Path) -> None:
+    """The specimen (``HistStack``, two columns, ``Stack/Offset`` 1) draws stacked in Origin and
+    its layer record carries the stack bit, so it opens stacked. SOP_meas shows why the layout
+    is the LAYER's: Graph7 / 8 / 16 (same template, bit clear, drawn side by side in their
+    saved previews) stay out, Graph21 (bit set, stacked in its preview) opens stacked (F-824)."""
     fig = _graph1("stacked_histogram")
-    assert fig["curves"] == []
-    assert {n["reason"] for n in fig["curve_sheet_omitted"]} == {HISTOGRAM_OF_SEVERAL_COLUMNS}
+    assert fig.get("hist_stacked") is True
+    assert [c["plotType"] for c in fig["curves"]] == ["histogram", "histogram"]
     rel = "origin/public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
     path = corpus_dir / rel
     if not path.is_file():
@@ -149,10 +180,16 @@ def test_realdata_stacked_histogram_specimen_and_corpus_pages_stay_left_out(
     figs, _ = origin_figures_and_fidelity(
         raw, ".opju", drop_empty_library_books(books), primary=primary
     )
-    for name in ("Graph16", "Graph21"):
-        fig = next(f for f in figs if f.get("name") == name)
-        assert not [c for c in fig["curves"] if c.get("plotType") == "stacked_histogram"]
-        assert any(n["reason"] == HISTOGRAM_OF_SEVERAL_COLUMNS for n in fig["curve_sheet_omitted"])
+    by = {f.get("name"): f for f in figs}
+    for name in ("Graph7", "Graph8", "Graph16"):
+        assert not by[name].get("hist_stacked")
+        assert any(
+            n["reason"] == HISTOGRAM_OF_SEVERAL_COLUMNS for n in by[name]["curve_sheet_omitted"]
+        )
+    assert by["Graph21"].get("hist_stacked") is True
+    assert {c["plotType"] for c in by["Graph21"]["curves"]} == {"histogram"}
+    # Graph43 / 44 are stacked too but hold a step line beside the bars: still left out
+    assert not by["Graph43"].get("hist_stacked")
 
 
 @pytest.mark.realdata

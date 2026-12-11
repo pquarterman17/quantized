@@ -96,7 +96,9 @@ Graph40 L5/L9, Graph55 L5, Graph65 L5, ``Degree of impact`` Graph278 L1/L2
 none). Every other 215 layer has it clear and is drawn UPRIGHT in its
 preview (``SOP_meas`` Graph67, ``Graph_Template`` / ``Graphs`` Graph1): the
 plot type does not set the orientation, the layer does. Byte 104 otherwise
-reads ``00 08 28 80 88 a8`` (bits ``0x08 0x20 0x80``, not decoded). Read
+reads ``00 08 28 80 88 a8`` (bits ``0x08 0x20 0x80``). Bit ``0x20`` is the layer's
+``Stack/Offset`` = 1 (F-824: ``layer_stacked``, read by the histogram page rule in
+``opju_stat_plots``; ``0x08`` and ``0x80`` stay undecoded). Read
 only on an authenticated record (``layer_record``) with that ``00 10``
 continuation; otherwise the flag is absent (unknown: fail closed).
 
@@ -147,6 +149,7 @@ _LOGS = frozenset({b"\x08\x01", b"\x04\x01"})  # log10 (module docstring)
 _HEADS = frozenset({b"\x00\x00\x1f\x00", b"\x00\x00\x5f\x00"})
 _EXCHANGE_OFF, _EXCHANGE_BIT = 104, 0x40  # module docstring
 _EXCHANGE_CONTEXT = b"\x00\x10"  # record bytes 100-101
+_STACK_BIT = 0x20  # byte 104: the layer's Stack/Offset = 1 (module docstring)
 _PERCENT_OFF, _PERCENT_BIT = 187, 0x02  # module docstring
 _X_REVERSE_OFF, _Y_REVERSE_OFF, _REVERSE_BIT = 45, 88, 0x08  # module docstring
 
@@ -264,6 +267,8 @@ def layer_flags(b: bytes, anchor: int) -> dict[str, bool]:
     if buf is None or buf[_LENGTH : _LENGTH + 2] != _EXCHANGE_CONTEXT:
         return {}
     out = {"axes_exchanged": bool(buf[_EXCHANGE_OFF] & _EXCHANGE_BIT)}
+    if buf[_EXCHANGE_OFF] & _STACK_BIT:
+        out["layer_stacked"] = True  # present only when set (a layer-level fact, F-824)
     wide = expand_sparse(b, anchor, _PERCENT_OFF + 1)
     if wide is not None:
         out["stack_percent"] = bool(wide[_PERCENT_OFF] & _PERCENT_BIT)
