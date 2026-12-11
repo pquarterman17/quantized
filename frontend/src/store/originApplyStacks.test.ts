@@ -63,6 +63,7 @@ beforeEach(() => {
       entry("marg2", [{ book: "Book1", x: "C", y: "B", plotType: "marginal", xRecorded: true }]),
       entry("marg3", [{ book: "Book1", x: "Z", y: "B", plotType: "marginal", xRecorded: true }]),
       withFig(entry("margBins", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 }, bin_y: { width: 0.5, start: -3.5 } }),
+      withFig(entry("margBox", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { marginal_strip: "box" }),
       withFig(entry("margHalf", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 } }),
       withFig(entry("qq", [{ book: "Book1", x: "", y: "C", plotType: "qq" }]), { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 } } }),
       entry("qqBare", [{ book: "Book1", x: "", y: "D", plotType: "qq" }]),
@@ -161,6 +162,12 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     useApp.setState({ statMode: false, statPicks: {} });
     useApp.getState().applyOriginFigure("marg");
     expect(useApp.getState().statPicks.dist2Extra).toBeUndefined();
+  });
+
+  it("a marginal page with box strips opens the box marginal on Origin's averaging quartile rule (F-894)", () => {
+    useApp.getState().applyOriginFigure("margBox");
+    expect(useApp.getState().statPicks).toMatchObject({ mode: "marginal", marginal: "box", dist2Extra: { boxQuantile: "avg" } });
+    expect(useApp.getState().statPicks.dist2Extra?.binX).toBeUndefined();
   });
 
   it("a marginal plot against another column keeps it as the strip's X; an unknown X is not opened", () => {

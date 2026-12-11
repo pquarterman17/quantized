@@ -70,7 +70,8 @@ def _mutated(edit: Any) -> list[dict[str, Any]]:
 @pytest.mark.parametrize(
     "edit",
     [
-        lambda f: f[1]["annotations"].__setitem__(0, _DIR + "Marginal_Box.otpu"),  # a box strip
+        lambda f: f[1]["annotations"].__setitem__(0, _DIR + "Marginal_Box.otpu"),  # box + hist
+        lambda f: f[1]["annotations"].__setitem__(0, _DIR + "Marginal_Violin.otpu"),
         lambda f: f[0]["annotations"].__setitem__(0, _DIR + "Scatter.otpu"),
         lambda f: f[1]["curve_sheet_omitted"][0].__setitem__("y", "C"),  # not the scatter's X
         lambda f: f[2]["curve_sheet_omitted"][0].__setitem__("y", "A"),  # not the scatter's Y
@@ -85,6 +86,39 @@ def _mutated(edit: Any) -> list[dict[str, Any]]:
 )
 def test_anything_unproven_stays_as_layers(edit: Any) -> None:
     figs = _mutated(edit)
+    assert apply_marginal(copy.deepcopy(figs)) == figs
+
+
+def _box_page() -> list[dict[str, Any]]:
+    """The box-strip page: both strips ``Marginal_Box``, turned the opposite way (F-891)."""
+    figs = copy.deepcopy(_page())
+    for f in figs[1:]:
+        f["annotations"][0] = _DIR + "Marginal_Box.otpu"
+    figs[1]["axes_exchanged"] = True
+    figs[2]["axes_exchanged"] = False
+    return figs
+
+
+def test_box_strip_page_folds_tagged_box_without_a_bin_note() -> None:
+    (fig,) = apply_marginal(_box_page())
+    (c,) = fig["curves"]
+    assert c["plotType"] == "marginal" and fig["marginal_strip"] == "box"
+    assert HISTOGRAM_BINS_NOT_DECODED not in fig
+    assert "marginal_strip" not in apply_marginal(_page())[0]
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda f: f[2]["annotations"].__setitem__(0, _DIR + "Marginal_Hist.otpu"),  # mixed kinds
+        lambda f: f[1].__setitem__("axes_exchanged", False),  # a box strip turned like a histogram
+        lambda f: f[2].__setitem__("axes_exchanged", True),
+        lambda f: f[1]["curve_sheet_omitted"][0].__setitem__("y", "C"),
+    ],
+)
+def test_unproven_box_pages_stay_as_layers(edit: Any) -> None:
+    figs = _box_page()
+    edit(figs)
     assert apply_marginal(copy.deepcopy(figs)) == figs
 
 
