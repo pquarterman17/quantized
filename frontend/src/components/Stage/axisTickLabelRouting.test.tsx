@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import FigureDialogs from "../overlays/figuredialogs/FigureDialogs";
 import { defaultPlotView } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
+import { newExtraYAxis } from "../../lib/multiY";
 import { useFigureDialog } from "../../store/figureDialogs";
+import { useParamDialog } from "../../store/paramDialog";
 import { useApp } from "../../store/useApp";
 import { onTickLabels, openAxisAt } from "./axisAtPoint";
 import { spatialPanelHit } from "./spatialPanelHit";
@@ -101,5 +103,21 @@ describe("the Axis popup lands on the tab it was asked for", () => {
     useFigureDialog.setState({ open: { kind: "axis", axis: "y", tab: "labels" } });
     render(<FigureDialogs />);
     await waitFor(() => expect(tabOf()).toBe("Scale & text"));
+  });
+});
+
+describe("a double-click on the numbers of a Y3 axis", () => {
+  it("opens its dialog focused on the Tick labels field; its title band keeps the first field", () => {
+    const two: Dataset = { id: "d", name: "d.csv", data: { time: [0, 1, 2], values: [[1, 4], [2, 5], [3, 6]], labels: ["A", "B"], units: ["", ""], metadata: {} } };
+    useApp.setState({ ...defaultPlotView(), datasets: [two], activeId: "d", yKeys: [0, 1], yAxes: [newExtraYAxis()], yAxisOf: { 1: 3 }, history: [], future: [], status: "", stageTab: "plot" } as never);
+    const el = chart([[100, 300, 500, 335], [58, 50, 100, 300], [500, 50, 542, 300]]);
+    const wide = { ...root, right: 600 }; // the one right-hand strip is Y3 (no Y2 is drawn)
+    openAxisAt(over, wide, 520, 150, false, el);
+    expect(useParamDialog.getState().title).toBe("Y3 Axis");
+    expect(useParamDialog.getState().focusKey).toBe("format");
+    useParamDialog.getState().close();
+    openAxisAt(over, wide, 570, 150, false, chart([[100, 300, 500, 335], [58, 50, 100, 300], [500, 50, 542, 300]]));
+    expect(useParamDialog.getState().focusKey).toBeNull();
+    useParamDialog.getState().close();
   });
 });

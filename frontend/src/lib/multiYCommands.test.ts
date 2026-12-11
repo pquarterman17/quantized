@@ -77,3 +77,20 @@ describe("editExtraYAxes", () => {
     expect(useApp.getState().status).toBe("Y3 unchanged: give both limits, or neither");
   });
 });
+
+describe("a double-click on a Y3+ axis' numbers", () => {
+  beforeEach(() => {
+    ask.mockReset();
+    useApp.setState({ yAxes: [newExtraYAxis()], yAxisOf: { 2: 3 }, history: [], status: "" });
+  });
+
+  it("opens its dialog focused on the Tick labels field; the axis line keeps the first field", async () => {
+    ask.mockResolvedValue(null);
+    await editExtraYAxes(useApp.getState, 0, "labels");
+    expect(ask.mock.calls[0][2]).toMatchObject({ focusKey: "format" });
+    expect((ask.mock.calls[0][1] as { key: string }[]).map((f) => f.key)).toContain("format");
+    ask.mockClear();
+    await editExtraYAxes(useApp.getState, 0);
+    expect(ask.mock.calls[0][2]).not.toHaveProperty("focusKey");
+  });
+});

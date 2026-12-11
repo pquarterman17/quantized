@@ -17,6 +17,8 @@ import type { ParamField, ParamValues } from "../lib/params";
 export interface ParamDialogOptions {
   message?: string;
   confirmLabel?: string;
+  /** The field that takes focus when the dialog opens (absent: the first one). */
+  focusKey?: string;
 }
 
 /** `askParams`' options: a confirm verb is mandatory. */
@@ -27,6 +29,7 @@ export interface ParamDialogState {
   fields: ParamField[];
   message: string | null;
   confirmLabel: string | null;
+  focusKey: string | null;
   resolve: ((v: ParamValues | null) => void) | null;
   open: (
     title: string,
@@ -42,14 +45,15 @@ export const useParamDialog = create<ParamDialogState>((set, get) => ({
   fields: [],
   message: null,
   confirmLabel: null,
+  focusKey: null,
   resolve: null,
   open: (title, fields, resolve, options) => {
     // A new request REPLACES a pending one; settle the old one as a cancel
     // (`null`) first so its caller never awaits forever (slice 8 review).
     get().resolve?.(null);
-    set({ title, fields, resolve, message: options?.message ?? null, confirmLabel: options?.confirmLabel ?? null });
+    set({ title, fields, resolve, message: options?.message ?? null, confirmLabel: options?.confirmLabel ?? null, focusKey: options?.focusKey ?? null });
   },
-  close: () => set({ title: null, fields: [], resolve: null, message: null, confirmLabel: null }),
+  close: () => set({ title: null, fields: [], resolve: null, message: null, confirmLabel: null, focusKey: null }),
 }));
 
 /** Open the dialog; resolves with the values or null on cancel. */

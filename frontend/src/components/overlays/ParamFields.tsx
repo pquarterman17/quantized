@@ -65,7 +65,7 @@ export function ParamFieldRow({
         />
       )}
       {f.type === "select" && (
-        <select className="qz-select" {...a11y} value={String(value)} onChange={(e) => onChange(e.target.value)}>
+        <select className="qz-select" {...a11y} autoFocus={autoFocus} value={String(value)} onChange={(e) => onChange(e.target.value)}>
           {(f.options ?? []).map((o) => (
             <option key={o} value={o}>{f.optionLabels?.[o] ?? o}</option>
           ))}

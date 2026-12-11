@@ -88,12 +88,12 @@ export function openRightAxis(s: StoreGet, rank: number, tab?: AxisTab): boolean
   if (s().yAxes.length === 0) return false; // no Y3+: the plain Axis dialog decides
   const at = drawnRightAxes(s())[rank];
   if (at === "y2") openFigureDialog({ kind: "axis", axis: "y2", ...(tab ? { tab } : {}) });
-  else if (at !== undefined) void editExtraYAxes(s, at);
+  else if (at !== undefined) void editExtraYAxes(s, at, tab);
   return true;
 }
 
 /** `only`: edit that extra axis (index into `yAxes`) without asking which. */
-export async function editExtraYAxes(s: StoreGet, only?: number): Promise<void> {
+export async function editExtraYAxes(s: StoreGet, only?: number, tab?: AxisTab): Promise<void> {
   const st = s();
   if (st.yAxes.length === 0) {
     st.setStatus(`No Y3 axis yet: set a series' axis to +Y3 in the Inspector's Channels card (up to Y${MAX_EXTRA_Y + 2})`);
@@ -122,6 +122,7 @@ export async function editExtraYAxes(s: StoreGet, only?: number): Promise<void> 
     { key: "remove", label: `Remove ${name} (its series go back to Y1)`, type: "boolean", default: false },
   ], {
     confirmLabel: "Apply",
+    ...(tab === "labels" ? { focusKey: "format" } : {}), // a double-click on its numbers lands on the Tick labels field
     message: `${name} sits on the right, one slot outside the axis before it. It does not link to other windows and does not cross X (those apply to Y1).`,
   });
   if (!p) return;
