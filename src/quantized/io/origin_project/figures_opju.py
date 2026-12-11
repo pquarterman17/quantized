@@ -154,11 +154,7 @@ from quantized.io.origin_project.opju_curves import (
     extract_curves,
 )
 from quantized.io.origin_project.opju_drawn_shapes import REFUSED_KEY, SHAPES_KEY, drawn_shapes
-from quantized.io.origin_project.opju_figure_curves import (
-    column_id_table,
-    extract_curves_by_id,
-    opju_pages,
-)
+from quantized.io.origin_project.opju_figure_curves import column_id_table, opju_pages
 from quantized.io.origin_project.opju_figure_text import routed_figure_text
 from quantized.io.origin_project.opju_flat_noise import clean_flat_annotations
 from quantized.io.origin_project.opju_layer_pages import LayerPages
@@ -182,6 +178,7 @@ from quantized.io.origin_project.opju_text_records import layer_text_pt
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
 from quantized.io.origin_project.opju_tick_labels import hidden_label_axes
 from quantized.io.origin_project.opju_tick_size import layer_tick_pt, with_tick_pt
+from quantized.io.origin_project.opju_unresolved_columns import extract_curves_noting_unresolved
 
 __all__ = ["extract_figures_opju"]
 
@@ -405,7 +402,7 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
                 b, anchor, window_end, book_columns, books_meta, book_counts_all
             )
         else:
-            curves = extract_curves_by_id(
+            curves = extract_curves_noting_unresolved(
                 b, anchor, window_end, table, off_sheet, omitted, gates,
                 win if row_windows else None,
             )
