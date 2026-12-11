@@ -171,6 +171,7 @@ from quantized.io.origin_project.opju_legend_names import kept_legend_boxes
 from quantized.io.origin_project.opju_legend_order import legend_order_field
 from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt, legend_presence
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
+from quantized.io.origin_project.opju_offset_proof import strip_offset_proof
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES
@@ -496,4 +497,4 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
     assign_page_sizes(figures, b, page_starts)
     assign_page_notes(figures)
-    return figures
+    return figures if row_windows else strip_offset_proof(figures)

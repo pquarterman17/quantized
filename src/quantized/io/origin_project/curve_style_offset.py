@@ -31,22 +31,22 @@ from __future__ import annotations
 import math
 import struct
 
-__all__ = ["offset_fields"]
+__all__ = ["LINE_FAMILY", "SCALER_OFFS", "STYLE_BYTE_OFF", "Y_OFFSET_OFF", "offset_fields"]
 
-_Y_OFFSET_OFF = 458
-_SCALER_OFFS = (442, 450, 466, 474)
-_LINE_FAMILY = frozenset({0xC8, 0xC9, 0xCA})  # plot:=200 line, 201 scatter, 202 line + symbol
-_STYLE_BYTE_OFF = 76
+Y_OFFSET_OFF = 458
+SCALER_OFFS = (442, 450, 466, 474)
+LINE_FAMILY = frozenset({0xC8, 0xC9, 0xCA})  # plot:=200 line, 201 scatter, 202 line + symbol
+STYLE_BYTE_OFF = 76
 
 
 def offset_fields(record: bytes) -> dict[str, float]:
     """``{"yOffset": value}`` for a line / scatter record that carries a non-zero Y offset in an
     aligned offset block, else ``{}``."""
-    if len(record) < _Y_OFFSET_OFF + 8 or record[_STYLE_BYTE_OFF] not in _LINE_FAMILY:
+    if len(record) < Y_OFFSET_OFF + 8 or record[STYLE_BYTE_OFF] not in LINE_FAMILY:
         return {}
-    if any(struct.unpack_from("<d", record, o)[0] != 1.0 for o in _SCALER_OFFS):
+    if any(struct.unpack_from("<d", record, o)[0] != 1.0 for o in SCALER_OFFS):
         return {}
-    value = struct.unpack_from("<d", record, _Y_OFFSET_OFF)[0]
+    value = struct.unpack_from("<d", record, Y_OFFSET_OFF)[0]
     if value == 0.0 or not math.isfinite(value) or abs(value) > 1e30:
         return {}
     return {"yOffset": value}

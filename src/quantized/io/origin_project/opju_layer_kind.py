@@ -37,6 +37,16 @@ before. Origin 2026b COM over the real corpus (348 of 359 ``.opju`` loaded):
 all 7,536 graph layers read FRAME_COOR_CART, so no real polar (or ternary)
 layer is missed by the template signal.
 
+**Offset-stacked (F-908).** An ``OffsetSta`` page is the "Stack Lines" template: plain line /
+scatter plots, each shifted by its own Y offset (curve record 458, F-450), which the app draws.
+Such a layer is KEPT when every curve is a plain line-family plot whose offset block was read
+(``opju_offset_proof``: aligned, zero included), the Y axis is linear and no X shift exists
+(none in the corpus; a true Waterfall page has its own template name, F-222). Any curve with
+another layout, plot kind or a log axis leaves the whole layer out as before. COM 2026-12-10:
+``cleaned_data`` Graph2/3/5 (both layers; Stack/Offset 2, constant 0.02, plot types 200/202) read
+back every plot's Groups/All/Offset/Y equal to the decoded record offset and the layer Y range
+equal to the decoded one; ``template.opju`` IAST is Stack/Offset 0, two plain 202 plots, no shift.
+
 **Decoded marker columns.** When every curve of a bubble / colour-mapped page
 carries its size / colour column (``opju_plot_kinds.apply_marker_modifiers``)
 the figure says ``marker_scale_not_decoded`` instead (quantized draws the
@@ -53,6 +63,7 @@ from typing import Any
 from quantized.io.origin_project.opju_column_fixed import record_prefix
 from quantized.io.origin_project.opju_curve_sheets import without_captions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
+from quantized.io.origin_project.opju_offset_proof import OFFSET_ALIGNED, strip_offset_proof
 
 __all__ = [
     "LAYER_KIND_NOT_DECODED",
@@ -116,7 +127,7 @@ def apply_layer_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, An
     ``marker_encoding_not_decoded`` (module docstring)."""
     names = {str(f.get("name")) for f in figs if f.get("name")}
     if not names:
-        return figs
+        return strip_offset_proof(figs)
     kinds: dict[str, str] = {}
     for off, name in opju_pages(b):
         if name in names and name not in kinds and (kind := page_layer_kind(b, off, name)):
@@ -139,6 +150,8 @@ def apply_layer_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, An
         elif kind == "polar" and layers[name] == 1 and _degree_circle(fig) and _one_block(curves):
             # Origin's Polar template: theta = X in degrees, r = Y (module docstring)
             out.append({**fig, COORDINATES: "polar"})
+        elif kind == "offset_stack" and _offsets_proven(fig, curves):
+            out.append(fig)  # F-908: every plot's own offset was read, drawn as recorded
         elif kind in _OMIT:
             notes = list(fig.get("curve_sheet_omitted") or [])
             notes += [
@@ -163,7 +176,19 @@ def apply_layer_kinds(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, An
             )
         else:
             out.append({**fig, MARKER_ENCODING_NOT_DECODED: kind})
-    return out
+    return strip_offset_proof(out)
+
+
+def _offsets_proven(fig: dict[str, Any], curves: list[dict[str, Any]]) -> bool:
+    """Every curve of an offset-stacked layer is a plain line-family plot with a readable offset
+    block, on a linear Y axis (F-908)."""
+    return not fig.get("y_log") and all(
+        c.get(OFFSET_ALIGNED) is True
+        and "plotType" not in c
+        and c.get("style") in ("line", "scatter", "line_symbol")
+        and not c.get("xRows")
+        for c in curves
+    )
 
 
 def _one_block(curves: list[dict[str, Any]]) -> bool:

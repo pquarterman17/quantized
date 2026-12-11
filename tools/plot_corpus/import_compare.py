@@ -335,6 +335,8 @@ def drawn_kind(curves: Sequence[Mapping[str, Any]]) -> str:
         else str(c.get("style") or "default")
         for c in curves
     }
+    if kinds == {"line"} and any(c.get("yOffset") for c in curves):
+        return "waterfall"  # plain lines each drawn at its own Y offset: Stack Lines (F-908)
     return kinds.pop() if len(kinds) == 1 else "mixed"
 
 
