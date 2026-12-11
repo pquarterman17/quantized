@@ -17677,6 +17677,24 @@
             "title": "Kind",
             "type": "string"
           },
+          "kind_right": {
+            "anyOf": [
+              {
+                "enum": [
+                  "histogram",
+                  "box",
+                  "rug",
+                  "density",
+                  "violin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind Right"
+          },
           "size": {
             "anyOf": [
               {
@@ -17830,6 +17848,17 @@
             "default": "histogram",
             "title": "Kind",
             "type": "string"
+          },
+          "kind_right": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind Right"
           },
           "size": {
             "anyOf": [

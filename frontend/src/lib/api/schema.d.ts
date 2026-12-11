@@ -14869,6 +14869,8 @@ export interface components {
              * @enum {string}
              */
             kind?: "histogram" | "box" | "rug" | "density" | "violin";
+            /** Kind Right */
+            kind_right?: ("histogram" | "box" | "rug" | "density" | "violin") | null;
             /** Size */
             size?: number[] | null;
             /**
@@ -14907,6 +14909,8 @@ export interface components {
              * @default histogram
              */
             kind?: string;
+            /** Kind Right */
+            kind_right?: string | null;
             /** Size */
             size?: number[] | null;
             /**

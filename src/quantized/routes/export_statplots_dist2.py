@@ -37,6 +37,8 @@ class MarginalOptions(BaseModel):
     column are mutually exclusive (refused by the calc)."""
 
     kind: Literal["histogram", "box", "rug", "density", "violin"] = "histogram"
+    # Opt-in: the right strip's own kind (``kind`` is the top strip's); absent = both follow it.
+    kind_right: Literal["histogram", "box", "rug", "density", "violin"] | None = None
     group: list[int] | None = Field(default=None, max_length=1_000_000)
     group_labels: list[str] | None = Field(default=None, max_length=64)
     color: list[float] | None = Field(default=None, max_length=1_000_000)

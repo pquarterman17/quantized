@@ -171,8 +171,10 @@ export interface OriginFigure {
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
   qq?: { orientation?: string; line?: string; band?: { method: string; level: number } };
   bin_x?: { width: number; start: number };
-  /** `"box"`: a marginal page whose two strips are box strips (opju_marginal.py, F-894); absent = histogram strips. */
-  marginal_strip?: "box";
+  /** A folded marginal page's TOP strip kind (opju_marginal.py: `"box"` = both strips box, F-894); absent = histogram strips. */
+  marginal_strip?: "box" | "histogram";
+  /** The right strip's kind when it differs from the top's: a box and a histogram strip on one page (F-899). */
+  marginal_strip_right?: "box" | "histogram";
   /** A one-layer histogram page's own bins (opju_hist_page_bins.py, F-805): Origin's begin, last edge and width. */
   hist_bins?: { begin: number; end: number; width: number };
   /** A ridgeline page's decoded styling (opju_ridgeline_style.py, F-241 to F-243): legend drawn, ridge fills, overlap in row spacings, a shown x title. */

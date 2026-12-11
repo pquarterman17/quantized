@@ -49,13 +49,13 @@ function AxisBins({ axis, spec, below, onChange }: { axis: "x" | "y"; spec: BinS
 }
 
 /** The marginal plot's bin width per axis (histogram strips only; the bin rule stays the default). */
-export function MarginalBinControls({ st }: { st: StatStageState }) {
+export function MarginalBinControls({ st, axes = { x: true, y: true } }: { st: StatStageState; axes?: { x: boolean; y: boolean } }) {
   const e = st.dist2.extra;
   const wire = st.draw?.mode === "marginal" ? st.draw.wire : null; // the settled draw's own count, the status line's too
   return (
     <>
-      <AxisBins axis="x" spec={e.binX} below={wire && e.binX ? belowStart(wire, "x") : 0} onChange={(binX) => st.setDist2Extra({ binX })} />
-      <AxisBins axis="y" spec={e.binY} below={wire && e.binY ? belowStart(wire, "y") : 0} onChange={(binY) => st.setDist2Extra({ binY })} />
+      {axes.x && <AxisBins axis="x" spec={e.binX} below={wire && e.binX ? belowStart(wire, "x") : 0} onChange={(binX) => st.setDist2Extra({ binX })} />}
+      {axes.y && <AxisBins axis="y" spec={e.binY} below={wire && e.binY ? belowStart(wire, "y") : 0} onChange={(binY) => st.setDist2Extra({ binY })} />}
     </>
   );
 }

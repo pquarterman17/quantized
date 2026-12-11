@@ -179,6 +179,8 @@ class MarginalRequest(BaseModel):
     x: list[float]
     y: list[float]
     kind: str = "histogram"
+    # Opt-in: the right strip's own kind (`kind` is the top strip's); absent = both follow `kind`.
+    kind_right: str | None = None
     bins: str | Annotated[int, Field(ge=1, le=100_000)] = "fd"
     # Opt-in encodings (calc.statplots_marginal): one value per (x, y) row.
     group: list[int] | None = None
@@ -211,6 +213,7 @@ def marginal_route(req: MarginalRequest) -> dict[str, Any]:
                 bin_x=req.bin_x.model_dump() if req.bin_x else None,
                 bin_y=req.bin_y.model_dump() if req.bin_y else None,
                 box_rule=req.box_rule.rule() if req.box_rule else None,
+                kind_right=req.kind_right,
             )
         )
     except CALC_ERRORS as exc:
