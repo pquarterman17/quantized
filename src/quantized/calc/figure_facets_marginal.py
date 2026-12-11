@@ -74,7 +74,7 @@ def render_marginal_facets_figure(
                 color_levels=opts.get("color_levels"), size_levels=opts.get("size_levels"),
                 parent=outer[i // cols, i % cols],
                 bin_x=opts.get("bin_x"), bin_y=opts.get("bin_y"), box_rule=opts.get("box_rule"),
-                below=counts,
+                below=counts, kind_right=opts.get("kind_right"),
             )
             below.append((label, {a: {"below_start": n} for a, n in counts.items()}))
             if not st.box_on:

@@ -151,6 +151,7 @@ def draw_marginal(
     box_rule: Mapping[str, Any] | None = None,
     notes: list[str] | None = None,
     below: dict[str, int] | None = None,
+    kind_right: str | None = None,
 ) -> dict[str, Any]:
     """Draw the scatter and both marginal strips on ``fig`` (or inside the grid cell ``parent``, a
     ``SubplotSpec``, when the marginal is one panel of a facet grid); returns the axes as
@@ -162,12 +163,13 @@ def draw_marginal(
     size. ``notes`` (out) receives the figure's footnote, if it has one: the values below an
     explicit bin start that the strip leaves out (``statplots_binwidth.below_start_note``).
     ``below`` (out) receives the same counts per strip, ``{"x": n, "y": m}``, for a faceted
-    grid's one note (``below_start_facets_note``)."""
+    grid's one note (``below_start_facets_note``). ``kind_right`` (opt-in) is the right strip's own
+    kind when it differs from the top strip's ``kind``."""
     series = marginal_series(
         x, y, kind=kind, bins=bins, group=group, group_labels=group_labels, color=color_by,
         color_label=color_label, size=size_by, size_label=size_label,
         color_levels=color_levels, size_levels=size_levels, bin_x=bin_x, bin_y=bin_y,
-        box_rule=box_rule,
+        box_rule=box_rule, kind_right=kind_right,
     )
     note = below_start_note(series["marginals"])
     if below is not None:
@@ -343,6 +345,7 @@ def render_dist2_figure(
                 color_levels=opts.get("color_levels"), size_levels=opts.get("size_levels"),
                 bin_x=opts.get("bin_x"), bin_y=opts.get("bin_y"),
                 box_rule=opts.get("box_rule"), notes=notes,
+                kind_right=opts.get("kind_right"),
             )
             layout_rect = add_caveat(fig, "\n".join(notes))  # a partial histogram says so
             if not st.box_on:

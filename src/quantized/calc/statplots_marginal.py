@@ -50,6 +50,11 @@ Without them the result and the geometry are exactly the ones above.
 - **Box rule.** A box strip's quartiles and whiskers follow ``box_rule`` (``calc.box_rule``;
   ``{"quantile": "avg"}`` is Origin's default averaging rule, F-603). Absent, the strip keeps the
   linear quartiles and 1.5 x IQR whiskers every marginal has drawn. Only box strips read it.
+- **Strip kinds.** ``kind`` is the TOP strip's kind (the x distribution); ``kind_right`` (opt-in)
+  is the right strip's (the y distribution) and absent means the right strip follows ``kind``, so
+  every existing request, result and fixture is unchanged (F-899: Origin lets the strips differ,
+  e.g. ``top:=box right:=hist``). A result carries ``kind_right`` only when it differs from
+  ``kind``; each strip of the geometry names its own kind, so the renderers need no other change.
 - **Key.** ``geometry["key"]`` names what the corner cell above the right strip shows:
   the (first ``KEY_GROUPS``) group names, the colour range and the size marks.
 """
@@ -191,6 +196,7 @@ def marginal_series(
     bin_x: Mapping[str, Any] | BinSpec | None = None,
     bin_y: Mapping[str, Any] | BinSpec | None = None,
     box_rule: Mapping[str, Any] | None = None,
+    kind_right: str | None = None,
 ) -> dict[str, Any]:
     """Everything a marginal plot of ``(x, y)`` draws: the complete finite
     pairs, each axis's padded domain and its marginal distribution (``edges`` /
@@ -209,9 +215,13 @@ def marginal_series(
     width (``calc.statplots_binwidth``); other strip kinds ignore them.
 
     ``box_rule`` (opt-in, box strips only; a ``calc.box_rule`` dict) sets the quartile and whisker
-    rule of every box strip, the group boxes too; other strip kinds ignore it."""
-    if kind not in MARGINAL_KINDS:
+    rule of every box strip, the group boxes too; other strip kinds ignore it.
+
+    ``kind_right`` (opt-in) is the right strip's kind when it differs from the top strip's ``kind``
+    (``None`` or equal: both strips follow ``kind``)."""
+    if kind not in MARGINAL_KINDS or (kind_right is not None and kind_right not in MARGINAL_KINDS):
         raise ValueError(f"marginal kind must be one of {MARGINAL_KINDS}")
+    kinds = {"x": kind, "y": kind_right or kind}
     xa = np.asarray(x, dtype=float).ravel()
     ya = np.asarray(y, dtype=float).ravel()
     if xa.size != ya.size:
@@ -240,8 +250,8 @@ def marginal_series(
         raise ValueError("a marginal plot needs at least 2 complete (x, y) points")
     rule = _rule(box_rule)
     marginals = {
-        "x": _distribution(xs, kind, bins, bin_spec(bin_x), rule),
-        "y": _distribution(ys, kind, bins, bin_spec(bin_y), rule),
+        "x": _distribution(xs, kinds["x"], bins, bin_spec(bin_x), rule),
+        "y": _distribution(ys, kinds["y"], bins, bin_spec(bin_y), rule),
     }
     out: dict[str, Any] = {
         "kind": kind,
@@ -255,6 +265,8 @@ def marginal_series(
         },
         "marginals": marginals,
     }
+    if kinds["y"] != kind:
+        out["kind_right"] = kinds["y"]
     if g is not None:
         ids = g[keep].astype(int)
         out["group"] = [int(i) for i in ids]
@@ -265,7 +277,7 @@ def marginal_series(
         )
         out["marginals"]["groups"] = {
             ax: [
-                _group_distribution(v[ids == i], kind, out["marginals"][ax], rule)
+                _group_distribution(v[ids == i], kinds[ax], out["marginals"][ax], rule)
                 for i in range(n_groups)
             ]
             for ax, v in (("x", xs), ("y", ys))
@@ -322,9 +334,14 @@ def _strip(
     return {"kind": kind, "ticks": ticks}
 
 
+def _kinds(result: dict[str, Any]) -> dict[str, str]:
+    """The strip kind per axis of a :func:`marginal_series` result (or its JSON)."""
+    return {"x": result["kind"], "y": result.get("kind_right") or result["kind"]}
+
+
 def _group_strips(result: dict[str, Any], axis: str) -> list[dict[str, Any] | None]:
     """Per group the strip of ``axis`` (``None`` for a group with no row)."""
-    kind, ids = result["kind"], result["group"]
+    kind, ids = _kinds(result)[axis], result["group"]
     values = result[axis]
     dists = result["marginals"]["groups"][axis]
     n = result["n_groups"]
@@ -355,7 +372,7 @@ def marginal_geometry(result: dict[str, Any]) -> dict[str, Any]:
     (per axis, per group) replaces ``strips`` and ``point_group`` is added; a colour
     column adds per-point ``fills`` (hex), a size column per-point ``diameters`` and
     ``key`` describes the corner key."""
-    kind = result["kind"]
+    kinds = _kinds(result)
     geo: dict[str, Any] = {
         "domain": result["domain"],
         "points": [[a, b] for a, b in zip(result["x"], result["y"], strict=True)],
@@ -372,8 +389,8 @@ def marginal_geometry(result: dict[str, Any]) -> dict[str, Any]:
         }
     else:
         geo["strips"] = {
-            "x": _strip(kind, result["marginals"]["x"], result["x"]),
-            "y": _strip(kind, result["marginals"]["y"], result["y"]),
+            "x": _strip(kinds["x"], result["marginals"]["x"], result["x"]),
+            "y": _strip(kinds["y"], result["marginals"]["y"], result["y"]),
         }
     if "color" in result:
         c = result["color"]

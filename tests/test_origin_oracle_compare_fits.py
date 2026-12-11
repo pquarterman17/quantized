@@ -87,7 +87,11 @@ STD_ERRORS_DIFFER: dict[str, str] = {
     "fit_schulzflory": "parameters agree to 1.6e-5 and the sum of squares to 1e-9, but Origin's "
     "standard errors for xc and A are 0.00101 and 0.00488 against 0.00134 and 0.00404 from "
     "quantized and from an independent central-difference J^T J (condition number 11, so not "
-    "an ill-conditioned fit); the cause on Origin's side is not identified",
+    "an ill-conditioned fit). Origin's function equals quantized's at any parameters, so the gap "
+    "is in the covariance Origin builds: its errors and dependencies are exactly those of a "
+    "Jacobian whose xc column is mixed with the w and A columns by parameter-dependent "
+    "constants (test_origin_oracle_schulzflory_errors.py); the rule behind the constants is "
+    "not identified",
 }
 # id -> reason: Origin's reported fit is above the minimum quantized finds (it stops short),
 # so only "quantized is no worse" can be asserted, not parameter equality.

@@ -61,6 +61,8 @@ export interface MarginalEncodings {
   bin_y?: { width: number; start?: number };
   /** Opt-in quartile rule of the box strips (`calc/box_rule`); absent = linear quartiles. */
   box_rule?: { quantile: string };
+  /** Opt-in: the RIGHT strip's own kind (the request's `kind` is the top strip's); absent = both follow `kind` (F-899). */
+  kind_right?: MarginalKind;
 }
 interface NumericColumn {
   z: number[];
@@ -71,7 +73,10 @@ interface NumericColumn {
   levels?: string[];
 }
 export interface MarginalWire {
+  /** The top strip's kind (both strips' when `kind_right` is absent). */
   kind: MarginalKind;
+  /** The right strip's kind, present only when it differs from `kind`. */
+  kind_right?: MarginalKind;
   n: number;
   x: number[];
   y: number[];
@@ -128,15 +133,19 @@ function strip(kind: MarginalKind, m: MarginalDistribution, values: number[], sl
   return { kind, ticks: values.map((v): [number, number, number] => [v, y0, y1]) };
 }
 
+/** The kind of each strip: the top strip's is `kind`, the right strip's `kind_right` when it has its own. */
+export const stripKinds = (r: Pick<MarginalWire, "kind" | "kind_right">): { x: MarginalKind; y: MarginalKind } => ({ x: r.kind, y: r.kind_right ?? r.kind });
+
 function groupStrips(r: MarginalWire, axis: "x" | "y"): (MarginalStrip | null)[] {
   const dists = r.marginals.groups![axis];
   const ids = r.group!;
   const n = r.n_groups!;
-  const top = r.kind === "histogram" ? Math.max(0, ...dists.map((d) => (d.counts ? Math.max(...d.counts) : 0)))
-    : r.kind === "density" || r.kind === "violin" ? Math.max(0, ...Array.from({ length: n }, (_, i) => kdePeak(r[axis].filter((_v, k) => ids[k] === i)))) : undefined;
+  const kind = stripKinds(r)[axis];
+  const top = kind === "histogram" ? Math.max(0, ...dists.map((d) => (d.counts ? Math.max(...d.counts) : 0)))
+    : kind === "density" || kind === "violin" ? Math.max(0, ...Array.from({ length: n }, (_, i) => kdePeak(r[axis].filter((_v, k) => ids[k] === i)))) : undefined;
   return Array.from({ length: n }, (_, i) => {
     const mine = r[axis].filter((_, k) => ids[k] === i);
-    return mine.length ? strip(r.kind, dists[i], mine, i, n, top) : null;
+    return mine.length ? strip(kind, dists[i], mine, i, n, top) : null;
   });
 }
 
@@ -156,7 +165,8 @@ export function marginalGeometry(r: MarginalWire): MarginalGeometry {
     const shown = present.slice(0, MARGINAL_KEY_GROUPS);
     key.groups = { ids: shown, labels: shown.map((i) => r.group_labels![i]), more: Math.max(0, present.length - MARGINAL_KEY_GROUPS) };
   } else {
-    geo.strips = { x: strip(r.kind, r.marginals.x, r.x), y: strip(r.kind, r.marginals.y, r.y) };
+    const kinds = stripKinds(r);
+    geo.strips = { x: strip(kinds.x, r.marginals.x, r.x), y: strip(kinds.y, r.marginals.y, r.y) };
   }
   if (r.color?.levels) {
     const c = r.color;

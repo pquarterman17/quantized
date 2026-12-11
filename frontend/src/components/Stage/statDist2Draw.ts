@@ -25,7 +25,7 @@ import type { StatplotFigureSpec } from "../../lib/api/figures";
 import { statsMarginal, statsRidgeline } from "../../lib/api/statsDist2";
 import { resolveCategoryLabels } from "../../lib/barlayout";
 import { categoryLevels, isCategoricalChannel } from "../../lib/categorical";
-import { marginalBinFields, marginalBoxFields, ridgeLookDraw, ridgeLookWire, type Dist2Extra } from "../../lib/statDist2Extra";
+import { marginalBinFields, marginalBoxFields, marginalKindFields, ridgeLookDraw, ridgeLookWire, type Dist2Extra } from "../../lib/statDist2Extra";
 import type { MarginalEncodings, MarginalKind } from "../../lib/statMarginal";
 import { ridgeWindow, type RidgeBw } from "../../lib/statRidgeline";
 import type { GroupSpec } from "../../lib/statschooser";
@@ -50,7 +50,7 @@ export interface MarginalPicks {
   /** Columns the user typed nominal / ordinal (`channelTypes`) that carry no level table: their distinct values are the levels. */
   categorical?: readonly number[];
   /** The opt-in marginal bin width per axis (absent: the named rule `bins`). */
-  extra?: Pick<Dist2Extra, "binX" | "binY" | "boxQuantile">;
+  extra?: Pick<Dist2Extra, "binX" | "binY" | "boxQuantile" | "kindRight">;
 }
 
 /** The most levels a categorical colour / size column may have (one palette colour / size each). */
@@ -127,7 +127,7 @@ export async function computeMarginalDraw(data: DataStruct, o: MarginalPicks): P
   const xs = columnOf(data, xCol);
   const ys = columnOf(data, o.yCol);
   const { keep, enc: encs } = marginalEncodings(data, o, xs, ys);
-  const enc = { ...encs, ...marginalBinFields(o.extra), ...marginalBoxFields(o.extra) }; // the strips' own bins ride the wire and the export request
+  const enc = { ...encs, ...marginalBinFields(o.extra), ...marginalBoxFields(o.extra), ...marginalKindFields(o.kind, o.extra) }; // the strips' own bins ride the wire and the export request
   const x = xs.filter((_, i) => keep[i]);
   const y = ys.filter((_, i) => keep[i]);
   if (x.length < 2) throw new Error("need ≥ 2 rows with both x and y finite");

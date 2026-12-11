@@ -19,16 +19,27 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_dash import dash_linestyle
 from quantized.calc.figure_qq_stats import qq_stats_lines
 from quantized.calc.figure_stat_rule import QQ_POINT_AREA
 from quantized.calc.statplots import qq_plot
 
-__all__ = ["QQ_KINDS", "QQ_ORIENTATIONS", "draw_qq", "qq_geometry", "qq_options_apply"]
+__all__ = [
+    "QQ_KINDS",
+    "QQ_ORIENTATIONS",
+    "draw_qq",
+    "qq_geometry",
+    "qq_linestyle",
+    "qq_options_apply",
+]
 
 QQ_KINDS = ("qq", "probability")  # the plot kinds that draw a Q-Q and take its options
 
 QQ_ORIENTATIONS = ("theory", "data")
-_QQ_KEYS = {"type", "orientation", "line", "band", "level", "stats", "log"}
+_QQ_KEYS = {
+    "type", "orientation", "line", "band", "level", "stats", "log",
+    "point_color", "line_color", "band_color", "line_dash", "band_dash",
+}  # fmt: skip
 
 
 def qq_options_apply(opts: dict[str, Any]) -> bool:
@@ -44,6 +55,7 @@ def qq_geometry(res: dict[str, Any], orientation: str = "theory") -> dict[str, l
     obs = [float(o) for o in res["sample_quantiles"]]
     t0, t1 = min(theo), max(theo)
     slope, intercept = float(res["slope"]), float(res["intercept"])
+
     def at(t: float) -> float:  # a log plot's line is ln y = slope * t + intercept
         return math.exp(slope * t + intercept) if res.get("log") else slope * t + intercept
 
@@ -62,6 +74,17 @@ def qq_geometry(res: dict[str, Any], orientation: str = "theory") -> dict[str, l
     if orientation == "data":
         geo = {k: [[y, x] for x, y in v] for k, v in geo.items()}
     return geo
+
+
+def qq_linestyle(kind: str | None, linewidth: float, default: Any) -> Any:
+    """matplotlib's ``linestyle`` of a dash kind (``None``: ``default``): the legacy kinds keep
+    matplotlib's own pattern, the newer ones Origin's lengths (``calc.figure_dash``)."""
+    if not kind:
+        return default
+    legacy = {"solid": "-", "dashed": "--", "dotted": ":"}
+    if kind in legacy:
+        return legacy[kind]
+    return dash_linestyle({"line": kind}, linewidth) or "-"
 
 
 def draw_qq(
@@ -90,18 +113,25 @@ def draw_qq(
     )
     geo = qq_geometry(res, o.get("orientation", "theory"))
     px, py = zip(*geo["points"], strict=True)
-    ax.scatter(px, py, s=QQ_POINT_AREA, color=color, gid="qq-points")
+    ax.scatter(px, py, s=QQ_POINT_AREA, color=o.get("point_color") or color, gid="qq-points")
     lx, ly = zip(*geo["line"], strict=True)
-    ax.plot(lx, ly, color="0.4", linewidth=line_width, gid="qq-line")
+    ax.plot(
+        lx,
+        ly,
+        color=o.get("line_color") or "0.4",
+        linewidth=line_width,
+        linestyle=qq_linestyle(o.get("line_dash"), line_width, "-"),
+        gid="qq-line",
+    )
     for key in ("lower", "upper"):
         if key in geo:
             ex, ey = zip(*geo[key], strict=True)
             ax.plot(
                 ex,
                 ey,
-                color="0.4",
+                color=o.get("band_color") or "0.4",
                 linewidth=line_width * 0.75,
-                linestyle=":",
+                linestyle=qq_linestyle(o.get("band_dash"), line_width * 0.75, ":"),
                 gid=f"qq-band-{key}",
             )
     rows = o.get("stats") or []

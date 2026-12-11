@@ -14869,6 +14869,8 @@ export interface components {
              * @enum {string}
              */
             kind?: "histogram" | "box" | "rug" | "density" | "violin";
+            /** Kind Right */
+            kind_right?: ("histogram" | "box" | "rug" | "density" | "violin") | null;
             /** Size */
             size?: number[] | null;
             /**
@@ -14907,6 +14909,8 @@ export interface components {
              * @default histogram
              */
             kind?: string;
+            /** Kind Right */
+            kind_right?: string | null;
             /** Size */
             size?: number[] | null;
             /**
@@ -17296,6 +17300,10 @@ export interface components {
         QQOptions: {
             /** Band */
             band?: ("order" | "wald") | null;
+            /** Band Color */
+            band_color?: string | null;
+            /** Band Dash */
+            band_dash?: ("solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
             /**
              * Level
              * @default 0.95
@@ -17307,12 +17315,18 @@ export interface components {
              * @enum {string}
              */
             line?: "ls" | "quartile" | "moment";
+            /** Line Color */
+            line_color?: string | null;
+            /** Line Dash */
+            line_dash?: ("solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
             /**
              * Orientation
              * @default theory
              * @enum {string}
              */
             orientation?: "theory" | "data";
+            /** Point Color */
+            point_color?: string | null;
             /** Stats */
             stats?: ("mean" | "sd" | "n" | "ad" | "p")[];
             /**

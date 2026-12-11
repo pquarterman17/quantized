@@ -12,7 +12,9 @@ width (``StatPicks.dist2Extra``). It replaces ``histogram_bins_not_decoded``, an
 when ALL of these hold, else the figure keeps that note exactly as before:
 
 - the page span holds exactly TWO such records, taken in file order as the top strip
-  (X) then the right strip (Y), the layer order the fold itself requires;
+  (X) then the right strip (Y), the layer order the fold itself requires (a box strip
+  beside a histogram strip leaves its record unread: only the histogram strip's own
+  axis gets a spec, F-899; both box strips: no bins at all);
 - each is finite with ``0 < width <= end - begin`` and ``(end - begin) / width`` a whole
   number (Origin's bins tile their range);
 - the bins ``calc.statplots_binwidth.width_edges`` makes from the plotted column's values
@@ -36,7 +38,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.statplots_binwidth import width_edges
-from quantized.io.origin_project.opju_marginal import MARGINAL_STRIP_KEY
+from quantized.io.origin_project.opju_marginal import strip_kinds
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_stat_plots import HISTOGRAM_BINS_NOT_DECODED
 
@@ -109,7 +111,8 @@ def apply_marginal_bins(
         name = str(fig.get("name") or "")
         curves = fig.get("curves") or []
         one = len(curves) == 1 and curves[0].get("plotType") == "marginal"
-        if not name or count[name] != 1 or not one or fig.get(MARGINAL_STRIP_KEY):  # box: no bins
+        top_kind, right_kind = strip_kinds(fig)
+        if not name or count[name] != 1 or not one or top_kind == right_kind == "box":  # no bins
             out.append(fig)
             continue
         span = page_span(b, name)
@@ -119,11 +122,15 @@ def apply_marginal_bins(
         if len(recs) != 2:
             out.append(fig)
             continue
-        bx = _spec(recs[0], _column(books, book, str(c.get("x") or "")))
-        by = _spec(recs[1], _column(books, book, str(c.get("y") or "")))
-        if bx is None or by is None:
+        # only a histogram strip has bins; a box strip beside it keeps no spec (F-899)
+        bx = by = None
+        if top_kind == "histogram":
+            bx = _spec(recs[0], _column(books, book, str(c.get("x") or "")))
+        if right_kind == "histogram":
+            by = _spec(recs[1], _column(books, book, str(c.get("y") or "")))
+        if (top_kind == "histogram" and bx is None) or (right_kind == "histogram" and by is None):
             out.append(fig)
             continue
         kept = {k: v for k, v in fig.items() if k != HISTOGRAM_BINS_NOT_DECODED}
-        out.append({**kept, "bin_x": bx, "bin_y": by})
+        out.append({**kept, **({"bin_x": bx} if bx else {}), **({"bin_y": by} if by else {})})
     return out

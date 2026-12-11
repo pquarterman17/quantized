@@ -37,7 +37,7 @@ describe("StatDist2Controls", () => {
     expect(st.setHistCols).toHaveBeenCalledWith([0]);
     fireEvent.change(screen.getByLabelText("x"), { target: { value: "-1" } });
     expect(st.setHistCols).toHaveBeenLastCalledWith([]);
-    fireEvent.click(screen.getByText("box"));
+    fireEvent.click(screen.getByRole("radio", { name: "box" })); // the right strip's select lists the kinds too
     expect(st.setDist2).toHaveBeenCalledWith({ marginal: "box" });
     fireEvent.change(screen.getByLabelText("bins"), { target: { value: "sturges" } });
     expect(st.setBins).toHaveBeenCalledWith("sturges");
@@ -46,9 +46,9 @@ describe("StatDist2Controls", () => {
   it("marginal: density and violin margins are picked like the others and offer no bin rule", () => {
     const st = state({});
     render(<StatDist2Controls st={st} />);
-    fireEvent.click(screen.getByText("density"));
+    fireEvent.click(screen.getByRole("radio", { name: "density" }));
     expect(st.setDist2).toHaveBeenLastCalledWith({ marginal: "density" });
-    fireEvent.click(screen.getByText("violin"));
+    fireEvent.click(screen.getByRole("radio", { name: "violin" }));
     expect(st.setDist2).toHaveBeenLastCalledWith({ marginal: "violin" });
     const dens = { ...state({}).dist2, marginal: "violin" as const };
     render(<StatDist2Controls st={state({ dist2: dens })} />);

@@ -16,7 +16,7 @@ import pytest
 from quantized.calc.statplots import histogram
 from quantized.calc.statplots_marginal import marginal_series
 from quantized.io.origin_project import read_origin_project_all
-from quantized.io.origin_project.opju_marginal import apply_marginal
+from quantized.io.origin_project.opju_marginal import apply_marginal, strip_kinds
 from quantized.io.origin_project.opju_stat_plots import HISTOGRAM_BINS_NOT_DECODED
 from test_io_origin_opju_stat_plots import _figures, _specimen
 
@@ -70,7 +70,7 @@ def _mutated(edit: Any) -> list[dict[str, Any]]:
 @pytest.mark.parametrize(
     "edit",
     [
-        lambda f: f[1]["annotations"].__setitem__(0, _DIR + "Marginal_Box.otpu"),  # box + hist
+        lambda f: f[1]["annotations"].__setitem__(0, _DIR + "Marginal_Box.otpu"),  # box not turned
         lambda f: f[1]["annotations"].__setitem__(0, _DIR + "Marginal_Violin.otpu"),
         lambda f: f[0]["annotations"].__setitem__(0, _DIR + "Scatter.otpu"),
         lambda f: f[1]["curve_sheet_omitted"][0].__setitem__("y", "C"),  # not the scatter's X
@@ -97,6 +97,35 @@ def _box_page() -> list[dict[str, Any]]:
     figs[1]["axes_exchanged"] = True
     figs[2]["axes_exchanged"] = False
     return figs
+
+
+def _mixed_page(top: str, right: str) -> list[dict[str, Any]]:
+    """A box strip beside a histogram strip: each strip is turned like ITS kind (F-891, F-899)."""
+    figs = copy.deepcopy(_page())
+    figs[1]["annotations"][0] = _DIR + top
+    figs[2]["annotations"][0] = _DIR + right
+    figs[1]["axes_exchanged"] = top == "Marginal_Box.otpu"
+    figs[2]["axes_exchanged"] = right == "Marginal_Hist.otpu"
+    return figs
+
+
+def test_box_and_histogram_strips_fold_with_a_kind_each() -> None:
+    (fig,) = apply_marginal(_mixed_page("Marginal_Box.otpu", "Marginal_Hist.otpu"))
+    assert fig["curves"][0]["plotType"] == "marginal"
+    assert (fig["marginal_strip"], fig["marginal_strip_right"]) == ("box", "histogram")
+    assert fig[HISTOGRAM_BINS_NOT_DECODED] == "marginal"  # the histogram strip's bins
+    (fig,) = apply_marginal(_mixed_page("Marginal_Hist.otpu", "Marginal_Box.otpu"))
+    assert (fig["marginal_strip"], fig["marginal_strip_right"]) == ("histogram", "box")
+    assert strip_kinds(fig) == ("histogram", "box")
+    assert strip_kinds(apply_marginal(_box_page())[0]) == ("box", "box")
+    assert strip_kinds(apply_marginal(_page())[0]) == ("histogram", "histogram")
+
+
+def test_a_strip_turned_the_wrong_way_for_its_own_kind_stays_layers() -> None:
+    # a box top strip NOT exchanged is a histogram's turn: neither kind is proven for it
+    figs = _mixed_page("Marginal_Box.otpu", "Marginal_Hist.otpu")
+    figs[1]["axes_exchanged"] = False
+    assert apply_marginal(copy.deepcopy(figs)) == figs
 
 
 def test_box_strip_page_folds_tagged_box_without_a_bin_note() -> None:

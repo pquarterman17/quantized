@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 
 import { statLevelColumn } from "../../lib/glyphs";
 import { MARGINAL_KINDS } from "../../lib/plotviewSanitize";
+import { rightStripKind } from "../../lib/statDist2Extra";
+import type { MarginalKind } from "../../lib/statMarginal";
 import { Select } from "../primitives";
 import BufferedNumberField from "../primitives/BufferedNumberField";
 import { Checkbox } from "../primitives/Checkbox";
@@ -33,6 +35,8 @@ function Picker({ label, children, title }: { label: string; children: ReactNode
 
 const KINDS = MARGINAL_KINDS.map((k) => ({ value: k, label: k }));
 const NONE = { value: "none", label: "(none)" };
+const SAME = { value: "same", label: "same as top" };
+const RIGHT_KINDS = [SAME, ...KINDS];
 
 function RidgelineControls({ st }: { st: StatStageState }) {
   const d = st.dist2;
@@ -72,7 +76,10 @@ export default function StatDist2Controls({ st }: { st: StatStageState }) {
   const channels = st.columns.map((c) => ({ value: String(c.index), label: c.label }));
   const xCol = marginalXCol(st.histCols, st.columns.length);
   const d = st.dist2;
-  const rule = binRuleScope(d.extra);
+  const right = rightStripKind(d.marginal, d.extra);
+  const hist = { x: d.marginal === "histogram", y: right === "histogram" };
+  // the bin controls and the rule only concern an axis whose strip IS a histogram
+  const rule = binRuleScope({ binX: hist.x ? d.extra.binX : undefined, binY: hist.y ? d.extra.binY : undefined });
   const split = d.marginalSplit && st.groupCol != null;
   // a column read as levels (one colour / size each) is marked; the rest are a magnitude on a gradient
   const numeric = [NONE, ...channels.map((c) => (st.levelCols?.includes(Number(c.value)) ? { ...c, label: `${c.label} ${statLevelColumn}` } : c))];
@@ -90,16 +97,22 @@ export default function StatDist2Controls({ st }: { st: StatStageState }) {
           onChange={(e) => st.setHistCols(e.target.value === "-1" ? [] : [Number(e.target.value)])}
         />
       </Picker>
-      <Picker label="margins">
+      <Picker label="margins" title="The top strip's kind, and the right strip's too unless it is set below">
         <SegmentedControl options={KINDS} value={d.marginal} onChange={(k) => st.setDist2({ marginal: k })} />
       </Picker>
-      {d.marginal === "histogram" && (
+      <Picker label="right" title="The right strip's own kind (Origin lets the two strips differ); the default follows the top strip">
+        <Select
+          aria-label="right margin kind" options={RIGHT_KINDS} value={d.extra.kindRight ?? "same"}
+          onChange={(e) => st.setDist2Extra({ kindRight: e.target.value === "same" ? undefined : (e.target.value as MarginalKind) })}
+        />
+      </Picker>
+      {(hist.x || hist.y) && (
         <Picker label={rule.label} title={rule.title}>
           <Select options={BIN_RULES.map((b) => ({ value: b, label: b }))} value={st.bins} disabled={rule.disabled} onChange={(e) => st.setBins(e.target.value)} />
         </Picker>
       )}
-      {d.marginal === "histogram" && <MarginalBinControls st={st} />}
-      {d.marginal === "box" && <MarginalBoxControls st={st} />}
+      {(hist.x || hist.y) && <MarginalBinControls st={st} axes={{ x: hist.x, y: hist.y }} />}
+      {(d.marginal === "box" || right === "box") && <MarginalBoxControls st={st} />}
       <Picker label="split by">
         <Select
           options={[NONE, ...st.categoricalCols.map((c) => ({ value: String(c.index), label: c.label }))]}

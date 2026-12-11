@@ -6,9 +6,9 @@ marginal_strips``; local only, skipped when the folder is absent). They pin the 
 outcome of each case so a later decode has to change the test on purpose:
 
 * a split violin stays left out: the file names no group column (F-890);
-* a marginal page whose strips are both box folds to the box marginal (F-894); violin /
-  distribution strips, or mixed kinds, stay three layers, never folded into the histogram
-  marginal plot (F-891);
+* a marginal page whose strips are both box folds to the box marginal (F-894), and one box and
+  one histogram strip fold with a kind each (F-899); violin / distribution strips stay three
+  layers, never folded into the histogram marginal plot (F-891);
 * a histogram-strip page with rugs or stacked strips folds as before, and the rugs are not
   drawn (F-892, F-893).
 """
@@ -24,6 +24,7 @@ import pytest
 
 from quantized.calc.statplots_marginal import marginal_series
 from quantized.io.origin_project import read_origin_project_all
+from quantized.io.origin_project.opju_marginal import strip_kinds
 from quantized.io.origin_project.opju_stat_plots import BOX_KIND_NOT_DECODED
 from quantized.io.origin_project.opju_text_frames import layer_text
 from test_io_origin_opju_stat_plots import _figures
@@ -94,15 +95,13 @@ def test_realdata_box_strip_page_folds_to_a_box_marginal_with_origins_quartiles(
     [
         ("violin_violin",["Marginal_Violin.otpu", "Marginal_Violin.otpu"]),
         ("dist_dist", ["Marginal_Dist.otpu", "Marginal_Dist.otpu"]),
-        ("box_top_hist_right", ["Marginal_Box.otpu", "Marginal_Hist.otpu"]),
-        ("hist_top_box_right", ["Marginal_Hist.otpu", "Marginal_Box.otpu"]),
     ],
 )
 def test_realdata_marginal_strip_kind_is_the_strip_layers_template(
     name: str, strips: list[str]
 ) -> None:
-    """The strip kind is the template path in each strip layer's record (F-891); only an
-    all-histogram page is the Stat marginal plot, every other page keeps its three layers."""
+    """The strip kind is the template path in each strip layer's record (F-891); a violin or
+    distribution strip page keeps its three layers (the Stat marginal has no such strip pair)."""
     figs = [f for f in _figures(_specimen("marginal_strips", name)) if f.get("name") == "Graph1"]
     assert [f["layer"] for f in figs] == [1, 2, 3]
     assert [_templates(f) for f in figs] == [
@@ -111,6 +110,29 @@ def test_realdata_marginal_strip_kind_is_the_strip_layers_template(
         [strips[1]],
     ]
     assert all(c.get("plotType") != "marginal" for f in figs for c in f["curves"])
+
+
+@pytest.mark.realdata
+@pytest.mark.parametrize(
+    ("name", "kinds", "spec"),
+    [
+        ("box_top_hist_right", ("box", "histogram"), {"bin_y": {"width": 0.5, "start": -3.0}}),
+        ("hist_top_box_right", ("histogram", "box"), {"bin_x": {"width": 0.5, "start": -2.5}}),
+    ],
+)
+def test_realdata_box_and_histogram_strips_fold_with_a_kind_each(
+    name: str, kinds: tuple[str, str], spec: dict[str, Any]
+) -> None:
+    """Origin's picture of each mixed page: the box strip over A (top) or beside B (right) and
+    a 0.5-wide histogram on the other axis, from -2.5 (A) or -3.0 (B). The fold carries each
+    strip's kind and ONLY the histogram strip's bins (a box has none); the box strip reads
+    Origin's averaging rule on the frontend (F-894)."""
+    path = _specimen("marginal_strips", name)
+    (fig,) = [f for f in _figures(path) if f.get("name") == "Graph1"]
+    assert [c["plotType"] for c in fig["curves"]] == ["marginal"]
+    assert strip_kinds(fig) == kinds
+    assert {k: fig[k] for k in ("bin_x", "bin_y") if k in fig} == spec
+    assert "histogram_bins_not_decoded" not in fig
 
 
 @pytest.mark.realdata
