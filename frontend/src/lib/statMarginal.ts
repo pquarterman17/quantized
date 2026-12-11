@@ -59,6 +59,8 @@ export interface MarginalEncodings {
   /** Opt-in explicit bin width per axis (`calc/statplots_binwidth`): the histogram strips use it instead of the named rule. */
   bin_x?: { width: number; start?: number };
   bin_y?: { width: number; start?: number };
+  /** Opt-in quartile rule of the box strips (`calc/box_rule`); absent = linear quartiles. */
+  box_rule?: { quantile: string };
 }
 interface NumericColumn {
   z: number[];

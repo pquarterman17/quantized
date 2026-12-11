@@ -47,6 +47,9 @@ Without them the result and the geometry are exactly the ones above.
   is no gradient, and the key names the levels (``key["color_levels"]``, ``key["size"]["labels"]``).
 - **Rows.** A row also needs a valid group id and a finite colour and size value to be
   kept; a row that is not leaves the scatter and every margin together, as before.
+- **Box rule.** A box strip's quartiles and whiskers follow ``box_rule`` (``calc.box_rule``;
+  ``{"quantile": "avg"}`` is Origin's default averaging rule, F-603). Absent, the strip keeps the
+  linear quartiles and 1.5 x IQR whiskers every marginal has drawn. Only box strips read it.
 - **Key.** ``geometry["key"]`` names what the corner cell above the right strip shows:
   the (first ``KEY_GROUPS``) group names, the colour range and the size marks.
 """
@@ -59,6 +62,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.box_rule import check_rule
 from quantized.calc.figure_colorscatter import GRADIENT_STOPS, gradient_colors
 from quantized.calc.figure_sizes import DEFAULT_SIZE_RANGE
 from quantized.calc.statplots import box_stats, histogram
@@ -98,8 +102,16 @@ def _pairs(
     return xs[keep], ys[keep]
 
 
+def _rule(box_rule: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """The checked box rule, or ``None`` when none was asked for (a request's unset fields
+    arrive as ``None`` and count as unset)."""
+    given = {k: v for k, v in (box_rule or {}).items() if v is not None}
+    return check_rule(given) if given else None
+
+
 def _distribution(
-    values: NDArray[np.float64], kind: str, bins: str | int, spec: BinSpec | None = None
+    values: NDArray[np.float64], kind: str, bins: str | int, spec: BinSpec | None = None,
+    rule: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if kind == "histogram":
         edges = strip_edges(values, spec)
@@ -115,13 +127,14 @@ def _distribution(
         h = histogram(values, bins=bins)
         return {"edges": h["edges"], "counts": h["counts"]}
     if kind == "box":
-        b = box_stats(values)
+        b = box_stats(values, rule=rule)
         return {k: b[k] for k in ("q1", "median", "q3", "whislo", "whishi", "fliers")}
     return {}  # rug: the ticks are the points themselves
 
 
 def _group_distribution(
-    values: NDArray[np.float64], kind: str, pooled: dict[str, Any]
+    values: NDArray[np.float64], kind: str, pooled: dict[str, Any],
+    rule: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """One group's distribution of an axis: a histogram on the POOLED edges, a box, or
     nothing (rug); a group with no rows has none (``{}``) except an all-zero histogram."""
@@ -129,7 +142,7 @@ def _group_distribution(
         counts = np.histogram(values, bins=np.asarray(pooled["edges"]))[0]
         return {"edges": pooled["edges"], "counts": [float(c) for c in counts]}
     if kind == "box" and values.size:
-        b = box_stats(values)
+        b = box_stats(values, rule=rule)
         return {k: b[k] for k in ("q1", "median", "q3", "whislo", "whishi", "fliers")}
     return {}
 
@@ -177,6 +190,7 @@ def marginal_series(
     size_levels: Sequence[str] | None = None,
     bin_x: Mapping[str, Any] | BinSpec | None = None,
     bin_y: Mapping[str, Any] | BinSpec | None = None,
+    box_rule: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Everything a marginal plot of ``(x, y)`` draws: the complete finite
     pairs, each axis's padded domain and its marginal distribution (``edges`` /
@@ -192,7 +206,10 @@ def marginal_series(
 
     ``bin_x`` / ``bin_y`` (opt-in, histogram strips only; ``{"width", "start"}`` or a
     ``(width, start)`` tuple) replace the named rule ``bins`` on that axis by bins of one fixed
-    width (``calc.statplots_binwidth``); other strip kinds ignore them."""
+    width (``calc.statplots_binwidth``); other strip kinds ignore them.
+
+    ``box_rule`` (opt-in, box strips only; a ``calc.box_rule`` dict) sets the quartile and whisker
+    rule of every box strip, the group boxes too; other strip kinds ignore it."""
     if kind not in MARGINAL_KINDS:
         raise ValueError(f"marginal kind must be one of {MARGINAL_KINDS}")
     xa = np.asarray(x, dtype=float).ravel()
@@ -221,9 +238,10 @@ def marginal_series(
     xs, ys = xa[keep], ya[keep]
     if xs.size < 2:
         raise ValueError("a marginal plot needs at least 2 complete (x, y) points")
+    rule = _rule(box_rule)
     marginals = {
-        "x": _distribution(xs, kind, bins, bin_spec(bin_x)),
-        "y": _distribution(ys, kind, bins, bin_spec(bin_y)),
+        "x": _distribution(xs, kind, bins, bin_spec(bin_x), rule),
+        "y": _distribution(ys, kind, bins, bin_spec(bin_y), rule),
     }
     out: dict[str, Any] = {
         "kind": kind,
@@ -247,7 +265,7 @@ def marginal_series(
         )
         out["marginals"]["groups"] = {
             ax: [
-                _group_distribution(v[ids == i], kind, out["marginals"][ax])
+                _group_distribution(v[ids == i], kind, out["marginals"][ax], rule)
                 for i in range(n_groups)
             ]
             for ax, v in (("x", xs), ("y", ys))

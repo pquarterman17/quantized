@@ -40,6 +40,8 @@ BRIEF_ORDER = (
     "pareto",
     "hist_layer",
     "box",  # wave 49: the box settings, one per specimen
+    "split_violin",  # wave 35 follow-up: group column of two levels
+    "marginal_strips",  # box / rug / violin / dist strips
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
@@ -61,7 +63,10 @@ def test_names_are_unique_and_filesystem_safe() -> None:
 
 
 def test_every_variant_builds_a_graph_with_a_known_recipe() -> None:
-    plot_cmd = re.compile(r"^(worksheet -p (\?|\d+) \w+|plot_\w+ .*);$")
+    plot_cmd = re.compile(
+        r"^(worksheet -p (\?|\d+) \w+|plot_\w+ .*"
+        r"|win -a \{book\}; wks\.col\d\.(lname\$|type) = \w+; worksheet -s .*);$"
+    )
     # hist_layer builds a two-layer page: scatter, a new layer, one plotxy per column
     hist_cmd = re.compile(
         r"^(worksheet -[sp] .*|layer -n|plotxy iy:=.* plot:=219 ogl:=2|qz_lhist_apply\(.*\)"
