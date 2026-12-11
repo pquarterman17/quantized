@@ -68,7 +68,7 @@ beforeEach(() => {
       withFig(entry("margHistBox", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { marginal_strip: "histogram", marginal_strip_right: "box", bin_x: { width: 0.5, start: -2.5 } }),
       withFig(entry("margBoxHistNoBins", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { marginal_strip: "box", marginal_strip_right: "histogram" }),
       withFig(entry("margHalf", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 } }),
-      withFig(entry("qq", [{ book: "Book1", x: "", y: "C", plotType: "qq" }]), { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 } } }),
+      withFig(entry("qq", [{ book: "Book1", x: "", y: "C", plotType: "qq" }]), { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 }, stats: ["mean", "sd", "n", "ad", "p"] } }),
       entry("qqBare", [{ book: "Book1", x: "", y: "D", plotType: "qq" }]),
       entry("qqNoCol", [{ book: "Book1", x: "", y: "Z", plotType: "qq" }]),
     ],
@@ -203,7 +203,7 @@ describe("a normal Q-Q page (F-170)", () => {
     useApp.getState().applyOriginFigure("qq");
     const s = useApp.getState();
     expect(s.statMode).toBe(true);
-    expect(s.statPicks).toMatchObject({ mode: "qq", dist: "norm", dist2Extra: { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 } } } });
+    expect(s.statPicks).toMatchObject({ mode: "qq", dist: "norm", dist2Extra: { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 }, stats: ["mean", "sd", "n", "ad", "p"] } } });
     expect(s.statPicks.cols?.value).toEqual([1, "C"]);
   });
 
