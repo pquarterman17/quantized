@@ -1,14 +1,14 @@
 {
-  "_doc": "Floors for tests/test_plot_corpus_import_floor.py: per-check MATCH counts of score_import.py over test-data/origin/generated (233 specimens, 231 scored). Pins only move UP: when an import improvement raises a count, raise it here in the same commit. (2026-12-10, F-895: a grouped sideways bar opens, curves 414 to 416, styles 630 to 631) (styles 660 to 630, wave 50, F-654: a column or bar colour was judged against the LINE colour Origin reads back, which Origin does not draw; it is judged against the fill now, and a member that follows its group list says nothing.)",
+  "_doc": "Floors for tests/test_plot_corpus_import_floor.py: per-check MATCH counts of score_import.py over test-data/origin/generated (233 specimens, 231 scored). Pins only move UP: when an import improvement raises a count, raise it here in the same commit. (2026-12-10, F-908: the 7 offset-stacked specimens open as Stack Lines, curves 416 to 436, drawn 408 to 428, plot_type 212 to 219, styles 631 to 691) (2026-12-10, F-895: a grouped sideways bar opens, curves 414 to 416, styles 630 to 631) (styles 660 to 630, wave 50, F-654: a column or bar colour was judged against the LINE colour Origin reads back, which Origin does not draw; it is judged against the fill now, and a member that follows its group list says nothing.)",
   "scored_specimens": 231,
   "match": {
-    "curves": 416,
-    "drawn": 408,
+    "curves": 436,
+    "drawn": 428,
     "values": 808,
     "column_meta": 1709,
-    "plot_type": 212,
+    "plot_type": 219,
     "axes": 1434,
-    "styles": 631,
+    "styles": 691,
     "error_bars": 12,
     "sheets": 0,
     "figures": 0

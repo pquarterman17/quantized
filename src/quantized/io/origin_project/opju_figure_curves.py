@@ -110,10 +110,7 @@ from bisect import bisect_right
 from collections.abc import Mapping
 from typing import NamedTuple
 
-from quantized.io.origin_project.curve_style_color import (
-    apply_increment_colors,
-    style_fields,
-)
+from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
 from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
@@ -142,6 +139,7 @@ from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
 from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
 from quantized.io.origin_project.opju_memo import last_call
+from quantized.io.origin_project.opju_offset_proof import offset_proof_fields
 from quantized.io.origin_project.opju_packed_token import token_at
 from quantized.io.origin_project.opju_plot_gates import error_bar_reason
 from quantized.io.origin_project.opju_plot_kinds import (
@@ -446,6 +444,7 @@ def extract_curves_by_id(
         record = stat_record
         if record is not None:
             curve.update(style_fields(record))
+            curve.update(offset_proof_fields(record))  # transient tag (opju_offset_proof)
         if not reason:  # a plot of part of its column: no row-range binding
             reason = range_reason(b, record, sheet or book, y_col)
         # an error-bar DataPlot is never a line: its bars go on the curve it

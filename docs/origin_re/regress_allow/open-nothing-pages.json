@@ -1,0 +1,44 @@
+{
+  "public:ericmuckley_intelligent-characterization/data/cleaned_data.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-908: Graph2 / Graph3 / Graph5 (both layers each) are 'Stack Lines' pages (template OffsetSta, Stack/Offset 2, constant 0.02, plot ids 200 / 202). Each of the 250 curves now drawn carries its own record-read Y offset (F-450), and Origin 2026b COM (2026-12-10) read every one of them equal to the plot's Groups/All/Offset/Y entry (0 different); layer Y ranges equal the decoded ones. Hidden plots stay hidden_in_origin"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "layer_kind_not_decoded",
+      "reason": "F-908: the same 250 curves, no longer left out as an undecoded offset-stacked layer: every plot's own offset block was read, so the layer is drawn as recorded"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "F-908: the six layers no longer leave curves out for the layer kind (the hidden ones are not a loss)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "the project-level list of the same note: no figure of this project leaves curves out any more"
+    }
+  ],
+  "public:GYJ-gif_isotope-adsorption-auto/assets/auto-workflow/Origin_Auto_Template/templates/template.opju": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-908: IAST names the OffsetSta template but is Stack/Offset 0 (COM 2026-12-10: two plain 202 plots, empty offset list); both plots' offset blocks were read as zero, so they draw as the plain lines they are"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "layer_kind_not_decoded",
+      "reason": "F-908: the two IAST curves, no longer left out as an undecoded offset-stacked layer"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "F-908: IAST no longer leaves curves out for the layer kind"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "the project-level list of the same note"
+    }
+  ]
+}

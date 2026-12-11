@@ -106,7 +106,7 @@ their line style, as on `main`; stacked / probability
 several-column histograms (`histogram_of_several_columns`, `SOP_meas`
 Graph7/8/9/16/21, `HistStack` pages; a plain `Hist` page of several columns
 now opens the Stat Stage histogram, F-127); box layers on multi-layer pages (`stat_layer_in_multi_layer_page`);
-offset-stacked layers; templates naming no box kind.
+offset-stacked layers that are not proven plain Stack Lines (F-908 draws the proven ones); templates naming no box kind.
 
 ## Owner checks (COM) left open
 
