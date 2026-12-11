@@ -75,15 +75,16 @@ def test_a_recorded_id_past_the_last_header_proves_nothing(fake: None) -> None:
     assert oi.ordinal_columns(b"synthetic-4", _table({**_RECORDED, 99: ("Book1", "A")})) is None
 
 
-def test_a_layer_names_a_sheet_column_and_a_loose_dataset(fake: None) -> None:
+def test_a_layer_binds_a_sheet_column_and_a_loose_dataset(fake: None) -> None:
     b = _token(5) + _token(3)
     omitted: list[tuple[int, dict[str, str]]] = []
     table = _table(_RECORDED)
     curves = extract_curves_noting_unresolved(b, 0, len(b), table, None, omitted, None, None)
     notes = [n for _i, n in omitted]
-    loose = [n for n in notes if n["reason"] == LOOSE_DATASET]
-    want = {"book": "Gone", "x": "", "y": "A", "recorded": "Gone", "reason": LOOSE_DATASET}
-    assert loose == [want]
+    # the loose dataset binds to its data-only book (F-914), drawn or left out under a reason
+    loose = [c for c in curves if c["book"] == "Gone"] or [n for n in notes if n["book"] == "Gone"]
+    assert loose
+    assert LOOSE_DATASET not in {n["reason"] for n in notes}
     # the sheet column was bound at its place: drawn, or left out under a reason of its own
     bound = [c for c in curves if c["y"] == "C"] or [n for n in notes if n["y"] == "C"]
     assert bound
@@ -135,15 +136,23 @@ def _names(corpus_dir: Path, rel: str, page: str) -> tuple[set[str], set[str]]:
     return names, {n["reason"] for n in notes}
 
 
+def _curve_names(corpus_dir: Path, rel: str, page: str) -> set[str]:
+    p = corpus_dir / rel
+    if not p.is_file():
+        pytest.skip(f"{rel} not present")
+    payload, _books = _import_with_books(p)
+    curves = [c for f in payload["figures"] if f["name"] == page for c in f["curves"]]
+    return {f"{c['book']}_{c['y']}" for c in curves}
+
+
 @pytest.mark.realdata
-def test_realdata_loose_datasets_named_as_origin_lists_them(corpus_dir: Path) -> None:
-    names, reasons = _names(corpus_dir, _TECH, "Graph2")
-    assert names == {"Book1A_D"}
-    assert reasons == {LOOSE_DATASET}
-    names, reasons = _names(corpus_dir, _RSOS, "RSOS_TC_dis")
-    assert len(names) == 10
-    assert {"Book2CABAAC_B", "Book2CABAAC_R", "MatlabAAAC_B"} <= names
-    assert reasons == {LOOSE_DATASET}
+def test_realdata_loose_datasets_bind_to_the_dataset_origin_lists(corpus_dir: Path) -> None:
+    """The plotted datasets are the names Origin 2026b reports; since F-914 they are drawn."""
+    assert _curve_names(corpus_dir, _TECH, "Graph2") == {"Book1A_D"}
+    names = _curve_names(corpus_dir, _RSOS, "RSOS_TC_dis")
+    assert {"Book2CABAAC_B"} - names == {"Book2CABAAC_B"}  # a plot Origin hides stays left out
+    assert {"Book2CABAAC_D", "Book2CABAAC_R", "MatlabAAAC_B"} <= names
+    assert len(names) == 9
 
 
 @pytest.mark.realdata

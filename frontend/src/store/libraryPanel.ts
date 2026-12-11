@@ -154,6 +154,8 @@ export interface LibraryPanelSlice {
    *  saved project has nothing to restore it onto and it starts collapsed. */
   expandedOriginGroupIds: string[];
   toggleOriginGroupExpanded: (id: string) => void;
+  /** Show the hidden Origin data-only books (lib/originDataOnly.ts). SESSION-ONLY: starts hidden. */
+  showHiddenData: boolean;
 }
 
 /** PR C: the active dataset's workbook is always disclosed — activation
@@ -228,5 +230,6 @@ export function createLibraryPanelSlice(set: SliceSet, initialWidth: number): Li
     expandedOriginGroupIds: [],
     toggleOriginGroupExpanded: (id) =>
       set((s) => ({ expandedOriginGroupIds: toggled(s.expandedOriginGroupIds, id) })),
+    showHiddenData: false,
   };
 }

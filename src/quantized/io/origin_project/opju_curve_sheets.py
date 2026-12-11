@@ -281,21 +281,23 @@ def _unbound_reason(
 
 
 def unbound_rebinds(
-    figs: list[dict[str, Any]], books: Iterable[DataStruct]
+    figs: list[dict[str, Any]], books: Iterable[DataStruct], also: Collection[str] = ()
 ) -> list[dict[str, Any]]:
     """``figs`` with every RE-BOUND curve (book ``Book@N``) that the imported
     ``books`` cannot draw moved to ``curve_sheet_omitted`` (``recorded`` =
     its ``Book@N``, ``reason`` from ``_unbound_reason``) and its legend
     caption dropped. ``legend_labels`` is dense over the kept curves (one per
     curve, plot order), so a curve's caption is at its own index. Sheet-1
-    curves are left exactly as decoded."""
+    curves are left exactly as decoded, except those of a book named in ``also``
+    (a data-only book, ``opju_data_only``), which are judged the same way."""
     columns = _book_columns(books)
     out: list[dict[str, Any]] = []
     for fig in figs:
         curves = fig.get("curves") or []
         drop: dict[int, str] = {}
         for i, c in enumerate(curves):
-            if "@" in str(c.get("book", "")) and (why := _unbound_reason(c, columns)):
+            book = str(c.get("book", ""))
+            if ("@" in book or book in also) and (why := _unbound_reason(c, columns)):
                 drop[i] = why
         # a text X admitted for the category chart; opju_bar_kinds drops it unless that proves
         tagged = [
@@ -310,7 +312,7 @@ def unbound_rebinds(
         notes = list(fig.get("curve_sheet_omitted") or [])
         for i, why in drop.items():
             c = curves[i]
-            base = str(c["book"]).rpartition("@")[0]
+            base = str(c["book"]).rpartition("@")[0] or str(c["book"])
             notes.append(
                 {
                     "book": base,

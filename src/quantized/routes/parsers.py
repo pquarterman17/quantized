@@ -26,6 +26,7 @@ from quantized.io.origin_project import (
     read_origin_project_all,
 )
 from quantized.io.origin_project.fidelity import with_data_diagnostics
+from quantized.io.origin_project.opju_data_only import prune_data_only
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.preview import decimate_with_alignment
 from quantized.routes._bookcache import cache_project_books
@@ -241,6 +242,7 @@ def _import_with_books(
         # The figures are read from the raw books, then the date columns they plot are
         # converted together with those figures (io/origin_dates.py): one decision.
         figs, fidelity = origin_figures_and_fidelity(raw, suffix, books, primary=ds)
+        books = prune_data_only(books, figs)  # hidden data-only books no curve binds to (F-914)
         dated = convert_project(raw, suffix, ds, books, figs)
         ds, books, figs = dated.primary, dated.books, dated.figures
         if full_books:
