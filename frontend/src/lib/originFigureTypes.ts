@@ -169,7 +169,7 @@ export interface OriginFigure {
   show_legend?: boolean;
   /** A marginal page's decoded histogram bins per strip (F-160): the top strip is X, the right strip Y. */
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
-  qq?: { orientation?: string; line?: string; band?: { method: string; level: number } };
+  qq?: { orientation?: string; line?: string; band?: { method: string; level: number }; stats?: string[] };
   bin_x?: { width: number; start: number };
   /** A one-layer histogram page's own bins (opju_hist_page_bins.py, F-805): Origin's begin, last edge and width. */
   hist_bins?: { begin: number; end: number; width: number };
