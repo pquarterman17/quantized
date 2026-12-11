@@ -4,6 +4,7 @@
 // weibull ((n+1)p), np (np). `whisker`: iqr (most extreme datum within k x IQR), range, pct (lo/hi percentiles), sd, se
 // (mean +/- k x SD / SE), none. The empty rule is today's default: linear quartiles, 1.5 x IQR whiskers.
 export type BoxQuantile = "linear" | "avg" | "nearest" | "edf" | "weibull" | "np";
+export const BOX_QUANTILES: readonly BoxQuantile[] = ["linear", "avg", "nearest", "edf", "weibull", "np"];
 export type BoxWhisker = "iqr" | "range" | "pct" | "sd" | "se" | "none";
 export interface BoxRule {
   quantile?: BoxQuantile;

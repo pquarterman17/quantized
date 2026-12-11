@@ -193,6 +193,8 @@ class MarginalRequest(BaseModel):
     # Opt-in explicit bin width per axis (histogram strips); absent = the named rule `bins`.
     bin_x: BinWidth | None = None
     bin_y: BinWidth | None = None
+    # Opt-in quartile / whisker rule of a box strip (calc.box_rule); absent = linear quartiles.
+    box_rule: BoxRuleFields | None = None
 
 
 @router.post("/marginal")
@@ -208,6 +210,7 @@ def marginal_route(req: MarginalRequest) -> dict[str, Any]:
                 size_levels=req.size_levels,
                 bin_x=req.bin_x.model_dump() if req.bin_x else None,
                 bin_y=req.bin_y.model_dump() if req.bin_y else None,
+                box_rule=req.box_rule.rule() if req.box_rule else None,
             )
         )
     except CALC_ERRORS as exc:

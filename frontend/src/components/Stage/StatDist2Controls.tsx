@@ -16,7 +16,7 @@ import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import { binRuleScope } from "./statBinRule";
 import { marginalXCol } from "./statDist2Draw";
-import { MarginalBinControls, RidgeStyleControls } from "./StatDist2ExtraControls";
+import { MarginalBinControls, MarginalBoxControls, RidgeStyleControls } from "./StatDist2ExtraControls";
 import BandwidthPicker from "./StatBandwidth";
 import StatFacetPicker from "./StatFacetPicker";
 import { BIN_RULES } from "./useStatStage";
@@ -99,6 +99,7 @@ export default function StatDist2Controls({ st }: { st: StatStageState }) {
         </Picker>
       )}
       {d.marginal === "histogram" && <MarginalBinControls st={st} />}
+      {d.marginal === "box" && <MarginalBoxControls st={st} />}
       <Picker label="split by">
         <Select
           options={[NONE, ...st.categoricalCols.map((c) => ({ value: String(c.index), label: c.label }))]}
