@@ -17,6 +17,7 @@ from quantized.io.origin_project.opju_figure_curves import ColumnIdTable
 from quantized.io.origin_project.opju_unresolved_columns import (
     COLUMN_ID_UNRESOLVED,
     extract_curves_noting_unresolved,
+    settle_unresolved,
     unresolved_ids,
 )
 from quantized.routes.parsers import _import_with_books
@@ -65,6 +66,24 @@ def test_a_layer_with_no_token_has_no_note() -> None:
         extract_curves_noting_unresolved(b, 0, len(b), _table({}), None, omitted, None, None) == []
     )
     assert omitted == []
+
+
+def _note(reason: str = COLUMN_ID_UNRESOLVED) -> dict[str, str]:
+    return {"book": "", "x": "", "y": "", "recorded": "", "reason": reason}
+
+
+def test_a_page_that_draws_after_all_loses_the_note() -> None:
+    """A map layer's token names its matrix (bound later): no curve was left out there."""
+    figs = [{"name": "M", "map": {"book": "V"}, "curve_sheet_omitted": [_note()]}]
+    assert settle_unresolved(figs)[0]["curve_sheet_omitted"] == []
+
+
+def test_an_empty_page_keeps_the_note_and_other_reasons_stay() -> None:
+    empty = {"name": "E", "curve_sheet_omitted": [_note()]}
+    mixed = {"name": "X", "map": {"book": "V"}, "curve_sheet_omitted": [_note(), _note("hidden")]}
+    out = settle_unresolved([empty, mixed])
+    assert out[0]["curve_sheet_omitted"] == [_note()]
+    assert len(out[1]["curve_sheet_omitted"]) == 2
 
 
 # ---- realdata anchors (Origin 2026b COM read-back of the plots, 2026-12-10) ----

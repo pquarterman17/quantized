@@ -19,13 +19,21 @@ carries no book or column (none is known): the reason names the loss.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
 from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, token_id
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, extract_curves_by_id
 from quantized.io.origin_project.opju_sheet_signals import SheetGates
 
-__all__ = ["COLUMN_ID_UNRESOLVED", "extract_curves_noting_unresolved", "unresolved_ids"]
+__all__ = [
+    "COLUMN_ID_UNRESOLVED",
+    "extract_curves_noting_unresolved",
+    "settle_unresolved",
+    "unresolved_ids",
+]
+
+_DRAWN = ("curves", "map", "ternary", "data_marks", "stat_layer")
 
 COLUMN_ID_UNRESOLVED = "column_id_unresolved"
 
@@ -66,3 +74,19 @@ def extract_curves_noting_unresolved(
                 (i, {"book": "", "x": "", "y": "", "recorded": "", "reason": COLUMN_ID_UNRESOLVED})
             )
     return curves
+
+
+def settle_unresolved(figs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop the ``column_id_unresolved`` notes of a figure that draws after all: a map layer's
+    token names its matrix (bound later, ``bind_map_books``), a stat layer or a mark layer draws
+    without curves. The note stays only where nothing is drawn: it explains the empty page."""
+    out = []
+    for f in figs:
+        notes = f.get("curve_sheet_omitted") or []
+        only = bool(notes) and all(
+            isinstance(n, dict) and n.get("reason") == COLUMN_ID_UNRESOLVED for n in notes
+        )
+        out.append(
+            {**f, "curve_sheet_omitted": []} if only and any(f.get(k) for k in _DRAWN) else f
+        )
+    return out

@@ -67,6 +67,7 @@ from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
 from quantized.io.origin_project.opju_stat_titles import apply_stat_titles
 from quantized.io.origin_project.opju_text_bars import refuse_rows_on_panels
 from quantized.io.origin_project.opju_top_title import apply_top_title
+from quantized.io.origin_project.opju_unresolved_columns import settle_unresolved
 from quantized.io.origin_project.opju_x_free_boxes import settle_x_free_boxes
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
 
@@ -165,6 +166,8 @@ def origin_figures_and_fidelity(
             # curves the legend text does not name get no legend row (opju_legend_presence)
             raw_figs = apply_legend_listing(raw_figs)
             raw_figs, preview_diagnostics = attach_opju_graph_previews(raw_figs, raw)
+            # an unresolved-plot note stays only on a page that draws nothing (F-910)
+            raw_figs = settle_unresolved(raw_figs)
         figs, fidelity = assess_origin_figures(
             raw_figs,
             container=container,
