@@ -61,6 +61,7 @@ from quantized.io.origin_project.opju_book_checks import (
     x_unconfirmed,
 )
 from quantized.io.origin_project.opju_codec import scan_marked_columns, shared_fpc_decodes
+from quantized.io.origin_project.opju_data_only import DATA_ONLY_KEY, plotted_loose_keys
 from quantized.io.origin_project.opju_figure_curves import column_id_table, opju_pages
 from quantized.io.origin_project.opju_graph_pages import unrecovered_graph_pages
 from quantized.io.origin_project.opju_loose_books import loose_books
@@ -111,6 +112,8 @@ class _ParseResult:
     vm_books: list[DataStruct] = dataclasses.field(default_factory=list)
     # Numeric channels in the file's record order (every release up to v0.46.0), not the sheet's.
     file_order: bool = False
+    # loose datasets a graph plots, kept as hidden read-only books (``opju_data_only``, F-914)
+    data_only: OrderedDict[str, Columns] = dataclasses.field(default_factory=OrderedDict)
 
 
 def _undecoded_census(fidelity: dict[str, object]) -> str:
@@ -243,10 +246,14 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
     books = _group(scan.columns)
     text_books = _group_named(scan.text_columns)
     loose = loose_books(b, dict.fromkeys([*books, *text_books, *report_books]))
+    data_only: OrderedDict[str, Columns] = OrderedDict()
     if loose:  # datasets no worksheet window owns: not Origin books
+        plotted = set(plotted_loose_keys(b, column_id_table(b, opju_pages(b))))
+        data_only = OrderedDict((k, books[k]) for k in loose if k in plotted and k in books)
         for group in (books, text_books, report_books):
             for k in loose:
                 group.pop(k, None)
+        loose = [k for k in loose if k not in data_only]
     fidelity = {
         **scan.fidelity,
         "loose_books_omitted": loose,
@@ -297,6 +304,7 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         losses=scan.losses,
         placeholders=placeholders,
         vm_books=vm_books,
+        data_only=data_only,
     )
 
 
@@ -367,6 +375,14 @@ def _book(parsed: _ParseResult, key: str, *, primary: bool = False) -> DataStruc
     return dataclasses.replace(ds, metadata={**ds.metadata, **extra})
 
 
+def _data_only_book(parsed: _ParseResult, key: str) -> DataStruct:
+    """A loose dataset a graph plots, as a hidden book (``opju_data_only``): its columns under
+    their own names, flagged ``origin_data_only`` (the Library hides it and edits are refused)."""
+    alone = dataclasses.replace(parsed, books=OrderedDict({key: parsed.data_only[key]}))
+    ds = _book(alone, key)
+    return dataclasses.replace(ds, metadata={**ds.metadata, DATA_ONLY_KEY: True})
+
+
 def _matrix_book(parsed: _ParseResult, m: MatrixBook, *, primary: bool = False) -> DataStruct:
     """A matrix object as the same map DataStruct an ``.opj`` matrix becomes
     (``opj_matrix.build_matrix_book``): ``.values`` are X, Y, Z[, Z
@@ -431,7 +447,7 @@ def build_opju_books(parsed: _ParseResult) -> list[DataStruct]:
     return [_book(parsed, k, primary=k == first) for k in keys] + [
         _matrix_book(parsed, m, primary=first is None and i == 0)
         for i, m in enumerate(parsed.matrices)
-    ] + list(parsed.vm_books)
+    ] + list(parsed.vm_books) + [_data_only_book(parsed, k) for k in parsed.data_only]
 
 
 @import_scoped

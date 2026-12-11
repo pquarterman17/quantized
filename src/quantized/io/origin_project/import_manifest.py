@@ -40,8 +40,10 @@ from quantized.io.origin_project.opju_cdf_titles import apply_cdf_titles
 from quantized.io.origin_project.opju_curve_row_filter import apply_row_filters
 from quantized.io.origin_project.opju_curve_sheets import unbound_rebinds
 from quantized.io.origin_project.opju_curve_window import RANGED
+from quantized.io.origin_project.opju_data_only import settle_data_only
 from quantized.io.origin_project.opju_embedded_graphs import unrecovered_embedded_graphs
 from quantized.io.origin_project.opju_error_bars import attach_error_bars
+from quantized.io.origin_project.opju_figure_curves import column_id_table, opju_pages
 from quantized.io.origin_project.opju_graph_pages import (
     GraphPageReport,
     unrecovered_graph_pages,
@@ -108,6 +110,8 @@ def origin_figures_and_fidelity(
             raw_figs = omit_unsaved_curves(
                 extract_figures_opju(raw, row_windows=True), books, _connector_books(primary)
             )
+            # a loose dataset's curve whose data-only book was not built: noted, not drawn (F-914)
+            raw_figs = settle_data_only(raw_figs, books, raw, column_id_table(raw, opju_pages(raw)))
             # a proven Origin Pareto page (two layers over a derived sheet) is
             # one Pareto-tagged figure, before its text-X curve is dropped below
             raw_figs = apply_pareto(raw_figs, books)

@@ -4,7 +4,7 @@
 // kind) and flattens it to visible rows using the combined folder + workbook
 // expansion state. Memoized like the old hook.
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   buildLibraryHierarchy,
@@ -13,6 +13,7 @@ import {
   type FlatLibraryNode,
   type LibraryHierarchy,
 } from "../../lib/libraryHierarchy";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 
@@ -37,9 +38,19 @@ export function useLibraryHierarchyModel(): LibraryHierarchyModel {
   const expandedWorkbookIds = useLibraryStore((s) => s.expandedWorkbookIds);
   const expandedOriginGroupIds = useLibraryStore((s) => s.expandedOriginGroupIds);
 
-  const hierarchy = useMemo(
-    () =>
-      buildLibraryHierarchy({
+  const showHidden = useLibraryStore((s) => s.showHiddenData);
+  // Origin data-only books stay out of the tree unless shown (lib/originDataOnly.ts, lazy: only a project that has one pays for it)
+  const [hide, setHide] = useState<typeof import("../../lib/originDataOnly").hideDataOnly | null>(null);
+  const hasHidden = !showHidden && datasets.some((d) => d.data.metadata?.origin_data_only === true);
+  useEffect(() => {
+    if (hasHidden) void runLazy("Loading filter…", () => import("../../lib/originDataOnly")).then(
+        (m) => setHide(() => m.hideDataOnly),
+        onLoadFailure,
+      );
+  }, [hasHidden]);
+
+  const hierarchy = useMemo(() => {
+    const built = buildLibraryHierarchy({
         folders,
         workbooks,
         datasets,
@@ -49,9 +60,9 @@ export function useLibraryHierarchyModel(): LibraryHierarchyModel {
         publicationFigures,
         pages,
         reports,
-      }),
-    [folders, workbooks, datasets, analysisResults, originFigures, editableFigures, publicationFigures, pages, reports],
-  );
+      });
+    return hasHidden && hide ? hide(built, workbooks, datasets) : built;
+  }, [folders, workbooks, datasets, analysisResults, originFigures, editableFigures, publicationFigures, pages, reports, hasHidden, hide]);
 
   const expandedKeys = useMemo(
     () => expandedKeySet(expandedFolders, expandedWorkbookIds, expandedOriginGroupIds),

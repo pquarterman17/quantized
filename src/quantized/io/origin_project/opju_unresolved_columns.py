@@ -78,10 +78,10 @@ def extract_curves_noting_unresolved(
     found = {c: ordinal.ids[c] for c in left if ordinal and c in ordinal.ids}
     if ordinal and found:
         curves = _by_place(b, start, end, table, off_sheet, omitted, gates, window, ordinal.ids)
-        left = [c for c in left if c not in found or found[c].loose]
-    notes = [_loose_note(found[c]) if c in found else _note(None) for c in left]
+        left = [c for c in left if c not in found]
+    notes = [_note(None) for c in left]
     if curves:  # a layer that draws names only what it proved (F-910 stays for empty layers)
-        notes = [n for n in notes if n["reason"] == LOOSE_DATASET]
+        notes = []
     base = len(omitted)
     omitted.extend((base + i, n) for i, n in enumerate(notes))
     return curves
@@ -89,12 +89,6 @@ def extract_curves_noting_unresolved(
 
 def _note(_cid: object) -> dict[str, str]:
     return {"book": "", "x": "", "y": "", "recorded": "", "reason": COLUMN_ID_UNRESOLVED}
-
-
-def _loose_note(col: OrdinalId) -> dict[str, str]:
-    """A plot of a dataset no window owns: named, not bound (F-037 keeps it out of the books)."""
-    note = {"book": col.book, "x": "", "y": col.column, "recorded": col.key}
-    return {**note, "reason": LOOSE_DATASET}
 
 
 def _by_place(
@@ -109,9 +103,10 @@ def _by_place(
     placed: Mapping[int, OrdinalId],
 ) -> list[dict[str, str | float]]:
     """The layer's curves with the ids read from their header's place added to the table. A
-    dataset no window owns is not added: its book is not imported. Every placed id goes in, not
-    only the plotted ones: a curve record names its X by id too."""
-    bound = {c: (o.book, o.column) for c, o in placed.items() if not o.loose}
+    dataset no window owns binds to its data-only book (``opju_data_only``, F-914); the importer
+    then checks that book was built. Every placed id goes in, not only the plotted ones: a curve
+    record names its X by id too."""
+    bound = {c: (o.book, o.column) for c, o in placed.items()}
     ids = {**table.ids, **bound}
     sheets = {**(off_sheet or {}), **{c: placed[c].key for c in bound}}
     rows: list[tuple[int, int]] | None = [] if window is not None else None

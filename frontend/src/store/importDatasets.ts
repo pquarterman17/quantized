@@ -25,7 +25,6 @@
 // line, so it's the chokepoint for the batch-overlay offer — see
 // `batchOverlayOffer` below.
 
-
 import type { HistoryBatchToken } from "./history";
 import { lit } from "../lib/macro";
 import { revealAncestorChain } from "../lib/foldertree";
@@ -43,6 +42,7 @@ import {
 } from "../lib/types";
 import { deriveWorkbooks } from "../lib/workbooks";
 import { sheetDatasetName, splitSheets } from "../lib/workbookSheets";
+import { dataOnlyPatch } from "../lib/originDataOnlyPatch";
 import { ALREADY_RUNNING_MSG, useImportBatch } from "./importBatch";
 import { adoptingNotes } from "./originNotesAdopt";
 import { attachOriginGraphs, type OpenFirstGraph } from "./originOpenFirst";
@@ -60,7 +60,6 @@ import type { AppState } from "./useApp";
 import { nextWorkbookId } from "./workbookIds";
 
 export { pathBasename };
-
 // Double-import guard: its state lives in ./importBatch (eager — the command
 // layer reads it synchronously) since bundle headroom slice 10, which made
 // this module load on first import. Import it from there directly — the
@@ -179,7 +178,7 @@ function addFromPayload(
       if (isPrimaryBookMarker(book)) {
         primaryId = id;
         const bookData = { time: data.time, values: data.values, labels: book.labels, units: book.units, metadata: book.metadata };
-        get().addDataset(withFirstPlot({ id, name, data: bookData, ...src, ...roles, ...originExclusionPatch(bookData), importedAt }), historyToken);
+        get().addDataset(withFirstPlot({ id, name, data: bookData, ...src, ...roles, ...originExclusionPatch(bookData), ...dataOnlyPatch(meta), importedAt }), historyToken);
       } else if (isLazyBookEntry(book)) {
         // The preview's rows are the book's FULL metadata's rows only when the
         // backend says so; when it sampled them it also says WHICH rows it kept,
@@ -229,10 +228,11 @@ function addFromPayload(
             : {}),
           ...src,
           ...roles,
+          ...dataOnlyPatch(meta),
           importedAt,
         }), historyToken);
       } else {
-        get().addDataset(withFirstPlot({ id, name, data: book, ...src, ...roles, ...originExclusionPatch(book), importedAt }), historyToken);
+        get().addDataset(withFirstPlot({ id, name, data: book, ...src, ...roles, ...originExclusionPatch(book), ...dataOnlyPatch(meta), importedAt }), historyToken);
       }
       newIds.push(id);
     }

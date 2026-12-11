@@ -54,3 +54,7 @@ column, sheet key), Pareto sheet columns are bound through the usual binder and 
    F-913): the sheet shape is an older layout the Stat Pareto mode cannot draw as Origin does; booked, left out.
 3. **Fit curve sheets (5 pages).** No record or header names the id; unreadable until the file's source for those ids
    is found (they are past the dataset headers).
+
+## Decision taken (2026-12-11, F-914)
+
+Decision 1 is made: a loose dataset a figure plots goes into a hidden, read-only data-only book the figure binds to. Origin read-back of the drawn x AND y (13 plots, tech_gabp and RSOS_TC_all): equal to 1e-12. Pages that draw: tech_gabp Graph2 / Graph3, RSOS_TC K / S / dis. The two tilapia flow pages stay left out for their own reasons (a colour-mapped plot; an unproven sheet X). Decisions 2 and 3 stay open.

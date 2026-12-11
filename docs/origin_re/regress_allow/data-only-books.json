@@ -1,0 +1,85 @@
+{
+  "public:2296844646-tech_gabp/迭代次数.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Graph",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). Graph2 and Graph3 draw their one plot from Book1A / Book1B, hidden read-only data-only books."
+    },
+    {
+      "kind": "book_gained",
+      "contains": "Book1",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). Book1A and Book1B are the hidden data-only books; Book1 appears only because the project now lists several books (the base listed one, which the fingerprint omits)."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "loose_dataset",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). the loose_dataset note is replaced by the bound curve."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). curves_left_out / exact_curve_bindings leave the page: its only plot is drawn."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). no page leaves a curve out any more."
+    }
+  ],
+  "public:Surfacegrowthgroup_Long-range-correlations-in-discrete-kinetic-roughening/figure_data_origin/RSOS_TC_all.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "RSOS_TC",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). the 11 plots (K, S, dis) bind to the project's books, which were already imported (every book of the project is loose, so F-037 fails closed and keeps them)."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "loose_dataset",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). the loose_dataset notes are replaced by bound curves."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "error_bar_plot",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). the error-bar plot of K / S is left out by the existing error-bar rule instead of a loose note: not drawn, not wrong."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "hidden_in_origin",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). Origin hides that plot (record offset 38): left out, as for every hidden plot."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "RSOS_TC",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). curves_left_out / exact_curve_bindings leave the pages that now draw; error_bar_plots names the bars left out."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). same: the pages now draw, the error bars are named."
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/30流场.opju": [
+    {
+      "kind": "omission_removed",
+      "contains": "loose_dataset",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). the plot is a colour-mapped plot, left out by the existing rule; no data-only book is kept for it (nothing binds)."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "map_plot_not_decoded",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). same: left out under the existing map-plot reason."
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/50流场.opju": [
+    {
+      "kind": "omission_removed",
+      "contains": "loose_dataset",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). the plot's sheet X is unproven, so it is left out by the existing rule; no data-only book is kept for it."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "sheet_x_not_found",
+      "reason": "F-914 (owner decision 2026-12-11): a loose dataset a figure plots binds through the usual binder; Origin 2026b read-back 2026-12-11 (ordinal_ids_oracle.py, 13 of 13 plots over tech_gabp and RSOS_TC_all): every drawn x AND y equals Origin's plotted points to rtol 1e-12, and the datasets equal the names Origin lists (F-911). same: left out under the existing sheet-X reason."
+    }
+  ]
+}
