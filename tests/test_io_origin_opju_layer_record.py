@@ -154,7 +154,12 @@ def _flagged(b104: int, b187: int | None, context: bytes = b"\x00\x10") -> bytes
     ("b104", "b187", "want"),
     [
         (0x48, 0x00, {"axes_exchanged": True, "stack_percent": False}),  # LSA_fig6 form
-        (0x68, 0x00, {"axes_exchanged": True, "stack_percent": False}),  # TEA Graph9 form
+        (
+            0x68,
+            0x00,
+            {"axes_exchanged": True, "layer_stacked": True, "stack_percent": False},
+        ),  # TEA Graph9 form: a stacked bar, bit 0x20 = Stack/Offset 1 (F-828, F-888)
+        (0x28, 0x00, {"axes_exchanged": False, "layer_stacked": True, "stack_percent": False}),
         (0x08, 0x02, {"axes_exchanged": False, "stack_percent": True}),  # fig_6_a Graph2 form
         (0x88, 0x01, {"axes_exchanged": False, "stack_percent": False}),  # stacked area: 01
         (0x80, 0x10, {"axes_exchanged": False, "stack_percent": False}),  # pie / line: 10
