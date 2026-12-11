@@ -36,11 +36,14 @@ from variant_build import build_variant  # noqa: E402
 from variant_recipes import FAMILIES_A  # noqa: E402
 from variant_recipes_box import FAMILIES_D  # noqa: E402
 from variant_recipes_hist import FAMILIES_C  # noqa: E402
+from variant_recipes_looks import FAMILIES_F  # noqa: E402
 from variant_recipes_stat import FAMILIES_B  # noqa: E402
 from variant_recipes_strips import FAMILIES_E  # noqa: E402
 from variant_types import Family  # noqa: E402
 
-ALL_FAMILIES: tuple[Family, ...] = FAMILIES_A + FAMILIES_B + FAMILIES_C + FAMILIES_D + FAMILIES_E
+ALL_FAMILIES: tuple[Family, ...] = (
+    FAMILIES_A + FAMILIES_B + FAMILIES_C + FAMILIES_D + FAMILIES_E + FAMILIES_F
+)
 DEFAULT_TIMEOUT = 90.0
 TOOLS_C = ("qz_oracle.c", "qz_tree.c", "qz_hist.c", "qz_box.c")
 

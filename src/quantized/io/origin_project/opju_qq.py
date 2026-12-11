@@ -27,8 +27,9 @@ Then the page is ONE figure whose curve is ``plotType`` ``"qq"`` on the SOURCE c
 the Stat Stage computes on), with ``qq`` = the Stat Stage options that draw Origin's page:
 ``orientation`` ``data`` (sample on X), ``line`` ``moment``, ``band`` ``wald`` at the file's
 level. Plot title (F-200): ``Normal Q-Q Plot of %(1X)`` expands to the source column's name
-only when the derived sheet's X long name proves it (``_plot_title``). Not carried: the Y axis is
-the standard normal quantile where Origin's is
+only when the derived sheet's X long name proves it (``_plot_title``). The statistics box maps to
+``qq.stats`` when it is shown and reproduced (F-900 to F-903, ``opju_qq_stats``). Not carried:
+the Y axis is the standard normal quantile where Origin's is
 ``mean + sd * z`` (another Y scale), Origin's colours and the legend names. The band is drawn as
 Origin's own curve, a VERTICAL interval about ``y = x`` at each sample value
 (``calc.statplots_qq``, ``axis="sample"``), not as the horizontal interval at a fixed quantile.
@@ -45,6 +46,7 @@ from scipy import stats as sps
 
 from quantized.io.origin_project.opju_bar_kinds import book_column
 from quantized.io.origin_project.opju_page_titles import page_span, page_title_texts
+from quantized.io.origin_project.opju_qq_stats import qq_stats_rows
 
 __all__ = ["apply_qq"]
 
@@ -198,9 +200,13 @@ def _qq_page(
         return None
     book, column = src
     qq = {"orientation": "data", "line": "moment", "band": {"method": "wald", "level": level}}
-    out = {**layer, "curves": [{"book": book, "x": "", "y": column, "plotType": "qq"}], "qq": qq}
     src_found = _meta(books, book)
     page = str(layer.get("name") or "")
+    span = page_span(raw, page) if raw and page else None
+    rows = qq_stats_rows(raw, span, meta, np.asarray(found[0].values, float), a)
+    if rows:
+        qq["stats"] = rows  # Origin's Mean / SD / N / AD / P box, shown and reproduced (F-901)
+    out = {**layer, "curves": [{"book": book, "x": "", "y": column, "plotType": "qq"}], "qq": qq}
     title = _plot_title(raw, page, meta, ax, src_found[1], column) if src_found else ""
     if title and not layer.get("plot_title"):
         out["plot_title"] = title
