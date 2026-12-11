@@ -1,0 +1,84 @@
+{
+  "public:gh_KDE_labplot/tests/import_export/Project/data/origin8_test_tree_import.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "omission_removed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    }
+  ],
+  "public:gh_KDE_labplot/tests/import_export/Project/data/single_layer_two_axes.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "omission_removed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    }
+  ],
+  "public:gh_KDE_labplot/tests/import_export/Project/data/single_layer_two_axes_without_lines.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "omission_removed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    }
+  ],
+  "public:gh_KDE_labplot/tests/import_export/Project/data/two_layers_as_two_coordinate_systems.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "omission_removed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "Origin 2026b COM read-back (ledger F-906): the plot's data reference is [Book1]Sheet1!<col> against Book1_A with the same rows; the decoded binding is equal. The file's column-property blocks are 489 bytes (CPYA 4.2878) and were not read as columns."
+    }
+  ],
+  "public:Buce-Hetharua_Cyanobacteria-Mixotrophy/DATA-metaG-Diversity-Index-Shannon-SF-DCM-OCT.opj": [
+    {
+      "kind": "omission_removed",
+      "reason": "the two box plots (type 206) of Graph1 were left out as column_not_resolved (493-byte column blocks unread, F-906); they now resolve to Book1 A and B."
+    },
+    {
+      "kind": "omission_added",
+      "reason": "Origin COM (F-907): both plots read x_dataset _A (the row number) and the sheet has no X-designated column, so the first-column X (A) would be wrong; left out as y_is_x_column (A) and x_not_resolved (B), still not drawn: no visible change."
+    }
+  ]
+}
