@@ -67,7 +67,7 @@ const QUARTILE_LABELS: Record<BoxQuantile, string> = {
 /** The marginal box strips' quartile rule (the Stat box plot's own choices); linear stays the default, Origin's is `avg` (F-603). */
 export function MarginalBoxControls({ st }: { st: StatStageState }) {
   return (
-    <Picker label="quartiles" title="Where the box strips' quartiles sit. Origin's own default averages two ranks; the default here is linear.">
+    <Picker label="quartiles" title="How the box strips' quartiles are placed (Origin averages two ranks, the default here is linear).">
       <Select
         aria-label="marginal box quartile rule"
         options={BOX_QUANTILES.map((q) => ({ value: q, label: QUARTILE_LABELS[q] }))}
