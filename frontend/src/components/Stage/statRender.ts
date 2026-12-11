@@ -53,6 +53,7 @@ import { drawNumericXAxis, drawUncaptionedTitles, drawValueAxis } from "./statAx
 import { axisDomain, captureAxes, paintWithAxes, valueY, type DrawnAxis } from "./statAxisPaint";
 import { legendRoom } from "./statHistCumulative";
 import { noteBand } from "./statHistNote";
+import type { QQLooks } from "../../lib/statQQLooks";
 import { leftMargin, numericBottom } from "./statTextLayout";
 import { forgetDrawnTexts } from "./statTitleHit";
 
@@ -164,6 +165,8 @@ type StatDrawUnion =
       log?: boolean;
       /** Opt-in (`lib/statQQBox`): the rows of the statistics box. */
       stats?: readonly ("mean" | "sd" | "n" | "ad" | "p")[];
+      /** Opt-in colours and dashes of the points, line and band (`lib/statQQLooks`). */
+      qqLooks?: QQLooks;
     }
   | {
       mode: "histogram";

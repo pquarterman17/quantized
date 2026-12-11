@@ -23914,6 +23914,39 @@
             ],
             "title": "Band"
           },
+          "band_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band Color"
+          },
+          "band_dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dashed",
+                  "dotted",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band Dash"
+          },
           "level": {
             "default": 0.95,
             "title": "Level",
@@ -23929,6 +23962,39 @@
             "title": "Line",
             "type": "string"
           },
+          "line_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Color"
+          },
+          "line_dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dashed",
+                  "dotted",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Dash"
+          },
           "orientation": {
             "default": "theory",
             "enum": [
@@ -23937,6 +24003,18 @@
             ],
             "title": "Orientation",
             "type": "string"
+          },
+          "point_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Color"
           },
           "stats": {
             "items": {

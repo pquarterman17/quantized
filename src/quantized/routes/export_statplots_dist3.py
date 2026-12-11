@@ -146,6 +146,11 @@ class ParetoOptions(BaseModel):
     value_label: str | None = Field(default=None, max_length=1000)
 
 
+QQDash = Literal[
+    "solid", "dashed", "dotted", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"
+]
+
+
 class QQOptions(BaseModel):
     """``kind="qq"``: which axis carries the sample, the reference line and the opt-in confidence
     band (``calc.statplots_qq``; the numbers come from the screen's own ``qq_plot``, so one
@@ -158,6 +163,13 @@ class QQOptions(BaseModel):
     level: float = Field(default=0.95, allow_inf_nan=False)
     # the statistics box (``calc.figure_qq_stats``): which rows; empty = no box
     stats: list[Literal["mean", "sd", "n", "ad", "p"]] = Field(default_factory=list, max_length=5)
+    # opt-in looks (``calc.figure_qq``): absent = the theme colour for the points, the muted ink for
+    # the line and the band, a solid line and a dotted band
+    point_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    line_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    band_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    line_dash: QQDash | None = None
+    band_dash: QQDash | None = None
 
 
 class StackOptions(HistOptionFields):

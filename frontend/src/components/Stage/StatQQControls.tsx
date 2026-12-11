@@ -11,6 +11,7 @@ import { levelFraction, levelPercent, qqLevelRefusal } from "../../lib/statOptio
 import { Checkbox } from "../primitives/Checkbox";
 import { cleanQQStats, QQ_STAT_LABELS, QQ_STAT_ROWS, type QQStatRow } from "../../lib/statQQBox";
 import StatOptionField from "./StatOptionField";
+import StatQQLooksControls from "./StatQQLooks";
 import type { StatStageState } from "./useStatStageTypes";
 
 const entries = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
@@ -69,6 +70,7 @@ export default function StatQQControls({ st }: { st: StatStageState }) {
           );
         })}
       </span>
+      <StatQQLooksControls qq={qq} set={set} band={!!qq.band} />
       {qq.band && (
         <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}>
           level %
