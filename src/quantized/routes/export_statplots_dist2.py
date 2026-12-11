@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from quantized.calc.statplots_ridge_style import ridge_palette
 from quantized.calc.statplots_ridgeline import RIDGE_CUT_MAX
+from quantized.routes.export_statplots_marks import BoxRuleFields
 
 __all__ = ["BinWidth", "MarginalOptions", "RidgeLook", "RidgelineOptions"]
 
@@ -49,6 +50,8 @@ class MarginalOptions(BaseModel):
     # Opt-in explicit bin width per axis (histogram strips); absent = the named rule ``bins``.
     bin_x: BinWidth | None = None
     bin_y: BinWidth | None = None
+    # Opt-in quartile / whisker rule of a box strip (``calc.box_rule``); absent = linear quartiles.
+    box_rule: BoxRuleFields | None = None
 
     def n_groups(self) -> int:
         """How many palette colours the group split needs (0: no split)."""

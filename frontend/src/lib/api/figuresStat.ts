@@ -166,6 +166,8 @@ export interface StatplotFigureSpec {
     /** Opt-in explicit bin width per axis (`calc.statplots_binwidth`), histogram strips only. */
     bin_x?: { width: number; start?: number };
     bin_y?: { width: number; start?: number };
+    /** Opt-in quartile rule of the box strips (`calc.box_rule`); absent = linear quartiles. */
+    box_rule?: { quantile: string };
   } | null;
   /** Opt-in `colors` (palette entries replaced by index) and `legend` (`calc.statplots_ridge_style`). */
   ridgeline?: { overlap: number; bw: "scott" | "silverman" | number; each?: boolean; colors?: (string | null)[]; legend?: boolean } | null;

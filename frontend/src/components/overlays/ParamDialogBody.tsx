@@ -24,6 +24,7 @@ export default function ParamDialog() {
   const close = useParamDialog((s) => s.close);
   const message = useParamDialog((s) => s.message);
   const confirmLabel = useParamDialog((s) => s.confirmLabel);
+  const focusKey = useParamDialog((s) => s.focusKey);
   const [values, setValues] = useState<ParamValues>({});
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
@@ -102,7 +103,7 @@ export default function ParamDialog() {
             key={f.key}
             field={f}
             value={values[f.key]}
-            autoFocus={i === 0}
+            autoFocus={focusKey !== null && fields.some((g) => g.key === focusKey) ? f.key === focusKey : i === 0}
             onChange={(v) => setValues({ ...values, [f.key]: v })}
           />
         ))}

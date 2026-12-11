@@ -197,3 +197,19 @@ describe("ParamDialog — visible message and custom confirm label (audit item 3
     expect(screen.getByRole("button", { name: "Rename" })).toBeInTheDocument();
   });
 });
+
+describe("focusKey", () => {
+  it("puts focus on the named field instead of the first, and falls back to the first for an unknown key", () => {
+    const fields: ParamField[] = [
+      { key: "a", label: "Alpha", type: "text", default: "" },
+      { key: "b", label: "Beta", type: "select", default: "x", options: ["x", "y"] },
+    ];
+    const { unmount } = render(<ParamDialog />);
+    act(() => { void askParams("T", fields, { confirmLabel: "Run", focusKey: "b" }); });
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+    act(() => { fireEvent.click(screen.getByText("Cancel")); });
+    act(() => { void askParams("T", fields.map((f) => ({ ...f })), { confirmLabel: "Run", focusKey: "nope" }); });
+    expect(document.activeElement).toBe(screen.getByRole("textbox"));
+    unmount();
+  });
+});

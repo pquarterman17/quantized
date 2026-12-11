@@ -14,6 +14,7 @@
 import { axisLimitRefusal, binStartRefusal, binWidthRefusal, paretoCutoffRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "./statOptionRules";
 import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
 import { cleanHistOpts, type HistFixed, type HistHeight } from "./statHistOpts";
+import { BOX_QUANTILES, type BoxQuantile } from "./boxRule";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 
 /** The row of a column's labels that names its box: Origin's Comments or Long name, the Units, or a label row of the file
@@ -27,6 +28,8 @@ export interface BinSpec {
   start?: number;
 }
 export interface Dist2Extra {
+  /** The marginal box strips' quartile rule (`lib/boxRule`; F-603: Origin's own default is `avg`). Absent = linear. */
+  boxQuantile?: BoxQuantile;
   binX?: BinSpec;
   binY?: BinSpec;
   /** Palette entry `i` is replaced by `ridgeColors[i]` (`#rrggbb`); null keeps the palette's. */
@@ -94,6 +97,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   const bx = cleanBin(o.binX);
   const by = cleanBin(o.binY);
   if (bx) out.binX = bx;
+  if (BOX_QUANTILES.includes(o.boxQuantile as BoxQuantile) && o.boxQuantile !== "linear") out.boxQuantile = o.boxQuantile as BoxQuantile;
   if (by) out.binY = by;
   const rc = o.ridgeColors;
   if (Array.isArray(rc) && rc.length <= MAX_RIDGE_COLORS) {
@@ -153,6 +157,9 @@ export function marginalBinFields(e: Pick<Dist2Extra, "binX" | "binY"> | undefin
   const y = binWire(e?.binY);
   return { ...(x ? { bin_x: x } : {}), ...(y ? { bin_y: y } : {}) };
 }
+
+/** The marginal request's box rule field (`box_rule`), only when a non-default quartile rule is set. */
+export const marginalBoxFields = (e: Pick<Dist2Extra, "boxQuantile"> | undefined) => (e?.boxQuantile ? { box_rule: { quantile: e.boxQuantile } } : {});
 
 /** The colour of palette level `level`: the replaced entry, else the palette's (`fallback`). */
 export const ridgeColorOf = (colors: readonly (string | null)[] | undefined, level: number, fallback: (i: number) => string): string =>
