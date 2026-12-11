@@ -8,10 +8,11 @@
 
 import { qqLevelRefusal } from "./statOptionRules";
 import { cleanQQStats, type QQStatRow } from "./statQQBox";
+import { cleanQQLooks, qqLookFields, type QQLooks } from "./statQQLooks";
 
 export type QQLine = "ls" | "quartile" | "moment";
 export type QQBandMethod = "order" | "wald";
-export interface QQOpts {
+export interface QQOpts extends QQLooks {
   /** "data": the sample on X and the theoretical quantiles on Y; absent = theoretical on X. */
   orientation?: "data";
   /** Absent = least squares. */
@@ -38,6 +39,7 @@ export function cleanQQOpts(v: unknown): QQOpts | undefined {
   }
   const stats = cleanQQStats(o.stats);
   if (stats) out.stats = stats;
+  Object.assign(out, cleanQQLooks(o));
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -97,6 +99,7 @@ export function qqExportFields(o: QQOpts | undefined, dist: string, valueLabel: 
       line: o?.line ?? ("ls" as const),
       ...(o?.band ? { band: o.band.method, level: o.band.level } : {}),
       ...(o?.stats ? { stats: o.stats } : {}),
+      ...qqLookFields(o),
     },
     x_label: data ? sample : theory,
     y_label: data ? theory : sample,

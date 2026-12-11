@@ -9,6 +9,7 @@ import { seriesColor } from "../../lib/uplotOpts";
 import { cssVar, drawNumericXAxis, drawValueAxis, type Rect, type StatDrawData } from "./statRender";
 import { axisDomain, axisFrac } from "./statAxisPaint";
 import { qqStatsLines } from "../../lib/statQQBox";
+import { dashPattern } from "../../lib/dashList";
 import { LEGACY_TEXT, figureFont } from "../../lib/niceTicks";
 
 export function drawQQ(
@@ -33,8 +34,8 @@ export function drawQQ(
   const [fx, fy] = [axisFrac("x", xDomain), axisFrac("y", yDomain)]; // linear unless the sample axis has a log scale
   const sx = (v: number) => rect.x + fx(v) * rect.w;
   const sy = (v: number) => rect.y + rect.h - fy(v) * rect.h;
-  const stroke = (vs: Vertex[], dash: number[]) => {
-    ctx.strokeStyle = muted;
+  const stroke = (vs: Vertex[], dash: number[], color: string) => {
+    ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.setLineDash(dash);
     ctx.beginPath();
@@ -43,13 +44,15 @@ export function drawQQ(
     ctx.setLineDash([]);
   };
 
-  stroke(g.line, QQ_LINE_DASH); // solid, as the export's (`lib/statMarkRule`)
+  const lk = d.qqLooks; // the opt-in colours and dashes (`lib/statQQLooks`); absent = the plot as it was
+  stroke(g.line, lk?.lineDash ? (dashPattern(lk.lineDash, undefined, 1) ?? []) : QQ_LINE_DASH, lk?.lineColor ?? muted); // solid unless asked, as the export's (`lib/statMarkRule`)
   if (g.lower && g.upper) {
-    stroke(g.lower, [2, 3]);
-    stroke(g.upper, [2, 3]);
+    const dash = lk?.bandDash ? (dashPattern(lk.bandDash, undefined, 1) ?? []) : [2, 3];
+    stroke(g.lower, dash, lk?.bandColor ?? muted);
+    stroke(g.upper, dash, lk?.bandColor ?? muted);
   }
 
-  const color = seriesColor(0);
+  const color = lk?.pointColor ?? seriesColor(0);
   ctx.fillStyle = color;
   for (const [x, y] of g.points) {
     ctx.beginPath();

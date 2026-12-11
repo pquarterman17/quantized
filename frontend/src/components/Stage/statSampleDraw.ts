@@ -16,6 +16,7 @@ import type { StatDrawData } from "./statRender";
 import { computeGroupHistogramDraw, computeHistogramDraw, histogramColumns } from "./statHistMulti";
 import type { GroupSpec } from "../../lib/statschooser";
 import { qqDraw } from "./useStatStageCompute";
+import { qqLooksDraw } from "../../lib/statQQLooks";
 
 export interface SampleOpts {
   valueCol: number;
@@ -53,7 +54,7 @@ export async function computeSampleDraw(mode: "qq" | "histogram" | "cdf", data: 
   if (mode === "qq") {
     const finite = finiteOf(data, o.valueCol);
     if (finite.length < 3) throw new Error("need ≥ 3 finite values");
-    return { ...qqDraw(await (o.log ? statsQQ(finite, o.dist, o.qq, true) : statsQQ(finite, o.dist, o.qq)), o.valueLabel, o.qq?.orientation), ...(o.qq?.stats ? { stats: o.qq.stats } : {}) };
+    return { ...qqDraw(await (o.log ? statsQQ(finite, o.dist, o.qq, true) : statsQQ(finite, o.dist, o.qq)), o.valueLabel, o.qq?.orientation), ...(o.qq?.stats ? { stats: o.qq.stats } : {}), ...qqLooksDraw(o.qq) };
   }
   const hist = histOptsOf(o.extra);
   if (o.groups) return computeGroupHistogramDraw(o.groups, o.bins, o.valueLabel, 2, hist, o.log);
