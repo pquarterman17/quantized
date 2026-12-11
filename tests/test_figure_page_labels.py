@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from quantized.app import create_app
 from quantized.calc import figure_page as fp
 from quantized.calc.figure import style_rc
+from quantized.calc.figure_page_label_numbers import clear_of_numbers, tick_number_boxes
 from quantized.calc.figure_page_labels import (
     clear_labels_of_titles,
     clear_page_label,
@@ -235,3 +236,60 @@ def test_a_y_title_with_room_is_not_touched() -> None:
     before = (title.get_text(), title.get_visible())
     keep_y_titles_off_frames(fig)
     assert (title.get_text(), title.get_visible()) == before
+
+
+@pytest.mark.parametrize("c", F["numbers"]["cases"], ids=lambda c: c["name"])
+def test_a_label_clears_the_tick_numbers_of_every_panel_the_wire_cases(c: dict[str, Any]) -> None:
+    k = F["numbers"]
+    got = clear_of_numbers(
+        c["x"], c["y"], k["w"], k["h"], k["gap"], c["numbers"], c.get("avoid", [])
+    )
+    assert got == pytest.approx((c["to_x"], c["to_y"]))
+
+
+def _box_touch(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def _neighbour_numbers_fig(u: float, v: float) -> Any:
+    """Two panels side by side; the LEFT panel label sits at (u, v) of its frame: far right, over
+    RIGHT panel's tick numbers."""
+    x = np.linspace(0, 1, 5)
+    left = fp.PagePanel(
+        x=x,
+        series=[("s", x)],
+        row=0,
+        col=0,
+        page_rect=(0.12, 0.2, 0.3, 0.6),
+        page_labels=[{"text": "(a)", "u": u, "v": v}],
+    )
+    right = fp.PagePanel(x=x, series=[("s", x)], row=0, col=1, page_rect=(0.55, 0.2, 0.3, 0.6))
+    return _built([left, right])
+
+
+def _label_box(fig: Any, lab: Any) -> tuple[float, float, float, float]:
+    fig_w, fig_h = (float(v) for v in fig.get_size_inches())
+    b = lab.get_window_extent(fig.canvas.get_renderer())
+    return (
+        b.x0 / fig.dpi / fig_w,
+        1.0 - b.y1 / fig.dpi / fig_h,
+        b.width / fig.dpi / fig_w,
+        b.height / fig.dpi / fig_h,
+    )
+
+
+@pytest.mark.parametrize("v", [0.45, 0.6, 0.85])
+def test_a_label_over_a_neighbouring_panels_tick_numbers_is_measured_clear_of_them(
+    v: float,
+) -> None:
+    # u = 1.25: the corner x = 0.12 + 1.25 * 0.3 = 0.495, inside the right panel's numbers
+    fig = _neighbour_numbers_fig(1.25, v)
+    (lab,) = _label_texts(fig)
+    renderer = fig.canvas.get_renderer()
+    numbers = tick_number_boxes(fig, renderer)
+    assert any(
+        _box_touch(_label_box(fig, lab), n) for n in numbers
+    )  # as drawn before the pass: on a number
+    clear_labels_of_titles(fig)
+    box = _label_box(fig, lab)
+    assert not any(_box_touch(box, n) for n in tick_number_boxes(fig, renderer)), box

@@ -23,6 +23,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_page_label_numbers import clear_of_numbers, tick_number_boxes
 
 __all__ = ["clear_labels_of_titles", "clear_page_label", "draw_page_labels", "page_label_xy"]
 
@@ -144,8 +145,12 @@ def clear_labels_of_titles(fig: Any) -> None:
                     b.height / fig.dpi / fig_h,
                 )
             )
+    numbers = tick_number_boxes(fig, renderer)  # every panel's tick numbers, measured
     for t, rect, w, h, band, gap in labels:
         x, y_up = t.get_position()
         x2, y2 = clear_page_label(rect, x, 1.0 - y_up, w, h, band, gap, boxes)
+        x2, y2 = clear_of_numbers(
+            x2, y2, w, h, gap, numbers, boxes
+        )  # then clear of every panel's numbers
         if (x2, y2) != (x, 1.0 - y_up):
             t.set_position((x2, 1.0 - y2))

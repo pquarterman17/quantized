@@ -71,3 +71,34 @@ describe("tickHaloPlugins", () => {
     expect(u.axes.map((a) => a.gap)).toEqual([5, 5]);
   });
 });
+
+describe("tickHaloPlugins: the axis title clears a moved number", () => {
+  // Y axis on the left: the numbers' outer edge is `left - (ticks + gap) - width`; the title's inner edge is `_lpos - labelGap`
+  // (uPlot draws a left title at `_lpos + labelGap * -1`). The title box must not overlap the number box.
+  it("moves the title by what its numbers moved, so the two boxes do not overlap, and gives it back", () => {
+    const [plugin] = tickHaloPlugins([{ marker: true, markerSize: 40 }]);
+    const { u } = fakePlot([1, 2], 40);
+    const yAxis = u.axes[1] as Record<string, unknown>;
+    yAxis.label = "Moment (emu)";
+    yAxis.labelGap = 0;
+    yAxis._lpos = 77; // the title's inner edge sits against the unmoved number box (100 - 15 - 8 = 77)
+    const numberEdge = () => 100 - (10 + (yAxis.gap as number)) - 8;
+    const titleEdge = () => (yAxis._lpos as number) - (yAxis.labelGap as number);
+    expect(titleEdge()).toBeLessThanOrEqual(numberEdge()); // before: touching, clear
+    (plugin.hooks.drawClear as (u: unknown) => void)(u);
+    expect(numberEdge()).toBeLessThan(77); // the number moved out ...
+    expect(titleEdge()).toBeLessThanOrEqual(numberEdge()); // ... and the title with it: no overlap
+    (plugin.hooks.draw as (u: unknown) => void)(u);
+    expect(yAxis.gap).toBe(5);
+    expect(yAxis.labelGap).toBeGreaterThan(0); // a title painted after this hook still reads the moved gap
+    (plugin.hooks.destroy as (u: unknown) => void)(u);
+    expect(yAxis.labelGap).toBe(0);
+  });
+  it("leaves an unmoved axis' title alone", () => {
+    const [plugin] = tickHaloPlugins([{ marker: true, markerSize: 40 }]);
+    const { u } = fakePlot([1.5, 6], 40);
+    (u.axes[1] as Record<string, unknown>).label = "Moment";
+    (plugin.hooks.drawClear as (u: unknown) => void)(u);
+    expect((u.axes[1] as Record<string, unknown>).labelGap).toBeUndefined();
+  });
+});
