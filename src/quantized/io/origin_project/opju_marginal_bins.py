@@ -36,6 +36,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.statplots_binwidth import width_edges
+from quantized.io.origin_project.opju_marginal import MARGINAL_STRIP_KEY
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_stat_plots import HISTOGRAM_BINS_NOT_DECODED
 
@@ -108,7 +109,7 @@ def apply_marginal_bins(
         name = str(fig.get("name") or "")
         curves = fig.get("curves") or []
         one = len(curves) == 1 and curves[0].get("plotType") == "marginal"
-        if not name or count[name] != 1 or not one:
+        if not name or count[name] != 1 or not one or fig.get(MARGINAL_STRIP_KEY):  # box: no bins
             out.append(fig)
             continue
         span = page_span(b, name)

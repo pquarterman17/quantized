@@ -8,15 +8,21 @@ Y column (right strip, ``axes_exchanged``). The layers carry their template as
 a path in their records: ``Marginal_Scatter.otpu`` on the scatter,
 ``Marginal_Hist.otpu`` on both strips (the page's own token is the cut
 ``Marginal_``, which would not tell a histogram strip from a box or rug one).
+A box page is the same three layers with ``Marginal_Box.otpu`` on both strips, the
+top one ``axes_exchanged`` and the right one not (the mirror of a histogram's, F-891).
 
 Imported as layers, only the scatter drew and the two strips were left out.
 Such a page is now ONE figure whose curve is tagged ``plotType`` ``"marginal"``
 (the Stat Stage's marginal plot, histogram strips): the strips are taken from
 the scatter's own columns, never from the strip layers' records. Everything
-else keeps the old outcome (``Marginal_Box`` / rug templates have no specimen;
-a page whose strips do not plot exactly the scatter's X and Y columns, or whose
-layer count differs, is left as layers). The figure carries
-``histogram_bins_not_decoded``: Origin's bin width is not decoded.
+else keeps the old outcome (a violin / distribution strip, or a box and a histogram
+strip on one page, as the Stat marginal has ONE kind for both strips; a page whose
+strips do not plot exactly the scatter's X and Y columns, or whose layer count
+differs, is left as layers). A histogram page carries ``histogram_bins_not_decoded``:
+Origin's bin width is not decoded. A page whose strips are BOTH box strips is folded
+too and tagged ``marginal_strip`` ``"box"`` (F-894): the frontend opens the box
+marginal with Origin's averaging quartile rule (F-603), which reproduces Origin's
+quartiles on the specimen; a box strip has no bins, so no bin note.
 """
 
 from __future__ import annotations
@@ -26,10 +32,15 @@ from typing import Any
 from quantized.io.origin_project.opju_stat_plots import HISTOGRAM_BINS_NOT_DECODED
 from quantized.io.origin_project.opju_text_frames import layer_text
 
-__all__ = ["apply_marginal"]
+__all__ = ["MARGINAL_STRIP_KEY", "apply_marginal"]
 
 _SCATTER = "marginal_scatter.otpu"
 _HIST = "marginal_hist.otpu"
+_BOX = "marginal_box.otpu"
+# strip template -> (the top strip's axes_exchanged, the right strip's): a box strip is turned
+# the opposite way to a histogram strip (F-891)
+_STRIPS = {_HIST: (False, True), _BOX: (True, False)}
+MARGINAL_STRIP_KEY = "marginal_strip"
 
 
 def _templates(layer: dict[str, Any]) -> set[str]:
@@ -41,11 +52,13 @@ def _templates(layer: dict[str, Any]) -> set[str]:
     return out
 
 
-def _strip_of(layer: dict[str, Any], book: object, column: object, exchanged: bool) -> bool:
-    """``True`` when ``layer`` is a histogram strip of exactly ``(book, column)``."""
+def _strip_of(
+    layer: dict[str, Any], template: str, book: object, column: object, exchanged: bool
+) -> bool:
+    """``True`` when ``layer`` is a ``template`` strip of exactly ``(book, column)``."""
     omitted = layer.get("curve_sheet_omitted") or []
     return (
-        _templates(layer) == {_HIST}
+        _templates(layer) == {template}
         and not layer.get("curves")
         and bool(layer.get("axes_exchanged")) is exchanged
         and len(omitted) == 1
@@ -65,15 +78,20 @@ def _marginal_page(layers: list[dict[str, Any]]) -> dict[str, Any] | None:
     c = curves[0]
     if c.get("plotType") or not c.get("x") or not c.get("y") or c["x"] == c["y"]:
         return None
-    if not _strip_of(top, c.get("book"), c["x"], False):
+    for template, (top_turned, right_turned) in _STRIPS.items():
+        if _strip_of(top, template, c.get("book"), c["x"], top_turned) and _strip_of(
+            right, template, c.get("book"), c["y"], right_turned
+        ):
+            break
+    else:
         return None
-    if not _strip_of(right, c.get("book"), c["y"], True):
-        return None
-    return {
+    folded = {
         **scatter,
         "curves": [{**{k: v for k, v in c.items() if k != "style"}, "plotType": "marginal"}],
-        HISTOGRAM_BINS_NOT_DECODED: "marginal",
     }
+    if template == _BOX:
+        return {**folded, MARGINAL_STRIP_KEY: "box"}
+    return {**folded, HISTOGRAM_BINS_NOT_DECODED: "marginal"}
 
 
 def apply_marginal(figs: list[dict[str, Any]]) -> list[dict[str, Any]]:
