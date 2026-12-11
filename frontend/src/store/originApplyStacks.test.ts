@@ -64,6 +64,9 @@ beforeEach(() => {
       entry("marg3", [{ book: "Book1", x: "Z", y: "B", plotType: "marginal", xRecorded: true }]),
       withFig(entry("margBins", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 }, bin_y: { width: 0.5, start: -3.5 } }),
       withFig(entry("margBox", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { marginal_strip: "box" }),
+      withFig(entry("margBoxHist", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { marginal_strip: "box", marginal_strip_right: "histogram", bin_y: { width: 0.5, start: -3 } }),
+      withFig(entry("margHistBox", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { marginal_strip: "histogram", marginal_strip_right: "box", bin_x: { width: 0.5, start: -2.5 } }),
+      withFig(entry("margBoxHistNoBins", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { marginal_strip: "box", marginal_strip_right: "histogram" }),
       withFig(entry("margHalf", [{ book: "Book1", x: "A", y: "B", plotType: "marginal", xRecorded: true }]), { bin_x: { width: 0.5, start: -2.5 } }),
       withFig(entry("qq", [{ book: "Book1", x: "", y: "C", plotType: "qq" }]), { qq: { orientation: "data", line: "moment", band: { method: "wald", level: 0.95 }, stats: ["mean", "sd", "n", "ad", "p"] } }),
       entry("qqBare", [{ book: "Book1", x: "", y: "D", plotType: "qq" }]),
@@ -168,6 +171,19 @@ describe("applyOriginFigure: stacked series and several-column histograms", () =
     useApp.getState().applyOriginFigure("margBox");
     expect(useApp.getState().statPicks).toMatchObject({ mode: "marginal", marginal: "box", dist2Extra: { boxQuantile: "avg" } });
     expect(useApp.getState().statPicks.dist2Extra?.binX).toBeUndefined();
+  });
+
+  it("a box strip beside a histogram strip opens with a kind each, Origin's quartile rule and only the histogram's bins (F-899)", () => {
+    useApp.getState().applyOriginFigure("margBoxHist");
+    expect(useApp.getState().statPicks).toMatchObject({ mode: "marginal", marginal: "box", dist2Extra: { boxQuantile: "avg", kindRight: "histogram", binY: { width: 0.5, start: -3 } } });
+    expect(useApp.getState().statPicks.dist2Extra?.binX).toBeUndefined();
+    useApp.setState({ statMode: false, statPicks: {} });
+    useApp.getState().applyOriginFigure("margHistBox");
+    expect(useApp.getState().statPicks).toMatchObject({ mode: "marginal", marginal: "histogram", dist2Extra: { boxQuantile: "avg", kindRight: "box", binX: { width: 0.5, start: -2.5 } } });
+    expect(useApp.getState().statPicks.dist2Extra?.binY).toBeUndefined();
+    useApp.setState({ statMode: false, statPicks: {} });
+    useApp.getState().applyOriginFigure("margBoxHistNoBins"); // the histogram strip's bins unread: the named rule, never half Origin's
+    expect(useApp.getState().statPicks.dist2Extra).toEqual({ boxQuantile: "avg", kindRight: "histogram" });
   });
 
   it("a marginal plot against another column keeps it as the strip's X; an unknown X is not opened", () => {

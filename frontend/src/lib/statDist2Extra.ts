@@ -16,6 +16,9 @@ import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, type LegendB
 import { cleanHistOpts, type HistFixed, type HistHeight } from "./statHistOpts";
 import { BOX_QUANTILES, type BoxQuantile } from "./boxRule";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
+import type { MarginalKind } from "./statMarginal";
+
+const MARGINAL_STRIP_KINDS: readonly string[] = ["histogram", "box", "rug", "density", "violin"];
 
 /** The row of a column's labels that names its box: Origin's Comments or Long name, the Units, or a label row of the file
  *  (`row:<index>`, `lib/labelRows`). Unknown names are dropped where read (an older release draws the column names). */
@@ -28,6 +31,8 @@ export interface BinSpec {
   start?: number;
 }
 export interface Dist2Extra {
+  /** The marginal's RIGHT strip kind when it differs from the top strip's (the `marginal` pick): Origin lets them differ (F-899). Absent = both follow the pick. */
+  kindRight?: MarginalKind;
   /** The marginal box strips' quartile rule (`lib/boxRule`; F-603: Origin's own default is `avg`). Absent = linear. */
   boxQuantile?: BoxQuantile;
   binX?: BinSpec;
@@ -99,6 +104,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (bx) out.binX = bx;
   if (BOX_QUANTILES.includes(o.boxQuantile as BoxQuantile) && o.boxQuantile !== "linear") out.boxQuantile = o.boxQuantile as BoxQuantile;
   if (by) out.binY = by;
+  if (typeof o.kindRight === "string" && MARGINAL_STRIP_KINDS.includes(o.kindRight)) out.kindRight = o.kindRight as MarginalKind;
   const rc = o.ridgeColors;
   if (Array.isArray(rc) && rc.length <= MAX_RIDGE_COLORS) {
     const colors = rc.map((c) => (typeof c === "string" && HEX.test(c) ? c : null));
@@ -160,6 +166,13 @@ export function marginalBinFields(e: Pick<Dist2Extra, "binX" | "binY"> | undefin
 
 /** The marginal request's box rule field (`box_rule`), only when a non-default quartile rule is set. */
 export const marginalBoxFields = (e: Pick<Dist2Extra, "boxQuantile"> | undefined) => (e?.boxQuantile ? { box_rule: { quantile: e.boxQuantile } } : {});
+
+/** The right strip's kind: its own when set, else the top strip's `kind`. */
+export const rightStripKind = (kind: MarginalKind, e: Pick<Dist2Extra, "kindRight"> | undefined): MarginalKind => e?.kindRight ?? kind;
+
+/** The marginal request's `kind_right` field, only when the right strip's kind differs from the top strip's (`kind`). */
+export const marginalKindFields = (kind: MarginalKind, e: Pick<Dist2Extra, "kindRight"> | undefined) =>
+  e?.kindRight && e.kindRight !== kind ? { kind_right: e.kindRight } : {};
 
 /** The colour of palette level `level`: the replaced entry, else the palette's (`fallback`). */
 export const ridgeColorOf = (colors: readonly (string | null)[] | undefined, level: number, fallback: (i: number) => string): string =>

@@ -168,6 +168,8 @@ export interface StatplotFigureSpec {
     bin_y?: { width: number; start?: number };
     /** Opt-in quartile rule of the box strips (`calc.box_rule`); absent = linear quartiles. */
     box_rule?: { quantile: string };
+    /** Opt-in: the right strip's own kind (`kind` is the top strip's); absent = both follow `kind`. */
+    kind_right?: "histogram" | "box" | "rug" | "density" | "violin";
   } | null;
   /** Opt-in `colors` (palette entries replaced by index) and `legend` (`calc.statplots_ridge_style`). */
   ridgeline?: { overlap: number; bw: "scott" | "silverman" | number; each?: boolean; colors?: (string | null)[]; legend?: boolean } | null;
