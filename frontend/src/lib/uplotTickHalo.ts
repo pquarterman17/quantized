@@ -114,6 +114,16 @@ function reachOf(s: Box, side: number, u: uPlot): number {
 
 /** What the plugin changed for one draw: the gaps it moved, to give back. */
 const moved = new WeakMap<uPlot, { axis: uPlot.Axis; gap: number }[]>();
+/** The title gaps raised with the numbers' gap, given back before the next draw. A title painted after this plugin's `draw` hook
+ *  (the rich title) must still read the raised gap, so they are not restored with the numbers' gap. */
+const titleMoved = new WeakMap<uPlot, { axis: uPlot.Axis; labelGap: number }[]>();
+
+function giveBackTitles(u: uPlot): void {
+  const held = titleMoved.get(u);
+  if (!held) return;
+  for (const t of held) t.axis.labelGap = t.labelGap;
+  titleMoved.delete(u);
+}
 
 /** The extra gap (css px) that clears the numbers of an axis of the symbols `syms` reach, the export's rule
  *  (`calc/figure_edge_symbols._clear_numbers`): null when no number is reached; above `MAX_MOVE_PX` the numbers are outlined, not moved. */
@@ -126,18 +136,25 @@ function extraGap(u: uPlot, n: Numbers, syms: readonly Box[]): number | null {
 
 /** Before the axes are drawn: push the numbers a symbol reaches outward (the axes' own gap, read at draw time). */
 function moveNumbers(u: uPlot, texts: Map<number, ReturnType<typeof textSymbolSpec>>): void {
+  giveBackTitles(u);
   const syms = reaching(u, texts);
   if (!syms.length) return;
   const { ink } = keyPalette(u);
   const done: { axis: uPlot.Axis; gap: number }[] = [];
+  const titles: { axis: uPlot.Axis; labelGap: number }[] = [];
   u.axes.forEach((axis, idx) => {
     const n = numbersOf(u, axis, idx, axis.gap ?? 5, ink);
     const extra = n && extraGap(u, n, syms);
     if (extra == null || extra <= 0 || extra > MAX_MOVE_PX) return;
     done.push({ axis, gap: axis.gap ?? 5 });
     axis.gap = (axis.gap ?? 5) + extra;
+    if (axis.label != null) { // the title goes out by what its numbers did (the export's title stacks on its numbers)
+      titles.push({ axis, labelGap: axis.labelGap ?? 0 });
+      axis.labelGap = (axis.labelGap ?? 0) + extra;
+    }
   });
   if (done.length) moved.set(u, done);
+  if (titles.length) titleMoved.set(u, titles);
 }
 
 /** The plugin, or none while no series has a symbol big enough (or a text symbol) to reach a number. */
@@ -146,7 +163,7 @@ export function tickHaloPlugins(styles: readonly (SeriesStyle | undefined)[] | u
   styles?.forEach((st, i) => { const spec = textSymbolSpec(st); if (spec) texts.set(i + 1, spec); });
   if (!texts.size && !styles?.some((s) => (s?.markerSize ?? 0) >= HALO_MIN_PX)) return [];
   // `drawClear` only sets an axis gap (it paints nothing): `NO_PAINT_HOOKS` tells the paint-order guard so (paintOrderFixture.test.ts)
-  return [Object.assign({ hooks: { drawClear: (u: uPlot) => moveNumbers(u, texts), draw: (u: uPlot) => paintHalos(u, texts) } }, { [NO_PAINT_HOOKS]: ["drawClear"] })];
+  return [Object.assign({ hooks: { drawClear: (u: uPlot) => moveNumbers(u, texts), destroy: giveBackTitles, draw: (u: uPlot) => paintHalos(u, texts) } }, { [NO_PAINT_HOOKS]: ["drawClear"] })];
 }
 
 function paintHalos(u: uPlot, texts: Map<number, ReturnType<typeof textSymbolSpec>>): void {

@@ -68,6 +68,7 @@ import type { ResolvedExtraY } from "./multiY";
 export { withUnit }; // eager callers import it here: ~260 B less first-paint JS than direct
 import { readoutStacks, viewHistoryPlugin, wheelZoomPlugin, type PlotViewBounds, type Readout } from "./uplotTools";
 import { FIGURE_FAMILY } from "./figureFont";
+import { noteNumberBoxes } from "./pageLabelNumbers";
 
 export type PlotTool =
   | "pointer"
@@ -1106,7 +1107,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     hooks: {
       setCursor: [regionLiveBoxHook(tool)],
       ...(args.plotFrame ? { ready: [frameReadyHook(args.plotFrame)] } : {}),
-      draw: [drawAutoFactors, (u: uPlot) => richLabels()?.drawExtraTitleLines(u)], // the lines of a wrapped axis title beyond the first; // UX audit 8 #8: the auto ×10ⁿ at the axis end
+      draw: [drawAutoFactors, noteNumberBoxes, (u: uPlot) => richLabels()?.drawExtraTitleLines(u)], // the lines of a wrapped axis title beyond the first; // UX audit 8 #8: the auto ×10ⁿ at the axis end
       setSelect: [
         (u: uPlot): void => {
           if (selectSpan(u)[1] <= 0) return;
