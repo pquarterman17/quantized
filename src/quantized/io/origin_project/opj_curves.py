@@ -132,6 +132,10 @@ import struct
 from collections.abc import Sequence
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
+from quantized.io.origin_project.opj_row_numbered import (
+    X_NOT_RESOLVED,
+    row_numbered_reason,
+)
 from quantized.io.origin_project.opju_curve_token_x import (
     HIDDEN_IN_ORIGIN,
     bind_x,
@@ -172,7 +176,11 @@ _SHORT_NAME_FIELD = 12
 
 # `curve_sheet_omitted` reasons for a real plot whose binding does not resolve.
 COLUMN_NOT_RESOLVED = "column_not_resolved"  # its column id names no column
-X_NOT_RESOLVED = "x_not_resolved"  # its book has no inferable X column
+
+
+# Column-property block sizes of the Origin 7 / 8 era (CPYA 4.2656 to 4.2946), the sizes
+# `windows._is_column_block` documents; 515 / 519 (4.3116 on) pass the 500 floor.
+_EARLY_COLUMN_BLOCK_SIZES = frozenset({482, 486, 489, 493})
 
 
 def _column_short_name(payload: bytes) -> str | None:
@@ -193,7 +201,7 @@ def _column_short_name(payload: bytes) -> str | None:
     curve plotting such a column lost its binding and its layer vanished
     (XMCD.opj: 69 curve anchors, the GraphT* 3-panel pages; see
     ``docs/origin_re/multi_layer_pages.md``)."""
-    if len(payload) < 500:
+    if len(payload) < 500 and len(payload) not in _EARLY_COLUMN_BLOCK_SIZES:
         return None
     name = _cstring(payload, 0x12, _SHORT_NAME_FIELD)
     return name if name and name[0].isalpha() else None
@@ -445,7 +453,9 @@ def extract_curves(
             if field_hidden(record_field(payload))
             else COLUMN_NOT_RESOLVED
             if not book
-            else x_reason or (X_NOT_RESOLVED if x is None else "")
+            else x_reason
+            or (X_NOT_RESOLVED if x is None else "")
+            or row_numbered_reason(payload, book, col, x, recorded, col_order)
         )
         curve: dict[str, str | float] = {"book": book, "x": x or "", "y": col}
         if recorded:
