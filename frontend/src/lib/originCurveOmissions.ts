@@ -41,6 +41,8 @@ const WHY: Record<string, (recorded: string) => string> = {
   map_plot_not_decoded: () => "it is a heatmap or contour whose data could not be bound",
   column_not_resolved: () => "the column it plots could not be identified in the project",
   x_not_resolved: () => "no X column could be inferred for its workbook",
+  column_id_unresolved: () => "its data is in the file but belongs to no workbook column the project records (a fit curve or other analysis result), so it is not bound",
+  loose_dataset: (r) => `${r} is a dataset no workbook owns (Origin lists it as [??]); loose data is not imported as a book`,
   data_not_saved: (r) => `${r} is linked to an external file (Origin Data Connector) and its data was not saved in the project`,
 };
 

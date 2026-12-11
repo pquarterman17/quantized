@@ -89,8 +89,7 @@ def test_an_empty_page_keeps_the_note_and_other_reasons_stay() -> None:
 # ---- realdata anchors (Origin 2026b COM read-back of the plots, 2026-12-10) ----
 
 _ANCHORS = {
-    # loose datasets: Origin lists the plots as [??]!<dataset> and draws 50 points
-    "origin/public/2296844646-tech_gabp/迭代次数.opju": ("Graph2", 1),
+    # (the tech_gabp loose datasets are named by place since F-911: test_io_origin_ordinal_ids.py)
     # a fit-curve result sheet: [Book1]FitPolynomialCurve2!B, 1000 points
     "origin/public/shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju": (
         "FitLine1",
