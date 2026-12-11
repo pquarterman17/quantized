@@ -9,6 +9,15 @@ const fig = (omitted?: OriginCurveSheetOmission[]): OriginFigure => ({
 });
 
 describe("omittedCurveLines", () => {
+  it("words the loose dataset and the unresolved column", () => {
+    const lines = omittedCurveLines(fig([
+      { book: "Book1A", x: "", y: "D", recorded: "Book1A", reason: "loose_dataset" },
+      { book: "", x: "", y: "", recorded: "", reason: "column_id_unresolved" },
+    ]));
+    expect(lines[0]).toBe("Book1A column D: Book1A is a dataset no workbook owns (Origin lists it as [??]); loose data is not imported as a book");
+    expect(lines[1]).toContain("belongs to no workbook column the project records");
+  });
+
   it("names every left-out curve and words each reason against its recorded sheet", () => {
     const lines = omittedCurveLines(fig([
       { book: "Book1", x: "A", y: "B", recorded: "", reason: "sheet_unknown" },

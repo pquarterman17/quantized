@@ -108,6 +108,7 @@ ever committed.
 | [curve_bindings_opj.md](curve_bindings_opj.md) | `.opj` curve bindings from the anchor record (recorded X, hidden, names) |
 | [curve_colors.md](curve_colors.md) | Colours of restyled symbol plots (record byte 310) |
 | [curve_visibility.md](curve_visibility.md) | Shown/hidden plots (offset 38) and why COM lists are not a visibility oracle |
+| [ordinal_ids_2026-12.md](ordinal_ids_2026-12.md) | The 20 unresolved-column pages split by mechanism; ids with no record read from their dataset's place (F-911); the decisions left |
 | [error_bars.md](error_bars.md) | Which curve an error-bar plot decorates; halves, X errors, bands |
 | [plot_kinds.md](plot_kinds.md) | Column, bar, stacked, pie, histogram + cumulative plot kinds |
 | [page_text_and_tick_divide.md](page_text_and_tick_divide.md) | Page text placement, script buttons, tick "Divide by", style holders |

@@ -24,10 +24,12 @@ from typing import Any
 from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, token_id
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, extract_curves_by_id
+from quantized.io.origin_project.opju_ordinal_ids import OrdinalId, ordinal_columns
 from quantized.io.origin_project.opju_sheet_signals import SheetGates
 
 __all__ = [
     "COLUMN_ID_UNRESOLVED",
+    "LOOSE_DATASET",
     "extract_curves_noting_unresolved",
     "settle_unresolved",
     "unresolved_ids",
@@ -36,6 +38,7 @@ __all__ = [
 _DRAWN = ("curves", "map", "ternary", "data_marks", "stat_layer")
 
 COLUMN_ID_UNRESOLVED = "column_id_unresolved"
+LOOSE_DATASET = "loose_dataset"
 
 
 def unresolved_ids(b: bytes, start: int, end: int, table: ColumnIdTable) -> list[int]:
@@ -68,11 +71,55 @@ def extract_curves_noting_unresolved(
     """``extract_curves_by_id``, plus one ``column_id_unresolved`` note per unresolved plot id
     when the layer has no curve at all (module docstring)."""
     curves = extract_curves_by_id(b, start, end, table, off_sheet, omitted, gates, window)
-    if not curves and not omitted:
-        for i, _cid in enumerate(unresolved_ids(b, start, end, table)):
-            omitted.append(
-                (i, {"book": "", "x": "", "y": "", "recorded": "", "reason": COLUMN_ID_UNRESOLVED})
-            )
+    if curves or omitted:
+        return curves
+    left = unresolved_ids(b, start, end, table)
+    ordinal = ordinal_columns(b, table) if left else None
+    found = {c: ordinal.ids[c] for c in left if ordinal and c in ordinal.ids}
+    if ordinal and found:
+        curves = _by_place(b, start, end, table, off_sheet, omitted, gates, window, ordinal.ids)
+        left = [c for c in left if c not in found or found[c].loose]
+    notes = [_loose_note(found[c]) if c in found else _note(None) for c in left]
+    if curves:  # a layer that draws names only what it proved (F-910 stays for empty layers)
+        notes = [n for n in notes if n["reason"] == LOOSE_DATASET]
+    base = len(omitted)
+    omitted.extend((base + i, n) for i, n in enumerate(notes))
+    return curves
+
+
+def _note(_cid: object) -> dict[str, str]:
+    return {"book": "", "x": "", "y": "", "recorded": "", "reason": COLUMN_ID_UNRESOLVED}
+
+
+def _loose_note(col: OrdinalId) -> dict[str, str]:
+    """A plot of a dataset no window owns: named, not bound (F-037 keeps it out of the books)."""
+    note = {"book": col.book, "x": "", "y": col.column, "recorded": col.key}
+    return {**note, "reason": LOOSE_DATASET}
+
+
+def _by_place(
+    b: bytes,
+    start: int,
+    end: int,
+    table: ColumnIdTable,
+    off_sheet: Mapping[int, str] | None,
+    omitted: list[tuple[int, dict[str, str]]],
+    gates: SheetGates | None,
+    window: list[tuple[int, int]] | None,
+    placed: Mapping[int, OrdinalId],
+) -> list[dict[str, str | float]]:
+    """The layer's curves with the ids read from their header's place added to the table. A
+    dataset no window owns is not added: its book is not imported. Every placed id goes in, not
+    only the plotted ones: a curve record names its X by id too."""
+    bound = {c: (o.book, o.column) for c, o in placed.items() if not o.loose}
+    ids = {**table.ids, **bound}
+    sheets = {**(off_sheet or {}), **{c: placed[c].key for c in bound}}
+    rows: list[tuple[int, int]] | None = [] if window is not None else None
+    curves = extract_curves_by_id(
+        b, start, end, table._replace(ids=ids), sheets, omitted, gates, rows
+    )
+    if window is not None and rows:
+        window.extend(rows)
     return curves
 
 
@@ -83,9 +130,8 @@ def settle_unresolved(figs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for f in figs:
         notes = f.get("curve_sheet_omitted") or []
-        only = bool(notes) and all(
-            isinstance(n, dict) and n.get("reason") == COLUMN_ID_UNRESOLVED for n in notes
-        )
+        named = (COLUMN_ID_UNRESOLVED, LOOSE_DATASET)
+        only = bool(notes) and all(isinstance(n, dict) and n.get("reason") in named for n in notes)
         out.append(
             {**f, "curve_sheet_omitted": []} if only and any(f.get(k) for k in _DRAWN) else f
         )
