@@ -57,13 +57,14 @@ so no pairing of levels (the split) is recorded to read.
 A histogram layer of several columns is the Stat Stage histogram of the first
 column plus the others as ``statPicks.histCols`` (plan item 15; Origin overlays
 each column's histogram on shared bins, ``histogram/clean`` preview), when the
-page template positively reads as a plain histogram (``Hist`` / ``HIST``). A
-stacked histogram (``HistStack``), a probability one (``HISTPROB``) or a page
-naming no template stays omitted (``histogram_of_several_columns``): the stage
-would overlay what Origin stacks. The specimen proves a ``HistStack`` page stacks, but
-SOP_meas Graph16 (same template, plot records equal to the stacked Graph21's) is drawn side
-by side in its saved preview: the layout is in neither the template nor the plot record, so
-no stacked layout is mapped (F-138).
+page template positively reads as a plain histogram (``Hist`` / ``HIST``). The
+layout is the LAYER's, not the template's (F-824): a layer record whose byte 104 has bit
+``0x20`` (``layer_stacked``, ``Stack/Offset`` 1) on a ``Hist`` / ``HistStack`` page draws
+stacked, and the figure carries ``hist_stacked`` (the stage's ``histStack``). A ``HistStack`` page
+without the bit (SOP_meas Graph7 / 8 / 16 are drawn side by side), a probability one
+(``HISTPROB``) or a page naming no template stays omitted (``histogram_of_several_columns``).
+Side by side against overlaid is NOT decoded (F-825, F-888): no plot or layer byte was
+flipped by a setting that flips the picture.
 
 **Ridgeline (F-137).** A row-less plot 121 on a page whose template reads ``Ridgelin(e)``
 keeps ``plotType`` ``"ridgeline"``: the Stat Stage ridgeline, one ridge per column (Origin
@@ -125,6 +126,9 @@ _BOX_KINDS = (
     (re.compile(rb"(?i)(?<!violin)box"), "box"),
 )
 _PLAIN_HIST = ((re.compile(rb"(?i)hist(?![a-z])"), "histogram"),)
+# a STACKED layer is proven by its own record (F-824), so the stacked template reads too; a
+# probability one (``HISTPROB``: its normalisation is not decoded) never does
+_HIST_OR_STACK = ((re.compile(rb"(?i)hist(?:stack(?:ed)?)?(?![a-z])"), "histogram"),)
 # a 121 plot (ridgeline, F-137) is told by its page template as well, never by the byte alone
 _RIDGELINE_PAGE = ((re.compile(rb"(?i)ridgelin"), "ridgeline"),)
 _STAT_KINDS = frozenset(
@@ -165,6 +169,7 @@ def apply_stat_kinds(
         found = {str(curves[i]["plotType"]) for i in rowless}
         kind: str | None = found.pop() if len(found) == 1 else None
         was_hist = kind == "histogram"
+        hist_stacked = False
         reason = _X_NOT_A_COLUMN
         name = str(fig.get("name") or "")
         if kind == _BOX_FAMILY and name:
@@ -204,8 +209,13 @@ def apply_stat_kinds(
         elif kind == "histogram" and len(curves) > 1:
             if pages is None:
                 pages = opju_pages(b)
-            if not _plain_histogram_page(b, pages, name):
+            stacked = fig.get("layer_stacked") is True and _page_reads(
+                b, pages, name, _HIST_OR_STACK
+            )
+            if not stacked and not _plain_histogram_page(b, pages, name):
                 kind, reason = None, HISTOGRAM_OF_SEVERAL_COLUMNS
+            elif stacked:
+                hist_stacked = True
         if name and reason == STAT_LAYER_IN_PANELS and was_hist:
             page = [f for f in figs if f.get("name") == name]
             bins, why = layer_hist_bins(
@@ -225,7 +235,10 @@ def apply_stat_kinds(
                 reason = why or reason
         if kind is not None:
             note = HISTOGRAM_BINS_NOT_DECODED if kind == "histogram" else BOX_MARKS_NOT_DECODED
-            out.append({**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind})
+            drawn_fig = {**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind}
+            if hist_stacked:
+                drawn_fig["hist_stacked"] = True  # the Stat Stage stacks the columns (F-824)
+            out.append(drawn_fig)
             continue
         stat_layer: dict[str, Any] = {}
         if (

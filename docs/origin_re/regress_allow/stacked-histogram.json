@@ -1,0 +1,24 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Graph21/L1",
+      "reason": "F-824 / F-888: Graph21 is the only SOP_meas page whose layer record carries byte 104 bit 0x20 (Stack/Offset 1) on a HistStack page with no step line beside the bars. Origin's live Stack/Offset reads 1 on it (COM read-back, hist_layout_corpus_w27.py) and its saved preview draws the 15 columns stacked as bands; the 15 columns are the layer's own plots, now drawn as the Stat Stage histogram with histStack"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "histogram_of_several_columns",
+      "reason": "F-888: the same 15 Graph21 columns, no longer left out; Graph7 / 8 / 9 / 16 (bit clear, drawn side by side or overlaid in their saved previews) keep the omission"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph21/L1",
+      "reason": "F-888: the page now reports histogram_bins_not_decoded (quantized's bins, as every drawn histogram) instead of curves_left_out"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "omissions",
+      "reason": "F-888: the project-level roll-up of the Graph21 fidelity change above; no other page of the project changes (32 changes, all on Graph21)"
+    }
+  ]
+}
