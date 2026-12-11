@@ -47,6 +47,8 @@ const TEXT_CASES: TextCase[] = [
   { name: "the time format keeps the clock alone", mode: "time", ticks: hours(4, 7200) },
   { name: "ticks across midnight name the new day", mode: "datetime", ticks: hours(5, 6 * 3600, at(2026, 3, 1, 6)) },
   { name: "ticks closer than a minute carry seconds", mode: "datetime", ticks: hours(4, 20, at(2026, 3, 1, 9, 0, 0)) },
+  { name: "whole-minute ticks of a whole-minute start carry no seconds", mode: "datetime", ticks: hours(4, 60, at(2026, 3, 1, 9, 3, 0)) },
+  { name: "whole-minute ticks that start at 09:03:20 carry the seconds they sit on", mode: "datetime", ticks: hours(4, 60, at(2026, 3, 1, 9, 3, 20)) },
   { name: "midnight ticks have no 00:00", mode: "datetime", ticks: [0, 5, 10, 15].map((d) => at(2026, 3, 1 + d)) },
   { name: "the time format over days reads dates", mode: "time", ticks: [0, 1, 2].map((d) => at(2026, 3, 1 + d)) },
   { name: "ten-day ticks from a noon axis start keep the time (a bare date means midnight)", mode: "datetime", ticks: [0, 10, 20, 30].map((d) => at(2022, 5, 31 + d, 12)) },
@@ -73,6 +75,8 @@ describe("date label wire fixture", () => {
     expect(by("one afternoon")).toEqual(["2026-03-01 09:00", "10:00", "11:00", "12:00", "13:00"]);
     expect(by("midnight ticks").slice(0, 2)).toEqual(["2026-03-01", "2026-03-06"]);
     expect(by("across midnight")).toEqual(["2026-03-01 06:00", "12:00", "18:00", "2026-03-02 00:00", "06:00"]);
+    expect(by("whole-minute start")).toEqual(["2026-03-01 09:03", "09:04", "09:05", "09:06"]);
+    expect(by("09:03:20")).toEqual(["2026-03-01 09:03:20", "09:04:20", "09:05:20", "09:06:20"]);
     expect(by("time format keeps")[0]).toBe("09:00");
     expect(by("noon axis start")).toEqual(["2022-05-31 12:00", "2022-06-10 12:00", "2022-06-20 12:00", "2022-06-30 12:00"]);
   });

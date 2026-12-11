@@ -1,4 +1,4 @@
-"""What the importer does with the split violin and the marginal strip kinds (F-890 to F-893).
+"""What the importer does with the split violin and the marginal strip kinds (F-890 to F-894).
 
 These are `realdata` anchors on the wave-35 follow-up specimens (``tools/plot_corpus/
 variant_recipes_strips.py``, built with ``variant_specimens.py --family split_violin --family
@@ -6,8 +6,9 @@ marginal_strips``; local only, skipped when the folder is absent). They pin the 
 outcome of each case so a later decode has to change the test on purpose:
 
 * a split violin stays left out: the file names no group column (F-890);
-* a marginal page whose strips are box / violin / distribution curves, or mixed, stays three
-  layers and is never folded into the histogram marginal plot (F-891);
+* a marginal page whose strips are both box folds to the box marginal (F-894); violin /
+  distribution strips, or mixed kinds, stay three layers, never folded into the histogram
+  marginal plot (F-891);
 * a histogram-strip page with rugs or stacked strips folds as before, and the rugs are not
   drawn (F-892, F-893).
 """
@@ -18,8 +19,11 @@ import os
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
+from quantized.calc.statplots_marginal import marginal_series
+from quantized.io.origin_project import read_origin_project_all
 from quantized.io.origin_project.opju_stat_plots import BOX_KIND_NOT_DECODED
 from quantized.io.origin_project.opju_text_frames import layer_text
 from test_io_origin_opju_stat_plots import _figures
@@ -64,15 +68,34 @@ def test_realdata_full_violin_control_is_a_violin() -> None:
 
 
 @pytest.mark.realdata
+@pytest.mark.parametrize("name", ["box_box", "box_box_rugs"])
+def test_realdata_box_strip_page_folds_to_a_box_marginal_with_origins_quartiles(
+    name: str,
+) -> None:
+    """Both strips box (F-891): one marginal figure tagged box (F-894), and the app's box under
+    Origin's averaging rule (F-603) has Origin's quartiles (COM / picture: Q3 A 0.6896, B 0.7921),
+    whiskers at the data ends and no outliers, where the linear rule gave 0.6667 / 0.7710."""
+    path = _specimen("marginal_strips", name)
+    (fig,) = [f for f in _figures(path) if f.get("name") == "Graph1"]
+    assert [c["plotType"] for c in fig["curves"]] == ["marginal"]
+    assert fig["marginal_strip"] == "box" and "bin_x" not in fig
+    primary, _ = read_origin_project_all(path, raw=path.read_bytes())
+    x, y = np.asarray(primary.time, float), np.asarray(primary.values, float)[:, 0]
+    got = marginal_series(x, y, kind="box", box_rule={"quantile": "avg"})["marginals"]
+    for axis, col, q3 in (("x", x, 0.6896), ("y", y, 0.7921)):
+        b = got[axis]
+        assert b["q3"] == pytest.approx(q3, abs=5e-5)
+        assert (b["whislo"], b["whishi"]) == (col.min(), col.max()) and b["fliers"] == []
+
+
+@pytest.mark.realdata
 @pytest.mark.parametrize(
     ("name", "strips"),
     [
-        ("box_box", ["Marginal_Box.otpu", "Marginal_Box.otpu"]),
-        ("violin_violin", ["Marginal_Violin.otpu", "Marginal_Violin.otpu"]),
+        ("violin_violin",["Marginal_Violin.otpu", "Marginal_Violin.otpu"]),
         ("dist_dist", ["Marginal_Dist.otpu", "Marginal_Dist.otpu"]),
         ("box_top_hist_right", ["Marginal_Box.otpu", "Marginal_Hist.otpu"]),
         ("hist_top_box_right", ["Marginal_Hist.otpu", "Marginal_Box.otpu"]),
-        ("box_box_rugs", ["Marginal_Box.otpu", "Marginal_Box.otpu"]),
     ],
 )
 def test_realdata_marginal_strip_kind_is_the_strip_layers_template(

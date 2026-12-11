@@ -12,7 +12,7 @@ export function marginalStatState(
   ds: Dataset,
   letters: readonly string[],
   xName: string,
-  fig?: Pick<OriginFigure, "bin_x" | "bin_y">,
+  fig?: Pick<OriginFigure, "bin_x" | "bin_y" | "marginal_strip">,
 ): { statMode?: true; statPicks?: StatPicks } {
   const value = letters.indexOf(curve.y);
   if (value < 0) return {};
@@ -20,9 +20,12 @@ export function marginalStatState(
   if ((x < 0 && curve.x !== xName) || x === value) return {}; // an X the book does not hold: not opened
   const cols = { group: null, group2: null, value, facet: null, color: null };
   // the file's decoded bins (F-160): both strips or neither, so the plot is never half Origin's and half the named rule
-  const bins = fig?.bin_x && fig.bin_y ? { dist2Extra: { binX: fig.bin_x, binY: fig.bin_y } } : {};
+  const box = fig?.marginal_strip === "box";
+  // box strips: Origin's own quartile rule, the averaging EDF (F-603), which the specimen's quartiles equal (F-894)
+  const bins = box ? { dist2Extra: { boxQuantile: "avg" as const } }
+    : fig?.bin_x && fig.bin_y ? { dist2Extra: { binX: fig.bin_x, binY: fig.bin_y } } : {};
   return {
     statMode: true,
-    statPicks: { mode: "marginal", marginal: "histogram", ...(x >= 0 ? { histCols: [x] } : {}), ...bins, cols: statColRefs(ds, cols) },
+    statPicks: { mode: "marginal", marginal: box ? "box" : "histogram", ...(x >= 0 ? { histCols: [x] } : {}), ...bins, cols: statColRefs(ds, cols) },
   };
 }
