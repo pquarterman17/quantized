@@ -42,6 +42,8 @@ BRIEF_ORDER = (
     "box",  # wave 49: the box settings, one per specimen
     "split_violin",  # wave 35 follow-up: group column of two levels
     "marginal_strips",  # box / rug / violin / dist strips
+    "qq_looks",  # Q-Q colours, dash, legend, stats box (F-900 to F-903)
+    "pareto_looks",  # Pareto dash and text sizes (F-904)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
