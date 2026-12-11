@@ -182,6 +182,8 @@ def test_realdata_the_page_folds_onto_the_source_column() -> None:
         "orientation": "data",
         "line": "moment",
         "band": {"method": "wald", "level": 0.95},
+        # Origin's shown Mean / SD / N / AD / P box, reproduced by the stage (F-900 to F-902)
+        "stats": ["mean", "sd", "n", "ad", "p"],
     }
 
 

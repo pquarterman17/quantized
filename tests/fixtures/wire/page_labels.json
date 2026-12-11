@@ -23,6 +23,19 @@
    {"name": "clear of an axis title above and below it", "x": 40, "y": 120, "avoid": [[38, 60, 14, 40], [38, 140, 14, 60]], "to_x": 40, "to_y": 120}
   ]
  },
+ "numbers": {
+  "_doc": "clear_of_numbers / clearOfNumbers: a label box (w by h) touching a tick number of ANY panel (`numbers`, [left, top, width, height]) moves to the nearest place that touches no number and no axis title (`avoid`): over, under, left or right of what it touched, `gap` clear; the least move wins, ties up, down, left, right. A label touching nothing stays; with no clear place it stays.",
+  "w": 18,
+  "h": 15,
+  "gap": 3,
+  "cases": [
+   {"name": "touches nothing", "x": 200, "y": 200, "numbers": [[100, 100, 30, 12]], "to_x": 200, "to_y": 200},
+   {"name": "under a neighbour's number is the shortest way out", "x": 105, "y": 105, "numbers": [[100, 100, 30, 12]], "to_x": 105, "to_y": 115},
+   {"name": "over it when that is shorter", "x": 105, "y": 95, "numbers": [[100, 100, 30, 12]], "to_x": 105, "to_y": 82},
+   {"name": "a title in the way sends it the other side", "x": 105, "y": 105, "numbers": [[100, 100, 30, 12]], "avoid": [[100, 114, 40, 10]], "to_x": 105, "to_y": 82},
+   {"name": "beside a column of numbers", "x": 96, "y": 104, "numbers": [[100, 90, 10, 12], [100, 105, 10, 12], [100, 120, 10, 12]], "to_x": 79, "to_y": 104}
+  ]
+ },
  "agree": {
   "screen_px": [100, 60, 400, 300],
   "export_rect": [0.25, 0.2, 0.5, 0.4]

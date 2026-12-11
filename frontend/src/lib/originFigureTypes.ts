@@ -169,7 +169,7 @@ export interface OriginFigure {
   show_legend?: boolean;
   /** A marginal page's decoded histogram bins per strip (F-160): the top strip is X, the right strip Y. */
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
-  qq?: { orientation?: string; line?: string; band?: { method: string; level: number } };
+  qq?: { orientation?: string; line?: string; band?: { method: string; level: number }; stats?: string[] };
   bin_x?: { width: number; start: number };
   /** `"box"`: a marginal page whose two strips are box strips (opju_marginal.py, F-894); absent = histogram strips. */
   marginal_strip?: "box";
