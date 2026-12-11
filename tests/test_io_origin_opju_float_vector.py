@@ -202,7 +202,8 @@ def test_realdata_error_blocks_and_vector_fields(corpus_dir: Path) -> None:
     assert reasons == [PLOT_TYPE_NOT_DRAWN] * 3
     for stem in ("30流场.opju", "50流场.opju"):
         vf, vb = _figures_and_books(_one(root, stem))
-        (fig,) = vf
+        # the page's other layer (a sheet no worksheet owns) stays with a named reason (F-910)
+        (fig,) = [f for f in vf if not f.get("curve_sheet_omitted")]
         (bk,) = [b for b in vb if b.metadata["origin_book"].startswith("Book1")]
         names = list(bk.metadata["origin_column_names"])
         cols = [np.asarray(bk.values, dtype=float)[:, names.index(n)] for n in ("B", "C", "D")]

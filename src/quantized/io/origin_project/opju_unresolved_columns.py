@@ -1,0 +1,92 @@
+"""A plot whose column id names no worksheet column is named, not silently lost.
+
+``opju_figure_curves.extract_curves_by_id`` binds a plot's id token through the
+column-id table, which holds the columns of every worksheet WINDOW. A plot of
+data that no window owns has an id the table does not hold, and the token was
+skipped without a trace: a layer plotting only such data had no curves, no
+omission and no source hint, so the import gate dropped it as "no bound curves
+or source hint" while Origin draws the plot (the 2026-12-10 census of
+``tools/plot_corpus/empty_pages_census.py`` read back in Origin:
+``docs/origin_re/empty_pages_2026-12.md``). Two kinds were measured: loose
+datasets (``[??]`` data references: no sheet, F-037) and analysis result sheets
+(a fit curve, a Pareto bin table) whose columns the table never resolves.
+
+Only a layer with no curve at all is touched (kept or omitted): where other
+curves resolve, the layer already draws and its drawn set is unchanged. The note
+carries no book or column (none is known): the reason names the loss.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, token_id
+from quantized.io.origin_project.opju_curves_allcols import in_style_holder
+from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, extract_curves_by_id
+from quantized.io.origin_project.opju_sheet_signals import SheetGates
+
+__all__ = [
+    "COLUMN_ID_UNRESOLVED",
+    "extract_curves_noting_unresolved",
+    "settle_unresolved",
+    "unresolved_ids",
+]
+
+_DRAWN = ("curves", "map", "ternary", "data_marks", "stat_layer")
+
+COLUMN_ID_UNRESOLVED = "column_id_unresolved"
+
+
+def unresolved_ids(b: bytes, start: int, end: int, table: ColumnIdTable) -> list[int]:
+    """Every plot-token column id of ``b[start:end)`` that names no column of the table, in token
+    order, once each (a plot-style template's reference is not a plot)."""
+    seen: dict[int, None] = {}
+    for m in CURVE_TOKEN.finditer(b, start, end):
+        cid = token_id(b, m)
+        if (
+            cid is None
+            or cid in table.ids
+            or cid in table.z_ids
+            or in_style_holder(b, m.start() - 1)
+        ):
+            continue
+        seen.setdefault(cid)
+    return list(seen)
+
+
+def extract_curves_noting_unresolved(
+    b: bytes,
+    start: int,
+    end: int,
+    table: ColumnIdTable,
+    off_sheet: Mapping[int, str] | None,
+    omitted: list[tuple[int, dict[str, str]]],
+    gates: SheetGates | None,
+    window: list[tuple[int, int]] | None,
+) -> list[dict[str, str | float]]:
+    """``extract_curves_by_id``, plus one ``column_id_unresolved`` note per unresolved plot id
+    when the layer has no curve at all (module docstring)."""
+    curves = extract_curves_by_id(b, start, end, table, off_sheet, omitted, gates, window)
+    if not curves and not omitted:
+        for i, _cid in enumerate(unresolved_ids(b, start, end, table)):
+            omitted.append(
+                (i, {"book": "", "x": "", "y": "", "recorded": "", "reason": COLUMN_ID_UNRESOLVED})
+            )
+    return curves
+
+
+def settle_unresolved(figs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop the ``column_id_unresolved`` notes of a figure that draws after all: a map layer's
+    token names its matrix (bound later, ``bind_map_books``), a stat layer or a mark layer draws
+    without curves. The note stays only where nothing is drawn: it explains the empty page."""
+    out = []
+    for f in figs:
+        notes = f.get("curve_sheet_omitted") or []
+        only = bool(notes) and all(
+            isinstance(n, dict) and n.get("reason") == COLUMN_ID_UNRESOLVED for n in notes
+        )
+        out.append(
+            {**f, "curve_sheet_omitted": []} if only and any(f.get(k) for k in _DRAWN) else f
+        )
+    return out

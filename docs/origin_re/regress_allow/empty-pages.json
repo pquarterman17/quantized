@@ -1,0 +1,230 @@
+{
+  "public:2296844646-tech_gabp/迭代次数.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). curves_left_out and the figure codes replace filtered_internal_graph_records / graphs_not_recovered because those pages are figures now. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The page is recovered as a figure, so it is no longer an unrecovered graph. "
+    }
+  ],
+  "public:MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju": [
+    {
+      "kind": "embedded_changed",
+      "contains": "embedded:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The page is recovered as a figure, so it is no longer listed as an embedded graph. "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    }
+  ],
+  "public:Surfacegrowthgroup_Long-range-correlations-in-discrete-kinetic-roughening/figure_data_origin/RSOS_TC_all.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). curves_left_out and the figure codes replace filtered_internal_graph_records / graphs_not_recovered because those pages are figures now. "
+    },
+    {
+      "kind": "status_changed",
+      "contains": "status:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows: the project has recovered figures now (unresolved -> best_effort). "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The page is recovered as a figure, so it is no longer an unrecovered graph. "
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). curves_left_out and the figure codes replace filtered_internal_graph_records / graphs_not_recovered because those pages are figures now. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The page is recovered as a figure, so it is no longer an unrecovered graph. "
+    }
+  ],
+  "public:ericmuckley_intelligent-characterization/data/2020_cupcts.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). curves_left_out and the figure codes replace filtered_internal_graph_records / graphs_not_recovered because those pages are figures now. "
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/30流场.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). curves_left_out and the figure codes replace filtered_internal_graph_records / graphs_not_recovered because those pages are figures now. "
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/50流场.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). curves_left_out and the figure codes replace filtered_internal_graph_records / graphs_not_recovered because those pages are figures now. "
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju": [
+    {
+      "kind": "embedded_changed",
+      "contains": "embedded:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The page is recovered as a figure, so it is no longer listed as an embedded graph. "
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). curves_left_out and the figure codes replace filtered_internal_graph_records / graphs_not_recovered because those pages are figures now. "
+    }
+  ],
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "actionable:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Follows from the figures gained. "
+    },
+    {
+      "kind": "figure_gained",
+      "contains": "(0 curves)",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The layer is a figure with 0 curves and the named reason. "
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "no bound curves or source hint",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). Only the layers that gain a figure leave the filtered list. "
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). curves_left_out and the figure codes replace filtered_internal_graph_records / graphs_not_recovered because those pages are figures now. "
+    },
+    {
+      "kind": "unrecovered_changed",
+      "contains": "unrecovered:",
+      "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The page is recovered as a figure, so it is no longer an unrecovered graph. "
+    }
+  ]
+}
