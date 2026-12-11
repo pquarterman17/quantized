@@ -1641,6 +1641,11 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
     expect(figureStatState(figure({ curves: [hist("B"), hist("Z")] }), two)).toEqual({}); // an unknown column
     expect(figureStatState(figure({ curves: [hist("B"), hist("C", "Other")] }), two)).toEqual({});
     expect(figureStatState(figure({ curves: [hist("B")] }), two).statPicks).not.toHaveProperty("histCols");
+    expect(got.statPicks).not.toHaveProperty("histStack"); // overlaid unless the layer says stacked
+    // a layer whose record says Stack/Offset 1 (F-824) opens the stage stacked; one column has nothing to stack
+    const stacked = figureStatState(figure({ curves: [hist("B"), hist("C")], hist_stacked: true }), two);
+    expect(stacked.statPicks).toMatchObject({ histCols: [1], histStack: true });
+    expect(figureStatState(figure({ curves: [hist("B")], hist_stacked: true }), two).statPicks).not.toHaveProperty("histStack");
   });
 
   it("a histogram of the X column opens the Stat Stage's histogram of that column", () => {

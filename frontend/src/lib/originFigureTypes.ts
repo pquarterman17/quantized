@@ -139,6 +139,7 @@ export interface OriginFigure {
   box_look?: { fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string; mean?: { shape: string; edge: string; fill: string; size?: number }; percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
     /** Line widths and symbol sizes in ORIGIN points (F-885, F-887), each only where the file states it: they scale with the page. */
     widths?: { whisker?: number; caps?: number; median?: number; edge?: number } };
+  hist_stacked?: boolean; // a multi-column histogram layer drawn stacked (layer record byte 104 bit 0x20, F-824): the stage's histStack
   stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default" };
   /** The page's visible significance brackets (F-427): two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them, data units. */
   stat_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[];
