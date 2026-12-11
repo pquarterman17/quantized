@@ -428,6 +428,7 @@ def test_realdata_direction_halves_match_the_bound_columns_long_names() -> None:
     ``UB_*`` / ``XerrPlus*`` by their author."""
     from quantized.io.origin_project import figures_opju as fo
     from quantized.io.origin_project import opju_figure_curves as ofc
+    from quantized.io.origin_project import opju_unresolved_columns as uc
     from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, token_id
     from quantized.io.origin_project.opju_style_record import opju_style_record
 
@@ -467,10 +468,10 @@ def test_realdata_direction_halves_match_the_bound_columns_long_names() -> None:
         return orig(b, start, end, table, *rest)
 
     try:
-        fo.extract_curves_by_id = spy
+        uc.extract_curves_by_id = spy  # the one call site of the id binder (F-910 wrapper)
         fo.extract_figures_opju(path.read_bytes())
     finally:
-        fo.extract_curves_by_id = orig
+        uc.extract_curves_by_id = orig
     assert halves
     for direction, name in halves:
         low = name.lower()
