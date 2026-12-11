@@ -18,7 +18,8 @@ series (``lib/uplotOrient``) and a curve's rows are its own window (``lib/curveR
   value only in rows that have a category cell, inside its own rows when it has them;
 * a plot group (a head and its members, two or more plots) is drawn side by side (``barSide``) in an
   upright layer; plots that are each their own group overlap at one position, as Origin draws
-  them; a turned layer keeps only the standalone case (``opju_bar_kinds._turned``);
+  them; a turned layer keeps the standalone case and a grouped, unstacked one with a plain
+  cluster (``opju_sideways_group``, F-894: the first plot lowest);
 * the layer is not a stack (a 213 / 216 plot stays as ``opju_bar_kinds`` decides).
 
 Origin's bar widths and gaps are not decoded: the figure says ``bar_marks_not_decoded``.
@@ -33,6 +34,7 @@ import numpy as np
 
 from quantized.io.origin_project.opju_category_bars import TEXT_X_BAR
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
+from quantized.io.origin_project.opju_sideways_group import grouped_turned
 
 __all__ = ["BAR_SIDE", "XY_BARS", "refuse_rows_on_panels", "text_bars_xy"]
 
@@ -97,8 +99,10 @@ def _xy_layer(fig: dict[str, Any], books: Sequence[Any]) -> bool:
     if any(lst != lists[0] for lst in lists):
         return False
     roles = [c.get("plotGroup") for c in curves]
-    if fig.get("axes_exchanged") is True:  # a turned layer: one plot, or standalone plots
-        return all(r == "standalone" for r in roles) or len(curves) == 1
+    if fig.get("axes_exchanged") is True:  # a turned layer: one plot, standalone plots, or a group
+        return (
+            all(r == "standalone" for r in roles) or len(curves) == 1 or grouped_turned(fig, curves)
+        )
     grouped = len(curves) > 1 and roles[0] == "head" and all(r == "member" for r in roles[1:])
     return grouped or all(r == "standalone" for r in roles) or len(curves) == 1
 
@@ -130,7 +134,7 @@ def text_bars_xy(fig: dict[str, Any], books: Sequence[Any]) -> dict[str, Any]:
     if not _xy_layer(fig, books):
         return fig
     side = (
-        fig.get("axes_exchanged") is False
+        (fig.get("axes_exchanged") is False or grouped_turned(fig, curves))
         and len(curves) > 1
         and curves[0].get("plotGroup") == "head"
     )

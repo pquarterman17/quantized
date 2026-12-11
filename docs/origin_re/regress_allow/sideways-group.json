@@ -1,0 +1,19 @@
+{
+  "public:niloofarcrno_Techno-Economic-Model/TEA_ExcelGraphs.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Graph13/L1",
+      "reason": "F-894: Graph13 is a GROUPED sideways bar (layer byte 104 = 0x48: exchanged, bit 0x20 clear; COM read-back Stack/Offset 0, Gap 20, Overlap 0; plot group head 0x20 + members 0x10; Gap record 4000 = 20 percent) over the text X of Book1@7. Origin's saved preview and the h_group_text specimen draw the three series side by side, the first lowest, touching, 80 percent of each slot; the XY text-bar stage now draws exactly that. Graph9 (bit 0x20 set: stacked, mixed signs) stays left out"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "plot_type_not_drawn",
+      "reason": "F-894: the same three Graph13 series, no longer left out; Graph9's two series keep plot_type_not_drawn"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph13/L1",
+      "reason": "F-894: the page now reports bar_marks_not_decoded (quantized's own bar styling over the decoded gap) instead of curves_left_out"
+    }
+  ]
+}
