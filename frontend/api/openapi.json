@@ -17589,6 +17589,16 @@
               }
             ]
           },
+          "box_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxRuleFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "color": {
             "anyOf": [
               {
@@ -17742,6 +17752,16 @@
             ],
             "default": "fd",
             "title": "Bins"
+          },
+          "box_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoxRuleFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "color": {
             "anyOf": [

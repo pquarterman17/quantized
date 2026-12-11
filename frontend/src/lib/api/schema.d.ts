@@ -14849,6 +14849,7 @@ export interface components {
         MarginalOptions: {
             bin_x?: components["schemas"]["BinWidth"] | null;
             bin_y?: components["schemas"]["BinWidth"] | null;
+            box_rule?: components["schemas"]["BoxRuleFields"] | null;
             /** Color */
             color?: number[] | null;
             /**
@@ -14887,6 +14888,7 @@ export interface components {
              * @default fd
              */
             bins?: string | number;
+            box_rule?: components["schemas"]["BoxRuleFields"] | null;
             /** Color */
             color?: number[] | null;
             /**

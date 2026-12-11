@@ -148,6 +148,7 @@ def draw_marginal(
     parent: Any = None,
     bin_x: Mapping[str, Any] | None = None,
     bin_y: Mapping[str, Any] | None = None,
+    box_rule: Mapping[str, Any] | None = None,
     notes: list[str] | None = None,
     below: dict[str, int] | None = None,
 ) -> dict[str, Any]:
@@ -166,6 +167,7 @@ def draw_marginal(
         x, y, kind=kind, bins=bins, group=group, group_labels=group_labels, color=color_by,
         color_label=color_label, size=size_by, size_label=size_label,
         color_levels=color_levels, size_levels=size_levels, bin_x=bin_x, bin_y=bin_y,
+        box_rule=box_rule,
     )
     note = below_start_note(series["marginals"])
     if below is not None:
@@ -340,7 +342,7 @@ def render_dist2_figure(
                 size_label=str(opts.get("size_label") or ""),
                 color_levels=opts.get("color_levels"), size_levels=opts.get("size_levels"),
                 bin_x=opts.get("bin_x"), bin_y=opts.get("bin_y"),
-                notes=notes,
+                box_rule=opts.get("box_rule"), notes=notes,
             )
             layout_rect = add_caveat(fig, "\n".join(notes))  # a partial histogram says so
             if not st.box_on:

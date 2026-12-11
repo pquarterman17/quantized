@@ -6,6 +6,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { COLORMAPS, colormap, type ColormapName, type RGB } from "../../lib/colormap";
+import { BOX_QUANTILES, type BoxQuantile } from "../../lib/boxRule";
 import { MAX_RIDGE_COLORS, ridgeColorOf, type BinSpec } from "../../lib/statDist2Extra";
 import { belowStart, belowStartText } from "../../lib/statMarginalBelow";
 import { axisLimitRefusal, binStartRefusal, binWidthRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "../../lib/statOptionRules";
@@ -56,6 +57,24 @@ export function MarginalBinControls({ st }: { st: StatStageState }) {
       <AxisBins axis="x" spec={e.binX} below={wire && e.binX ? belowStart(wire, "x") : 0} onChange={(binX) => st.setDist2Extra({ binX })} />
       <AxisBins axis="y" spec={e.binY} below={wire && e.binY ? belowStart(wire, "y") : 0} onChange={(binY) => st.setDist2Extra({ binY })} />
     </>
+  );
+}
+
+const QUARTILE_LABELS: Record<BoxQuantile, string> = {
+  linear: "linear (default)", avg: "Origin's (averaged ranks)", nearest: "nearest rank", edf: "empirical distribution", weibull: "weighted (n+1)p", np: "weighted np",
+};
+
+/** The marginal box strips' quartile rule (the Stat box plot's own choices); linear stays the default, Origin's is `avg` (F-603). */
+export function MarginalBoxControls({ st }: { st: StatStageState }) {
+  return (
+    <Picker label="quartiles" title="How the box strips' quartiles are placed (Origin averages two ranks, the default here is linear).">
+      <Select
+        aria-label="marginal box quartile rule"
+        options={BOX_QUANTILES.map((q) => ({ value: q, label: QUARTILE_LABELS[q] }))}
+        value={st.dist2.extra.boxQuantile ?? "linear"}
+        onChange={(e) => st.setDist2Extra({ boxQuantile: e.target.value === "linear" ? undefined : (e.target.value as BoxQuantile) })}
+      />
+    </Picker>
   );
 }
 
