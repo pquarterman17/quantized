@@ -87,7 +87,49 @@ def test_one_turned_bar_over_text_is_a_horizontal_bar() -> None:
 
 def test_a_turned_group_is_left_out() -> None:
     (f,) = _apply([_fig(_curves("Bk@2", "BC", kind="bar"), axes_exchanged=True)], [_BK])
-    assert f["curves"] == []
+    assert f["curves"] == []  # no cluster read: fail closed
+
+
+def _clustered(kind: str = "bar", cluster: float | None = 80.0) -> list[dict[str, Any]]:
+    cs = _curves("Bk@2", "BC", kind=kind)
+    return [{**c, "barCluster": cluster} if cluster is not None else c for c in cs]
+
+
+def test_a_grouped_sideways_layer_is_side_by_side_horizontal_bars() -> None:
+    """F-895: not stacked, a plain cluster (the gap read, so the overlap is 0), text categories."""
+    for kind in ("bar", "column"):  # Origin's 215 and a 203 plot of a turned layer
+        fig = _fig(_clustered(kind), axes_exchanged=True, layer_stacked=False)
+        (f,) = _apply([fig], [_BK])
+        assert f[XY_BARS] is True and not f.get("curve_sheet_omitted")
+        assert [c["plotType"] for c in f["curves"]] == ["bar", "bar"]
+        assert all(c[BAR_SIDE] is True for c in f["curves"])
+
+
+@pytest.mark.parametrize(
+    "flags, cluster",
+    [
+        ({"layer_stacked": True}, 80.0),  # Stack/Offset 1: positives and negatives stack apart
+        ({"layer_stacked": False}, None),  # an overlap or a gap the record does not state
+    ],
+)
+def test_a_stacked_or_unproven_sideways_group_stays_left_out(
+    flags: dict[str, bool], cluster: float | None
+) -> None:
+    (f,) = _apply([_fig(_clustered(cluster=cluster), axes_exchanged=True, **flags)], [_BK])
+    assert f["curves"] == [] and XY_BARS not in f
+
+
+def test_a_sideways_group_on_a_numeric_x_is_left_out_not_overlapped() -> None:
+    """No stage places side-by-side bars on numeric X in a turned layer: at one position they
+    would overlap, which Origin does not draw for a group."""
+    nums = [{k: v for k, v in c.items() if k != TEXT_X_BAR} for c in _clustered()]
+    book = SimpleNamespace(
+        metadata={"origin_book": "Bk@2", "origin_column_names": ["B", "C"], "x_column_name": "A"},
+        time=np.arange(4.0),
+        values=np.ones((4, 2)),
+    )
+    (f,) = _apply([_fig(nums, axes_exchanged=True, layer_stacked=False)], [book])
+    assert f["curves"] == [] and XY_BARS not in f
 
 
 @pytest.mark.parametrize(
@@ -180,8 +222,13 @@ def test_realdata_tea_pages(corpus_dir: Path) -> None:
     bars, line = _page(corpus_dir, rel, "Graph6")
     assert [c["plotType"] for c in bars["curves"]] == ["column"]
     assert [c["y"] for c in line["curves"]] == ["C"] and "plotType" not in line["curves"][0]
-    for name in ("Graph9", "Graph13"):  # grouped sideways bars: gap / overlap not decoded
-        assert all(not f["curves"] for f in _page(corpus_dir, rel, name))
+    assert all(not f["curves"] for f in _page(corpus_dir, rel, "Graph9"))  # stacked sideways: F-895
+    (stacked,) = _page(corpus_dir, rel, "Graph9")  # byte 104 bit 0x20 = Origin's Stack/Offset 1
+    assert stacked["layer_stacked"] is True and stacked["axes_exchanged"] is True
+    (grouped,) = _page(corpus_dir, rel, "Graph13")
+    assert not grouped.get("layer_stacked")  # Stack/Offset 0, Gap 20, Overlap 0
+    assert grouped[XY_BARS] and [c["plotType"] for c in grouped["curves"]] == ["bar"] * 3
+    assert all(c[BAR_SIDE] and c["barCluster"] == 80.0 for c in grouped["curves"])
 
 
 @pytest.mark.realdata
