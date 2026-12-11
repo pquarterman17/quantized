@@ -89,6 +89,18 @@ describe("bars side by side", () => {
     expect((a[0] + b[0] + b[2]) / 2 - 1).toBeCloseTo(0, 9); // centred on x = 1
   });
 
+  it("on a turned plot the first bar stands LOWEST (Origin's sideways grouped bar, specimen h_group_text; the export too)", () => {
+    const p = payload([0, 0]);
+    const s = series([{ bars: "horizontal", barSide: true }, { bars: "horizontal", barSide: true }], p);
+    // x scale vertical (ori 1): X value v sits at pixel 100 - v, so a LARGER pixel is lower on screen
+    const u = { ...fakeU(p), scales: { x: { ori: 1 }, y: { distr: 1, min: 0 } }, valToPos: (v: number, sc: string) => (sc === "x" ? 100 - v : v) } as unknown as uPlot;
+    const first = rects(s[1].paths, u, 1)[0]; // a turned rect is lo, top, length, thickness
+    const second = rects(s[2].paths, u, 2)[0];
+    expect(first[1] + first[3] / 2).toBeCloseTo(99 + 0.15, 9);
+    expect(second[1] + second[3] / 2).toBeCloseTo(99 - 0.15, 9);
+    expect(first[1]).toBeGreaterThan(second[1]);
+  });
+
   it("a whisker sits on its own bar: the shift is the bar's offset in its slot", () => {
     const st: SeriesStyle[] = [{ bars: true, barSide: true }, { bars: true, barSide: true }];
     const p = payload([0, 0]);

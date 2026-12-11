@@ -74,6 +74,7 @@ _INERT = frozenset(
         "box_marks_not_decoded",
         "data_marks_not_decoded",
         "axes_exchanged",
+        "layer_stacked",
     }
 )
 #: Keys this module converts, by the axis their numbers sit on.

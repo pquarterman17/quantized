@@ -76,7 +76,7 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
         from = under.length ? stackBase(u.data as never, under, i) : 0;
         to = from + y;
       }
-      const at = u.valToPos(x, "x", true) + (g ? g.offset * slot : 0);
+      const at = u.valToPos(x, "x", true) + (g ? (turned ? -g.offset : g.offset) * slot : 0); // a turned plot: X runs UP the pixels, so the first bar stands lowest, as in Origin and the export
       const [a, b] = [u.valToPos(from, scale, true), u.valToPos(to, scale, true)];
       const [lo, len] = [Math.min(a, b), Math.abs(a - b)];
       if (turned) path.rect(lo, at - width / 2, len, width);
