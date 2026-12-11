@@ -9,6 +9,7 @@ import ContextMenu from "../overlays/ContextMenuLazy";
 import { openInPlaceText } from "../../store/inPlaceText";
 import { nearestFrame } from "./pageLabelPlace";
 import { sameBoxes, titleBoxes } from "./pageTitleBoxes";
+import { clearLabelOfNumbers, numberBoxes } from "../../lib/pageLabelNumbers";
 import { clearLabelAt, pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
 import type { SpatialPanel } from "../../lib/multipanel";
 
@@ -54,12 +55,15 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
   const [menu, setMenu] = useState<{ x: number; y: number; figureId: string; u: number; v: number } | null>(null);
   // The axis titles of every panel, measured after each render: a label touching one stands over its own frame (the export measures the same).
   const [titles, setTitles] = useState<FrameRect[]>([]);
+  const [numbers, setNumbers] = useState<FrameRect[]>([]); // every panel's tick numbers: a label stands clear of them too
   useEffect(() => {
     const host = target?.parentElement;
     if (!host || !target) return;
     const measure = () => {
       const next = titleBoxes(host, target.getBoundingClientRect());
       setTitles((was) => (sameBoxes(was, next) ? was : next));
+      const nums = numberBoxes(host, target.getBoundingClientRect());
+      setNumbers((was) => (sameBoxes(was, nums) ? was : nums));
     };
     const id = requestAnimationFrame(measure);
     const late = window.setTimeout(measure, 250); // a panel's canvas may draw after this layer's first frame
@@ -119,7 +123,7 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
         return panel.pageLabels.map((l) => {
           const key = keyOf(l);
           // a label Origin set on its frame's edge or over its tick numbers stands over the frame (the export does the same)
-          const { x, y } = clearLabelAt(frame, pageLabelXY(frame, l), l.text, fontSize, titles);
+          const { x, y } = clearLabelOfNumbers(clearLabelAt(frame, pageLabelXY(frame, l), l.text, fontSize, titles), l.text, fontSize, numbers, titles);
           const moving = drag?.key === key ? drag : null;
           const style: CSSProperties = {
             position: "absolute",
