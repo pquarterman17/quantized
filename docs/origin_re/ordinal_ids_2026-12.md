@@ -50,7 +50,8 @@ column, sheet key), Pareto sheet columns are bound through the usual binder and 
 2. **Pareto sheets (2 pages).** The existing Pareto fold (F-181) proves the `ParetoRaw` sheet shape (counts, then
    `[0, cumulative %]`, X at `0.5, 1.5, ...`). The MCM sheets are `ParetoBin` (Count, Cumulative Frequency, X at
    `0, 1, 2, ...`). A text-X column plot stays out by policy until the fold proves this shape too; that needs its own
-   specimen and the Origin picture.
+   specimen and the Origin picture. **Answered 2026-12-11** ([paretobin_2026-12.md](paretobin_2026-12.md), F-912,
+   F-913): the sheet shape is an older layout the Stat Pareto mode cannot draw as Origin does; booked, left out.
 3. **Fit curve sheets (5 pages).** No record or header names the id; unreadable until the file's source for those ids
    is found (they are past the dataset headers).
 
