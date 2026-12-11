@@ -43,7 +43,7 @@ export function useLibraryHierarchyModel(): LibraryHierarchyModel {
   const [hide, setHide] = useState<typeof import("../../lib/originDataOnly").hideDataOnly | null>(null);
   const hasHidden = !showHidden && datasets.some((d) => d.data.metadata?.origin_data_only === true);
   useEffect(() => {
-    if (hasHidden) void runLazy("Loading hidden data filter…", () => import("../../lib/originDataOnly")).then(
+    if (hasHidden) void runLazy("Loading filter…", () => import("../../lib/originDataOnly")).then(
         (m) => setHide(() => m.hideDataOnly),
         onLoadFailure,
       );
