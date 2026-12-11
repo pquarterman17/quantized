@@ -84,6 +84,38 @@
   ]
  },
  {
+  "name": "whole-minute ticks of a whole-minute start carry no seconds",
+  "mode": "datetime",
+  "ticks": [
+   1772355780,
+   1772355840,
+   1772355900,
+   1772355960
+  ],
+  "texts": [
+   "2026-03-01 09:03",
+   "09:04",
+   "09:05",
+   "09:06"
+  ]
+ },
+ {
+  "name": "whole-minute ticks that start at 09:03:20 carry the seconds they sit on",
+  "mode": "datetime",
+  "ticks": [
+   1772355800,
+   1772355860,
+   1772355920,
+   1772355980
+  ],
+  "texts": [
+   "2026-03-01 09:03:20",
+   "09:04:20",
+   "09:05:20",
+   "09:06:20"
+  ]
+ },
+ {
   "name": "midnight ticks have no 00:00",
   "mode": "datetime",
   "ticks": [
