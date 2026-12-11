@@ -13,6 +13,7 @@ import {
   type FlatLibraryNode,
   type LibraryHierarchy,
 } from "../../lib/libraryHierarchy";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 
@@ -42,7 +43,10 @@ export function useLibraryHierarchyModel(): LibraryHierarchyModel {
   const [hide, setHide] = useState<typeof import("../../lib/originDataOnly").hideDataOnly | null>(null);
   const hasHidden = !showHidden && datasets.some((d) => d.data.metadata?.origin_data_only === true);
   useEffect(() => {
-    if (hasHidden) void import("../../lib/originDataOnly").then((m) => setHide(() => m.hideDataOnly));
+    if (hasHidden) void runLazy("Loading hidden data filter…", () => import("../../lib/originDataOnly")).then(
+        (m) => setHide(() => m.hideDataOnly),
+        onLoadFailure,
+      );
   }, [hasHidden]);
 
   const hierarchy = useMemo(() => {
