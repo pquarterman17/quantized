@@ -14,6 +14,7 @@ from collections import Counter
 import pytest
 
 from origin_corpus import has_project, origin_corpus_dir
+from quantized.io.origin_dates_figures import _CURVE_OK
 from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
 from quantized.io.origin_project.curve_style_fill_between import is_fill_between
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
@@ -45,6 +46,8 @@ def test_heatbudget_fills_its_first_curve_to_the_fifth_in_two_colours() -> None:
         "offset": 4,
     }
     assert all("fillBetween" not in c for c in curves[1:])
+    # no data coordinate in the key: it must not stop a date page converting
+    assert "fillBetween" in _CURVE_OK
 
 
 @real
