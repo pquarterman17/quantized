@@ -27,6 +27,16 @@ describe("MapContextMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Export figure…" }));
     expect(onExport).toHaveBeenCalledTimes(1);
   });
+
+  it("Add to report runs the map's report send, and is disabled with no sender", () => {
+    const onReport = vi.fn();
+    const { unmount } = render(<MapContextMenu {...props({ onReport })} />);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add to report…" }));
+    expect(onReport).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<MapContextMenu {...props()} />);
+    expect(screen.getByRole("menuitem", { name: "Add to report…" })).toHaveAttribute("aria-disabled", "true");
+  });
 });
 
 function Host() {

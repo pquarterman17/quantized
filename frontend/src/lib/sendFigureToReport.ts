@@ -137,7 +137,7 @@ function sendToReportFields(
  *  is always a non-empty, trimmed string, resolved unconditionally (used
  *  only when `targetId` is `null`) so `addFigureToReport` never has to fall
  *  back on its own (finding #7). */
-interface SendToReportChoice {
+export interface SendToReportChoice {
   targetId: string | null;
   caption: string;
   opts: { fmt: "svg" | "png"; style: string; greyscale: boolean };
@@ -152,17 +152,18 @@ interface SendToReportChoice {
  *  the target still exists before writing. Returns `null` on cancel; a
  *  caller must stop right there, before recording any history or touching
  *  `reports`/`editableFigures`. */
-async function askSendToReport(
+export async function askSendToReport(
   s: StoreGet,
   captionDefault: string,
   defaultReportName: string,
+  omitKeys: readonly string[] = [], // fields a static snapshot cannot honour (Embed as, greyscale)
 ): Promise<SendToReportChoice | null> {
   const reports = s().reports;
   const labels = reportChoices(reports);
   const openIdx = reports.findIndex((r) => r.id === s().openReportId);
   const params = await askParams(
     "Send figure to report",
-    sendToReportFields(labels, openIdx >= 0 ? labels[openIdx] : NEW_REPORT, captionDefault, defaultReportName), { confirmLabel: "Send" },
+    sendToReportFields(labels, openIdx >= 0 ? labels[openIdx] : NEW_REPORT, captionDefault, defaultReportName).filter((f) => !omitKeys.includes(f.key)), { confirmLabel: "Send" },
   );
   if (!params) return null;
   const pick = labels.indexOf(String(params.target));

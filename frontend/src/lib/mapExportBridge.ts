@@ -10,11 +10,15 @@
 /** Key of the classic stage's Map tab, which has no window id. */
 export const STAGE_MAP_KEY = "stage";
 
-const exporters = new Map<string, Array<() => void>>();
+/** What a figure command asks of the map: its own export dialog, or its "Add to report" (absent = export). */
+export type MapFigureVerb = "export" | "send";
+export type MapFigureRun = (verb?: MapFigureVerb) => void;
+
+const exporters = new Map<string, MapFigureRun[]>();
 
 /** Register a map's exporter under `key`; the returned function unregisters it. The newest
  *  registration wins, and a stale unmount never removes another's. */
-export function registerMapExporter(key: string, run: () => void): () => void {
+export function registerMapExporter(key: string, run: MapFigureRun): () => void {
   exporters.set(key, [...(exporters.get(key) ?? []), run]);
   return () => {
     const left = (exporters.get(key) ?? []).filter((fn) => fn !== run);
@@ -24,6 +28,6 @@ export function registerMapExporter(key: string, run: () => void): () => void {
 }
 
 /** The mounted map's exporter for `key`, or null (not mounted yet, or closed). */
-export function mapExporterFor(key: string): (() => void) | null {
+export function mapExporterFor(key: string): MapFigureRun | null {
   return exporters.get(key)?.at(-1) ?? null;
 }

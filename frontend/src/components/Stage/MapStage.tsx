@@ -41,6 +41,7 @@ import MapMatrixBar, { isMatrix, MATRIX_BAR_PX } from "./MapMatrixBar";
 import PictureStage from "./PictureStage";
 import { MapStageNotices } from "./MapStageNotice";
 import { useRegisterMapExporter } from "./useRegisterMapExporter";
+import { useMapAddToReport } from "./useMapAddToReport";
 const Map3dStageView = lazyRegion(() => import("./Map3D/Map3dStageView"), "3-D view");
 const Map3dDock = lazyRegion(() => import("./Map3dDock"), "3-D view");
 
@@ -202,8 +203,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   const { readout, dragPx } = pointer;
 
   // ⤓: vector (PDF/SVG via /api/export/map-figure) by default, or the canvas PNG.
-  const exportMap = () =>
-    void runMapExport({
+  const exportArgs = () => ({
       canvas: canvasRef.current,
       payload,
       loading: !payloadFresh,
@@ -212,13 +212,15 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
         cellLabels: mapView.cellLabels, cellNative, scaleBar: mapView.scaleBar, polygon: polygon.polygon?.points,
         marks: { slices: mapView.slices, annotations: mapView.annotations, space: cutSpace }, view3d: mapView.view3d, source: mapActive ? { data: mapActive.data, keys } : undefined,
       },
-      stem: active?.name.replace(/\.[^.]+$/, "") ?? "map", setStatus, setView3d: (v) => setMapView3d(dsId, v),
+      stem: active?.name.replace(/\.[^.]+$/, "") ?? "map", setStatus, setView3d: (v: Parameters<typeof setMapView3d>[1]) => setMapView3d(dsId, v),
     });
+  const exportMap = () => void runMapExport(exportArgs());
+  const addToReport = useMapAddToReport(windowId, dsId, exportArgs);
 
-  useRegisterMapExporter(windowId, exportMap);
+  useRegisterMapExporter(windowId, (verb) => (verb === "send" ? addToReport() : exportMap()));
   // Arming one tool disarms the rest (useMapTools.ts).
   const { setCutMode, toggleRoi, toggleRuler, toggleWedge, togglePick, togglePolygon } = tools;
-  const ctx = useMapContextMenu({ datasetId: dsId, windowId, canvas: canvasRef.current, cmap, logZ, contourOn, hasColorLimits: mapView.colorLimits != null, cutSpace, onExport: exportMap });
+  const ctx = useMapContextMenu({ datasetId: dsId, windowId, canvas: canvasRef.current, cmap, logZ, contourOn, hasColorLimits: mapView.colorLimits != null, cutSpace, onExport: exportMap, onReport: addToReport });
 
   return (
     <div className="qzk-stage" onContextMenu={ctx.onContextMenu}>
@@ -368,7 +370,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
           onTogglePick={togglePick}
           polygonMode={polygon.mode}
           onTogglePolygon={togglePolygon}
-          onExport={exportMap}
+          onExport={exportMap} onReport={addToReport}
           onColours={() => dsId && openFigureDialog({ kind: "colorMap", datasetId: dsId, windowId })}
           dockRef={setDock}
         />

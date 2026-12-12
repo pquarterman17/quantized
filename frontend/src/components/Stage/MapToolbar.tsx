@@ -125,6 +125,7 @@ export interface MapToolbarProps {
 
   /** ⤓ — opens the export dialog (vector PDF/SVG by default, or PNG). */
   onExport: () => void;
+  onReport?: () => void;
   /** Open the "Colour map" popup (palette, colour bar). */
   onColours?: () => void;
   /** Receives the dock element, so the stage can keep its map below it. */
@@ -169,7 +170,7 @@ export default function MapToolbar(props: MapToolbarProps) {
     onTogglePick,
     polygonMode,
     onTogglePolygon,
-    onExport,
+    onExport, onReport,
     onColours,
     dockRef,
   } = props;
@@ -321,9 +322,8 @@ export default function MapToolbar(props: MapToolbarProps) {
         ⊞
       </button>
       <span className="qzk-tool-sep" />
-      <button aria-label="Export map" className="qzk-tool-btn" title="Export map (PDF, SVG or PNG)…" onClick={onExport}>
-        ⤓
-      </button>
+      <button aria-label="Export map" className="qzk-tool-btn" title="Export map (PDF, SVG or PNG)…" onClick={onExport}>⤓</button>
+      {onReport && <button aria-label="Add map to report" className="qzk-tool-btn" title="Add this map to a report as a labelled snapshot…" onClick={onReport}>+rpt</button>}
     </>
   );
   return (
