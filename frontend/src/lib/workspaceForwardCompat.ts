@@ -59,6 +59,11 @@
 // range DISPLAY ("Edit / Re-fit" reopening on it) is lost, never the subset. Not gated. The Peak analyzer's published
 // model-fit table writes the same two provenance keys (`rowIds`, `fitRange`), so the same classification holds.
 //
+// NESTED KEYS `metadata.first_plot.why` and `.capped` (column -> "monitor" | "unit", plus a `capped` count: why the import's first plot left each column off;
+// lib/firstPlot.ts, shown by the plot's "How this was plotted" line, lib/firstPlotSummary.ts): SAFE-DROP. It rides inside the existing
+// dataset `metadata`, which every release keeps whole and hides in the Metadata card (`first_plot` is a wiring key), so an older
+// reader carries it through untouched and simply never shows the explanation; its own `datasetViewDefaults` reads `of`, `y`, `y2`
+// and `log` only, so the plot it draws is identical. A display-only explanation: no wrong value is possible. Not gated.
 // NESTED KEYS of `StatPicks.dist2Extra` and the Stat maps: workspaceForwardCompatStat.ts.
 //
 // NESTED KEY `fitRange` inside a committed result's settings (Baseline subtract, Curve measurements: the subset range the

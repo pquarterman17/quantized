@@ -17,6 +17,7 @@ import { DataTitle } from "./DataWindow";
 import DockButtons from "./DockButtons";
 import { dragFromPointerDown } from "./layoutDrag";
 import LayoutWindowContent from "./LayoutWindowContent";
+import FirstPlotSummary from "../../windows/FirstPlotSummary";
 import ToolTitle from "./ToolTitle";
 
 
@@ -30,6 +31,8 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
   const lastPlot = useApp((s) => isLastPlotWindow(refId, s.plotWindows));
   // A map window's title bar says what it is, as the floating frame's chip does (UX pass 4 m-4).
   const isMap = useApp((s) => id !== null && s.plotWindows.find((w) => w.id === id)?.kind === "map");
+  // The first plot's "How this was plotted" button: the focused XY plot window only (the store's view is its view).
+  const isPlot = useApp((s) => id !== null && s.plotWindows.find((w) => w.id === id)?.kind === "plot");
   return (
     <section
       className={`qzk-wl-frame${focused ? " focused" : ""}`}
@@ -55,6 +58,7 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
             ▩ map
           </span>
         )}
+        {focused && isPlot && <FirstPlotSummary />}
         {refId === "data" && <DataTitle />}
         {refId === "analysis" && <AnalysisTitle />}
         {refId.startsWith("tool:") && <ToolTitle id={refId.slice(5)} />}

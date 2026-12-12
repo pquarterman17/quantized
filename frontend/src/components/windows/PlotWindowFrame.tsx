@@ -33,6 +33,7 @@ import { useWindowsStore } from "../../store/hooks/useWindowsStore";
 import { dropOntoGraph, isLibraryDrag } from "../Stage/graphDrop";
 import { DATASET_DND } from "../Library/dnd";
 import { Badge } from "../primitives";
+import FirstPlotSummary from "./FirstPlotSummary";
 import WindowTitleButtons from "./WindowTitleButtons";
 import { clampPlotWindowPosition, type ResizeEdge, usePlotWindowGesture } from "./usePlotWindowGesture";
 
@@ -274,6 +275,7 @@ export default function PlotWindowFrame({
             {datasetMeta.rows} pts · {datasetMeta.channels} ch
           </Badge>
         )}
+        {focused && win.kind === "plot" && datasetMeta && <FirstPlotSummary />}
         {titleExtra}
         <WindowTitleButtons win={win} />
       </div>

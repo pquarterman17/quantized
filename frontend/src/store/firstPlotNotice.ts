@@ -5,7 +5,7 @@
 // `presentFirstPlot` says in the import toast what was picked, with a
 // one-click way back, and opens a gridded x, y, z table as a map. Reached
 // only from the lazy import / re-import chunks.
-import { firstPlot } from "../lib/firstPlot";
+import { firstPlot, type FirstPlotHint, type OmitReason } from "../lib/firstPlot";
 import { ensureMapGate } from "../lib/mapdata";
 import { textAxisFallbackChannel } from "../lib/modeling";
 import { defaultDenseChannels } from "../lib/plotdata";
@@ -30,14 +30,15 @@ export const MAX_BOOK_SERIES = 8;
  *  says "N more not plotted" with a "Plot all" button. */
 export const MAX_AUTO_SERIES = 12;
 
-/** What `datasetViewDefaults` reads: the column labels the pick was made for
- *  (`of`: a dataset whose labels differ ignores it), the Y set when columns
- *  were left off, the Y2 set, and the decades that open Y on log. */
-export interface FirstPlotHint {
-  of: string[];
-  y?: number[];
-  y2?: number[];
-  log?: number;
+/** The `why` / `capped` of the hint: monitors and extra units by column, the series cap as a count. */
+function omittedHint(omitted: Record<number, OmitReason>): Pick<FirstPlotHint, "why" | "capped"> {
+  const why: NonNullable<FirstPlotHint["why"]> = {};
+  let capped = 0;
+  for (const [c, r] of Object.entries(omitted)) {
+    if (r === "cap") capped++;
+    else why[Number(c)] = r;
+  }
+  return { ...(Object.keys(why).length ? { why } : {}), ...(capped ? { capped } : {}) };
 }
 
 /** `ds` with its first plot stored in `metadata.first_plot` (any earlier one
@@ -59,6 +60,7 @@ export function withFirstPlot(ds: Dataset): Dataset {
     ...(fp.yKeys ? { y: fp.yKeys } : {}),
     ...(fp.y2Keys ? { y2: fp.y2Keys } : {}),
     ...(fp.logDecades ? { log: fp.logDecades } : {}),
+    ...omittedHint(fp.yKeys ? fp.omitted : {}),
   };
   return { ...ds, data: { ...ds.data, metadata: { ...md, first_plot: hint } } };
 }
