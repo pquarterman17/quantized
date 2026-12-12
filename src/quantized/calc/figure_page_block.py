@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import functools
 import io
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -83,7 +84,7 @@ def _picture(text: str) -> Any:
         raise ValueError("the picture block is not valid base64") from exc
     if len(raw) > _MAX_PNG_BYTES or not raw.startswith(b"\x89PNG\r\n\x1a\n"):
         raise ValueError("the picture block is not a PNG of at most 12 MB")
-    with heavy_imports("PIL.Image"):
+    with heavy_imports("PIL", "PIL.Image"):
         from PIL import Image, UnidentifiedImageError
     try:
         im: Any = Image.open(io.BytesIO(raw))
@@ -130,131 +131,146 @@ def draw_block(fig: Any, ax: Any, block: Mapping[str, Any], title: str, st: Figu
         _frameless(ax, caption, st)
     else:
         _frameless(ax, "", st)  # the table prints its own caption, under its last rule
-        ax.add_artist(_FittedTable(ax, block["rows"], bool(block.get("header", True)), st, caption))
+        ax.add_artist(
+            _fitted_table_cls()(ax, block["rows"], bool(block.get("header", True)), st, caption)
+        )
     if title:
         ax.set_title(safe_mathtext_label(title), fontsize=st.title_font_size)
 
 
-def _artist_base() -> Any:
-    from matplotlib.artist import Artist
+@functools.cache
+def _fitted_table_cls() -> Any:
+    """The table artist's class, built on first use: it subclasses matplotlib's ``Artist``, a
+    heavy import that must go through ``heavy_imports`` (BUG-032), never at module import."""
+    with heavy_imports("matplotlib.artist"):
+        from matplotlib.artist import Artist
 
-    return Artist
+    class _FittedTable(Artist):
+        """A values table drawn as text and rules, sized to the axes at draw time. Deliberately
+        not a ``matplotlib.table.Table``: that one fills a box whatever its text needs, so a
+        narrow cell lets its text run over the neighbour. This artist measures first and shrinks
+        the font to fit."""
 
+        def __init__(
+            self,
+            ax: Any,
+            rows: Sequence[Sequence[str]],
+            header: bool,
+            st: FigureStyle,
+            caption: str = "",
+        ) -> None:
+            super().__init__()
+            self._caption = [safe_mathtext_label(t) for t in caption.split("\n") if t]
+            self._rows = [[safe_mathtext_label(str(c)) for c in r] for r in rows]
+            self._header = header and len(rows) > 1
+            self._pt = float(st.font_size)
+            self.axes = ax
+            self._ax = ax
+            self.set_figure(ax.figure)
+            self.set_zorder(3)
 
-class _FittedTable(_artist_base()):  # type: ignore[misc]
-    """A values table drawn as text and rules, sized to the axes at draw time. Deliberately not a
-    ``matplotlib.table.Table``: that one fills a box whatever its text needs, so a narrow cell lets
-    its text run over the neighbour. This artist measures first and shrinks the font to fit."""
+        def get_window_extent(self, renderer: Any = None) -> Any:
+            return self._ax.get_window_extent(renderer)
 
-    def __init__(
-        self,
-        ax: Any,
-        rows: Sequence[Sequence[str]],
-        header: bool,
-        st: FigureStyle,
-        caption: str = "",
-    ) -> None:
-        super().__init__()
-        self._caption = [safe_mathtext_label(t) for t in caption.split("\n") if t]
-        self._rows = [[safe_mathtext_label(str(c)) for c in r] for r in rows]
-        self._header = header and len(rows) > 1
-        self._pt = float(st.font_size)
-        self.axes = ax
-        self.set_figure(ax.figure)
-        self.set_zorder(3)
+        def draw(self, renderer: Any) -> None:
+            with heavy_imports(
+                "matplotlib.font_manager",
+                "matplotlib.path",
+                "matplotlib.text",
+                "matplotlib.transforms",
+            ):
+                from matplotlib.font_manager import FontProperties
+                from matplotlib.path import Path
+                from matplotlib.text import Text
+                from matplotlib.transforms import IdentityTransform
 
-    def get_window_extent(self, renderer: Any = None) -> Any:
-        return self.axes.get_window_extent(renderer)
-
-    def draw(self, renderer: Any) -> None:
-        from matplotlib.font_manager import FontProperties
-        from matplotlib.path import Path
-        from matplotlib.text import Text
-        from matplotlib.transforms import IdentityTransform
-
-        bb = self.axes.get_window_extent(renderer)
-        ppp = renderer.points_to_pixels(1.0)
-        ncol = max(len(r) for r in self._rows)
-        pt = self._pt
-        while True:
-            fp, fb = FontProperties(size=pt), FontProperties(size=pt, weight="bold")
-            cols = [
-                max(
-                    renderer.get_text_width_height_descent(
-                        r[c], fb if self._header and i == 0 else fp, False
-                    )[0]
-                    if c < len(r) and r[c]
-                    else 0.0
-                    for i, r in enumerate(self._rows)
-                )
-                + 2 * _PAD_PT * ppp
-                for c in range(ncol)
-            ]
-            row_h = pt * _ROW_EM * ppp
-            cap_pt = max(pt * 0.8, _MIN_PT)
-            cap_fp = FontProperties(size=cap_pt)
-            cap_w = max(
-                (
-                    renderer.get_text_width_height_descent(t, cap_fp, False)[0]
-                    for t in self._caption
-                ),
-                default=0.0,
-            )
-            cap_h = (len(self._caption) * 1.25 + 0.6) * cap_pt * ppp if self._caption else 0.0
-            need_h = row_h * len(self._rows) + cap_h
-            if (
-                sum(cols) <= bb.width and cap_w <= bb.width and need_h <= bb.height
-            ) or pt <= _MIN_PT:
-                break
-            fit = min(bb.width / max(sum(cols), cap_w), bb.height / need_h)
-            pt = max(_MIN_PT, min(pt - 0.25, pt * fit))
-        x0, top = bb.x0, bb.y1
-        width = sum(cols)
-
-        def rule(y: float, lw: float) -> None:
-            gc = renderer.new_gc()
-            gc.set_foreground("#111111")
-            gc.set_linewidth(lw * ppp)
-            gc.set_capstyle("butt")
-            renderer.draw_path(gc, Path([(x0, y), (x0 + width, y)]), IdentityTransform())
-            gc.restore()
-
-        rule(top, 0.9)
-        y = top
-        for i, r in enumerate(self._rows):
-            bold = self._header and i == 0
-            x = x0
-            for c in range(ncol):
-                if c < len(r) and r[c]:
-                    t = Text(
-                        x + _PAD_PT * ppp,
-                        y - row_h / 2,
-                        r[c],
-                        color="#111111",
-                        va="center_baseline",
-                        ha="left",
-                        fontproperties=FontProperties(size=pt, weight="bold" if bold else "normal"),
+            bb = self._ax.get_window_extent(renderer)
+            ppp = renderer.points_to_pixels(1.0)
+            ncol = max(len(r) for r in self._rows)
+            pt = self._pt
+            while True:
+                fp, fb = FontProperties(size=pt), FontProperties(size=pt, weight="bold")
+                cols = [
+                    max(
+                        renderer.get_text_width_height_descent(
+                            r[c], fb if self._header and i == 0 else fp, False
+                        )[0]
+                        if c < len(r) and r[c]
+                        else 0.0
+                        for i, r in enumerate(self._rows)
                     )
-                    t.set_figure(self.figure)
-                    t.set_transform(IdentityTransform())
-                    t.draw(renderer)
-                x += cols[c]
-            y -= row_h
-            if bold:
-                rule(y, 0.6)
-        rule(y, 0.9)
-        y -= 0.6 * cap_pt * ppp
-        for text in self._caption:
-            y -= 1.25 * cap_pt * ppp
-            t = Text(
-                x0,
-                y + 0.3 * cap_pt * ppp,
-                text,
-                color="#444444",
-                va="baseline",
-                ha="left",
-                fontproperties=cap_fp,
-            )
-            t.set_figure(self.figure)
-            t.set_transform(IdentityTransform())
-            t.draw(renderer)
+                    + 2 * _PAD_PT * ppp
+                    for c in range(ncol)
+                ]
+                row_h = pt * _ROW_EM * ppp
+                cap_pt = max(pt * 0.8, _MIN_PT)
+                cap_fp = FontProperties(size=cap_pt)
+                cap_w = max(
+                    (
+                        renderer.get_text_width_height_descent(t, cap_fp, False)[0]
+                        for t in self._caption
+                    ),
+                    default=0.0,
+                )
+                cap_h = (len(self._caption) * 1.25 + 0.6) * cap_pt * ppp if self._caption else 0.0
+                need_h = row_h * len(self._rows) + cap_h
+                if (
+                    sum(cols) <= bb.width and cap_w <= bb.width and need_h <= bb.height
+                ) or pt <= _MIN_PT:
+                    break
+                fit = min(bb.width / max(sum(cols), cap_w), bb.height / need_h)
+                pt = max(_MIN_PT, min(pt - 0.25, pt * fit))
+            x0, top = bb.x0, bb.y1
+            width = sum(cols)
+
+            def rule(y: float, lw: float) -> None:
+                gc = renderer.new_gc()
+                gc.set_foreground("#111111")
+                gc.set_linewidth(lw)  # points: the renderer scales by its own dpi
+                gc.set_capstyle("butt")
+                renderer.draw_path(gc, Path([(x0, y), (x0 + width, y)]), IdentityTransform())
+                gc.restore()
+
+            rule(top, 0.9)
+            y = top
+            for i, r in enumerate(self._rows):
+                bold = self._header and i == 0
+                x = x0
+                for c in range(ncol):
+                    if c < len(r) and r[c]:
+                        t = Text(
+                            x + _PAD_PT * ppp,
+                            y - row_h / 2,
+                            r[c],
+                            color="#111111",
+                            va="center_baseline",
+                            ha="left",
+                            fontproperties=FontProperties(
+                                size=pt, weight="bold" if bold else "normal"
+                            ),
+                        )
+                        t.set_figure(self.figure)
+                        t.set_transform(IdentityTransform())
+                        t.draw(renderer)
+                    x += cols[c]
+                y -= row_h
+                if bold:
+                    rule(y, 0.6)
+            rule(y, 0.9)
+            y -= 0.6 * cap_pt * ppp
+            for text in self._caption:
+                y -= 1.25 * cap_pt * ppp
+                t = Text(
+                    x0,
+                    y + 0.3 * cap_pt * ppp,
+                    text,
+                    color="#444444",
+                    va="baseline",
+                    ha="left",
+                    fontproperties=cap_fp,
+                )
+                t.set_figure(self.figure)
+                t.set_transform(IdentityTransform())
+                t.draw(renderer)
+
+    return _FittedTable
