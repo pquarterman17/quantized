@@ -30,9 +30,11 @@ export const SMALL_SCREEN_PX = 1280;
  * - floating tools stay floating (at their `toolWindowLayout` rects);
  * - `data` and `analysis` start closed, remembering the right edge (floating when `small`).
  * - `small` (a viewport under SMALL_SCREEN_PX, owner decision D6): nothing docks. Plot windows keep
- *   their classic rects and Style floats; docking would squeeze the plot to a sliver on a screen this
- *   narrow. Classic's PlotWindow geometry and maximize are never written. Known issue (documented for
- *   the owner): a full-desk floating plot can sit under Style.
+ *   their classic rects; docking would squeeze the plot to a sliver on a screen this narrow. Classic's
+ *   PlotWindow geometry and maximize are never written. Style starts CLOSED there (walkthrough U2): a
+ *   floating Style 360 px wide covered most of the first plot at 1000 px, and docking it would leave the
+ *   plot a sliver, so it waits behind the toolbar's Style button, remembering the right edge. This is a
+ *   default only: a saved layout, a template or a Reset that keeps Style open all win over it.
  */
 export function seedFromClassic(classic: ClassicSnapshot, opts: { small?: boolean } = {}): WindowLayoutV1 {
   let layout = emptyLayout();
@@ -45,12 +47,12 @@ export function seedFromClassic(classic: ClassicSnapshot, opts: { small?: boolea
     layout = centre ? dock(layout, plotRef(w.id), "centre") : float(layout, plotRef(w.id));
   }
   if (gather) layout = { ...layout, centre: "grid" };
-  layout = opts.small ? float(layout, "style") : dock(layout, "style", "right");
+  if (!opts.small) layout = dock(layout, "style", "right");
   if (classic.dockedTool) layout = opts.small ? float(layout, toolRef(classic.dockedTool)) : dock(layout, toolRef(classic.dockedTool), "right");
   for (const id of classic.floatingTools ?? []) if (id !== classic.dockedTool) layout = float(layout, toolRef(id));
   // Closed, remembering the right edge. Small desk: the placement is "floating", so opening Data (or Analysis)
   // puts it above the floating plots instead of docking it under them.
-  for (const ref of ["data", "analysis"] as const) {
+  for (const ref of opts.small ? (["style", "data", "analysis"] as const) : (["data", "analysis"] as const)) {
     layout = { ...layout, placements: { ...layout.placements, [ref]: { slot: opts.small ? null : "right", order: 0, share: 1, lastSlot: "right", open: false } } };
   }
   return layout;
