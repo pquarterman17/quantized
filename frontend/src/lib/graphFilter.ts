@@ -30,9 +30,10 @@ export type FilterPlan = { ok: true; edits: FilterEdit[]; summary: string } | { 
 
 const range = (col: number, [lo, hi]: readonly [number, number]): ColumnFilter => ({ col, kind: "range", min: Math.min(lo, hi), max: Math.max(lo, hi) });
 
-/** `existing` with the predicates on the columns of `next` replaced by `next`. */
+/** `existing` with the predicates on the columns of `next` replaced by `next`. A text-sidecar condition
+ *  (`tname`) shares `col: -1` with the X column but is not on it, so it is never replaced here. */
 function merged(existing: DataFilter | undefined, next: ColumnFilter[]): DataFilter {
-  return [...(existing ?? []).filter((f) => !next.some((n) => n.col === f.col)), ...next];
+  return [...(existing ?? []).filter((f) => f.tname !== undefined || !next.some((n) => n.col === f.col)), ...next];
 }
 
 /** The filter edits that keep the rows inside the focused graph's fixed X
