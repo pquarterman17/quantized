@@ -30,6 +30,7 @@ import { NEW_REPORT, reportChoices } from "./reportChoices";
 import type { ReportFigureBlock, ReportSheet, ReportSourceRef } from "./report";
 import { stampReportTransformProvenance } from "./reportTransformProvenance";
 import { cancelled, exportActive, stemFromName, type StoreGet } from "./exportActive";
+import { exportTarget } from "./exportTarget";
 import { chooseExcludedRows } from "./excludedRowsChoice";
 import { excludedChoiceMatters } from "./excludedRowsExport";
 import { GREYSCALE_FIELD } from "./exportFigureCommand";
@@ -269,10 +270,13 @@ async function sendActivePlot(s: StoreGet, requirement?: SendRequirement): Promi
   const choice = await askSendToReport(s, s().plotTitle, `${stemFromName(active.name)} figures`);
   if (!choice) return false;
   const { targetId, caption, opts, newReportName } = choice;
+  // The same figure-named stem the quick Export uses (lib/exportTarget.ts), so the block's spec IS the export spec.
+  const figureStem = exportTarget(s)?.stem;
   let added = false;
   await exportActive(
     s,
-    async (stem, ds, signal) => {
+    async (dsStem, ds, signal) => {
+      const stem = figureStem ?? dsStem;
       const refs: ReportSourceRef[] = [{ kind: "dataset", id: ds.id, name: ds.name }];
       // Stat mode: the stat renderer's PNG as the block's image (lib/statFigureCommands.ts).
       const stat = activeStatExporter(s());
