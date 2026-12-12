@@ -273,7 +273,7 @@ describe("opening it", () => {
     act(() => s().setStageTab("not-a-view" as never));
     expect(screen.getByText(/The not-a-view view is not in the window layout yet/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    fireEvent.click(screen.getByRole("button", { name: "▦ Dock all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dock all" }));
     expect(L().placements.analysis).toMatchObject({ open: true, slot: "right" });
     checkInvariants(L());
   });

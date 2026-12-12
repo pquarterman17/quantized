@@ -59,7 +59,7 @@ afterEach(() => void ((window as { innerWidth: number }).innerWidth = 1024));
 
 
 const dataRegions = () => document.querySelectorAll('[data-wl-window="data"]');
-const plotData = () => fireEvent.click(screen.getByRole("button", { name: "▥ Plot | Data side by side" }));
+const plotData = () => fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
 const wsWindows = () => s().plotWindows.filter((w) => w.kind === "worksheet");
 
 describe("one window per sheet in the window layout", () => {
