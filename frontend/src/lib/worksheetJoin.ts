@@ -19,6 +19,7 @@
 // warnings can never count keys the join treats differently.
 
 import { categoricalLevels, labelForCode } from "./categorical";
+import { complexChannels, joinComplexInto, joinRefusal, rightCollisionLabel, wholeColumn, withImag } from "./complexReshape";
 import { originTextColumns, type TextColumn } from "./originTextColumns";
 import { joinLooks } from "./looksReshape";
 import { sidecarRowCount } from "./rowSidecars";
@@ -80,7 +81,7 @@ export function joinKeyColumn(ds: DataStruct, key: JoinKey, keyMode: JoinKeyMode
     return { kind: "text", keys: Array.from({ length: n }, (_, i) => textKey(col.rows[i])) };
   }
   const levels = keyMode === "text" && key >= 0 ? categoricalLevels(ds, key) : null;
-  const raw = key < 0 ? ds.time : ds.values.map((row) => row[key]);
+  const raw = wholeColumn(ds, key);
   if (levels) return { kind: "text", keys: raw.map((code) => textKey(labelForCode(levels, code))) };
   return { kind: "number", keys: raw.map((v) => (Number.isFinite(v) ? String(v) : null)) };
 }
@@ -198,6 +199,8 @@ export function joinWorksheets(
   if (left.time.length + right.time.length > 5_000_000) {
     throw new Error("Join would create more than 5,000,000 rows; filter or subset the inputs first");
   }
+  const refused = joinRefusal(left, right, leftKey, rightKey);
+  if (refused) throw new Error(refused);
   const lk = joinKeyColumn(left, leftKey, keyMode);
   const rk = joinKeyColumn(right, rightKey, keyMode);
   // The kind-mismatch refusal is itself a "text" mode rule: "code" replay
@@ -263,26 +266,32 @@ export function joinWorksheets(
     const rowOf = c.side === "left" ? liOf : riOf;
     text_columns[c.name] = rowOf.map((row) => carriedCell(c.col, row));
   }
+  const values = keys.map((_key, k) => [
+    ...(text ? [k] : []),
+    ...leftChannels.map((c) => at(left, liOf[k], c)),
+    ...rightChannels.map((c) => at(right, riOf[k], c)),
+  ]);
+  // A complex column: the SAME matched row writes both parts (lib/complexReshape.ts).
+  const imag: Record<number, (number | null)[]> = {};
+  joinComplexInto(values, imag, { ds: left, channels: leftChannels, rowOf: liOf, at: lead });
+  joinComplexInto(values, imag, { ds: right, channels: rightChannels, rowOf: riOf, at: lead + leftChannels.length });
+  const rightComplex = new Set(complexChannels(right));
   return {
     // A text key's Row axis is 1-based, like every other Row axis in the app
     // (finding 9 — it used to start at 0).
     time: text ? keys.map((_, k) => k + 1) : keys.map(Number),
-    values: keys.map((_key, k) => [
-      ...(text ? [k] : []),
-      ...leftChannels.map((c) => at(left, liOf[k], c)),
-      ...rightChannels.map((c) => at(right, riOf[k], c)),
-    ]),
+    values,
     labels: [
       ...(text ? [keyName] : []),
       ...leftChannels.map((c) => nameOf(left, c)),
-      ...rightChannels.map((c) => (leftNames.has(nameOf(right, c)) ? `Right: ${nameOf(right, c)}` : nameOf(right, c))),
+      ...rightChannels.map((c) => (leftNames.has(nameOf(right, c)) ? rightCollisionLabel(nameOf(right, c), rightComplex.has(c)) : nameOf(right, c))),
     ],
     units: [
       ...(text ? [""] : []),
       ...leftChannels.map((c) => unitOf(left, c)),
       ...rightChannels.map((c) => unitOf(right, c)),
     ],
-    metadata: {
+    metadata: withImag({
       worksheet_transform: "join",
       join_mode: mode,
       ...(text ? { join_key: "text", x_column_name: "Row" } : {}),
@@ -298,7 +307,7 @@ export function joinWorksheets(
       // Never set on a Create/replay call (no `limit` there) and never
       // stamped into a committed dataset.
       ...(limit !== undefined && fullRowCount > limit ? { preview_truncated_from: fullRowCount } : {}),
-    },
+    }, imag),
     ...(Object.keys(cat_levels).length ? { cat_levels } : {}),
     ...(Object.keys(level_order).length ? { level_order } : {}),
   };

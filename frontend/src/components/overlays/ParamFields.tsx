@@ -67,7 +67,9 @@ export function ParamFieldRow({
       {f.type === "select" && (
         <select className="qz-select" {...a11y} autoFocus={autoFocus} value={String(value)} onChange={(e) => onChange(e.target.value)}>
           {(f.options ?? []).map((o) => (
-            <option key={o} value={o}>{f.optionLabels?.[o] ?? o}</option>
+            <option key={o} value={o} disabled={f.disabledOptions?.[o] !== undefined} title={f.disabledOptions?.[o]}>
+              {f.optionLabels?.[o] ?? o}{f.disabledOptions?.[o] !== undefined ? ` (unavailable: ${f.disabledOptions[o]})` : ""}
+            </option>
           ))}
         </select>
       )}

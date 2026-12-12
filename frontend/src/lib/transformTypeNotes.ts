@@ -14,12 +14,11 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /** Warnings about the text cells and code cells of `ds` that a reshape does not carry. */
 export function typeNotes(ds: DataStruct): TransformWarning[] {
-  const imag = Object.keys((ds.metadata?.["__quantized_imaginary"] as Record<string, unknown> | undefined) ?? {}).map((c) => ds.labels[Number(c)]).filter(Boolean);
-  if (!ds.metadata?.[CELL_MASK_KEY] && imag.length === 0) return [];
+  // A complex column is not a loss: the reshapes carry both parts or refuse (lib/complexReshape.ts).
+  if (!ds.metadata?.[CELL_MASK_KEY]) return [];
   const t = columnTally(ds, undefined);
   const hidden = maskedCount(ds);
   const out: TransformWarning[] = [];
-  if (imag.length > 0) out.push({ code: "text-cells-dropped", text: `${imag.join(", ")} ${imag.length === 1 ? "is a complex column" : "are complex columns"}: the imaginary part is not carried, the result holds the real part alone under the same name.`, columns: imag });
   if (t.text > 0) {
     const cols = Object.keys(t.textBy).map((c) => ds.labels[Number(c)]).filter(Boolean);
     out.push({

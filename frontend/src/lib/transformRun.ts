@@ -67,6 +67,7 @@ import {
   type TransformWarning,
 } from "./transformWarnings";
 import type { DataStruct, Dataset } from "./types";
+import { complexPatch } from "./complexReshape";
 import { joinWorksheets, stackWorksheet, transposeWorksheet, unstackWorksheet, type AggregateMode, type JoinMode } from "./worksheetTransforms";
 import type { JoinKey, JoinKeyMode } from "./worksheetJoin";
 import { nextDatasetId, type AppState } from "../store/useApp";
@@ -189,16 +190,16 @@ export async function computeTransform(
   switch (p.op) {
     case "transpose": {
       const data = transposeWorksheet(src);
-      return { data, name: `${primary.name} (transposed)`, preview: preview("Transpose", data, analyzeTranspose(src), [[primary.name, src]]) };
+      return { data, name: `${primary.name} (transposed)`, preview: preview("Transpose", data, analyzeTranspose(src), [[primary.name, src]]), datasetPatch: complexPatch(data) };
     }
     case "stack": {
       const data = stackWorksheet(src, p.channels);
-      return { data, name: `${primary.name} (stacked)`, preview: preview("Stack columns", data, analyzeStack(src, p.channels), [[primary.name, src]]) };
+      return { data, name: `${primary.name} (stacked)`, preview: preview("Stack columns", data, analyzeStack(src, p.channels), [[primary.name, src]]), datasetPatch: complexPatch(data) };
     }
     case "unstack": {
       const data = unstackWorksheet(src, p.key, p.category, p.value, p.aggregate);
       const w = analyzeUnstack(src, p.key, p.category, p.value, p.aggregate);
-      return { data, name: `${primary.name} (unstacked)`, preview: preview("Unstack", data, w, [[primary.name, src]]) };
+      return { data, name: `${primary.name} (unstacked)`, preview: preview("Unstack", data, w, [[primary.name, src]]), datasetPatch: complexPatch(data) };
     }
     case "join": {
       const right = others[0];
@@ -209,7 +210,7 @@ export async function computeTransform(
       const keyMode = p.keyMode ?? "code";
       const data = joinWorksheets(src, rsrc, p.leftKey, p.rightKey, p.mode, keyMode);
       const w = analyzeJoin(src, rsrc, p.leftKey, p.rightKey, p.mode, primary.name, right.name, keyMode);
-      return { data, name: `${primary.name} + ${right.name} (joined)`, preview: preview(`Join (${p.mode})`, data, w, [[primary.name, src], [right.name, rsrc]]) };
+      return { data, name: `${primary.name} + ${right.name} (joined)`, preview: preview(`Join (${p.mode})`, data, w, [[primary.name, src], [right.name, rsrc]]), datasetPatch: complexPatch(data) };
     }
     case "merge": {
       const all = [primary, ...others];

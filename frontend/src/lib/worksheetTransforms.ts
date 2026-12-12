@@ -1,13 +1,14 @@
 import { CELL_GRAPHS_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, PREVIEW_SOURCE_ROWS, ROW_INDEXED_SIDECARS } from "./rowSidecars";
 import { stackLooks, transposeLooks } from "./looksReshape";
 import type { DataStruct } from "./types";
+import { cellPair, complexChannels, complexLabel, stackComplex, stackRefusal, transposeComplex, transposeRefusal, unstackRefusal, wholeColumn, withImag } from "./complexReshape";
 import { joinKeyColumn, type JoinKey } from "./worksheetJoin";
 
 export { joinWorksheets, type JoinMode } from "./worksheetJoin";
 export type AggregateMode = "mean" | "first" | "last";
 
-const column = (ds: DataStruct, key: number): number[] =>
-  key < 0 ? ds.time : ds.values.map((row) => row[key]);
+// A complex channel reads as missing where its cell is missing as a whole (lib/complexReshape.ts).
+const column = wholeColumn;
 
 function finiteKey(value: number): string | null {
   return Number.isFinite(value) ? String(value) : null;
@@ -87,19 +88,26 @@ export function transposeWorksheet(ds: DataStruct): DataStruct {
   if (rows * channels > 5_000_000) {
     throw new Error("Transpose would create more than 5,000,000 cells; filter or subset the source first");
   }
+  const refused = transposeRefusal(ds);
+  if (refused) throw new Error(refused);
+  const complex = channels > 0 && complexChannels(ds).length === channels;
+  const swapped = complex ? transposeComplex(ds) : null;
+  const names = ds.time.map((x, row) => `Row ${row + 1} (x=${x})`);
   return {
     time: Array.from({ length: channels }, (_, i) => i),
-    values: Array.from({ length: channels }, (_, channel) =>
-      Array.from({ length: rows }, (_, row) => ds.values[row]?.[channel] ?? Number.NaN),
-    ),
-    labels: ds.time.map((x, row) => `Row ${row + 1} (x=${x})`),
+    values: swapped
+      ? swapped.values
+      : Array.from({ length: channels }, (_, channel) =>
+          Array.from({ length: rows }, (_, row) => ds.values[row]?.[channel] ?? Number.NaN),
+        ),
+    labels: complex ? names.map(complexLabel) : names,
     units: Array.from({ length: rows }, () => ""),
-    metadata: {
+    metadata: withImag({
       ...provenance(ds, "transpose"),
       ...transposeLooks(ds.metadata),
       transpose_source_labels: ds.labels,
       transpose_source_units: ds.units,
-    },
+    }, swapped?.imag ?? {}),
   };
 }
 
@@ -111,6 +119,11 @@ export function stackWorksheet(ds: DataStruct, channels: readonly number[]): Dat
   if (ds.time.length * selected.length > 5_000_000) {
     throw new Error("Stack would create more than 5,000,000 rows; filter or subset the source first");
   }
+  const refused = stackRefusal(ds, selected);
+  if (refused) throw new Error(refused);
+  const cx = complexChannels(ds);
+  const complex = cx.includes(selected[0]); // all complex or none: a mix was refused above
+  const stacked = complex ? stackComplex(ds, selected) : null;
   const time: number[] = [];
   const values: number[][] = [];
   const sourceLabels: string[] = [];
@@ -123,15 +136,15 @@ export function stackWorksheet(ds: DataStruct, channels: readonly number[]): Dat
   }
   return {
     time,
-    values,
-    labels: ["Source channel", "Value"],
+    values: stacked ? stacked.values : values,
+    labels: ["Source channel", complex ? complexLabel("Value") : "Value"],
     units: ["", "mixed"],
-    metadata: {
+    metadata: withImag({
       ...provenance(ds, "stack"),
       ...stackLooks(ds.metadata, ds.time.length, selected),
       stack_source_channels: selected,
       origin_text_columns: { Source: sourceLabels },
-    },
+    }, stacked?.imag ?? {}),
   };
 }
 
@@ -146,22 +159,21 @@ export function unstackWorksheet(
   valueColumn: number,
   aggregate: AggregateMode = "mean",
 ): DataStruct {
+  const refused = unstackRefusal(ds, keyColumn, categoryColumn);
+  if (refused) throw new Error(refused);
   const keys = column(ds, keyColumn);
   const { kind, keys: categories } = joinKeyColumn(ds, categoryColumn);
+  // A complex value column: BOTH parts are read through the one cell reader and aggregated over the same rows.
+  const complex = valueColumn >= 0 && complexChannels(ds).includes(valueColumn);
   const values = column(ds, valueColumn);
   const keyOrder: number[] = [];
   const categoryOrder: string[] = [];
   const keySeen = new Set<string>();
   const categorySeen = new Set<string>();
-  // Per-cell accumulators, NOT per-cell arrays. Collecting every duplicate
-  // value first (`[...bucket, v]` per row) spread-copies the whole bucket on
-  // every hit -- O(n^2) in the rows sharing a cell, which is the COMMON
-  // long-form shape (a few setpoints x thousands of samples). The caps below
-  // cannot save it: they bound DISTINCT key/category counts and run only
-  // AFTER this loop, so even a 1x1 output can take minutes. No mode needs the
-  // full list -- mean needs (sum, count), first/last need one slot -- so
-  // accumulate in O(1) per row instead.
+  // Per-cell accumulators, NOT per-cell arrays (a bucket of duplicates spread-copied per hit is O(n^2) in the rows
+  // sharing a cell). No mode needs the full list: mean needs (sum, count), first/last one slot.
   const acc = new Map<string, number>();
+  const accIm = new Map<string, number>();
   const hits = new Map<string, number>();
   for (let i = 0; i < keys.length; i += 1) {
     const key = finiteKey(keys[i]);
@@ -171,41 +183,47 @@ export function unstackWorksheet(
     if (!categorySeen.has(category)) { categorySeen.add(category); categoryOrder.push(category); }
     const cell = `${key}\u0000${category}`;
     const seen = hits.get(cell) ?? 0;
-    if (aggregate === "mean") acc.set(cell, (acc.get(cell) ?? 0) + values[i]);
-    else if (aggregate === "last" || seen === 0) acc.set(cell, values[i]);
+    const im = complex ? (cellPair(ds, i, valueColumn)[1] ?? Number.NaN) : 0;
+    if (aggregate === "mean") {
+      acc.set(cell, (acc.get(cell) ?? 0) + values[i]);
+      if (complex) accIm.set(cell, (accIm.get(cell) ?? 0) + im);
+    } else if (aggregate === "last" || seen === 0) {
+      acc.set(cell, values[i]);
+      if (complex) accIm.set(cell, im);
+    }
     hits.set(cell, seen + 1);
   }
-  const pick = (cell: string): number => {
+  const pick = (cell: string): [number, number | null] => {
     const n = hits.get(cell) ?? 0;
-    if (!n) return Number.NaN;
-    const total = acc.get(cell) ?? Number.NaN;
-    return aggregate === "mean" ? total / n : total;
+    if (!n) return [Number.NaN, null];
+    const re = acc.get(cell) ?? Number.NaN;
+    const im = complex ? (accIm.get(cell) ?? Number.NaN) : null;
+    return [aggregate === "mean" ? re / n : re, im === null ? null : aggregate === "mean" ? im / n : im];
   };
   if (categoryOrder.length > 2_000) {
     throw new Error("Unstack would create more than 2,000 output columns; reduce category levels first");
   }
-  // The category count caps columns, but a high-cardinality KEY column would
-  // still produce an unbounded number of rows — cap total output cells too
-  // (consistent with stack's 5M limit) so the "refuses transforms likely to
-  // overwhelm the UI" contract holds on the row axis as well.
+  // The category count caps columns, but a high-cardinality KEY column would still produce an unbounded number of
+  // rows: cap total output cells too (consistent with stack's 5M limit).
   if (keyOrder.length * categoryOrder.length > 5_000_000) {
     throw new Error("Unstack would create more than 5,000,000 cells; reduce key or category levels first");
   }
-  // uPlot reads the LAST x value as the axis max (it assumes x ascends --
-  // see dropTrailingEmptyRows in lib/plotdata.ts, which exists purely to
-  // protect that invariant for imported data). keyOrder is FIRST-APPEARANCE
-  // order, so an unsorted key column emitted a non-monotonic x and collapsed
-  // the range on first view -- self-inflicting the very artifact we prune
-  // imports to avoid. Sort the output x ascending. (Category order stays
-  // first-appearance: it picks COLUMN order, which breaks no invariant.)
+  // uPlot reads the LAST x value as the axis max (it assumes x ascends): sort the output x ascending. (Category order
+  // stays first-appearance: it picks COLUMN order, which breaks no invariant.)
   const plotOrder = [...keyOrder].sort((a, b) => a - b);
+  const cells = plotOrder.map((key) => categoryOrder.map((category) => pick(`${key}\u0000${category}`)));
+  const imag: Record<number, (number | null)[]> = {};
+  if (complex) categoryOrder.forEach((_c, j) => { imag[j] = cells.map((row) => row[j][1]); });
   return {
     time: plotOrder,
-    values: plotOrder.map((key) => categoryOrder.map((category) => pick(`${key}\u0000${category}`))),
-    // A text category names its own column ("S0"); a number keeps the prefix.
-    labels: categoryOrder.map((category) => (kind === "text" ? category : `Category ${category}`)),
+    values: cells.map((row) => row.map(([re]) => re)),
+    // A text category names its own column ("S0"); a number keeps the prefix. A complex value's channel is its real part.
+    labels: categoryOrder.map((category) => {
+      const name = kind === "text" ? category : `Category ${category}`;
+      return complex ? complexLabel(name) : name;
+    }),
     units: categoryOrder.map(() => valueColumn < 0 ? "" : (ds.units[valueColumn] ?? "")),
-    metadata: { ...provenance(ds, "unstack"), unstack_aggregate: aggregate },
+    metadata: withImag({ ...provenance(ds, "unstack"), unstack_aggregate: aggregate }, imag),
   };
 }
 
