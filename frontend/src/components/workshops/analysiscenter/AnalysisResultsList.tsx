@@ -1,3 +1,4 @@
+import { searchAnalysisResults } from "../../../lib/analysisCenterSearch";
 import type { AnalysisResult } from "../../../lib/analysisResult";
 import type { Dataset } from "../../../lib/types";
 import { Badge, Button } from "../../primitives";
@@ -13,14 +14,7 @@ interface Props {
 
 export default function AnalysisResultsList({ results, datasets, activeId, query, onOpen }: Props) {
   const names = new Map(datasets.map((dataset) => [dataset.id, dataset.name]));
-  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  const visible = [...results]
-    .filter((result) => terms.every((term) => [result.name, result.producer.label, ...result.sources.map((source) => names.get(source.datasetId) ?? "")].join(" ").toLocaleLowerCase().includes(term)))
-    .sort((a, b) => {
-      const aCurrent = a.sources.some((source) => source.datasetId === activeId);
-      const bCurrent = b.sources.some((source) => source.datasetId === activeId);
-      return Number(bCurrent) - Number(aCurrent) || Date.parse(b.updatedAt ?? b.createdAt) - Date.parse(a.updatedAt ?? a.createdAt);
-    });
+  const visible = searchAnalysisResults(results, datasets, query, activeId);
 
   if (visible.length === 0) {
     return <div className="qzk-analysis-empty">{query ? "No saved results match this search." : "No saved analysis results yet."}</div>;
