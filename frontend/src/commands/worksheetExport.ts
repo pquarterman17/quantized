@@ -9,8 +9,6 @@ import { askParams } from "../components/overlays/ParamDialog";
 import { stemFromName, type StoreGet } from "../lib/exportActive";
 import { exportWorksheetTable, type WorksheetExportFormat } from "../lib/api/worksheetExport";
 import { excludedSet } from "../lib/rowstate";
-import type { Dataset } from "../lib/types";
-import { textColumnRowCount, worksheetTextColumns } from "../components/Stage/worksheet/textColumns";
 import { worksheetTableWire } from "../components/Stage/worksheet/worksheetTable";
 import { worksheetNotesWire } from "../components/Stage/worksheet/worksheetNotesWire";
 import { CELL_FORMULAS_KEY } from "../lib/rowSidecars";
@@ -24,6 +22,7 @@ import { hiddenRowSet } from "../lib/cellMask";
 import { toast } from "../store/toasts";
 import { isReport, kindKey, kindLines, loadKindRules, savedRevisionName, sheetKind } from "./worksheetExportKinds";
 import { preflightExport } from "./worksheetExportPreflight";
+import { allRows, rowScopeLines, rowScopes, withoutFiltered } from "./worksheetExportRows";
 import { sheetNames, writtenLabel } from "./worksheetExportSelection";
 
 const FORMATS: Record<string, WorksheetExportFormat> = {
@@ -38,11 +37,6 @@ export interface WorksheetExportScope {
   ids?: string[];
   /** Source rows of a single sheet (the worksheet's row selection); default all. */
   rows?: number[];
-}
-
-function allRows(ds: Dataset): number[] {
-  const n = Math.max(ds.data.time.length, textColumnRowCount(worksheetTextColumns(ds.data, ds.pending)));
-  return Array.from({ length: n }, (_, i) => i);
 }
 
 function targets(s: StoreGet, scope: WorksheetExportScope): string[] {
@@ -72,6 +66,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
   const names = sheetNames(s, ids); // before any dialog, so a sheet deleted meanwhile is still named
   // The reports that are up to date as this dialog shows them: one that changes while it is open is asked about again.
   const seen = new Map(ids.filter((id) => { const k = sheetKind(s, id, rules); return isReport(k) && k.state === "fresh"; }).map((id) => [id, kindKey(s, id, rules)]));
+  const scopes = await rowScopes(s, ids);
   const several = ids.length > 1;
   const what = several ? "the selected worksheets" : scope.rows?.length ? `the ${scope.rows.length} selected rows` : "every row";
   const answer = await askParams(
@@ -86,10 +81,11 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
         ? [{ key: "mergeCells", label: "Merge cells as in the worksheet", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only; Excel keeps only the first value of each merged block, so the other cells' values are not in the file" }]
         : []),
       { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false, hint: "Also writes masked cells as blanks; without it a masked cell is written with its number" },
+      ...(scopes.size ? [{ key: "skipFiltered", label: "Leave out filtered rows", type: "boolean" as const, default: false, hint: "Writes only the rows the worksheet's filter keeps (CSV, TSV, Excel and PDF); without it every row is written, as fits and statistics never see them" }] : []),
       { key: "skipDisregard", label: "Leave out Disregard columns", type: "boolean", default: false },
       ...(hasFormulas(s, ids) ? [{ key: "formulas", label: "Formulas instead of values", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only: the file holds no computed values until Excel opens it, so other programs read those cells as empty" }] : []),
     ],
-    { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${noteLine(s, ids)}${kindLines(s, ids, names, rules)}` },
+    { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${rowScopeLines(scopes, names, several)}${noteLine(s, ids)}${kindLines(s, ids, names, rules)}` },
   );
   if (!answer) return;
   const fmt = FORMATS[String(answer.format)] ?? "csv";
@@ -106,12 +102,18 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
     const sheets = [];
     let hiddenN = 0;
     let hiddenRowsN = 0;
+    let leftFiltered = 0; // filtered-out rows left out of the files (only when asked)
     let blankedMasks = 0; // masked cells written as blanks (only when masked rows are left out)
     for (const ds of check.sheets) {
       hiddenN += ds.hiddenCols?.length ?? 0; // hiding is view-only: those columns are written too
       hiddenRowsN += hiddenRowSet(ds.data.metadata).size; // and so are hidden rows
       const masked = answer.skipMasked === true ? excludedSet(ds) : new Set<number>();
-      const rows = (scope.rows?.length && !several ? scope.rows : allRows(ds)).filter((r) => !masked.has(r));
+      let rows = (scope.rows?.length && !several ? scope.rows : allRows(ds)).filter((r) => !masked.has(r));
+      if (answer.skipFiltered === true) {
+        const f = withoutFiltered(ds, rows);
+        rows = f.rows;
+        leftFiltered += f.left;
+      }
       // A spreadsheet's own sheet name ("Run2") over the dataset's ("run.xlsx:Run2").
       const sheet = ds.data.metadata?.sheet_name;
       const plain = typeof sheet === "string" && sheet ? sheet : stemFromName(ds.name);
@@ -138,7 +140,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
     const fileNote = files.length === 1 ? ` as ${files[0]}` : ` as ${files.length} files`;
     const revision = check.saved.size ? `; saved revision (out of date): ${[...check.saved.keys()].map((id) => `"${names.get(id) ?? id}"`).join(", ")}` : "";
     const left = check.missing.length ? `; left out: ${check.missing.map((m) => `"${m.name}"`).join(", ")}` : "";
-    const msg = `exported ${writtenLabel(sheets.map((x) => x.name))}${fileNote}${left}${revision}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
+    const msg = `exported ${writtenLabel(sheets.map((x) => x.name))}${fileNote}${left}${revision}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${leftFiltered ? `; ${leftFiltered} filtered row${leftFiltered === 1 ? "" : "s"} left out` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
     s().setStatus(msg);
     toast(msg, "ok");
   } catch (e) {
