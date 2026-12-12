@@ -66,12 +66,17 @@ class WorksheetScan:
     ``report`` — so the book builder can tell whether a numeric column is
     really the first column of its book (see ``opju_book_checks.x_unconfirmed``).
     ``losses`` names, per book, the columns behind each fidelity loss.
+    ``imaginary`` holds the imaginary part of each complex column whose record is length-checked
+    (F-998: the layout is proven by Origin's own read-back); a complex column from a build with no
+    length field stays real-part-only and is reported (``complex_imaginary``).
     """
 
     columns: Columns
     text_columns: TextColumns
     matrices: list[MatrixBook] = field(default_factory=list)
     fidelity: dict[str, object] = field(default_factory=dict)
+    # imaginary parts of the complex columns in ``columns`` (same names, same rows; blank = NaN)
+    imaginary: Columns = field(default_factory=list)
     column_status: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     losses: dict[str, dict[str, list[str]]] = field(default_factory=dict)
 
@@ -152,6 +157,7 @@ def scan_worksheet(
     datasets_end = max((r.end for r in records), default=0)
     book_names = tuple(dict.fromkeys(_book_of(r.header.name) or r.header.name for r in records))
     complex_cols: list[str] = []
+    imag_of: dict[str, NDArray[np.float64]] = {}
     stale_cols: list[str] = []
     text_unresolved: list[str] = []
     over_budget: list[str] = []
@@ -240,8 +246,12 @@ def scan_worksheet(
             text_unresolved.append(h.name)
             lose("text_unresolved", h.name)
         if rec.form == "complex":
-            complex_cols.append(h.name)
-            lose("complex_imaginary", h.name)
+            imag = rec.extra.get("imaginary")
+            if rec.confidence == "length_checked" and isinstance(imag, np.ndarray):
+                imag_of[h.name] = imag
+            else:
+                complex_cols.append(h.name)
+                lose("complex_imaginary", h.name)
         has_text = rec.text is not None and any(rec.text)
         has_numbers = rec.values is not None and bool(np.isfinite(rec.values).any())
         kept_numeric = rec.values is not None and (has_numbers or not has_text)
@@ -302,6 +312,7 @@ def scan_worksheet(
         text_columns=[(n, rows) for _, n, rows in text],
         matrices=matrices,
         fidelity=fidelity,
+        imaginary=[(n, imag_of[n]) for _, n, _ in numeric if n in imag_of],
         column_status=status,
         losses=losses,
     )
