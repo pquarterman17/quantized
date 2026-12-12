@@ -53,6 +53,7 @@ import { dist2ExportSpec } from "./statDist2Draw";
 import { dist3ExportSpec } from "./statDist3Draw";
 import { withLegendOff } from "./statLegendWire";
 import { variantFacetSpec } from "./statFacetVariantExport";
+import { rightAxisWire } from "./statRightSpace";
 import type { InsetView } from "../../lib/plotview";
 import { statInsetFragment } from "./statInsetDomain";
 import { bracketTiers, ciWire, colorWire, levelsWire, looksWire, noteWire, paletteWire } from "./statExportWire";
@@ -311,6 +312,7 @@ export async function exportFacetedFigure(
     const slots = d.mode === "box" || d.mode === "violin" || d.mode === "strip" ? d.slots : null;
     const axis = onAxis(slots, f.rawGroups.map((g) => g.values), []);
     const labels = axis ? axis.labels : f.rawGroups.map((g) => g.label);
+    const right = rightAxisWire(d, (per, empty) => onAxis(slots, per, empty)?.values ?? [...per]); // F-985: this panel's right-hand Y
     // JMP_GAP J5 residual: the panel's points' ORIGINAL rows (index-aligned
     // with `rawGroups`), when it draws any — the jitter hash's row, as flat.
     const pts = (d.mode === "box" || d.mode === "violin" || d.mode === "strip") && m?.points !== "none" ? d.points : null;
@@ -329,6 +331,7 @@ export async function exportFacetedFigure(
       // on `f.draw.marks`) — each panel autoscales independently, on screen
       // and in the export alike.
       y_domain: canvasYDomain(f.draw, null),
+      ...(right ? { right } : {}),
       tiers: facetTiers(nestedTiers(labels, nestLabel)?.pairs, m?.tierBrackets === true),
     });
   }

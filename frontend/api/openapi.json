@@ -30454,6 +30454,16 @@
             ],
             "title": "Point Row Indices"
           },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RightAxisFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tiers": {
             "anyOf": [
               {

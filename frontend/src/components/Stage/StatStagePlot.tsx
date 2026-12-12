@@ -58,7 +58,7 @@ interface Props {
   /** The plot's title (`PlotView.plotTitle`) in its own font (`titleFont`), centred above a flat plot and a facet grid; "" or absent = none. The export carries the same text. */
   title?: string;
   /** The focused stage only: a double-click on an axis opens its Axis popup, and one on the title edits it in place. */
-  onAxis?: (axis: "x" | "y", numberTick: boolean) => void;
+  onAxis?: (axis: "x" | "y" | "y2", numberTick: boolean) => void;
   onTitleEdit?: (title: string) => void;
   /** The focused stage only: what a facet panel's title is renamed through (the facet column's level), and the bar series a legend row names. */
   facetSource?: FacetSource | null;
