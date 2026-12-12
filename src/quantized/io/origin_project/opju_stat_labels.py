@@ -138,9 +138,10 @@ def page_prefix(region: bytes) -> str | None:
     return raw.decode("ascii")
 
 
-def _plot_chunks(region: bytes) -> list[bytes]:
-    """The ``51`` chunk (641 bytes with its header) of every plot record, in file order."""
-    out: list[bytes] = []
+def plot_runs(region: bytes) -> list[tuple[bytes, list[int]]]:
+    """``(expansion, chunk starts)`` of every plot record's packed run, in file order: the run
+    whose chunks open ``3D``, ``46``, ``51`` (types are the first byte of each chunk)."""
+    out: list[tuple[bytes, list[int]]] = []
     p = 0
     while True:
         p = region.find(b"\x0a", p)
@@ -151,13 +152,18 @@ def _plot_chunks(region: bytes) -> list[bytes]:
             e = rle_expand(region, q, n, 8192)
             if e is not None:
                 starts = [m.start() for m in _CHUNK_MAGIC.finditer(e)]
-                types = [e[s] for s in starts]
-                if types[:3] == [0x3D, 0x46, 0x51]:
-                    end = starts[3] if len(starts) > 3 else len(e)
-                    out.append(e[starts[2] : end])
+                if [e[s] for s in starts[:3]] == [0x3D, 0x46, 0x51]:
+                    out.append((e, starts))
                     p = q + n
                     continue
         p += 1
+
+
+def _plot_chunks(region: bytes) -> list[bytes]:
+    """The ``51`` chunk (641 bytes with its header) of every plot record, in file order."""
+    return [
+        e[starts[2] : starts[3] if len(starts) > 3 else len(e)] for e, starts in plot_runs(region)
+    ]
 
 
 def plot_group_fields(region: bytes, n_plots: int) -> dict[str, Any] | None:

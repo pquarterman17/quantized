@@ -109,7 +109,8 @@ function originLineWidths(look: NonNullable<OriginFigure["box_look"]>): Pick<Box
     ...(w.whisker != null ? { whiskerWidth: w.whisker } : {}),
     ...(w.caps != null ? { capWidth: w.caps } : {}),
   };
-  const pt = { ...own, ...(markSize != null ? { markSize } : {}) };
+  const outlierSize = look.outlier_mark?.size;
+  const pt = { ...own, ...(markSize != null ? { markSize } : {}), ...(outlierSize != null ? { outlierSize } : {}) };
   return Object.keys(pt).length ? { ...own, originPt: pt } : {};
 }
 
@@ -118,7 +119,8 @@ function originLineWidths(look: NonNullable<OriginFigure["box_look"]>): Pick<Box
  *  the stage's own mean summary is left off (the two would draw a mean twice). `base` (the page's marks without a look) when the page proves none. */
 export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMode | undefined): StatMarksByMode | undefined {
   if (!look) return base;
-  const mark = { on: true, edge: look.outliers, fill: look.outliers };
+  const own = look.outlier_mark; // the author's own outlier symbol (F-925); else the border-coloured dot of the app
+  const mark = own ? { on: true, ...own } : { on: true, edge: look.outliers, fill: look.outliers };
   const sized = (s: number | undefined): { size?: number } => (s != null ? { size: s } : {});
   const mean = look.mean ? { mean: { on: true, shape: look.mean.shape, edge: look.mean.edge, fill: look.mean.fill, ...sized(look.mean.size) } } : {};
   const percentiles = look.percentiles?.length ? { percentiles: look.percentiles.map((q) => ({ p: q.p, on: true, shape: q.shape, edge: q.edge, fill: q.fill, ...sized(q.size) })) } : {};

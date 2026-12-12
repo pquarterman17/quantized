@@ -36,9 +36,10 @@ byte 2 0x00 or 0xFF, low 16 bits = pt x 500); a plot that differs from the other
 that is neither, or a width outside 0.1 to 10 pt leaves that ONE width out. The border width is
 the head's record u16 at 208 (``boxEdgeWidth``), the symbol size ``_BCO2`` u16 at 108 (1 to 30 pt).
 
-Outlier dots: no byte of their colour is located; Origin's read-back says automatic on all 623
-box plots of the corpus, so they take the border colour. A page that coloured them would not be
-told apart (booked, ledger F-866).
+Outlier dots (F-925): while Origin's symbol is automatic (every plot of the corpus) they take the
+border colour, as before. A symbol the author set (``AutoSymbol`` 0) is read from the plot's own
+run (``opju_box_outliers``) into ``box_look["outlier_mark"]`` = ``{"shape", "edge", "fill",
+"size"?}``, ``size`` in Origin points.
 
 Fails closed: a page of several figures, a plot count that is not the curve count, a box that is
 not the plain 25 to 75 box, the median symbol on (its look is not read), a further percentile
@@ -59,6 +60,7 @@ from typing import Any
 from quantized.io.origin_project.curve_style_bar import colour_of
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, symbol_shape
 from quantized.io.origin_project.opju_box_options import box_options
+from quantized.io.origin_project.opju_box_outliers import outlier_symbol, plot_outlier_records
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_stat_box_settings import page_box_blocks, symbol_size
 from quantized.io.origin_project.opju_stat_labels import _plot_chunks
@@ -173,6 +175,21 @@ def _same(curves: Sequence[dict[str, Any]], key: str) -> Any:
     return found.pop() if len(found) == 1 else None
 
 
+def _outlier_mark(b: bytes, span: tuple[int, int], edge: str, n_plots: int) -> dict[str, Any]:
+    """The outlier symbol the author set (``opju_box_outliers``, F-925) as the look's mark
+    ``{"shape", "edge", "fill", "size"?}``, or ``{}`` while it is Origin's automatic one (the app's
+    outlier dot stands). The edge is the border's where automatic (specimen ``own_border_red``);
+    ``Fill`` 0 is solid in the edge colour, else the fill colour, automatic = open, drawn white."""
+    records = plot_outlier_records(b[span[0] : span[1]])
+    sym = outlier_symbol(records) if len(records) == n_plots else None
+    if sym is None:
+        return {}
+    line = sym.get("edge") or edge
+    fill = line if sym["solid"] else sym.get("fill", "#FFFFFF")
+    mark = {"shape": sym["shape"], "edge": line, "fill": fill}
+    return {**mark, "size": sym["size"]} if "size" in sym else mark
+
+
 def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any] | None:
     curves = fig.get("curves") or []
     fill, alpha = (_same(curves, k) for k in ("boxFill", "boxAlpha"))
@@ -220,6 +237,9 @@ def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any
         if marks is None:
             return None
         look["percentiles"] = [{**m, **size} for m in marks]
+    mark = _outlier_mark(b, span, str(edge), len(curves))
+    if mark:
+        look["outlier_mark"] = mark
     widths = plot_line_widths(chunks)
     if (edge_w := _edge_width(curves)) is not None:
         widths["edge"] = edge_w

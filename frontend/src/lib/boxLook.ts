@@ -67,6 +67,8 @@ export interface BoxOriginPt {
   whiskerWidth?: number;
   capWidth?: number;
   markSize?: number;
+  /** The outlier symbol's size (F-925). */
+  outlierSize?: number;
 }
 
 export interface BoxLook extends ModeLookExtra {
@@ -157,7 +159,7 @@ function cleanPercentiles(raw: unknown): PercentileLook[] | undefined {
 const NUMBERS: readonly (readonly [keyof BoxLook, number, number])[] = [
   ["fillAlpha", 0, 1], ["edgeWidth", 0.1, 10], ["medianWidth", 0.1, 10], ["whiskerWidth", 0.1, 10], ["capWidth", 0.1, 10], ["capLength", 0, 100], ["width", 5, 100], ["gap", 0, 300],
 ];
-const ORIGIN_PT_KEYS = ["edgeWidth", "medianWidth", "whiskerWidth", "capWidth", "markSize"] as const;
+const ORIGIN_PT_KEYS = ["edgeWidth", "medianWidth", "whiskerWidth", "capWidth", "markSize", "outlierSize"] as const;
 
 function cleanOriginPt(raw: unknown): BoxOriginPt | undefined {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
@@ -165,7 +167,7 @@ function cleanOriginPt(raw: unknown): BoxOriginPt | undefined {
   const out: BoxOriginPt = {};
   for (const k of ORIGIN_PT_KEYS) {
     const v = o[k];
-    if (num(v, k === "markSize" ? 1 : 0.1, k === "markSize" ? 30 : 10)) out[k] = v;
+    if (num(v, k === "markSize" || k === "outlierSize" ? 1 : 0.1, k === "markSize" || k === "outlierSize" ? 30 : 10)) out[k] = v;
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -319,7 +321,7 @@ export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean,
     ...(sized.length ? { origin_sized: sized } : {}),
     cap: look.capLength ?? D.capLength,
     width,
-    outliers: markWire(look.outliers, MARK_DEFAULT.outliers, base, outliersShown),
+    outliers: markWire(look.outliers, MARK_DEFAULT.outliers, base, outliersShown, look.originPt?.outlierSize),
     mean: markWire(look.mean, MARK_DEFAULT.mean, base, false, pt),
     median_mark: markWire(look.median, MARK_DEFAULT.median, base, false),
     points: look.points ? pointsWire(look.points, base, jitter) : null,
