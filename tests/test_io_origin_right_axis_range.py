@@ -21,9 +21,12 @@ from quantized.io.origin_project import drop_empty_library_books, read_origin_pr
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
 from quantized.io.origin_project.opju_right_axis_range import (
     cart_objects,
+    layer_right_range,
+    layer_right_ranges,
     page_right_range,
     parse_cart,
     right_axis_range,
+    span_layer_ranges,
 )
 
 _FLAGS = bytes.fromhex("06 24 00 b8 0f c0 0f 82 10 06 00 80 01 89 90 01 00 00 a0 06 80 00 33 02 10")
@@ -134,6 +137,74 @@ def test_a_frame_with_a_wrong_size_is_skipped() -> None:
     assert cart_objects(bytes(frame)) == []
 
 
+# ---- layer to object map (F-980) -----------------------------------------------------------------
+
+_ANCHOR = b"\xb9\x01\x03\x00\x00\x1f"  # a layer anchor behind its record-length varint
+
+
+def _page(*layers: bytes | None) -> bytes:
+    """A graph page: per layer an anchor, filler, and its packed object (``None``: no object)."""
+    out = b"head"
+    for obj in layers:
+        out += _ANCHOR + b"\x07filler" + (b"" if obj is None else _packed(obj))
+    return out
+
+
+def _own(lo: float, hi: float) -> bytes:
+    return _tree(_range_leaf(lo, hi, 0.1))
+
+
+def _plain() -> bytes:
+    return _tree(_leaf(bytes.fromhex("80 01 10 84 01 08 80 14"), _value(0.5) * 3))
+
+
+def _ranges(page: bytes) -> list[dict[str, float] | None] | None:
+    return span_layer_ranges(page, 0, len(page))
+
+
+def test_each_layer_reads_the_object_in_its_own_window() -> None:
+    page = _page(_own(1.0, 2.0), _plain(), _own(50.0, 60.0))
+    got = _ranges(page)
+    assert got is not None
+    assert [g and (g["from"], g["to"]) for g in got] == [(1.0, 2.0), None, (50.0, 60.0)]
+
+
+def test_a_reversed_page_is_a_reversed_answer_not_a_shifted_one() -> None:
+    fwd = _ranges(_page(_own(1.0, 2.0), _own(3.0, 4.0), _plain()))
+    rev = _ranges(_page(_plain(), _own(3.0, 4.0), _own(1.0, 2.0)))
+    assert fwd is not None and rev is not None
+    assert [r and r["from"] for r in fwd] == [1.0, 3.0, None]
+    assert [r and r["from"] for r in rev] == [None, 3.0, 1.0]
+
+
+def test_a_page_with_a_layer_that_has_no_object_is_not_read_at_all() -> None:
+    assert _ranges(_page(_own(1.0, 2.0), None, _own(5.0, 6.0))) is None
+
+
+def test_a_window_with_two_objects_is_not_read() -> None:
+    page = _page(_own(1.0, 2.0)) + _packed(_own(3.0, 4.0))
+    assert _ranges(page) is None
+
+
+def test_a_page_without_a_layer_anchor_is_not_read() -> None:
+    assert _ranges(b"head" + _packed(_own(1.0, 2.0))) is None
+
+
+def test_a_coincidental_anchor_without_its_length_varint_is_dropped() -> None:
+    page = _page(_own(1.0, 2.0)) + b"\x00\x00\x03\x00\x00\x1f" + b"zz"
+    got = _ranges(page)
+    assert got is not None and len(got) == 1
+
+
+def test_the_figure_layer_is_taken_only_when_the_count_agrees() -> None:
+    got = _ranges(_page(_own(1.0, 2.0), _plain()))
+    assert layer_right_range(got, 1, 2) == {"from": 1.0, "to": 2.0, "step": 0.1}
+    assert layer_right_range(got, 2, 2) is None
+    assert layer_right_range(got, 1, 3) is None  # the figure reader found another layer count
+    assert layer_right_range(got, 0, 2) is None
+    assert layer_right_range(None, 1, 1) is None
+
+
 # ---- anchors: the corpus and the Origin-read specimens ------------------------------------------
 
 
@@ -193,3 +264,58 @@ def test_a_box_page_reads_the_range_it_was_given() -> None:
     got = page_right_range(raw, "Graph1")
     assert got is not None and (got["from"], got["to"]) == (0.2, 0.7)
     assert page_right_range((_specimens() / "box_s1_p2right.opju").read_bytes(), "Graph1") is None
+
+
+def _layers_dir() -> Path:
+    base = os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or str(Path.home() / "origin_specimens_w35")
+    return Path(base) / "right_range_layers"
+
+
+@real
+@pytest.mark.skipif(not (_layers_dir() / "states.json").exists(), reason="specimens absent")
+def test_multi_layer_specimens_read_per_layer_as_origin_reports_them() -> None:
+    """12 states (``right_range_layers_oracle.py``): per-layer IndividualRescale, distinct
+    ranges, reversed, a layer switched off, deleted and added, and a linked Double-Y page."""
+    states = json.loads((_layers_dir() / "states.json").read_text(encoding="utf-8"))
+    assert len(states) >= 12
+    for tag, st in states.items():
+        raw = (_layers_dir() / f"{tag}.opju").read_bytes()
+        want = [
+            [r["lt"]["layer.y2.from"], r["lt"]["layer.y2.to"]]
+            if r["axes"].get("IndividualRescale") == "1"
+            else None
+            for r in st["layers"]
+        ]
+        got = layer_right_ranges(raw, st["page"])
+        assert got is not None, tag
+        assert [g and [g["from"], g["to"]] for g in got] == want, tag
+
+
+@real
+@pytest.mark.skipif(not (_layers_dir() / "right_range" / "census.json").exists(), reason="absent")
+def test_corpus_census_every_layer_matches_origin_with_zero_wrong() -> None:
+    """Every layer of every graph page that holds a ``_cart_object``, against ``right_range_oracle
+    .py census --all-trees``: matched / unread-with-own-range / wrong / unread-without."""
+    census = json.loads((_layers_dir() / "right_range" / "census.json").read_text("utf-8"))
+    root = origin_corpus_dir()
+    tally = {"matched": 0, "wrong": 0, "missed": 0, "no_own_range": 0, "pages": 0}
+    for rel, row in census.items():
+        if row.get("status") != "ok" or not (root / rel).exists():
+            continue
+        raw = (root / rel).read_bytes()
+        for page, layers in row["pages"].items():
+            if not row["graph"].get(page):
+                continue  # a workbook hosting embedded graphs: its "layers" are sheets
+            got = layer_right_ranges(raw, page)
+            assert got is not None and len(got) == len(layers), (rel, page)
+            tally["pages"] += 1
+            for g, lay in zip(got, layers, strict=True):
+                own = lay["axes"].get("IndividualRescale") == "1"
+                y2 = [lay["lt"]["layer.y2.from"], lay["lt"]["layer.y2.to"]]
+                if g is None:
+                    tally["missed" if own else "no_own_range"] += 1
+                else:
+                    ok = own and [g["from"], g["to"]] == y2
+                    tally["matched" if ok else "wrong"] += 1
+    assert tally["wrong"] == 0 and tally["missed"] == 0, tally
+    assert tally["matched"] >= 82 and tally["pages"] >= 2000, tally
