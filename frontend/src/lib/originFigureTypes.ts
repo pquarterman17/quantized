@@ -114,6 +114,8 @@ export interface OriginFigure {
   /** A violin layer of a multi-layer page (`opju_stat_layer.py`, F-560): the page draws it as a statistics panel. Its curves stay in
    *  `curve_sheet_omitted`, so a reader without the panel draws the layer left out, as before. */
   stat_layer?: { kind: "violin"; book: string; ys: string[] };
+  /** A refused stat layer whose plots sit on a right-hand Y (`opju_stat_right_y.py`, F-965): the columns on each axis. Not drawn yet. */
+  stat_right_y?: { left: string[]; right: string[] };
   map_scale?: import("./originMapSpec").OriginMapScale; map_colorbar_of?: number; map_colorbar_title?: string;
   annotations: string[];
   /** Positioned floating text (Origin Text objects) at DATA coordinates —
