@@ -30,7 +30,8 @@ level. Plot title (F-200): ``Normal Q-Q Plot of %(1X)`` expands to the source co
 only when the derived sheet's X long name proves it (``_plot_title``). The statistics box maps to
 ``qq.stats`` when it is shown and reproduced (F-900 to F-903, ``opju_qq_stats``). Not carried:
 the Y axis is the standard normal quantile where Origin's is
-``mean + sd * z`` (another Y scale) and the legend names. The scatter, line and band colours and
+``mean + sd * z`` (another Y scale). The legend names map when the legend is Origin's default
+(F-932, ``opju_qq_legend``). The scatter, line and band colours and
 the line and band dashes map when they differ from Origin's defaults (F-905,
 ``opju_qq_looks``). The band is drawn as
 Origin's own curve, a VERTICAL interval about ``y = x`` at each sample value
@@ -48,6 +49,7 @@ from scipy import stats as sps
 
 from quantized.io.origin_project.opju_bar_kinds import book_column
 from quantized.io.origin_project.opju_page_titles import page_span, page_title_texts
+from quantized.io.origin_project.opju_qq_legend import qq_legend
 from quantized.io.origin_project.opju_qq_looks import qq_looks
 from quantized.io.origin_project.opju_qq_stats import qq_stats_rows
 
@@ -210,6 +212,8 @@ def _qq_page(
     if rows:
         qq["stats"] = rows  # Origin's Mean / SD / N / AD / P box, shown and reproduced (F-901)
     qq.update(qq_looks(curves))  # looks beyond Origin's defaults (F-905)
+    if names := qq_legend(layer, meta, [ay, ly, bl, bu]):
+        qq["legend"] = names  # the legend's four names, the Y columns' comments (F-932)
     out = {**layer, "curves": [{"book": book, "x": "", "y": column, "plotType": "qq"}], "qq": qq}
     title = _plot_title(raw, page, meta, ax, src_found[1], column) if src_found else ""
     if title and not layer.get("plot_title"):

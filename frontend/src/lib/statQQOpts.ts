@@ -20,7 +20,14 @@ export interface QQOpts extends QQLooks {
   band?: { method: QQBandMethod; level: number };
   /** The statistics box (`lib/statQQBox`): which rows, in the canonical order; absent = no box. */
   stats?: QQStatRow[];
+  /** The legend (F-932): the names of the points, the line and the two band edges, in that order; absent = no legend. */
+  legend?: string[];
 }
+
+/** The names Origin's own Q-Q legend shows (the derived sheet's column comments): what the legend control switches on. */
+export const QQ_LEGEND_NAMES = ["Expected Value", "Reference Line", "Lower Percentiles", "Upper Percentiles"];
+const cleanLegend = (v: unknown): string[] | undefined =>
+  Array.isArray(v) && v.length === 4 && v.every((s) => typeof s === "string" && s.trim() !== "" && s.length <= 80) ? (v as string[]) : undefined;
 
 export const QQ_LINE_LABELS: Record<QQLine, string> = { ls: "least squares", quartile: "quartile (Q1-Q3)", moment: "mean and SD" };
 export const QQ_BAND_LABELS: Record<QQBandMethod, string> = { order: "order statistics", wald: "normal theory (normal only)" };
@@ -40,6 +47,8 @@ export function cleanQQOpts(v: unknown): QQOpts | undefined {
   const stats = cleanQQStats(o.stats);
   if (stats) out.stats = stats;
   Object.assign(out, cleanQQLooks(o));
+  const legend = cleanLegend(o.legend);
+  if (legend) out.legend = legend;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -100,6 +109,7 @@ export function qqExportFields(o: QQOpts | undefined, dist: string, valueLabel: 
       ...(o?.band ? { band: o.band.method, level: o.band.level } : {}),
       ...(o?.stats ? { stats: o.stats } : {}),
       ...qqLookFields(o),
+      ...(o?.legend ? { legend: o.legend } : {}),
     },
     x_label: data ? sample : theory,
     y_label: data ? theory : sample,

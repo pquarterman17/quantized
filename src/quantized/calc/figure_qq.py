@@ -38,7 +38,7 @@ QQ_KINDS = ("qq", "probability")  # the plot kinds that draw a Q-Q and take its 
 QQ_ORIENTATIONS = ("theory", "data")
 _QQ_KEYS = {
     "type", "orientation", "line", "band", "level", "stats", "log",
-    "point_color", "line_color", "band_color", "line_dash", "band_dash",
+    "point_color", "line_color", "band_color", "line_dash", "band_dash", "legend",
 }  # fmt: skip
 
 
@@ -85,6 +85,18 @@ def qq_linestyle(kind: str | None, linewidth: float, default: Any) -> Any:
     if kind in legacy:
         return legacy[kind]
     return dash_linestyle({"line": kind}, linewidth) or "-"
+
+
+def _legend(ax: Any, names: list[str]) -> None:
+    """The opt-in legend (F-932) in the lower right, where a rising Q-Q is empty: one row per
+    artist drawn (the band edges only when a band is), named in order."""
+    if not names:
+        return
+    gids = ["qq-points", "qq-line", "qq-band-lower", "qq-band-upper"]
+    art = {a.get_gid(): a for a in [*ax.collections, *ax.lines]}
+    rows = [(art[g], n) for g, n in zip(gids, names, strict=False) if g in art]
+    if rows:
+        ax.legend(*zip(*rows, strict=True), loc="lower right", fontsize="small", framealpha=0.9)
 
 
 def draw_qq(
@@ -134,6 +146,7 @@ def draw_qq(
                 linestyle=qq_linestyle(o.get("band_dash"), line_width * 0.75, ":"),
                 gid=f"qq-band-{key}",
             )
+    _legend(ax, o.get("legend") or [])
     rows = o.get("stats") or []
     if rows:
         lines = qq_stats_lines(res["sample_quantiles"], rows, dist)

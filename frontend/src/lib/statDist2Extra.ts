@@ -17,6 +17,7 @@ import { cleanHistOpts, type HistFixed, type HistHeight } from "./statHistOpts";
 import { BOX_QUANTILES, type BoxQuantile } from "./boxRule";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 import type { MarginalKind } from "./statMarginal";
+import { QQ_DASHES, type QQDash } from "./statQQLooks";
 
 const MARGINAL_STRIP_KINDS: readonly string[] = ["histogram", "box", "rug", "density", "violin"];
 
@@ -54,6 +55,8 @@ export interface Dist2Extra {
   /** Pareto: the bars' fill and the cumulative line's colour (`#rrggbb`); absent = the theme's series colours. */
   paretoBarColor?: string;
   paretoLineColor?: string;
+  /** Pareto: the cumulative line's dash kind (F-930); absent = solid. */
+  paretoLineDash?: QQDash;
   /** Pareto, Origin's older ParetoBin layout (F-920): keep the sheet's category order (no sort); the cumulative line on the
    *  bar centres from the first bar; the top of the right axis (>= 100, ticks stay 0 to 100). Absent = the plain Pareto. */
   paretoKeepOrder?: true;
@@ -150,6 +153,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();
+  if (QQ_DASHES.includes(o.paretoLineDash as QQDash) && o.paretoLineDash !== "solid") out.paretoLineDash = o.paretoLineDash as QQDash;
   if (o.paretoKeepOrder === true) out.paretoKeepOrder = true;
   if (o.paretoCentreLine === true) out.paretoCentreLine = true;
   if (typeof o.paretoRightMax === "number" && paretoRightMaxRefusal(o.paretoRightMax) === null) out.paretoRightMax = o.paretoRightMax;

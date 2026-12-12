@@ -184,6 +184,8 @@ def test_realdata_the_page_folds_onto_the_source_column() -> None:
         "band": {"method": "wald", "level": 0.95},
         # Origin's shown Mean / SD / N / AD / P box, reproduced by the stage (F-900 to F-902)
         "stats": ["mean", "sd", "n", "ad", "p"],
+        # Origin's default legend, its four names the Y columns' comments (F-932)
+        "legend": ["Expected Value", "Reference Line", "Lower Percentiles", "Upper Percentiles"],
     }
 
 

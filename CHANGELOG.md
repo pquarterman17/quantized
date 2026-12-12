@@ -6,6 +6,15 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- The Stat Pareto's cumulative line takes a dash (screen, export and saved view); an imported Origin Pareto page's non-solid line dash is read from the file.
+- The Stat Q-Q has an opt-in legend; an imported Origin Q-Q page's default legend names (its column comments) open with it.
+
+### Fixed
+
+- A Pareto export draws its right axis at the page's tick-label and axis-title sizes instead of a fixed 10 px.
+
 ## [0.49.0] - 2026-12-07
 
 ### Added

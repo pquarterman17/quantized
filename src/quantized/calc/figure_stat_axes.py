@@ -47,6 +47,18 @@ def _main_axes(fig: Any) -> list[Any]:
     ]
 
 
+def _twin_axes(fig: Any, main: list[Any]) -> list[Any]:
+    """The right-hand percentage axes that share a main axes' frame (no patch of their own)."""
+    return [
+        ax for ax in fig.axes
+        if ax not in main and not ax.patch.get_visible()
+        and any(ax.get_shared_x_axes().joined(ax, m) for m in main)
+        and not any(
+            c.get_gid() in ("marginal-x-bars", "marginal-y-bars") for c in ax.get_children()
+        )
+    ]
+
+
 def _num(v: Any) -> float | None:
     ok = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
     return float(v) if ok else None
@@ -206,3 +218,8 @@ def apply_stat_axes(fig: Any, spec: Any) -> None:
     if tick_px is not None:  # one tick-label size for both axes
         for ax in axes:
             ax.tick_params(labelsize=tick_px * 0.75)
+    for twin in _twin_axes(fig, axes):  # a Pareto's right axis takes the sizes too (F-931)
+        if tick_px is not None:
+            twin.tick_params(labelsize=tick_px * 0.75)
+        if title_pt is not None and twin.yaxis.label.get_text():
+            twin.yaxis.label.set_fontsize(title_pt)

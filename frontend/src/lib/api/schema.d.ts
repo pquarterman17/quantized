@@ -15771,6 +15771,8 @@ export interface components {
             keep_order?: boolean;
             /** Line Color */
             line_color?: string | null;
+            /** Line Dash */
+            line_dash?: ("solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
             /**
              * Right Label
              * @default Cumulative %
@@ -17319,6 +17321,8 @@ export interface components {
             band_color?: string | null;
             /** Band Dash */
             band_dash?: ("solid" | "dashed" | "dotted" | "dashdot" | "dashdotdot" | "shortdash" | "shortdot" | "shortdashdot") | null;
+            /** Legend */
+            legend?: string[];
             /**
              * Level
              * @default 0.95

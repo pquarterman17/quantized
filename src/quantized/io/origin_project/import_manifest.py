@@ -61,6 +61,7 @@ from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_no_data import omit_unsaved_curves
 from quantized.io.origin_project.opju_pareto import apply_pareto
 from quantized.io.origin_project.opju_pareto_colors import apply_pareto_colors
+from quantized.io.origin_project.opju_pareto_dash import apply_pareto_dash
 from quantized.io.origin_project.opju_qq import apply_qq
 from quantized.io.origin_project.opju_ridgeline_style import apply_ridgeline_style
 from quantized.io.origin_project.opju_stat_box_settings import apply_stat_box_settings
@@ -154,6 +155,7 @@ def origin_figures_and_fidelity(
             raw_figs = apply_ridgeline_style(raw_figs, raw)
             # a Pareto page's bar / line colour, when not Origin's default (opju_pareto_colors)
             raw_figs = apply_pareto_colors(raw_figs, raw)
+            raw_figs = apply_pareto_dash(raw_figs, raw)  # ... and its line's dash (F-930)
             # a heatmap / contour / ternary kept only when its book was imported
             raw_figs = bind_map_books(raw_figs, books)
             # ... and its colour scale only when its range holds the cells (opju_map_scale_fit)

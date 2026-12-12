@@ -5,6 +5,8 @@
 // wire fixture `stat_pareto.json` pins them. This file only maps data to pixels. Lazy only.
 
 import { paretoGeometry, type ParetoSeries } from "../../lib/statPareto";
+import { dashPattern } from "../../lib/dashList";
+import type { QQDash } from "../../lib/statQQLooks";
 import { seriesColor } from "../../lib/uplotOpts";
 import { drawParetoLabels, paretoLabelBottom, paretoLabelLayout } from "./statParetoLabels";
 import { drawValueAxis, type Rect } from "./statRender";
@@ -31,6 +33,8 @@ export interface ParetoDraw {
   barColor?: string;
   lineColor?: string;
   /** Opt-in, Origin's older ParetoBin layout (`ParetoLayout`): the sheet's category order, the line on the bar centres, the right axis top. */
+  /** Opt-in dash kind of the cumulative line (`Dist2Extra.paretoLineDash`); absent = solid. */
+  lineDash?: QQDash;
   keepOrder?: boolean;
   centred?: boolean;
   rightMax?: number;
@@ -94,9 +98,11 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
   ctx.strokeStyle = lineColor;
   ctx.fillStyle = lineColor;
   ctx.lineWidth = 1.5;
+  ctx.setLineDash(d.lineDash ? (dashPattern(d.lineDash, undefined, 1.5) ?? []) : []);
   ctx.beginPath();
   geo.line.forEach(([x, y], i) => (i ? ctx.lineTo(sx(x), sy2(y)) : ctx.moveTo(sx(x), sy2(y))));
   ctx.stroke();
+  ctx.setLineDash([]);
   for (const [x, y] of geo.line) {
     ctx.beginPath();
     ctx.arc(sx(x), sy2(y), 3, 0, 2 * Math.PI);
