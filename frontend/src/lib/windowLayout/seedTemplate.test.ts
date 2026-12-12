@@ -52,12 +52,12 @@ describe("seedFromClassic: M1 several plots and m8 small screens", () => {
     expect(stackOf(l, "right")).toEqual(["style"]);
   });
 
-  it("a small screen (D6) docks nothing: plots and Style float, Style remembering the right edge; Data and Analysis start closed and floating", () => {
+  it("a small screen (D6) docks nothing: plots float; Style, Data and Analysis start closed and floating (U2: Style no longer floats over the plot), Style remembering the right edge", () => {
     const l = seedFromClassic({ plotWindows: [{ id: "a", z: 1, winState: "maximized" }, { id: "b", z: 2 }], dockedTool: "curvefit" }, { small: true });
     checkInvariants(l);
     for (const slot of ["left", "centre", "right", "bottom"] as const) expect(stackOf(l, slot)).toEqual([]);
-    expect(l.z).toEqual(["plot:a", "plot:b", "style", "tool:curvefit"]);
-    expect(l.placements.style!.lastSlot).toBe("right");
+    expect(l.z).toEqual(["plot:a", "plot:b", "tool:curvefit"]);
+    expect(l.placements.style).toMatchObject({ slot: null, open: false, lastSlot: "right" });
     expect(l.placements.data).toMatchObject({ slot: null, open: false, lastSlot: "right" });
     expect(l.placements.analysis).toMatchObject({ slot: null, open: false });
     expect(seedFromClassic({ plotWindows: [{ id: "a", z: 1 }], dockedTool: null }).placements.data).toMatchObject({ slot: "right", open: false }); // wide desk unchanged

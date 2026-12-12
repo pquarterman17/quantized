@@ -24,6 +24,7 @@ import { onLoadFailure, runLazy } from "../lib/runLazy";
 import type { PlotWindow } from "../lib/plotview";
 import { DEFAULT_EDGE, slotBox, slotHidden } from "../lib/windowLayout/visibility";
 import { setStyleWindowToggle } from "./inspectorToggle";
+import { fitOpened } from "./windowLayoutFit";
 import { isToolMounted, layoutTool } from "./layoutTools";
 import { useApp } from "./useApp";
 
@@ -114,8 +115,10 @@ export function restoreLayout(op: (layout: WindowLayoutV1) => WindowLayoutV1): v
 }
 
 /** A title-bar dock button: dock there, or float when already docked there (D2). */
-export const toggleDockRef = (ref: WindowRef, slot: Slot) => applyLayout((l) => toggleDock(l, ref, slot));
-export const dockRef = (ref: WindowRef, slot: Slot) => applyLayout((l) => dock(l, ref, slot));
+// A window docked into a column gets a usable height (U1: columnFit.ts), taken from the others in it.
+const dockedFit = (l: WindowLayoutV1, next: WindowLayoutV1, ref: WindowRef) => (next === l ? next : fitOpened(l, next, ref, false));
+export const toggleDockRef = (ref: WindowRef, slot: Slot) => applyLayout((l) => dockedFit(l, toggleDock(l, ref, slot), ref));
+export const dockRef = (ref: WindowRef, slot: Slot) => applyLayout((l) => dockedFit(l, dock(l, ref, slot), ref));
 export const floatRef = (ref: WindowRef) => applyLayout((l) => float(l, ref));
 
 /** Why the last plot window cannot be closed (the store keeps one, as classic does). */
@@ -164,22 +167,29 @@ export function reopenRef(ref: WindowRef, remember = true): void {
   const id = plotIdOf(ref);
   const win = id === null ? undefined : useApp.getState().plotWindows.find((w) => w.id === id);
   if (win?.winState === "minimized") useApp.getState().restoreWindow(win.id);
+  // A window opening into a docked column keeps a usable height; one the column cannot fit floats (U1).
   applyLayout((l) => {
-    const next = reopen(l, ref);
-    // Floating windows sit above docked ones: a window that would reopen docked under a plot that
-    // covers its whole slot floats instead, so it is never opened out of sight (UX pass 2, M1).
-    const slot = next.placements[ref]?.slot ?? null;
-    if (l.placements[ref]?.open || slot === null) return next;
-    if (slotIsHidden(l, slot)) return float(l, ref);
-    // Analysis is the tallest content: it takes most of a shared slot when it opens into one (UX pass 3, M4).
-    if (ref === "analysis") return giveShare(next, ref, ANALYSIS_SHARE);
-    if (kindOf(ref) === "tool") return withToolShare(next, ref); // OG15: Curve Fit's larger share of the right column
-    // ...and keeps at least half of it when another window opens beside it (Data from the Inspect step).
-    // (Only when it had that much before: a share the user dragged smaller is theirs.)
-    const beside = next.placements.analysis;
-    const was = l.placements.analysis;
-    return beside?.open && beside.slot === slot && beside.share < ANALYSIS_MIN_SHARE && was?.open && was.slot === slot && was.share >= ANALYSIS_MIN_SHARE ? giveShare(next, "analysis", was.share) : next;
+    const next = placeReopened(l, ref);
+    return next === l || l.placements[ref]?.open ? next : fitOpened(l, next, ref, true);
   }, remember);
+}
+
+/** Where a reopened window goes (before the column-height fit). */
+function placeReopened(l: WindowLayoutV1, ref: WindowRef): WindowLayoutV1 {
+  const next = reopen(l, ref);
+  // Floating windows sit above docked ones: a window that would reopen docked under a plot that
+  // covers its whole slot floats instead, so it is never opened out of sight (UX pass 2, M1).
+  const slot = next.placements[ref]?.slot ?? null;
+  if (l.placements[ref]?.open || slot === null) return next;
+  if (slotIsHidden(l, slot)) return float(l, ref);
+  // Analysis is the tallest content: it takes most of a shared slot when it opens into one (UX pass 3, M4).
+  if (ref === "analysis") return giveShare(next, ref, ANALYSIS_SHARE);
+  if (kindOf(ref) === "tool") return withToolShare(next, ref); // OG15: Curve Fit's larger share of the right column
+  // ...and keeps at least half of it when another window opens beside it (Data from the Inspect step).
+  // (Only when it had that much before: a share the user dragged smaller is theirs.)
+  const beside = next.placements.analysis;
+  const was = l.placements.analysis;
+  return beside?.open && beside.slot === slot && beside.share < ANALYSIS_MIN_SHARE && was?.open && was.slot === slot && was.share >= ANALYSIS_MIN_SHARE ? giveShare(next, "analysis", was.share) : next;
 }
 
 /** Would a window docked to `slot` now be (nearly) covered by floating windows? Counts every floating
