@@ -11,7 +11,7 @@ export function paretoStatState(
   curve: OriginCurve,
   ds: Dataset,
   letters: readonly string[],
-  fig: Pick<OriginFigure, "pareto_table" | "pareto_right_title" | "pareto_bar_color" | "pareto_line_color" | "pareto_centre_line" | "pareto_keep_order" | "pareto_right_max">,
+  fig: Pick<OriginFigure, "pareto_table" | "pareto_right_title" | "pareto_bar_color" | "pareto_line_color" | "pareto_line_dash" | "pareto_centre_line" | "pareto_keep_order" | "pareto_right_max">,
 ): { statMode?: true; statPicks?: StatPicks } {
   const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
   const value = letters.indexOf(curve.y);
@@ -24,6 +24,7 @@ export function paretoStatState(
     ...(fig.pareto_right_title ? { paretoRightTitle: fig.pareto_right_title } : {}),
     ...(fig.pareto_bar_color ? { paretoBarColor: fig.pareto_bar_color } : {}),
     ...(fig.pareto_line_color ? { paretoLineColor: fig.pareto_line_color } : {}),
+    ...(fig.pareto_line_dash ? { paretoLineDash: fig.pareto_line_dash } : {}),
     ...(fig.pareto_centre_line ? { paretoCentreLine: true as const } : {}),
     ...(fig.pareto_keep_order ? { paretoKeepOrder: true as const } : {}),
     ...(fig.pareto_right_max ? { paretoRightMax: fig.pareto_right_max } : {}),

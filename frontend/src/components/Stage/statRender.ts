@@ -167,6 +167,8 @@ type StatDrawUnion =
       stats?: readonly ("mean" | "sd" | "n" | "ad" | "p")[];
       /** Opt-in colours and dashes of the points, line and band (`lib/statQQLooks`). */
       qqLooks?: QQLooks;
+      /** Opt-in legend names (`QQOpts.legend`, F-932). */
+      qqLegend?: string[];
     }
   | {
       mode: "histogram";

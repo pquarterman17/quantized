@@ -169,7 +169,7 @@ export interface OriginFigure {
   show_legend?: boolean;
   /** A marginal page's decoded histogram bins per strip (F-160): the top strip is X, the right strip Y. */
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
-  qq?: { orientation?: string; line?: string; band?: { method: string; level: number }; stats?: string[]; pointColor?: string; lineColor?: string; bandColor?: string; lineDash?: string; bandDash?: string };
+  qq?: { orientation?: string; line?: string; band?: { method: string; level: number }; stats?: string[]; pointColor?: string; lineColor?: string; bandColor?: string; lineDash?: string; bandDash?: string; legend?: string[] };
   bin_x?: { width: number; start: number };
   /** A folded marginal page's TOP strip kind (opju_marginal.py: `"box"` = both strips box, F-894); absent = histogram strips. */
   marginal_strip?: "box" | "histogram";
@@ -186,6 +186,8 @@ export interface OriginFigure {
   /** The Pareto page's bar fill / cumulative line colour (`#rrggbb`) when the user changed it from Origin's default (opju_pareto_colors.py). */
   pareto_bar_color?: string;
   pareto_line_color?: string;
+  /** The cumulative line's dash kind when the page's curve record states a non-solid one (F-930). */
+  pareto_line_dash?: import("./statQQLooks").QQDash;
   /** An older ParetoBin page (opju_paretobin.py, F-920): the line on the bar centres, the sheet's category order kept (set only
    *  when the sort would reorder it), and the right axis top (set only above 100). */
   pareto_centre_line?: boolean;

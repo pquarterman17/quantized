@@ -39,6 +39,7 @@ export function computeParetoDraw(data: DataStruct, o: ParetoOpts): ParetoDraw {
     ...(o.extra?.paretoRightTitle ? { rightTitle: o.extra.paretoRightTitle } : {}),
     ...(o.extra?.paretoBarColor ? { barColor: o.extra.paretoBarColor } : {}),
     ...(o.extra?.paretoLineColor ? { lineColor: o.extra.paretoLineColor } : {}),
+    ...(o.extra?.paretoLineDash ? { lineDash: o.extra.paretoLineDash } : {}),
     ...(keepOrder ? { keepOrder } : {}),
     ...(o.extra?.paretoCentreLine ? { centred: true } : {}),
     ...(o.extra?.paretoRightMax !== undefined ? { rightMax: o.extra.paretoRightMax } : {}),
@@ -63,7 +64,7 @@ function exportHex(i: number): string {
 export function paretoExportSpec(d: ParetoDraw, fmt: string): StatplotFigureSpec {
   return {
     kind: "pareto", data: d.rows.values ?? [], labels: d.rows.labels, fmt, x_label: d.groupLabel, y_label: d.valueLabel,
-    dist3: { type: "pareto", count: d.rows.values == null, table: d.table, ...(d.cutoff !== undefined ? { cutoff: d.cutoff } : {}), ...(d.rightTitle ? { right_label: d.rightTitle } : {}), ...(d.rows.values == null ? {} : { value_label: d.valueLabel }), ...(d.keepOrder ? { keep_order: true } : {}), ...(d.centred ? { centred: true } : {}), ...(d.rightMax !== undefined ? { right_max: d.rightMax } : {}), bar_color: d.barColor ?? exportHex(0), line_color: d.lineColor ?? exportHex(1) },
+    dist3: { type: "pareto", count: d.rows.values == null, table: d.table, ...(d.cutoff !== undefined ? { cutoff: d.cutoff } : {}), ...(d.rightTitle ? { right_label: d.rightTitle } : {}), ...(d.rows.values == null ? {} : { value_label: d.valueLabel }), ...(d.keepOrder ? { keep_order: true } : {}), ...(d.lineDash ? { line_dash: d.lineDash } : {}), ...(d.centred ? { centred: true } : {}), ...(d.rightMax !== undefined ? { right_max: d.rightMax } : {}), bar_color: d.barColor ?? exportHex(0), line_color: d.lineColor ?? exportHex(1) },
     filename: `pareto_${d.groupLabel}`,
   };
 }

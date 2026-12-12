@@ -4,8 +4,9 @@
 
 import { resolveToHex } from "../../lib/color";
 import { DASH_NAMES } from "../../lib/dashListUi";
+import { Checkbox } from "../primitives/Checkbox";
 import { QQ_DASHES, QQ_DEFAULT_DASH, type QQDash } from "../../lib/statQQLooks";
-import type { QQOpts } from "../../lib/statQQOpts";
+import { QQ_LEGEND_NAMES, type QQOpts } from "../../lib/statQQOpts";
 import { seriesColor } from "../../lib/uplotOpts";
 import { cssVar } from "./statRender";
 import IconSelect from "../primitives/IconSelect";
@@ -55,6 +56,12 @@ export default function StatQQLooksControls({ qq, set, band }: Props) {
     <span role="group" aria-label="Q-Q colours and dashes" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11 }}>
       points {color("pointColor", "point", seriesColor(0))}
       line {color("lineColor", "line", muted)} {dash("lineDash", "line")}
+      <Checkbox
+        checked={qq.legend !== undefined} title="A legend naming the points, the reference line and the band edges, as Origin's own Q-Q page shows"
+        onChange={(v) => set({ ...qq, legend: v ? QQ_LEGEND_NAMES : undefined })}
+      >
+        legend
+      </Checkbox>
       {band && <>band {color("bandColor", "band", muted)} {dash("bandDash", "band")}</>}
     </span>
   );

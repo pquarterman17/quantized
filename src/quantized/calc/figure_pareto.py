@@ -15,6 +15,7 @@ from typing import Any
 from quantized.calc.figure_category_axis import _axis_metrics
 from quantized.calc.figure_label_step import category_label_plan, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_qq import qq_linestyle
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
 from quantized.heavy_import import heavy_imports
 
@@ -103,7 +104,7 @@ def draw_pareto(
     # not clipped: the line starts on the axes' bottom-left corner and ends on the top-right one
     # (100 %), and a clipped marker there would be drawn half (the canvas draws it whole)
     ax2.plot(xs, ys, color=line_color, marker="o", markersize=4, zorder=3, gid="pareto-line",
-             clip_on=False)
+             clip_on=False, linestyle=qq_linestyle(opts.get("line_dash"), 1.5, "-"))
     ax2.set_ylim(*geo["y2_domain"])
     ref = geo.get("cutoff")
     if ref:  # Origin's reference: dashed, right axis to the line, then down to the category axis

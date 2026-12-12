@@ -19967,6 +19967,27 @@
             ],
             "title": "Line Color"
           },
+          "line_dash": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "dashed",
+                  "dotted",
+                  "dashdot",
+                  "dashdotdot",
+                  "shortdash",
+                  "shortdot",
+                  "shortdashdot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Dash"
+          },
           "right_label": {
             "default": "Cumulative %",
             "maxLength": 80,
@@ -23992,6 +24013,14 @@
               }
             ],
             "title": "Band Dash"
+          },
+          "legend": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Legend",
+            "type": "array"
           },
           "level": {
             "default": 0.95,

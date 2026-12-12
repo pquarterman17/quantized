@@ -126,6 +126,11 @@ class LollipopOptions(BaseModel):
         return self
 
 
+QQDash = Literal[
+    "solid", "dashed", "dotted", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"
+]
+
+
 class ParetoOptions(BaseModel):
     """``kind="pareto"``: ``labels`` is one category per row, ``data`` one value per row (empty
     when ``count``: the rows are counted); the table under the axis is opt-in."""
@@ -144,16 +149,13 @@ class ParetoOptions(BaseModel):
     keep_order: bool = False
     centred: bool = False
     right_max: float = Field(default=100.0, ge=100.0, le=1000.0, allow_inf_nan=False)
+    # Opt-in dash of the cumulative line (F-930); absent = a solid line
+    line_dash: QQDash | None = None
     # The summed column is a text category (its values are level codes): refused with the reason,
     # the same one the screen gives (`lib/statPareto.paretoValueRefusal`). `value_label` names it.
     value_categorical: bool = False
     # A column name: the screen draws any length.
     value_label: str | None = Field(default=None, max_length=1000)
-
-
-QQDash = Literal[
-    "solid", "dashed", "dotted", "dashdot", "dashdotdot", "shortdash", "shortdot", "shortdashdot"
-]
 
 
 class QQOptions(BaseModel):
@@ -175,6 +177,8 @@ class QQOptions(BaseModel):
     band_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     line_dash: QQDash | None = None
     band_dash: QQDash | None = None
+    # opt-in legend (F-932): the names of the points, the line and the two band edges; empty = none
+    legend: list[str] = Field(default_factory=list, max_length=4)
 
 
 class StackOptions(HistOptionFields):
