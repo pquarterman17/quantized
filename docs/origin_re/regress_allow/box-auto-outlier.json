@@ -1,0 +1,9 @@
+{
+  "*": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.outlier_mark.",
+      "reason": "F-935: the four seeded box layers (FedPB BoxplotCora / BoxplotPubMed / BoxplotCiteseer, SOP_meas Graph78) have Origin's AUTOMATIC outlier symbol (AutoSymbol flag 0x04 set on every plot, F-925) and so gain a box_look.outlier_mark of a filled 5 pt diamond in the border's colour (all four borders are #000000) where the app drew a circle in the border colour. Origin's pictures: the box_outliers control and one_box_auto specimens draw a black filled diamond whatever the stored shape (auto_on_shape_3, auto_on_fill_red); its size is 30 px against 72 px for auto_on_size_12 (12 pt), so 5 pt (auto_on_size_12, auto_on_edge_red show size and edge colour DO apply); the automatic edge is the border's colour: box_settings box_edge_red (default symbol, only the border red) draws the same 30 px diamond in red. The saved previews of the four pages show filled black outlier dots. Only the seeded layers change: every other corpus box layer keeps the app's look (no box_look), and no wire key changes shape for other figures. The edge / fill / shape / size keys are the new outlier_mark; no curve is lost or gained."
+    }
+  ]
+}

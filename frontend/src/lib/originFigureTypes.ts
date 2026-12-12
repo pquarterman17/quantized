@@ -136,7 +136,7 @@ export interface OriginFigure {
    *  `box_style` 0 none / 1 box / 2 I-shaped / 3 diamond / 4 notched, `mean` its mean marker (effective), `symbols` the other enabled percentile
    *  symbols, `symbol_size` their size in points, `quantile` "default" = Origin's own rule on every plot of the page. */
   /** One look for every box of the layer, set only where the file proves all of it (`io/origin_project/opju_box_look.py`): every colour `#RRGGBB`. */
-  box_look?: { fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string; mean?: { shape: string; edge: string; fill: string; size?: number }; percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
+  box_look?: { fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string; outlier_mark?: { shape: string; edge: string; fill: string; size?: number }; mean?: { shape: string; edge: string; fill: string; size?: number }; percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
     /** Line widths and symbol sizes in ORIGIN points (F-885, F-887), each only where the file states it: they scale with the page. */
     widths?: { whisker?: number; caps?: number; median?: number; edge?: number } };
   hist_stacked?: boolean; // a multi-column histogram layer drawn stacked (layer record byte 104 bit 0x20, F-824): the stage's histStack
