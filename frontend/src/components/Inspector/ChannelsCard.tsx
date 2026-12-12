@@ -48,6 +48,8 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
   const yAxes = useApp((s) => s.yAxes), yAxisOf = useApp((s) => s.yAxisOf);
   const exchanged = useApp((s) => s.exchangeXY); // Y3+ is not drawn on an exchanged plot (lib/exchangeXY.ts)
   const errKeys = useApp((s) => s.errKeys);
+  const hiddenChannels = useApp((s) => s.hiddenChannels);
+  const toggleHidden = useApp((s) => s.toggleHidden);
   const setChannelRole = useApp((s) => s.setChannelRole);
   const setChannelType = useApp((s) => s.setChannelType);
   const waterfall = useApp((s) => s.waterfall);
@@ -92,6 +94,10 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
   // the two cards never disagree about one series.
   const roles = active.errorRoles ?? [];
   const errorFor = (i: number): number | null => effectiveYError(errKeys, roles, i);
+  // An error column bound to a series is drawn as that series' bars, not a curve of its own (it sits in
+  // hiddenChannels, so the legend skips it): list it as "error bars of X", not as a checked series.
+  const barsOf = new Map<number, string>();
+  labels.forEach((lab, j) => { const e = errorFor(j); if (e != null && e !== j && !barsOf.has(e)) barsOf.set(e, lab); });
   const pickError = (i: number, channel: number | null) => pickSeriesYError(active.id, i, channel);
   const meta = active.data.metadata;
   // #33: the file's other descriptive rows, offered as legend-label sources.
@@ -169,6 +175,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
           style={{ flex: 1 }}
           value={xKey == null ? "" : String(xKey)}
           onChange={(e) => pickX(e.target.value)}
+          aria-label="X axis channel"
           title="Channel to use as the plot's x-axis (default = the dataset's x column)"
           options={[
             { value: "", label: `${xDefaultLabel} (default)` },
@@ -209,7 +216,9 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
         if (compact && !matches(i)) return null;
         const role = channelRoles[i];
         const isData = !role; // a roled channel (label/ignore) is not a plotted series
-        const visible = isData && selected.includes(i);
+        const barsLabel = barsOf.get(i);
+        const asBars = barsLabel !== undefined && hiddenChannels.includes(i);
+        const visible = isData && selected.includes(i) && !asBars;
         const expanded = !compact || open.has(i);
         const roleSelect = (
           <Select
@@ -257,7 +266,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
                   e.dataTransfer.effectAllowed = "copy";
                 }}
               >
-                <input type="checkbox" checked={visible} disabled={!isData} onChange={() => toggle(i)} />
+                <input type="checkbox" checked={visible} disabled={!isData} onChange={() => (asBars ? toggleHidden(i) : toggle(i))} />
                 {/* Still truncates (never overflows) for a genuinely long
                     name; the full name is the row's tooltip. */}
                 <span
@@ -265,6 +274,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
                 >
                   {lab}
                   {units[i] ? ` (${units[i]})` : ""}
+                  {asBars && <span style={{ color: "var(--text-dim)" }}>{` — error bars of ${barsLabel}`}</span>}
                 </span>
               </label>
               {compact && visible && axisOf(i) !== 1 && (
