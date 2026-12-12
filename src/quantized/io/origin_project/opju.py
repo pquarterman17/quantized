@@ -114,6 +114,8 @@ class _ParseResult:
     file_order: bool = False
     # loose datasets a graph plots, kept as hidden read-only books (``opju_data_only``, F-914)
     data_only: OrderedDict[str, Columns] = dataclasses.field(default_factory=OrderedDict)
+    # imaginary parts of each book's complex columns (F-998), by the same short names as ``books``
+    imag_books: OrderedDict[str, Columns] = dataclasses.field(default_factory=OrderedDict)
 
 
 def _undecoded_census(fidelity: dict[str, object]) -> str:
@@ -305,6 +307,7 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         placeholders=placeholders,
         vm_books=vm_books,
         data_only=data_only,
+        imag_books=_group(scan.imaginary),
     )
 
 
@@ -353,6 +356,7 @@ def _book(parsed: _ParseResult, key: str, *, primary: bool = False) -> DataStruc
         text_cols=text_cols,
         report_cols=parsed.report_books.get(key),
         sheet_columns=sheet.columns if sheet is not None else None,
+        imag_cols=parsed.imag_books.get(key),
         x_unconfirmed=x_unconfirmed(
             key, cols, parsed.books_meta, parsed.column_status.get(key, [])
         ),

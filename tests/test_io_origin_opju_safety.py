@@ -350,7 +350,8 @@ def test_losses_are_per_book_and_the_project_report_is_on_the_primary_only(
     books = _by_book(read_origin_books(_write(tmp_path, blob)))
     main, side = books["Main"], books["Side"]
     assert main.metadata["origin_worksheet_losses"] == {"undecoded": {"count": 1, "columns": ["C"]}}
-    assert side.metadata["origin_worksheet_losses"]["complex_imaginary"]["columns"] == ["A"]
+    assert "complex_imaginary" not in side.metadata["origin_worksheet_losses"]  # F-998
+    assert side.metadata["origin_complex_imaginary"] == {"A": [0.5, 0.25]}
     assert "origin_worksheet_fidelity" in main.metadata
     assert "origin_worksheet_fidelity" not in side.metadata
 

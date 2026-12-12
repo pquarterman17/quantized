@@ -93,7 +93,7 @@ import does, including the file-length check that catches a truncated `.opj`.
 - A book that lost data (a column the reader could not decode, an X it could
   not recover, cells it blanked as implausible, a sheet it could not identify,
   values that fail their checksum, a matrix without its coordinates, a complex
-  column's imaginary part, or a file read only by the legacy content scan) is
+  column's imaginary part in a build with no length field, or a file read only by the legacy content scan) is
   reported and **not written**.
 - A loss that belongs to no recovered book (a truncated file, a dataset or
   matrix the reader could not place) writes **nothing** for that project: its
