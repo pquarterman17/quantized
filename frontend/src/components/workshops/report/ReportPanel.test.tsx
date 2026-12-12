@@ -68,6 +68,16 @@ describe("ReportPanel", () => {
     expect(screen.getByText(/from scan A/)).toBeInTheDocument(); // source refs in header
   });
 
+  it("shows the stored UTC creation stamp as local date and time", () => {
+    render(<ReportPanel />);
+    const d = new Date("2026-07-07T00:00:00+00:00");
+    const p = (n: number) => String(n).padStart(2, "0");
+    const local = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    expect(screen.getByText(new RegExp(local))).toBeInTheDocument();
+    expect(screen.queryByText(/\+00:00/)).toBeNull();
+    expect(useApp.getState().reports[0]!.report.created).toBe("2026-07-07T00:00:00+00:00"); // stored value stays UTC
+  });
+
   it("shows the durable pipeline lineage saved with a report", () => {
     useApp.setState({
       reports: [{

@@ -26,6 +26,11 @@ describe("planViewFilter", () => {
     const again = planViewFilter(base({ datasets: [{ ...sheet, filter: once.edits[0].filter }] }), false);
     expect(again).toMatchObject({ ok: true, edits: [{ filter: once.edits[0].filter }] });
   });
+  it("keeps a text-sidecar condition, which shares col -1 with X but is not on it", () => {
+    const text = { col: -1, kind: "cond" as const, op: "is" as const, text: "S1", tname: "Group" };
+    const plan = planViewFilter(base({ datasets: [{ ...sheet, filter: [text] }] }), false);
+    expect(plan).toMatchObject({ ok: true, edits: [{ filter: [text, { col: -1, kind: "range", min: 0.5, max: 1.5 }] }] });
+  });
   it("adds the Y range of a single visible curve, on that curve's column", () => {
     const plan = planViewFilter(base({}, { xLim: [0, 2], yLim: [1.5, 2.5] }), true);
     expect(plan).toMatchObject({ ok: true, edits: [{ filter: [{ col: -1, min: 0, max: 2 }, { col: 0, min: 1.5, max: 2.5 }] }] });

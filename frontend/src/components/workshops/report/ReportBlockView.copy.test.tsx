@@ -23,6 +23,17 @@ const ANOVA = {
 
 beforeEach(() => vi.clearAllMocks());
 
+describe("report table cells", () => {
+  it("never wrap a number, and the wrapper scrolls sideways instead of clipping columns", () => {
+    const block = { type: "table" as const, columns: ["Parameter", "Prob>|t|"], rows: [["a", 5.89219e-4]] };
+    const { container } = render(<EditableBlock block={block} blockKey="n" index={0} count={1} onMove={() => {}} onRemove={() => {}} />);
+    const cell = container.querySelector("tbody td:last-child") as HTMLElement;
+    expect(cell.style.whiteSpace).toBe("nowrap");
+    expect(cell.style.fontVariantNumeric).toBe("tabular-nums");
+    expect((container.querySelector(".qzk-report-tablewrap") as HTMLElement).style.overflowX).toBe("auto");
+  });
+});
+
 describe("report block copy / CSV", () => {
   it("copies a table block as TSV with formula-like text neutralized", async () => {
     render(<EditableBlock block={ANOVA} blockKey="k" index={0} count={1} onMove={() => {}} onRemove={() => {}} />);

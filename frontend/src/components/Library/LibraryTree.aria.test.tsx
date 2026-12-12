@@ -16,6 +16,7 @@ import { useLibraryHierarchyRows } from "./useLibraryHierarchyRows";
 import { createFigureDocument } from "../../lib/figureDocument";
 import type { OriginFigureEntry } from "../../lib/originFigures";
 import { defaultPlotView } from "../../lib/plotview";
+import { RENAME_ACTIVE_EVENT } from "../../lib/renameActive";
 import type { Dataset, FolderNode } from "../../lib/types";
 import type { WorkbookNode } from "../../lib/workbooks";
 import { useApp } from "../../store/useApp";
@@ -237,9 +238,9 @@ describe("LibraryTree — Escape returns focus to the row", () => {
 
   it("Enter commits an inline rename and also hands focus back to the row", async () => {
     render(<Harness />);
-    // The name renames the OPEN dataset (a double-click elsewhere opens it).
+    // F2 renames (a double-click on the name only opens).
     act(() => useApp.setState({ activeId: "d2" }));
-    fireEvent.doubleClick(row("worksheet:d2").querySelector(".qzk-ds-name")!);
+    act(() => void window.dispatchEvent(new CustomEvent(RENAME_ACTIVE_EVENT, { detail: { id: "d2", hit: false } })));
     const input = row("worksheet:d2").querySelector("input")!;
     input.focus();
     fireEvent.change(input, { target: { value: "renamed.dat" } });
@@ -365,9 +366,9 @@ describe("LibraryTree — type-ahead", () => {
 
   it("never steals keys from an inline rename input or a nested control", () => {
     render(<Harness />);
-    // The name renames the OPEN dataset (a double-click elsewhere opens it).
+    // F2 renames (a double-click on the name only opens).
     act(() => useApp.setState({ activeId: "d2" }));
-    fireEvent.doubleClick(row("worksheet:d2").querySelector(".qzk-ds-name")!);
+    act(() => void window.dispatchEvent(new CustomEvent(RENAME_ACTIVE_EVENT, { detail: { id: "d2", hit: false } })));
     const input = row("worksheet:d2").querySelector("input")!;
     input.focus();
     expect(type("b")).toBe(true);

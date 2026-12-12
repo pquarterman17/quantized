@@ -28,7 +28,7 @@ export default function ConnectionBanner() {
   useEffect(() => {
     setLost(false);
     if (connected || !everConnected()) return;
-    const timer = window.setTimeout(() => setLost(true), GRACE_MS);
+    const timer = window.setTimeout(setLost, GRACE_MS, true);
     return () => window.clearTimeout(timer);
   }, [connected]);
   if (!lost && !stale) return null;

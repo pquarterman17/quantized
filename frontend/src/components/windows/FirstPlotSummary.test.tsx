@@ -193,6 +193,12 @@ describe("Review column roles", () => {
     await waitFor(() => expect(document.activeElement?.closest('[data-card-id="Channels"]')).not.toBeNull());
     const channels = document.querySelector('[data-card-id="Channels"]') as HTMLDetailsElement;
     expect(channels.open).toBe(true);
+    // A programmatic move shows the focus ring (not only keyboard-initiated focus), and the ring is cleared on blur.
+    expect(document.activeElement?.hasAttribute("data-focus-ring")).toBe(true);
+    const ringed = document.activeElement as HTMLElement;
+    ringed.blur();
+    expect(ringed.hasAttribute("data-focus-ring")).toBe(false);
+    ringed.focus();
     expect(st().activeId).toBe(st().datasets[0].id); // selection untouched
     fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
     expect(document.activeElement).toBe(opener);

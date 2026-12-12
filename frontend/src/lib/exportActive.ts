@@ -81,8 +81,15 @@ export function cancelled(s: StoreGet, verb: string): void {
  *  `lib/sendFigureToReport.ts`'s Library path cannot drift from this
  *  function's own inline use below and use the raw, un-stripped name. */
 export function stemFromName(name: string): string {
+  // A sheet of a multi-sheet workbook is named `file.xlsx:Sheet2` (lib/workbookSheets.ts sheetDatasetName). Stripping "the extension"
+  // from that whole name would cut `.xlsx:Sheet2` and give every sheet of the book the same stem, so three exports collided on
+  // `mixed.svg`. The stem is `<workbook>_<sheet>` (a one-sheet file keeps its plain name); the sheet part is made safe for a file name.
+  const sheet = /^(.+)\.[^.:\\/]+:(.+)$/.exec(name);
+  if (sheet) return `${sheet[1]}_${sheet[2].replace(UNSAFE_FILE_CHARS, "_").trim()}`;
   return name.replace(/\.[^.]+$/, "");
 }
+
+const UNSAFE_FILE_CHARS = /[\\/:*?"<>|\u0000-\u001f]/g;
 
 export async function exportActive(
   s: StoreGet,

@@ -5,6 +5,8 @@
 // the bottom of the window's scroller, so it stays in reach however long the
 // settings column runs and however short the window is resized.
 
+import { useEffect, useState } from "react";
+
 import { Button } from "../../primitives";
 
 export default function ExportFooter({
@@ -20,11 +22,15 @@ export default function ExportFooter({
   dirty: boolean;
   canApply: boolean;
   applyBlockedReason: string | null;
-  onApply: () => void;
+  /** Apply keeps this window open (apply, then export); a true result shows the brief "Applied" note. */
+  onApply: () => boolean | void;
   onClose: () => void;
   /** The figure revision Export writes (lib/figureRevision); null for a legacy preview. */
   revision?: string | null;
 }) {
+  // "Applied": until the next edit makes the draft differ from the plot again.
+  const [applied, setApplied] = useState(false);
+  useEffect(() => { if (dirty) setApplied(false); }, [dirty]);
   return (
     <div
       style={{
@@ -45,9 +51,12 @@ export default function ExportFooter({
             Revision {revision}
           </span>
         )}
+        <span role="status" style={{ color: "var(--text-dim)", fontSize: "var(--font-size-sm)" }}>
+          {canonical && applied && !dirty && !detached ? "Applied to plot" : ""}
+        </span>
         <Button onClick={onClose}>{canonical && dirty ? "Cancel" : "Close"}</Button>
         {canonical && (
-          <Button onClick={onApply} disabled={!canApply} title={applyBlockedReason ?? undefined}>
+          <Button onClick={() => setApplied(onApply() !== false)} disabled={!canApply} title={applyBlockedReason ?? undefined}>
             {detached ? "Create Editable Figure" : "Apply to plot"}
           </Button>
         )}

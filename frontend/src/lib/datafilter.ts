@@ -20,11 +20,14 @@ declare module "./types" {
   /** What a condition adds to a predicate (lib/filterEngine.ts, the condition engine): a test (`op` with a number `a`, a text or a list
    *  of texts), `off` (switched off, kept in the file) and `g` (its group: groups are OR-ed, the conditions of one group AND-ed). */
   interface ColumnFilter {
-    op?: "lt" | "gt" | "ne" | "ge" | "le" | "eq" | "btw" | "empty" | "full" | "is" | "has" | "starts" | "in";
+    op?: "lt" | "gt" | "ne" | "ge" | "le" | "eq" | "btw" | "empty" | "full" | "is" | "isnt" | "has" | "starts" | "in";
     a?: number;
     b?: number;
     text?: string;
     texts?: string[];
+    /** A condition on a TEXT SIDECAR column (`metadata.text_columns`, e.g. a CSV "Group" of strings), which has no column number: it is
+     *  named here, `col` is -1 and the test is a text one. Read by lib/filterEngine.ts against the sidecar cells; saved as a `cond` (v11). */
+    tname?: string;
     off?: true;
     g?: number;
   }

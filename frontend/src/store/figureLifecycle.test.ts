@@ -358,9 +358,28 @@ describe("canonical Publication Preview session", () => {
     const state = useApp.getState();
     expect(state.history).toHaveLength(history + 1);
     expect(state.editableFigures).toEqual([]);
-    expect(state.figurePublicationSession).toBeNull();
+    expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
     expect(state.plotWindows[0]).toMatchObject({ title: "Published", document: { output: { dpi: 600 } } });
     expect(state.plotTitle).toBe("Published title");
+  });
+
+  it("Apply keeps the preview open so a second Apply works, and undo reverts each Apply in one step", () => {
+    const before = useApp.getState().plotWindows[0]!.document!.output.dpi;
+    useApp.getState().beginFigurePublicationEdit();
+    useApp.getState().patchFigurePublicationDraft((d) => ({ ...d, output: { ...d.output, dpi: 600 } }));
+    expect(useApp.getState().applyFigurePublicationEdit()).toBe(true);
+    expect(useApp.getState().figureBuilderOpen).toBe(true);
+    expect(useApp.getState().figurePublicationSession).not.toBeNull();
+    expect(useApp.getState().figurePublicationSession?.staleBaseline).toBeFalsy();
+    useApp.getState().patchFigurePublicationDraft((d) => ({ ...d, output: { ...d.output, dpi: 300 } }));
+    const history = useApp.getState().history.length;
+    expect(useApp.getState().applyFigurePublicationEdit()).toBe(true);
+    expect(useApp.getState().history).toHaveLength(history + 1);
+    expect(useApp.getState().plotWindows[0]!.document!.output.dpi).toBe(300);
+    useApp.getState().undo();
+    expect(useApp.getState().plotWindows[0]!.document!.output.dpi).toBe(600);
+    useApp.getState().undo();
+    expect(useApp.getState().plotWindows[0]!.document!.output.dpi).toBe(before);
   });
 
   it("removing a facet in Publication Preview clears the focused facet render cache on Apply", () => {
@@ -526,8 +545,8 @@ describe("canonical Publication Preview session — library target", () => {
     expect(state.editableFigures).toHaveLength(1);
     expect(state.editableFigures[0]).toMatchObject({ id: "figure-lib-1", name: "Renamed via preview" });
     expect(state.history).toHaveLength(history + 1);
-    expect(state.figurePublicationSession).toBeNull();
-    expect(state.figureBuilderOpen).toBe(false);
+    expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
+    expect(state.figureBuilderOpen).toBe(true);
     expect(state.status).toContain("applied publication preview");
 
     state.undo();

@@ -17,6 +17,8 @@
 import { categoricalLevels, labelForCode } from "./categorical";
 import { CELL_MASK_KEY } from "./cellMask";
 import { kindFor } from "./datafilter";
+import { textCellsLineUp, textColumnCells } from "./originTextColumnCells";
+import { rowsAreSampled } from "./rowSidecars";
 import { slot } from "./filterEngineSlot";
 import type { ColumnFilter, DataFilter, DataStruct, Dataset } from "./types";
 
@@ -31,7 +33,29 @@ interface Cells {
   levels: boolean;
 }
 
-function cellsOf(data: DataStruct, col: number): Cells {
+/** The cells of a text SIDECAR column (a CSV "Group" of strings): no numbers, text where the cell is filled. A sidecar standing against a
+ *  SAMPLED preview (`preview_source_rows`) or not lining up with the rows does not name these rows, so it reads as no text (`sidecarIssue`). */
+function sidecarCells(data: DataStruct, name: string): Cells {
+  const cells = textColumnCells(data, name);
+  const ok = !!cells && !("preview_source_rows" in (data.metadata ?? {})) && textCellsLineUp(data, cells);
+  const text = (r: number): string | undefined => {
+    const v = ok ? cells[r] : undefined;
+    const t = v == null ? "" : String(v).trim();
+    return t === "" || t.toLowerCase() === "nan" ? undefined : t;
+  };
+  return { num: () => Number.NaN, text, texty: ok && cells.some((v) => String(v ?? "").trim() !== ""), levels: false };
+}
+
+/** Why a text-sidecar condition is not used on `data`, or null. */
+function sidecarIssue(f: ColumnFilter, data: DataStruct): string | null {
+  const cells = textColumnCells(data, f.tname ?? "");
+  if (!cells) return "the text column is gone";
+  if ("preview_source_rows" in (data.metadata ?? {}) || !textCellsLineUp(data, cells)) return "the text column does not line up with the rows yet (a book still loading shows a sample): it is used once the whole book is loaded";
+  return null;
+}
+
+function cellsOf(data: DataStruct, col: number, tname?: string): Cells {
+  if (tname !== undefined) return sidecarCells(data, tname);
   const levels = col >= 0 ? categoricalLevels(data, col) : null;
   const side = col >= 0 ? (data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[col] : undefined;
   const texts = Array.isArray(side) ? (side as unknown[]) : null;
@@ -45,10 +69,11 @@ function cellsOf(data: DataStruct, col: number): Cells {
 }
 
 const NUMBER_OPS = new Set(["lt", "gt", "ne", "ge", "le", "eq", "btw"]);
-const TEXT_OPS = new Set(["is", "has", "starts", "in"]);
+const TEXT_OPS = new Set(["is", "isnt", "has", "starts", "in"]);
 
 /** Why a condition is not used on `data` (a test of the other kind of column), or null. */
 function condIssue(f: ColumnFilter, data: DataStruct): string | null {
+  if (f.tname !== undefined) return sidecarIssue(f, data);
   const c = cellsOf(data, f.col);
   if (f.op && NUMBER_OPS.has(f.op) && c.levels) return "the column is a category now: a number test does not apply; delete this condition and add a text test";
   if (f.op && TEXT_OPS.has(f.op) && !c.texty) return "the column holds no text: a text test does not apply; delete this condition and add a number test";
@@ -59,6 +84,7 @@ function condIssue(f: ColumnFilter, data: DataStruct): string | null {
  *  used exactly when `applicableFilter` (lib/datafilter.ts) keeps it, which is `kindFor`; a condition when its test fits the column's
  *  cells. A test in the bar is only ever a range / set where the column's type says so, a condition otherwise. */
 export function entryIssue(ds: Dataset, f: ColumnFilter): string | null {
+  if (f.tname !== undefined) return rowsAreSampled(ds.pending) ? "the book is still loading (the rows shown are a sample): this text condition is used once it is loaded" : sidecarIssue(f, ds.data);
   if (f.col >= 0 && !(f.col in ds.data.labels)) return "the column is gone";
   if (f.kind === "cond") return condIssue(f, ds.data);
   if (f.kind === kindFor(ds, f.col)) return null;
@@ -69,7 +95,7 @@ export function entryIssue(ds: Dataset, f: ColumnFilter): string | null {
 
 function compile(f: ColumnFilter, data: DataStruct): Pass | null {
   if (f.off || (f.kind === "cond" && condIssue(f, data))) return null;
-  const c = cellsOf(data, f.col);
+  const c = cellsOf(data, f.col, f.tname);
   const { num, text } = c;
   if (f.kind === "range") {
     const lo = Number.isFinite(f.min) ? (f.min as number) : -Infinity;
@@ -97,6 +123,11 @@ function compile(f: ColumnFilter, data: DataStruct): Pass | null {
     case "btw": return Number.isFinite(a) && Number.isFinite(f.b) ? (r) => num(r) >= a && num(r) <= (f.b as number) : null;
     case "empty": return (r) => !Number.isFinite(num(r)) && text(r) === undefined;
     case "full": return (r) => Number.isFinite(num(r)) || text(r) !== undefined;
+    case "isnt": {
+      // "is not": a blank, a number or a masked cell is not that text, so it passes (the rows of another group, and the empty ones, stay).
+      const q = (f.text ?? "").toLowerCase();
+      return q === "" ? null : (r) => text(r)?.toLowerCase() !== q;
+    }
     case "is": case "has": case "starts": {
       const q = (f.text ?? "").toLowerCase();
       if (q === "") return null;

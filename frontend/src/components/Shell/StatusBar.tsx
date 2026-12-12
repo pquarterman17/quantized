@@ -66,7 +66,7 @@ export default function StatusBar() {
     if (!status || (statusDanger !== null && statusDanger === status)) return;
     // The cleanup cancels this timer whenever a newer status replaces it, so
     // firing means nothing newer arrived.
-    const t = setTimeout(() => setStatus(""), STATUS_TTL_MS);
+    const t = setTimeout(setStatus, STATUS_TTL_MS, "");
     return () => clearTimeout(t);
   }, [status, statusDanger, setStatus]);
 

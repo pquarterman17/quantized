@@ -155,9 +155,13 @@ const MAX = 4;
 const held = new Map<number, number>();
 const expired = new Set<number>();
 
-function expire(id: number): void {
-  if (held.get(id)) expired.add(id);
-  else useToasts.getState().dismiss(id);
+/** A held toast that offers no action goes `TOAST_ACTION_TTL` after its timer ran out even
+ *  if a pointer is still parked on it or focus was left in it; a toast offering a choice waits for the user. */
+function expire(id: number, plain?: boolean): void {
+  const { dismiss } = useToasts.getState();
+  if (!held.get(id)) return dismiss(id);
+  expired.add(id);
+  if (plain) setTimeout(dismiss, TOAST_ACTION_TTL, id);
 }
 
 export const useToasts = /* @__PURE__ */ create<ToastsState>((set) => ({
@@ -175,20 +179,20 @@ export const useToasts = /* @__PURE__ */ create<ToastsState>((set) => ({
         { id, msg, kind, action: opts?.action, actions: opts?.actions, group: opts?.group, family: opts?.replaces },
       ]),
     }));
+    // (dismiss leaves `held`/`expired` entries behind: ids are never reused, so a stale entry is inert.)
     // An action toast lives long enough to act on even when the caller does not
     // say so (BUG-009's Re-import offer relies on this: importing the constant
     // there broke the many suites that `vi.mock` this module with `toast` alone).
-    setTimeout(() => expire(id), opts?.ttlMs ?? (opts?.action || opts?.actions ? TOAST_ACTION_TTL : TOAST_TTL));
+    const asks = opts?.action || opts?.actions;
+    setTimeout(expire, opts?.ttlMs ?? (asks ? TOAST_ACTION_TTL : TOAST_TTL), id, !asks);
   },
   dismiss: (id) => {
-    held.delete(id);
-    expired.delete(id);
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
   },
   hold: (id, on) => {
-    const n = Math.max(0, (held.get(id) ?? 0) + (on ? 1 : -1));
+    const n = (held.get(id) ?? 0) + (on ? 1 : -1);
     held.set(id, n);
-    if (!n && expired.delete(id)) setTimeout(() => expire(id), TOAST_TTL);
+    if (!n && expired.delete(id)) setTimeout(expire, TOAST_TTL, id);
   },
 }));
 

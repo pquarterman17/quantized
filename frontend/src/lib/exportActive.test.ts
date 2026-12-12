@@ -223,3 +223,22 @@ describe("exportActive — cancel outcome", () => {
     expect(usePendingOps.getState().ops).toHaveLength(0);
   });
 });
+
+describe("stemFromName: sheets of one workbook", () => {
+  it("a sheet of a multi-sheet workbook is <workbook>_<sheet>, so three sheets do not collide", async () => {
+    const { stemFromName } = await import("./exportActive");
+    const stems = ["mixed.xlsx:Raw", "mixed.xlsx:Fit", "mixed.xlsx:Summary"].map(stemFromName);
+    expect(stems).toEqual(["mixed_Raw", "mixed_Fit", "mixed_Summary"]);
+    expect(new Set(stems).size).toBe(3);
+  });
+  it("a one-sheet file keeps its plain name; dots in the workbook name stay", async () => {
+    const { stemFromName } = await import("./exportActive");
+    expect(stemFromName("scan.dat")).toBe("scan");
+    expect(stemFromName("run.v2.xlsx")).toBe("run.v2");
+    expect(stemFromName("run.v2.xlsx:S1")).toBe("run.v2_S1");
+  });
+  it("the sheet part is safe for a file name", async () => {
+    const { stemFromName } = await import("./exportActive");
+    expect(stemFromName('b.xlsx:Q1/Q2: "x"?')).toBe("b_Q1_Q2_ _x__");
+  });
+});
