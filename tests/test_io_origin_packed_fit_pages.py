@@ -110,9 +110,19 @@ def test_a_proven_page_is_added_after_the_stored_figures() -> None:
 
 
 def test_the_page_the_stored_run_has_is_never_replaced() -> None:
-    """NEG: a figure of that name is the stored run's, however empty (Hc2 ``x_token_differs``)."""
+    """NEG: a figure of that name is the stored run's, however empty: unless the only thing the
+    stored run withheld is a data curve for ``x_token_differs`` (below)."""
     stored = [_fig("FitLine1", [])]
     assert _merge(stored, [_fig("FitLine1", _GOOD)]) is stored
+    other = {**_fig("FitLine1", []), "curve_sheet_omitted": [{"reason": "book_not_imported"}]}
+    assert _merge([other], [_fig("FitLine1", _GOOD)]) == [other]
+    mixed = {
+        **_fig("FitLine1", []),
+        "curve_sheet_omitted": [{"reason": "x_token_differs"}, {"reason": "book_not_imported"}],
+    }
+    assert _merge([mixed], [_fig("FitLine1", _GOOD)]) == [mixed]
+    drawn = {**_fig("FitLine1", _GOOD), "curve_sheet_omitted": [{"reason": "x_token_differs"}]}
+    assert _merge([drawn], [_fig("FitLine1", _GOOD)]) == [drawn]  # it has a curve: kept as it was
 
 
 @pytest.mark.parametrize(
@@ -128,8 +138,7 @@ def test_the_page_the_stored_run_has_is_never_replaced() -> None:
 def test_a_page_with_a_curve_the_books_cannot_draw_is_refused_whole(
     bad: list[tuple[str, str, str]],
 ) -> None:
-    """NEG: Origin does not list such a page (Hc2 data, 22 pages), so it is not drawn without the
-    curve either."""
+    """NEG: a page is not drawn without a curve the books cannot draw."""
     stored = [_fig("Graph1", _GOOD)]
     assert _merge(stored, [_fig("FitLine1", bad)]) is stored
 
@@ -212,8 +221,7 @@ def test_a_step_the_fill_cannot_settle_is_not_guessed() -> None:
 
 
 _TAIL = bytes.fromhex(  # the record of test_io_origin_opju_sep_last after its X span
-    "810d08000001c3f5285c8f425d40018502d03f83020a408302e03f81350800000114ae47e17a9457c0010000"
-    "1010"
+    "810d08000001c3f5285c8f425d40018502d03f83020a408302e03f81350800000114ae47e17a9457c00100001010"
 )
 
 
@@ -236,13 +244,8 @@ _BIALEK = (
     "origin/public/otyliab_acedemic-projects/Analiza-Spektroskopowa/"
     "Analiza-Spektroskopowa-Bialek.opju"
 )
-_TILAPIA = (
-    "origin/public/shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju"
-)
-_MINIS = (
-    "origin/public/MeyerJackson_Minis-JGP-2024/"
-    "Figure 3 and 4 amplitude - rise time data.opju"
-)
+_TILAPIA = "origin/public/shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju"
+_MINIS = "origin/public/MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju"
 _HC2 = "origin/Hc2 data.opju"
 
 
@@ -256,9 +259,7 @@ def _figs(corpus_dir: Path, rel: str) -> dict[str, dict[str, Any]]:
 
 @pytest.mark.realdata
 @pytest.mark.parametrize("page", ["FitLine1", "FitLine2", "FitLine3", "FitLine4"])
-def test_realdata_the_bialek_fit_pages_open_on_origins_x_range(
-    corpus_dir: Path, page: str
-) -> None:
+def test_realdata_the_bialek_fit_pages_open_on_origins_x_range(corpus_dir: Path, page: str) -> None:
     fig = _figs(corpus_dir, _BIALEK)[page]
     assert (fig["x_from"], fig["x_to"]) == (-0.52, 21.52)  # layer.x.from / to
     assert fig["curves"]  # the fit curve of the page
@@ -275,26 +276,50 @@ def test_realdata_a_tilapia_page_the_splice_opens_has_origins_plots(corpus_dir: 
 
 
 @pytest.mark.realdata
-def test_realdata_a_page_whose_y_span_is_not_read_stays_unopened(corpus_dir: Path) -> None:
-    """NEG (booked, F-992): ``FitLine10`` opens its Y span with ``80 0f``; its layer record does not
-    parse, so the page is not drawn from a guess."""
-    assert "FitLine10" not in _figs(corpus_dir, _MINIS)
+@pytest.mark.parametrize(
+    ("page", "x", "y"),
+    [
+        ("FitLine3", (2.4503664, 35.7759136), (0.09619, 2.6234737628498648)),  # Y opens ``80 0f``
+        ("FitLine10", (2.9247308, 47.6670792), (0.09093, 1.47725)),  # a raw Y literal ``89 41 ...``
+    ],
+)
+def test_realdata_minis_pages_whose_records_were_unread_open_on_origins_ranges(
+    corpus_dir: Path, page: str, x: tuple[float, float], y: tuple[float, float]
+) -> None:
+    """F-993: the layer record reads, and the axis ranges equal Origin 2026b's ``layer.x/y``."""
+    fig = _figs(corpus_dir, _MINIS)[page]
+    assert (fig["x_from"], fig["x_to"], fig["y_from"], fig["y_to"]) == (*x, *y)
+    assert fig["curves"]
 
 
 @pytest.mark.realdata
-def test_realdata_hc2_pages_origin_does_not_list_stay_without_curves(corpus_dir: Path) -> None:
-    """NEG: 22 packed pages of Hc2 data name column F of a 5-column book; Origin lists none of
-    them, so none is drawn, with or without the fit curve."""
+def test_realdata_hc2_book3_pages_open_on_the_x_origin_plots_them_against(
+    corpus_dir: Path,
+) -> None:
+    """Origin 2026b lists all 49 ``FitLine`` pages of Hc2 data (the earlier read-back stopped at a
+    string limit, F-994) and plots the 22 of ``Book3`` as ``C`` / ``D`` / ``E`` against ``F``."""
     figs = _figs(corpus_dir, _HC2)
-    unlisted = [f for n, f in figs.items() if n in {"FitLine5", "FitLine10", "FitLine21"}]
-    assert unlisted and all(not f["curves"] for f in unlisted)
+    for name, y in {"FitLine5": "C", "FitLine6": "D", "FitLine10": "E", "FitLine21": "C"}.items():
+        assert [(c["book"], c["x"], c["y"]) for c in figs[name]["curves"]][0] == ("Book3", "F", y)
 
 
-def test_a_book_the_stored_run_found_inconsistent_gets_no_added_page() -> None:
-    """NEG (Hc2 data): a stored fit page left out as ``x_token_differs`` marks its book; Origin
-    lists none of that book's pages, so a packed page on it is not added."""
+def test_a_page_whose_data_curve_the_stored_run_withheld_is_opened_from_the_splice() -> None:
+    """Hc2 data (F-993): the stored run left the data curve of 14 ``Book3`` pages out as
+    ``x_token_differs`` (the packed record names X column ``F``, not the ``A`` it binds); the
+    spliced run reads that X, and Origin's plots are the same, so the page is the spliced one,
+    in the stored page's place, and its siblings on that book are opened as well."""
     note = {"book": "Book1", "x": "A", "y": "C", "recorded": "Book1", "reason": "x_token_differs"}
-    stored = [{**_fig("FitLine7", []), "curve_sheet_omitted": [note]}]
-    assert _merge(stored, [_fig("FitLine1", _GOOD)]) is stored
-    other = [{**_fig("FitLine7", []), "curve_sheet_omitted": [{**note, "book": "Book9"}]}]
-    assert len(_merge(other, [_fig("FitLine1", _GOOD)])) == 2
+    stored = [{**_fig("FitLine7", []), "curve_sheet_omitted": [note]}, _fig("Graph1", _GOOD)]
+    spliced = [("Book1", "D", "C"), ("Book1@3", "A", "B")]
+    raw, _ = _file([*_fit(b"FitLine7"), *_fit(b"FitLine8")])
+    out = _merge(stored, [_fig("FitLine7", spliced), _fig("FitLine8", spliced)], raw)
+    assert [f["name"] for f in out] == ["FitLine7", "Graph1", "FitLine8"]  # in place, then added
+    assert out[0]["curves"] and out[1] is stored[1]  # the stored page with a curve is untouched
+
+
+def test_a_withheld_page_the_splice_cannot_draw_stays_as_it_was() -> None:
+    """NEG: the stored page is replaced only by a spliced page that draws."""
+    note = {"book": "Book1", "x": "A", "y": "C", "recorded": "Book1", "reason": "x_token_differs"}
+    stored = [{**_fig("FitLine1", []), "curve_sheet_omitted": [note]}]
+    assert _merge(stored, [_fig("FitLine1", [("Book1", "Z", "C")])]) is stored
+    assert _merge(stored, [_fig("FitLine1", [])]) is stored

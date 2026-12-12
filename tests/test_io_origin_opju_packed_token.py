@@ -106,14 +106,18 @@ def test_realdata_the_fitline_pages_open_on_their_recorded_x(
 
 
 @pytest.mark.realdata
-def test_realdata_a_fitline_page_whose_record_names_another_x_stays_omitted() -> None:
-    """Negative control (owner corpus, ``Hc2 data``): the unpacked record of FitLine5 names column F
-    of ``Book3``, the importer binds ``A``: still ``x_token_differs``, and its siblings 47 / 48,
-    whose records name ``A``, open."""
+def test_realdata_a_fitline_page_whose_record_names_another_x_opens_on_it() -> None:
+    """Owner corpus, ``Hc2 data``: the unpacked record of FitLine5 names column F of ``Book3``,
+    the importer binds ``A``, so the stored run withholds it as ``x_token_differs``. Origin 2026b
+    plots it as Y ``C`` against X ``F`` (F-994), and the splice (``opju_packed_fit_pages``)
+    opens the page on that X; its siblings 47 / 48, whose records name ``A``, open as before."""
     path = origin_corpus_dir() / "Hc2 data.opju"
     if not has_project(path):
         pytest.skip("owner corpus not present")
     figs = _figures(path)
-    assert figs["FitLine5"]["curves"] == []
-    assert [o["reason"] for o in figs["FitLine5"]["curve_sheet_omitted"]] == ["x_token_differs"]
+    assert [(c["book"], c["x"], c["y"]) for c in figs["FitLine5"]["curves"]][0] == (
+        "Book3",
+        "F",
+        "C",
+    )
     assert all(figs[n]["curves"] for n in ("FitLine47", "FitLine48"))

@@ -14,15 +14,16 @@ that run only what is proven:
   (``opju_packed_page.packed_page_window``), and the stored run has no figure of that name;
 * it draws at least one curve, and every curve it draws is one the imported books can draw (its
   book, X and Y column exist: ``opju_curve_sheets``);
-* its data book is not one the stored run already found inconsistent: a fit page of the stored run
-  that was left out as ``x_token_differs`` (the record names another X than the importer binds,
-  F-811) marks its book, and the other fit pages on that book are refused. Hc2 data: the 14 stored
-  pages and 8 more of ``Book3`` name column ``F`` and Origin 2026b lists none of the 22, while it
-  lists all 25 of ``Book2``. This is a proxy, not a decoded rule (booked, F-992): a page is refused
-  whole, never drawn without that curve.
+* a page of the stored run that has no curve because its data curve was withheld as
+  ``x_token_differs`` (the packed record names another X than the importer binds, F-811) is
+  replaced by the spliced page when that draws: the spliced run reads the recorded X. Hc2 data:
+  the 14 stored pages and 8 more of ``Book3`` name column ``F`` as X; Origin 2026b lists all 49 of
+  the file's ``FitLine`` pages (an earlier read-back stopped at a string limit and missed 24, F-994)
+  and plots each of the 22 as Y ``C`` / ``D`` / ``E`` against ``Book3`` ``F``, which is what the
+  spliced run draws.
 
-Every figure of the stored run is kept exactly as it was (the second run reads titles and legends
-of an already-open page differently), so nothing that opened before changes.
+Every figure of the stored run that has a curve is kept exactly as it was (the second run reads
+titles and legends of an already-open page differently), so nothing that opened before changes.
 """
 
 from __future__ import annotations
@@ -55,21 +56,19 @@ def packed_fit_pages(raw: bytes) -> frozenset[str]:
     return frozenset(n for n, k in names.items() if k == 1)
 
 
-def _suspect_books(figs: list[dict[str, Any]]) -> frozenset[str]:
-    """Data books of the stored figures' curves left out as ``x_token_differs``."""
-    return frozenset(
-        str(n.get("book"))
-        for f in figs
-        for n in f.get("curve_sheet_omitted") or []
-        if isinstance(n, dict) and n.get("reason") == "x_token_differs"
+def _withheld(fig: dict[str, Any]) -> bool:
+    """A stored figure with no curve whose every omission is ``x_token_differs`` (F-811)."""
+    notes = fig.get("curve_sheet_omitted") or []
+    return (
+        not fig.get("curves")
+        and bool(notes)
+        and all(isinstance(n, dict) and n.get("reason") == "x_token_differs" for n in notes)
     )
 
 
-def _draws(fig: dict[str, Any], columns: Any, suspect: frozenset[str]) -> bool:
-    """At least one curve, every curve one the imported books can draw, none on a suspect book."""
+def _draws(fig: dict[str, Any], columns: Any) -> bool:
+    """At least one curve, and every curve one the imported books can draw."""
     curves = fig.get("curves") or []
-    if any(str(c["book"]).partition("@")[0] in suspect for c in curves):
-        return False
     return bool(curves) and not any(_unbound_reason(c, columns) for c in curves)
 
 
@@ -81,11 +80,12 @@ def add_packed_fit_pages(
 ) -> list[dict[str, Any]]:
     """``figs`` plus the proven fit pages the stored run lacks (module docstring); ``rerun`` is the
     figure pipeline over given bytes. ``figs`` itself when the file has no such page."""
-    have = {str(f.get("name")) for f in figs}
+    withheld = {str(f.get("name")) for f in figs if f.get("layer") == 1 and _withheld(f)}
+    have = {str(f.get("name")) for f in figs} - withheld
     wanted = packed_fit_pages(raw) - have
     if not wanted:
         return figs
-    columns, suspect = _book_columns(books), _suspect_books(figs)
+    columns = _book_columns(books)
     found = [f for f in rerun(unpack_objects(raw)) if f.get("name") in wanted]
     counts: dict[str, int] = {}
     for f in found:
@@ -93,6 +93,12 @@ def add_packed_fit_pages(
     added = [
         f
         for f in found
-        if counts[str(f["name"])] == 1 and f.get("layer") == 1 and _draws(f, columns, suspect)
+        if counts[str(f["name"])] == 1 and f.get("layer") == 1 and _draws(f, columns)
     ]
-    return [*figs, *added] if added else figs
+    if not added:
+        return figs
+    opened = {str(f["name"]): f for f in added}
+    kept = [
+        opened.pop(str(f.get("name")), f) if str(f.get("name")) in withheld else f for f in figs
+    ]
+    return [*kept, *opened.values()]
