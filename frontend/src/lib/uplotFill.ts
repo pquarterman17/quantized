@@ -66,17 +66,19 @@ export function resolveFillBands(
   const bands: uPlot.Band[] = [];
   plotted.forEach((_ch, i) => {
     const fill = styles[i]?.fill;
-    if (!fill || fill === "none" || fill === "under") return;
+    if (typeof fill !== "object") return;
     const vsIndex = plotted.indexOf(fill.vs);
-    if (vsIndex === -1 || vsIndex === i) return;
+    if (vsIndex < 0 || vsIndex === i) return;
     // uPlot series indices are 1-based (0 = the x series). A uPlot band is
     // [upper, lower] and fills ONLY where the first edge is above the second,
     // so the single [from, vs] band drew nothing whenever the styled series
     // was the LOWER one (a band's "CI low" filled vs "CI high"). Both orders
     // fill "between" whichever is on top, crossings included — what the
     // export's matplotlib fill_between does.
+    // An imported Origin fill (F-950) names a colour for each side, with its opacity in it (`#rrggbbaa`): the region BELOW this
+    // series (it lies above the other: band [i, vs]) takes `below`, the region ABOVE it (band [vs, i]) takes `above`.
     const tint = translucent(strokeOf(i));
-    bands.push({ series: [i + 1, vsIndex + 1], fill: tint }, { series: [vsIndex + 1, i + 1], fill: tint });
+    bands.push({ series: [i + 1, vsIndex + 1], fill: fill.below ?? tint }, { series: [vsIndex + 1, i + 1], fill: fill.above ?? tint });
   });
   return bands;
 }

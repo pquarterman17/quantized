@@ -15,6 +15,7 @@
 import { originErrKeys, originHiddenChannels } from "./errorbars";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
 import type { ErrorBinding } from "./errorRoles";
+import { applyFillBetween } from "./originFillBetween";
 import { withOriginPage } from "./originPageInfo";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
 export { doubleYPartner } from "./originDoubleY";
@@ -298,6 +299,7 @@ export function figureChannelSelection(
     curveIdx++;
   }
   if (yKeys.length === 0) return null;
+  applyFillBetween(styles, figure, letters, book, yKeys); // a line filled to a later plot (F-950)
   const own = figureCurveErrKeys(figure, ds);
   const errors = figureCurveErrorBindings(figure, meta); // asymmetric / X bars: whiskers only
   const hidden = new Set([...originHiddenChannels(ds.data), ...Object.values(own), ...errors.map((e) => e.channel)]);

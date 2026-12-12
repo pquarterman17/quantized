@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -49,8 +50,44 @@ def apply_fill(
             other = np.asarray(series[vs][1], dtype=float)
             n = min(len(xv), len(yv), len(other))
             if n > 0:
+                two = _two_colours(fill)
+                if two is not None:  # an Origin fill between two plots: a colour per side (F-950)
+                    _fill_two(ax, xv[:n], yv[:n], other[:n], *two)
+                    return
                 area = ax.fill_between(xv[:n], yv[:n], other[:n], color=color, alpha=_FILL_ALPHA)
                 _look(ax, area, spec, color, series[idx][0])
+
+
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
+
+
+def _two_colours(fill: Mapping[str, Any]) -> tuple[str, str] | None:
+    """``(above, below)`` of a fill that names both colours (``#rrggbb``, or ``#rrggbbaa`` with
+    the opacity in it: the region above / below the styled series), else ``None``: the plain
+    one-colour fill."""
+    above, below = fill.get("above"), fill.get("below")
+    colours = (above, below)
+    if all(isinstance(c, str) and _HEX.match(c) for c in colours):
+        return str(above), str(below)
+    return None
+
+
+def _fill_two(
+    ax: Any,
+    xv: NDArray[np.float64],
+    yv: NDArray[np.float64],
+    other: NDArray[np.float64],
+    above: str,
+    below: str,
+) -> None:
+    """Two ``fill_between`` calls: where the series is below the other plot the region ABOVE it
+    takes ``above``, where it is above the other the region below it takes ``below``. A colour
+    without an opacity of its own takes the plain fill's."""
+    for where, colour in ((yv <= other, above), (yv >= other, below)):
+        alpha = None if len(colour) == 9 else _FILL_ALPHA
+        ax.fill_between(
+            xv, yv, other, where=where, interpolate=True, color=colour, alpha=alpha, linewidth=0
+        )
 
 
 def _look(ax: Any, area: Any, spec: Mapping[str, Any], color: Any, label: str) -> None:

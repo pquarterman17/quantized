@@ -137,6 +137,7 @@ from quantized.io.origin_project.opju_curve_window import RANGED, keep_curve_row
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
+from quantized.io.origin_project.opju_fill_offset import apply_fill_offset
 from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
 from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.opju_offset_proof import offset_proof_fields
@@ -338,8 +339,8 @@ def extract_curves_by_id(
     placed: set[int] = set()  # indices of curves the second/third sheet signal placed
     sheet_x: dict[str, str] | None = None  # built on first need
     prev: tuple[str, str] | None = None  # the previous curve's (sheet, X)
-    token_starts: list[int] | None = None  # built on first need
     tokens = list(CURVE_TOKEN.finditer(b, start, end))  # every id-chunk width
+    token_starts = [t.start() for t in tokens] + [end]  # a token's record runs to the next token
     # the forms read before (opju_curve_token): where one names the
     # same id, it keeps the curve (and its colour) the shipped dedup kept
     shipped = {token_id(b, t) for t in tokens if is_shipped_form(t)}
@@ -402,8 +403,6 @@ def extract_curves_by_id(
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
         newly = gates.newly if gates is not None else frozenset()
         if not reason and stat not in X_FREE and (cid in newly or partner in newly):
-            if token_starts is None:  # the token's record runs to the next token
-                token_starts = [t.start() for t in tokens] + [end]
             span = (m.end(), token_starts[bisect_right(token_starts, m.start())])
             reason = newly_proven_reason(
                 b, cid, x_col, span, (start, end), table.ids, table.x_ids
@@ -462,13 +461,12 @@ def extract_curves_by_id(
         # row numbers draw a line / scatter only: a bar, area, error bar or histogram stays left out
         if rows_x and ("plotType" in curve or "style" not in curve) and not reason:
             reason = unhidden[-1] = X_NOT_A_COLUMN
-        if token_starts is None:  # the token's record runs to the next token
-            token_starts = [t.start() for t in tokens] + [end]
         nxt = token_starts[bisect_right(token_starts, m.start())]
         # a bubble / colour-mapped scatter's size / colour column (modifier block)
         mods = token_modifiers(b, m.end(), nxt)
         apply_marker_modifiers(curve, mods, record)
         apply_mark_modifiers(curve, mods, record)  # floating column width, vector ends
+        apply_fill_offset(curve, b, m.start(), nxt)  # the plot a fill-between fills to (F-950)
         out.append(curve)
         prev = (sheet or book, x_col)
         records.append(record)

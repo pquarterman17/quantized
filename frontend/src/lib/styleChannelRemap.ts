@@ -14,7 +14,6 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 export const STYLE_COLUMN_KEYS = ["sizeBy", "colorBy", "markerTextFrom", "fill.vs", "labels.key", "vectors.x2", "vectors.y2", "vectors.angle", "vectors.mag", "vectors.colorBy"] as const;
 
 type Remap = (channel: number) => number | null;
-const same = <T>(a: T, b: T): boolean => a === b;
 
 export function remapOneStyle(style: SeriesStyle, remap: Remap): SeriesStyle {
   let out = style;
@@ -31,7 +30,7 @@ export function remapOneStyle(style: SeriesStyle, remap: Remap): SeriesStyle {
       if (k === "colorBy") drop(k, "colorScale"); // its scale / fixed range went with the column
       else drop(k, "sizeMin", "sizeMax", "sizeScale");
     }
-    else if (!same(n, v)) set({ [k]: n });
+    else if (n !== v) set({ [k]: n });
   }
   const text = out.markerTextFrom;
   if (typeof text === "number") {
@@ -43,7 +42,7 @@ export function remapOneStyle(style: SeriesStyle, remap: Remap): SeriesStyle {
   if (fill && typeof fill === "object") {
     const n = remap(fill.vs);
     if (n === null) drop("fill");
-    else if (n !== fill.vs) set({ fill: { vs: n } });
+    else if (n !== fill.vs) set({ fill: { ...fill, vs: n } });
   }
   const labels = out.labels;
   if (labels?.key !== undefined) {
@@ -97,7 +96,7 @@ export function remapExportStyle(style: ExportSeriesStyle | null, remap: Remap):
   if (out.fill && typeof out.fill === "object") {
     const n = remap(out.fill.vs);
     if (n === null) delete out.fill;
-    else out.fill = { vs: n };
+    else out.fill = { ...out.fill, vs: n };
   }
   return out;
 }

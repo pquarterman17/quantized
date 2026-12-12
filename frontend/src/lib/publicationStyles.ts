@@ -101,7 +101,7 @@ export interface ExportSeriesStyle {
    *  greyscale export keeps the order (`calc.figure_greyscale`). */
   ramp_rank?: number;
   /** `vs` and `color_by` remain dataset channel indices on the wire. */
-  fill?: "under" | { vs: number };
+  fill?: "under" | { vs: number; above?: string; below?: string };
   color_by?: number;
   colormap?: string;
   /** Gap audit 3 N5: marker size from a channel (`SeriesStyle.sizeBy`, a
@@ -280,7 +280,10 @@ export function sanitizeExportSeriesStyles(value: unknown): (ExportSeriesStyle |
     if (raw.fill === "under") style.fill = raw.fill;
     else {
       const fill = object(raw.fill);
-      if (fill && Number.isInteger(fill.vs) && (fill.vs as number) >= 0) style.fill = { vs: fill.vs as number };
+      if (fill && Number.isInteger(fill.vs) && (fill.vs as number) >= 0) {
+        // an Origin fill between two plots (F-950): the colours and opacity pass as stored, `calc.figure_fill_apply._two_colours` validates them
+        style.fill = fill as { vs: number };
+      }
     }
     if (Number.isInteger(raw.color_by) && (raw.color_by as number) >= 0) style.color_by = raw.color_by as number;
     if (typeof raw.colormap === "string") style.colormap = raw.colormap;

@@ -74,6 +74,8 @@ export interface OriginCurve {
   barSide?: true;
   /** The fill's opacity 0..1 (`/Global/PatternTransparency` as 1 - t / 100: record byte 286, F-659). */
   barAlpha?: number;
+  /** A line filled to a later plot of its layer (`curve_style_fill_between.py`, `opju_fill_offset.py`, F-950): the colour of the region above / below this plot, the opacity 0..1, and the offset (0 or 1 = the next plot, k = the kth after it). */
+  fillBetween?: { above: string; below: string; alpha: number; offset: number };
   /** The cluster's share of its slot in percent, 10 to 100: Origin's `100 - Gap Between Bars` (record u16 282 / 50, F-795). Absent where the
    *  plot's overlap is not 0 or the gap is over 90. */
   barCluster?: number;
