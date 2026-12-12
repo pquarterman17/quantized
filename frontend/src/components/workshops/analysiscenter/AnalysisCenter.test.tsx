@@ -48,7 +48,8 @@ describe("AnalysisCenter", () => {
   it("uses the search-empty message instead of the current section's empty message", () => {
     render(<AnalysisCenter onClose={() => {}} onBack={() => {}} />);
     fireEvent.change(screen.getByLabelText("Search tools and results"), { target: { value: "definitely-no-such-tool" } });
-    expect(screen.getByText("No tools match this search and category.")).toBeInTheDocument();
+    expect(screen.getByText(/No tools or saved results match/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear search" })).toBeInTheDocument();
   });
 
   it("exposes the section strip as tabs with a roving selection", () => {
@@ -69,8 +70,7 @@ describe("AnalysisCenter", () => {
     render(<AnalysisCenter onClose={close} onBack={() => {}} />);
     fireEvent.click(screen.getByRole("tab", { name: "All tools" }));
     fireEvent.change(screen.getByLabelText("Search tools and results"), { target: { value: "nonlinear regression" } });
-    const fit = screen.getByRole("heading", { name: "Curve fit" }).closest("article");
-    fireEvent.click(within(fit!).getByRole("button", { name: "Open tool" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Tools" })).getByRole("option", { name: /^Curve fit/ }));
     await waitFor(() => expect(useApp.getState().curveFitOpen).toBe(true));
     expect(close).toHaveBeenCalledOnce();
     expect(useAnalysisCenter.getState().recent[0]).toBe("curvefit");
