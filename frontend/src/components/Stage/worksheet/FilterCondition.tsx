@@ -4,8 +4,9 @@
 import { useState } from "react";
 
 import { categoricalLevels } from "../../../lib/categorical";
+import { rowsAreSampled } from "../../../lib/rowSidecars";
 import type { Join } from "../../../lib/filterEdit";
-import { columnName, entryOf, type FilterDraft, OP_LABEL, opsFor, operands, timeExample } from "../../../lib/filterDraft";
+import { columnName, entryOf, sidecarNames, type FilterDraft, OP_LABEL, opsFor, operands, timeExample } from "../../../lib/filterDraft";
 import type { ColumnFilter, Dataset } from "../../../lib/types";
 
 export interface FilterConditionProps {
@@ -22,6 +23,8 @@ export interface FilterConditionProps {
 export default function FilterCondition({ ds, initial, join, setJoin, actions, onCancel }: FilterConditionProps) {
   const [d, setD] = useState<FilterDraft>(initial);
   const [error, setError] = useState("");
+  const sidecars = sidecarNames(ds); // text columns kept beside the numbers (a CSV "Group"): named, not numbered
+  const sampled = rowsAreSampled(ds.pending); // a still-loading book holds only a SAMPLE of its rows: a text column does not line up with it yet
   const ops = opsFor(ds, d.col);
   const need = operands(d.op);
   const example = timeExample(ds, d.col);
@@ -56,6 +59,9 @@ export default function FilterCondition({ ds, initial, join, setJoin, actions, o
         {ds.data.labels.map((lab, c) => (
           <option key={`${c}:${lab}`} value={c}>{lab}</option>
         ))}
+        {sampled
+          ? sidecars.length > 0 && <option disabled value={-2}>text columns: available once the whole book is loaded</option>
+          : sidecars.map((n, i) => <option key={`t:${n}`} value={-2 - i}>{n} (text)</option>)}
       </select>
       <select className="qz-select" aria-label="filter operator" value={d.op} onChange={(e) => patch({ op: e.target.value as FilterDraft["op"] })}>
         {ops.map((o) => (

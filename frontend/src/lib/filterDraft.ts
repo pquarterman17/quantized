@@ -10,6 +10,7 @@ import { AUTO, DEFAULT_PATTERN, SAMPLE_INSTANT, type ColumnTime, formatTimeCell 
 import { parseTimeCell } from "./columnTimeParse";
 import { columnTypeOf } from "./cellText";
 import { kindFor } from "./datafilter";
+import { textColumnEntries } from "./originTextColumnCells";
 import type { ColumnFilter, Dataset } from "./types";
 
 export type DraftOp = "=" | "!=" | "<" | "<=" | ">" | ">=" | "between" | "empty" | "full" | "is" | "isnt" | "has" | "starts" | "in";
@@ -28,8 +29,18 @@ export interface FilterDraft {
 
 export type ColumnClass = "number" | "category" | "text" | "mixed";
 
-/** What kind of tests column `col` (-1 = X) takes. */
+/** The text SIDECAR columns of a sheet (a CSV "Group" of strings, `metadata.text_columns`): offered after the numbered ones. In a draft they
+ *  are numbered -2, -3, ... (`col = -2 - i`); the entry written names the column (`tname`), as a sidecar has no column number. */
+export const sidecarNames = (ds: Dataset): string[] => textColumnEntries(ds.data).map(([n]) => n);
+export const sidecarCol = (ds: Dataset, name: string): number => {
+  const i = sidecarNames(ds).indexOf(name);
+  return i < 0 ? -1 : -2 - i;
+};
+const sidecarAt = (ds: Dataset, col: number): string | undefined => (col <= -2 ? sidecarNames(ds)[-2 - col] : undefined);
+
+/** What kind of tests column `col` (-1 = X, <= -2 a text sidecar) takes. */
 export function columnClass(ds: Dataset, col: number): ColumnClass {
+  if (col <= -2) return "text";
   if (col < 0) return "number";
   if (categoricalLevels(ds.data, col)) return "category";
   const t = columnTypeOf(ds, col);
@@ -76,8 +87,16 @@ export const splitTexts = (s: string): string[] => [...new Set(s.split(/[;,]/).m
 /** The entry a draft means, or why it cannot be read. */
 export function entryOf(ds: Dataset, d: FilterDraft): { entry: ColumnFilter } | { error: string } {
   const { col, op } = d;
-  if (col >= ds.data.labels.length || col < -1) return { error: "pick a column" };
+  const side = sidecarAt(ds, col);
+  if (col >= ds.data.labels.length || (col < -1 && side === undefined)) return { error: "pick a column" };
   if (!opsFor(ds, col).includes(op)) return { error: "that test does not apply to this column" };
+  if (side !== undefined) {
+    if (op === "empty" || op === "full") return { entry: { col: -1, kind: "cond", op, tname: side } };
+    const texts = op === "in" ? splitTexts(d.v1) : [d.v1.trim()].filter((t) => t !== "");
+    if (texts.length === 0) return { error: "type a text" };
+    const t = op as "is" | "isnt" | "has" | "starts" | "in"; // the class offers only these here (opsFor)
+    return { entry: t === "in" ? { col: -1, kind: "cond", op: t, texts, tname: side } : { col: -1, kind: "cond", op: t, text: texts[0], tname: side } };
+  }
   if (op === "empty" || op === "full") return { entry: { col, kind: "cond", op } };
   if (op === "is" || op === "isnt" || op === "has" || op === "starts" || op === "in") {
     const texts = op === "in" ? splitTexts(d.v1) : [d.v1.trim()].filter((t) => t !== "");
@@ -124,6 +143,8 @@ export function entryOf(ds: Dataset, d: FilterDraft): { entry: ColumnFilter } | 
 const COND_OP: Record<NonNullable<ColumnFilter["op"]>, DraftOp> = { lt: "<", gt: ">", ne: "!=", ge: ">=", le: "<=", eq: "=", btw: "between", empty: "empty", full: "full", is: "is", isnt: "isnt", has: "has", starts: "starts", in: "in" };
 
 export function columnName(ds: Dataset, col: number): string {
+  const side = sidecarAt(ds, col);
+  if (side !== undefined) return `${side} (text)`;
   return col < 0 ? String(ds.data.metadata?.["x_column_long"] || ds.data.metadata?.["x_column_name"] || "x") : (ds.data.labels[col] ?? `column ${col + 1}`);
 }
 
@@ -134,7 +155,8 @@ function shown(ds: Dataset, col: number, v: number): string {
 
 /** The draft that would write `f` again (what editing a chip opens), or null for an entry the editor cannot show. */
 export function draftOf(ds: Dataset, f: ColumnFilter): FilterDraft | null {
-  const col = f.col;
+  const col = f.tname !== undefined ? sidecarCol(ds, f.tname) : f.col;
+  if (f.tname !== undefined && col === -1) return null; // the text column is gone: the chip says so (entryIssue)
   if (f.kind === "range") {
     const { min, max } = f;
     const lo = Number.isFinite(min) ? shown(ds, col, min as number) : "";
@@ -156,7 +178,7 @@ export function draftOf(ds: Dataset, f: ColumnFilter): FilterDraft | null {
 
 /** The words of a chip: "Field ≥ 2", "group is one of lo, hi", "x is empty". */
 export function chipText(ds: Dataset, f: ColumnFilter): string {
-  const name = columnName(ds, f.col);
+  const name = f.tname !== undefined ? `${f.tname} (text)` : columnName(ds, f.col);
   const d = draftOf(ds, f);
   if (!d) return `${name} (no limit)`;
   if (d.op === "between") return `${name} between ${d.v1} and ${d.v2}`;

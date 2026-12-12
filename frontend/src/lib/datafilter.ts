@@ -25,6 +25,9 @@ declare module "./types" {
     b?: number;
     text?: string;
     texts?: string[];
+    /** A condition on a TEXT SIDECAR column (`metadata.text_columns`, e.g. a CSV "Group" of strings), which has no column number: it is
+     *  named here, `col` is -1 and the test is a text one. Read by lib/filterEngine.ts against the sidecar cells; saved as a `cond` (v11). */
+    tname?: string;
     off?: true;
     g?: number;
   }
