@@ -1,0 +1,190 @@
+{
+  "owner:Hc2 data.opju": [
+    {
+      "kind": "color_changed",
+      "reason": "colour read from the unpacked curve record (F-940); equals Origin's read-back for 53 of 53 compared FitLine plots (curve_style_compare, 0 different); None before: F-811 withheld it on a plot mismatch of its own comparison"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "the fit page's own curve tokens, read from the unpacked LZ4 page (F-940), add the plots Origin lists on it that the raw search missed (fitline_oracle 2026-12-11: every drawn (dataset, X) is in Origin's plot list of its page, 55 of 55, none missing)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the FitLine pages lose some_curve_colors: colour, dash and symbol now come from the unpacked record (F-940)"
+    },
+    {
+      "kind": "marker_look_changed",
+      "reason": "marker fill read from the unpacked curve record (F-940); equals Origin's read-back (6 of 6 compared scatter plots)"
+    },
+    {
+      "kind": "plot_type_changed",
+      "reason": "symbol shape read from the unpacked curve record (F-940); equals Origin's read-back (6 of 6; Origin's sphere kind 20 stays absent)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project loses some_curve_colors with its FitLine pages (F-940)"
+    }
+  ],
+  "owner:specimens/converted/Hc2 data.opju": [
+    {
+      "kind": "color_changed",
+      "reason": "colour read from the unpacked curve record (F-940); equals Origin's read-back for 53 of 53 compared FitLine plots (curve_style_compare, 0 different); None before: F-811 withheld it on a plot mismatch of its own comparison"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "the fit page's own curve tokens, read from the unpacked LZ4 page (F-940), add the plots Origin lists on it that the raw search missed (fitline_oracle 2026-12-11: every drawn (dataset, X) is in Origin's plot list of its page, 55 of 55, none missing)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the FitLine pages lose some_curve_colors: colour, dash and symbol now come from the unpacked record (F-940)"
+    },
+    {
+      "kind": "marker_look_changed",
+      "reason": "marker fill read from the unpacked curve record (F-940); equals Origin's read-back (6 of 6 compared scatter plots)"
+    },
+    {
+      "kind": "plot_type_changed",
+      "reason": "symbol shape read from the unpacked curve record (F-940); equals Origin's read-back (6 of 6; Origin's sphere kind 20 stays absent)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project loses some_curve_colors with its FitLine pages (F-940)"
+    }
+  ],
+  "public:MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju": [
+    {
+      "kind": "color_changed",
+      "reason": "colour read from the unpacked curve record (F-940); equals Origin's read-back for 53 of 53 compared FitLine plots (curve_style_compare, 0 different); None before: F-811 withheld it on a plot mismatch of its own comparison"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "the fit page's own curve tokens, read from the unpacked LZ4 page (F-940), add the plots Origin lists on it that the raw search missed (fitline_oracle 2026-12-11: every drawn (dataset, X) is in Origin's plot list of its page, 55 of 55, none missing)"
+    },
+    {
+      "kind": "curve_lost",
+      "reason": "Meyer FitLine64's second plot was bound to Book31@15 C/D by the raw search; the unpacked page binds A/B, the fit sheet's columns Origin plots (fitline_oracle: Book31_B@15 against Book31_A@15). The wrong column is replaced (F-940)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the FitLine pages lose some_curve_colors: colour, dash and symbol now come from the unpacked record (F-940)"
+    },
+    {
+      "kind": "marker_look_changed",
+      "reason": "marker fill read from the unpacked curve record (F-940); equals Origin's read-back (6 of 6 compared scatter plots)"
+    },
+    {
+      "kind": "plot_type_changed",
+      "reason": "symbol shape read from the unpacked curve record (F-940); equals Origin's read-back (6 of 6; Origin's sphere kind 20 stays absent)"
+    }
+  ],
+  "public:everton-grs_IEEE-Dosimetry-Strategies-for-Non-Autonomous-UV-C-Robots/ManuscriptImages/figure5.opju": [
+    {
+      "kind": "color_changed",
+      "reason": "colour read from the unpacked curve record (F-940); equals Origin's read-back for 53 of 53 compared FitLine plots (curve_style_compare, 0 different); None before: F-811 withheld it on a plot mismatch of its own comparison"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "the fit page's own curve tokens, read from the unpacked LZ4 page (F-940), add the plots Origin lists on it that the raw search missed (fitline_oracle 2026-12-11: every drawn (dataset, X) is in Origin's plot list of its page, 55 of 55, none missing)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the FitLine pages lose some_curve_colors: colour, dash and symbol now come from the unpacked record (F-940)"
+    },
+    {
+      "kind": "marker_look_changed",
+      "reason": "marker fill read from the unpacked curve record (F-940); equals Origin's read-back (6 of 6 compared scatter plots)"
+    },
+    {
+      "kind": "plot_type_changed",
+      "reason": "symbol shape read from the unpacked curve record (F-940); equals Origin's read-back (6 of 6; Origin's sphere kind 20 stays absent)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project loses some_curve_colors with its FitLine pages (F-940)"
+    }
+  ],
+  "public:otyliab_acedemic-projects/Analiza-Spektroskopowa/Analiza-Spektroskopowa-Bialek.opju": [
+    {
+      "kind": "color_changed",
+      "reason": "colour read from the unpacked curve record (F-940); equals Origin's read-back for 53 of 53 compared FitLine plots (curve_style_compare, 0 different); None before: F-811 withheld it on a plot mismatch of its own comparison"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "the fit page's own curve tokens, read from the unpacked LZ4 page (F-940), add the plots Origin lists on it that the raw search missed (fitline_oracle 2026-12-11: every drawn (dataset, X) is in Origin's plot list of its page, 55 of 55, none missing)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the FitLine pages lose some_curve_colors: colour, dash and symbol now come from the unpacked record (F-940)"
+    },
+    {
+      "kind": "line_style_changed",
+      "reason": "dash read from the unpacked curve record (F-940); equals Origin's read-back (44 of 44 compared)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project loses some_curve_colors with its FitLine pages (F-940)"
+    }
+  ],
+  "public:otyliab_acedemic-projects/Analiza-Spektroskopowa/Protein_FTIR_Spectroscopy_Analysis.opju": [
+    {
+      "kind": "color_changed",
+      "reason": "colour read from the unpacked curve record (F-940); equals Origin's read-back for 53 of 53 compared FitLine plots (curve_style_compare, 0 different); None before: F-811 withheld it on a plot mismatch of its own comparison"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "the fit page's own curve tokens, read from the unpacked LZ4 page (F-940), add the plots Origin lists on it that the raw search missed (fitline_oracle 2026-12-11: every drawn (dataset, X) is in Origin's plot list of its page, 55 of 55, none missing)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the FitLine pages lose some_curve_colors: colour, dash and symbol now come from the unpacked record (F-940)"
+    },
+    {
+      "kind": "line_style_changed",
+      "reason": "dash read from the unpacked curve record (F-940); equals Origin's read-back (44 of 44 compared)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project loses some_curve_colors with its FitLine pages (F-940)"
+    }
+  ],
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju": [
+    {
+      "kind": "color_changed",
+      "reason": "colour read from the unpacked curve record (F-940); equals Origin's read-back for 53 of 53 compared FitLine plots (curve_style_compare, 0 different); None before: F-811 withheld it on a plot mismatch of its own comparison"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "the fit page's own curve tokens, read from the unpacked LZ4 page (F-940), add the plots Origin lists on it that the raw search missed (fitline_oracle 2026-12-11: every drawn (dataset, X) is in Origin's plot list of its page, 55 of 55, none missing)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the FitLine pages lose some_curve_colors: colour, dash and symbol now come from the unpacked record (F-940)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project loses some_curve_colors with its FitLine pages (F-940)"
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig5/plot/稳定性.opju": [
+    {
+      "kind": "color_changed",
+      "reason": "colour read from the unpacked curve record (F-940); equals Origin's read-back for 53 of 53 compared FitLine plots (curve_style_compare, 0 different); None before: F-811 withheld it on a plot mismatch of its own comparison"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "the fit page's own curve tokens, read from the unpacked LZ4 page (F-940), add the plots Origin lists on it that the raw search missed (fitline_oracle 2026-12-11: every drawn (dataset, X) is in Origin's plot list of its page, 55 of 55, none missing)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the FitLine pages lose some_curve_colors: colour, dash and symbol now come from the unpacked record (F-940)"
+    },
+    {
+      "kind": "line_style_changed",
+      "reason": "dash read from the unpacked curve record (F-940); equals Origin's read-back (44 of 44 compared)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project loses some_curve_colors with its FitLine pages (F-940)"
+    }
+  ]
+}
