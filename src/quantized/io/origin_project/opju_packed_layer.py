@@ -18,7 +18,7 @@ import re
 from collections.abc import Mapping
 
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, extract_curves_by_id
-from quantized.io.origin_project.opju_lz4_objects import object_blocks
+from quantized.io.origin_project.opju_lz4_objects import unpacked_blocks
 from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.opju_sheet_signals import SheetGates
 from quantized.io.origin_project.tree_opju import window_name_at
@@ -45,7 +45,7 @@ def _pages(raw: bytes) -> list[tuple[int, str]]:
 
 @last_call
 def _blocks(b: bytes) -> list[tuple[int, int, bytes]]:
-    return object_blocks(b)
+    return unpacked_blocks(b)
 
 
 def packed_layer_curves(
