@@ -4,12 +4,14 @@
 export interface ParamField {
   key: string;
   label: string;
-  type: "number" | "select" | "boolean" | "text";
+  type: "number" | "select" | "radio" | "boolean" | "text";
   default: number | string | boolean;
-  options?: string[]; // for select
+  options?: string[]; // for select and radio
   /** A select option's display text, by value (absent: the value itself). */
   optionLabels?: Record<string, string>;
-  /** Select options shown but not choosable, by value: the reason (a tooltip, and the text after the option). */
+  /** A radio option's one-line consequence, shown under it, by value. */
+  optionHints?: Record<string, string>;
+  /** Select / radio options shown but not choosable, by value: the reason (a tooltip, and the text after the option). */
   disabledOptions?: Record<string, string>;
   hint?: string;
   /** Shown in an EMPTY number / text field: what a blank answer means

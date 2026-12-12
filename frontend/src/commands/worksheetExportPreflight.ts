@@ -32,9 +32,10 @@ async function askOutOfDate(stale: OutOfDate[]): Promise<"update" | "saved" | nu
   const answer = await askParams(
     stale.length === 1 ? `"${stale[0]!.ds.name}" is out of date` : `${stale.length} fit reports are out of date`,
     [{
-      key: "action", label: "What to do", type: "select", default: blocked.length ? SAVED : UPDATE, options: [UPDATE, SAVED],
+      key: "action", label: "What to do", type: "radio", default: blocked.length ? SAVED : UPDATE, options: [UPDATE, SAVED],
+      optionHints: { [UPDATE]: "Re-runs the fit on the current data and rewrites the report, then exports (one undo step).", [SAVED]: "Exports the report as last saved, marked '(saved revision)'; no cell is changed." },
       ...(blocked.length ? { disabledOptions: { [UPDATE]: reason } } : {}),
-      hint: `Update report recalculates the fit from its saved recipe and rewrites the report sheet (one undo step), then exports your sheets in the format you chose. ${SAVED} writes the saved values as they are and marks the file as a saved revision; no cell is changed. Cancel writes nothing.`,
+      hint: "Cancel writes nothing.",
     }],
     {
       confirmLabel: "Continue",
