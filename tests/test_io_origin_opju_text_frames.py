@@ -515,7 +515,7 @@ def test_the_folds_read_the_flat_scrape_signals_beside_the_drawn_notes() -> None
 def test_the_import_hands_out_no_private_figure_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """``_flat_text`` is for the page folds only: the real import drops it, so it never reaches the
     API. Any ``_``-prefixed key counts, so a later fold cannot leak its own."""
-    from quantized.io.origin_project import import_manifest
+    from quantized.io.origin_project import import_manifest, opju_figure_pipeline
 
     real = figures_opju.extract_figures_opju(b"CPYUA 4.3811 0\n")
     assert real == []  # no page in a bare header: the stub below is the only figure
@@ -527,7 +527,7 @@ def test_the_import_hands_out_no_private_figure_key(monkeypatch: pytest.MonkeyPa
         # something to draw, or the import leaves the page out before this check
         "data_marks": [{"kind": "rect", "x1": 0.0, "y1": 0.0, "x2": 1.0, "y2": 1.0}],
     }
-    monkeypatch.setattr(import_manifest, "extract_figures_opju", lambda _raw, **_kw: [dict(figure)])
+    monkeypatch.setattr(opju_figure_pipeline, "extract_figures_opju", lambda _raw, **_kw: [dict(figure)])
     figures, _fidelity = import_manifest.origin_figures_and_fidelity(
         b"CPYUA 4.3811 0\n", ".opju", []
     )
