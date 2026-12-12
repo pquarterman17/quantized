@@ -82,3 +82,21 @@ describe("resolveFillBands", () => {
     ]);
   });
 });
+
+describe("resolveFillBands: an Origin fill between two plots (F-950)", () => {
+  const strokeOf = (i: number) => `stroke-${i}`;
+  const fill = { vs: 1, above: "#00FF0080", below: "#FF000080" };
+
+  it("takes the colour of each side, opacity included: below where the series lies above the other, above where it lies below", () => {
+    const bands = resolveFillBands([0, 1], [{ fill }], strokeOf);
+    expect(bands).toEqual([
+      { series: [1, 2], fill: "#FF000080" },
+      { series: [2, 1], fill: "#00FF0080" },
+    ]);
+  });
+
+  it("without colours it stays the one stroke-derived 25 % fill", () => {
+    const bands = resolveFillBands([0, 1], [{ fill: { vs: 1 } }], strokeOf);
+    expect(bands.map((b) => b.fill)).toEqual(Array(2).fill("color-mix(in oklab, stroke-0 25%, transparent)"));
+  });
+});

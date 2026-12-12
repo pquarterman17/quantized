@@ -66,7 +66,8 @@ SERIES_STYLES_DOC = (
     "`MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, "
     'falling back to "o" -- before it existed all eight on-screen marker '
     "shapes exported as filled circles while the canvas drew them correctly); "
-    '`fill` ("under" or `{"vs": <channel>}`, MAIN #13); `color_by`/`colormap` '
+    '`fill` ("under" or `{"vs": <channel>}`, MAIN #13; an imported Origin fill adds '
+    '`above` / `below`, `#rrggbb` or `#rrggbbaa`); `color_by`/`colormap` '
     "(channel indices, MAIN #14 -- resolved against `dataset` by "
     "`calc.plotting.resolve_style_channels`, called from `_figure_series`); "
     '`step` ("pre"/"post"/"mid", GAP_PLOTTYPES\' Graph Builder step mark -> '

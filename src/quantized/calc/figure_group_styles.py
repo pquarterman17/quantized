@@ -85,7 +85,7 @@ def _level_style(spec: Mapping[str, Any], n_levels: int) -> dict[str, Any]:
     out.pop("legend", None)
     fill = out.get("fill")
     if isinstance(fill, Mapping) and isinstance(fill.get("vs"), int):
-        out["fill"] = {"vs": int(fill["vs"]) * n_levels}
+        out["fill"] = {**fill, "vs": int(fill["vs"]) * n_levels}
     return out
 
 
