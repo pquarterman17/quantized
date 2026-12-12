@@ -45,7 +45,7 @@ function cellsOf(data: DataStruct, col: number): Cells {
 }
 
 const NUMBER_OPS = new Set(["lt", "gt", "ne", "ge", "le", "eq", "btw"]);
-const TEXT_OPS = new Set(["is", "has", "starts", "in"]);
+const TEXT_OPS = new Set(["is", "isnt", "has", "starts", "in"]);
 
 /** Why a condition is not used on `data` (a test of the other kind of column), or null. */
 function condIssue(f: ColumnFilter, data: DataStruct): string | null {
@@ -97,6 +97,11 @@ function compile(f: ColumnFilter, data: DataStruct): Pass | null {
     case "btw": return Number.isFinite(a) && Number.isFinite(f.b) ? (r) => num(r) >= a && num(r) <= (f.b as number) : null;
     case "empty": return (r) => !Number.isFinite(num(r)) && text(r) === undefined;
     case "full": return (r) => Number.isFinite(num(r)) || text(r) !== undefined;
+    case "isnt": {
+      // "is not": a blank, a number or a masked cell is not that text, so it passes (the rows of another group, and the empty ones, stay).
+      const q = (f.text ?? "").toLowerCase();
+      return q === "" ? null : (r) => text(r)?.toLowerCase() !== q;
+    }
     case "is": case "has": case "starts": {
       const q = (f.text ?? "").toLowerCase();
       if (q === "") return null;

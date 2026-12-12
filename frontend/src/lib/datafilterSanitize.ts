@@ -13,7 +13,7 @@ import { isActive } from "./datafilter";
 import { filterNeedsNewFile } from "./workspaceValueGates";
 import type { ColumnFilter, DataFilter } from "./types";
 
-const OPS = new Set(["lt", "gt", "ne", "ge", "le", "eq", "btw", "empty", "full", "is", "has", "starts", "in"]);
+const OPS = new Set(["lt", "gt", "ne", "ge", "le", "eq", "btw", "empty", "full", "is", "isnt", "has", "starts", "in"]);
 const MAX_GROUP = 99;
 const MAX_TEXTS = 200;
 const MAX_TEXT = 200;
@@ -52,7 +52,7 @@ export function sanitizeFilter(candidate: unknown, nChannels: number): DataFilte
           if (typeof o.b === "number" && Number.isFinite(o.b)) f.b = o.b;
           else f = null;
         }
-      } else if (op === "is" || op === "has" || op === "starts") {
+      } else if (op === "is" || op === "isnt" || op === "has" || op === "starts") {
         if (text(o.text)) f.text = o.text;
         else f = null;
       } else if (op === "in") {

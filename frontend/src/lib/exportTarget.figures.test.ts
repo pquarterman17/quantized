@@ -112,4 +112,11 @@ describe("exportTarget resolver", () => {
     const t = exportTarget(useApp.getState)!;
     expect([t.windowId, t.revision, t.stem]).toEqual([null, null, "scan"]);
   });
+  it("a sheet of a multi-sheet workbook is named <workbook>_<sheet>; a window title the user set wins", () => {
+    useApp.setState({ datasets: [{ ...structuredClone(ds), name: "mixed.xlsx:Fit data" }], plotWindows: [], focusedWindowId: null });
+    expect(exportTarget(useApp.getState)!.stem).toBe("mixed_Fit data"); // no window: the dataset-only target
+    const w = app().createWindow("d1", undefined, "Fig 3/a");
+    app().focusWindow(w);
+    expect(exportTarget(useApp.getState)!.stem).toBe("Fig 3_a");
+  });
 });

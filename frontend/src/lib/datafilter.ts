@@ -20,7 +20,7 @@ declare module "./types" {
   /** What a condition adds to a predicate (lib/filterEngine.ts, the condition engine): a test (`op` with a number `a`, a text or a list
    *  of texts), `off` (switched off, kept in the file) and `g` (its group: groups are OR-ed, the conditions of one group AND-ed). */
   interface ColumnFilter {
-    op?: "lt" | "gt" | "ne" | "ge" | "le" | "eq" | "btw" | "empty" | "full" | "is" | "has" | "starts" | "in";
+    op?: "lt" | "gt" | "ne" | "ge" | "le" | "eq" | "btw" | "empty" | "full" | "is" | "isnt" | "has" | "starts" | "in";
     a?: number;
     b?: number;
     text?: string;
