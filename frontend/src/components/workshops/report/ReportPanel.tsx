@@ -23,6 +23,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { reportExport, type ExportFormat, type ReportExportResult } from "../../../lib/api/reportExport";
 import type { ReportSheet } from "../../../lib/report";
+import { formatReportCreated } from "../../../lib/reportTime";
 import { moveReportBlock, removeReportBlock, reportBlockKey } from "../../../lib/reportBlocks";
 import {
   reportTransformProvenance,
@@ -184,7 +185,7 @@ export default function ReportPanel() {
   const lineageReport = stampReportTransformProvenance(entry.report, datasets, entry.datasetId);
   const transformLineage = reportTransformProvenance(lineageReport);
   const reportMeta = [
-    entry.report.created ?? null,
+    entry.report.created ? formatReportCreated(entry.report.created) : null,
     entry.report.source_refs?.length
       ? `from ${entry.report.source_refs.map((r) => r.name ?? r.id).join(", ")}`
       : null,

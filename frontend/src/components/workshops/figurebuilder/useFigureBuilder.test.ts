@@ -974,7 +974,7 @@ describe("useFigureBuilder", () => {
       });
 
       const state = useApp.getState();
-      expect(state.figurePublicationSession).toBeNull();
+      expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
       expect(state.editableFigures).toHaveLength(1); // replaced, never duplicated
       expect(state.editableFigures[0]).toMatchObject({
         id: "figure-lib-e2e",
@@ -1103,7 +1103,7 @@ describe("useFigureBuilder", () => {
       });
 
       const state = useApp.getState();
-      expect(state.figurePublicationSession).toBeNull();
+      expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
       expect(state.plotWindows[0].document?.plot.view).toMatchObject({
         seriesStyles: { 0: { color: "--series-5", width: 2 } },
         hiddenChannels: [1],
@@ -1220,7 +1220,7 @@ describe("useFigureBuilder", () => {
       });
 
       const state = useApp.getState();
-      expect(state.figurePublicationSession).toBeNull();
+      expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
       expect(state.plotWindows[0].document?.plot.view.shapes).toEqual([
         { ...shape("s1", "arrow"), stroke: "--series-5", dash: true },
       ]);
@@ -1416,7 +1416,7 @@ describe("useFigureBuilder", () => {
       await act(() => result.current.apply());
 
       const state = useApp.getState();
-      expect(state.figurePublicationSession).toBeNull();
+      expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
       expect(state.plotWindows[0].document?.plot.view.refLines).toEqual([
         refLine("r1", "x", 42),
         refLine("pref-1", "y", -3),
@@ -1599,7 +1599,7 @@ describe("useFigureBuilder", () => {
       await act(() => result.current.apply());
 
       const state = useApp.getState();
-      expect(state.figurePublicationSession).toBeNull();
+      expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
       expect(state.plotWindows[0].document?.plot.view.yFmt).toEqual({ mode: "sci", digits: 3 });
       // The same field Inspector/TickFormat reads on the Stage.
       expect(state.yFmt).toEqual({ mode: "sci", digits: 3 });
@@ -1745,7 +1745,7 @@ describe("useFigureBuilder", () => {
       await act(() => result.current.apply());
 
       const state = useApp.getState();
-      expect(state.figurePublicationSession).toBeNull();
+      expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
       expect(state.plotWindows[0].document?.bindings.errors).toEqual([
         eb(1, 0, "y", "both"),
         eb(0, -1, "x", "both"),
@@ -1889,7 +1889,7 @@ describe("useFigureBuilder", () => {
       await act(() => result.current.apply());
 
       const state = useApp.getState();
-      expect(state.figurePublicationSession).toBeNull();
+      expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
       expect(state.plotWindows[0].document?.bindings.yKeys).toEqual([0, 1]);
       // hydrateView spreads the applied view onto the legacy top-level facade
       // (the same singleton ChannelsCard reads/writes on the Stage).
@@ -2003,7 +2003,7 @@ describe("useFigureBuilder", () => {
       await act(() => result.current.apply());
 
       const state = useApp.getState();
-      expect(state.figurePublicationSession).toBeNull();
+      expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
       expect(state.plotWindows[0].document?.bindings.groupKey).toBe(1);
     });
 
@@ -2238,7 +2238,7 @@ describe("useFigureBuilder", () => {
         });
 
         const state = useApp.getState();
-        expect(state.figurePublicationSession).toBeNull();
+        expect(state.figurePublicationSession?.draft).toEqual(state.figurePublicationSession?.baseline); // Apply keeps the window open, re-baselined
         const appliedDoc = state.plotWindows[0].document!;
         expect(appliedDoc.plot.view).toMatchObject({
           plotTitle: "Applied title",
