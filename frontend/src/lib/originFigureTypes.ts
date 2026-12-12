@@ -128,6 +128,8 @@ export interface OriginFigure {
   stat_layer?: { kind: "violin"; book: string; ys: string[] };
   /** A refused stat layer whose plots sit on a right-hand Y (`opju_stat_right_y.py`, F-965): the columns on each axis. Not drawn yet. */
   stat_right_y?: { left: string[]; right: string[] };
+  /** The right Y axis's own range of that refused layer (`opju_right_axis_range.py`, F-970); absent when it has none. Not drawn yet. */
+  stat_right_y_range?: { from: number; to: number; step: number };
   map_scale?: import("./originMapSpec").OriginMapScale; map_colorbar_of?: number; map_colorbar_title?: string;
   annotations: string[];
   /** Positioned floating text (Origin Text objects) at DATA coordinates —
