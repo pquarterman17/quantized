@@ -87,6 +87,7 @@ from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, l
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_plot_kinds import X_NOT_A_COLUMN as _X_NOT_A_COLUMN
+from quantized.io.origin_project.opju_right_axis_range import page_right_range
 from quantized.io.origin_project.opju_stat_labels import bottom_label_type, custom_label_text
 from quantized.io.origin_project.opju_stat_layer import page_is_all_violin
 from quantized.io.origin_project.opju_stat_right_y import right_plot_columns
@@ -171,6 +172,7 @@ def apply_stat_kinds(
         kind: str | None = found.pop() if len(found) == 1 else None
         was_hist = kind == "histogram"
         right_y: dict[str, list[str]] | None = None
+        right_range: dict[str, float] | None = None
         hist_stacked = False
         reason = _X_NOT_A_COLUMN
         name = str(fig.get("name") or "")
@@ -200,8 +202,9 @@ def apply_stat_kinds(
             # right-hand plots would draw off their axis (F-821). Which plots sit on the right is
             # READ since F-965 (one bit of each plot's record, specimen-proven), so a layer whose
             # plots are on the right without a title is refused too; the right axis's RANGE is
-            # still unread and the stage has no second Y: both booked (F-966, F-967)
+            # read since F-970 (``stat_right_y_range``) and the stage has no second Y (F-967)
             right_y = right_plot_columns(b, name, kind, curves)
+            right_range = page_right_range(b, name)  # F-970: the right axis's own range, if any
             kind, reason = None, STAT_SECOND_Y_AXIS
         elif len({str(c.get("book")) for c in curves}) > 1:
             # curves of several books apply as an XY overlay, not a Stat Stage
@@ -288,6 +291,7 @@ def apply_stat_kinds(
                 "curve_sheet_omitted": notes,
                 **stat_layer,
                 **({"stat_right_y": right_y} if right_y else {}),
+                **({"stat_right_y_range": right_range} if right_range else {}),
             }
         )
     return out

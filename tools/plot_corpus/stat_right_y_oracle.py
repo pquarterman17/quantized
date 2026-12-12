@@ -178,6 +178,11 @@ RANGES = (
     (3.0, 17.0),
     (0.0, 0.5),
     (0.3, 0.6),
+    # F-970: huge, tiny, both negative, and the left range itself (the auto -0.1 to 1.0)
+    (1e12, 5e12),
+    (-1e-12, 1e-12),
+    (-100.0, -10.0),
+    (-0.1, 1.0),
 )
 
 
