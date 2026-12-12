@@ -8,8 +8,13 @@ import { askParams } from "../components/overlays/ParamDialog";
 import type { StoreGet } from "../lib/exportActive";
 import type { Dataset } from "../lib/types";
 import { askConfirm } from "../store/confirmDialog";
-import { isOutOfDate, isReport, kindKey, sheetKind, type SheetKind } from "./worksheetExportKinds";
+import { reportUpdateTarget } from "../lib/fitReportUpdateGate";
+import { isOutOfDate, isReport, kindKey, sheetKind, type KindRules, type SheetKind } from "./worksheetExportKinds";
 import { checkSelection, confirmPartialExport, missingMessage, removedSince, type MissingSheet } from "./worksheetExportSelection";
+
+/** The update lives in the Fit report chunk (FitReportSection.tsx re-exports fitReportSheetWrite.ts), already a lazy chunk. */
+const updateReport = async (...args: Parameters<typeof import("../components/workshops/curvefit/FitReportSection").updateFitReportSheet>) =>
+  (await import("../components/workshops/curvefit/FitReportSection")).updateFitReportSheet(...args);
 
 export type Preflight =
   | { stop: string; danger: boolean }
@@ -42,7 +47,7 @@ async function askOutOfDate(stale: OutOfDate[]): Promise<"update" | "saved" | nu
 }
 
 /** Resolve and settle `ids`. `seen` holds each report's kind key as the export dialog showed it (a fresh one needs no question unless it changes). */
-export async function preflightExport(s: StoreGet, ids: string[], names: Map<string, string>, seen: Map<string, string>): Promise<Preflight> {
+export async function preflightExport(s: StoreGet, ids: string[], names: Map<string, string>, seen: Map<string, string>, rules: KindRules): Promise<Preflight> {
   let check = await checkSelection(s, ids, names);
   const settled = new Map(seen);
   const saved = new Map<string, string>();
@@ -67,28 +72,28 @@ export async function preflightExport(s: StoreGet, ids: string[], names: Map<str
       };
       continue;
     }
-    const reports = check.sheets.filter((d) => isReport(sheetKind(s, d.id)));
+    const reports = check.sheets.filter((d) => isReport(sheetKind(s, d.id, rules)));
     const stale: OutOfDate[] = [];
     const moved: Dataset[] = [];
     for (const ds of reports) {
-      const kind = sheetKind(s, ds.id);
-      if (settled.get(ds.id) === kindKey(s, ds.id)) continue;
+      const kind = sheetKind(s, ds.id, rules);
+      if (settled.get(ds.id) === kindKey(s, ds.id, rules)) continue;
       if (isOutOfDate(kind)) stale.push({ ds, kind });
       else moved.push(ds);
     }
     if (stale.length > 0) {
-      const shown = new Map(stale.map((r) => [r.ds.id, kindKey(s, r.ds.id)])); // the state the user is asked about, not the state after answering
+      const shown = new Map(stale.map((r) => [r.ds.id, kindKey(s, r.ds.id, rules)])); // the state the user is asked about, not the state after answering
       const choice = await askOutOfDate(stale);
       if (choice === null) return { stop: "worksheet export cancelled; nothing was written", danger: false };
       if (choice === "saved") {
         for (const r of stale) { settled.set(r.ds.id, shown.get(r.ds.id)!); saved.set(r.ds.id, r.kind.reason); }
       } else {
-        const { updateFitReportSheet } = await import("./fitReportSheetUpdate");
         for (const r of stale) {
-          const done = await updateFitReportSheet(r.ds.id);
+          const target = reportUpdateTarget(s().analysisResults, s().datasets, r.ds.id);
+          const done = "blocked" in target ? { ok: false as const, reason: target.blocked } : await updateReport(s, target);
           if (!done.ok) return { stop: `worksheet export cancelled; "${r.ds.name}" could not be updated: ${done.reason}`, danger: true };
           saved.delete(r.ds.id);
-          if (!isOutOfDate(sheetKind(s, r.ds.id))) settled.set(r.ds.id, kindKey(s, r.ds.id)); // still out of date: asked again, never exported as if current
+          if (!isOutOfDate(sheetKind(s, r.ds.id, rules))) settled.set(r.ds.id, kindKey(s, r.ds.id, rules)); // still out of date: asked again, never exported as if current
         }
         check = await checkSelection(s, ids, names); // the updated sheets, read again
       }
@@ -99,7 +104,7 @@ export async function preflightExport(s: StoreGet, ids: string[], names: Map<str
       if (!(await askConfirm("A fit report changed", `${list} ${moved.length === 1 ? "was" : "were"} updated or recalculated while this export was open; the file would hold the current values, not the ones you were shown.`, "Export the current values", false))) {
         return { stop: "worksheet export cancelled; nothing was written", danger: false };
       }
-      for (const d of moved) { settled.set(d.id, kindKey(s, d.id)); saved.delete(d.id); }
+      for (const d of moved) { settled.set(d.id, kindKey(s, d.id, rules)); saved.delete(d.id); }
       check = await checkSelection(s, ids, names);
       continue;
     }

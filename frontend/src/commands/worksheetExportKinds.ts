@@ -15,8 +15,11 @@
 
 import type { StoreGet } from "../lib/exportActive";
 import { reportResultOf, reportUpdateBlocker } from "../lib/fitReportUpdateGate";
-import { reportSheetStatus } from "../lib/fitReportSheet";
 import type { WorksheetExportFormat } from "../lib/api/worksheetExport";
+
+/** The banner's own freshness rule (lib/fitReportSheet.reportSheetStatus), loaded when an export starts so this module does not statically depend on it. */
+export interface KindRules { status: typeof import("../lib/fitReportSheet").reportSheetStatus }
+export const loadKindRules = async (): Promise<KindRules> => ({ status: (await import("../lib/fitReportSheet")).reportSheetStatus });
 
 export type SheetKind =
   | { kind: "data" }
@@ -26,11 +29,11 @@ export type SheetKind =
   | { kind: "report"; state: "unavailable"; reason: string; update: string };
 
 /** The kind of worksheet `id` as the store holds it right now (needs no resolved data, so a lazy sheet is classified too). */
-export function sheetKind(s: StoreGet, id: string): SheetKind {
+export function sheetKind(s: StoreGet, id: string, rules: KindRules): SheetKind {
   const st = s();
   const ds = st.datasets.find((d) => d.id === id);
   if (!ds) return { kind: "data" };
-  const status = reportSheetStatus(ds, st.analysisResults, st.datasets, st.staleDatasets);
+  const status = rules.status(ds, st.analysisResults, st.datasets, st.staleDatasets);
   if (status) {
     if (status.kind === "current") return { kind: "report", state: "fresh" };
     const update = reportUpdateBlocker(st.analysisResults, st.datasets, id);
@@ -42,8 +45,8 @@ export function sheetKind(s: StoreGet, id: string): SheetKind {
 }
 
 /** A string that changes whenever the sheet's kind OR the report behind it changes (re-checked at dispatch). */
-export function kindKey(s: StoreGet, id: string): string {
-  const k = sheetKind(s, id);
+export function kindKey(s: StoreGet, id: string, rules: KindRules): string {
+  const k = sheetKind(s, id, rules);
   if (k.kind !== "report") return k.kind;
   const updated = reportResultOf(s().analysisResults, id)?.updatedAt ?? "";
   return `${k.state}|${"reason" in k ? k.reason : ""}|${updated}`;
@@ -55,10 +58,10 @@ export const isOutOfDate = (k: SheetKind): k is Extract<SheetKind, { state: "sta
 const STATE_WORDS = { fresh: "up to date", stale: "out of date", unavailable: "out of date, its source is gone" } as const;
 
 /** One line per selected sheet that is not an ordinary worksheet, for the export dialog; "" when all are ordinary. */
-export function kindLines(s: StoreGet, ids: string[], names: Map<string, string>): string {
+export function kindLines(s: StoreGet, ids: string[], names: Map<string, string>, rules: KindRules): string {
   const lines: string[] = [];
   for (const id of ids) {
-    const k = sheetKind(s, id);
+    const k = sheetKind(s, id, rules);
     if (k.kind === "data") continue;
     const name = names.get(id) ?? id;
     lines.push(k.kind === "snapshot" ? `"${name}": frozen snapshot, exported as saved.` : `"${name}": linked fit report, ${STATE_WORDS[k.state]}${"reason" in k ? ` (${k.reason})` : ""}.`);

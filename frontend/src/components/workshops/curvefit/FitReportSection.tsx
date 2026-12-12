@@ -26,6 +26,9 @@ import { fitIsWeighted, reportPrefs, type FittedData } from "../../../store/curv
 import { useFullFitResult } from "./useFullFitResult";
 import FitReportSheetAction from "./FitReportSheetAction";
 
+// The worksheet export's "Update report" reaches the report writer through THIS chunk (already lazy), so it adds no chunk of its own.
+export { updateFitReportSheet } from "./fitReportSheetWrite";
+
 interface Props {
   result: CalcResult;
   fitData: FittedData;

@@ -22,7 +22,7 @@ import { noteCount } from "../lib/cellNotes";
 import { allMasked } from "../lib/cellMask";
 import { hiddenRowSet } from "../lib/cellMask";
 import { toast } from "../store/toasts";
-import { isReport, kindKey, kindLines, savedRevisionName, sheetKind } from "./worksheetExportKinds";
+import { isReport, kindKey, kindLines, loadKindRules, savedRevisionName, sheetKind } from "./worksheetExportKinds";
 import { preflightExport } from "./worksheetExportPreflight";
 import { sheetNames, writtenLabel } from "./worksheetExportSelection";
 
@@ -68,9 +68,10 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
     toast("no worksheet to export", "danger");
     return;
   }
+  const rules = await loadKindRules();
   const names = sheetNames(s, ids); // before any dialog, so a sheet deleted meanwhile is still named
   // The reports that are up to date as this dialog shows them: one that changes while it is open is asked about again.
-  const seen = new Map(ids.filter((id) => { const k = sheetKind(s, id); return isReport(k) && k.state === "fresh"; }).map((id) => [id, kindKey(s, id)]));
+  const seen = new Map(ids.filter((id) => { const k = sheetKind(s, id, rules); return isReport(k) && k.state === "fresh"; }).map((id) => [id, kindKey(s, id, rules)]));
   const several = ids.length > 1;
   const what = several ? "the selected worksheets" : scope.rows?.length ? `the ${scope.rows.length} selected rows` : "every row";
   const answer = await askParams(
@@ -88,14 +89,14 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       { key: "skipDisregard", label: "Leave out Disregard columns", type: "boolean", default: false },
       ...(hasFormulas(s, ids) ? [{ key: "formulas", label: "Formulas instead of values", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only: the file holds no computed values until Excel opens it, so other programs read those cells as empty" }] : []),
     ],
-    { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${noteLine(s, ids)}${kindLines(s, ids, names)}` },
+    { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${noteLine(s, ids)}${kindLines(s, ids, names, rules)}` },
   );
   if (!answer) return;
   const fmt = FORMATS[String(answer.format)] ?? "csv";
   const header = answer.header === true;
   try {
     // Resolve and settle the WHOLE selection first (missing sheets, out-of-date fit reports); nothing is written until it is.
-    const pre = await preflightExport(s, ids, names, seen);
+    const pre = await preflightExport(s, ids, names, seen, rules);
     if ("stop" in pre) {
       s().setStatus(pre.stop);
       toast(pre.stop, pre.danger ? "danger" : undefined);

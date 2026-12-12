@@ -4,19 +4,19 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fitAnalysisResult } from "../lib/fitAnalysisResult";
-import type { FitReportResult } from "../lib/api/fitReport";
-import { reportSheetStatus } from "../lib/fitReportSheet";
-import type { Dataset, FitSpec } from "../lib/types";
-import { useApp } from "../store/useApp";
+import { fitAnalysisResult } from "../../../lib/fitAnalysisResult";
+import type { FitReportResult } from "../../../lib/api/fitReport";
+import { reportSheetStatus } from "../../../lib/fitReportSheet";
+import type { Dataset, FitSpec } from "../../../lib/types";
+import { useApp } from "../../../store/useApp";
 
 const mocks = vi.hoisted(() => ({ fitModel: vi.fn(), fitReport: vi.fn(), listFitModels: vi.fn() }));
-vi.mock("../lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/api")>()), fitModel: mocks.fitModel }));
-vi.mock("../lib/api/fitReport", () => ({ fitReport: mocks.fitReport }));
-vi.mock("../lib/api/curvefit", async (importOriginal) => ({ ...(await importOriginal<typeof import("../lib/api/curvefit")>()), listFitModels: mocks.listFitModels }));
+vi.mock("../../../lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../lib/api")>()), fitModel: mocks.fitModel }));
+vi.mock("../../../lib/api/fitReport", () => ({ fitReport: mocks.fitReport }));
+vi.mock("../../../lib/api/curvefit", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../lib/api/curvefit")>()), listFitModels: mocks.listFitModels }));
 
-import { commitFitReportSheet } from "../components/workshops/curvefit/fitReportSheetCommit";
-import { updateFitReportSheet } from "./fitReportSheetUpdate";
+import { reportUpdateTarget } from "../../../lib/fitReportUpdateGate";
+import { commitFitReportSheet, updateFitReportSheet as update } from "./fitReportSheetWrite";
 
 const spec: FitSpec = { model: "Linear", xKey: null, yKey: 0, params: [2, 1], errors: [0.1, 0.2], p0: [1, 0], fixed: [false, false], nPoints: 3, fittedAt: "2026-10-09T00:00:00Z" };
 const source: Dataset = { id: "source", name: "Line", data: { time: [0, 1, 2], values: [[1], [3], [5]], labels: ["Y"], units: ["V"], metadata: {} }, fitSpec: spec };
@@ -37,6 +37,12 @@ beforeEach(() => {
   commitFitReportSheet({ dataset: source, model: "Linear", paramNames: ["slope", "intercept"], params: [2, 1], yKey: 0, xKey: null, rep: repOf(2), weighted: false, existing: null, blocked: null });
 });
 
+/** The export's call: the gate says what to update, or why not (the same refusal the dialog shows); then the update runs. */
+const run = async (id: string) => {
+  const s = useApp.getState();
+  const target = reportUpdateTarget(s.analysisResults, s.datasets, id);
+  return "blocked" in target ? { ok: false as const, reason: target.blocked } : update(useApp.getState, target);
+};
 const isStale = () => { const s = useApp.getState(); return reportSheetStatus(reportSheet(), s.analysisResults, s.datasets, s.staleDatasets)?.kind === "stale"; };
 
 describe("updateFitReportSheet", () => {
@@ -45,7 +51,7 @@ describe("updateFitReportSheet", () => {
     expect(valueColumn()).toContain(2);
     useApp.setState({ staleDatasets: [id] });
     expect(isStale()).toBe(true);
-    expect(await updateFitReportSheet(id)).toEqual({ ok: true });
+    expect(await run(id)).toEqual({ ok: true });
     expect(mocks.fitModel).toHaveBeenCalledTimes(1);
     expect(mocks.fitReport).toHaveBeenCalledWith(expect.objectContaining({ params: [3, 1], y: [1, 3, 5], level: 0.95 }));
     expect(useApp.getState().datasets.filter((d) => d.name.endsWith("fit report"))).toHaveLength(1); // replaced in place
@@ -59,7 +65,7 @@ describe("updateFitReportSheet", () => {
     const id = reportSheet().id;
     const before = reportSheet().data;
     mocks.fitModel.mockRejectedValue(new Error("the fitter is offline"));
-    const done = await updateFitReportSheet(id);
+    const done = await run(id);
     expect(done.ok).toBe(false);
     expect(reportSheet().data).toBe(before);
     expect(mocks.fitReport).not.toHaveBeenCalled();
@@ -67,13 +73,13 @@ describe("updateFitReportSheet", () => {
 
   it("refuses when the source worksheet is gone, with the reason, before any request", async () => {
     useApp.setState({ datasets: useApp.getState().datasets.filter((d) => d.id !== "source") });
-    expect(await updateFitReportSheet(reportSheet().id)).toEqual({ ok: false, reason: "the worksheet this fit was made on is gone" });
+    expect(await run(reportSheet().id)).toEqual({ ok: false, reason: "the worksheet this fit was made on is gone" });
     expect(mocks.fitModel).not.toHaveBeenCalled();
   });
 
   it("refuses to replace a report sheet that was edited (it would add a new sheet instead)", async () => {
     useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.name.endsWith("fit report") ? { ...d, hiddenCols: [1] } : d)) }));
-    const done = await updateFitReportSheet(reportSheet().id);
+    const done = await run(reportSheet().id);
     expect(done.ok).toBe(false);
     expect(mocks.fitModel).not.toHaveBeenCalled();
   });

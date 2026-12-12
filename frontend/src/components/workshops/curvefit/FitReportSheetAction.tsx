@@ -11,7 +11,7 @@ import { replaceBlockedReason } from "../../../lib/committedOutputReopen";
 import { useApp } from "../../../store/useApp";
 import type { FittedData } from "../../../store/curveFitSession";
 import { Button } from "../../primitives";
-import { commitFitReportSheet } from "./fitReportSheetCommit";
+import { commitFitReportSheet } from "./fitReportSheetWrite";
 
 interface Props {
   dataset: Dataset;

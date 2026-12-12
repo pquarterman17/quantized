@@ -1,17 +1,18 @@
 // The worksheet export and linked fit reports (workbench audit 1.2, second half): a stale report is never exported
 // as if current. Fresh sheet + stale generated report + an unresolved lazy sheet, through the real store, the real
 // freshness rule (lib/fitReportSheet.reportSheetStatus) and the real report commit; only the file download and the
-// dialogs are doubled. Update itself is covered in fitReportSheetUpdate.test.ts.
+// dialogs are doubled. Update itself is covered in fitReportSheetWrite.test.ts.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { askParams } from "../components/overlays/ParamDialog";
-import { commitFitReportSheet } from "../components/workshops/curvefit/fitReportSheetCommit";
-import { updateFitReportSheet } from "./fitReportSheetUpdate";
+import { updateFitReportSheet } from "../components/workshops/curvefit/FitReportSection";
+import { commitFitReportSheet } from "../components/workshops/curvefit/fitReportSheetWrite";
 import type { AnalysisResult } from "../lib/analysisResult";
 import type { FitReportResult } from "../lib/api/fitReport";
 import { replaceBlockedReason } from "../lib/committedOutputReopen";
-import { findReportResult } from "../lib/fitReportSheet";
+import { FIT_REPORT_PRODUCER, findReportResult } from "../lib/fitReportSheet";
+import { REPORT_PRODUCER_ID } from "../lib/fitReportUpdateGate";
 import { exportWorksheetTable } from "../lib/api/worksheetExport";
 import type { Dataset } from "../lib/types";
 import { askConfirm } from "../store/confirmDialog";
@@ -21,7 +22,7 @@ import { runExportWorksheet } from "./worksheetExport";
 vi.mock("../components/overlays/ParamDialog", () => ({ askParams: vi.fn() }));
 vi.mock("../lib/api/worksheetExport", () => ({ exportWorksheetTable: vi.fn() }));
 vi.mock("../store/confirmDialog", () => ({ askConfirm: vi.fn() }));
-vi.mock("./fitReportSheetUpdate", () => ({ updateFitReportSheet: vi.fn() }));
+vi.mock("../components/workshops/curvefit/FitReportSection", () => ({ default: () => null, updateFitReportSheet: vi.fn() }));
 
 const REP: FitReportResult = {
   level: 0.95, parameters: [{ value: 2, error: 0.1, t: 20, prob: 1e-9, lcl: 1.8, ucl: 2.2 }], anova: [],
@@ -74,6 +75,10 @@ beforeEach(() => {
 });
 
 describe("worksheet export and linked fit reports", () => {
+  it("the light gate names the same producer as the report writer", () => {
+    expect(REPORT_PRODUCER_ID).toBe(FIT_REPORT_PRODUCER.id);
+  });
+
   it("shows each report's and snapshot's kind in the dialog, and nothing for ordinary sheets", async () => {
     useApp.setState((s) => ({ datasets: [...s.datasets, { ...plain("frozen"), data: { ...plain("frozen").data, metadata: { frozenFrom: { resultId: "r" } } } } as Dataset] }));
     useApp.setState({ selectedIds: [...ids, "frozen"] });
@@ -100,11 +105,11 @@ describe("worksheet export and linked fit reports", () => {
 
   it("Update report recalculates the report, then exports the SAME selection in the SAME format with the new values", async () => {
     markStale(true);
-    vi.mocked(updateFitReportSheet).mockImplementation(async (id) => {
+    vi.mocked(updateFitReportSheet).mockImplementation(async (_get, target) => {
       expect(exportWorksheetTable).not.toHaveBeenCalled(); // recalculated before anything is written
       useApp.setState({ staleDatasets: [] });
       write(NEWER);
-      expect(id).toBe(reportId());
+      expect(target).toEqual({ reportResultId: findReportResult(useApp.getState().analysisResults, "src", 0)!.id, fitResultId: "fit1" });
       return { ok: true };
     });
     answers("Excel workbook (.xlsx)", "Update report");
