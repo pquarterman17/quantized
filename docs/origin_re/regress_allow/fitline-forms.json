@@ -1,0 +1,40 @@
+{
+  "*": [
+    {
+      "kind": "figure_gained",
+      "contains": "FitLine",
+      "reason": "a FitLine page kept in an LZ4 attachment, opened from the spliced file (F-991): every one is a layer Origin 2026b lists (fitline_census.py over fitline_oracle.py, 2026-12-12: 160 layers, 99 added with the plots Origin lists, 17 added partial with the missing plots named in curve_sheet_omitted); x and y ranges equal layer.x/y.from / to on 132 of 132 drawn layers; 0 pages Origin does not list are drawn (the 22 Book3 pages of Hc2 data stay without curves)"
+    },
+    {
+      "kind": "figure_count_changed",
+      "reason": "the same gained FitLine figures counted (total and actionable): 139 = 116 layers over 18 projects, 23 of them twice (Hc2 data and its converted copy)"
+    },
+    {
+      "kind": "embedded_changed",
+      "reason": "the embedded-graph count falls by exactly the FitLine pages now recovered as figures (unrecovered_embedded_graphs lists names no figure carries)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project had no recovered figure beyond its own pages; with the FitLine pages recovered its fidelity manifest carries the omissions every recovered opju figure carries (layer_geometry, saved_graph_preview), and graph_content_unattributed (fitreport2) is gone"
+    },
+    {
+      "kind": "status_changed",
+      "reason": "specimens/fitreport2.opju: its one FitLine page is recovered, so the manifest is best_effort instead of unresolved"
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Book3",
+      "reason": "Hc2 data (and its converted copy) Book3 FitLine pages: Origin 2026b lists all 49 FitLine pages of the file (the earlier read-back stopped at a LabTalk string limit, F-994) and plots the 14 stored pages as Y C / D / E against X F with the fit curve on Book3@N; the stored run withheld the data curve as x_token_differs (the packed record names F, the importer bound A), the spliced run reads the recorded X and draws exactly Origin's plots (fitline_census.py over the 184 layers: 184 of 184 x / y ranges equal, plots equal)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_token_differs",
+      "reason": "the withheld data curve of the same pages is now drawn against Origin's X (F-994): Hc2 data (and its converted copy) Book3 FitLine pages: Origin 2026b lists all 49 FitLine pages of the file (the earlier read-back stopped at a LabTalk string limit, F-994) and plots the 14 stored pages as Y C / D / E against X F with the fit curve on Book3@N; the stored run withheld the data curve as x_token_differs (the packed record names F, the importer bound A), the spliced run reads the recorded X and draws exactly Origin's plots (fitline_census.py over the 184 layers: 184 of 184 x / y ranges equal, plots equal)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "FitLine",
+      "reason": "curves_left_out and exact_curve_bindings leave the manifest of exactly the 14 Hc2 Book3 pages whose curves are now drawn (F-994)"
+    }
+  ]
+}

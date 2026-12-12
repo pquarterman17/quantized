@@ -12,16 +12,40 @@ export type SpcChartKind = "xbar-r" | "xbar-s" | "imr" | "p" | "np" | "c" | "u" 
 
 export interface SpcViolation { rule: string; label: string; indices: number[] }
 
+/** A dispersion point of a singleton subgroup (and its limits) has no value: it arrives as null. */
+export type SpcNum = number | null;
+
 export interface SpcPanel {
   name: string;
-  values: number[];
+  values: SpcNum[];
   center: number;
-  ucl: number[];
-  lcl: number[];
+  /** Per-point centre, only when it changes along the chart (the R / S panel of an unequal-size chart). */
+  center_line?: SpcNum[];
+  ucl: SpcNum[];
+  lcl: SpcNum[];
   beyond_limits: number[];
   violations: SpcViolation[];
   flagged: number[];
 }
+
+/** A frozen X-bar limit set (calc.spc_varying): computed on a Phase I baseline, applied unchanged to later points. */
+// A type alias (not an interface) so it stays assignable to a saved result's JSON `parameters`.
+export type FrozenLimitSet = {
+  version: number;
+  revision: number;
+  chart: "xbar-r" | "xbar-s";
+  center: number;
+  sigma_hat: number;
+  dispersion_mean: number | null;
+  estimator: string;
+  limits: string;
+  constants: string;
+  baseline: { start: number; stop: number; n_subgroups: number; subgroup_sizes: number[] } | null;
+  /** Where it came from: dataset_id, dataset_name, row_scope (filled when the limits are frozen). */
+  source: { [k: string]: string };
+};
+
+export type SpcLimitsMode = "computed" | "baseline" | "frozen";
 
 export interface ControlChartResult {
   chart: SpcChartKind;
@@ -33,6 +57,17 @@ export interface ControlChartResult {
   dispersion_mean: Num;
   constants: Record<string, number> | null;
   out_of_control: number;
+  /** X-bar charts with unequal sizes or a baseline (calc.spc_varying); absent for equal-size data. */
+  subgroup_sizes?: number[];
+  /** Input position of each plotted subgroup (differs from 0..k-1 when an empty subgroup was dropped). */
+  subgroup_index?: number[];
+  constants_by_n?: Record<string, Record<string, number>>;
+  limits_mode?: SpcLimitsMode;
+  /** "before" | "I" | "II" per point, or null when no baseline is used. */
+  phases?: string[] | null;
+  limit_set?: FrozenLimitSet;
+  singleton_subgroups?: number[];
+  missing_observations?: number;
   /** EWMA / CUSUM only: the parameters used and where target / sigma came from. */
   params?: Record<string, number | string>;
   /** CUSUM only: the first signal per side and the estimated shift start (0-based). */

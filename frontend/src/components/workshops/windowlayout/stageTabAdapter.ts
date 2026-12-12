@@ -12,13 +12,14 @@
 //   placed: docked in the centre, or floating on a screen under SMALL_SCREEN_PX
 //   (D6). A dataset that cannot be drawn as a map opens nothing and says so.
 // - "technique" / "analysis": the Analysis window (P4), except an Origin
-//   migration review, which is not in the layout yet;
+//   migration review, which opens the review's own window (./openOriginReview: one window, raised
+//   when it is open, retargeted for another project, reopened quietly on a restore);
 // - "worksheet": the shared worksheet-open intent (store/worksheetOpen.ts), which this
 //   host answers with a worksheet window (./openWorksheetWindow) for the Library's
 //   worksheet target. Explicit opens (New Workbook, Open as worksheet, Go to Source)
 //   call the intent directly and never come through here. A sheet the open Data window
 //   already shows gets that window raised instead of a second one (store/dataWindowShows.ts);
-// - an Origin migration review: `onPending(view)`, the toolbar's notice that
+// - any other view the layout does not host: `onPending(view)`, the toolbar's notice that
 //   offers the classic layout (fail closed instead of silently doing nothing).
 
 import { useEffect, useRef } from "react";
@@ -29,9 +30,8 @@ import { dataWindowShows } from "../../../store/dataWindowShows";
 import { reopenRef } from "../../../store/windowLayoutActions";
 import { setWorksheetWindowHandler } from "../../../store/worksheetOpen";
 import { openMapWindow } from "./openMapWindow";
+import { openOriginReview } from "./openOriginReview";
 import { openWorksheetWindow } from "./openWorksheetWindow";
-
-const PENDING_VIEW: Record<string, string> = { technique: "Workflow" };
 
 export function useStageTabAdapter(onPending: (view: string) => void): void {
   const stageTab = useApp((s) => s.stageTab);
@@ -51,7 +51,12 @@ export function useStageTabAdapter(onPending: (view: string) => void): void {
     const restoring = !mounted.current;
     mounted.current = true;
     const review = stageTab === "technique" && workflowView.kind === "origin" && workflowView.requestId !== handledReview.current;
-    if (review && workflowView.kind === "origin") handledReview.current = workflowView.requestId;
+    if (review && workflowView.kind === "origin") {
+      handledReview.current = workflowView.requestId;
+      setStageTab("plot");
+      openOriginReview(workflowView.fidelityId, !restoring);
+      return;
+    }
     if (stageTab === "analysis" || (stageTab === "technique" && !review)) {
       reopenRef("analysis");
       setStageTab("plot");
@@ -71,9 +76,9 @@ export function useStageTabAdapter(onPending: (view: string) => void): void {
       else if (datasetId) openWorksheetWindow({ datasetId }, !restoring);
       return;
     }
-    const view = PENDING_VIEW[stageTab];
-    if (!view) return;
-    onPending(view);
+    // Every stage tab is hosted above; a view added later and not routed here fails closed (the toolbar's notice).
+    if (stageTab === "plot") return;
+    onPending(stageTab);
     setStageTab("plot");
   }, [stageTab, setStageTab, workflowView, onPending, worksheetId, activeId]);
 }

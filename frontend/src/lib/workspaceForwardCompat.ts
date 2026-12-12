@@ -59,6 +59,11 @@
 // range DISPLAY ("Edit / Re-fit" reopening on it) is lost, never the subset. Not gated. The Peak analyzer's published
 // model-fit table writes the same two provenance keys (`rowIds`, `fitRange`), so the same classification holds.
 //
+// NESTED KEYS `metadata.first_plot.why` and `.capped` (column -> "monitor" | "unit", plus a `capped` count: why the import's first plot left each column off;
+// lib/firstPlot.ts, shown by the plot's "How this was plotted" line, lib/firstPlotSummary.ts): SAFE-DROP. It rides inside the existing
+// dataset `metadata`, which every release keeps whole and hides in the Metadata card (`first_plot` is a wiring key), so an older
+// reader carries it through untouched and simply never shows the explanation; its own `datasetViewDefaults` reads `of`, `y`, `y2`
+// and `log` only, so the plot it draws is identical. A display-only explanation: no wrong value is possible. Not gated.
 // NESTED KEYS of `StatPicks.dist2Extra` and the Stat maps: workspaceForwardCompatStat.ts.
 //
 // NESTED KEY `fitRange` inside a committed result's settings (Baseline subtract, Curve measurements: the subset range the
@@ -102,14 +107,12 @@ import type { AxisFormat } from "./axisFormat";
 import type { FigureSpec } from "./api/figures";
 import type { ErrorBinding } from "./errorRoles";
 import type { FigureDataState, FigureDocument } from "./figureDocument";
-import type { MapViewState } from "./mapView";
 import type { PlotView, PlotWindow } from "./plotview";
 import type { PointLabels } from "./pointLabels";
 import type { DisplayBlock } from "./plotspec2";
-import type { RecipeMapView, RecipeVisual } from "./plotRecipeSchema";
+import type { RecipeVisual } from "./plotRecipeSchema";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
-import type { MapAnnotation } from "./mapView";
 import type { Dataset } from "./types";
 import { ANNOTATION, ANNOTATION_FRAME, INSET_VIEW, REF_LINE, REGION_SHADE, SHAPE } from "./workspaceForwardCompatDecor"; // labels, shapes, lines, bands, insets
 export { ANNOTATION, ANNOTATION_FRAME, INSET_VIEW, REF_LINE, REGION_SHADE, SHAPE };
@@ -124,7 +127,7 @@ import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045
 export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
-import { categoryOrdinalsOn, CATEGORY_ORDINALS, TOP_RANGE_AUTO, topRangeAutoOn, TOP_X_CURVES, topXCurvesOn, FILTER_CONDITIONS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, COMPLEX_COLUMN, complexColumnOn, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS } from "./workspaceValueGates";
+import { categoryOrdinalsOn, CATEGORY_ORDINALS, TOP_RANGE_AUTO, topRangeAutoOn, TOP_X_CURVES, topXCurvesOn, FILTER_CONDITIONS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, COMPLEX_COLUMN, complexColumnOn, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE } from "./workspaceValueGates";
 
 // "safe-drop": v0.34.0 drops the field on open + save, and what is lost is never user data or a view the file
 // depends on (sheet protection: only the lock), so it does not gate the file. Pinned in the test (SAFE_DROP).
@@ -275,29 +278,8 @@ export const RECIPE_VISUAL: Classify<RecipeVisual> = {
   yAxes: G, yAxisOf: G,
 };
 
-// A map view's pinned text (`mapViews[id].annotations`): a different type from `Annotation`.
-export const MAP_ANNOTATION: Classify<MapAnnotation> = { id: V, x: V, y: V, text: V, space: V };
-// The per-dataset map view (`.dwk` `mapViews[datasetId]`). 0.34's
-// sanitizeMapView keeps only the five fields it knows, so the static 3-D view is
-// dropped on a 0.34 open + save (measured with the `git archive v0.34.0` procedure).
-export const MAP_VIEW: Classify<MapViewState> = {
-  colormap: V, logZ: V, colorLimits: V, slices: V, annotations: V,
-  view3d: G, cellLabels: G, scaleBar: G,
-  // `look` (palette extras and the colour bar: lib/mapLook.ts): SAFE-DROP, classified by hand against
-  // `git show v0.46.0:frontend/src/lib/mapView.ts`. Its sanitizeMapView builds the entry field by field and reads no
-  // `look`, so v0.46.0 drops it on open + save and draws the map with its colormap (viridis unless the file says
-  // another of the four) and the plain bar: plainer, never a wrong value, and `colormap`, `logZ`, `colorLimits`, the
-  // slices and the labels beside it are kept. Not gated.
-  // The look also holds the map's kind, levels and lines (a map kept the Contour toggle before): the same key, so the same drop.
-  look: S,
-};
-
-// A plot recipe's captured map view (`plotRecipes[].map`): 0.34's sanitizeMapView
-// keeps colormap/logZ/colorLimits only (measured the same way).
-export const RECIPE_MAP_VIEW: Classify<RecipeMapView> = {
-  colormap: V, logZ: V, colorLimits: V,
-  view3d: G,
-};
+import { MAP_ANNOTATION, MAP_VIEW, RECIPE_MAP_VIEW } from "./workspaceForwardCompatMap"; // map views and a recipe's map view
+export { MAP_ANNOTATION, MAP_VIEW, RECIPE_MAP_VIEW };
 
 export const DATASET: Classify<Dataset> = {
   id: V, name: V, data: V, raw: V, corrections: V, bgRef: V, fitSpec: V, peakTable: V, reflFits: V, notes: V,
@@ -318,6 +300,12 @@ export const DATASET: Classify<Dataset> = {
 // `git archive v0.41.0`, whose parseWorkspace + serializeWorkspace dropped it
 // from a v4 and a v7 file alike (and refused a v8 one), so it is gated and new
 // since v0.41 (NEW_SINCE_V041 below).
+// NEW WINDOW `tool:origin-review` inside `windowLayout` (the Origin migration review's window, lib/windowLayout/toolCatalog):
+// SAFE-DROP. A layout is only ever read by a release that reads `windowLayout` at all, and one that predates this tool id
+// drops the unknown `tool:` placement with a "not a tool this version has" warning (sanitizeWindowLayout's toolIds), the same
+// path every unknown tool takes. Nothing but the window's place is lost: the review itself is session-only (never saved;
+// lib/workflowWorkspace), and the issue state it shows lives in `originFidelity` / `originFigures`, which that release keeps.
+// Display-only, so no new rung and no gate.
 //
 // THE LADDER RULE: each rung's NEW_SINCE set holds the gated fields its release
 // range would drop. Once a release that reads the top rung ships, that rung's set
@@ -412,7 +400,7 @@ export function featuresV046WouldDrop(doc: unknown): string[] {
 }
 
 /** A field value v0.34.0 drops although the field itself is a v0.34 one. */
-export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
+export const GATED_VALUES: readonly string[] = ["AxisFormat.base=2", "Shape.kind=measure", "OverrideShape.kind=measure", "Map3dView.ext", "Map3dView.kind=bars_vectors", "PlotOverlays.groupShapes", CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, RESULT_ROW_RANGE, FIT_TEMPLATE_ROW_RANGE, FIT_RANGE_ROW_IDS, RESULT_X_RANGE, SAVED_ROI_POLYGON, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE, ...RECIPE_GATED_FEATURES, ...GATED_METADATA_FEATURES];
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);

@@ -52,7 +52,8 @@ export interface StatsTestsSettings {
   gofExpected: TestParams["gofExpected"];
   survivalGroups: boolean;
   more: MoreParams;
-  spc: SpcParams;
+  /** The chart baseline (Phase I rows / a frozen limit set) is data-specific, so a preset does not store it. */
+  spc: Omit<SpcParams, "baseline">;
   life: LifeParams;
   /** Response screening's adjustment (its factor columns are not stored). */
   screenMethod: ScreenMethod;
@@ -110,7 +111,7 @@ const STRICT: { [K in keyof StatsTestsSettings]: FieldCheck } = {
       poissonSamples: oneOfValues(POISSON_SAMPLES_OPTIONS), pc1: finiteOrNull, pt1: finiteOrNull, pc2: finiteOrNull, pt2: finiteOrNull,
       rate0: finite, ratio0: finite,
     }),
-    spc: nested<SpcParams>({
+    spc: nested<Omit<SpcParams, "baseline">>({
       chart: checkOneOf(ids(SPC_CHARTS)), subgroupMode: oneOfValues(SPC_SUBGROUP_MODE_OPTIONS), subgroupSize: finite,
       useSubgroups: checkBoolean, sigmaMethod: oneOfValues(SPC_SIGMA_OPTIONS), sizeMode: oneOfValues(SPC_SIZE_MODE_OPTIONS),
       sampleSize: finite, rules: rulesCheck, runLength: finite, ewmaLambda: finite, ewmaWidth: finite, cusumK: finite, cusumH: finite,
@@ -140,6 +141,12 @@ function parseSettings(raw: unknown): StatsTestsSettings | { error: string } {
   return parseFields<StatsTestsSettings>(raw, looseChecks<StatsTestsSettings>(STRICT, hiddenFor(test), { n: finiteOrNull, alpha: finite }));
 }
 
+function spcSettingsOf(spc: SpcParams): StatsTestsSettings["spc"] {
+  const { baseline: _baseline, ...rest } = spc;
+  void _baseline;
+  return { ...rest, rules: { ...rest.rules } };
+}
+
 export function settingsFrom(test: StatsTestId, p: TestParams): StatsTestsSettings {
   const { groupB: _groupB, ...rowt } = p.rowt;
   void _groupB;
@@ -147,7 +154,7 @@ export function settingsFrom(test: StatsTestId, p: TestParams): StatsTestsSettin
     test, alpha: p.alpha, alternative: p.alternative, ssType: p.ssType, criterion: p.criterion, direction: p.direction,
     effectSize: p.effectSize, n: p.n, power: p.power, kind: p.kind, tails: p.tails, adjustMethod: p.adjustMethod,
     gofExpected: p.gofExpected, survivalGroups: p.survivalGroups,
-    more: { ...p.more }, spc: { ...p.spc, rules: { ...p.spc.rules } }, life: { ...p.life },
+    more: { ...p.more }, spc: spcSettingsOf(p.spc), life: { ...p.life },
     screenMethod: p.screen.method, rowt,
   };
 }
@@ -171,7 +178,7 @@ export function createStatsTestsAdapter(panel: StatsTestsPanelHandle): PresetAda
       if (test !== panel.testId) panel.setTestId(test);
       panel.setParams({
         ...options,
-        more: { ...options.more }, spc: { ...options.spc, rules: { ...options.spc.rules } }, life: { ...options.life },
+        more: { ...options.more }, spc: { ...options.spc, rules: { ...options.spc.rules }, baseline: cur.spc.baseline }, life: { ...options.life },
         screen: { ...cur.screen, method: screenMethod },
         rowt: { ...cur.rowt, ...rowt },
       });

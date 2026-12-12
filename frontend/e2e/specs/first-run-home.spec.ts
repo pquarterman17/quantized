@@ -21,7 +21,7 @@ test("Home can open a local 2-D example directly in the map view @core", async (
   // Library keeps only the example chips.
   await expect(page.getByRole("button", { name: "Import wizard…" })).toHaveCount(1);
   await expect(page.getByText("Try an example", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "2-D", exact: true }).click();
+  await page.getByRole("button", { name: "Inspect a map", exact: true }).click();
 
   await waitForDatasetCount(page, 1);
   await expect(page.locator("[data-ds-id]").first()).toContainText("example-2d-map");
@@ -42,7 +42,7 @@ test("Home can open a local 2-D example directly in the map view @core", async (
 test("Home's grouped example reaches a labeled grouped plot", async ({ page }) => {
   await gotoApp(page);
 
-  await page.getByRole("button", { name: "Grouped", exact: true }).click();
+  await page.getByRole("button", { name: "Compare groups", exact: true }).click();
   await waitForDatasetCount(page, 1);
   await expect(page.locator(".qzk-tab.active")).toHaveText("Plot");
   await expect(page.locator(".qzk-stage .u-over")).toBeVisible();

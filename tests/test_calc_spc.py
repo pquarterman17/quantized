@@ -134,9 +134,10 @@ def test_xbar_s_hand_computed() -> None:
     assert r["sigma_within"] == pytest.approx(sbar / 0.9213)
 
 
-def test_unequal_subgroups_refused() -> None:
-    with pytest.raises(ValueError, match="unequal sizes"):
-        control_chart("xbar-r", subgroups=[[1.0, 2.0], [1.0, 2.0, 3.0]])
+def test_unequal_subgroups_accepted_and_bad_sizes_refused() -> None:
+    # unequal sizes are charted with per-subgroup limits (tests/test_calc_spc_varying.py)
+    r = control_chart("xbar-r", subgroups=[[1.0, 2.0], [1.0, 2.0, 3.0]])
+    assert r["subgroup_sizes"] == [2, 3]
     with pytest.raises(ValueError, match="at least 2"):
         control_chart("xbar-r", subgroups=[[1.0], [2.0]])
     with pytest.raises(ValueError, match="outside the published"):

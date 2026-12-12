@@ -28,12 +28,33 @@ import { flagKind, xFlagTime } from "./columnTimeKinds";
 import { defaultDenseChannels } from "./plotdata";
 import type { DataStruct } from "./types";
 
+/** Why a column was left off the first plot: a `monitor` channel (temperature against another X, a status / setpoint /
+ *  constant column), a quantity in `unit` beyond the one right axis, or the `cap` on how many series are drawn (those
+ *  are only counted, `FirstPlotHint.capped`: a 49-channel file must not store 37 entries). */
+export type OmitReason = "monitor" | "unit" | "cap";
+
 export interface FirstPlot {
   /** The Y set when columns were left off; null = the density default. */
   yKeys: number[] | null;
   y2Keys: number[] | null;
   /** Decades Y1 spans when it should open on log Y; 0 = stay linear. */
   logDecades: number;
+  /** Why each column of `live` that was left off was (column -> reason); empty when nothing was. */
+  omitted: Record<number, OmitReason>;
+}
+
+/** What `datasetViewDefaults` reads (store/windowDefaults.ts) and the plot's "How this was plotted" line shows
+ *  (lib/firstPlotSummary.ts): the column labels the pick was made for (`of`: a dataset whose labels differ ignores
+ *  it), the Y set when columns were left off, the Y2 set, the decades that open Y on log, and `why` (column -> reason
+ *  for each left off; display only, absent in a file saved before it existed). Stored as `metadata.first_plot`. */
+export interface FirstPlotHint {
+  of: string[];
+  y?: number[];
+  y2?: number[];
+  log?: number;
+  why?: Record<number, Exclude<OmitReason, "cap">>;
+  /** How many columns the series cap left off (display only). */
+  capped?: number;
 }
 
 const TEMP_UNIT = /^(m?K|°C|degC|℃)$/;
@@ -93,6 +114,7 @@ export function firstPlot(ds: DataStruct, xKey: number | null, skip: readonly nu
   const live = base.filter((c) => !skip.includes(c) && !timeCol(c));
   let y1 = live;
   let y2: number[] = [];
+  const monitors = new Set<number>();
   if (!Array.isArray(md["default_value_channels"]) && !live.some((c) => ds.cat_levels?.[c])) {
     const xLabel = xKey == null ? String(md["x_column_long"] || md["x_column_name"] || "") : ds.labels[xKey];
     const xUnit = (xKey == null ? String(md["x_column_unit"] ?? "") : (ds.units[xKey] ?? "")).trim();
@@ -105,6 +127,7 @@ export function firstPlot(ds: DataStruct, xKey: number | null, skip: readonly nu
       (unit(c) !== "" && unit(c) === xUnit) ||
       flat(ds, c);
     const data = timeX ? live : live.filter((c) => !monitor(c));
+    for (const c of live) if (!data.includes(c)) monitors.add(c);
     if (data.length > 0) {
       const key = (c: number) => unit(c).toLowerCase();
       y1 = data.filter((c) => key(c) === key(data[0]));
@@ -114,14 +137,20 @@ export function firstPlot(ds: DataStruct, xKey: number | null, skip: readonly nu
     }
   }
   // A cap keeps the first `maxSeries` of Y1 (then Y2): the rest stay in Channels.
+  const capped = new Set<number>();
   if (y1.length + y2.length > maxSeries) {
+    const all = [...y1, ...y2];
     y1 = y1.slice(0, maxSeries);
     y2 = y2.slice(0, Math.max(0, maxSeries - y1.length));
+    for (const c of all) if (!y1.includes(c) && !y2.includes(c)) capped.add(c);
   }
   const shown = new Set([...y1, ...y2]);
+  const omitted: Record<number, OmitReason> = {};
+  for (const c of live) if (!shown.has(c)) omitted[c] = monitors.has(c) ? "monitor" : capped.has(c) ? "cap" : "unit";
   return {
     yKeys: live.every((c) => shown.has(c)) && !base.some(timeCol) ? null : base.filter((c) => shown.has(c) || (!live.includes(c) && !timeCol(c))),
     y2Keys: y2.length > 0 ? y2 : null,
     logDecades: logSpan(ds, xKey, y1),
+    omitted,
   };
 }

@@ -19,6 +19,7 @@ import { useApp } from "../../../store/useApp";
 import { hasLayoutReturn, takeLayoutReturn } from "../../../store/layoutReturn";
 import { setLayoutHostMounted, useLayoutTools } from "../../../store/layoutTools";
 import { installLibraryMapOpener } from "../../../store/libraryMapOpen";
+import { useOriginReview } from "../../../store/originReviewWindow";
 import { applyLayout, installStyleToggle, isShown } from "../../../store/windowLayoutActions";
 import { useProjectLockCommands } from "../../../commands/projectLockCommands";
 import { useRecentProjectsCommands } from "../../../commands/recentProjectsCommands";
@@ -40,6 +41,7 @@ import { useLayoutCommands } from "./useLayoutCommands";
 import { focusTitleBar, useCloseWindowKey, useLayoutKeyboard } from "./useLayoutKeyboard";
 import { useLayoutSync } from "./useLayoutSync";
 import ToolWindowsSync from "./ToolWindowsSync";
+import OriginReview from "./OriginReviewWindow";
 import PageOpeningSign from "../../Stage/PageOpeningSign";
 import { useMoveMode } from "./useMoveMode";
 import { useNarrowTile } from "./useNarrowTile";
@@ -180,6 +182,7 @@ export default function LayoutHost() {
   const datasets = useApp((s) => s.datasets);
   // The mounted tool windows (their titles; a tool's window shows only while it is open).
   const tools = useLayoutTools();
+  const reviewOpen = useOriginReview().open;
   const titleOf = useCallback((ref: WindowRef) => windowTitle(ref, plotWindows, datasets, tools), [plotWindows, datasets, tools]);
   // D6: tile while the viewport is narrower than the user's tile width (off by default).
   useNarrowTile(layout, tools);
@@ -219,6 +222,7 @@ export default function LayoutHost() {
           <LayoutToolbar layout={layout} moving={moving} />
           <Desk layout={layout} titleOf={titleOf} />
           <ToolWindowsSync />
+          {reviewOpen && <OriginReview />}
         </>
       )}
       <PageOpeningSign />

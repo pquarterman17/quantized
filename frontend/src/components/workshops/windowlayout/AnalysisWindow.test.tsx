@@ -16,6 +16,7 @@ import type { Dataset } from "../../../lib/types";
 import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { resetAnalysisCenterPreferencesForTests } from "../../../store/analysisCenter";
 import { runAction, useCommands } from "../../../store/commands";
+import { resetOriginReviewForTests } from "../../../store/originReviewWindow";
 import { useApp } from "../../../store/useApp";
 import { resetInspectedForTests } from "./inspectedDatasets";
 import LayoutHost from "./LayoutHost";
@@ -89,7 +90,10 @@ function seed(analysisOpen = true) {
     stageTab: "plot",
   });
 }
-beforeEach(() => seed());
+beforeEach(() => {
+  resetOriginReviewForTests();
+  seed();
+});
 
 const frame = () => screen.getByRole("region", { name: "Analysis" });
 /** Mount the host and wait for the Analysis body (its own lazy chunk). */
@@ -251,18 +255,24 @@ describe("opening it", () => {
       s().setStageTab("technique");
     });
     expect(L().placements.analysis?.open).toBe(true);
-    // An Origin migration review keeps the notice once; a later Show workflow is the guide again.
+    // An Origin migration review opens its own window (not the Analysis guide, not the classic fallback);
+    // a later Show workflow is the guide again.
     const { openOriginMigrationReview } = await import("../../../lib/workflowWorkspace");
     act(() => {
       useApp.setState({ windowLayout: { ...L(), placements: { ...L().placements, analysis: { ...L().placements.analysis!, open: false } } } });
       openOriginMigrationReview();
       s().setStageTab("technique");
     });
-    expect(screen.getByRole("status").textContent).toContain("The Workflow view is not in the window layout yet");
+    expect(await screen.findByRole("heading", { name: "No Origin import to review" })).toBeTruthy();
+    expect(screen.queryByText(/not in the window layout yet/)).toBeNull();
+    expect(L().placements["tool:origin-review"]?.open).toBe(true);
     expect(L().placements.analysis?.open).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     act(() => s().setStageTab("technique"));
     expect(L().placements.analysis?.open).toBe(true);
+    // A view the layout does not host still fails closed with the classic-layout notice.
+    act(() => s().setStageTab("not-a-view" as never));
+    expect(screen.getByText(/The not-a-view view is not in the window layout yet/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     fireEvent.click(screen.getByRole("button", { name: "▦ Dock all" }));
     expect(L().placements.analysis).toMatchObject({ open: true, slot: "right" });
     checkInvariants(L());
