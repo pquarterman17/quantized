@@ -6,8 +6,9 @@ Formulas: NIST/SEMATECH e-Handbook of Statistical Methods section 6.3.2
 Statistical Quality Control*, Ch. 6-7. Limits are always +/-3 sigma of the
 plotted statistic. Constants: ``calc.spc_constants``. Pure numpy.
 
-Fail closed: unequal subgroup sizes are refused for X-bar charts (the fixed
-constants assume one n); P/U accept varying sizes (per-point limits); too few
+Unequal subgroup sizes, missing observations and Phase I / II baselines for X-bar
+charts live in ``calc.spc_varying`` (per-point limits; equal-size data keep the
+fixed-constant path here byte for byte); P/U accept varying sizes; too few
 points, non-finite values, impossible counts and a constant ``n`` for NP are
 refused with a message rather than guessed.
 """
@@ -29,6 +30,7 @@ from quantized.calc.spc_cumulative import (
     ewma_chart,
 )
 from quantized.calc.spc_rules import check_rules
+from quantized.calc.spc_varying import clean_subgroups, needs_varying, xbar_varying
 
 MIN_POINTS = 2
 CHARTS = ("xbar-r", "xbar-s", "imr", "p", "np", "c", "u", "ewma", "cusum")
@@ -96,7 +98,7 @@ def _subgroups(subgroups: list[list[float]]) -> np.ndarray:
 def control_chart(
     chart: str,
     *,
-    subgroups: list[list[float]] | None = None,
+    subgroups: list[list[float | None]] | None = None,
     values: list[float] | None = None,
     counts: list[float] | None = None,
     sizes: list[float] | None = None,
@@ -108,10 +110,17 @@ def control_chart(
     cusum_h: float = DEFAULT_H,
     target: float | None = None,
     sigma: float | None = None,
+    baseline: list[int] | None = None,
+    frozen_limits: dict[str, Any] | None = None,
+    limit_source: dict[str, Any] | None = None,
+    limit_revision: int = 1,
 ) -> dict[str, Any]:
     """Compute one chart. Inputs by chart: ``xbar-r``/``xbar-s``: ``subgroups``;
     ``imr``/``ewma``/``cusum``: ``values``; ``p``/``np``/``c``/``u``: ``counts``
-    (+ ``sizes``). EWMA / CUSUM: see ``calc.spc_cumulative`` (``target`` and
+    (+ ``sizes``). X-bar subgroups may differ in size or hold ``None`` (missing);
+    ``baseline=[start, stop)`` computes limits on those subgroups and freezes them,
+    ``frozen_limits`` applies a frozen set (see ``calc.spc_varying``). EWMA / CUSUM:
+    see ``calc.spc_cumulative`` (``target`` and
     ``sigma`` default to estimates from the data; run rules do not apply)."""
     if chart not in CHARTS:
         raise ValueError(f"chart must be one of {CHARTS}, got {chart!r}")
@@ -119,7 +128,27 @@ def control_chart(
     if chart in ("xbar-r", "xbar-s"):
         if subgroups is None:
             raise ValueError("this chart needs subgroups")
-        return _xbar(chart, _subgroups(subgroups), rules, run_length)
+        if len(subgroups) < (1 if frozen_limits else MIN_POINTS):
+            raise ValueError(f"need at least {MIN_POINTS} subgroups")
+        groups, kept, missing = clean_subgroups(subgroups)
+        if needs_varying(groups, baseline, frozen_limits):
+            return xbar_varying(
+                chart,
+                groups,
+                kept,
+                missing,
+                len(subgroups),
+                rules,
+                run_length,
+                baseline=baseline,
+                frozen=frozen_limits,
+                source=limit_source,
+                revision=limit_revision,
+            )
+        res = _xbar(chart, _subgroups([g.tolist() for g in groups]), rules, run_length)
+        if missing:
+            res["missing_observations"] = missing
+        return res
     if chart in ("ewma", "cusum"):
         if values is None:
             raise ValueError(f"the {chart.upper()} chart needs values")

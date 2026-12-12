@@ -11,6 +11,7 @@ import { SPC_SIGMA_OPTIONS, SPC_SIZE_MODE_OPTIONS, SPC_SUBGROUP_MODE_OPTIONS, ty
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Checkbox } from "../../primitives/Checkbox";
 import { Select } from "../../primitives";
+import SpcBaselineInputs from "./SpcBaselineInputs";
 import { withColumnSpecs } from "./specPrefill";
 import type { StatsTestsState } from "./useStatsTests";
 
@@ -88,6 +89,7 @@ export default function SpcInputs({ t }: { t: StatsTestsState }) {
           )}
         </div>
       )}
+      {isChart && (p.chart === "xbar-r" || p.chart === "xbar-s") && <SpcBaselineInputs t={t} />}
       {isChart && (p.chart === "p" || p.chart === "np" || p.chart === "u") && (
         <div style={row}>
           <Field label="Sample sizes">

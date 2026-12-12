@@ -55,6 +55,7 @@ from quantized.routes import (
     export_multivar,
     export_page,
     export_picture,
+    export_spc,
     export_statplots,
     export_table,
     export_ternary_paths,
@@ -304,6 +305,7 @@ def create_app(
     application.include_router(export_fonts.router)
     application.include_router(export_statplots.router)
     application.include_router(export_multivar.router)
+    application.include_router(export_spc.router)
     application.include_router(export_picture.router)
     application.include_router(export_table.router)
     application.include_router(export_page.router)

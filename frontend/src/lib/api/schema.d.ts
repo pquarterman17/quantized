@@ -1764,6 +1764,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/spc-chart-figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Spc Chart Figure
+         * @description Render a control chart (stepped per-point limits, Phase I / II) as a figure.
+         */
+        post: operations["export_spc_chart_figure_api_export_spc_chart_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/splom-figure": {
         parameters: {
             query?: never;
@@ -10369,6 +10389,8 @@ export interface components {
         };
         /** ControlChartRequest */
         ControlChartRequest: {
+            /** Baseline */
+            baseline?: number[] | null;
             /**
              * Chart
              * @enum {string}
@@ -10396,6 +10418,19 @@ export interface components {
              * @default 3
              */
             ewma_width?: number;
+            /** Frozen Limits */
+            frozen_limits?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Limit Revision
+             * @default 1
+             */
+            limit_revision?: number;
+            /** Limit Source */
+            limit_source?: {
+                [key: string]: unknown;
+            } | null;
             /** Rules */
             rules?: ("we1" | "we2" | "we3" | "we4" | "nel5" | "nel6" | "nel7" | "nel8")[];
             /**
@@ -10408,7 +10443,7 @@ export interface components {
             /** Sizes */
             sizes?: number[] | null;
             /** Subgroups */
-            subgroups?: number[][] | null;
+            subgroups?: (number | null)[][] | null;
             /** Target */
             target?: number | null;
             /** Values */
@@ -19165,6 +19200,65 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["SourceStat"][];
         };
+        /** SpcChartFigureRequest */
+        SpcChartFigureRequest: {
+            /** Dpi */
+            dpi?: number | null;
+            /**
+             * Filename
+             * @default control-chart
+             */
+            filename?: string;
+            /**
+             * Fmt
+             * @default pdf
+             */
+            fmt?: string;
+            /** Height In */
+            height_in?: number | null;
+            /**
+             * Limits Mode
+             * @default computed
+             */
+            limits_mode?: string;
+            /** Panels */
+            panels: components["schemas"]["SpcPanelWire"][];
+            /** Phases */
+            phases?: string[] | null;
+            /** Point Labels */
+            point_labels?: string[] | null;
+            /**
+             * Style
+             * @default default
+             */
+            style?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Width In */
+            width_in?: number | null;
+        };
+        /** SpcPanelWire */
+        SpcPanelWire: {
+            /** Beyond Limits */
+            beyond_limits?: number[];
+            /** Center */
+            center: number;
+            /** Center Line */
+            center_line?: (number | null)[] | null;
+            /** Flagged */
+            flagged?: number[];
+            /** Lcl */
+            lcl: (number | null)[];
+            /** Name */
+            name: string;
+            /** Ucl */
+            ucl: (number | null)[];
+            /** Values */
+            values: (number | null)[];
+        };
         /** SpecialGridSpec */
         SpecialGridSpec: {
             /** Color */
@@ -24566,6 +24660,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_spc_chart_figure_api_export_spc_chart_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpcChartFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
