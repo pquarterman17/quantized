@@ -282,15 +282,21 @@ def apply_marker_modifiers(
             curve["colorBy"] = col
 
 
-def stat_x_reason(stat: str | None, record: bytes | None) -> str:
-    """``"stat_plot_x_not_decoded"`` for a 206 / 219 curve that is NOT
-    row-less (its X field is undecodable or names a column): quantized cannot
-    draw Origin's grouped box / histogram from it, and drawing it as a line
-    against that X is a curve Origin does not show. ``""`` otherwise."""
+def stat_x_reason(stat: str | None, record: bytes | None, prior: str = "") -> str:
+    """The omission reason of a curve whose plot type quantized does not draw as an XY line.
+
+    A heatmap / contour / image (``_MAP_TYPES``) is NEVER an XY line, so ``"map_plot_not_decoded"``
+    names it whatever ``prior`` (a sheet or X reason the line binder found) says: a contour on a
+    loose sheet read ``sheet_x_not_found``, a reason about an X the plot does not have (F-915;
+    ``opju_map_plots`` binds it where its book is a worksheet). Otherwise ``prior`` stands, then
+    ``"stat_plot_x_not_decoded"`` for a 206 / 219 curve that is NOT row-less (its X field is
+    undecodable or names a column): quantized cannot draw Origin's grouped box / histogram from
+    it, and drawing it as a line against that X is a curve Origin does not show. ``""`` else."""
+    if record is not None and len(record) > PLOT_TYPE_OFF and record[PLOT_TYPE_OFF] in _MAP_TYPES:
+        return "map_plot_not_decoded"
+    if prior:
+        return prior
     if stat is None and record is not None and len(record) > PLOT_TYPE_OFF:
         if record[PLOT_TYPE_OFF] in _STAT_X_TYPES:
             return "stat_plot_x_not_decoded"
-    if record is not None and len(record) > PLOT_TYPE_OFF and record[PLOT_TYPE_OFF] in _MAP_TYPES:
-        # a heatmap / contour / image is never an XY line (opju_map_plots binds it)
-        return "map_plot_not_decoded"
     return ""

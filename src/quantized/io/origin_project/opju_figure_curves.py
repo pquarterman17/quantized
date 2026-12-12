@@ -395,7 +395,7 @@ def extract_curves_by_id(
             continue  # Origin draws a Z column as an XYZ plot: not decoded here, so as before
         # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
         rows_x = x_reason == X_NOT_A_COLUMN and not stat
-        reason = reason or ("" if stat or rows_x else x_reason) or stat_x_reason(stat, stat_record)
+        reason = stat_x_reason(stat, stat_record, reason or ("" if stat or rows_x else x_reason))
         if not reason and x_unread:  # its X is a column the reader cannot import (F-485)
             reason = X_COLUMN_NOT_IMPORTED
         if not reason and gates is not None and gates.filter_omits(book):
