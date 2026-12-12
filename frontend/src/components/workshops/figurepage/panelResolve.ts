@@ -54,6 +54,8 @@ import { buildFigureSpecFromDocument, type ExcludedRowsGhoster } from "../../../
 import type { PanelSource } from "../../../lib/figurepageActions";
 import type { PageDocument } from "../../../lib/pageDocument";
 import { pagePanelLabels, resolvePagePanel } from "../../../lib/pageDocumentActions";
+import { blockPanelSpec, sanitizePageBlock } from "../../../lib/pageBlock";
+import { spanFields } from "../../../lib/pageSpan";
 import { withPageGreyscale } from "../../../lib/pageGreyscale";
 import { type PlotWindow } from "../../../lib/plotview";
 import { useApp, type AppState } from "../../../store/useApp";
@@ -266,6 +268,7 @@ export function panelRenderInputs(slots: { source: PanelSource | null }[], s: Ap
   const parts: unknown[] = [s.defaultTrace, s.staleFits];
   for (const { source } of slots) {
     if (!source) continue;
+    if (source.kind === "block") continue; // content in the slot itself: the slots array is already a dependency
     if (source.kind === "window") {
       const win = s.plotWindows.find((w) => w.id === source.id);
       if (!win || win.kind !== "plot" || !win.document) {
@@ -378,6 +381,16 @@ export async function buildPageSpecFromDocument(
   const panels: PagePanelSpec[] = [];
   for (let i = 0; i < pageDoc.panels.length; i++) {
     const panel = pageDoc.panels[i];
+    if (panel.block) {
+      // A snapshot block: validated here, printed from the page's own copy (never looked up)
+      const block = sanitizePageBlock(panel.block);
+      if (!block) throw new Error(`panel ${labels[i] || `#${i + 1}`}: its block cannot be read - open the page to clear it`);
+      panels.push({
+        ...blockPanelSpec(block), row: Math.floor(i / pageDoc.cols), col: i % pageDoc.cols, ...spanFields(panel),
+        ...(panel.label !== null ? { label: panel.label } : {}), ...(panel.title !== null ? { title: panel.title } : {}),
+      });
+      continue;
+    }
     const resolution = resolvePagePanel(panel, figures);
     if (resolution.status === "empty") continue;
     const label = labels[i] || `#${i + 1}`;
@@ -407,6 +420,7 @@ export async function buildPageSpecFromDocument(
       figure,
       row: Math.floor(i / pageDoc.cols),
       col: i % pageDoc.cols,
+      ...spanFields(panel),
       ...(panel.label !== null ? { label: panel.label } : {}),
       ...(panel.title !== null ? { title: panel.title } : {}),
     });

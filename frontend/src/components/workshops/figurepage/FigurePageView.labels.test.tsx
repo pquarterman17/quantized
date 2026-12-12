@@ -12,6 +12,7 @@ vi.mock("../../../store/useApp", () => ({
     selector({ setFigurePageOpen: vi.fn() }),
 }));
 vi.mock("./useFigurePage", () => ({ useFigurePage: vi.fn() }));
+vi.mock("./PageBlockSources", () => ({ PageBlockSources: () => null, SlotSpanFields: () => null }));
 vi.mock("../../overlays/ToolWindow", () => ({
   default: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
@@ -25,7 +26,7 @@ function state() {
     moveSlot: fn(), clear: fn(), setSlotLabel: fn(), setSlotTitle: fn(), editSlot: fn(), saveSlotAsFigure: fn(),
     promoteSlot: fn(), duplicateForPage: fn(), labelFormat: "(a)", setLabelFormat: fn(), labelPos: "nw",
     setLabelPos: fn(), style: "default", setStyle: fn(), fmt: "pdf", setFmt: fn(), dpi: 300, setDpi: fn(),
-    greyscale: false, setGreyscale: fn(),
+    greyscale: false, setGreyscale: fn(), blocks: { addBlock: fn(), setSpan: fn(), refreshBlock: fn() },
     layout: { rowGap: null, colGap: null, linkX: false, linkY: false, alignLabels: false, resizeMode: "constrained" },
     setLayout: fn(), windowSources: [], datasetSources: [], assignDataset: fn(), docSources: [], figureSources: [],
     pageDocument: null, name: "Untitled page", setName: fn(), everSaved: false, dirty: false, unresolvedSlots: [],

@@ -15601,6 +15601,32 @@ export interface components {
             scale?: boolean;
         };
         /**
+         * PageBlockSpec
+         * @description A picture snapshot (`png`, base64) or a values table (`rows` of text), with the caption that
+         *     labels it as a snapshot. Bounds and kinds are checked by calc.figure_page_block.
+         */
+        PageBlockSpec: {
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
+            /**
+             * Header
+             * @default true
+             */
+            header?: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "picture" | "table";
+            /** Png */
+            png?: string | null;
+            /** Rows */
+            rows?: string[][] | null;
+        };
+        /**
          * PageBracket
          * @description One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to
          *     the level ``bar``, and the bar between them), data units on the box axis.
@@ -15642,6 +15668,7 @@ export interface components {
          *     route (FigureRequest.greyscale's own doc).
          */
         PagePanelSpec: {
+            block?: components["schemas"]["PageBlockSpec"] | null;
             /** Col */
             col: number;
             /**

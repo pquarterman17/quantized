@@ -45,6 +45,8 @@ import { useApp } from "../../../store/useApp";
 import { FIGURE_FORMATS } from "../figurebuilder/useFigureBuilder";
 import { presetOptions } from "../../../lib/figurePresets";
 import SlotGrid, { PANEL_SOURCE_MIME } from "./SlotGrid";
+import { PageBlockSources, SlotSpanFields } from "./PageBlockSources";
+import { slotBlockStatus } from "../../../store/pageTableLayers";
 import StatSlotProbes from "./StatSlotProbes";
 import { useFigurePage } from "./useFigurePage";
 
@@ -59,7 +61,7 @@ function parseGapField(v: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-const SOURCE_GLYPH: Record<PanelSource["kind"], string> = { figure: "◇ ", figdoc: "▣ ", window: "□ " };
+const SOURCE_GLYPH: Record<PanelSource["kind"], string> = { figure: "◇ ", figdoc: "▣ ", window: "□ ", block: "▦ " };
 
 const SOURCE_ROW: React.CSSProperties = {
   padding: "3px 6px",
@@ -144,6 +146,7 @@ export default function FigurePageView() {
   const fid = (k: string) => `${uid}-${k}`;
   const selIdx = p.selected;
   const sel = selIdx !== null ? p.slots[selIdx] : null;
+  useApp((s) => s.layers); // a table block's status follows its source layer
 
   const requestClose = () => {
     void p.requestClose().then((ok) => {
@@ -301,6 +304,10 @@ export default function FigurePageView() {
             </>
           )}
 
+          {sel?.source && selIdx !== null && (
+            <SlotSpanFields index={selIdx} span={sel.span} status={slotBlockStatus(sel)} blocks={p.blocks} />
+          )}
+
           <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
             <Button variant="primary" onClick={() => void p.exportNow()}>
               Export {p.fmt.toUpperCase()}
@@ -327,6 +334,8 @@ export default function FigurePageView() {
           <SourceList heading="Editable figures" sources={p.figureSources} onPick={p.assignToNext} />
           <div style={{ height: 4 }} />
           <SourceList heading="Publication figures" sources={p.docSources} onPick={p.assignToNext} />
+          <div style={{ height: 4 }} />
+          <PageBlockSources onAdd={p.blocks.addBlock} />
         </div>
 
         {/* Slot grid + preview */}

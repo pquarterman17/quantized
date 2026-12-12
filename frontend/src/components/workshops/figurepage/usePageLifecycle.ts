@@ -16,6 +16,7 @@ import { slotLabels, type PageSlot } from "../../../lib/figurepageActions";
 import { useApp } from "../../../store/useApp";
 import { askConfirm } from "../../overlays/ConfirmDialog";
 import { toast } from "../../../store/toasts";
+import { blockSource } from "../../../lib/pageBlockSlots";
 import { resolveSlotFigureId } from "./panelResolve";
 
 export interface PageLifecycle {
@@ -72,6 +73,8 @@ export function usePageLifecycle(
         figureId: resolveSlotFigureId(slot.source, plotWindows, editableFigures),
         label: slot.label,
         title: slot.title,
+        ...(slot.span ? { span: slot.span } : {}),
+        ...(slot.source?.kind === "block" && slot.block ? { block: slot.block } : {}),
       })),
     }),
     [draft, slots, plotWindows, editableFigures],
@@ -100,9 +103,11 @@ export function usePageLifecycle(
               id: panel.figureId,
               name: figures.find((f) => f.id === panel.figureId)?.name ?? "deleted figure",
             }
-          : null,
+          : blockSource(panel.block),
         label: panel.label,
         title: panel.title,
+        ...(panel.span ? { span: panel.span } : {}),
+        ...(panel.block ? { block: panel.block } : {}),
       })),
     );
     setSelected(null);
@@ -147,7 +152,7 @@ export function usePageLifecycle(
   const unresolvedSlots = useMemo(() => {
     const out: string[] = [];
     slots.forEach((slot, i) => {
-      if (!slot.source) return;
+      if (!slot.source || slot.source.kind === "block") return;
       if (resolveSlotFigureId(slot.source, plotWindows, editableFigures) !== null) return;
       const label = labels[i] || `#${i + 1}`;
       out.push(

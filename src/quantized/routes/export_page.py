@@ -14,7 +14,7 @@ file (rather than joining ``routes/export_figures.py``) to respect the
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
@@ -101,6 +101,9 @@ class PagePanelSpec(BaseModel):
     # A statistics panel (F-564): the request the full-page Statistics view sends for its export,
     # drawn in this panel's axes instead of a figure. Exactly one of `figure` and `stat`.
     stat: StatplotFigureRequest | None = None
+    # A snapshot picture or values table (calc.figure_page_block): content in the request, labelled
+    # by its own caption. Exactly one of `figure`, `stat` and `block`.
+    block: PageBlockSpec | None = None
     row: int
     col: int
     row_span: int = 1
@@ -135,16 +138,28 @@ class PagePanelSpec(BaseModel):
         choice) beside `stat`, its panel type needing one: that placeholder is dropped, so "exactly
         one of the two" below judges what was meant."""
         fig = data.get("figure") if isinstance(data, dict) else None
-        if isinstance(data, dict) and data.get("stat") is not None and isinstance(fig, dict):
+        other = isinstance(data, dict) and (data.get("stat") or data.get("block")) is not None
+        if other and isinstance(data, dict) and isinstance(fig, dict):
             if not fig.get("dataset") and not fig.get("dataset_handle"):
                 return {k: v for k, v in data.items() if k != "figure"}
         return data
 
     @model_validator(mode="after")
     def _one_kind_of_panel(self) -> PagePanelSpec:
-        if (self.figure is None) == (self.stat is None):
-            raise ValueError("a panel carries exactly one of `figure` and `stat`")
+        if sum(x is not None for x in (self.figure, self.stat, self.block)) != 1:
+            raise ValueError("a panel carries exactly one of `figure`, `stat` and `block`")
         return self
+
+
+class PageBlockSpec(BaseModel):
+    """A picture snapshot (`png`, base64) or a values table (`rows` of text), with the caption that
+    labels it as a snapshot. Bounds and kinds are checked by calc.figure_page_block."""
+
+    kind: Literal["picture", "table"]
+    png: str | None = Field(default=None, max_length=17_000_000)
+    rows: list[list[str]] | None = Field(default=None, max_length=60)
+    header: bool = True
+    caption: str = Field(default="", max_length=300)
 
 
 class FigurePageRequest(BaseModel):
@@ -199,6 +214,15 @@ def export_figure_page(req: FigurePageRequest) -> Response:
     try:
         panels = []
         for spec in req.panels:
+            if spec.block is not None:  # a snapshot picture or values table
+                panels.append(
+                    PagePanel(
+                        x=[], series=(), row=spec.row, col=spec.col, row_span=spec.row_span,
+                        col_span=spec.col_span, label=spec.label, page_rect=spec.page_rect,
+                        title=spec.title or "", block=spec.block.model_dump(),
+                    )
+                )
+                continue
             if spec.stat is not None:  # a statistics panel: no figure, the statplot request
                 panels.append(
                     PagePanel(
