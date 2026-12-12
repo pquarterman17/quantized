@@ -124,9 +124,10 @@ export async function runExportFigureCommand(
   const target = exportTarget(s);
   if (!target) return;
   const dialogTitle = target.title;
+  const reopen = () => runExportFigureCommand(s, buildSpec, fmt);
   if (stat) {
     const p = await askParams(dialogTitle, outputFields(fmt), { confirmLabel: "Export" });
-    if (p && targetStillActive(s, target)) await exportStatFigure(s, stat, String(p.fmt), { style: String(p.style), dpi: Number(p.dpi) });
+    if (p && await targetStillActive(s, target, reopen)) await exportStatFigure(s, stat, String(p.fmt), { style: String(p.style), dpi: Number(p.dpi) });
     return;
   }
   // Audit #5: the figure size (the window's page — the SAME `pageSetup` Page
@@ -150,7 +151,7 @@ export async function runExportFigureCommand(
     { key: "y_label", label: "Y label", type: "text", default: s().yAxisLabel },
     ...(hasY2 ? [{ key: "y2_label", label: "Y2 label", type: "text" as const, default: s().y2AxisLabel, hint: "Blank = derive from the right-axis column" }] : []),
   ], { confirmLabel: "Export" }); // live check: the button read "Run"
-  if (!params || !targetStillActive(s, target)) return;
+  if (!params || !(await targetStillActive(s, target, reopen))) return;
   // The size answer writes the window's page (one undoable step, only when it
   // changed) BEFORE the spec is built, so this export and every later one —
   // Copy figure, the Publication preview, Page setup — agree on it.
@@ -186,7 +187,8 @@ export async function runExportFigureCommand(
     greyscale: params.greyscale as boolean,
   };
   // F4.2c (a): a figure with excluded rows asks "greyed or omitted?" first.
-  await exportActive(s, async (stem, ds, signal) => {
+  await exportActive(s, async (_dsStem, ds, signal) => {
+    const stem = target.stem; // the figure's own name, not the dataset's
     const drops = overlayDropTracker(); // an overlay the figure leaves out is reported (lib/overlayDropNotice)
     const picked = await chooseExcludedRows(
       (greyExcluded) => drops.build((onDroppedOverlays) => {
