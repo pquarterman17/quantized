@@ -25,6 +25,7 @@ from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, token_id
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, extract_curves_by_id
 from quantized.io.origin_project.opju_ordinal_ids import OrdinalId, ordinal_columns
+from quantized.io.origin_project.opju_packed_layer import packed_layer_curves
 from quantized.io.origin_project.opju_sheet_signals import SheetGates
 
 __all__ = [
@@ -67,10 +68,14 @@ def extract_curves_noting_unresolved(
     omitted: list[tuple[int, dict[str, str]]],
     gates: SheetGates | None,
     window: list[tuple[int, int]] | None,
+    page: str = "",
 ) -> list[dict[str, str | float]]:
     """``extract_curves_by_id``, plus one ``column_id_unresolved`` note per unresolved plot id
     when the layer has no curve at all (module docstring)."""
     curves = extract_curves_by_id(b, start, end, table, off_sheet, omitted, gates, window)
+    if curves or omitted:
+        return curves
+    curves = packed_layer_curves(b, start, page, table, off_sheet, omitted, gates)  # F-916
     if curves or omitted:
         return curves
     left = unresolved_ids(b, start, end, table)

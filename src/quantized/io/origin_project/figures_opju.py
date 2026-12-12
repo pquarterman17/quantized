@@ -404,7 +404,7 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
         else:
             curves = extract_curves_noting_unresolved(
                 b, anchor, window_end, table, off_sheet, omitted, gates,
-                win if row_windows else None,
+                win if row_windows else None, page=name,
             )
         figures.append(
             {
