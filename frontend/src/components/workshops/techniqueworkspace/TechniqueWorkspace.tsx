@@ -56,6 +56,10 @@ function ActionButton({ action, disabled, title, onRun }: { action: Pick<Action,
   );
 }
 
+// The same review, for the window layout (windowlayout/OriginReviewWindow): reached through this chunk so the review
+// needs no chunk of its own (every chunk name costs bytes in the eager entry, which is at its budget).
+export { OriginMigrationCockpit as OriginReviewCockpit };
+
 export default function TechniqueWorkspace({ onClose, analysis = false }: { onClose: () => void; analysis?: boolean }) {
   const setStageTab = useApp((state) => state.setStageTab);
   const workspaceView = useWorkflowWorkspaceView();
