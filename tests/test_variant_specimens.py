@@ -44,6 +44,7 @@ BRIEF_ORDER = (
     "marginal_strips",  # box / rug / violin / dist strips
     "qq_looks",  # Q-Q colours, dash, legend, stats box (F-900 to F-903)
     "pareto_looks",  # Pareto dash and text sizes (F-904)
+    "box_outliers",  # box outlier symbol shape, size and colours (F-925)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
