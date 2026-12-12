@@ -34,9 +34,34 @@ def test_capability_roundtrip_and_refusals(client: TestClient) -> None:
 
 def test_control_chart_refusals(client: TestClient) -> None:
     for body in (
-        {"chart": "xbar-r", "subgroups": [[1, 2], [1, 2, 3]]},
+        {"chart": "xbar-r", "subgroups": [[1], [2]]},
         {"chart": "p", "counts": [1, 2]},
         {"chart": "bogus", "values": X},
         {"chart": "imr", "values": X, "rules": ["we9"]},
     ):
         assert client.post("/api/stats/control-chart", json=body).status_code == 422
+
+
+def test_control_chart_unequal_missing_and_frozen_roundtrip(client: TestClient) -> None:
+    sg = [[10, 12, 14], [9, 10, 11, 12, 13], [11, 13, None, 14], [10, 12, 12, 13, 13], [14, 16]]
+    ok = client.post(
+        "/api/stats/control-chart", json={"chart": "xbar-s", "subgroups": sg, "baseline": [0, 4]}
+    )
+    assert ok.status_code == 200, ok.text
+    body = ok.json()
+    assert body["subgroup_sizes"] == [3, 5, 3, 5, 2] and body["phases"] == ["I"] * 4 + ["II"]
+    again = client.post(
+        "/api/stats/control-chart",
+        json={"chart": "xbar-s", "subgroups": sg[4:], "frozen_limits": body["limit_set"]},
+    )
+    assert again.status_code == 200 and again.json()["limits_mode"] == "frozen"
+    bad = client.post(
+        "/api/stats/control-chart",
+        json={
+            "chart": "xbar-s",
+            "subgroups": sg,
+            "baseline": [0, 4],
+            "frozen_limits": body["limit_set"],
+        },
+    )
+    assert bad.status_code == 422

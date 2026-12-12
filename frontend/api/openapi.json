@@ -5226,6 +5226,22 @@
       },
       "ControlChartRequest": {
         "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
           "chart": {
             "enum": [
               "xbar-r",
@@ -5274,6 +5290,36 @@
             "default": 3.0,
             "title": "Ewma Width",
             "type": "number"
+          },
+          "frozen_limits": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Limits"
+          },
+          "limit_revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Limit Revision",
+            "type": "integer"
+          },
+          "limit_source": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Source"
           },
           "rules": {
             "items": {
@@ -5327,7 +5373,14 @@
               {
                 "items": {
                   "items": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "type": "array"
                 },
@@ -28919,6 +28972,206 @@
         "title": "SourceStatResponse",
         "type": "object"
       },
+      "SpcChartFigureRequest": {
+        "properties": {
+          "dpi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi"
+          },
+          "filename": {
+            "default": "control-chart",
+            "title": "Filename",
+            "type": "string"
+          },
+          "fmt": {
+            "default": "pdf",
+            "title": "Fmt",
+            "type": "string"
+          },
+          "height_in": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height In"
+          },
+          "limits_mode": {
+            "default": "computed",
+            "title": "Limits Mode",
+            "type": "string"
+          },
+          "panels": {
+            "items": {
+              "$ref": "#/components/schemas/SpcPanelWire"
+            },
+            "title": "Panels",
+            "type": "array"
+          },
+          "phases": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phases"
+          },
+          "point_labels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Labels"
+          },
+          "style": {
+            "default": "default",
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "width_in": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width In"
+          }
+        },
+        "required": [
+          "panels"
+        ],
+        "title": "SpcChartFigureRequest",
+        "type": "object"
+      },
+      "SpcPanelWire": {
+        "properties": {
+          "beyond_limits": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Beyond Limits",
+            "type": "array"
+          },
+          "center": {
+            "title": "Center",
+            "type": "number"
+          },
+          "center_line": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Center Line"
+          },
+          "flagged": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Flagged",
+            "type": "array"
+          },
+          "lcl": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Lcl",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ucl": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Ucl",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "values",
+          "center",
+          "ucl",
+          "lcl"
+        ],
+        "title": "SpcPanelWire",
+        "type": "object"
+      },
       "SpecialGridSpec": {
         "properties": {
           "color": {
@@ -39649,6 +39902,46 @@
           }
         },
         "summary": "Export Pie Figure Map",
+        "tags": [
+          "export"
+        ]
+      }
+    },
+    "/api/export/spc-chart-figure": {
+      "post": {
+        "description": "Render a control chart (stepped per-point limits, Phase I / II) as a figure.",
+        "operationId": "export_spc_chart_figure_api_export_spc_chart_figure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpcChartFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Spc Chart Figure",
         "tags": [
           "export"
         ]

@@ -14,6 +14,7 @@
 // published constants for subgroup sizes 2..25 only.
 
 import type { StatsTestRequest } from "./api/statsTests";
+import { baselineRequest, baselineSettings, DEFAULT_SPC_BASELINE, restoreSpcBaseline, type SpcBaseline } from "./statsTestsSpcBaseline";
 import type { SpcChartKind } from "./api/statsTestsSpc";
 import { columnDisplayName } from "./statschooser";
 import { groupNaming, orderedSubgroups } from "./textGroupNames";
@@ -48,6 +49,8 @@ export type SpcParams = {
   lsl: number | null;
   usl: number | null;
   target: number | null;
+  /** X-bar Phase I / II: baseline subgroups whose limits are computed and frozen, or a frozen set applied. */
+  baseline: SpcBaseline;
 };
 
 export const DEFAULT_SPC: SpcParams = {
@@ -55,7 +58,7 @@ export const DEFAULT_SPC: SpcParams = {
   sizeMode: "column", sampleSize: 100,
   rules: { we1: false, we2: false, we3: false, we4: false, nel5: false, nel6: false, nel7: false, nel8: false },
   runLength: 8, ewmaLambda: 0.2, ewmaWidth: 3, cusumK: 0.5, cusumH: 5, chartTarget: null, chartSigma: null,
-  lsl: null, usl: null, target: null,
+  lsl: null, usl: null, target: null, baseline: DEFAULT_SPC_BASELINE,
 };
 
 export const SPC_CHARTS: readonly { id: SpcChartKind; label: string }[] = [
@@ -194,7 +197,9 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
     return { ok: true, request: { id: "control-chart", body } as StatsTestRequest, labels };
   }
   if (p.chart === "xbar-r" || p.chart === "xbar-s") {
-    return { ok: true, request: { id: "control-chart", body: { ...common, subgroups } } as StatsTestRequest, labels, ...groups };
+    const phase = baselineRequest(p.baseline, p.chart);
+    if ("error" in phase) return fail(phase.error);
+    return { ok: true, request: { id: "control-chart", body: { ...common, subgroups, ...phase.fields } } as StatsTestRequest, labels, ...groups };
   }
   if (p.chart === "imr") return { ok: true, request: { id: "control-chart", body: { ...common, values: x } } as StatsTestRequest, labels };
   if (p.chart === "c") return { ok: true, request: { id: "control-chart", body: { ...common, counts: x } } as StatsTestRequest, labels };
@@ -222,6 +227,7 @@ export function spcSettings(id: string, tp: TestParams): [string, string][] {
     out.push(["LSL", fmt(p.lsl)], ["USL", fmt(p.usl)], ["Target", fmt(p.target)]);
     out.push(["Within sigma", p.useSubgroups ? (p.sigmaMethod === "sd" ? "S-bar / c4 (subgroups)" : "R-bar / d2 (subgroups)") : "MR-bar / d2 (moving range)"]);
   }
+  if (id === "control-chart" && (p.chart === "xbar-r" || p.chart === "xbar-s")) out.push(...baselineSettings(p.baseline));
   if (spcUsesSubgroups(id, p)) out.push(["Subgroups", p.subgroupMode === "column" ? "by subgroup column" : `fixed size ${p.subgroupSize}`]);
   if (id === "control-chart" && (p.chart === "p" || p.chart === "np" || p.chart === "u")) {
     out.push(["Sample size", p.sizeMode === "column" ? "from a column" : String(p.sampleSize)]);
@@ -239,7 +245,7 @@ export function restoreSpc(raw: unknown): SpcParams | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
   // Fields added after J14 (EWMA / CUSUM, rules 5-8) default when a result predates them.
   const { ewmaLambda, ewmaWidth, cusumK, cusumH, chartTarget, chartSigma } = DEFAULT_SPC;
-  const r = { ewmaLambda, ewmaWidth, cusumK, cusumH, chartTarget, chartSigma, ...(raw as Record<string, unknown>) } as Record<string, unknown>;
+  const r = { ewmaLambda, ewmaWidth, cusumK, cusumH, chartTarget, chartSigma, baseline: DEFAULT_SPC_BASELINE, ...(raw as Record<string, unknown>) } as Record<string, unknown>;
   const rules = typeof r.rules === "object" && r.rules !== null ? { ...DEFAULT_SPC.rules, ...(r.rules as Record<string, unknown>) } : null;
   r.rules = rules;
   const ok =
@@ -249,7 +255,7 @@ export function restoreSpc(raw: unknown): SpcParams | null {
     ["column", "constant"].includes(String(r.sizeMode)) && ["range", "sd"].includes(String(r.sigmaMethod)) &&
     typeof r.useSubgroups === "boolean" &&
     [r.subgroupSize, r.sampleSize, r.runLength].every((v) => typeof v === "number" && Number.isFinite(v)) &&
-    [r.lsl, r.usl, r.target].every(nullNum) &&
+    [r.lsl, r.usl, r.target].every(nullNum) && restoreSpcBaseline(r.baseline) !== null &&
     typeof rules === "object" && rules !== null && RULE_KEYS.every((k) => typeof rules[k] === "boolean");
   return ok ? (r as unknown as SpcParams) : null;
 }

@@ -4,7 +4,7 @@
 // (`workspaceForwardCompat.test.ts` pins it). v0.46.0-rc3 reads v10, so NEW_SINCE_V046 is FROZEN too: the next gated
 // field needs a new rung: v11, `NEW_SINCE_V046RC3` below, opened after v0.46.0.
 
-import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS } from "./workspaceValueGates";
+import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
@@ -142,4 +142,6 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   ...V11_METADATA_KEYS.map(metadataFeature),
   // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
   "Dataset.colFormulas",
+  // A control chart with a baseline (Phase I rows or a frozen limit set): v0.46.0 drops it and re-runs with limits from all rows (see RESULT_SPC_BASELINE).
+  RESULT_SPC_BASELINE,
 ]);
