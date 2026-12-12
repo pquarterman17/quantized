@@ -74,7 +74,7 @@ describe("datasetViewDefaults applies the first plot", () => {
   });
 
   it("withFirstPlot stores only what changes", () => {
-    expect(VSM.data.metadata.first_plot).toEqual({ of: ["Moment", "Temperature"], y: [0] });
+    expect(VSM.data.metadata.first_plot).toEqual({ of: ["Moment", "Temperature"], y: [0], why: { 1: "monitor" } });
     expect(XRR.data.metadata.first_plot).toEqual({ of: ["R"], log: expect.any(Number) });
   });
 
@@ -83,14 +83,14 @@ describe("datasetViewDefaults applies the first plot", () => {
     const md = { origin_book: "Book1" };
     const wide = data(cols, field, "Field", "Oe");
     const book = withFirstPlot({ id: "ob", name: "Book1", data: { ...wide, metadata: { ...wide.metadata, ...md } } });
-    expect(book.data.metadata.first_plot).toEqual({ of: wide.labels, y: [0, 1, 2, 3, 4, 5, 6, 7] });
+    expect(book.data.metadata.first_plot).toEqual({ of: wide.labels, y: [0, 1, 2, 3, 4, 5, 6, 7], capped: 16 });
     expect(datasetViewDefaults(book).yKeys).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     // ...and monitor columns are left off like any import.
     const vsm = withFirstPlot({ ...VSM, data: { ...VSM.data, metadata: { ...VSM.data.metadata, ...md } } });
     expect(datasetViewDefaults(vsm).yKeys).toEqual([0]);
     // A non-Origin file of the same width is capped higher (MAX_AUTO_SERIES), not unbounded.
     const plain = withFirstPlot({ id: "p", name: "p.csv", data: wide });
-    expect(plain.data.metadata.first_plot).toEqual({ of: wide.labels, y: Array.from({ length: MAX_AUTO_SERIES }, (_, i) => i) });
+    expect(plain.data.metadata.first_plot).toEqual({ of: wide.labels, y: Array.from({ length: MAX_AUTO_SERIES }, (_, i) => i), capped: 12 });
     // ...and a file within the cap plots every channel (nothing stored).
     const narrow = data(cols.slice(0, MAX_AUTO_SERIES), field, "Field", "Oe");
     expect(withFirstPlot({ id: "n", name: "n.csv", data: narrow }).data.metadata.first_plot).toBeUndefined();
