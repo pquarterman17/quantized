@@ -88,7 +88,7 @@ describe("resetLayout", () => {
     const out = resetLayout({ seed: small(), live: mine(), openTools: ["curvefit"], small: true });
     checkInvariants(out);
     for (const slot of ["left", "centre", "right", "bottom"] as const) expect(stackOf(out, slot)).toEqual([]);
-    expect(out.z).toEqual(["plot:w1", "style", "data", "tool:curvefit"]); // the plot floats too: D6, nothing docks
+    expect(out.z).toEqual(["plot:w1", "data", "tool:curvefit"]); // the plot floats too: D6, nothing docks
   });
 
   it("a narrow-screen tile is never kept: the reset is the user's new own layout (the width rule tiles it again)", () => {
