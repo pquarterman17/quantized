@@ -18,8 +18,12 @@ curve record's ``75 11 11 11`` opens). With the chunk start ``s`` in the EXPANDE
 Meaning (specimens ``box_outliers/*`` with Origin's pictures, read back after a reload):
 
 * AutoSymbol 1 (every one of the 5,200 records of the public and owner corpus): Origin draws its
-  own diamond and ignores the shape; the size and the edge colour DO apply (specimens
-  ``auto_on_size_12``, ``auto_on_edge_red``). The app's outlier mark is not changed for it.
+  own FILLED DIAMOND and ignores the shape and the fill (specimens ``auto_on_shape_3``,
+  ``auto_on_fill_red``); the size and the edge colour DO apply (``auto_on_size_12``: a 72 px
+  diamond for 12 pt, ``auto_on_edge_red``: red). Automatic size: the control's diamond is 30 px
+  across, the 12 pt one 72 px, so 5 pt (``AUTO_SIZE_PT``). Automatic edge = the BORDER's colour:
+  ``box_settings/box/box_edge_red`` (default symbol, only the border set) draws the same 30 px
+  diamond in red. ``automatic_symbol`` reads it (F-935).
 * AutoSymbol 0: the shape, size, colours and ``Fill`` are the author's. Read only when the rest
   of the record is the default: any other byte (a text symbol's character at ``+42``, a
   transparency, a changed extreme-outlier set) reads NOTHING.
@@ -37,7 +41,13 @@ from quantized.io.origin_project.curve_style_bar import colour_of
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, symbol_shape
 from quantized.io.origin_project.opju_stat_labels import plot_runs
 
-__all__ = ["outlier_symbol", "plot_outlier_records", "record_symbol"]
+__all__ = [
+    "AUTO_SIZE_PT",
+    "automatic_symbol",
+    "outlier_symbol",
+    "plot_outlier_records",
+    "record_symbol",
+]
 
 _CHUNK = 0x75
 _FLAGS_AT, _RECORD_AT, _RECORD_LEN = 44, 54, 62
@@ -127,3 +137,41 @@ def outlier_symbol(pairs: Sequence[tuple[int, bytes] | None]) -> dict[str, Any] 
         if other is not None and other != head:
             return None
     return head
+
+
+AUTO_SIZE_PT = 5.0  # the automatic diamond's size: 30 px against the 12 pt one's 72 px (F-935)
+_SYM_STYLE = 42  # the text-symbol byte (``own_symstyle_1``); unproven under AutoSymbol 1
+
+
+def automatic_symbol(pairs: Sequence[tuple[int, bytes] | None]) -> dict[str, Any] | None:
+    """Origin's AUTOMATIC outlier symbol (AutoSymbol 1) of a box layer, ``{"shape": "diamond",
+    "solid": True, "size": pt, "edge"?}``, or ``None`` unless EVERY plot is automatic and the
+    group head's size and edge are readable. A member states the default and Origin draws the
+    head's (specimen ``all_set``): a later plot may differ from the head only by stating the
+    default size and edge. The shape and fill fields are ignored by Origin here (specimens
+    ``auto_on_shape_3``, ``auto_on_fill_red``); the other bytes of the record are not required
+    plain (the corpus's FedPB pages differ in 9 bytes of unknown meaning, drawn as the same dot),
+    but a text symbol's byte is, since no specimen shows it under AutoSymbol 1."""
+    if not pairs or any(p is None for p in pairs):
+        return None
+    read: list[tuple[float | None, str | None]] = []
+    for flags, rec in pairs:  # type: ignore[misc]
+        if flags != _FLAGS_AUTO or len(rec) != _RECORD_LEN:
+            return None
+        if rec[_SYM_STYLE] != _DEFAULT[_SYM_STYLE]:
+            return None
+        raw = struct.unpack_from("<H", rec, 4)[0]
+        size = raw / _PER_POINT
+        if raw and not _SIZE_RANGE[0] <= size <= _SIZE_RANGE[1]:
+            return None
+        edge = _colour(struct.unpack_from("<I", rec, 6)[0])
+        if edge is False:
+            return None
+        read.append((size or None, edge if isinstance(edge, str) else None))
+    head = read[0]
+    if any(r not in (head, (None, None)) for r in read[1:]):
+        return None
+    out: dict[str, Any] = {"shape": "diamond", "solid": True, "size": head[0] or AUTO_SIZE_PT}
+    if head[1]:
+        out["edge"] = head[1]
+    return out
