@@ -99,6 +99,14 @@ export const SAVED_ROI_PLAIN_BOX = "RoiDef.rect.space=map";
  *  gate. Gated at v10 (NEW_SINCE_V046). */
 export const STAT_MODE_PARETO = "StatPicks.mode=pareto";
 
+/** A box / violin plot with columns on a right-hand Y axis (`StatPicks.dist2Extra.rightCols` / `rightRange` / `rightStep` / `rightTitle`,
+ *  lib/statRightAxis.ts, F-967). MEASURED against rc3's `cleanDist2Extra` (listed keys only): an older release drops all four and
+ *  reopens every column on the LEFT axis, so the right-hand columns draw on a scale that is not theirs, a wrong picture (owner decision
+ *  2026-12-12: gated, not safe-drop). `dist2Extra` alone is already v10 and rc3 / the final release read v10, so a file holding any of the
+ *  four is written as v11 (`NEW_SINCE_V046RC3`), which they refuse. A file with none keeps its version, byte for byte. */
+export const STAT_RIGHT_AXIS = "StatPicks.dist2Extra.rightCols";
+const RIGHT_KEYS = ["rightCols", "rightRange", "rightStep", "rightTitle"] as const;
+
 /** A polar plot whose angle column is in RADIANS (`PlotView.polar.unit`, lib/polarOptions.ts). MEASURED by reading v0.46.0's
  *  `sanitizePlotView` (`git show v0.46.0:frontend/src/lib/plotview.ts`, no `polar` key) and its `PolarStageCore` (`polarToXY(angle[k], ...)`
  *  reads the column as degrees): it would open the file with every angle 57 times too small, a wrong picture. So such a file is v11
@@ -142,6 +150,7 @@ export function checkValueGates(o: Obj, type: string, found: Set<string>): void 
   if (type === "Dataset" && filterNeedsNewFile(o.filter)) found.add(FILTER_CONDITIONS);
   if (type === "AxisFormat" && o.base !== undefined && o.base !== "e") found.add("AxisFormat.base=2");
   if (type === "StatPicks" && o.mode === "pareto") found.add(STAT_MODE_PARETO);
+  if (type === "StatPicks" && isObj(o.dist2Extra) && RIGHT_KEYS.some((k) => o.dist2Extra && k in (o.dist2Extra as Obj))) found.add(STAT_RIGHT_AXIS);
   // A slope / distance / angle / scale-bar shape: 0.34 drops the whole shape.
   if ((type === "Shape" || type === "OverrideShape") && typeof o.kind === "string" && isMeasureKind(o.kind)) found.add(`${type}.kind=measure`);
 }
