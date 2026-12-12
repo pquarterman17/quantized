@@ -14,6 +14,7 @@
 // A warning with `confirm: true` is a UNIT mismatch: the dialogs must not let
 // it through on a plain "OK" — they ask for an explicit confirm naming it.
 
+import { wholeColumn } from "./complexReshape";
 import { typeNotes } from "./transformTypeNotes";
 import type { DataStruct } from "./types";
 import { joinKeyColumn, planCarriedText, type JoinKey, type JoinKeyMode, type JoinMode } from "./worksheetJoin";
@@ -87,8 +88,7 @@ export function unitsConflict(a: string, b: string): boolean {
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
-const keyColumn = (ds: DataStruct, key: number): number[] =>
-  key < 0 ? ds.time : ds.values.map((row) => row[key]);
+const keyColumn = wholeColumn; // a complex cell missing in either part reads as blank, as the transform reads it
 
 interface KeySide {
   rows: number;

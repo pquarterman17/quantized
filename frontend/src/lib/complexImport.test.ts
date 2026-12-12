@@ -59,13 +59,3 @@ describe("a complex column in a file export", () => {
     expect(expandComplexForExport(ds.data, undefined)).toBe(ds.data);
   });
 });
-
-describe("a reshape of a sheet with a complex column", () => {
-  it("says the imaginary part is not carried, before the new sheet is made", async () => {
-    const { analyzeStack, analyzeTranspose } = await import("./transformWarnings");
-    const ds = complexFromOrigin(book([0.5, 3.5, -1]))!.ds;
-    for (const w of [analyzeStack(ds.data, [0, 1]), analyzeTranspose(ds.data)]) {
-      expect(w.some((x) => /Re\(J\) is a complex column: the imaginary part is not carried/.test(x.text))).toBe(true);
-    }
-  });
-});

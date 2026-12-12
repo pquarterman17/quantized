@@ -8,7 +8,10 @@ OWASP fix: prefix such a TEXT cell with a single quote ``'``.
 
 Numeric cells are never passed through here, and a numeric literal that does
 reach :func:`neutralize_formula` (a header like ``-1.5``) is left alone, so
-negative numbers stay numbers.
+negative numbers stay numbers. So is a complex literal (``-3 + 4i``, the text a
+complex worksheet column is exported as): it holds only digits, signs and the
+imaginary unit, so it cannot carry a formula, and a leading ``'`` would make the
+cell unreadable as a number on re-import.
 
 Pure library (stdlib only), shared by ``io/`` and ``calc/`` writers.
 """
@@ -21,6 +24,8 @@ __all__ = ["csv_text_cell", "neutralize_formula", "safe_comment_line", "with_exc
 
 _TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
 _NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+_PART = r"(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
+_COMPLEX = re.compile(rf"[+-]?\s*{_PART}\s*[+-]\s*(?:{_PART})?[ij]|[+-]?\s*(?:{_PART})?[ij]")
 
 
 def neutralize_formula(text: str) -> str:
@@ -28,7 +33,11 @@ def neutralize_formula(text: str) -> str:
 
     A plain decimal literal (``-1.5``, ``+2``, ``-3e-4``) is returned
     unchanged: it is a number, not a formula."""
-    if text.startswith(_TRIGGERS) and _NUMBER.fullmatch(text) is None:
+    if (
+        text.startswith(_TRIGGERS)
+        and _NUMBER.fullmatch(text) is None
+        and _COMPLEX.fullmatch(text) is None
+    ):
         return "'" + text
     return text
 
