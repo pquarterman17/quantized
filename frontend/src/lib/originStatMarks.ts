@@ -10,7 +10,7 @@
 //  - The X column as a box rides with the dataset and the plotted columns it stood between.
 import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
 import { cleanBoxRule, type BoxRule } from "./boxRule";
-import type { BoxLook } from "./boxLook";
+import { levelKey, type BoxLook } from "./boxLook";
 import type { OriginFigure } from "./originFigureTypes";
 import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import type { Dataset } from "./types";
@@ -114,28 +114,56 @@ function originLineWidths(look: NonNullable<OriginFigure["box_look"]>): Pick<Box
   return Object.keys(pt).length ? { ...own, originPt: pt } : {};
 }
 
+type PageLook = NonNullable<OriginFigure["box_look"]>;
+
+/** The colour-bearing keys of one importer look (the page's, or what ONE box adds to it) as a `BoxLook`. `hasMark`: the page look already holds
+ *  the author's outlier symbol, so a box that only restates the border-coloured dot adds none. */
+function colourLook(look: Partial<PageLook>, hasMark: boolean): BoxLook {
+  const sized = (s: number | undefined): { size?: number } => (s != null ? { size: s } : {});
+  const own = look.outlier_mark; // the author's own outlier symbol (F-925); else the border-coloured dot of the app
+  const mark = own ? { on: true, ...own } : look.outliers && !hasMark ? { on: true, edge: look.outliers, fill: look.outliers } : undefined;
+  const m = look.mean;
+  return {
+    ...(look.fill ? { fillColor: look.fill } : {}),
+    ...(look.alpha != null ? { fillAlpha: look.alpha } : {}),
+    ...(look.edge ? { edgeColor: look.edge } : {}),
+    ...(look.whisker ? { whiskerColor: look.whisker } : {}),
+    ...(look.median ? { medianColor: look.median } : {}),
+    ...(mark ? { outliers: mark } : {}),
+    ...(m ? { mean: { on: true, shape: m.shape, edge: m.edge, fill: m.fill, ...sized(m.size) } } : {}),
+    ...(look.percentiles?.length ? { percentiles: look.percentiles.map((q) => ({ p: q.p, on: true, shape: q.shape, edge: q.edge, fill: q.fill, ...sized(q.size) })) } : {}),
+  };
+}
+
+/** What each box adds to the page look, under the box's own name (F-955): the names of the plotted columns, one per curve in the look's order.
+ *  Only where every name is there and no two are alike (a look keyed by a label that two boxes share would colour both), else `undefined`. */
+function boxLooksByName(boxes: Partial<PageLook>[], names: readonly (string | null)[] | undefined, hasMark: boolean): Record<string, BoxLook> | undefined {
+  if (!names || names.length !== boxes.length || names.some((n) => !n) || new Set(names).size !== names.length) return undefined;
+  const out: Record<string, BoxLook> = {};
+  boxes.forEach((b, i) => {
+    const own = colourLook(b, hasMark);
+    if (Object.keys(own).length) out[levelKey(names[i] as string)] = own;
+  });
+  return out;
+}
+
 /** The importer's box look (`OriginFigure.box_look`, F-861 to F-866) as the look of "all groups" (`statMarks.box.seriesLooks["*"]`): the
  *  author's one fill, border, whisker, median, outlier and mean colours instead of the palette's per-box ones. The mean is a look mark, so
- *  the stage's own mean summary is left off (the two would draw a mean twice). `base` (the page's marks without a look) when the page proves none. */
-export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMode | undefined): StatMarksByMode | undefined {
+ *  the stage's own mean summary is left off (the two would draw a mean twice); a mean the importer could not read stays the stage's own.
+ *  A page whose boxes differ in colour (`look.boxes`, F-955) adds each box's own colours under its column's name (`names`); without a
+ *  name for every box the page keeps the palette. `base` (the page's marks without a look) when the page proves none. */
+export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMode | undefined, names?: readonly (string | null)[]): StatMarksByMode | undefined {
   if (!look) return base;
-  const own = look.outlier_mark; // the author's own outlier symbol (F-925); else the border-coloured dot of the app
-  const mark = own ? { on: true, ...own } : { on: true, edge: look.outliers, fill: look.outliers };
-  const sized = (s: number | undefined): { size?: number } => (s != null ? { size: s } : {});
-  const mean = look.mean ? { mean: { on: true, shape: look.mean.shape, edge: look.mean.edge, fill: look.mean.fill, ...sized(look.mean.size) } } : {};
-  const percentiles = look.percentiles?.length ? { percentiles: look.percentiles.map((q) => ({ p: q.p, on: true, shape: q.shape, edge: q.edge, fill: q.fill, ...sized(q.size) })) } : {};
+  const hasMark = !!look.outlier_mark;
+  const each = look.boxes ? boxLooksByName(look.boxes, names, hasMark) : {};
+  if (!each) return base; // boxes that differ but cannot be told apart: no look at all, never the first box's colours on all of them
   const lines = originLineWidths(look);
   return {
     box: {
       ...(base?.box ?? {}),
-      summary: "none",
+      summary: look.mean ? "none" : (base?.box?.summary ?? "none"),
       errorBars: "none",
-      seriesLooks: {
-        "*": {
-          fillColor: look.fill, fillAlpha: look.alpha, edgeColor: look.edge, whiskerColor: look.whisker, medianColor: look.median,
-          outliers: mark, ...mean, ...percentiles, ...lines,
-        },
-      },
+      seriesLooks: { "*": { ...colourLook(look, false), ...lines }, ...each },
     },
   };
 }

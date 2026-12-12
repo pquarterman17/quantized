@@ -96,6 +96,18 @@ export interface OriginCurve {
   rowFilter?: { column: string; op: ">" | "<"; value: number; inclusive: boolean }; sizeBy?: string; colorBy?: string; yErr?: string; xRecorded?: boolean; yErrPlus?: string; yErrMinus?: string; xErr?: string; xErrPlus?: string; xErrMinus?: string; errBand?: boolean; // bubble size / colour column (opju_plot_kinds.py); yErr: Y error-bar column, same sheet (opju_error_bars.py), and Origin's other error-bar plots on it: asymmetric Y halves, X bars, a filled Y band; xRecorded: the curve record (.opju token / .opj anchor) names the X, so it beats nearest-preceding-X (A2) ; rowFilter (B-37): the book's proven worksheet data filter, drawn as the curve's row subset (lib/originRowFilter.ts)
 }
 
+/** A box page's one look (`io/origin_project/opju_box_look.py`): every colour `#RRGGBB`, widths and symbol sizes in ORIGIN points (F-885, F-887),
+ *  each only where the file states it (they scale with the page). `boxes` (F-955): boxes of different colours, the keys each box changes
+ *  against the look above, one entry per curve in order. */
+export interface BoxPageLook {
+  fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string;
+  outlier_mark?: { shape: string; edge: string; fill: string; size?: number };
+  mean?: { shape: string; edge: string; fill: string; size?: number };
+  percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
+  widths?: { whisker?: number; caps?: number; median?: number; edge?: number };
+  boxes?: Partial<Omit<BoxPageLook, "boxes" | "widths">>[];
+}
+
 export interface OriginFigure {
   name: string;
   /** F-480: Origin plots only these rows (0-based, inclusive) of every curve of this single-figure page (`opju_curve_window.py`); the apply sets `PlotView.rowRange` to it or refuses (`store/originApplyWindow`). */
@@ -140,9 +152,7 @@ export interface OriginFigure {
    *  `box_style` 0 none / 1 box / 2 I-shaped / 3 diamond / 4 notched, `mean` its mean marker (effective), `symbols` the other enabled percentile
    *  symbols, `symbol_size` their size in points, `quantile` "default" = Origin's own rule on every plot of the page. */
   /** One look for every box of the layer, set only where the file proves all of it (`io/origin_project/opju_box_look.py`): every colour `#RRGGBB`. */
-  box_look?: { fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string; outlier_mark?: { shape: string; edge: string; fill: string; size?: number }; mean?: { shape: string; edge: string; fill: string; size?: number }; percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
-    /** Line widths and symbol sizes in ORIGIN points (F-885, F-887), each only where the file states it: they scale with the page. */
-    widths?: { whisker?: number; caps?: number; median?: number; edge?: number } };
+  box_look?: BoxPageLook;
   hist_stacked?: boolean; // a multi-column histogram layer drawn stacked (layer record byte 104 bit 0x20, F-824): the stage's histStack
   stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default" };
   /** The page's visible significance brackets (F-427): two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them, data units. */
