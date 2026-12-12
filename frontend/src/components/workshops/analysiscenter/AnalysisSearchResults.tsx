@@ -2,7 +2,8 @@ import type { AnalysisResult } from "../../../lib/analysisResult";
 import type { Dataset } from "../../../lib/types";
 import { fmtWhen } from "../../../lib/locale";
 import { Badge, Button } from "../../primitives";
-import type { SearchItem } from "./useAnalysisSearch";
+import type { SearchItem } from "./centerSearch";
+import "./analysisCenter.css";
 
 interface Props {
   /** Prefix for option ids; the search field points at the active one. */
@@ -61,7 +62,7 @@ export default function AnalysisSearchResults({ idBase, query, toolItems, result
             onMouseEnter={() => onActivate(item)}
             onClick={() => onOpen(item)}
           >
-            <span className="qzk-analysis-opt-name">{tool ? tool.action.label.replace(/…$/, "") : item.kind === "result" ? item.result.name : ""}</span>
+            <span className="qzk-analysis-opt-name">{tool ? tool.action.label.replace(/…$/, "") : item.kind === "result" ? item.result.name : item.kind === "sheet" ? item.hit.name : ""}</span>
             {tool ? (
               <>
                 <span className="qzk-analysis-opt-meta">Tool · {tool.category}</span>
@@ -70,6 +71,8 @@ export default function AnalysisSearchResults({ idBase, query, toolItems, result
               </>
             ) : item.kind === "result" ? (
               <ResultMeta result={item.result} datasets={datasets} activeId={activeId} />
+            ) : item.kind === "sheet" ? (
+              <span className="qzk-analysis-opt-meta">Saved result · {item.hit.type}{item.hit.source ? ` · ${item.hit.source}` : ""}</span>
             ) : null}
           </div>
         );

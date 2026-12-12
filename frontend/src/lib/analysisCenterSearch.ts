@@ -53,7 +53,7 @@ export function searchAnalysisTools(tools: readonly AnalysisTool[], query: strin
 }
 
 /** Saved results matching every typed word in the result name, its producing
- *  tool or its source worksheets; results on the active worksheet first, then
+ *  tool, its source worksheets or the worksheets it wrote (a fit report sheet); results on the active worksheet first, then
  *  newest. The one filter the "Existing results" tab uses too. */
 export function searchAnalysisResults(
   results: readonly AnalysisResult[],
@@ -66,7 +66,7 @@ export function searchAnalysisResults(
   const time = (result: AnalysisResult): number => Date.parse(result.updatedAt ?? result.createdAt);
   return results
     .filter((result) => {
-      const text = [result.name, result.producer.label, ...result.sources.map((source) => names.get(source.datasetId) ?? "")].join(" ").toLocaleLowerCase();
+      const text = [result.name, result.producer.label, ...result.sources.map((source) => names.get(source.datasetId) ?? ""), ...result.outputs.map((output) => names.get(output.datasetId) ?? "")].join(" ").toLocaleLowerCase();
       return terms.every((term) => text.includes(term));
     })
     .sort((a, b) => Number(b.sources.some((s) => s.datasetId === activeId)) - Number(a.sources.some((s) => s.datasetId === activeId)) || time(b) - time(a));

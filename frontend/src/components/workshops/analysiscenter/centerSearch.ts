@@ -9,11 +9,15 @@ import { useMemo, useState, type KeyboardEvent } from "react";
 import type { AnalysisTool } from "../../../lib/analysisCenter";
 import { searchAnalysisResults, searchAnalysisTools } from "../../../lib/analysisCenterSearch";
 import type { AnalysisResult } from "../../../lib/analysisResult";
+import { searchSavedSheets, type SavedSheetHit } from "../../../lib/analysisCenterSavedSheets";
 import type { Dataset } from "../../../lib/types";
+import { openAnalysisSheet } from "../../../store/analysisSheetOpen";
 
 export type SearchItem =
   | { key: string; kind: "tool"; tool: AnalysisTool }
-  | { key: string; kind: "result"; result: AnalysisResult };
+  | { key: string; kind: "result"; result: AnalysisResult }
+  /** A curve fit or fit report sheet with no catalog result: opened like the Library opens its worksheet. */
+  | { key: string; kind: "sheet"; hit: SavedSheetHit };
 
 interface Options {
   tools: readonly AnalysisTool[];
@@ -37,14 +41,20 @@ export function useAnalysisSearch({ tools, results, datasets, activeId, query, o
     () => (searching ? searchAnalysisResults(results, datasets, query, activeId).map((result) => ({ key: `result:${result.id}`, kind: "result", result })) : []),
     [searching, results, datasets, query, activeId],
   );
-  const items = useMemo(() => [...toolItems, ...resultItems], [toolItems, resultItems]);
+  const sheetItems = useMemo<SearchItem[]>(
+    () => (searching ? searchSavedSheets(datasets, results, query).map((hit) => ({ key: `sheet:${hit.dataset.id}`, kind: "sheet", hit })) : []),
+    [searching, datasets, results, query],
+  );
+  const savedItems = useMemo(() => [...resultItems, ...sheetItems], [resultItems, sheetItems]);
+  const items = useMemo(() => [...toolItems, ...savedItems], [toolItems, savedItems]);
   // A new query starts at its best match; the same query keeps the user's place.
   const activeIndex = Math.max(0, items.findIndex((item) => picked?.query === query && item.key === picked.key));
 
   const open = (item: SearchItem | undefined): void => {
     if (!item) return;
     if (item.kind === "tool") onLaunch(item.tool.action.id);
-    else onOpenResult(item.result.id);
+    else if (item.kind === "result") onOpenResult(item.result.id);
+    else openAnalysisSheet(item.hit.dataset.id);
   };
   const move = (to: number): void => {
     const item = items[(to + items.length) % items.length];
@@ -70,7 +80,7 @@ export function useAnalysisSearch({ tools, results, datasets, activeId, query, o
   return {
     searching,
     toolItems,
-    resultItems,
+    resultItems: savedItems,
     items,
     activeIndex,
     onKeyDown,
