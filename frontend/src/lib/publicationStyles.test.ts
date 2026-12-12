@@ -216,3 +216,16 @@ describe("sanitizeExportSeriesStyles", () => {
     }
   });
 });
+
+describe("sanitizeExportSeriesStyles: an Origin fill between two plots (F-950)", () => {
+  it("keeps the two colours of a {vs} fill; a plain one stays {vs}", () => {
+    const [ok, plain, bad] = sanitizeExportSeriesStyles([
+      { fill: { vs: 2, above: "#00FF0080", below: "#FF000080" } },
+      { fill: { vs: 2 } },
+      { fill: { vs: -1, above: "#00FF0080" } },
+    ])!;
+    expect(ok?.fill).toEqual({ vs: 2, above: "#00FF0080", below: "#FF000080" });
+    expect(plain?.fill).toEqual({ vs: 2 });
+    expect(bad?.fill).toBeUndefined();
+  });
+});

@@ -99,6 +99,7 @@ import struct
 
 from quantized.io.origin_project.curve_style_bar import BAR_PLOT_BYTES, bar_fields
 from quantized.io.origin_project.curve_style_box import box_fields
+from quantized.io.origin_project.curve_style_fill_between import fill_between_fields
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
 from quantized.io.origin_project.curve_style_unset import draws_no_line
@@ -407,6 +408,7 @@ def style_fields(record: bytes) -> dict[str, str | float]:
         out.pop("color", None)  # a bar's body is its FILL, not the line colour read above (F-650)
         out.update(bar_fields(record, ORIGIN_PALETTE))
     out.update(box_fields(record, ORIGIN_PALETTE))  # a box's fill, border and transparency (F-861)
+    out.update(fill_between_fields(record, ORIGIN_PALETTE))  # a line filled to another plot (F-950)
     return out
 
 

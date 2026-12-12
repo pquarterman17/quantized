@@ -379,7 +379,7 @@ def resolve_style_channels(
             except (ValueError, TypeError):
                 resolved.pop("fill", None)
             else:
-                resolved["fill"] = {"vs": vs_pos}
+                resolved["fill"] = {**fill, "vs": vs_pos}  # above / below ride along (F-950)
         color_by = resolved.get("color_by")
         if isinstance(color_by, int) and not isinstance(color_by, bool):
             if 0 <= color_by < ds.n_channels:

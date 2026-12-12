@@ -116,6 +116,7 @@ _CURVE_OK = frozenset(
         "barPatternWidth",
         "barByPoint",
         "barAlpha",
+        "fillBetween",  # two colours, an opacity and a plot offset: no data coordinate (F-950)
         "barCluster",
         "symbol",
         "markerFill",

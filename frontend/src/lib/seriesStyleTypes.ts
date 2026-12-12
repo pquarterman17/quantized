@@ -89,8 +89,10 @@ export interface SeriesStyle {
    *  use); a channel not currently plotted silently drops the band (both
    *  uPlot bands and the export resolver can only fill between two DRAWN
    *  series). Fill colour is always derived from the series' own resolved
-   *  stroke colour at a fixed translucency — never a separate stored colour. */
-  fill?: "none" | "under" | { vs: number };
+   *  stroke colour at a fixed translucency — never a separate stored colour,
+   *  unless `above` / `below` (`#rrggbbaa`, the opacity in the colour: the region
+   *  above / below THIS series) are given: an imported Origin fill between two plots (F-950). */
+  fill?: "none" | "under" | { vs: number; above?: string; below?: string };
   /** Colour-mapped scatter (MAIN #14): colour each plotted point by a THIRD
    *  channel's value instead of a flat series colour. A dataset *channel
    *  index* (any channel, not required to be otherwise plotted) or
