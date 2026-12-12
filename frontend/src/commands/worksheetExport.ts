@@ -139,8 +139,11 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
         await exportWorksheetTable({ sheets: [sheet], fmt, header, filename: sheet.name });
       }
     }
+    // The file name(s) written; where they land is the browser's or app's download setting, which the app never learns.
+    const files = fmt === "xlsx" || fmt === "pdf" ? [`${sheets.length > 1 ? "worksheets" : sheets[0].name}.${fmt}`] : sheets.map((x) => `${x.name}.${fmt}`);
+    const fileNote = files.length === 1 ? ` as ${files[0]}` : ` as ${files.length} files`;
     const left = check.missing.length ? `; left out: ${check.missing.map((m) => `"${m.name}"`).join(", ")}` : "";
-    const msg = `exported ${writtenLabel(sheets.map((x) => x.name))} as ${fmt.toUpperCase()} to your downloads${left}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
+    const msg = `exported ${writtenLabel(sheets.map((x) => x.name))}${fileNote}${left}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
     s().setStatus(msg);
     toast(msg, "ok");
   } catch (e) {

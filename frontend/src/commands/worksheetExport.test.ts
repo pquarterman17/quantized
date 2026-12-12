@@ -64,10 +64,10 @@ describe("runExportWorksheet", () => {
     vi.mocked(askParams).mockResolvedValue(answer("CSV (comma-separated)"));
     await runExportWorksheet(useApp.getState);
     expect(vi.mocked(exportWorksheetTable).mock.calls[0][0].sheets[0].columns.map((c) => c.name)).toContain("R"); // the hidden column is exported
-    expect(useApp.getState().status).toBe('exported "a" as CSV to your downloads (includes 1 hidden column)');
+    expect(useApp.getState().status).toBe('exported "a" as a.csv (includes 1 hidden column)');
     useApp.setState({ datasets: [sheet("a")], status: "" });
     await runExportWorksheet(useApp.getState);
-    expect(useApp.getState().status).toBe('exported "a" as CSV to your downloads');
+    expect(useApp.getState().status).toBe('exported "a" as a.csv');
   });
 
   it("puts several selected sheets into ONE Excel workbook, leaving masked rows out when asked", async () => {
@@ -162,7 +162,7 @@ describe("runExportWorksheet", () => {
       await runExportWorksheet(useApp.getState);
       expect(askConfirm).not.toHaveBeenCalled();
       expect(vi.mocked(exportWorksheetTable).mock.calls[0][0].sheets.map((x) => x.name)).toEqual(["a", "b"]);
-      expect(useApp.getState().status).toBe('exported 2 worksheets ("a", "b") as XLSX to your downloads');
+      expect(useApp.getState().status).toBe('exported 2 worksheets ("a", "b") as worksheets.xlsx');
     });
 
     it("names the sheet and the reason, writes nothing before the answer, then exports exactly the others", async () => {
@@ -183,7 +183,7 @@ describe("runExportWorksheet", () => {
       expect(exportWorksheetTable).toHaveBeenCalledTimes(1);
       const body = vi.mocked(exportWorksheetTable).mock.calls[0][0];
       expect(body.sheets.map((x) => [x.name, x.columns.map((c) => c.name)])).toEqual([["a", ["T", "R", "Sample"]], ["c", ["T", "R", "Sample"]]]);
-      expect(useApp.getState().status).toBe('exported 2 worksheets ("a", "c") as XLSX to your downloads; left out: "b.csv"');
+      expect(useApp.getState().status).toBe('exported 2 worksheets ("a", "c") as worksheets.xlsx; left out: "b.csv"');
     });
 
     it("reports a sheet that throws while loading, with its reason", async () => {
