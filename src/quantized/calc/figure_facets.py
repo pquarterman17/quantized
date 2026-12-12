@@ -46,6 +46,7 @@ from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
 from quantized.calc.figure_stat_bar_values import apply_stat_bar_values_all
+from quantized.calc.figure_stat_right_axis import add_right_axis, facet_right, right_spaced
 from quantized.calc.figure_symbols import apply_symbol_details
 from quantized.calc.figure_text_fonts import style_figure, style_legend, style_title
 from quantized.calc.figure_text_symbols import warn_text_source_unresolved
@@ -345,12 +346,12 @@ def render_stat_facets_figure(
             label, kind, data, flabels, raw_flabels, p = panel
             y_domain, panel_tiers = p.get("y_domain"), p.get("tiers")
             rows = p.get("point_row_indices")
-            # Review finding 4: a nested axis's [outer, inner] pairs are
-            # PER-PANEL (each panel's own composite labels) -- never the
-            # shared top-level `axis_style`, whose own `tiers` (if any) was
-            # computed for a DIFFERENT set of labels entirely. `tiered`
-            # alone stays shared (a global on/off), gating each panel's own
-            # string-split fallback when it carries no `tiers` of its own.
+            right_of = facet_right(p)  # F-985: this panel's own right-hand Y
+            n_groups = len(data)
+            data = right_spaced(data, kind, y_domain, right_of)
+            # Review finding 4: a nested axis's [outer, inner] pairs are PER-PANEL (each panel's
+            # own labels), never the shared `axis_style.tiers` (computed for a DIFFERENT label
+            # set); `tiered` stays shared, gating each panel's string-split fallback.
             panel_style = (
                 {**(axis_style or {}), "tiers": panel_tiers} if panel_tiers else axis_style
             )
@@ -368,11 +369,10 @@ def render_stat_facets_figure(
             # path's `(outer or ax).set_xlabel`, to move it onto) needs the
             # same TIER_BAND more room, or it sits on top of that tier.
             any_outer = any_outer or outer is not None
-            # Review finding 2: this panel's OWN canvas domain (see
-            # `render_statplot_figure`'s ``y_domain`` doc) -- each panel
-            # autoscales independently, on screen and in the export alike.
+            # Review finding 2: this panel's OWN canvas domain, on screen and in the export alike.
             if y_domain is not None:
                 ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
+            add_right_axis(ax, kind, n_groups, y_domain, right_of)
             ax.set_title(label, fontsize=st.font_size)
             if not st.box_on:
                 ax.spines["top"].set_visible(False)
