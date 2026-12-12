@@ -25,6 +25,12 @@ describe("radio ParamField", () => {
     expect(onChange).toHaveBeenCalledWith("Update report");
   });
 
+  it("each consequence is the radio's accessible description, even for an option value with spaces", () => {
+    render(<ParamFieldRow field={field} value="Export saved revision" onChange={vi.fn()} />);
+    expect(screen.getByRole("radio", { name: /Update report/ })).toHaveAccessibleDescription(/Re-runs the fit on the current data/);
+    expect(screen.getByRole("radio", { name: /Export saved revision/ })).toHaveAccessibleDescription(/marked '\(saved revision\)'/);
+  });
+
   it("a disabled option stays listed with its reason and cannot be chosen", () => {
     const onChange = vi.fn();
     render(<ParamFieldRow field={{ ...field, disabledOptions: { "Update report": "the worksheet this fit was made on is gone" } }} value="Export saved revision" onChange={onChange} />);
