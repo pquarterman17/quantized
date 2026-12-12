@@ -10,6 +10,14 @@
 import { inspectorShown, toggleInspector } from "../store/inspectorToggle";
 import { useApp } from "../store/useApp";
 
+/** Programmatic focus from a mouse click is not :focus-visible in Chromium, so the ring would stay invisible. Ask for it
+ *  (`focusVisible`, where supported) and carry a fallback attribute the stylesheet draws, cleared on blur. */
+export function focusWithRing(el: HTMLElement): void {
+  el.setAttribute("data-focus-ring", "");
+  el.addEventListener("blur", () => el.removeAttribute("data-focus-ring"), { once: true });
+  el.focus({ focusVisible: true } as FocusOptions);
+}
+
 /** Open the cards and focus the Channels header once the (lazy) Inspector has rendered them; gives up after ~1 s.
  *  The cards are opened through their own `<details>`: its toggle event reports to the Inspector's card state (which
  *  remembers it), so this module needs no import of that store (it would become a chunk of its own, in the entry's
@@ -20,7 +28,10 @@ function revealCards(withErrors: boolean, tries = 0): void {
   const head = channels?.querySelector<HTMLElement>(":scope > summary");
   if (channels && head) {
     for (const el of [channels, withErrors ? card("Error columns") : null]) if (el) el.open = true;
-    head.focus();
+    focusWithRing(head);
+    // Bring the first role the user can change into view, not just the header above it.
+    const first = channels.querySelector<HTMLElement>("select, input, button, [tabindex]");
+    (first ?? head).scrollIntoView?.({ block: "nearest" });
     head.scrollIntoView?.({ block: "nearest" });
   } else if (tries < 40) window.setTimeout(() => revealCards(withErrors, tries + 1), 25);
 }
