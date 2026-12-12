@@ -17,7 +17,7 @@ import { announceFitRecomputed } from "../lib/fitRecomputeEvents";
 import { fitDataForSpec } from "../lib/fitselection";
 import { statsVersionField } from "../lib/fitStatsVersion";
 import { weightRequestFields } from "../lib/fitweights";
-import type { Dataset } from "../lib/types";
+import type { CalcResult, Dataset } from "../lib/types";
 import { recomputeDerivedSheet } from "./derivedWorksheets";
 import type { FigureSpec } from "../lib/api/figures";
 import { openResultPlot, specCarriesFit } from "./analysisResultPlotOpen";
@@ -331,7 +331,11 @@ export async function recalculateFitAnalysisResult(
   /** The explicit "Update statistics" action: recompute a legacy result
    *  with the CURRENT definitions (lib/fitStatsVersion.ts). Without it a
    *  legacy result keeps the definitions it was saved under. */
-  opts: { updateStatistics?: boolean } = {},
+  opts: {
+    updateStatistics?: boolean;
+    /** Called once the recalculated fit is committed, with the data it was fitted on (the worksheet export's "Update report" builds the report from it). */
+    onFitted?: (done: { fitted: CalcResult; x: number[]; y: number[]; dy: number[] | undefined }) => void;
+  } = {},
 ): Promise<boolean> {
   const initial = useApp.getState();
   const result = initial.analysisResults.find((item) => item.id === id);
@@ -408,6 +412,7 @@ export async function recalculateFitAnalysisResult(
     useApp.getState().setStatus(opts.updateStatistics
       ? `updated ${result.name} to the current statistics definitions`
       : `recalculated ${result.name}`);
+    opts.onFitted?.({ fitted, x: pairs.x, y: pairs.y, dy });
     return true;
   } catch (error) {
     useApp.getState().setStatus(`couldn't recalculate ${result.name}: ${error instanceof Error ? error.message : "unknown error"}`, "danger");

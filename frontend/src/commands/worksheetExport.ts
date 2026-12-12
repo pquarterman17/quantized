@@ -22,7 +22,9 @@ import { noteCount } from "../lib/cellNotes";
 import { allMasked } from "../lib/cellMask";
 import { hiddenRowSet } from "../lib/cellMask";
 import { toast } from "../store/toasts";
-import { checkSelection, confirmPartialExport, missingMessage, removedSince, sheetNames, writtenLabel } from "./worksheetExportSelection";
+import { isReport, kindKey, kindLines, loadKindRules, savedRevisionName, sheetKind } from "./worksheetExportKinds";
+import { preflightExport } from "./worksheetExportPreflight";
+import { sheetNames, writtenLabel } from "./worksheetExportSelection";
 
 const FORMATS: Record<string, WorksheetExportFormat> = {
   "CSV (comma-separated)": "csv",
@@ -66,7 +68,10 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
     toast("no worksheet to export", "danger");
     return;
   }
+  const rules = await loadKindRules();
   const names = sheetNames(s, ids); // before any dialog, so a sheet deleted meanwhile is still named
+  // The reports that are up to date as this dialog shows them: one that changes while it is open is asked about again.
+  const seen = new Map(ids.filter((id) => { const k = sheetKind(s, id, rules); return isReport(k) && k.state === "fresh"; }).map((id) => [id, kindKey(s, id, rules)]));
   const several = ids.length > 1;
   const what = several ? "the selected worksheets" : scope.rows?.length ? `the ${scope.rows.length} selected rows` : "every row";
   const answer = await askParams(
@@ -84,33 +89,20 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       { key: "skipDisregard", label: "Leave out Disregard columns", type: "boolean", default: false },
       ...(hasFormulas(s, ids) ? [{ key: "formulas", label: "Formulas instead of values", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only: the file holds no computed values until Excel opens it, so other programs read those cells as empty" }] : []),
     ],
-    { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${noteLine(s, ids)}` },
+    { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${noteLine(s, ids)}${kindLines(s, ids, names, rules)}` },
   );
   if (!answer) return;
   const fmt = FORMATS[String(answer.format)] ?? "csv";
   const header = answer.header === true;
   try {
-    // Resolve the WHOLE selection first; nothing is written until it is settled.
-    let check = await checkSelection(s, ids, names);
-    for (;;) {
-      if (check.missing.length > 0) {
-        const none = check.sheets.length === 0;
-        if (none || !(await confirmPartialExport(check.missing, check.sheets))) {
-          const msg = none ? `worksheet export failed: ${missingMessage(check.missing)}` : "worksheet export cancelled; nothing was written";
-          s().setStatus(msg);
-          toast(msg, none ? "danger" : undefined);
-          return;
-        }
-      }
-      // Re-check at dispatch: a sheet removed since (e.g. while the question was open) is reported, never dropped silently.
-      const gone = removedSince(s, check.sheets);
-      if (gone.length === 0) break;
-      const goneIds = new Set(gone.map((d) => d.id));
-      check = {
-        sheets: check.sheets.filter((d) => !goneIds.has(d.id)),
-        missing: [...check.missing, ...gone.map((d) => ({ id: d.id, name: names.get(d.id) ?? d.name, reason: "it is no longer in the project" }))],
-      };
+    // Resolve and settle the WHOLE selection first (missing sheets, out-of-date fit reports); nothing is written until it is.
+    const pre = await preflightExport(s, ids, names, seen, rules);
+    if ("stop" in pre) {
+      s().setStatus(pre.stop);
+      toast(pre.stop, pre.danger ? "danger" : undefined);
+      return;
     }
+    const check = pre;
     const sheets = [];
     let hiddenN = 0;
     let hiddenRowsN = 0;
@@ -122,7 +114,9 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       const rows = (scope.rows?.length && !several ? scope.rows : allRows(ds)).filter((r) => !masked.has(r));
       // A spreadsheet's own sheet name ("Run2") over the dataset's ("run.xlsx:Run2").
       const sheet = ds.data.metadata?.sheet_name;
-      const name = typeof sheet === "string" && sheet ? sheet : stemFromName(ds.name);
+      const plain = typeof sheet === "string" && sheet ? sheet : stemFromName(ds.name);
+      // A stale report exported on purpose says so in the file, in the name only (worksheetExportKinds.ts).
+      const name = check.saved.has(ds.id) ? savedRevisionName(plain, fmt) : plain;
       const skip = answer.skipDisregard === true;
       if (answer.skipMasked === true) {
         const kept = new Set(rows);
@@ -142,8 +136,9 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
     // The file name(s) written; where they land is the browser's or app's download setting, which the app never learns.
     const files = fmt === "xlsx" || fmt === "pdf" ? [`${sheets.length > 1 ? "worksheets" : sheets[0].name}.${fmt}`] : sheets.map((x) => `${x.name}.${fmt}`);
     const fileNote = files.length === 1 ? ` as ${files[0]}` : ` as ${files.length} files`;
+    const revision = check.saved.size ? `; saved revision (out of date): ${[...check.saved.keys()].map((id) => `"${names.get(id) ?? id}"`).join(", ")}` : "";
     const left = check.missing.length ? `; left out: ${check.missing.map((m) => `"${m.name}"`).join(", ")}` : "";
-    const msg = `exported ${writtenLabel(sheets.map((x) => x.name))}${fileNote}${left}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
+    const msg = `exported ${writtenLabel(sheets.map((x) => x.name))}${fileNote}${left}${revision}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
     s().setStatus(msg);
     toast(msg, "ok");
   } catch (e) {

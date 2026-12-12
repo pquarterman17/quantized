@@ -4,17 +4,14 @@
 // fit already has a report sheet the button UPDATES it in place (same sheet, so plots and
 // formulas that read it follow); an edited sheet is never replaced, a new one is added.
 
-import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import type { FitReportResult } from "../../../lib/api/fitReport";
-import { dataFingerprint } from "../../../lib/dataFingerprint";
-import { FIT_REPORT_PRODUCER, findReportResult, localDate, reportColumnProps, reportSheetData } from "../../../lib/fitReportSheet";
+import { findReportResult } from "../../../lib/fitReportSheet";
 import type { CalcResult, Dataset } from "../../../lib/types";
 import { replaceBlockedReason } from "../../../lib/committedOutputReopen";
-import { commitAnalysisOutput } from "../../../store/analysisOutputCommit";
 import { useApp } from "../../../store/useApp";
 import type { FittedData } from "../../../store/curveFitSession";
 import { Button } from "../../primitives";
-import { equationPlain } from "./fitEquationText";
+import { commitFitReportSheet } from "./fitReportSheetWrite";
 
 interface Props {
   dataset: Dataset;
@@ -32,29 +29,7 @@ export default function FitReportSheetAction({ dataset, model, paramNames, resul
   const blocked = useApp((s) => (existing ? replaceBlockedReason(existing, s.datasets.find((x) => x.id === existing.outputs[0]?.datasetId)) : null));
   const write = () => {
     if (!rep) return;
-    const d = dataset.data;
-    const data = reportSheetData({
-      sourceName: dataset.name, sheetName: `${model} fit report${d.labels.length > 1 ? ` (${d.labels[fitData.yKey] ?? "y"})` : ""}`, model, equation: equationPlain(model, paramNames), paramNames, weighted, rep,
-      xName: fitData.xKey == null ? String(d.metadata?.["x_column_name"] || "x") : (d.labels[fitData.xKey] ?? "x"),
-      yName: d.labels[fitData.yKey] ?? "y",
-      date: localDate(),
-    });
-    const replace = existing && !blocked ? existing.id : null;
-    commitAnalysisOutput({
-      producer: FIT_REPORT_PRODUCER,
-      sourceId: dataset.id,
-      computedOn: analysisDataFingerprint(dataset),
-      settings: { model, yKey: fitData.yKey, params: (result.params as number[] | undefined) ?? [], level: rep.level, output: dataFingerprint(data) },
-      output: () => ({
-        name: `${dataset.name} — ${model} fit report`,
-        data,
-        // Read only as a whole (cells still copy and export); Columns > Unprotect sheet lifts it.
-        patch: { protectedSheet: true, columnProps: reportColumnProps(data), ...(dataset.workbookId ? { workbookId: dataset.workbookId } : {}), ...(dataset.folderId ? { folderId: dataset.folderId } : {}) },
-      }),
-      quiet: true,
-      ...(replace ? { replace } : {}),
-      status: replace ? `updated the report sheet of ${dataset.name}` : `added the report sheet "${dataset.name} — ${model} fit report" to the Library (Undo removes)${blocked ? "; the earlier report sheet was edited, so it was kept" : ""}`,
-    });
+    commitFitReportSheet({ dataset, model, paramNames, params: (result.params as number[] | undefined) ?? [], yKey: fitData.yKey, xKey: fitData.xKey, rep, weighted, existing, blocked });
   };
   return (
     <Button size="sm" disabled={!rep} onClick={write}
