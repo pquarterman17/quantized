@@ -10,7 +10,8 @@
 // the Map tab when the classic layout shows it. Every figure entry point asks
 // `routeFigureTarget` first; it answers "not mine, carry on with the plot"
 // (false) or has already handled the request (true): routed to the map's own
-// export, or refused with a reason. It never guesses.
+// export or its Add to report, or refused with a reason (Copy figure stays
+// deferred for a map). It never guesses.
 //
 // Pure store reading, no components: the map window registers its exporter in
 // lib/mapExportBridge.ts (the same way the stat stage registers in
@@ -105,12 +106,12 @@ export function routeFigureTarget(s: StoreGet, verb: FigureVerb): boolean {
     refuse(s, target.reason);
     return true;
   }
-  if (verb !== "export") {
-    refuse(s, `${verb === "copy" ? "Copy figure" : "Send figure to report"} isn't available for a map: use Export figure… (or the map's Export map button).`);
+  if (verb === "copy") {
+    refuse(s, "Copy figure isn't available for a map: use Export figure….");
     return true;
   }
   const run = mapExporterFor(target.windowId ?? STAGE_MAP_KEY);
   if (!run) refuse(s, MAP_NOT_READY);
-  else run();
+  else run(verb); // export: the map's own dialog; send: its "Add to report" (components/Stage/mapReportSend.ts)
   return true;
 }

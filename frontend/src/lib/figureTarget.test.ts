@@ -94,12 +94,23 @@ describe("routeFigureTarget", () => {
     off();
   });
 
-  it("copy and send refuse for a map instead of copying the sibling plot", () => {
+  it("copy still refuses for a map instead of copying the sibling plot", () => {
     s().raiseWindow(s().createDocumentWindow("map", "m1"));
     expect(routeFigureTarget(s, "copy")).toBe(true);
     expect(s().status).toMatch(/Copy figure isn't available for a map/);
+  });
+
+  it("send runs the front map's own Add to report, never the sibling plot's; export and send are told apart", () => {
+    const mapId = s().createDocumentWindow("map", "m1");
+    const run = vi.fn();
+    const off = registerMapExporter(mapId, run);
     expect(routeFigureTarget(s, "send")).toBe(true);
-    expect(s().status).toMatch(/Send figure to report/);
+    expect(run).toHaveBeenLastCalledWith("send");
+    expect(routeFigureTarget(s, "export")).toBe(true);
+    expect(run).toHaveBeenLastCalledWith("export");
+    off();
+    expect(routeFigureTarget(s, "send")).toBe(true); // not ready: refused with the reason
+    expect(s().status).toMatch(/isn't ready/);
   });
 });
 

@@ -60,6 +60,7 @@ export default function ResultBook({
     onReport: (index: number) => void actions.report(index),
     onOpenTable: (index: number) => void actions.openTable(index),
     onCreateFigure: (draft: StatisticalResultFigureDraft) => void actions.createFigure(draft),
+    onReportFigure: (draft: StatisticalResultFigureDraft) => void actions.reportFigure(draft),
   };
   return <ResultBookShell method={model.method} status={SNAPSHOT_RESULT_STATUS[state]}
     meta={`Saved ${formatDate(result.createdAt)}`} initialOpen="first"

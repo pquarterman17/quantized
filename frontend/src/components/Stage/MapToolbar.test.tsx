@@ -98,3 +98,12 @@ describe("MapToolbar drawing-tool glyphs", () => {
     expect(toolByTitle("Angled line cut").className).not.toContain("active");
   });
 });
+
+describe("MapToolbar Add to report", () => {
+  it("is a visible button beside Export map and runs the report send", () => {
+    const onReport = vi.fn();
+    renderToolbar({ onReport });
+    screen.getByRole("button", { name: "Add map to report" }).click();
+    expect(onReport).toHaveBeenCalledTimes(1);
+  });
+});

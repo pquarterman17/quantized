@@ -45,9 +45,30 @@ export interface ReportParamsBlock {
   caption?: string;
   link?: ReportBlockLink;
 }
+/** Where an "Add to report" figure came from and what it was drawn with (audit 2.4 steps 1-2):
+ *  a map window or one saved-result chart, the source's revision at send time and the rendering settings.
+ *  A static SNAPSHOT: the block holds the picture (map) or a spec carrying its own data (result chart),
+ *  never a live reference, so a later edit of the source leaves the report as it was and `revision` tells
+ *  the two apart. Read only by the report viewer and tests; an older release carries the key through
+ *  untouched on open + save (blocks are opaque to its sanitizer), so it is not gated. */
+export interface ReportFigureSource {
+  kind: "map" | "analysis-result";
+  /** The map window id ("stage" for the classic Map tab) or the saved result id. */
+  id: string;
+  name: string;
+  datasetId?: string | null;
+  /** A result chart's draft key (`lib/statisticalResultFigures`). */
+  figureKey?: string;
+  mode: "snapshot";
+  /** 8 hex digits of the source's state when the figure was sent (`lib/reportFigureSource.ts`). */
+  revision: string;
+  at: string;
+  settings: Record<string, unknown>;
+}
 export interface ReportFigureBlock {
   type: "figure";
   name: string;
+  source?: ReportFigureSource;
   image?: { mime: string; data: string };
   caption?: string;
   /** P3.6: the exact `POST /api/export/figure` body for this figure (built by

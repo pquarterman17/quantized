@@ -11,10 +11,9 @@ import { tableMenuItems } from "../../resultbook/tableMenu";
 import { StatisticalFigureCard } from "../AnalysisResultFigures";
 import type { ResultBookSectionSpec } from "../../resultbook/ResultBookShell";
 
-/** Per-figure "Send to report" would create a hidden figure first (owner
- *  question, RB3): fail closed, provisional, owner to confirm. The book offers
- *  only the visible path and says where Send to report is. */
-export const FIGURE_REPORT_NOTE = "To add this figure to a report, create the editable figure; its window has Send to report.";
+/** Audit 2.4: a figure goes into a report in one step, as a labelled snapshot, without making a hidden figure
+ *  (the RB3 concern); "Create editable figure" is still the way to get a window to edit. */
+export const FIGURE_REPORT_NOTE = "Add to report places this chart in a report as a labelled snapshot; Create editable figure opens it as a window you can edit.";
 
 export interface ResultBookSectionActions {
   disabled: boolean;
@@ -26,6 +25,7 @@ export interface ResultBookSectionActions {
   onReport: (tableIndex: number) => void;
   onOpenTable: (tableIndex: number) => void;
   onCreateFigure: (draft: StatisticalResultFigureDraft) => void;
+  onReportFigure: (draft: StatisticalResultFigureDraft) => void;
 }
 
 export function savedBookSection(
@@ -34,9 +34,19 @@ export function savedBookSection(
   if (section.kind === "figure") {
     return {
       key: section.key, kind: "figure", title: section.title, meta: "Figure",
-      actions: <Button size="sm" variant="primary" disabled={actions.disabled || actions.figureBlocked !== undefined}
-        title={actions.figureBlocked} aria-label={`Create editable figure: ${section.title}`}
-        onClick={() => actions.onCreateFigure(section.draft)}>Create editable figure</Button>,
+      actions: <>
+        <Button size="sm" disabled={actions.disabled || actions.reportBlocked !== null}
+          title={actions.reportBlocked ?? `Adds the “${section.title}” chart to a report as a snapshot.`} aria-label={`Add to report: ${section.title}`}
+          onClick={() => actions.onReportFigure(section.draft)}>Add to report…</Button>
+        <Button size="sm" variant="primary" disabled={actions.disabled || actions.figureBlocked !== undefined}
+          title={actions.figureBlocked} aria-label={`Create editable figure: ${section.title}`}
+          onClick={() => actions.onCreateFigure(section.draft)}>Create editable figure</Button>
+      </>,
+      menu: () => [
+        { header: section.title },
+        { label: "Add to report…", run: () => actions.onReportFigure(section.draft), disabled: actions.disabled || actions.reportBlocked !== null, title: actions.reportBlocked ?? undefined },
+        { label: "Create editable figure", run: () => actions.onCreateFigure(section.draft), disabled: actions.disabled || actions.figureBlocked !== undefined, title: actions.figureBlocked },
+      ],
       render: () => <>
         <StatisticalFigureCard draft={section.draft} disabled previewOnly onCreate={actions.onCreateFigure} />
         <p className="qz-analysis-caption">{FIGURE_REPORT_NOTE}</p>

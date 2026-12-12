@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AnalysisResult } from "../../../../lib/analysisResult";
 
-const { copyInline, reportInline } = vi.hoisted(() => ({ copyInline: vi.fn(), reportInline: vi.fn() }));
+const { copyInline, reportInline, reportFigure } = vi.hoisted(() => ({ copyInline: vi.fn(), reportInline: vi.fn(), reportFigure: vi.fn() }));
+vi.mock("../../../../store/analysisResultReportFigure", () => ({ sendAnalysisResultFigureToReport: reportFigure }));
 vi.mock("../../../../store/analysisResultActions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../store/analysisResultActions")>()),
   copyAnalysisInlineTables: copyInline,
@@ -25,6 +26,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   copyInline.mockResolvedValue(true);
   reportInline.mockResolvedValue(true);
+  reportFigure.mockResolvedValue(true);
   useDistributionRequestStore.setState({ request: null });
   useApp.setState({
     datasets: [source], activeId: "source", analysisResults: [], openAnalysisResultId: null,
@@ -127,6 +129,16 @@ describe("result book", () => {
     fireEvent.click(within(panel).getAllByRole("button", { name: /Create editable figure:/ })[0]);
     await waitFor(() => expect(useApp.getState().editableFigures).toHaveLength(1));
     expect(useApp.getState().openAnalysisResultId).toBeNull();
+  });
+
+  it("adds a chart to a report straight from its section header, without making a figure window", async () => {
+    const result = distribution();
+    const panel = openBook(result);
+    const add = within(panel).getAllByRole("button", { name: /^Add to report:/ })[0];
+    fireEvent.click(add);
+    await waitFor(() => expect(add).toBeEnabled()); // the busy guard clears once the send settled
+    expect(reportFigure).toHaveBeenCalledWith(result.id, expect.objectContaining({ key: expect.any(String) }), result.tables, expect.objectContaining({ method: expect.any(String) }));
+    expect(useApp.getState().editableFigures).toHaveLength(0);
   });
 
   it("reopens the saved question in its tool", () => {

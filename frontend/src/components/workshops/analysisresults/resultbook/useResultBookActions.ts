@@ -4,16 +4,20 @@
 //   Send to report      -> sendAnalysisInlineTableToReport (that table; current only)
 //   Open as worksheet   -> freezeAnalysisOutputs (the table's "tbl:<i>" output)
 //   Create editable figure -> createAnalysisStatisticalFigure (via the shared hook)
+//   Add figure to report -> sendAnalysisResultFigureToReport (a labelled snapshot, no window made)
 // The ref guard stops a double click that lands before React commits `busy`.
 
 import { useRef, type Dispatch, type SetStateAction } from "react";
 
 import type { AnalysisResult } from "../../../../lib/analysisResult";
 import { onLoadFailure, runLazy } from "../../../../lib/runLazy";
+import { resultBookModel } from "../../../../lib/resultBook";
+import type { StatisticalResultFigureDraft } from "../../../../lib/statisticalResultFigures";
 import { openWorksheet } from "../../../../store/worksheetOpen";
 import { useAnalysisResultInlineTableActions, type AnalysisResultBusy } from "../useAnalysisResultInlineTableActions";
 
 const loadActions = () => runLazy("Loading analysis result actions…", () => import("../../../../store/analysisResultActions"));
+const loadReportFigure = () => runLazy("Loading report tools…", () => import("../../../../store/analysisResultReportFigure"));
 const loadFreeze = () => runLazy("Loading freeze actions…", () => import("../../../../store/analysisResultFreeze"));
 
 export function useResultBookActions(
@@ -36,6 +40,10 @@ export function useResultBookActions(
   const report = (tableIndex: number) => guarded("report", async () => {
     await loadActions().then((m) => m.sendAnalysisInlineTableToReport(result.id, tableIndex), onLoadFailure);
   });
+  const reportFigure = (draft: StatisticalResultFigureDraft) => guarded("report", async () => {
+    const tables = result.tables;
+    await loadReportFigure().then((m) => m.sendAnalysisResultFigureToReport(result.id, draft, tables, resultBookModel(result) ?? undefined), onLoadFailure);
+  });
   const openTable = (tableIndex: number) => guarded("freeze", async () => {
     // The table object the user is looking at is the freeze identity: a
     // result edited meanwhile refuses inside freezeAnalysisOutputs.
@@ -49,5 +57,5 @@ export function useResultBookActions(
     openWorksheet({ datasetId: ids[0] });
     onClose();
   });
-  return { copy: inline.copyInlineTables, createFigure: inline.createStatisticalFigure, report, openTable };
+  return { copy: inline.copyInlineTables, createFigure: inline.createStatisticalFigure, report, reportFigure, openTable };
 }

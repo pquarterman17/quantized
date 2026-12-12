@@ -259,6 +259,12 @@ export const FIGURE_DOCUMENT: Classify<FigureDocument> = {
 /** Export-request keys a report figure block's opaque `spec` gained since 0.34. */
 export const REPORT_FIGURE_SPEC: Partial<Record<keyof FigureSpec, V034Class>> = { analysis_overlays: K };
 
+// NEW REPORT BLOCK KEY `ReportFigureBlock.source` (lib/report.ts; audit 2.4 "Add to report" from a map or a result chart): KEPT-BY-OLDER, classified by hand against `git show v0.46.0:frontend/src/lib/report.ts`.
+// Its isBlock() checks a figure block's `name` only and sanitizeReports passes the block through as the same object (it only
+// strips a malformed `spec`), so the key and the block's `image` / `spec` / caption survive open + save, and the figure
+// still draws (a map as its PNG snapshot, a chart from its own spec). Nothing is dropped, so no rung and no gate. The
+// source_refs kind "analysis-result" is free text, carried as is.
+
 export const DISPLAY_BLOCK: Classify<DisplayBlock> = { series: V, order: V, labels: V, ramp: G };
 
 export const RECIPE_VISUAL: Classify<RecipeVisual> = {
