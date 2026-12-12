@@ -1,6 +1,6 @@
 // Origin's complex columns on the way in (W23). An `.opj` import carries the imaginary part of a complex column in
 // `metadata.origin_complex_imaginary`, keyed by the column's SHORT name (the real part is the channel); the `.opju` reader
-// imports the real part alone and says so (loss `complex_imaginary_omitted`: nothing is converted there). Here the pair
+// gives the same pairs (F-998; only a record with no length field stays real-part-only, loss `complex_imaginary_omitted`). Here the pair
 // becomes a complex column of this app: the channel is renamed Re(Z), the imaginary part goes in `IMAG_KEY`, and the column
 // is typed. A cell with one blank part is missing as a whole: a real number whose partner is blank is kept as a MASKED cell
 // (lib/cellMask.ts: the number waits in the sidecar), so nothing is lost silently; an imaginary number whose real part is

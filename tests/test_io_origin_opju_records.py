@@ -290,13 +290,51 @@ def test_stale_cells_beyond_the_used_extent_are_never_data() -> None:
     }
 
 
-def test_complex_column_keeps_real_part_and_reports_imaginary() -> None:
+def test_complex_column_keeps_both_parts() -> None:
     body = zz(-2) + fpc([1.5, 0.5, -1.5, 3.5]) + seg_repeat(2, float("nan"), 0.0)
     blob = project(dataset("Book1_J", body, kind=CPLX, total=4, used=2, size=16))
     rec = _one(blob, "Book1_J")
     assert rec.values is not None and rec.values.tolist() == [1.5, -1.5]
     assert np.array_equal(rec.extra["imaginary"], [0.5, 3.5])  # type: ignore[arg-type]
-    assert scan_worksheet(blob).fidelity["complex_imaginary_omitted"]["count"] == 1  # type: ignore[index]
+    scan = scan_worksheet(blob)
+    assert scan.fidelity["complex_imaginary_omitted"]["count"] == 0  # type: ignore[index]
+    assert "complex_imaginary" not in scan.losses.get("Book1", {})
+    ((name, imag),) = scan.imaginary  # F-998: interleaved (re, im) per row, both parts kept
+    assert name == "Book1_J" and imag.tolist() == [0.5, 3.5]
+
+
+def test_complex_pairs_are_interleaved_and_a_blank_part_stays_blank() -> None:
+    """re, im, re, im ... in the segment list (F-998); one blank part is NaN in that part only."""
+    nan = float("nan")
+    pairs = [(3.0, 4.0), (-3.0, 4.0), (nan, nan), (nan, 2.25), (5.5, nan), (0.0, -2.0)]
+    flat = [v for p in pairs for v in p]
+    blob = project(dataset("Z_B", zz(-6) + fpc(flat), kind=CPLX, total=6, used=6, size=16))
+    rec = _one(blob, "Z_B")
+    re = rec.values
+    im = rec.extra["imaginary"]
+    assert isinstance(im, np.ndarray) and re is not None
+    np.testing.assert_array_equal(re, [p[0] for p in pairs])
+    np.testing.assert_array_equal(im, [p[1] for p in pairs])
+
+
+def test_a_double_column_of_the_same_values_is_not_complex() -> None:
+    """Negative control (F-998): the same interleaved numbers in an 8-byte column are a plain
+    double column of 2n rows: no imaginary part is invented."""
+    flat = [3.0, 4.0, -3.0, 4.0]
+    blob = project(dataset("D_B", zz(-4) + fpc(flat), kind=DBL, total=4, used=4, size=8))
+    rec = _one(blob, "D_B")
+    assert rec.form == "double" and "imaginary" not in rec.extra
+    assert scan_worksheet(blob).imaginary == []
+
+
+def test_complex_column_without_a_length_field_stays_real_part_only() -> None:
+    """Only a length-checked body proves the pair layout; a pre-4.33 record is reported."""
+    body = zz(-2) + fpc([1.5, 0.5, -1.5, 3.5])
+    blob = project(dataset("Old_J", body, kind=CPLX, total=2, used=2, size=16, length_block=False))
+    scan = scan_worksheet(blob)
+    assert scan.imaginary == []
+    assert scan.fidelity["complex_imaginary_omitted"]["count"] == 1  # type: ignore[index]
+    assert scan.losses["Old"]["complex_imaginary"] == ["J"]
 
 
 @pytest.mark.parametrize(

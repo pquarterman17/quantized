@@ -866,7 +866,9 @@ small heaps of the paired specimens and fails on every heap over 127 bytes —
 
 **double** (width 8) — one float64 segment list, no cell framing.
 **complex** (width 16) — the same with two value-specs / two doubles per
-row; only the real part enters `.values`, and the column is listed under
+row, re then im (F-998); the real part enters `.values` and the imaginary part
+`metadata["origin_complex_imaginary"]` when the record is length-checked; a record with no
+length field (before build 4.33) keeps the real part only and is listed under
 `complex_imaginary_omitted`.
 
 **float32, int8, int16, uint8, uint16** — ZigZag-counted segments of raw
