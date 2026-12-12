@@ -312,6 +312,12 @@ export const DATASET: Classify<Dataset> = {
 // `git archive v0.41.0`, whose parseWorkspace + serializeWorkspace dropped it
 // from a v4 and a v7 file alike (and refused a v8 one), so it is gated and new
 // since v0.41 (NEW_SINCE_V041 below).
+// NEW WINDOW `tool:origin-review` inside `windowLayout` (the Origin migration review's window, lib/windowLayout/toolCatalog):
+// SAFE-DROP. A layout is only ever read by a release that reads `windowLayout` at all, and one that predates this tool id
+// drops the unknown `tool:` placement with a "not a tool this version has" warning (sanitizeWindowLayout's toolIds), the same
+// path every unknown tool takes. Nothing but the window's place is lost: the review itself is session-only (never saved;
+// lib/workflowWorkspace), and the issue state it shows lives in `originFidelity` / `originFigures`, which that release keeps.
+// Display-only, so no new rung and no gate.
 //
 // THE LADDER RULE: each rung's NEW_SINCE set holds the gated fields its release
 // range would drop. Once a release that reads the top rung ships, that rung's set

@@ -11,8 +11,8 @@
 //
 // A stage-tab request (classic actions still make them) is routed to its
 // window by ./stageTabAdapter: Map to a map window, Workflow to the Analysis
-// window. A view the layout cannot show yet (the Worksheet view, an Origin
-// migration review) TAKES OVER the row with a notice that offers the classic
+// window; an Origin migration review to its own window (./openOriginReview). A view the
+// layout cannot show yet TAKES OVER the row with a notice that offers the classic
 // layout, instead of the request silently doing nothing.
 
 import { useEffect, useRef, useState } from "react";

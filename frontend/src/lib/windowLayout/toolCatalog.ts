@@ -44,6 +44,9 @@ export const LAYOUT_TOOLS: Readonly<Record<string, readonly string[]>> = {
   "fit-model": ["fit-model"],
   profiler: ["profiler"],
   calculators: ["calculators"],
+  // The Origin migration review (WORKBENCH gap audit 2.3): not an Analyze command, so it opens from the
+  // stage-tab adapter (components/workshops/windowlayout/openOriginReview) and never from a menu.
+  "origin-review": [],
 };
 
 /** Every layout tool id (the saved-layout sanitizer's `toolIds`). */

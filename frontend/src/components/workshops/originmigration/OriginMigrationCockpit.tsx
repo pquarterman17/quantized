@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { originFidelityLabel, originFidelityStatusLabel } from "../../../lib/originFidelity";
@@ -133,9 +133,18 @@ function GraphReviewRow({
 
 export default function OriginMigrationCockpit({
   initialFidelityId,
+  initialIssueGroupId = null,
+  onSelectionChange,
+  hosted = false,
   onClose,
 }: {
   initialFidelityId?: string;
+  /** Hosted in a layout window (windowlayout/OriginReviewWindow): the issue group to start on, and a
+   *  callback for the selection so a closed review can resume there. */
+  initialIssueGroupId?: string | null;
+  onSelectionChange?: (fidelityId: string, issueGroupId: string | null) => void;
+  /** In a layout window: Close review, no Technique workflow button, Escape leaves the window open. */
+  hosted?: boolean;
   onClose: () => void;
 }) {
   const fidelityEntries = useApp((s) => s.originFidelity);
@@ -149,7 +158,7 @@ export default function OriginMigrationCockpit({
   const [filter, setFilter] = useState<Filter>("attention");
   const [query, setQuery] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(GRAPH_BATCH_SIZE);
-  const [issueGroupId, setIssueGroupId] = useState<string | null>(null);
+  const [issueGroupId, setIssueGroupId] = useState<string | null>(initialIssueGroupId);
   const [bulkBook, setBulkBook] = useState<string | null>(null);
   const deferred = useOriginReviewDeferred();
   const selected = projects.find((project) => project.fidelity.id === selectedId) ?? projects[0];
@@ -160,25 +169,34 @@ export default function OriginMigrationCockpit({
     if (selected && selected.fidelity.id !== selectedId) setSelectedId(selected.fidelity.id);
   }, [selected, selectedId]);
 
+  const first = useRef(true);
   useEffect(() => {
     // Search/group/dialog state describes one project. Carrying it into a
     // different import can produce an apparently empty cockpit or a recovery
     // dialog for a workbook name that only existed in the previous project.
+    // (The first run keeps the issue group a resumed review asked for.)
     setQuery("");
-    setIssueGroupId(null);
+    if (!first.current) setIssueGroupId(null);
+    first.current = false;
     setBulkBook(null);
   }, [selected?.fidelity]);
+
+  useEffect(() => {
+    if (selected) onSelectionChange?.(selected.fidelity.id, issueGroupId);
+  }, [selected, issueGroupId, onSelectionChange]);
 
   useEffect(() => {
     setVisibleLimit(GRAPH_BATCH_SIZE);
   }, [selected?.fidelity.id, filter, issueGroupId, query]);
 
   useEscapeSurface("workspace", () => {
+    if (hosted) return false; // a layout window stays open on Escape; its Close button closes it
     onClose();
     return true;
   });
 
-  const returnToWorkflow = () => openTechniqueWorkflow();
+  const closeLabel = hosted ? "Close review" : "Back to plot";
+  const workflowButton = hosted ? null : <Button onClick={() => openTechniqueWorkflow()}>Technique workflow</Button>;
 
   if (!selected) {
     return (
@@ -189,7 +207,7 @@ export default function OriginMigrationCockpit({
             <h1 id="origin-migration-title">No Origin import to review</h1>
             <p>Import an Origin project to see recovered workbooks, graphs, and unresolved sources here.</p>
           </div>
-          <div className="qz-btn-row"><Button onClick={returnToWorkflow}>Technique workflow</Button><Button onClick={onClose}>Back to plot</Button></div>
+          <div className="qz-btn-row">{workflowButton}<Button onClick={onClose}>{closeLabel}</Button></div>
         </header>
       </section>
     );
@@ -220,7 +238,7 @@ export default function OriginMigrationCockpit({
           <h1 id="origin-migration-title">{selected.fidelity.stem}</h1>
           <p>Review what became editable, what needs a source choice, and what remains reference-only.</p>
         </div>
-        <div className="qz-btn-row"><Button onClick={returnToWorkflow}>Technique workflow</Button><Button onClick={onClose}>Back to plot</Button></div>
+        <div className="qz-btn-row">{workflowButton}<Button onClick={onClose}>{closeLabel}</Button></div>
       </header>
 
       {projects.length > 1 && (
@@ -341,8 +359,8 @@ export default function OriginMigrationCockpit({
           />
         ))}
         {renderedGraphs.length === 0 && (
-          <div className="qzk-technique-empty">
-            {issueGroup ? "No graph windows remain in this source-issue group." : filter === "attention" ? "No graph windows currently need review." : "No graph windows match this filter."}
+          <div className="qzk-technique-empty" role="status">
+            {issueGroup ? "No graph windows remain in this source-issue group." : filter === "attention" ? (selected.needsReview === 0 ? "Review complete: no graph windows need review." : "No graph windows currently need review.") : "No graph windows match this filter."}
           </div>
         )}
         {remainingGraphs > 0 && (
