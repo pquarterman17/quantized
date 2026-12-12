@@ -87,7 +87,7 @@ from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, l
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_plot_kinds import X_NOT_A_COLUMN as _X_NOT_A_COLUMN
-from quantized.io.origin_project.opju_right_axis_range import page_right_range
+from quantized.io.origin_project.opju_right_axis_range import layer_right_range, layer_right_ranges
 from quantized.io.origin_project.opju_stat_labels import bottom_label_type, custom_label_text
 from quantized.io.origin_project.opju_stat_layer import page_is_all_violin
 from quantized.io.origin_project.opju_stat_right_y import right_plot_columns
@@ -151,6 +151,13 @@ def apply_stat_kinds(
     for f in figs:
         layers[str(f.get("name") or "")] = layers.get(str(f.get("name") or ""), 0) + 1
     kinds: dict[str, str | None] = {}
+    own_ranges: dict[str, Any] = {}  # page -> its layers' own right ranges (F-970, F-980)
+
+    def own_range(fig: dict[str, Any], name: str) -> dict[str, float] | None:
+        if name not in own_ranges:
+            own_ranges[name] = layer_right_ranges(b, name)
+        return layer_right_range(own_ranges[name], int(fig.get("layer") or 0), layers[name])
+
     pages: list[tuple[int, str]] | None = None
     hist_cache = hist_page_layers(figs)  # F-255: a multi-layer page's histogram layers
     box_curves: dict[str, int] = {}  # row-less box-family curves of each page (opju_stat_layer)
@@ -187,6 +194,8 @@ def apply_stat_kinds(
             # a multi-layer page is applied panel by panel on the XY stage
             # (unnamed: an embedded graph, not a page of its own)
             kind, reason = None, STAT_LAYER_IN_PANELS
+            if name and _has_second_y_axis(fig):  # F-980: this layer's own right range
+                right_range = own_range(fig, name)
         elif len(rowless) != len(curves):
             kind, reason = None, _X_NOT_A_COLUMN
         elif kind is not None and not _labels_proven(b, name, curves, books):
@@ -204,7 +213,7 @@ def apply_stat_kinds(
             # plots are on the right without a title is refused too; the right axis's RANGE is
             # read since F-970 (``stat_right_y_range``) and the stage has no second Y (F-967)
             right_y = right_plot_columns(b, name, kind, curves)
-            right_range = page_right_range(b, name)  # F-970: the right axis's own range, if any
+            right_range = own_range(fig, name)  # F-970: the right axis's own range, if any
             kind, reason = None, STAT_SECOND_Y_AXIS
         elif len({str(c.get("book")) for c in curves}) > 1:
             # curves of several books apply as an XY overlay, not a Stat Stage
