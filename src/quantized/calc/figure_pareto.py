@@ -12,6 +12,8 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import matplotlib as mpl
+
 from quantized.calc.figure_category_axis import _axis_metrics
 from quantized.calc.figure_label_step import category_label_plan, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
@@ -64,6 +66,16 @@ def _category_labels(ax: Any, names: Sequence[str]) -> None:
     remember_step(ax, step)
     ax.set_xticklabels(thinned(names, step), rotation=rotation,
                        ha="right" if rotation == 45 else "center")
+    ax._qz_refit_labels = lambda pt: _refit_labels(ax, names, pt)
+
+
+def _refit_labels(ax: Any, names: Sequence[str], size_pt: float) -> None:
+    """The same layout planned for tick labels of ``size_pt`` (the page's own tick size, applied
+    by ``figure_stat_axes`` after the draw): names that fit at the default size can touch at a
+    larger one, so the turn and the step are decided again over the size they are drawn at."""
+    with mpl.rc_context({"xtick.labelsize": size_pt}):
+        _category_labels(ax, names)
+    ax.tick_params(axis="x", labelsize=size_pt)
 
 
 def draw_pareto(

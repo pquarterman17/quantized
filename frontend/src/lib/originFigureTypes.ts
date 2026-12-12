@@ -204,6 +204,8 @@ export interface OriginFigure {
   pareto_line_color?: string;
   /** The cumulative line's dash kind when the page's curve record states a non-solid one (F-930). */
   pareto_line_dash?: import("./statQQLooks").QQDash;
+  /** A Pareto page's text sizes in points of Origin's page (`opju_pareto_text.py`, F-995): each key only when proven. `tick` is the left (value) axis' numbers, `tick_x` the bottom's, `tick_y2` the right's; `axis_title` the left title, `right_title` the right one. The Stage draws one tick size and one axis-title size (`lib/originStatText.ts`). */
+  pareto_text_pt?: { tick?: number; tick_x?: number; tick_y2?: number; axis_title?: number; right_title?: number; plot_title?: number };
   /** An older ParetoBin page (opju_paretobin.py, F-920): the line on the bar centres, the sheet's category order kept (set only
    *  when the sort would reorder it), and the right axis top (set only above 100). */
   pareto_centre_line?: boolean;
