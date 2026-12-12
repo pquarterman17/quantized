@@ -180,6 +180,7 @@ def apply_stat_kinds(
         was_hist = kind == "histogram"
         right_y: dict[str, list[str]] | None = None
         right_range: dict[str, float] | None = None
+        fold: tuple[dict[str, list[str]], dict[str, float]] | None = None
         hist_stacked = False
         reason = _X_NOT_A_COLUMN
         name = str(fig.get("name") or "")
@@ -203,15 +204,18 @@ def apply_stat_kinds(
             # and it is not the names the stage would draw (SOP_meas fig_SHAP_stability: SOC,
             # Temperature, SOH_Q, SOH_R over columns named Capacity, R_50%) or is not stored (F-829)
             kind, reason = None, STAT_LABELS_NOT_DECODED
-        elif kind is not None and (
-            _has_second_y_axis(fig) or right_plot_columns(b, name, kind, curves) is not None
+        elif (
+            kind is not None
+            and (fold := _right_fold(b, name, kind, curves)) is None
+            and (_has_second_y_axis(fig) or right_plot_columns(b, name, kind, curves) is not None)
         ):
             # a layer with a right-hand Y axis puts some plots on it (ZPL_violin's NV plots on the
-            # left, the SiV / GeV / SnV ones on the right), and the Stat Stage has one Y: the
-            # right-hand plots would draw off their axis (F-821). Which plots sit on the right is
-            # READ since F-965 (one bit of each plot's record, specimen-proven), so a layer whose
-            # plots are on the right without a title is refused too; the right axis's RANGE is
-            # read since F-970 (``stat_right_y_range``) and the stage has no second Y (F-967)
+            # left, the SiV / GeV / SnV ones on the right). Which plots sit on the right is READ
+            # since F-965 (one bit of each plot's record, specimen-proven) and the right axis's
+            # RANGE since F-970; when BOTH are read the stage draws it (F-967: a right Y for box
+            # and violin, `_right_fold` below). Any other layer with a second axis stays out: the
+            # right-hand plots would draw off their axis (F-821), and a layer whose plots are on
+            # the right with no range read is refused too, carrying what was read.
             right_y = right_plot_columns(b, name, kind, curves)
             right_range = own_range(fig, name)  # F-970: the right axis's own range, if any
             kind, reason = None, STAT_SECOND_Y_AXIS
@@ -256,6 +260,8 @@ def apply_stat_kinds(
         if kind is not None:
             note = HISTOGRAM_BINS_NOT_DECODED if kind == "histogram" else BOX_MARKS_NOT_DECODED
             drawn_fig = {**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind}
+            if fold:  # F-967: the stage draws these columns against a right Y of this range
+                drawn_fig.update(stat_right_y=fold[0], stat_right_y_range=fold[1])
             if hist_stacked:
                 drawn_fig["hist_stacked"] = True  # the Stat Stage stacks the columns (F-824)
             out.append(drawn_fig)
@@ -337,6 +343,17 @@ def _labels_proven(b: bytes, name: str, curves: list[dict[str, Any]], books: Seq
     text = custom_label_text(region)
     labels = [_label_of(books, c) for c in curves]
     return text is not None and None not in labels and " ".join(str(x) for x in labels) == text
+
+
+def _right_fold(
+    b: bytes, name: str, kind: str, curves: list[dict[str, Any]]
+) -> tuple[dict[str, list[str]], dict[str, float]] | None:
+    """``(columns, range)`` of a box / violin layer whose right-hand plots AND right-hand range
+    are both read (F-965, F-970): the only layer the Stat Stage can draw with a second Y (F-967).
+    ``None`` for any other, which stays refused."""
+    cols = right_plot_columns(b, name, kind, curves)
+    rng = page_right_range(b, name) if cols else None
+    return (cols, rng) if cols and rng else None
 
 
 def _has_second_y_axis(fig: dict[str, Any]) -> bool:

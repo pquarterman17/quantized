@@ -74,7 +74,7 @@ import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
 import { channelTitleOf, titledLabels, withValueRange } from "./statAxisLabels";
 import { drawNote } from "./statDrawNote";
-import { useAxisStamp } from "./useStatAxisStamp";
+import { useAxisStamp, useRightAxisSpec } from "./useStatAxisStamp";
 import { useStatComparisons } from "./useStatComparisons";
 import { useStatMarksState } from "./useStatMarksState";
 import { useStatStageDraws } from "./useStatStageDraws";
@@ -426,7 +426,8 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const rugged = useStampedDraw(cmp.draw, data, histCols, valueCol, rug, dist2); // + the item 20 options (statDist3Stamp)
   const stampedFacets = useStampedFacets(marked.drawFacets, dist2); // the same options on every panel
   const broken = useBrokenDraw(rugged, params.yBreaks); // the plot's Y-axis breaks, on the plots whose value axis is Y
-  const shown = useAxisStamp(broken, stampedFacets, mode, params.axes, logStamp); // + the page's axis settings (lib/statAxisView)
+  const rightSpec = useRightAxisSpec(mode, effectiveGroupCol != null, facetOn, plotted, valueCol, groups, dist2.extra); // F-967
+  const shown = useAxisStamp(broken, stampedFacets, mode, params.axes, logStamp, rightSpec); // + the page's axis settings (lib/statAxisView)
   // P2.6 box 1: the error-bar footnote, from the SAME draws the screen shows.
   const errorNote = useMemo(() => figureErrorNote(shown.draw, shown.drawFacets), [shown]);
 
@@ -441,10 +442,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   } : null, marksMode || (facetOn && facetVar) ? error : null);
 
   return {
-    hasData: !!active,
-    mode,
-    setMode,
-    columns,
+    hasData: !!active, mode, setMode, columns, plotted,
     categoricalCols,
     levelCols,
     groupCol: effectiveGroupCol,
@@ -484,9 +482,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     setFacetCol,
     colorCol: color?.col ?? null,
     setColorCol,
-    busy,
-    error,
-    note,
+    busy, error, note,
     groupNotice: levels.notice,
     errorNote: [errorNote, cmp.note].filter(Boolean).join("\n") || null,
     comparisons: { error: cmp.error, labels: cmp.labels },

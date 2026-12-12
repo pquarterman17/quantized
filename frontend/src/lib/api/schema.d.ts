@@ -9390,6 +9390,7 @@ export interface components {
              * @default []
              */
             looks?: (components["schemas"]["BoxLookFields"] | null)[];
+            right?: components["schemas"]["RightAxisFields"] | null;
             /** Span */
             span?: number | null;
             /**
@@ -18057,6 +18058,27 @@ export interface components {
              * @default 256
              */
             n_points?: number;
+        };
+        /**
+         * RightAxisFields
+         * @description The groups drawn against a right-hand Y (``calc.figure_stat_right_axis``): ``on`` is
+         *     parallel to the plotted groups, ``lim`` the right axis' span (the left one is ``y_domain``).
+         */
+        RightAxisFields: {
+            /** Lim */
+            lim: [
+                number,
+                number
+            ];
+            /** On */
+            on: boolean[];
+            /** Step */
+            step?: number | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
         };
         /** RobustFitRequest */
         RobustFitRequest: {

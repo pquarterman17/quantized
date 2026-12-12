@@ -41,6 +41,8 @@ import { drawMarginal, type MarginalDraw } from "./statRenderMarginal";
 import { drawLollipop, drawPaired, drawSideViolin, lollipopLeft, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
 import { drawQQ } from "./statRenderQQ";
 import { drawPareto, paretoMargins, rightMargin, type ParetoDraw } from "./statRenderPareto";
+import { drawRightValueAxis } from "./statRightAxisPaint";
+import type { RightAxisDraw } from "../../lib/statRightAxis";
 import { drawRidgeline, ridgelineLeft, type RidgelineDraw } from "./statRenderRidgeline";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan } from "./statRenderSlots";
 import { clipToView } from "./statViewClip";
@@ -136,6 +138,8 @@ type StatDrawUnion =
        *  off, so `drawBoxesWithMarks` simply skips the overlay. Index-aligned
        *  with `boxes` (same group order). */
       points?: BoxPointsGroup[] | null;
+      /** F-967: some groups sit on a right-hand Y axis (`withRightAxis`); absent = one axis. */
+      right?: RightAxisDraw;
     } & CategoryAxisMarks
   | ({
       mode: "violin";
@@ -148,6 +152,7 @@ type StatDrawUnion =
       /** P2.6 box 1: each group's box stats (index-aligned with `violins`)
        *  for the summary marker and its error bar. */
       boxes?: BoxStat[] | null;
+      right?: RightAxisDraw;
     } & CategoryAxisMarks)
   | {
       mode: "qq";
@@ -305,7 +310,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, baseLeft, t.tick)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
   const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
-    : data?.mode === "histogram" && data.cumulative && !data.stack ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
+    : (data?.mode === "histogram" && data.cumulative && !data.stack) || ((data?.mode === "box" || data?.mode === "violin") && data.right) ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
   const rectW = Math.max(1, w - left - pm.right - barLegendBand(data)); // a bar legend with no free corner stands right of the frame
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
@@ -378,6 +383,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
 }
 
 function paintMode(ctx: CanvasRenderingContext2D, rect: Rect, data: StatDrawData, ink: string, muted: string) {
+  if ((data.mode === "box" || data.mode === "violin") && data.right) drawRightValueAxis(ctx, rect, data.right, ink, muted); // F-967
   if (data.mode === "box") drawBoxesWithMarks(ctx, rect, data, ink, muted);
   else if (data.mode === "strip") drawStrip(ctx, rect, data, ink, muted);
   else if (data.mode === "violin") drawViolins(ctx, rect, data, ink, muted);

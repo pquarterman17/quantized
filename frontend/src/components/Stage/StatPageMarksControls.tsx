@@ -4,12 +4,14 @@
 
 import { Button } from "../primitives";
 import { Checkbox } from "../primitives/Checkbox";
+import StatRightAxisControls from "./StatRightAxisControls";
 import type { StatStageState } from "./useStatStageTypes";
 
 export default function StatPageMarksControls({ st }: { st: StatStageState }) {
   const e = st.dist2.extra;
   return (
     <>
+      <StatRightAxisControls st={st} />
       {e.stars && (
         <>
           <Checkbox

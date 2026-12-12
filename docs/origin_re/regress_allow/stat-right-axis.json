@@ -1,0 +1,24 @@
+{
+  "public:howgoods_Diamond-color-centers-python-code/Origin/ZPL_violin.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "ZPL_16violins/L1: ZPL16 X= Y=",
+      "reason": "ZPL_16violins (one violin layer, plots A to D on the left Y and E to O on a right Y) is no longer refused under stat_layer_second_y_axis (F-976): its right-hand plots (F-965, the record bit, COM read-back GetAttachedAxis) AND its right axis range (F-970: -0.1 to 0.9, step 0.1, layer.y2.from / to) are both read, and the Stat Stage draws a right-hand Y (F-975). The 15 violins are the 15 curves the page plots; the saved preview shows the same split. The only corpus page with right-hand plots (F-965 census), so nothing else changes."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "stat_layer_second_y_axis",
+      "reason": "The refusal that omitted all 15 plots of ZPL_16violins is lifted only because the plot assignment and the right range are both proven (F-976); a layer with plots on the right and no range read, or a second-axis title with no readable split, is still refused (test_a_layer_with_plots_on_the_right_but_no_title_is_refused_and_says_which)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "box_marks_not_decoded",
+      "reason": "ZPL_16violins goes from curves_left_out / exact_curve_bindings (its 15 plots omitted) to the notes every drawn box-family figure carries: box_marks_not_decoded (the violins are drawn, not with Origin's own marks) and some_curve_styles."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "box_marks_not_decoded",
+      "reason": "The project-level roll-up of the same figure-level change: the 15 left-out curves are drawn, with the box-family fidelity notes in their place."
+    }
+  ]
+}

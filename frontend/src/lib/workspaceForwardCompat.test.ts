@@ -239,6 +239,8 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   // Pareto (rc2 drops the unknown mode and both keys, so the chart would reopen as a box plot).
   // A COUNT Pareto carries only `paretoSum: false`, which the presence check does not see: the mode value is the gate.
   "StatPicks.mode=pareto": (ws) => editView(ws, (v) => { v.statPicks = { ...v.statPicks, mode: "pareto", paretoSum: false }; }),
+  // A box / violin plot with columns on a right-hand Y (F-967): rc3's cleanDist2Extra drops the keys and the columns would draw on the left scale. Gated at v11.
+  "StatPicks.dist2Extra.rightCols": (ws) => editView(ws, (v) => { v.statPicks = { mode: "violin", dist2Extra: { rightCols: [1], rightRange: [0, 1], rightTitle: "R" } }; }),
   "StatPicks.paretoSum": (ws) => editView(ws, (v) => { v.statPicks = { mode: "pareto", ...v.statPicks, paretoSum: true }; }),
   "StatPicks.paretoTable": (ws) => editView(ws, (v) => { v.statPicks = { mode: "pareto", ...v.statPicks, paretoTable: true }; }),
   "StatPicks.ridgeShared": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", ...v.statPicks, ridgeShared: true }; }),
@@ -568,6 +570,25 @@ describe("forward compatibility with v0.34.0", () => {
     const text = serializeWorkspace(load());
     expect(featuresV034WouldDrop(JSON.parse(text))).toEqual([]);
     expect(version(text)).toBe(4);
+  });
+
+  it("a right-axis pick is gated at v11 (any of its four keys); a Stat view with other dist2Extra keys, or none, keeps its version (F-967)", () => {
+    const at = (statPicks: Record<string, unknown> | undefined) => {
+      const ws = load();
+      editView(ws, (v) => { if (statPicks) v.statPicks = statPicks as never; });
+      return version(serializeWorkspace(ws));
+    };
+    const base = at(undefined);
+    const titled = { mode: "violin", dist2Extra: { yTitle: "NV" } }; // an ordinary dist2Extra: v10 at most, as before
+    expect(at(titled)).toBe(at({ mode: "violin", dist2Extra: { yTitle: "NV", xTitle: "g" } }));
+    expect(at(titled)).toBeLessThan(11);
+    expect(base).toBe(4);
+    for (const key of [{ rightCols: [2] }, { rightRange: [0, 1] }, { rightStep: 0.1 }, { rightTitle: "R" }]) {
+      expect(at({ mode: "violin", dist2Extra: { yTitle: "NV", ...key } }), JSON.stringify(key)).toBe(11);
+    }
+    const ws = load();
+    editView(ws, (v) => { v.statPicks = { mode: "violin", dist2Extra: { rightCols: [2], rightRange: [-0.1, 0.9] } }; });
+    expect(featuresV046Rc3WouldDrop(JSON.parse(serializeWorkspace(ws)))).toContain("StatPicks.dist2Extra.rightCols");
   });
 
   it("ratchet: every gated field (and gated value) has exactly one FEATURES case", () => {
