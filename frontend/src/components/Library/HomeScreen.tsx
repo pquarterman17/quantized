@@ -249,16 +249,16 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
         <div
           role="group"
           aria-labelledby={examplesLabelId}
-          style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4 }}
+          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7.5rem, 1fr))", gap: 4 }}
         >
           <button type="button" className="qz-btn qz-sm" title="Load a simple 1-D line example" onClick={() => loadFirstRunExample("line")}>
-            1-D
+            Plot a curve
           </button>
           <button type="button" className="qz-btn qz-sm" title="Load data grouped by lot" onClick={() => loadFirstRunExample("grouped")}>
-            Grouped
+            Compare groups
           </button>
           <button type="button" className="qz-btn qz-sm" title="Load a small 2-D intensity map" onClick={() => loadFirstRunExample("map")}>
-            2-D
+            Inspect a map
           </button>
         </div>
         <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>

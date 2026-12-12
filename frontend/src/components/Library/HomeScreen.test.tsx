@@ -62,7 +62,7 @@ describe("HomeScreen", () => {
     expect(screen.queryByRole("button", { name: /Import data/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Import wizard/ })).toBeNull();
     expect(screen.queryByText("Start here")).toBeNull();
-    for (const name of ["1-D", "Grouped", "2-D"]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    for (const name of ["Plot a curve", "Compare groups", "Inspect a map"]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
   });
 
   it("reopens recent projects through the established safe reopen path", () => {
@@ -75,9 +75,9 @@ describe("HomeScreen", () => {
   });
 
   it.each([
-    ["1-D", "example-1d-signal.csv", "plot", null],
-    ["Grouped", "example-grouped-lots.csv", "plot", 1],
-    ["2-D", "example-2d-map.csv", "map", null],
+    ["Plot a curve", "example-1d-signal.csv", "plot", null],
+    ["Compare groups", "example-grouped-lots.csv", "plot", 1],
+    ["Inspect a map", "example-2d-map.csv", "map", null],
   ] as const)("loads the %s example into its useful first view", async (button, name, stageTab, groupKey) => {
     render(<HomeScreen onImport={noop} />);
     screen.getByRole("button", { name: button }).click();
@@ -93,7 +93,7 @@ describe("HomeScreen", () => {
     // standalone render never unmounts at all), so only the handler's own
     // "Library already has data" check stands between them.
     render(<HomeScreen onImport={noop} />);
-    const button = screen.getByRole("button", { name: "1-D" });
+    const button = screen.getByRole("button", { name: "Plot a curve" });
     button.click();
     button.click();
     await waitFor(() => expect(useApp.getState().datasets.length).toBeGreaterThan(0));
@@ -105,7 +105,7 @@ describe("HomeScreen", () => {
     const mine = { id: "ds-mine", name: "mine.csv", data: { time: [0, 1], values: [[1], [2]], labels: ["y"], units: [""], metadata: {} } };
     useApp.setState({ datasets: [mine], activeId: mine.id });
     render(<HomeScreen onImport={noop} />);
-    screen.getByRole("button", { name: "Grouped" }).click();
+    screen.getByRole("button", { name: "Compare groups" }).click();
     await act(() => new Promise((r) => setTimeout(r, 20)));
     const s = useApp.getState();
     expect(s.datasets.map((d) => d.id)).toEqual(["ds-mine"]);
@@ -116,7 +116,7 @@ describe("HomeScreen", () => {
   it("loading the grouped example is ONE undo step (grouping included)", async () => {
     useApp.setState({ history: [], future: [] });
     render(<HomeScreen onImport={noop} />);
-    screen.getByRole("button", { name: "Grouped" }).click();
+    screen.getByRole("button", { name: "Compare groups" }).click();
     await waitFor(() => expect(useApp.getState().groupKey).toBe(1));
     expect(useApp.getState().history).toHaveLength(1);
     act(() => useApp.getState().undo());
@@ -126,7 +126,7 @@ describe("HomeScreen", () => {
 
   it("keeps the example's own notation in the status line", async () => {
     render(<HomeScreen onImport={noop} />);
-    screen.getByRole("button", { name: "2-D" }).click();
+    screen.getByRole("button", { name: "Inspect a map" }).click();
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(1));
     expect(useApp.getState().status).toContain("2-D");
   });
