@@ -227,11 +227,12 @@ export function currentFocusedPlot(): WindowRef | null {
   return l ? focusedPlotRef(l) : null;
 }
 
-/** "Dock all" (D4): focused plot centre, Data, Style, Analysis and Curve Fit (OG15) right, other tools bottom; the
+/** "Dock all" (D4): every floating window docks (the inverse of Float all): focused plot first, then the other plots, centre, Data, Style, Analysis and Curve Fit (OG15) right, other tools bottom; the
  *  centre goes back to a row (the way out of a Tile all grid). */
 export const dockAllWindows = () =>
   applyLayout((l) => {
-    const docked = dockAll(l, focusedPlotRef(l));
+    const minimized = new Set(useApp.getState().plotWindows.filter((w) => w.winState === "minimized").map((w) => `plot:${w.id}` as const));
+    const docked = dockAll(l, focusedPlotRef(l), minimized);
     const next = stackOf(docked, "right").reduce(withToolShare, docked); // OG15: Curve Fit's larger share
     return next.centre === "row" ? next : { ...next, centre: "row" };
   });

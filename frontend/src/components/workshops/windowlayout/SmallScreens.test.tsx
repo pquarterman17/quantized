@@ -125,7 +125,7 @@ describe("tile below a width", () => {
     render(<LayoutHost />);
     const mine = L();
     resizeTo(1024);
-    fireEvent.click(screen.getByRole("button", { name: "⧉ Float all" })); // a rearrangement while narrow
+    fireEvent.click(screen.getByRole("button", { name: "Float all" })); // a rearrangement while narrow
     expect(L().tiled).toBeDefined();
     expect(windowLayoutForSave(s())).toEqual(mine);
     // The template is written through the layout chunk (a dynamic import): load it, then let its write run.
@@ -142,7 +142,7 @@ describe("tile below a width", () => {
     const before = localStorage.getItem("qz.windowLayout");
     render(<LayoutHost />);
     expect(L().tiled).toBeDefined(); // 1440 < 1500
-    fireEvent.click(screen.getByRole("button", { name: "⧉ Float all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
     await import("../../../store/windowLayoutRun");
     await act(async () => void (await new Promise((r) => setTimeout(r, 30))));
     expect(localStorage.getItem("qz.windowLayout")).toBe(before);
