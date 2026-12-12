@@ -218,6 +218,9 @@ def apply_stat_axes(fig: Any, spec: Any) -> None:
     if tick_px is not None:  # one tick-label size for both axes
         for ax in axes:
             ax.tick_params(labelsize=tick_px * 0.75)
+            refit = getattr(ax, "_qz_refit_labels", None)  # a Pareto's names are laid out over it
+            if callable(refit):
+                refit(tick_px * 0.75)
     for twin in _twin_axes(fig, axes):  # a Pareto's right axis takes the sizes too (F-931)
         if tick_px is not None:
             twin.tick_params(labelsize=tick_px * 0.75)
