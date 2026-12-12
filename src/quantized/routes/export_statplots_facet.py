@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel
 
+from quantized.routes.export_statplots_box import RightAxisFields
 from quantized.routes.export_statplots_dist2 import MarginalOptions
 from quantized.routes.export_statplots_dist3 import Dist3Options
 
-__all__ = ["StatplotFacet"]
+__all__ = ["StatplotFacet", "stat_facet_panels"]
 
 
 class StatplotFacet(BaseModel):
@@ -49,3 +52,22 @@ class StatplotFacet(BaseModel):
     # Item 20: this panel's own marginal options when the plot is a marginal scatter
     # (``data`` = ``[xs, ys]`` of its rows).
     marginal: MarginalOptions | None = None
+    # F-985: the groups of THIS panel drawn against a right-hand Y, and its span (``on`` parallel to
+    # ``data``; the typed span is the same in every panel, an absent one is this panel's own).
+    right: RightAxisFields | None = None
+
+
+def stat_facet_panels(
+    facets: list[StatplotFacet], palette: Any, position_colors: Any
+) -> list[dict[str, Any]]:
+    """The panels ``calc.figure_facets.render_stat_facets_figure`` takes, one per request facet."""
+    return [
+        {
+            "label": f.label, "kind": f.kind, "data": f.data, "labels": f.labels,
+            "y_domain": f.y_domain, "tiers": f.tiers,
+            "point_row_indices": f.point_row_indices, "connect_breaks": f.connect_breaks,
+            "colors": position_colors(f.color_levels, palette, len(f.data)),
+            "right": f.right.model_dump() if f.right else None,
+        }
+        for f in facets
+    ]

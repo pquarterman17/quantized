@@ -19730,6 +19730,7 @@ export interface components {
             marginal?: components["schemas"]["MarginalOptions"] | null;
             /** Point Row Indices */
             point_row_indices?: number[][] | null;
+            right?: components["schemas"]["RightAxisFields"] | null;
             /** Tiers */
             tiers?: [
                 string,

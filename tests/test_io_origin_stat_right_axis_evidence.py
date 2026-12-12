@@ -134,7 +134,7 @@ def test_a_layer_with_plots_on_the_right_but_no_title_is_refused_and_says_which(
     monkeypatch.setattr(
         opju_stat_plots, "right_plot_columns", lambda *a: {"left": ["B"], "right": ["C"]}
     )
-    monkeypatch.setattr(opju_stat_plots, "page_right_range", lambda *a: None)
+    monkeypatch.setattr(opju_stat_plots, "layer_right_ranges", lambda *a: None)
     (out,) = apply_stat_kinds([fig], b)  # plots on the right, no right range read: refused
     assert out["curves"] == []
     assert {n["reason"] for n in out["curve_sheet_omitted"]} == {STAT_SECOND_Y_AXIS}
@@ -142,7 +142,7 @@ def test_a_layer_with_plots_on_the_right_but_no_title_is_refused_and_says_which(
     assert "stat_right_y_range" not in out
     # both read (F-976): lifted, the curves are the violins they are, the two facts on the figure
     span = {"from": -0.1, "to": 0.9, "step": 0.1}
-    monkeypatch.setattr(opju_stat_plots, "page_right_range", lambda *a: span)
+    monkeypatch.setattr(opju_stat_plots, "layer_right_ranges", lambda *a: [span])
     (lifted,) = apply_stat_kinds([fig], b)
     assert [c["plotType"] for c in lifted["curves"]] == ["violin", "violin"]
     assert lifted["stat_right_y"] == {"left": ["B"], "right": ["C"]}
@@ -151,7 +151,7 @@ def test_a_layer_with_plots_on_the_right_but_no_title_is_refused_and_says_which(
     monkeypatch.setattr(opju_stat_plots, "right_plot_columns", lambda *a: None)
     (still,) = apply_stat_kinds([{**fig, "y2_title": "Right"}], b)
     assert still["curves"] == [] and "stat_right_y" not in still
-    monkeypatch.setattr(opju_stat_plots, "page_right_range", lambda *a: None)
+    monkeypatch.setattr(opju_stat_plots, "layer_right_ranges", lambda *a: None)
     # a title with no readable plot split stays refused, as before F-965, and says nothing more
     monkeypatch.setattr(opju_stat_plots, "right_plot_columns", lambda *a: None)
     (titled,) = apply_stat_kinds([{**fig, "y2_title": "Right"}], b)

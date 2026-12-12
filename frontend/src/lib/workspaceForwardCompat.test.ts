@@ -591,6 +591,13 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV046Rc3WouldDrop(JSON.parse(serializeWorkspace(ws)))).toContain("StatPicks.dist2Extra.rightCols");
   });
 
+  it("a facet grid with right-axis columns is gated at v11 like a flat plot: the same four keys, no new one (F-985)", () => {
+    const ws = load();
+    editView(ws, (v) => { v.statPicks = { mode: "box", cols: { group: null, group2: null, value: [0, "a"], facet: [3, "g"], color: null }, dist2Extra: { rightCols: [1], rightTitle: "R" } } as never; });
+    expect(version(serializeWorkspace(ws))).toBe(11);
+    expect(featuresV046Rc3WouldDrop(JSON.parse(serializeWorkspace(ws)))).toContain("StatPicks.dist2Extra.rightCols");
+  });
+
   it("ratchet: every gated field (and gated value) has exactly one FEATURES case", () => {
     expect(Object.keys(FEATURES).sort()).toEqual(gatedEntries());
   });

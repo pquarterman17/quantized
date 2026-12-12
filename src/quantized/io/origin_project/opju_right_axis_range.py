@@ -28,15 +28,27 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from quantized.io.origin_project.figure_geometry import opju_anchor_has_length_prefix
 from quantized.io.origin_project.opju_blocks import lz4_block
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_values import read_value
 
-__all__ = ["cart_objects", "page_right_range", "parse_cart", "right_axis_range"]
+__all__ = [
+    "cart_objects",
+    "layer_objects",
+    "layer_right_range",
+    "layer_right_ranges",
+    "page_right_range",
+    "span_layer_objects",
+    "span_layer_ranges",
+    "parse_cart",
+    "right_axis_range",
+]
 
 _NAME = b"_cart_object\x05\x01"
 _RANGE_FLAGS = bytes.fromhex("06 24 00 b8")  # the flags of a right-axis leaf that holds its range
 _MAX_SIZE = 1 << 20
+_ANCHORS = (bytes.fromhex("0300001f"), bytes.fromhex("0300005f"))  # a layer record
 Leaf = bytes
 Cart = tuple[bytes, list[tuple[bytes, list[Leaf]]]]
 
@@ -144,9 +156,75 @@ def right_axis_range(d: bytes) -> dict[str, float] | None:
 
 def page_right_range(b: bytes, name: str) -> dict[str, float] | None:
     """The right-axis range of the one layer of page ``name``; ``None`` when the page has not
-    exactly one decodable layer object or that layer's right axis has no range of its own."""
-    span = page_span(b, name)
-    if span is None:
+    exactly one layer or that layer's right axis has no range of its own."""
+    got = layer_right_ranges(b, name)
+    return got[0] if got is not None and len(got) == 1 else None
+
+
+def _layer_anchors(b: bytes, lo: int, hi: int) -> list[int]:
+    """The layer anchors of a page span, file order, as the figure reader keeps them: a ``03 00 00
+    1f|5f`` that does not follow its record-length varint is a coincidence inside another block,
+    and is dropped whenever the page has a real one."""
+    found = sorted(at for a in _ANCHORS for at in _find_all(b, a, lo, hi))
+    real = [at for at in found if opju_anchor_has_length_prefix(b, at)]
+    return real or found
+
+
+def _find_all(b: bytes, pat: bytes, lo: int, hi: int) -> list[int]:
+    out: list[int] = []
+    at = b.find(pat, lo, hi)
+    while at >= 0:
+        out.append(at)
+        at = b.find(pat, at + 1, hi)
+    return out
+
+
+def span_layer_objects(b: bytes, lo: int, hi: int) -> list[list[bytes]] | None:
+    """:func:`layer_objects` of the page span ``b[lo:hi]``."""
+    anchors = _layer_anchors(b, lo, hi)
+    if not anchors:
         return None
-    objs = cart_objects(b, span[0], span[1])
-    return right_axis_range(objs[0]) if len(objs) == 1 else None
+    ends = [*anchors[1:], hi]
+    return [cart_objects(b, a, e) for a, e in zip(anchors, ends, strict=True)]
+
+
+def layer_objects(b: bytes, name: str) -> list[list[bytes]] | None:
+    """The unpacked ``_cart_object`` attachments inside each layer's own window of page ``name``,
+    one list per layer in layer order (the window of a layer runs from its anchor to the next
+    anchor, or the end of the page); ``None`` when the page is not found or holds no layer."""
+    span = page_span(b, name)
+    return None if span is None else span_layer_objects(b, *span)
+
+
+def layer_right_ranges(b: bytes, name: str) -> list[dict[str, float] | None] | None:
+    """The right-axis range of every layer of graph page ``name``, in layer order (``None`` for a
+    layer whose right axis has no range of its own).
+
+    The map from object to layer is its POSITION (F-980): a layer's ``_cart_object`` stands in the
+    layer's own window, between its anchor and the next one. It holds on every graph page of the
+    corpus (2,072 pages, 3,438 layers, one object per layer window, none shared or missing) and on
+    12 multi-layer specimens that switch ``IndividualRescale`` per layer, give each its own range,
+    reverse them, delete a layer and add one. A page where any window does not hold exactly one
+    object is not read at all (``None``), and so is a page with no layer. ``name`` must be a GRAPH
+    page: a workbook that hosts embedded graphs holds objects of those graphs, and its ``layers``
+    are sheets."""
+    span = page_span(b, name)
+    return None if span is None else span_layer_ranges(b, *span)
+
+
+def span_layer_ranges(b: bytes, lo: int, hi: int) -> list[dict[str, float] | None] | None:
+    """:func:`layer_right_ranges` of the page span ``b[lo:hi]``."""
+    objs = span_layer_objects(b, lo, hi)
+    if objs is None or any(len(o) != 1 for o in objs):
+        return None
+    return [right_axis_range(o[0]) for o in objs]
+
+
+def layer_right_range(
+    ranges: list[dict[str, float] | None] | None, layer: int, count: int
+) -> dict[str, float] | None:
+    """The range of 1-based figure ``layer`` out of ``ranges``, only when the page has exactly
+    the ``count`` layers the figure reader found (an ordinal that may not line up reads nothing)."""
+    if ranges is None or len(ranges) != count or not 1 <= layer <= count:
+        return None
+    return ranges[layer - 1]

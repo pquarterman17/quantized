@@ -1,7 +1,7 @@
 // The Stat Stage's right-hand Y axis for a box or violin plot (F-967): which plotted columns are drawn against it, its range, tick
 // step and title. Opt-in: with no column assigned the plot has one axis, as always. Each change is ONE `setDist2Extra` write (one
 // undo step; the keys are sparse, `lib/statRightAxis`). The columns are the plot's own (one box per plotted column), so the list
-// is absent while a "group by" pick, a facet grid or another plot kind is active.
+// is absent while a "group by" pick or another plot kind is active. A facet grid (F-985) draws the same assignment in every panel.
 
 import { useState, type ReactNode } from "react";
 
@@ -29,7 +29,7 @@ export default function StatRightAxisControls({ st }: { st: StatStageState }) {
   const [draft, setDraft] = useState<{ lo?: number; hi?: number }>({});
   const e = st.dist2.extra;
   const cols = (st.plotted.length ? st.plotted : [st.valueCol]).filter((c) => c >= 0);
-  if ((st.mode !== "box" && st.mode !== "violin") || st.groupCol != null || st.facetCol != null || cols.length < 2) return null;
+  if ((st.mode !== "box" && st.mode !== "violin") || st.groupCol != null || cols.length < 2) return null;
   const on = new Set(e.rightCols ?? []);
   const label = (c: number) => st.columns.find((k) => k.index === c)?.label ?? `column ${c}`;
   const lo = draft.lo ?? e.rightRange?.[0];

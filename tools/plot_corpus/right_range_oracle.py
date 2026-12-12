@@ -54,9 +54,13 @@ def census_file(s: Any, src: Path, pages: list[str], tmp: Path, trees: bool) -> 
         if not s.app.Load(str(dst.resolve())):
             return {"status": "failed", "reason": "Load returned false"}
         # (a LabTalk string holds 255 characters: a page list built in one is cut short)
+        wanted = [n for n in pages if s.ltn(f"exist({n})")]
         return {
             "status": "ok",
-            "pages": {n: census_page(s, n, tmp, trees) for n in pages if s.ltn(f"exist({n})")},
+            # exist(name, 3) is 3 for a graph window; a workbook that hosts embedded graphs holds
+            # `_cart_object` attachments too, and its "layers" are sheets
+            "graph": {n: s.ltn(f"exist({n}, 3)") == 3 for n in wanted},
+            "pages": {n: census_page(s, n, tmp, trees) for n in wanted},
         }
     finally:
         try:

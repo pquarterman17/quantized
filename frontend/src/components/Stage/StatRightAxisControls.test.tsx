@@ -19,11 +19,15 @@ const open = () => fireEvent.click(screen.getByRole("button", { name: "Right axi
 
 describe("StatRightAxisControls", () => {
   it("is absent where the columns are not one box each, on other plots and with a single column", () => {
-    for (const st of [state({ groupCol: 3 }), state({ facetCol: 2 }), state({ mode: "histogram" }), state({ plotted: [0] }), state({ mode: "qq" })]) {
+    for (const st of [state({ groupCol: 3 }), state({ mode: "histogram" }), state({ plotted: [0] }), state({ mode: "qq" })]) {
       const { container, unmount } = render(<StatRightAxisControls st={st} />);
       expect(container).toBeEmptyDOMElement();
       unmount();
     }
+  });
+  it("is offered on a facet grid: the same columns sit on the right in every panel", () => {
+    render(<StatRightAxisControls st={state({ facetCol: 2 })} />);
+    expect(screen.getByRole("button", { name: "Right axis" })).toBeTruthy();
   });
   it("assigns a column with one write, and clears the whole set when the last one leaves", () => {
     const st = state();

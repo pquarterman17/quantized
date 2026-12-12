@@ -18,7 +18,6 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import type { AxisId, AxisTab } from "../../../store/figureDialogs";
 import { useActiveDataset, useApp } from "../../../store/useApp";
-import type { TickMode } from "../../../lib/types";
 import { editsY2Format, followYFormat, pickY2Scale, tickModeOptions } from "../../../lib/axisDialogParity";
 import ApplyButtons from "./ApplyButtons";
 import PopupTabs from "./PopupTabs";
@@ -56,64 +55,12 @@ import AxisTextInput from "./AxisTextInput";
 import type { SizePresetKind } from "../../../lib/sizePresets";
 import { linkDraftOf, linkErrors, linkedRange, type LinkDrafts } from "../../../lib/panelLinkEdit";
 import DialogSubject from "./DialogSubject";
+import { CU_KALPHA, DASHES, GRID_LINES, LOG_SCALES, MODES, SCALES, TICKS, TOP_KINDS } from "./axisDialogOptions";
+import { useStatRightAxis } from "./useStatRightAxis";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 const SECTIONS = ["scale", "lines", "labels"] as const;
 const SECTION_NAMES = { scale: "Scale & text", lines: "Line & ticks", labels: "Labels" } as const;
-
-const SCALES: { value: AxisDraft["scale"]; label: string }[] = [
-  { value: "linear", label: "Linear" },
-  { value: "log", label: "Log10" },
-  { value: "ln", label: "Ln" },
-  { value: "log2", label: "Log2" },
-  { value: "reciprocal", label: "Reciprocal (1/x)" },
-  { value: "probit", label: "Probability (0–1)" },
-  { value: "probitPct", label: "Probability (%)" },
-  { value: "probitZ", label: "Probit (z + 5)" },
-  { value: "logit", label: "Logit" },
-  { value: "offsetRecip", label: "Offset reciprocal" },
-  { value: "category", label: "Category (the column's levels)" },
-];
-/** The scales a statistics plot draws (the others are not offered there). */
-const LOG_SCALES: readonly string[] = ["linear", "log", "ln", "log2"];
-const MODES: { value: TickMode; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "fixed", label: "Decimal" },
-  { value: "sci", label: "Scientific" },
-  { value: "eng", label: "Engineering" },
-];
-const GRID_LINES: { value: AxisDraft["gridLines"]; label: string }[] = [
-  { value: "plot", label: "As the plot (Grid on/off)" },
-  { value: "none", label: "None" },
-  { value: "major", label: "Major" },
-  { value: "minor", label: "Minor" },
-  { value: "both", label: "Major & minor" },
-];
-const DASHES: { value: AxisDraft["gridDash"]; label: string }[] = [
-  { value: "solid", label: "Solid" },
-  { value: "dash", label: "Dash" },
-  { value: "dot", label: "Dot" },
-  { value: "dashdot", label: "Dash dot" },
-  { value: "dashdotdot", label: "Dash dot dot" },
-  { value: "shortdash", label: "Short dash" },
-  { value: "shortdot", label: "Short dot" },
-  { value: "shortdashdot", label: "Short dash dot" },
-];
-const TOP_KINDS: { value: AxisDraft["topKind"]; label: string }[] = [
-  { value: "none", label: "None" },
-  { value: "reciprocal", label: "Reciprocal (factor / x), e.g. 1/T" },
-  { value: "dspacing", label: "d-spacing from 2θ (λ / 2 sin θ)" },
-  { value: "linear", label: "Linear (factor · x + shift)" },
-  { value: "expr", label: "Expression of x, e.g. 1240/x" },
-];
-/** Cu Kα1, Å: the usual lab diffractometer, prefilled for d-spacing. */
-const CU_KALPHA = "1.5406";
-const TICKS: { value: AxisDraft["ticks"]; label: string }[] = [
-  { value: "out", label: "Out" },
-  { value: "in", label: "In" },
-  { value: "both", label: "In & out" },
-  { value: "none", label: "None" },
-];
 
 function Row({ label, children, mark }: { label: string; children: ReactNode; mark?: string | null }) {
   return (
@@ -133,6 +80,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
   const stat = useApp((s) => (!scope && s.statMode && !s.polarMode ? (s.statPicks.mode ?? "box") : null));
   const turned = useApp((s) => s.statPicks.dist2Extra?.qq?.orientation === "data" || !!s.statPicks.lollipopHoriz); // a Q-Q sample on X, a lollipop lying down
   const hasY2 = useApp((s) => !scope && (s.y2Keys?.length ?? 0) > 0 && !(s.statMode && !s.polarMode));
+  const right = useStatRightAxis(stat); // F-986: a box / violin plot's right-hand value axis is this popup's Y2 tab
   const frame = useApp((s) => s.showAxisBox), plain = useApp((s) => !s.statMode && !s.stackMode && !s.polarMode && s.facetKey === null && s.composition === null); // a plot whose own frame the stage can draw
   const blocked = useApp((s) => (scope ? "an imported panel takes these from the page: set them on the page's Axis popup." : s.statMode ? "not on a statistics plot yet." : s.facetKey !== null ? "not on small-multiples panels yet." : null));
   const lookWhy = useApp((s) => (scope ? "An imported panel's title takes its look from the page" : titleLookWhy(s)));
@@ -161,7 +109,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
     return [xCat && catRefusal(catData, axisColumns(view, "x", all), true), yCat && catRefusal(catData, axisColumns(view, "y", all), true), y2Cat && catRefusal(catData, axisColumns(view, "y2", all), true)].filter((m): m is string => !!m);
   }, [catData, xCat, yCat, y2Cat, pickX, pickY, pickY2]); // P6: the column of a Category axis must have levels to show
   const probNote = useProbNote(catData, draft.scale, current, pickX, pickY, pickY2);
-  const errors = [...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links), ...frameErrors(panelFrame)] : [...axisDraftsErrors(drafts), ...(plain ? frameErrors(panelFrame) : [])]), ...catErrors];
+  const errors = [...right.errors, ...(ctx ? [...panelAxisErrors(drafts as PanelAxisDrafts, ctx), ...linkErrors(ctx, links), ...frameErrors(panelFrame)] : [...axisDraftsErrors(drafts), ...(plain ? frameErrors(panelFrame) : [])]), ...catErrors];
   // a field the panel overrides: marked, with the import's value in its tooltip
   const mark = (k: keyof AxisDraft): string | null => {
     if (!ctx || (current !== "x" && current !== "y")) return null;
@@ -213,12 +161,13 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
     if (scope) {
       const done = inSession(() => { const a = commitPanelAxes(scope.panel, drafts as PanelAxisDrafts, grid, applyTo, links); if (a.ok) commitPanelFrame(scope.panel, panelFrame); return a; });
       if (!done.ok) return false;
-    } else inSession(() => { commitAxisDrafts(drafts); if (plain) commitPlotFrame(panelFrame); });
+    } else inSession(() => { commitAxisDrafts(drafts); right.commit(); if (plain) commitPlotFrame(panelFrame); });
     // Show what was applied: each field reads back as a fresh popup would show it.
     setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
     return true;
   };
 
+  const statY2 = right.available && current === "y2";
   if (scope && !ctx) return <p className="qzk-analysis-input-issue warning" role="status">This panel is no longer on the page.</p>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 360 }}>
@@ -229,12 +178,12 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
         aria-label="Axis"
         value={current}
         onChange={switchAxis}
-        options={(hasY2 ? ["x", "y", "y2"] as const : ["x", "y"] as const).map((a) => ({ value: a, label: a === "y2" ? "Y2" : a.toUpperCase(), ariaLabel: a === "y2" ? "Y2" : a.toUpperCase() }))}
+        options={(hasY2 || right.available ? ["x", "y", "y2"] as const : ["x", "y"] as const).map((a) => ({ value: a, label: a === "y2" ? "Y2" : a.toUpperCase(), ariaLabel: a === "y2" ? "Y2" : a.toUpperCase() }))}
       />
-      <PopupTabs tabs={SECTIONS} tab={section} onTab={setSection} label="Axis section" idPrefix="axis" labels={SECTION_NAMES} />
+      {!statY2 && <PopupTabs tabs={SECTIONS} tab={section} onTab={setSection} label="Axis section" idPrefix="axis" labels={SECTION_NAMES} />}
       </div>
       <div role="tabpanel" id="axis-panel" aria-labelledby={`axis-tab-${section}`} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      {!hasY2 && (
+      {!hasY2 && !right.available && (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           No Y2 axis yet: put a series on the right axis (Channels ▸ Y2) to edit it here.
         </div>
@@ -242,7 +191,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         Every field here, the scale Type included, takes effect when you press Apply or OK. Cancel or Esc closes the dialog and keeps what you already applied.
       </div>
-      {section === "labels" ? (
+      {statY2 ? right.tab : section === "labels" ? (
         <AxisLabelsTab axis={current} draft={draft} set={set} blocked={blocked} />
       ) : section === "lines" ? (
         <AxisLinesTab axis={current} draft={draft} set={set} rightTaken={rightTaken} frame={frame} blocked={blocked} />

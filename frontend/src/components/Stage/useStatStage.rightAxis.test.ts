@@ -1,6 +1,6 @@
 // A right-hand Y axis on the REAL stage hook (F-967): the saved picks put the right-hand columns on their own span, the draw says
 // so, and the export carries the RAW values plus the spans (the server maps them), never the mapped ones. A plot with no pick is
-// untouched, a "group by" pick or a facet grid leaves the assignment unused, and a typed picks change is one write.
+// untouched, a "group by" pick leaves the assignment unused (a facet grid draws it in every panel, F-985), and a typed picks change is one write.
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -100,5 +100,70 @@ describe("what leaves the plot alone", () => {
     const { result } = hook("box", undefined);
     await waitFor(() => expect(result.current.draw?.mode).toBe("box"));
     expect(result.current.plotted).toEqual([0, 1, 2]);
+  });
+});
+
+describe("a facet grid with columns on the right (F-985)", () => {
+  // columns a, b, c and a level column "g": rows 0-4 are level 0, rows 5-9 level 1, so each panel has its own values
+  const A2 = [...A, ...A.map((v) => v + 0.01)];
+  const B2 = [...B, ...B.map((v) => v + 0.2)];
+  const C2 = [...C, ...C.map((v) => v + 0.2)];
+  const FDS: Dataset = {
+    ...DS, channelTypes: { 3: "nominal" },
+    data: { time: A2.map((_, i) => i), values: A2.map((_, i) => [A2[i], B2[i], C2[i], i < 5 ? 0 : 1]), labels: ["a", "b", "c", "g"], units: ["", "", "", ""], metadata: {} },
+  };
+  const FCOLS = { group: null, group2: null, value: [0, "a"], facet: [3, "g"], color: null } as unknown as StatPicks["cols"];
+  const facetHook = (extra: StatPicks["dist2Extra"]) => {
+    const picks: StatPicks = { mode: "box", cols: FCOLS, dist2Extra: extra, valueRange: [0.01, 0.09] };
+    const p: UseStatStageParams = { active: FDS, yKeys: [0, 1, 2], xKey: null, seriesOrder: null, seed: null, onSeedConsumed: vi.fn(), picks, onPicksChange: vi.fn() };
+    return renderHook(() => useStatStage(p));
+  };
+  type Box = Extract<NonNullable<ReturnType<typeof useStatStage>["draw"]>, { mode: "box" }>;
+
+  it("gives every panel its own right axis, over the typed span when there is one", async () => {
+    const { result } = facetHook({ rightCols: [1, 2], rightRange: [0.2, 0.9], rightTitle: "Right" });
+    await waitFor(() => expect(result.current.drawFacets?.length).toBe(2));
+    for (const f of result.current.drawFacets ?? []) {
+      const d = f.draw as Box;
+      expect(d.right).toMatchObject({ idx: [1, 2], lim: [0.2, 0.9], title: "Right" });
+      expect(d.view?.y?.[1]).toBeGreaterThan(d.view?.y?.[0] ?? Infinity); // its own left span: a grid autoscales each panel
+      expect(d.right?.trueBoxes[1].median).toBeGreaterThan(0.2); // the true stats stay for the readouts
+    }
+  });
+
+  it("autoscales each panel's right span over its own right-hand columns when none is typed", async () => {
+    const { result } = facetHook({ rightCols: [1, 2] });
+    await waitFor(() => expect(result.current.drawFacets?.length).toBe(2));
+    const [p0, p1] = (result.current.drawFacets ?? []).map((f) => (f.draw as Box).right!.lim);
+    expect(p1[0]).toBeGreaterThan(p0[0]); // the second level's values stand 0.2 higher
+    expect(p1[1]).toBeGreaterThan(p0[1]);
+  });
+
+  it("exports each panel's raw values with its own flags and span", async () => {
+    const { result } = facetHook({ rightCols: [1, 2], rightRange: [0.2, 0.9], rightStep: 0.1, rightTitle: "Right" });
+    await waitFor(() => expect(result.current.drawFacets?.length).toBe(2));
+    await act(async () => {
+      await result.current.exportFigure("svg");
+    });
+    const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0] as unknown as { facets: { data: number[][]; y_domain: number[]; right: unknown }[] };
+    expect(spec.facets).toHaveLength(2);
+    expect(spec.facets[0].data).toEqual([A, B, C]); // raw, never the mapped values
+    const drawn = (result.current.drawFacets ?? []).map((f) => (f.draw as Box).view?.y);
+    expect(drawn[0]).not.toEqual(drawn[1]); // each panel keeps its own left span, as before
+    spec.facets.forEach((f, i) => {
+      expect(f.y_domain).toEqual(drawn[i]); // the screen's span is the figure's
+      expect(f.right).toEqual({ on: [false, true, true], lim: [0.2, 0.9], title: "Right", step: 0.1 });
+    });
+  });
+
+  it("a facet grid with no pick is untouched", async () => {
+    const { result } = facetHook(undefined);
+    await waitFor(() => expect(result.current.drawFacets?.length).toBe(2));
+    expect((result.current.drawFacets?.[0].draw as { right?: unknown }).right).toBeUndefined();
+    await act(async () => {
+      await result.current.exportFigure("svg");
+    });
+    const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0] as unknown as { facets: { right?: unknown }[] };
+    expect(spec.facets.every((f) => f.right === undefined)).toBe(true);
   });
 });

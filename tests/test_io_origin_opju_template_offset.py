@@ -127,9 +127,10 @@ def test_a_stat_layer_with_a_second_y_axis_stays_out() -> None:
 
 
 @pytest.mark.realdata
-def test_realdata_the_two_axis_violin_page_stays_out(corpus_dir: Path) -> None:
+def test_realdata_the_two_axis_violin_page_opens_on_both_axes(corpus_dir: Path) -> None:
     """Origin's saved preview draws NV on the left axis (0.01 to 0.07) and SiV / GeV / SnV on the
-    right (0 to 0.9); on the one axis here 11 of its 15 violins were empty."""
+    right; on one axis 11 of its 15 violins were empty, so it stayed out until the Stat stage drew
+    a right Y (F-975, F-976): its 15 violins open with columns E to O on a right axis of its own."""
     path = (
         corpus_dir
         / "origin/public/howgoods_Diamond-color-centers-python-code/Origin/ZPL_violin.opju"
@@ -137,8 +138,10 @@ def test_realdata_the_two_axis_violin_page_stays_out(corpus_dir: Path) -> None:
     if not path.is_file():
         pytest.skip("ZPL_violin not present")
     fig = next(f for f in _figures(path) if f.get("name") == "ZPL_16violins")
-    assert fig["curves"] == []
-    assert {n["reason"] for n in fig["curve_sheet_omitted"]} == {STAT_SECOND_Y_AXIS}
+    assert [c["plotType"] for c in fig["curves"]] == ["violin"] * 15
+    assert STAT_SECOND_Y_AXIS not in {n["reason"] for n in fig.get("curve_sheet_omitted") or []}
+    assert fig["stat_right_y"]["right"] == [chr(c) for c in range(ord("E"), ord("P"))]
+    assert fig["stat_right_y_range"] == {"from": -0.1, "to": 0.9, "step": 0.1}
 
 
 @pytest.mark.realdata

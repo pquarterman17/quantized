@@ -23,7 +23,7 @@ from numpy.typing import ArrayLike
 
 from quantized.calc.figure_labels import safe_mathtext_label
 
-__all__ = ["add_right_axis", "right_spaced"]
+__all__ = ["add_right_axis", "facet_right", "right_spaced"]
 
 _KINDS = ("box", "violin")
 
@@ -50,6 +50,15 @@ def _spec(
         on, (float(left[0]), float(left[1])), (float(lim[0]), float(lim[1])),
         str(right.get("title") or ""),
     )
+
+
+def facet_right(panel: Mapping[str, Any]) -> dict[str, Any] | None:
+    """A facet panel's ``right`` as the ``box_layout`` the flat figure takes (None: it has none).
+    The assignment (``on``) is per column and the same in every panel; the span is the panel's own
+    (autoscaled over its right-hand columns) unless the request typed one, and then every panel
+    carries that one, as the left axis of a grid does."""
+    right = panel.get("right")
+    return {"right": right} if right else None
 
 
 def right_spaced(

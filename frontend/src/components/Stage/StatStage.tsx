@@ -193,7 +193,7 @@ export default function StatStage() {
         legendLook={legendLook}
         showInset={insetMode && !insetWhy}
         showLegend={showLegend} title={plotTitle}
-        onAxis={(axis, numberTick) => openFigureDialog({ kind: "axis", axis, ...(numberTick ? { tab: "labels" as const } : {}) })} // a number tick opens the Tick labels tab
+        onAxis={(axis, numberTick) => openFigureDialog({ kind: "axis", axis, ...(numberTick && axis !== "y2" ? { tab: "labels" as const } : {}) })} // a number tick opens the Tick labels tab
         onTitleEdit={setPlotTitle}
         {...statEditSources(active, st)}
       />

@@ -56,7 +56,7 @@ from quantized.routes.export_statplots_dist3 import (
     check_hist_breaks,
     render_facets,
 )
-from quantized.routes.export_statplots_facet import StatplotFacet
+from quantized.routes.export_statplots_facet import StatplotFacet, stat_facet_panels
 from quantized.routes.export_statplots_marks import (
     BoxRuleFields,
     ComparisonMarks,
@@ -246,15 +246,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 from quantized.calc.figure_group_notes import footnote_text
                 from quantized.calc.figure_stat_colors import position_colors
 
-            panels: list[dict[str, Any]] = [
-                {
-                    "label": f.label, "kind": f.kind, "data": f.data, "labels": f.labels,
-                    "y_domain": f.y_domain, "tiers": f.tiers,
-                    "point_row_indices": f.point_row_indices, "connect_breaks": f.connect_breaks,
-                    "colors": position_colors(f.color_levels, req.palette, len(f.data)),
-                }
-                for f in req.facets
-            ]
+            panels = stat_facet_panels(req.facets, req.palette, position_colors)
             img = render_stat_facets_figure(
                 panels, default_kind=req.kind, dist=req.dist, bins=req.bins, fit=req.fit,
                 title=req.title, x_label=req.x_label, y_label=req.y_label,
