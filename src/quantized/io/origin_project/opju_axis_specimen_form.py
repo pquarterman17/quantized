@@ -29,10 +29,9 @@ from quantized.io.origin_project.opju_axis_real_form import (
     _STEP_TAG,
     _TAG_SEARCH_SPAN,
     _Y_TRANSITION,
-    _decode_compact,
-    _decode_raw8,
     _real_fills,
 )
+from quantized.io.origin_project.opju_axis_tokens import _decode_compact, _decode_raw8
 
 __all__ = ["parse_hybrid_record"]
 
