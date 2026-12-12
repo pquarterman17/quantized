@@ -41,17 +41,14 @@ from quantized.calc.figure_stat_comparisons import draw_comparisons
 from quantized.calc.figure_stat_dots import flier_props
 from quantized.calc.figure_stat_groups import clean_groups_with_indices
 from quantized.calc.figure_stat_inset import draw_stat_inset
-from quantized.calc.figure_stat_marks import (
-    overlay_summary,
-    resolve_marks,
-    scatter_points,
-)
+from quantized.calc.figure_stat_marks import overlay_summary, resolve_marks, scatter_points
 from quantized.calc.figure_stat_page_marks import (
     draw_page_marks,
     hide_out_of_range_brackets,
     outside_legend_pad,
 )
 from quantized.calc.figure_stat_positions import positions_or_slots
+from quantized.calc.figure_stat_right_axis import add_right_axis, right_spaced
 from quantized.calc.figure_statplots_means import draw_connect_lines
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
@@ -284,6 +281,8 @@ def draw_statplot_axes(
     """ONE statistical plot into ``ax``: what ``render_statplot_figure`` draws in its own figure and
     ``figure_page_panel`` inside a page panel, so the two cannot differ. Runs inside the caller's
     ``render_scope``; ``draw`` = ``_draw_statplot``'s keywords; ``between``: before the title."""
+    right_of = draw.get("box_layout")  # F-967: groups on a right-hand Y (figure_stat_right_axis)
+    data = right_spaced(data, kind, y_domain, right_of)
     title = safe_mathtext_label(title)
     x_label = safe_mathtext_label(x_label)
     y_label = safe_mathtext_label(y_label)
@@ -301,6 +300,7 @@ def draw_statplot_axes(
     outer = draw_on(ax)
     if y_domain is not None:
         ax.set_ylim(float(y_domain[0]), float(y_domain[1]))
+    add_right_axis(ax, kind, len(data) if isinstance(data, list) else 0, y_domain, right_of)
     hide_out_of_range_brackets(ax)
     if inset is not None:
         draw_stat_inset(ax, inset, lambda a: draw_on(a, magnifier=True))

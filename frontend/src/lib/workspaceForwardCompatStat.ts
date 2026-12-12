@@ -23,6 +23,14 @@
 // percents, the bars sorted by size, the line on the bar edges from 0 and the right axis to 100: a different ORDER and line position of
 // values it computes itself from the rows, never a changed or lost value. Not gated (a file holding `dist2Extra` is already a v10 file).
 //
+// NESTED KEYS `StatPicks.dist2Extra.rightCols` / `rightRange` / `rightStep` / `rightTitle` (a box / violin plot's right-hand Y axis: the plotted columns drawn
+// against it, its span, tick step and title; lib/statRightAxis.ts, F-967): GATED at v11 (`NEW_SINCE_V046RC3`, value gate `STAT_RIGHT_AXIS` in
+// workspaceValueGates.ts), by OWNER DECISION (2026-12-12), after first being classified safe-drop. Measured against rc3's cleanDist2Extra (listed keys
+// only): an older reader drops all four and reopens the same rows with every column on the LEFT axis, which keeps the layer's `valueRange`, so the
+// right-hand columns draw on a scale that is not theirs (clipped, or autoscaled): a wrong picture, not a plainer one. The owner chose that no older
+// release ever shows it: `dist2Extra` alone is v10, which rc3 and the final release read, so a file holding any of the four keys is written as v11, which
+// they refuse. A file with none of them keeps its version byte for byte.
+//
 // NESTED KEYS `ridgeMin` / `ridgeMax` / `ridgeCut` / `ridgeAlpha` / `ridgeOutline` (the ridgeline's
 // value-axis limits, density extension, fill opacity and outline): SAFE-DROP, classified by hand against rc3's cleanDist2Extra (none of
 // the five is listed): rc3 reopens the same densities over the same rows with the data's own range, a 2-bandwidth extension (the limits

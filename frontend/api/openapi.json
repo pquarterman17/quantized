@@ -2415,6 +2415,16 @@
             "title": "Looks",
             "type": "array"
           },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RightAxisFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "span": {
             "anyOf": [
               {
@@ -25959,6 +25969,57 @@
           "groups"
         ],
         "title": "RidgelineRequest",
+        "type": "object"
+      },
+      "RightAxisFields": {
+        "description": "The groups drawn against a right-hand Y (``calc.figure_stat_right_axis``): ``on`` is\nparallel to the plotted groups, ``lim`` the right axis' span (the left one is ``y_domain``).",
+        "properties": {
+          "lim": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Lim",
+            "type": "array"
+          },
+          "on": {
+            "items": {
+              "type": "boolean"
+            },
+            "maxItems": 200,
+            "title": "On",
+            "type": "array"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "on",
+          "lim"
+        ],
+        "title": "RightAxisFields",
         "type": "object"
       },
       "RobustFitRequest": {

@@ -16,6 +16,8 @@ import { violinLooksOf } from "./statViolinLookPaint";
 import { boxLooksOf } from "./statBoxLookPaint";
 import { boxConnectOf, boxCurvesOf } from "./statBoxConnectPaint";
 import { pageMarksWire } from "./statPageMarks";
+import { onAxis } from "./statOnAxis";
+import { rightAxisWire } from "./statRightSpace";
 import type { StatDrawData } from "./statRender";
 
 /** Review finding 2: the canvas's box/strip value domain (`statDrawMarks.
@@ -51,6 +53,8 @@ export interface BoxLayoutWire {
     looks: (BoxLookWire | null)[]; span?: number; curves?: (CurveWire | null)[]; connect?: ConnectWire;
     /** The violins' and strip groups' looks, one per plotted group (null = none), and the violin's kernel bandwidth. */
     violins?: (ViolinLookWire | null)[]; strips?: (StripLookWire | null)[]; bandwidth?: string | number;
+    /** F-967: the groups drawn against a right-hand Y (one flag per exported group), its span, step and title. */
+    right?: { on: boolean[]; lim: [number, number]; title: string; step?: number };
   };
 }
 
@@ -66,8 +70,16 @@ function modeLayoutWire(draw: Extract<StatDrawData, { mode: "violin" | "strip" }
   return strips ? { box_layout: { looks: [], strips } } : {};
 }
 
-/** Plan item 53: the box looks (one wire object per plotted box) and the axis span a gap between groups made, when the draw has either. */
+/** Plan item 53: the box looks (one wire object per plotted box) and the axis span a gap between groups made, when the draw has either;
+ *  F-967: and the groups on a right-hand Y axis. */
 export function boxLayoutWire(draw: StatDrawData | null): BoxLayoutWire {
+  const base = looksLayoutWire(draw);
+  const slots = draw && "slots" in draw ? draw.slots : null;
+  const right = rightAxisWire(draw, (per, empty) => onAxis(slots, per, empty)?.values ?? [...per]);
+  return right ? { box_layout: { looks: [], ...base.box_layout, right } } : base;
+}
+
+function looksLayoutWire(draw: StatDrawData | null): BoxLayoutWire {
   if (draw && (draw.mode === "violin" || draw.mode === "strip")) return modeLayoutWire(draw);
   if (!draw || draw.mode !== "box") return {};
   const m = drawMarks(draw);

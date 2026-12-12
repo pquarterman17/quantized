@@ -1,4 +1,4 @@
-"""Which plots of a stat layer sit on the RIGHT-hand Y axis: read and proven, still refused (F-965).
+"""Which plots of a stat layer sit on the RIGHT-hand Y axis: read, proven, and drawn (F-965, F-967).
 
 Origin's saved picture of ``ZPL_16violins`` draws four violins (NV) on a left axis of 0.01 to 0.07
 and eleven (SiV / GeV / SnV) on a right axis of -0.1 to 0.9. The assignment is one bit of each
@@ -7,11 +7,12 @@ stat_right_y_oracle.py`` toggled it plot by plot on a violin and a box page and 
 (``DataPlot::GetAttachedAxis``) followed; a read-back of all 77 box-family pages of the corpus
 agreed on 76 (the 77th has a record without the anchor) and found right-hand plots only here.
 
-The Stat Stage still has ONE Y axis and the right range is not read (F-966, F-967), so the page
-stays out under ``stat_layer_second_y_axis``; what is new is that the figure says which columns
-sit on the right (``stat_right_y``) and that a layer whose plots are on the right without a title
-is refused too. Synthetic records for the shape (CI); ``realdata`` anchors for the corpus; the
-specimens are local (``QZ_ORIGIN_SPECIMENS_W35`` or ``~/origin_specimens_w35``) and skip without.
+The figure says which columns sit on the right (``stat_right_y``). Since F-967 the Stat Stage has
+a right Y, so a layer whose plots on the right AND right range (F-970) are both read is drawn
+(F-976); one with the plots read and no range, or a second-axis title with no readable split, is
+still refused under ``stat_layer_second_y_axis``. Synthetic records for the shape (CI);
+``realdata`` anchors for the corpus; the specimens are local (``QZ_ORIGIN_SPECIMENS_W35`` or
+``~/origin_specimens_w35``) and skip without.
 """
 
 from __future__ import annotations
@@ -133,10 +134,24 @@ def test_a_layer_with_plots_on_the_right_but_no_title_is_refused_and_says_which(
     monkeypatch.setattr(
         opju_stat_plots, "right_plot_columns", lambda *a: {"left": ["B"], "right": ["C"]}
     )
-    (out,) = apply_stat_kinds([fig], b)
+    monkeypatch.setattr(opju_stat_plots, "page_right_range", lambda *a: None)
+    (out,) = apply_stat_kinds([fig], b)  # plots on the right, no right range read: refused
     assert out["curves"] == []
     assert {n["reason"] for n in out["curve_sheet_omitted"]} == {STAT_SECOND_Y_AXIS}
     assert out["stat_right_y"] == {"left": ["B"], "right": ["C"]}
+    assert "stat_right_y_range" not in out
+    # both read (F-976): lifted, the curves are the violins they are, the two facts on the figure
+    span = {"from": -0.1, "to": 0.9, "step": 0.1}
+    monkeypatch.setattr(opju_stat_plots, "page_right_range", lambda *a: span)
+    (lifted,) = apply_stat_kinds([fig], b)
+    assert [c["plotType"] for c in lifted["curves"]] == ["violin", "violin"]
+    assert lifted["stat_right_y"] == {"left": ["B"], "right": ["C"]}
+    assert lifted["stat_right_y_range"] == span and not lifted.get("curve_sheet_omitted")
+    # a title on a layer with no readable plot split stays refused, whatever the range
+    monkeypatch.setattr(opju_stat_plots, "right_plot_columns", lambda *a: None)
+    (still,) = apply_stat_kinds([{**fig, "y2_title": "Right"}], b)
+    assert still["curves"] == [] and "stat_right_y" not in still
+    monkeypatch.setattr(opju_stat_plots, "page_right_range", lambda *a: None)
     # a title with no readable plot split stays refused, as before F-965, and says nothing more
     monkeypatch.setattr(opju_stat_plots, "right_plot_columns", lambda *a: None)
     (titled,) = apply_stat_kinds([{**fig, "y2_title": "Right"}], b)
@@ -171,7 +186,7 @@ def test_the_data_and_the_plot_bit_split_the_plots_four_left_eleven_right() -> N
 
 
 @real
-def test_the_page_stays_out_but_names_its_right_hand_columns() -> None:
+def test_the_page_is_drawn_with_its_right_hand_columns_and_range() -> None:
     if not has_project(_ZPL):
         pytest.skip("ZPL_violin not in the local corpus")
     raw = _ZPL.read_bytes()
@@ -180,12 +195,13 @@ def test_the_page_stays_out_but_names_its_right_hand_columns() -> None:
         raw, ".opju", drop_empty_library_books(books), primary=prim
     )
     fig = next(f for f in figs if f.get("name") == _PAGE)
-    assert fig["curves"] == [] and "stat_layer" not in fig
-    assert {n["reason"] for n in fig["curve_sheet_omitted"]} == {STAT_SECOND_Y_AXIS}
+    # F-967: plots on the right AND the right range both read, so the Stat Stage draws the page
+    assert [c["plotType"] for c in fig["curves"]] == ["violin"] * 15
+    assert not fig.get("curve_sheet_omitted")
     letters = "ABCDEFGHIJKLMNO"
     assert fig["stat_right_y"] == {"left": list(letters[:4]), "right": list(letters[4:])}
-    # no right range is read yet (F-966): the figure carries the title and nothing else of it
-    assert not [k for k in fig if k.startswith("y2_") and k not in ("y2_title", "text_pt")]
+    assert fig["stat_right_y_range"] == {"from": -0.1, "to": 0.9, "step": pytest.approx(0.1)}
+    assert fig["y2_title"] == "SiV-GeV-SnV DWF" and (fig["y_from"], fig["y_to"]) == (0.01, 0.07)
 
 
 @real

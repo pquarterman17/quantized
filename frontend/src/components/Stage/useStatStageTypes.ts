@@ -77,6 +77,8 @@ export interface StatStageState {
   setMode: (m: StatMode) => void;
   /** All channels (0..) — the Q-Q/Histogram value picker. */
   columns: StatColumn[];
+  /** The channels the plot draws, one box / violin per channel when no "group by" is picked (the right axis' columns). */
+  plotted: readonly number[];
   /** Channels that read as categorical — the Box/Violin "group by" picker. */
   categoricalCols: StatColumn[];
   /** Channels whose values the marginal colour / size pickers read as levels (a level table or a typed override). */
