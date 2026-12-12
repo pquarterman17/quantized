@@ -38,6 +38,17 @@ function chartTables(r: ControlChartResult, names?: string[]): ResultTable[] {
     ["dispersion center", r.dispersion_mean], ["within sigma estimate", r.sigma_within],
   ];
   for (const [k, v] of Object.entries(r.constants ?? {})) if (k !== "n") rows.push([`constant ${k}`, v]);
+  if (r.subgroup_sizes) {
+    const n = r.subgroup_sizes;
+    rows.push(["subgroup sizes", `${Math.min(...n)} to ${Math.max(...n)} (limits are per subgroup: center ± 3 sigma-hat / sqrt(n)); sigma-hat is the (n-1)-weighted mean of s/c4 or R/d2`]);
+  }
+  if (r.limits_mode && r.limits_mode !== "computed") {
+    const ls = r.limit_set;
+    rows.push(["limits", r.limits_mode === "frozen" ? "frozen set applied (nothing recomputed)" : "computed on the Phase I baseline, applied to Phase II"]);
+    if (ls) rows.push(["limit set revision", ls.revision], ["limit set source", `${ls.source.dataset_name ?? ls.source.dataset_id ?? "-"} ${ls.source.row_scope ?? ""}`.trim()]);
+  }
+  if (r.missing_observations) rows.push(["missing observations dropped", r.missing_observations]);
+  if (r.singleton_subgroups?.length) rows.push(["single-observation subgroups", `${r.singleton_subgroups.map((i) => i + 1).join(", ")} (no R / S; X-bar plotted against ± 3 sigma-hat)`]);
   for (const [k, v] of Object.entries(r.params ?? {})) rows.push([PARAM_LABELS[k] ?? k, v]);
   const tables: ResultTable[] = [{ title: "Chart summary", columns: ["statistic", "value"], rows }];
   for (const p of r.panels) {
@@ -48,8 +59,9 @@ function chartTables(r: ControlChartResult, names?: string[]): ResultTable[] {
     const withRules = r.chart !== "ewma" && r.chart !== "cusum";
     tables.push({
       title: `${p.name} chart points`,
-      columns: ["point", ...(names ? ["subgroup"] : []), "value", "center", "LCL", "UCL", "beyond limits", ...(withRules ? ["rules"] : [])],
-      rows: p.values.map((value, i): Cell[] => [i + 1, ...(names ? [names[i] ?? null] : []), value, p.center, p.lcl[i], p.ucl[i], beyond.has(i) ? "yes" : "no", ...(withRules ? [(rules.get(i) ?? []).join(", ")] : [])]),
+      columns: ["point", ...(names ? ["subgroup"] : []), ...(r.subgroup_sizes ? ["n"] : []), ...(r.phases ? ["phase"] : []), "value", "center", "LCL", "UCL", "beyond limits", ...(withRules ? ["rules"] : [])],
+      rows: p.values.map((value, i): Cell[] => [i + 1, ...(names ? [names[i] ?? null] : []), ...(r.subgroup_sizes ? [r.subgroup_sizes[i] ?? null] : []), ...(r.phases ? [r.phases[i] ?? null] : []),
+        value, p.center_line ? p.center_line[i] : p.center, p.lcl[i], p.ucl[i], beyond.has(i) ? "yes" : "no", ...(withRules ? [(rules.get(i) ?? []).join(", ")] : [])]),
     });
   }
   return tables;
@@ -82,7 +94,10 @@ function describeChart(r: ControlChartResult, naming?: GroupNaming): TestOutput 
   const sentence = hits.length === 0
     ? `${name} chart: no points beyond the ±3σ limits or tripping the selected run rules over ${r.n_subgroups} ${r.chart === "imr" ? "observations" : "points"}; the process looks stable on this evidence.`
     : `${name} chart: signals at ${hits.join("; ")}. Investigate those points for an assignable cause before trusting the limits.`;
-  return { sentence, tables: chartTables(r, names), spc: { kind: "chart", result: r, ...(names ? { pointNames: names } : {}) } };
+  const phaseNote = r.limits_mode === "frozen" || r.limits_mode === "baseline"
+    ? ` Phase II is judged against ${r.limits_mode === "frozen" ? "the frozen" : "the baseline"} limits; run rules restart at each phase boundary.` : "";
+  const sizeNote = r.subgroup_sizes && Math.min(...r.subgroup_sizes) !== Math.max(...r.subgroup_sizes) ? " Subgroup sizes differ, so each point has its own limits." : "";
+  return { sentence: sentence + sizeNote + phaseNote, tables: chartTables(r, names), spc: { kind: "chart", result: r, ...(names ? { pointNames: names } : {}) } };
 }
 
 function ciCell(c: [number, number] | null | undefined): [Cell, Cell] {

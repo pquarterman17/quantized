@@ -54,7 +54,19 @@ export const RESULT_ROW_RANGE = "AnalysisResult.parameters.rowRange";
  *  (`WORKSPACE_VERSION_POST_046`), which rc2 and earlier refuse. */
 export const RESULT_X_RANGE = "AnalysisResult.parameters.xRange";
 
+/** A saved Statistical Tests control chart that uses a baseline (`parameters.params.spc.baseline.mode` of "rows" or "frozen": Phase I
+ *  rows whose limits are computed, or a FROZEN limit set applied to later points). A release that predates the key reopens the result
+ *  with the key dropped on its next save and re-runs the chart with limits recomputed from ALL the rows, a different answer with no
+ *  warning (a frozen baseline is lost). So such a file is v11 (`NEW_SINCE_V046RC3`). Mode "off" (the default, always saved) is display-only. */
+export const RESULT_SPC_BASELINE = "AnalysisResult.parameters.params.spc.baseline";
+const spcBaselineOn = (result: Obj): boolean => {
+  const params = isObj(result.parameters) ? result.parameters.params : null;
+  const base = isObj(params) && isObj(params.spc) ? params.spc.baseline : null;
+  return isObj(base) && (base.mode === "rows" || base.mode === "frozen");
+};
+
 export function checkResultRange(result: unknown, found: Set<string>): void {
+  if (isObj(result) && spcBaselineOn(result)) found.add(RESULT_SPC_BASELINE);
   if (isObj(result) && isObj(result.parameters) && isObj(result.parameters.rowRange)) found.add(RESULT_ROW_RANGE);
   if (isObj(result) && isObj(result.parameters) && isObj(result.parameters.xRange)) found.add(RESULT_X_RANGE);
 }

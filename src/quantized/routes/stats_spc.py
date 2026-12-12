@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/stats", tags=["stats"])
 
 class ControlChartRequest(BaseModel):
     chart: Literal["xbar-r", "xbar-s", "imr", "p", "np", "c", "u", "ewma", "cusum"]
-    subgroups: list[list[float]] | None = None
+    subgroups: list[list[float | None]] | None = None  # None = missing observation
     values: list[float] | None = None
     counts: list[float] | None = None
     sizes: list[float] | None = None
@@ -36,6 +36,12 @@ class ControlChartRequest(BaseModel):
     cusum_h: float = 5.0
     target: float | None = None
     sigma: float | None = None
+    # X-bar Phase I / II (calc.spc_varying): baseline = [start, stop) subgroup positions;
+    # frozen_limits = a limit set returned earlier as ``limit_set``; limit_source is echoed.
+    baseline: list[int] | None = Field(default=None, min_length=2, max_length=2)
+    frozen_limits: dict[str, Any] | None = None
+    limit_source: dict[str, Any] | None = None
+    limit_revision: int = Field(default=1, ge=1)
 
 
 class CapabilityRequest(BaseModel):
@@ -66,6 +72,10 @@ def control_chart_route(req: ControlChartRequest) -> dict[str, Any]:
             cusum_h=req.cusum_h,
             target=req.target,
             sigma=req.sigma,
+            baseline=req.baseline,
+            frozen_limits=req.frozen_limits,
+            limit_source=req.limit_source,
+            limit_revision=req.limit_revision,
         )
         return to_jsonable(out)  # type: ignore[no-any-return]
     except CALC_ERRORS as exc:

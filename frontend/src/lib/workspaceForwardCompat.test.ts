@@ -349,6 +349,14 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
       parameters: { xRange: { lo: 2, hi: 8, xName: "t" } },
     }];
   },
+  // A control chart whose settings freeze a baseline limit set (`parameters.params.spc.baseline`): an older release drops it and re-runs with limits from all rows.
+  "AnalysisResult.parameters.params.spc.baseline": (ws) => {
+    ws.analysisResults = [...(ws.analysisResults ?? []), {
+      version: 1, id: "ar-spc", name: "Control chart", producer: { id: "statistical-test", label: "Statistical test", version: 1 },
+      sources: [{ datasetId: "c", role: "input" }], outputs: [], warnings: [], createdAt: "2026-12-12T00:00:00.000Z",
+      parameters: { params: { spc: { baseline: { mode: "frozen", from: 1, to: 10, frozen: { version: 1, center: 5, sigma_hat: 1 } } } } },
+    }];
+  },
   "Dataset.linkedCurves": (ws) => {
     ws.datasets.push({ ...dataset(ws, "a"), id: "g", name: "graph", linkedCurves: [{ datasetId: "c", xKey: null, yKey: 0, label: "R1" }] });
   },
