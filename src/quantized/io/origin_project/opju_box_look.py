@@ -174,12 +174,6 @@ def _percentile_marks(opts: dict[str, Any], edge: str) -> list[dict[str, Any]] |
     return out
 
 
-def _same(curves: Sequence[dict[str, Any]], key: str) -> Any:
-    """The value of ``key`` when every curve has the same one, else ``None``."""
-    found = {c.get(key) for c in curves}
-    return found.pop() if len(found) == 1 else None
-
-
 def _outlier_mark(b: bytes, span: tuple[int, int], edge: str, n_plots: int) -> dict[str, Any]:
     """The outlier symbol the author set (``opju_box_outliers``, F-925) as the look's mark
     ``{"shape", "edge", "fill", "size"?}``, or ``{}`` where it is not proven. Origin's AUTOMATIC
@@ -198,22 +192,102 @@ def _outlier_mark(b: bytes, span: tuple[int, int], edge: str, n_plots: int) -> d
     return {**mark, "size": sym["size"]} if "size" in sym else mark
 
 
+def _colours(
+    ctx: dict[str, Any], fill: str, alpha: float, edge: str
+) -> dict[str, Any] | None:
+    """The colour-bearing keys of the look of a box with this fill, transparency and border:
+    everything that follows the border where Origin's own colour is automatic (whisker, median,
+    outlier dots, mean and percentile symbols) is built from ``edge``. ``None`` where a symbol
+    cannot be drawn as Origin does (a further percentile symbol)."""
+    lines = ctx["lines"]
+    look: dict[str, Any] = {
+        "fill": fill,
+        "alpha": alpha,
+        "edge": edge,
+        "whisker": lines[0] or edge,
+        "median": lines[1] or edge,
+        "outliers": edge,
+    }
+    opts, size = ctx["opts"], ctx["size"]
+    if opts["mean"] and (mean := _mean_look(opts, edge)) is not None:
+        look["mean"] = {**mean, **size}  # an unproven mean symbol (F-862) is left to the app's own
+    if opts["enable"] & _EXTRA_BITS:
+        marks = _percentile_marks(opts, edge)
+        if marks is None:
+            return None
+        look["percentiles"] = [{**m, **size} for m in marks]
+    mark = _outlier_mark(ctx["b"], ctx["span"], edge, ctx["n_plots"])
+    if mark:
+        look["outlier_mark"] = mark
+    return look
+
+
+def _own_boxes(
+    curves: Sequence[dict[str, Any]],
+    borders: Sequence[str],
+    ctx: dict[str, Any],
+    base: dict[str, Any],
+) -> list[dict[str, Any]] | None:
+    """What each box adds to ``base`` (the first box's look): the colour-bearing keys that differ,
+    one dict per curve in order, or ``None`` where some box is not proven (its record states no
+    fill or transparency, or a symbol cannot be drawn). F-955."""
+    out: list[dict[str, Any]] = []
+    for c, edge in zip(curves, borders, strict=True):
+        if None in (c.get("boxFill"), c.get("boxAlpha")):
+            return None
+        look = _colours(ctx, c["boxFill"], c["boxAlpha"], edge)
+        if look is None:
+            return None
+        out.append({k: v for k, v in look.items() if base.get(k) != v})
+    return out
+
+
+def _on_automatic_axis(fig: dict[str, Any], n: int) -> bool:
+    """The category axis runs from 0.5 to n + 0.5: one box slot per curve and no other (an X
+    column drawn as a box, or an empty slot, makes it longer: ``Graph10`` of the stock pages)."""
+    lo, hi = fig.get("x_from"), fig.get("x_to")
+    if not isinstance(lo, (int, float)) or not isinstance(hi, (int, float)):
+        return False
+    return abs(lo - 0.5) < 1e-6 and abs(hi - (n + 0.5)) < 1e-6
+
+
+def _borders(curves: Sequence[dict[str, Any]]) -> list[str] | None:
+    """Every box's border, or ``None`` where one is not proven. A member that states none draws the
+    group head's border OR the list's black (F-956): the same only where the head's is black."""
+    head = curves[0].get("boxEdge")
+    out: list[str] = []
+    for c in curves:
+        edge = c.get("boxEdge")
+        if edge is None:
+            if head != "#000000":
+                return None
+            edge = head
+        out.append(str(edge))
+    return out
+
+
 def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any] | None:
     curves = fig.get("curves") or []
-    fill, alpha = (_same(curves, k) for k in ("boxFill", "boxAlpha"))
-    heads = {c.get("boxEdge") for c in curves} - {None}  # a member states none: the head's stands
-    edge: str | None = curves[0].get("boxEdge") if len(heads) == 1 else None
     layer = fig.get("layer")
     blocks = page_box_blocks(b, span)
     chunks = _plot_chunks(b[span[0] : span[1]])
+    borders = _borders(curves) if curves else None
     if (
-        not isinstance(layer, int)
-        or None in (fill, edge, alpha)
+        borders is None
+        or not isinstance(layer, int)
         or blocks is None
         or layer < 1
         or layer > len(blocks)
         or len(chunks) != len(curves)
     ):
+        return None
+    # a stated fill (a member's zero is none, F-956); the page's colours differ where any box's do
+    triples = [
+        (c.get("boxFill"), c.get("boxAlpha"), e) for c, e in zip(curves, borders, strict=True)
+    ]
+    varying = len(set(triples)) > 1
+    fill, alpha, edge = triples[0]
+    if None in (fill, edge, alpha):
         return None
     opts = box_options(blocks[layer - 1])
     lines = plot_line_colours(chunks)
@@ -225,29 +299,19 @@ def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any
         or opts["enable"] & ~_DRAWN_BITS  # the median symbol's look is not read
     ):
         return None
-    look: dict[str, Any] = {
-        "fill": fill,
-        "alpha": alpha,
-        "edge": edge,
-        "whisker": lines[0] or edge,
-        "median": lines[1] or edge,
-        "outliers": edge,
-    }
     got = symbol_size(blocks[layer - 1] or b"")
-    size = {"size": got} if got is not None and _in(got, _SIZE_RANGE) else {}
-    if opts["mean"]:
-        mean = _mean_look(opts, str(edge))
-        if mean is None:
+    ctx = {
+        "opts": opts, "lines": lines, "b": b, "span": span, "n_plots": len(curves),
+        "size": {"size": got} if got is not None and _in(got, _SIZE_RANGE) else {},
+    }  # fmt: skip
+    look = _colours(ctx, str(fill), float(alpha), str(edge))
+    if look is None:
+        return None
+    if varying:
+        boxes = _own_boxes(curves, borders, ctx, look)
+        if boxes is None or not _on_automatic_axis(fig, len(curves)):
             return None
-        look["mean"] = {**mean, **size}
-    if opts["enable"] & _EXTRA_BITS:
-        marks = _percentile_marks(opts, str(edge))
-        if marks is None:
-            return None
-        look["percentiles"] = [{**m, **size} for m in marks]
-    mark = _outlier_mark(b, span, str(edge), len(curves))
-    if mark:
-        look["outlier_mark"] = mark
+        look["boxes"] = boxes
     widths = plot_line_widths(chunks)
     if (edge_w := _edge_width(curves)) is not None:
         widths["edge"] = edge_w

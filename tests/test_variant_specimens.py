@@ -9,6 +9,7 @@ tool can dispatch the owner's Origin or save a corpus project.
 
 from __future__ import annotations
 
+import base64
 import re
 import shlex
 import sys
@@ -45,6 +46,7 @@ BRIEF_ORDER = (
     "qq_looks",  # Q-Q colours, dash, legend, stats box (F-900 to F-903)
     "pareto_looks",  # Pareto dash and text sizes (F-904)
     "box_outliers",  # box outlier symbol shape, size and colours (F-925)
+    "box_colours",  # per-box fill, border and transparency (F-955, F-956)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
@@ -71,6 +73,11 @@ def test_every_variant_builds_a_graph_with_a_known_recipe() -> None:
         r"|win -a \{book\}; wks\.col\d\.(lname\$|type) = \w+; worksheet -s .*);$"
     )
     # hist_layer builds a two-layer page: scatter, a new layer, one plotxy per column
+    # box_colours builds independent box plots, one plotxy per column (F-955)
+    box_cmd = re.compile(
+        r"^(win -a \{book\}; worksheet -s .*|worksheet -p 206 Box"
+        r"|plotxy iy:=.* plot:=206 ogl:=.*);$"
+    )
     hist_cmd = re.compile(
         r"^(worksheet -[sp] .*|layer -n|plotxy iy:=.* plot:=219 ogl:=2|qz_lhist_apply\(.*\)"
         r"|page\.active = \d; layer\..*|layer\.plot = \d; layer\.plot\d\.color = .*);$"
@@ -81,7 +88,7 @@ def test_every_variant_builds_a_graph_with_a_known_recipe() -> None:
                 continue
             base = _base_of(fam, var)
             assert base, (fam.name, var.name)
-            ok = hist_cmd if fam.name == "hist_layer" else plot_cmd
+            ok = {"hist_layer": hist_cmd, "box_colours": box_cmd}.get(fam.name, plot_cmd)
             assert all(ok.match(c) for c in base), (fam.name, var.name, base)
 
 
@@ -106,7 +113,9 @@ def test_format_tree_steps_parse() -> None:
                 _, tok, path, value = shlex.split(step)
                 assert re.fullmatch(r"-1|\d+|\d+:-?\d+", tok), step
                 assert path.startswith(("Page/", "Global/")) and "//" not in path, step
-                if value.startswith("rgb:"):
+                if value.startswith("s:"):  # a packed int array, base64 (variant_build._value)
+                    assert base64.b64decode(value[2:], validate=True), step
+                elif value.startswith("rgb:"):
                     assert all(0 <= int(c) <= 255 for c in value[4:].split(",")), step
                 else:
                     float(value)

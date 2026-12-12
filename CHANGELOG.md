@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- Imported Origin box pages whose boxes differ in colour (a group stepping its colours, plots set one by one) open with each box in the author's fill, screen and export; a mean symbol the file does not prove no longer keeps the page's other colours from opening.
 - The Stat Pareto's cumulative line takes a dash (screen, export and saved view); an imported Origin Pareto page's non-solid line dash is read from the file.
 - The Stat Q-Q has an opt-in legend; an imported Origin Q-Q page's default legend names (its column comments) open with it.
 

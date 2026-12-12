@@ -1,0 +1,41 @@
+{
+  "public:*": [
+    {
+      "kind": "box_look_changed",
+      "contains": "boxEdge None ->",
+      "reason": "A box member of the newer form (role 0x10/0x11) now states its own NONZERO border (F-956; Origin's picture of Boxplot_vegC draws members' borders black under a dark grey head; a member's zero is left unread). The curve key boxEdge is used only by the importer's box look; no page without a look changes."
+    },
+    {
+      "kind": "box_look_changed",
+      "contains": "boxFill '#000000' -> None",
+      "reason": "A member's fill of 0 is no colour (F-956): never-set members store 0 and Origin draws the head's (specimens group_fill_head, control), so the old read of palette black was wrong; the key was used by no page (SOP_meas Graph80 has no look)."
+    },
+    {
+      "kind": "box_look_changed",
+      "contains": "boxAlpha 1.0 -> None",
+      "reason": "The transparency rides only with a fill (curve_style_box); the member fill of 0 is now left out (F-956)."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph77/L1: box_look.",
+      "reason": "SOP_meas Graph77 (uniform #669999 teal, black border, 4 boxes) gains the page look: it was refused only because its mean symbol is not proven (interior 1, F-862); the mean is now left to the app's own and the proven colours seeded (F-955). Origin's picture: teal box, black lines and diamond outliers, open square mean."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.boxes",
+      "reason": "Boxes of different colours (F-955): Significance_boxplot (every Graph, 3 or 4 fills in cycle, one #808080 border) and the stock page Graph82 (red, blue, yellow, black borders) gain each box's own fill; box_colour_judge.py: 33 of 33 pages equal to Origin's pictures. The fill, border, whisker, median and outlier keys that go with them are new for the same pages."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph82/L1: box_look.",
+      "reason": "Graph82 gains the page look (red head fill, black border, diamond outliers, 1.5 pt border), see box_look.boxes."
+    }
+  ],
+  "public:*Significance_boxplot.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.",
+      "reason": "Significance_boxplot pages gain the page look (see box_look.boxes): fill of the first box, #808080 border, whisker, median, outlier diamond in the border colour, border width."
+    }
+  ]
+}

@@ -20,10 +20,16 @@ A colour dword is the one every colour field of the record is (``curve_style_bar
 ``0x01BBGGRR`` direct RGB, a high byte of 0 a 0-based palette index, ``0xFFFFFFF7`` automatic,
 anything else says nothing. A group member of the form ``0x19`` stores ZERO there (not black): its
 colour comes from the group's list at draw time, so none is claimed. A member (role byte ``0x10``,
-``0x11``, ``0x19``) states no border either: Origin's read-back of every member is its group HEAD's
-border while the member's record holds ``0`` (``Boxplot_vegC``: head dark grey, members
-black). A record whose byte 217 is not
-0 holds a gradient, not a flat colour: none is claimed either.
+``0x11``, ``0x19``) states no border in the TREE: Origin's read-back of every member is its
+group HEAD's, whatever is drawn. What is DRAWN is the record's own colour for a member of the
+form ``0x10`` / ``0x11`` (F-956, correcting F-861): ``Boxplot_vegC``'s head stores palette 23
+(dark grey) and its four members store 0 (black), and Origin's picture draws the head's box dark
+grey and the members' boxes black. But a member that was never set stores 0 too, and Origin then
+draws the HEAD's colour (specimens ``group_fill_head`` / ``control``: members store 0, every box
+is drawn in the head's), so a member's ZERO, fill or border, is no colour: it is left out. A
+``0x19`` member stores the head's colour and walks the group's list at draw time, so no border is
+claimed for it. A record whose
+byte 217 is not 0 holds a gradient, not a flat colour: none is claimed either.
 
 The wire keys, only where proven: ``boxFill``, ``boxEdge`` (``#RRGGBB``), ``boxAlpha`` (1 = opaque),
 ``boxEdgeWidth`` (Origin points).
@@ -48,7 +54,7 @@ _FILL_MODE_OFF = 217
 _TRANSPARENCY_OFF = 286
 _ROLE_OFF = 6
 _LIST_MEMBER = 0x19
-_MEMBERS = frozenset({0x10, 0x11, 0x19})  # a group member: the border is the group HEAD's
+_MEMBERS = frozenset({0x10, 0x11, 0x19})  # a group member
 
 
 def box_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float]:
@@ -60,10 +66,10 @@ def box_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float]:
     role = record[_ROLE_OFF]
     for key, off in (("boxFill", _FILL_OFF), ("boxEdge", _BORDER_OFF)):
         field = struct.unpack_from("<I", record, off)[0]
-        if key == "boxEdge" and role in _MEMBERS:
-            continue  # Origin draws the group head's border on every member, whatever it stores
-        if role == _LIST_MEMBER and field == 0:
-            continue  # the group's list gives it
+        if key == "boxEdge" and role == _LIST_MEMBER:
+            continue  # the group's list gives it, at draw time
+        if role in _MEMBERS and field == 0:
+            continue  # a member's zero is "not set" (the head's is drawn) or the list's black
         if key == "boxFill" and record[_FILL_MODE_OFF]:
             continue  # a gradient is not one colour
         if rgb := colour_of(field, palette):

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { boxStatsClient } from "./statstage";
 import { figureStatState } from "./originFigureSelection";
 import { boxLookSeed, boxMarksSeed, boxRuleSeed, violinInnerSeed } from "./originStatMarks";
+import { boxLooksWire, lookOf } from "./boxLook";
 import type { Dataset, OriginFigure } from "./types";
 
 // A box layer's own outliers and mean marker, and a violin layer's inner box and mean, as the Stat Stage's existing options (F-604).
@@ -133,5 +134,48 @@ describe("boxLookSeed", () => {
     const fig = { ...page("box", box({ mean: true })), box_look: look };
     expect(all(figureStatState(fig, book).statMarks)?.fillColor).toBe("#669999");
     expect(figureStatState(page("box", box({ mean: true })), book).statMarks?.box?.seriesLooks).toBeUndefined();
+  });
+});
+
+// Boxes of different colours (F-955): each box's own colours ride under its column's name; the stage and the export read them by that name.
+describe("boxLookSeed with boxes of different colours", () => {
+  const look = { fill: "#ff0000", alpha: 1, edge: "#404040", whisker: "#404040", median: "#404040", outliers: "#404040" };
+  const boxes = [{}, { fill: "#00ff00", edge: "#000000", whisker: "#000000", median: "#000000", outliers: "#000000" }];
+  const each = (m: ReturnType<typeof boxLookSeed>) => m?.box?.seriesLooks as Record<string, Record<string, unknown>>;
+  it("keys each box's own colours by its column's name and leaves the first box to the look of all groups", () => {
+    const got = each(boxLookSeed({ ...look, boxes }, boxMarksSeed(box()), ["Height", "Width"]));
+    expect(got["*"]).toMatchObject({ fillColor: "#ff0000", edgeColor: "#404040" });
+    expect(got.Height).toBeUndefined();
+    expect(got.Width).toMatchObject({ fillColor: "#00ff00", edgeColor: "#000000", whiskerColor: "#000000", medianColor: "#000000", outliers: { on: true, edge: "#000000" } });
+  });
+  it("what the stage and the export draw is each box's own fill and border", () => {
+    const looks = each(boxLookSeed({ ...look, boxes }, undefined, ["Height", "Width"]));
+    const wire = boxLooksWire(looks as never, ["Height", "Width"], ["#111111", "#222222"], true);
+    expect(wire?.map((w) => [w?.fill, w?.edge, w?.whisker])).toEqual([["#ff0000", "#404040", "#404040"], ["#00ff00", "#000000", "#000000"]]);
+    expect(lookOf(looks as never, "Width")?.fillColor).toBe("#00ff00");
+  });
+  it("refuses the whole look where the boxes cannot be told apart (a name missing, shared or not a column): the palette stands", () => {
+    const base = boxMarksSeed(box());
+    for (const names of [undefined, ["Height"], ["Height", null], ["Height", ""], ["Height", "Height"]]) {
+      expect(boxLookSeed({ ...look, boxes }, base, names)).toBe(base);
+    }
+  });
+  it("a name made of stars is stored with one more star, so it never reads as all groups", () => {
+    const got = each(boxLookSeed({ ...look, boxes }, undefined, ["Height", "*"]));
+    expect(got["**"]).toMatchObject({ fillColor: "#00ff00" });
+    expect(got["*"]).toMatchObject({ fillColor: "#ff0000" });
+  });
+  it("a mean the importer could not read stays the stage's own (summary mean); one it read moves into the look", () => {
+    const base = boxMarksSeed(box({ mean: true }));
+    expect(boxLookSeed({ ...look, boxes }, base, ["Height", "Width"])?.box).toMatchObject({ summary: "mean", errorBars: "none" });
+    expect(boxLookSeed({ ...look, boxes, mean: { shape: "cross", edge: "#000000", fill: "#000000" } }, base, ["Height", "Width"])?.box?.summary).toBe("none");
+  });
+  it("reaches the stage through the figure, keyed by the dataset's own column labels", () => {
+    const fig = { ...page("box", box()), box_look: { ...look, boxes } };
+    const looks = each(figureStatState(fig, book).statMarks);
+    expect(Object.keys(looks).sort()).toEqual(["*", "Width"]);
+    // a page whose curve is the sheet's X column (a box of its own) cannot be keyed: no look
+    const withX = { ...fig, curves: [{ ...fig.curves![0], y: "A" }, fig.curves![1]] };
+    expect(figureStatState(withX, book).statMarks?.box?.seriesLooks).toBeUndefined();
   });
 });
