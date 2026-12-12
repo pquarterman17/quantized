@@ -11,6 +11,7 @@
 import { useId } from "react";
 
 import type { ParamField } from "../../lib/params";
+import { ParamRadioGroup } from "./ParamRadioGroup";
 
 export function ParamFieldRow({
   field,
@@ -73,6 +74,7 @@ export function ParamFieldRow({
           ))}
         </select>
       )}
+      {f.type === "radio" && <ParamRadioGroup field={f} value={String(value)} labelId={labelId} autoFocus={autoFocus} onChange={onChange} />}
       {f.type === "boolean" && (
         <label className="qz-check">
           <input
