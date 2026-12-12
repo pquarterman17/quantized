@@ -92,14 +92,16 @@ from quantized.io.origin_project.opju_axis_scale_flags import (
 )
 from quantized.io.origin_project.opju_axis_sep_last import SEP_END_02, SEP_LAST_FLAG8
 from quantized.io.origin_project.opju_axis_tokens import (
+    RUN4,
     _decode_compact,
     _real_bare8,
     _real_rle,
+    _real_rle_trailer,
     _real_tagged,
     _real_tagged_lead,
     _real_tagged_trailer,
 )
-from quantized.io.origin_project.opju_axis_x_block import x_block
+from quantized.io.origin_project.opju_axis_x_block import x_block, y_block
 from quantized.io.origin_project.opju_axis_zero_slot import UnprovenSlot, resolve_elided
 
 __all__: list[str] = []  # internal to the .opju figures subsystem; imported by name
@@ -138,6 +140,7 @@ _TAG_SEARCH_SPAN = 2_000  # max bytes allowed between an anchor and its separato
 # the Graph3 6-curve family, oracle-verified), which the old 6-byte scan
 # missed by exactly one.
 _Y_START_SCAN = 7
+_LEAD_FLAG = b"\x89\x01"  # one literal byte, the lead of the run-length token that follows
 _BARE_TAGGED = 2  # `bare` level: bare literals may open with a tag-range byte (F-990)
 
 
@@ -150,13 +153,18 @@ def _real_candidates(
         out.append(t)
     elif (tl := _real_tagged_lead(b, p, end)) is not None:
         out.append(tl)
-    r = _real_rle(b, p, end)
+    run4 = bool(bare & RUN4)
+    bare &= ~RUN4
+    r = _real_rle(b, p, end, run4)
     if r is not None:
         out.append(r)
     if last:
         tt = _real_tagged_trailer(b, p, end)
         if tt is not None:
             out.append(tt)
+        rt = _real_rle_trailer(b, p, end, run4)
+        if rt is not None:
+            out.append(rt)
     if bare:
         w = _real_bare8(b, p, end, tag_ok=bare == _BARE_TAGGED)
         if w is not None:
@@ -205,9 +213,11 @@ def _real_span_pair(
             steps = {f[2] if n == 3 else f[1] for f in fills}
             step = steps.pop() if len(steps) == 1 else None
             if n == 2:  # which endpoint is the elided 0.0 (opju_axis_zero_slot)
-                firsts = [start] if lead is not None else [
-                    start + c for _, c in _real_candidates(b, start, end, bare)
-                ]
+                firsts = (
+                    [start]
+                    if lead is not None
+                    else [start + c for _, c in _real_candidates(b, start, end, bare)]
+                )
                 fr, to = resolve_elided(
                     b, end, to, firsts, lambda q: _real_fills(b, q, end, 1, bare)
                 )
@@ -264,13 +274,16 @@ def _parse_real_record(
         (SEP_LAST_FLAG8, None, True),
         (_SEP_WIDE, SEP_END_02, True),
     )
-    for sep_re, end_re, every in passes:
-        try:
-            got = _parse_real_record_sep(b, p, window_end, sep_re, every=every, end_re=end_re)
-        except UnprovenSlot:
-            return None  # a span filled, its zero's slot did not prove out
-        if got is not None:
-            return got
+    for run4 in (0, RUN4):  # the run-of-4 marker only where nothing else parsed (F-993)
+        for sep_re, end_re, every in passes:
+            try:
+                got = _parse_real_record_sep(
+                    b, p, window_end, sep_re, every=every, end_re=end_re, run4=run4
+                )
+            except UnprovenSlot:
+                return None  # a span filled, its zero's slot did not prove out
+            if got is not None:
+                return got
     return None
 
 
@@ -298,6 +311,7 @@ def _parse_real_record_sep(
     *,
     every: bool = False,
     end_re: re.Pattern[bytes] | None = None,
+    run4: int = 0,
 ) -> tuple[float, float, float, float, bool | None, bool | None, float | None, float | None] | None:
     """One separator-form attempt of `_parse_real_record` (see above); the end
     separator matches ``end_re`` when given (``SEP_END_02``), else ``sep_re``.
@@ -315,17 +329,22 @@ def _parse_real_record_sep(
         x_start = p + (lead[1] if lead else _real_x_flag_len(b, p, m1.start()))
         if x_start >= m1.start():
             continue
-        xpair = _real_span_pair(b, x_start, m1.start(), bare=1, lead=lead[0] if lead else None)
-        raw_y = False
-        if xpair is None:  # only a span the fill cannot read: a block of raw doubles (F-990)
-            sep = m1.start()
+        xpair = _real_span_pair(
+            b, x_start, m1.start(), bare=1 | run4, lead=lead[0] if lead else None
+        )
+        sep = m1.start()
 
-            def one_value(q: int, sep: int = sep) -> list[tuple[float, ...]]:
-                return _real_fills(b, q, sep, 1, True)
+        def one_value(q: int, sep: int = sep) -> list[tuple[float, ...]]:
+            return _real_fills(b, q, sep, 1, 1 | run4)
 
-            blk = x_block(b, p, sep, one_value)
-            xpair = blk[:3] if blk else None
-            raw_y = blk is not None  # ... whose Y span may hold raw doubles too
+        # a block of raw doubles (F-990, F-993): read where the span fill cannot, and recognised
+        # beside a fill that read it as a flag and raw tokens, which opens the Y span's raw forms
+        blk = x_block(b, p, sep, one_value)
+        if xpair is None and blk:
+            xpair = blk[:3]
+        raw_y = xpair is not None and (
+            (blk is not None and xpair[:2] == blk[:2]) or b[p : p + 2] == _LEAD_FLAG  # F-993
+        )
         if xpair is None:
             continue
         plen = b[m1.start() + 2]
@@ -338,11 +357,11 @@ def _parse_real_record_sep(
         # lazy: the wide pass stops at the first second separator that parses
         for m2 in _sep_hits(end_re or sep_re, b, y_lo + plen, hi2, every=every):
             seen_m2 = True
-            got = _real_y_record(b, window_end, y_lo, plen, xpair, m2, raw_y)
+            got = _real_y_record(b, window_end, y_lo, plen, xpair, m2, raw_y, run4)
             if got is not None:
                 return got
         if not seen_m2 and end_re is None:  # the 02 pass needs its end separator
-            got = _real_y_record(b, window_end, y_lo, plen, xpair, None, raw_y)
+            got = _real_y_record(b, window_end, y_lo, plen, xpair, None, raw_y, run4)
             if got is not None:
                 return got
     return None
@@ -356,6 +375,7 @@ def _real_y_record(
     xpair: tuple[float, float, float | None],
     m2: re.Match[bytes] | None,
     raw_y: bool = False,
+    run4: int = 0,
 ) -> tuple[float, float, float, float, bool | None, bool | None, float | None, float | None] | None:
     """Y half of `_parse_real_record_sep` for one (X span, second separator)."""
     y_hi = m2.start() if m2 else min(window_end, y_lo + plen + 200)
@@ -376,25 +396,45 @@ def _real_y_record(
     # Depends on ``y_hi`` (a token needing more bytes than ``y_hi - y_lo`` is
     # rejected), so it is not hoisted out of the second-separator loop; measured
     # at ~1 call per corpus record, i.e. nothing to save.
-    geo_end = min((n for _, n in _real_candidates(b, y_lo, y_hi, bare=0)), default=0)
+    geo_end = min((n for _, n in _real_candidates(b, y_lo, y_hi, bare=run4)), default=0)
     # raw_y (the X span was a block of raw doubles): a last retry lets a raw literal open with a
     # tag-range byte, still only where the exact X-scale flag authenticates the Y start (F-990)
-    for bare in (0, 1, _BARE_TAGGED) if raw_y else (0, 1):
+    for level in (0, 1, _BARE_TAGGED) if raw_y else (0, 1):
         for y_start in range(y_lo + geo_end, y_scan_hi):
-            if bare and (
+            if level and (
                 (y_start < y_hi and b[y_start] == 0x00)
                 or _real_x_log_flag(b, y_lo, y_start) is None
             ):
                 continue
-            ypair = _real_span_pair(b, y_start, y_hi, bare=bare)
+            ypair = _real_span_pair(b, y_start, y_hi, bare=level | run4)
             if ypair is not None:
-                x_log = _real_x_log_flag(b, y_lo, y_start)
-                y_log = _real_y_log_flag(b, m2.start(), window_end) if m2 else None
-                return (
-                    xpair[0], xpair[1], ypair[0], ypair[1], x_log, y_log,
-                    xpair[2], ypair[2],
-                )
+                return _y_result(b, y_lo, y_start, m2, window_end, xpair, ypair)
+    if raw_y:  # last: a Y span that is itself a length-headed block (F-993)
+
+        def one_value(q: int) -> list[tuple[float, ...]]:
+            return _real_fills(b, q, y_hi, 1, 1 | run4)
+
+        for y_start in range(y_lo + geo_end, y_scan_hi):
+            if _real_x_log_flag(b, y_lo, y_start) is None or b[y_start] == 0x00:
+                continue
+            blk = y_block(b, y_start, y_hi, one_value)
+            if blk is not None:
+                return _y_result(b, y_lo, y_start, m2, window_end, xpair, blk[:3])
     return None
+
+
+def _y_result(
+    b: bytes,
+    y_lo: int,
+    y_start: int,
+    m2: re.Match[bytes] | None,
+    window_end: int,
+    xpair: tuple[float, float, float | None],
+    ypair: tuple[float, float, float | None],
+) -> tuple[float, float, float, float, bool | None, bool | None, float | None, float | None]:
+    x_log = _real_x_log_flag(b, y_lo, y_start)
+    y_log = _real_y_log_flag(b, m2.start(), window_end) if m2 else None
+    return (xpair[0], xpair[1], ypair[0], ypair[1], x_log, y_log, xpair[2], ypair[2])
 
 
 # Specimen-form + hybrid record parsing now lives in

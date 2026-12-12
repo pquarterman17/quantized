@@ -38,8 +38,9 @@ from variant_specimens import refuse_out  # noqa: E402
 METHOD = (
     "app.Load of a copy in an owned Origin.Application session; every graph page whose short name "
     "starts with FitLine: per layer exist / show / raw text$ of xb, yl, yr, xt, the Legend object, "
-    "curve_style_oracle's plot read, layer.x/y from / to / type (F-990), and expGraph PNG (the "
-    "page's own size and resolution)."
+    "curve_style_oracle's plot read, layer.x/y from / to / type / inc (F-990, F-993), every page "
+    "of the COM GraphPages collection (F-994), and expGraph PNG (the page's own size and "
+    "resolution)."
 )
 
 
@@ -54,7 +55,7 @@ def read_page(s: Any, name: str, tmp: Path, png_dir: Path, stem: str) -> dict[st
         layer["axes"] = {  # the stored ranges and scale types (F-990: the census judges them)
             f"{ax}_{f}": s.ltn(f"layer.{ax}.{f}")
             for ax in ("x", "y")
-            for f in ("from", "to", "type")
+            for f in ("from", "to", "type", "inc")
         }
         layer["objects"] = {o: read_object(s, o) for o in OBJECTS}
         layer["legend"] = read_legend(s)
@@ -77,8 +78,10 @@ def read_page(s: Any, name: str, tmp: Path, png_dir: Path, stem: str) -> dict[st
 
 
 def read_project(s: Any, tmp: Path, png_dir: Path, stem: str) -> list[dict[str, Any]]:
-    s.lt('string __acc$ = ""; doc -e P { __acc$ = __acc$ + "%H" + "|"; }')
-    names = [n for n in str(s.app.LTStr("__acc$")).split("|") if n.startswith("FitLine")]
+    # the COM collection, not a LabTalk string built in `doc -e P`: that string stops at its
+    # length limit (656 of Hc2's 981 pages) and the later pages were silently not listed (F-994)
+    pages = s.app.GraphPages
+    names = [n for n in (pages.Item(i).Name for i in range(pages.Count)) if n.startswith("FitLine")]
     png_dir.mkdir(parents=True, exist_ok=True)
     return [read_page(s, n, tmp, png_dir, stem) for n in names]
 

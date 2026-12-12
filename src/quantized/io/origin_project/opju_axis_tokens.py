@@ -42,8 +42,13 @@ def _real_tagged(b: bytes, p: int, end: int) -> tuple[float, int] | None:
     return (v, 2 + nn) if v is not None else None
 
 
-def _real_rle(b: bytes, p: int, end: int) -> tuple[float, int] | None:
-    """RLE-compressed 8-byte literal: ``c2`` = run of 5, ``c3`` = run of 6.
+RUN4 = 4  # `bare` flag bit: the run-of-4 marker ``c1`` is a value token too (F-993)
+
+
+def _real_rle(b: bytes, p: int, end: int, run4: bool = False) -> tuple[float, int] | None:
+    """RLE-compressed 8-byte literal: ``c2`` = run of 5, ``c3`` = run of 6, and with ``run4``
+    ``c1`` = run of 4 (``cd c1 cc 03 4c 58 40`` is 97.2; only read in the retry that carries
+    the flag, so a record that parsed before reads as it did).
 
     Lead form (marker at ``p+1``) and run-first form (marker at ``p``); the
     byte after the repeated byte is a context/tag byte and is skipped; literal
@@ -58,6 +63,8 @@ def _real_rle(b: bytes, p: int, end: int) -> tuple[float, int] | None:
             run = 5
         elif marker == 0xC3:
             run = 6
+        elif marker == 0xC1 and run4:
+            run = 4
         else:
             continue
         suffix_len = 8 - lead_len - run
@@ -69,6 +76,16 @@ def _real_rle(b: bytes, p: int, end: int) -> tuple[float, int] | None:
         if _plausible(v):
             return (v, tok_end - p)
     return None
+
+
+def _real_rle_trailer(b: bytes, p: int, end: int, run4: bool = False) -> tuple[float, int] | None:
+    """An RLE literal followed by ONE trailing subfield byte (a small int, ``04`` observed): the
+    run-length twin of `_real_tagged_trailer`, offered only for the last token of a span
+    (``9a c2 99 03 c9 3f 04`` is the step 0.2 and its trailer; the separator lead flips to 80)."""
+    got = _real_rle(b, p, end, run4)
+    if got is None or p + got[1] >= end or not 0x01 <= b[p + got[1]] <= 0x0F:
+        return None
+    return (got[0], got[1] + 1)
 
 
 def _real_bare8(b: bytes, p: int, end: int, tag_ok: bool = False) -> tuple[float, int] | None:
