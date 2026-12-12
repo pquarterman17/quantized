@@ -18,8 +18,8 @@ record to compare). So the reading is used only for a file whose table passes al
 An id with no record then names the header at its place, unless it is an id some record
 claimed and the table dropped (a poisoned or Z id). Origin read-back of every plot of the
 layers it changes (``docs/origin_re/ordinal_ids_2026-12.md``): the dataset and the plotted
-values equal the header's. Ids past the last header (an analysis fit curve: 35850 to 37385
-beside 404 headers) stay unresolved.
+values equal the header's. An id past the last header stays unresolved (the 35850 to 37385 of a
+fit page were compressed bytes read as ids, not columns: ``opju_packed_layer``, F-916).
 """
 
 from __future__ import annotations

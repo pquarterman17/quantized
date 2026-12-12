@@ -90,9 +90,9 @@ def test_an_empty_page_keeps_the_note_and_other_reasons_stay() -> None:
 
 _ANCHORS = {
     # (the tech_gabp loose datasets are named by place since F-911: test_io_origin_ordinal_ids.py)
-    # a fit-curve result sheet: [Book1]FitPolynomialCurve2!B, 1000 points
-    "origin/public/shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju": (
-        "FitLine1",
+    # a function dataset (F35..F37): no column header, not a loose book (F-916 took the fit sheets)
+    "origin/public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": (
+        "Graph82",
         1,
     ),
 }

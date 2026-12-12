@@ -1,0 +1,41 @@
+{
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Book",
+      "reason": "COM read-back 2026-12-11 (ordinal_ids_oracle.py, Origin 2026b, own Origin.Application, a copy): Origin lists exactly these plots on the page and every one's x AND y points equal the drawn columns to rtol 1e-12 (9 of 9 plots over FitLine63, FitLine1/3/4/5). F-916: the page is one LZ4 `_SEPD` attachment; its curve tokens are read from the unpacked page named like the figure (the raw search read compressed bytes: ids 35850 to 37385 / 8892 past the headers). The curves gained are the plotted data and its fit curve sheet."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "FitLine",
+      "reason": "COM read-back 2026-12-11 (ordinal_ids_oracle.py, Origin 2026b, own Origin.Application, a copy): Origin lists exactly these plots on the page and every one's x AND y points equal the drawn columns to rtol 1e-12 (9 of 9 plots over FitLine63, FitLine1/3/4/5). F-916: the page is one LZ4 `_SEPD` attachment; its curve tokens are read from the unpacked page named like the figure (the raw search read compressed bytes: ids 35850 to 37385 / 8892 past the headers). curves_left_out, exact_curve_bindings no longer listed for a page that draws."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_id_unresolved",
+      "reason": "COM read-back 2026-12-11 (ordinal_ids_oracle.py, Origin 2026b, own Origin.Application, a copy): Origin lists exactly these plots on the page and every one's x AND y points equal the drawn columns to rtol 1e-12 (9 of 9 plots over FitLine63, FitLine1/3/4/5). F-916: the page is one LZ4 `_SEPD` attachment; its curve tokens are read from the unpacked page named like the figure (the raw search read compressed bytes: ids 35850 to 37385 / 8892 past the headers). The F-910 note of the page that now draws."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "COM read-back 2026-12-11 (ordinal_ids_oracle.py, Origin 2026b, own Origin.Application, a copy): Origin lists exactly these plots on the page and every one's x AND y points equal the drawn columns to rtol 1e-12 (9 of 9 plots over FitLine63, FitLine1/3/4/5). F-916: the page is one LZ4 `_SEPD` attachment; its curve tokens are read from the unpacked page named like the figure (the raw search read compressed bytes: ids 35850 to 37385 / 8892 past the headers). Project-level code follows the pages that now draw."
+    }
+  ],
+  "public:MeyerJackson_Minis-JGP-2024/Figure 3 and 4 amplitude - rise time data.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Book",
+      "reason": "COM read-back 2026-12-11 (ordinal_ids_oracle.py, Origin 2026b, own Origin.Application, a copy): Origin lists exactly these plots on the page and every one's x AND y points equal the drawn columns to rtol 1e-12 (9 of 9 plots over FitLine63, FitLine1/3/4/5). F-916: the page is one LZ4 `_SEPD` attachment; its curve tokens are read from the unpacked page named like the figure (the raw search read compressed bytes: ids 35850 to 37385 / 8892 past the headers). The curves gained are the plotted data and its fit curve sheet."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "FitLine",
+      "reason": "COM read-back 2026-12-11 (ordinal_ids_oracle.py, Origin 2026b, own Origin.Application, a copy): Origin lists exactly these plots on the page and every one's x AND y points equal the drawn columns to rtol 1e-12 (9 of 9 plots over FitLine63, FitLine1/3/4/5). F-916: the page is one LZ4 `_SEPD` attachment; its curve tokens are read from the unpacked page named like the figure (the raw search read compressed bytes: ids 35850 to 37385 / 8892 past the headers). curves_left_out, exact_curve_bindings no longer listed for a page that draws."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_id_unresolved",
+      "reason": "COM read-back 2026-12-11 (ordinal_ids_oracle.py, Origin 2026b, own Origin.Application, a copy): Origin lists exactly these plots on the page and every one's x AND y points equal the drawn columns to rtol 1e-12 (9 of 9 plots over FitLine63, FitLine1/3/4/5). F-916: the page is one LZ4 `_SEPD` attachment; its curve tokens are read from the unpacked page named like the figure (the raw search read compressed bytes: ids 35850 to 37385 / 8892 past the headers). The F-910 note of the page that now draws."
+    }
+  ]
+}

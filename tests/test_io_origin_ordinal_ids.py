@@ -116,7 +116,6 @@ _RSOS = (
     "origin/public/Surfacegrowthgroup_Long-range-correlations-in-discrete-kinetic-roughening/"
     "figure_data_origin/RSOS_TC_all.opju"
 )
-_FIT = "origin/public/shawxgf_APFD-in-RAS-affect-tilapia-s-growth/生长指标非线性拟合.opju"
 _HC2 = "origin/Hc2 data.opju"
 
 
@@ -160,13 +159,6 @@ def test_realdata_a_result_sheet_column_is_named_on_its_sheet(corpus_dir: Path) 
     names, reasons = _names(corpus_dir, _MCM, "Graph1B")
     assert {"Book1B_B@3", "Book1B_C@3"} <= names
     assert COLUMN_ID_UNRESOLVED not in reasons
-
-
-@pytest.mark.realdata
-def test_realdata_a_fit_curve_id_past_the_headers_stays_unresolved(corpus_dir: Path) -> None:
-    """NEG: the fit sheets' ids (35850 to 37385) are past the file's 404 headers."""
-    _names_, reasons = _names(corpus_dir, _FIT, "FitLine1")
-    assert reasons == {COLUMN_ID_UNRESOLVED}
 
 
 @pytest.mark.realdata
