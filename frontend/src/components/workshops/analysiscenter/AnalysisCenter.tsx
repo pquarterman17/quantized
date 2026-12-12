@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { ANALYSIS_CATEGORIES, analysisTools, matchesAnalysisSearch, type AnalysisCategory } from "../../../lib/analysisCenter";
+import { ANALYSIS_CATEGORIES, analysisTools, type AnalysisCategory } from "../../../lib/analysisCenter";
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { isStatisticalResult } from "../../../lib/statisticalResultWorkspace";
 import { useMapGate } from "../../../lib/useMapGate";
@@ -9,8 +9,10 @@ import { analysisCenterActions, launchAnalysisCenterTool, openAnalysisResult } f
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
 import AnalysisResultsList from "./AnalysisResultsList";
+import AnalysisSearchResults, { searchOptionId } from "./AnalysisSearchResults";
 import AnalysisToolCard from "./AnalysisToolCard";
 import StatisticalResultsWorkspace from "./StatisticalResultsWorkspace";
+import { useAnalysisSearch } from "./useAnalysisSearch";
 import "./analysisCenter.css";
 
 type View = "recommended" | "recent" | "favorites" | "all" | "statistics" | "results";
@@ -37,6 +39,8 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
   const [category, setCategory] = useState<AnalysisCategory | "all">("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const idBase = useId();
   const actions = useMemo(() => analysisCenterActions(), []);
   // Map-requiring tools (RSM, ROI cuts) read the lazy grid gate: warm it and
   // recompute when it resolves, so they are not shown unavailable on first open.
@@ -54,7 +58,6 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
   const rank = new Map(recent.map((id, index) => [id, index]));
   const visible = tools
     .filter((tool) => category === "all" || tool.category === category)
-    .filter((tool) => matchesAnalysisSearch(tool, query))
     .filter((tool) => view === "all" || view === "statistics" || view === "results" || (view === "recommended" ? tool.recommended : view === "favorites" ? favorites.includes(tool.action.id) : rank.has(tool.action.id)))
     .sort((a, b) => view === "recent" ? (rank.get(a.action.id) ?? 999) - (rank.get(b.action.id) ?? 999) : a.action.label.localeCompare(b.action.label));
 
@@ -71,6 +74,15 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
       setBusyId(null);
     }
   };
+
+  // A non-empty query searches every tool and saved result, whatever the tab or
+  // category; both are kept and come back when the query is cleared.
+  const clearSearch = (): void => {
+    setQuery("");
+    searchRef.current?.focus();
+  };
+  const search = useAnalysisSearch({ tools, results, datasets, activeId, query, onLaunch: (id) => void launch(id), onOpenResult: openAnalysisResult, onClear: clearSearch });
+  const found = search.toolItems.length + search.resultItems.length;
 
   return (
     <section className="qzk-analysis-center" aria-labelledby="analysis-center-title">
@@ -95,9 +107,20 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
       <div className="qzk-analysis-controls">
         <label className="qzk-analysis-search">
           <span>Search tools and results</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="e.g. peaks, PCA, reflectivity…" />
+          <input
+            ref={searchRef}
+            value={query}
+            role="combobox"
+            aria-expanded={search.searching}
+            aria-autocomplete="list"
+            aria-controls={search.searching && found > 0 ? `${idBase}-list` : undefined}
+            aria-activedescendant={search.searching && found > 0 ? searchOptionId(idBase, search.activeIndex) : undefined}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={search.onKeyDown}
+            placeholder="e.g. peaks, PCA, reflectivity…"
+          />
         </label>
-        {view !== "results" && view !== "statistics" && (
+        {!search.searching && view !== "results" && view !== "statistics" && (
           <label>
             <span>Category</span>
             <select className="qz-select" value={category} onChange={(event) => setCategory(event.target.value as AnalysisCategory | "all")}>
@@ -110,6 +133,15 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
 
       {/* A tab strip (UX menus audit N13): tablist/tab roles, aria-selected, and
           Left/Right/Home/End move between sections with a roving tabindex. */}
+      {search.searching ? (
+        <div className="qzk-analysis-scope" role="status">
+          <span>
+            Searching all tools and saved results · {search.toolItems.length} {search.toolItems.length === 1 ? "tool" : "tools"}, {search.resultItems.length} saved {search.resultItems.length === 1 ? "result" : "results"}.
+            {" "}Your {VIEWS.find((entry) => entry.id === view)?.label} view returns when you clear the search.
+          </span>
+          {found > 0 && <Button size="sm" onClick={clearSearch}>Clear search</Button>}
+        </div>
+      ) : (
       <div className="qzk-analysis-tabs" role="tablist" aria-label="Analysis Center sections" onKeyDown={(event) => {
         const at = VIEWS.findIndex((entry) => entry.id === view);
         const next = event.key === "ArrowRight" ? (at + 1) % VIEWS.length : event.key === "ArrowLeft" ? (at + VIEWS.length - 1) % VIEWS.length
@@ -128,10 +160,24 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
           </button>
         ))}
       </div>
+      )}
 
-      {view === "statistics" ? (
+      {search.searching ? (
+        <AnalysisSearchResults
+          idBase={idBase}
+          query={query}
+          toolItems={search.toolItems}
+          resultItems={search.resultItems}
+          datasets={datasets}
+          activeId={activeId}
+          activeIndex={search.activeIndex}
+          onOpen={search.open}
+          onActivate={search.activate}
+          onClear={clearSearch}
+        />
+      ) : view === "statistics" ? (
         <StatisticalResultsWorkspace
-          tools={tools.filter((tool) => tool.category === "Statistics" && matchesAnalysisSearch(tool, query))}
+          tools={tools.filter((tool) => tool.category === "Statistics")}
           results={results}
           datasets={datasets}
           activeId={activeId}
@@ -158,10 +204,9 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
         </div>
       ) : (
         <div className="qzk-analysis-empty">
-          {query.trim() ? "No tools match this search and category." :
-            view === "recommended" ? "No tools can be recommended from the worksheet's declared technique and structure. Browse All tools to choose explicitly." :
+          {view === "recommended" ? "No tools can be recommended from the worksheet's declared technique and structure. Browse All tools to choose explicitly." :
             view === "recent" ? "Tools you open from this center will appear here." :
-              view === "favorites" ? "Use the star on a tool to keep it here." : "No tools match this search and category."}
+              view === "favorites" ? "Use the star on a tool to keep it here." : "No tools match this category."}
         </div>
       )}
     </section>

@@ -39,9 +39,9 @@ export default function DesirabilityControls({ p }: { p: ProfilerState }) {
           {num("Lower", "lower")}
           {goal.goal === "target" && num("Target", "target")}
           {num("Upper", "upper")}
-          <Button size="sm" disabled={!goalSpec} onClick={p.maximize}
+          <Button size="sm" disabled={!goalSpec} onClick={p.maximize} aria-busy={p.maximizing}
             title={goalSpec ? undefined : "Set limits with lower < upper (and lower < target < upper)"}>
-            Maximize desirability
+            {p.maximizing ? "Maximizing…" : "Maximize desirability"}
           </Button>
           <span className="qz-k" aria-live="polite">Desirability {d === undefined ? "–" : fmtNum(d)}</span>
         </div>

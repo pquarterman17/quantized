@@ -22,6 +22,7 @@ import { noteCount } from "../lib/cellNotes";
 import { allMasked } from "../lib/cellMask";
 import { hiddenRowSet } from "../lib/cellMask";
 import { toast } from "../store/toasts";
+import { checkSelection, confirmPartialExport, missingMessage, removedSince, sheetNames, writtenLabel } from "./worksheetExportSelection";
 
 const FORMATS: Record<string, WorksheetExportFormat> = {
   "CSV (comma-separated)": "csv",
@@ -65,6 +66,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
     toast("no worksheet to export", "danger");
     return;
   }
+  const names = sheetNames(s, ids); // before any dialog, so a sheet deleted meanwhile is still named
   const several = ids.length > 1;
   const what = several ? "the selected worksheets" : scope.rows?.length ? `the ${scope.rows.length} selected rows` : "every row";
   const answer = await askParams(
@@ -88,13 +90,32 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
   const fmt = FORMATS[String(answer.format)] ?? "csv";
   const header = answer.header === true;
   try {
+    // Resolve the WHOLE selection first; nothing is written until it is settled.
+    let check = await checkSelection(s, ids, names);
+    for (;;) {
+      if (check.missing.length > 0) {
+        const none = check.sheets.length === 0;
+        if (none || !(await confirmPartialExport(check.missing, check.sheets))) {
+          const msg = none ? `worksheet export failed: ${missingMessage(check.missing)}` : "worksheet export cancelled; nothing was written";
+          s().setStatus(msg);
+          toast(msg, none ? "danger" : undefined);
+          return;
+        }
+      }
+      // Re-check at dispatch: a sheet removed since (e.g. while the question was open) is reported, never dropped silently.
+      const gone = removedSince(s, check.sheets);
+      if (gone.length === 0) break;
+      const goneIds = new Set(gone.map((d) => d.id));
+      check = {
+        sheets: check.sheets.filter((d) => !goneIds.has(d.id)),
+        missing: [...check.missing, ...gone.map((d) => ({ id: d.id, name: names.get(d.id) ?? d.name, reason: "it is no longer in the project" }))],
+      };
+    }
     const sheets = [];
     let hiddenN = 0;
     let hiddenRowsN = 0;
     let blankedMasks = 0; // masked cells written as blanks (only when masked rows are left out)
-    for (const id of ids) {
-      const ds = await s().resolveDataset(id);
-      if (!ds) continue;
+    for (const ds of check.sheets) {
       hiddenN += ds.hiddenCols?.length ?? 0; // hiding is view-only: those columns are written too
       hiddenRowsN += hiddenRowSet(ds.data.metadata).size; // and so are hidden rows
       const masked = answer.skipMasked === true ? excludedSet(ds) : new Set<number>();
@@ -111,16 +132,18 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       const columns = worksheetTableWire(ds, rows, skip, header && (chosen ? chosen.comments : answer.comments === true), answer.skipMasked === true);
       sheets.push({ name, columns: chosen && !chosen.units ? columns.map((c) => ({ ...c, unit: "" })) : columns, ...(chosen?.rows.length ? { label_rows: chosen.rows } : {}), notes: fmt === "xlsx" ? worksheetNotesWire(ds, rows, skip) : [], formulas: fmt === "xlsx" && answer.formulas === true ? worksheetFormulasWire(ds, rows, skip) : [], looks: fmt === "xlsx" ? worksheetLooksWire(ds, rows, skip, { merges: answer.mergeCells === true }) : undefined });
     }
-    if (sheets.length === 0) throw new Error("the worksheets are no longer loaded");
     if (fmt === "xlsx" || fmt === "pdf") {
-      await exportWorksheetTable({ sheets, fmt, header, filename: several ? "worksheets" : sheets[0].name });
+      await exportWorksheetTable({ sheets, fmt, header, filename: sheets.length > 1 ? "worksheets" : sheets[0].name });
     } else {
       for (const sheet of sheets) {
         await exportWorksheetTable({ sheets: [sheet], fmt, header, filename: sheet.name });
       }
     }
-    const what = sheets.length === 1 ? `"${sheets[0].name}"` : `${sheets.length} worksheets`;
-    const msg = `exported ${what} as ${fmt.toUpperCase()}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
+    // The file name(s) written; where they land is the browser's or app's download setting, which the app never learns.
+    const files = fmt === "xlsx" || fmt === "pdf" ? [`${sheets.length > 1 ? "worksheets" : sheets[0].name}.${fmt}`] : sheets.map((x) => `${x.name}.${fmt}`);
+    const fileNote = files.length === 1 ? ` as ${files[0]}` : ` as ${files.length} files`;
+    const left = check.missing.length ? `; left out: ${check.missing.map((m) => `"${m.name}"`).join(", ")}` : "";
+    const msg = `exported ${writtenLabel(sheets.map((x) => x.name))}${fileNote}${left}${hiddenN ? ` (includes ${hiddenN} hidden column${hiddenN === 1 ? "" : "s"})` : ""}${hiddenRowsN ? ` (includes ${hiddenRowsN} hidden row${hiddenRowsN === 1 ? "" : "s"})` : ""}${blankedMasks ? `; ${blankedMasks} masked cell${blankedMasks === 1 ? " is" : "s are"} written as blank${blankedMasks === 1 ? "" : "s"}` : ""}`;
     s().setStatus(msg);
     toast(msg, "ok");
   } catch (e) {

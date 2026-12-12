@@ -67,3 +67,15 @@
 .qzk-stats-table-scroll { overflow: auto; max-height: 360px; }
 .qzk-stats-result-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 @container (max-width: 640px) { .qzk-analysis-head { flex-direction: column; } .qzk-analysis-controls { grid-template-columns: 1fr; } .qzk-analysis-context { grid-template-columns: 1fr; } .qzk-analysis-context p { grid-column: auto; } .qzk-analysis-result { align-items: flex-start; flex-direction: column; } .qzk-analysis-result-actions { justify-content: flex-start; } .qzk-stats-section-head, .qzk-stats-result > summary { align-items: flex-start; flex-direction: column; } .qzk-stats-result-meta { justify-content: flex-start; } }
+.qzk-analysis-scope { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); color: var(--text-dim); font-size: var(--type-small); }
+.qzk-analysis-opts { display: grid; gap: 14px; }
+.qzk-analysis-opt-group { display: grid; gap: 4px; }
+.qzk-analysis-opt-group-head { color: var(--accent); font-size: var(--type-label); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.qzk-analysis-opt-group-head small { margin-left: 4px; color: var(--text-faint); font-weight: var(--weight-regular); }
+.qzk-analysis-opt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); cursor: default; }
+.qzk-analysis-opt.active { border-color: var(--accent); background: var(--surface-2); }
+.qzk-analysis-opt.unavailable .qzk-analysis-opt-name { color: var(--text-dim); }
+.qzk-analysis-opt-name { font-weight: var(--weight-semibold); }
+.qzk-analysis-opt-meta { color: var(--text-faint); font-size: var(--type-small); }
+.qzk-analysis-opt-need { flex-basis: 100%; color: var(--warn); font-size: var(--type-small); }
+.qzk-analysis-empty p { margin: 0 0 10px; }
