@@ -46,6 +46,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
+from quantized.io.origin_project.opju_paretobin import legacy_proof
 from quantized.io.origin_project.opju_text_frames import layer_text
 
 __all__ = ["PARETO_TABLE", "apply_pareto"]
@@ -123,7 +124,7 @@ def _texts(one: Mapping[str, Any], book: Any, x: str, cum: str) -> dict[str, Any
     if title and TITLE_TEMPLATE in layer_text(one) and not one.get("plot_title"):
         out["plot_title"] = title
     right = _long_name(book, cum)
-    if right:
+    if right and right != cum:  # no long name reads back as the short name: not a title
         out[PARETO_RIGHT_TITLE] = right
     return out
 
@@ -156,9 +157,20 @@ def _one_page(layers: list[dict[str, Any]], books: Sequence[Any]) -> dict[str, A
         return None
     one, two = layers
     curves = one.get("curves") or []
+    if two.get("curves"):  # layer 2 draws a plot: Origin's older ParetoBin layout (F-920)
+        old = legacy_proof(one, two, books)
+        if old is None:
+            return None
+        book, _labels, _count, cum, flags = old
+        c = curves[0]
+        return {
+            **one,
+            "curves": [{**{k: v for k, v in c.items() if k != "style"}, "plotType": "pareto"}],
+            **flags,
+            **_texts(one, book, str(c["x"]), cum),
+        }
     if (
         len(curves) != 1
-        or two.get("curves")
         or two.get("curve_sheet_omitted")
         or one.get("curve_sheet_omitted")
     ):

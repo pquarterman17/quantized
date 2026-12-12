@@ -11,7 +11,7 @@
 // startup bundle almost nothing; EVERY value is re-validated by `cleanDist2Extra` where it is read (this
 // lazy module), so a malformed saved value is dropped to its default, never drawn and never thrown.
 
-import { axisLimitRefusal, binStartRefusal, binWidthRefusal, paretoCutoffRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "./statOptionRules";
+import { axisLimitRefusal, binStartRefusal, binWidthRefusal, paretoCutoffRefusal, paretoRightMaxRefusal, ridgeAlphaRefusal, ridgeCutRefusal } from "./statOptionRules";
 import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
 import { cleanHistOpts, type HistFixed, type HistHeight } from "./statHistOpts";
 import { BOX_QUANTILES, type BoxQuantile } from "./boxRule";
@@ -54,6 +54,11 @@ export interface Dist2Extra {
   /** Pareto: the bars' fill and the cumulative line's colour (`#rrggbb`); absent = the theme's series colours. */
   paretoBarColor?: string;
   paretoLineColor?: string;
+  /** Pareto, Origin's older ParetoBin layout (F-920): keep the sheet's category order (no sort); the cumulative line on the
+   *  bar centres from the first bar; the top of the right axis (>= 100, ticks stay 0 to 100). Absent = the plain Pareto. */
+  paretoKeepOrder?: true;
+  paretoCentreLine?: true;
+  paretoRightMax?: number;
   /** The histogram's fixed bins, bar height and cumulative-percent line (`lib/statHistOpts`); absent = the bin rule, a count. */
   histFixed?: HistFixed;
   histHeight?: HistHeight;
@@ -145,6 +150,9 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (typeof o.paretoCutoff === "number" && paretoCutoffRefusal(o.paretoCutoff) === null) out.paretoCutoff = o.paretoCutoff;
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();
+  if (o.paretoKeepOrder === true) out.paretoKeepOrder = true;
+  if (o.paretoCentreLine === true) out.paretoCentreLine = true;
+  if (typeof o.paretoRightMax === "number" && paretoRightMaxRefusal(o.paretoRightMax) === null) out.paretoRightMax = o.paretoRightMax;
   return out;
 }
 

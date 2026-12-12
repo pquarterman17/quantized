@@ -19927,6 +19927,11 @@
             ],
             "title": "Bar Color"
           },
+          "centred": {
+            "default": false,
+            "title": "Centred",
+            "type": "boolean"
+          },
           "count": {
             "default": true,
             "title": "Count",
@@ -19945,6 +19950,11 @@
             ],
             "title": "Cutoff"
           },
+          "keep_order": {
+            "default": false,
+            "title": "Keep Order",
+            "type": "boolean"
+          },
           "line_color": {
             "anyOf": [
               {
@@ -19962,6 +19972,13 @@
             "maxLength": 80,
             "title": "Right Label",
             "type": "string"
+          },
+          "right_max": {
+            "default": 100.0,
+            "maximum": 1000.0,
+            "minimum": 100.0,
+            "title": "Right Max",
+            "type": "number"
           },
           "table": {
             "default": false,

@@ -139,6 +139,11 @@ class ParetoOptions(BaseModel):
     # Opt-in reference at this cumulative percent (`calc.statplots_pareto.cutoff_crossing`): dashed,
     # right axis to the cumulative line and down to the category axis. Absent = none drawn.
     cutoff: float | None = Field(default=None, gt=0.0, lt=100.0, allow_inf_nan=False)
+    # Opt-in layout of Origin's older ParetoBin page (`calc.statplots_pareto`, F-920); the defaults
+    # are the plain Pareto: sorted, the line on the right edges from 0, the right axis to 100.
+    keep_order: bool = False
+    centred: bool = False
+    right_max: float = Field(default=100.0, ge=100.0, le=1000.0, allow_inf_nan=False)
     # The summed column is a text category (its values are level codes): refused with the reason,
     # the same one the screen gives (`lib/statPareto.paretoValueRefusal`). `value_label` names it.
     value_categorical: bool = False

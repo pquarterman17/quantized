@@ -186,6 +186,11 @@ export interface OriginFigure {
   /** The Pareto page's bar fill / cumulative line colour (`#rrggbb`) when the user changed it from Origin's default (opju_pareto_colors.py). */
   pareto_bar_color?: string;
   pareto_line_color?: string;
+  /** An older ParetoBin page (opju_paretobin.py, F-920): the line on the bar centres, the sheet's category order kept (set only
+   *  when the sort would reorder it), and the right axis top (set only above 100). */
+  pareto_centre_line?: boolean;
+  pareto_keep_order?: boolean;
+  pareto_right_max?: number;
   bin_y?: { width: number; start: number };
   /** Per-curve legend labels (1-based curve order): either hand-edited
    *  literal text, or Origin's auto template (`%(n)`, optionally prefixed by

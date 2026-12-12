@@ -3,8 +3,9 @@
 Origin 2026b's own ``plot_paretobin`` writes the SAME derived sheet as ``plot_paretoraw`` (text A,
 Count B, X edges C, cumulative with a leading 0 D), so the F-181 fold opens it. The MCM pages (an
 older, hand-styled layout: sheet A / B / C, the line on the bar centres, axes 0 to 60 and 0 to 110,
-a bin merged into "Other" placed last) are NOT that shape and stay left out: the Stat Pareto mode
-cannot draw them as Origin does. Local specimens come from
+a bin merged into "Other" placed last) are NOT that shape: ``opju_pareto`` refuses them, and
+``opju_paretobin`` (F-920, ``test_io_origin_opju_paretobin_legacy.py``) opens them with the Stat
+Pareto's opt-in layout. Local specimens come from
 ``tools/plot_corpus/paretobin_oracle.py`` (2026-12-11, Origin read-back of every plotted point).
 """
 
@@ -128,30 +129,3 @@ def test_a_combined_bin_out_of_order_stays_left_out() -> None:
     (fig,) = [f for f in figs if f.get("name") == "Graph1" and f["layer"] == 1]
     assert fig["curves"] == []
     assert [n["reason"] for n in fig["curve_sheet_omitted"]] == ["x_not_imported"]
-
-
-@pytest.mark.realdata
-@pytest.mark.parametrize(("page", "bins"), [("Graph1B", 11), ("Graph2A", 8)])
-def test_realdata_mcm_pages_stay_left_out_with_their_shape_booked(
-    corpus_dir: Path, page: str, bins: int
-) -> None:
-    """F-913: bars equal the Stat mode's (Graph1B) or are NOT in its order (Graph2A: "Other" 8
-    after 3), and the sheet has no X edges and no leading 0, so neither page is the mode's."""
-    path = corpus_dir / _MCM
-    if not path.is_file():
-        pytest.skip("MCM project not present")
-    figs, books = _figs(path)
-    layers = [f for f in figs if f.get("name") == page]
-    assert [f["curves"] for f in layers] == [[], []]
-    assert {n["reason"] for f in layers for n in f["curve_sheet_omitted"]} == {"x_not_imported"}
-    key = layers[0]["curve_sheet_omitted"][0]["recorded"]
-    sheet = next(b for b in books if b.metadata.get("origin_book") == key)
-    cells = sheet.metadata["origin_text_columns"]["A"]
-    assert len(cells) == bins == sheet.values.shape[0]
-    assert list(sheet.time) == list(range(bins))  # no X edges 0.5 .. n + 0.5
-    count, cum = sheet.values[:, 0], sheet.values[:, 1]
-    np.testing.assert_allclose(cum, 100 * np.cumsum(count) / count.sum(), atol=1e-9)
-    assert cum[0] == count[0] / count.sum() * 100  # the line starts at the first bar: no leading 0
-    in_mode_order = pareto_series(cells, count)["labels"] == cells
-    assert in_mode_order == (page == "Graph1B")
-    assert layers[1]["y_to"] > 100  # the right axis runs past 100 (the mode's stops at 100)

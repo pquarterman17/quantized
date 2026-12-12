@@ -1,0 +1,34 @@
+{
+  "public:zihaonian_MCM/paper_chart/Degree of impact*": [
+    {
+      "kind": "curve_gained",
+      "contains": "Book1B@3 X=A Y=B",
+      "reason": "Graph1B opens as the Stat Pareto (F-921): layer 1's column plot of Book1B@3 B against the text column A, tagged pareto with the sheet-order, bar-centre line and right-axis-top layout; bars and running percents equal the sheet and Origin's read-back (line (1, 33), (2, 57) .. on the centres, left 0 to 60, right 0 to 110). Origin's read-back of both pages (paretobin_2026-12.md, 2026-12-11) and their saved previews; F-920 to F-922."
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Book2B@3 X=A Y=B",
+      "reason": "Graph2A opens as the Stat Pareto (F-921): bars in the sheet's order with \"Other\" (8) last after 3, as Origin draws them (read-back 33 24 12 9 6 5 3 8). Origin's read-back of both pages (paretobin_2026-12.md, 2026-12-11) and their saved previews; F-920 to F-922."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "x_not_imported",
+      "reason": "The text-X omission of layer 1's column plot is gone because the plot is now the pareto-tagged curve that draws it (F-921); layer 2's omission goes with the folded layer (figure_lost)."
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "0 curves",
+      "reason": "Layer 2 of the two MCM pages (the cumulative line, 0 curves after its text-X omission) is folded into layer 1's Pareto figure, the way every Pareto page folds (F-181); the line is the Stat Pareto's own cumulative line, proven equal to the sheet's running-percent column to 1e-6 (F-921). The type-232 helper plot lies outside the frame (F-922)."
+    },
+    {
+      "kind": "figure_count_changed",
+      "contains": "->",
+      "reason": "31 -> 29: the two folded layer-2 figures (figure_lost). No figure is lost from view: each page is one Pareto figure."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "The two pages no longer report curves_left_out / exact_curve_bindings (their column plot is drawn) and report some_curve_colors / some_curve_styles instead, which is true: the per-bar gradient fills, the data labels and the square markers are not copied (F-922, looks only)."
+    }
+  ]
+}

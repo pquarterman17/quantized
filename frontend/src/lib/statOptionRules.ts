@@ -14,6 +14,10 @@ export const qqLevelRefusal = (level: number): string | null =>
 export const paretoCutoffRefusal = (p: number): string | null =>
   finite(p) && p > 0 && p < 100 ? null : "the reference must be strictly between 0 and 100 %";
 
+/** The top of the Pareto's right axis: 100 to 1000 (`ParetoOptions.right_max`); the line runs to 100, so a lower top would cut it. */
+export const paretoRightMaxRefusal = (p: number): string | null =>
+  finite(p) && p >= 100 && p <= 1000 ? null : "the right axis top must be between 100 and 1000 %";
+
 /** A marginal strip's bin width: a positive finite number (`bin_spec`). */
 export const binWidthRefusal = (w: number): string | null => (finite(w) && w > 0 ? null : "the bin width must be greater than 0");
 
