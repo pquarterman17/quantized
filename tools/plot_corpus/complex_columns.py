@@ -245,10 +245,12 @@ def read_back(session: Any, book: str, spec: Spec) -> list[dict[str, Any]]:
             rows = int(session.ltn(f'qz_cx_rows("{book}", {ci})') or 0)
         row: dict[str, Any] = {"name": col.name, "kind": col.kind, "internal_type": kind}
         if col.kind == "complex":
-            row["re"] = [_cell(session.ltn(f'qz_cx_get("{book}", {ci}, {r}, 0)')) for r in
-                         range(1, rows + 1)]
-            row["im"] = [_cell(session.ltn(f'qz_cx_get("{book}", {ci}, {r}, 1)')) for r in
-                         range(1, rows + 1)]
+            row["re"] = [
+                _cell(session.ltn(f'qz_cx_get("{book}", {ci}, {r}, 0)')) for r in range(1, rows + 1)
+            ]
+            row["im"] = [
+                _cell(session.ltn(f'qz_cx_get("{book}", {ci}, {r}, 1)')) for r in range(1, rows + 1)
+            ]
             # the real part again, by a second route (LabTalk shows the real part of a cell)
             row["re_labtalk"] = [_cell(session.ltn(f"col({ci})[{r}]")) for r in range(1, rows + 1)]
         elif col.kind == "text":

@@ -30,13 +30,15 @@ sys.path.insert(0, str(ROOT / "tools" / "plot_corpus"))
 
 import complex_columns as cc  # noqa: E402
 
-SPECIMEN_DIR = Path(os.environ.get("QZ_COMPLEX_SPECIMENS", Path.home() / "origin_specimens_complex"))
+DEFAULT_DIR = Path.home() / "origin_specimens_complex"
+SPECIMEN_DIR = Path(os.environ.get("QZ_COMPLEX_SPECIMENS", DEFAULT_DIR))
 BY_NAME = {s.name: s for s in cc.SPECIMENS}
 
 
 def test_quadrant_table_covers_every_case_it_exists_for() -> None:
     q = cc.QUADRANTS
-    signs = {(math.copysign(1, a), math.copysign(1, b)) for a, b in q if a == a and b == b and a and b}
+    full = [(a, b) for a, b in q if a == a and b == b and a and b]
+    signs = {(math.copysign(1, a), math.copysign(1, b)) for a, b in full}
     assert signs == {(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)}
     assert any(a == 0 and b not in (0, None) and b == b and b != 0 for a, b in q)  # pure imaginary
     assert any(b == 0 and a == a and a != 0 for a, b in q)  # pure real
