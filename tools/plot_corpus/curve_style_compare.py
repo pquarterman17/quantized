@@ -270,6 +270,11 @@ def _same_sheet(
     want = {(n + (f"@{sheet}" if sheet else "")).lower() for n in names}
     exact = [c for c in cands if str(c.get("book")).lower() in want]
     books = {n.lower() for n in names}
+    # a plot on a NUMBERED sheet (``Book1_B@3``) is compared with a curve of that sheet only: a
+    # fit page's data plot and its fit curve share the column letter ``B`` on sheets 1 and 3
+    # (F-940), and the other sheet's curve is not the plot's
+    if sheet:
+        return exact
     return exact or [c for c in cands if str(c.get("book")).split("@")[0].lower() in books]
 
 

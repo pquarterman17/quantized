@@ -156,9 +156,11 @@ def test_realdata_loose_datasets_bind_to_the_dataset_origin_lists(corpus_dir: Pa
 
 @pytest.mark.realdata
 def test_realdata_a_result_sheet_column_is_named_on_its_sheet(corpus_dir: Path) -> None:
+    # Since F-920 to F-922 (#1656) the page folds onto the Stat Pareto, so the column the id names
+    # is drawn rather than noted: the Pareto curve binds the result sheet's B column on sheet 3.
     names, reasons = _names(corpus_dir, _MCM, "Graph1B")
-    assert {"Book1B_B@3", "Book1B_C@3"} <= names
     assert COLUMN_ID_UNRESOLVED not in reasons
+    assert "Book1B@3_B" in _curve_names(corpus_dir, _MCM, "Graph1B")
 
 
 @pytest.mark.realdata

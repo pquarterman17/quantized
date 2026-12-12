@@ -1762,7 +1762,11 @@ def test_realdata_hc2_per_graph_bindings_vs_index_oracle() -> None:
     named: dict[str, set[tuple[str, str]]] = {}
     for f in figs:
         if f["name"]:
-            named.setdefault(f["name"], set()).update((c["book"], c["y"]) for c in f["curves"])
+            # the oracle names a result sheet by its book (``[Book2]FitNLCurve20!B``), a curve
+            # by ``<book>@<sheet n>`` (F-940: a fit page draws its fit curve)
+            named.setdefault(f["name"], set()).update(
+                (c["book"].partition("@")[0], c["y"]) for c in f["curves"]
+            )
 
     exact = []
     for gname, pairs in oracle.items():
