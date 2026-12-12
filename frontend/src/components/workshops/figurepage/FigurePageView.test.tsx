@@ -21,6 +21,7 @@ vi.mock("../../../store/useApp", () => ({
 }));
 
 vi.mock("./useFigurePage", () => ({ useFigurePage: vi.fn() }));
+vi.mock("./PageBlockSources", () => ({ PageBlockSources: () => null, SlotSpanFields: () => null }));
 
 vi.mock("../../overlays/ToolWindow", () => ({
   default: ({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) => (
@@ -54,6 +55,7 @@ function pageState(over: Record<string, unknown> = {}) {
     clear: vi.fn(),
     setSlotLabel: vi.fn(),
     setSlotTitle: vi.fn(),
+    blocks: { addBlock: vi.fn(), setSpan: vi.fn(), refreshBlock: vi.fn() },
     editSlot: vi.fn(),
     saveSlotAsFigure: vi.fn(),
     promoteSlot: vi.fn(),

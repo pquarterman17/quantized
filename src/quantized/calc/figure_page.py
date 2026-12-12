@@ -177,6 +177,8 @@ class PagePanel:
     # data, labels, title, marks, colours, ...); ``x``/``series`` are unused. Drawn by the SAME
     # function the statplot figure route uses (``figure_page_panel.draw_panel``).
     stat: Mapping[str, Any] | None = None
+    # A picture snapshot or values table (``figure_page_block``); ``x``/``series`` are unused.
+    block: Mapping[str, Any] | None = None
 
 
 def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:
@@ -400,18 +402,11 @@ def _build_page_figure(
     # out of the link graph entirely, as both a source AND a target (V3, fix
     # round 2: anchoring unconditionally on index 0 regardless of facet
     # status was a placement-order bug -- see share_targets' own doc).
-    facet_mask = [p.facets is not None for p in ordered]
+    facet_mask = [p.facets is not None or p.block is not None for p in ordered]  # no x/y link
     share_x = fpl.share_targets(len(ordered), link_x, facet_mask)
     share_y = fpl.share_targets(len(ordered), link_y, facet_mask)
-    # W1 (fix round 3): a grid-placement facet cell's SubFigure position
-    # solve only honors true cell geometry (wspace/margins) under
-    # "constrained" layout -- see calc.figure_page_facets' module doc.
-    # Under "tight"/"none", the cell is instead resolved through a
-    # DEFERRED variant of the free-placement fallback: a throwaway axes
-    # stands in during this loop (so placement order / sharex-sharey
-    # indices are unaffected), and once every OTHER panel is also drawn,
-    # one draw pass settles its true position -- see the deferred-handling
-    # block after this loop.
+    # W1: a grid facet cell's SubFigure honours true cell geometry only under "constrained"; under
+    # "tight"/"none" a throwaway axes stands in and one draw pass settles it after the loop.
     use_grid_subfigure = not free_placement and resize_mode == "constrained"
     deferred: list[tuple[Any, PagePanel, str]] = []
     axes: list[Any] = []

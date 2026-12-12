@@ -41,7 +41,7 @@
 import { useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 
 import { isContextMenuKeyEvent } from "../../../lib/contextActions";
-import { gridNeighborIndex, type GridDirection, type PageSlot, type PanelSource, type PanelSourceStatus } from "../../../lib/figurepageActions";
+import { coveredSlots, gridNeighborIndex, type GridDirection, type PageSlot, type PanelSource, type PanelSourceStatus } from "../../../lib/figurepageActions";
 import ContextMenu from "../../overlays/ContextMenu";
 import { buildPanelMenuItems, primaryPanelAction, type PanelMenuActions } from "./panelMenu";
 import { isDeleteKey } from "../../../lib/deleteKey";
@@ -200,6 +200,7 @@ export default function SlotGrid({
     }
   };
 
+  const covered = coveredSlots(slots, rows, cols); // slots under another slot's span: not drawn
   return (
     <div
       style={{
@@ -211,6 +212,7 @@ export default function SlotGrid({
       }}
     >
       {slots.map((slot, i) => {
+        if (covered.has(i)) return null;
         const isSel = selected === i;
         // F3.2: "missing" is checked independently of slot.source's mere
         // presence -- a stale-but-still-cached source must not render as if
@@ -248,6 +250,8 @@ export default function SlotGrid({
               border: `1px ${slot.source ? "solid" : "dashed"} ${
                 isMissing ? "var(--danger)" : isSel ? "var(--accent)" : "var(--border)"
               }`,
+              gridRow: `${Math.floor(i / cols) + 1} / span ${slot.span?.rows ?? 1}`,
+              gridColumn: `${(i % cols) + 1} / span ${slot.span?.cols ?? 1}`,
               borderRadius: 4,
               padding: "6px 8px",
               minHeight: 56,
@@ -314,7 +318,7 @@ export default function SlotGrid({
                       : `${slot.source.name}${transientNote(slot.source.kind)}`
                   }
                 >
-                  {slot.source.kind === "figure" ? "◇ " : slot.source.kind === "figdoc" ? "▣ " : "□ "}
+                  {slot.source.kind === "figure" ? "◇ " : slot.source.kind === "figdoc" ? "▣ " : slot.source.kind === "block" ? "▦ " : "□ "}
                   {isFrozen && "❄ "}
                   {slot.source.name}
                 </span>

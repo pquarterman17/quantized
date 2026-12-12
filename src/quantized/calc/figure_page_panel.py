@@ -18,6 +18,7 @@ from quantized.calc.figure import draw_series_axes
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import drop_size_by
+from quantized.calc.figure_page_block import draw_block
 from quantized.calc.figure_page_stat import mark_stat_axes, scale_glyphs
 from quantized.calc.figure_styles import FigureStyle
 from quantized.heavy_import import heavy_imports
@@ -42,6 +43,9 @@ def draw_panel(
     branch is handled entirely by ``calc.figure_page_facets.
     draw_facet_panel_cell`` in ``_build_page_figure``'s own loop above,
     which draws a real vector sub-grid instead of a single Axes."""
+    if p.block is not None:
+        draw_block(fig, ax, p.block, p.title, st)
+        return
     if p.stat is not None:
         _draw_stat_panel(fig, ax, p, st, f)
         return

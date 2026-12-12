@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 
 from quantized.calc.figure_orient import validate_exchange
 from quantized.calc.figure_overrides import _validate_overrides
+from quantized.calc.figure_page_block import check_block
 from quantized.calc.figure_page_cut import visible_page_rect
 
 if TYPE_CHECKING:
@@ -40,6 +41,9 @@ def _validate_panel_overrides(n: int, p: PagePanel) -> None:
     #12 slice 4c -- mirrors ``calc.figure._render_impl``'s own
     ``len(y2_mask) != len(series)`` guard), shared by both the grid and
     free-placement validators."""
+    if p.block is not None:
+        check_block(p.block)
+        return
     ov = dict(p.overrides or {})
     if "x_breaks" in ov:
         raise ValueError(f"panel {n}: x_breaks is not supported on a figure page")

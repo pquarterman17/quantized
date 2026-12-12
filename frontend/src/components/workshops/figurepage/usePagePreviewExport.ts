@@ -30,6 +30,8 @@ import { withPageGreyscale } from "../../../lib/pageGreyscale";
 import { runCancellable } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
+import { blockSlotPanel } from "../../../lib/pageBlockSlots";
+import { spanFields } from "../../../lib/pageSpan";
 import { panelFigure, panelRenderInputs } from "./panelResolve";
 import { statDocumentOf, statPagePanel } from "../../../lib/figurePageStatSlots";
 
@@ -96,6 +98,17 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i];
       if (!slot.source) continue;
+      const place = { row: Math.floor(i / cols), col: i % cols, ...spanFields(slot) };
+      if (slot.source.kind === "block") {
+        // A snapshot block (picture / values table): its content rides the page, never looked up
+        const block = blockSlotPanel(slot);
+        if (!block) {
+          setError(`slot ${i + 1}: block "${slot.source.name}" cannot be read - clear it`);
+          return null;
+        }
+        panels.push({ ...block, ...place, ...(slot.label !== null ? { label: slot.label } : {}), ...(slot.title !== null ? { title: slot.title } : {}) });
+        continue;
+      }
       // A statistics figure is drawn by the Stat stage's own pipeline (statSlots.ts), never as an XY plot of its sheet
       const statDoc = statDocumentOf(slot.source);
       const stat = statDoc ? await statPagePanel(i, statDoc) : null;
@@ -114,8 +127,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
       panels.push({
         figure,
         ...(stat ? { stat: stat.panel.stat } : {}),
-        row: Math.floor(i / cols),
-        col: i % cols,
+        ...place,
         ...(slot.label !== null ? { label: slot.label } : {}),
         ...(slot.title !== null ? { title: slot.title } : {}),
       });
