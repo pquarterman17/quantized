@@ -1,0 +1,9 @@
+{
+  "public:shawxgf_APFD-in-RAS-affect-tilapia-s-growth/50流场.opju": [
+    {
+      "kind": "omission_reason_changed",
+      "contains": "map_plot_not_decoded",
+      "reason": "F-915: a heatmap / contour plot is never an XY line, so its omission names the map. Graph10 plots an XYZ contour (type 243) of the loose sheet Book2@3, which has no X-designated column, so the line binder read sheet_x_not_found, a reason about an X the plot does not have; Graph6 (the same plot on the first sheet) already read map_plot_not_decoded. Origin 2026b read-back 2026-12-11: layer 1 plot 1 is `[??]!Book2_C@3`, plot type 243, its drawn (x, y) are Book2_A@3 and Book2_B@3. Only the reason changes: curves 10580 -> 10580, 0 gained, 0 lost; one omission of one page."
+    }
+  ]
+}
