@@ -33,7 +33,7 @@ function revealCards(withErrors: boolean, tries = 0): void {
     const first = channels.querySelector<HTMLElement>("select, input, button, [tabindex]");
     (first ?? head).scrollIntoView?.({ block: "nearest" });
     head.scrollIntoView?.({ block: "nearest" });
-  } else if (tries < 40) window.setTimeout(() => revealCards(withErrors, tries + 1), 25);
+  } else if (tries < 40) window.setTimeout(revealCards, 25, withErrors, tries + 1);
 }
 
 /** Open the role editors for the active dataset; `back` is where Escape returns focus to. */

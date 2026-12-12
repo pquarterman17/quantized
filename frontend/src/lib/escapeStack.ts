@@ -428,7 +428,7 @@ function onKeyDown(event: KeyboardEvent): void {
 
   if (pending !== null) clearTimeout(pending);
   pendingOrder = snapshot;
-  pending = window.setTimeout(() => walk(event), 0);
+  pending = window.setTimeout(walk, 0, event);
 }
 
 /** Register a surface. Returns the unregister function (an effect cleanup). */

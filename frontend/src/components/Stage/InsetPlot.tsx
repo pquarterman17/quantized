@@ -181,7 +181,7 @@ export default function InsetPlot({ payload, styleList, seriesCycle, view, windo
       if (key === "y") yZoomRef.current = gesture;
       if (queued) return;
       queued = true;
-      setTimeout(() => capture(u), 0);
+      setTimeout(capture, 0, u);
     };
     opts.hooks = { ...opts.hooks, setScale: [...(opts.hooks?.setScale ?? []), onScale] };
     const u = new uPlot(opts, payload.data, host);
