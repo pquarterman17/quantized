@@ -12,7 +12,7 @@ import AnalysisResultsList from "./AnalysisResultsList";
 import AnalysisSearchResults, { searchOptionId } from "./AnalysisSearchResults";
 import AnalysisToolCard from "./AnalysisToolCard";
 import StatisticalResultsWorkspace from "./StatisticalResultsWorkspace";
-import { useAnalysisSearch } from "./useAnalysisSearch";
+import { useAnalysisSearch } from "./centerSearch";
 import "./analysisCenter.css";
 
 type View = "recommended" | "recent" | "favorites" | "all" | "statistics" | "results";

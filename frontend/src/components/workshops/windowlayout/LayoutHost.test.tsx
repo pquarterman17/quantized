@@ -166,7 +166,7 @@ describe("toolbar arrange commands", () => {
   it("Float all floats every docked window, cascading one that would land on another", () => {
     seed(desk(), [win({ id: "w1", title: "Graph A", winState: "maximized" }), win({ id: "w2", title: "Graph B" })]);
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "⧉ Float all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
     expect(document.querySelectorAll("[data-wl-window]")).toHaveLength(0);
     expect(L().placements["plot:w1"]!.slot).toBeNull();
     expect(L().placements.style!.slot).toBeNull();
@@ -179,7 +179,7 @@ describe("toolbar arrange commands", () => {
   it("Dock all puts the focused plot in the center and Style on the right", () => {
     seed(float(float(emptyLayout(), "plot:w1"), "style"), twoWindows());
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "▦ Dock all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dock all" }));
     expect(L().placements["plot:w1"]!.slot).toBe("centre");
     expect(L().placements.style!.slot).toBe("right");
     expect(frame("Graph A").closest("[data-slot]")?.getAttribute("data-slot")).toBe("centre");
@@ -188,7 +188,7 @@ describe("toolbar arrange commands", () => {
 
   it("Tile all shares the center between every open window as a grid", () => {
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "⊞ Tile all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tile all" }));
     expect(L().centre).toBe("grid");
     const centre = document.querySelector('[data-slot="centre"]') as HTMLElement;
     expect(centre.classList.contains("grid")).toBe(true);
@@ -200,7 +200,7 @@ describe("toolbar arrange commands", () => {
 
   it("Plot | Data is enabled while a plot window is focused (P3; DataWindow.test.tsx covers what it does)", () => {
     render(<LayoutHost />);
-    const btn = screen.getByRole("button", { name: "▥ Plot | Data side by side" });
+    const btn = screen.getByRole("button", { name: "Plot | Data side by side" });
     expect(btn.getAttribute("aria-disabled")).toBeNull();
     expect(btn.getAttribute("title")).toMatch(/Data window/);
   });
@@ -227,7 +227,7 @@ describe("fail-closed edges of the preview", () => {
     render(<LayoutHost />);
     expect(document.querySelector('[data-wl-window="tool:curvefit"]')).toBeNull();
     expect(within(document.querySelector('[data-slot="right"]') as HTMLElement).getAllByRole("region")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "⊞ Tile all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tile all" }));
     expect(L().placements["tool:curvefit"]!.slot).toBe("right");
     expect(L().placements.style!.slot).toBe("right");
   });
@@ -269,9 +269,9 @@ describe("fail-closed edges of the preview", () => {
     fireEvent.click(dockBtn(frame("Graph A"), "Dock center"));
     const z = (id: string) => s().plotWindows.find((w) => w.id === id)!.z;
     expect(z("w1")).toBeGreaterThan(z("w2"));
-    fireEvent.click(screen.getByRole("button", { name: "⊞ Tile all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tile all" }));
     expect(L().centre).toBe("grid");
-    fireEvent.click(screen.getByRole("button", { name: "▦ Dock all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dock all" }));
     expect(L().centre).toBe("row");
   });
 });

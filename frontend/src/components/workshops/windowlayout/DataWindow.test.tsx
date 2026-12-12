@@ -238,7 +238,7 @@ describe("Plot | Data side by side", () => {
     seed(false);
     render(<LayoutHost />);
     expect(screen.queryByRole("region", { name: "Data" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "▥ Plot | Data side by side" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
     const centre = document.querySelector('[data-slot="centre"]') as HTMLElement;
     expect(within(centre).getAllByRole("region").map((r) => r.getAttribute("data-wl-window"))).toEqual(["plot:w1", "data"]);
     expect(L().centre).toBe("row");
@@ -316,7 +316,7 @@ describe("a floating Data window", () => {
     await showsColumn("FieldOne", () => floating);
     // Floated together, Data does not land on top of Style.
     fireEvent.click(screen.getByRole("button", { name: "Style" })); // opens Style (docked right)
-    fireEvent.click(screen.getByRole("button", { name: "⧉ Float all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
     const style = await screen.findByRole("dialog", { name: "Style" });
     expect(floating.style.left).not.toBe(style.style.left);
   });

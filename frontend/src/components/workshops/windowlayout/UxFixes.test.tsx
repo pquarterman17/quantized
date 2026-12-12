@@ -113,7 +113,7 @@ describe("m3 the move banner and m7 the stage-view notice live in the toolbar ro
     const toolbar = screen.getByRole("toolbar", { name: "Window layout" });
     expect(s().stageTab).toBe("plot");
     expect(within(toolbar).queryByRole("status")).toBeNull();
-    expect(within(toolbar).getByRole("button", { name: "⊞ Tile all" })).toBeTruthy();
+    expect(within(toolbar).getByRole("button", { name: "Tile all" })).toBeTruthy();
     await waitFor(() => expect(s().plotWindows.some((w) => w.kind === "worksheet")).toBe(true));
   });
 });
@@ -141,7 +141,7 @@ describe("m6 a disabled Plot | Data gives feedback", () => {
     seed(dockedDesk(), two());
     useApp.setState({ focusedWindowId: null });
     render(<LayoutHost />);
-    const btn = screen.getByRole("button", { name: "▥ Plot | Data side by side" });
+    const btn = screen.getByRole("button", { name: "Plot | Data side by side" });
     expect(btn.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(btn);
     expect(live()).toMatch(/No plot window is focused/);
@@ -205,7 +205,7 @@ describe("p1 / p3 / p5", () => {
     (window as { innerWidth: number }).innerWidth = 1440;
     seed(dockedDesk(), two());
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "⧉ Float all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
     const el = await waitFor(() => {
       const e = document.querySelector<HTMLElement>('[data-tool-window="style"]');
       expect(e).not.toBeNull();
@@ -233,7 +233,7 @@ describe("p1 / p3 / p5", () => {
   it("Tile all leaves a floating Style floating", () => {
     seed(float(dock(dock(emptyLayout(), "plot:w1", "centre"), "plot:w2", "right"), "style"), two());
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "⊞ Tile all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tile all" }));
     expect(L().placements["plot:w2"]!.slot).toBe("centre");
     expect(L().placements.style!.slot).toBeNull();
   });

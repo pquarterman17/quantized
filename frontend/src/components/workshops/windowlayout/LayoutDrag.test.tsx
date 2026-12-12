@@ -454,10 +454,10 @@ describe("live region announcements", () => {
     fireEvent.click(within(screen.getByRole("region", { name: "Style" })).getByRole("button", { name: "Dock left" }));
     expect(live()).toBe("Style floating");
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: "⊞ Tile all" }));
+      fireEvent.click(screen.getByRole("button", { name: "Tile all" }));
     });
     expect(live()).toBe("Graph B docked center, 2 of 2"); // Style is not tiled; Graph A was already there
-    fireEvent.click(screen.getByRole("button", { name: "⧉ Float all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
     expect(live()).toBe("2 windows floating");
   });
 

@@ -208,15 +208,15 @@ describe("m-5 / m-6 the tool list", () => {
     expect(document.querySelectorAll(".qzk-wl-an-badge")).toHaveLength(0);
   });
 
-  it("a search says how many tools match, in a region that is always mounted, and the empty state says so", async () => {
+  it("a search says how many tools and saved results match, in a region that is always mounted, and the empty state says so", async () => {
     setup(dock(dock(emptyLayout(), "plot:w1", "centre"), "analysis", "right"));
     render(<LayoutHost />);
-    const box = await screen.findByRole("searchbox", { name: "Search analysis tools" });
+    const box = await screen.findByRole("combobox", { name: "Search tools and results" });
     fireEvent.change(box, { target: { value: "curve fit" } });
-    expect(screen.getAllByRole("status").some((e) => /tools? match(es)? this search\.$/.test(e.textContent ?? ""))).toBe(true);
+    expect(screen.getAllByRole("status").some((e) => /^\d+ tools?, \d+ saved results?\.$/.test(e.textContent ?? ""))).toBe(true);
     fireEvent.change(box, { target: { value: "zzzzzz" } });
-    expect(screen.getByText("No tools match this search.")).toBeTruthy();
-    expect(screen.getAllByRole("status").some((e) => e.textContent === "0 tools match this search.")).toBe(true);
+    expect(screen.getByText(/No tools or saved results match/)).toBeTruthy();
+    expect(screen.getAllByRole("status").some((e) => e.textContent === "0 tools, 0 saved results.")).toBe(true);
   });
 });
 

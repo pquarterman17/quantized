@@ -41,7 +41,7 @@ export function layoutCommands(): Action[] {
       group: "Window",
       section: "Arrange",
       label: "Dock all",
-      description: "Dock the focused plot in the center, Data, Style and Analysis on the right and analysis tools at the bottom.",
+      description: "Dock every floating window: plots in the center, Data, Style and Analysis on the right and analysis tools at the bottom.",
       run: dockAllWindows,
     },
     {
