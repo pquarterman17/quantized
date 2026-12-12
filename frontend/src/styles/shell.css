@@ -16,6 +16,9 @@ body {
 
 /* ── app grid ── */
 .qzk-app { display: grid; grid-template-rows: 38px 30px 1fr 24px; height: 100%; }
+/* The menu bar precedes the title bar in the DOM (tab order); keep them in reading order on screen. */
+.qzk-app > .qzk-titlebar { grid-row: 1; }
+.qzk-app > .qzk-menubar { grid-row: 2; }
 .qzk-main { position: relative; display: grid; grid-template-columns: var(--lw, 210px) 1fr var(--rw, 296px); min-height: 0; }
 /* A collapsed Library takes no width in the classic layout (unchanged); its panel is
    hidden so none of its controls can take focus. The window layout (windowlayout.css)

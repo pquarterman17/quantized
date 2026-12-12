@@ -255,8 +255,9 @@ export default function App() {
 
   return (
     <div className="qzk-app" {...appRootFocusProps}>
-      <TitleBar />
+      {/* DOM (tab) order: menus first, then the title bar's icon buttons; CSS pins the visual rows. */}
       <MenuBar actions={actions} onOpenPalette={() => setCmdk(true)} />
+      <TitleBar />
       <WorkspaceErrorBoundary resetKey={workspaceResetKey}>
         <main className={mainCls} style={mainStyle}>
           <Library viewMode={libraryViewMode} onViewModeChange={changeLibraryViewMode} />
