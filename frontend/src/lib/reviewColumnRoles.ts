@@ -22,7 +22,7 @@ function revealCards(withErrors: boolean, tries = 0): void {
     for (const el of [channels, withErrors ? card("Error columns") : null]) if (el) el.open = true;
     head.focus();
     head.scrollIntoView?.({ block: "nearest" });
-  } else if (tries < 40) window.setTimeout(() => revealCards(withErrors, tries + 1), 25);
+  } else if (tries < 40) window.setTimeout(revealCards, 25, withErrors, tries + 1);
 }
 
 /** Open the role editors for the active dataset; `back` is where Escape returns focus to. */

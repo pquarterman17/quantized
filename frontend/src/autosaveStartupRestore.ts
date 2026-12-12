@@ -72,7 +72,7 @@ export function startAutosaveRestore(setStatus: (msg: string) => void): () => vo
         if (!late) toast(msg, "danger");
         autosaveRestorePending(msg);
         report();
-        retry = setTimeout(() => attempt(true), delay);
+        retry = setTimeout(attempt, delay, true);
         delay = Math.min(delay * 2, 30_000);
         retryNow = () => {
           clearTimeout(retry);

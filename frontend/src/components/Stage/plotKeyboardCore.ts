@@ -84,7 +84,7 @@ function view(c: KbCtx, u: uPlot, apply: () => void): void {
   c.pending ??= viewBounds(u);
   apply();
   if (c.timer) clearTimeout(c.timer);
-  c.timer = setTimeout(() => flush(c), COMMIT_MS);
+  c.timer = setTimeout(flush, COMMIT_MS, c);
   if (c.cur) show(c, u, c.cur.s, c.cur.i);
 }
 

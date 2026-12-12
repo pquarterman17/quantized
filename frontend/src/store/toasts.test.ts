@@ -97,6 +97,58 @@ describe("toast actions (PLOT_WORKFLOW_PLAN #4)", () => {
   });
 });
 
+// U10: a plain toast informs and goes (the Recent hints log keeps its text);
+// the pointer or focus pauses it, but a parked pointer cannot keep it for ever.
+describe("toast lifetime under hover and focus", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useToasts.setState({ toasts: [] });
+  });
+  afterEach(() => vi.useRealTimers());
+  const count = () => useToasts.getState().toasts.length;
+  const firstId = () => useToasts.getState().toasts[0].id;
+
+  it("an info toast is gone after its timeout", () => {
+    toast("imported 3 files", "info");
+    vi.advanceTimersByTime(TOAST_TTL - 100);
+    expect(count()).toBe(1);
+    vi.advanceTimersByTime(200);
+    expect(count()).toBe(0);
+  });
+
+  it("a hovered or focused info toast is kept, and goes once released", () => {
+    toast("imported", "info");
+    const id = firstId();
+    useToasts.getState().hold(id, true);
+    vi.advanceTimersByTime(TOAST_TTL + 1_000);
+    expect(count()).toBe(1);
+    useToasts.getState().hold(id, false);
+    vi.advanceTimersByTime(TOAST_TTL + 10);
+    expect(count()).toBe(0);
+  });
+
+  it("a pointer left parked on a toast cannot keep it up for ever", () => {
+    toast("imported", "ok");
+    useToasts.getState().hold(firstId(), true);
+    vi.advanceTimersByTime(TOAST_TTL + TOAST_ACTION_TTL - 100);
+    expect(count()).toBe(1);
+    vi.advanceTimersByTime(200);
+    expect(count()).toBe(0);
+  });
+
+  it("an error toast outlives the info default while nobody holds it", () => {
+    toast("could not read it", "danger", { ttlMs: 12_000 });
+    vi.advanceTimersByTime(9_000);
+    expect(count()).toBe(1);
+  });
+
+  it("a toast with an action outlives the info default", () => {
+    toast("imported", "ok", { action: { label: "Open", onClick: vi.fn() } });
+    vi.advanceTimersByTime(TOAST_TTL + 1_000);
+    expect(count()).toBe(1);
+  });
+});
+
 // BUG-010 review (F6/F7): the helper's own promises — "ONE toast, never one
 // per warning", the "(+N more)" format, no-op on empty — had no direct test;
 // every call-site test only ever passed exactly one warning. Also pins the
