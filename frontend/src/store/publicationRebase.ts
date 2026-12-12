@@ -13,14 +13,25 @@
 import { figureRevision } from "../lib/figureRevision";
 import { figurePublicationEdited } from "./figureUnsavedEdits";
 import { liveWindowDocument } from "./liveWindowDocument";
-import { useApp } from "./useApp";
+import { useApp, type AppState } from "./useApp";
+
+/** A `library` session whose saved figure no longer equals the session's baseline (Apply then undo, a rename or
+ *  re-save elsewhere). The `window` target has `selectSessionExportStale`; this is the library target's answer. */
+export function selectLibrarySessionMoved(state: AppState): boolean {
+  const session = state.figurePublicationSession;
+  if (!session || session.target !== "library") return false;
+  const saved = state.editableFigures.find((candidate) => candidate.id === session.draft.id);
+  return session.staleBaseline === true || (saved !== undefined && JSON.stringify(saved) !== JSON.stringify(session.baseline));
+}
 
 export function rebaseFigurePublicationOnLive(): void {
   const state = useApp.getState();
   const session = state.figurePublicationSession;
-  if (!session || session.target !== "window" || figurePublicationEdited(session)) return;
+  if (!session || (session.target !== "window" && session.target !== "library") || figurePublicationEdited(session)) return;
   const window = state.plotWindows.find((candidate) => candidate.id === session.windowId);
-  const live = window ? liveWindowDocument(state, window) : null;
+  const live = session.target === "library"
+    ? (state.editableFigures.find((candidate) => candidate.id === session.draft.id) ?? null)
+    : window ? liveWindowDocument(state, window) : null;
   if (!live) return;
   const { format, stylePreset, dpi } = session.draft.output;
   const draft = { ...structuredClone(live), output: { ...live.output, format, stylePreset, dpi } };

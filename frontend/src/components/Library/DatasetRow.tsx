@@ -247,9 +247,9 @@ export default function DatasetRow({
     onCommit: commitRename,
     onCancel: () => setRename(null),
     // A one-line Tree row puts the name under the row's centre, so a
-    // double-click there must still OPEN a dataset that is not yet shown; the
-    // name renames only the row already open (and F2 / the menu always do).
-    onStart: () => (treeMode && !active ? openExplicit() : setRename(d.name)),
+    // double-click there only OPENS (it used to rename once the first click
+    // had made the row active); rename is F2 or the context menu.
+    onStart: treeMode ? openExplicit : () => setRename(d.name),
   };
 
   // UX-001 review round: tags are SHARED by both layouts (DatasetRowTags).

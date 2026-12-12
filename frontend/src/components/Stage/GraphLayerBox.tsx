@@ -72,7 +72,7 @@ export default function GraphLayerBox({
   };
   const openProps = () => {
     if (windowId) focusWindow(windowId);
-    setTimeout(() => openFigureDialog({ kind: "graphLayer", id: layer.id }), 0);
+    setTimeout(openFigureDialog, 0, { kind: "graphLayer", id: layer.id });
   };
 
   // Place the box on every frame: the main plot zooms, pans and resizes

@@ -815,7 +815,10 @@ body {
 /* Report sheets (#36): the viewer's section/block rendering. */
 .qzk-report-section { margin-top: 10px; }
 .qzk-report-text { margin: 6px 0 0; color: var(--text-dim); font-size: var(--font-size-sm); }
-.qzk-report-tablewrap { margin-top: 6px; max-height: 260px; overflow-y: auto; }
+.qzk-report-tablewrap { margin-top: 6px; max-height: 260px; overflow: auto; }
+/* Numbers never wrap and no column is clipped: the table is as wide as its cells need and the wrapper scrolls sideways. */
+.qzk-report-tablewrap .qz-table { width: max-content; min-width: 100%; }
+.qzk-report-tablewrap .qz-table th, .qzk-report-tablewrap .qz-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .qzk-report-caption { margin-top: 3px; color: var(--text-faint); font-size: var(--type-nano); }
 /* P3.6: per-block move/remove controls + the rendered-figure block + the last export's warnings. */
 .qzk-report-block { display: flex; gap: 4px; align-items: flex-start; }

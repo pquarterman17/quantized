@@ -10,7 +10,7 @@
 import { figureDocumentToPlotView, type FigureDocument } from "../lib/figureDocument";
 import { figureDocumentFromLegacyFigureDoc } from "../lib/figureDocumentPublication";
 import { hydrateView } from "../lib/plotview";
-import { SESSION_BUSY_MSG, nextFigureId, type FigureLifecycleSlice } from "./figureLifecycle";
+import { SESSION_BUSY_MSG, nextFigureId, type FigureLifecycleSlice, type FigurePublicationSession } from "./figureLifecycle";
 import { figurePublicationSourceUnavailable, resolveLibraryApply } from "./figurePublicationLibrary";
 import { liveWindowDocument } from "./liveWindowDocument";
 import { toast } from "./toasts";
@@ -34,6 +34,18 @@ export type FigureLifecycleRun = Pick<
   | "duplicateEditableFigure"
   | "deleteEditableFigure"
 >;
+
+/** Apply keeps the Publication Preview window open (the user applies, then exports): the session survives with its
+ *  baseline moved to what the plot now IS, so the dirty/stale tests start from the applied state and a further Apply
+ *  is a fresh single undo step. Reading the live document back (not the draft) keeps the stale-baseline comparison
+ *  exact when applying normalizes the document. */
+function rebaseAppliedSession(set: SliceSet, get: SliceGet, session: FigurePublicationSession, applied: FigureDocument): void {
+  const state = get();
+  const window = state.plotWindows.find((candidate) => candidate.id === session.windowId);
+  const live = session.target === "window" && window ? liveWindowDocument(state, window) : null;
+  const baseline = structuredClone(live ?? applied);
+  set({ figurePublicationSession: { ...session, baseline, draft: structuredClone(baseline) } });
+}
 
 export function createFigureLifecycleRun(set: SliceSet, get: SliceGet): FigureLifecycleRun {
   return {
@@ -167,10 +179,9 @@ export function createFigureLifecycleRun(set: SliceSet, get: SliceGet): FigureLi
           ...(syncFocusedView ? hydrateView(view) : {}),
           ...(syncFocusedView && document.bindings.facetKey !== session.baseline.bindings.facetKey && current.composition !== null
             ? { composition: null } : {}),
-          figurePublicationSession: null,
-          figureBuilderOpen: false,
           status: `applied publication preview to "${document.name}"`,
         }));
+        rebaseAppliedSession(set, get, session, document);
         return true;
       }
       const window = session && state.plotWindows.find((candidate) => candidate.id === session.windowId);
@@ -210,10 +221,9 @@ export function createFigureLifecycleRun(set: SliceSet, get: SliceGet): FigureLi
         ...hydrateView(view),
         ...(document.bindings.facetKey !== session.baseline.bindings.facetKey && current.composition !== null
           ? { composition: null } : {}),
-        figurePublicationSession: null,
-        figureBuilderOpen: false,
         status: `applied publication preview to "${document.name}"`,
       }));
+      rebaseAppliedSession(set, get, session, document);
       return true;
     },
     promoteLegacyFigureDoc: (legacyFigureId) => {

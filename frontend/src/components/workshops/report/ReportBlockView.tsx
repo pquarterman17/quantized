@@ -84,7 +84,7 @@ export function BlockView({ block }: { block: ReportBlock }) {
               {block.rows.map((row, i) => (
                 <tr key={i}>
                   {row.map((cell, j) => (
-                    <td key={j} style={{ fontVariantNumeric: "tabular-nums" }}>
+                    <td key={j} style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
                       {cell === null ? "—" : typeof cell === "number" ? fmtNum(cell) : cell}
                     </td>
                   ))}
