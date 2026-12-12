@@ -18,6 +18,7 @@ import { BOX_QUANTILES, type BoxQuantile } from "./boxRule";
 import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 import type { MarginalKind } from "./statMarginal";
 import { QQ_DASHES, type QQDash } from "./statQQLooks";
+import { cleanRightAxis, type RightAxisPicks } from "./statRightAxis";
 
 const MARGINAL_STRIP_KINDS: readonly string[] = ["histogram", "box", "rug", "density", "violin"];
 
@@ -31,7 +32,7 @@ export interface BinSpec {
   /** The left edge of the first bin; absent = the axis's smallest value. */
   start?: number;
 }
-export interface Dist2Extra {
+export interface Dist2Extra extends RightAxisPicks {
   /** The marginal's RIGHT strip kind when it differs from the top strip's (the `marginal` pick): Origin lets them differ (F-899). Absent = both follow the pick. */
   kindRight?: MarginalKind;
   /** The marginal box strips' quartile rule (`lib/boxRule`; F-603: Origin's own default is `avg`). Absent = linear. */
@@ -157,6 +158,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (o.paretoKeepOrder === true) out.paretoKeepOrder = true;
   if (o.paretoCentreLine === true) out.paretoCentreLine = true;
   if (typeof o.paretoRightMax === "number" && paretoRightMaxRefusal(o.paretoRightMax) === null) out.paretoRightMax = o.paretoRightMax;
+  Object.assign(out, cleanRightAxis(o)); // F-967: the columns on a right-hand Y of a box / violin plot, its span, step and title
   return out;
 }
 

@@ -1,0 +1,5 @@
+{
+  "_doc": "A violin / box request whose second and third groups sit on a right-hand Y (F-967). The frontend test (statRightAxis.test.ts) builds `y_domain` and `box_layout.right` from a stage draw and must equal these; the backend test (test_stat_right_axis.py) posts them.",
+  "y_domain": [0.0, 0.06],
+  "right": { "on": [false, true, true], "lim": [0.2, 0.7], "title": "Right title", "step": 0.1 }
+}

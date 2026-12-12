@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- The Stat Stage draws a box or violin plot with some columns on a right-hand Y axis (own range, tick step and title; screen, export and saved view; a "Right axis" control in the tray); an imported Origin violin / box page whose plots sit on the layer's right Y opens that way (the `ZPL_violin` page of 15 violins, left 0.01 to 0.07, right -0.1 to 0.9) instead of being left out.
 - Imported Origin box pages whose boxes differ in colour (a group stepping its colours, plots set one by one) open with each box in the author's fill, screen and export; a mean symbol the file does not prove no longer keeps the page's other colours from opening.
 - The Stat Pareto's cumulative line takes a dash (screen, export and saved view); an imported Origin Pareto page's non-solid line dash is read from the file.
 - The Stat Q-Q has an opt-in legend; an imported Origin Q-Q page's default legend names (its column comments) open with it.

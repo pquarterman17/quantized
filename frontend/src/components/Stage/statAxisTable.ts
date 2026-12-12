@@ -10,7 +10,7 @@ import type { StatDrawData } from "./statRender";
 export function tableOfDraw(d: StatDrawData | null): AxisTable | null {
   if (!d || !("marks" in d) || !d.marks?.axisTable?.length) return null;
   if (d.mode !== "box" && d.mode !== "violin" && d.mode !== "strip") return null;
-  const boxes: BoxStat[] = d.boxes ?? [];
+  const boxes: BoxStat[] = ("right" in d && d.right?.trueBoxes.length ? d.right.trueBoxes : d.boxes) ?? []; // a right-hand group's own units (F-967)
   const plan = slotPlan(d.slots, boxes.map((b) => b.label));
   const stats: (BoxStat | null)[] = plan.labels.map(() => null);
   plan.groupSlot.forEach((slot, gi) => {

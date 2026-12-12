@@ -4,9 +4,10 @@ A wrong style, shape, colour or size is a 422 here, never a silent default."""
 
 from __future__ import annotations
 
+import math
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 __all__ = [
     "BoxLayoutFields",
@@ -15,6 +16,7 @@ __all__ = [
     "CurveFields",
     "ViolinLookFields",
     "MarkFields",
+    "RightAxisFields",
     "box_layout_wire",
 ]
 
@@ -139,6 +141,25 @@ class CurveFields(BaseModel):
     half: float = Field(gt=0.0, le=1.0, allow_inf_nan=False)
 
 
+class RightAxisFields(BaseModel):
+    """The groups drawn against a right-hand Y (``calc.figure_stat_right_axis``): ``on`` is
+    parallel to the plotted groups, ``lim`` the right axis' span (the left one is ``y_domain``)."""
+
+    on: list[bool] = Field(max_length=200)
+    lim: tuple[float, float]
+    title: str = Field(default="", max_length=300)
+    step: float | None = Field(default=None, gt=0.0, allow_inf_nan=False)  # ticks from lim[0]
+
+    @model_validator(mode="after")
+    def _span(self) -> RightAxisFields:
+        lo, hi = self.lim
+        if not (math.isfinite(lo) and math.isfinite(hi) and lo < hi):
+            raise ValueError("the right axis' span must be finite with lo < hi")
+        if self.step is not None and (hi - lo) / self.step > 400:
+            raise ValueError("the right axis' step makes more than 400 ticks")
+        return self
+
+
 class BoxLayoutFields(BaseModel):
     """``looks`` and ``curves`` are parallel to the plotted groups (``None``: a box with no look or
     curve); ``connect`` the connect line; ``span``: the axis runs 0.5 .. 0.5 + span (absent: the
@@ -154,6 +175,7 @@ class BoxLayoutFields(BaseModel):
         float, Field(ge=0.001, le=100.0, allow_inf_nan=False)
     ] | None = None
     span: float | None = Field(default=None, gt=0.0, le=2000.0, allow_inf_nan=False)
+    right: RightAxisFields | None = None  # F-967: the groups on a right-hand Y axis
 
 
 def box_layout_wire(layout: BoxLayoutFields | None) -> dict[str, Any] | None:
@@ -168,4 +190,5 @@ def box_layout_wire(layout: BoxLayoutFields | None) -> dict[str, Any] | None:
         "strips": [p.model_dump() if p else None for p in layout.strips],
         "bandwidth": layout.bandwidth,
         "span": layout.span,
+        "right": layout.right.model_dump() if layout.right else None,
     }

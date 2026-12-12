@@ -23,6 +23,13 @@
 // percents, the bars sorted by size, the line on the bar edges from 0 and the right axis to 100: a different ORDER and line position of
 // values it computes itself from the rows, never a changed or lost value. Not gated (a file holding `dist2Extra` is already a v10 file).
 //
+// NESTED KEYS `StatPicks.dist2Extra.rightCols` / `rightRange` / `rightStep` / `rightTitle` (a box / violin plot's right-hand Y axis: the plotted columns drawn
+// against it, its span, tick step and title; lib/statRightAxis.ts, F-967): SAFE-DROP, classified by hand against rc3's cleanDist2Extra (listed keys only, so all four are
+// dropped on open and save). An older reader reopens the same rows with every column on the LEFT axis, which keeps the layer's `valueRange`: the right-hand columns then
+// draw on a scale that is not theirs (clipped by that range, or autoscaled when none is saved) and the right axis and its title are gone. No row and no value is lost or
+// rewritten (the numbers each reader prints come from the data), but that older picture is NOT the right-hand figure. Not gated (a file holding `dist2Extra` is already a v10
+// file); gating would be the alternative if an older release must never show such a plot.
+//
 // NESTED KEYS `ridgeMin` / `ridgeMax` / `ridgeCut` / `ridgeAlpha` / `ridgeOutline` (the ridgeline's
 // value-axis limits, density extension, fill opacity and outline): SAFE-DROP, classified by hand against rc3's cleanDist2Extra (none of
 // the five is listed): rc3 reopens the same densities over the same rows with the data's own range, a 2-bandwidth extension (the limits

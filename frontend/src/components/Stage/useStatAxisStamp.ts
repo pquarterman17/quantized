@@ -5,11 +5,33 @@
 
 import { useMemo } from "react";
 
+import type { Dist2Extra } from "../../lib/statDist2Extra";
+import { rightGroupIdx, type RightAxisPicks } from "../../lib/statRightAxis";
 import { statAxisView, type StatAxisFields, type StatAxisView } from "../../lib/statAxisView";
 import type { StatMode } from "../../lib/statstage";
 import type { StatDrawData } from "./statRender";
 import type { LogStamp } from "./useLogMask";
 import type { FacetDraw } from "./useStatStageCompute";
+import { withRightAxis } from "./statRightSpace";
+
+/** The groups on a right-hand Y axis (F-967): their indices in the draw and the picks that span it. Only the one-box-per-column layout (no
+ *  "group by"), flat (a facet grid has panels of its own) and only a box or violin plot has one. */
+export interface RightAxisSpec {
+  idx: number[];
+  picks: RightAxisPicks;
+}
+
+/** `extra`'s right-axis picks as the spec of the plot they apply to, or null (memoised on the picks, not on the groups' values). */
+export function useRightAxisSpec(
+  mode: StatMode, grouped: boolean, faceted: boolean, plotted: readonly number[], valueCol: number, groups: readonly { values: readonly number[] }[], extra: Dist2Extra,
+): RightAxisSpec | null {
+  const { rightCols, rightRange, rightStep, rightTitle } = extra;
+  return useMemo(() => {
+    if ((mode !== "box" && mode !== "violin") || grouped || faceted || !rightCols?.length) return null;
+    const idx = rightGroupIdx(groups, plotted.length ? plotted : [valueCol], rightCols);
+    return idx.length ? { idx, picks: { rightCols, rightRange, rightStep, rightTitle } } : null;
+  }, [mode, grouped, faceted, plotted, valueCol, groups, rightCols, rightRange, rightStep, rightTitle]);
+}
 
 /** `draw` with `axes` on it. A typed range on an axis wins over the window an Origin page had decoded (`withValueRange`). */
 export function stampAxes<T extends StatDrawData | null>(draw: T, axes: StatAxisView | null, log?: LogStamp): T {
@@ -34,13 +56,14 @@ export function useAxisStamp(
   mode: StatMode,
   fields: StatAxisFields | null | undefined,
   log?: LogStamp,
+  right?: RightAxisSpec | null,
 ): { draw: StatDrawData | null; drawFacets: FacetDraw[] | null } {
   const axes = useMemo(() => (fields ? statAxisView(fields, mode, log?.turned) : null), [fields, mode, log?.turned]);
   return useMemo(
     () => ({
-      draw: stampAxes(draw, axes, log),
+      draw: right ? withRightAxis(stampAxes(draw, axes, log), right.idx, right.picks) : stampAxes(draw, axes, log),
       drawFacets: axes && drawFacets ? drawFacets.map((f) => ({ ...f, draw: stampAxes(f.draw, axes, log) })) : drawFacets,
     }),
-    [draw, drawFacets, axes, log],
+    [draw, drawFacets, axes, log, right],
   );
 }

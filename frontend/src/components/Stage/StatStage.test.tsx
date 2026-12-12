@@ -38,6 +38,7 @@ function makeState(overrides: Partial<StatStageState> = {}): StatStageState {
     hasData: true,
     mode: "box",
     setMode: vi.fn(),
+    plotted: [1],
     columns: [
       { index: 0, label: "grp" },
       { index: 1, label: "y" },
