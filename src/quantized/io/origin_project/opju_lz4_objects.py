@@ -26,13 +26,14 @@ from __future__ import annotations
 from quantized.io.origin_project.opju_blocks import lz4_block
 from quantized.io.origin_project.opju_memo import on_scope_end
 
-__all__ = ["OBJECT_NAME", "object_blocks", "unpack_objects"]
+__all__ = ["OBJECT_NAME", "object_blocks", "unpack_objects", "unpacked_blocks"]
 
 OBJECT_NAME = b"_SEPD\x05\x01"
 _MAX_SIZE = 64 << 20  # an object attachment is a page, never a data heap
 _RATIO = 255  # LZ4 cannot expand a byte into more than about 255
 
-_last: tuple[bytes, bytes] | None = None  # (the file bytes, what unpack_objects made of them)
+# (the file bytes, what unpack_objects made of them, where each block now stands in that)
+_last: tuple[bytes, bytes, list[tuple[int, int, bytes]]] | None = None
 
 
 def _reset() -> None:
@@ -90,12 +91,27 @@ def unpack_objects(b: bytes) -> bytes:
     if not blocks:
         return b
     parts: list[bytes] = []
-    cursor = 0
+    spans: list[tuple[int, int, bytes]] = []
+    cursor = at = 0
     for start, end, raw in blocks:
         parts.append(b[cursor:start])
+        at += start - cursor
+        spans.append((at, at + len(raw), raw))
         parts.append(raw)
+        at += len(raw)
         cursor = end
     parts.append(b[cursor:])
     out = b"".join(parts)
-    _last = (b, out)
+    _last = (b, out, spans)
     return out
+
+
+def unpacked_blocks(b: bytes) -> list[tuple[int, int, bytes]]:
+    """The blocks a reader of ``b`` sees as one unpacked object each: :func:`object_blocks` of a
+    file as stored, and, for the bytes :func:`unpack_objects` returned, the places the decoded
+    blocks now stand at (``(offset, offset past it, the decoded bytes)`` in ``b``). The readers
+    that unpack a page themselves (``opju_packed_page``, ``opju_packed_layer``,
+    ``opju_packed_token``) therefore read a spliced file exactly as they read the stored one."""
+    if _last is not None and b is _last[1]:
+        return _last[2]
+    return object_blocks(b)

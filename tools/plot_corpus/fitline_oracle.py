@@ -38,7 +38,8 @@ from variant_specimens import refuse_out  # noqa: E402
 METHOD = (
     "app.Load of a copy in an owned Origin.Application session; every graph page whose short name "
     "starts with FitLine: per layer exist / show / raw text$ of xb, yl, yr, xt, the Legend object, "
-    "curve_style_oracle's plot read, and expGraph PNG (the page's own size and resolution)."
+    "curve_style_oracle's plot read, layer.x/y from / to / type (F-990), and expGraph PNG (the "
+    "page's own size and resolution)."
 )
 
 
@@ -50,6 +51,11 @@ def read_page(s: Any, name: str, tmp: Path, png_dir: Path, stem: str) -> dict[st
         s.lt(f"win -a {name}; page.active = {li + 1};")
         layer = read_layer(s, name, li, tmp)
         s.lt(f"win -a {name}; page.active = {li + 1};")
+        layer["axes"] = {  # the stored ranges and scale types (F-990: the census judges them)
+            f"{ax}_{f}": s.ltn(f"layer.{ax}.{f}")
+            for ax in ("x", "y")
+            for f in ("from", "to", "type")
+        }
         layer["objects"] = {o: read_object(s, o) for o in OBJECTS}
         layer["legend"] = read_legend(s)
         page["layers"].append(layer)
