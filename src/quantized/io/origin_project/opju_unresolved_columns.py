@@ -72,7 +72,17 @@ def extract_curves_noting_unresolved(
 ) -> list[dict[str, str | float]]:
     """``extract_curves_by_id``, plus one ``column_id_unresolved`` note per unresolved plot id
     when the layer has no curve at all (module docstring)."""
+    kept = len(omitted)
     curves = extract_curves_by_id(b, start, end, table, off_sheet, omitted, gates, window)
+    if curves:
+        # a layer inside a fit page's attachment whose raw search drew curves read them from
+        # half-copied bytes (a missing fit curve, a wrong column, F-940): its own page replaces them
+        packed_notes: list[tuple[int, dict[str, str]]] = []
+        packed = packed_layer_curves(b, start, page, table, off_sheet, packed_notes, gates)
+        if packed:
+            del omitted[kept:]
+            omitted.extend(packed_notes)
+            return packed
     if curves or omitted:
         return curves
     curves = packed_layer_curves(b, start, page, table, off_sheet, omitted, gates)  # F-916

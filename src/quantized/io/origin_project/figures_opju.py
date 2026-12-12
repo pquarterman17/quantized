@@ -135,7 +135,6 @@ from quantized.io.origin_project.annotation_marks import _AUTO_TITLE
 from quantized.io.origin_project.figure_geometry import opju_layer_frame
 from quantized.io.origin_project.figure_layers import _log_heuristic
 from quantized.io.origin_project.figure_text import _LEGEND_RE, _texts_in
-from quantized.io.origin_project.opju_axis_frames import axis_title_fields
 from quantized.io.origin_project.opju_axis_real_form import (
     _TAG_SEARCH_SPAN,
     _Y_TRANSITION,
@@ -165,9 +164,10 @@ from quantized.io.origin_project.opju_layer_record import (
 )
 from quantized.io.origin_project.opju_legend_names import kept_legend_boxes
 from quantized.io.origin_project.opju_legend_order import legend_order_field
-from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt, legend_presence
+from quantized.io.origin_project.opju_legend_presence import adopted_legend_pt
 from quantized.io.origin_project.opju_map_plots import layer_map, map_ids
 from quantized.io.origin_project.opju_offset_proof import strip_offset_proof
+from quantized.io.origin_project.opju_packed_page import layer_title_fields
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES
@@ -436,14 +436,14 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
                 "_page_cands": routed.page_notes if routed else (),  # opju_page_notes, popped there
                 # axis titles: a routed title wins over the 2026b frame (F-210); a proven-hidden
                 # axis has none and says so (F-330)
-                **axis_title_fields(
+                **layer_title_fields(
                     b,
                     anchor,
                     text_end,
                     (routed.x_title, routed.y_title, routed.y2_title) if routed else None,
+                    name,
+                    is_graph_page and not legacy,
                 ),
-                # a layer with no shown Legend object draws no legend (F-501)
-                **(legend_presence(b, anchor, text_end) if is_graph_page and not legacy else {}),
                 **({SHAPES_KEY: shapes} if shapes else {}),
                 **({REFUSED_KEY: shapes_refused} if shapes_refused else {}),
                 "legend_labels": without_captions(  # one caption per KEPT curve

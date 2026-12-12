@@ -382,7 +382,7 @@ def extract_curves_by_id(
             x_col = sheet_x.get(sheet, x_col)
             reason = "" if sheet in sheet_x else missing_x_reason(book, table.ids, table.x_ids, off)
         # the token IS the sparse .opj curve-anchor record; its 0x80 tag sits 3 bytes in
-        stat_record = opju_style_record(b, m.start() + 3)
+        stat_record = opju_style_record(rb, rp + 3)
         if not x_reason and recorded_x is None and (z_col or cid in table.x_ids):
             # a Z or X column of a 206 plot whose X field is not written: Origin's x of it is `_A`
             # (COM, OverallError C, fig04_box_raw_penguins A); any other plot type is untouched
