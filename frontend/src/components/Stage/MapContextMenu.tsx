@@ -26,6 +26,8 @@ export interface MapMenuProps {
   cutSpace: string | null;
   /** The vector export (the toolbar's ⤓). */
   onExport: () => void;
+  /** Add the map to a report as a labelled snapshot. */
+  onReport?: () => void;
   onClose: () => void;
 }
 
@@ -35,7 +37,7 @@ async function copyCanvas(canvas: HTMLCanvasElement | null, say: (message: strin
   say(blob && (await copyImage(blob)) ? "copied the map figure" : "can't copy the map figure: clipboard images are unavailable here", blob ? undefined : "danger");
 }
 
-export default function MapContextMenu({ x, y, datasetId, windowId, canvas, cmap, logZ, contourOn, hasColorLimits, cutSpace, onExport, onClose }: MapMenuProps) {
+export default function MapContextMenu({ x, y, datasetId, windowId, canvas, cmap, logZ, contourOn, hasColorLimits, cutSpace, onExport, onReport, onClose }: MapMenuProps) {
   const setMapColormap = useApp((s) => s.setMapColormap);
   const setMapLogZ = useApp((s) => s.setMapLogZ);
   const setContourOn = useApp((s) => s.setContourOn);
@@ -71,6 +73,7 @@ export default function MapContextMenu({ x, y, datasetId, windowId, canvas, cmap
     { separator: true },
     { label: "Copy figure", run: () => void copyCanvas(canvas, setStatus) },
     { label: "Export figure…", run: onExport },
+    { label: "Add to report…", run: () => onReport?.(), disabled: !onReport, title: "Adds the map to a report as a labelled snapshot (Snapshot of <map> at <time>)." },
   ];
   return <ContextMenu x={x} y={y} items={items} help={{ label: "2-D maps", query: "map operations" }} onClose={onClose} />;
 }

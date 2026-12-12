@@ -4,10 +4,10 @@
 
 import { useEffect, useRef } from "react";
 
-import { registerMapExporter, STAGE_MAP_KEY } from "../../lib/mapExportBridge";
+import { registerMapExporter, STAGE_MAP_KEY, type MapFigureRun } from "../../lib/mapExportBridge";
 
-export function useRegisterMapExporter(windowId: string | undefined, run: () => void): void {
+export function useRegisterMapExporter(windowId: string | undefined, run: MapFigureRun): void {
   const latest = useRef(run);
   latest.current = run;
-  useEffect(() => registerMapExporter(windowId ?? STAGE_MAP_KEY, () => latest.current()), [windowId]);
+  useEffect(() => registerMapExporter(windowId ?? STAGE_MAP_KEY, (verb) => latest.current(verb)), [windowId]);
 }
