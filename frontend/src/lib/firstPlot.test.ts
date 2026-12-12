@@ -33,9 +33,13 @@ const VSM = table({ name: "Field", unit: "Oe", v: field }, [
   { name: "Temperature", unit: "K", v: temp300 },
 ]);
 
+/** The inference policy itself (the picks), apart from the `omitted` reasons recorded beside it for the plot's summary. */
+const policy = ({ yKeys, y2Keys, logDecades }: ReturnType<typeof firstPlot>) => ({ yKeys, y2Keys, logDecades });
+
 describe("Y channels by unit group (firstPlot)", () => {
   it("M(H): Moment alone on Y1; the Temperature monitor is left off", () => {
-    expect(firstPlot(VSM, null)).toEqual({ yKeys: [0], y2Keys: null, logDecades: 0 });
+    expect(policy(firstPlot(VSM, null))).toEqual({ yKeys: [0], y2Keys: null, logDecades: 0 });
+    expect(firstPlot(VSM, null).omitted).toEqual({ 1: "monitor" }); // the reason is recorded for the plot's summary
   });
 
   it("a PPMS-like wide file: chamber/status/setpoint and a field readback stay off", () => {
@@ -63,7 +67,7 @@ describe("Y channels by unit group (firstPlot)", () => {
       { name: "M_ZFC", unit: "emu", v: t.map((x) => 1e-3 / (1 + Math.exp((x - 50) / 10)) + 1e-5) },
       { name: "M_FC", unit: "emu", v: t.map((x) => 1.6e-3 / (1 + Math.exp((x - 120) / 30))) },
     ]);
-    expect(firstPlot(ds, null)).toEqual({ yKeys: null, y2Keys: null, logDecades: 0 });
+    expect(policy(firstPlot(ds, null))).toEqual({ yKeys: null, y2Keys: null, logDecades: 0 });
   });
 
   it("transport R(T) with a second single-column quantity: that one goes on Y2", () => {
@@ -72,7 +76,7 @@ describe("Y channels by unit group (firstPlot)", () => {
       { name: "Resistance", unit: "ohm", v: t.map((x) => 5 + x / 10) },
       { name: "Voltage", unit: "V", v: t.map((x) => (5 + x / 10) * 1e-6) },
     ]);
-    expect(firstPlot(ds, null)).toEqual({ yKeys: null, y2Keys: [1], logDecades: 0 });
+    expect(policy(firstPlot(ds, null))).toEqual({ yKeys: null, y2Keys: [1], logDecades: 0 });
   });
 
   it("a second unit group with several columns is left off, not crammed onto Y2", () => {
@@ -81,7 +85,7 @@ describe("Y channels by unit group (firstPlot)", () => {
       { name: "Vx", unit: "V", v: ramp(1, 2) },
       { name: "Vy", unit: "V", v: ramp(2, 3) },
     ]);
-    expect(firstPlot(ds, null)).toEqual({ yKeys: [0], y2Keys: null, logDecades: 0 });
+    expect(policy(firstPlot(ds, null))).toEqual({ yKeys: [0], y2Keys: null, logDecades: 0 });
   });
 
   it("a measured quantity named like a monitor ('Motor Current') is data", () => {
@@ -97,7 +101,7 @@ describe("Y channels by unit group (firstPlot)", () => {
       { name: "Temperature", unit: "K", v: ramp(300, 4) },
       { name: "Pressure", unit: "mbar", v: ramp(1e-3, 1e-6) },
     ]);
-    expect(firstPlot(ds, null)).toEqual({ yKeys: null, y2Keys: [1], logDecades: 0 });
+    expect(policy(firstPlot(ds, null))).toEqual({ yKeys: null, y2Keys: [1], logDecades: 0 });
   });
 
   it("a logger in hours ('Elapsed (hr)') is a time X too", () => {
@@ -105,7 +109,7 @@ describe("Y channels by unit group (firstPlot)", () => {
       { name: "Signal", unit: "V", v: ramp(0, 1) },
       { name: "Temperature", unit: "K", v: ramp(300, 4) },
     ]);
-    expect(firstPlot(ds, null)).toEqual({ yKeys: null, y2Keys: [1], logDecades: 0 });
+    expect(policy(firstPlot(ds, null))).toEqual({ yKeys: null, y2Keys: [1], logDecades: 0 });
   });
 
   it("monitor names match word starts only, and pressure against T is a measurement", () => {
@@ -141,7 +145,7 @@ describe("Y channels by unit group (firstPlot)", () => {
       { name: "a", unit: "", v: ramp(0, 1) },
       { name: "b", unit: "", v: ramp(5, 9) },
     ]);
-    expect(firstPlot(ds, null)).toEqual({ yKeys: null, y2Keys: null, logDecades: 0 });
+    expect(policy(firstPlot(ds, null))).toEqual({ yKeys: null, y2Keys: null, logDecades: 0 });
   });
 
   it("all monitors: the density default stands rather than an empty plot", () => {
@@ -165,7 +169,7 @@ describe("Y channels by unit group (firstPlot)", () => {
 
   it("honours a chosen X channel: its unit and temperature-ness", () => {
     // X = Temperature (channel 1): Moment plots; no other temperature to hide.
-    expect(firstPlot(VSM, 1)).toEqual({ yKeys: null, y2Keys: null, logDecades: 0 });
+    expect(policy(firstPlot(VSM, 1))).toEqual({ yKeys: null, y2Keys: null, logDecades: 0 });
   });
 });
 
