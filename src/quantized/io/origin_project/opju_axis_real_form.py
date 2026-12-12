@@ -84,7 +84,6 @@ so previously-decoding records parse byte-identically (retry-only, like
 from __future__ import annotations
 
 import re
-import struct
 from collections.abc import Iterator
 
 from quantized.io.origin_project.opju_axis_scale_flags import (
@@ -92,6 +91,15 @@ from quantized.io.origin_project.opju_axis_scale_flags import (
     _real_y_log_flag,
 )
 from quantized.io.origin_project.opju_axis_sep_last import SEP_END_02, SEP_LAST_FLAG8
+from quantized.io.origin_project.opju_axis_tokens import (
+    _decode_compact,
+    _real_bare8,
+    _real_rle,
+    _real_tagged,
+    _real_tagged_lead,
+    _real_tagged_trailer,
+)
+from quantized.io.origin_project.opju_axis_x_block import x_block
 from quantized.io.origin_project.opju_axis_zero_slot import UnprovenSlot, resolve_elided
 
 __all__: list[str] = []  # internal to the .opju figures subsystem; imported by name
@@ -130,118 +138,11 @@ _TAG_SEARCH_SPAN = 2_000  # max bytes allowed between an anchor and its separato
 # the Graph3 6-curve family, oracle-verified), which the old 6-byte scan
 # missed by exactly one.
 _Y_START_SCAN = 7
-
-
-def _plausible(v: float) -> bool:
-    return v == v and (v == 0.0 or 1e-9 <= abs(v) <= 1e9)
-
-
-def _decode_compact(chunk: bytes) -> float | None:
-    """1-3 significant bytes: BE top-N of the double, stored reversed."""
-    n = len(chunk)
-    be = bytes(reversed(chunk)) + b"\x00" * (8 - n)
-    v = struct.unpack(">d", be)[0]
-    return v if _plausible(v) else None
-
-
-def _decode_raw8(chunk: bytes) -> float | None:
-    if len(chunk) != 8:
-        return None
-    v = struct.unpack("<d", chunk)[0]
-    return v if _plausible(v) else None
-
-
-def _real_tagged(b: bytes, p: int, end: int) -> tuple[float, int] | None:
-    """``8T nn <nn bytes>``: payload reversed is the double's BE top-``nn``."""
-    if p + 2 > end:
-        return None
-    tag, nn = b[p], b[p + 1]
-    if not (0x81 <= tag <= 0x8F) or not (1 <= nn <= 8) or p + 2 + nn > end:
-        return None
-    v = _decode_compact(b[p + 2 : p + 2 + nn])
-    return (v, 2 + nn) if v is not None else None
-
-
-def _real_rle(b: bytes, p: int, end: int) -> tuple[float, int] | None:
-    """RLE-compressed 8-byte literal: ``c2`` = run of 5, ``c3`` = run of 6.
-
-    Lead form (marker at ``p+1``) and run-first form (marker at ``p``); the
-    byte after the repeated byte is a context/tag byte and is skipped; literal
-    suffix bytes complete the 8-byte LE double (see the module docstring).
-    """
-    for lead_len in (1, 0):
-        mpos = p + lead_len
-        if mpos + 3 > end:
-            continue
-        marker = b[mpos]
-        if marker == 0xC2:
-            run = 5
-        elif marker == 0xC3:
-            run = 6
-        else:
-            continue
-        suffix_len = 8 - lead_len - run
-        tok_end = mpos + 3 + suffix_len
-        if suffix_len < 0 or tok_end > end:
-            continue
-        raw = b[p : p + lead_len] + bytes([b[mpos + 1]]) * run + b[mpos + 3 : tok_end]
-        v = struct.unpack("<d", raw)[0]
-        if _plausible(v):
-            return (v, tok_end - p)
-    return None
-
-
-def _real_bare8(b: bytes, p: int, end: int) -> tuple[float, int] | None:
-    """Bare 8-byte LE literal. A leading byte in the tag range ``0x81..0x8f``
-    that failed to decode as a tagged value marks a flag/control position, not
-    a literal — no corpus literal starts with such a byte."""
-    if p + 8 > end or 0x81 <= b[p] <= 0x8F:
-        return None
-    v = _decode_raw8(b[p : p + 8])
-    return (v, 8) if v is not None else None
-
-
-def _real_tagged_trailer(b: bytes, p: int, end: int) -> tuple[float, int] | None:
-    """``8T nn <nn-1 value bytes> <trailer>`` — a tagged compact whose payload
-    carries ONE trailing subfield byte (a small int, ``02``/``04`` observed).
-
-    Found 2026-07-05 on Hc2's ``80``-lead-separator records: the span's FINAL
-    (step) token gains one payload byte and the separator lead flips 81->80
-    in lockstep (e.g. ``83 03 14 40 02`` = step 5.0 + trailer 02 on Graph8,
-    vs ``83 02 14 40`` on the byte-identical Graph4). Only ever offered for
-    the last token of a span (see ``_real_fills``) so it cannot re-split
-    ``from``/``to`` values, and the trailer is constrained to a small int.
-    """
-    if p + 2 > end:
-        return None
-    tag, nn = b[p], b[p + 1]
-    if not (0x81 <= tag <= 0x8F) or not (2 <= nn <= 8) or p + 2 + nn > end:
-        return None
-    if not 0x01 <= b[p + 2 + nn - 1] <= 0x0F:
-        return None
-    v = _decode_compact(b[p + 2 : p + 2 + nn - 1])
-    return (v, 2 + nn) if v is not None else None
-
-
-def _real_tagged_lead(b: bytes, p: int, end: int) -> tuple[float, int] | None:
-    """``8T nn <nn-1 value bytes> <lead>`` + ``c2``/``c3``: a tagged compact whose
-    literal run also carries the LEAD byte of the next (RLE) token, so the
-    ``nn`` bytes cannot all be one value (``85 03 e8 3f`` + ``cd c2 cc 03 f0 3f``
-    is 0.75 then 1.05, not a 3-byte value ``e8 3f cd``). Consumes the tag, ``nn``
-    and ``nn - 1`` value bytes; the lead is left for `_real_rle`'s lead form."""
-    if p + 2 > end:
-        return None
-    tag, nn = b[p], b[p + 1]
-    if not (0x81 <= tag <= 0x8F) or not (2 <= nn <= 8) or p + 2 + nn >= end:
-        return None
-    if b[p + 2 + nn] not in (0xC2, 0xC3):
-        return None
-    v = _decode_compact(b[p + 2 : p + 1 + nn])
-    return (v, 1 + nn) if v is not None else None
+_BARE_TAGGED = 2  # `bare` level: bare literals may open with a tag-range byte (F-990)
 
 
 def _real_candidates(
-    b: bytes, p: int, end: int, bare: bool, last: bool = False
+    b: bytes, p: int, end: int, bare: int, last: bool = False
 ) -> list[tuple[float, int]]:
     out: list[tuple[float, int]] = []
     t = _real_tagged(b, p, end)
@@ -257,7 +158,7 @@ def _real_candidates(
         if tt is not None:
             out.append(tt)
     if bare:
-        w = _real_bare8(b, p, end)
+        w = _real_bare8(b, p, end, tag_ok=bare == _BARE_TAGGED)
         if w is not None:
             out.append(w)
         if p < end and not (0x81 <= b[p] <= 0x8F):
@@ -269,7 +170,7 @@ def _real_candidates(
     return out
 
 
-def _real_fills(b: bytes, pos: int, end: int, n: int, bare: bool) -> list[tuple[float, ...]]:
+def _real_fills(b: bytes, pos: int, end: int, n: int, bare: int) -> list[tuple[float, ...]]:
     """All ways to place exactly ``n`` value tokens filling ``[pos, end)``.
 
     The final token position (``n == 1``) additionally admits the
@@ -285,7 +186,7 @@ def _real_fills(b: bytes, pos: int, end: int, n: int, bare: bool) -> list[tuple[
 
 
 def _real_span_pair(
-    b: bytes, start: int, end: int, bare: bool, lead: float | None = None
+    b: bytes, start: int, end: int, bare: int, lead: float | None = None
 ) -> tuple[float, float, float | None] | None:
     """``[from, to, step]`` (n=3) else two tokens with one endpoint elided
     (n=2: ``from`` or ``to`` is 0.0, decided by `resolve_elided`), exact-fill;
@@ -414,7 +315,17 @@ def _parse_real_record_sep(
         x_start = p + (lead[1] if lead else _real_x_flag_len(b, p, m1.start()))
         if x_start >= m1.start():
             continue
-        xpair = _real_span_pair(b, x_start, m1.start(), bare=True, lead=lead[0] if lead else None)
+        xpair = _real_span_pair(b, x_start, m1.start(), bare=1, lead=lead[0] if lead else None)
+        raw_y = False
+        if xpair is None:  # only a span the fill cannot read: a block of raw doubles (F-990)
+            sep = m1.start()
+
+            def one_value(q: int, sep: int = sep) -> list[tuple[float, ...]]:
+                return _real_fills(b, q, sep, 1, True)
+
+            blk = x_block(b, p, sep, one_value)
+            xpair = blk[:3] if blk else None
+            raw_y = blk is not None  # ... whose Y span may hold raw doubles too
         if xpair is None:
             continue
         plen = b[m1.start() + 2]
@@ -427,11 +338,11 @@ def _parse_real_record_sep(
         # lazy: the wide pass stops at the first second separator that parses
         for m2 in _sep_hits(end_re or sep_re, b, y_lo + plen, hi2, every=every):
             seen_m2 = True
-            got = _real_y_record(b, window_end, y_lo, plen, xpair, m2)
+            got = _real_y_record(b, window_end, y_lo, plen, xpair, m2, raw_y)
             if got is not None:
                 return got
         if not seen_m2 and end_re is None:  # the 02 pass needs its end separator
-            got = _real_y_record(b, window_end, y_lo, plen, xpair, None)
+            got = _real_y_record(b, window_end, y_lo, plen, xpair, None, raw_y)
             if got is not None:
                 return got
     return None
@@ -444,6 +355,7 @@ def _real_y_record(
     plen: int,
     xpair: tuple[float, float, float | None],
     m2: re.Match[bytes] | None,
+    raw_y: bool = False,
 ) -> tuple[float, float, float, float, bool | None, bool | None, float | None, float | None] | None:
     """Y half of `_parse_real_record_sep` for one (X span, second separator)."""
     y_hi = m2.start() if m2 else min(window_end, y_lo + plen + 200)
@@ -464,8 +376,10 @@ def _real_y_record(
     # Depends on ``y_hi`` (a token needing more bytes than ``y_hi - y_lo`` is
     # rejected), so it is not hoisted out of the second-separator loop; measured
     # at ~1 call per corpus record, i.e. nothing to save.
-    geo_end = min((n for _, n in _real_candidates(b, y_lo, y_hi, bare=False)), default=0)
-    for bare in (False, True):
+    geo_end = min((n for _, n in _real_candidates(b, y_lo, y_hi, bare=0)), default=0)
+    # raw_y (the X span was a block of raw doubles): a last retry lets a raw literal open with a
+    # tag-range byte, still only where the exact X-scale flag authenticates the Y start (F-990)
+    for bare in (0, 1, _BARE_TAGGED) if raw_y else (0, 1):
         for y_start in range(y_lo + geo_end, y_scan_hi):
             if bare and (
                 (y_start < y_hi and b[y_start] == 0x00)

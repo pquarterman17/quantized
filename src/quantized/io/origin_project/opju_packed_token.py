@@ -19,7 +19,7 @@ import re
 from bisect import bisect_right
 
 from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, token_id
-from quantized.io.origin_project.opju_lz4_objects import object_blocks
+from quantized.io.origin_project.opju_lz4_objects import unpacked_blocks
 from quantized.io.origin_project.opju_memo import last_call
 
 __all__ = ["token_at", "unpacked_views"]
@@ -29,7 +29,7 @@ _Span = tuple[int, int]
 
 @last_call
 def _blocks(b: bytes) -> list[tuple[int, int, bytes]]:
-    return object_blocks(b)
+    return unpacked_blocks(b)
 
 
 def unpacked_views(
