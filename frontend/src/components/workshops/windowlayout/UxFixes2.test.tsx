@@ -69,14 +69,14 @@ function setup(layout = dock(dock(dock(dock(emptyLayout(), "plot:w1", "centre"),
 const dataFrame = () => screen.getByRole("region", { name: "Data" });
 
 describe("M1 a window never opens out of sight on a small screen", () => {
-  it("turning the layout on at 1024 px floats the plot and Style (D6), and leaves classic's geometry and maximize exactly as they were, also after switching back", async () => {
+  it("turning the layout on at 1024 px floats the plot and starts Style closed (D6, U2), and leaves classic's geometry and maximize exactly as they were, also after switching back", async () => {
     const before = { geometry: { x: 40, y: 40, w: 480, h: 360 }, winState: "maximized" as const };
     setup(undefined, [win("w1", "d1", before)]);
     useApp.setState({ windowLayout: null, layoutMode: "classic" });
     await act(() => s().setLayoutMode("windows"));
     await waitFor(() => expect(s().windowLayout).not.toBeNull());
     expect(L().placements["plot:w1"]).toMatchObject({ slot: null, open: true });
-    expect(L().placements.style).toMatchObject({ slot: null, open: true });
+    expect(L().placements.style).toMatchObject({ slot: null, open: false, lastSlot: "right" }); // U2: not floating over the plot
     expect(L().placements.data).toMatchObject({ slot: null, open: false, lastSlot: "right" });
     await act(() => s().setLayoutMode("classic"));
     expect(s().layoutMode).toBe("classic");
