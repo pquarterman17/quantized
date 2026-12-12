@@ -47,6 +47,7 @@ BRIEF_ORDER = (
     "pareto_looks",  # Pareto dash and text sizes (F-904)
     "box_outliers",  # box outlier symbol shape, size and colours (F-925)
     "box_colours",  # per-box fill, border and transparency (F-955, F-956)
+    "pareto_text",  # Pareto tick, axis-title and plot-title sizes per layer (F-995)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
