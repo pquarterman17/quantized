@@ -19581,6 +19581,65 @@
         "title": "PCARequest",
         "type": "object"
       },
+      "PageBlockSpec": {
+        "description": "A picture snapshot (`png`, base64) or a values table (`rows` of text), with the caption that\nlabels it as a snapshot. Bounds and kinds are checked by calc.figure_page_block.",
+        "properties": {
+          "caption": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Caption",
+            "type": "string"
+          },
+          "header": {
+            "default": true,
+            "title": "Header",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "picture",
+              "table"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "png": {
+            "anyOf": [
+              {
+                "maxLength": 17000000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Png"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "maxItems": 60,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "PageBlockSpec",
+        "type": "object"
+      },
       "PageBracket": {
         "description": "One of an Origin page's significance brackets (two arms from ``(x1, y1)`` and ``(x2, y2)`` to\nthe level ``bar``, and the bar between them), data units on the box axis.",
         "properties": {
@@ -19663,6 +19722,16 @@
       "PagePanelSpec": {
         "description": "One panel: a single-figure export payload plus its grid placement.\nThe nested figure's own ``fmt`` / ``style`` / ``dpi`` / ``filename`` are\nignored -- those are page-level decisions. ``greyscale`` is the one\nexception (P3.3 review F1): honored PER PANEL, not ignored -- a page can\nmix a greyscale panel next to a coloured one, so it stays a per-figure\nchoice even embedded in a page (see calc.figure_page.PagePanel.greyscale's\nown doc). No-op on a faceted panel, same as the standalone ``/figure``\nroute (FigureRequest.greyscale's own doc).",
         "properties": {
+          "block": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageBlockSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "col": {
             "title": "Col",
             "type": "integer"

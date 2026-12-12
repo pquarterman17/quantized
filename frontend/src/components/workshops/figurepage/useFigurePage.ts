@@ -31,8 +31,10 @@ import { PAGE_MAX_GRID, type PageLabelFormat, type PageLabelPosition } from "../
 import {
   assignSlot,
   clearSlot,
+  coveredSlots,
   emptySlots,
   filledCount,
+  fitSpans,
   fitGrid,
   moveSlot as swapSlots,
   patchSlot,
@@ -51,6 +53,8 @@ import { openNewGraph } from "../../../store/windowDefaults";
 import { useApp } from "../../../store/useApp";
 import { askConfirm } from "../../overlays/ConfirmDialog";
 import { exportDpiFor } from "../../../lib/exportPrefs";
+import { slotBlock } from "../../../lib/pageBlockSlots";
+import { usePageBlocks } from "./usePageBlocks";
 import { usePageLifecycle } from "./usePageLifecycle";
 import { usePagePreviewExport } from "./usePagePreviewExport";
 import { useStatSlots } from "./useStatSlots";
@@ -102,6 +106,7 @@ export function useFigurePage() {
   // sources are assigned) until the user sets rows/cols themselves.
   const [gridTouched, setGridTouched] = useState(false);
 
+  const blocks = usePageBlocks(slots, setSlots, rows, cols, selected, setSelected, setStatus);
   const lifecycle = usePageLifecycle(draft, setDraft, slots, setSlots, setSelected);
   // F3.6: the ONE spec-derivation path (buildSpec) plus preview/export/copy —
   // see usePagePreviewExport.ts's header for why this extracted out.
@@ -156,8 +161,10 @@ export function useFigurePage() {
   );
   /** No free slot (nor, when `replaceOk`, a selected one to replace) for a new panel: say so instead of
    *  opening a stray window + undo step. */
+  const coveredBy = coveredSlots(slots, rows, cols); // slots a neighbour's span covers are not free
+  const isFree = (slot: PageSlot, j = slots.indexOf(slot)) => slot.source === null && !coveredBy.has(j);
   function pageIsFull(replaceOk = true): boolean {
-    if (canAutoGrow() || (replaceOk && selected !== null) || slots.some((slot) => slot.source === null)) return false;
+    if (canAutoGrow() || (replaceOk && selected !== null) || slots.some(isFree)) return false;
     setStatus(`every slot is full: ${replaceOk ? "select one to replace, or " : ""}add a row/column`);
     return true;
   }
@@ -189,7 +196,9 @@ export function useFigurePage() {
   const sourceStatuses = useMemo<PanelSourceStatus[]>(
     () =>
       slots.map((slot) =>
-        resolvePanelSource(slot.source, plotWindows, figureDocs, datasetIds, editableFigures),
+        slot.source?.kind === "block"
+          ? slotBlock(slot) ? ({ status: "ok", lifecycle: "frozen" } as const) : ({ status: "missing" } as const)
+          : resolvePanelSource(slot.source, plotWindows, figureDocs, datasetIds, editableFigures),
       ),
     [slots, plotWindows, figureDocs, datasetIds, editableFigures],
   );
@@ -197,7 +206,7 @@ export function useFigurePage() {
   function setGrid(nextRows: number, nextCols: number): void {
     const r = Math.max(1, Math.min(PAGE_MAX_GRID, Math.round(nextRows)));
     const c = Math.max(1, Math.min(PAGE_MAX_GRID, Math.round(nextCols)));
-    setSlots((prev) => resizeSlots(prev, cols, r, c));
+    setSlots((prev) => fitSpans(resizeSlots(prev, cols, r, c), r, c));
     setDraft((prev) => ({ ...prev, rows: r, cols: c }));
     setSelected(null);
     setGridTouched(true);
@@ -267,6 +276,7 @@ export function useFigurePage() {
    *  position. Used by both SlotGrid's drag-a-filled-tile handler and its
    *  Shift+Arrow keyboard equivalent. */
   function moveSlot(i: number, j: number): void {
+    if (coveredBy.has(j)) return; // under a neighbour's span
     setSlots((prev) => swapSlots(prev, i, j));
     setSelected(j);
   }
@@ -282,9 +292,9 @@ export function useFigurePage() {
       return;
     }
     let target =
-      selected !== null && slots[selected]?.source === null
+      selected !== null && slots[selected] && isFree(slots[selected], selected)
         ? selected
-        : slots.findIndex((s) => s.source === null);
+        : slots.findIndex((s, j) => isFree(s, j));
     if (target < 0 && canAutoGrow()) {
       const [r, c] = fitGrid(filledCount(slots) + 1, rows, cols) as [number, number];
       const grown = resizeSlots(slots, cols, r, c);
@@ -434,6 +444,7 @@ export function useFigurePage() {
     clear,
     setSlotLabel,
     setSlotTitle,
+    blocks,
     editSlot,
     saveSlotAsFigure,
     promoteSlot,

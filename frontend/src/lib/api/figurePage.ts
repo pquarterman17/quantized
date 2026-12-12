@@ -26,6 +26,9 @@ export interface PagePanelSpec {
   figure: FigureSpec;
   /** A statistics panel (F-564): the request the full-page Statistics view sends for its own export (`lib/statPanelExport.ts`). */
   stat?: StatplotFigureSpec;
+  /** A snapshot picture (base64 PNG) or values table, with its printed caption (`lib/pageBlock.ts`, `calc.figure_page_block`);
+   *  `figure` is then `{}` and not read. */
+  block?: { kind: "picture"; png: string; caption: string } | { kind: "table"; rows: string[][]; header: boolean; caption: string };
   row: number;
   col: number;
   row_span?: number;

@@ -103,6 +103,11 @@ export interface PagePanel {
   figureId: string | null;
   label: string | null;
   title: string | null;
+  /** Cells this panel covers (rows x cols from its slot; absent = 1 x 1). Docs: docs/mixed_content_page.md. */
+  span?: { rows: number; cols: number };
+  /** A snapshot block (picture / values table) in place of a figure. Opaque here (the eager reader keeps it
+   *  as it is); lib/pageBlock.ts validates it where the editor and the export read it. */
+  block?: Record<string, unknown>;
 }
 
 export interface PageOutputSettings {
@@ -179,7 +184,13 @@ function sanitizePagePanel(value: unknown): PagePanel {
   const figureId = typeof value.figureId === "string" && value.figureId ? value.figureId : null;
   const label = typeof value.label === "string" ? value.label : null;
   const title = typeof value.title === "string" ? value.title : null;
-  return { figureId, label, title };
+  const sp = isObject(value.span) ? value.span : {};
+  const ok = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) <= PAGE_MAX_GRID;
+  return {
+    figureId, label, title,
+    ...(ok(sp.rows) && ok(sp.cols) ? { span: { rows: sp.rows, cols: sp.cols } } : {}),
+    ...(isObject(value.block) ? { block: value.block } : {}),
+  };
 }
 
 function sanitizeOutput(value: unknown): PageOutputSettings {

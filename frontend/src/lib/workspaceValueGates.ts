@@ -188,3 +188,14 @@ export function filterNeedsNewFile(list: unknown): boolean {
   }
   return groups.size > 1;
 }
+
+/** A Figure Page panel that carries a SNAPSHOT BLOCK (`pages[].panels[].block`: a map picture or a values table,
+ *  docs/mixed_content_page.md). MEASURED against `git show v0.46.0:frontend/src/lib/pageDocument.ts`: its
+ *  `sanitizePagePanel` builds the panel from `figureId` / `label` / `title` only, so the block is dropped on open and the
+ *  panel becomes an EMPTY slot that the next save writes back: the page loses the map or the table with no word. So such a
+ *  file is v11 (`NEW_SINCE_V046RC3`), which v0.46.0 refuses. `pages[].panels[].span` is a SAFE-DROP: v0.46.0 draws the panel
+ *  in one cell (a plainer layout, nothing missing), so a page with spans and no block keeps its version. */
+export const PAGE_BLOCK = "PageDocument.panels.block";
+
+export const pageBlocksOn = (pages: unknown): boolean =>
+  Array.isArray(pages) && pages.some((p: Obj) => Array.isArray(p?.panels) && p.panels.some((q: Obj) => isObj(q?.block)));

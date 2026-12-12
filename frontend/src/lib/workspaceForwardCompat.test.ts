@@ -47,7 +47,8 @@ import {
 } from "./workspaceForwardCompat";
 import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
-import { POLAR_RADIANS } from "./workspaceValueGates";
+import { PAGE_BLOCK, POLAR_RADIANS } from "./workspaceValueGates";
+import { createPageDocument } from "./pageDocumentActions";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
 const VIEWPORT = { width: 1600, height: 900 };
@@ -108,6 +109,10 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "PointLabels.text": (ws) => editView(ws, (v) => { v.pointLabels = { key: -1, text: "Name", mode: "all", topN: 5 }; }),
   "PlotView.chart": (ws) => editView(ws, (v) => { v.polarMode = true; v.chart = { kind: "radar", scale: "own" }; }),
   [POLAR_RADIANS]: (ws) => editView(ws, (v) => { v.polarMode = true; v.polar = { unit: "rad" }; }),
+  [PAGE_BLOCK]: (ws) => {
+    const block = { id: "b1", kind: "table", name: "Fit table", rows: [["a", "1"]], header: false, source: { kind: "table-layer", id: "w/l", name: "Fit table", revision: "00000000", at: "2026-12-12T00:00:00.000Z" } };
+    ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, block }] })];
+  },
   "Dataset.filter=conditions": (ws) => { dataset(ws, "c").filter = [{ col: 0, kind: "cond", op: "gt", a: 2 }]; },
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
   "SeriesStyle.rows": (ws) => editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], rows: { from: 20, to: 43, every: 2 } } }; }),
@@ -1223,6 +1228,9 @@ function sinkProblems(mutate?: (doc: unknown) => void): { problems: string[]; cl
     // A pipeline step's params are free-form transform params (v0.34 structure); only a sigop / spectrogram / resample
     // step's recorded subset range is new, gated by name (lane range-signal).
     if (p.startsWith("$.pipeline[]") && /\.params\./.test(p)) { if (/\.params\.fitRange(\.|$)/.test(p)) classified.push("RangedStep.fitRange=gated"); continue; }
+    // A saved Figure Page is v0.34 structure (the frozen file holds none); only a panel's snapshot `block` is new, gated by name
+    // (PAGE_BLOCK). A panel's `span` is a SAFE-DROP (v0.46.0 draws it in one cell), so it never reaches a rung.
+    if (p.startsWith("$.pages[]")) { if (/\.panels\[\]\.block(\.|$)/.test(p)) classified.push("PageDocument.panels.block=gated"); continue; }
     if (p === "$.analysisTemplates") continue; // the template library is v0.34 structure; only a fit template's row range is new
     // A saved fit template: only the row range inside its fit-template bag is new, gated by name (version 2).
     if (p.startsWith("$.analysisTemplates[]")) { if (/\.fitTemplate\.rowRange(\.|$)/.test(p)) classified.push("FitTemplate.rowRange=gated"); continue; }

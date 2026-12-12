@@ -23,7 +23,8 @@ import { docRenderable } from "./figuredoc";
 import { PAGE_MAX_GRID, type PageLabelFormat } from "./figurepage";
 import type { PlotWindow } from "./plotview";
 
-export type PanelSourceKind = "window" | "figdoc" | "figure";
+/** "block": a snapshot picture or values table carried in the slot itself (`PageSlot.block`, lib/pageBlock.ts). */
+export type PanelSourceKind = "window" | "figdoc" | "figure" | "block";
 
 /** Where a panel's plot comes from: an open plot window (live view + bound
  *  dataset), a legacy Publication figure (FigureDoc), or — F3.3 — a saved
@@ -45,6 +46,10 @@ export interface PageSlot {
   source: PanelSource | null;
   label: string | null;
   title: string | null;
+  /** Cells covered from this slot, rows x cols (absent = 1 x 1). The covered slots stay empty. */
+  span?: { rows: number; cols: number };
+  /** The block of a `source.kind === "block"` slot (validated by lib/pageBlock.ts). */
+  block?: Record<string, unknown>;
 }
 
 export function emptySlots(rows: number, cols: number): PageSlot[] {
@@ -74,7 +79,7 @@ export function resizeSlots(
  *  that slot's label/title overrides for whatever lands there next). */
 export function assignSlot(slots: PageSlot[], i: number, source: PanelSource): PageSlot[] {
   return slots.map((s, j) => {
-    if (j === i) return { ...s, source };
+    if (j === i) return { ...s, source, block: undefined };
     return s.source && s.source.kind === source.kind && s.source.id === source.id
       ? { ...s, source: null }
       : s;
@@ -178,6 +183,40 @@ export function fitGrid(n: number, rows: number, cols: number): [number, number]
     else return null;
   }
   return [r, c];
+}
+
+/** The slot indices covered by the span of another slot (its top-left slot excluded). */
+export function coveredSlots(slots: readonly PageSlot[], rows: number, cols: number): Set<number> {
+  const out = new Set<number>();
+  slots.forEach((s, i) => {
+    const [r, c] = [Math.floor(i / cols), i % cols];
+    for (let dr = 0; dr < (s.span?.rows ?? 1); dr++) {
+      for (let dc = 0; dc < (s.span?.cols ?? 1); dc++) {
+        if ((dr || dc) && r + dr < rows && c + dc < cols) out.add((r + dr) * cols + c + dc);
+      }
+    }
+  });
+  return out;
+}
+
+/** Why slot `i` cannot take `span` now (past the grid, or over a filled slot), or null. */
+export function spanIssue(slots: readonly PageSlot[], rows: number, cols: number, i: number, span: { rows: number; cols: number }): string | null {
+  const [r, c] = [Math.floor(i / cols), i % cols];
+  if (r + span.rows > rows || c + span.cols > cols) return "that span reaches past the page grid: add rows or columns first";
+  for (let dr = 0; dr < span.rows; dr++) {
+    for (let dc = 0; dc < span.cols; dc++) {
+      const j = (r + dr) * cols + c + dc;
+      if (j !== i && (slots[j].source || coveredSlots(slots.map((s, k) => (k === i ? { ...s, span: undefined } : s)), rows, cols).has(j))) {
+        return "that span would cover another panel: clear or move it first";
+      }
+    }
+  }
+  return null;
+}
+
+/** Drop the span of a slot that no longer fits the grid (after a resize). */
+export function fitSpans(slots: PageSlot[], rows: number, cols: number): PageSlot[] {
+  return slots.map((s, i) => (s.span && spanIssue(slots, rows, cols, i, s.span) ? { ...s, span: undefined } : s));
 }
 
 export function filledCount(slots: PageSlot[]): number {
