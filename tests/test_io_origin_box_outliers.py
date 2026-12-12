@@ -156,3 +156,50 @@ def test_every_box_layer_of_the_corpus_is_automatic_or_reads_what_its_record_sta
             sym = ob.record_symbol(*pair)
             assert sym is None or sym["shape"]  # never a half-read symbol
     assert seen
+
+
+# ---- Origin's AUTOMATIC outlier symbol: a filled diamond in the border's colour (F-935) ----
+
+
+def test_the_automatic_symbol_is_a_five_point_diamond_in_the_borders_colour() -> None:
+    got = ob.automatic_symbol([(AUTO, _record())] * 3)
+    assert got == {"shape": "diamond", "solid": True, "size": 5.0}  # 30 px against 72 px for 12 pt
+    # the shape and fill fields are ignored by Origin here (auto_on_shape_3, auto_on_fill_red)
+    assert ob.automatic_symbol([(AUTO, _record(3, 0, 0, fill_colour=0x011E1EDC))]) == got
+
+
+def test_an_explicit_size_or_edge_applies_under_the_automatic_flag() -> None:
+    assert ob.automatic_symbol([(AUTO, _record(size=6000))])["size"] == 12.0  # auto_on_size_12
+    got = ob.automatic_symbol([(AUTO, _record(edge=0x011E1EDC))])  # auto_on_edge_red
+    assert got is not None and got["edge"] == "#DC1E1E"
+
+
+def test_the_automatic_symbol_fails_closed() -> None:
+    assert ob.automatic_symbol([]) is None
+    assert ob.automatic_symbol([(OWN, _record())]) is None  # an own symbol: record_symbol's
+    assert ob.automatic_symbol([(AUTO, _record()), None]) is None
+    assert ob.automatic_symbol([(AUTO, _record(b42=33))]) is None  # a text symbol: unproven
+    assert ob.automatic_symbol([(AUTO, _record(size=40000))]) is None  # 80 pt
+    assert ob.automatic_symbol([(AUTO, _record(edge=0x7F000001))]) is None
+    assert ob.automatic_symbol([(AUTO, _record()), (OWN, _record())]) is None  # one not automatic
+    # a member that states a size of its own which is not the head's
+    assert ob.automatic_symbol([(AUTO, _record(size=6000)), (AUTO, _record(size=4000))]) is None
+    # a member stating the default is drawn as the head (all_set)
+    assert ob.automatic_symbol([(AUTO, _record(size=6000)), (AUTO, _record())])["size"] == 12.0
+    # the extreme-outlier bytes do not matter to the ordinary outlier (FedPB differs in 9)
+    assert ob.automatic_symbol([(AUTO, _record(b39=2, b47=18, b30=1))]) is not None
+
+
+def test_the_looks_mark_of_an_automatic_symbol_is_a_filled_diamond_in_the_border(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(bl, "plot_outlier_records", lambda _b: [(AUTO, _record())] * 2)
+    assert bl._outlier_mark(b"", (0, 0), "#DC1E1E", 2) == {
+        "shape": "diamond",
+        "edge": "#DC1E1E",
+        "fill": "#DC1E1E",
+        "size": 5.0,
+    }
+    # an own symbol still wins over the automatic reading
+    monkeypatch.setattr(bl, "plot_outlier_records", lambda _b: [(OWN, _record(3))] * 2)
+    assert bl._outlier_mark(b"", (0, 0), "#DC1E1E", 2)["shape"] == "triangle"

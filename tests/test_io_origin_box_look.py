@@ -217,6 +217,8 @@ def test_boxplot_pubmed_is_one_teal_with_red_star_means_and_a_title() -> None:
         "outliers": "#000000",
         "mean": {"shape": "fivestar", "edge": "#FF0000", "fill": "#FF0000", "size": 10.0},
         "widths": {"edge": 1.5},  # F-887: the border, in Origin points; the lines are automatic
+        # F-935: Origin's automatic outlier symbol, a filled 5 pt diamond in the (black) border
+        "outlier_mark": {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0},
     }
     assert fig["plot_title"] == "Box-plot of performance on PubMed"
     assert "mean_shape" not in fig["stat_box"]  # the look rides apart from stat_box
@@ -278,3 +280,67 @@ def test_specimen_percentile_kind_and_interior_byte_per_symbol(key: str) -> None
     assert shape is not None and inner is not None
     assert shape["pct_shape"] == {**_DEFAULT_KINDS, key: 3}  # only its own byte moved
     assert inner["pct_interior"] == {"1": 3, "99": 3, "max": 3, "min": 3, key: 0}
+
+
+# ---- F-935: Origin's automatic outlier symbol, a filled 5 pt diamond in the border's colour ----
+
+
+def _specimen_look(family: str, name: str) -> dict[str, Any] | None:
+    root = Path(os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or Path.home() / "origin_specimens_w35")
+    path = root / family / name / "specimen.opju"
+    if not path.is_file():
+        pytest.skip("box specimens are local only")
+    (fig,) = _figures(path).values()
+    return fig.get("box_look")
+
+
+@pytest.mark.realdata
+def test_a_one_box_specimen_draws_the_automatic_outlier_as_a_filled_diamond() -> None:
+    look = _specimen_look("box_outliers", "one_box_auto")  # Origin's picture: a black diamond
+    assert look is not None
+    assert look["outlier_mark"] == {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0}
+
+
+@pytest.mark.realdata
+def test_an_own_symbol_beats_the_automatic_reading() -> None:
+    look = _specimen_look("box_outliers", "one_box_all_set")  # AutoSymbol 0: a triangle, 12 pt
+    assert look is not None and look["outlier_mark"]["shape"] == "triangle"
+    assert look["outlier_mark"]["size"] == 12.0
+
+
+@pytest.mark.realdata
+def test_the_pictures_give_five_points_and_a_diamond_in_the_border_colour() -> None:
+    """Origin's pictures of the 2-box specimens (not seeded: the second box is a member): the
+    diamond is 30 px across by default and 72 px at 12 pt (6 px per point: 5 pt), black on a
+    black border and red where only the border is red (``box_edge_red``, AutoSymbol 1)."""
+    np = pytest.importorskip("numpy")
+    image = pytest.importorskip("PIL.Image")
+    root = Path(os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or Path.home() / "origin_specimens_w35")
+
+    def diamond(rel: str) -> tuple[int, Any]:
+        png = root / rel / "specimen.png"
+        if not png.is_file():
+            pytest.skip("box specimens are local only")
+        a = np.array(image.open(png).convert("RGB")).astype(int)
+        cx, cy = 1125, 397  # the top outlier of box B (the same page layout in every specimen)
+        sub = a[cy - 120 : cy + 120, cx - 120 : cx + 120]
+        m = sub.sum(axis=2) < 500
+        ys, xs = np.where(m)
+        return int(np.ptp(xs)) + 1, sub[m].mean(axis=0).round()
+
+    w5, black = diamond("box_outliers/_control")
+    w12, _ = diamond("box_outliers/auto_on_size_12")
+    w_red, red = diamond("box_settings/box/box_edge_red")
+    assert (w5, w12, w_red) == (30, 72, 30) and w12 / 12 * 5 == w5
+    assert black.max() < 10 and (red[0], red[1], red[2]) == (221, 34, 34)
+
+
+@pytest.mark.realdata
+def test_every_seeded_corpus_page_gets_the_diamond_in_its_black_border() -> None:
+    for name in ("BoxplotCora", "BoxplotPubMed", "BoxplotCiteseer"):
+        mark = _figures(_fedpb())[name]["box_look"]["outlier_mark"]
+        assert mark == {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0}
+    sop = origin_corpus_dir() / "public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
+    if sop.is_file():
+        mark = _figures(sop)["Graph78"]["box_look"]["outlier_mark"]
+        assert mark == {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0}
