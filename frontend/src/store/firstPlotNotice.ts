@@ -6,6 +6,7 @@
 // one-click way back, and opens a gridded x, y, z table as a map. Reached
 // only from the lazy import / re-import chunks.
 import { firstPlot, type FirstPlotHint, type OmitReason } from "../lib/firstPlot";
+import { monitorWhy } from "../lib/firstPlotMonitorWhy";
 import { ensureMapGate } from "../lib/mapdata";
 import { textAxisFallbackChannel } from "../lib/modeling";
 import { defaultDenseChannels } from "../lib/plotdata";
@@ -62,6 +63,8 @@ export function withFirstPlot(ds: Dataset): Dataset {
     ...(fp.logDecades ? { log: fp.logDecades } : {}),
     ...omittedHint(fp.yKeys ? fp.omitted : {}),
   };
+  const monitors = Object.entries(hint.why ?? {}).filter(([, r]) => r === "monitor").map(([c]) => Number(c));
+  if (monitors.length) hint.detail = Object.fromEntries(monitors.map((c) => [c, monitorWhy(ds.data, c, xKey)]));
   return { ...ds, data: { ...ds.data, metadata: { ...md, first_plot: hint } } };
 }
 

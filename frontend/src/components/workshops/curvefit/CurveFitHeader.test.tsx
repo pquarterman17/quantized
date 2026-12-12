@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { captureAnalysisSelection } from "../../../lib/analysisSelection";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
-import CurveFitHeader from "./CurveFitHeader";
+import AnalysisInputReview from "../analysisselection/AnalysisInputReview";
+import CurveFitHeader, { CurveFitModelPicker } from "./CurveFitHeader";
 
 const sheet = (id: string): Dataset => ({
   id, name: `${id}.csv`,
@@ -70,5 +71,18 @@ describe("CurveFitHeader", () => {
     seed(["a"]);
     render(<CurveFitHeader modelPicker={null} fit={fit()} />);
     expect(screen.queryByRole("button", { name: "Fit active only" })).toBeNull();
+  });
+
+  it("has exactly one model search above the Setup tab's input review (the select below it is the list, not a second search)", () => {
+    seed(["a"]);
+    const groups = [{ group: "Linear", options: [{ value: "Linear", label: "Linear" }] }];
+    render(
+      <>
+        <CurveFitHeader modelPicker={<CurveFitModelPicker groups={groups} custom={[]} value="Linear" onChange={vi.fn()} globalMode={false} onGlobalMode={vi.fn()} />} fit={fit()} />
+        <AnalysisInputReview toolId="curvefit" singleY />
+      </>,
+    );
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.getAllByPlaceholderText(/search/i)).toHaveLength(1);
   });
 });

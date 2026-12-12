@@ -77,11 +77,18 @@ export default function AnalysisInputReview({ toolId, singleY = false, allowFact
   // that is not on it (lib/commandTarget). The row rule is the note below.
   const target = datasets.find((entry) => entry.id === selection.items[0]?.datasetId) ?? null;
   const offPlot = target && target.id !== activeId ? target : null;
+  // Copy follows state: name the chosen columns, and only ask for a choice while there is none.
+  const firstItem = selection.items[0];
+  const colName = (key: number | null | undefined): string | null =>
+    key == null ? null : target?.data.labels[key] || `Column ${key + 1}`;
+  const yName = colName(firstItem?.yKeys[0]);
+  const xName = firstItem ? colName(firstItem.xKey) ?? String(target?.data.metadata.x_column_name ?? "X / time") : null;
+  const chosenLine = yName ? `Analysing ${yName} against ${xName} (change below).` : "Choose the columns to analyse below.";
   const targetLine = [
     offPlot ? `${offPlot.name} is not on the focused plot.`
       : selection.source === "tool-default" ? `Follows the focused plot${target ? ` (${target.name})` : ""}.` : null,
     selection.items.length > 1 && !supportsBatch ? "Only the first worksheet is analysed by this tool."
-      : selection.source !== "tool-default" ? "Choose the columns to analyse below." : null,
+      : selection.source !== "tool-default" ? chosenLine : null,
   ].filter(Boolean).join(" ");
   return (
     <section className="qzk-analysis-input-review" aria-label="Review analysis inputs">

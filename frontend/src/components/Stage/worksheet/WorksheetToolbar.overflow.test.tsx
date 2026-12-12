@@ -167,4 +167,14 @@ describe("WorksheetToolbar — overflow menu (worksheet audit follow-up)", () =>
     expect(screen.getByRole("button", { name: "Plot selection" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "⧉ Block" })).toBeInTheDocument();
   });
+
+  it("lets the never-collapsing Formula group wrap (and its inputs shrink) in a docked window instead of clipping Add column", () => {
+    stubLayout(360);
+    render(<WorksheetToolbar {...baseProps()} />);
+    const group = screen.getByRole("group", { name: "Formula" });
+    expect(group.style.flexWrap).toBe("wrap");
+    expect(group.style.maxWidth).toBe("100%");
+    for (const name of ["Formula", "New column name"]) expect(screen.getByRole("textbox", { name }).style.minWidth).toBe("0px");
+    expect(within(group).getByRole("button", { name: "Add column" })).toBeInTheDocument();
+  });
 });

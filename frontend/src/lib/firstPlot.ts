@@ -53,6 +53,9 @@ export interface FirstPlotHint {
   y2?: number[];
   log?: number;
   why?: Record<number, Exclude<OmitReason, "cap">>;
+  /** Plain-language reason (with the column's range) for each `monitor` column, written at import (display only;
+   *  lib/firstPlotMonitorWhy.ts). Absent in a file saved before it existed: the summary then says it generically. */
+  detail?: Record<number, string>;
   /** How many columns the series cap left off (display only). */
   capped?: number;
 }
@@ -61,12 +64,12 @@ const TEMP_UNIT = /^(m?K|°C|degC|℃)$/;
 // Word starts only: "Sample Temp" and "T_temp" are temperatures, "Attempt"
 // and "Template" are not. Pressure is NOT here: against T it is often the
 // measurement (vapour pressure); a chamber gauge says "Chamber".
-const MONITOR = /(^|[^a-z])(status|chamber|motor|set ?point)/i;
+export const MONITOR = /(^|[^a-z])(status|chamber|motor|set ?point)/i;
 // A name that says it is a measured quantity is data, never a monitor via the
 // pattern above: "Motor Current (A)", "Chamber Signal". (Constant and
 // readback-in-X's-unit columns are still left off.)
-const DATA_NAME = /current|voltage|resistance|moment|signal|intensity/i;
-const isTemp = (label: string, unit: string): boolean => /(^|[^a-z])temp/i.test(label) || TEMP_UNIT.test(unit);
+export const DATA_NAME = /current|voltage|resistance|moment|signal|intensity/i;
+export const isTemp = (label: string, unit: string): boolean => /(^|[^a-z])temp/i.test(label) || TEMP_UNIT.test(unit);
 const TIME_UNIT = /^(s|secs?|ms|us|µs|min|mins|h|hrs?|hours?|days?)$/i;
 
 /** A column whose finite values (≤ ~2000 strided rows) never move. */
