@@ -177,12 +177,14 @@ export function plotBesideData(layout: WindowLayoutV1, plot: WindowRef): WindowL
   return gather(layout, "centre", [plot, "data"], "row");
 }
 
-/** "Dock all" (D4): the focused plot to the centre, Data then Style then
- *  Analysis to the right (then the OG15 tools, Curve Fit, after them), every other open tool to the bottom. Closed windows stay
- *  closed and other plot windows stay where they are. */
-export function dockAll(layout: WindowLayoutV1, focusedPlot: WindowRef | null): WindowLayoutV1 {
+/** "Dock all" (D4): the focused plot, then every other floating plot window (`skip`
+ *  names the ones to leave, e.g. minimized), to the centre; Data then Style then
+ *  Analysis to the right (then the OG15 tools, Curve Fit, after them), every other open tool to the bottom. So no window is
+ *  left floating (the inverse of Float all). Closed windows stay closed; a plot already docked elsewhere stays there. */
+export function dockAll(layout: WindowLayoutV1, focusedPlot: WindowRef | null, skip: ReadonlySet<WindowRef> = new Set()): WindowLayoutV1 {
   let next = layout;
-  if (focusedPlot && kindOf(focusedPlot) === "plot") next = gather(next, "centre", [focusedPlot]);
+  const plots = [...(focusedPlot && kindOf(focusedPlot) === "plot" ? [focusedPlot] : []), ...layout.z.filter((r) => kindOf(r) === "plot" && !skip.has(r))];
+  if (plots.length) next = gather(next, "centre", plots);
   const openTools = placementEntries(layout).filter(([r, p]) => p.open && isRightDockedTool(r)).map(([r]) => r).sort();
   const right = [...(["data", "style", "analysis"] as const).filter((r) => isOpen(layout, r)), ...openTools];
   if (right.length) next = gather(next, "right", right);

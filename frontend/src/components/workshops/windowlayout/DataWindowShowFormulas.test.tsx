@@ -64,7 +64,7 @@ afterEach(() => void ((window as { innerWidth: number }).innerWidth = 1024));
 describe("Show formulas beside the plot", () => {
   it("toggles the Data window's formula text, and back, with no 'no worksheet in front' warning", async () => {
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "▥ Plot | Data side by side" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
     await waitFor(() => expect(cell(0, 2)?.textContent).toBe("33.0000"));
     act(() => run());
     await waitFor(() => expect(cell(0, 2)?.textContent).toBe("A + B"));
@@ -75,7 +75,7 @@ describe("Show formulas beside the plot", () => {
 
   it("works while the Data window is pinned to another sheet, and acts on that pane", async () => {
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "▥ Plot | Data side by side" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
     act(() => pinDataWindow("other"));
     await waitFor(() => expect(cell(0, 2)?.textContent).toBe("90.0000")); // Temp * Field = 3 * 30
     act(() => run());

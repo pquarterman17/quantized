@@ -217,17 +217,29 @@ describe("arranging (D4)", () => {
 
   it("dockAll: focused plot centre, Data/Style then Curve Fit (OG15) right, other open tools bottom; closed stay closed", () => {
     const l = run((x) => x, () => dockAll(desk(), P1));
-    expect(stackOf(l, "centre")).toEqual([P1]);
+    expect(stackOf(l, "centre")).toEqual([P1, P2]); // the focused plot first, then the other floating plot
     expect(stackOf(l, "right")).toEqual(["data", "style", CF]);
     expect(stackOf(l, "bottom")).toEqual([ST]);
     expect(l.placements.analysis!.open).toBe(false);
-    expect(l.z).toEqual([P2]); // another plot window stays where it was
+    expect(l.z).toEqual([]); // nothing is left floating
   });
 
-  it("dockAll with no focused plot leaves the plots alone", () => {
+  it("dockAll with no focused plot still docks the floating plots; a skipped (minimized) one stays", () => {
     const l = dockAll(desk(), null);
     checkInvariants(l);
-    expect(l.z).toEqual([P1, P2]);
+    expect(l.z).toEqual([]);
+    expect(stackOf(l, "centre")).toEqual([P1, P2]);
+    const kept = dockAll(desk(), P1, new Set([P2]));
+    checkInvariants(kept);
+    expect(kept.z).toEqual([P2]);
+  });
+
+  it("dockAll after floatAll leaves no floating window, and a second dockAll changes nothing more", () => {
+    const l = dockAll(floatAll(desk()), P1);
+    checkInvariants(l);
+    expect(l.z).toEqual([]);
+    expect(stackOf(l, "centre")).toEqual([P1, P2]);
+    expect(stackOf(dockAll(l, P1), "centre")).toEqual([P1, P2]);
   });
 
   it("floatAll floats every docked window in front, remembering each slot", () => {

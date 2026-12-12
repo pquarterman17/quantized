@@ -89,16 +89,20 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
         <>
           <span className="qzk-wl-toolbar-label">Window</span>
           <button type="button" className="qzk-wl-tbtn" aria-disabled={hasPlot ? undefined : true} title={hasPlot ? PLOT_DATA_HINT : PLOT_DATA_NO_PLOT} onClick={plotData}>
-            ▥ Plot | Data side by side
+            <span aria-hidden="true">▥ </span>
+            Plot | Data side by side
           </button>
           <button type="button" className="qzk-wl-tbtn" title="Share the center between every open window as an even grid." onClick={tileAllWindows}>
-            ⊞ Tile all
+            <span aria-hidden="true">⊞ </span>
+            Tile all
           </button>
-          <button type="button" className="qzk-wl-tbtn" title="Dock the focused plot in the center, Data, Style and Analysis on the right, and open tools at the bottom." onClick={dockAllWindows}>
-            ▦ Dock all
+          <button type="button" className="qzk-wl-tbtn" title="Dock every floating window: plots in the center, Data, Style and Analysis on the right, and open tools at the bottom." onClick={dockAllWindows}>
+            <span aria-hidden="true">▦ </span>
+            Dock all
           </button>
           <button type="button" className="qzk-wl-tbtn" title="Float every docked window at its own saved position." onClick={floatAllWindows}>
-            ⧉ Float all
+            <span aria-hidden="true">⧉ </span>
+            Float all
           </button>
           <span className="qzk-wl-toolbar-sep" aria-hidden="true" />
           <button
@@ -135,12 +139,14 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             const name = w.title || datasets.find((d) => d.id === w.datasetId)?.name || "Untitled graph";
             return (
               <button key={w.id} type="button" className="qzk-wl-pill" title={`Restore "${name}".`} onClick={() => reopenRef(`plot:${w.id}`)}>
-                ▭ {name}
+                <span aria-hidden="true">▭ </span>
+                {name}
               </button>
             );
           })}
           <button type="button" className="qzk-wl-tbtn qzk-wl-classic" title="Switch back to the classic layout; this window layout is kept for next time." onClick={() => void setLayoutMode("classic")}>
-            ↩ Classic layout
+            <span aria-hidden="true">↩ </span>
+            Classic layout
           </button>
         </>
       )}
