@@ -55,7 +55,7 @@ const names = (ds: Dataset, cols: number[]): string => {
 const OMIT_TEXT: Record<OmitReason, { tag: string; why: string }> = {
   monitor: {
     tag: "monitor channel",
-    why: "It barely changes, follows temperature against another X, is a status or setpoint column, or repeats the X unit, so plotting it would flatten the data.",
+    why: "A monitor channel (a temperature read against another X, a status or setpoint column, or a constant or repeated-X column) is not plotted, so it does not flatten the data.",
   },
   unit: {
     tag: "different unit",
@@ -90,7 +90,7 @@ export function firstPlotSummary(ds: Dataset, view: SummaryView): FirstPlotSumma
     byReason.set(reason, [...(byReason.get(reason) ?? []), c]);
   }
   for (const [reason, cols] of byReason) {
-    lines.push({ text: `${names(ds, cols)} omitted (${OMIT_TEXT[reason].tag})`, why: `${OMIT_TEXT[reason].why} Add ${cols.length > 1 ? "them" : "it"} in Channels.` });
+    lines.push({ text: `${names(ds, cols)} omitted (${OMIT_TEXT[reason].tag})`, why: `${reason === "monitor" && cols.every((c) => fp.detail?.[c]) ? cols.map((c) => fp.detail?.[c]).join(" ") : OMIT_TEXT[reason].why} Add ${cols.length > 1 ? "them" : "it"} in Channels.` });
   }
 
   // The series cap is only counted, so it is claimed only while the Y selection is the one it was made for.

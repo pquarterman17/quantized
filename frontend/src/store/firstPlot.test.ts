@@ -74,7 +74,7 @@ describe("datasetViewDefaults applies the first plot", () => {
   });
 
   it("withFirstPlot stores only what changes", () => {
-    expect(VSM.data.metadata.first_plot).toEqual({ of: ["Moment", "Temperature"], y: [0], why: { 1: "monitor" } });
+    expect(VSM.data.metadata.first_plot).toEqual({ of: ["Moment", "Temperature"], y: [0], why: { 1: "monitor" }, detail: { 1: expect.stringMatching(/^Temperature varies by only .* \(.* K\), so it was treated as a monitor, not plotted\.$/) } });
     expect(XRR.data.metadata.first_plot).toEqual({ of: ["R"], log: expect.any(Number) });
   });
 

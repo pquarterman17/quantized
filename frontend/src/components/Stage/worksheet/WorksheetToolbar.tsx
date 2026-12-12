@@ -170,7 +170,7 @@ export default function WorksheetToolbar({
             value={formula}
             onChange={(e) => setFormula(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && formula.trim() && !addColumnPending && !addRefusal && onAddColumn(propagate)}
-            style={{ width: 200 }}
+            style={{ flex: "1 1 120px", width: 200, minWidth: 0 }}
           />
           <input
             className="qz-input"
@@ -178,7 +178,7 @@ export default function WorksheetToolbar({
             placeholder="column name"
             value={colName}
             onChange={(e) => setColName(e.target.value)}
-            style={{ width: 120 }}
+            style={{ flex: "1 1 90px", width: 120, minWidth: 0 }}
           />
           <button
             className={propagate ? "qz-btn qz-active" : "qz-btn"}
@@ -350,7 +350,9 @@ export default function WorksheetToolbar({
           style={
             i >= visible
               ? { position: "absolute", top: 0, left: 0, visibility: "hidden", pointerEvents: "none" }
-              : { display: "flex", alignItems: "center", gap: 8 }
+              // Group 0 (the formula bar) never collapses into the overflow menu, so it WRAPS inside a narrow
+              // (docked) window instead of running past the pane edge and clipping its Add button.
+              : { display: "flex", alignItems: "center", gap: 8, ...(i === 0 ? { flexWrap: "wrap", maxWidth: "100%", minWidth: 0 } : {}) }
           }
         >
           {g.node}

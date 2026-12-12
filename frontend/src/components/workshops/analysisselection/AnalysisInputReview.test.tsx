@@ -68,7 +68,18 @@ describe("AnalysisInputReview", () => {
     expect(screen.getByText(/Excluded and filtered-out rows are left out \(none at present\)\. Selected rows narrow the input when present\./)).toBeInTheDocument();
     expect(screen.queryByText(/Review inputs/)).toBeNull();
     expect(screen.queryByText(/Direct launch/)).toBeNull();
+    // Columns are already chosen: the line says which, and does not ask for a choice.
+    expect(screen.getByText("Analysing Signal against X (change below).")).toBeInTheDocument();
+    expect(screen.queryByText("Choose the columns to analyse below.")).toBeNull();
+  });
+
+  it("asks for a column choice only while no Y is chosen", () => {
+    useAnalysisSelection.setState((st) => ({
+      selection: st.selection && { ...st.selection, items: st.selection.items.map((it) => ({ ...it, yKeys: [] })) },
+    }));
+    render(<AnalysisInputReview toolId="curvefit" singleY />);
     expect(screen.getByText("Choose the columns to analyse below.")).toBeInTheDocument();
+    expect(screen.queryByText(/Analysing .* against/)).toBeNull();
   });
 
   it("states the host's own row policy when it does not narrow (Curve fit Global / equation modes)", () => {

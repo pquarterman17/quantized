@@ -97,11 +97,11 @@ describe("the summary on the plot", () => {
     await importOne();
     render(<FirstPlotSummary />);
     const btn = screen.getByRole("button", { name: NAME });
-    expect(screen.queryByText(/plotting it would flatten/)).toBeNull();
+    expect(screen.queryByText(/so it was treated as a monitor/)).toBeNull();
     const pop = openIt();
     expect(btn).toHaveAttribute("aria-expanded", "true");
     expect(pop.querySelectorAll("li")).toHaveLength(3);
-    expect(screen.getByText(/plotting it would flatten/)).toBeInTheDocument();
+    expect(screen.getByText(/Temperature varies by only <0\.1 % \(299\.9\d*–300\.0\d* K\), so it was treated as a monitor, not plotted\./)).toBeInTheDocument();
     expect(screen.getByText(/Y is positive throughout and spans/)).toBeInTheDocument();
     expect(pop.parentElement).toBe(document.body); // portalled: the title bar's clipping never cuts it
     fireEvent.keyDown(pop, { key: "Escape" });
@@ -212,5 +212,32 @@ describe("what the first plot has to say lives in text, not only in the notice",
     render(<FirstPlotSummary />);
     openIt();
     expect(text()).toMatch(/right axis/);
+  });
+});
+
+describe("a near-constant channel says what happened, and the icon is neutral", () => {
+  it("states the real spread and range (Temperature 300-302 K), not a bare 'monitor channel'", async () => {
+    vi.mocked(uploadFile).mockResolvedValue({
+      ...xrr,
+      values: q.map((x, i) => [Math.min(1, 2e-8 / x ** 4), 300 + (2 * i) / (N - 1), 1 + 0.1 * Math.cos(i)]),
+    });
+    await act(async () => { await st().importFiles([new File(["x"], "xrr.dat")]); });
+    render(<FirstPlotSummary />);
+    expect(openIt()).toHaveTextContent("Temperature varies by only 0.7 % (300–302 K), so it was treated as a monitor, not plotted.");
+  });
+
+  it("a temperature that moves a lot is described as read alongside X, with its range", () => {
+    const hot: DataStruct = { ...xrr, values: q.map((_x, i) => [1, 10 + 290 * (i / (N - 1)), 1]) };
+    return import("../../lib/firstPlotMonitorWhy").then(({ monitorWhy }) => {
+      expect(monitorWhy(hot, 1, null)).toBe("Temperature is read alongside Qz, not the measured quantity (10–300 K), so it was treated as a monitor, not plotted.");
+      expect(monitorWhy({ ...hot, values: q.map(() => [1, 5, 1]) }, 1, null)).toBe("Temperature never changes (5 K), so it was treated as a monitor, not plotted.");
+    });
+  });
+
+  it("the title-bar button takes the neutral text colour, never the title bar's accent tint", () => {
+    const css = readFileSync(resolve(__dirname, "../../styles/shell.css"), "utf8");
+    const rule = /\.qzk-fp-btn \{[^}]*\}/.exec(css)![0];
+    expect(rule).toMatch(/color: var\(--text-dim\)/);
+    expect(rule).not.toMatch(/color: inherit|--danger|--accent/);
   });
 });
