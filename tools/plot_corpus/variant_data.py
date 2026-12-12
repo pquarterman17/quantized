@@ -137,8 +137,15 @@ def _box_skew(ny: int) -> list[list[Any]]:
     return [_x()] + [[float(v) for v in col] for col in BOX_SKEW[:ny]]
 
 
+def _box_even(ny: int) -> list[list[Any]]:
+    """``ny`` columns of the same spread, each shifted up, so every box is big enough to see."""
+    spread = (0.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0, 13.0, 15.0, 19.0)
+    return [_x()] + [[10.0 * k + v + 3.0 * (k % 2) for v in spread] for k in range(ny)]
+
+
 DATA_KINDS: dict[str, Any] = {
     "box_skew": _box_skew,
+    "box_even": _box_even,
     "hist": _hist,
     "hist_small": _hist_small,
     "uniform": _uniform,
@@ -178,6 +185,6 @@ def build_sheet(session: Any, spec: DataSpec) -> str:
             session.lt(f"wks.col{ci}.format = 2;")
         session.lt(f"wks.col{ci}.type = {d};")
         session.app.PutWorksheet(f"[{short}]1", [[v] for v in col], 0, ci - 1)
-    first = 2 if spec.kind in ("ridge", "dist", "box_skew") else 1
+    first = 2 if spec.kind in ("ridge", "dist", "box_skew", "box_even") else 1
     session.lt(f"win -a {short}; worksheet -s {first} 0 {len(cols)} 0;")
     return short
