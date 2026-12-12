@@ -988,18 +988,16 @@ body {
 .qzk-stage[data-wc="ne"] .qzk-rowchip, .qzk-stage[data-wc="se"] .qzk-rowchip { left: auto; right: calc(100% - var(--qz-frame-left, 0px) - var(--qz-frame-width, 100%) + 8px); }
 .qzk-stage[data-wc="sw"] .qzk-rowchip, .qzk-stage[data-wc="se"] .qzk-rowchip { top: auto; bottom: calc(100% - var(--qz-frame-top, 0px) - var(--qz-frame-height, 100%) + 8px); }
 .qzk-rowchip.qzk-rowchip-alt { top: auto; bottom: 8px; left: 8px; right: auto; max-width: calc(100% - 16px); } /* other stages: no frame vars, so the bottom-left corner */
-/* "How this was plotted" (Stage/FirstPlotSummary): the row-range chip's corner, one chip-height clear of it when both show. It wraps and clips its text with an ellipsis; the detail grows away from the corner. */
-.qzk-fpchip { max-width: min(30rem, calc(var(--qz-frame-width, 100%) - 16px)); }
-.qzk-stage:has(.qzk-rowchip:not(.qzk-fpchip)) .qzk-fpchip { margin-top: 34px; }
-.qzk-stage[data-wc="sw"]:has(.qzk-rowchip:not(.qzk-fpchip)) .qzk-fpchip, .qzk-stage[data-wc="se"]:has(.qzk-rowchip:not(.qzk-fpchip)) .qzk-fpchip { margin-top: 0; margin-bottom: 34px; }
-.qzk-fp { min-width: 0; padding-right: 8px; }
-.qzk-fp-toggle, .qzk-fp-review { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
-.qzk-fp-toggle { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 10rem; text-align: left; }
-.qzk-fp-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qzk-fp-review { flex: none; color: var(--accent-text); text-decoration: underline; }
-.qzk-fp-toggle:focus-visible, .qzk-fp-review:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.qzk-fp-detail { flex: 1 1 100%; margin: 2px 0 2px 0; padding-left: 16px; max-height: 40vh; overflow-y: auto; color: var(--text-dim); }
-.qzk-fp-detail strong { color: var(--accent-text); font-weight: 600; }
+/* "How this was plotted" (windows/FirstPlotSummary): a small title-bar button; its popover is portalled to the body, one row per decision, wrapping (never clipped), clear of the plot until opened. */
+.qzk-fp-btn { flex: none; width: 20px; height: 20px; padding: 0; display: grid; place-items: center; font: inherit; line-height: 1; color: inherit; background: none; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: default; }
+.qzk-fp-btn:hover, .qzk-fp-btn[aria-expanded="true"] { background: var(--surface-3); border-color: var(--border-soft); }
+.qzk-fp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qzk-fp-pop { position: fixed; /* z-index: Z.modalPopover, inline: above the floating tool windows */ width: min(26rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 8px 10px; font-family: var(--font-ui); font-size: var(--font-size-sm); color: var(--text); }
+.qzk-fp-pop:focus { outline: none; }
+.qzk-fp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.qzk-fp-list li { display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+.qzk-fp-list strong { color: var(--accent-text); font-weight: 600; }
+.qzk-fp-list span { color: var(--text-dim); }
 .qzk-result-chip { position: relative; max-width: 100%; flex-wrap: wrap; pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 3px 5px 3px 10px; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--accent-text); }
 .qzk-result-chip .g { color: var(--accent); font-size: 14px; }
 .qzk-result-chip .v { color: var(--accent-text); }

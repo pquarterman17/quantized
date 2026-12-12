@@ -13,13 +13,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uploadFile } from "../../lib/api";
 import { firstPlotSummary } from "../../lib/firstPlotSummary";
 import type { DataStruct } from "../../lib/types";
+import { defaultPlotView, type PlotWindow } from "../../lib/plotview";
 import { parseWorkspace, serializeWorkspace } from "../../lib/workspace";
 import { useToasts } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
 import Inspector from "../Inspector/Inspector";
 import FirstPlotSummary from "./FirstPlotSummary";
-import PlotReadouts from "./PlotReadouts";
+import LayoutWindowFrame from "../workshops/windowlayout/LayoutWindowFrame";
+import PlotWindowFrame from "./PlotWindowFrame";
 
+vi.mock("../workshops/windowlayout/LayoutWindowContent", () => ({ default: () => null })); // the docked body is not under test (and pulls in uPlot)
 vi.mock("../../lib/api", async (orig) => ({ ...(await orig<typeof import("../../lib/api")>()), uploadFile: vi.fn() }));
 
 const N = 60;
@@ -40,6 +43,13 @@ async function importOne() {
   act(() => useToasts.setState({ toasts: [] })); // the notice has expired
 }
 const text = () => document.body.textContent ?? "";
+const NAME = "How this was plotted";
+/** Open the popover from its title-bar button; returns the popover. */
+function openIt() {
+  const b = screen.getByRole("button", { name: NAME });
+  if (b.getAttribute("aria-expanded") !== "true") fireEvent.click(b);
+  return screen.getByRole("region", { name: NAME });
+}
 
 beforeEach(() => {
   vi.mocked(uploadFile).mockReset();
@@ -51,40 +61,67 @@ describe("the summary on the plot", () => {
   it("is there after the notice expired: right axis, omitted column, automatic log Y", async () => {
     await importOne();
     render(<FirstPlotSummary />);
-    const group = screen.getByRole("group", { name: "How this was plotted" });
+    const group = openIt();
     expect(group).toHaveTextContent("Voltage on the right axis");
     expect(group).toHaveTextContent("Temperature omitted (monitor channel)");
     expect(group).toHaveTextContent("Log Y applied automatically");
     expect(group).not.toHaveTextContent("set by you");
   });
 
-  it("is mounted by the plot's readouts chunk", async () => {
+  it("is a title-bar button of the focused plot window only, closed by default (no text on the figure)", async () => {
     await importOne();
-    render(<PlotReadouts tool="pointer" readout={null} measurement={null} stats={null} />);
-    expect(screen.getByRole("group", { name: "How this was plotted" })).toBeInTheDocument();
+    const win = { id: "w1", kind: "plot", title: "", datasetId: st().datasets[0].id, geometry: { x: 0, y: 0, w: 480, h: 360 }, z: 0, winState: "normal", view: defaultPlotView(), bg: "theme", linkGroup: null, pinned: false } as PlotWindow;
+    const meta = { channels: 3, rows: 60 };
+    const { rerender } = render(<PlotWindowFrame win={win} focused datasetName="xrr.dat" datasetMeta={meta}><div /></PlotWindowFrame>);
+    const bar = document.querySelector(".qzk-plotwin-titlebar") as HTMLElement;
+    const btn = screen.getByRole("button", { name: NAME });
+    expect(bar.contains(btn)).toBe(true);
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: NAME })).toBeNull(); // nothing but the button until opened
+    expect(bar.textContent).not.toMatch(/right axis|omitted|Log Y/);
+    rerender(<PlotWindowFrame win={win} focused={false} datasetName="xrr.dat" datasetMeta={meta}><div /></PlotWindowFrame>);
+    expect(screen.queryByRole("button", { name: NAME })).toBeNull(); // the store's view is the focused window's
   });
 
-  it("the expandable detail carries the rationale, keyboard operable", async () => {
+  it("is also in a docked layout window's title bar, beside the dock buttons and never over the plot", async () => {
+    await importOne();
+    const w = st().plotWindows[0];
+    useApp.setState({ focusedWindowId: w.id });
+    render(<LayoutWindowFrame refId={`plot:${w.id}`} slot="centre" title="xrr.dat" />);
+    const bar = document.querySelector(".qzk-wl-title") as HTMLElement;
+    expect(bar.contains(screen.getByRole("button", { name: NAME }))).toBe(true);
+    expect(bar.textContent).not.toMatch(/right axis|omitted|Log Y/);
+  });
+
+  it("opens one row per decision with its rationale; Escape and an outside click close it", async () => {
     await importOne();
     render(<FirstPlotSummary />);
-    const toggle = screen.getByRole("button", { name: /Voltage on the right axis/ });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const btn = screen.getByRole("button", { name: NAME });
     expect(screen.queryByText(/plotting it would flatten/)).toBeNull();
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const pop = openIt();
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    expect(pop.querySelectorAll("li")).toHaveLength(3);
     expect(screen.getByText(/plotting it would flatten/)).toBeInTheDocument();
     expect(screen.getByText(/Y is positive throughout and spans/)).toBeInTheDocument();
+    expect(pop.parentElement).toBe(document.body); // portalled: the title bar's clipping never cuts it
+    fireEvent.keyDown(pop, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: NAME })).toBeNull();
+    expect(document.activeElement).toBe(btn);
+    openIt();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("region", { name: NAME })).toBeNull();
   });
 
-  it("is the same with the Library collapsed; the layout is CSS that wraps and clips, never overlaps", async () => {
+  it("is the same with the Library collapsed; the popover wraps within the viewport and never clips", async () => {
     await importOne();
     useApp.setState({ leftCollapsed: true });
     render(<FirstPlotSummary />);
-    expect(screen.getByRole("group", { name: "How this was plotted" })).toHaveTextContent("Voltage on the right axis");
+    expect(openIt()).toHaveTextContent("Voltage on the right axis");
     const css = readFileSync(resolve(__dirname, "../../styles/shell.css"), "utf8");
-    expect(css).toMatch(/\.qzk-fpchip \{ max-width: min\(30rem, calc\(var\(--qz-frame-width, 100%\) - 16px\)\); \}/); // never wider than the frame
-    expect(css).toMatch(/\.qzk-fp-text \{[^}]*text-overflow: ellipsis/); // the headline clips (full text in title and detail)
-    expect(css).toMatch(/\.qzk-fp-detail \{[^}]*flex: 1 1 100%/); // the detail takes its own row, wrapping under the line
+    expect(css).toMatch(/\.qzk-fp-pop \{[^}]*width: min\(26rem, calc\(100vw - 16px\)\)/); // never wider than the window
+    expect(css).toMatch(/\.qzk-fp-pop \{[^}]*max-height: calc\(100vh - 16px\); overflow-y: auto/);
+    expect(css).toMatch(/\.qzk-fp-list li \{[^}]*overflow-wrap: anywhere/); // each decision on its own row, wrapping
+    expect(css).not.toMatch(/qzk-fp-text|qzk-fpchip/); // no ellipsized sentence on the figure
   });
 
   it("survives saving and reopening the project", async () => {
@@ -94,7 +131,7 @@ describe("the summary on the plot", () => {
     const view = back.plotWindows[0].view as { yKeys: number[] | null; y2Keys: number[] | null; yScale: string };
     useApp.setState({ datasets: back.datasets, activeId: back.datasets[0].id, yKeys: view.yKeys, y2Keys: view.y2Keys, yScale: view.yScale as "log", history: [], future: [] });
     render(<FirstPlotSummary />);
-    const group = screen.getByRole("group", { name: "How this was plotted" });
+    const group = openIt();
     expect(group).toHaveTextContent("Voltage on the right axis");
     expect(group).toHaveTextContent("Temperature omitted (monitor channel)");
     expect(group).toHaveTextContent("Log Y applied automatically");
@@ -104,7 +141,7 @@ describe("the summary on the plot", () => {
     await importOne();
     render(<FirstPlotSummary />);
     act(() => st().setY2Keys(null));
-    const group = screen.getByRole("group", { name: "How this was plotted" });
+    const group = openIt();
     expect(group).not.toHaveTextContent("on the right axis");
     expect(group).toHaveTextContent("Columns set by you");
     act(() => st().setYKeys(null)); // Temperature is plotted now: it is no longer omitted
@@ -112,8 +149,8 @@ describe("the summary on the plot", () => {
     act(() => st().setYScale("linear"));
     expect(group).not.toHaveTextContent("Log Y applied automatically");
     act(() => { st().undo(); st().undo(); st().undo(); });
-    expect(screen.getByRole("group", { name: "How this was plotted" })).toHaveTextContent("Voltage on the right axis");
-    expect(screen.getByRole("group", { name: "How this was plotted" })).not.toHaveTextContent("set by you");
+    expect(openIt()).toHaveTextContent("Voltage on the right axis");
+    expect(openIt()).not.toHaveTextContent("set by you");
   });
 
   it("a wide file's series cap is counted, shown while the selection is the cap's, and dropped after an edit", async () => {
@@ -128,7 +165,7 @@ describe("the summary on the plot", () => {
     vi.mocked(uploadFile).mockResolvedValue(wide);
     await act(async () => { await st().importFiles([new File(["x"], "wide.dat")]); });
     render(<FirstPlotSummary />);
-    const group = screen.getByRole("group", { name: "How this was plotted" });
+    const group = openIt();
     expect(group).toHaveTextContent("18 more omitted (series limit)");
     act(() => st().setYKeys([0, 1]));
     expect(group).not.toHaveTextContent("series limit");
@@ -148,16 +185,17 @@ describe("Review column roles", () => {
     await importOne();
     useApp.setState({ rightCollapsed: true });
     render(<><FirstPlotSummary /><Inspector /></>);
-    const review = screen.getByRole("button", { name: "Review column roles" });
-    review.focus();
-    fireEvent.click(review);
+    const opener = screen.getByRole("button", { name: NAME });
+    opener.focus();
+    openIt();
+    fireEvent.click(screen.getByRole("button", { name: "Review column roles" }));
     expect(st().rightCollapsed).toBe(false);
     await waitFor(() => expect(document.activeElement?.closest('[data-card-id="Channels"]')).not.toBeNull());
     const channels = document.querySelector('[data-card-id="Channels"]') as HTMLDetailsElement;
     expect(channels.open).toBe(true);
     expect(st().activeId).toBe(st().datasets[0].id); // selection untouched
     fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
-    expect(document.activeElement).toBe(review);
+    expect(document.activeElement).toBe(opener);
   });
 });
 
@@ -166,6 +204,7 @@ describe("what the first plot has to say lives in text, not only in the notice",
     await importOne();
     expect(useToasts.getState().toasts).toHaveLength(0);
     render(<FirstPlotSummary />);
+    openIt();
     expect(text()).toMatch(/right axis/);
   });
 });

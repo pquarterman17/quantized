@@ -12,7 +12,6 @@ import { formatMeasurement, type Measurement } from "../../lib/measure";
 import type { RegionStats } from "../../lib/regionStats";
 import type { PlotTool } from "../../lib/uplotOpts";
 import type { Readout } from "../../lib/uplotTools";
-import FirstPlotSummary from "./FirstPlotSummary";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 
 /** Compact number format for the stats panel; non-finite (e.g. std with n<2) → —. */
@@ -42,7 +41,6 @@ export default function PlotReadouts(props: Props) {
     <>
       <Readouts {...props} />
       <PlotRowRangeChip />
-      <FirstPlotSummary />
     </>
   );
 }
