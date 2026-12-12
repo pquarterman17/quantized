@@ -26,6 +26,26 @@ This is a read-only review of committed source and plan documents, cross-checked
 
 Start the three order-1 items as separate changes. Follow with search and first-plot transparency in parallel. Coordinate migration review and report publishing with the workspace and authoring owners where their changes share a host or target contract. Before dispatching any item, check current `main`, open work, and the linked owning plan. Use the owning row for implementation progress and update its exit evidence there. This audit records priorities and adds concrete acceptance criteria.
 
+### Status (2026-12-12, local session)
+
+Owner decisions of 2026-12-12: work this whole audit before more Origin decodes (order 1, then 2, then 3, then Gate J only if triggered); the complex `.opju` decode of 3.1 runs as the one Origin COM lane.
+
+| Item | State | PR | Left open |
+| --- | --- | --- | --- |
+| 1.1 Quick export pins the figure | Done. Reproduced first: the target held only the dataset id. Export names the figure, refuses with the reason if it was closed, edited or another came to the front, and offers Reopen export; Send to report uses the same figure stem | #1676 | A real exported PDF was not opened; tests check the request body |
+| 1.2 Worksheet export scope | First half done (split by this session): an unresolved sheet is never silently dropped; a preflight asks before a partial export and the status names the file written | #1675 | Second half: the stale fit-report "Update report / Export saved revision" flow |
+| 1.3 Profiler maximize | Done: per-request abort, identity check, cancel on model, source, goal or settings change and on unmount | #1674 | |
+| 2.1 Analysis Center search | Done. Reproduced first. A query searches every tool and saved result, grouped, ranked by compatibility, keyboard-complete | #1677 | The command palette's synonym table (`bg`, `denoise`) is not reused: importing it put the eager bundle 26 B over budget |
+| 2.2 First-plot explanation | Done: an ⓘ "How this was plotted" button in the plot window's title bar opens the decisions that still hold and Review column roles. A first version on the plot frame was rejected on the visual check | #1678 | |
+| 2.3 Origin review in the window layout | Done: one dockable `origin-review` tool window (retargets per project), resume from the Library's Review import… | #1679 | No screenshot check of the docked window |
+| 2.4 Add to report | Steps 1–2 done: map (labelled 300-DPI snapshot; Copy figure for maps stays deferred) and every saved-result chart, with a source identity and revision, refusal on change | #1683 | Step 3, the mixed-content publication page; a vector map block; the result chart's grid lines draw over its bars |
+| 2.5 Usability walkthroughs | Not started | | |
+| 3.1 Complex values | Item 3 done: complex `.opju` worksheet columns keep their imaginary part (F-998 to F-1000) | #1681 | Items 1–2: the reshape contract (join, stack, unstack, transpose keep both components) and its specimen |
+| 3.2 SPC | Items 1–2 done: unequal-size X-bar/R and X-bar/S, Phase I baseline frozen and applied to Phase II, `/api/export/spc-chart-figure` | #1680 | Item 3, non-normal capability, waits for a skewed study; per-phase limits from a phase column are not built |
+| 3.3, 3.4, Gate J | Not started; workload-gated | | |
+
+Also booked: `lib/pageOpenSign.ts` throws `requestAnimationFrame is not defined` when a test (seen in `LibraryTree.aria.test.tsx`) tears its page down mid-open, an intermittent CI failure; the fix needs bytes in an eager bundle that has none to spare.
+
 ## 1. Protect the identity and freshness of published work
 
 ### 1.1 Quick export uses the selected figure window and revision
