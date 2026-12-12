@@ -15753,12 +15753,22 @@ export interface components {
             /** Bar Color */
             bar_color?: string | null;
             /**
+             * Centred
+             * @default false
+             */
+            centred?: boolean;
+            /**
              * Count
              * @default true
              */
             count?: boolean;
             /** Cutoff */
             cutoff?: number | null;
+            /**
+             * Keep Order
+             * @default false
+             */
+            keep_order?: boolean;
             /** Line Color */
             line_color?: string | null;
             /**
@@ -15766,6 +15776,11 @@ export interface components {
              * @default Cumulative %
              */
             right_label?: string;
+            /**
+             * Right Max
+             * @default 100
+             */
+            right_max?: number;
             /**
              * Table
              * @default false

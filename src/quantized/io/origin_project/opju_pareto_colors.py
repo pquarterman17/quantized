@@ -89,6 +89,8 @@ def apply_pareto_colors(figs: list[dict[str, Any]], b: bytes) -> list[dict[str, 
     out: list[dict[str, Any]] = []
     for f in figs:
         tagged = any(c.get("plotType") == "pareto" for c in f.get("curves") or [])
+        if f.get("pareto_centre_line"):  # an older ParetoBin page: per-bar fills (F-920)
+            tagged = False
         name = str(f.get("name") or "")
         out.append({**f, **pareto_colors(b, name)} if tagged and name else f)
     return out

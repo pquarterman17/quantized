@@ -11,6 +11,7 @@ import { Select } from "../primitives";
 import { paretoCutoffRefusal } from "../../lib/statOptionRules";
 import StatOptionField from "./StatOptionField";
 import StatParetoColors from "./StatParetoColors";
+import StatParetoLayout from "./StatParetoLayout";
 import { TitleField } from "./StatDist2ExtraControls";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
@@ -79,6 +80,7 @@ export default function StatParetoControls({ st }: { st: StatStageState }) {
       <Picker label="right title">
         <TitleField label="right axis title" value={e.paretoRightTitle ?? ""} onCommit={(paretoRightTitle) => st.setDist2Extra({ paretoRightTitle })} />
       </Picker>
+      <StatParetoLayout st={st} />
       <StatParetoColors st={st} />
     </>
   );

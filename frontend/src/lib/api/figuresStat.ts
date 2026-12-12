@@ -179,7 +179,7 @@ export interface StatplotFigureSpec {
     | { type: "sideviolin"; style: "half" | "split"; slots: number[]; sides: ("left" | "right")[]; slot_labels: string[]; levels: string[]; bw: "scott" | "silverman" | number; marks?: "median" | "quartiles" | "both"; mean?: boolean; rain?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "paired"; ci: boolean; direction?: boolean; direction_colors?: string[]; tol?: number; lines?: boolean; line_width?: number; legend?: boolean; breaks?: [number, number][] }
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
-    | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string; cutoff?: number }
+    | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string; cutoff?: number; keep_order?: boolean; centred?: boolean; right_max?: number }
     | {
       type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][];
       /** The opt-in fixed bins, bar height and cumulative line (`lib/statHistOpts.histWire`), with the colour of a lone series' line. */

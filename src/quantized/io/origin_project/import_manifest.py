@@ -110,11 +110,12 @@ def origin_figures_and_fidelity(
             raw_figs = omit_unsaved_curves(
                 extract_figures_opju(raw, row_windows=True), books, _connector_books(primary)
             )
-            # a loose dataset's curve whose data-only book was not built: noted, not drawn (F-914)
-            raw_figs = settle_data_only(raw_figs, books, raw, column_id_table(raw, opju_pages(raw)))
             # a proven Origin Pareto page (two layers over a derived sheet) is
             # one Pareto-tagged figure, before its text-X curve is dropped below
+            # (and before the data-only settle, whose omissions would hide its plot types)
             raw_figs = apply_pareto(raw_figs, books)
+            # a loose dataset's curve whose data-only book was not built: noted, not drawn (F-914)
+            raw_figs = settle_data_only(raw_figs, books, raw, column_id_table(raw, opju_pages(raw)))
             # curves re-bound to a sheet the import did not produce are
             # omitted + diagnosed, not left for the frontend to skip silently
             raw_figs = unbound_rebinds(raw_figs, books)

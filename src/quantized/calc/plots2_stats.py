@@ -141,10 +141,11 @@ OVERFLOW_REASON = (
 )
 
 
-def pareto_table(labels: list[str], values: ArrayLike) -> ParetoTable:
-    """Sum ``values`` per label, sort descending (ties keep first-seen order),
-    and cumulate to 100 %. ``ValueError`` on a negative value (a Pareto chart
-    is of counts / costs), a zero total, a total too large to store, or no usable row."""
+def pareto_table(labels: list[str], values: ArrayLike, keep_order: bool = False) -> ParetoTable:
+    """Sum ``values`` per label, sort descending (ties keep first-seen order; ``keep_order``
+    keeps the categories in the order they first appear instead), and cumulate to 100 %.
+    ``ValueError`` on a negative value (a Pareto chart is of counts / costs), a
+    zero total, a total too large to store, or no usable row."""
     v = np.asarray(values, dtype=float)
     if v.ndim != 1 or len(labels) != v.size:
         raise ValueError("labels and values must have the same length")
@@ -162,7 +163,8 @@ def pareto_table(labels: list[str], values: ArrayLike) -> ParetoTable:
         raise ValueError(OVERFLOW_REASON)
     if not total > 0:
         raise ValueError("the values sum to zero")
-    order = sorted(sums, key=lambda c: -sums[c])  # stable: ties keep first-seen order
+    # stable: ties keep first-seen order; ``keep_order`` leaves the sheet's own order
+    order = list(sums) if keep_order else sorted(sums, key=lambda c: -sums[c])
     vals = np.array([sums[c] for c in order], dtype=float)
     return ParetoTable(order, vals, np.cumsum(vals) / total * 100.0, total)
 

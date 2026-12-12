@@ -25,6 +25,11 @@ Conventions, each stated once here:
   is where the drawn line (the polyline above, from (-0.5, 0)) FIRST reaches ``p``: linear
   interpolation inside the segment that ends at the first category whose cumulative percent is
   >= ``p`` (:func:`cutoff_crossing`).
+- **Opt-in layout of Origin's older ParetoBin page** (F-920; each off by default, so a plain Pareto
+  is unchanged): ``keep_order`` leaves the categories in the order they first appear (the sort is
+  skipped; "Other" stays last); ``centred`` puts the cumulative line on the bar centres, x = k, from
+  the first bar (no leading point at 0); ``right_max`` is the top of the right axis (>= 100, the
+  ticks stay 0 to 100). The LEFT axis range is the page's typed range, not an option of its own.
 - **Table.** Opt-in: Count (or Sum) / Percent / Cum % per category, each cell the value rounded
   to 2 decimals with trailing zeros dropped (:func:`cell_text`).
 """
@@ -52,14 +57,16 @@ BAR_WIDTH = 0.95  # of a category spacing (Origin's small gap), both renderers
 PARETO_MAX_CATEGORIES = 100
 
 
-def pareto_series(labels: Sequence[str], values: ArrayLike | None = None) -> dict[str, Any]:
-    """The sorted categories with their ``values`` (counts, or sums), ``percent`` and
-    ``cumulative`` percent, the ``total`` and the ``kind`` (``"count"`` or ``"sum"``).
-    ``values=None`` counts the rows."""
+def pareto_series(
+    labels: Sequence[str], values: ArrayLike | None = None, keep_order: bool = False
+) -> dict[str, Any]:
+    """The sorted categories (``keep_order``: in first-seen order) with their ``values`` (counts,
+    or sums), ``percent`` and ``cumulative`` percent, the ``total`` and the ``kind`` (``"count"``
+    or ``"sum"``). ``values=None`` counts the rows."""
     count = values is None
     v = np.ones(len(labels)) if values is None else np.asarray(values, dtype=float)
     names = [str(s) for s in labels]
-    table = pareto_table(names, v)
+    table = pareto_table(names, v, keep_order)
     if len(table.labels) > PARETO_MAX_CATEGORIES:
         raise ValueError(
             f"{len(table.labels)} categories exceed the Pareto limit of {PARETO_MAX_CATEGORIES}; "
@@ -82,17 +89,25 @@ def cell_text(x: float) -> str:
     return "0" if s in ("", "-0") else s
 
 
-def cutoff_crossing(cumulative: Sequence[float], percent: float) -> tuple[int, float]:
+def cutoff_crossing(
+    cumulative: Sequence[float], percent: float, centred: bool = False
+) -> tuple[int, float]:
     """``(k, x)``: the first category ``k`` whose cumulative percent reaches ``percent`` and the x
-    where the drawn line (from (-0.5, 0), category j at x = j + 0.5) first reaches it. Refuses a
-    cut-off outside the open interval (0, 100)."""
+    where the drawn line (from (-0.5, 0), category j at x = j + 0.5; ``centred``: category j at
+    x = j, the first point already at the first bar, so a cut-off below it sits at x = 0) first
+    reaches it. Refuses a cut-off outside the open interval (0, 100)."""
     p = float(percent)
     if not (np.isfinite(p) and 0.0 < p < 100.0):
         raise ValueError("the cut-off must be a percent above 0 and below 100")
     # a running sum can end a hair under 100 and land a hair under a printed value like 43.3
     k = next((i for i, c in enumerate(cumulative) if c >= p - 1e-9), len(cumulative) - 1)
-    x0, y0 = (-0.5, 0.0) if k == 0 else (k - 0.5, float(cumulative[k - 1]))
-    x1, y1 = k + 0.5, float(cumulative[k])
+    if centred:
+        if k == 0:
+            return 0, 0.0
+        x0, y0, x1, y1 = k - 1.0, float(cumulative[k - 1]), float(k), float(cumulative[k])
+    else:
+        x0, y0 = (-0.5, 0.0) if k == 0 else (k - 0.5, float(cumulative[k - 1]))
+        x1, y1 = k + 0.5, float(cumulative[k])
     t = 1.0 if y1 <= y0 else min(1.0, max(0.0, (p - y0) / (y1 - y0)))
     return k, x0 + t * (x1 - x0)
 
@@ -102,6 +117,8 @@ def pareto_geometry(
     table: bool = False,
     value_label: str | None = None,
     cutoff: float | None = None,
+    centred: bool = False,
+    right_max: float = 100.0,
 ) -> dict[str, Any]:
     """The vertices each renderer draws, from a :func:`pareto_series` result (or its JSON): the
     ``bars`` (``[x0, x1, 0, value]``), the cumulative ``line`` (percent), both domains and, with
@@ -109,18 +126,23 @@ def pareto_geometry(
     table names its first row after ``value_label`` (the value column, so Origin's "Count" column
     stays "Count"), "Sum" when none is given; a counted one is always "Count". With ``cutoff`` the
     ``cutoff`` entry holds the percent, the crossing's category index ``k`` and x, and the two
-    dashed segments (``horizontal`` to the right axis, ``vertical`` down to the axis)."""
+    dashed segments (``horizontal`` to the right axis, ``vertical`` down to the axis).
+    ``centred`` and ``right_max``: the module docstring's opt-in layout."""
     n = len(result["values"])
     half = BAR_WIDTH / 2
     geo: dict[str, Any] = {
         "x_domain": [-0.5, n - 0.5],
         "y_domain": [0.0, result["total"]],
-        "y2_domain": [0.0, 100.0],
+        "y2_domain": [0.0, float(right_max)],
         "bars": [[k - half, k + half, 0.0, v] for k, v in enumerate(result["values"])],
-        "line": [[-0.5, 0.0], *[[k + 0.5, c] for k, c in enumerate(result["cumulative"])]],
+        "line": (
+            [[float(k), c] for k, c in enumerate(result["cumulative"])]
+            if centred
+            else [[-0.5, 0.0], *[[k + 0.5, c] for k, c in enumerate(result["cumulative"])]]
+        ),
     }
     if cutoff is not None:
-        k, x = cutoff_crossing(result["cumulative"], cutoff)
+        k, x = cutoff_crossing(result["cumulative"], cutoff, centred)
         p = float(cutoff)
         geo["cutoff"] = {
             "percent": p, "k": k, "x": x,

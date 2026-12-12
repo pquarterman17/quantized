@@ -30,6 +30,10 @@ export interface ParetoDraw {
   /** Opt-in series colours (`#rrggbb`); absent = the theme's (`seriesColor`). */
   barColor?: string;
   lineColor?: string;
+  /** Opt-in, Origin's older ParetoBin layout (`ParetoLayout`): the sheet's category order, the line on the bar centres, the right axis top. */
+  keepOrder?: boolean;
+  centred?: boolean;
+  rightMax?: number;
 }
 
 const MARGIN_RIGHT = 64; // the right axis' ticks and title (at the legacy text size)
@@ -45,7 +49,8 @@ export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number, t: 
   return { right, bottom: paretoLabelBottom(bottom, paretoLabelLayout(d.series.labels, plotW - right, t.tick), t.tick) };
 }
 
-export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string) {
+/** The right axis: ticks 0 to 100 % every 20, the axis running to `max` (100 unless a ParetoBin page sets its top higher). */
+export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: string, muted: string, title: string, max = 100) {
   const t = rect.t ?? LEGACY_TEXT;
   ctx.font = figureFont(t.tick);
   ctx.fillStyle = muted;
@@ -53,7 +58,7 @@ export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: st
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   for (let v = 0; v <= 100; v += 20) {
-    const y = rect.y + rect.h - (v / 100) * rect.h;
+    const y = rect.y + rect.h - (v / max) * rect.h;
     ctx.beginPath();
     ctx.moveTo(rect.x + rect.w, y);
     ctx.lineTo(rect.x + rect.w + 4, y);
@@ -72,13 +77,13 @@ export function drawRightAxis(ctx: CanvasRenderingContext2D, rect: Rect, ink: st
 }
 
 export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoDraw, ink: string, muted: string) {
-  const geo = paretoGeometry(d.series, d.table, d.valueLabel, d.cutoff);
+  const geo = paretoGeometry(d.series, d.table, d.valueLabel, d.cutoff, { centred: d.centred, rightMax: d.rightMax });
   const sx = (v: number) => rect.x + ((v - geo.x_domain[0]) / (geo.x_domain[1] - geo.x_domain[0])) * rect.w;
   const yd = axisDomain("y", geo.y_domain); // the page's typed range and reversal
   const sy = (v: number) => rect.y + rect.h - ((v - yd[0]) / (yd[1] - yd[0])) * rect.h;
-  const sy2 = (v: number) => rect.y + rect.h - (v / 100) * rect.h;
+  const sy2 = (v: number) => rect.y + rect.h - (v / geo.y2_domain[1]) * rect.h;
   drawValueAxis(ctx, rect, yd, d.valueLabel, ink, muted);
-  drawRightAxis(ctx, rect, ink, muted, d.rightTitle ?? "Cumulative %");
+  drawRightAxis(ctx, rect, ink, muted, d.rightTitle ?? "Cumulative %", geo.y2_domain[1]);
 
   const clipped = clipToView(ctx, rect, undefined); // a typed range cuts the bars at the frame
   const barColor = d.barColor ?? seriesColor(0);

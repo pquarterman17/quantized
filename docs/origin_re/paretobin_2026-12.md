@@ -47,3 +47,19 @@ Origin's, so they stay left out (nothing newly visible).
 3. fixed axis ranges (left 0 to 60, right 0 to 110) taken from the figure;
 4. the type-232 helper plot (what it draws is not decoded);
 5. per-bar colours and data labels (F-246's colours are only the whole-series pair).
+
+## Status after F-920 to F-922 (2026-12-11)
+
+| Option | Status |
+|---|---|
+| 1. keep sheet order | WIRED (`keep_order` / `paretoKeepOrder`, "sheet order") |
+| 2. line on the bar centres | WIRED (`centred` / `paretoCentreLine`, "line on bars") |
+| 3. fixed axis ranges | left: the page's typed Y range already reached the stage (nothing added); right: WIRED as the top only (`right_max` / `paretoRightMax`, "right top %", 100 to 1000; the ticks stay 0 to 100 %) |
+| 4. type-232 helper plot | NOT decoded. Left out because its points (X = Y = the running percent, 33 to 100) lie right of the layer's X range (0.5 to 8.5 / 11.5), so it draws nothing in the frame; the fold asks for exactly that (F-922) |
+| 5. per-bar fills and data labels | NOT built (the stage has one bar colour and no value labels): a look difference, not a value one (as F-323), so the pages open without them |
+
+Graph1B and Graph2A now open as the Stat Pareto (`opju_paretobin.py`, F-921). The `saved_preview` of Graph1B shows
+what stays different: rainbow bars, the counts and running percents printed on bars and line, navy square markers,
+the right title "Cumulative Frequency". No Origin COM run was made for this change; every number is the read-back
+recorded above.
+

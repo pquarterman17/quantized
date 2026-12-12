@@ -53,20 +53,23 @@ export const validCutoff = (p: unknown): p is number => typeof p === "number" &&
 
 /** Origin's reference line (read off its Pareto picture): where the drawn cumulative line (from (-0.5, 0), category j at
  *  x = j + 0.5) FIRST reaches `percent`: linear interpolation inside the segment that ends at the first category whose
- *  cumulative percent is >= `percent`. Mirrors `cutoff_crossing`. */
-export function cutoffCrossing(cumulative: readonly number[], percent: number): { k: number; x: number } {
+ *  cumulative percent is >= `percent`. Mirrors `cutoff_crossing`. `centred`: category j at x = j, the line starting at the
+ *  first bar (a cut-off below its first point sits at x = 0). */
+export function cutoffCrossing(cumulative: readonly number[], percent: number, centred = false): { k: number; x: number } {
   if (!validCutoff(percent)) throw new Error("the cut-off must be a percent above 0 and below 100");
   const found = cumulative.findIndex((c) => c >= percent - 1e-9); // a running sum can land a hair under a printed value
   const k = found < 0 ? cumulative.length - 1 : found;
-  const [x0, y0] = k === 0 ? [-0.5, 0] : [k - 0.5, cumulative[k - 1]];
-  const [x1, y1] = [k + 0.5, cumulative[k]];
+  if (centred && k === 0) return { k, x: 0 };
+  const [x0, y0] = centred ? [k - 1, cumulative[k - 1]] : k === 0 ? [-0.5, 0] : [k - 0.5, cumulative[k - 1]];
+  const [x1, y1] = centred ? [k, cumulative[k]] : [k + 0.5, cumulative[k]];
   const t = y1 <= y0 ? 1 : Math.min(1, Math.max(0, (percent - y0) / (y1 - y0)));
   return { k, x: x0 + t * (x1 - x0) };
 }
 
 /** The sorted categories. `values` null counts the rows; otherwise each category's bar is the sum
- *  of its finite values. Descending, ties in first-seen order; throws the reason it cannot draw. */
-export function paretoSeries(labels: readonly string[], values: readonly number[] | null): ParetoSeries {
+ *  of its finite values. Descending, ties in first-seen order (`keepOrder`: first-seen order, no sort);
+ *  throws the reason it cannot draw. */
+export function paretoSeries(labels: readonly string[], values: readonly number[] | null, keepOrder = false): ParetoSeries {
   if (values && values.length !== labels.length) throw new Error("labels and values must have the same length");
   // levels-allowlist: a per-label SUM table of the rows given, not a column's category levels (those come from
   // `categoryLevels` in `paretoRows`); a Pareto orders its categories by size, not by level order.
@@ -78,7 +81,7 @@ export function paretoSeries(labels: readonly string[], values: readonly number[
     sums.set(lab, (sums.get(lab) ?? 0) + x);
   });
   if (!sums.size) throw new Error("no category has a finite value");
-  const entries = [...sums].sort((a, b) => b[1] - a[1]); // stable: ties keep first-seen order
+  const entries = keepOrder ? [...sums] : [...sums].sort((a, b) => b[1] - a[1]); // stable: ties keep first-seen order
   if (entries.length > PARETO_MAX_CATEGORIES) {
     throw new Error(`${entries.length} categories exceed the Pareto limit of ${PARETO_MAX_CATEGORIES}; pick a column with fewer distinct categories`);
   }
@@ -103,18 +106,26 @@ export function cellText(x: number): string {
   return s === "" || s === "-0" ? "0" : s;
 }
 
+/** The opt-in layout of Origin's older ParetoBin page (`calc.statplots_pareto`, F-920): the line on the bar centres from the first
+ *  bar (no leading 0), and the top of the right axis (default 100). */
+export interface ParetoLayout {
+  centred?: boolean;
+  rightMax?: number;
+}
+
 /** `valueLabel`: the summed column's name, the table's first row when summing (a count says "Count"; none says "Sum"). */
-export function paretoGeometry(r: ParetoSeries, table = false, valueLabel?: string, cutoff?: number): ParetoGeometry {
+export function paretoGeometry(r: ParetoSeries, table = false, valueLabel?: string, cutoff?: number, layout: ParetoLayout = {}): ParetoGeometry {
+  const centred = layout.centred === true;
   const half = BAR_WIDTH / 2;
   const geo: ParetoGeometry = {
     x_domain: [-0.5, r.values.length - 0.5],
     y_domain: [0, r.total],
-    y2_domain: [0, 100],
+    y2_domain: [0, layout.rightMax ?? 100],
     bars: r.values.map((v, k) => [k - half, k + half, 0, v]),
-    line: [[-0.5, 0], ...r.cumulative.map((c, k): [number, number] => [k + 0.5, c])],
+    line: [...(centred ? [] : [[-0.5, 0] as [number, number]]), ...r.cumulative.map((c, k): [number, number] => [centred ? k : k + 0.5, c])],
   };
   if (cutoff !== undefined) {
-    const { k, x } = cutoffCrossing(r.cumulative, cutoff);
+    const { k, x } = cutoffCrossing(r.cumulative, cutoff, centred);
     geo.cutoff = { percent: cutoff, k, x, horizontal: [[x, cutoff], [r.values.length - 0.5, cutoff]], vertical: [[x, cutoff], [x, 0]] };
   }
   if (table) {

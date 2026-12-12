@@ -12,7 +12,15 @@
 //
 // NESTED KEYS `StatPicks.dist2Extra.paretoBarColor` / `paretoLineColor` (the Stat Pareto's bar and cumulative-line colours;
 // lib/statDist2Extra.ts): SAFE-DROP, same reading of rc3's cleanDist2Extra (listed keys only): an rc3 reader reopens the Pareto in the
-// theme colours, same rows and bars. NESTED KEYS `ridgeMin` / `ridgeMax` / `ridgeCut` / `ridgeAlpha` / `ridgeOutline` (the ridgeline's
+// theme colours, same rows and bars.
+//
+// NESTED KEYS `StatPicks.dist2Extra.paretoKeepOrder` / `paretoCentreLine` / `paretoRightMax` (the Stat Pareto's opt-in ParetoBin layout: the
+// sheet's category order, the cumulative line on the bar centres, the right axis top; lib/statDist2Extra.ts, F-920): SAFE-DROP, same reading of
+// rc3's cleanDist2Extra (listed keys only). An older reader reopens the same rows as the plain Pareto: the same bars and the same cumulative
+// percents, the bars sorted by size, the line on the bar edges from 0 and the right axis to 100: a different ORDER and line position of
+// values it computes itself from the rows, never a changed or lost value. Not gated (a file holding `dist2Extra` is already a v10 file).
+//
+// NESTED KEYS `ridgeMin` / `ridgeMax` / `ridgeCut` / `ridgeAlpha` / `ridgeOutline` (the ridgeline's
 // value-axis limits, density extension, fill opacity and outline): SAFE-DROP, classified by hand against rc3's cleanDist2Extra (none of
 // the five is listed): rc3 reopens the same densities over the same rows with the data's own range, a 2-bandwidth extension (the limits
 // and the extension only choose where a curve is shown or ends, never its values), 0.7 opacity and no outline. Not gated.
