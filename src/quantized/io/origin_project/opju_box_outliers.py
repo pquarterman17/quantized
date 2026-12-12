@@ -140,7 +140,7 @@ def outlier_symbol(pairs: Sequence[tuple[int, bytes] | None]) -> dict[str, Any] 
 
 
 AUTO_SIZE_PT = 5.0  # the automatic diamond's size: 30 px against the 12 pt one's 72 px (F-935)
-_SYM_STYLE = 42  # the text-symbol byte (``own_symstyle_1``): its effect under AutoSymbol 1 is unproven
+_SYM_STYLE = 42  # the text-symbol byte (``own_symstyle_1``); unproven under AutoSymbol 1
 
 
 def automatic_symbol(pairs: Sequence[tuple[int, bytes] | None]) -> dict[str, Any] | None:
@@ -156,7 +156,9 @@ def automatic_symbol(pairs: Sequence[tuple[int, bytes] | None]) -> dict[str, Any
         return None
     read: list[tuple[float | None, str | None]] = []
     for flags, rec in pairs:  # type: ignore[misc]
-        if flags != _FLAGS_AUTO or len(rec) != _RECORD_LEN or rec[_SYM_STYLE] != _DEFAULT[_SYM_STYLE]:
+        if flags != _FLAGS_AUTO or len(rec) != _RECORD_LEN:
+            return None
+        if rec[_SYM_STYLE] != _DEFAULT[_SYM_STYLE]:
             return None
         raw = struct.unpack_from("<H", rec, 4)[0]
         size = raw / _PER_POINT
@@ -165,7 +167,7 @@ def automatic_symbol(pairs: Sequence[tuple[int, bytes] | None]) -> dict[str, Any
         edge = _colour(struct.unpack_from("<I", rec, 6)[0])
         if edge is False:
             return None
-        read.append((size or None, edge or None))
+        read.append((size or None, edge if isinstance(edge, str) else None))
     head = read[0]
     if any(r not in (head, (None, None)) for r in read[1:]):
         return None

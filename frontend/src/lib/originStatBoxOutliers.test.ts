@@ -16,7 +16,15 @@ describe("boxLookSeed outlier mark", () => {
     expect(got?.outliers).toEqual({ on: true, ...mark });
     expect(got?.originPt).toEqual({ outlierSize: 12 });
   });
-  it("keeps the app's border-coloured dot while the symbol is automatic", () => {
+  it("seeds Origin's automatic symbol, a filled 5 pt diamond in the border colour (F-935), as Origin's size", () => {
+    const auto = { shape: "diamond", edge: "#dc1e1e", fill: "#dc1e1e", size: 5 };
+    const got = all(boxLookSeed({ ...look, edge: "#dc1e1e", outlier_mark: auto }, undefined));
+    expect(got?.outliers).toEqual({ on: true, ...auto });
+    expect(got?.originPt).toEqual({ outlierSize: 5 });
+    const w = boxLookWire(got as never, "#669999", true);
+    expect(w.outliers).toMatchObject({ shape: "diamond", size: 5, fill: "#dc1e1e", edge: "#dc1e1e", origin_pt: true });
+  });
+  it("keeps the app's border-coloured dot where the importer proved no outlier mark", () => {
     const got = all(boxLookSeed(look, undefined));
     expect(got?.outliers).toEqual({ on: true, edge: "#000000", fill: "#000000" });
     expect(got).not.toHaveProperty("originPt");

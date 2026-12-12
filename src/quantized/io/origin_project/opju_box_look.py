@@ -38,9 +38,9 @@ the head's record u16 at 208 (``boxEdgeWidth``), the symbol size ``_BCO2`` u16 a
 
 Outlier dots (F-925, F-935): while Origin's symbol is automatic (every plot of the corpus) Origin
 draws a FILLED DIAMOND of 5 pt in the border's colour (``automatic_symbol``); an explicit size or
-edge colour under AutoSymbol 1 applies too. A symbol the author set (``AutoSymbol`` 0) is read from the plot's own
-run (``opju_box_outliers``) into ``box_look["outlier_mark"]`` = ``{"shape", "edge", "fill",
-"size"?}``, ``size`` in Origin points.
+edge colour under AutoSymbol 1 applies too. A symbol the author set (``AutoSymbol`` 0) is read
+from the plot's own run (``opju_box_outliers``) into ``box_look["outlier_mark"]`` =
+``{"shape", "edge", "fill", "size"?}``, ``size`` in Origin points.
 
 Fails closed: a page of several figures, a plot count that is not the curve count, a box that is
 not the plain 25 to 75 box, the median symbol on (its look is not read), a further percentile
@@ -183,10 +183,13 @@ def _same(curves: Sequence[dict[str, Any]], key: str) -> Any:
 def _outlier_mark(b: bytes, span: tuple[int, int], edge: str, n_plots: int) -> dict[str, Any]:
     """The outlier symbol the author set (``opju_box_outliers``, F-925) as the look's mark
     ``{"shape", "edge", "fill", "size"?}``, or ``{}`` where it is not proven. Origin's AUTOMATIC
-    symbol (AutoSymbol 1) is a filled 5 pt diamond in the border's colour (F-935). The edge is the border's where automatic (specimen ``own_border_red``);
-    ``Fill`` 0 is solid in the edge colour, else the fill colour, automatic = open, drawn white."""
+    symbol (AutoSymbol 1) is a filled 5 pt diamond in the border's colour (F-935). The edge is
+    the border's where automatic (specimen ``own_border_red``); ``Fill`` 0 is solid in the edge
+    colour, else the fill colour, automatic = open, drawn white."""
     records = plot_outlier_records(b[span[0] : span[1]])
-    sym = (outlier_symbol(records) or automatic_symbol(records)) if len(records) == n_plots else None
+    if len(records) != n_plots:
+        return {}
+    sym = outlier_symbol(records) or automatic_symbol(records)
     if sym is None:
         return {}
     line = sym.get("edge") or edge

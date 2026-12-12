@@ -298,7 +298,8 @@ def _specimen_look(family: str, name: str) -> dict[str, Any] | None:
 def test_a_one_box_specimen_draws_the_automatic_outlier_as_a_filled_diamond() -> None:
     look = _specimen_look("box_outliers", "one_box_auto")  # Origin's picture: a black diamond
     assert look is not None
-    assert look["outlier_mark"] == {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0}
+    black = {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0}
+    assert look["outlier_mark"] == black
 
 
 @pytest.mark.realdata
@@ -340,7 +341,8 @@ def test_every_seeded_corpus_page_gets_the_diamond_in_its_black_border() -> None
     for name in ("BoxplotCora", "BoxplotPubMed", "BoxplotCiteseer"):
         mark = _figures(_fedpb())[name]["box_look"]["outlier_mark"]
         assert mark == {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0}
-    sop = origin_corpus_dir() / "public/Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju"
+    sop = origin_corpus_dir() / "public" / "Techboyjohnny-98_SOP_measurement_SHAP"
+    sop = sop / "OriginPro file" / "SOP_meas.opju"
     if sop.is_file():
         mark = _figures(sop)["Graph78"]["box_look"]["outlier_mark"]
         assert mark == {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0}
