@@ -51,6 +51,8 @@ export interface ProfilerState extends ProfilerBridge {
   setGoal: (goal: GoalDraft) => void;
   goalSpec: GoalSpec | null;
   maximize: () => void;
+  /** A Maximize desirability request is in flight. */
+  maximizing: boolean;
   profile: ProfileResponse | null;
   /** `profile` belongs to earlier settings; a fresh one is being fetched. */
   stale: boolean;
@@ -154,18 +156,40 @@ export function useProfiler(): ProfilerState {
   const error = failure && failure.model === model && failure.key === key ? failure.message : null;
 
   const [maximizeError, setMaximizeError] = useState<string | null>(null);
+  const [maximizing, setMaximizing] = useState(false);
+  // One maximize request at a time; its result applies only while it is still
+  // the current request (a newer click, a model/source/goal/settings change or
+  // an unmount cancels it).
+  const maximizeReq = useRef<AbortController | null>(null);
+  const cancelMaximize = useCallback(() => {
+    maximizeReq.current?.abort();
+    maximizeReq.current = null;
+    setMaximizing(false);
+  }, []);
+  useEffect(() => { cancelMaximize(); setMaximizeError(null); }, [cancelMaximize, model, sourceId, goalSpec, settings]);
+  useEffect(() => cancelMaximize, [cancelMaximize]);
   const maximize = useCallback(() => {
     if (!model || !goalSpec) return;
+    maximizeReq.current?.abort();
+    const controller = new AbortController();
+    maximizeReq.current = controller;
     setMaximizeError(null);
-    statsDesirability({ model, goal: goalSpec }).then(
-      (r) => setSettings((s) => ({ ...s, ...r.settings })),
-      (e: unknown) => setMaximizeError(e instanceof Error ? e.message : "Maximize desirability failed"),
+    setMaximizing(true);
+    const current = () => maximizeReq.current === controller && !controller.signal.aborted;
+    statsDesirability({ model, goal: goalSpec }, controller.signal).then(
+      (r) => { if (current()) { maximizeReq.current = null; setMaximizing(false); setSettings((s) => ({ ...s, ...r.settings })); } },
+      (e: unknown) => {
+        if (!current()) return;
+        maximizeReq.current = null;
+        setMaximizing(false);
+        setMaximizeError(e instanceof Error ? e.message : "Maximize desirability failed");
+      },
     );
   }, [goalSpec, model]);
 
   const bridge = useProfilerResultBridge({ sourceId, liveId: LIVE_ID, model, settings, alpha, goalSpec, profile, stale });
   return {
     ...bridge, sources, sourceId, setSourceId: setPicked, model, factors, problem, settings, setSetting, reset, alpha, setAlpha,
-    goal, setGoal, goalSpec, maximize, profile, stale, error: error ?? maximizeError, busy,
+    goal, setGoal, goalSpec, maximize, maximizing, profile, stale, error: error ?? maximizeError, busy,
   };
 }
