@@ -343,7 +343,9 @@ def _oracle() -> dict[str, Any] | None:
 
 
 # Origin's anchor -> the part of its box (across, down) the position field names (F-442)
-_ANCHOR_AT = {1: (0, 0), 0: (0, 0), 3: (0, 1), 4: (0.5, 0), 5: (0.5, 0.5), 6: (0.5, 1), 7: (1, 0), 9: (1, 1)}
+_ANCHOR_AT = {
+    1: (0, 0), 0: (0, 0), 3: (0, 1), 4: (0.5, 0), 5: (0.5, 0.5), 6: (0.5, 1), 7: (1, 0), 9: (1, 1)
+}  # fmt: skip
 
 _NOT_TEXT = (
     "line", "arrow", "rect", "circle", "bracket", "polyline", "style", "table", "latex", "hline",
@@ -432,7 +434,7 @@ def test_realdata_every_text_record_field_and_placed_point_equals_origins() -> N
                     # the point is the anchor's point of Origin's box, turned or not (F-1002)
                     ax, ay = _ANCHOR_AT[r.anchor]
                     ex, ey = o["left"] + ax * o["width"], o["top"] + ay * o["height"]
-                    if r.anchor == 0 and r.halign == 1:  # F-665: the CENTRE of the box (an axis title)
+                    if r.anchor == 0 and r.halign == 1:  # F-665: the CENTRE of an axis title
                         ex, ey = o["left"] + o["width"] / 2, o["top"] + o["height"] / 2
                         judged[("centred", r.attach, r.anchor)] += 1
                     elif r.anchor == 0:  # the text's corner, inside the object's margin
