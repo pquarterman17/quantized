@@ -12,10 +12,18 @@ export function inkedNote(a: Annotation, dark: boolean, ink: string): Annotation
   return r === c ? a : { ...a, look: { ...a.look, color: r } };
 }
 
+/** `resolved` (a colour `resolveDrawColor` picked for `own`) with `own`'s alpha: the substitution reads the colour without its alpha, so a
+ *  fully transparent black fill (an Origin ellipse with no fill, `#00000000`) came back as solid ink and covered the text under it. */
+function keepAlpha(own: string, resolved: string): string {
+  const alpha = /^#[0-9a-f]{6}([0-9a-f]{2})$/i.exec(own)?.[1];
+  if (!alpha || resolved === own) return resolved;
+  return /^#[0-9a-f]{6}$/i.test(resolved) ? resolved + alpha : alpha === "00" ? own : resolved;
+}
+
 export function inkedShape(s: Shape, dark: boolean, ink: string): Shape {
   if (!dark || !s.id.startsWith(FIGURE_MARK_ID)) return s;
-  const stroke = s.stroke ? resolveDrawColor(s.stroke, true, ink) : s.stroke;
-  const fill = s.fill && s.fill !== "none" ? resolveDrawColor(s.fill, true, ink) : s.fill;
+  const stroke = s.stroke ? keepAlpha(s.stroke, resolveDrawColor(s.stroke, true, ink)) : s.stroke;
+  const fill = s.fill && s.fill !== "none" ? keepAlpha(s.fill, resolveDrawColor(s.fill, true, ink)) : s.fill;
   return stroke === s.stroke && fill === s.fill ? s : { ...s, ...(stroke !== undefined ? { stroke } : {}), ...(fill !== undefined ? { fill } : {}) };
 }
 

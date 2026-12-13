@@ -37,6 +37,8 @@ export interface SpatialStatPortal {
 export interface PageTextTarget {
   target: HTMLDivElement;
   frames: PixelRect[];
+  /** The page's band scale, which the page labels' text takes (`lib/panelTextScale.ts`). */
+  scale: number;
 }
 
 export interface MultiPanelStageState {

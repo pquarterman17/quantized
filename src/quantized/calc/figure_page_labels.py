@@ -80,16 +80,18 @@ def draw_page_labels(
     rect: Sequence[float],
     labels: Sequence[Mapping[str, Any]] | None,
     f: float | None = None,
+    s: float = 1.0,
 ) -> None:
     """Draw each label of one panel (``rect`` its page-normalised frame, top-left origin). On an
     Origin page (``f`` the page scale, ``calc.figure_page_scale``) a label that states its size
-    ``pt`` in points of Origin's page is drawn at ``pt * f`` and in its own ``color``."""
+    ``pt`` in points of Origin's page is drawn at ``pt * f`` and in its own ``color``; ``s`` is the
+    page's band scale, which shrinks that size with the rest of the page's text."""
     base = float(ax.xaxis.label.get_fontsize())
     fig_w, fig_h = (float(v) for v in fig.get_size_inches())
     renderer = fig.canvas.get_renderer()
     for label in labels or ():
         pt = label.get("pt")
-        size = float(pt) * f if f is not None and isinstance(pt, (int, float)) and pt > 0 else base
+        size = float(pt) * f * s if f is not None and isinstance(pt, (int, float)) and pt > 0 else base
         colour = label.get("color")
         u, v = float(label["u"]), float(label["v"])
         text = str(label.get("text", ""))

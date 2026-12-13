@@ -1,0 +1,161 @@
+{
+ "_doc": "A page's free notes shrink with the page's band scale s (the rule that shrinks its axis titles). frontend/src/lib/panelTextScale.ts and src/quantized/calc/figure_page_text_scale.py read these cases (src/lib/panelTextScale.test.ts, tests/test_figure_page_text_scale.py). A note with no size takes 'base' first; a note at Origin's own size (the export's origin_pt) follows the page and is left; s of 1 or more changes nothing. 'sizes' are the sizes the notes are DRAWN at after, in px (an unsized note: its base size times s), null = the note keeps the size it has (no size set). 'export_only' cases carry the export's origin_pt, which the screen has no key for (its look does that job); the vitest skips them. 'screen_only' cases involve an Origin look (pt of a fw-wide frame, drawn at pt * plotW / fw px with 'base' as its floor): the screen floors it at base * s, the export has no floor (it sends the size, origin_pt) and skips the case. plotW is the plot area's px.",
+ "cases": [
+  {
+   "name": "s of 1 changes nothing",
+   "s": 1.0,
+   "base": 13,
+   "notes": [
+    {
+     "text": "a"
+    },
+    {
+     "text": "b",
+     "size": 20
+    }
+   ],
+   "sizes": [
+    null,
+    20
+   ]
+  },
+  {
+   "name": "no size takes the base",
+   "s": 0.7,
+   "base": 13,
+   "notes": [
+    {
+     "text": "a"
+    }
+   ],
+   "sizes": [
+    9.1
+   ]
+  },
+  {
+   "name": "own size scales",
+   "s": 0.65,
+   "base": 13,
+   "notes": [
+    {
+     "text": "a",
+     "size": 20
+    }
+   ],
+   "sizes": [
+    13
+   ]
+  },
+  {
+   "name": "origin size is left",
+   "export_only": true,
+   "s": 0.7,
+   "base": 13,
+   "notes": [
+    {
+     "text": "a",
+     "size": 7,
+     "origin_pt": true
+    }
+   ],
+   "sizes": [
+    7
+   ]
+  },
+  {
+   "name": "several notes",
+   "s": 0.8,
+   "base": 10,
+   "notes": [
+    {
+     "text": "a"
+    },
+    {
+     "text": "b",
+     "size": 15
+    }
+   ],
+   "sizes": [
+    8,
+    12
+   ]
+  },
+  {
+   "name": "origin look under its floor takes the scaled floor",
+   "screen_only": true,
+   "s": 0.65,
+   "base": 13,
+   "plotW": 102,
+   "notes": [
+    {
+     "text": "a",
+     "look": {
+      "pt": 6,
+      "fw": 107.76
+     }
+    }
+   ],
+   "sizes": [
+    8.45
+   ]
+  },
+  {
+   "name": "origin look over the floor follows the page",
+   "screen_only": true,
+   "s": 0.65,
+   "base": 13,
+   "plotW": 400,
+   "notes": [
+    {
+     "text": "a",
+     "look": {
+      "pt": 6,
+      "fw": 107.76
+     }
+    }
+   ],
+   "sizes": [
+    22.2717
+   ]
+  },
+  {
+   "name": "origin look between the scaled floor and the floor",
+   "screen_only": true,
+   "s": 0.65,
+   "base": 13,
+   "plotW": 190,
+   "notes": [
+    {
+     "text": "a",
+     "look": {
+      "pt": 6,
+      "fw": 107.76
+     }
+    }
+   ],
+   "sizes": [
+    10.5791
+   ]
+  },
+  {
+   "name": "own size beats the look",
+   "screen_only": true,
+   "s": 0.7,
+   "base": 13,
+   "plotW": 190,
+   "notes": [
+    {
+     "text": "a",
+     "size": 10,
+     "look": {
+      "pt": 6,
+      "fw": 107.76
+     }
+    }
+   ],
+   "sizes": [
+    7
+   ]
+  }
+ ]
+}

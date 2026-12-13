@@ -19,6 +19,7 @@ from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import drop_size_by
 from quantized.calc.figure_page_block import draw_block
+from quantized.calc.figure_page_text_scale import scaled_notes
 from quantized.calc.figure_page_stat import mark_stat_axes, scale_glyphs
 from quantized.calc.figure_styles import FigureStyle
 from quantized.heavy_import import heavy_imports
@@ -30,7 +31,7 @@ __all__ = ["draw_panel"]
 
 
 def draw_panel(
-    fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float | None = None
+    fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float | None = None, text_s: float = 1.0
 ) -> None:
     """Draw one panel's series into ``ax`` -- ``draw_series_axes`` (single
     axes) normally, or ``figure_y2.render_with_secondary_axis`` (a real
@@ -42,7 +43,10 @@ def draw_panel(
     Never called for a faceted panel (``p.facets is not None``) -- that
     branch is handled entirely by ``calc.figure_page_facets.
     draw_facet_panel_cell`` in ``_build_page_figure``'s own loop above,
-    which draws a real vector sub-grid instead of a single Axes."""
+    which draws a real vector sub-grid instead of a single Axes.
+
+    ``text_s`` is the page's band scale: the panel's free notes shrink by it
+    (``figure_page_text_scale``)."""
     if p.block is not None:
         draw_block(fig, ax, p.block, p.title, st)
         return
@@ -52,6 +56,8 @@ def draw_panel(
     # Rich-text guard (GOTO #5) on every user string; see figure.py.
     series = [(safe_mathtext_label(label), y) for label, y in p.series]
     ov = dict(p.overrides or {})
+    if text_s < 1.0 and ov.get("annotations"):  # before Origin's own sizes are multiplied by the page scale
+        ov["annotations"] = scaled_notes(ov["annotations"], float(ov.get("font_size", st.font_size)), text_s)
     if f is not None:
         ov = fps.panel_overrides(ov, p.origin_text, f)
     xv = np.asarray(p.x, dtype=float)

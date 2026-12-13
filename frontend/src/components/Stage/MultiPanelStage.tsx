@@ -258,7 +258,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
       {pageText && labelled.length
-        ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} target={pageText.target} typing={{ key: typingLabel, set: setTypingLabel }} inkColor={pageInkColor(pageSetup?.background, true) ?? inkColor} fontSize={template.fontSize} />, pageText.target)
+        ? createPortal(<PageTextLayer panels={labelled} frames={pageText.frames} target={pageText.target} typing={{ key: typingLabel, set: setTypingLabel }} inkColor={pageInkColor(pageSetup?.background, true) ?? inkColor} fontSize={template.fontSize * pageText.scale} />, pageText.target)
         : null}
       {arranging && pageText && labelled.length
         ? createPortal(
