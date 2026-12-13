@@ -145,6 +145,7 @@ export async function presentBatchOutcome(
       action: { label: "Overlay", onClick: () => void plotSelectedTogether(offer.ids) },
       ...(folderOffer ? { actions: [folderAction(get, folderOffer, targetFolderId)] } : {}),
       ttlMs: TOAST_ACTION_TTL,
+      replaces: "import-summary",
     });
     return;
   }
@@ -152,6 +153,7 @@ export async function presentBatchOutcome(
     toast(`${folderOffer.ids.length} files imported — create folder "${folderOffer.prefix}"?`, "ok", {
       action: folderAction(get, folderOffer, targetFolderId),
       ttlMs: TOAST_ACTION_TTL,
+      replaces: "import-summary",
     });
     return;
   }
@@ -192,6 +194,7 @@ export async function presentBatchOutcome(
         toast(`imported ${added} file${plural(added)} — apply recipe "${recipe.name}"?`, "ok", {
           action: { label: "Apply", onClick: () => void get().applyPlotRecipeObject(recipe, dataset.id) },
           ttlMs: TOAST_ACTION_TTL,
+          replaces: "import-summary",
         });
         return;
       }
@@ -201,5 +204,5 @@ export async function presentBatchOutcome(
       // Fall through to the plain toast below.
     }
   }
-  toast(`imported ${added} file${plural(added)}`, "ok");
+  toast(`imported ${added} file${plural(added)}`, "ok", { replaces: "import-summary" }); // the next import takes this one down: successive import toasts do not pile up
 }

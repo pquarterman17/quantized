@@ -57,6 +57,8 @@ export interface DataFilterState {
   mismatched: number;
   setRange: (col: number, min: number | undefined, max: number | undefined) => void;
   toggleLevel: (col: number, value: number) => void;
+  /** Put `entry` in the place of the named TEXT column's condition (`DataFilterTextColumns`), add it, or (null) take it out. */
+  setTextEntry: (name: string, entry: ColumnFilter | null) => void;
   clear: () => void;
   /** "Hide filtered rows on the plot": the plot and the figure export do not draw the rows the filter drops (not even
    *  greyed). Off = as before. Only meaningful while a predicate is active. */
@@ -217,6 +219,12 @@ export function useDataFilter(): DataFilterState {
     put(col, allowed.size === 0 || allowed.size === levels.length ? null : { col, kind: "set", values: [...allowed].sort((a, b) => a - b) });
   }
 
+  function setTextEntry(name: string, entry: ColumnFilter | null): void {
+    const i = filter.findIndex((f) => f.tname === name);
+    if (!entry || !isActive(entry)) commit(i >= 0 ? removeEntry(filter, i) : filter);
+    else commit(i >= 0 ? replaceEntry(filter, i, entry) : addEntry(filter, entry, "and"));
+  }
+
   function clear(): void {
     if (active) clearDatasetFilter(active.id);
   }
@@ -234,6 +242,7 @@ export function useDataFilter(): DataFilterState {
     mismatched,
     setRange,
     toggleLevel,
+    setTextEntry,
     clear,
     hideOnPlot: active?.filterHide === true,
     // Display only: analysis already drops filtered rows, so nothing is re-derived (no `touchDataset`); one undo step.
