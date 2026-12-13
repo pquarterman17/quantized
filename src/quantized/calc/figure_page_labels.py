@@ -91,7 +91,9 @@ def draw_page_labels(
     renderer = fig.canvas.get_renderer()
     for label in labels or ():
         pt = label.get("pt")
-        size = float(pt) * f * s if f is not None and isinstance(pt, (int, float)) and pt > 0 else base
+        size = base
+        if f is not None and isinstance(pt, (int, float)) and pt > 0:
+            size = float(pt) * f * s
         colour = label.get("color")
         u, v = float(label["u"]), float(label["v"])
         text = str(label.get("text", ""))

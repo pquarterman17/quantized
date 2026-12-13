@@ -19,8 +19,8 @@ from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import drop_size_by
 from quantized.calc.figure_page_block import draw_block
-from quantized.calc.figure_page_text_scale import scaled_notes
 from quantized.calc.figure_page_stat import mark_stat_axes, scale_glyphs
+from quantized.calc.figure_page_text_scale import scaled_notes
 from quantized.calc.figure_styles import FigureStyle
 from quantized.heavy_import import heavy_imports
 
@@ -56,8 +56,9 @@ def draw_panel(
     # Rich-text guard (GOTO #5) on every user string; see figure.py.
     series = [(safe_mathtext_label(label), y) for label, y in p.series]
     ov = dict(p.overrides or {})
-    if text_s < 1.0 and ov.get("annotations"):  # before Origin's own sizes are multiplied by the page scale
-        ov["annotations"] = scaled_notes(ov["annotations"], float(ov.get("font_size", st.font_size)), text_s)
+    if text_s < 1.0 and ov.get("annotations"):  # before the page scale multiplies Origin sizes
+        base = float(ov.get("font_size", st.font_size))
+        ov["annotations"] = scaled_notes(ov["annotations"], base, text_s)
     if f is not None:
         ov = fps.panel_overrides(ov, p.origin_text, f)
     xv = np.asarray(p.x, dtype=float)
