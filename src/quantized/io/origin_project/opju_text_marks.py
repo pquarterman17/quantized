@@ -53,7 +53,20 @@ OVERHANG = 0.04
 # 2,973 objects: 1 and 0 (with a left ``halign``) the top-left, 4 the top-centre, 6 the
 # bottom-centre (3 bottom-left, 5 centre, 7 top-right, 9 bottom-right, and the centre for 0 with a
 # centred ``halign``, are decoded and not drawn: the text box has no such corner yet)
-_KIND = {1: "tl", 4: "tc", 6: "bc"}
+_KIND = {1: "tl", 4: "tc", 6: "bc", 3: "bl", 7: "tr", 9: "br", 5: "mc"}
+# which part of the box lies left of, and above, the point the kind names (F-442)
+_LEFT = {"tl": 0.0, "bl": 0.0, "tc": 0.5, "bc": 0.5, "mc": 0.5, "tr": 1.0, "br": 1.0}
+_ABOVE = {"tl": 0.0, "tc": 0.0, "tr": 0.0, "mc": 0.5, "bl": 1.0, "bc": 1.0, "br": 1.0}
+# A note turned a quarter turn stands where its BOUNDING BOX is anchored (F-1002): the corner of the
+# turned box that holds the point is the image of one corner of the unrotated box, and the app turns
+# a note about its anchor, so that corner is the mark's anchor. ``{turn: {box corner: pivot}}``.
+_PIVOT = {
+    900: {"tl": "tr", "tr": "br", "bl": "tl", "br": "bl"},
+    1800: {"tl": "br", "tr": "bl", "bl": "tr", "br": "tl"},
+    2700: {"tl": "bl", "tr": "tl", "bl": "br", "br": "tr"},
+}
+# the kind of a note on the box centre (anchor 5) is the app's centred anchor
+_MARK = {"mc": "cc"}
 # A centred note (``cc``, F-665) is a typed axis title or a label centred on a point: its centre
 # lies over the frame's width and at most this far (fractions of the frame, from its top) below
 # the frame's bottom edge, the room of an axis title
@@ -93,15 +106,21 @@ def _place(
     size = r.size
     if size is None or not (math.isfinite(r.a) and math.isfinite(r.b)):
         return None
+    pivot = None
     if not legend and r.rotation != 0:
-        return None
+        # a quarter turn of a corner anchor, or any turn of a centre anchor (F-1002)
+        if r.attach == 1 or kind in ("tc", "bc", "cc"):
+            return None
+        pivot = "mc" if kind == "mc" else _PIVOT.get(r.rotation, {}).get(kind)
+        if pivot is None:
+            return None
     if frame is None or axes[0] == axes[1] or axes[2] == axes[3]:
         return None
     width, height = frame[2] - frame[0], frame[3] - frame[1]
     if width <= 0 or height <= 0:
         return None
     if (legend or r.attach == 1) and kind != "tl":
-        return None  # no census object is a centred legend or page note
+        return None  # no census object is a centred legend or page note; a legend keeps its corner
     a, b_ = r.a, r.b
     if r.attach == 1:
         # page fractions -> page units -> fractions of this layer's frame
@@ -125,12 +144,12 @@ def _place(
         return (*frac_to_data(a, b_, *axes, x_log, y_log), kind)
     if not (0.0 <= a <= 1.0 and 0.0 <= b_ <= 1.0):
         return None
-    x0, x1 = (a, a + wf) if kind == "tl" else (a - wf / 2, a + wf / 2)
-    y0, y1 = (b_ - hf, b_) if kind == "bc" else (b_, b_ + hf)
+    x0, y0 = a - _LEFT[kind] * wf, b_ - _ABOVE[kind] * hf
+    x1, y1 = x0 + wf, y0 + hf
     limit = 1 + OVERHANG if kind != "tl" and not legend else _MARGIN
     if min(x0, y0) < 1 - limit or max(x1, y1) > limit:
         return None
-    return (*frac_to_data(a, b_, *axes, x_log, y_log), kind)
+    return (*frac_to_data(a, b_, *axes, x_log, y_log), _MARK.get(pivot or kind, pivot or kind))
 
 
 def framed_position(

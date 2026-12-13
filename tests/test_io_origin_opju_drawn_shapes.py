@@ -262,8 +262,45 @@ def test_a_bar_end_beside_an_arrowhead_keeps_the_one_arrowhead() -> None:
     assert _pts(shapes[0]) == pytest.approx((60.0, 8.0, 10.0, 2.0), abs=1e-3)
 
 
-def test_a_curved_arrow_is_refused_with_its_reason() -> None:
-    o = _obj(_header("Arrow", 0x22, 2), _line_body((1.0, 2.0), (1.0, 2.0), n=4, he=1))
+def _curve(xs: tuple[float, ...], ys: tuple[float, ...], **kw: Any) -> bytes:
+    body = bytearray(_line_body(xs[:2], ys[:2], n=4, **kw))
+    struct.pack_into("<4d", body, 32, *xs)
+    struct.pack_into("<4d", body, 64, *ys)
+    return _obj(_header("Arrow", 0x22, 2), bytes(body))
+
+
+def test_a_curved_arrow_is_the_bezier_of_its_four_points() -> None:
+    """F-1006: points 1 and 4 are the ends, 2 and 3 the control points (Origin's own picture of
+    Figure_19 lies on that curve, not on a spline through the four)."""
+    xs, ys = (10.0, 12.0, 30.0, 40.0), (8.0, 1.0, 1.0, 2.0)
+    shapes, refused = _read(_curve(xs, ys, he=3))
+    assert refused == {}
+    (s,) = shapes
+    assert s["kind"] == "curve" and s["look"] == {"hd": "e"}
+    pts = s["pts"]
+    assert len(pts) == 24 and pts[0] == pytest.approx([10.0, 8.0])
+    assert pts[-1] == pytest.approx([40.0, 2.0])
+    t = 11 / 23  # a sample off the ends: x(t) of the cubic Bezier
+    u = 1 - t
+    want = u**3 * xs[0] + 3 * u * u * t * xs[1] + 3 * u * t * t * xs[2] + t**3 * xs[3]
+    assert pts[11][0] == pytest.approx(want)
+    assert (s["x1"], s["y1"], s["x2"], s["y2"]) == pytest.approx((10.0, 8.0, 40.0, 2.0))
+
+
+def test_a_curved_arrow_with_heads_at_both_ends_says_so_and_one_without_head_says_none() -> None:
+    xs, ys = (10.0, 12.0, 30.0, 40.0), (8.0, 1.0, 1.0, 2.0)
+    assert _read(_curve(xs, ys, hs=1, he=1))[0][0]["look"] == {"hd": "se"}
+    assert "look" not in _read(_curve(xs, ys))[0][0]
+
+
+def test_a_curved_arrow_that_leaves_the_frame_is_refused() -> None:
+    xs, ys = (10.0, 12.0, 30.0, 140.0), (8.0, 1.0, 1.0, 2.0)
+    assert _read(_curve(xs, ys, he=3)) == ([], {"head_outside": 1})
+    assert _read(_curve(xs, ys)) == ([], {"outside": 1})
+
+
+def test_a_line_object_of_three_points_is_still_refused_as_a_curve() -> None:
+    o = _obj(_header("Arrow", 0x22, 2), _line_body((1.0, 2.0), (1.0, 2.0), n=3, he=1))
     assert _read(o) == ([], {"curve": 1})
 
 

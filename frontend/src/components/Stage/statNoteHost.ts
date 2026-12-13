@@ -1,4 +1,4 @@
-// The notes and shapes of the X-Y plot, run over a statistics canvas. `annotationPlugin` and `shapesPlugin` (select, move, resize, double-click
+// The notes and shapes of the X-Y plot, run over a statistics canvas. `annotationPlugin` and the shapes' plugins (select, move, resize, double-click
 // to the popup, right-click menu, selection outline) only ever see a uPlot-shaped object; this builds one over the plot rectangle and the
 // data map of `statNoteFrame`, so the Stat stage gets the same objects with the same gestures instead of a second editor.
 //
@@ -77,7 +77,7 @@ function overOf(host: HTMLElement, frame: NoteFrame): HTMLElement {
  *  imported here (the X-Y plot loads them at startup), not linked, so that no chunk that hosts a statistics canvas depends on them. */
 export async function mountNoteHost(a: NoteHostArgs): Promise<NoteHost | null> {
   if (!a.annotations.length && !a.shapes.length && !a.draw?.kind) return null;
-  const [{ annotationPlugin }, { shapesPlugin }] = await Promise.all([import("../../lib/uplotAnnotations"), import("../../lib/uplotShapes")]);
+  const [{ annotationPlugin }, { shapePlugins }] = await Promise.all([import("../../lib/uplotAnnotations"), import("../../lib/uplotShapePlugins")]);
   if (a.signal.aborted) return null;
   const { canvas, frame, dpr } = a;
   canvas.width = Math.round(a.w * dpr);
@@ -107,9 +107,13 @@ export async function mountNoteHost(a: NoteHostArgs): Promise<NoteHost | null> {
   } as unknown as uPlot;
   const font = figureFont(frame.tick * dpr);
   const plugins = [
-    a.shapes.length || a.shapeEdit || a.draw?.kind
-      ? shapesPlugin(a.shapes, a.ink, { interactive: !!a.shapeEdit, font, selectColor: a.accent, selectedId: a.selectedShape, ...a.shapeEdit, drawKind: a.draw?.kind ?? null, onDrawCommit: a.draw?.commit })
-      : null,
+    // the plain shapes' plugin and the many-point kinds' (a curved arrow, F-1006): `shapePlugins` builds both as the X-Y plot does
+    ...(a.shapes.length || a.shapeEdit || a.draw?.kind
+      ? shapePlugins(
+          { shapes: a.shapes, edit: a.shapeEdit && { ...a.shapeEdit, selectedId: a.selectedShape }, draw: a.draw?.kind ? { drawKind: a.draw.kind, onDrawCommit: a.draw.commit } : null },
+          { ink: a.ink, accent: a.accent, pointer: true, font },
+        )
+      : []),
     a.annotations.length
       ? annotationPlugin(a.annotations, a.ink, font, { interactive: !!a.annotationEdit, selectColor: a.accent, paperColor: a.paper, selectedId: a.selectedAnnotation, ...a.annotationEdit })
       : null,

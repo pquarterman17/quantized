@@ -76,8 +76,9 @@ from quantized.io.origin_project.figure_text import (
 )
 from quantized.io.origin_project.opju_legend_names import adopted_legends, merge_legend_lines
 from quantized.io.origin_project.opju_legend_order import legend_order
+from quantized.io.origin_project.opju_note_look import note_look
 from quantized.io.origin_project.opju_text_marks import Geometry, framed_mark
-from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
+from quantized.io.origin_project.opju_text_records import record_at, text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext
 
 __all__ = ["FigureText", "routed_figure_text"]
@@ -251,12 +252,14 @@ def routed_figure_text(
             if mark is None and rec is not None and geometry is not None:
                 # a note centred on a point of the data or the axes: a typed axis title (F-665)
                 where = framed_mark(rec, geometry, page)
-                if where is not None and where[2] == "cc":
+                if where is not None and (where[2] in ("cc", "bl", "tr", "br") or rec.rotation):
                     shown = build_mark((0.0, 0.0), lines, *axes, x_log, y_log)
                     if shown is not None:
-                        mark = {"text": shown["text"], "x": where[0], "y": where[1], "anchor": "cc"}
+                        mark = {"text": shown["text"], "x": where[0], "y": where[1]} | (
+                            {"anchor": where[2]} if where[2] != "tl" else {}
+                        )
             if mark is not None:
-                marks.append(mark | (text_look(rec) if rec else {}))
+                marks.append(mark | (note_look(rec) if rec else {}))
         if bucket == "legend":
             spot: dict[str, float] | None = None
             if header_pos is not None and axes is not None:

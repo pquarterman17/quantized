@@ -42,6 +42,7 @@ import re
 from typing import Any
 
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, ocolor_to_rgb
+from quantized.io.origin_project.opju_curved_arrows import curved_arrow, sample_bezier
 from quantized.io.origin_project.opju_shape_records import (
     ShapeObject,
     box_body,
@@ -160,6 +161,8 @@ def _line(
 ) -> tuple[dict[str, Any] | None, str]:
     body = line_body(obj.body)
     if body is None:
+        if (arc := curved_arrow(obj.body)) is not None:
+            return _curve(obj, arc, geometry, page)
         return None, "curve" if len(obj.body) == 120 and obj.body[0] & 0x0F > 2 else "undecoded"
     start, end = (code in _ARROWHEADS for code in (body.head_start, body.head_end))
     bars = not (start or end) and _BAR in (body.head_start, body.head_end)
@@ -204,6 +207,46 @@ def _line(
         shape["look"] = {"hd": "se" if both else "e", "hk": "bar"}
     elif both:
         shape["head"] = "both"
+    return shape, ""
+
+
+def _curve(
+    obj: ShapeObject,
+    arc: Any,
+    geometry: Geometry,
+    page: tuple[int, int] | None,
+) -> tuple[dict[str, Any] | None, str]:
+    """A curved arrow as the app's smooth line through 24 points of its Bezier (F-1006). The
+    control points go to the layer's frame first, so a log axis bends it as it bends the page."""
+    ends = [(code in _ARROWHEADS) for code in (arc.head_start, arc.head_end)]
+    frame_pts = [
+        _to_frame(obj.attach, (x, y), geometry, page) for x, y in zip(arc.xs, arc.ys, strict=True)
+    ]
+    if any(p is None for p in frame_pts):
+        return None, "log" if obj.attach != 1 else "page"
+    pts = sample_bezier([p for p in frame_pts if p is not None])
+    if any(not (-_TOL <= u <= 1 + _TOL and -_TOL <= v <= 1 + _TOL) for u, v in pts):
+        return None, "head_outside" if any(ends) else "outside"
+    data = [_to_data(p, geometry) for p in pts]
+    if any(d is None for d in data):
+        return None, "log"
+    shape: dict[str, Any] = {
+        "kind": "curve",
+        "name": obj.name,
+        "pts": [[d[0], d[1]] for d in data if d is not None],
+        "x1": data[0][0],  # type: ignore[index]
+        "y1": data[0][1],  # type: ignore[index]
+        "x2": data[-1][0],  # type: ignore[index]
+        "y2": data[-1][1],  # type: ignore[index]
+    }
+    if colour := ocolor(obj.colour):
+        shape["stroke"] = colour
+    if arc.width > 0:
+        shape["width"] = arc.width
+    if arc.style:
+        shape["dash"] = True
+    if any(ends):
+        shape["look"] = {"hd": "se" if all(ends) else "s" if ends[0] else "e"}
     return shape, ""
 
 
