@@ -1,0 +1,132 @@
+{
+  "public:Tsui-laba_origin-template-studio/templates/CV-TEST.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-1030: the plot names a dataset no workbook column record holds; read as its dataset's place (every recorded id of the file agrees), Origin 2026b COM: dataset, x and y equal to 1e-12 (opj_loose_datasets_2026-12.md)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "the unresolved plot now binds (F-1030)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the opened pages lose curves_left_out / exact_curve_bindings (F-1030)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened pages (F-1030)"
+    }
+  ],
+  "public:Tsui-laba_origin-template-studio/templates/XRD1.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-1030: the plot names a dataset no workbook column record holds; read as its dataset's place (every recorded id of the file agrees), Origin 2026b COM: dataset, x and y equal to 1e-12 (opj_loose_datasets_2026-12.md)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "the unresolved plot now binds (F-1030)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the opened pages lose curves_left_out / exact_curve_bindings (F-1030)"
+    },
+    {
+      "kind": "figure_count_changed",
+      "reason": "a layer Origin hides (layer.show = 0, bit 0x20 of byte 175) is no longer a figure (F-1031); Origin 2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown"
+    },
+    {
+      "kind": "filtered_changed",
+      "reason": "a layer Origin hides (layer.show = 0, bit 0x20 of byte 175) is no longer a figure (F-1031); Origin 2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown; the filtered layer was the hidden one"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the dropped hidden layer (F-1031)"
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "(0 curves)",
+      "reason": "a layer Origin hides (layer.show = 0, bit 0x20 of byte 175) is no longer a figure (F-1031); Origin 2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown (XRD1 Graph1 layers 1 and 2, no curves bound at base)"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "drop_lines_not_drawn",
+      "reason": "layers 5 and 6 plot no line and no symbol and show vertical drop lines (record byte 28 = 1: Origin COM get %C -lv = 1 on 8 of 8 such plots, 0 on 1,865 others); Origin draws sticks, the app cannot, and a connected line is wrong, so they are named instead of drawn (F-1032)"
+    }
+  ],
+  "public:Tsui-laba_origin-template-studio/templates/XRD3.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-1030: the plot names a dataset no workbook column record holds; read as its dataset's place (every recorded id of the file agrees), Origin 2026b COM: dataset, x and y equal to 1e-12 (opj_loose_datasets_2026-12.md)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "the unresolved plot now binds (F-1030)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the opened pages lose curves_left_out / exact_curve_bindings (F-1030)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened pages (F-1030)"
+    }
+  ],
+  "owner:PNR.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-1030: the plot names a dataset no workbook column record holds; read as its dataset's place (every recorded id of the file agrees), Origin 2026b COM: dataset, x and y equal to 1e-12 (opj_loose_datasets_2026-12.md)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "the unresolved plot now binds (F-1030)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the opened pages lose curves_left_out / exact_curve_bindings (F-1030)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened pages (F-1030)"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "hidden_in_origin",
+      "reason": "the two hidden plots of the layer (YFanS11YIGC4 / C5) are now named, with their book; Origin lists them as plots of the same layer (F-1030, COM)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "hidden_in_origin",
+      "reason": "the hidden plots were anonymous (no book / column) and are now named (F-1030)"
+    }
+  ],
+  "public:gh_KDE_labplot/tests/import_export/Project/data/strings_testing.opj": [
+    {
+      "kind": "omission_added",
+      "contains": "x_not_resolved",
+      "reason": "the plot of a fit-sheet Function column was anonymous (column_not_resolved) and is now named; still not drawn (its sheet has no X, F-907/F-1030)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "named now (F-1030)"
+    }
+  ],
+  "public:Tsui-laba_origin-template-studio/templates/PARTICLE SIZE.opj": [
+    {
+      "kind": "figure_count_changed",
+      "reason": "a layer Origin hides (layer.show = 0, bit 0x20 of byte 175) is no longer a figure (F-1031); Origin 2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown"
+    },
+    {
+      "kind": "filtered_changed",
+      "reason": "a layer Origin hides (layer.show = 0, bit 0x20 of byte 175) is no longer a figure (F-1031); Origin 2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown; the filtered layer was the hidden one"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the dropped hidden layer (F-1031)"
+    }
+  ]
+}

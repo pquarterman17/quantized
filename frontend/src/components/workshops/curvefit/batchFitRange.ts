@@ -1,18 +1,9 @@
-// Curve Fit batch: the range every worksheet of a batch is fitted over. One
-// shared X range (the first item's, the Fit range section's); a row range is
-// worksheet-specific, so a batch of several worksheets refuses one instead of
-// applying it to a single sheet and fitting the rest whole.
+// Curve Fit batch: the range every worksheet of a batch is fitted over. One shared X range (the first item's, the Fit range
+// section's), or one row window by position ("rows 11 to 40" of each worksheet, lib/batchRowWindow: the batch shell has
+// already carried it onto every item, so a sheet too short for it is refused by name).
 
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
-import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
+import { batchItemRange as shared } from "../analysisselection/batchRange";
 
-/** `selection` with the batch's shared X range, or throws why the batch cannot run. */
-export function batchItemRange(selection: AnalysisSelectionItem): AnalysisSelectionItem {
-  const state = useAnalysisSelection.getState();
-  const items = toolSelectionOf(state, "curvefit")?.items ?? [];
-  const first = items[0];
-  if (items.length >= 2 && first?.rowRange) {
-    throw new Error("A row range applies to one worksheet, not a batch: use Whole data, or set an X range shared by every worksheet.");
-  }
-  return selection.range || !first?.range || items.length < 2 ? selection : { ...selection, range: first.range };
-}
+/** `selection` with the batch's shared X range and row window. */
+export const batchItemRange = (selection: AnalysisSelectionItem): AnalysisSelectionItem => shared("curvefit", selection);

@@ -144,7 +144,7 @@ describe("a saved fit across edits outside and inside the rows it read", () => {
     expect(s().staleFits).toEqual(["d"]);
   });
 
-  it("a fit that recorded no rows (the whole view) keeps today's behaviour: any edit marks it", async () => {
+  it("a fit that recorded no rows reads the whole view, so an edit of a value in it marks it (edits it does not read: fitMarkLeftovers.test.tsx)", async () => {
     const whole: FitSpec = { ...SPEC, rowIds: undefined, sourceRowCount: undefined, rowXFingerprint: undefined, fitRange: undefined, nPoints: undefined };
     const sheet = { ...SHEET, fitSpec: whole };
     useApp.setState({ datasets: [sheet], analysisResults: [fitAnalysisResult(sheet, whole)] });
@@ -187,7 +187,7 @@ describe("a saved fit across edits outside and inside the rows it read", () => {
     expect(s().staleFits).toEqual(["d"]);
   });
 
-  it("a fit on a worksheet derived from the edited one stays marked (it is re-derived after the edit); the edited sheet's own fit clears", async () => {
+  it("a fit on a worksheet derived from the edited one stays marked until the sheet is re-derived (fitMarkLeftovers.test.tsx settles it then); the edited sheet's own fit clears", async () => {
     const derived: Dataset = { ...SHEET, id: "e", name: "derived", derivedFrom: { datasetId: "d", pipeline: "copy" } };
     useApp.setState({ datasets: [SHEET, derived], analysisResults: [fitAnalysisResult(SHEET, SPEC), fitAnalysisResult(derived, SPEC)] });
     act(() => s().setCellValue("d", 49, 0, 1234));

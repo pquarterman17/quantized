@@ -308,13 +308,21 @@ def generic_guess(spec: Spec) -> Guess:
             a = np.column_stack(cols)
             return a if _well_conditioned(a) else None
 
+        if spec.fused is not None and not held and len(li) == 2:
+            # Same scores, one closed-form call each (see fit_guess_invspoly); ``_ssr`` uses it.
+            setattr(design, "solve", spec.fused(  # noqa: B010
+                x, y, pvec, lb[ni], ub[ni], veto, spec.start_ok, _well_conditioned))
+
         def offset(theta: FloatArray) -> FloatArray:
             if last_base and np.array_equal(last_base[0][0], theta):
                 return np.asarray(last_base[0][1], dtype=float)
             return np.asarray(spec.fn(x, *pvec(theta)), dtype=float)
 
+        lb_li, ub_li = [float(v) for v in lb[li]], [float(v) for v in ub[li]]
+
         def accept(coef: FloatArray) -> bool:
-            return bool(np.all(coef >= lb[li]) and np.all(coef <= ub[li]))
+            # NaN fails, as np.all(coef >= lb) did
+            return all(a <= v <= b for v, a, b in zip(coef.tolist(), lb_li, ub_li, strict=True))
 
         poles = [k for k, i in enumerate(ni) if spec.kinds[spec.params[i]] in _POLE_KINDS]
         span = float(x[-1] - x[0])
@@ -328,6 +336,10 @@ def generic_guess(spec: Spec) -> Guess:
         floor = noise_floor_ssr(x, y) if spec.start_ok is not None else None
 
         def solve() -> tuple[FloatArray, FloatArray] | None:
+            with np.errstate(all="ignore"):  # the fused scorer relies on this (see _ssr)
+                return solve_grids()
+
+        def solve_grids() -> tuple[FloatArray, FloatArray] | None:
             best: tuple[FloatArray, FloatArray] | None = None
             for grid in grids:
                 if best is not None and floor is not None and ssr_of(best) <= floor:

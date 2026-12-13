@@ -12,6 +12,7 @@ import { fitModel } from "../../../lib/api";
 import { fitEquation, listFitModels, validateEquation } from "../../../lib/api/curvefit";
 import { fitBands } from "../../../lib/api/fitStats";
 import { globalFitJob, type GlobalFitResult } from "../../../lib/api/globalFit";
+import { registerAnalysisResult } from "../../../store/analysisResultActions";
 import { rowsFromModel } from "../../../lib/fitParams";
 import { pollJob } from "../../../lib/jobs";
 import type { Dataset } from "../../../lib/types";
@@ -141,8 +142,8 @@ describe("global fit", () => {
     type("X to", "6");
     fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
     open(); // the section is rebuilt for this mode, closed
-    // a row range is not a shared range: the Rows form is off in Global fit
-    expect(screen.getByRole("button", { name: "Rows" })).toBeDisabled();
+    // the Rows form is on in Global fit: a row window is shared by position (a separate test drives it)
+    expect(screen.getByRole("button", { name: "Rows" })).toBeEnabled();
     fireEvent.change(await screen.findByLabelText("Own range for B"), { target: { value: "rows" } });
     type("B from", "9");
     type("B to", "12");
@@ -152,6 +153,41 @@ describe("global fit", () => {
     expect(sets[0]!.x).toEqual([2, 3, 4, 5, 6]); // A: the shared X range
     expect(sets[1]!.x).toEqual([8, 9, 10, 11]); // B: its own rows 9..12
     expect(sets[1]!.y).toEqual([24, 27, 30, 33]);
+  });
+
+  it("one shared row window: every series reads the same rows, the header says so, and the run goes stale when it moves", async () => {
+    vi.mocked(globalFitJob).mockResolvedValue({ job_id: "j1" });
+    vi.mocked(pollJob).mockResolvedValue(FIT);
+    act(() => useApp.setState({ yKeys: [1, 2] }));
+    render(<CurveFitPanel />);
+    await screen.findAllByRole("option", { name: "Linear" });
+    fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Rows" }));
+    type("Row from", "3");
+    type("Row to", "7");
+    expect(screen.getByText(/Fit range per series \(shared: rows 3 – 7\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fit globally" }));
+    await waitFor(() => expect(calls(globalFitJob)).toBeGreaterThan(0));
+    const sets = vi.mocked(globalFitJob).mock.calls[0]![0].datasets;
+    expect(sets[0]!.x).toEqual([2, 3, 4, 5, 6]); // rows 3..7 of A
+    expect(sets[1]!.x).toEqual([2, 3, 4, 5, 6]); // and of B: the same rows, read as the header says
+    expect(sets[1]!.y).toEqual([6, 9, 12, 15, 18]);
+  });
+
+  it("a shared row window past the end of a series' worksheet is refused by name, nothing is fitted", async () => {
+    vi.mocked(globalFitJob).mockResolvedValue({ job_id: "j1" });
+    act(() => useApp.setState({ yKeys: [1, 2] }));
+    render(<CurveFitPanel />);
+    await screen.findAllByRole("option", { name: "Linear" });
+    fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Rows" }));
+    type("Row from", "10");
+    type("Row to", "20");
+    fireEvent.click(screen.getByRole("button", { name: "Fit globally" }));
+    expect((await screen.findAllByText(/is beyond the worksheet's 12 rows/)).length).toBeGreaterThan(0);
+    expect(vi.mocked(globalFitJob)).not.toHaveBeenCalled();
   });
 
   it("refuses a series override that is not a valid range", async () => {
@@ -192,10 +228,25 @@ describe("batch over several worksheets", () => {
     expect(xs()).toEqual([[4, 5, 6, 7], [4, 5, 6, 7], [4, 5, 6, 7]]);
   });
 
-  it("a row range is worksheet-specific: a batch of several refuses it rather than fitting one sheet only", async () => {
+  it("a row window is read on EVERY worksheet (rows 3 to 7 of each), and the saved record names them", async () => {
     await run(() => useAnalysisSelection.getState().updateItem("a", { rowRange: { from: 2, to: 6 } }));
+    expect(xs()).toEqual([[2, 3, 4, 5, 6], [2, 3, 4, 5, 6], [2, 3, 4, 5, 6]]);
+    const saved = vi.mocked(registerAnalysisResult).mock.calls.at(-1)![0] as unknown as { parameters: { selection: { items: { datasetId: string; rowRuns: string }[] } } };
+    // The record claims exactly the rows read: every sheet, not only the one the section was edited on.
+    expect(saved.parameters.selection.items.map((i) => [i.datasetId, i.rowRuns])).toEqual([["a", "2-6"], ["b", "2-6"], ["c", "2-6"]]);
+  });
+
+  it("a worksheet too short for the shared window is refused by name and nothing runs", async () => {
+    const datasets = [sheet("a"), { ...sheet("b"), data: { ...sheet("b").data, time: T.slice(0, 5), values: sheet("b").data.values.slice(0, 5) } }];
+    useApp.setState({ datasets, activeId: "a", selectedIds: ["a", "b"], resolveDataset: async (id: string) => datasets.find((d) => d.id === id) });
+    useAnalysisSelection.setState({ toolId: "curvefit", selection: captureAnalysisSelection({
+      datasets, activeId: "a", selectedIds: ["a", "b"], xKey: null, yKeys: [1], seriesOrder: null, errKeys: {}, selection: null, range: null,
+    }, "library") });
+    useAnalysisSelection.getState().updateItem("a", { rowRange: { from: 2, to: 8 } });
+    render(<CurveFitBatchSection modelName="Linear" model={LINEAR} paramRows={rowsFromModel(LINEAR)} weightMode="none" manualKey={null} />);
+    expect((await screen.findAllByText(/is beyond the worksheet's 5 rows/)).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Run Curve Fit (Linear) batch" })).toBeDisabled();
     expect(vi.mocked(fitModel)).not.toHaveBeenCalled();
-    expect((await screen.findAllByText(/A row range applies to one worksheet/)).length).toBeGreaterThan(0);
   });
 });
 

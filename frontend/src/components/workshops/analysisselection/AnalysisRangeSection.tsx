@@ -130,8 +130,9 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
     if (from.trim() === "" && to.trim() === "") return r.clearRows();
     if (from.trim() !== "" && to.trim() !== "" && Number.isInteger(Number(from)) && Number.isInteger(Number(to))) r.setRows(Number(from) - 1, Number(to) - 1);
   };
-  // Row numbers mean different points on different worksheets: a batch of several shares an X range only.
-  const rowsAllowed = (r.items < 2 && !xOnly) || rowsOnly;
+  // A row window is by position, "rows 11 to 40 of the sheet it runs on": a batch of several worksheets reads it on each one
+  // (lib/batchRowWindow). Only a tool that says it reads X values alone (`xOnly`) has no Rows.
+  const rowsAllowed = !xOnly || rowsOnly;
   const shown = rowsOnly ? "rows" : mode;
   const pending = (shown === "x" ? [xLo, xHi] : [rowFrom, rowTo]).some((v) => v.trim() !== "");
   const unapplied = pending && (shown === "x"
@@ -154,7 +155,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
             <div style={box} role="group" aria-label="Range kind">
               <Button size="sm" variant={mode === "x" ? "primary" : "ghost"} aria-pressed={mode === "x"} onClick={() => setMode("x")}>X values</Button>
               <Button size="sm" variant={mode === "rows" ? "primary" : "ghost"} aria-pressed={mode === "rows"} disabled={!rowsAllowed}
-                title={rowsAllowed ? "Worksheet row numbers, 1-based, ends included" : "Row numbers mean different points on different worksheets: several worksheets share an X range"}
+                title={rowsAllowed ? "Worksheet row numbers, 1-based, ends included (a batch of worksheets reads the same rows of each)" : "This tool reads X values only"}
                 onClick={() => setMode("rows")}>Rows</Button>
             </div>
           )}

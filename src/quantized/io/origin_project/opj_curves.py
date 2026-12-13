@@ -132,6 +132,7 @@ import struct
 from collections.abc import Sequence
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
+from quantized.io.origin_project.curve_style_drawless import drawless_reason
 from quantized.io.origin_project.opj_row_numbered import (
     X_NOT_RESOLVED,
     row_numbered_reason,
@@ -456,6 +457,7 @@ def extract_curves(
             else x_reason
             or (X_NOT_RESOLVED if x is None else "")
             or row_numbered_reason(payload, book, col, x, recorded, col_order)
+            or drawless_reason(payload)
         )
         curve: dict[str, str | float] = {"book": book, "x": x or "", "y": col}
         if recorded:
