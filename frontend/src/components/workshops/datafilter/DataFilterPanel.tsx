@@ -14,6 +14,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
 import { RangeSlider } from "../../primitives/RangeSlider";
 import { useApp } from "../../../store/useApp";
+import DataFilterTextColumns from "./DataFilterTextColumns";
 import { type FilterColumn, useDataFilter } from "./useDataFilter";
 
 // Empty or partial ("-", "1.") input parses to undefined (leave the bound open)
@@ -172,6 +173,7 @@ export default function DataFilterPanel() {
                 )}
               </div>
             ))}
+            {f.sheet && <DataFilterTextColumns ds={f.sheet} entries={f.entries} setText={f.setTextEntry} onGesture={endHistoryRun} />}
           </div>
 
           <div style={{ marginTop: 10 }}>

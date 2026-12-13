@@ -54,8 +54,9 @@ export function attachOriginGraphs(
     const note = originImportNotice(stem, fidelity, () => {
       if (!get().originFidelitySectionExpanded) get().toggleOriginFidelitySectionExpanded();
     }); // truncated file / lost worksheet data -> danger with "Show what is missing"
-    if (!lead) toast(note.msg, note.kind, note.opts);
+    // A warning stays until read (it has its own x); the plain notices are of the "import-origin" family, so the next import takes them down.
+    if (!lead) toast(note.msg, note.kind, note.kind === "danger" ? note.opts : { ...note.opts, replaces: "import-origin" });
     else if (note.kind === "danger") toast(`${lead} · ${note.msg}`, note.kind, note.opts);
-    else toast(lead, "info");
-  } else if (lead) toast(lead, "info");
+    else toast(lead, "info", { replaces: "import-origin" });
+  } else if (lead) toast(lead, "info", { replaces: "import-origin" });
 }
