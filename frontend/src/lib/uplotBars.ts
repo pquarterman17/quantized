@@ -17,6 +17,13 @@ export const BAR_FRACTION = 0.6;
  *  (`lib/legendAutoPlace`) counts a bar as occupied, not only the point at its top. */
 export const barBoxes = new WeakMap<uPlot, Map<number, number[][]>>();
 
+/** Remember the rectangles a bar builder drew for series `seriesIdx` (every bar builder calls this: the legend's free-corner
+ *  search and a click on a bar read them). */
+export function recordBars(u: uPlot, seriesIdx: number, boxes: number[][]): void {
+  const mine = barBoxes.get(u) ?? new Map<number, number[][]>();
+  barBoxes.set(u, mine.set(seriesIdx, boxes));
+}
+
 /** Bars from zero, or, for a stacked series, from the running total of the
  *  stacked data columns `below` it (`lib/uplotStack.ts`) to that total plus
  *  the series' own value. A floating column's high series passes `from`, the
@@ -53,8 +60,7 @@ export const barPaths = (below: readonly number[], from?: number): uPlot.Series.
     path.rect(r[0], r[1], r[2], r[3]);
     boxes.push(r);
   }
-  const mine = barBoxes.get(u) ?? new Map<number, number[][]>();
-  barBoxes.set(u, mine.set(seriesIdx, boxes));
+  recordBars(u, seriesIdx, boxes);
   return { stroke: path, fill: path };
 };
 
