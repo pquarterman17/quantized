@@ -46,6 +46,8 @@ import { FIGURE_FORMATS } from "../figurebuilder/useFigureBuilder";
 import { presetOptions } from "../../../lib/figurePresets";
 import SlotGrid, { PANEL_SOURCE_MIME } from "./SlotGrid";
 import { PageBlockSources, SlotSpanFields } from "./PageBlockSources";
+import { isOutOfDate } from "../../../lib/pageBlock";
+import { slotBlock } from "../../../lib/pageBlockSlots";
 import { slotBlockStatus } from "../../../store/pageTableLayers";
 import StatSlotProbes from "./StatSlotProbes";
 import { useFigurePage } from "./useFigurePage";
@@ -146,6 +148,7 @@ export default function FigurePageView() {
   const fid = (k: string) => `${uid}-${k}`;
   const selIdx = p.selected;
   const sel = selIdx !== null ? p.slots[selIdx] : null;
+  useApp((s) => s.datasets); // a map block's status follows its worksheet's content
   useApp((s) => s.layers); // a table block's status follows its source layer
 
   const requestClose = () => {
@@ -305,7 +308,7 @@ export default function FigurePageView() {
           )}
 
           {sel?.source && selIdx !== null && (
-            <SlotSpanFields index={selIdx} span={sel.span} status={slotBlockStatus(sel)} blocks={p.blocks} />
+            <SlotSpanFields index={selIdx} span={sel.span} status={slotBlockStatus(sel)} block={slotBlock(sel)} blocks={p.blocks} />
           )}
 
           <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
@@ -355,6 +358,7 @@ export default function FigurePageView() {
             onSaveAsFigure={p.saveSlotAsFigure}
             onPromote={p.promoteSlot}
             onDuplicateForPage={p.duplicateForPage}
+            outOfDate={p.slots.map((sl) => isOutOfDate(slotBlockStatus(sl)))}
           />
           <div
             style={{

@@ -4,12 +4,17 @@
 // the picture or the cells it was given plus where they came from (`source`: what, which revision, when),
 // and a later change of the source never moves it. What the page can say about the source is
 // `blockStatus`: a table layer's revision is recomputed from the live layer ("current" / "changed" /
-// "gone"); a map's cannot be recomputed outside its open window, so it reads "unchecked" and the user
-// re-adds the map to refresh it. Every block prints a two-line caption naming the snapshot, so it cannot
+// "gone"); a map's whole revision cannot be recomputed outside its open window, so a map snapshot
+// records the worksheet it was drawn from and that worksheet's content fingerprint (`dataFingerprint`) and
+// is compared on those: "changed" when the numbers moved, "gone" when the worksheet was deleted. A snapshot
+// with no such record (taken by an older release) reads "unchecked". Either way the user re-adds the map to
+// refresh it; the page never presents a snapshot of old data as current. Every block prints a two-line caption naming the snapshot, so it cannot
 // pass for live data on paper. Lazy only: the eager `.dwk` reader keeps `block` as an opaque object
 // (lib/pageDocument.ts) and the editor validates it here with `sanitizePageBlock`.
 
 import type { FigureSpec } from "./api/figures";
+import { dataFingerprint } from "./dataFingerprint";
+import type { DataStruct } from "./types";
 import type { PagePanelSpec } from "./api/figurePage";
 import type { ReportEntry } from "./report";
 import { canonicalJson } from "./canonicalJson";
@@ -23,6 +28,9 @@ export interface PageBlockSource {
   revision: string;
   /** ISO time the snapshot was taken. */
   at: string;
+  /** A map: the worksheet it was drawn from, and that worksheet's `dataFingerprint` at snapshot time. */
+  datasetId?: string;
+  dataRev?: string;
 }
 
 interface BlockBase {
@@ -52,7 +60,10 @@ const str = (v: unknown, max = 200): string | null => (typeof v === "string" && 
 function sanitizeSource(v: unknown): PageBlockSource | null {
   if (!isObj(v) || (v.kind !== "map" && v.kind !== "table-layer")) return null;
   const [id, name, revision, at] = [str(v.id), str(v.name), str(v.revision, 16), str(v.at, 40)];
-  return id !== null && name !== null && revision !== null && at !== null ? { kind: v.kind, id, name, revision, at } : null;
+  if (id === null || name === null || revision === null || at === null) return null;
+  // The optional map check record: both or neither, so half a record never reads as a check.
+  const [datasetId, dataRev] = [str(v.datasetId), str(v.dataRev, 40)];
+  return { kind: v.kind, id, name, revision, at, ...(datasetId !== null && dataRev !== null ? { datasetId, dataRev } : {}) };
 }
 
 /** A block read from untrusted text (a `.dwk`): the whole block or null. Never repaired: a block that
@@ -105,6 +116,12 @@ export function blockPanelSpec(b: PageBlock): Pick<PagePanelSpec, "figure" | "bl
 let seq = 0;
 const blockId = (): string => `block-${Date.now().toString(36)}-${++seq}`;
 
+/** The worksheet check a map snapshot recorded (`settings.dataRev`, written by components/Stage/mapReportSend.ts). */
+function mapCheck(source: { datasetId?: string | null; settings: Record<string, unknown> }): Pick<PageBlockSource, "datasetId" | "dataRev"> {
+  const rev = source.settings.dataRev;
+  return source.datasetId && typeof rev === "string" ? { datasetId: source.datasetId, dataRev: rev } : {};
+}
+
 /** Every map snapshot already in a report (its figure blocks recorded with a map source): the ones the page can take. */
 export function mapSnapshotsIn(reports: readonly ReportEntry[]): PictureBlock[] {
   const out: PictureBlock[] = [];
@@ -115,7 +132,7 @@ export function mapSnapshotsIn(reports: readonly ReportEntry[]): PictureBlock[] 
         const { source } = b;
         out.push({
           id: blockId(), kind: "picture", name: source.name, png: b.image.data,
-          source: { kind: "map", id: source.id, name: source.name, revision: source.revision, at: source.at },
+          source: { kind: "map", id: source.id, name: source.name, revision: source.revision, at: source.at, ...mapCheck(source) },
         });
       }
     }
@@ -133,9 +150,16 @@ export function tableBlockOf(windowId: string, windowName: string, layer: TableL
 
 export type BlockStatus = "current" | "changed" | "gone" | "unchecked";
 
-/** Does the source still read as it did? `layers` = the live table layers by `<window>/<layer>` id. A map is "unchecked". */
-export function blockStatus(b: PageBlock, layers: ReadonlyMap<string, TableLayer>): BlockStatus {
-  if (b.source.kind !== "table-layer") return "unchecked";
+/** Does the source still read as it did? `layers` = the live table layers by `<window>/<layer>` id; `data` = the live
+ *  worksheets by id (a map snapshot is compared on its worksheet's content). A map with no check record is "unchecked". */
+export function blockStatus(b: PageBlock, layers: ReadonlyMap<string, TableLayer>, data: ReadonlyMap<string, DataStruct> = new Map()): BlockStatus {
+  if (b.source.kind === "map") {
+    const { datasetId, dataRev } = b.source;
+    if (!datasetId || !dataRev) return "unchecked";
+    const live = data.get(datasetId);
+    if (!live) return "gone";
+    return dataFingerprint(live) === dataRev ? "current" : "changed";
+  }
   const live = layers.get(b.source.id);
   if (!live) return "gone";
   return tableRevision(live.rows, live.header) === b.source.revision ? "current" : "changed";
@@ -148,3 +172,13 @@ export const STATUS_NOTE: Record<BlockStatus, string> = {
   gone: "Source table is gone — this snapshot stays as it was",
   unchecked: "Map snapshot: re-add the map to refresh it",
 };
+/** The same, for a map snapshot: it cannot refresh in place (only its window renders it), so the note says what to do. */
+export const MAP_STATUS_NOTE: Record<BlockStatus, string> = {
+  current: "",
+  changed: "Out of date: the map's worksheet changed since this snapshot. Re-add the map from its report to refresh it",
+  gone: "Out of date: the map's worksheet is gone. This snapshot stays as it was",
+  unchecked: "Map snapshot, not checked against its worksheet: re-add the map to refresh it",
+};
+export const statusNote = (b: PageBlock, status: BlockStatus): string => (b.source.kind === "map" ? MAP_STATUS_NOTE : STATUS_NOTE)[status];
+/** Does the page have to warn about this block? A picture of old data must never read as current. */
+export const isOutOfDate = (status: BlockStatus | null): boolean => status === "changed" || status === "gone";
