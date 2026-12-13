@@ -22,8 +22,12 @@ describe("batchItemRange", () => {
     put([only]);
     expect(batchItemRange("hysteresis", only)).toBe(only);
   });
-  it("refuses a row range for several worksheets", () => {
+  it("gives every worksheet the first one's row window, by position", () => {
     put([item("a", { rowRange: { from: 1, to: 5 } }), item("b")]);
-    expect(() => batchItemRange("hysteresis", item("b"))).toThrow(/A row range applies to one worksheet/);
+    expect(batchItemRange("hysteresis", item("b")).rowRange).toEqual({ from: 1, to: 5 });
+  });
+  it("a named range is a block of one worksheet: the others are refused, never read on its positions", () => {
+    put([item("a", { rowRange: { from: 1, to: 5, named: "n1", namedAs: "Peak" } }), item("b")]);
+    expect(batchItemRange("hysteresis", item("b")).rowRange?.refused).toMatch(/named range "Peak"/);
   });
 });
