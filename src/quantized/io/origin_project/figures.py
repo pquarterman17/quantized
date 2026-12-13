@@ -166,6 +166,7 @@ from quantized.io.origin_project.opj_curves import (
     column_id_map,
     x_columns_from_designations,
 )
+from quantized.io.origin_project.opj_ordinal_ids import with_ordinal_ids
 from quantized.io.origin_project.opj_page_marks import place_window_marks
 from quantized.io.origin_project.opju_curve_sheets import without_captions
 from quantized.io.origin_project.opju_scale_wire import with_scale_types
@@ -183,6 +184,7 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
     # Diagnostic only: the sheet each curve column is recorded on, where that
     # is not the sheet the binding uses (`opj_curve_sheets`).
     sheet_keys = curve_sheet_keys(walked)
+    id_map = with_ordinal_ids(walked, id_map)  # a plot of a loose dataset (F-1030)
     del walked
     # One walk of the block list: the ordered per-book designations drive both
     # the per-curve nearest-preceding-X (col_order) and the book-level fallback

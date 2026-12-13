@@ -111,3 +111,21 @@ Counts (filtered layers): a 75, c1 22, c2 6.
 RSOS_SC pages, whose project has no column-id table at all (every dataset is loose), so the legacy curve path runs
 and names nothing. Binding the data is the real gap and needs its own proof: a loose dataset is not a book (F-037),
 and a fit-curve / Pareto sheet needs the sheet's columns read as a book first.
+
+## Census on main at 2026-12-13 (`tools/plot_corpus/open_nothing_census.py`, page level)
+
+72 pages have a layer that draws nothing (80 layers); of those, **39 pages draw nothing in any layer** (before
+F-1030). By named reason (a page counts under each reason it carries):
+
+| Pages | Reason | State |
+|---|---|---|
+| 9 | `data_not_saved` (4 also `error_bar_plot`) | honest: Origin computes or does not store the data |
+| 7 | `column_not_resolved` (.opj) | 3 pages fixed by F-1030 (loose datasets, Tsui templates); 4 are 3dband (plot type 242 over one-cell datasets) |
+| 4 | `histogram_of_several_columns` | side by side vs overlaid undecoded (F-889) |
+| 6 | `plot_type_not_drawn` | 3 before-after pages (F-802, 206 with X column plotted), 1 population pyramid (two turned layers), 1 floating stack, 1 sideways pair |
+| 4 | `stat_plot_x_not_decoded` / `stat_labels_not_decoded` | open |
+| 2 each | `x_not_imported`, `column_id_unresolved` | Pareto text X; tilapia map plots |
+| 1 each | `x_not_a_column`, `book_not_imported`, `box_rule_not_the_apps`, `x_not_resolved` | open |
+
+The plan's older reasons `x_token_differs`, `box_kind_not_decoded`, `text_x_bars_not_drawn`, `plot_row_range`
+no longer leave a whole page empty. After F-1030: 36 pages draw nothing.
