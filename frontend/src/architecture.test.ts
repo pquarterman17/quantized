@@ -3981,6 +3981,13 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     "/lib/openWorkspaceReplace.ts",
     "/lib/autosaveRestoreApply.ts",
     "/commands/fileCommandsLazy.ts",
+    // SLICE 41: Add / edit a computed column return whether it was accepted, and each of these reads that.
+    "/store/worksheetColumns.ts",
+    "/store/setColumnValuesRun.ts",
+    "/store/insertSimilar.ts",
+    "/store/mirrorColumn.ts",
+    "/store/rowNumberX.ts",
+    "/components/workshops/pipeline/executeSteps.ts",
   ];
   const MISC_ACTIONS_READERS = [
     "/components/overlays/SeparateWorksheetsDialog.tsx",

@@ -10,6 +10,7 @@ import { setColumnDesignation } from "./columnDesignationActions";
 import { useApp } from "./useApp";
 import { insertColumn, setColumnHeader } from "./worksheetColumns";
 import { historyMark, mergeHistorySince } from "./worksheetGrow";
+import "./moreActionsReady"; // addFormula / updateFormula bodies (bundle diet slice 41): this module reads their boolean result
 
 export interface InsertSpec {
   name: string;
