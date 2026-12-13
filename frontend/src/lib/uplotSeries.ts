@@ -16,6 +16,7 @@ import type { PlotPayload } from "./plotdata";
 import { offAutoscale } from "./overlayAutoscale";
 import { DASH, resolveSeriesStyle, seriesColor } from "./seriesStyleCycle";
 import { BAR_PATHS, FLOAT_LOW_PATHS, barPaths } from "./uplotBars";
+import type { StepSeries } from "./uplotStepShape";
 import { floatIsLow, floatLowColumn, stackedAreaPaths, stackedBelow } from "./uplotStack";
 import { ensureMarks, marks, marksPending, usesMarks } from "./marksLoader";
 import { regionDecor } from "./regionDecorLoader";
@@ -258,13 +259,14 @@ export function buildSeriesDefs(
           style.step === "pre" ? args.steppedPathsPre
           : style.step === "mid" ? args.steppedPathsMid
           : args.steppedPaths;
-        if (builder) def.paths = rows(builder);
+        if (builder) { def.paths = rows(builder); (def as StepSeries).qzStep = style.step; } // the click hit test follows the drawn steps
       } else if (trace === "Step" && !seriesStyles?.[i]?.line && args.steppedPaths) {
         // Stepped trace: apply the caller-supplied step-after path builder
         // (there's no per-series line-shape override, so it's a global default).
         // RAW list, not the resolved `style`: a P3.3 auto dash is a DEFAULT and
         // must not read as an explicit choice, or the pref would un-step this.
         def.paths = rows(args.steppedPaths);
+        (def as StepSeries).qzStep = "post";
       } else if (!xAscending && width > 0 && args.linearPaths) {
         // Loop rendering: draw the line over every point in acquisition order,
         // with the stroke built by lib/uplotLoopLine.ts (bounded raster cost).

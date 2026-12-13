@@ -17,11 +17,17 @@ export function noteRotation(a: Pick<Annotation, "look">, turned = false): numbe
 /** The point the note turns about, canvas px: the point it is placed by, that is the box's left-bottom for a label beside its
  *  dot, and the top-left, top-centre or bottom-centre of an imported text box (`corner`). */
 export function notePivot(corner: Annotation["corner"], box: Box): Pt {
-  if (corner === "tc") return { x: box.left + box.width / 2, y: box.top };
-  if (corner === "bc") return { x: box.left + box.width / 2, y: box.top + box.height };
-  if (corner === "cc") return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-  return corner ? { x: box.left, y: box.top } : { x: box.left, y: box.top + box.height };
+  if (!corner) return { x: box.left, y: box.top + box.height };
+  const [h, v] = cornerFrac(corner);
+  return { x: box.left + box.width * h, y: box.top + box.height * v };
 }
+
+/** The point of its box an imported text box is placed by, as fractions `[across, down]`: `true` the top-left, a two-letter corner
+ *  (top / bottom / centre, then left / right / centre) the point it names: `"tc"` `[0.5, 0]`, `"br"` `[1, 1]`, `"cc"` `[0.5, 0.5]`. */
+export const cornerFrac = (c: true | NonNullable<Annotation["corner"]>): [number, number] => {
+  const s = c === true ? "tl" : c;
+  return [s[1] === "c" ? 0.5 : s[1] === "r" ? 1 : 0, s[0] === "c" ? 0.5 : s[0] === "b" ? 1 : 0];
+};
 
 /** Where a point of the unrotated note is drawn: turned counter-clockwise by `deg` about `pivot` (canvas y runs down). */
 export function turnPoint(p: Pt, pivot: Pt, deg: number): Pt {

@@ -27,6 +27,7 @@ const F = JSON.parse(
 ) as {
   line_spacing: number;
   cases: { name: string; text: string; font_px: number; lines: number; rows: string[] }[];
+  edges: { name: string; corner: "bl" | "tr" | "br"; text: string; font_px: number; lines: number; left_w: number; top_lines: number }[];
   centred: { name: string; corner: "tc" | "bc"; text: string; font_px: number; lines: number; top_lines: number }[];
 };
 
@@ -169,6 +170,31 @@ describe("an imported Origin note", () => {
     const rev = originFigureAnnotations([fig({ y_from: 100, y_to: 0, annotation_marks: [{ text: "below", x: 3, y: 109 }, { text: "above", x: 3, y: -12 }] })], "k");
     expect(rev[0].y).toBeCloseTo(92, 9); // 8% of the span above the screen bottom (data 100)
     expect(rev[1].y).toBeCloseTo(2, 9); // 2% below the screen top (data 0)
+  });
+});
+
+describe("a note on its bottom-left, top-right or bottom-right (F-1001), against the export's wire case", () => {
+  it.each(F.edges)("$name: the box stands on the point as the anchor says", (c) => {
+    const a: Annotation = { id: "n", x: 50, y: 30, text: c.text, size: c.font_px, corner: c.corner };
+    const s = draw([a]);
+    expect(s.dots).toHaveLength(0);
+    const lh = c.font_px * F.line_spacing;
+    const box = annotationBox(annotationLayout(s.u, a, "11px mono")!);
+    expect(box.left).toBeCloseTo(50 + c.left_w * box.width, 9);
+    expect(box.top).toBeCloseTo(70 + c.top_lines * lh, 9); // y px = 100 - 30
+  });
+
+  it("an Origin mark with the anchor becomes that corner, and its turn and frame come with it", () => {
+    const fig = {
+      x_from: 0, x_to: 10, y_from: 0, y_to: 10, x_log: false, y_log: false,
+      annotation_marks: [
+        { text: "a", x: 5, y: 5, anchor: "tr", rot: 90, frame: { stroke: "#ff0000", fill: "#00ff00", opacity: 0.5 }, frame_pt: 1 },
+        { text: "b", x: 5, y: 5, frame: { fill: "#00ff00" } },
+      ],
+    } as unknown as OriginFigure;
+    const [a, b] = originFigureAnnotations([fig], "k");
+    expect([a.corner, a.look?.rot, a.look?.bw, a.frame]).toEqual(["tr", 90, 1, { stroke: "#ff0000", fill: "#00ff00", opacity: 0.5 }]);
+    expect([b.look?.bw, b.frame]).toEqual([0, { fill: "#00ff00" }]); // a fill alone draws no line
   });
 });
 

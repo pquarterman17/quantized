@@ -18,11 +18,16 @@
 import type uPlot from "uplot";
 
 import { axisZoneAt } from "../../lib/plotHitTest";
+import { barBoxes } from "../../lib/uplotBars";
+import { stepOutline, type StepSeries } from "../../lib/uplotStepShape";
 import type { PlotSelection } from "../../store/plotSelection";
 
 /** How close (CSS px) a click must land to a drawn curve to select it — the
  *  curve double-click's own tolerance. */
 export const CURVE_PICK_PX = 12;
+
+/** The distance a click inside a bar counts as, so a line within this of the pointer is picked over the bar behind it. */
+const BAR_HIT_PX = 5;
 
 type Pt = [number, number];
 type Rect = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
@@ -94,7 +99,9 @@ export function visibleRuns(u: uPlot, i: number): Pt[][] {
     if (v > (turned ? bucket.hi[0] : bucket.hi[1])) Object.assign(bucket, { hi: p, hiAt: r });
   }
   endRun();
-  return runs;
+  // A stepped curve is drawn as steps, not as the straight lines between its points: a click on a riser or a tread must hit it.
+  const step = (u.series[i + 1] as StepSeries | undefined)?.qzStep;
+  return step ? runs.map((r) => stepOutline(r, step, turned ? 1 : 0)) : runs;
 }
 
 function segDist(p: Pt, a: Pt, b: Pt): number {
@@ -103,6 +110,18 @@ function segDist(p: Pt, a: Pt, b: Pt): number {
   const len = dx * dx + dy * dy;
   const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len));
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}
+
+/** Whether plot-area point `p` (CSS px) is inside a bar series `seriesIdx` drew (`recordBars`: canvas px, as the legend's search reads them). */
+function barUnder(u: uPlot, seriesIdx: number, p: Pt): boolean {
+  const boxes = barBoxes.get(u)?.get(seriesIdx);
+  if (!boxes?.length) return false;
+  const k = (u.bbox?.width ?? 0) / (u.over.getBoundingClientRect().width || 1) || 1;
+  const [bl, bt] = [u.bbox?.left ?? 0, u.bbox?.top ?? 0];
+  return boxes.some(([l, t, w, h]) => {
+    const [x0, y0] = [(l - bl) / k, (t - bt) / k];
+    return p[0] >= x0 - 1 && p[0] <= x0 + w / k + 1 && p[1] >= y0 - 1 && p[1] <= y0 + h / k + 1;
+  });
 }
 
 /** Display index of the drawn curve nearest (2-D) to plot-area point `p`,
@@ -114,6 +133,10 @@ export function nearestCurve(u: uPlot, p: Pt, count: number, maxPx: number): num
     const ser = u.series[i + 1];
     if (!ser || ser.show === false) continue;
     const dots = ser.width === 0;
+    if (BAR_HIT_PX < bestD && barUnder(u, i + 1, p)) { // a click inside a drawn bar is on its series, but a curve right under the pointer wins
+      bestD = BAR_HIT_PX;
+      best = i;
+    }
     for (const run of visibleRuns(u, i)) {
       // A markers-only curve (or a lone point) is its points; a line, its segments.
       const asPoints = dots || run.length === 1;

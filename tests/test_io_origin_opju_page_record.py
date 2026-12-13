@@ -208,7 +208,9 @@ def test_a_rotated_page_note_is_not_drawn() -> None:
 
 
 @pytest.mark.parametrize("code", [0x06, 0x0E, 0x08, 0x80])
-def test_a_page_or_data_note_whose_anchor_is_not_top_left_is_not_drawn(code: int) -> None:
+def test_a_page_note_of_another_anchor_is_not_drawn_and_a_data_note_is_drawn_on_it(
+    code: int,
+) -> None:
     # `86 01 <code>` after the style run is Origin's anchor 4 / 6 / 3 / 0 (F-360): the field is
     # the top-centre, bottom-centre, ... of the box, not its corner
     style = bytes([0x86, 0x01, code])
@@ -219,8 +221,8 @@ def test_a_page_or_data_note_whose_anchor_is_not_top_left_is_not_drawn(code: int
         assert [m["anchor"] for m in drawn] == ["tc" if code == 0x06 else "bc"]
     elif code == 0x80:  # F-441: anchor 0 with a left halign names the text's corner
         assert [m.get("anchor") for m in drawn] == [None]
-    else:
-        assert drawn == []
+    else:  # F-442, F-1001: anchor 3 is the box's bottom-left, drawn on that corner
+        assert [m["anchor"] for m in drawn] == ["bl"]
 
 
 def _data_note(x: float, y: float, **kw: Any) -> list[dict[str, Any]]:

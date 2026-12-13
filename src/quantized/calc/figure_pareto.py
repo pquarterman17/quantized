@@ -17,6 +17,7 @@ import matplotlib as mpl
 from quantized.calc.figure_category_axis import _axis_metrics
 from quantized.calc.figure_label_step import category_label_plan, remember_step, thinned
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_pareto_table import TABLE_FONT_PT, plan_table_header
 from quantized.calc.figure_qq import qq_linestyle
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
 from quantized.heavy_import import heavy_imports
@@ -130,15 +131,26 @@ def draw_pareto(
     tab = geo.get("table")
     if tab:
         ax.set_xticklabels([])
-        height = TABLE_ROW_FRACTION * (len(tab["rows"]) + 1)
+        measure, size, pitch = _axis_metrics(ax, len(names))
+        head = plan_table_header(names, lambda s: measure(s) * TABLE_FONT_PT / size, pitch)
+        height = TABLE_ROW_FRACTION * (len(tab["rows"]) + head.rows)
         t = ax.table(
-            cellText=tab["cells"], rowLabels=tab["rows"], colLabels=names,
+            cellText=tab["cells"], rowLabels=tab["rows"], colLabels=head.texts,
             bbox=[0.0, -height, 1.0, height], cellLoc="center", edges="open",
         )
         ax.xaxis.set_label_coords(0.5, -height - TITLE_GAP)
         t.set_gid("pareto-table")
         t.auto_set_font_size(False)
-        t.set_fontsize(8)
+        t.set_fontsize(TABLE_FONT_PT)
+        for (row, col), cell in t.get_celld().items():
+            if row != 0 or col < 0:
+                continue
+            # the header row grows; the table is scaled to the bbox
+            cell.set_height(cell.get_height() * head.rows)
+            cell.get_text().set_fontsize(TABLE_FONT_PT * head.scale)
+            if head.rotation:
+                cell.get_text().set_rotation(head.rotation)
+                cell.get_text().set_va("top" if head.rotation == 90 else "center")
     else:
         _category_labels(ax, names)
     return geo

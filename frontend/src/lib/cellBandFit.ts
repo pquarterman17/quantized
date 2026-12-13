@@ -9,6 +9,9 @@ import { fitTickPx, SCREEN_TICK_PX } from "./plotTemplates";
 const DROP_TICKS = 1;
 const DROP_TITLE = 2;
 const GLYPH_EM = 0.58;
+/** A title wraps into up to this many lines, at this share of its size, before it is left out (`lib/axisTitleFit.ts`: 70 %). */
+const WRAP_LINES = 3;
+const WRAP_SCALE = 0.7;
 /** The frame must keep at least this many px each way. */
 export const MIN_FRAME_PX = 48;
 /** Pad above the frame (the plot's own top margin). */
@@ -24,14 +27,16 @@ export function cellDrops(width: number, height: number, fontSize: number | unde
   const pick = (room: number, nums: number, title: number): number => (room >= nums + title ? 0 : room >= nums ? DROP_TITLE : DROP_TITLE | DROP_TICKS);
   const x = pick(height - MIN_FRAME_PX - TOP_PX, xNums, xTitle);
   const y = pick(width - MIN_FRAME_PX, yNums, yTitle);
-  // a title longer than the side it runs along (about the title font, 14 px) is left out: it would be cut at the cell's edge
-  return { x: titles.x * GLYPH_EM * 14 > width - 8 ? x | DROP_TITLE : x, y: titles.y * GLYPH_EM * 14 > height - 8 ? y | DROP_TITLE : y };
+  // a title is wrapped (`axisTitleFit`: 3 lines, then 70 %), so it is left out only when even that would not hold it along the side it runs on
+  const holds = (chars: number, side: number): boolean => chars * GLYPH_EM * 14 * WRAP_SCALE <= WRAP_LINES * (side - 8);
+  return { x: holds(titles.x, width) ? x : x | DROP_TITLE, y: holds(titles.y, height) ? y : y | DROP_TITLE };
 }
 
 /** `opts` with what a cell of this size cannot hold left out; the very same object when everything fits. */
 export function withCellFit<O extends { axes?: unknown[] }>(on: boolean, width: number, height: number, fontSize: number | undefined, opts: O): O {
-  const [ax, ay] = (opts.axes ?? []) as { label?: string }[];
-  const d = on ? cellDrops(width, height, fontSize, { x: ax?.label?.length ?? 0, y: ay?.label?.length ?? 0 }) : { x: 0, y: 0 };
+  const [ax, ay] = (opts.axes ?? []) as { label?: string; _qzFull?: string }[];
+  const len = (a?: { label?: string; _qzFull?: string }): number => a?._qzFull?.length ?? a?.label?.length ?? 0; // a wrapped title counts whole
+  const d = on ? cellDrops(width, height, fontSize, { x: len(ax), y: len(ay) }) : { x: 0, y: 0 };
   if (!opts.axes || (!d.x && !d.y)) return opts;
   opts.axes = opts.axes.map((a, i) => {
     const drop = i === 0 ? d.x : i === 1 ? d.y : 0;

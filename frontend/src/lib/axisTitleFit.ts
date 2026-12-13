@@ -1,4 +1,4 @@
-// An axis title longer than its axis: wrapped at its natural breaks (", ", "; ", then spaces) into up to 4 lines, each no longer than the
+// An axis title longer than its axis: wrapped at its natural breaks (", ", "; ", then spaces) into up to 3 lines (`MAX_LINES` of the export's `calc/figure_title_fit.py`), each no longer than the
 // axis, and only then set smaller (90, 80, 70 %); a title whose size the user set is wrapped, never shrunk. The words are never dropped or
 // changed. The export does the same (`calc/figure_title_fit.py`; the break rule is pinned by `tests/fixtures/wire/title_wrap.json`).
 // uPlot draws one line of a title, so the plan keeps ONE line as the axis' own label, grows the title's band by the other lines and
@@ -7,7 +7,7 @@ import type uPlot from "uplot";
 
 import { ellipsize } from "./panelBandScale";
 
-export const MAX_TITLE_LINES = 4;
+export const MAX_TITLE_LINES = 3;
 export const TITLE_SCALES = [1, 0.9, 0.8, 0.7] as const;
 const LINE_EM = 1.25;
 
@@ -49,7 +49,7 @@ export function planTitle(text: string, room: number, measure: Measure, sized: b
   for (const scale of sized ? [1] : TITLE_SCALES) {
     const m: Measure = (s) => measure(s) * scale;
     const tried = new Set<string>();
-    const widths = [room, ...[2, 3, 4].map((n) => Math.max((total * scale / n) * 1.08, 1))];
+    const widths = [room, ...[2, 3].map((n) => Math.max((total * scale / n) * 1.08, 1))];
     for (const w of widths) {
       const lines = wrapTitle(text, w, m);
       const key = lines.join("\n");
@@ -62,7 +62,7 @@ export function planTitle(text: string, room: number, measure: Measure, sized: b
   return best;
 }
 
-interface Planned { _qzLines?: string[]; _qzFull?: string }
+interface Planned { _qzLines?: string[]; _qzFull?: string; _qzRoom?: number }
 let probe: CanvasRenderingContext2D | null | undefined;
 const measurer = (): CanvasRenderingContext2D | null => {
   if (probe === undefined) {
@@ -77,12 +77,13 @@ const band = (a: uPlot.Axis | undefined): number =>
 
 /** Before uPlot lays out: wrap / shrink the first three axes' plain titles (x, y, y2) that are longer than the plot is wide or high.
  *  `sized` says per axis whether the user set the title's size. */
-export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number, sized: (boolean | undefined)[]): void {
+export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number, sized: (boolean | undefined)[], titleRooms?: readonly [number, number]): void {
   const ctx = measurer();
   if (!ctx) return;
   // the plot's own length: the page minus the bands around it (a compact panel of a page has narrow ones)
   const bands = (across: boolean): number => axes.reduce((n, a, i) => ((a.side ?? (i ? 3 : 2)) % 2 === (across ? 1 : 0) ? n + band(a) : n), 10);
-  const rooms = [width - bands(true), height - bands(false)];
+  // a framed page builds a panel at its PLOT area's size and then grows the canvas by its bands: the title runs along the plot, so that is its room
+  const rooms = titleRooms ? [titleRooms[0], titleRooms[1]] : [width - bands(true), height - bands(false)];
   axes.slice(0, 3).forEach((axis, i) => {
     const label = axis.label;
     const font = typeof axis.labelFont === "string" ? axis.labelFont : "";
@@ -90,6 +91,7 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
     if (typeof label !== "string" || !label || !px) return;
     (axis as Planned)._qzFull = label;
     const room = rooms[i === 0 ? 0 : 1];
+    (axis as Planned)._qzRoom = room;
     ctx.font = font;
     const measure = (s: string) => ctx.measureText(s).width;
     let plan = planTitle(label, room, measure, !!sized[i]);
@@ -101,13 +103,13 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
       plan = { lines: [ellipsize(label, n)], scale: 0.7 };
     }
     const lines = plan.lines;
-    if (plan.scale < 1) axis.labelFont = font.replace(/([\d.]+)px/, `${+(px * plan.scale).toFixed(2)}px`);
+    if (plan.scale < 1) axis.labelFont = font.replace(/([\d.]+)px/, `${Math.max(5, Math.floor(px * plan.scale))}px`);
     // the line nearest the ticks is uPlot's; the rest stand further out (a Y title: the first line is the outer one)
     const inner = i === 0 ? lines[0] : lines[lines.length - 1];
     axis.label = inner;
     if (lines.length > 1) {
       (axis as Planned)._qzLines = i === 0 ? lines.slice(1) : lines.slice(0, -1).reverse();
-      axis.labelSize = (axis.labelSize ?? 30) + Math.ceil((lines.length - 1) * px * plan.scale * LINE_EM);
+      axis.labelSize = (axis.labelSize ?? 30) + Math.ceil((lines.length - 1) * Math.max(5, Math.floor(px * plan.scale)) * LINE_EM);
     }
   });
 }
@@ -121,7 +123,7 @@ export function drawExtraTitleLines(u: uPlot): void {
     const lpos = (a as { _lpos?: number })._lpos;
     if (!extra || !Array.isArray(lf) || lpos === undefined) continue;
     const side: number = a.side ?? 2;
-    const step = (lf[1] || 12) * LINE_EM * pr;
+    const step = (lf[1] || 12 * pr) * LINE_EM; // lf[1] is already in device px
     const ctx = u.ctx;
     const stroke = typeof a.stroke === "function" ? String(a.stroke(u, 0)) : String(a.stroke ?? "#000");
     ctx.save();

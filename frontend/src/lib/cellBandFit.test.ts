@@ -33,8 +33,11 @@ describe("cell band fit", () => {
     expect(typeof y.values).toBe("function");
   });
 
-  it("a title longer than the side it runs along is left out; without the option nothing changes", () => {
-    expect(cellDrops(400, 300, 16, { x: 60, y: 0 }).x & DROP_TITLE).toBe(DROP_TITLE);
+  it("a title is kept at 400 px when it wraps (3 lines at 70 %), left out only past that; without the option nothing changes", () => {
+    expect(cellDrops(400, 300, 16, { x: 60, y: 0 }).x & DROP_TITLE).toBe(0); // #1416: a ~400 px statistics page lost its titles
+    expect(cellDrops(400, 300, 16, { x: 250, y: 0 }).x & DROP_TITLE).toBe(DROP_TITLE);
+    expect(cellDrops(400, 300, 16, { x: 0, y: 60 }).y & DROP_TITLE).toBe(0);
+    expect(cellDrops(400, 300, 16, { x: 0, y: 300 }).y & DROP_TITLE).toBe(DROP_TITLE);
     const o = { axes: axes() };
     expect(withCellFit(false, 60, 60, 16, o)).toBe(o);
   });

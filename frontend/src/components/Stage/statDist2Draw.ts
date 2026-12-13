@@ -50,7 +50,7 @@ export interface MarginalPicks {
   /** Columns the user typed nominal / ordinal (`channelTypes`) that carry no level table: their distinct values are the levels. */
   categorical?: readonly number[];
   /** The opt-in marginal bin width per axis (absent: the named rule `bins`). */
-  extra?: Pick<Dist2Extra, "binX" | "binY" | "boxQuantile" | "kindRight">;
+  extra?: Pick<Dist2Extra, "binX" | "binY" | "boxQuantile" | "kindRight" | "xTitle" | "yTitle">;
 }
 
 /** The most levels a categorical colour / size column may have (one palette colour / size each). */
@@ -132,7 +132,8 @@ export async function computeMarginalDraw(data: DataStruct, o: MarginalPicks): P
   const y = ys.filter((_, i) => keep[i]);
   if (x.length < 2) throw new Error("need ≥ 2 rows with both x and y finite");
   const wire = await statsMarginal(x, y, o.kind, o.bins, enc);
-  return { mode: "marginal", wire, xLabel: xCol < 0 ? originXLabel(data) : labelOf(data, xCol), yLabel: labelOf(data, o.yCol), enc };
+  const xLabel = o.extra?.xTitle || (xCol < 0 ? originXLabel(data) : labelOf(data, xCol)); // an Origin page's own axis titles win
+  return { mode: "marginal", wire, xLabel, yLabel: o.extra?.yTitle || labelOf(data, o.yCol), enc };
 }
 
 /** The bandwidth the wire takes: a rule, or the numeric factor a pick spells. */

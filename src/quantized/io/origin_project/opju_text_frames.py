@@ -76,6 +76,7 @@ from quantized.io.origin_project.opju_legend_names import (
     split_legend_boxes,
 )
 from quantized.io.origin_project.opju_legend_order import legend_order
+from quantized.io.origin_project.opju_note_look import note_look
 from quantized.io.origin_project.opju_text_marks import (
     Geometry,
     framed_mark,
@@ -272,7 +273,7 @@ def _framed(
                 marks.append(
                     {"text": text, "x": where[0], "y": where[1]}
                     | ({"anchor": where[2]} if where[2] != "tl" else {})
-                    | (text_look(rec) if rec is not None else {})
+                    | (note_look(rec) if rec is not None else {})
                 )
             elif where is None and text and len(page_notes) < _MAX_NOTES:
                 if rec is not None and (cand := page_candidate(rec, page)) is not None:

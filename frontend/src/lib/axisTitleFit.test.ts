@@ -21,7 +21,7 @@ describe("planTitle", () => {
     expect(p?.lines.length).toBeGreaterThan(1);
     expect(p?.lines.every((l) => l.length <= 30)).toBe(true);
   });
-  it("shrinks (to 70 % at most) only when wrapping into 4 lines is not enough", () => {
+  it("shrinks (to 70 % at most) only when wrapping into 3 lines is not enough", () => {
     const p = planTitle("a_very_long_unbreakable_title_word", 20, chars, false);
     expect(p?.scale).toBeGreaterThanOrEqual(0.7);
     expect(p?.scale).toBeLessThan(1);
@@ -46,6 +46,22 @@ describe("planAxisTitles", () => {
     expect(String(axes[1].labelFont)).toContain("7px"); // 70 % of 10 px
     expect((axes[1] as { _qzLines?: string[] })._qzLines).toBeUndefined(); // one line: nothing wrapped under it
     expect((axes[1] as { _qzFull?: string })._qzFull).toBe("SA, T SA (arb. units) of the spin channel"); // the page stage shares the whole title
+  });
+  it("a framed page's panel is built at its PLOT size: its titles run along the plot, not the plot less its bands (#1416)", () => {
+    const mk = () => [{ size: 34, labelSize: 30, labelFont: "10px sans-serif", label: "State of Power from 1C HPPC test (W)" }, { size: 50, labelSize: 30, side: 3, labelFont: "10px sans-serif", label: "State (W)" }] as Parameters<typeof planAxisTitles>[0];
+    const old = mk();
+    planAxisTitles(old, 157, 157, []); // room 157 - 90 = 67 px: four short lines
+    const framed = mk();
+    planAxisTitles(framed, 157, 157, [], [157, 157]);
+    const lines = (a: unknown) => 1 + ((a as { _qzLines?: string[] })._qzLines?.length ?? 0);
+    expect(lines(old[0])).toBeGreaterThan(lines(framed[0]));
+    expect(lines(framed[0])).toBeLessThanOrEqual(2);
+  });
+  it("a shrunk title font is a whole px count: uPlot reads the size from `(\\d+)px`, so \"8.4px\" would be 4 px and its extra lines would overlap", () => {
+    const axes = [{ size: 34, labelSize: 30, labelFont: "bold 14px sans-serif", label: "State of Power from 1C HPPC test, CCCV test (W) and more words" }] as Parameters<typeof planAxisTitles>[0];
+    planAxisTitles(axes, 120, 120, []);
+    expect(String(axes[0].labelFont)).toMatch(/\d+px/);
+    expect(String(axes[0].labelFont)).not.toMatch(/\d\.\d+px/);
   });
   it("does nothing without a canvas (jsdom) and never throws", () => {
     const axes = [{ label: "x".repeat(400), labelFont: "600 12px sans", labelSize: 30 }] as never[];
