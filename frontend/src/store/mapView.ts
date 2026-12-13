@@ -70,7 +70,9 @@ export interface MapViewSlice {
    *  regrid inputs, not the data-dependent state P2.8 asks to preserve.) */
   mapViews: MapViewMap;
 
-  setMapColormap: (datasetId: string | null, colormap: ColormapName) => void;
+  /** `overPage`: the map has an imported Origin page whose own colours the default colormap would draw; picking viridis
+   *  then records it (`store/mapColormapPick.ts`) so it takes over instead of changing nothing. */
+  setMapColormap: (datasetId: string | null, colormap: ColormapName, overPage?: boolean) => void;
   /** The colour SCALE: true = log. */
   setMapLogZ: (datasetId: string | null, logZ: boolean) => void;
   /** Explicit [lo, hi] (a null side = auto for that side); null restores

@@ -221,7 +221,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
   useRegisterMapExporter(windowId, (verb) => (verb === "send" ? addToReport() : exportMap()));
   // Arming one tool disarms the rest (useMapTools.ts).
   const { setCutMode, toggleRoi, toggleRuler, toggleWedge, togglePick, togglePolygon } = tools;
-  const ctx = useMapContextMenu({ datasetId: dsId, windowId, canvas: canvasRef.current, cmap, logZ, contourOn, hasColorLimits: mapView.colorLimits != null, cutSpace, onExport: exportMap, onReport: addToReport });
+  const ctx = useMapContextMenu({ datasetId: dsId, windowId, canvas: canvasRef.current, cmap, hasPage: page.pageStops != null, logZ, contourOn, hasColorLimits: mapView.colorLimits != null, cutSpace, onExport: exportMap, onReport: addToReport });
 
   return (
     <div className="qzk-stage" onContextMenu={ctx.onContextMenu}>
@@ -339,7 +339,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
             })
           }
           {...mapPickerView(cmap, page.pageStops != null && page.cmap === page.pageStops, Object.keys(COLORMAPS))}
-          onCmapChange={(c) => (c as string) !== ORIGIN_PAGE_COLOURS && setMapColormap(dsId, c)}
+          onCmapChange={(c) => (c as string) !== ORIGIN_PAGE_COLOURS && setMapColormap(dsId, c, page.pageStops != null)}
           logZ={logZ}
           onToggleLogZ={() => setMapLogZ(dsId, !logZ)}
           contourOn={contourOn}
