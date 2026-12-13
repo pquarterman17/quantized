@@ -12,6 +12,7 @@ import { drawParetoLabels, paretoLabelBottom, paretoLabelLayout } from "./statPa
 import { drawValueAxis, type Rect } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
 import { clipToView } from "./statViewClip";
+import { drawTableHead, paretoTableHead } from "./statParetoTable";
 import { LEGACY_TEXT, figureFont, type TextSizes } from "../../lib/niceTicks";
 
 export interface ParetoDraw {
@@ -49,6 +50,10 @@ const tableRow = (t: TextSizes): number => Math.round((TABLE_ROW * t.tick) / 10)
  *  table, room for names turned to fit: `plotW` is the width the canvas leaves left of the right margin). */
 export function paretoMargins(d: ParetoDraw, bottom: number, plotW?: number, t: TextSizes = LEGACY_TEXT): { right: number; bottom: number } {
   const right = rightMargin(t);
+  if (d.table && plotW !== undefined) { // the header grows to fit the names whole (`statParetoTable`)
+    const head = paretoTableHead(d.series.labels, (plotW - right) / Math.max(1, d.series.labels.length), t.tick, tableRow(t));
+    return { right, bottom: bottom + 2 * tableRow(t) + head.depth };
+  }
   if (d.table || plotW === undefined) return { right, bottom: bottom + (d.table ? 3 * tableRow(t) : 0) };
   return { right, bottom: paretoLabelBottom(bottom, paretoLabelLayout(d.series.labels, plotW - right, t.tick), t.tick) };
 }
@@ -124,7 +129,7 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
   if (clipped) ctx.restore();
 
   // The category names under their bars: with no table, upright or turned and thinned to fit (`statParetoLabels`);
-  // with it, the table's header (cut to the slot), then its rows.
+  // with it, the table's header (each name whole: `statParetoTable`), then its rows.
   const top = rect.y + rect.h + 6;
   if (!d.table) {
     drawParetoLabels(ctx, rect, d.series.labels, paretoLabelLayout(d.series.labels, rect.w, (rect.t ?? LEGACY_TEXT).tick), d.groupLabel, sx, ink, muted);
@@ -134,17 +139,18 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
   ctx.font = figureFont(t.tick);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  const room = Math.max(3, Math.floor(rect.w / Math.max(1, d.series.labels.length) / (0.6 * t.tick)));
-  d.series.labels.forEach((s, k) => {
-    ctx.fillStyle = muted;
-    ctx.fillText(s.length > room ? `${s.slice(0, room - 1)}…` : s, sx(k), top);
-    ctx.fillStyle = ink;
-    geo.table?.cells.forEach((row, r) => ctx.fillText(row[k], sx(k), top + (r + 1) * rowH));
-  });
+  const head = paretoTableHead(d.series.labels, rect.w / Math.max(1, d.series.labels.length), t.tick, rowH);
+  drawTableHead(ctx, head, top, t.tick, sx, muted);
+  const body = top + head.depth - rowH; // the rows start where one plain header row would have ended
+  ctx.font = figureFont(t.tick);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = ink;
+  d.series.labels.forEach((_, k) => geo.table?.cells.forEach((row, r) => ctx.fillText(row[k], sx(k), body + (r + 1) * rowH)));
   ctx.textAlign = "right";
-  geo.table?.rows.forEach((name, r) => ctx.fillText(name, rect.x - 7, top + (r + 1) * rowH));
+  geo.table?.rows.forEach((name, r) => ctx.fillText(name, rect.x - 7, body + (r + 1) * rowH));
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
   ctx.font = figureFont(t.title);
-  ctx.fillText(d.groupLabel, rect.x + rect.w / 2, top + 4 * rowH);
+  ctx.fillText(d.groupLabel, rect.x + rect.w / 2, body + 4 * rowH);
 }
