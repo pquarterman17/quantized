@@ -2,6 +2,7 @@
 // on-demand chunk (bundle diet slice 39, `plans/BUNDLE_HEADROOM.md`). Each part
 // is a plain module of its own so none grows past the size ceiling; this file
 // only composes them. store/moreActionsLazy.ts is the eager proxy.
+import { createComputedColumnsRun, type ComputedColumnsRun } from "./computedColumnsRun";
 import { createDatasetMetaRun, type DatasetMetaRun } from "./datasetMetaRun";
 import { createGraphBuilderRun, type GraphBuilderRun } from "./graphBuilderRun";
 import { createMapViewRun, type MapViewRun } from "./mapViewRun";
@@ -19,7 +20,8 @@ import type { AppState } from "./useApp";
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
-export type MoreActionsRun = DatasetMetaRun &
+export type MoreActionsRun = ComputedColumnsRun &
+  DatasetMetaRun &
   GraphBuilderRun &
   MapViewRun &
   PageDocumentsRun &
@@ -34,6 +36,7 @@ export type MoreActionsRun = DatasetMetaRun &
 
 export function createMoreActionsRun(set: SliceSet, get: SliceGet): MoreActionsRun {
   return {
+    ...createComputedColumnsRun(set, get),
     ...createDatasetMetaRun(set, get),
     ...createGraphBuilderRun(set, get),
     ...createMapViewRun(set, get),

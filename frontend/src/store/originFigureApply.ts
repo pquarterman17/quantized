@@ -5,6 +5,7 @@ import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { plural } from "../lib/plural";
 import { figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import { loadOriginApplyLibs } from "./originApplyLibs";
+import { beginOriginApplyDeferred, endOriginApplyDeferred, originApplyDeferred } from "./originApplyDeferred";
 import { excludedSet } from "../lib/rowstate";
 import type { Dataset } from "../lib/types";
 import type { AppState } from "./useApp";
@@ -14,9 +15,7 @@ type GetApp = () => AppState;
 type ApplyOpts = { newWindow?: boolean; discardConfirmed?: boolean };
 
 let applySeq = 0;
-/** Deferred applies still waiting for source books or the apply chunk: the Stage's sign (lib/pageOpenSign.ts) holds until none. */
-let deferred = 0;
-export const originApplyDeferred = (): boolean => deferred > 0;
+export { originApplyDeferred }; // the count lives in ./originApplyDeferred (the Stage's sign reads it without this module)
 
 /** Return true when application was deferred for lazy source resolution.
  *
@@ -42,7 +41,7 @@ export function deferOriginFigureApply(
   const settle = (done: string): void => {
     if (get().status === loadingMsg) get().setStatus(done);
   };
-  deferred++;
+  beginOriginApplyDeferred();
   void get()
     .resolveDatasets(pendingIds)
     .then(() => {
@@ -58,7 +57,7 @@ export function deferOriginFigureApply(
       get().setStatus(`couldn't apply Origin figure — ${message}`, "danger");
       toast(`couldn't apply Origin figure — ${message}`, "danger");
     })
-    .finally(() => void deferred--);
+    .finally(endOriginApplyDeferred);
   return true;
 }
 
@@ -79,7 +78,7 @@ export function deferOriginFigureApply(
  *  retries. */
 export function deferOriginApplyLibs(get: GetApp, id: string, opts?: ApplyOpts): void {
   const requestSeq = ++applySeq;
-  deferred++;
+  beginOriginApplyDeferred();
   void loadOriginApplyLibs()
     .then(() => {
       if (applySeq !== requestSeq) return;
@@ -91,7 +90,7 @@ export function deferOriginApplyLibs(get: GetApp, id: string, opts?: ApplyOpts):
       get().setStatus(`couldn't apply Origin figure — ${message}`, "danger");
       toast(`couldn't apply Origin figure — ${message}`, "danger");
     })
-    .finally(() => void deferred--);
+    .finally(endOriginApplyDeferred);
 }
 
 /** Human-readable list of the user edits `originOverlayDataset` would drop on
