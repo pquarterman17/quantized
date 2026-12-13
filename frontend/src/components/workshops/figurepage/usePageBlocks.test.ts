@@ -9,6 +9,7 @@ import { sanitizePageBlock, tableRevision } from "../../../lib/pageBlock";
 import { useApp } from "../../../store/useApp";
 import { specimenTable, SPECIMEN_LAYER } from "./pageMixedContent.testkit";
 import { usePageBlocks } from "./usePageBlocks";
+import type { PageSessionApi } from "./usePageSession";
 
 const empty = (): PageSlot => ({ source: null, label: null, title: null });
 const setStatus = vi.fn();
@@ -17,7 +18,9 @@ function session(initial: PageSlot[], rows = 2, cols = 3) {
   return renderHook(() => {
     const [slots, setSlots] = useState(initial);
     const [selected, setSelected] = useState<number | null>(null);
-    return { slots, selected, blocks: usePageBlocks(slots, setSlots, rows, cols, selected, setSelected, setStatus) };
+    // the session's `edit`, over plain state: the block actions only read `slots` and write them back
+    const edit: PageSessionApi["edit"] = (_label, _key, change) => setSlots((prev) => change({} as never, prev).slots ?? prev);
+    return { slots, selected, blocks: usePageBlocks(slots, edit, rows, cols, selected, setSelected, setStatus) };
   });
 }
 

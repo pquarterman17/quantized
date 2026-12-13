@@ -109,14 +109,10 @@ describe("Figure Page session follows a Library rename", () => {
     expect(useApp.getState().pages[0].output.dpi).toBe(150);
   });
 
-  it("an unsaved name typed in the session is not overwritten by a Library rename or its undo", () => {
+  it("an unsaved name typed in the session is not overwritten by a later Library rename", () => {
     const { result } = openSavedPage();
     act(() => useApp.getState().renamePageDocument("page-1", "Renamed in Library"));
     act(() => result.current.setName("Typed in session"));
-
-    act(() => useApp.getState().undo()); // reverts the Library rename only
-    expect(useApp.getState().pages[0].name).toBe("Original name");
-    expect(result.current.name).toBe("Typed in session");
     expect(result.current.dirty).toBe(true);
 
     act(() => useApp.getState().renamePageDocument("page-1", "Renamed again"));
@@ -124,6 +120,21 @@ describe("Figure Page session follows a Library rename", () => {
 
     act(() => result.current.save());
     expect(useApp.getState().pages[0].name).toBe("Typed in session");
+  });
+
+  it("the typed name is its own undo step: undo takes it back, the next undo takes back the Library rename", () => {
+    const { result } = openSavedPage();
+    act(() => useApp.getState().renamePageDocument("page-1", "Renamed in Library"));
+    act(() => result.current.setName("Typed in session"));
+
+    act(() => useApp.getState().undo()); // the typed name only
+    expect(useApp.getState().pages[0].name).toBe("Renamed in Library");
+    expect(result.current.name).toBe("Renamed in Library");
+
+    act(() => useApp.getState().undo()); // the Library rename; the session, showing the stored name, follows
+    expect(useApp.getState().pages[0].name).toBe("Original name");
+    expect(result.current.name).toBe("Original name");
+    expect(result.current.dirty).toBe(false);
   });
 
   it("a rename of a DIFFERENT page leaves the open session alone", () => {

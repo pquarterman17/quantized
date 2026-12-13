@@ -56,6 +56,8 @@ export interface HistorySnapshot {
   figureDocs: AppState["figureDocs"];
   editableFigures: AppState["editableFigures"];
   pages: AppState["pages"];
+  /** The open Figure Page session (store/pageDocuments.ts): each edit in the window is one step. */
+  pageSession: AppState["pageSession"];
   folders: AppState["folders"];
   // Retrospective-audit fix (2026-08-15): `expandedFolders` round-trips into
   // `.dwk` v2 — it is persistent project data, not transient UI state like
@@ -144,6 +146,7 @@ export function snapshotOf(s: AppState): HistorySnapshot {
     figureDocs: s.figureDocs,
     editableFigures: s.editableFigures,
     pages: s.pages,
+    pageSession: s.pageSession,
     folders: s.folders,
     expandedFolders: s.expandedFolders,
     workbooks: s.workbooks,
@@ -201,6 +204,8 @@ export function restorePatch(s: AppState, snap: HistorySnapshot): Partial<AppSta
   // never written back to its record). Each window keeps its own.
   return {
     ...fields,
+    // Only into the SAME session that is open now: a step of a closed page window never reaches the next one.
+    pageSession: s.pageSession && snap.pageSession?.key === s.pageSession.key ? snap.pageSession : s.pageSession,
     ...hydrateView(view),
     ...(ownNav ? {} : liveNavigation(s, snap.plotWindows.find((w) => w.id === snap.focusedWindowId))),
     expandedFolders: restoredExpandedFolders(s, snap),

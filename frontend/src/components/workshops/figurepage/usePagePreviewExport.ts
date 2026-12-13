@@ -26,6 +26,7 @@ import type { PageLabelFormat, PageLabelPosition } from "../../../lib/figurepage
 import { filledCount, type PageSlot } from "../../../lib/figurepageActions";
 import type { PageLayoutSettings } from "../../../lib/pageDocument";
 import { copyOfficeGraphicFormats } from "../../../lib/officeClipboard";
+import { freePlacementIssue, pageSizeIn, slotRect } from "../../../lib/pageFreePlace";
 import { withPageGreyscale } from "../../../lib/pageGreyscale";
 import { runCancellable } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
@@ -95,10 +96,22 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
   async function buildSpec(greyExcluded?: ExcludedRowsGhoster): Promise<FigurePageSpec | null> {
     if (filledCount(slots) === 0) return null;
     const panels: PagePanelSpec[] = [];
+    // Free placement: each panel at its own rect, the page at the size the window draws (lib/pageFreePlace.ts)
+    const free = layout.placement === "free";
+    const size = free ? pageSizeIn(style, rows) : null;
+    if (free) {
+      const issue = size ? freePlacementIssue(slots, rows, cols) : `the "${style}" style has no page size to place panels on`;
+      if (issue) {
+        setError(issue);
+        return null;
+      }
+    }
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i];
       if (!slot.source) continue;
-      const place = { row: Math.floor(i / cols), col: i % cols, ...spanFields(slot) };
+      const place = free
+        ? { row: Math.floor(i / cols), col: i % cols, page_rect: slotRect(slot, i, rows, cols) }
+        : { row: Math.floor(i / cols), col: i % cols, ...spanFields(slot) };
       if (slot.source.kind === "block") {
         // A snapshot block (picture / values table): its content rides the page, never looked up
         const block = blockSlotPanel(slot);
@@ -150,6 +163,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
         link_y: layout.linkY,
         align_labels: layout.alignLabels,
         resize_mode: layout.resizeMode,
+        ...(size ? { width_in: size[0], height_in: size[1] } : {}),
       },
       greyscale,
     );

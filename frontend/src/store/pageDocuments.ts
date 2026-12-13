@@ -8,6 +8,7 @@
 // not a store slice, so "reopen" works the same way opening a legacy FigureDoc
 // into the figure builder does: seed a value here (`pageDocSeed`) and let the
 // workshop's own effect consume it once.
+import type { PageSlot } from "../lib/figurepageActions";
 import type { PageDocument } from "../lib/pageDocument";
 import { moreActions } from "./moreActionsLazy";
 import type { AppState } from "./useApp";
@@ -15,8 +16,20 @@ import type { AppState } from "./useApp";
 let pageSequence = 0;
 export const nextPageDocumentId = (): string => `page-${Date.now().toString(36)}-${++pageSequence}`;
 
+/** The open Figure Page session: the draft (grid, output, layout) and the slots, held here so the app's undo
+ *  history carries every edit as its own step. `key` names one session (a fresh one per open or reopen): an undo
+ *  restores the session only while the live one has the same key, so a step from a closed session never reaches
+ *  into the next one. Null while no page window is open. */
+export interface PageSession {
+  key: string;
+  draft: PageDocument;
+  slots: PageSlot[];
+}
+
 export interface PageDocumentSlice {
   pages: PageDocument[];
+  pageSession: PageSession | null;
+  setPageSession: (session: PageSession | null) => void;
   /** One-shot seed for reopening a saved page into the Figure Page workshop —
    *  consumed and cleared by useFigurePage.ts's effect, mirroring
    *  `figureDocSeed`/`clearFigureDocSeed`'s pattern for the figure builder. */
@@ -49,6 +62,8 @@ export function createPageDocumentsSlice(set: SliceSet, get: SliceGet): PageDocu
   const lz = moreActions(set, get);
   return {
     pages: [],
+    pageSession: null,
+    setPageSession: (pageSession) => set({ pageSession }),
     pageDocSeed: null,
     clearPageDocSeed: () => set({ pageDocSeed: null }),
     openPageDocument: (id) => {

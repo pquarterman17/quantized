@@ -21,6 +21,7 @@ import type { FigureDocument } from "./figureDocument";
 import type { FigureDoc } from "./figuredoc";
 import { docRenderable } from "./figuredoc";
 import { PAGE_MAX_GRID, type PageLabelFormat } from "./figurepage";
+import type { PageRect } from "./pageDocument";
 import type { PlotWindow } from "./plotview";
 
 /** "block": a snapshot picture or values table carried in the slot itself (`PageSlot.block`, lib/pageBlock.ts). */
@@ -50,6 +51,8 @@ export interface PageSlot {
   span?: { rows: number; cols: number };
   /** The block of a `source.kind === "block"` slot (validated by lib/pageBlock.ts). */
   block?: Record<string, unknown>;
+  /** Free placement only (`layout.placement === "free"`): this panel's frame on the page; absent = its grid cell's default. */
+  rect?: PageRect;
 }
 
 export function emptySlots(rows: number, cols: number): PageSlot[] {
