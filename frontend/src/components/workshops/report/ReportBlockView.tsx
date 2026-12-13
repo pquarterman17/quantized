@@ -5,6 +5,8 @@
 // card — caption, an indicator badge, and what the export will embed — since
 // the panel itself never renders the figure (the backend does, on export).
 
+import { useMemo } from "react";
+import { recordedResultRev, resultSnapshotStatus, RESULT_SNAPSHOT_NOTE } from "../../../lib/resultSnapshotStatus";
 import { copyText } from "../../../lib/clipboard";
 import { csvBlob } from "../../../lib/csvCell";
 import { saveBlob } from "../../../lib/download";
@@ -37,14 +39,39 @@ function embedNote(spec: Record<string, unknown>): string {
     : "Word/PowerPoint/HTML embed PNG";
 }
 
+/** A spec figure: the picture kept at "Add to report" (preview only, the export draws the spec as a vector), or, when that
+ *  render failed or the block predates it, the placeholder with the reason. A result chart whose saved result changed since
+ *  it was taken says so (lib/resultSnapshotStatus.ts, fail closed). */
 function RenderedFigure({ block, spec }: { block: ReportFigureBlock; spec: Record<string, unknown> }) {
+  const results = useApp((s) => s.analysisResults);
+  const datasets = useApp((s) => s.datasets);
+  const src = block.source;
+  const status = useMemo(
+    () => (src?.kind === "analysis-result" ? resultSnapshotStatus(src.id, recordedResultRev(src.settings), datasets, results) : null),
+    [src, datasets, results],
+  );
+  const stale = status === "changed" || status === "gone";
+  const note = typeof src?.settings.previewNote === "string" ? src.settings.previewNote : null;
+  const exportNote = `rendered on export: ${embedNote(spec)}; LaTeX only references a figure file`;
+  const image = block.image;
   return (
     <div className="qzk-report-figure" data-testid="report-rendered-figure">
       <Badge tone="accent">◩ rendered figure</Badge>
-      <p className="qzk-report-text">{block.caption ?? block.name}</p>
-      <div className="qzk-report-caption">
-        {`snapshot of "${block.name}" · rendered on export: ${embedNote(spec)}; LaTeX only references a figure file`}
-      </div>
+      {image ? (
+        <img src={`data:${image.mime};base64,${image.data}`} alt={block.caption ?? block.name} style={{ maxWidth: "100%" }} data-testid="report-figure-preview" />
+      ) : (
+        <p className="qzk-report-text" data-testid="report-figure-placeholder">
+          {block.caption ?? block.name}
+          {note ? ` (no preview: ${note})` : ""}
+        </p>
+      )}
+      {image && <p className="qzk-report-text">{block.caption ?? block.name}</p>}
+      <div className="qzk-report-caption">{`snapshot of "${block.name}" · ${exportNote}`}</div>
+      {status && status !== "current" && (
+        <div className="qzk-report-caption" role="note" data-testid="report-figure-stale" style={{ color: stale ? "var(--danger)" : "var(--text-dim)" }}>
+          {RESULT_SNAPSHOT_NOTE[status]}
+        </div>
+      )}
     </div>
   );
 }
@@ -96,7 +123,7 @@ export function BlockView({ block }: { block: ReportBlock }) {
         </div>
       );
     case "figure":
-      // A spec wins over an attached image, as it does in the backend export.
+      // A spec wins over an attached image, as it does in the backend export: the image is then only its preview.
       if (block.spec) return <RenderedFigure block={block} spec={block.spec} />;
       return block.image ? (
         <figure style={{ margin: 0 }}>

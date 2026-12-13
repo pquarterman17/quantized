@@ -230,7 +230,7 @@ function stripBadFigureSpecs(report: unknown, warn: (block: string) => void): un
  *  `sanitizeReports` rely on. A legacy `null` cell (pre-PR #527 save) is read
  *  as NaN and counted into `legacyNulls` (the 2026-10-03 ruling in
  *  lib/legacyNullCells.ts), all-or-nothing per row like any other decode. */
-function decodeFigureSpec(
+export function decodeFigureSpec(
   block: ReportFigureBlock,
   warn: (block: string) => void,
   legacyNulls: LegacyNullTally,

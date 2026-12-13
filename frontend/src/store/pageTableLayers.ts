@@ -30,6 +30,7 @@ export function liveTableLayers(): LiveTableLayer[] {
 export function slotBlockStatus(slot: PageSlot): BlockStatus | null {
   const b = slotBlock(slot);
   if (!b) return null;
-  const data = new Map(useApp.getState().datasets.map((d) => [d.id, d.data]));
-  return blockStatus(b, new Map(liveTableLayers().map((l) => [l.key, l.layer])), data);
+  const { datasets, analysisResults } = useApp.getState();
+  const data = new Map(datasets.map((d) => [d.id, d.data]));
+  return blockStatus(b, new Map(liveTableLayers().map((l) => [l.key, l.layer])), data, { datasets, results: analysisResults });
 }
