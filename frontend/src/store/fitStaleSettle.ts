@@ -4,8 +4,10 @@
 // parameters. A false "up to date" would be a wrong value, so every doubt keeps the mark.
 //
 // The proof, all of it required:
-//   1. The fit recorded its rows (`rowIds`) and its channels, and the sheet is loaded in full. An older fit that recorded
-//      no rows read "the whole view": any edit can change it, so it keeps today's behaviour.
+//   1. The fit recorded its channels (`xKey` / `yKey`) and the sheet is loaded in full. A fit that recorded no rows
+//      (`rowIds`: it read the whole analysis view, inside its recorded X window) is replayed over that view, exactly as a
+//      recalculation does, so it is judged by what it reads like any other. A recipe with no channels at all reads the live
+//      plot selection: nothing can be replayed from it, so it keeps the mark ("unknown" is never "fresh").
 //   2. A saved result of the fit holds the fingerprint of the raw data the fit ran on (`sourceFingerprint`, stamped at fit
 //      time and again at every refit).
 //   3. A sheet from the undo history has that exact raw data and the same fit (same recipe; only the recorded row
@@ -18,7 +20,7 @@
 // sort fails 4 (or the replay refuses outright) and stays marked. Pure decision in `fitReadsUnchanged`.
 
 import { isFitResultForDataset } from "../lib/fitAnalysisResultLive";
-import { downstreamOf } from "../lib/recalc";
+import { dropGapRows } from "../lib/api/finitePairs";
 import { fitDataForSpec } from "../lib/fitselection";
 import { rawSourceFingerprint, sameFingerprint } from "../lib/textFingerprint";
 import type { Dataset, FitSpec } from "../lib/types";
@@ -40,10 +42,13 @@ const sameNumbers = (a: readonly number[] | null | undefined, b: readonly number
  *  eligible for this rule). */
 function readOf(d: Dataset | undefined): { x: number[]; y: number[]; dy: number[] | null } | null {
   const spec = d?.fitSpec;
-  if (!d || d.pending || !spec || spec.rowIds === undefined) return null;
+  if (!d || d.pending || !spec) return null;
   if (spec.xKey === undefined && spec.yKey === undefined) return null; // a legacy recipe reads the live plot selection
   const sel = fitDataForSpec(d, spec, null, null, null);
-  return sel ? { x: sel.x, y: sel.y, dy: sel.dy ?? null } : null;
+  if (!sel) return null;
+  // Only the pairs the fit sends count: a blank (gap) row it drops is not a read, so an insert of one changes nothing.
+  const pairs = dropGapRows(sel.x, sel.y);
+  return { x: pairs.x, y: pairs.y, dy: sel.dy ? pairs.keep.map((i) => sel.dy![i]!) : null };
 }
 
 /** Do `before` (a sheet the fit was fresh on) and `now` give the same refit? Both must be replayable. */
@@ -62,8 +67,10 @@ export function settleFitMarks(id: string): void {
   const results = s.analysisResults.filter((r) => isFitResultForDataset(r, id));
   if (!now?.fitSpec || results.length === 0) return;
   // A sheet that reads another (a background, a derived worksheet) is re-derived from it AFTER the edit that marked it, so
-  // what its own rows hold now says nothing yet: it keeps the mark until that recalculation refits it.
-  if (s.datasets.some((o) => o.id !== id && downstreamOf(s.datasets, o.id).fits.includes(id))) return;
+  // what its own rows hold now says nothing yet: it keeps the mark while it waits to be re-derived (`staleDatasets`). The
+  // recalculation pass calls this again for it once its rows are rebuilt (store/recalcDatasets.ts), and only then are its
+  // rows compared with the ones the fit read.
+  if (s.staleDatasets.includes(id)) return;
   const claimed = results.map((r) => r.sourceFingerprint);
   if (claimed.some((f) => f === undefined)) return;
   const proven = [...s.history].reverse().slice(0, LOOK_BACK).some((entry) => {
