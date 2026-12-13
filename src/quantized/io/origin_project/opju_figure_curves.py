@@ -111,6 +111,7 @@ from collections.abc import Mapping
 from typing import NamedTuple
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
+from quantized.io.origin_project.curve_style_drawless import drawless_reason
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
 from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
@@ -448,7 +449,7 @@ def extract_curves_by_id(
             reason = range_reason(b, record, sheet or book, y_col)
         # an error-bar DataPlot is never a line: its bars go on the curve it
         # decorates where proven (opju_error_bars), else it stays left out
-        reason = error_bar_reason(record) or reason
+        reason = error_bar_reason(record) or reason or drawless_reason(record)
         unhidden.append(reason)
         if cid in hidden:  # Origin does not draw it: no other reason applies
             reason = HIDDEN_IN_ORIGIN
