@@ -4,6 +4,8 @@
 import type { Dispatch, SetStateAction } from "react";
 
 import type { PixelRect } from "../../lib/panelLayout";
+import type { BandPlan } from "../../lib/panelBandScale";
+import { pageTextScale } from "../../lib/panelTextScale";
 import type { PageTextTarget } from "./useMultiPanelStageTypes";
 
 /** An empty layer over the whole host that lets every pointer through except on a label. */
@@ -22,6 +24,8 @@ export function publishPageFrames(
   set: Dispatch<SetStateAction<PageTextTarget | null>>,
   target: HTMLDivElement,
   frames: PixelRect[],
+  plan: Pick<BandPlan, "scale"> | null = null,
 ): void {
-  set((prev) => (prev && prev.target === target && same(prev.frames, frames) ? prev : { target, frames }));
+  const scale = pageTextScale(plan);
+  set((prev) => (prev && prev.target === target && prev.scale === scale && same(prev.frames, frames) ? prev : { target, frames, scale }));
 }

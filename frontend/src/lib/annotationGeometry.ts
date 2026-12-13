@@ -180,13 +180,17 @@ export interface AnnotationLayout {
   pivot?: { x: number; y: number };
 }
 
+/** RUNTIME ONLY, never stored (so not a field of `Annotation`): the page's band scale on the copy of a note handed to one panel's plot
+ *  (`lib/panelTextScale.ts`). A note with no size then draws at its base size times it, and an Origin note's floor shrinks the same way. */
+export const bandScaleOf = (a: Annotation): number | undefined => (a as { bandScale?: number }).bandScale;
+
 /** An imported Origin note's font px (`Annotation.look`, F-471): its point size over the width of Origin's frame times the
  *  plot's width, so the note keeps Origin's size relative to the plot; never below the plot's own note size, so a small plot
  *  stays readable. `undefined` for any other note, and for one whose size the user set (`a.size`). */
 export function noteLookPx(plotWidthPx: number, a: Annotation, baseFont: string): number | undefined {
   const { pt, fw } = readNoteLook(a.look) ?? {};
   if (a.size || typeof pt !== "number" || typeof fw !== "number" || !(pt > 0) || !(fw > 0)) return undefined;
-  return Math.max(fontPx(baseFont), (pt * plotWidthPx) / fw);
+  return Math.max(fontPx(baseFont) * (bandScaleOf(a) ?? 1), (pt * plotWidthPx) / fw); // the floor is a base size: it shrinks with the page
 }
 
 /** `l` with the note's rotation and the point it turns about (lib/noteRotate.ts) when it has one. */
@@ -275,7 +279,7 @@ function rawLayout(
       ? pageViewPx(u, pageXYToCanvasPx({ x: a.x, y: a.y }, canvasW, canvasH))
       : { x: u.valToPos(a.x, "x", true), y: u.valToPos(a.y, yScale, true) };
   const look = readNoteLook(a.look); // a damaged key is absent (lib/objectLookRead.ts)
-  const size = a.size ?? noteLookPx(u.bbox.width, a, baseFont);
+  const size = a.size ?? noteLookPx(u.bbox.width, a, baseFont) ?? (bandScaleOf(a) ? fontPx(baseFont) * bandScaleOf(a)! : undefined);
   const font = annotationFont(baseFont, size, look);
   u.ctx.font = font;
   if (a.corner && a.text) {

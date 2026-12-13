@@ -5,7 +5,7 @@
 import { useApp } from "../../../store/useApp";
 import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
-import { mapSnapshotsIn, isOutOfDate, statusNote, tableBlockOf, type BlockStatus, type PageBlock } from "../../../lib/pageBlock";
+import { mapSnapshotsIn, resultChartsIn, isOutOfDate, statusNote, tableBlockOf, type BlockStatus, type PageBlock } from "../../../lib/pageBlock";
 import { liveTableLayers } from "../../../store/pageTableLayers";
 import type { PageBlocks } from "./usePageBlocks";
 
@@ -16,14 +16,20 @@ export function PageBlockSources({ onAdd }: { onAdd: (b: PageBlock) => void }) {
   useApp((s) => s.plotWindows); // the table layers of these windows (and the focused one's live ones, below)
   useApp((s) => s.layers);
   const maps = mapSnapshotsIn(reports);
+  const charts = resultChartsIn(reports);
   const tables = liveTableLayers();
   return (
     <>
       <label className="qzk-field-lbl">Snapshot blocks</label>
-      {maps.length + tables.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)" }}>(add a map to a report, or a results table to a graph)</div>}
+      {maps.length + charts.length + tables.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)" }}>(add a map or a result chart to a report, or a results table to a graph)</div>}
       {maps.map((m, i) => (
         <button key={`m${i}`} type="button" style={ROW} onClick={() => onAdd(m)} title={`Map snapshot taken ${m.source.at}, revision ${m.source.revision}`}>
           {"\u25A6 "}{m.name}
+        </button>
+      ))}
+      {charts.map((c, i) => (
+        <button key={`c${i}`} type="button" style={ROW} onClick={() => onAdd(c)} title={`Result chart taken ${c.source.at}: drawn as a vector panel from its own data`}>
+          {"\u25E9 "}{c.name}
         </button>
       ))}
       {tables.map((t) => (

@@ -1680,7 +1680,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-origin-migration-mappings { display: grid; gap: 6px; margin-bottom: 10px; padding: 9px 11px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-1); }
 .qzk-origin-migration-mappings > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--text-dim); font-size: var(--type-small); }
 .qzk-origin-migration-mappings > div > span { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; }
-.qzk-origin-migration-list { display: grid; gap: 8px; }
+.qzk-origin-migration-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .qzk-origin-migration-row { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); }
 .qzk-origin-migration-row.deferred { opacity: .65; }
 .qzk-origin-migration-row-head { display: flex; justify-content: space-between; gap: 16px; }
@@ -1689,12 +1689,14 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-origin-migration-badges { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 5px; }
 .qzk-origin-migration-issues { display: grid; gap: 3px; max-height: 120px; margin: 10px 0 0; padding: 8px 10px 8px 26px; overflow: auto; border-radius: var(--radius-sm); background: var(--surface-2); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 .qzk-origin-migration-issues span { margin-left: 8px; color: var(--text-faint); font-family: var(--font-sans); }
-.qzk-origin-migration-actions { margin-top: 12px; }
+.qzk-origin-migration-actions { flex-wrap: wrap; margin-top: 12px; }
+/* A docked review can be 320 px wide: the row's actions and the source-issue buttons wrap their text rather than push the row past the window edge (the controls were clipped, not scrollable to). */
+.qz-btn-row.qzk-origin-migration-actions .qz-btn, .qzk-origin-migration-issue-groups .qz-btn { flex: 1 1 auto; height: auto; max-width: 100%; min-height: 26px; padding-block: 4px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .qzk-origin-migration-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 12px; color: var(--text-dim); font-size: var(--type-small); }
 .qzk-origin-migration-filtered { margin-top: 12px; color: var(--text-dim); font-size: var(--type-small); }
 .qzk-origin-migration-filtered summary { cursor: default; }
 @container (max-width: 720px) { .qzk-origin-migration-summary { grid-template-columns: repeat(2, minmax(120px, 1fr)); } .qzk-origin-migration-row-head { flex-direction: column; } .qzk-origin-migration-badges { justify-content: flex-start; } }
-@container (max-width: 440px) { .qzk-origin-migration-summary { grid-template-columns: 1fr; } .qzk-origin-migration-project { grid-template-columns: 1fr; } .qzk-origin-migration-search { grid-template-columns: 1fr; width: 100%; margin-left: 0; } }
+@container (max-width: 440px) { .qzk-origin-migration-issue-groups { grid-template-columns: minmax(0, 1fr); } .qzk-origin-migration-summary { grid-template-columns: 1fr; } .qzk-origin-migration-project { grid-template-columns: 1fr; } .qzk-origin-migration-search { grid-template-columns: 1fr; width: 100%; margin-left: 0; } }
 
 .qzk-quick-builder { container-type: inline-size; min-width: 0; min-height: 0; overflow: auto; padding: clamp(18px, 2.4vw, 34px); background: var(--surface-0); }
 .qzk-quick-builder-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 20px; }

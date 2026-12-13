@@ -78,6 +78,7 @@ export default function FigurePageView() {
   const pageSize = free ? pageSizeIn(p.style, p.rows) : null;
   useApp((s) => s.datasets); // a map block's status follows its worksheet's content
   useApp((s) => s.layers); // a table block's status follows its source layer
+  useApp((s) => s.analysisResults); // a result chart's status follows its saved result
 
   const requestClose = () => {
     void p.requestClose().then((ok) => {

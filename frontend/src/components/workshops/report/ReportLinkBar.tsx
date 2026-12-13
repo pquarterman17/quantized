@@ -20,6 +20,7 @@ import { askParams } from "../../../store/paramDialog";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { Badge, Button } from "../../primitives";
+import { resolveSource } from "../../../store/reportGoToSource";
 import { refreshLinkedBlocks, refreshSummary } from "./reportLinkActions";
 
 /** The block's link state against the live results / figures. */
@@ -49,6 +50,7 @@ export default function ReportLinkBar({ block }: { block: ReportBlock }) {
   const results = useApp((s) => s.analysisResults);
   const figures = useApp((s) => s.editableFigures);
   const datasets = useApp((s) => s.datasets);
+  useApp((s) => s.plotWindows); // Go to source follows its map window
   const updateReportSheet = useApp((s) => s.updateReportSheet);
   if (!reportId || block.type === "text") return null;
 
@@ -92,8 +94,16 @@ export default function ReportLinkBar({ block }: { block: ReportBlock }) {
   };
 
   if (state.kind === "snapshot") {
+    // A block that recorded its source (a map window, a saved-result chart) can go back to it; "Link to source…" is for editable figures.
+    const target = block.type === "figure" && block.source ? resolveSource(block.source) : null;
     return (
-      <div className="qzk-report-caption" data-testid="report-link-bar">
+      <div className="qzk-report-caption" data-testid="report-link-bar" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        {target && (
+          <Button disabled={!target.ok} title={target.ok ? undefined : target.reason} onClick={() => target.ok && target.go()}>
+            Go to source
+          </Button>
+        )}
+        {target && !target.ok && <span data-testid="report-source-reason">{`Source gone: ${target.reason}`}</span>}
         <Button onClick={() => void link()}>Link to source…</Button>
       </div>
     );
