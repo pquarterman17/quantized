@@ -99,7 +99,12 @@ ORIGIN = {
 
 
 # layers Origin hides (``layer.show`` = 0, F-1031): their plots bind but the page does not draw them
-HIDDEN = {("Graph1", 1), ("Graph1", 2)}
+HIDDEN = {
+    ("Graph1", 1),
+    ("Graph1", 2),
+    ("Graph1", 5),
+    ("Graph1", 6),
+}  # 5, 6: drop-line sticks (F-1032)
 
 
 @pytest.mark.realdata
@@ -119,7 +124,11 @@ def test_loose_dataset_plots_open_with_origins_columns(name: str) -> None:
         if not (name == "XRD1.opj" and k in HIDDEN)
     }
     assert seen == want
-    assert all(not f.get("curve_sheet_omitted") for f in payload["figures"])
+    assert all(
+        o["reason"] == "drop_lines_not_drawn"
+        for f in payload["figures"]
+        for o in f.get("curve_sheet_omitted", [])
+    )
 
 
 @pytest.mark.realdata

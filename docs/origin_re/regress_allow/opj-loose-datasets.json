@@ -48,6 +48,11 @@
       "kind": "figure_lost",
       "contains": "(0 curves)",
       "reason": "a layer Origin hides (layer.show = 0, bit 0x20 of byte 175) is no longer a figure (F-1031); Origin 2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown (XRD1 Graph1 layers 1 and 2, no curves bound at base)"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "drop_lines_not_drawn",
+      "reason": "layers 5 and 6 plot no line and no symbol and show vertical drop lines (record byte 28 = 1: Origin COM get %C -lv = 1 on 8 of 8 such plots, 0 on 1,865 others); Origin draws sticks, the app cannot, and a connected line is wrong, so they are named instead of drawn (F-1032)"
     }
   ],
   "public:Tsui-laba_origin-template-studio/templates/XRD3.opj": [
