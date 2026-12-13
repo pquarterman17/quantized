@@ -84,11 +84,10 @@ export const WORKSPACE_FORMAT = "quantized-workspace";
 export const WORKSPACE_VERSION = 4;
 // v5 (P2.5, PR #431 review): written ONLY when the pipeline holds a `transform` step; every other
 // save stays v4, so ordinary files still open in older builds. The reason is an older reader's
-// `sanitizeSteps`, which silently DROPS a step kind it does not know — it would load the pipeline
-// minus its transforms and then run the later steps on the input dataset instead of the transform's
-// output, editing the source in place. A v1-v4 reader refuses v5 outright ("unsupported workspace
-// version"), which is the safe failure. Content is otherwise identical to v4. (Templates need no
-// bump: an older `parseTemplate` already rejects the whole file on an unknown step kind.)
+// `sanitizeSteps`, which silently DROPS a step kind it does not know — it would load the pipeline minus its
+// transforms and then run the later steps on the input dataset instead of the transform's output,
+// editing the source in place. A v1-v4 reader refuses v5 outright ("unsupported workspace version"), the safe failure. Content is otherwise
+// identical to v4. (Templates need no bump: an older `parseTemplate` rejects the whole file on an unknown step kind.)
 export const WORKSPACE_VERSION_TRANSFORM_STEPS = 5;
 // v6 (release prep after 0.34.0): written ONLY when the file holds a field v0.34.0 silently drops on
 // open + save (graph layers, Y3+ axes, colour gradients incl. a saved Graph Builder spec's, linked Y
@@ -100,7 +99,8 @@ export const WORKSPACE_VERSION_POST_038 = 7; // v7: a field v0.35-v0.38 (they ac
 export const WORKSPACE_VERSION_POST_041 = 8; // v8: a field v0.39-v0.41 (they accept v7) drop, NEW_SINCE_V041 (window layout, row styles)
 export const WORKSPACE_VERSION_POST_045 = 9; // v9: a field v0.42-v0.45 (they accept v8) drop, NEW_SINCE_V045 (FROZEN: v0.46.0-rc2 reads v9)
 export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and earlier (rc2 accepts v9) drop, NEW_SINCE_V046 (FROZEN: v0.46.0-rc3 and v0.46.0 read v10)
-export const WORKSPACE_VERSION_POST_046RC3 = 11; // v11: a field v0.46.0 and earlier (they accept v10) drop, NEW_SINCE_V046RC3 (lib/workspaceRungSets.ts)
+export const WORKSPACE_VERSION_POST_046RC3 = 11; // v11: a field v0.46.0 and earlier (they accept v10) drop, NEW_SINCE_V046RC3 (FROZEN: v0.47.0-v0.49.0 read v11)
+export const WORKSPACE_VERSION_POST_049 = 12; // v12: a field v0.49.0 and earlier (they accept v11) drop, NEW_SINCE_V049 (lib/workspaceRungSets.ts)
 
 /** The persistable slice of app state (input to serialize). The store's AppState
  *  is a structural superset, so `useApp.getState()` can be passed directly where
@@ -332,7 +332,7 @@ export function parseWorkspace(
   if (o.format !== WORKSPACE_FORMAT) {
     throw new Error("not a quantized workspace (.dwk) file");
   }
-  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10 && o.version !== 11) {
+  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10 && o.version !== 11 && o.version !== 12) {
     throw new Error(`unsupported workspace version: ${String(o.version)}`);
   }
   if (!Array.isArray(o.datasets)) {

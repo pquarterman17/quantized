@@ -2,10 +2,11 @@
 // `workspaceForwardCompat.ts`, which classifies the fields and reads these sets). Split out of that module
 // to keep it under the size ceiling. THE LADDER RULE applies here: a released rung's set is FROZEN
 // (`workspaceForwardCompat.test.ts` pins it). v0.46.0-rc3 reads v10, so NEW_SINCE_V046 is FROZEN too: the next gated
-// field needs a new rung: v11, `NEW_SINCE_V046RC3` below, opened after v0.46.0.
+// field needs a new rung: v11, `NEW_SINCE_V046RC3` below. v0.47.0-v0.49.0 read v11, so that set is FROZEN too: the next gated
+// field goes in `NEW_SINCE_V049` (v12, last in this file).
 
-import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE, PAGE_BLOCK } from "./workspaceValueGates";
-import { RECIPE_GATED_FEATURES, V11_RECIPE_FEATURES } from "./workspaceRecipeCompat";
+import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE, PAGE_BLOCK, PAGE_FREE_PLACEMENT } from "./workspaceValueGates";
+import { RECIPE_GATED_FEATURES, V12_RECIPE_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
 /** Every gated metadata feature name (`Dataset.metadata.<key>`), the metadata-key gate's entries in NEW_SINCE_V045. */
@@ -77,7 +78,7 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   // Curve Fit: a fit template carrying a row range (version 2; lib/fitTemplates.ts), measured in workspaceValueGates.
   FIT_TEMPLATE_ROW_RANGE,
   // Nested recipe fields (item 7, workspaceRecipeCompat.ts): psdScaling (the Distribution CI settings are safe-drop, not here).
-  ...RECIPE_GATED_FEATURES.filter((f) => !V11_RECIPE_FEATURES.includes(f)), // the v11 recipe features are NEW_SINCE_V046RC3
+  ...RECIPE_GATED_FEATURES.filter((f) => !V12_RECIPE_FEATURES.includes(f)), // the v12 recipe features are NEW_SINCE_V049
   // A saved ROI of kind "polygon": v0.34.0 and v0.45.0 skip an unknown kind on open (measured in workspaceValueGates).
   "RoiDef.kind=polygon",
   // Private dataset metadata sidecars (ROW_RANGE_CONTRACT 9.1): see GATED_METADATA_KEYS.
@@ -116,10 +117,10 @@ export const NEW_SINCE_V046: ReadonlySet<string> = new Set([
 // could be refitted there when its data change: a correct fit of the current data (numbers and curve together), never an old curve beside new numbers.
 // Not gated.
 
-/** Gated fields added AFTER v0.46.0 (rc3 and the final release read v10). They accept a version-10 file at most, so v10 alone
+/** FROZEN (v0.47.0-v0.49.0 read v11; gated fields added after v0.49.0 are NEW_SINCE_V049 below). Gated fields added AFTER v0.46.0 (rc3 and the final release read v10). They accept a version-10 file at most, so v10 alone
  *  does not protect these: a file holding one is written as v11 (`WORKSPACE_VERSION_POST_046RC3`), which they all refuse. A file
- *  with none of them keeps its version, byte for byte. OPEN: the first release that reads v11 freezes this set (RELEASE.md,
- *  "close the .dwk version ladder"); the next gated field then needs v12. The reader is `featuresV046Rc3WouldDrop`
+ *  with none of them keeps its version, byte for byte. FROZEN: v0.47.0-v0.49.0 read v11 (RELEASE.md,
+ *  "close the .dwk version ladder"); the next gated field needs v12 (NEW_SINCE_V049). The reader is `featuresV046Rc3WouldDrop`
  *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 11. */
 export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   // A curve's own rows (`SeriesStyle.rows`, lib/curveRows.ts): v0.46.0 spreads the style and ignores the key (MEASURED: `git show
@@ -136,17 +137,27 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   POLAR_RADIANS,
   // A complex column (W23): see COMPLEX_COLUMN.
   COMPLEX_COLUMN,
-  // A box / violin plot with columns on a right-hand Y axis (F-967): see STAT_RIGHT_AXIS.
-  STAT_RIGHT_AXIS,
   // Cell looks (lib/cellLooks.ts): the sidecar is not sliced with the rows by v0.46.0 (see workspaceMetadataGate.ts).
   ...V11_METADATA_KEYS.map(metadataFeature),
   // A data column that keeps its formula (lib/columnFormulas.ts): v0.46.0 keeps the numbers but would not recalculate them, so an edit there shows stale values.
   "Dataset.colFormulas",
-  // A control chart with a baseline (Phase I rows or a frozen limit set): v0.46.0 drops it and re-runs with limits from all rows (see RESULT_SPC_BASELINE).
+]);
+
+/** Gated fields added AFTER v0.49.0. v0.47.0-v0.49.0 accept a version-11 file, so v11 alone does not protect these: a file
+ *  holding one is written as v12 (`WORKSPACE_VERSION_POST_049`), which they all refuse. A file with none of them keeps its
+ *  version, byte for byte. NEW_SINCE_V046RC3 is FROZEN (those releases read v11). OPEN: the first release that reads v12 freezes
+ *  this set (RELEASE.md, "close the .dwk version ladder"); the next gated field then needs v13. Reader: `featuresV049WouldDrop`
+ *  (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 12. */
+export const NEW_SINCE_V049: ReadonlySet<string> = new Set<string>([
+  // A box / violin plot with columns on a right-hand Y axis (F-967, #1668): see STAT_RIGHT_AXIS. Older releases draw them on the left scale.
+  STAT_RIGHT_AXIS,
+  // A control chart with a baseline (Phase I rows or a frozen limit set, #1680): older releases re-run with limits from all rows (see RESULT_SPC_BASELINE).
   RESULT_SPC_BASELINE,
-  // A Figure Page panel holding a snapshot block (map picture / values table): v0.46.0 drops it and saves an empty slot (see PAGE_BLOCK).
+  // A Figure Page panel holding a snapshot block (map picture / values table, #1686): older releases save an empty slot (see PAGE_BLOCK).
   PAGE_BLOCK,
+  // A Figure Page placed freely (`layout.placement: "free"`, lane feat/figure-page-session): older releases draw and export it as a grid (see PAGE_FREE_PLACEMENT).
+  PAGE_FREE_PLACEMENT,
   // Two-source signal recipes carry a row window per sheet, and a Williamson-Hall result a 2θ window over its loaded peaks (2026-12-13):
   // v0.49.0 drops the second sheet's window (whole sheet) and ignores the 2θ window (every loaded peak): see SPECTRAL_SECONDARY, WILLIAMSON_HALL_RECIPE.
-  ...V11_RECIPE_FEATURES,
+  ...V12_RECIPE_FEATURES,
 ]);

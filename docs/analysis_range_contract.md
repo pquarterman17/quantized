@@ -107,14 +107,14 @@ How the replay paths behave:
   sheet's is `recipe.fitRange`, the second's `recipe.secondarySource.fitRange`, each in rows of its own sheet and never read
   on the other. Each follows its own sheet's row edits (`store/recipeRowShift`; a recorded step keeps the moved second-sheet
   rows in `params.secondaryInput`), the Signal Processing panel sets the second in "Row window of each worksheet" and names
-  each sheet's rows in its status line, and a window that does not fit refuses by sheet name. Gated at v11
+  each sheet's rows in its status line, and a window that does not fit refuses by sheet name. Gated at v12
   (`SpectralSecondary.fitRange`): an older release would correlate the whole second sheet. The reads are
   `lib/spectralSecondaryWindow.ts` (second sheet) and `signalRecipeRanged` (first). Full rules: ROW_RANGE_CONTRACT 3.7.
 - **Williamson-Hall has a 2θ window over its loaded peaks** (owner, 2026-12-13): its input is a list of peaks, not worksheet
   rows, so the window is 2θ From / To (either end may be blank = no end), not a row range. Only loaded peaks inside it enter
   the fit; the saved result records the window AND every loaded peak (`parameters.recipe.twoThetaWindow`, `rows`), its panel
   and Summary say "peaks with 2θ in [a, b]: n of m", and a reopen restores both. A window that leaves fewer than 2 peaks is
-  refused with the reason; a malformed recorded window makes the result not reopenable, never "every peak". Gated at v11
+  refused with the reason; a malformed recorded window makes the result not reopenable, never "every peak". Gated at v12
   (`WilliamsonHallRecipe.twoThetaWindow`): an older release would fit every loaded peak. `lib/williamsonHallWindow.ts`.
 
 Still open:

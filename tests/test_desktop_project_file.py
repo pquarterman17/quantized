@@ -162,7 +162,12 @@ def test_backend_accepts_the_frontends_current_workspace_format_and_version() ->
     assert int(post_046rc3.group(1)) in WORKSPACE_VERSIONS, (
         "the frontend's WORKSPACE_VERSION_POST_046RC3 is not in backend WORKSPACE_VERSIONS"
     )
-    top = int(post_046rc3.group(1))
+    post_049 = re.search(r"WORKSPACE_VERSION_POST_049\s*=\s*(\d+)", src)
+    assert post_049 is not None, "WORKSPACE_VERSION_POST_049 missing"
+    assert int(post_049.group(1)) in WORKSPACE_VERSIONS, (
+        "the frontend's WORKSPACE_VERSION_POST_049 is not in backend WORKSPACE_VERSIONS"
+    )
+    top = int(post_049.group(1))
     assert max(WORKSPACE_VERSIONS) == top, "the backend ceiling is the top frontend rung"
 
     # The end-to-end proof, not just the two constants in isolation: a

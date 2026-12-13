@@ -236,7 +236,7 @@ owner's decision, built in lane `range-two-source-wh`:
   sheet is judged by them) and the exported script (`recipe` literal) all read the same recipe.
 - S5. Persistence: `secondarySource.fitRange` is a nested recipe key an older release drops (its sanitizer rebuilds
   `secondarySource` from listed keys) and would then correlate the WHOLE second sheet, a wrong answer with no warning. It is
-  gated (`SpectralSecondary.fitRange`, rung v11, `NEW_SINCE_V046RC3`): the file is written as v11, which older releases
+  gated (`SpectralSecondary.fitRange`, rung v12, `NEW_SINCE_V049`): the file is written as v12, which older releases
   refuse. Dropping the key would be wrong, so it is not safe-drop.
 
 ## 4. Materialized subsets

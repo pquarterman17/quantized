@@ -63,18 +63,18 @@ export const SPECTRAL_CHANNEL: Classify<SpectralChannelRef> = { index: V, label:
 /** The second worksheet of a cross-correlation. `fitRange` is ITS row window (owner decision 2026-12-13; the first worksheet's is
  *  `SpectralRecipe.fitRange`). v0.49.0's `sanitizeSpectralRecipe` rebuilds `secondarySource` from datasetId / datasetName / channel
  *  / xUnit only, so an older release drops the window and re-runs the correlation on the WHOLE second sheet: a different
- *  answer with no warning. Gated at v11 (`V11_RECIPE_FEATURES`), never dropped. */
+ *  answer with no warning. Gated at v12 (`V12_RECIPE_FEATURES`), never dropped. */
 export const SPECTRAL_SECONDARY: Classify<SpectralSecondarySource> = { datasetId: V, datasetName: V, channel: V, xUnit: V, fitRange: G };
 
 /** The Williamson-Hall result's saved recipe (`AnalysisResult.parameters.recipe`). `rows` are every LOADED peak; the 2θ window
  *  picks which of them were fitted (2026-12-13). v0.49.0's `williamsonHallRecipe` reads `rows` as the fitted peaks and ignores
- *  the window, so it would reopen and fit every loaded peak: a different grain size. Gated at v11. */
+ *  the window, so it would reopen and fit every loaded peak: a different grain size. Gated at v12. */
 export const WILLIAMSON_HALL_RECIPE: Classify<WilliamsonHallRecipe> = {
   rows: V, twoThetaWindow: G, wavelengthA: V, kFactor: V, instrumentalBroadeningDeg: V, sourceKind: V, peakTableFingerprint: V,
 };
 
-/** The recipe features gated at the v11 rung (NEW_SINCE_V046RC3); every other gated recipe feature is NEW_SINCE_V045 (frozen). */
-export const V11_RECIPE_FEATURES: readonly string[] = ["SpectralSecondary.fitRange", "WilliamsonHallRecipe.twoThetaWindow"];
+/** The recipe features gated at the v12 rung (NEW_SINCE_V049); every other gated recipe feature is NEW_SINCE_V045 (frozen). */
+export const V12_RECIPE_FEATURES: readonly string[] = ["SpectralSecondary.fitRange", "WilliamsonHallRecipe.twoThetaWindow"];
 export const IIR_SPEC: Classify<IirSpec> = {
   family: V, btype: V, order: V, cutoff: V, rp: V, rs: V, besselNorm: V, zeroPhase: V,
 };

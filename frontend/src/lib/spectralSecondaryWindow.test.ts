@@ -7,7 +7,7 @@ import { makeStep } from "./pipelineStep";
 import { secondaryRecipeInputData, sheetWindowLine, withSecondaryWindow } from "./spectralSecondaryWindow";
 import { sanitizeSpectralRecipe, type SpectralAnalysisRecipe } from "./spectralWorkbench";
 import type { Dataset } from "./types";
-import { featuresV034WouldDrop, parseWorkspace, serializeWorkspace, WORKSPACE_VERSION_POST_046RC3, type LoadedWorkspace } from "./workspace";
+import { featuresV034WouldDrop, parseWorkspace, serializeWorkspace, WORKSPACE_VERSION_POST_049, type LoadedWorkspace } from "./workspace";
 
 const base = {
   kind: "spectral", version: 1, operation: "correlation", channels: [{ index: 0, label: "R1", unit: "V" }], xUnit: "s", resample: false,
@@ -71,17 +71,17 @@ describe("the status line names each sheet and the rows it reads", () => {
   });
 });
 
-describe("a file holding a second-sheet window is gated (v11), wherever the recipe sits", () => {
+describe("a file holding a second-sheet window is gated (v12), wherever the recipe sits", () => {
   const load = (): LoadedWorkspace => parseWorkspace(JSON.stringify(dwk034), { width: 1600, height: 900 });
   const version = (text: string): number => (JSON.parse(text) as { version: number }).version;
 
-  it("a linked output's recipe: v11 and the feature named; the same recipe without the window keeps its rung", () => {
+  it("a linked output's recipe: v12 and the feature named; the same recipe without the window keeps its rung", () => {
     for (const [r, gated] of [[recipe(undefined, { rows: [1, 9] }), true], [recipe({ rows: [1, 9] }), false], [recipe(), false]] as const) {
       const ws = load();
       Object.assign(ws.datasets.find((d) => d.id === "c")!, { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: r });
       const text = serializeWorkspace(ws);
       expect(featuresV034WouldDrop(JSON.parse(text)).includes("SpectralSecondary.fitRange")).toBe(gated);
-      expect(version(text) === WORKSPACE_VERSION_POST_046RC3).toBe(gated); // a first-sheet window alone is the older v9 gate
+      expect(version(text) === WORKSPACE_VERSION_POST_049).toBe(gated); // a first-sheet window alone is the older v9 gate
     }
   });
 
@@ -94,11 +94,11 @@ describe("a file holding a second-sheet window is gated (v11), wherever the reci
     expect(featuresV034WouldDrop({ pipeline: [{ params: { recipe: recipe({ rows: [1, 9] }) } }] })).not.toContain("SpectralSecondary.fitRange");
   });
 
-  it("a v11 round trip keeps the window", () => {
+  it("a v12 round trip keeps the window", () => {
     const ws = load();
     Object.assign(ws.datasets.find((d) => d.id === "c")!, { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe({ rows: [1, 4] }, { rows: [10, 19] }) });
     const text = serializeWorkspace(ws);
-    expect(version(text)).toBe(WORKSPACE_VERSION_POST_046RC3);
+    expect(version(text)).toBe(WORKSPACE_VERSION_POST_049);
     const back = parseWorkspace(text, { width: 1600, height: 900 }).datasets.find((d) => d.id === "c")!.analysisRecipe as SpectralAnalysisRecipe;
     expect(back.fitRange).toEqual({ rows: [1, 4] });
     expect(back.secondarySource?.fitRange).toEqual({ rows: [10, 19] });

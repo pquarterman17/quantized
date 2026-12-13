@@ -9,10 +9,10 @@ import { sanitizeSignalAnalysisRecipe } from "./signalRecipe";
 import { sanitizeSpectralRecipe } from "./spectralWorkbench";
 import { makeStep } from "./pipelineStep";
 import { featuresV034WouldDrop, parseWorkspace, serializeWorkspace, WORKSPACE_VERSION_POST_045, type LoadedWorkspace } from "./workspace";
-import { NEW_SINCE_V045, NEW_SINCE_V046RC3 } from "./workspaceRungSets";
+import { NEW_SINCE_V045, NEW_SINCE_V049 } from "./workspaceRungSets";
 import {
   CORRECTION_RECIPE, CORRECTION_RECIPE_PARAMS, DISTRIBUTION_RECIPE, IIR_SPEC, RECIPE_CLASSIFICATIONS, RECIPE_GATED_FEATURES,
-  SIGNAL_CHANNEL, SPECTRAL_CHANNEL, SPECTRAL_RECIPE, SPECTRAL_SECONDARY, V11_RECIPE_FEATURES, checkSignalRecipe,
+  SIGNAL_CHANNEL, SPECTRAL_CHANNEL, SPECTRAL_RECIPE, SPECTRAL_SECONDARY, V12_RECIPE_FEATURES, checkSignalRecipe,
 } from "./workspaceRecipeCompat";
 
 const VIEWPORT = { width: 1600, height: 900 };
@@ -70,9 +70,9 @@ describe("classification maps agree with the sanitizers that read the recipes", 
     const gated = Object.entries(RECIPE_CLASSIFICATIONS).flatMap(([t, m]) => Object.keys(m).filter((k) => m[k] === "gated").map((k) => `${t}.${k}`));
     expect(sorted(RECIPE_GATED_FEATURES)).toEqual(sorted(gated));
     expect(sorted(gated)).toEqual(["CorrectionRecipe.fitRange", "RangedStep.resample", "RangedStep.sigop", "RangedStep.spectrogram", "SpectralRecipe.fitRange", "SpectralRecipe.psdScaling", "SpectralSecondary.fitRange", "SpectrogramSettings.fitRange", "WilliamsonHallRecipe.twoThetaWindow"]);
-    // The two recipe fields added 2026-12-13 are the v11 rung's; every older one is v9's (a frozen set, never extended).
-    for (const f of gated) expect(NEW_SINCE_V045.has(f)).toBe(!V11_RECIPE_FEATURES.includes(f));
-    for (const f of V11_RECIPE_FEATURES) expect(NEW_SINCE_V046RC3.has(f)).toBe(true);
+    // The two recipe fields added 2026-12-13 are the v12 rung's; every older one is v9's (a frozen set, never extended).
+    for (const f of gated) expect(NEW_SINCE_V045.has(f)).toBe(!V12_RECIPE_FEATURES.includes(f));
+    for (const f of V12_RECIPE_FEATURES) expect(NEW_SINCE_V049.has(f)).toBe(true);
     expect(DEFAULT_CI_PERCENT).toBe(95); // v0.45.0 has no CI feature; the fallback an older release shows is 95 %
     expect(DISTRIBUTION_RECIPE.ciPercent).toBe("safe-drop");
     expect(DISTRIBUTION_RECIPE.ciBootstrap).toBe("safe-drop");

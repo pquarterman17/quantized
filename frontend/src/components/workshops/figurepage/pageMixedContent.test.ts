@@ -33,11 +33,11 @@ describe("the specimen page: save and reopen", () => {
     expect(back.panels).toEqual(page.panels); // nothing added, nothing lost
   });
 
-  it("is a v11 file (older releases refuse it rather than drop the blocks); spans alone are not", () => {
+  it("is a v12 file (older releases refuse it rather than drop the blocks); spans alone are not", () => {
     const page = specimenPage(PNG);
     const text = serializeWorkspace({ datasets: [], editableFigures: [SPECIMEN_GRAPH], pages: [page] });
     expect(featuresV034WouldDrop(JSON.parse(text))).toEqual(["PageDocument.panels.block"]);
-    expect(JSON.parse(text).version).toBe(11);
+    expect(JSON.parse(text).version).toBe(12);
     const spansOnly = { ...page, panels: page.panels.map((p) => ({ ...p, block: undefined })) };
     expect(featuresV034WouldDrop(JSON.parse(serializeWorkspace({ datasets: [], pages: [spansOnly] })))).toEqual([]);
   });
