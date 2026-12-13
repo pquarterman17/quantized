@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PALETTE_SYNONYMS, synonymPhrases } from "../../../lib/paletteSynonyms";
 import type { AnalysisResult } from "../../../lib/analysisResult";
 import type { Dataset } from "../../../lib/types";
 import { resetAnalysisCenterPreferencesForTests, useAnalysisCenter } from "../../../store/analysisCenter";
@@ -75,6 +76,27 @@ describe("Analysis Center search spans every tool and saved result", () => {
     expect(toolOption(/^PLS/)).toBeInTheDocument();
     type("coercivity");
     expect(toolOption(/^Hysteresis analysis/)).toBeInTheDocument();
+  });
+
+  it("finds tools through the palette's synonym table: bg, savgol, denoise (and the palette reads the same table)", () => {
+    mount();
+    type("bg");
+    const first = () => within(screen.getByRole("group", { name: "Tools" })).getAllByRole("option")[0];
+    expect(first()).toHaveTextContent(/^Baseline/); // "bg" is also a substring of "subgroup": the synonym ranks above that accident
+    type("savgol");
+    expect(toolOption(/^Signal processing/)).toBeInTheDocument();
+    type("denoise");
+    expect(toolOption(/^Signal processing/)).toBeInTheDocument();
+    expect(synonymPhrases("bg")).toEqual(PALETTE_SYNONYMS.bg);
+  });
+
+  it("ranks a title match above a synonym match, and a synonym alone never outranks a direct hit", () => {
+    mount();
+    type("signal processing");
+    expect(within(screen.getByRole("group", { name: "Tools" })).getAllByRole("option")[0]).toHaveTextContent(/^Signal processing/);
+    type("background");
+    const first = within(screen.getByRole("group", { name: "Tools" })).getAllByRole("option")[0];
+    expect(first).toHaveTextContent(/^Baseline/);
   });
 
   it("lists an incompatible tool and says what input it needs", () => {
