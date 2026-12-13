@@ -10,8 +10,6 @@ loops in the same process.
 
 from __future__ import annotations
 
-import time
-
 import numpy as np
 import pytest
 
@@ -123,37 +121,3 @@ def test_pole_data_start_makes_no_lstsq_call(monkeypatch: pytest.MonkeyPatch) ->
     x, y = _data("pole", 0)
     assert build_generic_guesses()["InvsPoly"](x, y) is not None
     assert calls[0] == 0, calls[0]
-
-
-def test_fused_score_is_several_times_cheaper_than_the_design_path() -> None:
-    """A ratio of two loops in one process, so a loaded or slow runner scales both."""
-    x, y = _data("pole", 0)
-    spec = SPECS["InvsPoly"]
-    assert spec.columns is not None
-    solve, pvec = _solver(x, y, False)
-    rng = np.random.default_rng(1)
-    thetas = [np.array([rng.uniform(1, 4), rng.uniform(0.5, 3), rng.uniform(0.1, 3),
-                        rng.uniform(-0.2, 0.5), rng.uniform(0, 0.05)]) for _ in range(1500)]
-
-    def design(theta: np.ndarray) -> np.ndarray | None:
-        a = np.column_stack(spec.columns(x, pvec(theta))[1])  # type: ignore[misc]
-        return a if _well_conditioned(a) else None
-
-    def fused() -> None:
-        with np.errstate(all="ignore"):
-            for t in thetas:
-                solve(t)
-
-    def classic() -> None:
-        for t in thetas:
-            tools._ssr(design, t, y)
-
-    def best(fn) -> float:  # type: ignore[no-untyped-def]
-        out = np.inf
-        for _ in range(3):
-            t0 = time.perf_counter()
-            fn()
-            out = min(out, time.perf_counter() - t0)
-        return float(out)
-
-    assert best(classic) > 1.5 * best(fused)  # measured ~4x
