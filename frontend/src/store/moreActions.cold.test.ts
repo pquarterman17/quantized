@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetMoreActionsForTests, warmMoreActions } from "./moreActionsLazy";
+import { originApplyDeferred } from "./originApplyDeferred";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
 
@@ -143,6 +144,26 @@ describe("the on-demand store actions load on first use", () => {
     expect(useApp.getState().duplicatePageDocument("p1")).toEqual(expect.any(String)); // warm now: synchronous
     expect(useApp.getState().pages).toHaveLength(2);
     expect(labels()).toEqual(["duplicate figure page"]);
+  });
+
+  it("slice 41: add / edit a computed column is synchronous once warm and returns its boolean", async () => {
+    await warmMoreActions();
+    useApp.setState({ datasets: [{ id: "a", name: "A", data: { time: [0, 1, 2], values: [[1], [2], [3]], labels: ["Y"], units: [""], metadata: {} } }] as never });
+    expect(useApp.getState().addFormula("a", "Double", "A * 2")).toBe(true);
+    expect(useApp.getState().datasets[0].formulas?.map((f) => f.name)).toEqual(["Double"]);
+    expect(useApp.getState().updateFormula("a", 0, { name: "Twice" })).toBe(true);
+    expect(useApp.getState().datasets[0].formulas?.[0].name).toBe("Twice");
+    expect(useApp.getState().updateFormula("a", 5, { name: "No such column" })).toBe(false);
+    expect(useApp.getState().addFormula("missing", "X", "A")).toBe(false);
+    expect(labels()).toEqual(["add column", "edit column"]);
+  });
+
+  it("slice 41: a cold Origin figure apply counts as deferred until the body has run", async () => {
+    expect(originApplyDeferred()).toBe(false);
+    useApp.getState().applyOriginFigure("no-such-figure"); // cold: waits for the bodies
+    expect(originApplyDeferred()).toBe(true); // the Stage's sign keeps holding
+    await warmMoreActions();
+    await vi.waitFor(() => expect(originApplyDeferred()).toBe(false));
   });
 
   it("a body that will not load is reported once and changes nothing", async () => {

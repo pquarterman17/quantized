@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DataStruct, Dataset } from "../lib/types";
+import { warmMoreActions } from "./moreActionsLazy";
 import { resetRemoveFormulaForTests, warmRemoveFormula } from "./removeFormulaLazy";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
@@ -17,6 +18,7 @@ beforeEach(async () => {
   useToasts.setState({ toasts: [] });
   useApp.setState({ datasets: [ds("d1")], activeId: "d1", history: [], future: [], status: "" });
   await warmRemoveFormula();
+  await warmMoreActions(); // the add body is on demand too (slice 41)
   expect(useApp.getState().addFormula("d1", "twice", "A*2")).toBe(true);
   expect(useApp.getState().datasets[0].formulas).toHaveLength(1);
   resetRemoveFormulaForTests();

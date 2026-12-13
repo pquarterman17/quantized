@@ -18,6 +18,7 @@ import { analysisData } from "../../../lib/rowstate";
 import type { SignalBindOptions } from "../../../lib/signalRecipe";
 import type { CalcResult, CorrectionParams } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
+import "../../../store/moreActionsReady"; // addFormula / updateFormula bodies (bundle diet slice 41): this module reads their boolean result
 
 export type StepStatus = "ok" | "skipped" | "failed" | "warn";
 

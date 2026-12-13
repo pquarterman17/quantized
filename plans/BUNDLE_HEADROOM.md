@@ -1,6 +1,8 @@
 # Bundle headroom campaign
 
-**Current state (2026-12-04, after slice 39):** 49 store actions that only lazy chunks call left the entry chunk behind one more `lazyActions` seam: eager 808,712 -> 791,284 B (-17,428 B), the
+**Current state (2026-12-13, after slice 41):** main sat 14 B under the 816,042 B pin, so every feature PR failed the build. Add / edit a computed column and Apply Origin figure (with its preflights) left the entry chunk behind the slice-39 `moreActions` proxies: eager 816,028 -> 810,386 B (-5,642 B), the pin untouched, 5,656 B of headroom. Callers that read the boolean (six lazy worksheet modules) import `moreActionsReady`; the Stage sign's deferred count moved to `store/originApplyDeferred.ts`. Left alone: the plot view setters (callers read ids and sequence writes), the macro pipeline flags (`setPipelineRunning` must be synchronous) and the filter actions (`applyViewFilter` ends the history run on the next line). See "Slice 41".
+
+**Previous state (2026-12-04, after slice 39):** 49 store actions that only lazy chunks call left the entry chunk behind one more `lazyActions` seam: eager 808,712 -> 791,284 B (-17,428 B), the
 816,042 B pin untouched, so about 24.8 kB are for the queued branches. Next candidates: `batchEditDatasetMetadata`, `renameDataset`, `deleteWorkbook` and the window actions (all read their result or the store right after the call, see "Slice 39"). See "Slice 39".
 
 **Previous state (2026-12-04, after slice 38):** the frame around a plot window is a chunk of its own: eager 815,508 -> 804,121 B (-11,387 B), the
@@ -4342,6 +4344,25 @@ One seam: `store/moreActionsLazy.ts` (eager proxy, the slice-37 `lazyActions` sh
 - Run: vitest over `src/components` (Stage/Map*, Inspector, Library, the Graph Builder, Figure Page, Quick Figure Builder and Recipe Manager workshops, the recipe dialog, worksheet), `src/commands` (339 files, 3,260 tests); `architecture` and `lazyImportGuard`; the final `src/store` run is listed in the PR. `npx tsc -b --force` and eslint clean.
 
 **Pin:** unmoved, as in slices 28-38: the reclaimed bytes are headroom for the queued branches.
+
+### Slice 41 — computed-column add / edit and Apply Origin figure on demand, pin UNMOVED — **DONE (2026-12-13)**
+
+**Measured net eager delta -5,642 B (816,028 B -> 810,386 B) - budget UNMOVED**
+
+| step | eager B | delta B |
+|---|---:|---:|
+| parent (`e1c7597a5`) | 816,028 | |
+| `addFormula`, `updateFormula` (`store/computedColumnsRun.ts`) | 813,487 | -2,541 |
+| `applyOriginFigure` + `originFigureApply` preflights (`store/viewAppliersRun.ts`) | 810,386 | -3,101 |
+
+Found with a per-import-edge reachability scan over a `--sourcemap` build (bytes that stop being reachable from `main.tsx` if one static import goes) joined to a comment-stripped word search for eager callers.
+
+- **Computed columns.** Both actions return a boolean that six lazy modules read (`worksheetColumns`, `setColumnValuesRun`, `insertSimilar`, `mirrorColumn`, `rowNumberX`, `pipeline/executeSteps`), so each imports `store/moreActionsReady.ts` (top-level await; listed in `MORE_ACTIONS_READERS`). A cold proxy would return a truthy Promise. The helpers eager modules read (`withRecomputedFormulas`, `linkSheets`, `refreshFitRefsLater`, ...) stay in `computedColumns.ts`.
+- **Apply Origin figure.** Its callers fire and forget (Library open under `openPageWithSign`, the saved-preview window, the migration cockpit). The facade counts a call that waited for the load through `store/originApplyDeferred.ts`, so the Stage's sign keeps holding exactly as it did for the old `deferOriginApplyLibs` path; `lib/pageOpenSign.ts` reads that module instead of `originFigureApply`.
+- **Not taken:** plot view setters (`addAnnotation` and `setSeriesStyle` callers read the id or sequence writes), the macro pipeline flags (`setPipelineRunning(true)` must suppress recording synchronously), `setDatasetFilter` (`applyViewFilter` ends the history run on the next line), `datasetListEdits` (about 0.6 kB in small actions whose callers read the store next).
+- **Tests:** `store/moreActions.cold.test.ts` gained the warm boolean contract for add / edit and the deferred count of a cold figure apply; `architecture.test.ts` lists the six readers.
+
+**Pin:** unmoved, as in slices 28-39.
 
 ## What this does NOT change
 
