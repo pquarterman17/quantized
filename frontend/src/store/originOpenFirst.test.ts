@@ -106,6 +106,16 @@ describe("Origin project import opens its first graph", () => {
     expect(msgs[0]).toContain("GraphA");
   });
 
+  it("a second import takes the first one's notices down instead of stacking on them (pass 30 C6)", async () => {
+    vi.mocked(uploadFile).mockResolvedValueOnce(project([graph("GraphA", "Second")])).mockResolvedValueOnce(project([graph("GraphB", "Second")]));
+    await useApp.getState().importFiles(files("A.opju"));
+    await useApp.getState().importFiles(files("B.opju"));
+    const msgs = useToasts.getState().toasts.map((t) => t.msg);
+    expect(msgs.filter((m) => m.startsWith("Opened"))).toHaveLength(1);
+    expect(msgs.filter((m) => m.startsWith("imported"))).toHaveLength(1);
+    expect(msgs.some((m) => m.includes("GraphA"))).toBe(false);
+  });
+
   it("with no figure, the primary book opens on the first-plot heuristics, not every column", async () => {
     vi.mocked(uploadFile).mockResolvedValueOnce(project([]));
     await useApp.getState().importFiles(files("P.opju"));

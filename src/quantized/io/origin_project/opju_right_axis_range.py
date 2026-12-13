@@ -8,7 +8,11 @@ bytes of the layer's own record are the compressed stream, not a token grammar. 
 values are plain value-specs (``opju_values``): ``50`` + 8 bytes, ``1a`` + 2, ``11`` + 1, ``64``.
 
 The unpacked object is a three-level tree, parsed exactly (3,438 of 3,617 corpus objects consume
-to the last byte, none leaves a remainder; the other 179 end in four bytes of something else)::
+to the last byte, none leaves a remainder). The other 179 are NOT a second form (F-1015): each lies
+inside another page's LZ4 block (a fit page's attachment), where the stored bytes of the inner frame
+are interleaved with the outer stream's own tokens and offsets, so the inner block expands to its
+stated size and ends in bytes of the outer stream. Read from the spliced file
+(``opju_lz4_objects.unpack_objects``) all 1,707 objects of the files that hold attachments parse::
 
     node  := <len varint> <item: len bytes> 00 [<n varint> <node>{n} 00]
     root  := a node with two groups (the X axis, the Y axis); a group has two leaves

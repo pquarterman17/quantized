@@ -1958,6 +1958,21 @@ import { fileURLToPath } from "node:url";
  *   `0eb50dd1` (parent)                          815,907
  *   this slice                                   800,391   (-15,516)
  * 15,651 B of headroom remain against the unchanged pin.
+ *
+ * 2026-12-13 (bundle diet slice 41, `plans/BUNDLE_HEADROOM.md`) - pin NOT
+ * moved (816,042): main sat 14 B under it, so every feature PR failed this check;
+ * the freed bytes are headroom for them, not to be locked in. Two seams only lazy
+ * chunks reach left the entry chunk behind the slice-39 `moreActions` proxies:
+ * Add / edit a computed column (`store/computedColumnsRun.ts`; every caller reads
+ * its boolean, so six lazy modules import `moreActionsReady`) and Apply Origin
+ * figure with its preflights (`store/originFigureApply.ts` now loads with
+ * `viewAppliersRun.ts`; the Stage sign's deferred count moved to
+ * `store/originApplyDeferred.ts`). Exact bytes, `.vite` wiped before each build:
+ *   `e1c7597a5` (parent)                         816,028
+ *   + computed-column add / edit                 813,487   (-2,541)
+ *   + Apply Origin figure and its preflights     810,386   (-3,101)
+ *   this slice                                   810,386   (-5,642)
+ * 5,656 B of headroom remain against the unchanged pin.
  */
 const EAGER_JS_BUDGET = 816_042;
 

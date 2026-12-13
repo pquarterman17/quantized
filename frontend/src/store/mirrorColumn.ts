@@ -20,6 +20,7 @@ import { refuseMirrorEdit } from "./mirrorEditRefusal";
 import { useApp } from "./useApp";
 import { openedWorksheetWindowId, openWorksheet } from "./worksheetOpen";
 import { useWorksheetReveal } from "./worksheetReveal";
+import "./moreActionsReady"; // addFormula / updateFormula bodies (bundle diet slice 41): this module reads their boolean result
 
 const get = useApp.getState;
 

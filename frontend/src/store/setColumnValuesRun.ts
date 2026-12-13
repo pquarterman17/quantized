@@ -36,6 +36,7 @@ import { mirrorEditReason } from "../lib/mirrorColumn";
 import { refuseMirrorEdit } from "./mirrorEditRefusal";
 import { useApp } from "./useApp";
 import { historyMark, mergeHistorySince } from "./worksheetGrow";
+import "./moreActionsReady"; // addFormula / updateFormula bodies (bundle diet slice 41): this module reads their boolean result
 
 export interface SetColumnValuesRequest {
   target: ScvTarget;

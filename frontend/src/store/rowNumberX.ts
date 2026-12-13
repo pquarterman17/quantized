@@ -3,6 +3,7 @@
 import { ROW_NUMBER_EXPR, ROW_NUMBER_LABEL, rowNumberChannel } from "../lib/rowNumberColumn";
 import { asOneEditStep } from "./undoStep";
 import { useApp } from "./useApp";
+import "./moreActionsReady"; // addFormula / updateFormula bodies (bundle diet slice 41): this module reads their boolean result
 
 /** The channel of worksheet `id`'s row-number column, adding the column first (one undo entry) when it has none; null when the sheet
  *  refuses a new column (protected, linked, ...: `addFormula` says why in the status line). */
