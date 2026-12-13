@@ -15,6 +15,9 @@ import { useApp } from "./useApp";
 
 const { ask } = vi.hoisted(() => ({ ask: vi.fn() }));
 vi.mock("./paramDialog", () => ({ askParams: ask }));
+const { render } = vi.hoisted(() => ({ render: vi.fn() }));
+vi.mock("../lib/api/figures", () => ({ renderFigureBlob: render }));
+const PNG = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
 
 const SOURCE = {
   id: "source-1", name: "growth.csv",
@@ -35,6 +38,7 @@ const blocks = () => useApp.getState().reports.flatMap((r) => r.report.sections.
 beforeEach(() => {
   vi.clearAllMocks();
   ask.mockResolvedValue(answer());
+  render.mockResolvedValue(PNG);
   useApp.setState({ datasets: [SOURCE], activeId: "source-1", analysisResults: [result()], reports: [], history: [], future: [], staleDatasets: [], staleFits: [] } as never);
 });
 const draft = () => statisticalResultFigureDrafts(useApp.getState().analysisResults[0])[0];
@@ -87,5 +91,35 @@ describe("sendAnalysisResultFigureToReport", () => {
     expect(await sendAnalysisResultFigureToReport("res-1", d)).toBe(false);
     expect(ask).toHaveBeenCalledTimes(1);
     expect(blocks()).toHaveLength(0);
+  });
+
+  it("renders the spec once through the export route and keeps the PNG as a preview-only image (the spec stays)", async () => {
+    await sendAnalysisResultFigureToReport("res-1", draft());
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(render.mock.calls[0][0]).toMatchObject({ fmt: "png", dpi: 150, x_cat: { labels: ["Control", "Dosed"] } });
+    const [block] = blocks();
+    expect(block.image).toEqual({ mime: "image/png", data: "iVBORw==" });
+    expect(block.spec).toMatchObject({ fmt: "svg" }); // the export is still the vector spec
+    expect(block.source!.settings).toMatchObject({ resultRev: expect.stringMatching(/^[0-9a-f]{8}$/) });
+    expect(block.source!.settings.previewNote).toBeUndefined();
+  });
+
+  it("keeps the block with a recorded reason when the preview cannot be rendered", async () => {
+    render.mockRejectedValue(new Error("matplotlib is unavailable"));
+    expect(await sendAnalysisResultFigureToReport("res-1", draft())).toBe(true);
+    const [block] = blocks();
+    expect(block.image).toBeUndefined();
+    expect(block.spec).toBeDefined();
+    expect(block.source!.settings.previewNote).toBe("matplotlib is unavailable");
+  });
+
+  it("adds nothing when the result changed while the preview rendered", async () => {
+    render.mockImplementationOnce(async () => {
+      useApp.setState({ analysisResults: [result({ tables: [{ ...result().tables![0], rows: [["All", "Control", 3, 11, 2], ["All", "Dosed", 3, 20, 4]] }] })] } as never);
+      return PNG;
+    });
+    expect(await sendAnalysisResultFigureToReport("res-1", draft())).toBe(false);
+    expect(blocks()).toHaveLength(0);
+    expect(useApp.getState().status).toMatch(/preview was rendering/);
   });
 });

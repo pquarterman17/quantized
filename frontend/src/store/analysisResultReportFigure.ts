@@ -14,6 +14,9 @@ import type { FigureSpec } from "../lib/api/figures";
 import { createFigureDocument } from "../lib/figureDocument";
 import { buildFigureSpecFromDocument } from "../lib/figureSpec";
 import { recordedRowWindow } from "../lib/inputRowRange";
+import { renderSpecPreview } from "../lib/reportFigurePreview";
+import { resultRevision } from "../lib/resultSnapshotStatus";
+import { runCancellable } from "./pendingOpActions";
 import { revisionOf, snapshotCaption, snapshotLabel, sourceRecord } from "../lib/reportFigureSource";
 import type { ReportSourceRef } from "../lib/report";
 import { REPORT_FIGURE_DPI, addFigureToReport, askSendToReport } from "../lib/sendFigureToReport";
@@ -76,11 +79,29 @@ export async function sendAnalysisResultFigureToReport(
   });
   const spec = withDraftLook(buildFigureSpecFromDocument(document, null, stem, { ...choice.opts, dpi: REPORT_FIGURE_DPI }), current);
   const block = figureBlockFromSpec(spec, stem, snapshotCaption(choice.caption, label));
+  // The picture the report panel shows (the export still draws the spec): rendered now, once, through the export's own route.
+  let image: string | undefined;
+  let previewNote: string | undefined;
+  try {
+    const done = await runCancellable("Rendering chart preview for the report…", (signal) => renderSpecPreview(spec, signal));
+    if (done?.value) image = done.value;
+    else previewNote = "the preview render was cancelled";
+  } catch (e) {
+    previewNote = e instanceof Error && e.message ? e.message : "the preview could not be rendered";
+  }
+  // Re-read after the render: nothing is added for a result that moved under it.
+  const after = statisticalFigureSource(resultId, draft);
+  const again = after && statisticalResultFigureDrafts(after.result).find((d) => d.key === draft.key);
+  if (!after || !again || resultFigureRevision(after.result, again, after.freshness) !== before) {
+    return refuse(`Nothing was added to the report: the chart “${draft.name}” changed while its preview was rendering.`);
+  }
+  if (image) block.image = { mime: "image/png", data: image };
   const levels = current.data.cat_levels?.[0] ?? [];
   const datasetId = result.sources[0]?.datasetId ?? null;
   block.source = sourceRecord("analysis-result", result.id, result.name, before, at, {
     method: info.method || result.producer.label, settings: info.settings, figure: draft.name, mark: current.mark,
     groupLabels: levels, rowRange: recordedRowWindow(result.parameters, undefined, datasetId ?? undefined),
+    resultRev: resultRevision(result), ...(previewNote ? { previewNote } : {}),
     errorBars: (current.errors ?? []).length > 0, fmt: choice.opts.fmt, style: choice.opts.style, dpi: REPORT_FIGURE_DPI,
   }, { datasetId, figureKey: draft.key });
   const refs: ReportSourceRef[] = [{ kind: "analysis-result", id: result.id, name: result.name }];

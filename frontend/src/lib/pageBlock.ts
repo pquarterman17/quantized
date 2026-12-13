@@ -14,15 +14,17 @@
 
 import type { FigureSpec } from "./api/figures";
 import { dataFingerprint } from "./dataFingerprint";
-import type { DataStruct } from "./types";
+import type { DataStruct, Dataset } from "./types";
 import type { PagePanelSpec } from "./api/figurePage";
-import type { ReportEntry } from "./report";
+import { decodeFigureSpec, type ReportEntry, type ReportFigureBlock } from "./report";
+import { recordedResultRev, resultSnapshotStatus, RESULT_SNAPSHOT_NOTE } from "./resultSnapshotStatus";
+import type { AnalysisResult } from "./analysisResult";
 import { canonicalJson } from "./canonicalJson";
 import { MAX_TABLE_COLS, MAX_TABLE_ROWS, type TableLayer } from "./graphLayersSanitize";
 
 export interface PageBlockSource {
-  kind: "map" | "table-layer";
-  /** The map window id, or `<window id>/<layer id>` of a table layer. */
+  kind: "map" | "table-layer" | "analysis-result";
+  /** The map window id, `<window id>/<layer id>` of a table layer, or the saved result id of a result chart. */
   id: string;
   name: string;
   revision: string;
@@ -31,6 +33,8 @@ export interface PageBlockSource {
   /** A map: the worksheet it was drawn from, and that worksheet's `dataFingerprint` at snapshot time. */
   datasetId?: string;
   dataRev?: string;
+  /** A result chart: `resultRev` of the saved result it was drawn from (lib/resultSnapshotStatus.ts); absent = unchecked. */
+  resultRev?: string;
 }
 
 interface BlockBase {
@@ -48,7 +52,14 @@ export interface TableBlock extends BlockBase {
   rows: string[][];
   header: boolean;
 }
-export type PageBlock = PictureBlock | TableBlock;
+/** A result chart: the report block's own `spec` (the exact /api/export/figure body, carrying its data), drawn by the page as a
+ *  VECTOR panel like any figure. `png` is the on-screen preview taken when the chart was sent to the report; the export never reads it. */
+export interface FigureBlock extends BlockBase {
+  kind: "figure";
+  spec: Record<string, unknown>;
+  png?: string;
+}
+export type PageBlock = PictureBlock | TableBlock | FigureBlock;
 
 /** The most bytes of base64 a picture block carries (the export's own bound, ~12 MB of PNG). */
 export const MAX_BLOCK_PNG_CHARS = 16_000_000;
@@ -58,12 +69,13 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const str = (v: unknown, max = 200): string | null => (typeof v === "string" && v.length <= max ? v : null);
 
 function sanitizeSource(v: unknown): PageBlockSource | null {
-  if (!isObj(v) || (v.kind !== "map" && v.kind !== "table-layer")) return null;
+  if (!isObj(v) || (v.kind !== "map" && v.kind !== "table-layer" && v.kind !== "analysis-result")) return null;
   const [id, name, revision, at] = [str(v.id), str(v.name), str(v.revision, 16), str(v.at, 40)];
   if (id === null || name === null || revision === null || at === null) return null;
   // The optional map check record: both or neither, so half a record never reads as a check.
   const [datasetId, dataRev] = [str(v.datasetId), str(v.dataRev, 40)];
-  return { kind: v.kind, id, name, revision, at, ...(datasetId !== null && dataRev !== null ? { datasetId, dataRev } : {}) };
+  const resultRev = str(v.resultRev, 40);
+  return { kind: v.kind, id, name, revision, at, ...(datasetId !== null && dataRev !== null ? { datasetId, dataRev } : {}), ...(resultRev !== null && resultRev ? { resultRev } : {}) };
 }
 
 /** A block read from untrusted text (a `.dwk`): the whole block or null. Never repaired: a block that
@@ -74,6 +86,13 @@ export function sanitizePageBlock(v: unknown): PageBlock | null {
   if (id === null || name === null || !source) return null;
   if (v.kind === "picture") {
     return typeof v.png === "string" && v.png.length > 0 && v.png.length <= MAX_BLOCK_PNG_CHARS ? { id, kind: "picture", name, source, png: v.png } : null;
+  }
+  if (v.kind === "figure") {
+    if (!isObj(v.spec) || source.kind !== "analysis-result") return null;
+    if (v.png !== undefined && !(typeof v.png === "string" && v.png.length > 0 && v.png.length <= MAX_BLOCK_PNG_CHARS)) return null;
+    // The `.dwk` writer turned non-finite cells of the embedded dataset into sentinels: read them back as the report does.
+    const decoded = decodeFigureSpec({ type: "figure", name, spec: v.spec }, () => undefined, { cells: 0, names: [] }).spec ?? v.spec;
+    return { id, kind: "figure", name, source, spec: decoded, ...(v.png ? { png: v.png } : {}) };
   }
   if (v.kind !== "table" || !Array.isArray(v.rows) || v.rows.length < 1 || v.rows.length > MAX_TABLE_ROWS) return null;
   const rows: string[][] = [];
@@ -106,6 +125,7 @@ export function tableRevision(rows: readonly (readonly string[])[], header: bool
 
 /** The page panel a block prints as: the wire body the figure-page route takes (a block panel's `figure` is not read). */
 export function blockPanelSpec(b: PageBlock): Pick<PagePanelSpec, "figure" | "block"> {
+  if (b.kind === "figure") return { figure: b.spec as unknown as FigureSpec }; // drawn as a panel of its own: vector in a vector page
   const caption = blockCaption(b);
   return {
     figure: {} as FigureSpec,
@@ -140,6 +160,29 @@ export function mapSnapshotsIn(reports: readonly ReportEntry[]): PictureBlock[] 
   return out;
 }
 
+/** Every result chart already in a report (a figure block with a `spec`, recorded with an analysis-result source): the ones the page can take. */
+export function resultChartsIn(reports: readonly ReportEntry[]): FigureBlock[] {
+  const out: FigureBlock[] = [];
+  for (const entry of reports) {
+    for (const section of entry.report.sections) {
+      for (const b of section.blocks) {
+        if (b.type !== "figure" || b.source?.kind !== "analysis-result" || !b.spec) continue;
+        out.push(resultChartBlock(b, b.source));
+      }
+    }
+  }
+  return out;
+}
+
+function resultChartBlock(b: ReportFigureBlock, source: NonNullable<ReportFigureBlock["source"]>): FigureBlock {
+  const resultRev = recordedResultRev(source.settings);
+  const png = b.image?.mime === "image/png" && b.image.data ? b.image.data : undefined;
+  return {
+    id: blockId(), kind: "figure", name: source.name, spec: b.spec as Record<string, unknown>, ...(png ? { png } : {}),
+    source: { kind: "analysis-result", id: source.id, name: source.name, revision: source.revision, at: source.at, ...(resultRev ? { resultRev } : {}) },
+  };
+}
+
 /** A table layer as a block: its cells as they are now, with the layer's revision recorded. */
 export function tableBlockOf(windowId: string, windowName: string, layer: TableLayer, at: Date): TableBlock {
   return {
@@ -152,7 +195,12 @@ export type BlockStatus = "current" | "changed" | "gone" | "unchecked";
 
 /** Does the source still read as it did? `layers` = the live table layers by `<window>/<layer>` id; `data` = the live
  *  worksheets by id (a map snapshot is compared on its worksheet's content). A map with no check record is "unchecked". */
-export function blockStatus(b: PageBlock, layers: ReadonlyMap<string, TableLayer>, data: ReadonlyMap<string, DataStruct> = new Map()): BlockStatus {
+export function blockStatus(
+  b: PageBlock, layers: ReadonlyMap<string, TableLayer>, data: ReadonlyMap<string, DataStruct> = new Map(),
+  /** The live datasets and saved results: a result chart is compared on its saved result (lib/resultSnapshotStatus.ts). */
+  results?: { datasets: readonly Dataset[]; results: readonly AnalysisResult[] },
+): BlockStatus {
+  if (b.source.kind === "analysis-result") return results ? resultSnapshotStatus(b.source.id, b.source.resultRev, results.datasets, results.results) : "unchecked";
   if (b.source.kind === "map") {
     const { datasetId, dataRev } = b.source;
     if (!datasetId || !dataRev) return "unchecked";
@@ -179,6 +227,7 @@ export const MAP_STATUS_NOTE: Record<BlockStatus, string> = {
   gone: "Out of date: the map's worksheet is gone. This snapshot stays as it was",
   unchecked: "Map snapshot, not checked against its worksheet: re-add the map to refresh it",
 };
-export const statusNote = (b: PageBlock, status: BlockStatus): string => (b.source.kind === "map" ? MAP_STATUS_NOTE : STATUS_NOTE)[status];
+export const statusNote = (b: PageBlock, status: BlockStatus): string =>
+  (b.source.kind === "map" ? MAP_STATUS_NOTE : b.source.kind === "analysis-result" ? RESULT_SNAPSHOT_NOTE : STATUS_NOTE)[status];
 /** Does the page have to warn about this block? A picture of old data must never read as current. */
 export const isOutOfDate = (status: BlockStatus | null): boolean => status === "changed" || status === "gone";
