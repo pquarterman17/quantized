@@ -13,6 +13,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The Stat Pareto's cumulative line takes a dash (screen, export and saved view); an imported Origin Pareto page's non-solid line dash is read from the file.
 - The Stat Q-Q has an opt-in legend; an imported Origin Q-Q page's default legend names (its column comments) open with it.
 
+- A cross-worksheet correlation takes a row window per sheet (each follows its own sheet's row edits), and Williamson-Hall takes a 2θ window over its loaded peaks, recorded in the saved result ("peaks with 2θ in [a, b]: n of m").
+- **`.dwk` reader ceiling becomes 12.** Projects that use a right-hand Y on a box or violin plot, an SPC baseline, a Figure Page snapshot block, a second-sheet row window or a Williamson-Hall 2θ window are written as version 12, which v0.49.0 and earlier refuse (they would otherwise silently open without it and give a different result). Projects using none of these keep their version.
+
 ### Fixed
 
 - A Pareto export draws its right axis at the page's tick-label and axis-title sizes instead of a fixed 10 px.

@@ -97,7 +97,10 @@ export async function sendMapToReport(s: StoreGet, read: () => RunMapExportArgs 
   const after = changed(s, target, name, before, read);
   if (after) return refuse(s, `Nothing was added to the report: ${after} while it was rendering.`);
   const at = new Date();
-  const source: ReportFigureSource = sourceRecord("map", target.windowId ?? STAGE_MAP_KEY, name, before, at, mapSnapshotSettings(body, a), { datasetId: target.datasetId });
+  // The worksheet's content at snapshot time: what the Figure Page compares a map block on later (lib/pageBlock.ts `blockStatus`).
+  const live = target.datasetId ? s().datasets.find((d) => d.id === target.datasetId) : undefined;
+  const settings = { ...mapSnapshotSettings(body, a), ...(live ? { dataRev: dataFingerprint(live.data) } : {}) };
+  const source: ReportFigureSource = sourceRecord("map", target.windowId ?? STAGE_MAP_KEY, name, before, at, settings, { datasetId: target.datasetId });
   const block: ReportFigureBlock = {
     type: "figure", name: filename, image: { mime: "image/png", data: await blobBase64(png) },
     caption: snapshotCaption(choice.caption, label), source,

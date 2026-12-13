@@ -193,9 +193,19 @@ export function filterNeedsNewFile(list: unknown): boolean {
  *  docs/mixed_content_page.md). MEASURED against `git show v0.46.0:frontend/src/lib/pageDocument.ts`: its
  *  `sanitizePagePanel` builds the panel from `figureId` / `label` / `title` only, so the block is dropped on open and the
  *  panel becomes an EMPTY slot that the next save writes back: the page loses the map or the table with no word. So such a
- *  file is v11 (`NEW_SINCE_V046RC3`), which v0.46.0 refuses. `pages[].panels[].span` is a SAFE-DROP: v0.46.0 draws the panel
+ *  file is v12 (`NEW_SINCE_V049`), which v0.49.0 and earlier refuse. `pages[].panels[].span` is a SAFE-DROP: v0.46.0 draws the panel
  *  in one cell (a plainer layout, nothing missing), so a page with spans and no block keeps its version. */
 export const PAGE_BLOCK = "PageDocument.panels.block";
 
 export const pageBlocksOn = (pages: unknown): boolean =>
   Array.isArray(pages) && pages.some((p: Obj) => Array.isArray(p?.panels) && p.panels.some((q: Obj) => isObj(q?.block)));
+
+/** A Figure Page placed FREELY (`pages[].layout.placement`, written only as the literal "free"; absent on a grid page; each panel's
+ *  `rect` means something only beside it). A release that predates the key sanitizes the layout to rows / columns / gaps, drops the
+ *  placement and every panel rect, and draws and exports the panels in a GRID: a different page, no word said. So such a file is v12
+ *  (`NEW_SINCE_V049`). A grid page (no placement) keeps its version. Written ahead of the lane that adds the key
+ *  (`feat/figure-page-session`); tested on a hand-built page object. */
+export const PAGE_FREE_PLACEMENT = "PageDocument.layout.placement";
+
+export const pageFreePlacementOn = (pages: unknown): boolean =>
+  Array.isArray(pages) && pages.some((p: Obj) => isObj(p?.layout) && (p.layout as Obj).placement === "free");

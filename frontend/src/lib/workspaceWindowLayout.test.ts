@@ -158,8 +158,8 @@ describe("reading the window layout", () => {
     expect(ws.windowLayout!.data.pinned).toBeNull();
   });
 
-  it("a version outside 1-11 is still refused", () => {
-    expect(() => parseWorkspace(JSON.stringify({ ...v8, version: 12 }))).toThrow(/unsupported workspace version: 12/);
+  it("a version outside 1-12 is still refused", () => {
+    expect(() => parseWorkspace(JSON.stringify({ ...v8, version: 13 }))).toThrow(/unsupported workspace version: 13/);
   });
 });
 

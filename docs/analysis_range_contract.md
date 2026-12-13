@@ -68,13 +68,17 @@ Whole-data by design (decided, not pending):
   subset would change what the result means, and the owner asked for ranges in analyses. A range set in any analysis window
   does not touch them (`lib/transformWholeData.test.ts`). Add no range UI to them without a new owner decision.
 - **Batch results (hysteresis comparison, the SIMS region summary) have no replay.** A batch result records the selection it
-  ran over (the shared X range stays in each item) but reopens in no tool: a batch is a run over a worksheet selection, not
-  one tool state a window can be put back into, and a row range means other points on each sheet, which a batch refuses
-  (`batchRange.ts`). `planReopen` refuses them with the reason (`lib/batchResultsNoReplay.test.ts`). A later lane could build
-  a batch reopen for every batch tool at once; it is not specific to the range.
-- **A batch of worksheets** shares one X range; a row range is refused. A Peak analyzer recipe saved over rows runs in the
-  wizard one worksheet at a time and is refused by the batch with that reason; saved over an X range, the batch narrows each
-  worksheet's fit range by it.
+  ran over (each worksheet's window, X or rows) but reopens in no tool: a batch is a run over a worksheet selection, not
+  one tool state a window can be put back into. `planReopen` refuses them with the reason (`lib/batchResultsNoReplay.test.ts`).
+  A later lane could build a batch reopen for every batch tool at once; it is not specific to the range.
+- **A batch of worksheets (and Global fit) reads one window on EVERY worksheet.** An X range is in X units, the same on each
+  sheet. A row range is by position, "rows 11 to 40 of the sheet it runs on", as a library recipe or a recorded step reads it
+  (decided 2026-12-13 with the range leftovers, replacing the earlier refusal). The batch shell copies the window onto every
+  item before it resolves, runs and records (`lib/batchRowWindow.ts`, used by `AnalysisBatchControls` and the review), so the
+  preflight counts it, each tool reads it through its own item, and the saved selection (`rowRuns`) names the rows each sheet
+  gave. A sheet too short for it is refused by name (nothing is clamped); a named range is a block of ONE sheet and the others
+  are refused; picked rows are never shared; two different windows on different items refuse the items without their own.
+  Baseline's "Apply to N selected" and Curve Fit's Global fit (shared range; a series' own override still wins) follow the same rule.
 
 How the replay paths behave:
 
@@ -98,6 +102,20 @@ How the replay paths behave:
 - **Closing a range tool by any path clears its slot** (the last mounted user of the tool unmounting; one microtask later,
   so a StrictMode or re-parenting remount keeps it): `useClearSlotOnClose`.
 - Exchange X-Y: the section disables the plot-driven controls and draws no edge lines for every tool.
+
+- **A two-source signal recipe (cross-worksheet correlation) holds one row window per sheet** (owner, 2026-12-13): the first
+  sheet's is `recipe.fitRange`, the second's `recipe.secondarySource.fitRange`, each in rows of its own sheet and never read
+  on the other. Each follows its own sheet's row edits (`store/recipeRowShift`; a recorded step keeps the moved second-sheet
+  rows in `params.secondaryInput`), the Signal Processing panel sets the second in "Row window of each worksheet" and names
+  each sheet's rows in its status line, and a window that does not fit refuses by sheet name. Gated at v12
+  (`SpectralSecondary.fitRange`): an older release would correlate the whole second sheet. The reads are
+  `lib/spectralSecondaryWindow.ts` (second sheet) and `signalRecipeRanged` (first). Full rules: ROW_RANGE_CONTRACT 3.7.
+- **Williamson-Hall has a 2θ window over its loaded peaks** (owner, 2026-12-13): its input is a list of peaks, not worksheet
+  rows, so the window is 2θ From / To (either end may be blank = no end), not a row range. Only loaded peaks inside it enter
+  the fit; the saved result records the window AND every loaded peak (`parameters.recipe.twoThetaWindow`, `rows`), its panel
+  and Summary say "peaks with 2θ in [a, b]: n of m", and a reopen restores both. A window that leaves fewer than 2 peaks is
+  refused with the reason; a malformed recorded window makes the result not reopenable, never "every peak". Gated at v12
+  (`WilliamsonHallRecipe.twoThetaWindow`): an older release would fit every loaded peak. `lib/williamsonHallWindow.ts`.
 
 Still open:
 

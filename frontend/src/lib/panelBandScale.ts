@@ -34,6 +34,8 @@ export const MIN_TITLE_CHARS = 6;
 /** What an axis drops, as bits: its tick labels first, then (with them) its title. */
 export const DROP_TICKS = 1;
 export const DROP_TITLE = 2;
+/** A WRAPPED title shrinks to ONE line (ellipsized to its panel) before it is dropped: it takes the band of one line. */
+export const DROP_LINES = 4;
 
 /** How a band shrinks with the text: bands carry slack the text does not need, so they shrink faster than the
  *  text (`s ** k`, k > 1). uPlot's default bands are generous (k = 1.75: a 12 px tick band is 54 px for text that needs about 30); a matplotlib band is the text plus its
@@ -45,6 +47,17 @@ const UPLOT_GAP = 5;
 const UPLOT_TICK = 10;
 
 export const bandRatio = (s: number, k: number = SCREEN_K): number => s ** k;
+
+/** The room one more line of a wrapped title takes, as a multiple of its font size (`calc/figure_page_bands.py` `TITLE_LINE_EM`). */
+export const TITLE_LINE_EM = 1.25;
+/** What a title of `lines` lines at `px` takes beyond its first line, px (0 for one line). */
+export const extraLinesPx = (lines: number, px: number): number => Math.max(0, lines - 1) * px * TITLE_LINE_EM;
+/** A title band at scale `s`: its slack shrinks by the band ratio `r`, but the extra lines of a WRAPPED title are text, which shrinks by `s`
+ *  itself: `titleBand(...)` is the title's own part of a band whose title takes `title` px (`extra` of them the lines past the first). */
+export const titleBand = (title: number, extra: number, s: number, r: number): number => {
+  const ex = Math.min(Math.max(extra, 0), title);
+  return (title - ex) * r + ex * s;
+};
 
 export interface Outsets4 {
   l: number;
@@ -67,6 +80,9 @@ export interface BandFrame {
   yTitleLen: number;
   xTitlePx: number;
   yTitlePx: number;
+  /** How many lines the x and y titles take at scale 1 (1 = unwrapped), counted by the title fitter's own wrap (<= 3). */
+  xLines: number;
+  yLines: number;
 }
 
 export interface BandPlan {
@@ -90,13 +106,14 @@ const overlap = (a0: number, a1: number, b0: number, b1: number): number => Math
  *  part takes no room. The top padding does not scale. */
 export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: readonly number[], yDrop: readonly number[], k: number): Outsets4[] {
   const r = bandRatio(s, k);
-  const part = (total: number, tick: number, drop: number): number =>
-    total * r * ((drop & DROP_TICKS ? 0 : tick) + (drop & DROP_TITLE ? 0 : 1 - tick));
+  const part = (total: number, tick: number, drop: number, extra: number): number =>
+    (drop & DROP_TICKS ? 0 : total * tick * r) +
+    (drop & DROP_TITLE ? 0 : drop & DROP_LINES ? Math.max(0, total * (1 - tick) - extra) * r : titleBand(total * (1 - tick), extra, s, r));
   return frames.map((f, i) => ({
-    l: part(f.out.l, f.yTick, yDrop[i] ?? 0),
+    l: part(f.out.l, f.yTick, yDrop[i] ?? 0, extraLinesPx(f.yLines, f.yTitlePx)),
     t: f.out.t,
     r: f.out.r * r,
-    b: part(f.out.b, f.xTick, xDrop[i] ?? 0),
+    b: part(f.out.b, f.xTick, xDrop[i] ?? 0, extraLinesPx(f.xLines, f.xTitlePx)),
   }));
 }
 
@@ -167,7 +184,9 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
     const ny = yDrop.slice();
     for (const b of fit.bands) {
       const d = b.axis === "x" ? nx : ny;
-      d[b.i] |= d[b.i] & DROP_TICKS ? DROP_TITLE : DROP_TICKS;
+      const lines = (b.axis === "x" ? frames[b.i].xLines : frames[b.i].yLines) > 1;
+      // tick labels first, then a wrapped title's extra lines, then the title
+      d[b.i] |= !(d[b.i] & DROP_TICKS) ? DROP_TICKS : lines && !(d[b.i] & DROP_LINES) ? DROP_LINES : DROP_TITLE;
     }
     for (const t of fit.titles) (t.axis === "x" ? nx : ny)[t.i] |= DROP_TITLE;
     if (nx.join() === xDrop.join() && ny.join() === yDrop.join()) break;
@@ -178,6 +197,18 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
   // 3. a title longer than its own panel: shortened, or dropped when too little would remain
   const xChars: (number | null)[] = new Array(n).fill(null);
   const yChars: (number | null)[] = new Array(n).fill(null);
+  // a title kept to ONE line is cut to its panel's own length, clip or not (the lines it lost were its way of fitting)
+  frames.forEach((f, i) => {
+    if (f.inset) return;
+    const r = fit!.rects[i];
+    (["x", "y"] as const).forEach((axis) => {
+      const drops = axis === "x" ? xDrop : yDrop;
+      if (!(drops[i] & DROP_LINES) || drops[i] & DROP_TITLE) return;
+      const chars = Math.floor((axis === "x" ? r.width : r.height) / (GLYPH_EM * (axis === "x" ? f.xTitlePx : f.yTitlePx) * scale));
+      if (chars < MIN_TITLE_CHARS) drops[i] |= DROP_TITLE;
+      else (axis === "x" ? xChars : yChars)[i] = chars;
+    });
+  });
   if (clip) {
     frames.forEach((f, i) => {
       if (f.inset) return;
@@ -187,7 +218,7 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
         const length = axis === "x" ? f.xTitleLen : f.yTitleLen;
         const px = axis === "x" ? f.xTitlePx : f.yTitlePx;
         const drop = (axis === "x" ? xDrop : yDrop)[i];
-        if (length <= 0 || drop & DROP_TITLE) return;
+        if (length <= 0 || drop & (DROP_TITLE | DROP_LINES)) return;
         // the panel's canvas along the title, less a little air at both ends
         const avail = (axis === "x" ? r.width + o.l + o.r : r.height + o.t + o.b) - 6;
         if (length * scale <= avail) return;
@@ -237,8 +268,8 @@ export function tickShare(axis: { size?: unknown; labelSize?: number } | undefin
 }
 
 /** What the rule needs of a panel's built options: the tick share of each band and the titles' length and size. */
-export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTick" | "yTick" | "xTitleLen" | "yTitleLen" | "xTitlePx" | "yTitlePx"> {
-  const [x, y] = (opts.axes ?? []) as ({ size?: unknown; labelSize?: number; label?: string; labelFont?: unknown } | undefined)[];
+export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTick" | "yTick" | "xTitleLen" | "yTitleLen" | "xTitlePx" | "yTitlePx" | "xLines" | "yLines"> {
+  const [x, y] = (opts.axes ?? []) as ({ size?: unknown; labelSize?: number; label?: string; labelFont?: unknown; _qzLines?: string[] } | undefined)[];
   const xTitlePx = px(x?.labelFont) ?? 14;
   const yTitlePx = px(y?.labelFont) ?? 14;
   return {
@@ -248,6 +279,8 @@ export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTic
     yTitleLen: (y?.label?.length ?? 0) * GLYPH_EM * yTitlePx,
     xTitlePx,
     yTitlePx,
+    xLines: 1 + (x?._qzLines?.length ?? 0),
+    yLines: 1 + (y?._qzLines?.length ?? 0),
   };
 }
 
@@ -259,7 +292,7 @@ export const ellipsize = (text: string, chars: number): string => (text.length <
 export const titleClear = (titlePx: number): number => Math.max(3, titlePx * 0.25);
 
 /** One axis scaled by `s`, with what the plan drops from it and the longest title it may keep. */
-export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: number; labelSize?: number; font?: unknown; labelFont?: unknown; ticks?: { size?: number }; label?: string; values?: unknown }>(
+export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: number; labelSize?: number; font?: unknown; labelFont?: unknown; ticks?: { size?: number }; label?: string; values?: unknown; _qzFull?: string; _qzLines?: string[] }>(
   axis: A,
   s: number,
   drop: number,
@@ -271,7 +304,10 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const size = typeof axis.size === "number" ? axis.size : null;
   const out: A = { ...axis };
   if (size !== null) out.size = drop & DROP_TICKS ? 4 : Math.max(8, Math.round(size * r));
-  if (axis.labelSize != null) out.labelSize = drop & DROP_TITLE ? 0 : Math.max(8, Math.round(axis.labelSize * r));
+  // the lines past the first of a wrapped title are text: they shrink by `s`, the rest of the title band by `r` (the plan's own `titleBand`)
+  const extra = extraLinesPx(1 + ((axis as { _qzLines?: string[] })._qzLines?.length ?? 0), px(axis.labelFont) ?? 14);
+  const oneLine = !!(drop & DROP_LINES) && !(drop & DROP_TITLE);
+  if (axis.labelSize != null) out.labelSize = drop & DROP_TITLE ? 0 : Math.max(8, Math.round(oneLine ? Math.max(0, axis.labelSize - extra) * r : titleBand(axis.labelSize, extra, s, r)));
   // an axis that sets no gap or tick length draws uPlot's own (5 and 10): they shrink with the band too, or the tick numbers run into the title
   out.gap = Math.round((axis.gap ?? UPLOT_GAP) * s);
   if (axis.labelGap != null) out.labelGap = Math.round(axis.labelGap * s);
@@ -283,8 +319,16 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   // a bottom or top band keeps the room its own tick numbers take (tick, gap, text height) and `titleClear` px of the title under them: the band shrinks by a ratio, the text by another
   if (horizontal && out.size !== undefined && !(drop & DROP_TICKS)) out.size = Math.max(out.size as number, Math.ceil((out.ticks?.size ?? UPLOT_TICK) + (out.gap ?? 0) + (px(out.font) ?? 12) + titleClear(px(out.labelFont) ?? 14)));
   if (drop & DROP_TICKS) (out as { values?: unknown }).values = (_u: unknown, splits: unknown[]) => splits.map(() => "");
-  if (drop & DROP_TITLE) out.label = undefined;
-  else if (chars !== null && typeof axis.label === "string" && axis.label) out.label = ellipsize(axis.label, chars);
+  const lines = out as { _qzLines?: string[]; _qzFull?: string };
+  if (drop & DROP_TITLE) {
+    out.label = undefined;
+    lines._qzLines = undefined; // the extra lines of a dropped title are not drawn either
+  } else if (oneLine) {
+    // ONE line, the whole title cut to its panel (the lines past the first are gone)
+    lines._qzLines = undefined;
+    const full = lines._qzFull ?? axis.label;
+    if (typeof full === "string" && full) out.label = chars !== null ? ellipsize(full, chars) : full;
+  } else if (chars !== null && typeof axis.label === "string" && axis.label) out.label = ellipsize(axis.label, chars);
   return out;
 }
 

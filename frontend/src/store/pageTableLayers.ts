@@ -29,5 +29,7 @@ export function liveTableLayers(): LiveTableLayer[] {
 /** What a block slot's source says now (null for a slot with no readable block). */
 export function slotBlockStatus(slot: PageSlot): BlockStatus | null {
   const b = slotBlock(slot);
-  return b ? blockStatus(b, new Map(liveTableLayers().map((l) => [l.key, l.layer]))) : null;
+  if (!b) return null;
+  const data = new Map(useApp.getState().datasets.map((d) => [d.id, d.data]));
+  return blockStatus(b, new Map(liveTableLayers().map((l) => [l.key, l.layer])), data);
 }

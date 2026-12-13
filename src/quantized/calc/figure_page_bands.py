@@ -42,8 +42,10 @@ GLYPH_EM = 0.58
 MIN_TITLE_CHARS = 6
 DROP_TICKS = 1
 DROP_TITLE = 2
+DROP_LINES = 4  # a wrapped title keeps ONE line (cut to its panel) before it is dropped
 SCREEN_K = 1.75
 EXPORT_K = 1.0
+TITLE_LINE_EM = 1.25  # the room a wrapped title's next line takes, as a multiple of its size
 MARKER_FLOOR = 0.5
 MARKER_REF_PX = 288.0  # 3 in
 _PX_PER_IN = 96.0
@@ -67,6 +69,8 @@ class Frame:
     y_title_len: float = 0.0
     x_title_px: float = 14.0
     y_title_px: float = 14.0
+    x_lines: int = 1  # lines the titles take at scale 1 (1 = unwrapped)
+    y_lines: int = 1
 
 
 @dataclass(frozen=True)
@@ -82,6 +86,18 @@ def band_ratio(s: float, k: float = EXPORT_K) -> float:
     return float(s**k)
 
 
+def extra_lines_px(lines: int, px: float) -> float:
+    """What a title of ``lines`` lines at ``px`` takes beyond its first line."""
+    return max(0, lines - 1) * px * TITLE_LINE_EM
+
+
+def title_band(title: float, extra: float, s: float, r: float) -> float:
+    """A title band at scale ``s``: its slack shrinks by the band ratio ``r``, the extra lines of a
+    WRAPPED title are text and shrink by ``s`` itself (the screen's ``titleBand``)."""
+    ex = min(max(extra, 0.0), title)
+    return (title - ex) * r + ex * s
+
+
 def scaled_outs(
     frames: Sequence[Frame], s: float, x_drop: Sequence[int], y_drop: Sequence[int], k: float
 ) -> list[Out]:
@@ -90,19 +106,21 @@ def scaled_outs(
     dropped part takes no room, the top padding does not scale)."""
     r = band_ratio(s, k)
 
-    def part(total: float, tick: float, drop: int) -> float:
-        return (
-            total
-            * r
-            * ((0.0 if drop & DROP_TICKS else tick) + (0.0 if drop & DROP_TITLE else 1 - tick))
-        )
+    def part(total: float, tick: float, drop: int, extra: float) -> float:
+        if drop & DROP_TITLE:
+            title = 0.0
+        elif drop & DROP_LINES:
+            title = max(0.0, total * (1 - tick) - extra) * r
+        else:
+            title = title_band(total * (1 - tick), extra, s, r)
+        return (0.0 if drop & DROP_TICKS else total * tick * r) + title
 
     return [
         (
-            part(f.out[0], f.y_tick, y_drop[i]),
+            part(f.out[0], f.y_tick, y_drop[i], extra_lines_px(f.y_lines, f.y_title_px)),
             f.out[1],
             f.out[2] * r,
-            part(f.out[3], f.x_tick, x_drop[i]),
+            part(f.out[3], f.x_tick, x_drop[i], extra_lines_px(f.x_lines, f.x_title_px)),
         )
         for i, f in enumerate(frames)
     ]
@@ -206,7 +224,14 @@ def framed_band_plan(
         nx, ny = list(x_drop), list(y_drop)
         for axis, i in fit.bands:
             d = nx if axis == "x" else ny
-            d[i] |= DROP_TITLE if d[i] & DROP_TICKS else DROP_TICKS
+            lines = (frames[i].x_lines if axis == "x" else frames[i].y_lines) > 1
+            # tick labels first, then a wrapped title's extra lines, then the title
+            if not d[i] & DROP_TICKS:
+                d[i] |= DROP_TICKS
+            elif lines and not d[i] & DROP_LINES:
+                d[i] |= DROP_LINES
+            else:
+                d[i] |= DROP_TITLE
         for axis, i in fit.titles:
             (nx if axis == "x" else ny)[i] |= DROP_TITLE
         if nx == x_drop and ny == y_drop:
@@ -216,6 +241,20 @@ def framed_band_plan(
         assert fit is not None
     x_chars: list[int | None] = [None] * n
     y_chars: list[int | None] = [None] * n
+    for i, f in enumerate(frames):  # a title kept to ONE line is cut to its panel, clip or not
+        if f.inset:
+            continue
+        _left, _top, width, height = fit.rects[i]
+        for axis in ("x", "y"):
+            drops = x_drop if axis == "x" else y_drop
+            if not drops[i] & DROP_LINES or drops[i] & DROP_TITLE:
+                continue
+            px = f.x_title_px if axis == "x" else f.y_title_px
+            chars = math.floor((width if axis == "x" else height) / (GLYPH_EM * px * scale))
+            if chars < MIN_TITLE_CHARS:
+                drops[i] |= DROP_TITLE
+            else:
+                (x_chars if axis == "x" else y_chars)[i] = chars
     if clip:
         for i, f in enumerate(frames):
             if f.inset:
@@ -226,7 +265,7 @@ def framed_band_plan(
                 total = f.x_title_len if axis == "x" else f.y_title_len
                 px = f.x_title_px if axis == "x" else f.y_title_px
                 drops = x_drop if axis == "x" else y_drop
-                if total <= 0 or drops[i] & DROP_TITLE:
+                if total <= 0 or drops[i] & (DROP_TITLE | DROP_LINES):
                     continue
                 avail = (width + o[0] + o[2] if axis == "x" else height + o[1] + o[3]) - 6
                 if total * scale <= avail:
@@ -348,6 +387,9 @@ def scale_axes(
             ax.tick_params(axis=which, **{"labelbottom" if which == "x" else "labelleft": False})
         if drop & DROP_TITLE:
             axis.label.set_text("")
+        elif drop & DROP_LINES:
+            flat = " ".join(str(axis.label.get_text()).split("\n"))
+            axis.label.set_text(flat if chars is None else ellipsize(flat, chars))
         elif chars is not None:
             axis.label.set_text(ellipsize(axis.label.get_text(), chars))
 
@@ -385,6 +427,8 @@ def _measure(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], list[
                 y_title_len=ye.height * to_px if ye is not None else 0.0,
                 x_title_px=float(xl.get_fontsize()) * _PX_PER_IN / 72.0,
                 y_title_px=float(yl.get_fontsize()) * _PX_PER_IN / 72.0,
+                x_lines=str(xl.get_text()).count("\n") + 1,
+                y_lines=str(yl.get_text()).count("\n") + 1,
             )
         )
     return frames, [r for r in rects if r is not None]

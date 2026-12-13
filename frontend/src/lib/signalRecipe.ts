@@ -3,7 +3,7 @@ import {
   type SpectralAnalysisRecipe,
 } from "./spectralWorkbench";
 import { analysisData } from "./rowstate";
-import { blankOutside, correctionNeed, rangedInput, signalRangeParse, SPECTRAL_NEED, type RangedInput, type SignalRange } from "./signalRange";
+import { blankOutside, correctionNeed, rangedInput, rangedInputOf, signalRangeParse, SPECTRAL_NEED, type RangedInput, type SignalRange } from "./signalRange";
 import type { CorrectionParams, DataStruct, Dataset } from "./types";
 
 /** Which rows of the source a signal recipe reads. Absent = every worksheet row
@@ -36,6 +36,8 @@ export function signalRecipeInputData(recipe: { inputRows?: SignalInputRows; fit
 export function signalRecipeRanged(recipe: SignalAnalysisRecipe, source: Dataset): RangedInput {
   const need = recipe.kind === "spectral" ? SPECTRAL_NEED
     : correctionNeed(recipe.operation, recipe.params.smoothWindow, recipe.params.detrendOrder);
+  // A two-source recipe holds one window PER sheet: this one is the first sheet's (the second's: lib/spectralSecondaryWindow).
+  if (recipe.kind === "spectral" && recipe.secondarySource) return rangedInputOf("First worksheet", source, recipe.fitRange, need);
   return rangedInput(source, recipe.fitRange, need, "signal range");
 }
 

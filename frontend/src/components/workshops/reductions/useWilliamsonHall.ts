@@ -29,6 +29,10 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import { useWilliamsonHallRequestStore } from "../../../store/williamsonHall";
 import { publishWilliamsonHallResult } from "../../../store/williamsonHallResults";
 import { williamsonHallPeakTableFingerprint, type WilliamsonHallRecipe } from "../../../lib/williamsonHallRecipe";
+import {
+  williamsonHallInWindow, williamsonHallWindowOf, williamsonHallWindowProblem, williamsonHallWindowRefusal, williamsonHallWindowSummary,
+  type WilliamsonHallWindow,
+} from "../../../lib/williamsonHallWindow";
 
 export interface WHPeakRow {
   twoTheta: number;
@@ -42,6 +46,18 @@ export interface WilliamsonHallState {
   wavelength: number;
   kFactor: number;
   instrumentalBroadening: number;
+  /** The 2θ window typed in the section (blank box = no end). Of the loaded `rows` only those inside it are fitted. */
+  windowFrom: string;
+  windowTo: string;
+  setWindowFrom: (text: string) => void;
+  setWindowTo: (text: string) => void;
+  /** The window as the fit reads it (undefined = every loaded peak). */
+  twoThetaWindow: WilliamsonHallWindow | undefined;
+  /** How many loaded peaks the fit takes, and the sentence for it ("peaks with 2θ in [30, 50]°: 3 of 5"). */
+  peaksUsed: number;
+  peaksSummary: string;
+  /** Why the window cannot be fitted ("" = it can): backwards, or fewer than 2 peaks inside it. */
+  windowRefusal: string;
   result: WilliamsonHallResult | null;
   busy: boolean;
   error: string | null;
@@ -95,6 +111,8 @@ export function useWilliamsonHall(): WilliamsonHallState {
   const [kFactor, setKFactor] = useState(0.9);
   const [instrumentalBroadening, setInstrumentalBroadening] = useState(0);
   const [result, setResult] = useState<WilliamsonHallResult | null>(null);
+  const [windowFrom, setWindowFromRaw] = useState("");
+  const [windowTo, setWindowToRaw] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fittedSource, setFittedSource] = useState<string | null>(null);
@@ -135,9 +153,14 @@ export function useWilliamsonHall(): WilliamsonHallState {
     return null;
   }, [table, active]);
 
+  // The 2θ window picks which LOADED peaks enter the fit; blank = every peak (the long-standing behaviour).
+  const twoThetaWindow = williamsonHallWindowOf(windowFrom, windowTo);
+  const usedRows = williamsonHallInWindow(rows, twoThetaWindow);
+  const windowRefusal = williamsonHallWindowProblem(windowFrom, windowTo) || williamsonHallWindowRefusal(rows, twoThetaWindow);
   const canCompute =
-    rows.length >= 2 &&
-    rows.every((r) => r.twoTheta > 0 && r.twoTheta < 180 && r.fwhm > 0) &&
+    !windowRefusal &&
+    usedRows.length >= 2 &&
+    usedRows.every((r) => r.twoTheta > 0 && r.twoTheta < 180 && r.fwhm > 0) &&
     wavelength > 0 &&
     kFactor > 0;
 
@@ -149,6 +172,10 @@ export function useWilliamsonHall(): WilliamsonHallState {
     savedRef.current = null;
     setSaved(null);
   };
+
+  // The window changes what is fitted, not what was loaded: the result goes, the peak-table provenance stays.
+  const setWindowFrom = (text: string): void => { invalidate(); setWindowFromRaw(text); };
+  const setWindowTo = (text: string): void => { invalidate(); setWindowToRaw(text); };
 
   // Any hand edit invalidates the provenance label: the rows are then no longer
   // the fit's output, and claiming otherwise would be the exact kind of
@@ -228,6 +255,8 @@ export function useWilliamsonHall(): WilliamsonHallState {
     setRows(request.rows.map((row) => ({ ...row })));
     setWavelengthRaw(request.wavelengthA);
     setKFactor(request.kFactor);
+    setWindowFromRaw(request.twoThetaWindow?.from === undefined ? "" : String(request.twoThetaWindow.from));
+    setWindowToRaw(request.twoThetaWindow?.to === undefined ? "" : String(request.twoThetaWindow.to));
     setInstrumentalBroadening(request.instrumentalBroadeningDeg);
     setPeakTableFingerprint(request.sourceKind === "peak-table" ? request.peakTableFingerprint ?? null : null);
     setFittedSource(request.sourceKind === "peak-table" ? "Inputs restored from the saved fitted-peak binding" : null);
@@ -247,12 +276,12 @@ export function useWilliamsonHall(): WilliamsonHallState {
 
   async function compute(): Promise<void> {
     if (!canCompute) {
-      setError("enter at least 2 valid peaks (0 < 2θ < 180, FWHM > 0)");
+      setError(windowRefusal || "enter at least 2 valid peaks (0 < 2θ < 180, FWHM > 0)");
       return;
     }
     const source = active;
     const recipe: WilliamsonHallRecipe = {
-      rows: rows.map((row) => ({ ...row })), wavelengthA: wavelength, kFactor,
+      rows: rows.map((row) => ({ ...row })), ...(twoThetaWindow ? { twoThetaWindow } : {}), wavelengthA: wavelength, kFactor,
       instrumentalBroadeningDeg: instrumentalBroadening,
       sourceKind: peakTableFingerprint ? "peak-table" : "manual",
       ...(peakTableFingerprint ? { peakTableFingerprint } : {}),
@@ -262,8 +291,8 @@ export function useWilliamsonHall(): WilliamsonHallState {
     setError(null);
     try {
       const res = await williamsonHall({
-        two_theta_deg: rows.map((r) => r.twoTheta),
-        fwhm_deg: rows.map((r) => r.fwhm),
+        two_theta_deg: usedRows.map((r) => r.twoTheta), // only the peaks inside the 2θ window
+        fwhm_deg: usedRows.map((r) => r.fwhm),
         wavelength_a: wavelength,
         k_factor: kFactor,
         instrumental_broadening_deg: instrumentalBroadening,
@@ -305,6 +334,9 @@ export function useWilliamsonHall(): WilliamsonHallState {
     wavelength,
     kFactor,
     instrumentalBroadening,
+    windowFrom, windowTo, setWindowFrom, setWindowTo, twoThetaWindow, windowRefusal,
+    peaksUsed: usedRows.length,
+    peaksSummary: williamsonHallWindowSummary(usedRows.length, rows.length, twoThetaWindow),
     result,
     busy,
     error,

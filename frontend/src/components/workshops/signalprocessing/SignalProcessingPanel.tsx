@@ -20,6 +20,8 @@ import { WorkbenchActions, WorkbenchMessage, WorkbenchPreviewFrame } from "../wo
 import { NumberField } from "../../primitives/NumberField";
 import SignalPreview from "./SignalPreview";
 import SignalRangeFields, { xExtent } from "./SignalRangeFields";
+import SecondaryRowWindow from "./SecondaryRowWindow";
+import { useSecondaryWindow } from "./useSecondaryWindow";
 import CorrelationInputs, { type CorrelationSourceMode } from "./CorrelationInputs";
 import SignalChannelInputs from "./SignalChannelInputs";
 import SignalOperationPicker, { useAppliedOperationSeed } from "./SignalOperationPicker";
@@ -135,7 +137,8 @@ export default function SignalProcessingPanel() {
   const sr = useSignalRange(active, need);
   const useRows = settings.useAllRows && !sr.range;
   const inputData = useMemo(() => active ? sr.ranged?.input ?? signalInputData(active, useRows) : undefined, [active, sr.ranged, useRows]);
-  const secondaryInput = useMemo(() => secondary ? signalInputData(secondary, useRows) : undefined, [secondary, useRows]);
+  const win = useSecondaryWindow(secondary, useRows); // the second worksheet's OWN row window (never the first sheet's)
+  const secondaryInput = win.input;
   const params = useMemo(
     () => spectral ? null : settingsToParams(settings, channels),
     [settings, channels, spectral],
@@ -150,11 +153,11 @@ export default function SignalProcessingPanel() {
             channels,
             active,
             crossWorksheet && secondary && secondaryChannel !== null
-              ? { dataset: secondary, channel: secondaryChannel }
+              ? { dataset: secondary, channel: secondaryChannel, fitRange: win.window }
               : undefined,
           )
         : buildCorrectionRecipe(settings, channels, active), useRows, sr.range),
-    [active, channels, crossWorksheet, secondary, secondaryChannel, settings, spectralOperation, spectralSettings, useRows, sr.range],
+    [active, channels, crossWorksheet, secondary, secondaryChannel, settings, spectralOperation, spectralSettings, useRows, sr.range, win.window],
   );
   const nyquist = useMemo(() => nyquistOf((inputData ?? active?.data)?.time ?? []), [inputData, active]);
   const boundTargets = active ? selectedBoundErrorTargets(active, channels) : [];
@@ -185,8 +188,8 @@ export default function SignalProcessingPanel() {
     ? "Select a dataset first."
     : active.pending
       ? "Wait for the full dataset to load."
-      : sr.refusal ? sr.refusal
-      : sr.range && crossWorksheet ? "A subset range reads one worksheet: row numbers mean different points on two. Clear the range or use one worksheet."
+      : sr.refusal ? (crossWorksheet ? `First worksheet "${active.name}": ${sr.refusal}` : sr.refusal)
+      : crossWorksheet && win.problem ? win.problem
       : sr.range && !spectral && settings.useRange ? "Use either the signal range or \"Limit output to an X range\", not both."
       : inputData?.time.length === 0 ? "No rows remain after excluded and filtered-out rows are left out."
       : channels.length === 0
@@ -284,6 +287,7 @@ export default function SignalProcessingPanel() {
                 setSecondaryChannel={setSecondaryChannel}
               />
             ) : <SignalChannelInputs dataset={active} available={available} channels={channels} setChannels={setChannels} />}
+            {crossWorksheet && secondary && <SecondaryRowWindow first={active} firstWindow={sr.range} firstInput={inputData} second={secondary} win={win} />}
             {!spectral && <SignalRangeFields value={settings} onChange={(patch) => setSettings((current) => ({ ...current, ...patch }))} />}
             {settings.operation === "smooth" && (
               <div className="qz-signal-smooth">
@@ -342,7 +346,7 @@ export default function SignalProcessingPanel() {
               {spectral && <SpectralReadout result={displayedPreview} />}
             </WorkbenchPreviewFrame>
             {correctionOp && <SignalUncertaintyControls operation={correctionOp} boundLabels={boundTargets.map((c) => active.data.labels[c])} blocked={Boolean(errorBlock)} drop={settings.dropUncertainty} setDrop={(dropUncertainty) => setSettings((current) => ({ ...current, dropUncertainty }))} />}
-            <SignalScopeAndBy source={active} secondary={secondary} settings={settings} spectral={spectralSettings} channels={channels} sigopFilter={sigop !== null} crossWorksheet={crossWorksheet} validation={validation} />
+            <SignalScopeAndBy source={active} secondary={secondary} settings={settings} spectral={spectralSettings} channels={channels} sigopFilter={sigop !== null} crossWorksheet={crossWorksheet} windowed={!!sr.range || !!win.window} validation={validation} />
             {spectral && (boundTargets.length > 0 || secondaryBoundTargets.length > 0) && <div className="qz-signal-note">Bound uncertainties are not propagated into spectral outputs; the linked source and full recipe remain recorded.</div>}
             <WorkbenchMessage refusal={validation || outputError} error={previewError} />
             {/* Worksheet audit #15: the same setup on each selected Library sheet. */}

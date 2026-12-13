@@ -7,6 +7,7 @@ import {
   type SpectralAnalysisRecipe,
 } from "../lib/spectralWorkbench";
 import { bindSignalRecipe, dataXUnit, signalRecipeInputData } from "../lib/signalRecipe";
+import { secondaryRecipeInputData } from "../lib/spectralSecondaryWindow";
 import type { Dataset } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { AppState } from "./useApp";
@@ -33,7 +34,7 @@ export async function recomputeSpectralWorksheet(
   }
   const input = signalRecipeInputData(recipe, source);
   const analyzed = secondary
-    ? await runSpectralWorkbench(input, recipe, undefined, false, signalRecipeInputData(recipe, secondary))
+    ? await runSpectralWorkbench(input, recipe, undefined, false, secondaryRecipeInputData(recipe, secondary))
     : await runSpectralWorkbench(input, recipe);
   const { data, formulaErrors } = recomputeFromBaseOrEmpty(analyzed, sheet.formulas);
   return {
@@ -87,7 +88,7 @@ export async function createSpectralWorksheet(
     }
     const input = signalRecipeInputData(rebound, source);
     const data = secondary
-      ? await runSpectralWorkbench(input, rebound, undefined, false, signalRecipeInputData(rebound, secondary))
+      ? await runSpectralWorkbench(input, rebound, undefined, false, secondaryRecipeInputData(rebound, secondary))
       : await runSpectralWorkbench(input, rebound);
     const currentSource = get().datasets.find((dataset) => dataset.id === sourceId);
     const currentSecondary = secondary

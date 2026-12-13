@@ -56,7 +56,7 @@ describe("omittedCurveLines", () => {
       "x_not_a_column", "x_column_unknown", "x_other_book", "plot_row_range", "error_bar_plot",
       "box_kind_not_decoded", "stat_layer_in_multi_layer_page", "stat_layer_of_several_books", "stat_layer_second_y_axis", "stat_labels_not_decoded",
       "histogram_of_several_columns", "stat_plot_x_not_decoded", "map_plot_not_decoded",
-      "histogram_inset_not_placed", "histogram_axis_differs_from_bins", "histogram_height_unproven", "histogram_cumulative_line_not_drawn", // F-255, F-305
+      "drop_lines_not_drawn", "no_line_no_symbol", "histogram_inset_not_placed", "histogram_axis_differs_from_bins", "histogram_height_unproven", "histogram_cumulative_line_not_drawn", // F-255, F-305
     ];
     const lines = omittedCurveLines(fig(reasons.map((reason) => ({ book: "B", x: "A", y: "C", recorded: "B", reason }))));
     lines.forEach((line, i) => {

@@ -47,6 +47,8 @@ import { presetOptions } from "../../../lib/figurePresets";
 import SlotGrid from "./SlotGrid";
 import { DatasetSourceList, SourceList } from "./SourceLists";
 import { PageBlockSources, SlotSpanFields } from "./PageBlockSources";
+import { isOutOfDate } from "../../../lib/pageBlock";
+import { slotBlock } from "../../../lib/pageBlockSlots";
 import { slotBlockStatus } from "../../../store/pageTableLayers";
 import StatSlotProbes from "./StatSlotProbes";
 import { useFigurePage } from "./useFigurePage";
@@ -74,6 +76,7 @@ export default function FigurePageView() {
   const sel = selIdx !== null ? p.slots[selIdx] : null;
   const free = p.layout.placement === "free";
   const pageSize = free ? pageSizeIn(p.style, p.rows) : null;
+  useApp((s) => s.datasets); // a map block's status follows its worksheet's content
   useApp((s) => s.layers); // a table block's status follows its source layer
 
   const requestClose = () => {
@@ -238,7 +241,7 @@ export default function FigurePageView() {
             <RectFields index={selIdx} rect={slotRect(sel, selIdx, p.rows, p.cols)} own={!!sel.rect} onRect={(r, key) => p.setSlotRect(selIdx, r, key)} />
           )}
           {!free && sel?.source && selIdx !== null && (
-            <SlotSpanFields index={selIdx} span={sel.span} status={slotBlockStatus(sel)} blocks={p.blocks} />
+            <SlotSpanFields index={selIdx} span={sel.span} status={slotBlockStatus(sel)} block={slotBlock(sel)} blocks={p.blocks} />
           )}
 
           <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
@@ -288,6 +291,7 @@ export default function FigurePageView() {
             onSaveAsFigure={p.saveSlotAsFigure}
             onPromote={p.promoteSlot}
             onDuplicateForPage={p.duplicateForPage}
+            outOfDate={p.slots.map((sl) => isOutOfDate(slotBlockStatus(sl)))}
           />
           {free && (
             pageSize ? (

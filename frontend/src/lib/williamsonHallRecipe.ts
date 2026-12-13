@@ -1,11 +1,16 @@
 import type { AnalysisResult } from "./analysisResult";
 import type { PeakTable } from "./peakTable";
 import type { Dataset } from "./types";
+import { parseWilliamsonHallWindow, type WilliamsonHallWindow } from "./williamsonHallWindow";
 
 export interface WilliamsonHallPeakRow { twoTheta: number; fwhm: number }
 
 export interface WilliamsonHallRecipe {
+  /** Every peak LOADED into the section. With `twoThetaWindow` only those inside it enter the fit. */
   rows: WilliamsonHallPeakRow[];
+  /** The 2θ window that picks which loaded peaks are fitted (absent = all). v0.49 and older read `rows` as the fitted
+   *  peaks and would fit them all, so a file holding one is gated (lib/workspaceRecipeCompat). */
+  twoThetaWindow?: WilliamsonHallWindow;
   wavelengthA: number;
   kFactor: number;
   instrumentalBroadeningDeg: number;
@@ -43,6 +48,8 @@ export function williamsonHallRecipe(result: AnalysisResult): WilliamsonHallReci
       !finite(raw.instrumentalBroadeningDeg) || raw.instrumentalBroadeningDeg < 0 ||
       (raw.sourceKind !== "manual" && raw.sourceKind !== "peak-table") ||
       (raw.sourceKind === "peak-table" && typeof raw.peakTableFingerprint !== "string")) return null;
+  const twoThetaWindow = parseWilliamsonHallWindow(raw.twoThetaWindow);
+  if (twoThetaWindow === null) return null; // a malformed window is refused, never read as "every peak"
   const rows: WilliamsonHallPeakRow[] = [];
   for (const item of raw.rows) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
@@ -52,7 +59,7 @@ export function williamsonHallRecipe(result: AnalysisResult): WilliamsonHallReci
     rows.push({ twoTheta: row.twoTheta, fwhm: row.fwhm });
   }
   return {
-    rows, wavelengthA: raw.wavelengthA, kFactor: raw.kFactor,
+    rows, ...(twoThetaWindow ? { twoThetaWindow } : {}), wavelengthA: raw.wavelengthA, kFactor: raw.kFactor,
     instrumentalBroadeningDeg: raw.instrumentalBroadeningDeg,
     sourceKind: raw.sourceKind,
     ...(typeof raw.peakTableFingerprint === "string" ? { peakTableFingerprint: raw.peakTableFingerprint } : {}),

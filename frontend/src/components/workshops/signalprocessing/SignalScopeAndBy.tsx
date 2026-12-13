@@ -26,11 +26,13 @@ interface Props {
   /** True for the median / despike / LOWESS / (de)convolution / Hilbert filters. */
   sigopFilter: boolean;
   crossWorksheet: boolean;
+  /** A row window is set on either worksheet of a cross-worksheet run. */
+  windowed?: boolean;
   /** The panel's own validation message for the current setup ("" when valid). */
   validation: string;
 }
 
-export default function SignalScopeAndBy({ source, secondary, settings, spectral, channels, sigopFilter, crossWorksheet, validation }: Props) {
+export default function SignalScopeAndBy({ source, secondary, settings, spectral, channels, sigopFilter, crossWorksheet, windowed, validation }: Props) {
   const { active, data, columns, xKey, yKey } = usePlottedPair();
   const blockedReason = sigopFilter
     ? "By and batch are not available for this filter yet."
@@ -44,7 +46,7 @@ export default function SignalScopeAndBy({ source, secondary, settings, spectral
   const { useAllRows: _singleRunRows, ...bySettings } = settings;
   return (
     <>
-      <SignalScopeNote source={source} secondary={secondary} useAllRows={settings.useAllRows} rangeNote={signalRangeNote(source, settings, spectral)} />
+      <SignalScopeNote source={source} secondary={secondary} useAllRows={settings.useAllRows} windowed={windowed} rangeNote={signalRangeNote(source, settings, spectral)} />
       <SignalBatchSection settings={settings} spectral={spectral} blockedReason={blockedReason} />
       <ByLevelRunSection
         tool="Signal processing"

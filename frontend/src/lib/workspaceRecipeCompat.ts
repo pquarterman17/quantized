@@ -40,6 +40,7 @@ import type { IirSpec } from "./spectralIir";
 import type { SignalChannelRef, SignalCorrectionRecipe } from "./signalRecipe";
 import type { SpectralAnalysisRecipe, SpectralChannelRef, SpectralSecondarySource } from "./spectralWorkbench";
 import type { TestParams } from "./statsTests";
+import type { WilliamsonHallRecipe } from "./williamsonHallRecipe";
 
 export type RecipeClass = "v045" | "safe-drop" | "gated";
 type Classify<T> = Record<keyof T, RecipeClass>;
@@ -59,7 +60,21 @@ export const SPECTRAL_RECIPE: Classify<SpectralAnalysisRecipe> = {
   fitRange: G,
 };
 export const SPECTRAL_CHANNEL: Classify<SpectralChannelRef> = { index: V, label: V, unit: V };
-export const SPECTRAL_SECONDARY: Classify<SpectralSecondarySource> = { datasetId: V, datasetName: V, channel: V, xUnit: V };
+/** The second worksheet of a cross-correlation. `fitRange` is ITS row window (owner decision 2026-12-13; the first worksheet's is
+ *  `SpectralRecipe.fitRange`). v0.49.0's `sanitizeSpectralRecipe` rebuilds `secondarySource` from datasetId / datasetName / channel
+ *  / xUnit only, so an older release drops the window and re-runs the correlation on the WHOLE second sheet: a different
+ *  answer with no warning. Gated at v12 (`V12_RECIPE_FEATURES`), never dropped. */
+export const SPECTRAL_SECONDARY: Classify<SpectralSecondarySource> = { datasetId: V, datasetName: V, channel: V, xUnit: V, fitRange: G };
+
+/** The Williamson-Hall result's saved recipe (`AnalysisResult.parameters.recipe`). `rows` are every LOADED peak; the 2θ window
+ *  picks which of them were fitted (2026-12-13). v0.49.0's `williamsonHallRecipe` reads `rows` as the fitted peaks and ignores
+ *  the window, so it would reopen and fit every loaded peak: a different grain size. Gated at v12. */
+export const WILLIAMSON_HALL_RECIPE: Classify<WilliamsonHallRecipe> = {
+  rows: V, twoThetaWindow: G, wavelengthA: V, kFactor: V, instrumentalBroadeningDeg: V, sourceKind: V, peakTableFingerprint: V,
+};
+
+/** The recipe features gated at the v12 rung (NEW_SINCE_V049); every other gated recipe feature is NEW_SINCE_V045 (frozen). */
+export const V12_RECIPE_FEATURES: readonly string[] = ["SpectralSecondary.fitRange", "WilliamsonHallRecipe.twoThetaWindow"];
 export const IIR_SPEC: Classify<IirSpec> = {
   family: V, btype: V, order: V, cutoff: V, rp: V, rs: V, besselNorm: V, zeroPhase: V,
 };
@@ -113,6 +128,7 @@ export const RECIPE_CLASSIFICATIONS: Readonly<Record<string, Readonly<Record<str
   SpectralRecipe: SPECTRAL_RECIPE,
   SpectralChannel: SPECTRAL_CHANNEL,
   SpectralSecondary: SPECTRAL_SECONDARY,
+  WilliamsonHallRecipe: WILLIAMSON_HALL_RECIPE,
   IirSpec: IIR_SPEC,
   CorrectionRecipe: CORRECTION_RECIPE,
   RangedStep: RANGED_STEP,
@@ -143,6 +159,7 @@ function checkRecipe(o: Obj, type: string, map: Readonly<Record<string, RecipeCl
 export function checkSignalRecipe(o: Obj, found: Set<string>): void {
   if (o.kind === "spectral" && typeof o.operation === "string" && Array.isArray(o.channels)) checkRecipe(o, "SpectralRecipe", SPECTRAL_RECIPE, found);
   if (o.kind === "signal-correction" && typeof o.operation === "string" && Array.isArray(o.channels)) checkRecipe(o, "CorrectionRecipe", CORRECTION_RECIPE, found);
+  if (o.kind === "spectral" && isObj(o.secondarySource)) checkRecipe(o.secondarySource, "SpectralSecondary", SPECTRAL_SECONDARY, found); // the second sheet's window
   if ((o.op === "sigop" || o.op === "spectrogram" || o.op === "resample") && o.fitRange !== undefined && o.fitRange !== null) found.add(`RangedStep.${o.op}`);
 }
 
@@ -153,6 +170,7 @@ export function checkResultRecipe(result: unknown, found: Set<string>): void {
     if (isObj(settings) && settings.fitRange !== undefined && settings.fitRange !== null) found.add("SpectrogramSettings.fitRange");
   }
   if (!isObj(result) || !isObj(result.parameters) || !isObj(result.parameters.recipe)) return;
+  if (isObj(result.producer) && result.producer.id === "williamson-hall") checkRecipe(result.parameters.recipe, "WilliamsonHallRecipe", WILLIAMSON_HALL_RECIPE, found);
   if (isObj(result.producer) && result.producer.id === "distribution-analysis") {
     checkRecipe(result.parameters.recipe, "DistributionRecipe", DISTRIBUTION_RECIPE, found);
   }

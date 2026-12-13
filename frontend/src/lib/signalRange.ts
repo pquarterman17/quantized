@@ -111,6 +111,16 @@ export function rangedInput(source: Dataset, range: SignalRange | undefined, nee
   return { input: sliceDataStruct(base, positions), base, positions };
 }
 
+/** `rangedInput` for one worksheet of a TWO-source recipe: a refusal names the sheet it is about ("Second worksheet "ref":
+ *  rows 9 - 40 are not on this sheet"), because row numbers mean different points on each. */
+export function rangedInputOf(label: string, source: Dataset, range: SignalRange | undefined, need: number, noun = "row window"): RangedInput {
+  try {
+    return rangedInput(source, range, need, noun);
+  } catch (e) {
+    throw new Error(`${label} "${source.name}": ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 /** A row-keeping transform's output (one row per subset row) written onto the analysis view's rows, blank (NaN)
  *  everywhere else. Throws when the transform did not return one row per subset row. With no range it is returned as is. */
 export function blankOutside(ranged: RangedInput, out: DataStruct): DataStruct {
