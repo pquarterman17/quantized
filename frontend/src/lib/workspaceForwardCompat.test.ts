@@ -306,6 +306,20 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "SpectralRecipe.psdScaling": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ psdScaling: "spectrum" }) }); },
   // Lane range-signal: the subset range a signal transform ran on. v0.45.0 drops it and re-runs on the whole data.
   "SpectralRecipe.fitRange": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ fitRange: { x: [1, 2] } }) }); },
+  // 2026-12-13: the SECOND worksheet's own row window of a cross-correlation. v0.49.0 rebuilds secondarySource from its listed keys,
+  // drops the window and correlates the WHOLE second sheet, so the file is v11 (older releases refuse it).
+  "SpectralSecondary.fitRange": (ws) => {
+    const recipe = spectralRecipe({ operation: "correlation", secondarySource: { datasetId: "b", datasetName: "B", xUnit: "s", channel: { index: 0, label: "R2" }, fitRange: { rows: [1, 5] } } });
+    Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe });
+  },
+  // 2026-12-13: a Williamson-Hall result's 2θ window over its loaded peaks; v0.49.0 would reopen and fit every loaded peak.
+  "WilliamsonHallRecipe.twoThetaWindow": (ws) => {
+    ws.analysisResults = [...(ws.analysisResults ?? []), {
+      version: 1, id: "ar-wh", name: "Williamson-Hall", producer: { id: "williamson-hall", label: "Williamson-Hall", version: 1 },
+      sources: [{ datasetId: "c", role: "input" }], outputs: [], warnings: [], createdAt: "2026-12-13T00:00:00.000Z",
+      parameters: { recipe: { rows: [{ twoTheta: 30, fwhm: 0.2 }, { twoTheta: 45, fwhm: 0.25 }, { twoTheta: 60, fwhm: 0.3 }], twoThetaWindow: { from: 40 }, wavelengthA: 1.5406, kFactor: 0.9, instrumentalBroadeningDeg: 0, sourceKind: "manual" } },
+    }];
+  },
   "CorrectionRecipe.fitRange": (ws) => {
     const recipe = { kind: "signal-correction", version: 1, operation: "Detrend", xUnit: "", channels: [{ index: 0, label: "R1", unit: "" }], params: { signalChannels: [0], detrendOrder: 1 }, inputRows: "analysis-view", fitRange: { rows: [1, 8] } };
     Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe as never });

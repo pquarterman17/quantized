@@ -1,6 +1,7 @@
 import { ANALYSIS_SELECTION_VERSION } from "./analysisSelectionVersion";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
 import { signalRecipeInputData, signalRecipeLabel } from "./signalRecipe";
+import { secondaryRecipeInputData } from "./spectralSecondaryWindow";
 import type { Dataset } from "./types";
 
 export const ANALYSIS_RESULT_VERSION = 1 as const;
@@ -375,7 +376,7 @@ function signalInputs(source: Dataset, output: Dataset, secondary?: Dataset): An
   if (ref && secondary?.id !== ref.datasetId) return undefined;
   const sources = ref && secondary ? [source, secondary] : [source];
   try {
-    return recordedInputs(sources, { xKey: null, views: sources.map((d) => signalRecipeInputData(recipe, d)) });
+    return recordedInputs(sources, { xKey: null, views: sources.map((d, i) => (i === 0 ? signalRecipeInputData(recipe, d) : secondaryRecipeInputData(recipe, d))) });
   } catch {
     return undefined;
   }

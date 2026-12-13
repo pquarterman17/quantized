@@ -5,7 +5,7 @@
 // field needs a new rung: v11, `NEW_SINCE_V046RC3` below, opened after v0.46.0.
 
 import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE, PAGE_BLOCK } from "./workspaceValueGates";
-import { RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat";
+import { RECIPE_GATED_FEATURES, V11_RECIPE_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
 /** Every gated metadata feature name (`Dataset.metadata.<key>`), the metadata-key gate's entries in NEW_SINCE_V045. */
@@ -77,7 +77,7 @@ export const NEW_SINCE_V045: ReadonlySet<string> = new Set([
   // Curve Fit: a fit template carrying a row range (version 2; lib/fitTemplates.ts), measured in workspaceValueGates.
   FIT_TEMPLATE_ROW_RANGE,
   // Nested recipe fields (item 7, workspaceRecipeCompat.ts): psdScaling (the Distribution CI settings are safe-drop, not here).
-  ...RECIPE_GATED_FEATURES,
+  ...RECIPE_GATED_FEATURES.filter((f) => !V11_RECIPE_FEATURES.includes(f)), // the v11 recipe features are NEW_SINCE_V046RC3
   // A saved ROI of kind "polygon": v0.34.0 and v0.45.0 skip an unknown kind on open (measured in workspaceValueGates).
   "RoiDef.kind=polygon",
   // Private dataset metadata sidecars (ROW_RANGE_CONTRACT 9.1): see GATED_METADATA_KEYS.
@@ -146,4 +146,7 @@ export const NEW_SINCE_V046RC3: ReadonlySet<string> = new Set<string>([
   RESULT_SPC_BASELINE,
   // A Figure Page panel holding a snapshot block (map picture / values table): v0.46.0 drops it and saves an empty slot (see PAGE_BLOCK).
   PAGE_BLOCK,
+  // Two-source signal recipes carry a row window per sheet, and a Williamson-Hall result a 2θ window over its loaded peaks (2026-12-13):
+  // v0.49.0 drops the second sheet's window (whole sheet) and ignores the 2θ window (every loaded peak): see SPECTRAL_SECONDARY, WILLIAMSON_HALL_RECIPE.
+  ...V11_RECIPE_FEATURES,
 ]);

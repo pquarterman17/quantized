@@ -5,6 +5,7 @@ import {
   type SpectralOperation,
 } from "../../../lib/spectralWorkbench";
 import { dataXUnit } from "../../../lib/signalRecipe";
+import type { SignalRange } from "../../../lib/signalRange";
 import { DEFAULT_IIR_SETTINGS, iirSpecFrom, validateIirSettings, type IirUiSettings } from "./iirSettings";
 import type { Dataset } from "../../../lib/types";
 
@@ -123,7 +124,7 @@ export function buildSpectralRecipe(
   settings: SpectralUiSettings,
   channels: number[],
   dataset: Dataset,
-  secondary?: { dataset: Dataset; channel: number },
+  secondary?: { dataset: Dataset; channel: number; fitRange?: SignalRange },
 ): SpectralAnalysisRecipe {
   const recipe: SpectralAnalysisRecipe = {
     ...DEFAULT_SPECTRAL_RECIPE,
@@ -144,6 +145,7 @@ export function buildSpectralRecipe(
           label: secondary.dataset.data.labels[secondary.channel],
           unit: secondary.dataset.data.units[secondary.channel] ?? "",
         },
+        ...(secondary.fitRange ? { fitRange: secondary.fitRange } : {}), // the second worksheet's own row window
       },
     } : {}),
     ...(settings.useRange ? { xMin: number(settings.xMin), xMax: number(settings.xMax) } : {}),

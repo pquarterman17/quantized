@@ -36,6 +36,7 @@ import type { AppendMatch } from "./mergeByName";
 import { runMetaStep, type MetaStepParams } from "./metadataRun";
 import { analysisData } from "./rowstate";
 import { dataXUnit } from "./signalRecipe";
+import { secondaryRecipeInputData } from "./spectralSecondaryWindow";
 import { assertStepXUnit } from "./signalXUnit";
 import { findSignalDuplicate, signalSourceGuard } from "./signalOutputGuard";
 import {
@@ -289,7 +290,7 @@ export async function computeTransform(
         name: r.name,
         preview: preview(signalTransformStepText(p).label, r.data, [], [
           [primary.name, signalRecipeInputData(p.recipe, primary)],
-          ...(secondary ? [[secondary.name, signalRecipeInputData(p.recipe, secondary)] as [string, DataStruct]] : []),
+          ...(secondary ? [[secondary.name, secondaryRecipeInputData(p.recipe, secondary)] as [string, DataStruct]] : []),
         ]),
         datasetPatch: r.datasetPatch,
       };

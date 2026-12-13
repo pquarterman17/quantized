@@ -17,6 +17,11 @@ export interface SpectralSecondarySource {
   datasetName: string;
   channel: SpectralChannelRef;
   xUnit: string;
+  /** The SECOND worksheet's own row window (absent = the whole sheet). `SpectralAnalysisRecipe.fitRange` is the FIRST
+   *  worksheet's: row numbers mean different points on two sheets, so each carries its own and follows its own row edits
+   *  (store/recipeRowShift). An older release drops this and would read the whole sheet, so a file holding one is gated
+   *  (lib/workspaceRecipeCompat `SPECTRAL_SECONDARY`). */
+  fitRange?: SignalRange;
 }
 
 /** Versioned, JSON-safe recipe stored on a linked spectral worksheet. */
@@ -203,6 +208,8 @@ export function sanitizeSpectralRecipe(value: unknown): SpectralAnalysisRecipe |
     if (r.operation !== "correlation" || channels.length !== 1 || typeof source.datasetId !== "string" || !source.datasetId ||
         typeof source.datasetName !== "string" || typeof source.xUnit !== "string" || !channel ||
         !Number.isInteger(channel.index) || Number(channel.index) < 0 || typeof channel.label !== "string") return undefined;
+    let secondaryRange: SignalRange | undefined;
+    try { secondaryRange = signalRangeParse(source.fitRange, "second worksheet row window"); } catch { return undefined; } // malformed: reject, never widen
     secondarySource = {
       datasetId: source.datasetId,
       datasetName: source.datasetName,
@@ -212,6 +219,7 @@ export function sanitizeSpectralRecipe(value: unknown): SpectralAnalysisRecipe |
         label: channel.label,
         ...(typeof channel.unit === "string" ? { unit: channel.unit } : {}),
       },
+      ...(secondaryRange ? { fitRange: secondaryRange } : {}),
     };
   }
   if (r.operation === "correlation" ? channels.length !== (secondarySource ? 1 : 2) : channels.length < 1) return undefined;
@@ -227,7 +235,6 @@ export function sanitizeSpectralRecipe(value: unknown): SpectralAnalysisRecipe |
   if (r.psdScaling !== undefined && (r.psdScaling !== "spectrum" || r.outputType !== "psd")) return undefined;
   let fitRange: SignalRange | undefined;
   try { fitRange = signalRangeParse(r.fitRange); } catch { return undefined; } // a malformed range rejects the recipe
-  if (fitRange && secondarySource) return undefined; // row numbers mean different points on two worksheets
   const iir = r.iir === undefined ? undefined : sanitizeIirSpec(r.iir);
   if (r.iir !== undefined && (!iir || r.operation !== "filter")) return undefined;
   return {

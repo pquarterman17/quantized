@@ -11,6 +11,7 @@ import {
   type SignalBindOptions,
   type SignalTransformParams,
 } from "./signalRecipe";
+import { secondaryRecipeInputData } from "./spectralSecondaryWindow";
 import { rebindSpectralSecondarySource } from "./spectralWorkbench";
 import type { DataStruct, Dataset } from "./types";
 
@@ -83,7 +84,7 @@ export async function computeSignalTransform(
   const input = signalRecipeInputData(recipe, source);
   if (recipe.kind === "spectral") {
     const data = secondary
-      ? await runSpectralWorkbench(input, recipe, signal, false, signalRecipeInputData(recipe, secondary))
+      ? await runSpectralWorkbench(input, recipe, signal, false, secondaryRecipeInputData(recipe, secondary))
       : await runSpectralWorkbench(input, recipe, signal);
     const sourceName = secondary ? `${source.name} vs ${secondary.name}` : source.name;
     return {

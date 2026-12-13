@@ -159,7 +159,7 @@ describe("a recorded signal step follows the rows of the worksheet it ran on", (
     expect(sum(lastSent().y)).toBeCloseTo(457.5, 9);
   });
 
-  it("a step recorded on another worksheet is left alone, and so is a spectral recipe with a second source", async () => {
+  it("a step recorded on another worksheet is left alone; a two-source recipe follows only the sheet its window is about (store/twoSourceWindow.test.ts has the rest)", async () => {
     outId = await save();
     const other = { ...useApp.getState().macroSteps[0]!, id: "other", params: { ...useApp.getState().macroSteps[0]!.params, input: { id: "zz", name: "z" } } };
     const spectral = { ...smooth({ rows: [10, 39] }), secondarySource: { datasetId: "e", datasetName: "e" } } as unknown as Dataset["analysisRecipe"];
@@ -169,7 +169,9 @@ describe("a recorded signal step follows the rows of the worksheet it ran on", (
     expect((other.params as unknown as { input: { fitRange?: unknown } }).input.fitRange).toBeUndefined();
     const kept = useApp.getState().macroSteps.find((s) => s.id === "other")!;
     expect(kept).toBe(other);
-    expect(output("sp").analysisRecipe).toBe(spectral);
+    // The recipe's window is the FIRST sheet's ("d", its derivedFrom), so it moves with d's rows; the second sheet "e" was not edited.
+    expect(output("sp").analysisRecipe).toMatchObject({ fitRange: { rows: [15, 44] }, secondarySource: { datasetId: "e" } });
+    expect((output("sp").analysisRecipe as unknown as { secondarySource: { fitRange?: unknown } }).secondarySource.fitRange).toBeUndefined();
   });
 });
 
