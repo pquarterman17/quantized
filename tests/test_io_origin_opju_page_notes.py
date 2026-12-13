@@ -69,8 +69,9 @@ def test_a_centred_note_attached_to_the_page_is_not_drawn() -> None:
     assert _note(0.25, 0.5, 0x21, style_code=TC).annotation_marks == []
 
 
-def test_anchor_3_is_not_drawn_and_anchor_0_is_a_corner() -> None:
-    assert _note(5.0, 150.0, 0x22, style_code=bytes([0x86, 0x01, 0x08])).annotation_marks == []
+def test_anchor_3_is_the_bottom_left_and_anchor_0_is_a_corner() -> None:
+    (b,) = _note(5.0, 150.0, 0x22, style_code=bytes([0x86, 0x01, 0x08])).annotation_marks
+    assert b["anchor"] == "bl"  # F-1001
     (m,) = _note(5.0, 150.0, 0x22, style_code=bytes([0x86, 0x01, 0x80])).annotation_marks
     assert "anchor" not in m
 
