@@ -28,6 +28,7 @@ import { useMapCellNative } from "./useMapCellNative";
 import { useMapColumnPicks } from "./useMapColumnPicks";
 import { useMapPayload } from "./useMapPayload";
 import { useMapPage, usePagePayload } from "./useMapPage";
+import { mapPickerView, ORIGIN_PAGE_COLOURS } from "./mapPagePicker";
 import { useDockClearance } from "./useDockClearance";
 import { useStageSize } from "./useCompactStage";
 import { dockFits } from "./map3dDockFit";
@@ -337,9 +338,8 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
               return next;
             })
           }
-          cmap={cmap}
-          cmapOptions={Object.keys(COLORMAPS)}
-          onCmapChange={(c) => setMapColormap(dsId, c)}
+          {...mapPickerView(cmap, page.pageStops != null && page.cmap === page.pageStops, Object.keys(COLORMAPS))}
+          onCmapChange={(c) => (c as string) !== ORIGIN_PAGE_COLOURS && setMapColormap(dsId, c)}
           logZ={logZ}
           onToggleLogZ={() => setMapLogZ(dsId, !logZ)}
           contourOn={contourOn}

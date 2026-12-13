@@ -39,6 +39,7 @@ import Splitter from "./Splitter";
 import { openMapWindow } from "./openMapWindow";
 import { useLayoutCommands } from "./useLayoutCommands";
 import { focusTitleBar, useCloseWindowKey, useLayoutKeyboard } from "./useLayoutKeyboard";
+import { useColumnRefit } from "./useColumnRefit";
 import { useLayoutSync } from "./useLayoutSync";
 import ToolWindowsSync from "./ToolWindowsSync";
 import OriginReview from "./OriginReviewWindow";
@@ -96,6 +97,7 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
       s.figureDocs.length > 0,
   );
   const [deskRef, box] = useDeskBox();
+  useColumnRefit(box?.height);
   const shown = (slot: "left" | "right" | "bottom" | "centre") => stackOf(layout, slot).filter((r) => isShown(layout, r, plotWindows));
   const left = shown("left");
   const right = shown("right");
