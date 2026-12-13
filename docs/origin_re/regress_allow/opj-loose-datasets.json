@@ -1,0 +1,100 @@
+{
+  "public:Tsui-laba_origin-template-studio/templates/CV-TEST.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-1030: the plot names a dataset no workbook column record holds; read as its dataset's place (every recorded id of the file agrees), Origin 2026b COM: dataset, x and y equal to 1e-12 (opj_loose_datasets_2026-12.md)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "the unresolved plot now binds (F-1030)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the opened pages lose curves_left_out / exact_curve_bindings (F-1030)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened pages (F-1030)"
+    }
+  ],
+  "public:Tsui-laba_origin-template-studio/templates/XRD1.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-1030: the plot names a dataset no workbook column record holds; read as its dataset's place (every recorded id of the file agrees), Origin 2026b COM: dataset, x and y equal to 1e-12 (opj_loose_datasets_2026-12.md)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "the unresolved plot now binds (F-1030)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the opened pages lose curves_left_out / exact_curve_bindings (F-1030)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened pages (F-1030)"
+    }
+  ],
+  "public:Tsui-laba_origin-template-studio/templates/XRD3.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-1030: the plot names a dataset no workbook column record holds; read as its dataset's place (every recorded id of the file agrees), Origin 2026b COM: dataset, x and y equal to 1e-12 (opj_loose_datasets_2026-12.md)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "the unresolved plot now binds (F-1030)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the opened pages lose curves_left_out / exact_curve_bindings (F-1030)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened pages (F-1030)"
+    }
+  ],
+  "owner:PNR.opj": [
+    {
+      "kind": "curve_gained",
+      "reason": "F-1030: the plot names a dataset no workbook column record holds; read as its dataset's place (every recorded id of the file agrees), Origin 2026b COM: dataset, x and y equal to 1e-12 (opj_loose_datasets_2026-12.md)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "the unresolved plot now binds (F-1030)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "the opened pages lose curves_left_out / exact_curve_bindings (F-1030)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "the project's omission list follows the opened pages (F-1030)"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "hidden_in_origin",
+      "reason": "the two hidden plots of the layer (YFanS11YIGC4 / C5) are now named, with their book; Origin lists them as plots of the same layer (F-1030, COM)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "hidden_in_origin",
+      "reason": "the hidden plots were anonymous (no book / column) and are now named (F-1030)"
+    }
+  ],
+  "public:gh_KDE_labplot/tests/import_export/Project/data/strings_testing.opj": [
+    {
+      "kind": "omission_added",
+      "contains": "x_not_resolved",
+      "reason": "the plot of a fit-sheet Function column was anonymous (column_not_resolved) and is now named; still not drawn (its sheet has no X, F-907/F-1030)"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "column_not_resolved",
+      "reason": "named now (F-1030)"
+    }
+  ]
+}
