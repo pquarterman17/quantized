@@ -25,6 +25,7 @@ import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
 import { ridgeStyle } from "./originRidgeState";
 import { statAxisSeed } from "./originStatAxes";
+import { withStatTitles } from "./originStatTitles";
 import { rightAxisSeed } from "./originStatRightAxis";
 import { boxLookSeed, boxMarksSeed, violinInnerSeed, violinLookSeed } from "./originStatMarks";
 import { qqStatState } from "./originQQState";
@@ -96,10 +97,10 @@ export function figureStatState(
   if (figure.bar_categories) return categoryBarState(figure, ds); // the joined dataset only (originCategoryJoin)
   if (figure.bar_layout && mode === "column") return figureBarState(figure, curves, meta, letters, ds);
   if (mode === "marginal") {
-    return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? marginalStatState(curves[0], ds, letters, String(meta.x_column_name ?? ""), figure) : {};
+    return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? withStatTitles(marginalStatState(curves[0], ds, letters, String(meta.x_column_name ?? ""), figure), figure) : {};
   }
   if (mode === "qq") return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? qqStatState(curves[0], ds, letters, figure) : {};
-  if (mode === "pareto") return curves.length === 1 ? paretoStatState(curves[0], ds, letters, figure) : {};
+  if (mode === "pareto") return curves.length === 1 ? withStatTitles(paretoStatState(curves[0], ds, letters, figure), figure) : {};
   const stat = mode === "half_violin" ? "sideviolin" : mode; // Origin's half violin = the stage's half side violin
   if (stat !== "histogram" && stat !== "box" && stat !== "violin" && stat !== "strip" && stat !== "sideviolin" && stat !== "paired" && stat !== "ridgeline") return {};
   const y = curves[0].y;
