@@ -6,7 +6,8 @@ import type uPlot from "uplot";
 import { secondaryAxisFromPanel } from "../../lib/axisspec";
 import { buildPanelOpts } from "../../lib/insetAxes";
 import { spatialCellStyling, type SpatialPanel } from "../../lib/multipanel";
-import { scalePanelAxes, type BandPlan } from "../../lib/panelBandScale";
+import { bandTotals, fitTitlesToBands } from "../../lib/axisTitleBand";
+import { bandRatio, scalePanelAxes, type BandPlan } from "../../lib/panelBandScale";
 import type { AxisFormat } from "../../lib/types";
 import type { PixelRect } from "../../lib/panelLayout";
 import { frameReadyHook } from "../../lib/plotFrameDraw";
@@ -45,6 +46,8 @@ export function spatialPanelOpts(
   band: BandPlan | null,
   /** The panel's Y title is drawn by the page text layer, over a group of panels (`lib/panelSharedTitle.ts`). */
   sharedTitle = false,
+  /** The rect is a decoded frame (the plot area), not a grid cell: its titles run along the plot, the bands lie outside it. */
+  framed = false,
 ): { opts: uPlot.Options; legendEntries: ReturnType<typeof spatialCellStyling>["legendEntries"]; yTitle: string } {
   const { payload: pp, errorBars, errorSpans } = entry;
   const { baseLineWidth } = ctx;
@@ -55,6 +58,7 @@ export function spatialPanelOpts(
   const opts = buildPanelOpts(pp as PlotPayload, {
     width: rect.width,
     height: rect.height,
+    ...(framed ? { titleRooms: [rect.width, rect.height] as const } : {}),
     // This panel's axis type is Origin's own decoded boolean (no
     // reciprocal concept — SpatialPanel stays log-only) — bridge via
     // scaleFromLog (MAIN #12 back-compat helper), same as the
@@ -131,7 +135,10 @@ export function spatialPanelOpts(
   }
   // The page's band scale: smaller bands and fonts, and (past the floor) dropped tick labels or titles, or a shortened title.
   if (band) {
+    // the scaled band may no longer hold a wrapped title: smaller, then one ellipsized line (never over the panel below)
+    const unscaled = bandTotals(opts);
     scalePanelAxes(opts, band.scale, { drop: band.xDrop[i] ?? 0, chars: band.xChars[i] ?? null }, { drop: band.yDrop[i] ?? 0, chars: band.yChars[i] ?? null });
+    fitTitlesToBands(opts, unscaled, bandRatio(band.scale));
   }
   // Item B: blank x tick values + title on every panel with a flush
   // shared-x neighbor directly below it (only the run's bottom panel
