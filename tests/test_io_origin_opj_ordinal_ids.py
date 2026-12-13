@@ -98,6 +98,10 @@ ORIGIN = {
 }
 
 
+# layers Origin hides (``layer.show`` = 0, F-1031): their plots bind but the page does not draw them
+HIDDEN = {("Graph1", 1), ("Graph1", 2)}
+
+
 @pytest.mark.realdata
 @pytest.mark.parametrize("name", sorted(ORIGIN))
 def test_loose_dataset_plots_open_with_origins_columns(name: str) -> None:
@@ -109,7 +113,11 @@ def test_loose_dataset_plots_open_with_origins_columns(name: str) -> None:
         for f in payload["figures"]
         if f["curves"]
     }
-    want = {k: [(x, y) for x, y, _n in v] for k, v in ORIGIN[name].items()}
+    want = {
+        k: [(x, y) for x, y, _n in v]
+        for k, v in ORIGIN[name].items()
+        if not (name == "XRD1.opj" and k in HIDDEN)
+    }
     assert seen == want
     assert all(not f.get("curve_sheet_omitted") for f in payload["figures"])
 
