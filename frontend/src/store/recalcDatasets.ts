@@ -46,6 +46,7 @@ import { sheetIdsRead } from "../lib/sheetBindings";
 import { recomputeDerivedSheet } from "./derivedWorksheets";
 import { rowsChangedGuard } from "./corrections";
 import { plural } from "../lib/plural";
+import { settleFitMarks } from "./fitStaleSettle";
 import { onLoadFailure, runLazy } from "../lib/runLazy";
 import { downstreamOf, markStale } from "../lib/recalc";
 import { sortForRecalc } from "../lib/recalcOrder";
@@ -205,6 +206,10 @@ export async function recomputeStaleDatasets(set: SliceSet, get: SliceGet): Prom
       }));
     }
   }
+  // A re-derived sheet's fit was marked by the edit that reached its source. Its rows are rebuilt now: when they give the fit
+  // the very numbers it read before, the mark comes off (a refit would only reproduce the saved result); otherwise it stays
+  // and the fit pass below refits it.
+  for (const id of order) if (!failed.has(id) && get().staleFits.includes(id)) settleFitMarks(id);
   if (failed.size > 0) {
     const n = order.length;
     const why = [...failed].map(([id, reason]) => `${nameOf(id)}: ${reason}`).join("; ");

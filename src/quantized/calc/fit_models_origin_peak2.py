@@ -37,6 +37,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.special import erfcx, gammaln, i1e
 
+from .fit_guess_invspoly import make_solver
 from .fit_models_origin_dsl import define
 
 FloatArray = NDArray[np.float64]
@@ -116,14 +117,17 @@ def _invspoly_den_ok(x, p):  # type: ignore[no-untyped-def]
     if w == 0:
         return False
     v = (2 * (x - xc) / w) ** 2
-    cand = [v]
+    den = 1 + a1 * v + a2 * v**2 + a3 * v**3
+    lo, hi = den.min(), den.max()
     disc = 4 * a2 * a2 - 12 * a3 * a1  # d/dv (1 + a1 v + a2 v^2 + a3 v^3) = 0
     if a3 != 0 and disc >= 0:
-        r = np.array([(-2 * a2 + s * np.sqrt(disc)) / (6 * a3) for s in (-1, 1)])
-        cand.append(r[(r >= v.min()) & (r <= v.max())])
-    allv = np.concatenate([np.atleast_1d(c) for c in cand])
-    den = 1 + a1 * allv + a2 * allv**2 + a3 * allv**3
-    return bool(np.all(den > 0) or np.all(den < 0))
+        vmin, vmax = v.min(), v.max()
+        for s in (-1, 1):
+            r = (-2 * a2 + s * np.sqrt(disc)) / (6 * a3)
+            if vmin <= r <= vmax:
+                d = 1 + a1 * r + a2 * r**2 + a3 * r**3
+                lo, hi = min(lo, d), max(hi, d)
+    return bool(lo > 0 or hi < 0)
 
 
 def _invspoly_den(
@@ -148,7 +152,7 @@ define("InvsPoly", PEAK, "y0,xc,w,A,A1,A2,A3",
        lambda x, y0, xc, w, a, a1, a2, a3: y0 + a / _invspoly_den(x, xc, w, a1, a2, a3),
        lin="y0,A", kinds=f"{_PK} A1=c3w A2=c3 A3=c3", lb=_W,
        alt_kinds="xc=x w=w A1=c3w A2=c3 A3=c3",
-       start_ok=_invspoly_den_ok, columns=_invspoly_columns)
+       start_ok=_invspoly_den_ok, columns=_invspoly_columns, fused=make_solver)
 
 
 def _beta(x, y0, xc, a, w1, w2, w3):  # type: ignore[no-untyped-def]

@@ -257,7 +257,7 @@ export default function CurveFitPanel() {
       globalMode={globalMode} onGlobalMode={() => setGlobalMode((v) => !v)} />
   );
   const fitCtx = { linear: isLinearFamily(registryModel?.category), peak: isSinglePeakModel(registryModel?.category), weights: fitData?.weights };
-  const rangeBar = <FitRangeSection active={active} xOnly={globalMode} modelName={globalMode || isCustom ? undefined : modelName} result={globalMode || isCustom ? null : result} />;
+  const rangeBar = <FitRangeSection active={active} modelName={globalMode || isCustom ? undefined : modelName} result={globalMode || isCustom ? null : result} />;
 
   if (globalMode) {
     const reg = models.find((m) => m.name === modelName);

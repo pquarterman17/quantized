@@ -42,6 +42,8 @@ def _frame(d: dict[str, Any]) -> fpb.Frame:
         y_title_len=d["yTitleLen"],
         x_title_px=d["xTitlePx"],
         y_title_px=d["yTitlePx"],
+        x_lines=d.get("xLines", 1),
+        y_lines=d.get("yLines", 1),
     )
 
 
@@ -282,3 +284,21 @@ def test_a_single_roomy_panel_keeps_its_fonts_and_markers() -> None:
     assert font[0] >= 9.0  # the preset's own title size, untouched
     png = render_figure_page([one], rows=1, cols=1, fmt="png", width_in=6.0, height_in=4.0, dpi=50)
     assert png.startswith(b"\x89PNG")
+
+
+def test_drop_lines_keeps_one_ellipsized_line_of_a_wrapped_title() -> None:
+    """DROP_LINES (the screen's twin: ``scaledAxis``): the lines of a wrapped title are joined into
+    one and cut to the panel; the extra lines no longer take band room."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from matplotlib.figure import Figure
+
+    fig = Figure()
+    ax = fig.add_subplot()
+    ax.set_xlabel("State of Power\nfrom 1C HPPC\ntest (W)")
+    fpb.scale_axes(ax, 0.65, (fpb.DROP_TICKS | fpb.DROP_LINES, 12), (0, None), (300.0, 100.0))
+    assert ax.xaxis.label.get_text() == "State of Po…"
+    one = fpb.Frame(False, (0.0, 0.0, 0.0, 82.0), 24 / 82, 1.0, 0.0, 0.0, 11.0, 14.0, 3, 1)
+    kept = fpb.scaled_outs([one], 0.65, [fpb.DROP_LINES], [0], 1.75)[0][3]
+    assert kept == pytest.approx((24 + 82 - 24 - 27.5) * 0.65**1.75)

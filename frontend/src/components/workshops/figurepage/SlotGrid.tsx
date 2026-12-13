@@ -67,6 +67,8 @@ interface SlotGridProps {
   onSaveAsFigure: (i: number) => void;
   onPromote: (i: number) => void;
   onDuplicateForPage: (i: number) => void;
+  /** Per slot: a block whose source data changed or is gone (a snapshot of old data, never shown as current). */
+  outOfDate?: boolean[];
 }
 
 function parseSource(e: DragEvent): PanelSource | null {
@@ -122,6 +124,7 @@ export default function SlotGrid({
   onSaveAsFigure,
   onPromote,
   onDuplicateForPage,
+  outOfDate,
 }: SlotGridProps) {
   const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null);
 
@@ -321,6 +324,7 @@ export default function SlotGrid({
                   {slot.source.kind === "figure" ? "◇ " : slot.source.kind === "figdoc" ? "▣ " : slot.source.kind === "block" ? "▦ " : "□ "}
                   {isFrozen && "❄ "}
                   {slot.source.name}
+                  {outOfDate?.[i] && <strong style={{ color: "var(--danger)", marginLeft: 6 }} title="The source data changed since this snapshot was taken">{"⚠ out of date"}</strong>}
                 </span>
               )
             ) : (

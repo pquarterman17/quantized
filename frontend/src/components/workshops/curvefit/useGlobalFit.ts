@@ -55,6 +55,7 @@ import {
   datasetMembers,
   memberData,
   memberKey,
+  sharedRowWindow,
   memberOverlay,
   reportRecords,
   shareConstraints,
@@ -94,6 +95,8 @@ export interface GlobalFitState {
   multi: boolean;
   /** The ONE X range every series shares (the Fit range section's), or null = all data. */
   sharedX: { lo: number; hi: number } | null;
+  /** The shared row window instead (positions, "rows 11 to 40" of each series' own worksheet), or null. Never both with `sharedX`. */
+  sharedRows: { from: number; to: number } | null;
   /** A series' own range (X values or worksheet rows) that replaces the shared one; key: memberKey. */
   overrides: Record<string, FitRangeInput>;
   setOverride: (key: string, range: FitRangeInput | null) => void;
@@ -135,8 +138,9 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
   const [picked, setPicked] = useState<string[] | null>(null);
   const [rows, setRows] = useState<FitParamRow[]>(() => rowsFromModel(baseModel as FitModel | undefined));
   const [overrides, setOverrides] = useState<Record<string, FitRangeInput>>({});
-  // The shared range is the Curve Fit selection's X range on the active worksheet. A row range is never shared
-  // (row numbers mean different points on different worksheets); it is refused at the run.
+  // The shared range is the Curve Fit selection's range on the active worksheet: an X range, or a row window by position
+  // ("rows 11 to 40" of EACH series' worksheet; the series of one worksheet's channels share its rows). A named range is a
+  // block of one worksheet and is refused for the others; a series' own override replaces it.
   const sharedItem = useAnalysisSelection((s) => toolSelectionOf(s, "curvefit")?.items.find((i) => i.datasetId === active?.id) ?? null);
   const sharedX = sharedItem?.range ?? null;
   const sharedRows = sharedItem?.rowRange ?? null;
@@ -300,8 +304,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
       for (const m of members) {
         const ds = await resolveDataset(m.datasetId);
         const own = overrides[memberKey(m)];
-        if (!own && sharedRows) throw new Refusal("A row range cannot be shared by several datasets: use Whole data, or give each dataset its own range.");
-        const use: FitRangeInput = own ?? { range: sharedX, rowRange: null };
+        const use: FitRangeInput = own ?? { range: sharedX, rowRange: sharedRowWindow(sharedRows, ds?.id === active?.id) };
         const badRange = ds ? fitRangeRefusal(use, ds.data.time.length) : null;
         if (badRange) throw new Refusal(`${m.label}: ${badRange}`);
         const limited = ds ? wholeSheetRowsRefusal(ds.id, m.yKey, ds.data.time.length) : null; // the plot's own limited curve (lib/curveRows.ts)
@@ -427,6 +430,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
     setMemberModel: (key, name) => setMemberModels((cur) => ({ ...cur, [key]: name })),
     multi,
     sharedX,
+    sharedRows,
     overrides,
     setOverride: (key, range) => setOverrides((cur) => {
       const { [key]: _gone, ...rest } = cur;

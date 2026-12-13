@@ -5,7 +5,7 @@
 import { useApp } from "../../../store/useApp";
 import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
-import { mapSnapshotsIn, STATUS_NOTE, tableBlockOf, type BlockStatus, type PageBlock } from "../../../lib/pageBlock";
+import { mapSnapshotsIn, isOutOfDate, statusNote, tableBlockOf, type BlockStatus, type PageBlock } from "../../../lib/pageBlock";
 import { liveTableLayers } from "../../../store/pageTableLayers";
 import type { PageBlocks } from "./usePageBlocks";
 
@@ -36,7 +36,7 @@ export function PageBlockSources({ onAdd }: { onAdd: (b: PageBlock) => void }) {
 }
 
 /** Span fields of the selected slot, and the block's status line with Refresh for a table snapshot. */
-export function SlotSpanFields({ index, span, status, blocks }: { index: number; span: { rows: number; cols: number } | undefined; status: BlockStatus | null; blocks: PageBlocks }) {
+export function SlotSpanFields({ index, span, status, block, blocks }: { index: number; span: { rows: number; cols: number } | undefined; status: BlockStatus | null; block: PageBlock | null; blocks: PageBlocks }) {
   const [r, c] = [span?.rows ?? 1, span?.cols ?? 1];
   return (
     <>
@@ -45,7 +45,7 @@ export function SlotSpanFields({ index, span, status, blocks }: { index: number;
         <NumberField aria-label="Rows spanned" value={r} onChange={(v) => blocks.setSpan(index, Number(v) || 1, c)} width={60} />
         <NumberField aria-label="Columns spanned" value={c} onChange={(v) => blocks.setSpan(index, r, Number(v) || 1)} width={60} />
       </div>
-      {status && STATUS_NOTE[status] && <div role="note" className="qzk-helptext" style={{ color: "var(--text-dim)" }}>{STATUS_NOTE[status]}</div>}
+      {status && block && statusNote(block, status) && <div role="note" className="qzk-helptext" style={{ color: isOutOfDate(status) ? "var(--danger)" : "var(--text-dim)" }}>{statusNote(block, status)}</div>}
       {status === "changed" && <Button onClick={() => blocks.refreshBlock(index)}>Refresh from source</Button>}
     </>
   );

@@ -13,6 +13,9 @@ import { describe, expect, it } from "vitest";
 import { framedRects } from "./framedLayout";
 import {
   BAND_FLOOR,
+  bandRatio,
+  SCREEN_K,
+  DROP_LINES,
   DROP_TICKS,
   DROP_TITLE,
   ellipsize,
@@ -26,7 +29,7 @@ import {
   type RectsAt,
 } from "./panelBandScale";
 
-interface FxFrame { inset: boolean; out: number[]; xTick: number; yTick: number; xTitleLen: number; yTitleLen: number; xTitlePx: number; yTitlePx: number }
+interface FxFrame { inset: boolean; out: number[]; xTick: number; yTick: number; xTitleLen: number; yTitleLen: number; xTitlePx: number; yTitlePx: number; xLines?: number; yLines?: number }
 interface FxCase {
   name: string;
   k: number;
@@ -47,6 +50,8 @@ const frame = (f: FxFrame): BandFrame => ({
   yTitleLen: f.yTitleLen,
   xTitlePx: f.xTitlePx,
   yTitlePx: f.yTitlePx,
+  xLines: f.xLines ?? 1,
+  yLines: f.yLines ?? 1,
 });
 
 const rectsAt = (c: FxCase): RectsAt => {
@@ -158,6 +163,41 @@ describe("scalePanelAxes", () => {
     expect(info.xTick).toBeCloseTo(54 / 84, 9);
     expect(info.yTitleLen).toBeCloseTo(4 * 0.58 * 14, 9);
     expect(info.xTitlePx).toBe(14);
+    expect([info.xLines, info.yLines]).toEqual([1, 1]);
+  });
+  it("panelBandInfo counts a wrapped title's lines (the one uPlot draws plus the extra lines the fitter keeps)", () => {
+    const info = panelBandInfo({ axes: [{ size: 24, labelSize: 57, label: "a", labelFont: "11px ui", _qzLines: ["b", "c"] }, { size: 40, labelSize: 40, label: "y", labelFont: "11px ui", _qzLines: ["z"] }] });
+    expect([info.xLines, info.yLines]).toEqual([3, 2]);
+  });
+  it("the lines past a title's first are text: they shrink by s, not by the band ratio (and a 1-line band is unchanged)", () => {
+    const f = (xLines: number): BandFrame => ({ inset: false, out: { l: 0, t: 0, r: 0, b: 82 }, xTick: 24 / 82, yTick: 1, xTitleLen: 0, yTitleLen: 0, xTitlePx: 11, yTitlePx: 14, xLines, yLines: 1 });
+    const s = 0.7;
+    const r = bandRatio(s);
+    const one = scaledOuts([f(1)], s, [0], [0], SCREEN_K)[0].b;
+    const three = scaledOuts([f(3)], s, [0], [0], SCREEN_K)[0].b;
+    expect(one).toBeCloseTo(82 * r, 9);
+    expect(three).toBeCloseTo((82 - 27.5) * r + 27.5 * s, 9);
+    expect(three).toBeGreaterThan(one);
+    expect(scaledOuts([f(3)], 1, [0], [0], SCREEN_K)[0].b).toBeCloseTo(82, 9); // at scale 1 nothing moves
+    expect(scaledOuts([f(3)], s, [0], [DROP_TITLE], SCREEN_K)[0].b).toBeCloseTo(three, 9); // a y drop leaves the x band alone
+    const wrapped = scaledAxis({ size: 24, labelSize: 57.5, labelFont: "11px ui", label: "a", _qzLines: ["b", "c"] } as never, s, 0, null, SCREEN_K, true) as { labelSize: number };
+    expect(wrapped.labelSize).toBe(Math.round((57.5 - 27.5) * r + 27.5 * s)); // the axis takes the room the plan reserved
+    expect(scaledOuts([f(3)], s, [DROP_TITLE], [0], SCREEN_K)[0].b).toBeCloseTo((24 / 82) * 82 * r, 9); // a dropped title takes nothing
+  });
+});
+
+describe("a wrapped title kept to ONE line (DROP_LINES)", () => {
+  const wrapped = { size: 24, labelSize: 57.5, labelFont: "11px ui", label: "State of", _qzFull: "State of Power from 1C HPPC test (W)", _qzLines: ["Power from", "test (W)"] };
+  it("takes one line's band, ellipsizes the WHOLE title and clears the extra lines", () => {
+    const a = scaledAxis(wrapped as never, 0.65, DROP_TICKS | DROP_LINES, 12, SCREEN_K, true) as typeof wrapped;
+    expect(a.label).toBe("State of Po…");
+    expect(a._qzLines).toBeUndefined();
+    expect(a.labelSize).toBe(Math.round((57.5 - 27.5) * bandRatio(0.65)));
+  });
+  it("a dropped title draws none of its extra lines either", () => {
+    const a = scaledAxis({ ...wrapped } as never, 0.65, DROP_TITLE | DROP_LINES, null, SCREEN_K, true) as typeof wrapped & { label?: string };
+    expect(a.label).toBeUndefined();
+    expect(a._qzLines).toBeUndefined();
   });
 });
 

@@ -80,7 +80,7 @@ export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal }
 export const MULTIPANEL_SYNC_KEY = "qz-multipanel";
 const GRID_GAP = 8;
 /** A statistics panel asks the band plan for no tick or title room of its own (`STAT_OUTSETS` are fixed). */
-const STAT_BAND_INFO = { xTick: 0, yTick: 0, xTitleLen: 0, yTitleLen: 0, xTitlePx: 14, yTitlePx: 14 };
+const STAT_BAND_INFO = { xTick: 0, yTick: 0, xTitleLen: 0, yTitleLen: 0, xTitlePx: 14, yTitlePx: 14, xLines: 1, yLines: 1 };
 /** Stable "no renames" default: a fresh `{}` in the destructuring default
  *  would be referentially new on every render and re-run the render effect
  *  (which depends on `seriesLabels`) for nothing. */
