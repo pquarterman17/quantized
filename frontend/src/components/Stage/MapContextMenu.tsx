@@ -18,6 +18,8 @@ export interface MapMenuProps {
   windowId?: string;
   canvas: HTMLCanvasElement | null;
   cmap: string;
+  /** The map has an imported Origin page: picking viridis must not fall back to the page's own colours. */
+  hasPage?: boolean;
   logZ: boolean;
   contourOn: boolean;
   /** Explicit colour limits are set (Reset range has something to reset). */
@@ -37,7 +39,7 @@ async function copyCanvas(canvas: HTMLCanvasElement | null, say: (message: strin
   say(blob && (await copyImage(blob)) ? "copied the map figure" : "can't copy the map figure: clipboard images are unavailable here", blob ? undefined : "danger");
 }
 
-export default function MapContextMenu({ x, y, datasetId, windowId, canvas, cmap, logZ, contourOn, hasColorLimits, cutSpace, onExport, onReport, onClose }: MapMenuProps) {
+export default function MapContextMenu({ x, y, datasetId, windowId, canvas, cmap, hasPage, logZ, contourOn, hasColorLimits, cutSpace, onExport, onReport, onClose }: MapMenuProps) {
   const setMapColormap = useApp((s) => s.setMapColormap);
   const setMapLogZ = useApp((s) => s.setMapLogZ);
   const setContourOn = useApp((s) => s.setContourOn);
@@ -59,7 +61,7 @@ export default function MapContextMenu({ x, y, datasetId, windowId, canvas, cmap
       title: cutSpace == null ? "Needs a 2-D map plotted against 2θ/ω or Qx/Qz." : undefined,
     },
     { separator: true },
-    { label: "Color map", submenu: Object.keys(COLORMAPS).map((n) => ({ label: n, checked: n === cmap, run: () => setMapColormap(datasetId, n as ColormapName) })) },
+    { label: "Color map", submenu: Object.keys(COLORMAPS).map((n) => ({ label: n, checked: n === cmap, run: () => setMapColormap(datasetId, n as ColormapName, hasPage) })) },
     { label: "Colour map…", run: () => datasetId && openFigureDialog({ kind: "colorMap", datasetId, windowId }), disabled: !datasetId },
     { label: "Log color scale", checked: logZ, run: () => setMapLogZ(datasetId, !logZ) },
     { label: "Contour lines", checked: contourOn, run: () => setContourOn(!contourOn) },
