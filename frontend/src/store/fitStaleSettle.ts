@@ -22,7 +22,7 @@
 import { isFitResultForDataset } from "../lib/fitAnalysisResultLive";
 import { dropGapRows } from "../lib/api/finitePairs";
 import { fitDataForSpec } from "../lib/fitselection";
-import { rawSourceFingerprint, sameFingerprint } from "../lib/textFingerprint";
+import { rawSourceFingerprint, sameFingerprint, textFingerprint } from "../lib/textFingerprint";
 import type { Dataset, FitSpec } from "../lib/types";
 import { useApp } from "./useApp";
 
@@ -54,6 +54,9 @@ function readOf(d: Dataset | undefined): { x: number[]; y: number[]; dy: number[
 /** Do `before` (a sheet the fit was fresh on) and `now` give the same refit? Both must be replayable. */
 export function fitReadsUnchanged(before: Dataset, now: Dataset): boolean {
   if (!before.fitSpec || !now.fitSpec || recipeKey(before.fitSpec) !== recipeKey(now.fitSpec)) return false;
+  // The replay sees numbers only. A text cell edit (store/textEditWatch.ts marks what read the text) is invisible to it, so a
+  // sheet whose text changed is never proven unchanged: fail closed, the mark stays.
+  if (textFingerprint(before.data.metadata) !== textFingerprint(now.data.metadata)) return false;
   const a = readOf(before);
   const b = readOf(now);
   return !!a && !!b && sameNumbers(a.x, b.x) && sameNumbers(a.y, b.y) && sameNumbers(a.dy, b.dy);
