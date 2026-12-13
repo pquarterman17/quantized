@@ -69,6 +69,7 @@ describe("the formula module fails to load", () => {
     expect(useApp.getState().status).toMatch(/formula module didn't load/);
 
     useApp.setState({ datasets: [{ id: "a", name: "a", data: data() }] });
+    await (await import("./moreActionsLazy")).warmMoreActions(); // this module graph is fresh: load the add / edit bodies (slice 41)
     expect(useApp.getState().addFormula("a", "c", "cumsum(A)")).toBe(true);
     expect(useApp.getState().datasets[0].formulaErrors?.c).toBeTruthy(); // an error, never a value
 
