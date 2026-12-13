@@ -102,6 +102,8 @@ export interface OriginCurve {
 export interface BoxPageLook {
   fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string;
   outlier_mark?: { shape: string; edge: string; fill: string; size?: number };
+  /** The symbol of the outliers beyond 3 IQR of the box, when Origin's Extreme node differs from the outlier one (F-1012). */
+  extreme_mark?: { shape: string; edge: string; fill: string; size?: number };
   mean?: { shape: string; edge: string; fill: string; size?: number };
   percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
   widths?: { whisker?: number; caps?: number; median?: number; edge?: number };
@@ -137,7 +139,11 @@ export interface OriginFigure {
    *  objects whose position decoded are listed (never guessed); the same
    *  text also appears (per line) in `annotations`. Applied to the store's
    *  plot `annotations` by applyOriginFigure. */
-  annotation_marks?: { text: string; x: number; y: number; anchor?: "tc" | "bc" | "cc"; font?: number; color?: string }[];
+  annotation_marks?: {
+    text: string; x: number; y: number; anchor?: "tc" | "bc" | "cc" | "tr" | "bl" | "br"; font?: number; color?: string;
+    /** F-1001 to F-1005: the angle in degrees, counter-clockwise; the note's frame (`stroke`, `fill`, `opacity`) and its line width in points. */
+    rot?: number; frame?: { stroke?: string; fill?: string; opacity?: number }; frame_pt?: number;
+  }[];
   /** A box / violin / strip page's tick-label RULE (F-387): the row of a column's labels the category axis reads its text from,
    *  and the prefix put in front of it (absent when empty). The text itself is read live off the drawn columns. */
   stat_label_row?: "comments" | "long_name";
@@ -279,7 +285,9 @@ export interface OriginFigure {
   /** Lines, arrows, rectangles and ellipses drawn on the page, in this layer's data units, with the style the
    *  file states (`opju_drawn_shapes`); an arrow's head is at its end (x2, y2). */
   drawn_shapes?: {
-    kind: "line" | "arrow" | "rect" | "ellipse"; x1: number; y1: number; x2: number; y2: number; name?: string;
+    kind: "line" | "arrow" | "rect" | "ellipse" | "curve"; x1: number; y1: number; x2: number; y2: number; name?: string;
+    /** A curved arrow (F-1006): 24 points of Origin's Bezier, drawn as the app's smooth line, its heads in `look.hd`. */
+    pts?: [number, number][];
     stroke?: string; width?: number; dash?: boolean; fill?: string; opacity?: number;
     /** "both": heads at the start and the end (the app draws both: `Shape.look.hd`). */
     head?: "both";

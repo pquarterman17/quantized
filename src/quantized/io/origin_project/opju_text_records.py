@@ -69,6 +69,7 @@ class TextRecord(NamedTuple):
     start: int  # offset of the packed header block
     end: int  # offset just past the text (or the body)
     body: bytes = b""  # the unpacked body block (census and tests)
+    shade: int = 0  # header byte 111: the fill's transparency in percent (F-1003)
 
     @property
     def size(self) -> tuple[int, int] | None:
@@ -131,6 +132,7 @@ def text_records(b: bytes, start: int, end: int) -> list[TextRecord]:
                 pos,
                 got[1] if got else after,
                 body,
+                head[111],
             )
         )
     return out

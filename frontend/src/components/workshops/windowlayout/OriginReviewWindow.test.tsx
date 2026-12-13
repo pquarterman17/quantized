@@ -208,6 +208,16 @@ const request = (id = "proj") =>
     openOriginMigrationReview(id);
     s().setStageTab("technique");
   });
+// Opening a tool window focuses its title bar from an animation frame (ToolWindowsSync): that is the state
+// to wait for before a test moves focus itself.
+const openFocusSettled = () =>
+  waitFor(() =>
+    expect(
+      (document.activeElement as HTMLElement).closest(
+        ".qzk-wl-title, .qzk-win-title",
+      ),
+    ).not.toBeNull(),
+  );
 const heading = () => screen.findByRole("heading", { name: "proj" });
 
 describe("the Origin review window", () => {
@@ -328,10 +338,11 @@ describe("the Origin review window", () => {
     const close = within(reviewFrame() as HTMLElement).getByRole("button", {
       name: "Close review",
     });
+    // Opening moves focus to the window's title bar from an animation frame; wait for that STATE before
+    // taking focus, or the late frame steals it back and Enter goes to the title bar (CI flake).
+    await openFocusSettled();
     close.focus();
-    // Under a loaded CI shard the window's lazy content can still be settling: press Enter only once focus is
-    // really on Close, and allow the close (and focus return) more than waitFor's 1 s default.
-    await waitFor(() => expect(document.activeElement).toBe(close));
+    expect(document.activeElement).toBe(close);
     await user.keyboard("{Enter}");
     await waitFor(() => expect(reviewFrame()).toBeNull(), { timeout: 5000 });
     expect(L().placements[REF]?.open).toBe(false);
@@ -344,6 +355,36 @@ describe("the Origin review window", () => {
         timeout: 5000,
       },
     );
+  });
+
+  it("a late open-focus frame does not swallow a keyboard close once the test waits for it", async () => {
+    // Forced race. Opening a tool window moves focus to its title bar from a requestAnimationFrame
+    // (ToolWindowsSync). On a loaded CI shard the review's content is already cached and the frame lands AFTER
+    // the test has focused Close, so Enter went to the title bar and the window stayed open. Hold every frame
+    // back, let the content appear, focus Close, THEN release the frame: that is the losing interleaving.
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => frames.push(cb));
+    try {
+      const user = userEvent.setup();
+      render(<LayoutHost />);
+      request();
+      await heading();
+      const close = within(reviewFrame() as HTMLElement).getByRole("button", {
+        name: "Close review",
+      });
+      close.focus();
+      act(() => frames.splice(0).forEach((cb) => cb(0))); // the late frame
+      expect(document.activeElement).not.toBe(close); // focus was taken to the title bar
+      await openFocusSettled();
+      close.focus();
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(reviewFrame()).toBeNull());
+      expect(L().placements[REF]?.open).toBe(false);
+    } finally {
+      raf.mockRestore();
+    }
   });
 
   it("resumes on the same project and issue group from the Library's Review import", async () => {

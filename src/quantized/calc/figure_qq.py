@@ -88,15 +88,23 @@ def qq_linestyle(kind: str | None, linewidth: float, default: Any) -> Any:
 
 
 def _legend(ax: Any, names: list[str]) -> None:
-    """The opt-in legend (F-932) in the lower right, where a rising Q-Q is empty: one row per
-    artist drawn (the band edges only when a band is), named in order."""
+    """The opt-in legend (F-932) right of the frame, top-aligned, where Origin's Q-Q page keeps it
+    (F-1013; ``tight_layout`` makes room for it): one row per artist drawn (the band edges only
+    when a band is), named in order."""
     if not names:
         return
     gids = ["qq-points", "qq-line", "qq-band-lower", "qq-band-upper"]
     art = {a.get_gid(): a for a in [*ax.collections, *ax.lines]}
     rows = [(art[g], n) for g, n in zip(gids, names, strict=False) if g in art]
     if rows:
-        ax.legend(*zip(*rows, strict=True), loc="lower right", fontsize="small", framealpha=0.9)
+        ax.legend(
+            *zip(*rows, strict=True),
+            loc="upper left",
+            bbox_to_anchor=(1.01, 1.0),
+            borderaxespad=0.0,
+            fontsize="small",
+            framealpha=1.0,
+        )
 
 
 def draw_qq(

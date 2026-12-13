@@ -137,8 +137,8 @@ describe("scalePanelAxes", () => {
   });
   it("shrinks bands faster than fonts", () => {
     const o = scalePanelAxes(opts(), 0.8, none, none);
-    expect(o.axes[0].font).toBe("9.6px mono");
-    expect(o.axes[0].labelFont).toBe("600 11.2px ui");
+    expect(o.axes[0].font).toBe("10px mono") // whole px: uPlot reads a font size from `(\d+)px`;
+    expect(o.axes[0].labelFont).toBe("600 11px ui");
     expect(o.axes[0].size).toBe(Math.round(54 * 0.8 ** 1.75));
   });
   it("drops tick labels (title kept), a title (ticks kept), or shortens it", () => {

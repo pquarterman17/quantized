@@ -13,6 +13,7 @@
 // curve style and legend-template helpers are `./originCurveText` (slice 18).
 
 import { originErrKeys, originHiddenChannels } from "./errorbars";
+import { originNoteExtras } from "./originNoteExtras";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
 import type { ErrorBinding } from "./errorRoles";
 import { applyFillBetween } from "./originFillBetween";
@@ -25,6 +26,7 @@ import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";
 import { ridgeStyle } from "./originRidgeState";
 import { statAxisSeed } from "./originStatAxes";
+import { withStatTitles } from "./originStatTitles";
 import { rightAxisSeed } from "./originStatRightAxis";
 import { boxLookSeed, boxMarksSeed, violinInnerSeed, violinLookSeed } from "./originStatMarks";
 import { qqStatState } from "./originQQState";
@@ -96,10 +98,10 @@ export function figureStatState(
   if (figure.bar_categories) return categoryBarState(figure, ds); // the joined dataset only (originCategoryJoin)
   if (figure.bar_layout && mode === "column") return figureBarState(figure, curves, meta, letters, ds);
   if (mode === "marginal") {
-    return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? marginalStatState(curves[0], ds, letters, String(meta.x_column_name ?? ""), figure) : {};
+    return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? withStatTitles(marginalStatState(curves[0], ds, letters, String(meta.x_column_name ?? ""), figure), figure) : {};
   }
   if (mode === "qq") return curves.length === 1 && curves[0].book === String(meta.origin_book ?? "") ? qqStatState(curves[0], ds, letters, figure) : {};
-  if (mode === "pareto") return curves.length === 1 ? paretoStatState(curves[0], ds, letters, figure) : {};
+  if (mode === "pareto") return curves.length === 1 ? withStatTitles(paretoStatState(curves[0], ds, letters, figure), figure) : {};
   const stat = mode === "half_violin" ? "sideviolin" : mode; // Origin's half violin = the stage's half side violin
   if (stat !== "histogram" && stat !== "box" && stat !== "violin" && stat !== "strip" && stat !== "sideviolin" && stat !== "paired" && stat !== "ridgeline") return {};
   const y = curves[0].y;
@@ -363,6 +365,13 @@ const frameWidthPt = (f: OriginFigure): { fw?: number } =>
  *  ids). `applyOriginFigure` REPLACES the store's annotations with this —
  *  never accumulates — so switching or re-applying figures can't stack
  *  stale marks. Figures without marks yield [], which clears the plot. */
+/** A mark's `look` (size and colour, the turn and the frame's width) and `frame`, each key only when the file states it. */
+function noteLook(m: NonNullable<OriginFigure["annotation_marks"]>[number], f: OriginFigure): Pick<Annotation, "look" | "frame"> {
+  const { look: more, frame } = originNoteExtras(m);
+  const look = { ...(m.font ? { pt: m.font, ...frameWidthPt(f), ...titlePt(f) } : {}), ...(m.color ? { color: m.color } : {}), ...more };
+  return { ...(Object.keys(look).length ? { look } : {}), ...(frame ? { frame } : {}) };
+}
+
 export function originFigureAnnotations(
   figures: OriginFigure[],
   key: string,
@@ -389,7 +398,7 @@ export function originFigureAnnotations(
         y: m.anchor === "cc" ? m.y : clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
         corner: m.anchor ?? (true as const),
         text: m.text,
-        ...(m.font || m.color ? { look: { ...(m.font ? { pt: m.font, ...frameWidthPt(f), ...titlePt(f) } : {}), ...(m.color ? { color: m.color } : {}) } } : {}),
+        ...noteLook(m, f),
         ...(axisTag === 1 ? { axis: 1 as const } : {}),
       });
     });

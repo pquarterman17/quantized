@@ -6,6 +6,7 @@
 // the interface and the doc comments.
 import { mapViewFor, sameColorLimits, type MapViewState } from "../lib/mapView";
 import { sameMap3d } from "../lib/mapView3d";
+import { pickColormap, pickIsNoop } from "./mapColormapPick";
 import { nextPlotObjectId } from "./idSeq";
 import type { MapViewSlice } from "./mapView";
 import type { AppState } from "./useApp";
@@ -76,9 +77,9 @@ export function createMapViewRun(set: SliceSet, get: SliceGet): MapViewRun {
         return { mapPaintedLimits: rest };
       });
     },
-    setMapColormap: (datasetId, colormap) => {
-      if (!datasetId || at(datasetId).colormap === colormap) return;
-      edit(datasetId, "change map colormap", (v) => ({ ...v, colormap }));
+    setMapColormap: (datasetId, colormap, overPage = false) => {
+      if (!datasetId || pickIsNoop(at(datasetId), colormap, overPage)) return;
+      edit(datasetId, "change map colormap", (v) => pickColormap(v, colormap, overPage));
     },
     setMapLogZ: (datasetId, logZ) => {
       if (!datasetId || at(datasetId).logZ === logZ) return;

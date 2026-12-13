@@ -1,9 +1,10 @@
 // The Colormap picker over an imported page names what is drawn (#1428 C2). Setup as MapStage.page.test.tsx; was: an imported Origin heat-map page in the REAL map window (MapStage): cells not smoothing, the page's frame / notes / titles
 // on the payload the canvas paints, its colour scale and range while the user has not picked a colormap, and the user's pick
 // winning over it. The figure is the one the import kept (`originFigures`); nothing of it lives in the window.
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { COLORMAPS } from "../../lib/colormap";
 import { EMPTY_MAP_VIEWS } from "../../lib/mapView";
 import type { OriginFigureEntry } from "../../lib/originFigures";
 import type { Dataset, OriginFigure } from "../../lib/types";
@@ -60,6 +61,22 @@ describe("the Colormap picker over an imported page", () => {
     render(<MapStage />);
     await waitFor(() => expect(picker().value).toBe("magma"));
     expect([...picker().options].map((o) => o.value)).not.toContain("Origin (imported)");
+  });
+
+  it("picking viridis over the page takes over from the page's colours, and Undo restores them", async () => {
+    useApp.getState().loadWorkspace({ datasets: [matrix], activeId: "m1" });
+    useApp.setState({ originFigures: entries });
+    render(<MapStage />);
+    await waitFor(() => expect(picker().value).toBe("Origin (imported)"));
+    const lastCmap = () => vi.mocked(mapRender.draw).mock.calls.filter((c) => c[2] !== null).at(-1)?.[3];
+    await waitFor(() => expect(Array.isArray(lastCmap()) && (lastCmap() as unknown[]).length).toBe(2)); // the page's own stops
+    fireEvent.change(picker(), { target: { value: "viridis" } });
+    await waitFor(() => expect(picker().value).toBe("viridis"));
+    await waitFor(() => expect(lastCmap()).toEqual([...COLORMAPS.viridis]));
+    expect([...picker().options].map((o) => o.value)).not.toContain("Origin (imported)");
+    act(() => useApp.getState().undo());
+    await waitFor(() => expect(picker().value).toBe("Origin (imported)"));
+    await waitFor(() => expect((lastCmap() as unknown[]).length).toBe(2));
   });
 
   it("says viridis for an ordinary map", async () => {

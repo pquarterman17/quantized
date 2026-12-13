@@ -9434,6 +9434,7 @@ export interface components {
             edge: string;
             /** Edge Width */
             edge_width: number;
+            extreme?: components["schemas"]["MarkFields"] | null;
             /** Fill */
             fill: string;
             /** Fill Alpha */
