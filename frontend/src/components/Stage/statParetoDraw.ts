@@ -24,6 +24,8 @@ export interface ParetoOpts {
   extra?: Dist2Extra;
 }
 
+const titled = (t: string | undefined): string | undefined => (t ? t : undefined);
+
 /** The Pareto draw; throws the reason it cannot draw. */
 export function computeParetoDraw(data: DataStruct, o: ParetoOpts): ParetoDraw {
   if (o.catCol == null) throw new Error('a Pareto chart needs a category: pick a "group by" column');
@@ -34,7 +36,7 @@ export function computeParetoDraw(data: DataStruct, o: ParetoOpts): ParetoDraw {
   const series = paretoSeries(rows.labels, rows.values, keepOrder);
   return {
     mode: "pareto", series, rows, leftOut, table: o.table,
-    valueLabel: o.sum ? o.valueLabel : "Count", groupLabel: o.groupLabel,
+    valueLabel: titled(o.extra?.yTitle) ?? (o.sum ? o.valueLabel : "Count"), groupLabel: titled(o.extra?.xTitle) ?? o.groupLabel, // an Origin page's own axis titles
     ...(o.extra?.paretoCutoff !== undefined ? { cutoff: o.extra.paretoCutoff } : {}),
     ...(o.extra?.paretoRightTitle ? { rightTitle: o.extra.paretoRightTitle } : {}),
     ...(o.extra?.paretoBarColor ? { barColor: o.extra.paretoBarColor } : {}),
@@ -65,6 +67,6 @@ export function paretoExportSpec(d: ParetoDraw, fmt: string): StatplotFigureSpec
   return {
     kind: "pareto", data: d.rows.values ?? [], labels: d.rows.labels, fmt, x_label: d.groupLabel, y_label: d.valueLabel,
     dist3: { type: "pareto", count: d.rows.values == null, table: d.table, ...(d.cutoff !== undefined ? { cutoff: d.cutoff } : {}), ...(d.rightTitle ? { right_label: d.rightTitle } : {}), ...(d.rows.values == null ? {} : { value_label: d.valueLabel }), ...(d.keepOrder ? { keep_order: true } : {}), ...(d.lineDash ? { line_dash: d.lineDash } : {}), ...(d.centred ? { centred: true } : {}), ...(d.rightMax !== undefined ? { right_max: d.rightMax } : {}), bar_color: d.barColor ?? exportHex(0), line_color: d.lineColor ?? exportHex(1) },
-    filename: `pareto_${d.groupLabel}`,
+    filename: `pareto_${d.groupLabel.trim() || "categories"}`,
   };
 }

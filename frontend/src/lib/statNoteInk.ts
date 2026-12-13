@@ -6,7 +6,8 @@ import type { Annotation, Shape } from "./types";
 
 export function inkedNote(a: Annotation, dark: boolean, ink: string): Annotation {
   const c = a.look?.color;
-  if (!dark || !a.id.startsWith(FIGURE_NOTE_ID) || !c) return a;
+  // a note with its own face (a fill, F-1003) keeps the colour it was drawn in on that face: light ink on Origin's white box would vanish
+  if (!dark || !a.id.startsWith(FIGURE_NOTE_ID) || !c || (a.frame?.fill && a.frame.fill !== "none")) return a;
   const r = resolveDrawColor(c, true, ink);
   return r === c ? a : { ...a, look: { ...a.look, color: r } };
 }

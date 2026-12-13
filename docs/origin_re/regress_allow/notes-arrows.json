@@ -1,0 +1,14 @@
+{
+  "public:mobilebandwidth_Artifacts/plots/Figure_19.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "Graph1's three curved arrows are now read as one cubic Bezier each (ledger F-1006: points 1 and 4 are the ends, 2 and 3 the control points). Overlays on Origin's own 3216 px export of Figure_19 put all three arrows on the Bezier, where a spline through the four points misses, so the layer no longer refuses its drawn shapes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "drawn_shapes_refused",
+      "reason": "The project-level roll-up of the same change: Figure_19's only drawn-shape refusal was Graph1's curved arrows (F-1006)"
+    }
+  ]
+}

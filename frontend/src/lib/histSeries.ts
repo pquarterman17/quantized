@@ -13,6 +13,7 @@
 // `histPaths` draws the bar of row i from edge i to edge i + 1. Series after the plotted ones (overlays, grey /
 // selected companions) are blanked: they are rows of the OLD X.
 
+import { recordBars } from "./uplotBars";
 import type uPlot from "uplot";
 
 import type { PlotPayload } from "./plotdata";
@@ -170,6 +171,7 @@ export const histPaths: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) =>
   const scale = u.series[seriesIdx].scale ?? "y";
   const floor = u.valToPos(Math.max(0, u.scales[scale]?.min ?? 0), scale, true);
   const path = new Path2D();
+  const boxes: number[][] = [];
   const [xmin, xmax] = [u.scales.x?.min, u.scales.x?.max];
   const ends = xmin == null || xmax == null ? [-Infinity, Infinity] : [u.valToPos(xmin, "x", true), u.valToPos(xmax, "x", true)];
   const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
@@ -181,7 +183,9 @@ export const histPaths: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) =>
     if (right <= left) continue;
     const top = u.valToPos(y, scale, true);
     path.rect(left, Math.min(top, floor), right - left, Math.abs(floor - top));
+    boxes.push([left, Math.min(top, floor), right - left, Math.abs(floor - top)]);
   }
+  recordBars(u, seriesIdx, boxes);
   return { stroke: path, fill: path };
 };
 

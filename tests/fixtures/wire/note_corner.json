@@ -1,5 +1,5 @@
 {
-  "_doc": "An imported Origin note (Annotation.corner) is a plain text box: (x, y) is the TOP-LEFT corner of the text, no anchor dot, a line break starts a new line at line_height = line_spacing x font. Asserted by tests/test_figure_note_text.py (export) and frontend/src/lib/annotationCorner.test.ts (screen). F-365: a centre anchor (corner 'tc' / 'bc', Origin anchor 4 / 6) names the top-centre / bottom-centre of the box: the box's left edge is x - width / 2 and, for 'bc', its top edge is y - lines x line_height (the export aligns the text ha=center and va=top / bottom).",
+  "_doc": "An imported Origin note (Annotation.corner) is a plain text box: (x, y) is the TOP-LEFT corner of the text, no anchor dot, a line break starts a new line at line_height = line_spacing x font. Asserted by tests/test_figure_note_text.py (export) and frontend/src/lib/annotationCorner.test.ts (screen). F-365: a centre anchor (corner 'tc' / 'bc', Origin anchor 4 / 6) names the top-centre / bottom-centre of the box: the box's left edge is x - width / 2 and, for 'bc', its top edge is y - lines x line_height (the export aligns the text ha=center and va=top / bottom). F-1001: Origin's anchors 3 / 7 / 9 are the box's bottom-left / top-right / bottom-right: corner 'bl' / 'tr' / 'br' (the 'edges' cases): the box's left edge is x (left_w 0) or x - width (left_w -1), its top edge y or y - lines x line_height (the export aligns ha left / right, va top / bottom).",
   "line_spacing": 1.3,
   "cases": [
     {
@@ -62,6 +62,41 @@
       "lines": 2,
       "va": "bottom",
       "ha": "center",
+      "top_lines": -2
+    }
+  ],
+  "edges": [
+    {
+      "name": "bottom left",
+      "corner": "bl",
+      "text": "***",
+      "font_px": 11,
+      "lines": 1,
+      "va": "bottom",
+      "ha": "left",
+      "left_w": 0,
+      "top_lines": -1
+    },
+    {
+      "name": "top right",
+      "corner": "tr",
+      "text": "Peak",
+      "font_px": 11,
+      "lines": 1,
+      "va": "top",
+      "ha": "right",
+      "left_w": -1,
+      "top_lines": 0
+    },
+    {
+      "name": "bottom right, two lines",
+      "corner": "br",
+      "text": "p<0.05\nn=3",
+      "font_px": 14,
+      "lines": 2,
+      "va": "bottom",
+      "ha": "right",
+      "left_w": -1,
       "top_lines": -2
     }
   ]

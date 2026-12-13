@@ -110,7 +110,8 @@ function originLineWidths(look: NonNullable<OriginFigure["box_look"]>): Pick<Box
     ...(w.caps != null ? { capWidth: w.caps } : {}),
   };
   const outlierSize = look.outlier_mark?.size;
-  const pt = { ...own, ...(markSize != null ? { markSize } : {}), ...(outlierSize != null ? { outlierSize } : {}) };
+  const extremeSize = look.extreme_mark?.size;
+  const pt = { ...own, ...(markSize != null ? { markSize } : {}), ...(outlierSize != null ? { outlierSize } : {}), ...(extremeSize != null ? { extremeSize } : {}) };
   return Object.keys(pt).length ? { ...own, originPt: pt } : {};
 }
 
@@ -130,6 +131,7 @@ function colourLook(look: Partial<PageLook>, hasMark: boolean): BoxLook {
     ...(look.whisker ? { whiskerColor: look.whisker } : {}),
     ...(look.median ? { medianColor: look.median } : {}),
     ...(mark ? { outliers: mark } : {}),
+    ...(look.extreme_mark ? { extreme: { on: true, ...look.extreme_mark } } : {}),
     ...(m ? { mean: { on: true, shape: m.shape, edge: m.edge, fill: m.fill, ...sized(m.size) } } : {}),
     ...(look.percentiles?.length ? { percentiles: look.percentiles.map((q) => ({ p: q.p, on: true, shape: q.shape, edge: q.edge, fill: q.fill, ...sized(q.size) })) } : {}),
   };

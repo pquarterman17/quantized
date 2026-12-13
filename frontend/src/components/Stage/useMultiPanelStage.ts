@@ -282,7 +282,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
             return;
           }
           slot[i] = plotsRef.current.length;
-          const { opts, legendEntries, yTitle } = spatialPanelOpts(p, entry, i, rect, suppressed.has(i), ctx, next, sharedDrop.has(i));
+          const { opts, legendEntries, yTitle } = spatialPanelOpts(p, entry, i, rect, suppressed.has(i), ctx, next, sharedDrop.has(i), !!decodedRects);
           if (!next) baseInfo[i] = panelBandInfo(opts);
           yTitles[i] = yTitle;
           plotsRef.current.push(clampBoxDragToPanel(new uPlot(opts, entry.payload.data, div), tool));

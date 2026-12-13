@@ -44,6 +44,7 @@ import { relabelKept } from "../lib/columnFormulasShift";
 import { recompute } from "./recompute";
 import { resolvePendingEdit } from "./pendingEdit";
 import { useApp, type AppState } from "./useApp";
+import "./moreActionsReady"; // addFormula / updateFormula bodies (bundle diet slice 41): this module reads their boolean result
 
 const get = useApp.getState;
 

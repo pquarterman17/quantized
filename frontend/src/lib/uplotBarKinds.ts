@@ -2,6 +2,7 @@
 // chunk): `applyKinds` puts the path builders and `fillTo` on the series `buildSeriesDefs` made, `percentArgs` gives a share axis its
 // 0 to 100 range and title. The data stay the true values (the cursor reads them); only the drawing is a share. Rules: `lib/barKinds.ts`.
 
+import { recordBars } from "./uplotBars";
 import type uPlot from "uplot";
 
 import { PERCENT_LIM, PERCENT_TITLE, cleanFillBase, fillBottom, percentAxes, percentShare, sideGeometry, sideGroup, sideMembers, stackedAll } from "./barKinds";
@@ -53,6 +54,7 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
     const width = g ? g.width * slot : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
     const path = new Path2D();
     const drawn: DrawnBar[] = [];
+    const boxes: number[][] = [];
     // uPlot's index window starts late when blanked rows leave null X in the data: a bar chart is short, so walk every row
     const [first, last] = xs.length <= 5000 ? [0, xs.length - 1] : [i0, i1];
     for (let i = first; i <= last; i++) {
@@ -79,11 +81,13 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
       const at = u.valToPos(x, "x", true) + (g ? (turned ? -g.offset : g.offset) * slot : 0); // a turned plot: X runs UP the pixels, so the first bar stands lowest, as in Origin and the export
       const [a, b] = [u.valToPos(from, scale, true), u.valToPos(to, scale, true)];
       const [lo, len] = [Math.min(a, b), Math.abs(a - b)];
-      if (turned) path.rect(lo, at - width / 2, len, width);
-      else path.rect(at - width / 2, lo, width, len);
+      const rect = turned ? [lo, at - width / 2, len, width] : [at - width / 2, lo, width, len];
+      path.rect(rect[0], rect[1], rect[2], rect[3]);
+      boxes.push(rect);
       if (opts.valued) drawn.push({ across: at, width, from: a, to: b, value });
     }
     if (opts.valued) (u.series[sidx] as ValueSeries).qzBars = drawn;
+    recordBars(u, sidx, boxes);
     return { stroke: path, fill: path };
   };
 

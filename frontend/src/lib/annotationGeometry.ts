@@ -14,7 +14,7 @@ import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
 import { readNoteLook } from "./objectLookRead";
-import { notePivot, noteRotation } from "./noteRotate";
+import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
 import { keepInFrame, settleBox, type Box } from "./noteKeepInFrame";
 import type { Annotation, Shape } from "./types";
@@ -284,8 +284,9 @@ function rawLayout(
     const lineHeight = fontPx(font) * 1.3;
     const textWidth = Math.max(...rows.map((r) => r.width));
     // F-365: a centre anchor names the box's top-centre ("tc") or bottom-centre ("bc") point; the box is moved to match.
-    const left = a.corner === "tc" || a.corner === "bc" || a.corner === "cc" ? px - textWidth / 2 : px;
-    const top = a.corner === "bc" ? py - lineHeight * rows.length : a.corner === "cc" ? py - (lineHeight * rows.length) / 2 : py; // "cc" (F-665): the box's centre
+    const [h, v] = cornerFrac(a.corner);
+    const left = px - textWidth * h;
+    const top = py - lineHeight * rows.length * v; // "cc" (F-665): the box's centre; "bl" "tr" "br" (F-1001): Origin's anchors 3, 7, 9
     return withRot({ px: left, py: top, tx: left, ty: top + lineHeight, textWidth, align: "left", lineHeight, rich: null, rows, size }, a, u);
   }
   // MAIN #25: `a.text` gets the SAME `$...$` micro-syntax as titles/axis

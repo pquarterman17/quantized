@@ -4,7 +4,7 @@
 // landed: a plot canvas that was not on the Stage before the apply exists, or (a page with no new canvas) the Stage's
 // DOM has been still for STILL_MS; and in both cases no deferred apply (source books, apply chunk) and no page fetch
 // is running. A ceiling keeps the sign from staying for good.
-import { originApplyDeferred } from "../store/originFigureApply";
+import { originApplyDeferred } from "../store/originApplyDeferred";
 import { beginOp, endOp, OPENING_PAGE_OP, usePendingOps } from "../store/pendingOps";
 
 const CEILING_MS = 20_000;

@@ -226,7 +226,7 @@ const px = (font: unknown): number | null => {
 };
 const scaleFont = (font: unknown, s: number): string | undefined => {
   const v = px(font);
-  return v == null ? undefined : String(font).replace(/[\d.]+px/, `${Math.max(6, Math.round(v * s * 10) / 10)}px`);
+  return v == null ? undefined : String(font).replace(/[\d.]+px/, `${Math.max(6, Math.round(v * s))}px`);
 };
 
 /** The share of an axis band that is tick labels, from the sizes `buildOpts` gave it (tick band vs title band). */

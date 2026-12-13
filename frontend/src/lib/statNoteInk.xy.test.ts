@@ -25,11 +25,26 @@ describe("imported black on the X-Y plot", () => {
   });
 });
 
+describe("a note with its own face (F-1003)", () => {
+  it("keeps its colour on a dark plot, as Origin drew it on its white box, and a line-only frame is still inked", () => {
+    const faced = { ...note("figann-1-0", "#404040"), frame: { fill: "#FFFFFF" } } as Annotation;
+    expect(inkedNotes([faced], true, INK)[0]).toBe(faced);
+    const bare = { ...note("figann-1-1", "#000000"), frame: { stroke: "#000000", fill: "none" } } as Annotation;
+    expect(inkedNotes([bare], true, INK)[0]!.look?.color).toBe(INK);
+  });
+});
+
 describe("the plugins ink on a dark plot", () => {
   it("annotationPlugin and shapePlugins take `dark`", async () => {
     const { annotationPlugin } = await import("./uplotAnnotations");
     const { shapePlugins } = await import("./uplotShapePlugins");
     expect(typeof annotationPlugin([note("figann-1-0", "#000000")], INK, "11px mono", { dark: true }).hooks.draw).toBe("function");
     expect(shapePlugins({ shapes: [shape("figmark-1-0", "#000000")] }, { ink: INK, accent: "#a0f", pointer: false, font: "11px mono", dark: true }).length).toBe(1);
+  });
+  it("a curved arrow gets the many-point plugin as well (F-1006: the Stat stage drew it as an ellipse)", async () => {
+    const { shapePlugins } = await import("./uplotShapePlugins");
+    const curve = { ...shape("figmark-1-1", "#404040"), kind: "curve", pts: [[0, 0], [1, 1], [2, 1]] } as unknown as Shape;
+    expect(shapePlugins({ shapes: [curve] }, { ink: INK, accent: "#a0f", pointer: false, font: "11px mono" }).length).toBe(1);
+    expect(shapePlugins({ shapes: [curve, shape("figmark-1-0", "#000000")] }, { ink: INK, accent: "#a0f", pointer: false, font: "11px mono" }).length).toBe(2);
   });
 });
