@@ -20,15 +20,24 @@ from typing import Any
 
 __all__ = ["CORNER_LINE_SPACING", "corner_kwargs", "corner_text", "is_corner"]
 
-_CENTRED = {"tc": ("top", "center"), "bc": ("bottom", "center"), "cc": ("center", "center")}
+_CENTRED = {
+    "tc": ("top", "center"),
+    "bc": ("bottom", "center"),
+    "cc": ("center", "center"),
+    # Origin's anchors 7, 3 and 9 (F-1001): the point is that corner of the box
+    "tr": ("top", "right"),
+    "bl": ("bottom", "left"),
+    "br": ("bottom", "right"),
+}
 
 CORNER_LINE_SPACING = 1.3  # line height as a multiple of the font size, the canvas' fontPx * 1.3
 
 
 def is_corner(ann: Any) -> bool:
     """Whether the annotation is an imported text box: ``corner`` is ``true`` (the point is the
-    top-left corner), ``"tc"`` / ``"bc"`` (top / bottom centre: Origin's anchor 4 / 6, F-365) or
-    ``"cc"`` (its centre, F-665)."""
+    top-left corner), ``"tc"`` / ``"bc"`` (top / bottom centre: Origin's anchor 4 / 6, F-365),
+    ``"cc"`` (its centre, F-665) or ``"tr"`` / ``"bl"`` / ``"br"`` (Origin's anchors 7 / 3 / 9,
+    F-1001)."""
     return bool(ann.get("corner") is True or ann.get("corner") in _CENTRED)
 
 
@@ -41,7 +50,7 @@ def corner_kwargs(anchor: Any = True) -> dict[str, Any]:
         "textcoords": "offset points",
         "va": va,
         "ha": ha,
-        "multialignment": ha,
+        "multialignment": ha if ha == "center" else "left",  # the screen keeps the rows flush left
         "linespacing": CORNER_LINE_SPACING,
         "annotation_clip": False,
     }
