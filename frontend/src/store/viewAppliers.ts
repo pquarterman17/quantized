@@ -54,14 +54,9 @@
 // pre-extraction code in useApp.ts, and pass byte-unchanged against this
 // module.
 
-import type { OriginFigureEntry } from "../lib/originFigures";
 import { moreActions } from "./moreActionsLazy";
-import { originApplyLibs } from "./originApplyLibs"; // apply-only half + body: lazy chunk
-import { confirmOriginReapplyDiscard, deferOriginApplyLibs, deferOriginFigureApply } from "./originFigureApply";
-import { asOneEditStep } from "./undoStep";
+import { holdOriginApplyDeferred } from "./originApplyDeferred";
 import type { AppState } from "./useApp";
-
-const ORIGIN_APPLY_LABEL = "apply Origin figure";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
@@ -96,41 +91,16 @@ export interface ViewAppliersSlice {
 }
 
 export function createViewAppliersSlice(set: SliceSet, get: SliceGet): ViewAppliersSlice {
-  // Slice 39: facet and break only lazy chunks call; their bodies run from store/viewAppliersRun.ts.
   const lz = moreActions(set, get);
-  const slice: ViewAppliersSlice = {
+  return {
+    // The apply and its preflights load on demand (bundle diet slice 41,
+    // store/viewAppliersRun.ts). Every caller fires and forgets; a call that beats
+    // the load waits for it, and the Stage's sign counts it as deferred meanwhile.
     applyOriginFigure: (id, opts) => {
-      let entry = get().originFigures.find((f) => f.id === id);
-      if (!entry) return;
-      if (confirmOriginReapplyDiscard(get, entry, id, opts)) return;
-      // Bundle headroom slice 1: `libs` is the apply-only half of the figure
-      // library, a LAZY chunk. An explicitly mapped figure also needs its
-      // projection helper from that chunk before its target can be validated.
-      const libs = originApplyLibs();
-      if (!libs) return deferOriginApplyLibs(get, id, opts);
-      if (!entry.datasetId) {
-        if (entry.sourceOverrides) entry = libs.originFigureWithSourceMappings(entry, get().datasets);
-        if (!entry.datasetId) return libs.reportOriginNotOpened(get, entry);
-      }
-      const sourceIds = libs.originFigureSourceDatasetIds(entry, get().originFigures, get().datasets);
-      if (deferOriginFigureApply(get, id, sourceIds, opts)) return;
-      // Past every preflight: the body (store/originApplyRun.ts, bundle
-      // headroom slice 18) came with `libs`, so it runs now, synchronously.
-      libs.runOriginFigureApplyTitled(set, get, ORIGIN_APPLY_LABEL, entry as OriginFigureEntry & { datasetId: string }, id, opts, libs);
+      const pending: unknown = lz.applyOriginFigure(id, opts);
+      if (pending instanceof Promise) holdOriginApplyDeferred(pending);
     },
-    // Facet-by-column (gap #21 residual): see `lib/composition.ts` for why a
-    // facet panel is a different shape from a spatial one.
-    // Reads the ANALYSIS view (guard #11 — exclusion #50 ∪
-    // filter #53) so faceting honors whatever rows are currently in play, the
-    // same contract `plotspec.specToRender`'s facet path already follows. The
-    // current x/y channel selection carries over ONLY when `datasetId` is
-    // already active (it's a per-dataset choice, meaningless applied to a
-    // different dataset's column indices); otherwise `facetPayloads` falls
-    // back to its own x=time / default-dense-channels choice, same as a fresh
-    // `setActive` would.
     facetByColumn: lz.facetByColumn,
     breakAtGaps: lz.breakAtGaps,
   };
-  const applyOriginFigure = slice.applyOriginFigure;
-  return { ...slice, applyOriginFigure: (id, opts) => asOneEditStep(get, ORIGIN_APPLY_LABEL, () => applyOriginFigure(id, opts)) };
 }

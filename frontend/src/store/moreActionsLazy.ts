@@ -74,6 +74,7 @@ const KEYS = [
   "excludeSelectedRows",
   "keepOnlySelectedRows",
   // viewAppliers
+  "applyOriginFigure",
   "facetByColumn",
   "breakAtGaps",
   // workbookTransfer
@@ -88,6 +89,9 @@ const KEYS = [
   "duplicateFigureDoc",
   "openFigureDraft",
   "openFigureDoc",
+  // computedColumns
+  "addFormula",
+  "updateFormula",
   // workspaceHydration
   "loadWorkspace",
   "clearAll",

@@ -4,10 +4,16 @@
 // Builder, which reads the layout they leave and so holds back for the bodies
 // (store/moreActionsReady.ts via lib/plotSpecFigure.ts). store/moreActionsLazy.ts
 // is the eager proxy; store/viewAppliers.ts keeps the interface and the doc comments.
+// Slice 41 added Apply Origin figure with its preflights (store/originFigureApply.ts):
+// its callers (the Library's open, the saved-preview window, the migration cockpit) fire
+// and forget, and the Stage's sign reads the deferred count (store/originApplyDeferred.ts).
 import { compositionPanelCount, facetComposition } from "../lib/composition";
 import { breakCompositionFromData, facetPayloads, suggestBreaks } from "../lib/facet";
 import { lit } from "../lib/macro";
+import type { OriginFigureEntry } from "../lib/originFigures";
 import { analysisData } from "../lib/rowstate";
+import { originApplyLibs } from "./originApplyLibs"; // apply-only half + body: lazy chunk
+import { confirmOriginReapplyDiscard, deferOriginApplyLibs, deferOriginFigureApply } from "./originFigureApply";
 import { toast } from "./toasts";
 import { asOneEditStep } from "./undoStep";
 import type { AppState } from "./useApp";
@@ -17,10 +23,35 @@ import { setFocusedXBreaks } from "./windowDocuments";
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
-export type ViewAppliersRun = Pick<ViewAppliersSlice, "facetByColumn" | "breakAtGaps">;
+const ORIGIN_APPLY_LABEL = "apply Origin figure";
+
+export type ViewAppliersRun = Pick<ViewAppliersSlice, "applyOriginFigure" | "facetByColumn" | "breakAtGaps">;
 
 export function createViewAppliersRun(set: SliceSet, get: SliceGet): ViewAppliersRun {
+  const slice: Pick<ViewAppliersSlice, "applyOriginFigure"> = {
+    applyOriginFigure: (id, opts) => {
+      let entry = get().originFigures.find((f) => f.id === id);
+      if (!entry) return;
+      if (confirmOriginReapplyDiscard(get, entry, id, opts)) return;
+      // Bundle headroom slice 1: `libs` is the apply-only half of the figure
+      // library, a LAZY chunk. An explicitly mapped figure also needs its
+      // projection helper from that chunk before its target can be validated.
+      const libs = originApplyLibs();
+      if (!libs) return deferOriginApplyLibs(get, id, opts);
+      if (!entry.datasetId) {
+        if (entry.sourceOverrides) entry = libs.originFigureWithSourceMappings(entry, get().datasets);
+        if (!entry.datasetId) return libs.reportOriginNotOpened(get, entry);
+      }
+      const sourceIds = libs.originFigureSourceDatasetIds(entry, get().originFigures, get().datasets);
+      if (deferOriginFigureApply(get, id, sourceIds, opts)) return;
+      // Past every preflight: the body (store/originApplyRun.ts, bundle
+      // headroom slice 18) came with `libs`, so it runs now, synchronously.
+      libs.runOriginFigureApplyTitled(set, get, ORIGIN_APPLY_LABEL, entry as OriginFigureEntry & { datasetId: string }, id, opts, libs);
+    },
+  };
+  const applyOriginFigure = slice.applyOriginFigure;
   return {
+    applyOriginFigure: (id, opts) => asOneEditStep(get, ORIGIN_APPLY_LABEL, () => applyOriginFigure(id, opts)),
     facetByColumn: (datasetId, col) => {
       const ds = get().datasets.find((d) => d.id === datasetId);
       if (!ds) return;
