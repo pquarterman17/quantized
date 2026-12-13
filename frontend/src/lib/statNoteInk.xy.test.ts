@@ -25,6 +25,18 @@ describe("imported black on the X-Y plot", () => {
   });
 });
 
+describe("an imported ellipse with no fill (Graph54 'Current Limited')", () => {
+  const ellipse = (fill: string): Shape => ({ id: "figmark-1-1", kind: "ellipse", x1: 0, y1: 0, x2: 1, y2: 1, stroke: "#000000", fill }) as unknown as Shape;
+  it("keeps a fully transparent black fill transparent on a dark plot: it must not cover the note under it", () => {
+    const [e] = inkedShapes([ellipse("#00000000")], true, INK)!;
+    expect(e!.stroke).toBe(INK); // the outline still follows the ink
+    expect(e!.fill).toBe(`${INK}00`); // alpha 0: nothing is painted
+  });
+  it("keeps a partly transparent black fill's alpha on the ink", () => {
+    expect(inkedShapes([ellipse("#00000080")], true, INK)![0]!.fill).toBe(`${INK}80`);
+  });
+});
+
 describe("a note with its own face (F-1003)", () => {
   it("keeps its colour on a dark plot, as Origin drew it on its white box, and a line-only frame is still inked", () => {
     const faced = { ...note("figann-1-0", "#404040"), frame: { fill: "#FFFFFF" } } as Annotation;

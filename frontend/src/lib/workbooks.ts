@@ -172,6 +172,12 @@ function detectSurrogateFolder(
   return { folderId: folder.id, parentId: folder.parentId ?? undefined };
 }
 
+/** The sheet an Origin graph's apply BUILT (its overlay, `origin_overlay_source`): derived from the graph's own books, never a workbook of the
+ *  user's. The live store gives it none (`originOverlayDataset`), so a saved file holds it with no `workbookId`, and a re-derivation that made one
+ *  for it (the "orphan" repair) added a workbook to every second save of an imported project. Reopened, it still has none: the Library lists it
+ *  as the graph's sheet, as it does while the project is open. */
+export const isOverlaySheet = (d: Dataset): boolean => typeof d.data.metadata?.origin_overlay_source === "string" && d.data.metadata.origin_overlay_source !== "";
+
 type GroupKind = "origin" | "path" | "singleton";
 
 interface Group {
@@ -230,6 +236,7 @@ export function deriveWorkbooks(
   const order: string[] = [];
   const groups = new Map<string, Group>();
   for (const d of datasets) {
+    if (isOverlaySheet(d)) continue; // derived, not a workbook (see `isOverlaySheet`)
     const { kind, key, base } = groupKeyOf(d);
     let g = groups.get(key);
     if (!g) {
@@ -357,7 +364,7 @@ export function sanitizeWorkbooks(
  * ORPHANED subset only. Every dataset with an already-valid `workbookId`
  * keeps it untouched — this never rewrites a working membership, only fills
  * the gaps. Returns the combined workbook list, a FULL membership map
- * (covering every input dataset exactly once), and warnings.
+ * (covering every input dataset exactly once, except a built overlay sheet, which has no workbook: `isOverlaySheet`), and warnings.
  */
 export function reconcileWorkbookRefs(
   datasets: readonly Dataset[],
@@ -373,6 +380,8 @@ export function reconcileWorkbookRefs(
   for (const d of datasets) {
     if (d.workbookId && workbookIds.has(d.workbookId)) {
       membership[d.id] = d.workbookId;
+    } else if (isOverlaySheet(d)) {
+      continue; // a built overlay has no workbook of its own (`isOverlaySheet`): a dangling id is dropped, nothing is derived
     } else {
       if (d.workbookId) {
         warnings.push(

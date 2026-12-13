@@ -165,6 +165,6 @@ def polish_page_axes(
     scale_legend(ax, s, marker)
     if not getattr(ax, "_qz_stat_panel", False):  # a stat axis has its own rule (figure_page_stat)
         thin_tick_labels(ax)
-    draw_page_labels(ax.figure, ax, r, getattr(panel, "page_labels", None), origin_f)
+    draw_page_labels(ax.figure, ax, r, getattr(panel, "page_labels", None), origin_f, s)
     if getattr(panel, "frame", None):
         draw_panel_frame(ax, panel.frame)

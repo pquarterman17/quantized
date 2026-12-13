@@ -8,6 +8,7 @@ import { buildPanelOpts } from "../../lib/insetAxes";
 import { spatialCellStyling, type SpatialPanel } from "../../lib/multipanel";
 import { bandBases, fitTitlesToBands } from "../../lib/axisTitleBand";
 import { scalePanelAxes, type BandPlan } from "../../lib/panelBandScale";
+import { pageTextScale, scaledNotes } from "../../lib/panelTextScale";
 import type { AxisFormat } from "../../lib/types";
 import type { PixelRect } from "../../lib/panelLayout";
 import { frameReadyHook } from "../../lib/plotFrameDraw";
@@ -107,7 +108,8 @@ export function spatialPanelOpts(
     yAxisLabel: sharedTitle ? null : p.yAxisLabel,
     // Each panel's OWN layer's floating text (fix #5 — a multi-panel
     // apply used to drop every layer's annotations).
-    annotations: p.annotations,
+    // the page's free text shrinks with the page's band scale, as its titles do (`lib/panelTextScale.ts`)
+    annotations: scaledNotes(p.annotations, pageTextScale(band)) as typeof p.annotations,
     // Already-decoded Rect* bands, scoped to this layer's own data
     // coordinates. The shared plugin draws them behind grid/data.
     regionShades: p.regionShades,
