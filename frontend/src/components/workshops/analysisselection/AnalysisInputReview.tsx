@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { analysisInputSummary, analysisRowPolicyNote, resolveAnalysisInputs, ROW_POLICY, type AnalysisRowPolicy } from "../../../lib/analysisInputs";
+import { shareBatchRowWindow } from "../../../lib/batchRowWindow";
 import { resolveAnalysisSelection, type AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import { seedAnalysisSelection, useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
@@ -30,7 +31,9 @@ interface Props {
 const keyValue = (key: number | null): string => key === null ? "-1" : String(key);
 
 export default function AnalysisInputReview({ toolId, singleY = false, allowFactor = false, supportsBatch = false, heading = "Input", policy = ROW_POLICY.selection }: Props) {
-  const selection = useAnalysisSelection((state) => toolSelectionOf(state, toolId));
+  const stored = useAnalysisSelection((state) => toolSelectionOf(state, toolId));
+  // A batch reads the worksheet's row window on EVERY worksheet (lib/batchRowWindow): the cards show the rows it will read.
+  const selection = useMemo(() => (stored && supportsBatch ? shareBatchRowWindow(stored) : stored), [stored, supportsBatch]);
   const datasets = useApp((state) => state.datasets);
   const activeId = useApp((state) => state.activeId);
   const setXKey = useApp((state) => state.setXKey);

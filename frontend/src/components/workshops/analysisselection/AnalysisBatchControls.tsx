@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { findIdenticalBatchResult } from "../../../lib/analysisBatchDedupe";
 import { ANALYSIS_RESULT_VERSION, type AnalysisResult, type AnalysisResultValue } from "../../../lib/analysisResult";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { shareBatchRowWindow } from "../../../lib/batchRowWindow";
 import { analysisSelectionData, analysisSelectionSnapshot, resolveAnalysisSelection, type AnalysisSelection, type AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { INPUTS_PARAM, recordedInputs, type InputX } from "../../../lib/resultInputsRecord";
 import type { DataStruct, Dataset } from "../../../lib/types";
@@ -161,7 +162,8 @@ export default function AnalysisBatchControls({
   const cancelRef = useRef(false);
   const runningRef = useRef(false);
   const current = useMemo(
-    () => owned && inputs === "statistics" ? statisticsSelection(owned, datasets) : owned,
+    // The row window of the active worksheet is every worksheet's window (lib/batchRowWindow).
+    () => owned && shareBatchRowWindow(inputs === "statistics" ? statisticsSelection(owned, datasets) : owned),
     [owned, inputs, datasets],
   );
   const resolved = useMemo(

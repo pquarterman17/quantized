@@ -68,13 +68,17 @@ Whole-data by design (decided, not pending):
   subset would change what the result means, and the owner asked for ranges in analyses. A range set in any analysis window
   does not touch them (`lib/transformWholeData.test.ts`). Add no range UI to them without a new owner decision.
 - **Batch results (hysteresis comparison, the SIMS region summary) have no replay.** A batch result records the selection it
-  ran over (the shared X range stays in each item) but reopens in no tool: a batch is a run over a worksheet selection, not
-  one tool state a window can be put back into, and a row range means other points on each sheet, which a batch refuses
-  (`batchRange.ts`). `planReopen` refuses them with the reason (`lib/batchResultsNoReplay.test.ts`). A later lane could build
-  a batch reopen for every batch tool at once; it is not specific to the range.
-- **A batch of worksheets** shares one X range; a row range is refused. A Peak analyzer recipe saved over rows runs in the
-  wizard one worksheet at a time and is refused by the batch with that reason; saved over an X range, the batch narrows each
-  worksheet's fit range by it.
+  ran over (each worksheet's window, X or rows) but reopens in no tool: a batch is a run over a worksheet selection, not
+  one tool state a window can be put back into. `planReopen` refuses them with the reason (`lib/batchResultsNoReplay.test.ts`).
+  A later lane could build a batch reopen for every batch tool at once; it is not specific to the range.
+- **A batch of worksheets (and Global fit) reads one window on EVERY worksheet.** An X range is in X units, the same on each
+  sheet. A row range is by position, "rows 11 to 40 of the sheet it runs on", as a library recipe or a recorded step reads it
+  (decided 2026-12-13 with the range leftovers, replacing the earlier refusal). The batch shell copies the window onto every
+  item before it resolves, runs and records (`lib/batchRowWindow.ts`, used by `AnalysisBatchControls` and the review), so the
+  preflight counts it, each tool reads it through its own item, and the saved selection (`rowRuns`) names the rows each sheet
+  gave. A sheet too short for it is refused by name (nothing is clamped); a named range is a block of ONE sheet and the others
+  are refused; picked rows are never shared; two different windows on different items refuse the items without their own.
+  Baseline's "Apply to N selected" and Curve Fit's Global fit (shared range; a series' own override still wins) follow the same rule.
 
 How the replay paths behave:
 

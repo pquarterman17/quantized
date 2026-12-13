@@ -27,15 +27,20 @@ export const currentBaselineSubset = (datasetId: string): BaselineSubset | null 
   return item && hasBaselineSubset(item) ? item : null;
 };
 
-/** The range a batch ("Apply to N selected") shares: an X range only. A row range or picked rows mean different
- *  points on each worksheet, so they are refused (a string is the reason), never applied to the wrong rows. */
+/** The range a batch ("Apply to N selected") shares: an X range, or a row window by position ("rows 11 to 40" of EACH
+ *  selected worksheet: a sheet too short for it refuses the batch by name). Picked rows are rows of one worksheet and a named
+ *  range is a block of one worksheet: both are refused (a string is the reason), never applied to the wrong rows. */
 export function sharedBatchSubset(activeId: string): BaselineSubset | null | string {
   const own = currentBaselineSubset(activeId);
   if (!own) return null;
-  if (own.rowRange || own.rowIds || !own.range) {
-    return "The baseline range is a set of worksheet rows, which mean different points on each selected worksheet. Use an X range, or Whole data, to apply to several.";
+  const window = own.rowRange;
+  if (own.rowIds || (!own.range && !window)) {
+    return "The baseline range is a set of picked worksheet rows, which mean different points on each selected worksheet. Use an X range or a row range, or Whole data, to apply to several.";
   }
-  return { rowIds: null, rowRange: null, range: own.range };
+  if (window && (window.named !== undefined || window.was !== undefined || window.refused !== undefined)) {
+    return window.refused ?? "The baseline row range is a named range, or its rows are gone: it is a block of one worksheet. Use a plain row range, an X range, or Whole data, to apply to several.";
+  }
+  return window ? { rowIds: null, rowRange: { from: window.from, to: window.to }, range: null } : { rowIds: null, rowRange: null, range: own.range };
 }
 
 export function useBaselineRange(active: Dataset | null, recorded: RecordedRange | null, xKey: number | null) {
