@@ -2506,6 +2506,16 @@
             "title": "Edge Width",
             "type": "number"
           },
+          "extreme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarkFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fill": {
             "pattern": "^#[0-9a-fA-F]{6}$",
             "title": "Fill",

@@ -40,6 +40,7 @@ import { drawHistogram } from "./statRenderHist";
 import { drawMarginal, type MarginalDraw } from "./statRenderMarginal";
 import { drawLollipop, drawPaired, drawSideViolin, lollipopLeft, type LollipopDraw, type PairedDraw, type SideViolinDraw } from "./statRenderDist3";
 import { drawQQ } from "./statRenderQQ";
+import { qqLegendBand } from "./statQQLegend";
 import { drawPareto, paretoMargins, rightMargin, type ParetoDraw } from "./statRenderPareto";
 import { drawRightValueAxis } from "./statRightAxisPaint";
 import type { RightAxisDraw } from "../../lib/statRightAxis";
@@ -311,7 +312,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
   const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
     : (data?.mode === "histogram" && data.cumulative && !data.stack) || ((data?.mode === "box" || data?.mode === "violin") && data.right) ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
-  const rectW = Math.max(1, w - left - pm.right - barLegendBand(data)); // a bar legend with no free corner stands right of the frame
+  const rectW = Math.max(1, w - left - pm.right - barLegendBand(data) - qqLegendBand(data, t, w)); // a bar legend with no free corner, and a Q-Q legend, stand right of the frame
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom

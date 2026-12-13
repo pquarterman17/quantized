@@ -37,6 +37,23 @@ def test_the_export_names_one_row_per_artist_drawn() -> None:
     assert _legend_texts(legend=NAMES, band="order") == NAMES
 
 
+def test_the_export_legend_stands_right_of_the_frame_inside_the_figure() -> None:
+    """F-1013: Origin's Q-Q legend is outside the frame, level with its top."""
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6, 4))
+    sample = [float(v) for v in range(1, 21)]
+    opts = {"type": "qq", "legend": NAMES, "band": "order"}
+    draw_qq(ax, sample, "norm", opts, color="C0", line_width=1.0)
+    fig.tight_layout()
+    fig.canvas.draw()
+    box = ax.get_legend().get_window_extent()
+    frame = ax.get_window_extent()
+    assert box.x0 >= frame.x1  # right of the frame, not over the data
+    assert box.x1 <= fig.bbox.x1  # nothing cut off at the figure's edge
+    assert abs(box.y1 - frame.y1) < 2  # level with the frame's top
+
+
 def test_the_default_legend_maps_to_the_column_comments() -> None:
     assert qq_legend(LAYER, META, ["B", "D", "H", "I"]) == NAMES
 
