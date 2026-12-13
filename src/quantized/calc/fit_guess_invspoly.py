@@ -21,6 +21,8 @@ from collections.abc import Callable
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.heavy_import import heavy_imports
+
 FloatArray = NDArray[np.float64]
 # theta -> (linear coefficients [y0, A], residual sum of squares), or (None, inf)
 Solve = Callable[[FloatArray], tuple[FloatArray | None, float]]
@@ -30,8 +32,12 @@ _NEAR = 0.01  # relative band around the condition threshold where the original 
 
 
 def make_solver(
-    x: FloatArray, y: FloatArray, pvec: Callable[[FloatArray], FloatArray],
-    lo: FloatArray, hi: FloatArray, veto: list[bool],
+    x: FloatArray,
+    y: FloatArray,
+    pvec: Callable[[FloatArray], FloatArray],
+    lo: FloatArray,
+    hi: FloatArray,
+    veto: list[bool],
     start_ok: Callable[[FloatArray, FloatArray], bool] | None,
     well_conditioned: Callable[[FloatArray], bool],
 ) -> Solve:
@@ -40,7 +46,8 @@ def make_solver(
     ``pvec(theta)`` is the full parameter vector (linear slots zero), ``lo``/``hi`` bound theta,
     ``veto`` is the one-element flag the generic guess clears for its pole-allowed pass.
     """
-    from . import fit_models_origin_peak2 as peak2  # late: the counted/patched den is looked up
+    with heavy_imports("quantized.calc.fit_models_origin_peak2"):
+        import quantized.calc.fit_models_origin_peak2 as peak2  # late: den is patched
 
     n = x.size
     ones = np.ones(n)
