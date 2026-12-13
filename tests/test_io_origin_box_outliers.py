@@ -113,6 +113,7 @@ def test_the_group_head_states_the_symbol_and_a_member_that_differs_blocks_it() 
 def _mark(sym: dict[str, Any] | None, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(bl, "plot_outlier_records", lambda _b: [(OWN, b"x")] * 2)
     monkeypatch.setattr(bl, "outlier_symbol", lambda _r: sym)
+    monkeypatch.setattr(bl, "extreme_symbol", lambda _r, _s: (True, None))
     return bl._outlier_mark(b"", (0, 0), "#336699", 2)
 
 

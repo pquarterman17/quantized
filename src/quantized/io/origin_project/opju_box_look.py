@@ -60,6 +60,7 @@ from typing import Any
 
 from quantized.io.origin_project.curve_style_bar import colour_of
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, symbol_shape
+from quantized.io.origin_project.opju_box_extreme import extreme_symbol
 from quantized.io.origin_project.opju_box_options import box_options
 from quantized.io.origin_project.opju_box_outliers import (
     automatic_symbol,
@@ -174,22 +175,39 @@ def _percentile_marks(opts: dict[str, Any], edge: str) -> list[dict[str, Any]] |
     return out
 
 
-def _outlier_mark(b: bytes, span: tuple[int, int], edge: str, n_plots: int) -> dict[str, Any]:
-    """The outlier symbol the author set (``opju_box_outliers``, F-925) as the look's mark
-    ``{"shape", "edge", "fill", "size"?}``, or ``{}`` where it is not proven. Origin's AUTOMATIC
-    symbol (AutoSymbol 1) is a filled 5 pt diamond in the border's colour (F-935). The edge is
-    the border's where automatic (specimen ``own_border_red``); ``Fill`` 0 is solid in the edge
-    colour, else the fill colour, automatic = open, drawn white."""
-    records = plot_outlier_records(b[span[0] : span[1]])
-    if len(records) != n_plots:
-        return {}
-    sym = outlier_symbol(records) or automatic_symbol(records)
-    if sym is None:
-        return {}
+def _mark_of(sym: dict[str, Any], edge: str) -> dict[str, Any]:
     line = sym.get("edge") or edge
     fill = line if sym["solid"] else sym.get("fill", "#FFFFFF")
     mark = {"shape": sym["shape"], "edge": line, "fill": fill}
     return {**mark, "size": sym["size"]} if "size" in sym else mark
+
+
+def _outlier_marks(
+    b: bytes, span: tuple[int, int], edge: str, n_plots: int
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The outlier symbol the author set (``opju_box_outliers``, F-925) as the look's mark
+    ``{"shape", "edge", "fill", "size"?}``, or ``{}`` where it is not proven, and the symbol of the
+    EXTREME outliers (beyond 3 IQR of the box, ``opju_box_extreme``, F-1012) when it differs.
+    Origin's AUTOMATIC symbol (AutoSymbol 1) is a filled 5 pt diamond in the border's colour
+    (F-935). The edge is the border's where automatic (specimen ``own_border_red``); ``Fill`` 0 is
+    solid in the edge colour, else the fill colour, automatic = open, drawn white. An Extreme node
+    that cannot be proven leaves BOTH marks out: the outlier mark alone would be drawn on the
+    extreme values too."""
+    records = plot_outlier_records(b[span[0] : span[1]])
+    if len(records) != n_plots:
+        return {}, {}
+    sym = outlier_symbol(records) or automatic_symbol(records)
+    if sym is None:
+        return {}, {}
+    readable, ext = extreme_symbol(records, sym)
+    if not readable:
+        return {}, {}
+    return _mark_of(sym, edge), _mark_of(ext, edge) if ext else {}
+
+
+def _outlier_mark(b: bytes, span: tuple[int, int], edge: str, n_plots: int) -> dict[str, Any]:
+    """Just the outlier symbol of ``_outlier_marks``."""
+    return _outlier_marks(b, span, edge, n_plots)[0]
 
 
 def _colours(
@@ -216,9 +234,11 @@ def _colours(
         if marks is None:
             return None
         look["percentiles"] = [{**m, **size} for m in marks]
-    mark = _outlier_mark(ctx["b"], ctx["span"], edge, ctx["n_plots"])
+    mark, extreme = _outlier_marks(ctx["b"], ctx["span"], edge, ctx["n_plots"])
     if mark:
         look["outlier_mark"] = mark
+    if extreme:
+        look["extreme_mark"] = extreme
     return look
 
 

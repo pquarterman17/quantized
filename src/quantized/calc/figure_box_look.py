@@ -23,7 +23,16 @@ from quantized.calc.figure_page_scale import ORIGIN_SIZED_ATTR
 from quantized.calc.figure_symbol_kinds import KIND_OUTLINE, apply_symbol_kind, asterisk_path
 from quantized.calc.statplots import deterministic_jitter
 
-__all__ = ["apply_box_looks", "draw_mark", "percentile_value", "point_x", "scatter_looked"]
+__all__ = [
+    "apply_box_looks",
+    "draw_mark",
+    "is_extreme",
+    "percentile_value",
+    "point_x",
+    "scatter_looked",
+]
+
+EXTREME_IQR = 3.0  # an outlier beyond this many IQRs from the box is Origin's "extreme" (F-1012)
 
 _MARKERS = {
     "circle": "o",
@@ -101,6 +110,13 @@ def draw_mark(
         setattr(line, ORIGIN_SIZED_ATTR, True)  # already times the page scale (F-887)
 
 
+def is_extreme(q1: float, q3: float, value: float) -> bool:
+    """True when ``value`` lies beyond ``EXTREME_IQR`` x IQR of the box ``[q1, q3]``: the twin of
+    ``lib/boxExtreme.isExtremeOutlier`` (specimens ``box_fence``, F-1012)."""
+    iqr = q3 - q1
+    return value > q3 + EXTREME_IQR * iqr or value < q1 - EXTREME_IQR * iqr
+
+
 def percentile_value(values: np.ndarray, p: float | str, quantile: str = "linear") -> float:
     """The value of a percentile symbol: ``min``, ``max`` or the ``p``-th percent point."""
     if values.size == 0:
@@ -166,8 +182,10 @@ def apply_box_looks(
             "median_width" in sized,
         )  # fmt: skip
         if look.get("outliers"):
+            extreme = look.get("extreme")  # Origin's Extreme node: outliers past 3 IQR (F-1012)
             for f in s["fliers"]:
-                draw_mark(ax, look["outliers"], cx, float(f))
+                past = is_extreme(float(s["q1"]), float(s["q3"]), float(f))
+                draw_mark(ax, extreme if extreme and past else look["outliers"], cx, float(f))
         if look.get("mean") and np.isfinite(s["mean"]):
             draw_mark(ax, look["mean"], cx, float(s["mean"]))
         if look.get("median_mark"):

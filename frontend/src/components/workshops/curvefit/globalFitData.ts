@@ -15,6 +15,7 @@ import type { GlobalFitResult } from "../../../lib/api/globalFit";
 import type { FitRangeInput } from "../../../lib/analysisRangeRule";
 import { selectedFitData } from "../../../lib/fitselection";
 import { ownXKey } from "../../../lib/perSeriesX";
+import type { RowRange } from "../../../lib/rowRange";
 import { activeRowIndices, analysisData, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { Dataset } from "../../../lib/types";
 
@@ -25,6 +26,16 @@ export interface GlobalMember {
   xKey: number | null;
   yKey: number;
   label: string;
+}
+
+/** The shared row window as one series reads it: positions, "rows 11 to 40" of the series' own worksheet. A named range is a
+ *  block of ONE worksheet (the active one): for another worksheet's series it is refused with that reason, never read on its
+ *  positions as if it were a plain window. `onActive`: the series is on the worksheet the window was set on. */
+export function sharedRowWindow(window: RowRange | null, onActive: boolean): RowRange | null {
+  if (!window) return null;
+  const refused = window.refused ?? (window.named !== undefined && !onActive
+    ? `The row range follows the named range "${window.namedAs ?? window.named}", which is a block of one worksheet. Use a plain row range, or Whole data.` : undefined);
+  return { from: window.from, to: window.to, ...(window.was !== undefined ? { was: window.was } : {}), ...(refused !== undefined ? { refused } : {}) };
 }
 
 export const memberKey = (m: Pick<GlobalMember, "datasetId" | "yKey">): string => `${m.datasetId}:${m.yKey}`;

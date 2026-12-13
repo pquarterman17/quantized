@@ -79,7 +79,7 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
         sheetRows={(m) => datasets.find((d) => d.id === m.datasetId)?.data.time.length ?? 0}
         overrides={s.overrides}
         onChange={s.setOverride}
-        shared={fitRangeText(s.sharedX ? { range: s.sharedX } : null) ?? "all data"}
+        shared={`${fitRangeText(s.sharedX || s.sharedRows ? { range: s.sharedX, rowRange: s.sharedRows } : null) ?? "all data"}${s.sharedRows && s.source === "datasets" ? " of each worksheet" : ""}`}
       />
       {s.missing.length > 0 && (
         <div className="qzk-ds-meta" style={{ marginTop: 4, color: "var(--text-faint)" }}>

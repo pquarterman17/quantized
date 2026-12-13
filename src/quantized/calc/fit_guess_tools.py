@@ -70,6 +70,15 @@ def _linear_solve(a: FloatArray, y: FloatArray) -> tuple[FloatArray, float]:
 def _ssr(
     design: Design, theta: FloatArray, y: FloatArray, offset: Offset | None = None,
 ) -> tuple[FloatArray | None, float]:
+    solve = getattr(design, "solve", None)
+    if solve is not None:
+        # A fused closed-form scorer (InvsPoly, fit_guess_invspoly): its caller holds the
+        # np.errstate(all="ignore") that the branch below opens per call.
+        try:
+            coef, ssr = solve(theta)
+        except (OverflowError, ZeroDivisionError, ValueError):
+            return None, math.inf
+        return (coef, ssr) if coef is not None and math.isfinite(ssr) else (None, math.inf)
     with np.errstate(all="ignore"):
         try:
             a = design(theta)

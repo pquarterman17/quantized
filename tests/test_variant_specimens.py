@@ -48,6 +48,8 @@ BRIEF_ORDER = (
     "box_outliers",  # box outlier symbol shape, size and colours (F-925)
     "box_colours",  # per-box fill, border and transparency (F-955, F-956)
     "pareto_text",  # Pareto tick, axis-title and plot-title sizes per layer (F-995)
+    "box_extreme",  # box Extreme-outlier node, own and automatic (F-1010, F-1012)
+    "box_fence",  # the Extreme fence against the whisker coefficient (F-1011)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
