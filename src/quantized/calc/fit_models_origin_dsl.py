@@ -60,6 +60,9 @@ class Spec:
     # must equal what the start search otherwise builds by evaluating ``fn`` once per column,
     # so a model that is cheap to factor (y0 + A f(x)) pays for one evaluation, not three.
     columns: Callable[[FloatArray, FloatArray], tuple[FloatArray, list[FloatArray]]] | None = None
+    # ``fit_guess_invspoly.make_solver`` for a model y0 + A f(x; theta): scores one start point in
+    # closed form instead of building a design and calling lstsq. Start search only.
+    fused: Callable[..., Callable[[FloatArray], tuple[FloatArray | None, float]]] | None = None
 
 
 SPECS: dict[str, Spec] = {}
@@ -95,6 +98,7 @@ def define(
     start_ok: Callable[[FloatArray, FloatArray], bool] | None = None,
     alt_kinds: str = "",
     columns: Callable[[FloatArray, FloatArray], tuple[FloatArray, list[FloatArray]]] | None = None,
+    fused: Callable[..., Callable[[FloatArray], tuple[FloatArray | None, float]]] | None = None,
 ) -> None:
     """Declare and register one Origin function.
 
@@ -113,6 +117,7 @@ def define(
     ``alt_kinds``  a second ``kinds`` string, scanned as well; the better start wins.
     ``columns``  ``(x, p) -> (base, columns)``: the start search's linear design built without
                 one model evaluation per column (see ``Spec.columns``); never changes a result.
+    ``fused``   a closed-form start-point scorer (see ``Spec.fused``); the same search, cheaper.
     ``polish``  False keeps the best grid point as the guess (many-parameter
                 two-step shapes where a Nelder-Mead polish from a coarse grid
                 wanders into a one-step local minimum).
@@ -144,5 +149,5 @@ def define(
     _PENDING.append((name, category, fcn, list(names), start, list(lo), list(hi)))
     SPECS[name] = Spec(name, category, names, fn, lin_names, kind_map, lo, hi, positive_x,
                        polish, guess, start_ok, _pairs(alt_kinds) if alt_kinds else None,
-                       columns)
+                       columns, fused)
     NEW_ORIGIN_MODELS.append(name)
