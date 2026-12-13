@@ -83,7 +83,14 @@ export interface BandFrame {
   /** How many lines the x and y titles take at scale 1 (1 = unwrapped), counted by the title fitter's own wrap (<= 3). */
   xLines: number;
   yLines: number;
+  /** The x and y axes as built at scale 1, when known: the plan then reads each band the way `scaledAxis` DRAWS it (its tick-number floor and its
+   *  8 px minimums), not as a share of the measured total. A page without them (the export's) keeps the share rule. */
+  xRaw?: AxisRaw;
+  yRaw?: AxisRaw;
 }
+
+/** An axis at scale 1 as `buildOpts` made it: its tick band and title band, the tick length (null: the axis sets none, and uPlot's own 10 px is not scaled) and gap, and the two font sizes (px). */
+export interface AxisRaw { size: number; labelSize: number; tick: number | null; gap: number; font: number; labelFont: number }
 
 export interface BandPlan {
   /** The one scale for fonts, bands and markers, in [BAND_FLOOR, 1]. */
@@ -104,16 +111,35 @@ const overlap = (a0: number, a1: number, b0: number, b1: number): number => Math
 
 /** The bands as drawn at scale `s` with these drops: tick labels and title shrink by the band ratio; a dropped
  *  part takes no room. The top padding does not scale. */
+/** The band `scaledAxis` gives an axis at scale `s` under `drop`: its tick band (never under the room its own tick numbers take, for a bottom axis) plus its
+ *  title band (never under 8 px). `extra` is the px the lines past a wrapped title's first take. One formula for the drawing and the plan. */
+export function axisBandPx(a: AxisRaw, s: number, drop: number, k: number, horizontal: boolean, extra: number): number {
+  const r = bandRatio(s, k);
+  const fs = (v: number): number => Math.max(6, Math.round(v * s));
+  let size = drop & DROP_TICKS ? 4 : Math.max(8, Math.round(a.size * r));
+  if (horizontal && !(drop & DROP_TICKS)) size = Math.max(size, Math.ceil((a.tick === null ? UPLOT_TICK : Math.round(a.tick * s)) + Math.round(a.gap * s) + fs(a.font) + titleClear(fs(a.labelFont))));
+  const oneLine = !!(drop & DROP_LINES) && !(drop & DROP_TITLE);
+  const title = drop & DROP_TITLE ? 0 : Math.max(8, Math.round(oneLine ? Math.max(0, a.labelSize - extra) * r : titleBand(a.labelSize, extra, s, r)));
+  return size + title;
+}
+
+/** The measured band `total` (at scale 1) as it is at `s`: the measurement times how `axisBandPx` takes the axis from scale 1 to `s`, so a band whose raw
+ *  numbers do not add up to the measurement (a test double, an axis with padding of its own) is still exact at scale 1. */
+function exactBand(total: number, a: AxisRaw, s: number, drop: number, k: number, horizontal: boolean, extra: number): number {
+  const one = axisBandPx(a, 1, 0, k, horizontal, extra);
+  return one > 0 ? (total * axisBandPx(a, s, drop, k, horizontal, extra)) / one : total;
+}
+
 export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: readonly number[], yDrop: readonly number[], k: number): Outsets4[] {
   const r = bandRatio(s, k);
   const part = (total: number, tick: number, drop: number, extra: number): number =>
     (drop & DROP_TICKS ? 0 : total * tick * r) +
     (drop & DROP_TITLE ? 0 : drop & DROP_LINES ? Math.max(0, total * (1 - tick) - extra) * r : titleBand(total * (1 - tick), extra, s, r));
   return frames.map((f, i) => ({
-    l: part(f.out.l, f.yTick, yDrop[i] ?? 0, extraLinesPx(f.yLines, f.yTitlePx)),
+    l: f.yRaw ? exactBand(f.out.l, f.yRaw, s, yDrop[i] ?? 0, k, false, extraLinesPx(f.yLines, f.yTitlePx)) : part(f.out.l, f.yTick, yDrop[i] ?? 0, extraLinesPx(f.yLines, f.yTitlePx)),
     t: f.out.t,
     r: f.out.r * r,
-    b: part(f.out.b, f.xTick, xDrop[i] ?? 0, extraLinesPx(f.xLines, f.xTitlePx)),
+    b: f.xRaw && f.out.b > 0 ? exactBand(f.out.b, f.xRaw, s, xDrop[i] ?? 0, k, true, extraLinesPx(f.xLines, f.xTitlePx)) : part(f.out.b, f.xTick, xDrop[i] ?? 0, extraLinesPx(f.xLines, f.xTitlePx)),
   }));
 }
 
@@ -268,8 +294,11 @@ export function tickShare(axis: { size?: unknown; labelSize?: number } | undefin
 }
 
 /** What the rule needs of a panel's built options: the tick share of each band and the titles' length and size. */
-export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTick" | "yTick" | "xTitleLen" | "yTitleLen" | "xTitlePx" | "yTitlePx" | "xLines" | "yLines"> {
-  const [x, y] = (opts.axes ?? []) as ({ size?: unknown; labelSize?: number; label?: string; labelFont?: unknown; _qzLines?: string[] } | undefined)[];
+export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTick" | "yTick" | "xTitleLen" | "yTitleLen" | "xTitlePx" | "yTitlePx" | "xLines" | "yLines" | "xRaw" | "yRaw"> {
+  type Ax = { size?: unknown; labelSize?: number; label?: string; font?: unknown; labelFont?: unknown; gap?: number; ticks?: { size?: number }; _qzLines?: string[] };
+  const [x, y] = (opts.axes ?? []) as (Ax | undefined)[];
+  const raw = (a: Ax | undefined): AxisRaw | undefined =>
+    typeof a?.size === "number" ? { size: a.size, labelSize: a.labelSize ?? 0, tick: a.ticks ? (a.ticks.size ?? UPLOT_TICK) : null, gap: a.gap ?? UPLOT_GAP, font: px(a.font) ?? 12, labelFont: px(a.labelFont) ?? 14 } : undefined;
   const xTitlePx = px(x?.labelFont) ?? 14;
   const yTitlePx = px(y?.labelFont) ?? 14;
   return {
@@ -281,6 +310,8 @@ export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTic
     yTitlePx,
     xLines: 1 + (x?._qzLines?.length ?? 0),
     yLines: 1 + (y?._qzLines?.length ?? 0),
+    ...(raw(x) ? { xRaw: raw(x) } : {}),
+    ...(raw(y) ? { yRaw: raw(y) } : {}),
   };
 }
 
