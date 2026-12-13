@@ -145,7 +145,8 @@ def draw_pareto(
         for (row, col), cell in t.get_celld().items():
             if row != 0 or col < 0:
                 continue
-            cell.set_height(cell.get_height() * head.rows)  # the header row grows; the table scales to the bbox
+            # the header row grows; the table is scaled to the bbox
+            cell.set_height(cell.get_height() * head.rows)
             cell.get_text().set_fontsize(TABLE_FONT_PT * head.scale)
             if head.rotation:
                 cell.get_text().set_rotation(head.rotation)

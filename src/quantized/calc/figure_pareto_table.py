@@ -1,12 +1,13 @@
 """The Pareto table's header row: the category names, each shown whole.
 
-The table puts one column under every bar, so a name has the bar's slot to itself and a name wider than
-that overlapped its neighbours (and was cut to an ellipsis on the canvas, ``Stage/statParetoTable.ts``,
-its twin). The header is fitted by the shared category-label rule (:func:`fit_category_labels`, pinned
-by ``tests/fixtures/wire/stat_label_fit.json``): upright when every name fits, else broken at its word
-breaks (at most three lines), else the same at a smaller size, else turned (45 degrees, or 90 when the
-slot is too narrow for that). No name is dropped: every column keeps its own. The header row grows to
-the lines or depth it needs and the table's other rows keep their height.
+The table puts one column under every bar, so a name has the bar's slot to itself. A name wider
+than that overlapped its neighbours (and was cut to an ellipsis on the canvas,
+``Stage/statParetoTable.ts``, its twin). The header is fitted by the shared category-label rule
+(:func:`fit_category_labels`, pinned by ``tests/fixtures/wire/stat_label_fit.json``): upright when
+every name fits, else broken at its word breaks (at most three lines), else the same at a smaller
+size, else turned (45 degrees, or 90 when the slot is too narrow for that). No name is dropped:
+every column keeps its own. The header row grows to the lines or depth it needs and the table's
+other rows keep their height.
 """
 
 from __future__ import annotations
@@ -52,4 +53,5 @@ def plan_table_header(
     if not wrap:
         return TableHeader(list(names), 1.0, 0, 1.0)
     lines = [wrap_to_width(s, measure_at_table_font, slot / scale) or [s] for s in names]
-    return TableHeader(["\n".join(ln) for ln in lines], scale, 0, float(max(len(ln) for ln in lines)) * scale)
+    rows = float(max(len(ln) for ln in lines)) * scale
+    return TableHeader(["\n".join(ln) for ln in lines], scale, 0, rows)
