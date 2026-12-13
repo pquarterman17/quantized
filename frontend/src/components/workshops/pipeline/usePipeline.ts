@@ -147,7 +147,10 @@ export function usePipeline(): PipelineState {
       if (!st) return;
       let params = fitParamsForEdit(st, edited);
       // An edited range replaces the rows a row edit moved on the recorded sheet, or the edit would be ignored there.
-      const rangeOf = (p: Record<string, unknown>) => JSON.stringify((p.recipe as { fitRange?: unknown } | undefined)?.fitRange);
+      const rangeOf = (p: Record<string, unknown>) => {
+        const r = p.recipe as { fitRange?: unknown; secondarySource?: { fitRange?: unknown } } | undefined;
+        return JSON.stringify([r?.fitRange, r?.secondarySource?.fitRange]); // both sheets' windows of a two-source recipe
+      };
       if (rangeOf(params) !== rangeOf(st.params)) params = withoutSheetRange(params);
       const same = JSON.stringify(st.params) === JSON.stringify(params);
       if (same && (!text || (text.label === st.label && text.code === st.code))) return;

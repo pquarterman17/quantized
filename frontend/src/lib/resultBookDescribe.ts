@@ -18,6 +18,7 @@ import { screenSettings } from "./statsTestsScreen";
 import { spcSettings } from "./statsTestsSpc";
 import { TOOL_RESULT_DESCRIBERS } from "./toolResultDescribe";
 import { williamsonHallRecipe } from "./williamsonHallRecipe";
+import { williamsonHallInWindow, williamsonHallWindowSummary } from "./williamsonHallWindow";
 
 export interface ResultBookSetting { label: string; value: string }
 
@@ -129,7 +130,7 @@ function describeWilliamsonHall(result: AnalysisResult): Described | null {
   return {
     method: "Williamson–Hall: crystallite size and microstrain",
     inputKeys: null,
-    inputNote: `${plural(recipe.rows.length, "peak")} (2θ, FWHM) ${recipe.sourceKind === "peak-table" ? "from the fitted peak table" : "entered by hand"}`,
+    inputNote: `${recipe.twoThetaWindow ? williamsonHallWindowSummary(williamsonHallInWindow(recipe.rows, recipe.twoThetaWindow).length, recipe.rows.length, recipe.twoThetaWindow) : plural(recipe.rows.length, "peak")} (2θ, FWHM) ${recipe.sourceKind === "peak-table" ? "from the fitted peak table" : "entered by hand"}`,
     settings: settings([
       ["Wavelength", `${recipe.wavelengthA} Å`], ["K factor", String(recipe.kFactor)],
       ["Instrumental broadening", `${recipe.instrumentalBroadeningDeg}°`],

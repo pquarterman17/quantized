@@ -35,19 +35,19 @@ import {
   WORKSPACE_VERSION_POST_041,
   WORKSPACE_VERSION_POST_045,
   WORKSPACE_VERSION_POST_046,
-  WORKSPACE_VERSION_POST_046RC3,
+  WORKSPACE_VERSION_POST_046RC3, WORKSPACE_VERSION_POST_049,
   WORKSPACE_VERSION_TRANSFORM_STEPS,
   type LoadedWorkspace,
   type WorkspaceState,
 } from "./workspace";
 import {
   CLASSIFICATIONS, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop, GATED_VALUES, NEW_SINCE_V038, NEW_SINCE_V041,
-  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3,
+  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049,
   REPORT_FIGURE_SPEC, SERIES_STYLE, type OvList,
 } from "./workspaceForwardCompat";
-import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
+import { featuresV046Rc3WouldDrop, featuresV049WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
-import { PAGE_BLOCK, POLAR_RADIANS } from "./workspaceValueGates";
+import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, POLAR_RADIANS } from "./workspaceValueGates";
 import { createPageDocument } from "./pageDocumentActions";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
@@ -112,6 +112,11 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   [PAGE_BLOCK]: (ws) => {
     const block = { id: "b1", kind: "table", name: "Fit table", rows: [["a", "1"]], header: false, source: { kind: "table-layer", id: "w/l", name: "Fit table", revision: "00000000", at: "2026-12-12T00:00:00.000Z" } };
     ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, block }] })];
+  },
+  // A freely placed Figure Page (the key is written by the figure-page-session lane): hand-built here.
+  [PAGE_FREE_PLACEMENT]: (ws) => {
+    const page = createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null }] });
+    ws.pages = [{ ...page, layout: { ...page.layout, placement: "free" }, panels: page.panels.map((q) => ({ ...q, rect: { x: 0.1, y: 0.1, w: 0.5, h: 0.5 } })) } as never];
   },
   "Dataset.filter=conditions": (ws) => { dataset(ws, "c").filter = [{ col: 0, kind: "cond", op: "gt", a: 2 }]; },
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
@@ -306,6 +311,20 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "SpectralRecipe.psdScaling": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ psdScaling: "spectrum" }) }); },
   // Lane range-signal: the subset range a signal transform ran on. v0.45.0 drops it and re-runs on the whole data.
   "SpectralRecipe.fitRange": (ws) => { Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: spectralRecipe({ fitRange: { x: [1, 2] } }) }); },
+  // 2026-12-13: the SECOND worksheet's own row window of a cross-correlation. v0.49.0 rebuilds secondarySource from its listed keys,
+  // drops the window and correlates the WHOLE second sheet, so the file is v11 (older releases refuse it).
+  "SpectralSecondary.fitRange": (ws) => {
+    const recipe = spectralRecipe({ operation: "correlation", secondarySource: { datasetId: "b", datasetName: "B", xUnit: "s", channel: { index: 0, label: "R2" }, fitRange: { rows: [1, 5] } } });
+    Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe });
+  },
+  // 2026-12-13: a Williamson-Hall result's 2θ window over its loaded peaks; v0.49.0 would reopen and fit every loaded peak.
+  "WilliamsonHallRecipe.twoThetaWindow": (ws) => {
+    ws.analysisResults = [...(ws.analysisResults ?? []), {
+      version: 1, id: "ar-wh", name: "Williamson-Hall", producer: { id: "williamson-hall", label: "Williamson-Hall", version: 1 },
+      sources: [{ datasetId: "c", role: "input" }], outputs: [], warnings: [], createdAt: "2026-12-13T00:00:00.000Z",
+      parameters: { recipe: { rows: [{ twoTheta: 30, fwhm: 0.2 }, { twoTheta: 45, fwhm: 0.25 }, { twoTheta: 60, fwhm: 0.3 }], twoThetaWindow: { from: 40 }, wavelengthA: 1.5406, kFactor: 0.9, instrumentalBroadeningDeg: 0, sourceKind: "manual" } },
+    }];
+  },
   "CorrectionRecipe.fitRange": (ws) => {
     const recipe = { kind: "signal-correction", version: 1, operation: "Detrend", xUnit: "", channels: [{ index: 0, label: "R1", unit: "" }], params: { signalChannels: [0], detrendOrder: 1 }, inputRows: "analysis-view", fitRange: { rows: [1, 8] } };
     Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe as never });
@@ -516,7 +535,7 @@ describe("forward compatibility with v0.34.0", () => {
   it("ratchet: every gated field is either one v0.38.0 already read or listed as new since", () => {
     // The gated fields v0.38.0's own map listed (`git show v0.38.0:frontend/src/lib/workspaceForwardCompat.ts`).
     // A field gated after this pin must go into NEW_SINCE_V038 (or this list, if a later release reads it).
-    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g));
+    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g));
     expect(readBy038).toEqual(READ_BY_V038);
     for (const f of NEW_SINCE_V038) expect(gatedEntries()).toContain(f);
   });
@@ -525,9 +544,9 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.41.0's classification maps are this build's minus NEW_SINCE_V041 and NEW_SINCE_V045
     // (`git show v0.41.0:frontend/src/lib/workspaceForwardCompat.ts`): it read
     // exactly READ_BY_V038 plus NEW_SINCE_V038.
-    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g));
+    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g));
     expect(readBy041).toEqual([...READ_BY_V038, ...NEW_SINCE_V038].sort());
-    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3]) expect(gatedEntries()).toContain(f);
+    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3, ...NEW_SINCE_V049]) expect(gatedEntries()).toContain(f);
     for (const f of NEW_SINCE_V041) expect(NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -551,6 +570,13 @@ describe("forward compatibility with v0.34.0", () => {
     for (const f of NEW_SINCE_V046) expect(NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
     // v0.46.0 reads v10 too, so NEW_SINCE_V046 stays as listed; the v11 rung is OPEN and disjoint from every released one.
     for (const f of NEW_SINCE_V046RC3) expect(NEW_SINCE_V046.has(f) || NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
+    // v0.47.0-v0.49.0 read v11 (MEASURED: `git show v0.49.0:frontend/src/lib/workspace.ts` has WORKSPACE_VERSION_POST_046RC3 = 11), so the
+    // v11 set is FROZEN: a field gated since goes in NEW_SINCE_V049 (v12). Fields gated after the v0.49.0 tag are exactly these.
+    for (const f of NEW_SINCE_V046RC3) expect(NEW_SINCE_V049.has(f)).toBe(false);
+    for (const f of NEW_SINCE_V049) expect(NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f) || NEW_SINCE_V045.has(f) || NEW_SINCE_V041.has(f) || NEW_SINCE_V038.has(f)).toBe(false);
+    expect([...NEW_SINCE_V049].sort()).toEqual([
+      "AnalysisResult.parameters.params.spc.baseline", "PageDocument.layout.placement", "PageDocument.panels.block", "SpectralSecondary.fitRange", "StatPicks.dist2Extra.rightCols", "WilliamsonHallRecipe.twoThetaWindow",
+    ]);
   });
 
   it("v8 is the version above everything v0.39-v0.41 accept (1-7), v9 above everything v0.42-v0.45 accept (1-8)", () => {
@@ -562,7 +588,9 @@ describe("forward compatibility with v0.34.0", () => {
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 10 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
     expect(WORKSPACE_VERSION_POST_046RC3).toBe(11); // above everything v0.46.0 accepts (1-10)
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 11 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
-    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 12 }), VIEWPORT)).toThrow("unsupported workspace version: 12");
+    expect(WORKSPACE_VERSION_POST_049).toBe(12); // above everything v0.47.0-v0.49.0 accept (1-11)
+    expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 12 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
+    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 13 }), VIEWPORT)).toThrow("unsupported workspace version: 13");
     for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported workspace version");
   });
 
@@ -585,7 +613,7 @@ describe("forward compatibility with v0.34.0", () => {
     expect(version(text)).toBe(4);
   });
 
-  it("a right-axis pick is gated at v11 (any of its four keys); a Stat view with other dist2Extra keys, or none, keeps its version (F-967)", () => {
+  it("a right-axis pick is gated at v12 (any of its four keys); a Stat view with other dist2Extra keys, or none, keeps its version (F-967)", () => {
     const at = (statPicks: Record<string, unknown> | undefined) => {
       const ws = load();
       editView(ws, (v) => { if (statPicks) v.statPicks = statPicks as never; });
@@ -594,21 +622,21 @@ describe("forward compatibility with v0.34.0", () => {
     const base = at(undefined);
     const titled = { mode: "violin", dist2Extra: { yTitle: "NV" } }; // an ordinary dist2Extra: v10 at most, as before
     expect(at(titled)).toBe(at({ mode: "violin", dist2Extra: { yTitle: "NV", xTitle: "g" } }));
-    expect(at(titled)).toBeLessThan(11);
+    expect(at(titled)).toBeLessThan(12);
     expect(base).toBe(4);
     for (const key of [{ rightCols: [2] }, { rightRange: [0, 1] }, { rightStep: 0.1 }, { rightTitle: "R" }]) {
-      expect(at({ mode: "violin", dist2Extra: { yTitle: "NV", ...key } }), JSON.stringify(key)).toBe(11);
+      expect(at({ mode: "violin", dist2Extra: { yTitle: "NV", ...key } }), JSON.stringify(key)).toBe(12);
     }
     const ws = load();
     editView(ws, (v) => { v.statPicks = { mode: "violin", dist2Extra: { rightCols: [2], rightRange: [-0.1, 0.9] } }; });
-    expect(featuresV046Rc3WouldDrop(JSON.parse(serializeWorkspace(ws)))).toContain("StatPicks.dist2Extra.rightCols");
+    expect(featuresV049WouldDrop(JSON.parse(serializeWorkspace(ws)))).toContain("StatPicks.dist2Extra.rightCols");
   });
 
-  it("a facet grid with right-axis columns is gated at v11 like a flat plot: the same four keys, no new one (F-985)", () => {
+  it("a facet grid with right-axis columns is gated at v12 like a flat plot: the same four keys, no new one (F-985)", () => {
     const ws = load();
     editView(ws, (v) => { v.statPicks = { mode: "box", cols: { group: null, group2: null, value: [0, "a"], facet: [3, "g"], color: null }, dist2Extra: { rightCols: [1], rightTitle: "R" } } as never; });
-    expect(version(serializeWorkspace(ws))).toBe(11);
-    expect(featuresV046Rc3WouldDrop(JSON.parse(serializeWorkspace(ws)))).toContain("StatPicks.dist2Extra.rightCols");
+    expect(version(serializeWorkspace(ws))).toBe(12);
+    expect(featuresV049WouldDrop(JSON.parse(serializeWorkspace(ws)))).toContain("StatPicks.dist2Extra.rightCols");
   });
 
   it("ratchet: every gated field (and gated value) has exactly one FEATURES case", () => {
@@ -616,9 +644,10 @@ describe("forward compatibility with v0.34.0", () => {
   });
 
   for (const [name, edit] of Object.entries(FEATURES)) {
+    if (name === PAGE_FREE_PLACEMENT) continue; // this build's page sanitizer does not keep the key yet: the case below is hand-built
     // v9 for a field v0.42-v0.45 drop (they accept v8); v8 for one v0.39-v0.41 drop (they accept v7); v7 for one v0.35-v0.38
     // drop too (they accept v6); v6 otherwise.
-    const want = NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
+    const want = NEW_SINCE_V049.has(name) ? 12 : NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
     it(`${name}: saved as v${want} (older releases refuse it rather than dropping it), and this build keeps it`, () => {
       const ws = load();
       edit(ws);
@@ -629,6 +658,7 @@ describe("forward compatibility with v0.34.0", () => {
       expect(featuresV045WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 9);
       expect(featuresV046WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 10);
       expect(featuresV046Rc3WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 11);
+      expect(featuresV049WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 12);
       expect(version(text)).toBe(want);
       const back = parseWorkspace(text, VIEWPORT);
       expect(back.migrationWarnings).toEqual([]);
@@ -712,6 +742,39 @@ describe("forward compatibility with v0.34.0", () => {
     const v8 = load();
     FEATURES["Dataset.rowStyle"]!(v8);
     expect(READER_V045_ACCEPTS(serializeWorkspace(v8))).toBe(true); // v0.45.0 keeps row styles (measured by #1092)
+  });
+
+  it("a freely placed Figure Page is v12 (hand-built: the key is written by the figure-page-session lane); a grid page is not", () => {
+    const page = (layout: Record<string, unknown>, panel: Record<string, unknown> = {}) => ({ id: "p1", layout: { rows: 1, cols: 2, ...layout }, panels: [{ figureId: null, ...panel }] });
+    const doc = (pages: unknown) => ({ pages });
+    expect(featuresV034WouldDrop(doc([page({ placement: "free" }, { rect: { x: 0, y: 0, w: 1, h: 1 } })]))).toEqual([PAGE_FREE_PLACEMENT]);
+    expect(featuresV049WouldDrop(doc([page({ placement: "free" })]))).toEqual([PAGE_FREE_PLACEMENT]);
+    expect(featuresV049WouldDrop(doc([page({}), page({ placement: "free" })]))).toEqual([PAGE_FREE_PLACEMENT]); // any one page
+    expect(featuresV034WouldDrop(doc([page({})]))).toEqual([]); // a grid page
+    expect(featuresV034WouldDrop(doc([page({ placement: "grid" })]))).toEqual([]); // only the literal "free"
+    expect(featuresV034WouldDrop(doc([page({}, { rect: { x: 0, y: 0, w: 1, h: 1 } })]))).toEqual([]); // a rect alone is not placement
+    expect(NEW_SINCE_V049.has(PAGE_FREE_PLACEMENT)).toBe(true);
+  });
+
+  it("a v12 file is refused by the v0.47.0-v0.49.0 readers (versions 1-11); a file using only v11 fields still opens there", () => {
+    // v0.49.0's own gate (`git show v0.49.0:frontend/src/lib/workspace.ts`): `version` must be one of 1..11.
+    const READER_V049_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(version(text));
+    for (const name of [...NEW_SINCE_V049]) {
+      const ws = load();
+      FEATURES[name]!(ws);
+      expect(READER_V049_ACCEPTS(serializeWorkspace(ws)), name).toBe(false);
+    }
+    for (const name of ["PlotView.chart", "Dataset.colFormulas", "SeriesStyle.rows"]) {
+      const ws = load();
+      FEATURES[name]!(ws);
+      expect(version(serializeWorkspace(ws)), name).toBe(11); // a v11 field next to none of the v12 ones keeps the lower rung
+      expect(READER_V049_ACCEPTS(serializeWorkspace(ws))).toBe(true);
+    }
+    expect(READER_V049_ACCEPTS(serializeWorkspace(load()))).toBe(true);
+    const both = load();
+    FEATURES["PlotView.chart"]!(both);
+    FEATURES["WilliamsonHallRecipe.twoThetaWindow"]!(both);
+    expect(version(serializeWorkspace(both))).toBe(12); // the highest rung any field needs
   });
 
   it("a v10 file is refused by the v0.46.0-rc2 reader (versions 1-9); a v9-only or plain file still opens there", () => {
@@ -1230,7 +1293,12 @@ function sinkProblems(mutate?: (doc: unknown) => void): { problems: string[]; cl
     if (p.startsWith("$.pipeline[]") && /\.params\./.test(p)) { if (/\.params\.fitRange(\.|$)/.test(p)) classified.push("RangedStep.fitRange=gated"); continue; }
     // A saved Figure Page is v0.34 structure (the frozen file holds none); only a panel's snapshot `block` is new, gated by name
     // (PAGE_BLOCK). A panel's `span` is a SAFE-DROP (v0.46.0 draws it in one cell), so it never reaches a rung.
-    if (p.startsWith("$.pages[]")) { if (/\.panels\[\]\.block(\.|$)/.test(p)) classified.push("PageDocument.panels.block=gated"); continue; }
+    // A page's free placement (`layout.placement`, with each panel's `rect`) is gated by name too (PAGE_FREE_PLACEMENT).
+    if (p.startsWith("$.pages[]")) {
+      if (/\.panels\[\]\.block(\.|$)/.test(p)) classified.push("PageDocument.panels.block=gated");
+      if (/\.layout\.placement$/.test(p) || /\.panels\[\]\.rect(\.|$)/.test(p)) classified.push("PageDocument.layout.placement=gated");
+      continue;
+    }
     if (p === "$.analysisTemplates") continue; // the template library is v0.34 structure; only a fit template's row range is new
     // A saved fit template: only the row range inside its fit-template bag is new, gated by name (version 2).
     if (p.startsWith("$.analysisTemplates[]")) { if (/\.fitTemplate\.rowRange(\.|$)/.test(p)) classified.push("FitTemplate.rowRange=gated"); continue; }

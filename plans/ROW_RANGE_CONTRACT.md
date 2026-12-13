@@ -213,6 +213,32 @@ row" (#1224). The orchestrator's decisions, for the lane that builds it:
 - P7. Persistence: a nested `PlotView` key, so check by hand whether v0.45.0 drops it, and gate it at v9 if it does
   (9.1). Plot recipes do not capture it (3.3).
 
+### 3.7 Two-source signal recipes: one window per sheet (added 2026-12-13)
+
+A signal recipe that reads two worksheets (a cross-worksheet correlation) used to refuse any row range, because row
+numbers mean different points on the two sheets, and `store/recipeRowShift` left such a recipe alone on a row edit. The
+owner's decision, built in lane `range-two-source-wh`:
+
+- S1. Each source sheet carries its own row window in the recipe: `SpectralAnalysisRecipe.fitRange` is the FIRST sheet's,
+  `SpectralAnalysisRecipe.secondarySource.fitRange` is the SECOND's (both a `SignalRange`, absent = the whole sheet).
+  Neither window is ever read on the other sheet; the first sheet's window is not "the" window of the recipe.
+- S2. Each window follows ITS OWN sheet's row edits, as a single-source recipe's does (3.2 via `shiftRecordedRows`): a
+  linked output moves the first window with its `derivedFrom` sheet and the second with `secondarySource.datasetId`; a
+  recorded pipeline step keeps the recorded rows (`recipe.fitRange`, `recipe.secondarySource.fitRange`) for scripts,
+  templates and other sheets, and the moved copies beside them (`params.input.fitRange`, `params.secondaryInput`
+  `{ id, fitRange }`) for a run that reads those very sheets (`lib/stepSheetRange`). One undo restores recipe and step.
+- S3. The panel sets the first window in the shared "Signal range" section and the second in "Row window of each
+  worksheet" (1-based first / last row; both boxes or neither). The status lines name each sheet and the rows read of
+  THAT sheet ("Second worksheet reference: rows 31 – 50 · 20 of 80 rows read"). Default: none = the whole sheet.
+- S4. Fail closed, by name: a window that does not fit a sheet (past its end, every row deleted, fewer points than the
+  transform needs) refuses with `First worksheet "a"` / `Second worksheet "b"` and sends nothing; it is never clamped or
+  read as the whole sheet. Create, recalculation, Pipeline Studio, Repeat last action (windows are kept; the new second
+  sheet is judged by them) and the exported script (`recipe` literal) all read the same recipe.
+- S5. Persistence: `secondarySource.fitRange` is a nested recipe key an older release drops (its sanitizer rebuilds
+  `secondarySource` from listed keys) and would then correlate the WHOLE second sheet, a wrong answer with no warning. It is
+  gated (`SpectralSecondary.fitRange`, rung v12, `NEW_SINCE_V049`): the file is written as v12, which older releases
+  refuse. Dropping the key would be wrong, so it is not safe-drop.
+
 ## 4. Materialized subsets
 
 A subset is a copy. It is the answer to "I want these exact rows as their own data", and it is the only one of the

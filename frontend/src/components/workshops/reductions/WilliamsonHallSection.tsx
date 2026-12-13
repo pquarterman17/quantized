@@ -32,6 +32,7 @@ export default function WilliamsonHallSection() {
     wavelength,
     kFactor,
     instrumentalBroadening,
+    windowFrom, windowTo, setWindowFrom, setWindowTo, twoThetaWindow, peaksSummary, windowRefusal,
     result,
     busy,
     error,
@@ -121,6 +122,17 @@ export default function WilliamsonHallSection() {
         + Add peak
       </Button>
 
+      {/* Which loaded peaks enter the fit: a 2θ window, blank = every peak. The saved result records it. */}
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
+        <span className="qzk-field-lbl" style={{ margin: 0 }}>2θ window (°)</span>
+        <NumberField aria-label="2θ window from" value={windowFrom} width={72} placeholder="from" onChange={setWindowFrom} />
+        <NumberField aria-label="2θ window to" value={windowTo} width={72} placeholder="to" onChange={setWindowTo} />
+        <Button size="sm" disabled={windowFrom === "" && windowTo === ""} onClick={() => { setWindowFrom(""); setWindowTo(""); }}>All peaks</Button>
+      </div>
+      <div className="qzk-ds-meta" data-testid="wh-window-status" style={{ marginTop: 4, color: windowRefusal ? "var(--danger)" : "var(--text-faint)" }}>
+        {windowRefusal || peaksSummary}
+      </div>
+
       <div
         style={{
           display: "grid",
@@ -165,7 +177,7 @@ export default function WilliamsonHallSection() {
         {busy ? "Fitting…" : "Fit"}
       </Button>
 
-      {!canCompute && !error && (
+      {!canCompute && !error && !windowRefusal && (
         <div className="qzk-helptext" style={{ marginTop: 10, color: "var(--text-faint)" }}>
           Enter at least 2 peaks (0 &lt; 2θ &lt; 180, FWHM &gt; 0).
         </div>
@@ -189,6 +201,7 @@ export default function WilliamsonHallSection() {
               ],
               ["Microstrain", fmt(result.microstrain)],
               ["R²", fmt(result.r2)],
+              ...(twoThetaWindow ? [["Peaks used", peaksSummary]] : []),
             ]}
           />
           <Button size="sm" style={{ marginTop: 8 }} onClick={clear}>
