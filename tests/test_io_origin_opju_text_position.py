@@ -143,10 +143,19 @@ def test_anchor_zero_with_a_left_halign_is_a_corner_and_with_a_centred_one_is_no
     assert _marks(_obj("Text", "Peak", anchor=0, halign=1)) == []
 
 
+@pytest.mark.parametrize(("anchor", "kind"), [(3, "bl"), (5, "cc"), (7, "tr"), (9, "br")])
+def test_a_corner_or_centre_anchored_note_is_drawn_on_that_point_of_its_box(
+    anchor: int, kind: str
+) -> None:
+    (m,) = _marks(_obj("Text", "Peak", 0.5, 0.5, anchor=anchor))
+    assert m["anchor"] == kind and (m["x"], m["y"]) == (pytest.approx(5.0), pytest.approx(150.0))
+
+
 @pytest.mark.parametrize("anchor", [3, 5, 7, 9])
-def test_an_anchor_the_text_box_cannot_draw_is_listed_not_drawn(anchor: int) -> None:
-    got = _read(_obj("Text", "Peak", anchor=anchor))
-    assert got is not None and got.annotations == ["Peak"] and got.annotation_marks == []
+def test_a_note_whose_box_leaves_the_frame_from_its_anchor_is_not_drawn(anchor: int) -> None:
+    # the same point at the frame's edge: a bottom-left or centre box hangs out of it
+    edge = {3: (0.0, 0.0), 5: (0.0, 0.5), 7: (1.0, 1.0), 9: (0.0, 0.0)}[anchor]
+    assert _marks(_obj("Text", "Peak", *edge, anchor=anchor)) == []
 
 
 @pytest.mark.parametrize(("anchor", "kind"), [(4, "tc"), (6, "bc")])
@@ -211,9 +220,38 @@ def test_a_legend_anchored_at_its_right_edge_gets_no_position() -> None:
     assert got is not None and got.legend_labels == ["%(1)"] and got.legend_pos is None
 
 
-def test_a_rotated_note_is_not_drawn() -> None:
-    got = _read(_obj("Text", "Peak", rot=900))
+@pytest.mark.parametrize(
+    ("turn", "anchor", "pivot"),
+    [
+        (900, 1, "tr"),
+        (1800, 1, "br"),
+        (2700, 1, "bl"),
+        (900, 3, "tl"),
+        (900, 7, "br"),
+        (2700, 9, "tr"),
+    ],
+)
+def test_a_quarter_turned_note_is_turned_about_the_box_corner_its_turned_box_is_anchored_by(
+    turn: int, anchor: int, pivot: str
+) -> None:
+    (m,) = _marks(_obj("Text", "Peak", 0.5, 0.5, rot=turn, anchor=anchor, size=(300, 600)))
+    assert m["rot"] == turn / 10
+    assert m.get("anchor", "tl") == pivot
+
+
+def test_a_note_turned_by_another_angle_is_listed_not_drawn() -> None:
+    got = _read(_obj("Text", "Peak", rot=300))
     assert got is not None and got.annotations == ["Peak"] and got.annotation_marks == []
+
+
+def test_a_centre_anchored_note_keeps_its_place_at_any_angle() -> None:
+    (m,) = _marks(_obj("Text", "Peak", 0.5, 0.5, rot=300, anchor=5))
+    assert m["anchor"] == "cc" and m["rot"] == 30.0
+
+
+@pytest.mark.parametrize("anchor", [4, 6])
+def test_a_turned_edge_centre_note_is_not_drawn(anchor: int) -> None:
+    assert _marks(_obj("Text", "Peak", 0.5, 0.5, rot=900, anchor=anchor)) == []
 
 
 def test_a_note_without_a_box_is_not_drawn() -> None:

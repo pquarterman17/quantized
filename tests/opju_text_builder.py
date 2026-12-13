@@ -34,7 +34,12 @@ def text_object(
     colour: int = 0,
     text_bytes: bytes | None = None,
     body_len: int | None = None,
+    frame: tuple[int, int] | None = None,
+    fill: int | None = None,
+    shade: int = 0,
 ) -> bytes:
+    """``frame`` is ``(line width in 1/500 pt, line ocolor)``, ``fill`` the fill ocolor and
+    ``shade`` its transparency in percent; every one absent is Origin's own "none"."""
     head = bytearray(header_len)
     head[49] = 1  # a non-zero byte so the zero run before ``10`` packs as ``8a`` (13 zeros)
     head[63] = 0x10
@@ -44,10 +49,15 @@ def text_object(
     head[40] = attach | (0x10 if hidden else 0)
     head[70 : 70 + len(name)] = name.encode()
     struct.pack_into("<I", head, 107, colour)
+    head[111] = shade
     body = bytearray(body_len or (103 if header_len < 150 else 111))
     struct.pack_into("<H", body, 2, rot)
     struct.pack_into("<H", body, 4, font)
     body[8] = {0: 0x00, 1: 0x06}[halign]
+    none = 0xFFFFFFFC
+    struct.pack_into("<I", body, 26, none if fill is None else fill)
+    struct.pack_into("<H", body, 40, frame[0] if frame else 250)
+    struct.pack_into("<I", body, 42, frame[1] if frame else none)
     body[60] = 6  # the zero run before the style run is then exactly 27 bytes (``98 07 7c ..``)
     body[88:95] = bytes([0x7C, 0, 0x7C, 0, 0x7C, 0, 0x7C])
     if len(body) > 102:
