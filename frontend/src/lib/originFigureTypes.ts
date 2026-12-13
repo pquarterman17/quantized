@@ -102,6 +102,8 @@ export interface OriginCurve {
 export interface BoxPageLook {
   fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string;
   outlier_mark?: { shape: string; edge: string; fill: string; size?: number };
+  /** The symbol of the outliers beyond 3 IQR of the box, when Origin's Extreme node differs from the outlier one (F-1012). */
+  extreme_mark?: { shape: string; edge: string; fill: string; size?: number };
   mean?: { shape: string; edge: string; fill: string; size?: number };
   percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
   widths?: { whisker?: number; caps?: number; median?: number; edge?: number };

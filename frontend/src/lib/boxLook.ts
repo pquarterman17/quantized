@@ -69,6 +69,8 @@ export interface BoxOriginPt {
   markSize?: number;
   /** The outlier symbol's size (F-925). */
   outlierSize?: number;
+  /** The extreme-outlier symbol's size (F-1012). */
+  extremeSize?: number;
 }
 
 export interface BoxLook extends ModeLookExtra {
@@ -94,6 +96,8 @@ export interface BoxLook extends ModeLookExtra {
   /** The empty space between groups in percent of a slot (absent: the slots stay evenly spaced). */
   gap?: number;
   outliers?: MarkLook;
+  /** The symbol of the outliers beyond 3 IQR of the box (Origin's "Extreme"); absent: they take `outliers` (F-1012). */
+  extreme?: MarkLook;
   mean?: MarkLook;
   median?: MarkLook;
   percentiles?: PercentileLook[];
@@ -159,7 +163,7 @@ function cleanPercentiles(raw: unknown): PercentileLook[] | undefined {
 const NUMBERS: readonly (readonly [keyof BoxLook, number, number])[] = [
   ["fillAlpha", 0, 1], ["edgeWidth", 0.1, 10], ["medianWidth", 0.1, 10], ["whiskerWidth", 0.1, 10], ["capWidth", 0.1, 10], ["capLength", 0, 100], ["width", 5, 100], ["gap", 0, 300],
 ];
-const ORIGIN_PT_KEYS = ["edgeWidth", "medianWidth", "whiskerWidth", "capWidth", "markSize", "outlierSize"] as const;
+const ORIGIN_PT_KEYS = ["edgeWidth", "medianWidth", "whiskerWidth", "capWidth", "markSize", "outlierSize", "extremeSize"] as const;
 
 function cleanOriginPt(raw: unknown): BoxOriginPt | undefined {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
@@ -167,7 +171,7 @@ function cleanOriginPt(raw: unknown): BoxOriginPt | undefined {
   const out: BoxOriginPt = {};
   for (const k of ORIGIN_PT_KEYS) {
     const v = o[k];
-    if (num(v, k === "markSize" || k === "outlierSize" ? 1 : 0.1, k === "markSize" || k === "outlierSize" ? 30 : 10)) out[k] = v;
+    if (num(v, k === "markSize" || k === "outlierSize" || k === "extremeSize" ? 1 : 0.1, k === "markSize" || k === "outlierSize" || k === "extremeSize" ? 30 : 10)) out[k] = v;
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -186,7 +190,7 @@ export function cleanBoxLook(raw: unknown): BoxLook | undefined {
     if (o.whiskerLine !== "custom") out.whiskerLine = o.whiskerLine;
     else if (validDashList(o.whiskerDash)) Object.assign(out, { whiskerLine: "custom", whiskerDash: [...o.whiskerDash] });
   }
-  for (const k of ["outliers", "mean", "median"] as const) {
+  for (const k of ["outliers", "extreme", "mean", "median"] as const) {
     const m = cleanMark(o[k]);
     if (m) out[k] = m;
   }
@@ -259,6 +263,8 @@ export interface BoxLookWire {
   /** The box width in slot units (the screen's `slot.halfWidth * 2`). */
   width: number;
   outliers: MarkWire | null;
+  /** The mark of the outliers past 3 IQR of the box, or null: they take `outliers` (F-1012). */
+  extreme: MarkWire | null;
   mean: MarkWire | null;
   median_mark: MarkWire | null;
   percentiles: (MarkWire & { p: PercentileKey })[];
@@ -266,8 +272,8 @@ export interface BoxLookWire {
   points: { where: PointPlace; jitter: number; size: number; shape: string; fill: string | null; edge: string; opacity: number } | null;
 }
 
-const MARK_DEFAULT: Record<"outliers" | "mean" | "median", { shape: string; size: number }> = {
-  outliers: { shape: "circle", size: 5 }, mean: { shape: "square", size: 6 }, median: { shape: "circle", size: 6 },
+const MARK_DEFAULT: Record<"outliers" | "extreme" | "mean" | "median", { shape: string; size: number }> = {
+  outliers: { shape: "circle", size: 5 }, extreme: { shape: "circle", size: 5 }, mean: { shape: "square", size: 6 }, median: { shape: "circle", size: 6 },
 };
 
 export function markWire(m: MarkLook | undefined, def: { shape: string; size: number }, base: string, visible: boolean, originSize?: number): MarkWire | null {
@@ -322,6 +328,7 @@ export function boxLookWire(look: BoxLook, base: string, outliersShown: boolean,
     cap: look.capLength ?? D.capLength,
     width,
     outliers: markWire(look.outliers, MARK_DEFAULT.outliers, base, outliersShown, look.originPt?.outlierSize),
+    extreme: look.extreme ? markWire(look.extreme, MARK_DEFAULT.extreme, base, outliersShown, look.originPt?.extremeSize) : null,
     mean: markWire(look.mean, MARK_DEFAULT.mean, base, false, pt),
     median_mark: markWire(look.median, MARK_DEFAULT.median, base, false),
     points: look.points ? pointsWire(look.points, base, jitter) : null,

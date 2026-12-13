@@ -1,4 +1,4 @@
-"""Planted, seeded data for the variant specimens (same bytes every run).
+﻿"""Planted, seeded data for the variant specimens (same bytes every run).
 
 A family builds ONE worksheet shape; every variant of the family starts from a
 fresh project holding exactly this data, so the saved projects differ only in
@@ -133,6 +133,30 @@ BOX_SKEW: tuple[tuple[float, ...], ...] = (
 )
 
 
+# Both outlier tiers in one column (lane stat-looks, F-1010): 18 sits past the 1.5 x IQR fence
+# (15) and 40 past the 3 x IQR fence, so a mild outlier AND an extreme one are drawn in every box.
+BOX_TIERS: tuple[float, ...] = (3, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 18, 40)
+
+
+def _box_tiers(ny: int) -> list[list[Any]]:
+    return [[float(i) for i in range(1, len(BOX_TIERS) + 1)]] + [
+        [v + 2.0 * k for v in BOX_TIERS] for k in range(ny)
+    ]
+
+
+# The extreme-outlier FENCE (F-1011): 38 base values put Q1 = 5, the median 7 and Q3 = 9 (IQR 4)
+# whatever the four tail values do (they sit above rank 38 of 42), so the whisker fence is 15 and a
+# 3 x IQR fence is 21. Column 2 is the mirror (12 - v), so the tail is below Q1 there.
+FENCE_BASE: tuple[float, ...] = (3.0,) * 3 + (5.0,) * 12 + (7.0,) * 10 + (9.0,) * 13
+FENCE_TAIL: tuple[float, ...] = (14.5, 16.0, 20.5, 21.5)
+
+
+def _box_fence(ny: int) -> list[list[Any]]:
+    up = [*FENCE_BASE, *FENCE_TAIL]
+    cols = [up, [12.0 - v for v in up]]
+    return [[float(i) for i in range(1, len(up) + 1)]] + cols[:ny]
+
+
 def _box_skew(ny: int) -> list[list[Any]]:
     return [_x()] + [[float(v) for v in col] for col in BOX_SKEW[:ny]]
 
@@ -146,6 +170,8 @@ def _box_even(ny: int) -> list[list[Any]]:
 DATA_KINDS: dict[str, Any] = {
     "box_skew": _box_skew,
     "box_even": _box_even,
+    "box_tiers": _box_tiers,
+    "box_fence": _box_fence,
     "hist": _hist,
     "hist_small": _hist_small,
     "uniform": _uniform,
@@ -157,6 +183,9 @@ DATA_KINDS: dict[str, Any] = {
     "xy": _xy,
     "labels": _labels,
 }
+
+
+X_FIRST_KINDS = ("ridge", "dist", "box_skew", "box_even", "box_tiers", "box_fence")
 
 
 def build_columns(spec: DataSpec) -> list[list[Any]]:
@@ -185,6 +214,6 @@ def build_sheet(session: Any, spec: DataSpec) -> str:
             session.lt(f"wks.col{ci}.format = 2;")
         session.lt(f"wks.col{ci}.type = {d};")
         session.app.PutWorksheet(f"[{short}]1", [[v] for v in col], 0, ci - 1)
-    first = 2 if spec.kind in ("ridge", "dist", "box_skew", "box_even") else 1
+    first = 2 if spec.kind in X_FIRST_KINDS else 1
     session.lt(f"win -a {short}; worksheet -s {first} 0 {len(cols)} 0;")
     return short

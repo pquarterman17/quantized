@@ -86,6 +86,7 @@ class BoxLookFields(BaseModel):
     cap: float = Field(ge=0.0, le=100.0, allow_inf_nan=False)
     width: float = Field(gt=0.0, le=1.0, allow_inf_nan=False)
     outliers: MarkFields | None = None
+    extreme: MarkFields | None = None  # the outliers past 3 IQR (F-1012)
     mean: MarkFields | None = None
     median_mark: MarkFields | None = None
     percentiles: list[PercentileMark] = Field(default=[], max_length=4)
