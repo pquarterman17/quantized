@@ -393,6 +393,8 @@ export function reciprocalAxisSplits(min: number, max: number, targetTicks = 5):
 }
 
 export interface BuildOptsArgs extends GestureHandlers { // onLasso / onPick: the click-gesture tools' callbacks
+  /** A framed page builds `width` x `height` as the PLOT area (its bands come after): the room of the x and y titles, px (`axisTitleFit.planAxisTitles`). */
+  titleRooms?: readonly [number, number];
   width: number; pageInk?: string; // pageInk: the axis text's ink on a page colour of its own (lib/pageInk); absent = the plot background's
   height: number;
   /** Axis scale (MAIN #12 — linear/log/reciprocal), replacing the old
@@ -1082,7 +1084,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box: args.axisBox });
   if (extrasPlugin) plugins.push(extrasPlugin);
   fitSlots?.(); // after the extras: a grown (offset) Y2 still takes one slot
-  richLabels()?.planAxisTitles(axes, width, height, [sty.x?.size, sty.y?.size, sty.y2?.size].map((v) => v != null)); // a title longer than its axis: wrapped, then smaller
+  richLabels()?.planAxisTitles(axes, width, height, [sty.x?.size, sty.y?.size, sty.y2?.size].map((v) => v != null), args.titleRooms); // a title longer than its axis: wrapped, then smaller
 
   // The same colour read a live repaint uses (seriesColorsFor), so the two agree.
   const { series: seriesArr, bands } = buildSeriesDefs(payload, args, labels, xAscending, seriesColorsFor(args.bg));
