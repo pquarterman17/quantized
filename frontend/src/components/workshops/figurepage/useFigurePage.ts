@@ -52,7 +52,7 @@ import { openNewGraph } from "../../../store/windowDefaults";
 import { useApp } from "../../../store/useApp";
 import { exportDpiFor } from "../../../lib/exportPrefs";
 import { slotBlock } from "../../../lib/pageBlockSlots";
-import { freeSlotLabels } from "../../../lib/pageFreePlace";
+import { freeSlotLabels, hasPinned } from "../../../lib/pageFreePlace";
 import { usePageBlocks } from "./usePageBlocks";
 import { usePageFreePlacement } from "./usePageFreePlacement";
 import { usePageSession } from "./usePageSession";
@@ -124,7 +124,7 @@ export function useFigurePage() {
     rows, cols, style, labelFormat, labelPos, layout, fmt, dpi, greyscale,
   });
   const labels = useMemo(
-    () => (free ? freeSlotLabels(slots, labelFormat, rows, cols) : lifecycle.labels),
+    () => (hasPinned(slots, free) ? freeSlotLabels(slots, labelFormat, rows, cols, free) : lifecycle.labels), // a mixed page counts by position
     [free, slots, labelFormat, rows, cols, lifecycle.labels],
   );
   const statSlots = useStatSlots(slots); // the statistics figures among the slots: StatSlotProbes mounts their stages

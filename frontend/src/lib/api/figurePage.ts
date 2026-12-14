@@ -44,6 +44,9 @@ export interface PagePanelSpec {
    *  default) for the ordinary grid path; row/col are still required by
    *  this schema but unused when every panel sets page_rect. */
   page_rect?: [number, number, number, number];
+  /** Link group letters: panels naming the same group share that axis (the page's `link_x` / `link_y` is one group of all). */
+  link_x?: string;
+  link_y?: string;
   /** The x axis is shared with the panel below (`panelLayout.suppressedXIndices`): no x numbers, no x title. */
   hide_x?: boolean;
   /** Origin page labels pinned to this panel: the corner as fractions of the panel's frame (`calc.figure_page_labels`). */

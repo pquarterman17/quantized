@@ -31,7 +31,7 @@ const sameJson = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(
 export function sameSlots(a: readonly PageSlot[], b: readonly PageSlot[]): boolean {
   return a === b || (a.length === b.length && a.every((s, i) => {
     const t = b[i];
-    return s === t || (s.label === t.label && s.title === t.title && s.block === t.block && sameJson(s.source, t.source) && sameJson(s.span, t.span) && sameJson(s.rect, t.rect));
+    return s === t || (s.label === t.label && s.title === t.title && s.block === t.block && sameJson(s.source, t.source) && sameJson(s.span, t.span) && sameJson(s.rect, t.rect) && s.pinned === t.pinned && s.linkX === t.linkX && s.linkY === t.linkY);
   }));
 }
 

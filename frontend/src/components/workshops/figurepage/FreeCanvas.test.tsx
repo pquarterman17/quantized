@@ -15,7 +15,7 @@ function mount(slots: PageSlot[], selected: number | null = 0) {
     configurable: true,
     value: () => ({ left: 0, top: 0, width: 400, height: 200, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}) }),
   });
-  return render(<FreeCanvas rows={2} cols={2} slots={slots} labels={slots.map(() => "(a)")} selected={selected} aspect={2} onSelect={onSelect} onRect={onRect} />);
+  return render(<FreeCanvas rows={2} cols={2} slots={slots} labels={slots.map(() => "(a)")} selected={selected} free aspect={2} onSelect={onSelect} onRect={onRect} />);
 }
 beforeEach(() => vi.clearAllMocks());
 
