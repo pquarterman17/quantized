@@ -96,6 +96,8 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
   const radius = Math.max(2, Math.min(4.5, size / 2));
   // Plan item 24: a text symbol's swatch is the text (the first character of per-point text), not a marker.
   const wide = lenEm ? Math.round(lenEm * 15) : 24; // 15 units per em, so a swatch of 1.6 ems is today's 24 (the box's CSS height follows its width)
+  // A series whose only mark is its drop lines (no line, no marker) would list as a blank row: its swatch is a short stick, as the export's (`calc/figure_stick_swatch.py`).
+  const stick = !showLine && !showMarker && !style?.bars && !style?.markerText?.trim() ? style?.dropLines : undefined;
   const glyph = !style?.bars && style?.markerText?.trim()[0]; // (per-point text: its first character, set by `withMarkerTexts`)
 
   return (
@@ -117,6 +119,12 @@ export default function LegendSample({ color, style, defaultTrace = "Line", fill
           strokeDasharray={style?.line ? ((style.dash !== "origin" && DASH_SVG[style.line]) || marks()?.dashSvg(style.line, style.dash, 0.75, width)) : undefined}
           strokeOpacity={style?.lineAlpha != null && !style.bars ? style.lineAlpha : undefined}
         />
+      )}
+      {stick && (
+        <g data-stick={stick} stroke={css(style?.dropColor) ?? color} strokeWidth={Math.max(1, Math.min(4, style?.dropWidth ?? 1))}>
+          {stick !== "y" && <line x1={wide / 2} x2={wide / 2} y1="1" y2="11" />}
+          {stick !== "x" && <line x1={LEGEND_SWATCH_INSET} x2={wide - LEGEND_SWATCH_INSET} y1="6" y2="6" />}
+        </g>
       )}
       {glyph ? <text className="qzk-lg" x={wide / 2} y="6" fill={style?.markerTextColor ?? color} style={{ fontFamily: style?.markerTextFont }}>{glyph}</text> : showMarker && marker(shape, color, radius, filled, style, wide / 2)}
     </svg>

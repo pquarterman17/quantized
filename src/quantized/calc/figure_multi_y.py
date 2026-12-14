@@ -110,7 +110,7 @@ def draw_extra_axes(
             _colour(axk, str(spec["color"]))
         drops: list[DropLine] = []
         for (_, y), sty, art in zip(series, styles or [None] * len(series), artists, strict=False):
-            collect_drop(drops, xv, np.asarray(y, dtype=float), sty, artist_color(art))
+            collect_drop(drops, xv, np.asarray(y, dtype=float), sty, artist_color(art), art)
         apply_axis_fills(axk)
         apply_bar_values(axk)
         apply_drop_lines(axk, drops)
