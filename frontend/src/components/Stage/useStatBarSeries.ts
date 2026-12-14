@@ -15,6 +15,7 @@
 import { useMemo } from "react";
 
 import { effectiveYError } from "../../lib/errorRoles";
+import { sharedAxisTitle } from "../../lib/sharedAxisTitle";
 import type { Dataset } from "../../lib/types";
 import type { StatColumn } from "./useStatStageTypes";
 
@@ -55,6 +56,7 @@ export function useStatBarSeries(
   title?: string,
   errKeys: ErrKeys = NO_ERR_KEYS,
   captions: Readonly<Record<number, string>> = NO_CAPTIONS,
+  pageTitles = false,
 ): StatBarSeries {
   const roles = active?.errorRoles;
   const barValueChannels = useMemo(
@@ -63,9 +65,15 @@ export function useStatBarSeries(
   );
   const barValueLabel = useMemo(() => {
     if (title) return title; // an Origin page's own value-axis title (or its proven-blank one) beats the column's name
-    if (barValueChannels.length > 1) return "value";
+    // Several bar series share one value axis: the joint title Box uses ("Sample A, B, C (µm)"), never a bare "value".
+    // An Origin page owns its titles: one it did not decode stays generic (never invent what Origin may not show).
+    if (barValueChannels.length > 1 && pageTitles) return "value";
+    if (barValueChannels.length > 1) {
+      const d = active?.data;
+      return sharedAxisTitle(barValueChannels.map((c) => ({ label: d?.labels[c] ?? columns.find((col) => col.index === c)?.label ?? `col ${c}`, unit: d?.units[c] ?? "" }))) ?? "value";
+    }
     return columns.find((c) => c.index === barValueChannels[0])?.label ?? valueLabel;
-  }, [barValueChannels, columns, valueLabel, title]);
+  }, [barValueChannels, columns, valueLabel, title, active, pageTitles]);
   const barLabels = useMemo(
     () => barValueChannels.map((c) => captions[c] || (columns.find((col) => col.index === c)?.label ?? `col ${c}`)),
     [barValueChannels, columns, captions],

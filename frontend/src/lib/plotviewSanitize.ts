@@ -260,6 +260,8 @@ export interface StatPicks {
   /** Pareto: bars sum a value column (else count the rows), and the Count / Percent / Cum % table under the axis. */
   paretoSum?: boolean;
   paretoTable?: boolean;
+  /** An Origin bar page set the axis titles: a title it did not decode stays the stage's generic label (fail closed), never the joint multi-series title. */
+  pageTitles?: boolean;
 }
 
 const STAT_PICK_VALUES: Record<string, readonly unknown[]> = {
@@ -271,7 +273,7 @@ const STAT_PICK_VALUES: Record<string, readonly unknown[]> = {
   violinSide: VIOLIN_SIDES, pairedCi: [true, false], lollipopStat: LOLLIPOP_STATS, lollipopSort: LOLLIPOP_SORTS, histStack: [true, false], histSide: [true, false],
   violinMarks: VIOLIN_MARKS, pairedDirection: [true, false], lollipopHoriz: [true, false], histSplit: [true, false],
   violinMean: [true, false], violinRain: [true, false], histPercent: [true, false], lollipopWhisker: LOLLIPOP_WHISKERS,
-  lollipopCaps: [true, false], ridgeShared: [true, false], paretoSum: [true, false], paretoTable: [true, false],
+  lollipopCaps: [true, false], ridgeShared: [true, false], paretoSum: [true, false], paretoTable: [true, false], pageTitles: [true, false],
 };
 const isColRef = (r: unknown): r is StatColRef =>
   Array.isArray(r) && r.length === 2 && Number.isInteger(r[0]) && typeof r[1] === "string";

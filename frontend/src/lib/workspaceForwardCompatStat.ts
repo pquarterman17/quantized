@@ -125,4 +125,5 @@ export const STAT_PICKS: Classify<StatPicks> = {
   dist2Extra: G,
   // Pareto: v0.46.0-rc2 reads no `pareto` mode (it would reopen as a box plot) and keeps none of these keys; NEW_SINCE_V046.
   paretoSum: G, paretoTable: G,
+  pageTitles: S, // SAFE-DROP: an older build drops it and titles the bars by its own generic rule; only a title differs, never a value
 };

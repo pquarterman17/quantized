@@ -17,7 +17,7 @@ export default function FillBarsTab({
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
       <SeriesFillColorControls channel={channel} style={style} labels={ctx.labels} setSeriesStyle={setSeriesStyle} nextChannel={ctx.next} />
-      <SeriesBarsControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} above={ctx.above} aboveStyle={aboveStyle} />
+      <SeriesBarsControl channel={channel} style={style} setSeriesStyle={setSeriesStyle} above={ctx.above} aboveStyle={aboveStyle} styles={styles} />
       <SeriesStackControls channel={channel} style={style} styles={styles ?? {}} setSeriesStyle={setSeriesStyle} />
       <SeriesBarValueControls channel={channel} style={style} styles={styles ?? {}} setSeriesStyle={setSeriesStyle} />
       <SeriesBarLookControls channel={channel} style={style} setSeriesStyle={setSeriesStyle} />

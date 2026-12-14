@@ -14,7 +14,7 @@ export function StepRangeBaseline({ w }: { w: PeakWizardState }) {
   const b = w.recipe.baseline;
   return (
     <>
-      <label className="qzk-field-lbl">X range (blank = full)</label>
+      <label className="qzk-field-lbl">Fit X range (blank = the whole peak range)</label>
       <div style={{ display: "flex", gap: 6 }}>
         <Num
           value={w.recipe.range.lo}
