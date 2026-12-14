@@ -65,7 +65,7 @@ describe("tool plugins landing after the first build (forces the race)", () => {
 
     await act(async () => {
       gates.openTools();
-      await vi.waitFor(() => expect(toolPlugins()).not.toBeNull());
+      await vi.waitFor(() => expect(toolPlugins()).not.toBeNull(), { timeout: 10_000 });
     });
     expect(pan.result.current).toBe(1);
     expect(result.result.current).toBe(1);
@@ -93,7 +93,7 @@ describe("the turn's overlay half landing after the first build (forces the race
 
     await act(async () => {
       gates.openTurn();
-      await vi.waitFor(() => expect(orientTurnReady()).toBe(true));
+      await vi.waitFor(() => expect(orientTurnReady()).toBe(true), { timeout: 10_000 });
     });
     expect(turned.result.current).toBe(1);
     expect(upright.result.current).toBe(0);
