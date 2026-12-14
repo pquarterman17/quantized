@@ -60,6 +60,7 @@ from quantized.calc import figure_page_place as fpq
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_note_frame import keep_notes_in_frame
+from quantized.calc.figure_page_auto_labels import clear_auto_labels
 from quantized.calc.figure_page_build import _build_page_figure
 from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
 from quantized.calc.figure_page_labels import clear_labels_of_titles
@@ -357,6 +358,7 @@ def render_figure_page(
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
         keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
         clear_labels_of_titles(fig)  # a page label off every panel's axis titles
+        clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
         face: dict[str, Any] = {}
         if background:  # the page's colour behind the panels (their axes keep theirs)
             fig.patch.set_facecolor(background)

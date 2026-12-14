@@ -17,6 +17,7 @@ from quantized.calc import figure_page_layout as fpl
 from quantized.calc import figure_page_mixed as fpm
 from quantized.calc import figure_page_polish as fpp
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_page_auto_labels import hold_auto_label
 from quantized.calc.figure_page_facets import (
     begin_grid_cell_fallback,
     draw_facet_panel_cell,
@@ -31,6 +32,12 @@ if TYPE_CHECKING:
     from quantized.calc.figure_page import PagePanel
 
 __all__ = ["_build_page_figure"]
+
+
+def _held_label(fig: Any, ax: Any, text: Any) -> None:
+    """Remember a drawn auto letter so the finished page can clear it of legends and numbers."""
+    if text is not None:
+        hold_auto_label(fig, ax, text)
 
 
 def _build_page_figure(
@@ -147,7 +154,7 @@ def _build_page_figure(
             if bands is not None:  # a mixed page's cell: the page's band scale, as a pinned panel's
                 fpm.scale_cell_axes(ax, bands, idx)
         axes.append(ax)
-        _place_label(ax, safe_mathtext_label(text), label_pos, st)
+        _held_label(fig, ax, _place_label(ax, safe_mathtext_label(text), label_pos, st))
     mixed = any(p.page_rect is not None for p in ordered)
     framed = free_placement or fpm.bandable_mixed(ordered, mixed)
     fpb.remember_axes(fig, axes, ordered if framed else [])
@@ -160,7 +167,7 @@ def _build_page_figure(
         fig.canvas.draw()
         for throwaway, p, text in deferred:
             frame_ax = finish_grid_cell_fallback(fig, p, st, throwaway)
-            _place_label(frame_ax, text, label_pos, st)
+            _held_label(fig, frame_ax, _place_label(frame_ax, text, label_pos, st))
         if resize_mode == "tight":
             # Freeze positions: prevent tight_layout from re-running at the caller's final
             # savefig against a now-different axes set (the throwaway gone, the facet's real
