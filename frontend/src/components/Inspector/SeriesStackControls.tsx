@@ -29,7 +29,14 @@ export default function SeriesStackControls({ channel, style, styles, setSeriesS
   const percent = !!style.stackPercent || (stacked && peers((s) => !!s.stack && !!s.stackPercent).length > 0);
   const side = !!style.barSide;
   const canSide = !!style.bars && !stacked && !style.float && !style.hist;
-  const setStack = (on: boolean) => setSeriesStyle(channel, on ? { stack: true } : { stack: undefined, stackTotal: undefined, stackPercent: undefined });
+  // A NEW stack keeps its negatives apart from its positives (the diverging stack of Origin, Excel and matplotlib); it joins the stack it lands on.
+  const stackPeers = peers((s) => !!s.stack);
+  const setStack = (on: boolean) =>
+    setSeriesStyle(channel, on ? { stack: true, stackSigned: stackPeers.length ? styles[stackPeers[0]]?.stackSigned : true } : { stack: undefined, stackTotal: undefined, stackPercent: undefined, stackSigned: undefined });
+  const signed = !!style.stackSigned && !percent;
+  const setSigned = (on: boolean) => {
+    for (const ch of [channel, ...peers((s) => !!s.stack)]) setSeriesStyle(ch, { stackSigned: on ? true : undefined });
+  };
   const setPercent = (on: boolean) => {
     for (const ch of [channel, ...peers((s) => !!s.stack)]) setSeriesStyle(ch, { stackPercent: on ? true : undefined });
   };
@@ -57,6 +64,17 @@ export default function SeriesStackControls({ channel, style, styles, setSeriesS
             Stack to 100 %
           </Checkbox>
           {log && <span className="qzk-ds-meta">needs a linear axis</span>}
+        </div>
+      )}
+      {stacked && !!style.bars && (
+        <div style={row}>
+          <Checkbox
+            checked={signed} disabled={percent}
+            title={percent ? "A 100 % stack is shares of one sum: it has no negative side." : "Stack the negative values downward (leftward on sideways bars) from zero on their own running total, apart from the positives, so a stack of mixed signs never overlaps. Off: one running total, as in older files."}
+            onChange={setSigned}
+          >
+            Stack negatives separately
+          </Checkbox>
         </div>
       )}
       <div style={row}>

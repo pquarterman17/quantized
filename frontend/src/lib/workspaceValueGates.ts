@@ -210,6 +210,14 @@ export const PAGE_FREE_PLACEMENT = "PageDocument.layout.placement";
 export const pageFreePlacementOn = (pages: unknown): boolean =>
   Array.isArray(pages) && pages.some((p: Obj) => isObj(p?.layout) && (p.layout as Obj).placement === "free");
 
+/** A BAR stack that keeps its negatives apart from its positives (`SeriesStyle.stackSigned`, lib/uplotStack.ts `stackSignedOf`). A release that predates the
+ *  key keeps it and ignores it: it stacks every value on ONE running total, so a stack of mixed signs overlaps and cancels where this build draws it apart:
+ *  a different picture, no word said (all-positive data reads the same). So such a file is v13 (`NEW_SINCE_V050`; v0.50.0 reads v12). The flag on an area or
+ *  a 100 % stack changes nothing and is not gated. */
+export const STACK_SIGNED = "SeriesStyle.stackSigned";
+export const stackSignedOn = (v: Obj): boolean =>
+  isObj(v.seriesStyles) && Object.values(v.seriesStyles).some((s) => isObj(s) && s.stack === true && s.stackSigned === true && !!s.bars && s.stackPercent !== true);
+
 /** A Figure Page panel PINNED to its own rectangle on a grid page (`pages[].panels[].pinned`, written only as `true`; the page's
  *  `layout.placement` stays absent, so PAGE_FREE_PLACEMENT does not see it). A release that predates the key drops it and draws the
  *  panel in its grid cell: a different page, no word said. So such a file is v13 (`NEW_SINCE_V050`; v0.50.0 reads v12). A page whose

@@ -11,7 +11,7 @@ import { cleanBarValue } from "./barValues";
 import type { DrawnBar, ValueSeries } from "./uplotBarValues";
 import { resolveDrawColor } from "./contrastColor";
 import { seriesColor } from "./seriesStyleCycle";
-import { floatIsLow, floatLowColumn, shown, stackBase, stackedAreaPaths, stackedBelow } from "./uplotStack";
+import { floatIsLow, floatLowColumn, shown, stackBase, stackedAreaPaths, stackedBelow, stackSignedOf } from "./uplotStack";
 import type { SeriesColors } from "./uplotSeries";
 
 type Col = readonly (number | null | undefined)[];
@@ -35,6 +35,7 @@ interface KindOpts {
   share?: { all: number[]; below: number[] };
   side?: { styles: readonly (SeriesStyle | undefined)[]; members: number[] };
   below?: number[];
+  signed?: boolean; // a signed stack (`uplotStack.stackSignedOf`): the base is the total on the value's own side of zero
   from?: number;
   valued?: { percent: boolean };
 }
@@ -75,7 +76,7 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
         [from, to, value] = [low, y, y - low]; // its label is its length
       } else {
         if (!Number.isFinite(y)) continue;
-        from = under.length ? stackBase(u.data as never, under, i) : 0;
+        from = under.length ? stackBase(u.data as never, under, i, opts.signed ? y : undefined) : 0;
         to = from + y;
       }
       const at = u.valToPos(x, "x", true) + (g ? (turned ? -g.offset : g.offset) * slot : 0); // a turned plot: X runs UP the pixels, so the first bar stands lowest, as in Origin and the export
@@ -163,7 +164,7 @@ export function applyKinds(
       }
       if (members || value) {
         def.paths = barKind({
-          side: members ? { styles, members } : undefined, below: stackedBelow(styles, axes, i),
+          side: members ? { styles, members } : undefined, below: stackedBelow(styles, axes, i), signed: stackSignedOf(st),
           from: floatLowColumn(styles, axes, i) ?? undefined, valued: value ? { percent: false } : undefined,
         });
       }

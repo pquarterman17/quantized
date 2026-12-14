@@ -146,6 +146,13 @@ export interface SeriesStyle {
    *  that total, a `fill: "under"` area is drawn between it and the new total.
    *  `lib/uplotStack.ts` on the canvas, `calc/figure_bars.stacked_series` on export. */
   stack?: boolean;
+  /** On a BAR `stack` series: stack the negative values apart from the positive ones (Origin's, Excel's and matplotlib's diverging stack):
+   *  positives climb from zero upward (rightward on horizontal bars), negatives from zero downward (leftward), each on its own running total,
+   *  so a mixed-sign stack never overlaps or cancels. Absent = one running total, as before (a file saved earlier keeps its picture); a new
+   *  stack and an Origin import set it. All-positive data is drawn identically either way. A 100 % stack and an area ignore it.
+   *  `lib/uplotStack.ts` (`stackSignedOf`), `calc/figure_bars.stacked_series` (wire `stack_signed`), `tests/fixtures/wire/bar_signed_stack.json`.
+   *  Gated: `SeriesStyle.stackSigned` (NEW_SINCE_V050). */
+  stackSigned?: boolean;
   /** Label the running total at this STACKED series' top edge (plan item 24, Origin's stack "total"):
    *  set it on the top series to total the stack. Canvas `lib/uplotStackTotals.ts`, export
    *  `calc/figure_stack_totals.py` (wire `stack_total`). */

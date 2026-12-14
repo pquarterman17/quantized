@@ -17,7 +17,7 @@ import { offAutoscale } from "./overlayAutoscale";
 import { DASH, resolveSeriesStyle, seriesColor } from "./seriesStyleCycle";
 import { BAR_PATHS, FLOAT_LOW_PATHS, barPaths } from "./uplotBars";
 import type { StepSeries } from "./uplotStepShape";
-import { floatIsLow, floatLowColumn, stackedAreaPaths, stackedBelow } from "./uplotStack";
+import { floatIsLow, floatLowColumn, stackedAreaPaths, stackedBelow, stackSignedOf } from "./uplotStack";
 import { ensureMarks, marks, marksPending, usesMarks } from "./marksLoader";
 import { regionDecor } from "./regionDecorLoader";
 import { resolveFillBands, seriesFillProps, translucent } from "./uplotFill";
@@ -242,7 +242,7 @@ export function buildSeriesDefs(
         // An Origin column / bar graph: bars from zero, filled with the stroke.
         const below = stackedBelow(seriesStyles, axes, i);
         const low = floatLowColumn(seriesStyles, axes, i) ?? undefined;
-        def.paths = rows(low ? barPaths([], low) : style.hist ? marks()?.histPaths : below.length ? barPaths(below) : BAR_PATHS);
+        def.paths = rows(low ? barPaths([], low) : style.hist ? marks()?.histPaths : below.length ? barPaths(below, undefined, stackSignedOf(style)) : BAR_PATHS);
         def.fill = translucent(stroke, 70);
         def.points = { show: false };
       } else if (style?.stack && style.fill === "under") {

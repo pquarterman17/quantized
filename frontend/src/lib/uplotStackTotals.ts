@@ -15,7 +15,7 @@ import type uPlot from "uplot";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { percentShare } from "./barKinds";
 import { seriesStrokeColor } from "./uplotDropLines";
-import { shown } from "./uplotStack";
+import { shown, stackSignedOf } from "./uplotStack";
 import { figureFont } from "./figureFont";
 
 export const STACK_TOTAL_PT = 9;
@@ -32,7 +32,7 @@ export interface StackTotal { row: number; total: number; text: string }
 
 /** The totals a flagged series labels: one per row where it has a value. `below` are the uPlot data
  *  columns of the stacked series under it (`uplotStack.stackedBelow`). Pure, for the export parity test. */
-export function stackTotals(xs: Col, data: readonly Col[], col: number, below: readonly number[]): StackTotal[] {
+export function stackTotals(xs: Col, data: readonly Col[], col: number, below: readonly number[], signed = false): StackTotal[] {
   const out: StackTotal[] = [];
   for (let r = 0; r < xs.length; r++) {
     const y = data[col]?.[r];
@@ -40,7 +40,7 @@ export function stackTotals(xs: Col, data: readonly Col[], col: number, below: r
     let total = y;
     for (const c of below) {
       const v = data[c]?.[r];
-      if (fin(v)) total += v;
+      if (fin(v) && (!signed || (v < 0) === (y < 0))) total += v; // a signed stack: the edge's own side (`uplotStack.stackBase`)
     }
     out.push({ row: r, total, text: stackTotalLabel(total) });
   }
@@ -81,7 +81,7 @@ export function stackTotalPlugins(styles: readonly (SeriesStyle | undefined)[] |
           // A 100 % stack: the label sits at the share's edge and keeps the TRUE total (a share of nothing has no edge).
           const flagged = styles.some((o, j) => o?.stack && o.stackPercent && (u.series[j + 1]?.scale ?? "y") === key); // one flag makes the axis a share
           const share = flagged && (u.scales[key]?.distr as number | undefined) !== 3 ? stackedKeys(styles, u, key) : null;
-          for (const t of stackTotals(u.data[0] as Col, u.data as unknown as Col[], i + 1, below(styles, u, i))) {
+          for (const t of stackTotals(u.data[0] as Col, u.data as unknown as Col[], i + 1, below(styles, u, i), stackSignedOf(st))) {
             const at = share ? percentShare(u.data as unknown as Col[], share, below(styles, u, i), i + 1, t.row)?.[1] : t.total;
             if (at == null) continue;
             ctx.textBaseline = t.total < 0 ? "top" : "bottom";

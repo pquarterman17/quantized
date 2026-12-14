@@ -20,6 +20,7 @@ from quantized.io.origin_project.opju_category_bars import TEXT_X_BAR
 from quantized.io.origin_project.opju_curve_window import RANGED
 from quantized.io.origin_project.opju_text_bars import (
     BAR_SIDE,
+    BAR_STACK,
     XY_BARS,
     refuse_rows_on_panels,
     text_bars_xy,
@@ -108,14 +109,33 @@ def test_a_grouped_sideways_layer_is_side_by_side_horizontal_bars() -> None:
 @pytest.mark.parametrize(
     "flags, cluster",
     [
-        ({"layer_stacked": True}, 80.0),  # Stack/Offset 1: positives and negatives stack apart
         ({"layer_stacked": False}, None),  # an overlap or a gap the record does not state
     ],
 )
-def test_a_stacked_or_unproven_sideways_group_stays_left_out(
+def test_an_unproven_sideways_group_stays_left_out(
     flags: dict[str, bool], cluster: float | None
 ) -> None:
     (f,) = _apply([_fig(_clustered(cluster=cluster), axes_exchanged=True, **flags)], [_BK])
+    assert f["curves"] == [] and XY_BARS not in f
+
+
+def test_a_stacked_sideways_layer_is_a_signed_stack_of_horizontal_bars() -> None:
+    """F-1100: Stack/Offset 1 (the tornado), a plot group on one text X, no 100 % flag read as set:
+    the plots carry ``barStack`` (positives right of zero, negatives left, each on its own total).
+    """
+    fig = _fig(_clustered(), axes_exchanged=True, layer_stacked=True, stack_percent=False)
+    (f,) = _apply([fig], [_BK])
+    assert f[XY_BARS] is True and not f.get("curve_sheet_omitted")
+    assert [c["plotType"] for c in f["curves"]] == ["bar", "bar"]
+    assert all(c[BAR_STACK] is True and BAR_SIDE not in c for c in f["curves"])
+
+
+@pytest.mark.parametrize("flags", [{"stack_percent": True}, {}])
+def test_a_stacked_sideways_layer_whose_percent_flag_is_set_or_unread_stays_left_out(
+    flags: dict[str, bool],
+) -> None:
+    fig = _fig(_clustered(), axes_exchanged=True, layer_stacked=True, **flags)
+    (f,) = _apply([fig], [_BK])
     assert f["curves"] == [] and XY_BARS not in f
 
 
@@ -222,9 +242,10 @@ def test_realdata_tea_pages(corpus_dir: Path) -> None:
     bars, line = _page(corpus_dir, rel, "Graph6")
     assert [c["plotType"] for c in bars["curves"]] == ["column"]
     assert [c["y"] for c in line["curves"]] == ["C"] and "plotType" not in line["curves"][0]
-    assert all(not f["curves"] for f in _page(corpus_dir, rel, "Graph9"))  # stacked sideways: F-895
     (stacked,) = _page(corpus_dir, rel, "Graph9")  # byte 104 bit 0x20 = Origin's Stack/Offset 1
     assert stacked["layer_stacked"] is True and stacked["axes_exchanged"] is True
+    assert stacked[XY_BARS] and [c["y"] for c in stacked["curves"]] == ["B", "C"]  # F-1100
+    assert all(c[BAR_STACK] and BAR_SIDE not in c for c in stacked["curves"])
     (grouped,) = _page(corpus_dir, rel, "Graph13")
     assert not grouped.get("layer_stacked")  # Stack/Offset 0, Gap 20, Overlap 0
     assert grouped[XY_BARS] and [c["plotType"] for c in grouped["curves"]] == ["bar"] * 3

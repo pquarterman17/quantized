@@ -55,12 +55,20 @@ export const floatIsLow = (
 /** The columns of `cols` whose series is drawn: a curve hidden from the legend leaves its stack, as in the export (it is not sent). */
 export const shown = (u: { series: readonly { show?: boolean }[] }, cols: readonly number[]): number[] => cols.filter((c) => u.series[c]?.show !== false);
 
-/** The running total of the `below` columns at row `r`. */
-export function stackBase(data: readonly Col[], below: readonly number[], r: number): number {
+/** A bar series that stacks its negative values apart from its positive ones (`SeriesStyle.stackSigned`, Origin's / Excel's / matplotlib's
+ *  diverging stack): positives climb from zero upward, negatives from zero downward, each on its own running total. Bars only: an area has
+ *  one outline, so it keeps the single total; a 100 % stack is shares of one sum. Export: `calc/figure_bars.stacked_series`; the rule is
+ *  pinned by `tests/fixtures/wire/bar_signed_stack.json`. */
+export const stackSignedOf = (style: SeriesStyle | undefined): boolean => !!style?.stack && !!style.bars && style.stackSigned === true && !style.stackPercent;
+
+/** The running total of the `below` columns at row `r`. With `own` (a SIGNED stack, `stackSignedOf`) only the columns on the same side of
+ *  zero as the series' own value count: its base is the positive total under a value >= 0, the negative total under a value < 0. */
+export function stackBase(data: readonly Col[], below: readonly number[], r: number, own?: number | null): number {
+  const side = own == null || !Number.isFinite(own) ? 0 : own < 0 ? -1 : 1;
   let sum = 0;
   for (const c of below) {
     const v = data[c]?.[r];
-    if (ok(v)) sum += v;
+    if (ok(v) && (side === 0 || (side < 0) === (v < 0))) sum += v;
   }
   return sum;
 }
@@ -78,7 +86,13 @@ export function stackReach(
     if (!styles[i]?.stack) return;
     const below = stackedBelow(styles, axes, i);
     const ys = data[i + 1] ?? [];
-    const over = (cols: readonly number[]) => data[0].map((x, r) => (ok(x) && ok(ys[r]) ? [stackBase(data, cols, r) + ys[r], stackBase(data, cols, r)] : []));
+    const signed = stackSignedOf(styles[i]);
+    const over = (cols: readonly number[]) =>
+      data[0].map((x, r) => {
+        if (!ok(x) || !ok(ys[r])) return [];
+        const base = stackBase(data, cols, r, signed ? ys[r] : undefined);
+        return [base + ys[r], base];
+      });
     const rows = over(below);
     // The rows without the stacked curves hidden from the legend; null when none of them is, so `rows` holds.
     const rowsFor = (hide: (series: number) => boolean) => (below.some((c) => hide(c - 1)) ? over(below.filter((c) => !hide(c - 1))) : null);

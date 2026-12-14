@@ -89,7 +89,11 @@ from quantized.io.origin_project.opju_float_vector import (
 )
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_pie import PIE_MARKS_NOT_DECODED, pie_spec
-from quantized.io.origin_project.opju_sideways_group import grouped_turned, unproven
+from quantized.io.origin_project.opju_sideways_group import (
+    grouped_turned,
+    stacked_turned,
+    unproven,
+)
 from quantized.io.origin_project.opju_stack_series import stacks_as_series
 from quantized.io.origin_project.opju_text_bars import XY_BARS, text_bars_xy
 
@@ -251,15 +255,17 @@ def _turned(
     plot on one sheet X -- Origin draws ungrouped bars at the same positions,
     overlapping (``LSA_fig6`` Graph6 / 8, ``opju_pie.plot_group``). A GROUPED
     sideways layer (not stacked, a plain cluster) is typed as bars for the XY text-bar stage
-    to place side by side (``opju_sideways_group``, F-895; ``_resolve`` leaves it out when
-    that does not prove). Every other curve is returned, to be left out: a stacked or
-    spread sideways layer, stacks, and a line drawn upright in a turned layer would put its
-    points where Origin does not."""
+    to place side by side (``opju_sideways_group``, F-895), a STACKED one (the tornado) to stack
+    positives and negatives apart (``stacked_turned``, F-1100); ``_resolve`` leaves either out when
+    that does not prove. Every other curve is returned, to be left out: a spread sideways
+    layer, stacks,
+    and a line drawn upright in a turned layer would put its points where Origin does not."""
     if layers != 1 or not curves or not set(by_kind) <= {"bar", "column"}:
         return list(range(len(curves)))
     alone = all(c.get("plotGroup") == "standalone" for c in curves)
     one_x = len({(str(c.get("book")), str(c.get("x"))) for c in curves}) == 1
-    if len(curves) == 1 or (alone and one_x) or grouped_turned(fig, curves):
+    drawn = grouped_turned(fig, curves) or stacked_turned(fig, curves)
+    if len(curves) == 1 or (alone and one_x) or drawn:
         for c in curves:
             c["plotType"] = "bar"
         return []

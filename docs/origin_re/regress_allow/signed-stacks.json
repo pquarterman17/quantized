@@ -1,0 +1,19 @@
+{
+  "public:niloofarcrno_Techno-Economic-Model/TEA_ExcelGraphs.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Graph9/L1",
+      "reason": "F-1100: Graph9 is a STACKED sideways bar (layer byte bit 0x20, Stack/Offset 1, 100 % flag read clear) of two plots on one text X; Origin stacks positives right of zero and negatives left of it on separate running totals (F-896 specimen h_stack_mixed), and the app now has that signed stack. Origin's own export of Graph9 (COM, Origin.Application, a copy): every bar edge read off the PNG equals the data (-16 %, -12 %, 12 %, 4 %, -1 % ... within one pixel of 40 % per 700 px), bar thickness 50 % of a slot (barCluster 50), the first row lowest"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "plot_type_not_drawn",
+      "reason": "F-1100: the same two Graph9 series, no longer left out"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph9/L1",
+      "reason": "F-1100: Graph9 now reports bar_marks_not_decoded and some_curve_styles instead of curves_left_out and exact_curve_bindings"
+    }
+  ]
+}
