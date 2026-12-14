@@ -133,6 +133,7 @@ from collections.abc import Sequence
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
 from quantized.io.origin_project.curve_style_drawless import drawless_reason, with_drop_lines
+from quantized.io.origin_project.opj_plot3d import plot_3d_reason
 from quantized.io.origin_project.opj_row_numbered import (
     X_NOT_RESOLVED,
     row_numbered_reason,
@@ -452,9 +453,9 @@ def extract_curves(
         why = (
             HIDDEN_IN_ORIGIN
             if field_hidden(record_field(payload))
-            else COLUMN_NOT_RESOLVED
-            if not book
-            else x_reason
+            else plot_3d_reason(payload)  # F-1080: a 3D surface, bound or not
+            or (COLUMN_NOT_RESOLVED if not book else "")
+            or x_reason
             or (X_NOT_RESOLVED if x is None else "")
             or row_numbered_reason(payload, book, col, x, recorded, col_order)
             or drawless_reason(payload)
