@@ -163,6 +163,8 @@ const UPLOT_AUTO_TOP = 17;
  *  axis whose scale has no data is hidden without a `values` call). */
 const drawn = (axis: uPlot.Axis | undefined): axis is uPlot.Axis =>
   !!axis && axis.show !== false && (axis as { _show?: boolean })._show !== false;
+/** An axis whose tick numbers are hidden (`lines.labels.show: false`) has nothing for a "×10ⁿ" to scale: drawn alone it read as a stray mark. */
+const hasNumbers = (axis: uPlot.Axis): boolean => (axis as { _qzNoNumbers?: boolean })._qzNoNumbers !== true;
 
 /** The top padding: uPlot's own (or `base`), widened to the divide-by band
  *  (lib/axisDivideLabel.ts) while a factor-capable axis (`capable`: index and
@@ -199,7 +201,7 @@ export function drawAutoFactors(u: uPlot): void {
   ctx.save();
   for (const [idx, n] of map) {
     const axis = u.axes[idx];
-    if (!drawn(axis)) continue;
+    if (!drawn(axis) || !hasNumbers(axis)) continue;
     const at = divideFont(axis.font, pr);
     const spot = divideLabelSpot((axis.side ?? (idx === 0 ? 2 : 3)) as AxisSide, u.bbox, pr, at.px, topAxisLift(u, pr));
     const stroke = axis.stroke as unknown;
