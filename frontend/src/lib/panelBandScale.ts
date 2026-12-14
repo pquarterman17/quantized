@@ -19,6 +19,7 @@
 // constant: it has no layout-grows-with-the-bands dependency.
 //
 // Units are CSS px; the export converts inches at 96 per inch, so the same numbers decide both sides.
+import { titleEm } from "./axisTitleFit";
 import type { PixelRect } from "./panelLayout";
 
 /** Smallest scale at which text stays readable: a 12 px tick -> 7.8 px, a 14 px title -> 9.1 px. */
@@ -83,6 +84,9 @@ export interface BandFrame {
   /** How many lines the x and y titles take at scale 1 (1 = unwrapped), counted by the title fitter's own wrap (<= 3). */
   xLines: number;
   yLines: number;
+  /** The MEASURED average glyph width of the x and y titles, as a fraction of the font size (`titleEm`); absent = the `GLYPH_EM` estimate. */
+  xEm?: number;
+  yEm?: number;
   /** The x and y axes as built at scale 1, when known: the plan then reads each band the way `scaledAxis` DRAWS it (its tick-number floor and its
    *  8 px minimums), not as a share of the measured total. A page without them (the export's) keeps the share rule. */
   xRaw?: AxisRaw;
@@ -235,7 +239,7 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
     (["x", "y"] as const).forEach((axis) => {
       const drops = axis === "x" ? xDrop : yDrop;
       if (!(drops[i] & DROP_LINES) || drops[i] & DROP_TITLE) return;
-      const chars = Math.floor((axis === "x" ? r.width : r.height) / (GLYPH_EM * (axis === "x" ? f.xTitlePx : f.yTitlePx) * scale));
+      const chars = Math.floor((axis === "x" ? r.width : r.height) / (((axis === "x" ? f.xEm : f.yEm) ?? GLYPH_EM) * (axis === "x" ? f.xTitlePx : f.yTitlePx) * scale));
       if (chars < MIN_TITLE_CHARS) drops[i] |= DROP_TITLE;
       else (axis === "x" ? xChars : yChars)[i] = chars;
     });
@@ -250,10 +254,12 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
         const px = axis === "x" ? f.xTitlePx : f.yTitlePx;
         const drop = (axis === "x" ? xDrop : yDrop)[i];
         if (length <= 0 || drop & (DROP_TITLE | DROP_LINES)) return;
-        // the panel's canvas along the title, less a little air at both ends
-        const avail = (axis === "x" ? r.width + o.l + o.r : r.height + o.t + o.b) - 6;
+        // the panel's canvas along the title, less a little air at both ends: a MEASURED title is exact, so it keeps none (the 6 px was the
+        // estimate's slack, and it cut a title that was 0.5 px inside its frame)
+        const air = (axis === "x" ? f.xEm : f.yEm) ? 0 : 6;
+        const avail = (axis === "x" ? r.width + o.l + o.r : r.height + o.t + o.b) - air;
         if (length * scale <= avail) return;
-        const chars = Math.floor(avail / (GLYPH_EM * px * scale));
+        const chars = Math.floor(avail / (((axis === "x" ? f.xEm : f.yEm) ?? GLYPH_EM) * px * scale));
         if (chars < MIN_TITLE_CHARS) (axis === "x" ? xDrop : yDrop)[i] |= DROP_TITLE;
         else (axis === "x" ? xChars : yChars)[i] = chars;
       };
@@ -299,22 +305,27 @@ export function tickShare(axis: { size?: unknown; labelSize?: number } | undefin
 }
 
 /** What the rule needs of a panel's built options: the tick share of each band and the titles' length and size. */
-export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTick" | "yTick" | "xTitleLen" | "yTitleLen" | "xTitlePx" | "yTitlePx" | "xLines" | "yLines" | "xRaw" | "yRaw" | "bandK"> {
-  type Ax = { size?: unknown; labelSize?: number; label?: string; font?: unknown; labelFont?: unknown; gap?: number; ticks?: { size?: number }; _qzLines?: string[] };
+export function panelBandInfo(opts: { axes?: unknown[] }): Pick<BandFrame, "xTick" | "yTick" | "xTitleLen" | "yTitleLen" | "xTitlePx" | "yTitlePx" | "xLines" | "yLines" | "xEm" | "yEm" | "xRaw" | "yRaw" | "bandK"> {
+  type Ax = { size?: unknown; labelSize?: number; label?: string; font?: unknown; labelFont?: unknown; gap?: number; ticks?: { size?: number }; _qzLines?: string[]; _qzFull?: string };
   const [x, y] = (opts.axes ?? []) as (Ax | undefined)[];
   const raw = (a: Ax | undefined): AxisRaw | undefined =>
     typeof a?.size === "number" ? { size: a.size, labelSize: a.labelSize ?? 0, tick: a.ticks ? (a.ticks.size ?? UPLOT_TICK) : null, gap: a.gap ?? UPLOT_GAP, font: px(a.font) ?? 12, labelFont: px(a.labelFont) ?? 14 } : undefined;
   const xTitlePx = px(x?.labelFont) ?? 14;
   const yTitlePx = px(y?.labelFont) ?? 14;
+  // the titles are measured with the canvas the title fitter uses; only where there is none (jsdom) is the average-glyph estimate kept
+  const xEm = titleEm(x?._qzFull ?? x?.label, x?.labelFont);
+  const yEm = titleEm(y?._qzFull ?? y?.label, y?.labelFont);
   return {
     xTick: tickShare(x),
     yTick: tickShare(y),
-    xTitleLen: (x?.label?.length ?? 0) * GLYPH_EM * xTitlePx,
-    yTitleLen: (y?.label?.length ?? 0) * GLYPH_EM * yTitlePx,
+    xTitleLen: (x?.label?.length ?? 0) * (xEm ?? GLYPH_EM) * xTitlePx,
+    yTitleLen: (y?.label?.length ?? 0) * (yEm ?? GLYPH_EM) * yTitlePx,
     xTitlePx,
     yTitlePx,
     xLines: 1 + (x?._qzLines?.length ?? 0),
     yLines: 1 + (y?._qzLines?.length ?? 0),
+    ...(xEm ? { xEm } : {}),
+    ...(yEm ? { yEm } : {}),
     ...(raw(x) ? { xRaw: raw(x) } : {}),
     ...(raw(y) ? { yRaw: raw(y) } : {}),
   };
