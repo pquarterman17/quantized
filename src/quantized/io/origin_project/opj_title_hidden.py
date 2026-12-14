@@ -1,4 +1,4 @@
-"""An axis title Origin hides, in an ``.opj`` (F-1070).
+"""An axis title Origin hides, in an ``.opj`` (F-1065).
 
 The header block of every graph-child object (:mod:`opj_object_header`) holds its visibility in
 bit ``0x10`` of byte 40, the same flag the ``.opju`` reader proves (F-214: ``0x22`` / ``0x02``
@@ -27,7 +27,7 @@ class TitleVisibility:
         self._flags: dict[str, list[bool]] = {}
 
     def note(self, name: str | None, header: bytes) -> None:
-        """Record the title object whose header block is ``header`` (any other object is ignored)."""
+        """Record the title object whose header is ``header`` (any other object is ignored)."""
         if name in _AXIS and len(header) > _FLAG_OFFSET:
             self._flags.setdefault(_AXIS[name], []).append(bool(header[_FLAG_OFFSET] & _HIDDEN))
 

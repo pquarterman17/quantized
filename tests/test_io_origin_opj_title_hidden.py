@@ -1,4 +1,4 @@
-"""An ``.opj`` axis title Origin hides stays empty and is said hidden (F-1070)."""
+"""An ``.opj`` axis title Origin hides stays empty and is said hidden (F-1065)."""
 
 from __future__ import annotations
 
@@ -59,7 +59,10 @@ def test_xrd1_hidden_titles_match_origins_show_read_back() -> None:
     payload, _ = _import_with_books(hits[0])
     seen = {
         f["layer"]: (
-            f.get("x_title_hidden", False), f.get("y_title_hidden", False), f["x_title"], f["y_title"]
+            f.get("x_title_hidden", False),
+            f.get("y_title_hidden", False),
+            f["x_title"],
+            f["y_title"],
         )
         for f in payload["figures"]
     }

@@ -17,10 +17,11 @@ X = np.arange(6.0)
 Y = [float(v) for v in X + 1]
 
 
-def _legend_handles(specs: list[dict[str, object]], ov: dict | None = None):
+def _legend_handles(specs: list[dict[str, object]]):
     fig, ax = plt.subplots()
     series = [(f"S{i}", Y) for i in range(len(specs))]
-    draw_series_axes(fig, ax, X, series, st=figure_style("aps"), ov=ov or {"legend": {}}, series_styles=specs)
+    st = figure_style("aps")
+    draw_series_axes(fig, ax, X, series, st=st, ov={"legend": {}}, series_styles=specs)
     fig.canvas.draw()
     leg = ax.get_legend()
     assert leg is not None
@@ -32,13 +33,15 @@ def test_stick_only_series_lists_a_stick() -> None:
     h = _legend_handles([stick, {"color": "#1f77b4"}])
     assert h[0].get_marker() == "|" and h[0].get_markeredgecolor() == "#d62728"
     assert h[0].get_markeredgewidth() > 0
-    assert h[1].get_marker() in ("", "None", None) and h[1].get_linewidth() > 0  # a plain line is untouched
+    # a plain line is untouched
+    assert h[1].get_marker() in ("", "None", None) and h[1].get_linewidth() > 0
 
 
 def test_stick_swatch_takes_the_drop_look() -> None:
     spec = {"width": 0, "drop_lines": "both", "drop_color": "#00ff00", "drop_width": 2.0}
     (h, _) = _legend_handles([spec, {"color": "#1f77b4"}])
-    assert h.get_marker() == "+" and h.get_markeredgewidth() == 2.0 and h.get_markeredgecolor() == "#00ff00"
+    assert h.get_marker() == "+" and h.get_markeredgewidth() == 2.0
+    assert h.get_markeredgecolor() == "#00ff00"
 
 
 @pytest.mark.parametrize("extra", [{"marker": True}, {"width": 1.5}])

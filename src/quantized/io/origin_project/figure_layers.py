@@ -425,7 +425,7 @@ def _build_layer(
         **({"_scale_types": types} if types else {}),
         # Filled region-shape objects (Rect* bands) in data coords (item 41).
         "region_shades": shades,
-        # A title object Origin hides reads no text and is said hidden (F-1070).
+        # A title object Origin hides reads no text and is said hidden (F-1065).
         "x_title": "" if "x" in hidden_axes else _first_title(bucket_texts["x_title"]),
         "y_title": "" if "y" in hidden_axes else _first_title(bucket_texts["y_title"]),
         "y2_title": "" if "y2" in hidden_axes else _first_title(bucket_texts["y2_title"]),

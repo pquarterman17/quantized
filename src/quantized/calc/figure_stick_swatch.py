@@ -26,7 +26,8 @@ _STICK_PT = 9.0  # a legend row's height: the stick spans it
 
 def _blank(line: Any) -> bool:
     """True when ``line`` draws no stroke and no marker of its own."""
-    stroke = float(line.get_linewidth()) > 0 and line.get_linestyle() not in ("None", "none", "", " ")
+    drawn = line.get_linestyle() not in ("None", "none", "", " ")
+    stroke = float(line.get_linewidth()) > 0 and drawn
     return not stroke and line.get_marker() in _NO_MARKER
 
 

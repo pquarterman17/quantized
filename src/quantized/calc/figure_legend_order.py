@@ -38,8 +38,8 @@ from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_r
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
 from quantized.calc.figure_legend_swatch import swatch_kwargs
-from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
 from quantized.calc.figure_stick_swatch import STICK_ATTR, stick_swatch
+from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
 
 __all__ = [
@@ -172,7 +172,11 @@ def _draw_first(
     if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip):
         merged = {**kw, **look_kwargs(look, len(found))}
         return ax.legend(**{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)})
-    listed = [area_swatch(look_swatch(text_swatch(stick_swatch(h)))) for h in found] if swatched else found
+    listed = (
+        [area_swatch(look_swatch(text_swatch(stick_swatch(h)))) for h in found]
+        if swatched
+        else found
+    )
     if not listed and (swatched or not explicit):
         return ax.legend(**kw)
     slots = [getattr(h, _SLOT_ATTR, None) for h in listed]

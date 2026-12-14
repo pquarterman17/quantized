@@ -56,8 +56,8 @@ from quantized.calc.figure_series_rug import draw_series_rug, rug_mode
 from quantized.calc.figure_sizes import add_size_legend, size_diameters
 from quantized.calc.figure_skip_rows import drop_skipped_rows
 from quantized.calc.figure_stack_totals import draw_stack_totals
-from quantized.calc.figure_symbols import apply_symbol_details
 from quantized.calc.figure_stick_swatch import tag_stick
+from quantized.calc.figure_symbols import apply_symbol_details
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.calc.figure_waterfall_fill import apply_waterfall_fill
