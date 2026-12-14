@@ -75,6 +75,16 @@ describe("Peak analyzer over a chosen range", () => {
     expect(found().x).toEqual(T.filter((_, i) => i !== 25));
   });
 
+  it("never says all data while step 1 narrows the fit: the header carries the step-1 X range", async () => {
+    await shown();
+    expect(header()).toHaveTextContent("Peak range: all data");
+    type("X range from", "2");
+    type("X range to", "4");
+    expect(header()).toHaveTextContent("Peak range: 2–4 (fit range, step ①)");
+    expect(header()).not.toHaveTextContent("all data");
+    expect(screen.getByLabelText("Analysis input")).toHaveTextContent("fit range 2–4");
+  });
+
   it("a typed X range finds peaks on exactly the points inside it, the excluded row out", async () => {
     await shown();
     fireEvent.click(header());
