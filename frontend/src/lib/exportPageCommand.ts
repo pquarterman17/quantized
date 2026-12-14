@@ -34,7 +34,7 @@ import { analysisData } from "./rowstate";
 import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsChoice";
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import { canExportFramedPage, figureUsesFrames, framedPage, readablePage } from "./framedPageExport";
-import type { SpatialPanel } from "./multipanel";
+import { spatialPlottedChannels, type SpatialPanel } from "./multipanel";
 import { chosenPageSize, originPageRef, originWidthIn, smallestTextPt, SMALL_TEXT_PT } from "./originPageScale";
 import { toInches } from "./pageGeometry";
 import { pageSizeFields } from "./pageSizeFields";
@@ -46,14 +46,20 @@ import { collectStatPanelSpecs } from "./statPanelExport";
 import type { FigurePageSpec } from "./api/figurePage";
 import type { Dataset } from "./types";
 
-/** Plot > Export figure... on a multi-panel page: the screen's frame layout (`lib/framedPageExport`), or the page's own
- *  export when the user set a page size or no frame is trusted; `flat` (the quick one-plot dialog) only when neither
- *  is possible. */
-export function runSpatialFigureExport(s: StoreGet, flat: (s: StoreGet) => Promise<void>): Promise<void> {
-  const panels = spatialPanelsOf(s().composition);
-  return canExportSpatialPage(panels, s().pageSetup) || canExportFramedPage(panels)
-    ? runExportSpatialPageCommand(s, { figure: true })
-    : flat(s);
+/** Plot > Export figure..., Export PDF... and Export SVG... on a multi-panel page: the page's own panels, never one overlaid
+ *  plot of the dataset's columns. Every opener comes here (`lib/exportFigureCommand`, `lib/exportFigureView`), so the one
+ *  rule decides: the screen's frame layout (`lib/framedPageExport`), or the page's own export when the user set a page
+ *  size. A page this cannot draw is refused with the reason, never exported as something else. `fmt` pre-selects Format. */
+export function runSpatialFigureExport(s: StoreGet, fmt?: string): Promise<void> {
+  return runExportSpatialPageCommand(s, { figure: true, fmt });
+}
+
+/** The layer of `panels` the page cannot draw, as the reason to name it (the layer's own note, when it has one), or
+ *  undefined when every layer plots something. A page with an empty frame is never written (F-566): the file would show
+ *  a frame the screen fills with a note. A statistics panel plots through its own request, so it is not empty. */
+export function emptyLayerReason(panels: readonly SpatialPanel[] | null): string | undefined {
+  const empty = panels?.find((p) => !p.stat && (p.emptyNote || spatialPlottedChannels(p).length === 0));
+  return empty ? (empty.emptyNote ?? "a layer plots no curve") : undefined;
 }
 
 /** Resolve every panel's dataset to full data first (the #38 lazy-book
@@ -66,16 +72,16 @@ export function runSpatialFigureExport(s: StoreGet, flat: (s: StoreGet) => Promi
  *  from the exported page the same way it is gone from the on-screen spatial
  *  grid — `analysisData` is the identity fast-path when neither is active,
  *  so an unedited dataset's export stays byte-identical. */
-export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: boolean } = {}): Promise<void> {
+export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: boolean; fmt?: string } = {}): Promise<void> {
   const st = s();
   const panels = spatialPanelsOf(st.composition);
   // "Export figure" lays the decoded frames out as the screen does (lib/framedPageExport); "Export page" never does,
   // it needs the true page.
   const framed = !!opts.figure && figureUsesFrames(panels, st.pageSetup);
   const what = opts.figure ? "export figure" : "export page";
-  // A page of statistics panels is exported whole or not at all: a layer the page cannot draw (a pie, `emptyNote`) would be an
+  // A page is exported whole or not at all: a layer the page cannot draw (a pie, a layer of drop lines, `emptyNote`) would be an
   // empty frame in the file, so such a page is refused and names what is missing.
-  const missingLayer = panels?.some((p) => p.stat) ? panels.find((p) => p.emptyNote)?.emptyNote : undefined;
+  const missingLayer = emptyLayerReason(panels);
   if (missingLayer) {
     const msg = `${what}: this page has a layer the export cannot draw, and a page with an empty frame is never written. ${missingLayer}`;
     st.setStatus(msg);
@@ -108,7 +114,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       key: "fmt",
       label: "Format",
       type: "select",
-      default: "pdf",
+      default: opts.fmt ?? "pdf",
       options: ["pdf", "svg", "eps", "png", "tiff"],
       hint: "PDF / SVG / EPS are vector; PNG / TIFF are raster",
     },

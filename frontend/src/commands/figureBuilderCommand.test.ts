@@ -223,13 +223,12 @@ describe("Publication Preview command", () => {
     expect(quick.run).not.toHaveBeenCalled();
   });
 
-  it("Export figure… keeps the quick dialog for a spatial page composition", async () => {
-    const called = quickCalled();
+  it("Export figure… on a spatial page composition never opens the quick one-plot dialog: the page's own export decides", async () => {
     const beginFigurePublicationEdit = vi.fn().mockReturnValue(true);
-    useApp.setState({ datasets: [sampleDataset()], activeId: "d1", beginFigurePublicationEdit, composition: { kind: "spatial", panels: [] } as never });
+    useApp.setState({ datasets: [sampleDataset()], activeId: "d1", beginFigurePublicationEdit, composition: { kind: "spatial", panels: [] } as never, status: "" });
     await runExportFigure();
-    await called;
     expect(beginFigurePublicationEdit).not.toHaveBeenCalled();
+    expect(quick.run).not.toHaveBeenCalled(); // one overlaid plot is not what a page shows
     useApp.setState({ composition: null });
   });
 
