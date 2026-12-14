@@ -41,6 +41,29 @@ describe("the statistics tool tray", () => {
     expect(screen.getByRole("combobox", { name: "group by" })).toBeInTheDocument();
   });
 
+  it("folds when the stage it sits in is short (1360 x 768: ~640 px), and caps the open tray under half the stage", async () => {
+    Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
+    const stageHeight = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("qzk-stage") ? 640 : 0;
+    });
+    const { container } = render(<StatStage />);
+    expect(screen.queryByRole("combobox", { name: "group by" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Statistics plot options" }));
+    const tray = container.querySelector<HTMLElement>(".qzk-float-tools")!;
+    expect(parseFloat(tray.style.maxHeight)).toBeLessThanOrEqual(45);
+    stageHeight.mockRestore();
+  });
+
+  it("stays open in a tall stage", () => {
+    Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
+    const stageHeight = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("qzk-stage") ? 780 : 0;
+    });
+    render(<StatStage />);
+    expect(screen.getByRole("combobox", { name: "group by" })).toBeInTheDocument();
+    stageHeight.mockRestore();
+  });
+
   it("starts open in a tall window", () => {
     Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
     render(<StatStage />);

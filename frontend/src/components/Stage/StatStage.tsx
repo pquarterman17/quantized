@@ -48,7 +48,7 @@ import { focusedXBreaks } from "./useEffectiveComposition";
 import { statInsetRefusalOf } from "./statInsetDomain";
 import { INSET_MODE } from "../../lib/plotToolbarDefs";
 import ToolbarIcon from "./ToolbarIcons";
-import StatTrayToggle, { trayStartsOpen, useTrayRowCap } from "./StatTrayToggle";
+import StatTrayToggle, { TRAY_OPEN_SHARE, trayStartsOpen, useTrayRowCap } from "./StatTrayToggle";
 
 const MODE_OPTIONS: { value: StatMode; label: string }[] = [
   { value: "box", label: "Box" },
@@ -142,7 +142,7 @@ export default function StatStage() {
   const [toolsRef, toolsClearance] = useToolsClearance(); // the plot and dock sit below the bar
   const [exporting, setExporting] = useState(false);
   const [moreOpen, setMoreOpen] = useState(trayStartsOpen); // a short window starts with the first row only
-  const trayRef = useTrayRowCap(toolsRef, moreOpen ? 0.6 : 0.45, st.mode, categorical); // no row cut by the cap
+  const trayRef = useTrayRowCap(toolsRef, TRAY_OPEN_SHARE, st.mode, categorical); // no row cut by the cap
   // ⤓ Export opens the SAME File > Export dialog (format, style, DPI) for this stat figure: the command finds
   // the focused stage's exporter (lib/statStageBridge) and reports the outcome in the status bar itself.
   async function onExport() {
@@ -210,7 +210,7 @@ export default function StatStage() {
       <div
         ref={trayRef}
         className="qzk-glass qzk-float-tools"
-        style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", maxWidth: "calc(100% - 24px)", justifyContent: "center", maxHeight: moreOpen ? "60%" : "45%", overflow: "auto" }}
+        style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", maxWidth: "calc(100% - 24px)", justifyContent: "center", maxHeight: `${TRAY_OPEN_SHARE * 100}%`, overflow: "auto" }}
       >
         <button
           aria-label="Cartesian plot"
@@ -335,7 +335,7 @@ export default function StatStage() {
         <StatParetoControls st={st} />
         </div>
         {moreOpen && <span className="qzk-tool-sep" />}
-        <StatTrayToggle open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)} />
+        <StatTrayToggle open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)} onShortStage={() => setMoreOpen(false)} />
         <Button
           size="sm"
           disabled={(!st.draw && !st.drawFacets) || exporting}
