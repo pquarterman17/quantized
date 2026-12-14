@@ -198,7 +198,7 @@ def test_lines_beside_horizontal_bars_autoscale_on_the_turned_axes_too() -> None
 _VALUES = np.array([1000.0, 1004.0, 1002.0, 1008.0, 1010.0])
 
 
-def _vertical_bars(extra: str) -> Any:
+def _vertical_bars(extra: str, y_fmt: dict[str, Any] | None = None) -> Any:
     """Upright vertical bars at 1000..1010 with error bars, or beside a line."""
     fig, ax = plt.subplots()
     series = [("B", _VALUES)] + ([("L", _VALUES + 1.0)] if extra == "line" else [])
@@ -207,7 +207,7 @@ def _vertical_bars(extra: str) -> Any:
     spans = [{"y": {"plus": [1.0] * 5, "minus": [1.0] * 5}}] if extra == "errors" else None
     draw_series_axes(
         fig, ax, np.arange(1.0, 6.0), series, st=figure_style("default"), ov={},
-        series_styles=styles, error_spans=spans,
+        series_styles=styles, error_spans=spans, y_fmt=y_fmt,
     )
     return ax
 
@@ -218,12 +218,21 @@ def _vertical_bars(extra: str) -> Any:
 def test_vertical_bars_with_errors_or_a_line_range_over_their_values_only(
     extra: str, expect: tuple[float, float]
 ) -> None:
-    """Regression (main's limits): the bar baseline (0) and widths must not enter the
-    autoscale -- the screen ranges to the series values and error ends, and the category
-    axis to the data (1..5) plus half a slot each side."""
-    ax = _vertical_bars(extra)
+    """Regression (main's limits), with Include zero turned off: the bar baseline (0) and widths
+    must not enter the autoscale -- the screen ranges to the series values and error ends, and the
+    category axis to the data (1..5) plus half a slot each side."""
+    ax = _vertical_bars(extra, {"mode": "auto", "digits": 2, "includeZero": False})
     assert ax.get_ylim() == pytest.approx(expect, abs=1.5)
     # Half a slot of room before the first bar and after the last (wave 52): the whole bars show.
+    assert ax.get_xlim() == pytest.approx((0.5, 5.5))
+
+
+@pytest.mark.parametrize("extra", ["errors", "line"])
+def test_vertical_bars_stand_on_zero_by_default(extra: str) -> None:
+    """Include zero is on unless the axis says otherwise: the bars at 1000..1010 start at zero."""
+    ax = _vertical_bars(extra)
+    lo, hi = ax.get_ylim()
+    assert lo == 0.0 and hi >= 1012.0
     assert ax.get_xlim() == pytest.approx((0.5, 5.5))
 
 

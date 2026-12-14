@@ -69,6 +69,11 @@ def request(case: dict[str, Any]) -> dict[str, Any]:
         "filename": "f",
         "series_styles": [_style(case, i) for i in range(len(cols))],
         "error_spans": [err] if case.get("errors") else None,
+        **{
+            key: {"mode": "auto", "digits": 2, "includeZero": False}
+            for key, axis in (("y_fmt", 0), ("y2_fmt", 1))
+            if axis in case.get("off", [])
+        },
     }
 
 
@@ -95,3 +100,43 @@ def test_the_rule_is_the_fixtures() -> None:
     for values, want in rule:
         assert zero_in_view(values) is want, values
     assert zero_in_view([]) is False
+
+
+def _bars_request(values: list[float], **extra: Any) -> dict[str, Any]:
+    body = request({"columns": [values], "axes": [0], "bars": [True]})
+    body.update(extra)
+    return body
+
+
+def test_the_default_is_zero_in_view_and_off_is_the_earlier_tight_range(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    close = [9.9, 10.4, 10.1, 10.2, 10.3]
+    on = _figure(monkeypatch, _bars_request(close)).axes[0].get_ylim()
+    assert on[0] == 0.0 and on[1] > 10.4
+    off = _figure(
+        monkeypatch,
+        _bars_request(close, y_fmt={"mode": "auto", "digits": 2, "includeZero": False}),
+    ).axes[0].get_ylim()
+    assert off[0] > 9.0, off  # tight about the values: the bars start at the lowest range
+
+
+def test_a_typed_range_beats_include_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    body = _bars_request([9.9, 10.4, 10.1, 10.2, 10.3], overrides={"y_lim": [9.0, 11.0]})
+    assert _figure(monkeypatch, body).axes[0].get_ylim() == pytest.approx((9.0, 11.0))
+
+
+def test_a_log_axis_ignores_include_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    body = _bars_request([10, 100, 1000, 300, 30], y_scale="log")
+    lo, hi = _figure(monkeypatch, body).axes[0].get_ylim()
+    assert lo > 0 and hi >= 1000
+
+
+def test_include_zero_reads_only_an_explicit_false() -> None:
+    from quantized.calc.figure_bar_kinds import include_zero
+
+    assert include_zero(None) is True
+    assert include_zero({}) is True
+    assert include_zero({"includeZero": True}) is True
+    assert include_zero({"includeZero": 0}) is True  # not the boolean False: never off by accident
+    assert include_zero({"includeZero": False}) is False

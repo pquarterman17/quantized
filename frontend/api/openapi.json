@@ -33872,6 +33872,17 @@
               }
             ]
           },
+          "includeZero": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Includezero"
+          },
           "labelChars": {
             "anyOf": [
               {

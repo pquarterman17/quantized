@@ -20942,6 +20942,8 @@ export interface components {
             /** Equal */
             equal?: boolean | null;
             grid?: components["schemas"]["AxisGridSpec"] | null;
+            /** Includezero */
+            includeZero?: boolean | null;
             /** Labelchars */
             labelChars?: number | null;
             lines?: components["schemas"]["AxisLinesSpec"] | null;

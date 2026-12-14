@@ -18,6 +18,7 @@ type convention.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
@@ -27,7 +28,7 @@ from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.axis_offset_recip import in_recip_domain, recip_offset_of
 from quantized.calc.axis_scales import in_prob_domain, prob_unit_of
 from quantized.calc.figure_autoscale import mask_nonpositive, shared_autoscale
-from quantized.calc.figure_bar_kinds import bar_room, x_autoscaled
+from quantized.calc.figure_bar_kinds import bar_room, include_zero, x_autoscaled
 from quantized.calc.figure_log_ticks import LogMajorLocator, LogMinorLocator, LogTickLabels
 from quantized.calc.figure_reciprocal import (
     ReciprocalTickLabels,
@@ -137,7 +138,7 @@ def drawable_lim(
     return (None if lo is None or lo <= 0 else lo), (None if hi is None or hi <= 0 else hi)
 
 
-def apply_axis_scale(ax: Any, axis: str, scale: str) -> None:
+def apply_axis_scale(ax: Any, axis: str, scale: str, fmt: Mapping[str, Any] | None = None) -> None:
     """Apply ``scale`` (``"linear"``/``"log"``/``"reciprocal"``) to ``ax``'s
     x or y axis (``axis`` is ``"x"`` or ``"y"``). ``"linear"`` is a no-op
     (matplotlib's own default). ``"reciprocal"`` uses the ``"function"``
@@ -160,7 +161,7 @@ def apply_axis_scale(ax: Any, axis: str, scale: str) -> None:
         mask_nonpositive(ax, axis)
     if scale in ("linear", "log"):
         room = scale == "linear" and axis == "x" and x_autoscaled(ax)
-        shared_autoscale(ax, axis, scale)
+        shared_autoscale(ax, axis, scale, include_zero(fmt))
         if room:
             bar_room(ax)  # half a slot before the first bar and after the last
         return

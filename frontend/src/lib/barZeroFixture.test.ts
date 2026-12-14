@@ -23,6 +23,7 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 import { buildOpts } from "./uplotOpts";
 import { loadMarks } from "./marksLoader";
 import { zeroInView } from "./uplotBarReach";
+import { zeroOffAxes } from "./barZeroOff";
 
 interface Case {
   name: string;
@@ -33,6 +34,7 @@ interface Case {
   errors?: number[];
   horizontal?: boolean;
   stack?: boolean;
+  off?: number[]; // the Y axes (0 = Y1, 1 = Y2) whose format says `includeZero: false`
   expect: Record<string, [number, number]>;
   canvas?: Record<string, [number, number]>;
 }
@@ -51,7 +53,8 @@ async function canvas(c: Case, over: Partial<Parameters<typeof buildOpts>[1]> = 
   } as unknown as PlotPayload;
   const seriesStyles = styles ?? c.bars.map((b, i): SeriesStyle => (b ? { bars: c.horizontal ? "horizontal" : true, ...(c.floats ? { float: c.floats[i] } : {}), ...(c.stack ? { stack: true } : {}) } : {}));
   const errorSpans = c.errors ? new Map(c.errors.map((i) => [i + 1, [{ axis: "y" as const, plus: [1, 1, 1, 1, 1], minus: [1, 1, 1, 1, 1] }]])) : undefined;
-  const opts = buildOpts(payload, { width: 600, height: 400, xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn(), seriesStyles, errorSpans, ...over });
+  const off = (a: number) => (c.off?.includes(a) ? { mode: "auto" as const, digits: 2, includeZero: false as const } : undefined);
+  const opts = buildOpts(payload, { width: 600, height: 400, xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn(), seriesStyles, errorSpans, yFmt: off(0), y2Fmt: off(1), ...over });
   const host = document.createElement("div");
   document.body.appendChild(host);
   const u = new uPlot(opts, payload.data as uPlot.AlignedData, host);
@@ -87,6 +90,22 @@ describe("a bar curve brings zero into an automatic range, as the export draws i
     expect(range(typed, "y")).toEqual([2, 4]);
     const log = await canvas(c, { yScale: "log" });
     expect(range(log, "y")[0]).toBeGreaterThan(0);
+  });
+
+  it("Include zero is on unless the axis format says false, and is each axis' own", () => {
+    const off = { mode: "auto" as const, digits: 2, includeZero: false as const };
+    expect(zeroOffAxes(undefined, undefined)).toBeUndefined();
+    expect(zeroOffAxes({ mode: "auto", digits: 2 }, null)).toBeUndefined();
+    expect([...zeroOffAxes(off, undefined)!]).toEqual([0]);
+    expect([...zeroOffAxes(undefined, off)!]).toEqual([1]);
+    expect([...zeroOffAxes(undefined, undefined, [{ n: 3, fmt: off } as never])!]).toEqual([2]);
+  });
+
+  it("9.9 to 10.4 reads from zero by default, tight with Include zero off, on screen as in the export", async () => {
+    const c: Case = { name: "close", columns: [[9.9, 10.4, 10.1, 10.2, 10.3]], axes: [0], bars: [true], expect: {} };
+    expect(range(await canvas(c), "y")).toEqual([0, 12]);
+    const tight = range(await canvas({ ...c, off: [0] }), "y");
+    expect(tight[0]).toBeGreaterThan(9);
   });
 
   it("a histogram brings none (it sizes itself)", async () => {

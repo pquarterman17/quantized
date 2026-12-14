@@ -24,11 +24,12 @@ export function zeroInView(v: readonly number[]): boolean {
 /** What a bar curve brings into an AUTOMATIC range (wave 52). On X, half a slot of room before the first bar and after the last (the slot is
  *  the smallest gap between X values, as the bar's own width rule). On its own Y axis, zero: a bar stands on zero, so a range that cuts its foot
  *  off shows wrong lengths; the soft zero of the range keeps it unpadded below when every value is positive, above when every one is negative.
- *  Only when the values spread enough to be compared from zero (`zeroInView`, the rule spreadsheets use): bars of 1000 to 1010 are ranged over
- *  their values. A stack brings its totals (`stackReach`); a floating column (it stands on its low end), a histogram (it sizes itself) and a log
+ *  By default every plain bar brings zero (owner decision 2026-12-13: bars of 9.9 to 10.4 stand on a zero baseline, never look cut off). An axis
+ *  that turned "Include zero" off (`zeroOff`, `lib/barZeroOff.ts`) keeps the earlier rule: zero only when the values spread enough to be compared
+ *  from zero (`zeroInView`, the rule spreadsheets use), so bars of 1000 to 1010 are ranged over their values. A stack brings its totals (`stackReach`); a floating column (it stands on its low end), a histogram (it sizes itself) and a log
  *  axis (it cannot show zero) bring none.
  *  `calc/figure_bar_kinds.bar_room` and `calc/figure_autoscale._values` are the export's. */
-export function barReach(payload: PlotPayload, styles: readonly (SeriesStyle | undefined)[]): BarEnds[] {
+export function barReach(payload: PlotPayload, styles: readonly (SeriesStyle | undefined)[], zeroOff?: ReadonlySet<number>): BarEnds[] {
   const xs = payload.data[0] as Col;
   const sorted = xs.filter(ok).sort((a, b) => a - b);
   let slot = Infinity;
@@ -38,7 +39,7 @@ export function barReach(payload: PlotPayload, styles: readonly (SeriesStyle | u
     const drawn = (r: number) => ok(xs[r]) && ok(payload.data[i + 1]?.[r]);
     return !bars ? [] : [
       ...(Number.isFinite(slot) ? [{ series: i, on: "x" as const, rows: xs.map((x, r) => (drawn(r) ? [(x as number) - slot / 2, (x as number) + slot / 2] : [])) }] : []),
-      ...(styles[i]?.float || styles[i]?.stack || !zeroInView(xs.flatMap((_, r) => (drawn(r) ? [payload.data[i + 1][r] as number] : []))) ? []
+      ...(styles[i]?.float || styles[i]?.stack || (zeroOff?.has(s.axis ?? 0) && !zeroInView(xs.flatMap((_, r) => (drawn(r) ? [payload.data[i + 1][r] as number] : [])))) ? []
         : [{ series: i, on: s.axis ?? 0, rows: xs.map((_, r) => (drawn(r) ? [0] : [])) }]),
     ];
   });

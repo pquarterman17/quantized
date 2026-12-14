@@ -52,6 +52,7 @@ __all__ = [
     "apply_percent_limits",
     "bar_room",
     "bar_slot",
+    "include_zero",
     "percent_on",
     "percent_shares",
     "percent_title",
@@ -82,6 +83,13 @@ def read_fill_base(spec: Mapping[str, Any] | None) -> str | float | None:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         return None
     return float(v)
+
+
+def include_zero(fmt: Mapping[str, Any] | None) -> bool:
+    """Does this value axis bring zero into an automatic range for its bars? Yes unless its format
+    says ``includeZero: false`` (the Axis popup's "Include zero"; only the deviation is stored).
+    The canvas' ``lib/barZeroOff.ts``."""
+    return not (fmt and fmt.get("includeZero") is False)
 
 
 def zero_in_view(values: Sequence[float] | NDArray[np.float64]) -> bool:

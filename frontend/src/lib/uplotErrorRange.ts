@@ -46,6 +46,7 @@ export function errorReach(
   errorBars: Map<number, (number | null)[]> | undefined,
   errorSpans: Map<number, ErrorSpan[]> | undefined,
   styles?: readonly (SeriesStyle | undefined)[],
+  zeroOff?: ReadonlySet<number>, // the Y axes that turned "Include zero" off (`lib/barZeroOff.ts`)
 ): BarEnds[] | null {
   const xs = payload.data[0] as Col;
   const out: BarEnds[] = [];
@@ -61,7 +62,7 @@ export function errorReach(
       if (rows.some((e) => e.length)) out.push({ series: i, on: axis === "x" ? "x" : s.axis ?? 0, rows });
     }
   });
-  if (styles) out.push(...stackReach(payload.series, payload.data as Col[], styles), ...(marks()?.barReach(payload, styles) ?? []), ...(marks()?.vectorReach(payload, styles) ?? [])); // stacked totals, bar room and zero (lazy)
+  if (styles) out.push(...stackReach(payload.series, payload.data as Col[], styles), ...(marks()?.barReach(payload, styles, zeroOff) ?? []), ...(marks()?.vectorReach(payload, styles) ?? [])); // stacked totals, bar room and zero (lazy)
   return out.length ? out : null;
 }
 

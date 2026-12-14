@@ -198,7 +198,7 @@ def draw_series_axes(
     order.apply()
     tag_series_slots(artists)  # the legend's waterfall row order (figure_legend_order)
     apply_axis_scale(ax, "x", resolved_x_scale)
-    apply_axis_scale(ax, "y", resolved_y_scale)
+    apply_axis_scale(ax, "y", resolved_y_scale, y_fmt)
     apply_tick_steps(ax, x_step, y_step, resolved_x_scale, resolved_y_scale)
     if x_fmt and x_fmt.get("breakLook"):  # a broken X axis is sized from the drawn rows
         set_x_rows(ax, drawn_x(xv, series, series_styles))

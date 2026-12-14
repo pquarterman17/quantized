@@ -31,6 +31,7 @@ import AxisTopOwn from "./AxisTopOwn";
 import AxisTitleField from "./AxisTitleField";
 import AxisTitleLook, { TopTitleLook } from "./AxisTitleLook";
 import { titleLookWhy, titleStyleWhy } from "../../../lib/titleLookWhy";
+import { axisHasPlainBars } from "../../../lib/barZeroOff";
 import { useApplySession } from "../../../lib/useApplySession";
 import { currentAxisDraft, followingY2Draft } from "../../../lib/figureDialogActions";
 import { axisDraftsErrors, commitAxisDrafts, type AxisDrafts } from "../../../lib/axisDraftsCommit";
@@ -88,6 +89,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
   const rightTaken = useApp((s) => (s.y2Keys?.length ?? 0) > 0 || (s.yAxes?.length ?? 0) > 0);
   const [section, setSection] = useState<(typeof SECTIONS)[number]>(tab === "labels" && blocked ? "scale" : tab ?? "scale") // a Tick labels tab that is greyed out here (statistics, imported panel) is not the place to land;
   const [current, setCurrent] = useState<AxisId>(axis);
+  const barAxis = useApp((s) => !scope && !s.statMode && axisHasPlainBars(current === "y2" ? 2 : 1, s.yKeys, s.y2Keys, s.yAxisOf, s.seriesStyles)); // a plot with plain bars on this axis (lib/barZeroOff.ts)
   // One draft per axis tab, made the first time the tab is shown.
   const fresh = (a: AxisId): AxisDraft => {
     return (scope && (a === "x" || a === "y") ? currentPanelDraft(scope.panel, a) : null) ?? currentAxisDraft(a);
@@ -122,7 +124,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale, turned) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "autoRange" | "reverse" | "equal" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "topLog" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
+  const text = (k: Exclude<keyof AxisDraft, "autoRange" | "reverse" | "equal" | "includeZero" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "topLog" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
     <Row label={label} mark={mark(k)}>
       <AxisTextInput
         label={`${AXIS_NAMES[current]} ${label}`} value={draft[k]} placeholder={placeholder} disabled={!!why(k)} title={why(k) ?? undefined}
@@ -224,6 +226,18 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
           onChange={(e) => set("reverse", e.target.checked)}
         />
       </Row>
+      {current !== "x" && barAxis && (
+        <Row label="Include zero">
+          <input
+            type="checkbox"
+            aria-label={`${AXIS_NAMES[current]} Include zero`}
+            title="Bars stand on a zero baseline: the automatic range always includes 0. Off keeps the range tight about the values (zero only when they spread out). A typed range always wins; a log axis never shows zero."
+            checked={draft.includeZero}
+            disabled={!!why("includeZero")}
+            onChange={(e) => set("includeZero", e.target.checked)}
+          />
+        </Row>
+      )}
       {current === "y" && (
         <Row label="Equal aspect">
           <input
