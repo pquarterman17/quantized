@@ -102,7 +102,6 @@ export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and ea
 export const WORKSPACE_VERSION_POST_046RC3 = 11; // v11: a field v0.46.0 and earlier (they accept v10) drop, NEW_SINCE_V046RC3 (FROZEN: v0.47.0-v0.49.0 read v11)
 export const WORKSPACE_VERSION_POST_049 = 12; // v12: a field v0.49.0 and earlier (they accept v11) drop, NEW_SINCE_V049 (lib/workspaceRungSets.ts)
 export const WORKSPACE_VERSION_POST_050 = 13; // v13: a field v0.50.0 (it accepts v12) drops, NEW_SINCE_V050 (lib/workspaceRungSets.ts)
-
 /** The persistable slice of app state (input to serialize). The store's AppState
  *  is a structural superset, so `useApp.getState()` can be passed directly where
  *  this is expected; the extras are optional so a caller with only datasets can
