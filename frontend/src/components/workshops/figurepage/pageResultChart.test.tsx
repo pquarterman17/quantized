@@ -22,6 +22,7 @@ import { useApp } from "../../../store/useApp";
 import { PageBlockSources } from "./PageBlockSources";
 import { buildPageSpecFromDocument } from "./panelResolve";
 import { usePageBlocks } from "./usePageBlocks";
+import type { PageSessionApi } from "./usePageSession";
 
 const DS = { id: "s", name: "scan", data: { time: [0, 1], values: [[1], [2]], labels: ["Y"], units: [""], metadata: {} } };
 const RESULT: AnalysisResult = {
@@ -48,7 +49,9 @@ describe("a result chart as a page block", () => {
     const { result } = renderHook(() => {
       const [slots, setSlots] = useState([empty(), empty()]);
       const [selected, setSelected] = useState<number | null>(null);
-      return { slots, blocks: usePageBlocks(slots, setSlots, 1, 2, selected, setSelected, () => undefined) };
+      // the session's `edit` over plain state (as usePageBlocks.test.ts does)
+      const edit: PageSessionApi["edit"] = (_label, _key, change) => setSlots((prev) => change({} as never, prev).slots ?? prev);
+      return { slots, blocks: usePageBlocks(slots, edit, 1, 2, selected, setSelected, () => undefined) };
     });
     render(<PageBlockSources onAdd={(b) => act(() => result.current.blocks.addBlock(b))} />);
     await userEvent.click(screen.getByRole("button", { name: /Response by treatment/ }));
