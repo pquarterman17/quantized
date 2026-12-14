@@ -22,8 +22,9 @@ def _records(x: int, y: int, *, side_id: bytes = b"\xf7\xff", low: int = 0) -> l
     return [bytes(r) for r in out]
 
 
-def test_the_default_both_out_claims_nothing() -> None:
-    assert tick_marks_of_records(_records(10, 10)) == {}
+def test_a_plain_outward_axis_claims_nothing() -> None:
+    assert tick_marks_of_records(_records(10, 10)) == {}  # an .opj default: major and minor out
+    assert tick_marks_of_records(_records(2, 2)) == {}  # an .opju default: major out only
 
 
 def test_each_proven_style_reads_its_directions() -> None:
@@ -37,13 +38,24 @@ def test_each_proven_style_reads_its_directions() -> None:
     assert tick_marks_of_records(_records(0, 10)) == {
         "tick_marks": {"x": {"major": "none", "minor": "none"}}
     }
-    assert set(TICK_STYLES) == {0, 1, 5, 10}
+    assert tick_marks_of_records(_records(15, 9)) == {
+        "tick_marks": {
+            "x": {"major": "both", "minor": "both"},
+            "y": {"major": "in", "minor": "out"},
+        }
+    }
+    assert tick_marks_of_records(_records(4, 12)) == {
+        "tick_marks": {
+            "x": {"major": "none", "minor": "in"},
+            "y": {"major": "none", "minor": "both"},
+        }
+    }
+    assert set(TICK_STYLES) == {0, 1, 2, 4, 5, 8, 9, 10, 12, 15}
 
 
-def test_an_unproven_style_or_stray_low_bits_claim_nothing() -> None:
-    assert tick_marks_of_records(_records(3, 12)) == {}  # in + out: not seen in the corpus
-    assert tick_marks_of_records(_records(5, 5, low=1)) == {}
-    one = tick_marks_of_records(_records(5, 10))
+def test_an_unproven_style_claims_nothing_and_the_low_nibble_is_not_read() -> None:
+    assert tick_marks_of_records(_records(3, 6)) == {}  # 3, 6: never seen in the corpus
+    one = tick_marks_of_records(_records(5, 10, low=1))  # the low nibble is another field
     assert one == {"tick_marks": {"x": {"major": "in", "minor": "in"}}}
 
 
