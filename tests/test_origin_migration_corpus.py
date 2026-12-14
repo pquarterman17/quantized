@@ -57,10 +57,14 @@ _PROJECTS = {
         # lines; they are error-bar plots now (F-064/F-065). #780: 4 hidden plots left
         # out (F-072) and 3 layers kept with every curve diagnosed (hidden /
         # column_not_resolved) instead of dropped as dead hints. 1096 - 326 - 4 = 766.
+        # F-1030 (#1730 lane, 2662681e5): the 2 column_not_resolved plots of each of 0p023 L1,
+        # Graph46 L1 and Graph47 L5 (Origin lists them `[??]!YFanS11YIGC2_Z` / `..C3_Z`, loose
+        # datasets) bind by their dataset's place: 766 + 3 layers x 2 = 772. Origin 2026b COM
+        # read-back of the 181 points each, equal to the decoded U/Z columns at rtol 1e-12.
         "actionable": 208,
         "total": 208,
         "filtered": 0,
-        "curves": 766,
+        "curves": 772,
     },
 }
 
@@ -76,7 +80,9 @@ def _origin_file(corpus_dir: Path, name: str) -> Path:
 # out and diagnosed (`curve_sheet_omitted`: hidden_in_origin / column_not_resolved), so the
 # cockpit shows a real graph that says why it is empty (`fidelity._filter_reason`, #774).
 # Before #780 these were dropped as dead source hints. Exact, so a new blank row fails.
-_UNDRAWN = {"PNR.opj": [("0p023", 1), ("Graph46", 1), ("Graph47", 5)]}
+# PNR's three layers (0p023 L1, Graph46 L1, Graph47 L5) stood here until F-1030 bound their
+# plots of loose datasets; none is blank now.
+_UNDRAWN: dict[str, list[tuple[str, int]]] = {}
 
 
 @pytest.mark.realdata
