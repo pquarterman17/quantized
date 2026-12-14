@@ -212,3 +212,25 @@ def test_route_mixed_page_with_link_groups_and_group_name_validation() -> None:
     assert resp.status_code == 200 and b"<svg" in resp.content[:400]
     panels[0]["link_x"] = "bad"
     assert client.post("/api/export/figure-page", json=body).status_code == 422
+
+
+def test_linked_axis_covers_every_panels_data_not_just_the_first() -> None:
+    """A linked axis shows the UNION of its group's data. Once the first panel
+    had set the shared limits, autoscale was off for every sibling and the
+    panels drawn later were clipped away (a blank panel, no warning)."""
+    import matplotlib.pyplot as plt
+
+    x1, x2 = np.linspace(30.0, 50.0, 30), np.linspace(0.0, 10.0, 30)
+    panels = [
+        PagePanel(x=x1, series=[("y", 800.0 * np.sin(x1))], row=0, col=0, link_x="A", link_y="B"),
+        PagePanel(x=x2, series=[("y", 5.0 * np.sin(x2))], row=0, col=1, link_x="A", link_y="B"),
+    ]
+    fig = _build(panels, rows=1, cols=2)
+    try:
+        for ax in fig.axes:
+            lo, hi = ax.get_xlim()
+            assert lo <= 0.0 and hi >= 50.0, (lo, hi)
+            ylo, yhi = ax.get_ylim()
+            assert ylo <= -800.0 * 0.99 and yhi >= 800.0 * 0.99, (ylo, yhi)
+    finally:
+        plt.close(fig)

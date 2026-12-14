@@ -348,13 +348,35 @@ def _values(
     return cat(pts if data_drawn and value_axis else pts + over), cat(ends)
 
 
+_OURS = "_qz_autoscaled"
+
+
+def _remember(ax: Any, axis: str, lim: Any) -> None:
+    """Note the limits this module just set on ``ax`` (and so on every axes sharing ``axis``:
+    setting a limit turns autoscale off on all of them), so a later panel of the group can tell
+    them from limits the user typed."""
+    for a in _axes_of(ax, axis):
+        getattr(a, "__dict__", {}).setdefault(_OURS, {})[axis] = tuple(float(v) for v in lim)
+
+
+def _still_ours(ax: Any, axis: str, lim: Any) -> bool:
+    """Are ``ax``'s limits still exactly what :func:`shared_autoscale` last set (not typed since)?
+    A group's panels are drawn one after another; the first one's autoscale switches autoscale off
+    for all, and without this the later panels' data would never widen the shared range."""
+    now = tuple(float(v) for v in lim)
+    return any(getattr(a, _OURS, {}).get(axis) == now for a in _axes_of(ax, axis))
+
+
 def shared_autoscale(ax: Any, axis: str, scale: str, include_zero: bool = True) -> None:
     """Apply the screen's autoscale rule to ``ax``'s ``axis`` (module doc).
     Call after every series and error bar is drawn and before typed limits;
     an axis whose limits are already set (a break panel's x) is left alone. ``include_zero``
     (``AxisFormat.includeZero``, default on): a plain bar curve brings zero into the range."""
     logical, (ax, axis, turned) = axis, _real(ax, axis)  # `axis` is now the physical one
-    if not (ax.get_autoscalex_on() if axis == "x" else ax.get_autoscaley_on()):
+    get_lim = ax.get_xlim if axis == "x" else ax.get_ylim
+    if not (ax.get_autoscalex_on() if axis == "x" else ax.get_autoscaley_on()) and not _still_ours(
+        ax, axis, get_lim()
+    ):
         return
     axes = _axes_of(ax, axis)
     if any(not (a.lines or a.collections or _xy_bars(a)) for a in axes):
@@ -362,7 +384,6 @@ def shared_autoscale(ax: Any, axis: str, scale: str, include_zero: bool = True) 
     pts, ends = _values(
         axes, 0 if axis == "x" else 1, value_axis=logical == "y", include_zero=include_zero
     )
-    get_lim = ax.get_xlim if axis == "x" else ax.get_ylim
     set_lim = ax.set_xlim if axis == "x" else ax.set_ylim
     if scale == "log":
         pts = pts[pts > 0]
@@ -372,6 +393,7 @@ def shared_autoscale(ax: Any, axis: str, scale: str, include_zero: bool = True) 
         ends = ends[ends > floor]
         both = np.concatenate([pts, ends])
         set_lim(*log_auto_range(float(both.min()), float(both.max())))
+        _remember(ax, axis, get_lim())
     elif scale == "linear":
         both = np.concatenate([pts, ends])
         if not both.size:
@@ -389,3 +411,4 @@ def shared_autoscale(ax: Any, axis: str, scale: str, include_zero: bool = True) 
         if new_hi > new_lo:
             new_lo, new_hi = pad_for_bubbles(axes, ax, axis, new_lo, new_hi)  # size-by bubbles fit
             set_lim(*((new_hi, new_lo) if flip else (new_lo, new_hi)))
+            _remember(ax, axis, get_lim())
