@@ -44,6 +44,7 @@ const WHY: Record<string, (recorded: string) => string> = {
   x_not_resolved: () => "no X column could be inferred for its workbook",
   column_id_unresolved: () => "its data is in the file but belongs to no workbook column the project records (a fit curve or other analysis result), so it is not bound",
   loose_dataset: (r) => `${r} is a dataset no workbook owns (Origin lists it as [??]); loose data is not imported as a book`,
+  // no longer written by the importer (F-1040 `.opj`, F-1068 `.opju` draw the sticks); kept for notes in older saved sessions
   drop_lines_not_drawn: () => "Origin draws it as vertical drop lines (sticks) only, with no line or symbol of its own; drop lines are not drawn here",
   no_line_no_symbol: () => "it has no line and no symbol, so Origin draws nothing for it",
   data_not_saved: (r) => `${r} is linked to an external file (Origin Data Connector) and its data was not saved in the project`,

@@ -1,0 +1,93 @@
+{
+  "*": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.x None -> 'both/both'",
+      "reason": "the X axis of the layer is major and minor ticks IN and OUT (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.x.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.x None -> 'in/in'",
+      "reason": "the X axis of the layer is major and minor ticks IN (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.x.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.x None -> 'in/none'",
+      "reason": "the X axis of the layer is major ticks IN, no minor ticks (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.x.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.x None -> 'in/out'",
+      "reason": "the X axis of the layer is major ticks IN, minor ticks OUT (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.x.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.x None -> 'none/both'",
+      "reason": "the X axis of the layer is no major ticks, minor ticks IN and OUT (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.x.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.x None -> 'none/none'",
+      "reason": "the X axis of the layer is no tick marks (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.x.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.x None -> 'none/out'",
+      "reason": "the X axis of the layer is no major ticks, minor ticks OUT (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.x.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.y None -> 'in/in'",
+      "reason": "the Y axis of the layer is major and minor ticks IN (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.y.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.y None -> 'in/none'",
+      "reason": "the Y axis of the layer is major ticks IN, no minor ticks (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.y.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.y None -> 'in/out'",
+      "reason": "the Y axis of the layer is major ticks IN, minor ticks OUT (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.y.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_marks.y None -> 'none/none'",
+      "reason": "the Y axis of the layer is no tick marks (ticks bit field in byte 37 >> 4 of the axis record, F-1067): Origin 2026b COM layer.y.ticks equals the record on every axis the reader claims (898 of 898 .opj axes, every claimed .opju axis, 0 contradicted); the app drew every axis with outward major ticks"
+    }
+  ],
+  "public:PacoSanto_Data_Availability_papers/Communications Earth & Environment_Volcanic deposits from Mount Etna as high-fidelity lunar simulants for ISRU applications/Data/Raw and Analyzed/hyperspectral.opju": [
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropLines None -> 'vertical'",
+      "reason": "Graph2 layer 1 plots Book1 B and D with vertical drop lines (byte 28 bit 0 = 1; Origin 2026b COM get %C -lv = 1 on both, Graph4's plots of the same columns read 0 and keep byte 28 = 0): they gain the sticks Origin draws (F-1068)"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropWidth None -> 3",
+      "reason": "the stick width of those two plots is the u16 at byte 282 = 3000 (3 pt, COM -lvw 3), as for F-1040"
+    }
+  ],
+  "public:zhichaojin357-ctrl_ResearchDataOriginPipeline/templates/origin_styles/reference_opju/XRD.opju": [
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropLines None -> 'vertical'",
+      "reason": "Graph2 and Graph4 layer 2 plot Book1 I and Book2 H as line plots with vertical drop lines (byte 28 bit 0 = 1; Origin 2026b COM get %C -lv = 1): they gain the sticks Origin draws (F-1068)"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropWidth None -> 3",
+      "reason": "the stick width is the u16 at byte 282 = 3000 (3 pt, COM -lvw 3), as for F-1040"
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "style 'line' -> 'drops'",
+      "reason": "Graph2 and Graph4 layer 2 are a plain Line plot whose connect byte is 0 with vertical drop lines: Origin 2026b COM get %C -l = 0, -lv = 1, and its saved preview draws sticks alone, so the connecting line the old import drew across the X is gone (F-1068)"
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle 'solid' -> None",
+      "reason": "follows the style change above: a sticks-only series carries no line key (F-1040 shape)"
+    }
+  ]
+}
