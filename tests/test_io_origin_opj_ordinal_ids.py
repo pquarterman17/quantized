@@ -102,9 +102,7 @@ ORIGIN = {
 HIDDEN = {
     ("Graph1", 1),
     ("Graph1", 2),
-    ("Graph1", 5),
-    ("Graph1", 6),
-}  # 5, 6: drop-line sticks (F-1032)
+}  # layers 5 and 6 are the drop-line sticks, drawn since F-1040
 
 
 @pytest.mark.realdata
@@ -124,11 +122,7 @@ def test_loose_dataset_plots_open_with_origins_columns(name: str) -> None:
         if not (name == "XRD1.opj" and k in HIDDEN)
     }
     assert seen == want
-    assert all(
-        o["reason"] == "drop_lines_not_drawn"
-        for f in payload["figures"]
-        for o in f.get("curve_sheet_omitted", [])
-    )
+    assert not [o for f in payload["figures"] for o in f.get("curve_sheet_omitted", [])]
 
 
 @pytest.mark.realdata

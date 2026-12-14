@@ -27,7 +27,11 @@ export interface OriginCurve {
    *  plot:=200), "scatter" (plot:=201), or "line_symbol" (plot:=202).
    *  Absent when the importer cannot recover it from the record — the default
    *  trace then stands for any unrecognized plot type. */
-  style?: "line" | "scatter" | "line_symbol";
+  style?: "line" | "scatter" | "line_symbol" | "drops";
+  /** Origin's vertical drop lines (`.opj` record byte 28 = 1, F-1040): each point's stick down to the X axis (`SeriesStyle.dropLines`). `style: "drops"`
+   *  is a plot that draws the sticks and nothing else; `dropWidth` is their width in points where the record states one. */
+  dropLines?: "vertical";
+  dropWidth?: number;
   /** Origin's plot color as "#RRGGBB", decoded from the curve style record
    *  (io/origin_project/curve_style_color.py: direct-RGB and classic-palette
    *  ocolors). Absent for "auto/increment" colors and anything undecodable —
