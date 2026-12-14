@@ -117,6 +117,12 @@
 .qz-seg-btn:hover {
   color: var(--text-dim);
 }
+/* A strip with more options than the room holds (the Stat Stage's thirteen modes) wraps onto further rows, each option its own
+   bordered chip, instead of clipping its tail: a clipped strip hid the active mode and every option after it. */
+.qz-seg-wrap { flex-wrap: wrap; overflow: visible; border: none; gap: 3px; max-width: 100%; }
+.qz-seg-wrap .qz-seg-btn { border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.qz-seg-wrap .qz-seg-btn + .qz-seg-btn { border-left: 1px solid var(--border); }
+.qz-seg-wrap .qz-seg-btn.qz-active { border-color: var(--accent); }
 .qz-seg-btn.qz-active {
   background: var(--accent-soft);
   color: var(--accent-text);

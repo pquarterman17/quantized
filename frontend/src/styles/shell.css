@@ -1817,6 +1817,9 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-sheet-tabs .qz-select.qzk-book-switcher { height: 20px; }
 /* "figures: N" on a collapsed folder/workbook row holding graph pages (components/Library/FigureHint.tsx) */
 .qzk-figure-hint { flex-shrink: 0; background: none; border: 0; padding: 0 4px; color: var(--accent); font-size: 11px; text-decoration: underline dotted; }
+/* In a narrow Library the word gives way to the figure mark: at "figures: 46" a nested folder's own name was left ten pixels. */
+.qzk-figure-hint-glyph { display: none; }
+@container (max-width: 280px) { .qzk-figure-hint-word { display: none; } .qzk-figure-hint-glyph { display: inline; margin-right: 2px; } }
 .qzk-figure-hint:hover, .qzk-figure-hint:focus-visible { text-decoration: underline; }
 
 /* The Stage's sign while a page opens (components/Stage/PageOpeningSign.tsx): fades in after its inline animation-delay, on the compositor, so it shows while the main thread is busy. */
