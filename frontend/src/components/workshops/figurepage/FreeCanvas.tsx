@@ -8,7 +8,7 @@ import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerE
 
 import type { PageSlot } from "../../../lib/figurepageActions";
 import type { PageRect } from "../../../lib/pageDocument";
-import { gridLines, roundRect, slotRect, snapMoveToGrid, snapResizeToGrid, type Edge } from "../../../lib/pageFreePlace";
+import { defaultRect, gridLines, isPinned, roundRect, slotRect, snapMoveToGrid, snapResizeToGrid, type Edge } from "../../../lib/pageFreePlace";
 
 const SNAP_PX = 6;
 const NUDGE = 0.01; // 1 % of the page; Shift five times as far
@@ -32,6 +32,8 @@ interface Props {
   slots: readonly PageSlot[];
   labels: readonly string[];
   selected: number | null;
+  /** Every panel is pinned (a free page); otherwise only those marked `pinned` are, and the rest are drawn where their cells put them. */
+  free: boolean;
   /** The page's width / height, from the style's size and the rows. */
   aspect: number;
   onSelect: (i: number) => void;
@@ -39,7 +41,7 @@ interface Props {
   onRect: (i: number, rect: PageRect | null, key?: string | null) => string | null;
 }
 
-export default function FreeCanvas({ rows, cols, slots, labels, selected, aspect, onSelect, onRect }: Props) {
+export default function FreeCanvas({ rows, cols, slots, labels, selected, free, aspect, onSelect, onRect }: Props) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [note, setNote] = useState(""); // why the last drag was refused
   const dragRef = useRef<Drag | null>(null);
@@ -98,6 +100,28 @@ export default function FreeCanvas({ rows, cols, slots, labels, selected, aspect
       {lines.y.slice(1, -1).map((y) => <div key={`y${y}`} style={{ position: "absolute", top: `${y * 100}%`, left: 0, right: 0, borderTop: "1px dashed var(--border)" }} />)}
       {slots.map((slot, i) => {
         if (!slot.source) return null;
+        if (!isPinned(slot, free)) { // a panel in its grid cell on a mixed page: shown where the export puts it, not draggable
+          const cell = defaultRect(i, rows, cols, slot.span);
+          return (
+            <div
+              key={i}
+              data-cell-panel={i}
+              role="button"
+              tabIndex={0}
+              aria-label={`Panel ${labels[i] || i + 1} (in its grid cell): ${slot.source.name}`}
+              onPointerDown={(e) => { e.stopPropagation(); onSelect(i); }}
+              onFocus={() => onSelect(i)}
+              style={{
+                position: "absolute", left: `${cell[0] * 100}%`, top: `${cell[1] * 100}%`, width: `${cell[2] * 100}%`, height: `${cell[3] * 100}%`,
+                boxSizing: "border-box", border: `1px dashed ${selected === i ? "var(--accent)" : "var(--text-dim)"}`, background: "var(--surface-1)", opacity: 0.6,
+                overflow: "hidden", fontSize: 11, padding: "1px 3px",
+              }}
+            >
+              <span className="qz-num" style={{ color: "var(--accent)" }}>{labels[i]}</span>{" "}
+              <span style={{ color: "var(--text-dim)", whiteSpace: "nowrap" }}>{slot.source.name}</span>
+            </div>
+          );
+        }
         const rect = drag?.i === i ? drag.now : slotRect(slot, i, rows, cols);
         const sel = selected === i;
         return (

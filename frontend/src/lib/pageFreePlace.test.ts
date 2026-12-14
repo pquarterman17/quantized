@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PageSlot } from "./figurepageActions";
-import { defaultRect, freePlacementIssue, freeSlotLabels, gridLines, pageSizeIn, slotRect, snapMoveToGrid, snapResizeToGrid } from "./pageFreePlace";
+import { defaultRect, freePlacementIssue, freeSlotLabels, gridLines, hasPinned, isPinned, pageSizeIn, panelPlaceFields, placedRect, slotRect, snapMoveToGrid, snapResizeToGrid } from "./pageFreePlace";
 
 const fig = (over: Partial<PageSlot> = {}): PageSlot => ({ source: { kind: "figure", id: "f", name: "f" }, label: null, title: null, ...over });
 const empty = (): PageSlot => ({ source: null, label: null, title: null });
@@ -59,5 +59,27 @@ describe("free placement rules", () => {
     const [l, , w] = snapResizeToGrid([0.1, 0.1, 0.3, 0.3], ["l"], 0.5, 0, lines, { x: 0, y: 0 }); // dragged past the right edge
     expect(w).toBeCloseTo(0.005, 9);
     expect(l + w).toBeCloseTo(0.4, 9);
+  });
+
+  it("a grid page pins panel by panel: a stale rect on an unpinned panel is ignored everywhere", () => {
+    const stale = fig({ rect: [0.9, 0.9, 0.05, 0.05] });
+    expect(isPinned(stale, false)).toBe(false);
+    expect(isPinned(stale, true)).toBe(true); // every panel on a free page
+    expect(isPinned(fig({ pinned: true }), false)).toBe(true);
+    expect(hasPinned([stale, empty()], false)).toBe(false);
+    expect(placedRect(stale, 1, 1, 2, false)).toEqual(defaultRect(1, 1, 2));
+    expect(freePlacementIssue([fig({ rect: [1.2, 0.1, 0.5, 0.5] })], 1, 1, false)).toBeNull(); // not pinned: not checked
+    expect(freePlacementIssue([fig({ rect: [1.2, 0.1, 0.5, 0.5], pinned: true })], 1, 1, false)).toMatch(/start on the page/);
+    expect(panelPlaceFields(stale, 1, 1, 2, false)).toEqual({ row: 0, col: 1 });
+    expect(panelPlaceFields(fig({ pinned: true, rect: [0.1, 0.2, 0.3, 0.4], linkX: "A", linkY: "B" }), 1, 1, 2, false)).toEqual({ row: 0, col: 1, page_rect: [0.1, 0.2, 0.3, 0.4], link_x: "A", link_y: "B" });
+  });
+
+  it("numbers a mixed page by position, a cell panel by its cell's plot area (the export's rule)", () => {
+    // 1 x 2 grid: slot 0 pinned low, slot 1 in its cell at the top: the cell panel is (a), the pinned one (b)
+    const slots = [fig({ pinned: true, rect: [0.1, 0.5, 0.3, 0.3] }), fig()];
+    expect(freeSlotLabels(slots, "(a)", 1, 2, false)).toEqual(["(b)", "(a)"]);
+    // pinned exactly where its cell stands keeps its row-major slot
+    const same = [fig(), fig({ pinned: true, rect: defaultRect(1, 1, 2) })];
+    expect(freeSlotLabels(same, "(a)", 1, 2, false)).toEqual(["(a)", "(b)"]);
   });
 });

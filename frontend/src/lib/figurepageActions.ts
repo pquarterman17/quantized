@@ -53,6 +53,11 @@ export interface PageSlot {
   block?: Record<string, unknown>;
   /** Free placement only (`layout.placement === "free"`): this panel's frame on the page; absent = its grid cell's default. */
   rect?: PageRect;
+  /** This panel stands at its `rect` on a grid page (lib/pageFreePlace.ts `isPinned`); every panel does on a free page. */
+  pinned?: true;
+  /** Link group letters for the X / Y axis (absent = none). */
+  linkX?: string;
+  linkY?: string;
 }
 
 export function emptySlots(rows: number, cols: number): PageSlot[] {
@@ -193,6 +198,7 @@ export function coveredSlots(slots: readonly PageSlot[], rows: number, cols: num
   const out = new Set<number>();
   slots.forEach((s, i) => {
     const [r, c] = [Math.floor(i / cols), i % cols];
+    if (s.pinned) return; // a pinned panel left its cell: the cells its span covered are free again
     for (let dr = 0; dr < (s.span?.rows ?? 1); dr++) {
       for (let dc = 0; dc < (s.span?.cols ?? 1); dc++) {
         if ((dr || dc) && r + dr < rows && c + dc < cols) out.add((r + dr) * cols + c + dc);

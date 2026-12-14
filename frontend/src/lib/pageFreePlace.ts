@@ -10,6 +10,7 @@ import { FIGURE_STYLE_SIZE_CM } from "./figurePresets";
 import type { PageLabelFormat } from "./figurepage";
 import { panelLabel, type PageSlot } from "./figurepageActions";
 import type { PageRect } from "./pageDocument";
+import { spanFields } from "./pageSpan";
 import { placeIssue } from "./panelPlace";
 
 /** Room left inside a grid cell for the tick numbers and axis titles that sit outside a panel's frame (left, top, width, height shares). */
@@ -25,7 +26,19 @@ export function defaultRect(index: number, rows: number, cols: number, span?: { 
 }
 
 /** The rect a slot is drawn at: its own, else its grid cell's default. */
-export const slotRect = (slot: PageSlot, index: number, rows: number, cols: number): PageRect => slot.rect ?? defaultRect(index, rows, cols, slot.span);
+export const slotRect = (slot: Pick<PageSlot, "rect" | "span">, index: number, rows: number, cols: number): PageRect => slot.rect ?? defaultRect(index, rows, cols, slot.span);
+
+/** Whether a panel stands at its own rectangle: every panel on a free page, else only one pinned (a grid page's other panels keep
+ *  their cells, and a stale `rect` left by switching free and back changes nothing). */
+export const isPinned = (slot: Pick<PageSlot, "pinned">, free: boolean): boolean => free || slot.pinned === true;
+
+/** Where a panel stands on a page that may be mixed: its own rect when pinned, else its grid cell's plot area (the same area the
+ *  export numbers its labels by, `calc.figure_page_place`). */
+export const placedRect = (slot: Pick<PageSlot, "rect" | "span" | "pinned">, index: number, rows: number, cols: number, free: boolean): PageRect =>
+  isPinned(slot, free) ? slotRect(slot, index, rows, cols) : defaultRect(index, rows, cols, slot.span);
+
+/** Whether any filled panel is pinned (or the page is free): the page is drawn at a size of its own, not the grid's. */
+export const hasPinned = (slots: readonly Pick<PageSlot, "source" | "pinned">[], free: boolean): boolean => slots.some((s) => s.source && isPinned(s, free));
 
 /** The page in inches for a style: the preset's width, and one preset height per row. Null for a style this window does not know. */
 export function pageSizeIn(style: string, rows: number): [number, number] | null {
@@ -35,9 +48,9 @@ export function pageSizeIn(style: string, rows: number): [number, number] | null
 
 /** Why the filled slots cannot all be placed freely, or null: the first rect the export would refuse (a panel must start on the
  *  page with at least half of it on it). Panels may overlap, as on an Origin page: the later slot is drawn over the earlier. */
-export function freePlacementIssue(slots: readonly PageSlot[], rows: number, cols: number): string | null {
+export function freePlacementIssue(slots: readonly PageSlot[], rows: number, cols: number, free = true): string | null {
   for (let i = 0; i < slots.length; i++) {
-    if (!slots[i].source) continue;
+    if (!slots[i].source || !isPinned(slots[i], free)) continue;
     const why = placeIssue(slotRect(slots[i], i, rows, cols));
     if (why) return `panel ${i + 1}: ${why}`;
   }
@@ -103,11 +116,12 @@ export function snapResizeToGrid(start: PageRect, edges: readonly Edge[], dx: nu
 /** Round a rect to 0.01 % of the page, so a dragged rect stores as the number the fields show. */
 export const roundRect = (r: PageRect): PageRect => r.map((v) => Math.round(v * 1e4) / 1e4) as PageRect;
 
-/** The label each slot previews on a free page: the export numbers panels top to bottom, then left to right (the larger first
- *  on a tie), not by grid slot, so the window must too. Explicit labels win, as on a grid page; empty slots preview "". */
-export function freeSlotLabels(slots: readonly PageSlot[], fmt: PageLabelFormat, rows: number, cols: number): string[] {
+/** The label each slot previews on a free or mixed page: the export numbers panels top to bottom, then left to right (the larger
+ *  first on a tie), by where each stands, not by grid slot, so the window must too. Explicit labels win, as on a grid page; empty
+ *  slots preview "". */
+export function freeSlotLabels(slots: readonly PageSlot[], fmt: PageLabelFormat, rows: number, cols: number, free = true): string[] {
   const order = slots
-    .map((s, i) => ({ s, i, r: slotRect(s, i, rows, cols) }))
+    .map((s, i) => ({ s, i, r: placedRect(s, i, rows, cols, free) }))
     .filter((e) => e.s.source)
     .sort((a, b) => a.r[1] - b.r[1] || a.r[0] - b.r[0] || b.r[2] * b.r[3] - a.r[2] * a.r[3]);
   const out = slots.map(() => "");
@@ -115,4 +129,18 @@ export function freeSlotLabels(slots: readonly PageSlot[], fmt: PageLabelFormat,
     out[e.i] = e.s.label !== null ? e.s.label : panelLabel(k, fmt);
   });
   return out;
+}
+
+type Placed = Pick<PageSlot, "rect" | "span" | "pinned" | "linkX" | "linkY">;
+
+/** The placement and link fields of one panel's wire spec: its grid cell (and span), or its own rect when pinned; and its link
+ *  groups. ONE function for the window's export and the Library's export of a saved page, so the two cannot disagree. */
+export function panelPlaceFields(p: Placed, index: number, rows: number, cols: number, free: boolean) {
+  const cell = { row: Math.floor(index / cols), col: index % cols };
+  return {
+    ...cell,
+    ...(isPinned(p, free) ? { page_rect: slotRect(p, index, rows, cols) } : spanFields(p)),
+    ...(p.linkX ? { link_x: p.linkX } : {}),
+    ...(p.linkY ? { link_y: p.linkY } : {}),
+  };
 }

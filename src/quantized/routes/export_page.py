@@ -14,6 +14,7 @@ file (rather than joining ``routes/export_figures.py``) to respect the
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response
@@ -119,6 +120,10 @@ class PagePanelSpec(BaseModel):
     # (the default) keeps the grid path byte-identical; row/col are then
     # still required by this schema but unused.
     page_rect: tuple[float, float, float, float] | None = None
+    # Link GROUPS (calc.figure_page_layout.group_share_targets): panels naming the same group
+    # share that axis. None = none; the page-wide link_x / link_y below is one group of all.
+    link_x: str | None = Field(default=None, pattern=r"^[A-Z]$")
+    link_y: str | None = Field(default=None, pattern=r"^[A-Z]$")
     # The x axis is shared with the panel below (the screen's `suppressedXIndices`): no x numbers
     # and no x title. Sent by the frontend from that same function. False = drawn, as before.
     hide_x: bool = False
@@ -330,6 +335,10 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     caption=spec.caption,
                 )
             )
+        panels = [
+            replace(p, link_x=spec.link_x, link_y=spec.link_y)
+            for p, spec in zip(panels, req.panels, strict=True)
+        ]
         data = render_figure_page(
             panels,
             rows=req.rows,

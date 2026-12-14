@@ -114,7 +114,7 @@ def _render(panels: list[PagePanel], w: float, h: float) -> bytes:
 
 def test_a_roomy_page_exports_byte_for_byte_as_before(monkeypatch: pytest.MonkeyPatch) -> None:
     """No such problem on the page: the same bytes as with the band scale alone."""
-    import quantized.calc.figure_page as fp
+    import quantized.calc.figure_page_build as fp
     from quantized.calc import figure_page_bands as fpb
 
     legend = {"legend": {"show": True, "loc": "upper right"}}

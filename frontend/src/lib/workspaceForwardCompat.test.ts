@@ -47,7 +47,7 @@ import {
 } from "./workspaceForwardCompat";
 import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
-import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, POLAR_RADIANS } from "./workspaceValueGates";
+import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LINK_GROUP, PAGE_PINNED, POLAR_RADIANS } from "./workspaceValueGates";
 import { createPageDocument } from "./pageDocumentActions";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
@@ -117,6 +117,13 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   [PAGE_FREE_PLACEMENT]: (ws) => {
     const page = createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null }] });
     ws.pages = [{ ...page, layout: { ...page.layout, placement: "free" }, panels: page.panels.map((q) => ({ ...q, rect: [0.1, 0.1, 0.5, 0.5] })) } as never];
+  },
+  // A panel pinned to its own rectangle on a GRID page (no `layout.placement`), and a panel in a link group.
+  [PAGE_PINNED]: (ws) => {
+    ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, pinned: true, rect: [0.1, 0.1, 0.5, 0.5] }] })];
+  },
+  [PAGE_LINK_GROUP]: (ws) => {
+    ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, linkX: "A" }, { figureId: null, label: null, title: null, linkY: "B" }] })];
   },
   "Dataset.filter=conditions": (ws) => { dataset(ws, "c").filter = [{ col: 0, kind: "cond", op: "gt", a: 2 }]; },
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
@@ -771,6 +778,34 @@ describe("forward compatibility with v0.34.0", () => {
     expect(version(serializeWorkspace(grid))).toBeLessThan(12);
   });
 
+  it("v13 gates a pinned panel and a link group by name; a grid page with a stale rect, or none of them, stays below v13 (v0.50.0 reads v12)", () => {
+    const page = (panel: Record<string, unknown>) => ({ pages: [{ id: "p1", layout: { rows: 1, cols: 2 }, panels: [{ figureId: null, ...panel }] }] });
+    expect(featuresV050WouldDrop(page({ pinned: true, rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([PAGE_PINNED]);
+    expect(featuresV050WouldDrop(page({ linkX: "A" }))).toEqual([PAGE_LINK_GROUP]);
+    expect(featuresV050WouldDrop(page({ linkY: "B", pinned: true })).sort()).toEqual([PAGE_PINNED, PAGE_LINK_GROUP].sort());
+    expect(featuresV034WouldDrop(page({ rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([]); // a stale rect alone: not gated, the page stays a grid
+    expect(featuresV034WouldDrop(page({ pinned: false }))).toEqual([]);
+    expect(featuresV049WouldDrop(page({ pinned: true, linkX: "A" }))).toEqual([]); // v0.49.0's own set is frozen without them
+    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "StatPicks.histSide"]);
+    for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
+  });
+
+  it("a v13 file is refused by the v0.50.0 reader (versions 1-12); a v12-only or plain file still opens there; a pinned page is v13 through the real sanitizer", () => {
+    const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
+    for (const name of [...NEW_SINCE_V050].filter((n) => n !== "StatPicks.histSide")) {
+      const ws = load();
+      FEATURES[name]!(ws);
+      expect(version(serializeWorkspace(ws)), name).toBe(13);
+      expect(READER_V050_ACCEPTS(serializeWorkspace(ws)), name).toBe(false);
+      expect(parseWorkspace(serializeWorkspace(ws), VIEWPORT).pages[0].panels.some((q) => q.pinned || q.linkX || q.linkY)).toBe(true); // this build keeps them
+    }
+    const free = load();
+    FEATURES[PAGE_FREE_PLACEMENT]!(free);
+    expect(version(serializeWorkspace(free))).toBe(12); // a free page alone (no pinned key) is still the v12 rung
+    expect(READER_V050_ACCEPTS(serializeWorkspace(free))).toBe(true);
+    expect(READER_V050_ACCEPTS(serializeWorkspace(load()))).toBe(true);
+  });
+
   it("v13 gates the side-by-side histogram pick, and only when it is on: histSide false or a stacked histogram stays below v13 (v0.50.0 reads v12)", () => {
     const saved = (statPicks: Record<string, unknown>) => {
       const ws = load();
@@ -1336,6 +1371,8 @@ function sinkProblems(mutate?: (doc: unknown) => void): { problems: string[]; cl
     if (p.startsWith("$.pages[]")) {
       if (/\.panels\[\]\.block(\.|$)/.test(p)) classified.push("PageDocument.panels.block=gated");
       if (/\.layout\.placement$/.test(p) || /\.panels\[\]\.rect(\.|\[|$)/.test(p)) classified.push("PageDocument.layout.placement=gated");
+      if (/\.panels\[\]\.pinned$/.test(p)) classified.push("PageDocument.panels.pinned=gated");
+      if (/\.panels\[\]\.link[XY]$/.test(p)) classified.push("PageDocument.panels.linkGroup=gated");
       continue;
     }
     if (p === "$.analysisTemplates") continue; // the template library is v0.34 structure; only a fit template's row range is new

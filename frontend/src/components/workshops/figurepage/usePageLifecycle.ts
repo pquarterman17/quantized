@@ -77,6 +77,9 @@ export function usePageLifecycle(
         ...(slot.span ? { span: slot.span } : {}),
         ...(slot.source?.kind === "block" && slot.block ? { block: slot.block } : {}),
         ...(slot.rect ? { rect: slot.rect } : {}),
+        ...(slot.pinned ? { pinned: true as const } : {}),
+        ...(slot.linkX ? { linkX: slot.linkX } : {}),
+        ...(slot.linkY ? { linkY: slot.linkY } : {}),
       })),
     }),
     [draft, slots, plotWindows, editableFigures],
@@ -114,6 +117,9 @@ export function usePageLifecycle(
         ...(panel.span ? { span: panel.span } : {}),
         ...(panel.block ? { block: panel.block } : {}),
         ...(panel.rect ? { rect: panel.rect } : {}),
+        ...(panel.pinned ? { pinned: true as const } : {}),
+        ...(panel.linkX ? { linkX: panel.linkX } : {}),
+        ...(panel.linkY ? { linkY: panel.linkY } : {}),
       })),
     );
     setSelected(null);
