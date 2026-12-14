@@ -121,7 +121,7 @@ F-1030). By named reason (a page counts under each reason it carries):
 |---|---|---|
 | 9 | `data_not_saved` (4 also `error_bar_plot`) | honest: Origin computes or does not store the data |
 | 7 | `column_not_resolved` (.opj) | 3 pages fixed by F-1030 (loose datasets, Tsui templates); 4 are 3dband (plot type 242 over one-cell datasets) |
-| 4 | `histogram_of_several_columns` | side by side vs overlaid undecoded (F-889) |
+| 4 | `histogram_of_several_columns` | side by side vs overlaid undecoded (F-889; a byte-27 patch test moved nothing, so it is not the layout) |
 | 6 | `plot_type_not_drawn` | 3 before-after pages (F-802, 206 with X column plotted), 1 population pyramid (two turned layers), 1 floating stack, 1 sideways pair |
 | 4 | `stat_plot_x_not_decoded` / `stat_labels_not_decoded` | open |
 | 2 each | `x_not_imported`, `column_id_unresolved` | Pareto text X; tilapia map plots |

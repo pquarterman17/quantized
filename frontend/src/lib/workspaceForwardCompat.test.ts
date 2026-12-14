@@ -35,17 +35,17 @@ import {
   WORKSPACE_VERSION_POST_041,
   WORKSPACE_VERSION_POST_045,
   WORKSPACE_VERSION_POST_046,
-  WORKSPACE_VERSION_POST_046RC3, WORKSPACE_VERSION_POST_049,
+  WORKSPACE_VERSION_POST_046RC3, WORKSPACE_VERSION_POST_049, WORKSPACE_VERSION_POST_050,
   WORKSPACE_VERSION_TRANSFORM_STEPS,
   type LoadedWorkspace,
   type WorkspaceState,
 } from "./workspace";
 import {
   CLASSIFICATIONS, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop, GATED_VALUES, NEW_SINCE_V038, NEW_SINCE_V041,
-  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049,
+  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049, NEW_SINCE_V050,
   REPORT_FIGURE_SPEC, SERIES_STYLE, type OvList,
 } from "./workspaceForwardCompat";
-import { featuresV046Rc3WouldDrop, featuresV049WouldDrop } from "./workspaceForwardCompatV11";
+import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
 import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, POLAR_RADIANS } from "./workspaceValueGates";
 import { createPageDocument } from "./pageDocumentActions";
@@ -235,6 +235,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "StatPicks.pairedCi": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", pairedCi: true }; }),
   "StatPicks.lollipopStat": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "median", lollipopSort: "none" }; }),
   "StatPicks.lollipopSort": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "mean", lollipopSort: "desc" }; }),
+  "StatPicks.histSide": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histCols: [1, 2], histSide: true }; }),
   "StatPicks.histStack": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histStack: true }; }),
   "StatPicks.violinMarks": (ws) => editView(ws, (v) => { v.statPicks = { mode: "sideviolin", violinMarks: "both" }; }),
   "StatPicks.pairedDirection": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", pairedDirection: true }; }),
@@ -535,7 +536,7 @@ describe("forward compatibility with v0.34.0", () => {
   it("ratchet: every gated field is either one v0.38.0 already read or listed as new since", () => {
     // The gated fields v0.38.0's own map listed (`git show v0.38.0:frontend/src/lib/workspaceForwardCompat.ts`).
     // A field gated after this pin must go into NEW_SINCE_V038 (or this list, if a later release reads it).
-    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g));
+    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g) && !NEW_SINCE_V050.has(g));
     expect(readBy038).toEqual(READ_BY_V038);
     for (const f of NEW_SINCE_V038) expect(gatedEntries()).toContain(f);
   });
@@ -544,9 +545,9 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.41.0's classification maps are this build's minus NEW_SINCE_V041 and NEW_SINCE_V045
     // (`git show v0.41.0:frontend/src/lib/workspaceForwardCompat.ts`): it read
     // exactly READ_BY_V038 plus NEW_SINCE_V038.
-    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g));
+    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g) && !NEW_SINCE_V050.has(g));
     expect(readBy041).toEqual([...READ_BY_V038, ...NEW_SINCE_V038].sort());
-    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3, ...NEW_SINCE_V049]) expect(gatedEntries()).toContain(f);
+    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3, ...NEW_SINCE_V049, ...NEW_SINCE_V050]) expect(gatedEntries()).toContain(f);
     for (const f of NEW_SINCE_V041) expect(NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -590,7 +591,9 @@ describe("forward compatibility with v0.34.0", () => {
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 11 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
     expect(WORKSPACE_VERSION_POST_049).toBe(12); // above everything v0.47.0-v0.49.0 accept (1-11)
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 12 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
-    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 13 }), VIEWPORT)).toThrow("unsupported workspace version: 13");
+    expect(WORKSPACE_VERSION_POST_050).toBe(13); // above everything v0.50.0 accepts (1-12)
+    expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 13 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
+    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 14 }), VIEWPORT)).toThrow("unsupported workspace version: 14");
     for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported workspace version");
   });
 
@@ -646,7 +649,7 @@ describe("forward compatibility with v0.34.0", () => {
   for (const [name, edit] of Object.entries(FEATURES)) {
     // v9 for a field v0.42-v0.45 drop (they accept v8); v8 for one v0.39-v0.41 drop (they accept v7); v7 for one v0.35-v0.38
     // drop too (they accept v6); v6 otherwise.
-    const want = NEW_SINCE_V049.has(name) ? 12 : NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
+    const want = NEW_SINCE_V050.has(name) ? 13 : NEW_SINCE_V049.has(name) ? 12 : NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
     it(`${name}: saved as v${want} (older releases refuse it rather than dropping it), and this build keeps it`, () => {
       const ws = load();
       edit(ws);
@@ -658,6 +661,7 @@ describe("forward compatibility with v0.34.0", () => {
       expect(featuresV046WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 10);
       expect(featuresV046Rc3WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 11);
       expect(featuresV049WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 12);
+      expect(featuresV050WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 13);
       expect(version(text)).toBe(want);
       const back = parseWorkspace(text, VIEWPORT);
       expect(back.migrationWarnings).toEqual([]);
@@ -765,6 +769,30 @@ describe("forward compatibility with v0.34.0", () => {
     grid.pages = [page];
     expect(JSON.parse(serializeWorkspace(grid)).pages[0].panels[0].rect).toEqual([0.1, 0.1, 0.5, 0.5]);
     expect(version(serializeWorkspace(grid))).toBeLessThan(12);
+  });
+
+  it("v13 gates the side-by-side histogram pick, and only when it is on: histSide false or a stacked histogram stays below v13 (v0.50.0 reads v12)", () => {
+    const saved = (statPicks: Record<string, unknown>) => {
+      const ws = load();
+      editView(ws, (v) => { v.statPicks = statPicks as never; });
+      return serializeWorkspace(ws);
+    };
+    expect(featuresV050WouldDrop(JSON.parse(saved({ mode: "histogram", histCols: [1, 2], histSide: true })))).toEqual(["StatPicks.histSide"]);
+    expect(version(saved({ mode: "histogram", histCols: [1, 2], histSide: true }))).toBe(13);
+    expect(version(saved({ mode: "histogram", histCols: [1, 2], histSide: false }))).toBeLessThan(13); // false is the default: nothing to lose
+    expect(featuresV050WouldDrop(JSON.parse(saved({ mode: "histogram", histStack: true, histPercent: true })))).toEqual([]); // the stacked picks are v9
+    expect(featuresV049WouldDrop(JSON.parse(saved({ mode: "histogram", histSide: true })))).toEqual([]); // v0.49.0's own set is frozen without it
+    for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
+  });
+
+  it("a side-by-side histogram is refused by the v0.50.0 reader (versions 1-12), which would reopen it overlaid, and this build keeps the pick through save and reopen", () => {
+    const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
+    const ws = load();
+    FEATURES["StatPicks.histSide"]!(ws);
+    const text = serializeWorkspace(ws);
+    expect(READER_V050_ACCEPTS(text)).toBe(false);
+    expect(JSON.stringify(parseWorkspace(text, VIEWPORT))).toContain('"histSide":true'); // this build keeps it
+    expect(READER_V050_ACCEPTS(serializeWorkspace(load()))).toBe(true);
   });
 
   it("a v12 file is refused by the v0.47.0-v0.49.0 readers (versions 1-11); a file using only v11 fields still opens there", () => {

@@ -36,7 +36,8 @@ export default function StatHistOptControls({ st }: { st: StatStageState }) {
     set(v === undefined ? undefined : { ...(f?.begin !== undefined ? { begin: f.begin } : {}), ...(f?.end !== undefined ? { end: f.end } : {}), ...(f?.closed ? { closed: f.closed } : {}), [key]: v });
   const edge = (key: "begin" | "end") => (v: number | undefined) => f && set({ ...f, [key]: v });
   const stacked = st.dist2.histStack && (st.histCols.length > 0 || (st.dist2.histSplit && st.groupCol != null));
-  const noCum = cumulativeRefusal(!!stacked, !!d?.yBreaks) ?? (st.facetCol != null ? "a faceted histogram has no cumulative line" : null);
+  const sideBySide = st.dist2.histSide && !stacked && (st.histCols.length > 0 || (st.dist2.histSplit && st.groupCol != null));
+  const noCum = cumulativeRefusal(!!stacked, !!d?.yBreaks, !!sideBySide) ?? (st.facetCol != null ? "a faceted histogram has no cumulative line" : null);
   return (
     <>
       <Picker label="bin width" title="Bins of one fixed width instead of the bin rule (blank: the rule)">

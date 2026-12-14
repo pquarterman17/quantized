@@ -11,11 +11,11 @@ import type { StatStagePicks } from "./useStatStagePicks";
 import type { FacetDraw } from "./useStatStageCompute";
 import type { StatDrawData } from "./statRender";
 import type { RidgelineDraw } from "./statRenderRidgeline";
-import { withRug, withStack } from "./statSampleDraw";
+import { withRug, withSide, withStack } from "./statSampleDraw";
 
 type Stamped = Pick<
   StatStagePicks["dist2"],
-  "histStack" | "violinMarks" | "pairedDirection" | "lollipopHoriz" | "violinMean" | "violinRain" | "pairedTol" | "histPercent" | "lollipopWhisker" | "lollipopCaps" | "ridgeShared"
+  "histStack" | "histSide" | "violinMarks" | "pairedDirection" | "lollipopHoriz" | "violinMean" | "violinRain" | "pairedTol" | "histPercent" | "lollipopWhisker" | "lollipopCaps" | "ridgeShared"
 >;
 
 /** The 100 % stack: only a stacked draw of two or more series has one. */
@@ -28,8 +28,9 @@ function withPercent(draw: StatDrawData, percent: boolean): StatDrawData {
 export function withDist3(draw: StatDrawData | null, o: Stamped): StatDrawData | null {
   if (!draw) return draw;
   if (draw.mode === "histogram") {
-    const stacked = withStack(draw, o.histStack);
-    return stacked && withPercent(stacked, o.histPercent);
+    const stacked = withStack(draw, o.histStack); // histStack wins over a stale histSide (`lib/statHistSide.histLayoutOf`)
+    const placed = stacked && withSide(stacked, !!o.histSide && !o.histStack);
+    return placed && withPercent(placed, o.histPercent);
   }
   if (draw.mode === "sideviolin") {
     const same = (draw.innerMarks ?? "none") === o.violinMarks && !!draw.meanMarker === o.violinMean && !!draw.rain === o.violinRain;
@@ -59,10 +60,10 @@ export function useStampedDraw(
   rug: RugPick | undefined,
   o: Stamped,
 ): StatDrawData | null {
-  const { histStack, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared } = o;
+  const { histStack, histSide, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared } = o;
   return useMemo(
-    () => withDist3(withRug(draw, data, histCols, valueCol, rug), { histStack, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared }),
-    [draw, data, histCols, valueCol, rug, histStack, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared],
+    () => withDist3(withRug(draw, data, histCols, valueCol, rug), { histStack, histSide, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared }),
+    [draw, data, histCols, valueCol, rug, histStack, histSide, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared],
   );
 }
 
@@ -82,14 +83,14 @@ function withSharedRidgeScale(facets: FacetDraw[], shared: boolean): FacetDraw[]
 
 /** The facet panels with the same options stamped on (identity kept when no panel changes). */
 export function useStampedFacets(facets: FacetDraw[] | null, o: Stamped): FacetDraw[] | null {
-  const { histStack, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared } = o;
+  const { histStack, histSide, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared } = o;
   return useMemo(() => {
     if (!facets) return facets;
     const out = facets.map((f) => {
-      const draw = withDist3(f.draw, { histStack, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared });
+      const draw = withDist3(f.draw, { histStack, histSide, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared });
       return draw === f.draw || !draw ? f : { ...f, draw };
     });
     const scaled = withSharedRidgeScale(out, ridgeShared);
     return scaled.some((f, i) => f !== facets[i]) ? scaled : facets;
-  }, [facets, histStack, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared]);
+  }, [facets, histStack, histSide, violinMarks, pairedDirection, lollipopHoriz, violinMean, violinRain, pairedTol, histPercent, lollipopWhisker, lollipopCaps, ridgeShared]);
 }

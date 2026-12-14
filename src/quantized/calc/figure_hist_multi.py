@@ -4,7 +4,8 @@ shared edges (``calc.statplots.histogram_multi``), each drawn as translucent
 bars in its own palette colour (alpha 0.45, opaque edge, like the canvas)
 with a legend of the column names (when there is more than one). ``stack`` stacks the series
 (``statplots_stack.stack_geometry``) instead of overlaying them, ``percent`` (with ``stack``)
-normalises each bin to 100 %."""
+normalises each bin to 100 %; ``side`` puts the k bars of a bin next to each other, each 1/k of
+the bin wide minus a gap (``statplots_stack.side_geometry``)."""
 
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from quantized.calc.statplots import histogram_multi
 from quantized.calc.statplots_breaks import breaks_apply
 from quantized.calc.statplots_hist_breaks import hist_tops, hist_value_domain
 from quantized.calc.statplots_hist_opts import histogram_options
-from quantized.calc.statplots_stack import stack_geometry
+from quantized.calc.statplots_stack import side_geometry, stack_geometry
 
 __all__ = ["draw_histogram_multi", "draw_histogram_one", "is_multi"]
 
@@ -40,18 +41,22 @@ def draw_histogram_multi(
     *,
     stack: bool = False,
     percent: bool = False,
+    side: bool = False,
     opts: dict[str, Any] | None = None,
     fit: str | None = None,
     line_width: float = 1.5,
 ) -> None:
-    """``opts`` (a request's ``dist3``) may carry ``stack`` / ``percent`` instead of the flags,
-    ``legend`` (False: no series legend, the plot's own legend setting) and ``breaks``: elided
-    stretches of the count axis (more than one series), sized from the plot's own final domain
-    (``calc.statplots_hist_breaks``)."""
+    """``opts`` (a request's ``dist3``) may carry ``stack`` / ``percent`` / ``side`` instead of
+    the flags, ``legend`` (False: no series legend, the plot's own legend setting) and
+    ``breaks``: elided stretches of the count axis (more than one series), sized from the plot's
+    own final domain (``calc.statplots_hist_breaks``)."""
     stack = stack or bool((opts or {}).get("stack"))
     percent = percent or bool((opts or {}).get("percent"))
+    side = side or bool((opts or {}).get("side"))
     if percent and not stack:
         raise ValueError("a 100 % histogram is a stacked one")
+    if side and stack:
+        raise ValueError("a histogram is stacked or side by side, not both")
     cols = [np.asarray(g, dtype=float).ravel() for g in data]
     o = opts or {}
     if uses_options(o):  # fixed bins, a height, a cumulative line, a fitted curve (one module)
@@ -63,14 +68,19 @@ def draw_histogram_multi(
         h = histogram_multi(cols, bins=bins, log=bool(o.get("log")))
     edges = np.asarray(h["edges"])
     bars = stack_geometry(h, percent)["bars"] if stack else None
+    # Clustered; one series alone is the plain histogram.
+    placed = side_geometry(h)["bars"] if side and len(h["series"]) > 1 else None
     for i, s in enumerate(h["series"]):
         c = colors[i] if colors and i < len(colors) else None
         kw: dict[str, Any] = (
             {"facecolor": to_rgba(c, 0.45), "edgecolor": c} if c else {"alpha": 0.45}
         )
         heights = [b[3] - b[2] for b in bars[i]] if percent and bars else s["counts"]
+        # Side by side: each bar its own x range inside the bin (the geometry the canvas draws).
+        xs = [x[0] for x in placed[i]] if placed else edges[:-1]
+        widths = [x[1] - x[0] for x in placed[i]] if placed else np.diff(edges)
         cont = ax.bar(
-            edges[:-1], heights, width=np.diff(edges), align="edge", linewidth=0.5,
+            xs, heights, width=widths, align="edge", linewidth=0.5,
             bottom=[b[2] for b in bars[i]] if bars else None,
             label=labels[i] if labels and i < len(labels) else f"column {i + 1}", **kw,
         )

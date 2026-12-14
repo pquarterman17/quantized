@@ -21,7 +21,7 @@ v0.39-v0.41 would; version 9, ``WORKSPACE_VERSION_POST_045``, those v0.42-v0.45
 would; version 10, ``WORKSPACE_VERSION_POST_046``, those v0.46.0-rc2 and earlier
 would; version 11, ``WORKSPACE_VERSION_POST_046RC3``, those v0.46.0 and earlier
 would; version 12, ``WORKSPACE_VERSION_POST_049``, those v0.49.0 and earlier
-would);
+would; version 13, ``WORKSPACE_VERSION_POST_050``, those v0.50.0 would);
 the dataset records this reader returns are the same in every version.
 Unknown top-level and per-dataset fields are ignored, as the app ignores them.
 

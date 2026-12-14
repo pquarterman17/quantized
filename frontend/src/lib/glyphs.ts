@@ -164,6 +164,7 @@ export const presetRaincloud = "◒";
 export const presetPairedDirection = "⇅";
 export const presetDotChart = "⋯";
 export const presetPercentHist = "⌓";
+export const presetSideHist = "⫿";
 export const presetRidgeEach = "⌃";
 export const presetRidgeBwWide = "◠";
 export const presetRidgeBwNarrow = "⌄";

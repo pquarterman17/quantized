@@ -182,12 +182,14 @@ class QQOptions(BaseModel):
 
 
 class StackOptions(HistOptionFields):
-    """``kind="histogram"``: stack the series of several columns on the shared bins, and carry the
-    opt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``)."""
+    """``kind="histogram"``: stack the series of several columns on the shared bins (or set them
+    side by side), and carry the opt-in fixed bins, bar height and cumulative line
+    (``calc.statplots_hist_opts``)."""
 
     type: Literal["stack"]
     stack: bool = True
     percent: bool = False  # normalise each bin to 100 %
+    side: bool = False  # the k series' bars side by side in each bin (needs ``stack=False``)
     legend: bool = True  # the series legend; off follows PlotView.showLegend
     # Elided stretches of the count axis of a histogram of several columns, stacked or not
     # (``calc.statplots_hist_breaks``); ``stack=False`` with breaks is the overlaid histogram's.
@@ -198,8 +200,12 @@ class StackOptions(HistOptionFields):
     @model_validator(mode="after")
     def _percent_needs_the_stack(self) -> StackOptions:
         _checked_breaks(self.breaks)
-        if self.cumulative and (self.stack or self.breaks):
-            raise ValueError("a cumulative line is not drawn on a stacked or broken histogram")
+        if self.side and self.stack:
+            raise ValueError("a histogram is stacked or side by side, not both")
+        if self.cumulative and (self.stack or self.side or self.breaks):
+            raise ValueError(
+                "a cumulative line is not drawn on a stacked, side-by-side or broken histogram"
+            )
         if self.percent and not self.stack:
             raise ValueError("a 100 % histogram is a stacked one")
         return self

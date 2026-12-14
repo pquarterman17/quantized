@@ -161,3 +161,13 @@ export const NEW_SINCE_V049: ReadonlySet<string> = new Set<string>([
   // v0.49.0 drops the second sheet's window (whole sheet) and ignores the 2θ window (every loaded peak): see SPECTRAL_SECONDARY, WILLIAMSON_HALL_RECIPE.
   ...V12_RECIPE_FEATURES,
 ]);
+
+/** Gated fields added AFTER v0.50.0. v0.50.0 accepts a version-12 file at most, so v12 alone does not protect these: a file holding
+ *  one is written as v13 (`WORKSPACE_VERSION_POST_050`), which it refuses. NEW_SINCE_V049 is FROZEN (v0.50.0 reads v12). OPEN: the
+ *  first release that reads v13 freezes this set (RELEASE.md, "close the .dwk version ladder"); the next gated field then needs v14.
+ *  Reader: `featuresV050WouldDrop` (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 13.
+ *  ONE ENTRY PER KEY: another lane adding a v13 field adds its own line to this set. */
+export const NEW_SINCE_V050: ReadonlySet<string> = new Set<string>([
+  // A several-column histogram drawn side by side (clustered bars, `StatPicks.histSide`): v0.50.0's sanitizeStatPicks drops the key, so the plot would reopen overlaid.
+  "StatPicks.histSide",
+]);
