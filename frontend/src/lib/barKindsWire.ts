@@ -5,12 +5,14 @@
 import { resolveToHex } from "./color";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { seriesColor } from "./seriesStyleCycle";
+import { stackSignedOf } from "./uplotStack";
 
 export function kindsWire(st: SeriesStyle, pos = 0): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};
   const base = st.fillBase;
   if (st.fill === "under" && !st.stack && !st.bars && (base === "axis" || (typeof base === "number" && Number.isFinite(base)))) out.fill_base = base;
   if (st.stack && st.stackPercent) out.stack_percent = true;
+  else if (stackSignedOf(st)) out.stack_signed = true; // a bar stack that keeps negatives apart (`lib/uplotStack.stackSignedOf`)
   if (st.bars && !st.stack && st.barSide) {
     out.bar_side = true;
     if (typeof st.barGap === "number" && st.barGap >= 0 && st.barGap <= 1) out.bar_gap = st.barGap;

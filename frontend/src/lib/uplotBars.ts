@@ -28,7 +28,7 @@ export function recordBars(u: uPlot, seriesIdx: number, boxes: number[][]): void
  *  stacked data columns `below` it (`lib/uplotStack.ts`) to that total plus
  *  the series' own value. A floating column's high series passes `from`, the
  *  data column of its low series: each bar spans that value to its own. */
-export const barPaths = (below: readonly number[], from?: number): uPlot.Series.PathBuilder => (u, seriesIdx, idx0, idx1) => {
+export const barPaths = (below: readonly number[], from?: number, signed = false): uPlot.Series.PathBuilder => (u, seriesIdx, idx0, idx1) => {
   const xs = u.data[0];
   const ys = u.data[seriesIdx];
   const scale = u.series[seriesIdx].scale ?? "y";
@@ -52,7 +52,7 @@ export const barPaths = (below: readonly number[], from?: number): uPlot.Series.
     const at = u.valToPos(x, "x", true);
     const low = from ? u.data[from]?.[i] : 0;
     if (low == null || !Number.isFinite(low)) continue; // a floating bar needs both ends
-    const under = from ? low : stacked.length ? stackBase(u.data as never, stacked, i) : 0;
+    const under = from ? low : stacked.length ? stackBase(u.data as never, stacked, i, signed ? y : undefined) : 0;
     const base = u.valToPos(under, scale, true);
     const end = u.valToPos(from ? y : under + y, scale, true);
     const [lo, len] = [Math.min(end, base), Math.abs(base - end)];

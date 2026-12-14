@@ -9,9 +9,10 @@ that (``opju_text_bars``), so a grouped turned layer opens there, with these req
 
 * the plots are a group of two or more on ONE sheet X (``grouped_turned``);
 * the layer is NOT stacked: byte 104 bit ``0x20`` is ``Stack/Offset`` 1 (``layer_stacked``,
-  present only when set; a record read is proved by ``axes_exchanged``). A
-  stacked layer (``TEA_ExcelGraphs`` Graph9) stacks positives and negatives separately, which the
-  app's running sum does not (specimen ``h_stack_mixed``), so it stays left out;
+  present only when set; a record read is proved by ``axes_exchanged``). A stacked layer
+  (``TEA_ExcelGraphs`` Graph9, the tornado) stacks positives and negatives separately
+  (specimen ``h_stack_mixed``); it is drawn by ``stacked_turned`` below, as a signed stack
+  (``SeriesStyle.stackSigned``, F-1100), not as a cluster;
 * the head's record states a plain cluster: ``barCluster`` was read, i.e. an overlap of 0 (an
   overlap or a negative one spreads or overlaps the bars, which is not drawn);
 * the text X proves as the other XY text bars do. A layer that does not prove is left out whole
@@ -22,7 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
-__all__ = ["grouped_turned", "unproven"]
+__all__ = ["grouped_turned", "stacked_turned", "unproven"]
 
 _KINDS = frozenset({"column", "bar"})
 
@@ -41,6 +42,20 @@ def grouped_turned(fig: dict[str, Any], curves: list[dict[str, Any]]) -> bool:
     if len({(str(c.get("book")), str(c.get("x"))) for c in curves}) != 1:
         return False
     return all(isinstance(c.get("barCluster"), (int, float)) for c in curves)
+
+
+def stacked_turned(fig: dict[str, Any], curves: list[dict[str, Any]]) -> bool:
+    """``True`` for a STACKED sideways layer (``layer_stacked``, ``Stack/Offset`` 1, no 100 % flag
+    set) of two or more bar plots of one plot group on ONE sheet X: Origin stacks their positive
+    values to the right of zero and their negative ones to the left, each side on its own running
+    total (F-896), which the app's signed stack draws. A 100 % flag unread or set stays out."""
+    if fig.get("axes_exchanged") is not True or fig.get("layer_stacked") is not True:
+        return False
+    if fig.get("stack_percent") is not False:
+        return False
+    if any(c.get("plotType") not in _KINDS or c.get("yErr") for c in curves) or not _group(curves):
+        return False
+    return len({(str(c.get("book")), str(c.get("x"))) for c in curves}) == 1
 
 
 def unproven(fig: dict[str, Any]) -> list[int]:

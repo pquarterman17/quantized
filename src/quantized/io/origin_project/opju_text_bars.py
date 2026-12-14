@@ -20,7 +20,9 @@ series (``lib/uplotOrient``) and a curve's rows are its own window (``lib/curveR
   upright layer; plots that are each their own group overlap at one position, as Origin draws
   them; a turned layer keeps the standalone case and a grouped, unstacked one with a plain
   cluster (``opju_sideways_group``, F-895: the first plot lowest);
-* the layer is not a stack (a 213 / 216 plot stays as ``opju_bar_kinds`` decides).
+* the layer is not a stack (a 213 / 216 plot stays as ``opju_bar_kinds`` decides), except a
+  STACKED turned layer of one plot group (``Stack/Offset`` 1, the tornado), whose plots carry
+  ``barStack``: a signed stack, positives right of zero and negatives left of it (F-1100).
 
 Origin's bar widths and gaps are not decoded: the figure says ``bar_marks_not_decoded``.
 """
@@ -34,11 +36,12 @@ import numpy as np
 
 from quantized.io.origin_project.opju_category_bars import TEXT_X_BAR
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
-from quantized.io.origin_project.opju_sideways_group import grouped_turned
+from quantized.io.origin_project.opju_sideways_group import grouped_turned, stacked_turned
 
-__all__ = ["BAR_SIDE", "XY_BARS", "refuse_rows_on_panels", "text_bars_xy"]
+__all__ = ["BAR_SIDE", "BAR_STACK", "XY_BARS", "refuse_rows_on_panels", "text_bars_xy"]
 
 BAR_SIDE = "barSide"  # curve: stands side by side with the other flagged bars of its layer
+BAR_STACK = "barStack"  # curve: stacked on the flagged bars before it, negatives apart (F-1100)
 XY_BARS = "xy_text_bars"  # figure: its bars are XY series over text categories
 _KINDS = frozenset({"column", "bar"})
 _ROW_KEYS = ("rowFilter", "xRows", "xStart", "xStep", "rowRange")
@@ -101,7 +104,10 @@ def _xy_layer(fig: dict[str, Any], books: Sequence[Any]) -> bool:
     roles = [c.get("plotGroup") for c in curves]
     if fig.get("axes_exchanged") is True:  # a turned layer: one plot, standalone plots, or a group
         return (
-            all(r == "standalone" for r in roles) or len(curves) == 1 or grouped_turned(fig, curves)
+            all(r == "standalone" for r in roles)
+            or len(curves) == 1
+            or grouped_turned(fig, curves)
+            or stacked_turned(fig, curves)
         )
     grouped = len(curves) > 1 and roles[0] == "head" and all(r == "member" for r in roles[1:])
     return grouped or all(r == "standalone" for r in roles) or len(curves) == 1
@@ -138,7 +144,9 @@ def text_bars_xy(fig: dict[str, Any], books: Sequence[Any]) -> dict[str, Any]:
         and len(curves) > 1
         and curves[0].get("plotGroup") == "head"
     )
-    marked = [{**c, BAR_SIDE: True} if side else c for c in curves]
+    stacked = fig.get("axes_exchanged") is True and stacked_turned(fig, curves)
+    flag = BAR_STACK if stacked else BAR_SIDE
+    marked = [{**c, flag: True} if (side or stacked) else c for c in curves]
     return {**fig, "curves": marked, XY_BARS: True, "bar_marks_not_decoded": True}
 
 

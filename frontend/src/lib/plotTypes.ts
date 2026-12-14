@@ -189,6 +189,9 @@ export function plotTypePatch(
         delete next.fill;
         next.marker = false;
       } else delete next.bars;
+      // A NEW stacked bar keeps its negatives apart from its positives (`lib/uplotStack.stackSignedOf`); a stacked area keeps one outline.
+      if (next.stack && next.bars) next.stackSigned = true;
+      else delete next.stackSigned;
       seriesStyles[ch] = next;
     }
     return { statMode: false, polarMode: false, seriesStyles };

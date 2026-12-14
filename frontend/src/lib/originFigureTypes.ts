@@ -76,6 +76,8 @@ export interface OriginCurve {
   rows?: { from: number; to: number };
   /** A column plot of a plot group: stands side by side with the other flagged plots of its layer (`SeriesStyle.barSide`, `opju_text_bars.py`). */
   barSide?: true;
+  /** A bar plot of a STACKED sideways layer (`Stack/Offset` 1): stacked on the flagged plots before it, negatives apart (`SeriesStyle.stack` + `stackSigned`, `opju_text_bars.py`). */
+  barStack?: true;
   /** The fill's opacity 0..1 (`/Global/PatternTransparency` as 1 - t / 100: record byte 286, F-659). */
   barAlpha?: number;
   /** A line filled to a later plot of its layer (`curve_style_fill_between.py`, `opju_fill_offset.py`, F-950): the colour of the region above / below this plot, the opacity 0..1, and the offset (0 or 1 = the next plot, k = the kth after it). */

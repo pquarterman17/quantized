@@ -1616,7 +1616,9 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
 
   it("stacked area / stacked bar curves are the gallery's stacked series styles", () => {
     expect(originCurveSeriesStyle(curve("stacked_area"))).toEqual({ color: "#ff0000", width: 1, fill: "under", stack: true });
-    expect(originCurveSeriesStyle(curve("stacked_bar"))).toEqual({ color: "#ff0000", bars: "horizontal", stack: true });
+    expect(originCurveSeriesStyle(curve("stacked_bar"))).toEqual({ color: "#ff0000", bars: "horizontal", stack: true, stackSigned: true });
+    // F-1100: a bar of a STACKED sideways layer over text categories (the tornado) is the same signed stack
+    expect(originCurveSeriesStyle({ ...curve("bar"), barStack: true })).toMatchObject({ bars: "horizontal", stack: true, stackSigned: true });
     const two: Dataset = {
       ...book,
       data: { ...book.data, values: [[5, 1], [6, 2], [7, 3]], labels: ["Height", "Width"], metadata: { ...book.data.metadata, origin_column_names: ["B", "C"] } },

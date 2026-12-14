@@ -16,7 +16,7 @@ import type { AxisBreak } from "./axisBreaks";
 import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
 import type { SeriesStyle } from "./seriesStyleTypes";
-import { stackBase, stackedBelow } from "./uplotStack";
+import { stackBase, stackedBelow, stackSignedOf } from "./uplotStack";
 import { canvasToView, isUprightView } from "./uplotTurnView";
 import { figureFont } from "./figureFont";
 
@@ -51,7 +51,7 @@ export function lineCutValues(parts: readonly CutPart[], on: 0 | 1 = 0): number[
       const raw = p.payload.data[i + 1] ?? [];
       const below = stackedBelow(p.styles, axes, i);
       const cols = below.length ? Array.from(p.payload.data, (c) => Array.from(c)) : [];
-      const ys = below.length ? Array.from(raw, (v, r) => (ok(v) ? stackBase(cols, below, r) + v : null)) : raw;
+      const ys = below.length ? Array.from(raw, (v, r) => (ok(v) ? stackBase(cols, below, r, stackSignedOf(p.styles?.[i]) ? v : undefined) + v : null)) : raw;
       if (!off[base + i]) for (let r = 0; r < ys.length; r++) if (ok(ys[r]) && ok(xs[r])) out.push(ys[r] as number);
       const legacy = p.errorBars?.get(i + 1);
       const spans: ErrorSpan[] = p.errorSpans?.get(i + 1) ?? (legacy ? [{ axis: "y", plus: legacy, minus: legacy }] : []);

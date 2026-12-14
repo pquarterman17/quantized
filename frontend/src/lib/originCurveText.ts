@@ -49,7 +49,7 @@ function originLookFields(
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "yOffset" | "style" | "dropLines" | "dropWidth" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "rows" | "barSide"> | undefined,
+  curve: Pick<OriginCurve, "yOffset" | "style" | "dropLines" | "dropWidth" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "rows" | "barSide" | "barStack"> | undefined,
   figure?: { y_log: boolean },
 ): SeriesStyle | null {
   if (!curve) return null;
@@ -108,7 +108,7 @@ export function originCurveSeriesStyle(
     // run horizontally, with X up the side. The record's latent symbol and
     // line settings are not drawn by Origin for bars.
     const bars = curve.plotType === "bar" ? "horizontal" : true;
-    return { ...originBarLookFields(curve), bars, ...(curve.barSide ? { barSide: true } : {}), ...(out.rows ? { rows: out.rows } : {}) }; // the fill / border / pattern the record states (wave 50, originBarLook)
+    return { ...originBarLookFields(curve), bars, ...(curve.barSide ? { barSide: true } : {}), ...(curve.barStack ? { stack: true, stackSigned: true } : {}), ...(out.rows ? { rows: out.rows } : {}) }; // the fill / border / pattern the record states (wave 50, originBarLook)
   }
   if (curve.plotType === "area" || curve.plotType === "step" || curve.plotType === "step_pre" || curve.plotType === "step_mid") {
     // Origin area (plot 204): the line plus a fill down to Y = 0 (`fill:
@@ -127,7 +127,8 @@ export function originCurveSeriesStyle(
     // on the running total of the ones before it, as the gallery's Stacked Area / Horizontal
     // Stacked Bar build them (`stack`), the area filled to the total, the bar on its side.
     const kind = curve.plotType === "stacked_area" ? { width: out.width ?? 1.5, fill: "under" as const } : { bars: "horizontal" as const };
-    return { ...(out.color ? { color: out.color } : {}), ...kind, stack: true };
+    // Origin stacks a bar's positives up and its negatives down on two running totals (F-1100): `stackSigned`.
+    return { ...(out.color ? { color: out.color } : {}), ...kind, stack: true, ...(curve.plotType === "stacked_bar" ? { stackSigned: true } : {}) };
   }
   // Origin fills this curve's Y error as a band (record offset 28, opju_error_bars.py)
   if (curve.errBand) out.errorBar = { band: true };

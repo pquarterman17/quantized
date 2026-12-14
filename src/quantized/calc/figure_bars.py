@@ -66,6 +66,13 @@ def floating_series(
     return styles
 
 
+def signed_stack(spec: Mapping[str, Any]) -> bool:
+    """A BAR stack that keeps its negatives apart from its positives (``stack_signed``, frontend
+    ``uplotStack.stackSignedOf``): positives climb from zero up, negatives from zero down, each on
+    its own running total. Pinned by ``tests/fixtures/wire/bar_signed_stack.json``."""
+    return bool(spec.get("bars")) and spec.get("stack_signed") is True
+
+
 def stacked_series(
     xv: NDArray[np.float64],
     series: Sequence[tuple[str, Any]],
@@ -81,7 +88,9 @@ def stacked_series(
     come back untouched. A floating column (:func:`floating_series`) is
     resolved first. ``stack_percent`` (``figure_bar_kinds``) turns the stack into shares of its
     sum, 0 to 100 (``stack_true`` keeps the true running total for the total labels);
-    ``percent_ok`` False (a log axis) draws it plain and says so."""
+    ``percent_ok`` False (a log axis) draws it plain and says so. A bar series flagged
+    ``stack_signed`` (:func:`signed_stack`) sits on the total of its own side of zero,
+    not on the net total."""
     series_styles = resolve_hist(series, floating_series(series, series_styles))
     series_styles = side_by_side(series, series_styles)
     if not series_styles or not any(s and s.get("stack") for s in series_styles):
@@ -96,6 +105,8 @@ def stacked_series(
                 "in true values."
             )
     total = np.zeros(len(xv))
+    pos = np.zeros(len(xv))  # a signed stack's two running totals (below), from zero up and down
+    neg = np.zeros(len(xv))
     out: list[tuple[str, Any]] = []
     styles: list[Mapping[str, Any] | None] = []
     for i, (label, y) in enumerate(series):
@@ -114,16 +125,22 @@ def stacked_series(
                 low = np.where(valid, 100.0 * total / whole, np.nan)
             out.append((label, top))
             styles.append({**spec, "stack_base": low, "stack_true": total + yv, "stack_own": yv})
+        elif signed_stack(spec):
+            with np.errstate(invalid="ignore"):
+                base = np.where(yv < 0, neg, pos)  # a negative value stands on the negatives
+            out.append((label, base + yv))
+            styles.append({**spec, "stack_base": base})
         else:
             out.append((label, total + yv))  # NaN where this series has no value
             styles.append({**spec, "stack_base": total.copy()})
+        with np.errstate(invalid="ignore"):
+            pos = pos + np.where(np.isfinite(yv) & (yv >= 0), yv, 0.0)
+            neg = neg + np.where(np.isfinite(yv) & (yv < 0), yv, 0.0)
         total = total + np.where(np.isfinite(yv), yv, 0.0)
     return out, styles
 
 
-def mark_isolated(
-    ax: Any, line: Any, xv: NDArray[np.float64], yv: NDArray[np.float64]
-) -> None:
+def mark_isolated(ax: Any, line: Any, xv: NDArray[np.float64], yv: NDArray[np.float64]) -> None:
     """Dot the finite points a line cannot reach: both row-neighbours missing
     (a one-row file, an Inf/NaN-bracketed value, a lone reading between gaps).
     ``ax.plot`` draws nothing for them, so a markerless series lost them
@@ -139,8 +156,14 @@ def mark_isolated(
     lone = ok & ~prev & ~nxt
     if lone.any():
         ax.plot(
-            x[:n][lone], y[:n][lone], linestyle="none", marker="o", markersize=4,
-            color=line.get_color(), zorder=line.get_zorder(), label="_nolegend_",
+            x[:n][lone],
+            y[:n][lone],
+            linestyle="none",
+            marker="o",
+            markersize=4,
+            color=line.get_color(),
+            zorder=line.get_zorder(),
+            label="_nolegend_",
         )
 
 
@@ -167,8 +190,13 @@ def draw_series(
         side = side_geometry(spec, slot or 1.0)  # side by side: narrower, off the X by its place
         width, shift = side or (_bar_width(xv, bar_fraction(spec, BAR_FRACTION)), 0.0)
         bars = ax.bar(
-            xv[keep] + shift, (yv - floor)[keep], width=width,
-            label=label, color=kw.get("color"), alpha=None if look else 0.7, bottom=floor[keep],
+            xv[keep] + shift,
+            (yv - floor)[keep],
+            width=width,
+            label=label,
+            color=kw.get("color"),
+            alpha=None if look else 0.7,
+            bottom=floor[keep],
         )
         if valued:
             length = yv - floor  # a stacked bar's own segment, a floating bar's length, a share

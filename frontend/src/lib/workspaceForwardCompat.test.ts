@@ -47,7 +47,7 @@ import {
 } from "./workspaceForwardCompat";
 import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
-import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LINK_GROUP, PAGE_PINNED, POLAR_RADIANS } from "./workspaceValueGates";
+import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LINK_GROUP, PAGE_PINNED, POLAR_RADIANS, STACK_SIGNED } from "./workspaceValueGates";
 import { createPageDocument } from "./pageDocumentActions";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
@@ -242,6 +242,10 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "StatPicks.pairedCi": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", pairedCi: true }; }),
   "StatPicks.lollipopStat": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "median", lollipopSort: "none" }; }),
   "StatPicks.lollipopSort": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "mean", lollipopSort: "desc" }; }),
+  [STACK_SIGNED]: (ws) => { // a signed bar stack gates only over data with a negative value in a flagged channel
+    editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], bars: true, stack: true, stackSigned: true } }; });
+    dataset(ws, "c").data.values[0][0] = -1;
+  },
   "StatPicks.pairedMore": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", histCols: [1], pairedMore: [2, 3] }; }),
   "StatPicks.histSide": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histCols: [1, 2], histSide: true }; }),
   "StatPicks.histStack": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histStack: true }; }),
@@ -787,13 +791,13 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV034WouldDrop(page({ rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([]); // a stale rect alone: not gated, the page stays a grid
     expect(featuresV034WouldDrop(page({ pinned: false }))).toEqual([]);
     expect(featuresV049WouldDrop(page({ pinned: true, linkX: "A" }))).toEqual([]); // v0.49.0's own set is frozen without them
-    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "StatPicks.histSide", "StatPicks.pairedMore"]);
+    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "SeriesStyle.stackSigned", "StatPicks.histSide", "StatPicks.pairedMore"]);
     for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
   });
 
   it("a v13 file is refused by the v0.50.0 reader (versions 1-12); a v12-only or plain file still opens there; a pinned page is v13 through the real sanitizer", () => {
     const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
-    for (const name of [...NEW_SINCE_V050].filter((n) => !n.startsWith("StatPicks."))) {
+    for (const name of [...NEW_SINCE_V050].filter((n) => !n.startsWith("StatPicks.") && n !== STACK_SIGNED)) {
       const ws = load();
       FEATURES[name]!(ws);
       expect(version(serializeWorkspace(ws)), name).toBe(13);
@@ -819,6 +823,36 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV050WouldDrop(JSON.parse(saved({ mode: "histogram", histStack: true, histPercent: true })))).toEqual([]); // the stacked picks are v9
     expect(featuresV049WouldDrop(JSON.parse(saved({ mode: "histogram", histSide: true })))).toEqual([]); // v0.49.0's own set is frozen without it
     for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
+  });
+
+  it("v13 gates a signed BAR stack only where it changes the picture: a negative value in a flagged column; an all-positive stack, an area, a 100 % stack or an unstacked bar stays below v13 (v0.50.0 reads v12)", () => {
+    const saved = (style: Record<string, unknown>, negative = true) => {
+      const ws = load();
+      editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], ...style } as never }; });
+      if (negative) dataset(ws, "c").data.values[0][0] = -1;
+      return serializeWorkspace(ws);
+    };
+    const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
+    const on = saved({ bars: "horizontal", stack: true, stackSigned: true });
+    expect(featuresV050WouldDrop(JSON.parse(on))).toEqual([STACK_SIGNED]);
+    expect(version(on)).toBe(13);
+    expect(READER_V050_ACCEPTS(on)).toBe(false);
+    expect(JSON.stringify(parseWorkspace(on, VIEWPORT))).toContain('"stackSigned":true'); // this build keeps it
+    const positive = saved({ bars: true, stack: true, stackSigned: true }, false); // a NEW all-positive stack: older releases draw it identically
+    expect(featuresV050WouldDrop(JSON.parse(positive))).toEqual([]);
+    expect(version(positive)).toBeLessThan(13);
+    expect(READER_V050_ACCEPTS(positive)).toBe(true);
+    expect(JSON.stringify(parseWorkspace(positive, VIEWPORT))).toContain('"stackSigned":true'); // and keeps the user's choice
+    for (const quiet of [{ fill: "under", stack: true, stackSigned: true }, { bars: true, stack: true, stackSigned: true, stackPercent: true }, { bars: true, stackSigned: true }, { bars: true, stack: true }, { bars: true, stack: true, stackSigned: false }]) {
+      expect(featuresV050WouldDrop(JSON.parse(saved(quiet))), JSON.stringify(quiet)).toEqual([]);
+      expect(version(saved(quiet)), JSON.stringify(quiet)).toBeLessThan(13);
+    }
+    // a negative in ANOTHER column does not gate a flag on channel 0
+    const other = load();
+    editView(other, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], bars: true, stack: true, stackSigned: true } as never }; });
+    dataset(other, "c").data.values[0][1] = -5;
+    expect(featuresV050WouldDrop(JSON.parse(serializeWorkspace(other)))).toEqual([]);
+    expect(featuresV049WouldDrop(JSON.parse(on))).toEqual([]); // v0.49.0's own set is frozen without it
   });
 
   it("v13 gates a paired plot of three or more columns (StatPicks.pairedMore), and a plain pair stays below v13", () => {
@@ -928,7 +962,7 @@ describe("forward compatibility with v0.34.0", () => {
       symbolGap: 3, lineFront: true, doubleLine: 2, lineAlpha: 0.7, dash: [4, 2], doubleKind: "thick-thin", markerText: "A", markerTextSize: 12, markerTextColor: "#112233", markerTextBold: true, markerTextFont: "serif", stackTotal: true, markerTextFrom: { name: "Tag" },
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
+      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, stackSigned: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
       xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, topX: true, // wave 53 (curve offsets); topX gates only with a top axis that takes curves (TOP_X_CURVES)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());
