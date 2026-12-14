@@ -23,9 +23,8 @@
 // usePagePreviewExport.ts — this hook was already at 483/500, flagged by
 // F3.5's log; see that module's header for what moved and why.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { figureDocPublicationCompatibility, figureTransitionWarning } from "../../../lib/figureCompatibility";
 import { docRenderable } from "../../../lib/figuredoc";
 import { PAGE_MAX_GRID, type PageLabelFormat, type PageLabelPosition } from "../../../lib/figurepage";
 import {
@@ -44,17 +43,20 @@ import {
   type PanelSource,
   type PanelSourceStatus,
 } from "../../../lib/figurepageActions";
-import type { PageLayoutSettings } from "../../../lib/pageDocument";
+import { sanitizeLayout, type PageDocument, type PageLayoutSettings } from "../../../lib/pageDocument";
 import { createPageDocument } from "../../../lib/pageDocumentActions";
 import { is2DMap } from "../../../lib/mapdata";
 import { frontPlotSource } from "../../../lib/figurePagePrefill";
 import { displayedWindowTitle } from "../../../lib/plotview";
 import { openNewGraph } from "../../../store/windowDefaults";
 import { useApp } from "../../../store/useApp";
-import { askConfirm } from "../../overlays/ConfirmDialog";
 import { exportDpiFor } from "../../../lib/exportPrefs";
 import { slotBlock } from "../../../lib/pageBlockSlots";
+import { freeSlotLabels } from "../../../lib/pageFreePlace";
 import { usePageBlocks } from "./usePageBlocks";
+import { usePageFreePlacement } from "./usePageFreePlacement";
+import { usePageSession } from "./usePageSession";
+import { usePanelActions } from "./usePanelActions";
 import { usePageLifecycle } from "./usePageLifecycle";
 import { usePagePreviewExport } from "./usePagePreviewExport";
 import { useStatSlots } from "./useStatSlots";
@@ -81,8 +83,18 @@ export function useFigurePage() {
   // style/fmt/dpi/label format+position are all `draft` fields now; `panels`
   // is resolved separately (see usePageLifecycle's `pageDocument`) since a
   // session source can reference a still-unsaved window, which a persisted
-  // document can't.
-  const [draft, setDraft] = useState(() => createPageDocument({ id: nextDraftId(), name: "Untitled page", rows: 1, cols: 2 }));
+  // document can't. The draft and the slots live in the STORE (usePageSession.ts), so each edit below
+  // is one undo step: every setter goes through `session.edit(label, key, change)`.
+  // The plot in front is panel 1, so a two-panel figure needs one more click, not three (a reopened
+  // page, `pageDocSeed`, replaces the grid in usePageLifecycle's effect).
+  const session = usePageSession(() => {
+    const first = useApp.getState().pageDocSeed ? null : frontPlotSource(useApp.getState());
+    return {
+      draft: createPageDocument({ id: nextDraftId(), name: "Untitled page", rows: 1, cols: 2 }),
+      slots: emptySlots(1, 2).map((slot, i) => (i === 0 && first ? { ...slot, source: first } : slot)),
+    };
+  });
+  const { draft, slots, edit } = session;
   const rows = draft.rows;
   const cols = draft.cols;
   const labelFormat = draft.output.labelFormat;
@@ -93,28 +105,30 @@ export function useFigurePage() {
   // P3.3: absent === off (PageOutputSettings.greyscale's own doc) -- surfaced
   // to the view as a plain boolean so the checkbox never sees `undefined`.
   const greyscale = draft.output.greyscale ?? false;
-  const layout = draft.layout; // F3.5: gap/link/align/resize-mode controls
+  const layout = useMemo(() => sanitizeLayout(draft.layout), [draft.layout]); // F3.5; never a missing field (a seeded page may lack gaps)
+  const free = layout.placement === "free";
 
-  // The plot in front is panel 1, so a two-panel figure needs one more click, not three (a reopened
-  // page, `pageDocSeed`, replaces the grid in usePageLifecycle's effect).
-  const [slots, setSlots] = useState<PageSlot[]>(() => {
-    const first = useApp.getState().pageDocSeed ? null : frontPlotSource(useApp.getState());
-    return emptySlots(1, 2).map((slot, i) => (i === 0 && first ? { ...slot, source: first } : slot));
-  });
   const [selected, setSelected] = useState<number | null>(null);
+  useEffect(() => {
+    if (selected !== null && selected >= slots.length) setSelected(null); // an undo that shrank the grid
+  }, [selected, slots.length]);
   // UX9-G: the grid auto-fits the panel count (1x2 to start, growing as
   // sources are assigned) until the user sets rows/cols themselves.
   const [gridTouched, setGridTouched] = useState(false);
 
-  const blocks = usePageBlocks(slots, setSlots, rows, cols, selected, setSelected, setStatus);
-  const lifecycle = usePageLifecycle(draft, setDraft, slots, setSlots, setSelected);
+  const blocks = usePageBlocks(slots, edit, rows, cols, selected, setSelected, setStatus);
+  const lifecycle = usePageLifecycle(draft, session.setDraft, slots, setSelected, session.restart);
   // F3.6: the ONE spec-derivation path (buildSpec) plus preview/export/copy —
   // see usePagePreviewExport.ts's header for why this extracted out.
   const pv = usePagePreviewExport(slots, {
     rows, cols, style, labelFormat, labelPos, layout, fmt, dpi, greyscale,
   });
-  const { labels } = lifecycle;
+  const labels = useMemo(
+    () => (free ? freeSlotLabels(slots, labelFormat, rows, cols) : lifecycle.labels),
+    [free, slots, labelFormat, rows, cols, lifecycle.labels],
+  );
   const statSlots = useStatSlots(slots); // the statistics figures among the slots: StatSlotProbes mounts their stages
+  const placement = usePageFreePlacement(slots, rows, cols, layout, edit);
 
   const datasetIds = useMemo(() => new Set(datasets.map((dataset) => dataset.id)), [datasets]);
 
@@ -203,11 +217,22 @@ export function useFigurePage() {
     [slots, plotWindows, figureDocs, datasetIds, editableFigures],
   );
 
+  /** One undoable edit of the draft alone (label + the field's coalescing key, null = a step each). */
+  const editDraft = (label: string, key: string | null, change: (d: PageDocument) => PageDocument): void =>
+    edit(label, key, (d) => ({ draft: change(d) }));
+  const editOutput = (label: string, key: string | null, patch: Partial<PageDocument["output"]>): void =>
+    editDraft(label, key, (d) => ({ ...d, output: { ...d.output, ...patch } }));
+  const editSlots = (label: string, key: string | null, change: (s: PageSlot[]) => PageSlot[]): void =>
+    edit(label, key, (_d, s) => ({ slots: change(s) }));
+
   function setGrid(nextRows: number, nextCols: number): void {
     const r = Math.max(1, Math.min(PAGE_MAX_GRID, Math.round(nextRows)));
     const c = Math.max(1, Math.min(PAGE_MAX_GRID, Math.round(nextCols)));
-    setSlots((prev) => fitSpans(resizeSlots(prev, cols, r, c), r, c));
-    setDraft((prev) => ({ ...prev, rows: r, cols: c }));
+    // ONE step: the grid size and the slots it resizes change together
+    edit("grid", r !== rows ? "grid-rows" : "grid-cols", (d, s) => ({
+      draft: { ...d, rows: r, cols: c },
+      slots: fitSpans(resizeSlots(s, cols, r, c), r, c),
+    }));
     setSelected(null);
     setGridTouched(true);
   }
@@ -222,19 +247,11 @@ export function useFigurePage() {
    *  (same convention as the figure builder); manual overrides stick after. */
   function setStyle(next: string): void {
     const presetDpi = exportDpiFor(next);
-    setDraft((prev) => ({
-      ...prev,
-      output: { ...prev.output, stylePreset: next, ...(presetDpi !== undefined ? { dpi: presetDpi } : {}) },
-    }));
+    editOutput("style", null, { stylePreset: next, ...(presetDpi !== undefined ? { dpi: presetDpi } : {}) });
   }
 
-  function setFmt(next: string): void {
-    setDraft((prev) => ({ ...prev, output: { ...prev.output, format: next } }));
-  }
-
-  function setDpi(next: number): void {
-    setDraft((prev) => ({ ...prev, output: { ...prev.output, dpi: next } }));
-  }
+  const setFmt = (next: string): void => editOutput("format", null, { format: next });
+  const setDpi = (next: number): void => editOutput("DPI", "dpi", { dpi: next });
 
   /** P3.3 page-wide print-safe output. Turning it OFF deletes the key rather
    *  than writing `greyscale: false`, keeping the single canonical shape the
@@ -242,31 +259,29 @@ export function useFigurePage() {
    *  toggled on and then off again is identical to one that never had it and
    *  does NOT read as dirty. */
   function setGreyscale(next: boolean): void {
-    setDraft((prev) => {
-      const output = { ...prev.output };
+    editDraft("greyscale", null, (d) => {
+      const output = { ...d.output };
       if (next) output.greyscale = true;
       else delete output.greyscale;
-      return { ...prev, output };
+      return { ...d, output };
     });
   }
 
-  function setLabelFormat(next: PageLabelFormat): void {
-    setDraft((prev) => ({ ...prev, output: { ...prev.output, labelFormat: next } }));
-  }
-
-  function setLabelPos(next: PageLabelPosition): void {
-    setDraft((prev) => ({ ...prev, output: { ...prev.output, labelPos: next } }));
-  }
+  const setLabelFormat = (next: PageLabelFormat): void => editOutput("panel label format", null, { labelFormat: next });
+  const setLabelPos = (next: PageLabelPosition): void => editOutput("panel label position", null, { labelPos: next });
 
   /** F3.5: one patch setter for every layout field (gap/link/align/resize
    *  mode) rather than six near-identical setters — keeps this hook's own
-   *  growth minimal (it sits near its size habit; see the module header). */
+   *  growth minimal (it sits near its size habit; see the module header).
+   *  A typed gap folds into one step per field; a checkbox or a select is a step each. */
   function setLayout(patch: Partial<PageLayoutSettings>): void {
-    setDraft((prev) => ({ ...prev, layout: { ...prev.layout, ...patch } }));
+    const fields = Object.keys(patch);
+    const typed = fields.length === 1 && (fields[0] === "rowGap" || fields[0] === "colGap");
+    editDraft(`layout ${fields.join(", ")}`, typed ? `layout-${fields[0]}` : null, (d) => ({ ...d, layout: { ...sanitizeLayout(d.layout), ...patch } }));
   }
 
   function assign(i: number, source: PanelSource): void {
-    setSlots((prev) => assignSlot(prev, i, source));
+    editSlots("assign panel", null, (s) => assignSlot(s, i, source));
     setSelected(i);
   }
 
@@ -277,7 +292,7 @@ export function useFigurePage() {
    *  Shift+Arrow keyboard equivalent. */
   function moveSlot(i: number, j: number): void {
     if (coveredBy.has(j)) return; // under a neighbour's span
-    setSlots((prev) => swapSlots(prev, i, j));
+    editSlots("move panel", null, (s) => swapSlots(s, i, j));
     setSelected(j);
   }
 
@@ -299,8 +314,7 @@ export function useFigurePage() {
       const [r, c] = fitGrid(filledCount(slots) + 1, rows, cols) as [number, number];
       const grown = resizeSlots(slots, cols, r, c);
       target = grown.findIndex((s) => s.source === null);
-      setSlots(assignSlot(grown, target, source));
-      setDraft((prev) => ({ ...prev, rows: r, cols: c }));
+      edit("add panel", null, (d) => ({ draft: { ...d, rows: r, cols: c }, slots: assignSlot(grown, target, source) }));
       setSelected(target);
       return;
     }
@@ -309,121 +323,11 @@ export function useFigurePage() {
     assign(target, source);
   }
 
-  function clear(i: number): void {
-    setSlots((prev) => clearSlot(prev, i));
-  }
-
-  function setSlotLabel(i: number, label: string | null): void {
-    setSlots((prev) => patchSlot(prev, i, { label }));
-  }
-
-  function setSlotTitle(i: number, title: string | null): void {
-    setSlots((prev) => patchSlot(prev, i, { title }));
-  }
-
-  function setName(next: string): void {
-    setDraft((prev) => ({ ...prev, name: next }));
-  }
-
-  /** F3.4 "unify panel editing": open the referenced figure for editing
-   *  (figure kind), or focus/restore its window (window kind). Not called
-   *  for a figdoc slot (see `promoteSlot`) or a missing source — SlotGrid
-   *  gates the call via `panelMenu.ts`'s `primaryPanelAction`. */
-  function editSlot(i: number): void {
-    const slot = slots[i];
-    if (!slot.source) return;
-    const s = useApp.getState();
-    if (slot.source.kind === "figure") {
-      s.openEditableFigure(slot.source.id);
-      return;
-    }
-    if (slot.source.kind === "window") {
-      const win = s.plotWindows.find((w) => w.id === slot.source?.id);
-      if (!win) return;
-      if (win.winState === "minimized") s.restoreWindow(win.id);
-      else s.focusWindow(win.id);
-    }
-  }
-
-  /** F3.4: a window-kind panel's "Save as editable figure" — the SAME action
-   *  its title-bar Save button runs (`saveFigure`), reachable directly from
-   *  the panel so resolving F3.3's unresolved-slot Save block doesn't
-   *  require leaving the workshop to find the window. Once saved, the slot
-   *  automatically resolves to the new `editableFigures` entry on its next
-   *  read (`resolveSlotFigureId` already checks `editableFigures` — no local
-   *  reassignment needed, unlike `promoteSlot`/`duplicateForPage` below). */
-  function saveSlotAsFigure(i: number): void {
-    const slot = slots[i];
-    if (!slot.source || slot.source.kind !== "window") return;
-    useApp.getState().saveFigure(slot.source.id);
-  }
-
-  /** F3.4: a figdoc-kind panel's "Create editable copy" — the existing
-   *  promotion (`promoteLegacyFigureDoc`, F2.1c) plus repointing THIS slot at
-   *  the new copy in one step, so the panel converts straight from
-   *  non-durable ("figdoc") to durable ("figure") without a second manual
-   *  reassignment. The Library's own "Editable" button performs the same
-   *  promotion with no slot to repoint.
-   *
-   *  Gated by the same `figureDocPublicationCompatibility` report the
-   *  Library button uses (F0.3's third compat surface): a blocked doc
-   *  refuses with a status message (there is no button here to disable —
-   *  this fires from a context-menu item / double-click gesture), and a
-   *  lossy one confirms first. A context menu can't be reopened mid-command
-   *  the way a disabled button reads its tooltip, so the refusal has to be
-   *  a status line instead. */
-  function promoteSlot(i: number): void {
-    const slot = slots[i];
-    if (!slot.source || slot.source.kind !== "figdoc") return;
-    const sourceId = slot.source.id;
-    const sourceName = slot.source.name;
-    const commit = (): void => {
-      const s = useApp.getState();
-      const newId = s.promoteLegacyFigureDoc(sourceId);
-      if (!newId) return;
-      const created = useApp.getState().editableFigures.find((f) => f.id === newId);
-      assign(i, { kind: "figure", id: newId, name: created?.name ?? `${sourceName} (editable copy)` });
-    };
-    const doc = figureDocs.find((candidate) => candidate.id === sourceId);
-    if (!doc) {
-      commit(); // stale reference: let the store's own not-found guard (toast + status) handle it
-      return;
-    }
-    const compatibility = figureDocPublicationCompatibility(doc, datasetIds);
-    if (compatibility.blocker) {
-      setStatus(`cannot create an editable copy of "${doc.name}": ${compatibility.blocker}`, "danger");
-      return;
-    }
-    if (compatibility.losses.length === 0) {
-      commit();
-      return;
-    }
-    void askConfirm(
-      `Create an editable copy of "${doc.name}"?`,
-      figureTransitionWarning(compatibility.losses),
-      "Create Copy",
-    ).then((proceed) => {
-      if (proceed) commit();
-    });
-  }
-
-  /** F3.4 "duplicate for this page" / unlink: only meaningful for a
-   *  `figure`-kind panel — the only kind with a real duplicable identity (a
-   *  window has no saved copy to duplicate; a figdoc's "copy" IS what
-   *  `promoteSlot` above performs). Duplicates the referenced figure (one
-   *  undoable store mutation, `duplicateEditableFigure`) and repoints THIS
-   *  panel at the copy — editing the copy afterward no longer touches the
-   *  original or any OTHER page still referencing it. */
-  function duplicateForPage(i: number): void {
-    const slot = slots[i];
-    if (!slot.source || slot.source.kind !== "figure") return;
-    const s = useApp.getState();
-    const newId = s.duplicateEditableFigure(slot.source.id);
-    if (!newId) return;
-    const created = useApp.getState().editableFigures.find((f) => f.id === newId);
-    assign(i, { kind: "figure", id: newId, name: created?.name ?? `${slot.source.name} copy` });
-    setStatus(`duplicated "${slot.source.name}" for this page; editing the copy no longer affects the original`);
-  }
+  const clear = (i: number): void => editSlots("clear panel", null, (s) => clearSlot(s, i));
+  const setSlotLabel = (i: number, label: string | null): void => editSlots("panel label", `label-${i}`, (s) => patchSlot(s, i, { label }));
+  const setSlotTitle = (i: number, title: string | null): void => editSlots("panel title", `title-${i}`, (s) => patchSlot(s, i, { title }));
+  const setName = (next: string): void => editDraft("page name", "name", (d) => ({ ...d, name: next }));
+  const panelActions = usePanelActions(slots, figureDocs, datasetIds, assign, setStatus);
 
   return {
     rows,
@@ -445,10 +349,8 @@ export function useFigurePage() {
     setSlotLabel,
     setSlotTitle,
     blocks,
-    editSlot,
-    saveSlotAsFigure,
-    promoteSlot,
-    duplicateForPage,
+    ...panelActions,
+    ...placement,
     labelFormat,
     setLabelFormat,
     labelPos,

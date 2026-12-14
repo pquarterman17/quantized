@@ -113,10 +113,10 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
     const block = { id: "b1", kind: "table", name: "Fit table", rows: [["a", "1"]], header: false, source: { kind: "table-layer", id: "w/l", name: "Fit table", revision: "00000000", at: "2026-12-12T00:00:00.000Z" } };
     ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, block }] })];
   },
-  // A freely placed Figure Page (the key is written by the figure-page-session lane): hand-built here.
+  // A freely placed Figure Page, as this build writes it: `layout.placement` and each panel's `rect` (four page fractions).
   [PAGE_FREE_PLACEMENT]: (ws) => {
     const page = createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null }] });
-    ws.pages = [{ ...page, layout: { ...page.layout, placement: "free" }, panels: page.panels.map((q) => ({ ...q, rect: { x: 0.1, y: 0.1, w: 0.5, h: 0.5 } })) } as never];
+    ws.pages = [{ ...page, layout: { ...page.layout, placement: "free" }, panels: page.panels.map((q) => ({ ...q, rect: [0.1, 0.1, 0.5, 0.5] })) } as never];
   },
   "Dataset.filter=conditions": (ws) => { dataset(ws, "c").filter = [{ col: 0, kind: "cond", op: "gt", a: 2 }]; },
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
@@ -644,7 +644,6 @@ describe("forward compatibility with v0.34.0", () => {
   });
 
   for (const [name, edit] of Object.entries(FEATURES)) {
-    if (name === PAGE_FREE_PLACEMENT) continue; // this build's page sanitizer does not keep the key yet: the case below is hand-built
     // v9 for a field v0.42-v0.45 drop (they accept v8); v8 for one v0.39-v0.41 drop (they accept v7); v7 for one v0.35-v0.38
     // drop too (they accept v6); v6 otherwise.
     const want = NEW_SINCE_V049.has(name) ? 12 : NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
@@ -744,7 +743,7 @@ describe("forward compatibility with v0.34.0", () => {
     expect(READER_V045_ACCEPTS(serializeWorkspace(v8))).toBe(true); // v0.45.0 keeps row styles (measured by #1092)
   });
 
-  it("a freely placed Figure Page is v12 (hand-built: the key is written by the figure-page-session lane); a grid page is not", () => {
+  it("a freely placed Figure Page is v12 (hand-built variants of the shape this build writes); a grid page is not", () => {
     const page = (layout: Record<string, unknown>, panel: Record<string, unknown> = {}) => ({ id: "p1", layout: { rows: 1, cols: 2, ...layout }, panels: [{ figureId: null, ...panel }] });
     const doc = (pages: unknown) => ({ pages });
     expect(featuresV034WouldDrop(doc([page({ placement: "free" }, { rect: { x: 0, y: 0, w: 1, h: 1 } })]))).toEqual([PAGE_FREE_PLACEMENT]);
@@ -754,6 +753,18 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV034WouldDrop(doc([page({ placement: "grid" })]))).toEqual([]); // only the literal "free"
     expect(featuresV034WouldDrop(doc([page({}, { rect: { x: 0, y: 0, w: 1, h: 1 } })]))).toEqual([]); // a rect alone is not placement
     expect(NEW_SINCE_V049.has(PAGE_FREE_PLACEMENT)).toBe(true);
+  });
+
+  it("through this build's own page sanitizer: a free page serializes to v12, a grid page keeping a stray rect stays below it", () => {
+    const free = load();
+    FEATURES[PAGE_FREE_PLACEMENT]!(free);
+    expect(version(serializeWorkspace(free))).toBe(12);
+    expect(JSON.parse(serializeWorkspace(free)).pages[0].layout.placement).toBe("free");
+    const grid = load();
+    const page = createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, rect: [0.1, 0.1, 0.5, 0.5] }] });
+    grid.pages = [page];
+    expect(JSON.parse(serializeWorkspace(grid)).pages[0].panels[0].rect).toEqual([0.1, 0.1, 0.5, 0.5]);
+    expect(version(serializeWorkspace(grid))).toBeLessThan(12);
   });
 
   it("a v12 file is refused by the v0.47.0-v0.49.0 readers (versions 1-11); a file using only v11 fields still opens there", () => {
@@ -1296,7 +1307,7 @@ function sinkProblems(mutate?: (doc: unknown) => void): { problems: string[]; cl
     // A page's free placement (`layout.placement`, with each panel's `rect`) is gated by name too (PAGE_FREE_PLACEMENT).
     if (p.startsWith("$.pages[]")) {
       if (/\.panels\[\]\.block(\.|$)/.test(p)) classified.push("PageDocument.panels.block=gated");
-      if (/\.layout\.placement$/.test(p) || /\.panels\[\]\.rect(\.|$)/.test(p)) classified.push("PageDocument.layout.placement=gated");
+      if (/\.layout\.placement$/.test(p) || /\.panels\[\]\.rect(\.|\[|$)/.test(p)) classified.push("PageDocument.layout.placement=gated");
       continue;
     }
     if (p === "$.analysisTemplates") continue; // the template library is v0.34 structure; only a fit template's row range is new

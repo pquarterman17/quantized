@@ -46,7 +46,18 @@ export const PAGE_DOCUMENT_SCHEMA = "quantized.page" as const;
 // silently loading it and dropping the user's link/gap settings with no
 // warning. v1 documents still migrate forward (see sanitizePageDocument) —
 // only versions beyond PAGE_DOCUMENT_VERSION are rejected.
+// NO version bump for free placement (`layout.placement`, `panels[].rect`): like a panel's snapshot `block` it is ADDITIVE and
+// gated by name where the project is saved (lib/workspaceValueGates.ts, the workspace rung), so a release that does not know it
+// refuses the whole file instead of silently reading a free page as a grid page. A bump would make such a release DROP the
+// page (sanitizePageDocuments skips an unknown future version), which loses it on the next save.
 export const PAGE_DOCUMENT_VERSION = 2 as const;
+
+/** How the panels are placed: on the rows x cols grid (the default), or each at its own rectangle (`PagePanel.rect`). */
+export const PAGE_PLACEMENTS = ["grid", "free"] as const;
+export type PagePlacement = (typeof PAGE_PLACEMENTS)[number];
+/** A panel's frame (its plot area) on the page, `[left, top, width, height]` as fractions of the page from its top left:
+ *  the export's own `page_rect`. */
+export type PageRect = [number, number, number, number];
 
 export const PAGE_RESIZE_MODES = ["constrained", "tight", "none"] as const;
 export type PageResizeMode = (typeof PAGE_RESIZE_MODES)[number];
@@ -81,6 +92,10 @@ export interface PageLayoutSettings {
   linkY: boolean;
   alignLabels: boolean;
   resizeMode: PageResizeMode;
+  /** Free placement (`"free"`): every panel stands at its own `rect`; the grid then only sets the page's height, and the
+   *  gaps and the resize mode do not apply. ADDITIVE like `greyscale`: absent === "grid", and only a literal "free"
+   *  survives a load, so a grid page's document stays byte-identical. */
+  placement?: PagePlacement;
 }
 
 export const DEFAULT_LAYOUT: PageLayoutSettings = {
@@ -108,6 +123,8 @@ export interface PagePanel {
   /** A snapshot block (picture / values table) in place of a figure. Opaque here (the eager reader keeps it
    *  as it is); lib/pageBlock.ts validates it where the editor and the export read it. */
   block?: Record<string, unknown>;
+  /** Where this panel stands under `layout.placement === "free"`; ignored on a grid page. */
+  rect?: PageRect;
 }
 
 export interface PageOutputSettings {
@@ -190,10 +207,16 @@ function sanitizePagePanel(value: unknown): PagePanel {
     figureId, label, title,
     ...(ok(sp.rows) && ok(sp.cols) ? { span: { rows: sp.rows, cols: sp.cols } } : {}),
     ...(isObject(value.block) ? { block: value.block } : {}),
+    ...(isPageRect(value.rect) ? { rect: [...value.rect] as PageRect } : {}),
   };
 }
 
-function sanitizeOutput(value: unknown): PageOutputSettings {
+/** Finite numbers with a positive size; whether it can be placed on the page is checked where it is edited and exported. */
+export function isPageRect(v: unknown): v is PageRect {
+  return Array.isArray(v) && v.length === 4 && v.every((n) => typeof n === "number" && Number.isFinite(n)) && v[2] > 0 && v[3] > 0;
+}
+
+export function sanitizeOutput(value: unknown): PageOutputSettings {
   const o = isObject(value) ? value : {};
   const dpi = typeof o.dpi === "number" && Number.isFinite(o.dpi) && o.dpi > 0 ? o.dpi : DEFAULT_OUTPUT.dpi;
   const labelFormat =
@@ -219,7 +242,7 @@ function sanitizeOutput(value: unknown): PageOutputSettings {
   };
 }
 
-function sanitizeLayout(value: unknown): PageLayoutSettings {
+export function sanitizeLayout(value: unknown): PageLayoutSettings {
   const o = isObject(value) ? value : {};
   const gap = (raw: unknown, fallback: number | null): number | null =>
     raw === null ? null : typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? raw : fallback;
@@ -234,6 +257,7 @@ function sanitizeLayout(value: unknown): PageLayoutSettings {
     linkY: typeof o.linkY === "boolean" ? o.linkY : DEFAULT_LAYOUT.linkY,
     alignLabels: typeof o.alignLabels === "boolean" ? o.alignLabels : DEFAULT_LAYOUT.alignLabels,
     resizeMode,
+    ...(o.placement === "free" ? { placement: "free" as const } : {}),
   };
 }
 

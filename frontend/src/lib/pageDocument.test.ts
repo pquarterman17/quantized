@@ -496,3 +496,39 @@ describe("pagePanelLabels", () => {
     expect(pagePanelLabels(doc.panels, "(a)")).toEqual(["(i)", "(b)"]);
   });
 });
+
+// Free placement: `layout.placement` and `panels[].rect`, additive on schema v2 (gated by name in the workspace rung).
+describe("free placement (additive on v2)", () => {
+  const base = { schema: PAGE_DOCUMENT_SCHEMA, version: 2, id: "p1", name: "x", rows: 1, cols: 2 };
+
+  it("a page without them loads as a grid page, byte-for-byte as before (no placement, no rect)", () => {
+    const v2 = sanitizePageDocument({
+      ...base, panels: [{ figureId: "f1", label: null, title: null }],
+      layout: { rowGap: 0.1, colGap: null, linkX: false, linkY: false, alignLabels: false, resizeMode: "tight" },
+    })!;
+    expect(v2.version).toBe(2);
+    expect("placement" in v2.layout).toBe(false);
+    expect(v2.panels.some((p) => "rect" in p)).toBe(false);
+  });
+
+  it("keeps a literal free placement and finite rects through a save/load round trip", () => {
+    const doc = createPageDocument({ id: "p1", name: "x", rows: 1, cols: 2, layout: { placement: "free" },
+      panels: [{ figureId: "f1", label: null, title: null, rect: [0.1, 0.1, 0.5, 0.4] }] });
+    const back = deserializePageDocument(serializePageDocument(doc))!;
+    expect(back).toEqual(doc);
+    expect(back.layout.placement).toBe("free");
+    expect(back.panels[0].rect).toEqual([0.1, 0.1, 0.5, 0.4]);
+  });
+
+  it("reads anything else as the grid, and drops a rect that is not four finite numbers with a size", () => {
+    for (const placement of ["grid", "Free", true, null, 1]) {
+      expect("placement" in sanitizePageDocument({ ...base, panels: [], layout: { placement } })!.layout).toBe(false);
+    }
+    const panels = [
+      { figureId: null, label: null, title: null, rect: [0, 0, 0, 0.5] },
+      { figureId: null, label: null, title: null, rect: [0, 0, 0.5] },
+      { figureId: null, label: null, title: null, rect: [0, 0, "a", 0.5] },
+    ];
+    expect(sanitizePageDocument({ ...base, panels })!.panels.some((p) => "rect" in p)).toBe(false);
+  });
+});

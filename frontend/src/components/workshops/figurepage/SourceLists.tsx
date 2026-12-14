@@ -1,0 +1,83 @@
+// The two source lists of the Figure Page window (plot windows / saved figures, and the project's datasets): presentation
+// only, split out of FigurePageView.tsx to keep it under the component ceiling.
+
+import type { PanelSource } from "../../../lib/figurepageActions";
+import { PANEL_SOURCE_MIME } from "./SlotGrid";
+
+const SOURCE_GLYPH: Record<PanelSource["kind"], string> = { figure: "◇ ", figdoc: "▣ ", window: "□ ", block: "▦ " };
+
+const SOURCE_ROW: React.CSSProperties = {
+  padding: "3px 6px",
+  borderRadius: 4,
+  border: "1px solid var(--border)",
+  background: "var(--surface-1)",
+  fontSize: 12,
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+};
+
+export function SourceList({
+  heading,
+  sources,
+  onPick,
+}: {
+  heading: string;
+  sources: PanelSource[];
+  onPick: (s: PanelSource) => void;
+}) {
+  return (
+    <>
+      <label className="qzk-field-lbl">{heading}</label>
+      {sources.length === 0 ? (
+        <div style={{ fontSize: 12, color: "var(--text-faint)" }}>(none)</div>
+      ) : (
+        sources.map((src) => (
+          <div
+            key={`${src.kind}:${src.id}`}
+            draggable
+            onDragStart={(e) =>
+              e.dataTransfer.setData(PANEL_SOURCE_MIME, JSON.stringify(src))
+            }
+            onClick={() => onPick(src)}
+            title="Drag onto a slot, or click to assign"
+            style={SOURCE_ROW}
+          >
+            {SOURCE_GLYPH[src.kind]}
+            {src.name}
+          </div>
+        ))
+      )}
+    </>
+  );
+}
+
+/** UX8-C: the Library's datasets as page sources (4 datasets used to offer
+ *  1 source, its one open window). Click-only, no drag: a pick first binds
+ *  the dataset to a plot window (useFigurePage's `assignDataset`), which a
+ *  raw slot drop could not do. */
+export function DatasetSourceList({ sources, onPick }: { sources: { id: string; name: string }[]; onPick: (id: string) => void }) {
+  return (
+    <>
+      <label className="qzk-field-lbl">Datasets</label>
+      {sources.length === 0 ? (
+        <div style={{ fontSize: 12, color: "var(--text-faint)" }}>(none)</div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 180, overflowY: "auto" }}>
+          {sources.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => onPick(d.id)}
+              title="Click to assign (opens a plot window for it if none shows it)"
+              style={{ ...SOURCE_ROW, color: "inherit", textAlign: "left", font: "inherit", fontSize: 12 }}
+            >
+              {"\u2261 "}
+              {d.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

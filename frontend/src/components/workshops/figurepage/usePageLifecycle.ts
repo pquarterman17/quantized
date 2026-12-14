@@ -10,7 +10,7 @@
 // of owning the grid state itself.
 import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 
-import type { PageDocument, PagePanel } from "../../../lib/pageDocument";
+import { sanitizeLayout, sanitizeOutput, type PageDocument, type PagePanel } from "../../../lib/pageDocument";
 import { pageDocumentDirty, pageDocumentHasUnsavedEdits } from "../../../lib/pageDocumentActions";
 import { slotLabels, type PageSlot } from "../../../lib/figurepageActions";
 import { useApp } from "../../../store/useApp";
@@ -51,8 +51,9 @@ export function usePageLifecycle(
   draft: PageDocument,
   setDraft: Dispatch<SetStateAction<PageDocument>>,
   slots: PageSlot[],
-  setSlots: Dispatch<SetStateAction<PageSlot[]>>,
   setSelected: Dispatch<SetStateAction<number | null>>,
+  /** Replace the whole session with a page opened from the Library (a new undo scope: usePageSession.ts). */
+  restart: (draft: PageDocument, slots: PageSlot[]) => void,
 ): PageLifecycle {
   const plotWindows = useApp((s) => s.plotWindows);
   const editableFigures = useApp((s) => s.editableFigures);
@@ -75,6 +76,7 @@ export function usePageLifecycle(
         title: slot.title,
         ...(slot.span ? { span: slot.span } : {}),
         ...(slot.source?.kind === "block" && slot.block ? { block: slot.block } : {}),
+        ...(slot.rect ? { rect: slot.rect } : {}),
       })),
     }),
     [draft, slots, plotWindows, editableFigures],
@@ -94,8 +96,11 @@ export function usePageLifecycle(
   useEffect(() => {
     if (!pageDocSeed) return;
     const figures = useApp.getState().editableFigures;
-    setDraft(pageDocSeed);
-    setSlots(
+    // A seed can come from a builder that never wrote every field (a page made without gaps): read it through the same
+    // sanitizers a saved page goes through, so the window never shows a field as `undefined`.
+    const seed: PageDocument = { ...pageDocSeed, layout: sanitizeLayout(pageDocSeed.layout), output: sanitizeOutput(pageDocSeed.output) };
+    restart(
+      seed,
       pageDocSeed.panels.map((panel): PageSlot => ({
         source: panel.figureId
           ? {
@@ -108,6 +113,7 @@ export function usePageLifecycle(
         title: panel.title,
         ...(panel.span ? { span: panel.span } : {}),
         ...(panel.block ? { block: panel.block } : {}),
+        ...(panel.rect ? { rect: panel.rect } : {}),
       })),
     );
     setSelected(null);
