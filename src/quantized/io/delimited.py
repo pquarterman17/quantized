@@ -23,6 +23,7 @@ from quantized.io import _decimal_comma as dc
 from quantized.io import _delimited_layout as layout
 from quantized.io import _quoted_numbers as qn
 from quantized.io import _time_of_day as tod
+from quantized.io._blank_columns import blank_column_names, blank_columns_note
 from quantized.io._column_marker import MARKER, apply_marker, find_marker
 from quantized.io._comment_header import comment_header
 from quantized.io._data_section import _split_lines as _split_lines  # re-export
@@ -186,6 +187,7 @@ def import_csv(
         col_headers = promoted.names if promoted else [f"Col{k + 1}" for k in range(n_data_cols)]
     if delim == " " and header_row >= 0 and len(col_headers) > n_data_cols:
         col_headers = regroup_space_header(raw_lines[header_row], n_data_cols) or col_headers
+    cut_headers = col_headers[n_data_cols:]  # past the data's width
     if len(col_headers) < n_data_cols:
         col_headers += [f"Col{k + 1}" for k in range(len(col_headers), n_data_cols)]
     elif len(col_headers) > n_data_cols:
@@ -470,6 +472,8 @@ def import_csv(
     if other_categorical:
         names = ", ".join(col_headers[c] for c in other_categorical)
         notes.append(f"Text column(s) imported as categorical channel(s): {names}.")
+    if blank := blank_column_names(n_cols, used, col_headers, data_tokens, cut_headers):
+        notes.append(blank_columns_note(blank))  # padding, but never dropped silently
     if text_columns:
         # Say so: they are not curves, and used to vanish without a word.
         text_names = ", ".join(f"'{n}'" for n in text_columns)
