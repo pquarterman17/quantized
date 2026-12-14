@@ -187,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--out", help="also save the head snapshot here")
     c.set_defaults(fn=cmd_check)
     args = ap.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")  # corpus names are not all cp1252 (a Windows console)
     return int(args.fn(args))
 
 

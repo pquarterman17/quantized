@@ -38,6 +38,7 @@ from __future__ import annotations
 import re
 import struct
 
+from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.tree import _flatten, _FolderNode
 
 __all__ = ["opju_folder_paths", "window_name_at"]
@@ -156,10 +157,8 @@ def window_name_at(b: bytes, pos: int, length_byte: int) -> tuple[str, int] | No
     return run.group().decode("latin1"), -1
 
 
-def iter_opju_windows(b: bytes) -> list[tuple[int, str]]:
-    """Every page header as ``(match_offset, name)``, file-stream order,
-    first occurrence per name. Shared by the folder tree (ordinal order)
-    and ``opju_figure_curves.opju_pages`` (span scoping)."""
+@last_call
+def _opju_windows(b: bytes) -> tuple[tuple[int, str], ...]:
     out: list[tuple[int, str]] = []
     seen: set[str] = set()
     for m in _OPJU_WIN_HEAD_RE.finditer(b):
@@ -167,7 +166,15 @@ def iter_opju_windows(b: bytes) -> list[tuple[int, str]]:
         if name is not None and name not in seen:
             seen.add(name)
             out.append((m.start(), name))
-    return out
+    return tuple(out)
+
+
+def iter_opju_windows(b: bytes) -> list[tuple[int, str]]:
+    """Every page header as ``(match_offset, name)``, file-stream order,
+    first occurrence per name. Shared by the folder tree (ordinal order)
+    and ``opju_figure_curves.opju_pages`` (span scoping). Scanned once per
+    stream per import (``opju_memo``): a figure import asks per layer."""
+    return list(_opju_windows(b))
 
 
 def _enumerate_opju_windows(b: bytes) -> list[str]:

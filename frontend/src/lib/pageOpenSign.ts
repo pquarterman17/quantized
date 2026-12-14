@@ -9,7 +9,9 @@ import { beginOp, endOp, OPENING_PAGE_OP, usePendingOps } from "../store/pending
 
 const CEILING_MS = 20_000;
 export const STILL_MS = 400;
-const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+// A torn-down test environment has no requestAnimationFrame either: fall back to a timer rather than throw.
+const nextFrame = () =>
+  new Promise<void>((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
 const afterPaint = () => nextFrame().then(() => new Promise<void>((r) => setTimeout(r, 0)));
 // A page opened as a test environment is torn down has no document: the sign then ends rather than throwing.
 const hasDom = () => typeof document !== "undefined" && typeof MutationObserver !== "undefined";

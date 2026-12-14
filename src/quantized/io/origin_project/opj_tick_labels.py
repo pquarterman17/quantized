@@ -23,19 +23,23 @@ from collections.abc import Sequence
 
 from quantized.io.origin_project.opju_tick_labels import hidden_label_axes_of_records
 
-__all__ = ["opj_hidden_label_axes"]
+__all__ = ["opj_axis_records", "opj_hidden_label_axes"]
 
 _RECORD_SIZES = (515, 519)  # 515 in older builds (XMCD), 519 from 4.3116 on
 _RECORD_TYPE = 0x0B
+
+
+def opj_axis_records(blocks: Sequence[tuple[int, bytes]], start: int, end: int) -> list[bytes]:
+    """The plain axis records (type byte ``0x0B``, 515 or 519 bytes) of ``blocks[start:end]``."""
+    return [
+        payload
+        for size, payload in blocks[start:end]
+        if size in _RECORD_SIZES and len(payload) > 6 and payload[6] == _RECORD_TYPE
+    ]
 
 
 def opj_hidden_label_axes(
     blocks: Sequence[tuple[int, bytes]], start: int, end: int
 ) -> dict[str, list[str]]:
     """``{"tick_labels_hidden": ["x", "y"]}`` for a layer's ``blocks[start:end]``, or ``{}``."""
-    recs = [
-        payload
-        for size, payload in blocks[start:end]
-        if size in _RECORD_SIZES and len(payload) > 6 and payload[6] == _RECORD_TYPE
-    ]
-    return hidden_label_axes_of_records(recs)
+    return hidden_label_axes_of_records(opj_axis_records(blocks, start, end))
