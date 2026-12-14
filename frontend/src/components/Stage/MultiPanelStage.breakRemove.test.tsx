@@ -1,7 +1,7 @@
 // Acceptance pass 15 U1: the "Single plot" button removes an axis break. It was silent; now it records ONE undo
 // step and says so in a toast whose Undo brings the break back.
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { breakPanelsOf } from "../../lib/composition";
@@ -47,7 +47,10 @@ beforeEach(() => {
     seriesLabels: {}, plotWindows: [], focusedWindowId: null, history: [], future: [],
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 describe("MultiPanelStage Single plot button on a break plot", () => {
   it("removes the break as one undo step, names it in a toast, and Undo restores it", async () => {

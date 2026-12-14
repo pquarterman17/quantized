@@ -277,7 +277,7 @@ def _drawn(xy: NDArray[np.float64]) -> NDArray[np.float64]:
 
 
 def _values(
-    axes: list[Any], i: int, *, value_axis: bool = False
+    axes: list[Any], i: int, *, value_axis: bool = False, include_zero: bool = True
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Point coordinates and error-bar end coordinates (index ``i``: 0 = the
     real x coordinate) across ``axes``, finite only. For the VALUE (logical Y)
@@ -316,9 +316,10 @@ def _values(
             ]
             pts.append(np.asarray(tips, dtype=float))
             kind = getattr(c, XY_BARS_ATTR, None)
-            if kind == "stack" or (kind == "zero" and zero_in_view(tips)):
-                # An X-Y bar curve stands on zero: its foot is in view for a stack and for bars
-                # whose values spread (`zero_in_view`), as `lib/uplotErrorRange.barRoom`.
+            if kind == "stack" or (kind == "zero" and (include_zero or zero_in_view(tips))):
+                # An X-Y bar curve stands on zero: its foot is in view for a stack, for every bar
+                # while the axis includes zero (its default), else only for bars whose values
+                # spread (`zero_in_view`), as `lib/uplotBarReach.barReach`.
                 pts.append(
                     np.asarray(
                         [r.get_y() if vertical else r.get_x() for r in c.patches
@@ -347,17 +348,20 @@ def _values(
     return cat(pts if data_drawn and value_axis else pts + over), cat(ends)
 
 
-def shared_autoscale(ax: Any, axis: str, scale: str) -> None:
+def shared_autoscale(ax: Any, axis: str, scale: str, include_zero: bool = True) -> None:
     """Apply the screen's autoscale rule to ``ax``'s ``axis`` (module doc).
     Call after every series and error bar is drawn and before typed limits;
-    an axis whose limits are already set (a break panel's x) is left alone."""
+    an axis whose limits are already set (a break panel's x) is left alone. ``include_zero``
+    (``AxisFormat.includeZero``, default on): a plain bar curve brings zero into the range."""
     logical, (ax, axis, turned) = axis, _real(ax, axis)  # `axis` is now the physical one
     if not (ax.get_autoscalex_on() if axis == "x" else ax.get_autoscaley_on()):
         return
     axes = _axes_of(ax, axis)
     if any(not (a.lines or a.collections or _xy_bars(a)) for a in axes):
         return  # a shared panel not drawn yet: its own call (the last) rules all
-    pts, ends = _values(axes, 0 if axis == "x" else 1, value_axis=logical == "y")
+    pts, ends = _values(
+        axes, 0 if axis == "x" else 1, value_axis=logical == "y", include_zero=include_zero
+    )
     get_lim = ax.get_xlim if axis == "x" else ax.get_ylim
     set_lim = ax.set_xlim if axis == "x" else ax.set_ylim
     if scale == "log":

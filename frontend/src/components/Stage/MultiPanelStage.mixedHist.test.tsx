@@ -4,7 +4,7 @@
 //  - the inset draws its bars and KEEPS its decoded x title (Origin shows it) in compact axis bands, so ticks and title
 //    fit between the inset and its parent's axis; the parent keeps its normal bands;
 //  - a step_pre curve is drawn by the PRE step builder, never left a straight line (a diagonal on screen).
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,7 +72,10 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useApp.setState(useApp.getInitialState(), true);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 describe("a histogram inset, a scatter and a step line on one page", () => {
   it("resolves every panel with its own decoded x title, the inset's too", () => {

@@ -33,6 +33,7 @@ import { logGridSplits, logMajorTickFilter, scaleFilter, spansDecade } from "./l
 import { autoFactorTopPad, autoLogTickValues, autoMultiplierAllowed, autoPlainValues, drawAutoFactors, autoTickValues, autoUnpadded, splitsIncrement, stripNegZero, type TickValues } from "./autoTickValues";
 export { logMajorTickFilter };
 import { decimalsForIncrement, pow10 } from "./ticks";
+import { zeroOffAxes } from "./barZeroOff";
 import { ERROR_CAP_HALF_PX, errorRange, errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
 import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
@@ -938,7 +939,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // a fixed yLim still win; double-click reset re-ranges back to the extents.
   const y2ScaleEff: AxisScale = args.y2Scale ?? yScale;
   // Every scale's autoscale covers the drawn error bars too, as the export's (`lib/uplotErrorRange.ts`).
-  const reach = errorReach(payload, args.errorBars, args.errorSpans, args.seriesStyles);
+  const reach = errorReach(payload, args.errorBars, args.errorSpans, args.seriesStyles, zeroOffAxes(yFmt, y2Fmt, args.yAxes));
   // A row window over an ascending x ranges as any ascending plot does (the export holds only its rows): uPlot's own
   // autoscale rule (`exact`) over the drawn rows only (uPlot cannot scan past the blank first x); its x is the window's rows, unpadded.
   const windowAscending = !!payload.rowWindow && xIsAscending((payload.data[0] as (number | null)[]).filter((v) => v != null && Number.isFinite(v)));

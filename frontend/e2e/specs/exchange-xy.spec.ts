@@ -233,7 +233,7 @@ test("Exchange X-Y axes is blocked by a saved x-break in the window's document, 
   await expect(page.getByText(/Exchange X–Y axes turned off/).first()).toBeVisible();
 });
 
-test("Upright vertical bars with error bars export over their values, as the screen ranges them (not from zero)", async ({ page }) => {
+test("Upright vertical bars with error bars: Include zero off, the export ranges over the values as the screen does", async ({ page }) => {
   test.setTimeout(90_000);
   await installCanvasRecorder(page);
   const csv = test.info().outputPath("bars-err.csv");
@@ -245,6 +245,11 @@ test("Upright vertical bars with error bars export over their values, as the scr
   await page.evaluate(() => {
     const store = (window as unknown as { __qz: { useApp: { setState: (p: unknown) => void } } }).__qz.useApp;
     store.setState({ xKey: null, yKeys: [0], errKeys: { 0: 1 }, seriesStyles: { 0: { bars: "vertical" } } });
+  });
+  // Bars include zero by default (owner 2026-12-13); this test pins the tight range, so turn "Include zero" off on Y.
+  await page.evaluate(() => {
+    const store = (window as unknown as { __qz: { useApp: { getState: () => { yFmt: object }; setState: (p: unknown) => void } } }).__qz.useApp;
+    store.setState({ yFmt: { ...store.getState().yFmt, includeZero: false } });
   });
   // Wait on the bars' own frame, not just any frame: the import's first draw
   // (before the setState above lands) also has >2 ticks, and under load it was

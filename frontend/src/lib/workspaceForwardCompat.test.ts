@@ -966,6 +966,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "Annotation.look",
       "AxisFormat.breakLook",
       "AxisFormat.category",
+      "AxisFormat.includeZero",
       "AxisFormat.labelFrom",
       "AxisFormat.lines",
       "AxisFormat.pattern",

@@ -1,5 +1,5 @@
 {
- "_doc": "Shared by tests/test_export_bar_zero.py and frontend/src/lib/barZeroFixture.test.ts: the automatic range of a bar curve. Zero comes into view when the values have both signs or the smallest |value| is less than 5/6 of the largest (spreadsheets' rule); a stack brings its totals. 'value' is the value axis of horizontal bars.",
+ "_doc": "Shared by tests/test_export_bar_zero.py and frontend/src/lib/barZeroFixture.test.ts: the automatic range of a bar curve. Zero comes into view when the values have both signs or the smallest |value| is less than 5/6 of the largest (spreadsheets' rule); a stack brings its totals. 'value' is the value axis of horizontal bars. Include zero (owner decision 2026-12-13) is ON by default: every plain bar curve brings zero into its own Y axis' automatic range; a case with `off` lists the Y axes (0 = Y1, 1 = Y2) whose format says includeZero false, which keep the earlier rule above (zero only when the values spread). A stack always brings zero, a floating column never does, a histogram always has it; a line is untouched.",
  "rule": [
   [
    [
@@ -112,7 +112,7 @@
    }
   },
   {
-   "name": "1000 to 1010: over the values",
+   "name": "1000 to 1010: over the values (Include zero off)",
    "columns": [
     [
      1000,
@@ -133,10 +133,13 @@
      999.0,
      1011.0
     ]
-   }
+   },
+   "off": [
+    0
+   ]
   },
   {
-   "name": "5 to 6: exactly the border, over the values",
+   "name": "5 to 6: exactly the border, over the values (Include zero off)",
    "columns": [
     [
      5,
@@ -157,7 +160,10 @@
      4.9,
      6.1
     ]
-   }
+   },
+   "off": [
+    0
+   ]
   },
   {
    "name": "-3 to 4: both signs",
@@ -208,7 +214,7 @@
    }
   },
   {
-   "name": "all negative, narrow",
+   "name": "all negative, narrow (Include zero off)",
    "columns": [
     [
      -1000,
@@ -229,7 +235,10 @@
      -1011.0,
      -999.0
     ]
-   }
+   },
+   "off": [
+    0
+   ]
   },
   {
    "name": "1 to 6 with error bars",
@@ -259,7 +268,7 @@
    ]
   },
   {
-   "name": "1000 to 1010 with error bars",
+   "name": "1000 to 1010 with error bars (Include zero off)",
    "columns": [
     [
      1000,
@@ -282,6 +291,9 @@
     ]
    },
    "errors": [
+    0
+   ],
+   "off": [
     0
    ]
   },
@@ -344,7 +356,7 @@
    "horizontal": true
   },
   {
-   "name": "1000 to 1010, horizontal",
+   "name": "1000 to 1010, horizontal (Include zero off)",
    "columns": [
     [
      1000,
@@ -366,7 +378,10 @@
      1011.0
     ]
    },
-   "horizontal": true
+   "horizontal": true,
+   "off": [
+    0
+   ]
   },
   {
    "name": "bars on Y2, a line on Y",
@@ -499,6 +514,335 @@
     ]
    },
    "stack": true
+  },
+  {
+   "name": "9.9 to 10.4: zero in view by default",
+   "columns": [
+    [
+     9.9,
+     10.4,
+     10.1,
+     10.2,
+     10.3
+    ]
+   ],
+   "axes": [
+    0
+   ],
+   "bars": [
+    true
+   ],
+   "expect": {
+    "y": [
+     0.0,
+     12.0
+    ]
+   }
+  },
+  {
+   "name": "5 to 6: zero in view by default",
+   "columns": [
+    [
+     5,
+     5.5,
+     6,
+     5.2,
+     5.8
+    ]
+   ],
+   "axes": [
+    0
+   ],
+   "bars": [
+    true
+   ],
+   "expect": {
+    "y": [
+     0.0,
+     6.6
+    ]
+   }
+  },
+  {
+   "name": "1000 to 1010: zero in view by default",
+   "columns": [
+    [
+     1000,
+     1004,
+     1002,
+     1008,
+     1010
+    ]
+   ],
+   "axes": [
+    0
+   ],
+   "bars": [
+    true
+   ],
+   "expect": {
+    "y": [
+     0.0,
+     1200.0
+    ]
+   }
+  },
+  {
+   "name": "all negative, narrow: zero in view by default",
+   "columns": [
+    [
+     -1000,
+     -1004,
+     -1002,
+     -1008,
+     -1010
+    ]
+   ],
+   "axes": [
+    0
+   ],
+   "bars": [
+    true
+   ],
+   "expect": {
+    "y": [
+     -1200.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "name": "1000 to 1010 with error bars: zero in view by default",
+   "columns": [
+    [
+     1000,
+     1004,
+     1002,
+     1008,
+     1010
+    ]
+   ],
+   "axes": [
+    0
+   ],
+   "bars": [
+    true
+   ],
+   "expect": {
+    "y": [
+     0.0,
+     1200.0
+    ]
+   },
+   "errors": [
+    0
+   ]
+  },
+  {
+   "name": "1000 to 1010, horizontal: zero in view by default",
+   "columns": [
+    [
+     1000,
+     1004,
+     1002,
+     1008,
+     1010
+    ]
+   ],
+   "axes": [
+    0
+   ],
+   "bars": [
+    true
+   ],
+   "expect": {
+    "value": [
+     0.0,
+     1200.0
+    ]
+   },
+   "horizontal": true
+  },
+  {
+   "name": "bars on Y2 close together: zero in view by default; Y is a line",
+   "columns": [
+    [
+     10,
+     12,
+     11,
+     14,
+     13
+    ],
+    [
+     1000,
+     1004,
+     1002,
+     1008,
+     1010
+    ]
+   ],
+   "axes": [
+    0,
+    1
+   ],
+   "bars": [
+    false,
+    true
+   ],
+   "expect": {
+    "y": [
+     9.6,
+     14.4
+    ],
+    "y2": [
+     0.0,
+     1200.0
+    ]
+   }
+  },
+  {
+   "name": "bars on Y2 close together, Include zero off on Y2 only",
+   "columns": [
+    [
+     10,
+     12,
+     11,
+     14,
+     13
+    ],
+    [
+     1000,
+     1004,
+     1002,
+     1008,
+     1010
+    ]
+   ],
+   "axes": [
+    0,
+    1
+   ],
+   "bars": [
+    false,
+    true
+   ],
+   "expect": {
+    "y": [
+     9.6,
+     14.4
+    ],
+    "y2": [
+     999.0,
+     1011.0
+    ]
+   },
+   "off": [
+    1
+   ]
+  },
+  {
+   "name": "Include zero off on Y does not touch bars on Y2",
+   "columns": [
+    [
+     10,
+     12,
+     11,
+     14,
+     13
+    ],
+    [
+     1000,
+     1004,
+     1002,
+     1008,
+     1010
+    ]
+   ],
+   "axes": [
+    0,
+    1
+   ],
+   "bars": [
+    false,
+    true
+   ],
+   "expect": {
+    "y": [
+     9.6,
+     14.4
+    ],
+    "y2": [
+     0.0,
+     1200.0
+    ]
+   },
+   "off": [
+    0
+   ]
+  },
+  {
+   "name": "a line alone ignores Include zero",
+   "columns": [
+    [
+     10,
+     12,
+     11,
+     14,
+     13
+    ]
+   ],
+   "axes": [
+    0
+   ],
+   "bars": [
+    false
+   ],
+   "expect": {
+    "y": [
+     9.6,
+     14.4
+    ]
+   },
+   "off": [
+    0
+   ]
+  },
+  {
+   "name": "a floating column ignores Include zero",
+   "columns": [
+    [
+     8,
+     9,
+     7,
+     10,
+     8
+    ],
+    [
+     12,
+     14,
+     11,
+     15,
+     13
+    ]
+   ],
+   "axes": [
+    0,
+    0
+   ],
+   "bars": [
+    true,
+    true
+   ],
+   "expect": {
+    "y": [
+     6.2,
+     15.8
+    ]
+   },
+   "floats": [
+    "low",
+    "high"
+   ]
   }
  ]
 }

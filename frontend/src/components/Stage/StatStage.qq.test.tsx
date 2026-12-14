@@ -2,7 +2,7 @@
 // field and Export, driven the way a user does (the numbers and the request are pinned by
 // statQQParity.test.ts and tests/test_stat_qq.py).
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,7 +48,10 @@ beforeEach(() => {
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: { mode: "qq" }, history: [], future: [],
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 describe("Q-Q options in the Statistics stage", () => {
   it("picks the axis, line, band and level, sends them, saves them sparse and exports them", async () => {

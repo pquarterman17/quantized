@@ -417,6 +417,9 @@ class TickFormatSpec(BaseModel):
     reverse: bool | None = None
     anchor: float | None = Field(default=None, allow_inf_nan=False)  # item 24
     equal: bool | None = None  # Y only: 1 X unit = 1 Y unit (plan item 24)
+    # False = a bar axis keeps the tight automatic range (no forced zero); absent = zero in view
+    # (``calc.figure_bar_kinds.include_zero``, the canvas' ``lib/barZeroOff.ts``).
+    includeZero: bool | None = None
     rotate: float | None = Field(default=None, ge=-90, le=90)
     offset: float | None = Field(default=None, ge=0, le=72)
     grid: AxisGridSpec | None = None

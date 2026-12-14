@@ -256,7 +256,7 @@ def render_breaks_impl(
         resolved_x_scale = resolve_axis_scale(x_scale, x_log)
         resolved_y_scale = resolve_axis_scale(y_scale, y_log)
         apply_axis_scale(ax, "x", resolved_x_scale)
-        apply_axis_scale(ax, "y", resolved_y_scale)
+        apply_axis_scale(ax, "y", resolved_y_scale, panel_y_fmt)
         apply_tick_steps(ax, x_step, y_step, resolved_x_scale, resolved_y_scale)
         # A Y break is applied ONCE, below, to the shared y: per panel, the
         # first panel's data alone sized it and later panels' fell off-axis.

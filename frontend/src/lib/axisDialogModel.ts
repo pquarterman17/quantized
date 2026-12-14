@@ -69,6 +69,8 @@ export interface AxisDraft extends LinesDraft, NumLookDraft, RecipDraft {
   reverse: boolean;
   /** Y only: one X unit as long as one Y unit (`AxisFormat.equal`). */
   equal: boolean;
+  /** Y / Y2: an axis with bars brings zero into its automatic range (`AxisFormat.includeZero`; true = the default, only false is stored). */
+  includeZero: boolean;
   gridLines: GridLines;
   /** `#rrggbb`, or blank for the theme's grid colour. */
   gridColor: string;
@@ -188,6 +190,7 @@ export function axisDraft(view: AxisView, axis: AxisId): AxisDraft {
     breakOne: axis === "x" && fmt.breakLook?.one === true,
     reverse: axis === "x" ? !!view.xReversed : !!fmt.reverse,
     equal: axis === "y" && !!fmt.equal,
+    includeZero: axis === "x" || fmt.includeZero !== false,
     gridLines: !fmt.grid ? "plot" : fmt.grid.major && fmt.grid.minor ? "both" : fmt.grid.major ? "major" : fmt.grid.minor ? "minor" : "none",
     gridColor: fmt.grid?.color ?? "",
     gridDash: fmt.grid?.dash ?? "solid",
@@ -426,6 +429,7 @@ export function axisPatch(view: AxisView, axis: AxisId, d: AxisDraft): Partial<P
     ...(brk.breakLook ? { breakLook: brk.breakLook } : {}),
     ...(axis !== "x" && d.reverse ? { reverse: true } : {}),
     ...(axis === "y" && d.equal ? { equal: true } : {}),
+    ...(axis !== "x" && !d.includeZero ? { includeZero: false as const } : {}),
     ...(num(d.rotate) ? { rotate: num(d.rotate) as number } : {}), // any axis (item 54, P24)
     ...(num(d.offset) ? { offset: num(d.offset) as number } : {}),
     ...(gridOf(d) ? { grid: gridOf(d) } : {}),

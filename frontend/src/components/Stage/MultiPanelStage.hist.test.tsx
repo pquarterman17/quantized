@@ -2,7 +2,7 @@
 // The decoded figure family (a scatter layer and a histogram layer carrying proven `histBins`) goes through the real
 // panel resolver (`resolveFigurePanels`), into the real `MultiPanelStage`; the strip's uPlot gets the bin EDGES as X
 // and the heights as Y, with the edge-to-edge bar path, while the scatter panel keeps its rows.
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { spatialComposition } from "../../lib/composition";
@@ -63,7 +63,10 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useApp.setState(useApp.getInitialState(), true);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 describe("a histogram strip on a multi-panel page", () => {
   it("resolves to a histogram series per binned column, with the page's own axes", () => {

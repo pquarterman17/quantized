@@ -228,6 +228,7 @@ export const AXIS_FORMAT: Classify<AxisFormat> = {
   // `breakLook` (break gap / share / step, "one axis" on X): SAFE-DROP vs v0.46.0's sanitizeAxisExtras (known keys only): a Y break draws today's gap and
   // scale (same true tick labels), an X break reads as the plain axis (its activeBreaks never breaks X); nothing is drawn wrong.
   breakLook: S, thousands: S, percent: S, pattern: S, recipOffset: S, category: S, labelFrom: S, // the last three: SAFE-DROP vs v0.46.0, reasoning in lib/axisNumberLook.ts
+  includeZero: S, // `false` only (lib/barZeroOff.ts): v0.50.0 draws the earlier range rule (zero only when the bars spread) on screen AND export, which IS the picture "off" asks for, so a reader draws it right; it keeps no preference (a resave there forgets it). Not gated: no v13 rung.
   lines: S, // item 54 (lib/axisLines.ts): v0.46.0's sanitizeAxisExtras copies known keys only, so it draws the plain axis line and ticks; SAFE-DROP. The new AxisGrid keys (width, minor*) are SAFE-DROP the same way (nested, hand-classified).
 };
 

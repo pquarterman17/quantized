@@ -1,7 +1,7 @@
 // The Q-Q colours and dashes through the real Statistics stage (F-905): the controls, the saved sparse object (the .dwk round trip
 // is `cleanDist2Extra`), the request that stays as it was, the export fields and the painter's strokes.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -46,7 +46,10 @@ beforeEach(() => {
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: { mode: "qq" }, history: [], future: [],
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 it("picks the colours and the line dash, saves them sparse, sends no look to the stats route and exports them", async () => {
   render(<StatStage />);

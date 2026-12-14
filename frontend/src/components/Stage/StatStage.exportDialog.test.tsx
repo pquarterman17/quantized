@@ -2,7 +2,7 @@
 // for each Stat kind, and what it posts is the request the old inline button posted plus the two
 // fields the dialog adds (`style`, `dpi`). Cancelling posts nothing.
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -51,7 +51,10 @@ beforeEach(() => {
     seriesOrder: null, statStageSeed: null, statMarks: {}, history: [], future: [],
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 const MODES = ["box", "violin", "strip", "cdf", "bar", "qq", "pareto"] as const;
 

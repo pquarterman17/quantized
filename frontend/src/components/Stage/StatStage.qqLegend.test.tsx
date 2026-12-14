@@ -1,7 +1,7 @@
 // The Q-Q legend (F-932): the control and its one-sentence tooltip, the saved sparse names (the .dwk round trip is
 // `cleanDist2Extra`), the export field, the painter's rows, and an imported page's names.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -42,7 +42,10 @@ beforeEach(() => {
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: { mode: "qq" }, history: [], future: [],
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 it("switches the legend on with Origin's names, saves them and exports them", async () => {
   render(<StatStage />);

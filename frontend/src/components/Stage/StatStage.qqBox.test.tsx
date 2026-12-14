@@ -1,7 +1,7 @@
 // The Q-Q statistics box through the real Statistics stage (plan item 53, S50): the row choices, the saved sparse object, the request that
 // stays as it was, the export spec, A-D and p disabled with their reason off the normal distribution, and the painter's lines.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -42,7 +42,10 @@ beforeEach(() => {
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: { mode: "qq" }, history: [], future: [],
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 it("ticks the rows, saves them sparse, leaves the request alone and exports them", async () => {
   render(<StatStage />);
