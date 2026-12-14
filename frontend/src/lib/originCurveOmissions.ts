@@ -40,6 +40,7 @@ const WHY: Record<string, (recorded: string) => string> = {
   stat_plot_x_not_decoded: () => "Origin draws it as a box chart or histogram from an X not decoded yet",
   map_plot_not_decoded: () => "it is a heatmap or contour whose data could not be bound",
   column_not_resolved: () => "the column it plots could not be identified in the project",
+  plot_3d_not_drawn: () => "Origin draws it as a 3D surface, which this app does not draw",
   x_not_resolved: () => "no X column could be inferred for its workbook",
   column_id_unresolved: () => "its data is in the file but belongs to no workbook column the project records (a fit curve or other analysis result), so it is not bound",
   loose_dataset: (r) => `${r} is a dataset no workbook owns (Origin lists it as [??]); loose data is not imported as a book`,

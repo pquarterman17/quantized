@@ -129,3 +129,22 @@ F-1030). By named reason (a page counts under each reason it carries):
 
 The plan's older reasons `x_token_differs`, `box_kind_not_decoded`, `text_x_bars_not_drawn`, `plot_row_range`
 no longer leave a whole page empty. After F-1030: 36 pages draw nothing.
+
+## The 36 pages by mechanism (2026-12-13, F-1080 / F-1081)
+
+`open_nothing_census.py` on main plus a page roll-up (a page counts when every layer of it draws nothing):
+36 pages in 14 projects. Read back from Origin 2026b where the file could not say (`empty_pages_oracle.py`,
+`page_export_oracle.py`: own `Origin.Application`, copies, nothing saved) and from the saved previews.
+
+| Pages | Mechanism | Drawn? |
+|---|---|---|
+| 9 | data not in the file (`data_not_saved`, Data Connector) | no: honest |
+| 4 | 3D colour-map surface, plot type 242 (`3dband-origin` Graph1, 4, 5, 6; Graph2 is the unrecovered one): Origin's export is a perspective surface over a `[??]` loose dataset of 576 / 3,136 points | no: no 3D renderer; named `plot_3d_not_drawn` (F-1080) |
+| 4 | histogram of several columns, SOP_meas | no: F-889 / F-1064 |
+| 3 | before-after of three columns (`Degree of impact` Graph1, 2, 306) | no: the paired stage is exactly two columns |
+| 4 | stat plot, X or label text not decoded | no |
+| 6 | layouts with no stage: stacked tornado (TEA Graph9), floating columns (Graph26), turned pair (Graph278), RSOS_TC_BAR (a colour per point), TEA bar-of-pie x2 | no |
+| 6 | other: Buce `.opj` box (type 206, 2 columns), Graph4A, Graph81, virtual-matrix pages x2, Absorption-D3 (empty in Origin too) | no |
+
+No class could be proven AND drawn with the plot types and styles the app already renders, so no page opened
+in this lane; the one change is the truthful reason for `3dband`.

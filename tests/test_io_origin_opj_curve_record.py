@@ -238,3 +238,35 @@ def test_realdata_hc2convert_record_x_matches_the_opju_save(corpus_dir: Path) ->
         numeric[str(ds.metadata.get("origin_book"))] = cols
     for (_, book, _), x in old.items():
         assert x in numeric.get(book, set()), (book, x)
+
+
+def test_a_3d_surface_plot_is_named_not_mistaken_for_a_missing_column() -> None:
+    """F-1080: plot type 242 (a 3D colour-map surface, Origin 2026b export of 3dband-origin) is
+    left out as ``plot_3d_not_drawn`` whether or not its id resolves; the same record of a
+    line plot (200) keeps its old outcome."""
+    from quantized.io.origin_project.opj_plot3d import PLOT_3D_NOT_DRAWN
+
+    curves, omitted = _bind(_book(*_COLS), _curve(99, kind=242), _curve(2, kind=242), _curve(2))
+    assert [c["y"] for c in curves] == ["averages"]  # only the line plot draws
+    assert [(i, n["reason"]) for i, n in omitted] == [
+        (0, PLOT_3D_NOT_DRAWN),
+        (1, PLOT_3D_NOT_DRAWN),
+    ]
+    unbound, again = _bind(_book(*_COLS), _curve(99, kind=0xC8))
+    assert unbound == [] and [n["reason"] for _, n in again] == [COLUMN_NOT_RESOLVED]
+
+
+@pytest.mark.realdata
+def test_realdata_3dband_pages_are_named_3d(corpus_dir: Path) -> None:
+    """Origin 2026b lists every plot of ``3dband-origin`` Graph1 / 4 / 5 / 6 as type 242 over
+    ``[??]!30band_2_`` / ``[??]!31band`` and exports a 3D surface; the pages stay empty under
+    the named reason, not ``column_not_resolved``."""
+    path = next((_origin(corpus_dir) / "public").rglob("3dband-origin.opj"), None)
+    if path is None:
+        pytest.skip("3dband-origin.opj not in the public corpus")
+    figs = extract_figures(path.read_bytes())
+    named = [f for f in figs if f["name"] in {"Graph1", "Graph4", "Graph5", "Graph6"}]
+    assert len(named) == 4
+    for f in named:
+        assert f["curves"] == []
+        assert {n["reason"] for n in f["curve_sheet_omitted"]} == {"plot_3d_not_drawn"}
