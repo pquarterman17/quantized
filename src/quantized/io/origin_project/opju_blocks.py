@@ -48,6 +48,7 @@ offset  width  meaning
 from __future__ import annotations
 
 import re
+import threading
 from dataclasses import dataclass
 
 import numpy as np
@@ -198,17 +199,26 @@ class DatasetHeader:
         return bool(self.flags & 0x08)
 
 
-# The last scan, keyed by the identity of the (immutable) bytes it scanned. The
+# Recent scans, keyed by the identity of the (immutable) bytes they scanned. The
 # import asks for the same file's headers from several readers (records, sheet
 # signals, curve sheets, curve ranges) and each scan walks every ``80 <clen>``
 # candidate in Python. Holding ``b`` itself keeps its id from being reused.
 # Released when the import ends (``opju_memo.import_scope``): it holds the file.
-_last_scan: tuple[bytes, list[DatasetHeader], list[tuple[str, int]]] | None = None
+#
+# More than one entry on purpose: a figure layer that sits in a packed fit page
+# is read from a ~30 KB inner stream while the surrounding project stream is
+# 16-20 MB, and the two alternate per layer. A single entry was evicted by every
+# small stream, so the whole project was rescanned once per figure layer
+# (Hc2 data.opju: ~500 full scans, ~210 s of a 245 s import). A small stream
+# costs next to nothing to rescan, so only the few most recent are kept.
+_SCAN_ENTRIES = 4
+_scans: list[tuple[bytes, list[DatasetHeader], list[tuple[str, int]]]] = []
+_scans_lock = threading.Lock()
 
 
 def _reset_scan() -> None:
-    global _last_scan
-    _last_scan = None
+    with _scans_lock:
+        _scans.clear()
 
 
 on_scope_end(_reset_scan)
@@ -217,15 +227,24 @@ on_scope_end(_reset_scan)
 def find_headers(
     b: bytes, unread: list[tuple[str, int]] | None = None
 ) -> list[DatasetHeader]:
-    """:func:`_scan_headers`, memoised for the last ``b`` scanned (the answer
-    depends on ``b`` alone). ``unread`` gets the same entries a fresh scan
+    """:func:`_scan_headers`, memoised for the few most recent ``b`` scanned (the
+    answer depends on ``b`` alone). ``unread`` gets the same entries a fresh scan
     would append."""
-    global _last_scan
-    cached = _last_scan
-    if cached is None or cached[0] is not b:
+    with _scans_lock:
+        cached = next((c for c in _scans if c[0] is b), None)
+        if cached is not None:
+            _scans.remove(cached)
+            _scans.append(cached)  # most recently used goes last
+    if cached is None:
         found_unread: list[tuple[str, int]] = []
         cached = (b, _scan_headers(b, found_unread), found_unread)
-        _last_scan = cached
+        with _scans_lock:
+            _scans.append(cached)
+            # Evict the smallest other entry (the cheapest to rescan), so a burst
+            # of small packed-page streams never pushes the project stream out.
+            while len(_scans) > _SCAN_ENTRIES:
+                victim = min(_scans[:-1], key=lambda c: len(c[0]))
+                _scans.remove(victim)
     if unread is not None:
         unread.extend(cached[2])
     return list(cached[1])
