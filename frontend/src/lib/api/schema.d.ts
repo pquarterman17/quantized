@@ -15670,6 +15670,11 @@ export interface components {
          */
         PagePanelSpec: {
             block?: components["schemas"]["PageBlockSpec"] | null;
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
             /** Col */
             col: number;
             /**

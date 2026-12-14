@@ -18,7 +18,7 @@ export function blockSource(block: Record<string, unknown> | undefined): PanelSo
 export const slotBlock = (slot: PageSlot) => (slot.source?.kind === "block" ? sanitizePageBlock(slot.block) : null);
 
 /** The page-route panel of a block slot, or null when its block is unreadable. */
-export function blockSlotPanel(slot: PageSlot): Pick<PagePanelSpec, "figure" | "block"> | null {
+export function blockSlotPanel(slot: PageSlot): Pick<PagePanelSpec, "figure" | "block" | "caption"> | null {
   const b = slotBlock(slot);
   return b ? blockPanelSpec(b) : null;
 }

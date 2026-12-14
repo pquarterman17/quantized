@@ -71,6 +71,8 @@ export interface ReportFigureBlock {
   source?: ReportFigureSource;
   image?: { mime: string; data: string };
   caption?: string;
+  /** Why no preview picture was kept at send time (the render failed or was cancelled); the viewer's placeholder says it. */
+  previewNote?: string;
   /** P3.6: the exact `POST /api/export/figure` body for this figure (built by
    *  `lib/figureSpecStage.buildStageFigureSpec`, the SAME builder "Export
    *  figure…" uses). `/api/report/export` renders it through that route's own

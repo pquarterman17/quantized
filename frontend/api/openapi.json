@@ -19742,6 +19742,12 @@
               }
             ]
           },
+          "caption": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Caption",
+            "type": "string"
+          },
           "col": {
             "title": "Col",
             "type": "integer"

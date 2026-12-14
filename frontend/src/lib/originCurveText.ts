@@ -49,13 +49,15 @@ function originLookFields(
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "yOffset" | "style" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "rows" | "barSide"> | undefined,
+  curve: Pick<OriginCurve, "yOffset" | "style" | "dropLines" | "dropWidth" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "rows" | "barSide"> | undefined,
   figure?: { y_log: boolean },
 ): SeriesStyle | null {
   if (!curve) return null;
   const out: SeriesStyle = {};
   if (curve.rows) out.rows = { from: curve.rows.from, to: curve.rows.to }; // the rows Origin plots of this curve (lib/curveRows)
-  if (curve.style === "scatter") {
+  if (curve.style === "drops") {
+    out.width = 0; // the sticks alone (F-1040): no line, no marker
+  } else if (curve.style === "scatter") {
     out.marker = true;
     out.width = 0;
   } else if (curve.style === "line" || curve.style === "line_symbol") {
@@ -76,16 +78,22 @@ export function originCurveSeriesStyle(
   // 92/92 oracle-exact). A "scatter" curve keeps width 0: Origin stores the
   // latent line width even on symbol-only plots, and applying it would draw
   // a connecting line Origin doesn't show.
-  if (typeof curve.lineWidth === "number" && curve.lineWidth > 0 && curve.style !== "scatter") {
+  if (typeof curve.lineWidth === "number" && curve.lineWidth > 0 && curve.style !== "scatter" && curve.style !== "drops") {
     out.width = curve.lineWidth;
   }
   if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) {
     out.markerSize = originSymbolSize(curve.symbol, curve.symbolSize); // Origin's size in the app's glyph (F-740)
   }
   Object.assign(out, originLookFields(curve, out));
+  // Origin's vertical drop lines (F-1040): each point's solid stick down to the X axis, in the plot's colour, `dropWidth` points thick.
+  if (curve.dropLines === "vertical") {
+    out.dropLines = "x";
+    out.dropDash = "solid";
+    if (typeof curve.dropWidth === "number") out.dropWidth = curve.dropWidth;
+  }
   // The sizes the RECORD states (not the 1.5 a line gets undecoded): Origin's, in points of its page (F-472).
   const origin: NonNullable<SeriesStyle["originPt"]> = {};
-  if (typeof curve.lineWidth === "number" && curve.lineWidth > 0 && curve.style !== "scatter") origin.width = curve.lineWidth;
+  if (typeof curve.lineWidth === "number" && curve.lineWidth > 0 && curve.style !== "scatter" && curve.style !== "drops") origin.width = curve.lineWidth;
   if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) {
     origin.markerSize = originSymbolSize(curve.symbol, curve.symbolSize);
     origin.symbolSize = curve.symbolSize; // the number Origin's dialog shows: the curve popup shows and edits this one
