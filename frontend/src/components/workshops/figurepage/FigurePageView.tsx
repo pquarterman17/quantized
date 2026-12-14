@@ -243,7 +243,7 @@ export default function FigurePageView() {
 
           {sel?.source && selIdx !== null && (
             <PanelPinLinkFields
-              index={selIdx} pinned={selPinned} free={free} linkX={sel.linkX} linkY={sel.linkY}
+              index={selIdx} panels={p.slots.filter((sl) => sl.source).length} pinned={selPinned} free={free} linkX={sel.linkX} linkY={sel.linkY}
               pageLinkX={p.layout.linkX} pageLinkY={p.layout.linkY} onPin={(on) => p.setSlotPinned(selIdx, on)} onLink={(axis, g) => p.setSlotLink(selIdx, axis, g)}
             />
           )}
