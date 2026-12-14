@@ -373,7 +373,7 @@ def render_with_secondary_axis(
     y2_drops: list[DropLine] = []
     specs = y2_styles or [None] * len(y2_series)
     for (_, y), spec, art in zip(y2_series, specs, y2_artists, strict=False):
-        collect_drop(y2_drops, xv, np.asarray(y, dtype=float), spec, artist_color(art))
+        collect_drop(y2_drops, xv, np.asarray(y, dtype=float), spec, artist_color(art), art)
     apply_axis_fills(ax2)  # a fill down to the axis or to a value needs the final limits
     apply_bar_values(ax2)
     apply_drop_lines(ax2, y2_drops)  # N6: to the secondary axes' final bottom / left edge

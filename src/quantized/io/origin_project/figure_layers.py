@@ -50,6 +50,7 @@ from quantized.io.origin_project.opj_curves import extract_curves
 from quantized.io.origin_project.opj_object_header import is_object_header_size
 from quantized.io.origin_project.opj_shapes import SHAPE_TYPE, build_region_shade
 from quantized.io.origin_project.opj_tick_divide import opj_tick_divide
+from quantized.io.origin_project.opj_title_hidden import TitleVisibility
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES, layer_scale_types_of
 from quantized.io.origin_project.origin_richtext import display_richtext
 from quantized.io.origin_project.windows import _cstring
@@ -279,6 +280,7 @@ def _build_layer(
     legend_exact: list[str] = []
     # Region-shape objects (Rect* bands, item 41 — see opj_shapes.py).
     shades: list[dict[str, Any]] = []
+    visibility = TitleVisibility()  # which axis-title objects Origin hides (opj_title_hidden)
     script_objects = 0  # LabTalk button objects, never drawn (_is_script_object)
     tick_divide: dict[str, float] = {}  # axis side -> tick-label factor (opj_tick_divide)
 
@@ -327,6 +329,7 @@ def _build_layer(
             if divide := opj_tick_divide(obj_name, blocks, k, end):
                 tick_divide[divide[0]] = divide[1]
             bucket = _object_bucket(obj_name)
+            visibility.note(obj_name, payload)
             if bucket == "annotations" and _is_script_object(blocks, k, end):
                 bucket = "ignore"  # neither its caption nor its script is drawn
                 script_objects += 1
@@ -391,6 +394,7 @@ def _build_layer(
     ]
     legend_ns = [int(n) for t in all_texts for n in _LEGEND_RE.findall(t)]
     omitted: list[tuple[int, dict[str, str]]] = []  # error-bar plots (opj_curves)
+    hidden_axes = visibility.hidden()
     return {
         "name": name,
         "layer": layer_no,
@@ -421,9 +425,11 @@ def _build_layer(
         **({"_scale_types": types} if types else {}),
         # Filled region-shape objects (Rect* bands) in data coords (item 41).
         "region_shades": shades,
-        "x_title": _first_title(bucket_texts["x_title"]),
-        "y_title": _first_title(bucket_texts["y_title"]),
-        "y2_title": _first_title(bucket_texts["y2_title"]),
+        # A title object Origin hides reads no text and is said hidden (F-1065).
+        "x_title": "" if "x" in hidden_axes else _first_title(bucket_texts["x_title"]),
+        "y_title": "" if "y" in hidden_axes else _first_title(bucket_texts["y_title"]),
+        "y2_title": "" if "y2" in hidden_axes else _first_title(bucket_texts["y2_title"]),
+        **{f"{a}_title_hidden": True for a in sorted(hidden_axes)},
         "legend_labels": _parse_legend_labels(bucket_texts["legend"]),
         # Legend TITLE: DELIBERATELY not emitted for `.opj` (decode #52). The
         # `.opj` legend bucket is filled by `_texts_in`'s HEURISTIC printable

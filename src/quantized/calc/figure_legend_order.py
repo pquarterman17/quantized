@@ -38,6 +38,7 @@ from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_r
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
 from quantized.calc.figure_legend_swatch import swatch_kwargs
+from quantized.calc.figure_stick_swatch import STICK_ATTR, stick_swatch
 from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
 
@@ -113,6 +114,7 @@ def _own_swatch(handle: Any) -> bool:
     """A text symbol (item 24) or an area with a look (wave 50): not the line matplotlib lists."""
     return (
         bool(getattr(handle, TEXT_SWATCH_ATTR, None))
+        or getattr(handle, STICK_ATTR, None) is not None
         or bool(getattr(handle, LOOK_ATTR, None))
         or getattr(handle, AREA_SWATCH_ATTR, None) is not None
     )
@@ -132,7 +134,7 @@ def draw_legend(
         found: list[Any] = (
             list(handles) if handles is not None else list(ax.get_legend_handles_labels()[0])
         )
-        every = [area_swatch(text_swatch(h)) for h in found]
+        every = [area_swatch(text_swatch(stick_swatch(h))) for h in found]
         draw_more_legends(
             ax,
             every,
@@ -170,7 +172,11 @@ def _draw_first(
     if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip):
         merged = {**kw, **look_kwargs(look, len(found))}
         return ax.legend(**{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)})
-    listed = [area_swatch(look_swatch(text_swatch(h))) for h in found] if swatched else found
+    listed = (
+        [area_swatch(look_swatch(text_swatch(stick_swatch(h)))) for h in found]
+        if swatched
+        else found
+    )
     if not listed and (swatched or not explicit):
         return ax.legend(**kw)
     slots = [getattr(h, _SLOT_ATTR, None) for h in listed]

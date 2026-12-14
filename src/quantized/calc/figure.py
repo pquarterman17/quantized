@@ -190,7 +190,7 @@ def draw_series_axes(
             continue
         kw = _plot_kwargs(st.line_width, st.marker_size, spec)
         line, color = draw_marked_series(ax, xv, yv, label, kw, spec)
-        collect_drop(drops, xv, yv, spec, color)
+        collect_drop(drops, xv, yv, spec, color, line)
         _apply_fill(ax, *fill_xy(line, xv, yv, spec), series, i, spec, color)
         artists.append(line)
     order.close()  # the curves end here: the error bars below are not a curve's

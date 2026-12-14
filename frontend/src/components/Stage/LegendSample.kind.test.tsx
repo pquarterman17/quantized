@@ -27,3 +27,21 @@ describe("the legend swatch follows the kind of curve", () => {
     });
   });
 });
+
+describe("LegendSample: a stick-only series", () => {
+  it("draws a short vertical stick in the series colour when drop lines are the only mark", () => {
+    const { container } = render(<LegendSample color="#d62728" style={{ width: 0, dropLines: "x", dropWidth: 2 }} />);
+    const g = container.querySelector("g[data-stick='x']");
+    expect(g?.getAttribute("stroke")).toBe("#d62728");
+    expect(g?.getAttribute("stroke-width")).toBe("2");
+    expect(g?.querySelectorAll("line")).toHaveLength(1);
+    expect(g?.querySelector("line")?.getAttribute("x1")).toBe(g?.querySelector("line")?.getAttribute("x2"));
+  });
+  it("draws nothing extra for a series with a line, a marker, or no drop lines", () => {
+    for (const style of [{ width: 1.5, dropLines: "x" as const }, { width: 0, marker: true, dropLines: "x" as const }, { width: 0 }]) {
+      const { container, unmount } = render(<LegendSample color="#d62728" style={style} />);
+      expect(container.querySelector("[data-stick]")).toBeNull();
+      unmount();
+    }
+  });
+});
