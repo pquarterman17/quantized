@@ -1,6 +1,6 @@
 // Origin's "show tick labels" (Axis dialog > Tick Labels > Show) on an imported graph: an axis whose numbers Origin
 // hides draws none here, on screen and in the export (F-883). The backend decodes the axes with NO numbers on either
-// side as `tick_labels_hidden` (`io/origin_project/opju_tick_labels.py`, `.opju` only); the numbers go through the
+// side as `tick_labels_hidden` (`io/origin_project/opju_tick_labels.py` for `.opju`, `opj_tick_labels.py` for `.opj`, F-1066); the numbers go through the
 // axis popup's existing `lines.labels.show` (`lib/axisLines.ts`), which the canvas (`axisLabelsDraw.ts`) and the
 // export (`calc/axis_labels.py`) both read, so nothing new is drawn or exported separately. The ticks themselves stay
 // as Origin draws them.

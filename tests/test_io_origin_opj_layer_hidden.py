@@ -37,6 +37,6 @@ def test_xrd1_draws_only_its_shown_layers() -> None:
     payload, _ = _import_with_books(hits[0])
     assert [(f["name"], f["layer"], len(f["curves"])) for f in payload["figures"]] == [
         ("Graph1", 4, 1),
-        ("Graph1", 5, 0),  # a drop-line stick plot, left out (F-1032)
-        ("Graph1", 6, 0),
+        ("Graph1", 5, 1),  # a vertical drop-line (stick) plot, drawn as sticks (F-1040)
+        ("Graph1", 6, 1),
     ]

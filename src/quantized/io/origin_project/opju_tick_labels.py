@@ -23,7 +23,7 @@ from __future__ import annotations
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_stat_labels import _AXIS_HEAD, _AXIS_LEN, _SIDE_ID
 
-__all__ = ["LABEL_SHOWN_BITS", "hidden_label_axes"]
+__all__ = ["LABEL_SHOWN_BITS", "hidden_label_axes", "hidden_label_axes_of_records"]
 
 LABEL_SHOWN_BITS = 0xC0  # 0x40 (older files) or 0x80 (Origin 2026b): the side shows its numbers
 _RECORDS = 12
@@ -39,6 +39,13 @@ def hidden_label_axes(b: bytes, start: int, end: int) -> dict[str, list[str]]:
         e = rle_expand(b, m.start() + 2, m.group(1)[0], 4096)
         if e is not None and len(e) == _AXIS_LEN and e[6] == 0x0B:
             recs.append(e)
+    return hidden_label_axes_of_records(recs)
+
+
+def hidden_label_axes_of_records(recs: list[bytes]) -> dict[str, list[str]]:
+    """The same answer from the layer's expanded axis records (an ``.opj`` stores them as plain
+    519-byte blocks, F-1066): ``{}`` unless there are exactly twelve and the four side records
+    carry ``f7 ff``."""
     if len(recs) != _RECORDS:
         return {}
     if any(recs[i][15:17] != _SIDE_ID for pair in _SIDES.values() for i in pair):
