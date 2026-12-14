@@ -35,6 +35,24 @@ describe("StatDist3Controls", () => {
     expect(st.setDist2).toHaveBeenCalledWith({ pairedCi: true });
   });
 
+  it("paired: a '+ then' list joins further columns (never the before or the after) and writes them in order", () => {
+    const st = state({ columns: [{ index: 0, label: "pre" }, { index: 1, label: "post" }, { index: 2, label: "T" }, { index: 3, label: "U" }] });
+    const { container } = render(<StatDist3Controls st={st} />);
+    const list = container.querySelector("details")!;
+    expect(list.querySelector("summary")!.textContent).toBe("+ then");
+    expect([...list.querySelectorAll("label")].map((l) => l.textContent)).toEqual(["T", "U"]); // not pre (before), not post (after)
+    fireEvent.click(screen.getByLabelText("U"));
+    expect(st.setDist2).toHaveBeenLastCalledWith({ pairedMore: [3] });
+  });
+
+  it("paired: picked further columns are summarised, and unticking the last clears the pick", () => {
+    const st = state({ dist2: { ...state({}).dist2, pairedMore: [2] } });
+    const { container } = render(<StatDist3Controls st={st} />);
+    expect(container.querySelector("summary")!.textContent).toBe("+ 1 column");
+    fireEvent.click(screen.getByLabelText("T"));
+    expect(st.setDist2).toHaveBeenLastCalledWith({ pairedMore: undefined });
+  });
+
   it("half / split: the side and bandwidth writes", () => {
     const st = state({ mode: "sideviolin" });
     render(<StatDist3Controls st={st} />);

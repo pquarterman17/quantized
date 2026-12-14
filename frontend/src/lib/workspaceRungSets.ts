@@ -174,4 +174,6 @@ export const NEW_SINCE_V050: ReadonlySet<string> = new Set<string>([
   PAGE_LINK_GROUP,
   // A several-column histogram drawn side by side (clustered bars, `StatPicks.histSide`): v0.50.0's sanitizeStatPicks drops the key, so the plot would reopen overlaid.
   "StatPicks.histSide",
+  // A paired (before-after) plot of three or more columns (`StatPicks.pairedMore`): v0.50.0 drops the key and would reopen the first two columns only, a different picture.
+  "StatPicks.pairedMore",
 ]);

@@ -15742,7 +15742,8 @@ export interface components {
         };
         /**
          * PairedOptions
-         * @description ``kind="paired"`` (``data = [before, after]``): ``ci`` adds each side's mean and 95 % CI;
+         * @description ``kind="paired"`` (``data = [before, after]``, or three or more columns joined by one
+         *     line per subject): ``ci`` adds each column's mean and 95 % CI;
          *     ``direction`` colours each subject's line up / down / same, with ``direction_colors`` (one
          *     per direction, the client's theme tokens as hex) and a legend row each.
          */
