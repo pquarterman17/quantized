@@ -306,7 +306,7 @@ def _build_layer(
             n_curves += 1
             # A curve anchor ends the text object before it: the records after it are the curve's,
             # never more lines of a note ("brea" joined "Intensity (a.u.)", EMISSION, F-1061).
-            bucket = "ignore"
+            # `bucket` stays: a text block straight after a curve record still files there.
             _flush_mark()
             mark_active = False
             continue

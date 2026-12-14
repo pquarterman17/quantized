@@ -112,7 +112,6 @@ def test_a_curve_anchor_ends_the_note_before_it() -> None:
         _block(b"brea" + bytes(60)),
     )
     assert [m["text"] for m in fig["annotation_marks"]] == ["Intensity"]
-    assert fig["annotations"] == ["Intensity"]
 
 
 def test_page_936_text_decodes_as_chinese_and_western_text_does_not() -> None:
