@@ -73,6 +73,7 @@ import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
 import { channelTitleOf, titledLabels, withValueRange } from "./statAxisLabels";
+import { histogramColumns } from "./statHistMulti";
 import { drawNote } from "./statDrawNote";
 import { useAxisStamp, useRightAxisSpec } from "./useStatAxisStamp";
 import { useStatComparisons } from "./useStatComparisons";
@@ -182,7 +183,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
 
   // In box / violin / strip every plotted channel is a group when no group column is picked, so the value axis
   // is titled over ALL of them (the joint title other multi-channel plots use), not the first alone. Other modes keep their label.
-  const channelTitle = channelTitleOf(mode, effectiveGroupCol, plotted, data);
+  const channelTitle = channelTitleOf(mode, effectiveGroupCol, plotted, data, splitHist || !data ? [] : histogramColumns(valueCol, histCols, data.labels.length));
   const valueLabel0 = channelTitle ?? columns.find((c) => c.index === valueCol)?.label ?? (valueCol < 0 ? "x" : "value");
   const labelOf = (i: number | null): string | null =>
     i == null ? null : (columns.find((c) => c.index === i)?.label ?? "group");

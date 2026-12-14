@@ -41,7 +41,7 @@
   ],
   "bins": "sturges",
   "fmt": "svg",
-  "x_label": "a",
+  "x_label": "Value",
   "y_label": "count",
   "filename": "histogram_a_b_c",
   "dist3": {

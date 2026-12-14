@@ -145,3 +145,36 @@ describe("side by side: the stage, the canvas and the export agree with the fixt
     expect((JSON.parse(serializeWorkspace({ ...st2, plotWindows: st2.windowsForSave() })) as { version: number }).version).toBeLessThan(13);
   });
 });
+
+describe("the X title of a several-column histogram is the shared quantity, on screen and in the export", () => {
+  const xLabel = (hook: { result: { current: ReturnType<typeof useStatStage> } }) => {
+    const d = hook.result.current.draw;
+    return d?.mode === "histogram" ? d.valueLabel : undefined;
+  };
+  const exportedXLabel = async (hook: { result: { current: ReturnType<typeof useStatStage> } }) => {
+    await act(async () => { await hook.result.current.exportFigure("svg"); });
+    return (vi.mocked(exportStatplotFigure).mock.calls.at(-1)![0] as { x_label?: string }).x_label;
+  };
+
+  it("columns with different names and no shared unit: Value (not the first column's name)", async () => {
+    const hook = renderHook(() => useWiredStage());
+    await waitFor(() => expect(xLabel(hook)).toBe("Value"));
+    expect(await exportedXLabel(hook)).toBe("Value");
+  });
+
+  it("different names with one shared unit: Value (unit)", async () => {
+    const ds = table();
+    ds.data = { ...ds.data, units: ds.data.labels.map(() => "nm") };
+    useApp.setState({ datasets: [ds] });
+    const hook = renderHook(() => useWiredStage());
+    await waitFor(() => expect(xLabel(hook)).toBe("Value (nm)"));
+    expect(await exportedXLabel(hook)).toBe("Value (nm)");
+  });
+
+  it("a user-set X title wins", async () => {
+    useApp.setState({ statPicks: { mode: "histogram", histCols: [1, 2], bins: "sturges", dist2Extra: { xTitle: "Thickness" } } });
+    const hook = renderHook(() => useWiredStage());
+    await waitFor(() => expect(xLabel(hook)).toBe("Thickness"));
+    expect(await exportedXLabel(hook)).toBe("Thickness");
+  });
+});
