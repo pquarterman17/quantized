@@ -53,6 +53,12 @@ export type WizardSubset = Pick<AnalysisSelectionItem, "rowIds" | "range" | "row
 export const WIZARD_RANGE_NOUN = "peak range";
 const subsetSet = (s: WizardSubset | null | undefined): s is WizardSubset => !!s && (s.range !== null || !!s.rowRange || s.rowIds !== null);
 
+/** The step-1 X window as the range section's header says it ("66–73 (fit range, step ①)"), or null when it is open. */
+export function stepWindow(range: { lo: number | null; hi: number | null }): string | null {
+  if (range.lo === null && range.hi === null) return null;
+  return `${range.lo === null ? "start" : fmt(range.lo)}–${range.hi === null ? "end" : fmt(range.hi)} (fit range, step \u2460)`;
+}
+
 /** The PLOTTED X + primary Y over the analysis rows (audit P1 #1), range-cut and
  *  gap-pruned, plus the line that states it. `subset`: the range chosen in the window's
  *  range section, which narrows the rows FIRST (the recipe's fit range then cuts inside it). */

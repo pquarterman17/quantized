@@ -100,7 +100,7 @@ export default function FigurePageView() {
         {/* Page options */}
         <div style={{ width: 170, display: "flex", flexDirection: "column", gap: 6 }}>
           <label className="qzk-field-lbl" htmlFor={fid("name")}>Page name</label>
-          <NumberField id={fid("name")} numeric={false} value={p.name} onChange={p.setName} />
+          <NumberField id={fid("name")} numeric={false} value={p.name} onChange={p.setName} style={{ width: "100%" }} title={p.name} />
           <div style={{ display: "flex", gap: 6 }}>
             <Button onClick={p.save} title="Save (updates this page if already saved)">
               Save
@@ -285,7 +285,9 @@ export default function FigurePageView() {
         </div>
 
         {/* Slot grid + preview */}
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+        {/* Sticky and top-aligned: beside the tall options column this column used to stretch to ITS height, which sent the
+            preview below the fold; now the grid and the preview stay together in view while the options scroll. */}
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8, alignSelf: "flex-start", position: "sticky", top: 0 }}>
           <SlotGrid
             rows={p.rows}
             cols={p.cols}
@@ -312,9 +314,10 @@ export default function FigurePageView() {
           )}
           {p.placementIssue && <div role="alert" className="qzk-helptext" style={{ color: "var(--danger)" }}>{p.placementIssue}</div>}
           <div
+            data-testid="figurepage-preview"
             style={{
               flex: 1,
-              minHeight: 220,
+              minHeight: 200,
               display: "grid",
               placeItems: "center",
               background: "var(--surface-1)",

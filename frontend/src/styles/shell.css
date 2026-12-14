@@ -529,6 +529,13 @@ body {
 /* The same for an Origin PAGE row, whose caret and "N layers" already say what it is: at the default width the chip left
    every page three letters of its name ("Gra..."). A single graph's row keeps its chip until the strip replaces it (below). */
 @container (max-width: 280px) { .qzk-page-caret + .qzk-fig-item > .qzk-origin-kind { display: none; } }
+/* A single graph's row too, in a narrow Library: nested four folders deep its name was left ~15 px beside the "Graph" chip and the
+   "XRD · ≈" meta. The node glyph already says it is a graph; the chip goes, and the meta gives up its width before the name does. */
+@container (max-width: 280px) {
+  .qzk-fig-row-tree .qzk-fig-item > .qzk-origin-kind { display: none; }
+  .qzk-fig-row-tree .qzk-fig-name { flex: 1 1 auto; }
+  .qzk-fig-row-tree .qzk-fig-meta { flex-shrink: 1000; }
+}
 .qzk-group-note { color: var(--text-dim); font-size: 0.85em; margin-left: 6px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qzk-group-count { color: var(--text-dim); font-variant-numeric: tabular-nums; font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 /* PR L (L0.48/L0.49) — a Collection's member row. Deliberately NOT a
