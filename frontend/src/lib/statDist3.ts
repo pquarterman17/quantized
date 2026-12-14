@@ -113,40 +113,43 @@ export interface PairedSeries {
   before: number[];
   after: number[];
   sides: { mean: number; lo: number; hi: number }[];
+  /** Three or more columns: all of them (`before` / `after` stay the first and the last); absent for a pair. */
+  columns?: number[][];
 }
 export interface PairedGeometry {
   x_domain: [number, number];
   y_domain: [number, number];
-  lines: [Pt, Pt][];
+  /** One polyline per subject: two vertices for a pair, one per column otherwise. */
+  lines: Pt[][];
   before: Pt[];
   after: Pt[];
+  /** Three or more columns: one point list per column; absent for a pair. */
+  points?: Pt[][];
   means: { x: number; mean: number; lo: number; hi: number }[];
   /** With `direction`: each line's up / down / same and the legend rows. */
   directions?: PairDirection[];
   legend?: { key: PairDirection; label: string }[];
 }
 
-/** The complete pairs and each side's mean and 95 % CI; throws below 2 pairs. */
-export function pairedSeries(before: readonly number[], after: readonly number[]): PairedSeries {
-  if (before.length !== after.length) throw new Error("before and after need the same number of rows");
-  const b: number[] = [];
-  const a: number[] = [];
-  before.forEach((v, i) => {
-    if (Number.isFinite(v) && Number.isFinite(after[i])) {
-      b.push(v);
-      a.push(after[i]);
-    }
-  });
-  const n = b.length;
-  if (n < 2) throw new Error("a paired plot needs at least 2 rows with both values finite");
+/** The complete rows (every column finite) and each column's mean and 95 % CI; throws below 2 rows.
+ *  Three or more columns also carry `columns` (`paired_series`). */
+export function pairedSeries(before: readonly number[], after: readonly number[], ...more: (readonly number[])[]): PairedSeries {
+  const cols = [before, after, ...more];
+  if (cols.some((c) => c.length !== before.length)) {
+    throw new Error(more.length ? "every column needs the same number of rows" : "before and after need the same number of rows");
+  }
+  const kept = before.map((_, i) => i).filter((i) => cols.every((c) => Number.isFinite(c[i])));
+  const n = kept.length;
+  if (n < 2) throw new Error(more.length ? "a paired plot needs at least 2 rows with every value finite" : "a paired plot needs at least 2 rows with both values finite");
   const t = tCritical95(n - 1);
-  const sides = [b, a].map((v) => {
+  const rows = cols.map((c) => kept.map((i) => c[i]));
+  const sides = rows.map((v) => {
     const mean = v.reduce((s, x) => s + x, 0) / n;
     const sd = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1));
     const half = (t * sd) / Math.sqrt(n);
     return { mean, lo: mean - half, hi: mean + half };
   });
-  return { n, before: b, after: a, sides };
+  return { n, before: rows[0], after: rows[rows.length - 1], sides, ...(more.length ? { columns: rows } : {}) };
 }
 
 /** The 5 % padded range of `values` (`statplots_cdf.padded_domain`). */
@@ -167,20 +170,24 @@ export function pairedDirections(before: readonly number[], after: readonly numb
 }
 
 export function pairedGeometry(r: PairedSeries, ci: boolean, direction = false, tol = 0): PairedGeometry {
-  const values = [...r.before, ...r.after];
+  const cols = r.columns;
+  const values = cols ? cols.flat() : [...r.before, ...r.after];
   const means = ci ? r.sides.map((s, x) => ({ x, ...s })) : [];
   for (const m of means) values.push(m.lo, m.hi);
-  const dirs = pairedDirections(r.before, r.after, tol);
+  const dirs = pairedDirections(r.before, r.after, tol); // first to last column
   const dir = direction
     ? { directions: dirs, legend: DIRECTIONS.map((key, k) => ({ key, label: `${DIRECTION_LABELS[k]} (${dirs.filter((d) => d === key).length})` })) }
     : {};
   return {
     ...dir,
-    x_domain: [-0.5, 1.5],
+    x_domain: [-0.5, (cols ? cols.length : 2) - 0.5],
     y_domain: paddedDomain(values),
-    lines: r.before.map((u, i): [Pt, Pt] => [[0, u], [1, r.after[i]]]),
+    lines: cols
+      ? r.before.map((_, i) => cols.map((c, k): Pt => [k, c[i]]))
+      : r.before.map((u, i): [Pt, Pt] => [[0, u], [1, r.after[i]]]),
     before: r.before.map((u): Pt => [0, u]),
-    after: r.after.map((v): Pt => [1, v]),
+    after: r.after.map((v): Pt => [cols ? cols.length - 1 : 1, v]),
+    ...(cols ? { points: cols.map((c, k) => c.map((v): Pt => [k, v])) } : {}),
     means: means.map((m) => ({ x: m.x, mean: m.mean, lo: m.lo, hi: m.hi })),
   };
 }

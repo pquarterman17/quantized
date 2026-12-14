@@ -34,6 +34,7 @@ export interface FacetVariantOpts extends GroupedOpts {
   valueCol: number;
   plotted: readonly number[];
   histCols: readonly number[];
+  pairedMore?: readonly number[];
   /** A histogram split by the "group by" column (else one series per picked column). */
   splitHist: boolean;
   pairedCi: boolean;
@@ -58,7 +59,7 @@ async function sliceDraw(s: FacetSlice, v: FacetVariant, o: FacetVariantOpts, un
     if (!m) throw new Error("no marginal options");
     return computeMarginalDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, kind: m.kind, bins: o.bins, groupCol: m.groupCol, colorCol: m.colorCol, sizeCol: m.sizeCol, categorical: m.categorical, parent: o.parent, extra: o.extra });
   }
-  if (v === "paired") return computePairedDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, ci: o.pairedCi });
+  if (v === "paired") return computePairedDraw(s.data, { yCol: o.valueCol, histCols: o.histCols, more: o.pairedMore, ci: o.pairedCi });
   if (v === "histogram" && !o.splitHist) {
     // plain histogram of this panel's rows: the value column and the extra columns, shared bins
     const cols = histogramColumns(o.valueCol, o.histCols, s.data.labels.length);

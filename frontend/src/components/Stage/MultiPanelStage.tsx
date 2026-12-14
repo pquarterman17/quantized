@@ -277,7 +277,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />
       {statCells.map((c) => {
         const sheet = datasets.find((d) => d.id === c.panel.datasetId);
-        return sheet ? createPortal(<StatPanelCell panel={c.panel} dataset={sheet} />, c.target, c.key) : null;
+        return sheet ? createPortal(<StatPanelCell panel={c.panel} dataset={sheet} bandScale={c.bandScale} drop={c.drop} />, c.target, c.key) : null;
       })}
       {showLegend
         ? spatialLegends.map((legend) =>

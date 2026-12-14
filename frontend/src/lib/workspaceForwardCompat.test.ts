@@ -242,6 +242,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "StatPicks.pairedCi": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", pairedCi: true }; }),
   "StatPicks.lollipopStat": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "median", lollipopSort: "none" }; }),
   "StatPicks.lollipopSort": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "mean", lollipopSort: "desc" }; }),
+  "StatPicks.pairedMore": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", histCols: [1], pairedMore: [2, 3] }; }),
   "StatPicks.histSide": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histCols: [1, 2], histSide: true }; }),
   "StatPicks.histStack": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histStack: true }; }),
   "StatPicks.violinMarks": (ws) => editView(ws, (v) => { v.statPicks = { mode: "sideviolin", violinMarks: "both" }; }),
@@ -786,13 +787,13 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV034WouldDrop(page({ rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([]); // a stale rect alone: not gated, the page stays a grid
     expect(featuresV034WouldDrop(page({ pinned: false }))).toEqual([]);
     expect(featuresV049WouldDrop(page({ pinned: true, linkX: "A" }))).toEqual([]); // v0.49.0's own set is frozen without them
-    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "StatPicks.histSide"]);
+    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "StatPicks.histSide", "StatPicks.pairedMore"]);
     for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
   });
 
   it("a v13 file is refused by the v0.50.0 reader (versions 1-12); a v12-only or plain file still opens there; a pinned page is v13 through the real sanitizer", () => {
     const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
-    for (const name of [...NEW_SINCE_V050].filter((n) => n !== "StatPicks.histSide")) {
+    for (const name of [...NEW_SINCE_V050].filter((n) => !n.startsWith("StatPicks."))) {
       const ws = load();
       FEATURES[name]!(ws);
       expect(version(serializeWorkspace(ws)), name).toBe(13);
@@ -818,6 +819,19 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV050WouldDrop(JSON.parse(saved({ mode: "histogram", histStack: true, histPercent: true })))).toEqual([]); // the stacked picks are v9
     expect(featuresV049WouldDrop(JSON.parse(saved({ mode: "histogram", histSide: true })))).toEqual([]); // v0.49.0's own set is frozen without it
     for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
+  });
+
+  it("v13 gates a paired plot of three or more columns (StatPicks.pairedMore), and a plain pair stays below v13", () => {
+    const saved = (statPicks: Record<string, unknown>) => {
+      const ws = load();
+      editView(ws, (v) => { v.statPicks = statPicks as never; });
+      return serializeWorkspace(ws);
+    };
+    expect(featuresV050WouldDrop(JSON.parse(saved({ mode: "paired", histCols: [1], pairedMore: [2] })))).toEqual(["StatPicks.pairedMore"]);
+    expect(version(saved({ mode: "paired", histCols: [1], pairedMore: [2] }))).toBe(13); // v0.50.0 would draw the first two columns only
+    expect(version(saved({ mode: "paired", histCols: [1], pairedCi: true }))).toBeLessThan(13); // a pair: unchanged
+    expect(version(saved({ mode: "paired", histCols: [1], pairedMore: [] }))).toBeLessThan(13); // an empty list is no pick (dropped on read)
+    expect(parseWorkspace(saved({ mode: "paired", pairedMore: [2, -1, 2.5, "x"] }), VIEWPORT).datasets.length).toBeGreaterThan(0);
   });
 
   it("a side-by-side histogram is refused by the v0.50.0 reader (versions 1-12), which would reopen it overlaid, and this build keeps the pick through save and reopen", () => {

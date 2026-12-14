@@ -55,10 +55,12 @@ from numpy.typing import ArrayLike
 from quantized.calc import figure_page_bands as fpb
 from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_layout as fpl
+from quantized.calc import figure_page_mixed as fpm
 from quantized.calc import figure_page_place as fpq
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_note_frame import keep_notes_in_frame
+from quantized.calc.figure_page_auto_labels import clear_auto_labels
 from quantized.calc.figure_page_build import _build_page_figure
 from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
 from quantized.calc.figure_page_labels import clear_labels_of_titles
@@ -338,9 +340,14 @@ def render_figure_page(
                 if spec is not None and spec.rowspan.stop < rows:
                     ax.tick_params(axis="x", which="both", labelbottom=False)
                     ax.set_xlabel("")
-        fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
-        if free_placement:
+        # redraw when a gap is too small: a free page against its fixed rects, a mixed page with
+        # its cells measured where the layout put them (figure_page_mixed)
+        settle = fpm.settle_mixed_figure if mixed else fpb.settle_page_figure
+        fig = settle(fig, build, ordered, w, h)
+        if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
             held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one over its stack
+            if mixed:
+                fig.canvas.draw()  # the cells stand where the engine put them before titles share
             share_titles(fig, held[0], held[1]) if held else share_titles(fig, fig.axes)
         if f is not None:
             fpf.fit_page(fig)
@@ -351,6 +358,7 @@ def render_figure_page(
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
         keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
         clear_labels_of_titles(fig)  # a page label off every panel's axis titles
+        clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
         face: dict[str, Any] = {}
         if background:  # the page's colour behind the panels (their axes keep theirs)
             fig.patch.set_facecolor(background)

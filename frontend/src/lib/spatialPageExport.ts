@@ -367,7 +367,7 @@ export function buildSpatialPageRequest(
       row: p.row,
       col: p.col,
       page_rect: [r.left, r.top, r.width, r.height],
-      ...(sharedX.has(i) ? { hide_x: true } : {}),
+      ...(sharedX.has(i) && !p.stat ? { hide_x: true } : {}), // a stat cell draws its own X axis on screen whatever the shared-axis rule says
       ...(p.frame ? { frame: { ...(p.frame.color ? { color: p.frame.color } : {}), width_pt: p.frame.width ?? FRAME_PT } } : {}),
       ...(p.pageLabels?.length
         ? {

@@ -151,6 +151,19 @@ describe("link groups", () => {
     expect(slots()[1].linkY).toBe("B");
   });
 
+  it("offers one group per panel, past D, up to the format's Z", async () => {
+    const ws = ["w1", "w2", "w3", "w4", "w5", "w6", "w7"].map((id, i) => win(id, `Loop ${i + 1}`));
+    act(() => useApp.setState({ plotWindows: ws } as never));
+    render(<FigurePageView />);
+    for (let i = 1; i < 7; i++) pick(`Loop ${i + 1}`);
+    select(6);
+    const opts = () => Array.from((screen.getByLabelText("Link X group") as HTMLSelectElement).options).map((o) => o.value);
+    expect(opts()).toEqual(["", "A", "B", "C", "D", "E", "F", "G"]);
+    fireEvent.change(screen.getByLabelText("Link X group"), { target: { value: "G" } });
+    expect(slots()[6].linkX).toBe("G");
+    expect((await exportSpec(0)).panels[6].link_x).toBe("G");
+  });
+
   it("the page-wide Link X stays: it disables the X group choice (one group of every panel)", () => {
     render(<FigurePageView />);
     pick("Loop B");
