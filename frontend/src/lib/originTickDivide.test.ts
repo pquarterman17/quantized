@@ -63,6 +63,13 @@ describe("Origin tick-label Divide by", () => {
     expect(withY2PanelFmt(left, fig({ right: 10 }))?.y2).toEqual({ divide: 10, divideMark: false });
     expect(withY2PanelFmt(left, fig({}))).toBe(left);
   });
+
+  it("hides the numbers of an axis Origin draws none on, in a spatial panel (F-1066)", () => {
+    const bare = { ...fig(undefined), tick_labels_hidden: ["y"] } as OriginFigure;
+    expect(originPanelFmt(bare)).toEqual({ y: { lines: { labels: { show: false } } }, y2: {} });
+    const both = { ...fig({ bottom: 10 }), tick_labels_hidden: ["x", "y"] } as OriginFigure;
+    expect(originPanelFmt(both)?.x).toEqual({ divide: 10, divideMark: false, lines: { labels: { show: false } } });
+  });
 });
 
 describe("Origin date X: ticks start at the axis start", () => {
