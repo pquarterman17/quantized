@@ -15,7 +15,7 @@ oracles in parallel.
 Usage (Windows, Origin installed)::
 
     uv run --with pywin32 python -I tools/origin_compare/run_axis_oracle.py \
-        <list.json> <outdir> [timeout_s]
+        <list.json> <outdir> [timeout_s] [exporter.py]
 
 ``<outdir>/status.json`` maps each path to its ``NNN.json`` (or TIMEOUT). A rerun
 into the same ``<outdir>`` extends it (an entry is replaced only when its file
@@ -59,6 +59,7 @@ def main() -> None:
     files: list[str] = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     outdir = Path(sys.argv[2])
     timeout = int(sys.argv[3]) if len(sys.argv) > 3 else 150
+    script = sys.argv[4] if len(sys.argv) > 4 else "export_axis_ranges.py"  # a sibling exporter
     outdir.mkdir(parents=True, exist_ok=True)
     # Extend an existing status.json rather than wiping it: nothing is written
     # until the first file finishes, so an aborted start keeps the prior record.
@@ -67,7 +68,7 @@ def main() -> None:
         dst = outdir / f"{i:03d}.json"
         sidecar = pid_file(dst)  # written by export_axis_ranges
         sidecar.unlink(missing_ok=True)
-        cmd = [sys.executable, "-I", str(HERE / "export_axis_ranges.py"), str(ROOT / rel), str(dst)]
+        cmd = [sys.executable, "-I", str(HERE / script), str(ROOT / rel), str(dst)]
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
             status[rel] = {"out": dst.name, "rc": r.returncode, "err": r.stderr[-400:]}

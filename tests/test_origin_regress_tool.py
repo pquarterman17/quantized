@@ -121,6 +121,26 @@ def test_the_shape_and_offset_keys_are_fingerprinted_and_classified() -> None:
     assert _kinds(dfl.diff_snapshots(base, head)) == {"curve_shape_changed", "curve_offset_changed"}
 
 
+def test_drop_lines_and_tick_marks_are_fingerprinted_and_classified() -> None:
+    """Sticks (F-1040, F-1068) and the tick numbers / marks of a layer (F-1066, F-1067) change
+    what a figure draws, so the gate sees them."""
+    for key in ("dropLines", "dropWidth"):
+        assert key in fpl.curve_fp({"book": "B", "x": "A", "y": "B", key: "v"})
+    base = _snap(p=_proj([_curve()]))
+    head = _snap(p=_proj([_curve(dropLines="vertical", dropWidth=3)]))
+    assert _kinds(dfl.diff_snapshots(base, head)) == {"drop_lines_changed"}
+    fig = {
+        "name": "G",
+        "tick_labels_hidden": ["y", "x"],
+        "tick_marks": {"x": {"major": "in", "minor": "none"}},
+    }
+    assert fpl.figure_fp(fig)["look"] == {
+        "tick_labels_hidden": "x,y",
+        "tick_marks.x": "in/none",
+    }
+    assert fpl.figure_fp({"name": "G"})["look"] == {}
+
+
 def test_omission_axis_fidelity_and_book_changes() -> None:
     b = _proj()
     h = copy.deepcopy(b)

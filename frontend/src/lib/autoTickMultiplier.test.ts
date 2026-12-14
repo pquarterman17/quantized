@@ -10,6 +10,7 @@ import type uPlot from "uplot";
 import { describe, expect, it, vi } from "vitest";
 
 import { autoFactorTopPad, autoMultiplierAllowed, autoTickExponent, drawAutoFactors } from "./autoTickValues";
+import { applyLabelsToAxis, labelPlan } from "./axisLabelsDraw";
 import type { AxisFormat } from "./types";
 import { tickFormatter } from "./uplotOpts";
 
@@ -62,6 +63,18 @@ describe("auto ticks: the ×10ⁿ factor", () => {
     labelsOn(u, [0, 0.01, 0.02]);
     drawAutoFactors(u);
     expect(texts).toEqual([]);
+  });
+
+  it("an axis whose tick numbers are hidden draws no factor (a stray ×10ⁿ over a bare axis)", () => {
+    const { u, texts } = fakePlot();
+    labelsOn(u, [0, 2e5, 4e5], 1);
+    const axis = u.axes[1] as uPlot.Axis;
+    applyLabelsToAxis(axis, labelPlan({ labels: { show: false } }, undefined, 1, false)!, 1, false);
+    drawAutoFactors(u);
+    expect(texts).toEqual([]);
+    applyLabelsToAxis(axis, labelPlan({ labels: { color: "#ffffff" } }, undefined, 1, false)!, 1, false); // numbers back (restyled): the factor returns
+    drawAutoFactors(u);
+    expect(texts.map((t) => t.text)).toEqual(["×10⁵"]);
   });
 
   it("X draws at the right end, Y at the top", () => {

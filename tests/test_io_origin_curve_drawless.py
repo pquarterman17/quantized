@@ -1,4 +1,6 @@
-"""A plot that draws neither line nor symbol is left out (F-1032); drop lines are drawn (F-1040).
+"""A plot that draws neither line nor symbol is left out (F-1032); drop lines are drawn.
+
+F-1040 (``.opj``) and F-1068 (``.opju``).
 
 Synthetic records show the shape (line + symbol, connect byte 17 = 0, symbols hidden; byte 28 = 1
 for vertical drop lines). The ``realdata`` anchors are Tsui ``XRD1`` layers 5 and 6, whose plots
@@ -12,9 +14,9 @@ import pytest
 
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.curve_style_drawless import (
-    DROP_LINES_NOT_DRAWN,
     NO_LINE_NO_SYMBOL,
     drawless_reason,
+    has_drop_lines,
     with_drop_lines,
 )
 
@@ -29,13 +31,25 @@ def _record(*, style: int = 0xCA, connect: int = 0, size500: int = 0, drop: int 
     return bytes(rec)
 
 
-def test_no_line_and_no_symbol_with_drop_lines() -> None:
-    assert drawless_reason(_record(drop=1)) == DROP_LINES_NOT_DRAWN
+def test_a_plot_with_only_drop_lines_is_kept_in_both_containers() -> None:
+    """Its sticks are the picture (an ``.opju`` record is the same 519 bytes): no omission."""
+    assert drawless_reason(_record(drop=1)) == ""
+    assert drawless_reason(_record()) == NO_LINE_NO_SYMBOL  # nothing: out
 
 
-def test_the_opj_reader_keeps_a_drop_line_plot_because_its_sticks_are_drawn() -> None:
-    assert drawless_reason(_record(drop=1), sticks_drawn=True) == ""
-    assert drawless_reason(_record(), sticks_drawn=True) == NO_LINE_NO_SYMBOL  # nothing: out
+def test_the_drop_line_flag_is_bit_zero_of_byte_28() -> None:
+    """Origin 2026b specimens saved as ``.opju`` (``-lv`` / ``-lh``): vertical 1, horizontal 4,
+    both 5; the corpus ``.opju`` also holds 2 and 3 with ``-lv`` 0 and 1."""
+    assert [has_drop_lines(_record(drop=d)) for d in (0, 1, 2, 3, 4, 5)] == [
+        False,
+        True,
+        False,
+        True,
+        False,
+        True,
+    ]
+    assert not has_drop_lines(None)
+    assert not has_drop_lines(b"\x00" * 20)
 
 
 def _with_width(rec: bytes, width500: int) -> bytes:
@@ -62,10 +76,27 @@ def test_an_unproven_stick_width_is_not_read(width: int) -> None:
     assert out == {"style": "scatter", "dropLines": "vertical"}
 
 
-@pytest.mark.parametrize("rec", [_record(style=0xC9), _record(style=0xC9, drop=4)])
-def test_no_drop_lines_leaves_the_curve_alone(rec: bytes) -> None:
+@pytest.mark.parametrize(
+    "rec", [None, _record(style=0xC9), _record(style=0xC9, drop=4), _record(style=0xC9, drop=2)]
+)
+def test_no_drop_lines_leaves_the_curve_alone(rec: bytes | None) -> None:
     curve = {"style": "scatter"}
     assert with_drop_lines(curve, rec) == curve
+
+
+def test_horizontal_plus_vertical_drop_lines_draw_the_vertical_ones() -> None:
+    out = with_drop_lines({"style": "scatter"}, _record(style=0xC9, drop=5))
+    assert out == {"style": "scatter", "dropLines": "vertical"}
+
+
+def test_a_plain_line_plot_without_a_connect_is_sticks_only_when_it_has_drop_lines() -> None:
+    """``reference_opju/XRD.opju`` layer 2: a Line plot (0xC8), connect 0, drop lines on (COM
+    ``-l`` 0, ``-lv`` 1): sticks alone. The same record without drop lines is not claimed."""
+    curve = {"style": "line", "color": "#80c000", "lineWidth": 1.0}
+    out = with_drop_lines(dict(curve), _record(style=0xC8, drop=1))
+    assert out == {"style": "drops", "color": "#80c000", "dropLines": "vertical"}
+    assert with_drop_lines(dict(curve), _record(style=0xC8, connect=1, drop=1))["style"] == "line"
+    assert with_drop_lines(dict(curve), _record(style=0xC8)) == curve
 
 
 def test_a_column_plot_carries_no_drop_lines() -> None:
@@ -75,6 +106,8 @@ def test_a_column_plot_carries_no_drop_lines() -> None:
 
 def test_no_line_and_no_symbol_without_drop_lines() -> None:
     assert drawless_reason(_record()) == NO_LINE_NO_SYMBOL
+    # horizontal drop lines (byte 28 = 4) are not drawn here: the plot still draws nothing
+    assert drawless_reason(_record(drop=4)) == NO_LINE_NO_SYMBOL
 
 
 @pytest.mark.parametrize(
@@ -84,8 +117,7 @@ def test_no_line_and_no_symbol_without_drop_lines() -> None:
         _record(size500=4500),  # a symbol is drawn
         _record(style=0xC9, drop=1),  # a scatter keeps its symbols
         _record(style=0xC8, drop=1),
-        _record(drop=4),  # byte 28 = 4 is another feature: no drop-line claim, still nothing drawn
-    ][:4],
+    ],
 )
 def test_a_plot_that_draws_something_is_kept(rec: bytes) -> None:
     assert drawless_reason(rec) == ""
@@ -134,3 +166,43 @@ def test_a_scatter_with_drop_lines_draws_symbols_and_sticks() -> None:
         (1, [("B", "scatter", "vertical")]),
         (2, [("F", "line", None)]),
     ]
+
+
+def _opju_figures(name: str, parent: str) -> list[dict]:
+    from quantized.routes.parsers import _import_with_books
+
+    hits = sorted(origin_corpus_dir().rglob(f"{parent}/{name}")) or sorted(
+        p for p in origin_corpus_dir().rglob(name) if parent in str(p)
+    )
+    if not hits:
+        pytest.skip(f"{name} not in the corpus")
+    payload, _ = _import_with_books(hits[0])
+    figures: list[dict] = payload["figures"]
+    return figures
+
+
+@pytest.mark.realdata
+def test_an_opju_stick_pattern_draws_its_sticks_alone() -> None:
+    """``reference_opju/XRD.opju`` Graph2 / Graph4 layer 2 (COM: ``-lv`` 1, ``-l`` 0, ``-lvw`` 3):
+    a plain Line plot with no connect, whose only picture is its drop lines. Layer 1's three
+    line plots (COM ``-lv`` 0, ``-l`` 1) keep their line and gain no sticks."""
+    figs = _opju_figures("XRD.opju", "reference_opju")
+    seen = {
+        (f["name"], f["layer"]): [(c["y"], c["style"], c.get("dropLines")) for c in f["curves"]]
+        for f in figs
+        if f["name"] in ("Graph2", "Graph4")
+    }
+    assert seen[("Graph2", 2)] == [("I", "drops", "vertical")]
+    assert seen[("Graph4", 2)] == [("H", "drops", "vertical")]
+    assert all(s == "line" and d is None for _y, s, d in seen[("Graph2", 1)])
+
+
+@pytest.mark.realdata
+def test_an_opju_spline_with_drop_lines_keeps_its_line_and_gains_sticks() -> None:
+    """``hyperspectral.opju`` Graph2 layer 1 (COM ``-lv`` 1, ``-l`` 9 spline): line plus sticks;
+    Graph4 plots the same columns with ``-lv`` 0 and gets none."""
+    figs = _opju_figures("hyperspectral.opju", "Raw and Analyzed")
+    by = {f["name"]: f for f in figs if f["layer"] == 1 and f["name"] in ("Graph2", "Graph4")}
+    assert [c.get("dropLines") for c in by["Graph2"]["curves"]] == ["vertical"] * 2
+    assert all(c["style"] != "drops" for c in by["Graph2"]["curves"])
+    assert all("dropLines" not in c for c in by["Graph4"]["curves"])

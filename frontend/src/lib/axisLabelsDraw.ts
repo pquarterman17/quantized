@@ -48,6 +48,7 @@ export function labelPlan(raw: unknown, rotate: number | undefined, idx: number,
 export function applyLabelsToAxis(axis: uPlot.Axis, plan: LabelPlan, idx: number, horizontal: boolean): void {
   const inner = axis.values as ValuesFn | undefined;
   const base = axis.size;
+  (axis as { _qzNoNumbers?: boolean })._qzNoNumbers = !plan.show; // a bare axis has no number for a "×10ⁿ" to scale (lib/autoTickValues.ts)
   const ticksOut = () => (axis.ticks?.show === false ? 0 : axis.ticks?.size ?? 10);
   axis.values = function (this: Held, u, splits, i, space, incr) {
     const texts = inner ? inner(u, splits, i, space, incr) : splits.map((v) => (v == null ? null : String(v)));

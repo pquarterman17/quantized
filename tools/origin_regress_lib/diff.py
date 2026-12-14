@@ -42,6 +42,8 @@ _ATTR_KINDS = {
     "boxFill": "box_look_changed",
     "boxEdge": "box_look_changed",
     "boxAlpha": "box_look_changed",
+    "dropLines": "drop_lines_changed",
+    "dropWidth": "drop_lines_changed",
 }
 
 

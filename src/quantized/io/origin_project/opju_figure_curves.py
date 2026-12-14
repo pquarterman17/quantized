@@ -111,7 +111,7 @@ from collections.abc import Mapping
 from typing import NamedTuple
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
-from quantized.io.origin_project.curve_style_drawless import drawless_reason
+from quantized.io.origin_project.curve_style_drawless import drawless_reason, with_drop_lines
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
 from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
@@ -468,7 +468,7 @@ def extract_curves_by_id(
         apply_marker_modifiers(curve, mods, record)
         apply_mark_modifiers(curve, mods, record)  # floating column width, vector ends
         apply_fill_offset(curve, b, m.start(), nxt)  # the plot a fill-between fills to (F-950)
-        out.append(curve)
+        out.append(with_drop_lines(curve, record))  # vertical drop lines draw as sticks (F-1068)
         prev = (sheet or book, x_col)
         records.append(record)
         cids.append(cid)

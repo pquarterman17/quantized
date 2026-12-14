@@ -458,7 +458,7 @@ def extract_curves(
             or x_reason
             or (X_NOT_RESOLVED if x is None else "")
             or row_numbered_reason(payload, book, col, x, recorded, col_order)
-            or drawless_reason(payload, sticks_drawn=True)
+            or drawless_reason(payload)
         )
         curve: dict[str, str | float] = {"book": book, "x": x or "", "y": col}
         if recorded:

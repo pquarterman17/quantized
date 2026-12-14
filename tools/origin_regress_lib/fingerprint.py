@@ -12,17 +12,18 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
+# 6: curves carry dropLines / dropWidth; the figure look carries tick_labels_hidden and tick_marks
 # 5: figures carry plot_title and the box_look; boxFill / boxEdge / boxAlpha on curves;
 # 4: curves carry connect and yOffset; 3: the look keys; 2: figures carry idx/page and omitted
 # entries keep every field
-SCHEMA = 5
+SCHEMA = 6
 _AXIS_KEYS = ("x_from", "x_to", "x_log", "y_from", "y_to", "y_log")
 # Curve fields kept verbatim; any field whose name suggests an error role
 # (yErr / plus / minus / xErr / band) is kept too, so new roles are seen.
 _CURVE_KEYS = (
     "book", "sheet", "x", "y", "xRecorded", "plotType", "style", "symbol",
     "color", "hidden", "lineStyle", "markerFill", "markerInterior", "markerAlpha", "markerEdge",
-    "connect", "yOffset", "boxFill", "boxEdge", "boxAlpha",
+    "connect", "yOffset", "boxFill", "boxEdge", "boxAlpha", "dropLines", "dropWidth",
 )  # fmt: skip
 _ROLE_HINTS = ("err", "plus", "minus", "band")
 _OMIT_LISTS = ("curve_sheet_omitted", "omitted_curves", "curve_omissions")
@@ -47,10 +48,14 @@ def curve_fp(c: dict[str, Any]) -> dict[str, Any]:
 
 
 def _look_fp(f: dict[str, Any]) -> dict[str, Any]:
-    """The figure-level looks: its title and the box page look, flattened one level."""
+    """The figure-level looks: title, tick numbers and marks, and the box page look, flattened."""
     out: dict[str, Any] = {}
     if f.get("plot_title"):
         out["plot_title"] = _scalar(f["plot_title"])
+    if f.get("tick_labels_hidden"):  # F-883, F-1066: the axes Origin draws no numbers on
+        out["tick_labels_hidden"] = ",".join(sorted(f["tick_labels_hidden"]))
+    for axis, mark in sorted((f.get("tick_marks") or {}).items()):  # F-1067
+        out[f"tick_marks.{axis}"] = f"{mark.get('major')}/{mark.get('minor')}"
     for k, v in sorted((f.get("box_look") or {}).items()):
         if isinstance(v, dict):
             out.update({f"box_look.{k}.{kk}": _scalar(vv) for kk, vv in sorted(v.items())})

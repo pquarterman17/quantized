@@ -2,7 +2,7 @@
 the per-import scope that releases them.
 
 One import hands the same immutable ``bytes`` to several readers that each
-re-derive the same table from it. :func:`last_call` keeps the last answer,
+re-derive the same table from it. :func:`last_call` keeps the last few answers,
 keyed on the IDENTITY of the first argument (the bytes; it is held, so its id
 cannot be reused) and on equality of the rest. Only for functions that are
 pure in their arguments and whose callers never mutate the result.
@@ -74,22 +74,41 @@ def import_scoped(fn: Callable[_P, _R]) -> Callable[_P, _R]:
     return wrapper
 
 
+_MEMO_ENTRIES = 4
+
+
 def last_call(fn: Callable[..., _R]) -> Callable[..., _R]:
-    last: tuple[bytes, tuple[Any, ...], _R] | None = None
+    """Memoise ``fn(b, *rest)`` for the few most recent ``b`` (by identity) and
+    ``rest`` (by equality).
+
+    More than one entry on purpose: figure layers inside a packed fit page are
+    read from a ~30 KB inner stream while the project stream is 16-20 MB, and the
+    two alternate. A single entry was evicted by every small stream, so the whole
+    project was rescanned once per layer. On overflow the smallest other entry
+    goes (it is the cheapest to recompute), never the newest.
+    """
+    entries: list[tuple[bytes, tuple[Any, ...], _R]] = []
+    lock = threading.Lock()
 
     def reset() -> None:
-        nonlocal last
-        last = None
+        with lock:
+            entries.clear()
 
     on_scope_end(reset)
 
     @wraps(fn)
     def wrapper(b: bytes, *rest: Any) -> _R:
-        nonlocal last
-        cached = last
-        if cached is None or cached[0] is not b or cached[1] != rest:
-            cached = (b, rest, fn(b, *rest))
-            last = cached
-        return cached[2]
+        with lock:
+            hit = next((e for e in entries if e[0] is b and e[1] == rest), None)
+            if hit is not None:
+                entries.remove(hit)
+                entries.append(hit)  # most recently used goes last
+        if hit is None:
+            hit = (b, rest, fn(b, *rest))
+            with lock:
+                entries.append(hit)
+                while len(entries) > _MEMO_ENTRIES:
+                    entries.remove(min(entries[:-1], key=lambda e: len(e[0])))
+        return hit[2]
 
     return wrapper
