@@ -78,6 +78,16 @@
       "kind": "drop_lines_changed",
       "contains": "dropWidth None -> 3",
       "reason": "the stick width is the u16 at byte 282 = 3000 (3 pt, COM -lvw 3), as for F-1040"
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "style 'line' -> 'drops'",
+      "reason": "Graph2 and Graph4 layer 2 are a plain Line plot whose connect byte is 0 with vertical drop lines: Origin 2026b COM get %C -l = 0, -lv = 1, and its saved preview draws sticks alone, so the connecting line the old import drew across the X is gone (F-1068)"
+    },
+    {
+      "kind": "line_style_changed",
+      "contains": "lineStyle 'solid' -> None",
+      "reason": "follows the style change above: a sticks-only series carries no line key (F-1040 shape)"
     }
   ]
 }
