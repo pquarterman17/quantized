@@ -226,5 +226,12 @@
       "contains": "unrecovered:",
       "reason": "COM read-back 2026-12-10 (empty_pages_oracle.py, docs/origin_re/empty_pages_2026-12.md): Origin lists plots for every layer that gains a figure here (19 of 19; none without), and every plot's column id is one the column-id table does not hold (a loose dataset, or a fit-curve / Pareto result sheet). F-910: such a layer, with no curve at all, stays with the reason column_id_unresolved instead of being filtered as `no bound curves or source hint`; no curve is bound (curves 10567 -> 10567). The page is recovered as a figure, so it is no longer an unrecovered graph. "
     }
+  ],
+  "public:meiwu5_MatToolBench/src/mattoolbench-container/vm/setup/qvasp-v2.25/Examples/Tools/3dband/3dband-origin.opj": [
+    {
+      "kind": "omission_reason_changed",
+      "contains": "plot_3d_not_drawn",
+      "reason": "COM read-back 2026-12-13 (empty_pages_oracle.py + page_export_oracle.py, docs/origin_re/ledger/decodes2_rows.md F-1080): Origin lists every plot of Graph1 / 4 / 5 / 6 as plot type 242 over the loose dataset [??]!30band_2_ / [??]!31band (576 or 3136 points) and its own export of each page is a perspective 3D colour-map surface. The plots were left out before and still are; only the named reason changes, from column_not_resolved (data missing) to plot_3d_not_drawn (the drawing is not rebuilt). 0 curves gained or lost."
+    }
   ]
 }
