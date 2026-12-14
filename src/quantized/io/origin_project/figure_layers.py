@@ -34,6 +34,7 @@ from quantized.io.origin_project.annotation_marks import (
     opj_object_box,
     opj_object_fractions,
     opj_text_rotation,
+    page_point_fractions,
 )
 from quantized.io.origin_project.figure_geometry import opj_layer_frame
 from quantized.io.origin_project.figure_text import (
@@ -45,6 +46,7 @@ from quantized.io.origin_project.figure_text import (
     _texts_in,
 )
 from quantized.io.origin_project.opj_curves import extract_curves
+from quantized.io.origin_project.opj_object_header import is_object_header_size
 from quantized.io.origin_project.opj_shapes import SHAPE_TYPE, build_region_shade
 from quantized.io.origin_project.opj_tick_divide import opj_tick_divide
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES, layer_scale_types_of
@@ -64,6 +66,8 @@ __all__ = [
 # module docstring). 24 bytes is ample for every name observed corpus-wide
 # (the longest, "__FRAMESRCDATAINFOS", is 19 chars).
 _OBJ_NAME_OFFSET = 70
+_QUARTER_TURN = 900  # a text object's turn, in tenths of a degree (`opj_text_rotation`)
+_TEXT_BUCKETS = frozenset({"x_title", "y_title", "y2_title", "legend"})
 _OBJ_NAME_LIMIT = 24
 
 # A text object with an attached LabTalk script (an Origin "Programming
@@ -79,6 +83,23 @@ _OBJ_SCRIPT_FLAG_OFFSET = 57
 _OBJ_SCRIPT_FLAG_BUTTON = 1
 
 
+def _free_text_legend_mark(
+    lines: list[str],
+    fracs: tuple[float, float] | None,
+    ranges: tuple[float, float, float, float],
+    logs: tuple[bool, bool],
+) -> dict[str, Any] | None:
+    """The text of a Legend object that holds no ``\\l(n)`` swatch entry, as a positioned note.
+
+    Origin lets a user type any text into a legend (XRD3 ``Graph4``: "PDF#77-1374 TiNb2O7" and
+    "s-TNO-1100-12h", XRD1's sample names). With no swatch it names no curve, so the legend-label
+    reader drops it and the page lost the words Origin draws (F-1061). Position: the legend box's
+    top-left, the corner every note uses."""
+    if not lines or any("\\l(" in t for t in lines):
+        return None
+    return build_mark(fracs, lines, *ranges, *logs)
+
+
 def _is_script_object(blocks: list[tuple[int, bytes]], k: int, end: int) -> bool:
     """The 133-byte object header at ``blocks[k]`` is a script (button) object:
     its script flag is set AND its script block holds text. Both are required:
@@ -92,7 +113,7 @@ def _is_script_object(blocks: list[tuple[int, bytes]], k: int, end: int) -> bool
     if k + 3 >= end:
         return False
     size, script = blocks[k + 3]
-    return size != 133 and bool(script.strip(b"\x00 \t\r\n"))
+    return not is_object_header_size(size) and bool(script.strip(b"\x00 \t\r\n"))
 
 # Y-axis scale flag: 2 bytes at the layer-continuation payload's offset 98/99
 # (see the module docstring). Any other value falls back to the heuristic.
@@ -252,6 +273,9 @@ def _build_layer(
     # The Legend object's own header carries the SAME position fields
     # every text object does (§13.2 #3, 2026-07-06) — box top-left.
     legend_fracs: tuple[float, float] | None = None
+    # The Legend object's own text, read exactly (the block is `<text>\0`): kept apart from the
+    # heuristic legend bucket, because a legend with no `\l(n)` swatch entry IS a text label.
+    legend_exact: list[str] = []
     # Region-shape objects (Rect* bands, item 41 — see opj_shapes.py).
     shades: list[dict[str, Any]] = []
     script_objects = 0  # LabTalk button objects, never drawn (_is_script_object)
@@ -267,6 +291,10 @@ def _build_layer(
         if mark is not None:
             if mark_geom is not None:
                 mark["_geom"] = mark_geom  # popped by opj_page_marks.place_window_marks
+                if mark_geom.get("rotation") == _QUARTER_TURN:
+                    # An upward-reading note: its point is the turned box's bottom-left (the
+                    # anchor `opj_object_anchor` returns) and the app turns it a quarter, F-1002.
+                    mark["anchor"], mark["rot"] = "bl", 90
             marks.append(mark)
         mark_fracs = None
         mark_geom = None
@@ -274,10 +302,15 @@ def _build_layer(
 
     for k in range(start + 1, end):
         size, payload = blocks[k]
-        if size == 133 and len(payload) > 2 and payload[2] == 0x07:
-            n_curves += 1  # the curve counter only -- does not touch `bucket` (see docstring)
+        if is_object_header_size(size) and len(payload) > 2 and payload[2] == 0x07:
+            n_curves += 1
+            # A curve anchor ends the text object before it: the records after it are the curve's,
+            # never more lines of a note ("brea" joined "Intensity (a.u.)", EMISSION, F-1061).
+            bucket = "ignore"
+            _flush_mark()
+            mark_active = False
             continue
-        if size == 133 and len(payload) > 2 and payload[2] == SHAPE_TYPE:
+        if is_object_header_size(size) and len(payload) > 2 and payload[2] == SHAPE_TYPE:
             # A closed-shape graphic object (Rect* region band, item 41):
             # its geometry + fill live in the body block right after the
             # header — decoded via opj_shapes; its header still ends any
@@ -290,7 +323,7 @@ def _build_layer(
             if shade is not None:
                 shades.append(shade)
             continue
-        if size == 133 and len(payload) > 2:
+        if is_object_header_size(size) and len(payload) > 2:
             obj_name = _cstring(payload, _OBJ_NAME_OFFSET, _OBJ_NAME_LIMIT)
             if divide := opj_tick_divide(obj_name, blocks, k, end):
                 tick_divide[divide[0]] = divide[1]
@@ -304,11 +337,14 @@ def _build_layer(
                 mark_fracs = opj_object_fractions(payload, frame, page)
                 anchor = opj_object_anchor(payload, frame, page)
                 if anchor is not None:
-                    mark_geom = {
-                        "anchor": anchor,
-                        "box": opj_object_box(payload),
-                        "rotation": opj_text_rotation(blocks[k + 1][1]) if k + 1 < end else None,
-                    }
+                    turn = opj_text_rotation(blocks[k + 1][1]) if k + 1 < end else None
+                    box = opj_object_box(payload)
+                    if turn == _QUARTER_TURN and box is not None and frame is not None:
+                        # An upward-reading note stands on its box's bottom-left corner: the stored
+                        # pair is the turn's pre-image, not that corner for every font (F-1063).
+                        anchor = (float(box[0]), float(box[3]))
+                        mark_fracs = page_point_fractions(anchor[0], anchor[1], frame) or mark_fracs
+                    mark_geom = {"anchor": anchor, "box": box, "rotation": turn}
             if bucket == "legend" and legend_fracs is None:
                 legend_fracs = opj_object_fractions(payload, frame, page)
             # Never text-scan the header block itself: its geometry floats can
@@ -324,7 +360,10 @@ def _build_layer(
             # no noise heuristics (they drop 'X'/'*'/'Si' peak labels). Split
             # per line so the flat annotations bucket keeps the same per-line
             # shape both containers use (marks re-join with newline anyway).
-            exact = _object_text(payload) if mark_active else None
+            # A title or legend text with a byte above 0x7f is read exactly too: the printable-run
+            # scan cuts it at that byte ("2 Theta (" for "2 Theta (degree sign)", F-1062).
+            wide = bucket in _TEXT_BUCKETS and any(b > 0x7F for b in payload)
+            exact = _object_text(payload) if mark_active or wide else None
             if exact is not None:
                 found = [line for line in exact.split("\n") if line.strip()]
             else:
@@ -334,7 +373,12 @@ def _build_layer(
                 bucket_texts[bucket].extend(found)
             if mark_active:
                 mark_lines.extend(found)
+            elif bucket == "legend" and (plain := _object_text(payload)) is not None:
+                legend_exact.extend(line for line in plain.split("\n") if line.strip())
     _flush_mark()
+    ranges = (x_from, x_to, y_from, y_to)
+    if label := _free_text_legend_mark(legend_exact, legend_fracs, ranges, (x_log, y_log_final)):
+        marks.append(label)
     titles = [
         t for t in bucket_texts["annotations"] if not _AUTO_TITLE.match(t) and "\\l(" not in t
     ]

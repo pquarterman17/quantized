@@ -15,6 +15,7 @@ import re
 from collections.abc import Iterator, Sequence
 from typing import Any
 
+from quantized.io.origin_project.opj_text_codec import decode_object_text
 from quantized.io.origin_project.origin_richtext import clean_richtext, display_richtext
 
 __all__ = [
@@ -139,6 +140,19 @@ _LEGEND_SEG_RE = re.compile(r"(?=\\l\(\d+(?:\.\d+)?\))")
 _LEGEND_DOTTED_RE = re.compile(r"\\l\((\d+)\.(\d+)\)\s*(.*)")
 
 
+def _close_wrapper(head: str, last: str) -> str:
+    """``last`` (a line's final entry) without the ``)`` closing a rich-text run opened before the
+    first swatch: Origin writes a wrapped line as ``\\b(\\l(1)\\c-8(\\b(   Commercial )))``, and the
+    split at ``\\l(1)`` leaves the wrapper's close on the last entry ("Commercial )", F-1062)."""
+    opened = head.count("(") - head.count(")")
+    for _ in range(max(opened, 0)):
+        stripped = last.rstrip()
+        if not stripped.endswith(")"):
+            break
+        last = stripped[:-1]
+    return last
+
+
 def _iter_legend_entries(texts: Sequence[str]) -> Iterator[tuple[int | None, int, str]]:
     """The ONE grammar walk over legend text (MAIN #8e): split every line
     into per-entry segments at each ``\\l(...)`` swatch boundary
@@ -154,7 +168,9 @@ def _iter_legend_entries(texts: Sequence[str]) -> Iterator[tuple[int | None, int
     first digit run), so trying the dotted form first can never shadow a
     plain entry."""
     for t in texts:
-        for seg in _LEGEND_SEG_RE.split(t):
+        segs = _LEGEND_SEG_RE.split(t)
+        segs[-1] = _close_wrapper(segs[0], segs[-1]) if len(segs) > 1 else segs[-1]
+        for seg in segs:
             m = _LEGEND_DOTTED_RE.match(seg)
             if m:
                 yield int(m.group(1)), int(m.group(2)), m.group(3)
@@ -287,8 +303,5 @@ def _object_text(payload: bytes) -> str | None:
         return None
     # UTF-8-first (the .opju container's text encoding — degree/Greek/micro);
     # latin-1 fallback for the rare cell that is latin-1 but not valid UTF-8.
-    try:
-        text = body.decode("utf-8").replace("\r\n", "\n").strip()
-    except UnicodeDecodeError:
-        text = body.decode("latin1").replace("\r\n", "\n").strip()
+    text = decode_object_text(body).replace("\r\n", "\n").strip()
     return text or None
