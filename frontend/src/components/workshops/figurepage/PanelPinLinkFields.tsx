@@ -29,7 +29,7 @@ function GroupSelect({ axis, value, pageWide, onChange }: { axis: "X" | "Y"; val
       aria-label={`Link ${axis} group`}
       disabled={pageWide}
       title={pageWide ? `The page links every panel's ${axis} axis (Link ${axis}): turn that off to use groups` : `Panels in the same group share their ${axis} axis range`}
-      options={[{ value: "", label: `${axis}: not linked` }, ...[...LINK_GROUPS, ...known].map((g) => ({ value: g, label: `${axis}: group ${g}` }))]}
+      options={[{ value: "", label: `Link ${axis}: none` }, ...[...LINK_GROUPS, ...known].map((g) => ({ value: g, label: `Link ${axis}: group ${g}` }))]}
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
     />
@@ -48,7 +48,7 @@ export default function PanelPinLinkFields({ index, pinned, free, linkX, linkY, 
       >
         Pin free
       </Checkbox>
-      <div style={{ display: "flex", gap: 6 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <GroupSelect axis="X" value={linkX} pageWide={pageLinkX} onChange={(g) => onLink("x", g)} />
         <GroupSelect axis="Y" value={linkY} pageWide={pageLinkY} onChange={(g) => onLink("y", g)} />
       </div>
