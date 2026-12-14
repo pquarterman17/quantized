@@ -73,6 +73,7 @@ import { useStampedDraw, useStampedFacets } from "./statDist3Stamp";
 import { runFacetCompute } from "./statFacetCompute";
 import { facetVariant } from "./statFacetVariants";
 import { channelTitleOf, titledLabels, withValueRange } from "./statAxisLabels";
+import { useMixedUnitGate } from "./statMixedUnits";
 import { histogramColumns } from "./statHistMulti";
 import { drawNote } from "./statDrawNote";
 import { useAxisStamp, useRightAxisSpec } from "./useStatAxisStamp";
@@ -101,10 +102,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   // `active` change regardless of mode; this computes it once.
   const { data: rawData, rowIds } = useStatRows(active, params.rowRange); // + the plot's row window
 
-  const columns = useMemo<StatColumn[]>(
-    () => (active ? active.data.labels.map((lab, i) => ({ index: i, label: lab })) : []),
-    [active],
-  );
+  const columns = useMemo<StatColumn[]>(() => (active ? active.data.labels.map((lab, i) => ({ index: i, label: lab })) : []), [active]);
   // X joins the list only while a saved pick groups by it (`withPickedXGroup`).
   const xGroup = params.picks?.cols?.group?.[0] === -1;
   const categoricalCols = useMemo<StatColumn[]>(() => {
@@ -434,6 +432,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const shown = useAxisStamp(broken, stampedFacets, mode, params.axes, logStamp, rightSpec); // + the page's axis settings (lib/statAxisView)
   // P2.6 box 1: the error-bar footnote, from the SAME draws the screen shows.
   const errorNote = useMemo(() => figureErrorNote(shown.draw, shown.drawFacets), [shown]);
+  const gate = useMixedUnitGate(mode, effectiveGroupCol, plotted, barValueChannels, data, error, shown); // channels of different units on one value axis: refuse, say why
 
   // Export reads ONE settled render: while the draw this mode reads is pending
   // it waits for the fresh one (useStatStageExport.ts), never mixing the two;
@@ -443,7 +442,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     data, mode, draw: shown.draw, drawFacets: shown.drawFacets, groups, indexedGroups, valueCol,
     valueLabel, groupLabel, barValueLabel, barStack, dist, qq: dist2.extra.qq, bins, fit, histCols, marks: rm, cdfY, cdfBand, rug,
     showN, caveat: levels.notice?.caveat ?? null, errorNote, nestLabel,
-  } : null, marksMode || (facetOn && facetVar) ? error : null);
+  } : null, marksMode || (facetOn && facetVar) ? gate.error : null);
 
   return {
     hasData: !!active, mode, setMode, columns, plotted,
@@ -486,12 +485,12 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     setFacetCol,
     colorCol: color?.col ?? null,
     setColorCol,
-    busy, error, note,
+    busy, note, error: gate.error,
     groupNotice: levels.notice,
     errorNote: [errorNote, cmp.note].filter(Boolean).join("\n") || null,
     comparisons: { error: cmp.error, labels: cmp.labels },
-    draw: shown.draw,
-    drawFacets: shown.drawFacets,
+    draw: gate.draw,
+    drawFacets: gate.drawFacets,
     exportFigure,
     axes,
     barValueChannels,
