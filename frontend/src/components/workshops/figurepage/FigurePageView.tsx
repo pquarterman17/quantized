@@ -116,8 +116,8 @@ export default function FigurePageView() {
               style={{ color: "var(--text-dim)" }}
               title={p.unresolvedSlots.join("\n")}
             >
-              Export works now. Save needs {p.unresolvedSlots.length === 1 ? "1 plot" : `${p.unresolvedSlots.length} plots`}{" "}
-              saved as editable figures (hover for which).
+              Export works now. To save this page, first save {p.unresolvedSlots.length === 1 ? "1 plot" : `${p.unresolvedSlots.length} plots`}{" "}
+              as editable figures (its title-bar Save button; hover for which).
             </div>
           ) : (
             !p.everSaved && (
