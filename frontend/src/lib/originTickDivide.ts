@@ -8,6 +8,7 @@
 
 import type { AxisFormat } from "./axisFormat";
 import { figureHiddenLabels, type HiddenLabels, originLabelsFmt } from "./originTickLabels";
+import { type AxisTickMarks, figureTickMarks, originTicksFmt, type TickMarks } from "./originTickMarks";
 import type { OriginFigure } from "./types";
 
 /** The decoded figure field: tick labels read value / factor, per axis side. */
@@ -27,6 +28,8 @@ export interface OriginDivides {
   y2?: number;
   /** The axes whose numbers Origin hides (`lib/originTickLabels.ts`). */
   hidden?: HiddenLabels;
+  /** The axes whose tick marks are not Origin's default (`lib/originTickMarks.ts`, F-1067). */
+  ticks?: AxisTickMarks;
 }
 
 /** `fmt` dividing by `divide` the way Origin does; without a factor, the
@@ -59,29 +62,35 @@ const hiddenPart = (main: OriginFigure, upper?: OriginFigure | null): { hidden?:
 export function figureDivides(main: OriginFigure, upper?: OriginFigure | null): OriginDivides {
   const own = sides(main);
   const right = upper ? sides(upper) : own;
-  return { xAnchor: dateAnchor(main), x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right, ...hiddenPart(main, upper) };
+  const ticks = figureTickMarks(main, upper);
+  return { xAnchor: dateAnchor(main), x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right, ...hiddenPart(main, upper), ...(Object.keys(ticks).length ? { ticks } : {}) };
 }
 
 type PanelFmt = { x?: Partial<AxisFormat>; y?: Partial<AxisFormat>; y2?: Partial<AxisFormat> };
 const divideBy = (v: number): Partial<AxisFormat> => ({ divide: v, divideMark: false });
+/** One panel axis' overrides: `base` (its factor, anchor) plus no numbers (F-1066) and Origin's tick marks (F-1067),
+ *  both merged into the one `lines` object. */
+const panelAxis = (base: Partial<AxisFormat>, noNumbers: boolean | undefined, marks: TickMarks | undefined): Partial<AxisFormat> =>
+  originTicksFmt(noNumbers ? originLabelsFmt(base as AxisFormat, true) : (base as AxisFormat), marks);
 
 /** A spatial panel's own format overrides (`SpatialPanel.fmt`) for one
  *  layer's factors. `y2` is set whenever a Y factor is: `{}` keeps the right
  *  axis on the plot's own Y format instead of inheriting this panel's. */
 export function originPanelFmt(fig: OriginFigure): PanelFmt | undefined {
   const d = figureDivides(fig);
-  const noNumbers: Partial<AxisFormat> = { lines: { labels: { show: false } } }; // Origin draws no numbers on this axis (F-1066)
-  const x = { ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}), ...(d.hidden?.x ? noNumbers : {}) };
-  const y = { ...(d.y ? divideBy(d.y) : {}), ...(d.hidden?.y ? noNumbers : {}) };
+  const x = panelAxis({ ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}) }, d.hidden?.x, d.ticks?.x);
+  const y = panelAxis(d.y ? divideBy(d.y) : {}, d.hidden?.y, d.ticks?.y);
   if (!Object.keys(x).length && !Object.keys(y).length) return undefined;
   return { ...(Object.keys(x).length ? { x } : {}), ...(Object.keys(y).length ? { y, y2: {} } : {}) };
 }
 
-/** `fmt` with the right axis of a merged frame-coincident layer `upper`. */
+/** `fmt` with the right axis of a merged frame-coincident layer `upper`: its own factor, and the numbers and tick
+ *  marks Origin gives that layer's Y axis (the right one of the pair). */
 export function withY2PanelFmt(fmt: PanelFmt | undefined, upper: OriginFigure): PanelFmt | undefined {
   const own = sides(upper);
   const v = own.right ?? own.left;
-  return v ? { ...fmt, y2: divideBy(v) } : fmt;
+  const y2 = panelAxis(v ? divideBy(v) : {}, figureHiddenLabels(upper).y, figureTickMarks(upper).y);
+  return Object.keys(y2).length ? { ...fmt, y2: { ...fmt?.y2, ...y2 } } : fmt;
 }
 
 interface Fmts {
@@ -96,8 +105,9 @@ interface Fmts {
  *  inherits yFmt, which would otherwise divide the right axis by the left
  *  axis' factor. */
 export function originDividePatch(s: Fmts, d: OriginDivides, xFmt: AxisFormat = s.xFmt): Fmts {
-  const yFmt = originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y);
-  const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false;
-  const y2Fmt = involved ? originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2) : s.y2Fmt;
-  return { xFmt: originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), yFmt, y2Fmt };
+  const yFmt = originTicksFmt(originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y), d.ticks?.y);
+  const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir; // an earlier page's directions
+  const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false || d.ticks?.y2 !== undefined || marked(s.y2Fmt);
+  const y2Fmt = involved ? originTicksFmt(originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2), d.ticks?.y2) : s.y2Fmt;
+  return { xFmt: originTicksFmt(originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), d.ticks?.x), yFmt, y2Fmt };
 }

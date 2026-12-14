@@ -2092,7 +2092,14 @@ records (byte 6 = `0x0B`): X then Y, per axis two side-flag records and the axis
 layout an `.opju` packs as runs (F-883). Byte 38 of a side record (records 2, 4 for X, 8, 10 for Y;
 `f7 ff` at 15) is that side's "show numbers" flag: `0x40` / `0x80` shown, 0 hidden. An axis with both
 sides 0 is `layer.x|y.showLabels` = 0 and the figure says `tick_labels_hidden`. 284 layers read
-back by COM: every call equals Origin's. Not decoded: the tick MARKS (`layer.x|y.ticks`).
+back by COM: every call equals Origin's.
+
+**Axis tick marks (F-1067, 2026-12-14).** The axis record after an axis' first side record (record 3 for X,
+9 for Y of the twelve) holds the tick style in the high nibble of byte 37, Origin's own `layer.x|y.ticks` bit field:
+1 major IN, 2 major OUT, 4 minor IN, 8 minor OUT (default 10). Corpus values 10, 5, 1, 0; byte 37 >> 4 equals the
+COM read-back on all 898 axes of 449 layers. Byte 37 of the record after the SECOND side record (5 for X, 11 for Y)
+is the top / right side's own style (0 or 80 in the corpus; not read, the app draws no opposite ticks of an imported
+figure). The `.opju` container packs the same records; not yet read there.
 
 #### 6.1.x Plot type, window kind, and unrecovered graph windows (2026-11-13)
 

@@ -1,4 +1,4 @@
-"""A plot that draws neither line nor symbol is left out (F-1032); drop lines are drawn (F-1040).
+"""A plot that draws neither line nor symbol is left out (F-1032); drop lines are drawn (F-1040, F-1068).
 
 Synthetic records show the shape (line + symbol, connect byte 17 = 0, symbols hidden; byte 28 = 1
 for vertical drop lines). The ``realdata`` anchors are Tsui ``XRD1`` layers 5 and 6, whose plots
@@ -12,7 +12,7 @@ import pytest
 
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.curve_style_drawless import (
-    DROP_LINES_NOT_DRAWN,
+    has_drop_lines,
     NO_LINE_NO_SYMBOL,
     drawless_reason,
     with_drop_lines,
@@ -29,13 +29,20 @@ def _record(*, style: int = 0xCA, connect: int = 0, size500: int = 0, drop: int 
     return bytes(rec)
 
 
-def test_no_line_and_no_symbol_with_drop_lines() -> None:
-    assert drawless_reason(_record(drop=1)) == DROP_LINES_NOT_DRAWN
+def test_a_plot_with_only_drop_lines_is_kept_in_both_containers() -> None:
+    """Its sticks are the picture (an ``.opju`` record is the same 519 bytes, F-580): no omission."""
+    assert drawless_reason(_record(drop=1)) == ""
+    assert drawless_reason(_record()) == NO_LINE_NO_SYMBOL  # nothing: out
 
 
-def test_the_opj_reader_keeps_a_drop_line_plot_because_its_sticks_are_drawn() -> None:
-    assert drawless_reason(_record(drop=1), sticks_drawn=True) == ""
-    assert drawless_reason(_record(), sticks_drawn=True) == NO_LINE_NO_SYMBOL  # nothing: out
+def test_the_drop_line_flag_is_bit_zero_of_byte_28() -> None:
+    """Origin 2026b specimens saved as ``.opju`` (``get %C -lv`` / ``-lh``): vertical 1, horizontal
+    4, both 5; the corpus ``.opju`` also holds 2 and 3 with ``-lv`` 0 and 1."""
+    assert [has_drop_lines(_record(drop=d)) for d in (0, 1, 2, 3, 4, 5)] == [
+        False, True, False, True, False, True,
+    ]
+    assert not has_drop_lines(None)
+    assert not has_drop_lines(b"\x00" * 20)
 
 
 def _with_width(rec: bytes, width500: int) -> bytes:
@@ -62,10 +69,17 @@ def test_an_unproven_stick_width_is_not_read(width: int) -> None:
     assert out == {"style": "scatter", "dropLines": "vertical"}
 
 
-@pytest.mark.parametrize("rec", [_record(style=0xC9), _record(style=0xC9, drop=4)])
-def test_no_drop_lines_leaves_the_curve_alone(rec: bytes) -> None:
+@pytest.mark.parametrize(
+    "rec", [None, _record(style=0xC9), _record(style=0xC9, drop=4), _record(style=0xC9, drop=2)]
+)
+def test_no_drop_lines_leaves_the_curve_alone(rec: bytes | None) -> None:
     curve = {"style": "scatter"}
     assert with_drop_lines(curve, rec) == curve
+
+
+def test_horizontal_plus_vertical_drop_lines_draw_the_vertical_ones() -> None:
+    out = with_drop_lines({"style": "scatter"}, _record(style=0xC9, drop=5))
+    assert out == {"style": "scatter", "dropLines": "vertical"}
 
 
 def test_a_column_plot_carries_no_drop_lines() -> None:
@@ -75,6 +89,8 @@ def test_a_column_plot_carries_no_drop_lines() -> None:
 
 def test_no_line_and_no_symbol_without_drop_lines() -> None:
     assert drawless_reason(_record()) == NO_LINE_NO_SYMBOL
+    # horizontal drop lines (byte 28 = 4) are not drawn here: the plot still draws nothing
+    assert drawless_reason(_record(drop=4)) == NO_LINE_NO_SYMBOL
 
 
 @pytest.mark.parametrize(
@@ -84,8 +100,7 @@ def test_no_line_and_no_symbol_without_drop_lines() -> None:
         _record(size500=4500),  # a symbol is drawn
         _record(style=0xC9, drop=1),  # a scatter keeps its symbols
         _record(style=0xC8, drop=1),
-        _record(drop=4),  # byte 28 = 4 is another feature: no drop-line claim, still nothing drawn
-    ][:4],
+    ],
 )
 def test_a_plot_that_draws_something_is_kept(rec: bytes) -> None:
     assert drawless_reason(rec) == ""
