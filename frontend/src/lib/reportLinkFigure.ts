@@ -20,6 +20,7 @@ import { readBlockLink, type LinkState } from "./reportLinks";
 import { REPORT_FIGURE_DPI } from "./sendFigureToReport";
 import { stemFromName } from "./exportActive";
 import { figureBlockFromSpec } from "./reportBlocks";
+import { attachSpecPreview } from "./reportFigurePreview";
 import type { Dataset } from "./types";
 import type { useApp } from "../store/useApp";
 
@@ -109,6 +110,7 @@ export async function refreshFigureBlock(
     if (now === null || now !== before) return { kept: "the figure or its worksheet changed while refreshing; try again" };
     const rebuilt = figureBlockFromSpec(picked.value, block.name, block.caption ?? "");
     const next: ReportFigureBlock = { ...block, spec: rebuilt.spec, link: { ...link, pulled: now, name: doc.name } };
+    await attachSpecPreview(next, picked.value); // the old picture shows the old data: replaced or dropped with its reason
     return { block: next, changed: true };
   } catch (e) {
     return { kept: `could not rebuild the figure: ${e instanceof Error ? e.message : "error"}` };
