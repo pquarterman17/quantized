@@ -127,7 +127,7 @@ export interface CategoryAxisMarks {
 }
 
 /** What a painter is handed; `axes` (stamped by the stage) is the page's axis settings (`lib/statAxisView`), absent = none. */
-export type StatDrawData = StatDrawUnion & { bandScale?: number; axes?: StatAxisView | null; logDropped?: number; logRefused?: string };
+export type StatDrawData = StatDrawUnion & { bandScale?: number; bandDrop?: { x: boolean; y: boolean }; axes?: StatAxisView | null; logDropped?: number; logRefused?: string };
 type StatDrawUnion =
   | {
       mode: "box";
@@ -312,16 +312,18 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   const t = scaleText(t0, bs);
   const baseLeft = Math.round(leftMargin(t0) * bs), baseBottom = Math.round(numericBottom(t0) * bs);
   const maxBottom = Math.max(baseBottom, h * 0.45);
-  const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, baseLeft, t.tick)
+  const left0 = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, baseLeft, t.tick)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
+  const left = data?.bandDrop?.y ? 1 : left0; // the page's band plan dropped this panel's Y numbers and title: no room for them
   const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
     : (data?.mode === "histogram" && data.cumulative && !data.stack && !data.side) || ((data?.mode === "box" || data?.mode === "violin") && data.right) ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
   if (bs < 1 && pm.right === MARGIN.right) pm.right = Math.round(pm.right * bs); // a right axis keeps the room its (already scaled) text asks for
   const rectW = Math.max(1, w - left - pm.right - barLegendBand(data) - qqLegendBand(data, t, w)); // a bar legend with no free corner, and a Q-Q legend, stand right of the frame
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
-  const bottom = labels.length
+  let bottom = labels.length
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
     : pm.bottom + (data?.mode === "histogram" ? noteBand(data.note, w, t) : 0); // a histogram's note sits under its X title
+  if (data?.bandDrop?.x) bottom = 1; // likewise its X numbers and title: whatever a painter puts below the frame falls off the canvas
   const top0 = MARGIN.top + legendBand(data, rectW) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
   const top = top0 + letterRoom(data, h - top0 - bottom, t.title, MARGIN.top); // a letter lifted over the frame needs the room above it
   return {

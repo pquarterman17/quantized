@@ -236,7 +236,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const rects: PixelRect[] = [], yTitles: string[] = [];
       // A frame is the PLOT area, axes outside it; the page text layer follows the frames (lib/pageLabels).
       const place = (width: number, height: number) => {
-        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg, plan?.scale ?? 1);
+        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg, plan);
         if (frames && textLayer) {
           publishPageFrames(setPageText, textLayer, frames, plan);
           const ink = pageInkColor(pageSetup?.background) ?? resolvePlotBg(bg).inkDimColor;
@@ -278,7 +278,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           if (p.stat) {
             slot[i] = -1;
             baseInfo[i] = STAT_BAND_INFO;
-            stats.push({ key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`, target: div, panel: p, bandScale: next?.scale ?? 1 });
+            stats.push({ key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`, target: div, panel: p, bandScale: next?.scale ?? 1, drop: { x: !!((next?.xDrop[i] ?? 0) & DROP_TITLE), y: !!((next?.yDrop[i] ?? 0) & DROP_TITLE) } });
             return;
           }
           slot[i] = plotsRef.current.length;

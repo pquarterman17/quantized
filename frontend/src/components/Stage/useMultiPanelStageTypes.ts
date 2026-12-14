@@ -33,6 +33,8 @@ export interface SpatialStatPortal {
   panel: SpatialPanel;
   /** The band plan's scale this cell is drawn at (1 = the default margins). */
   bandScale: number;
+  /** Whether the plan dropped its X / Y numbers and title (no room for them in the gap). */
+  drop: { x: boolean; y: boolean };
 }
 
 /** The page text layer's mount point and each panel's plot area in host pixels (`placeFramedPanels`). */

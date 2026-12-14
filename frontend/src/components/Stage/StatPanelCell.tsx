@@ -18,7 +18,7 @@ const noSeedConsumed = () => {};
 
 export const STAT_PANEL_TIP = "A statistics panel of the Origin page: it draws what the full-page Statistics view draws for this layer. It has no zoom, tools or popup of its own.";
 
-export default function StatPanelCell({ panel, dataset, bandScale = 1 }: { panel: SpatialPanel; dataset: Dataset; bandScale?: number }) {
+export default function StatPanelCell({ panel, dataset, bandScale = 1, drop }: { panel: SpatialPanel; dataset: Dataset; bandScale?: number; drop?: { x: boolean; y: boolean } }) {
   const ds = useMemo(() => withTextGroupChannels(dataset), [dataset]);
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
@@ -33,9 +33,9 @@ export default function StatPanelCell({ panel, dataset, bandScale = 1 }: { panel
   const key = statPanelKey(panel);
   useEffect(() => registerStatPanelExporter(key, st.exportFigure), [key, st.exportFigure]);
   // the page's band plan shrank the bands: this cell's margins and text shrink with it (`plotRect`), as the layout around it assumes
-  const scaled = useMemo(() => (st.draw && bandScale < 1 ? { ...st.draw, bandScale } : st.draw), [st.draw, bandScale]);
+  const scaled = useMemo(() => (st.draw && (bandScale < 1 || drop?.x || drop?.y) ? { ...st.draw, bandScale, ...(drop?.x || drop?.y ? { bandDrop: drop } : {}) } : st.draw), [st.draw, bandScale, drop]);
   return (
-    <div data-testid="stat-panel-cell" title={STAT_PANEL_TIP} style={{ position: "absolute", inset: 0 }}>
+    <div data-testid="stat-panel-cell" data-band-scale={bandScale} data-band-drop={`${drop?.x ? "x" : ""}${drop?.y ? "y" : ""}`} title={STAT_PANEL_TIP} style={{ position: "absolute", inset: 0 }}>
       <StatStagePlot draw={scaled} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={showLegend} notes={notes} />
       {st.error && (
         <div className="qzk-ds-meta" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 12 }}>
