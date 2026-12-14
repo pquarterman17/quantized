@@ -3,6 +3,7 @@
 // stand taller than the band and run into the panel below (#1416: the X titles of the scatter panels over the histogram strips of
 // `SOP_meas` Graph54). The order is the title rule's own: the same lines at a smaller size (down to `MIN_TITLE_PX`), then one line with
 // an ellipsis. The title is never drawn past its band. Pure.
+import { titleEm } from "./axisTitleFit";
 import { bandRatio, ellipsize, extraLinesPx, GLYPH_EM, SCREEN_K, titleBand } from "./panelBandScale";
 
 export const MIN_TITLE_PX = 5;
@@ -58,7 +59,7 @@ export function fitTitlesToBands<A extends { axes?: unknown[] }>(opts: A, bases:
     const one = Math.max(MIN_TITLE_PX, Math.min(px, Math.floor(room / LINE_EM)));
     a.labelFont = font(one);
     a._qzLines = undefined;
-    if (a._qzFull) a.label = ellipsize(a._qzFull, Math.max(3, Math.floor((a._qzRoom ?? Infinity) / (GLYPH_EM * one))));
+    if (a._qzFull) a.label = ellipsize(a._qzFull, Math.max(3, Math.floor((a._qzRoom ?? Infinity) / ((titleEm(a._qzFull, a.labelFont) ?? GLYPH_EM) * one))));
   });
   return opts;
 }

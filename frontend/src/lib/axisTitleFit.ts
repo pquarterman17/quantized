@@ -71,6 +71,28 @@ const measurer = (): CanvasRenderingContext2D | null => {
   return probe;
 };
 
+let override: ((font: string, text: string) => number) | null | undefined;
+/** Test seam: replace the canvas measurer (`null` = no canvas at all, `undefined` = the real one). */
+export function setTitleMeasurer(m: ((font: string, text: string) => number) | null | undefined): void { override = m; }
+
+/** The width of `text` in `font` (a CSS font string), px, from the canvas the title fitter measures with; null where there is no canvas (jsdom). */
+export function titleWidth(text: string, font: string): number | null {
+  if (override !== undefined) return override ? override(font, text) : null;
+  const ctx = measurer();
+  if (!ctx) return null;
+  ctx.font = font;
+  const w = ctx.measureText(text).width;
+  return Number.isFinite(w) && w > 0 ? w : null;
+}
+
+/** The real average glyph width of `text` as a fraction of the font size (what `GLYPH_EM` only estimates), or undefined when it cannot be measured. */
+export function titleEm(text: string | undefined, font: unknown): number | undefined {
+  const px = Number(/([\d.]+)px/.exec(String(font ?? ""))?.[1]);
+  if (!text || !px) return undefined;
+  const w = titleWidth(text, String(font));
+  return w === null ? undefined : w / (text.length * px);
+}
+
 /** The px an axis takes beside the plot: its tick band (uPlot's 50 when a function decides) and its title. */
 const band = (a: uPlot.Axis | undefined): number =>
   !a || a.show === false ? 0 : (typeof a.size === "number" ? a.size : 50) + (a.label ? (a.labelSize ?? 30) : 0);

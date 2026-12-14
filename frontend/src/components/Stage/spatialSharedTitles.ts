@@ -8,7 +8,7 @@ import { sharedYTitles, type SharedTitle } from "../../lib/panelSharedTitle";
 export function decideSharedTitles(
   panels: readonly SpatialPanel[],
   rects: readonly PixelRect[],
-  info: readonly { yTitlePx: number }[],
+  info: readonly { yTitlePx: number; yEm?: number }[],
   /** Each panel's Y title as drawn (the whole text, before the fit wrapped it), "" = none. */
   titles: readonly string[],
 ): SharedTitle[] {
@@ -16,6 +16,7 @@ export function decideSharedTitles(
     rect: rects[i],
     label: titles[i] ?? "",
     px: info[i]?.yTitlePx ?? 14,
+    em: info[i]?.yEm,
     inset: !!p.inset,
   })));
 }
