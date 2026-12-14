@@ -220,3 +220,15 @@ describe("auto log Y (firstPlot.logDecades)", () => {
     expect(firstPlot(ds, null).logDecades).toBe(0);
   });
 });
+
+describe("log span on extreme magnitudes (firstPlot)", () => {
+  it("reports a finite decade count when the max/min ratio would overflow a double", () => {
+    const x = Array.from({ length: 20 }, (_, i) => i + 1);
+    const ds = table({ name: "T", unit: "", v: x }, [
+      { name: "Big", unit: "", v: x.map((i) => (i < 10 ? 10 ** (i * 30) : 1e300)) },
+      { name: "Tiny", unit: "", v: x.map((i) => 1e-300 * i) },
+    ]);
+    const { logDecades } = firstPlot(ds, null);
+    expect(Number.isFinite(logDecades)).toBe(true);
+  });
+});

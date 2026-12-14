@@ -250,7 +250,7 @@
      "after"
     ],
     "fmt": "svg",
-    "y_label": "value",
+    "y_label": "before, after",
     "dist3": {
      "type": "paired",
      "ci": true,

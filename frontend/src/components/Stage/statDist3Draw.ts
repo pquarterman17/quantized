@@ -13,6 +13,7 @@ import { statsRidgeline } from "../../lib/api/statsDist2";
 import type { PairedLookWire } from "../../lib/statModeLookWire";
 import { directionColors } from "../../lib/statDirection";
 import type { LollipopSort, LollipopStat, Side, SideViolinStyle } from "../../lib/statDist3";
+import { sharedAxisTitle } from "../../lib/sharedAxisTitle";
 import { lollipopSeries, pairedSeries } from "../../lib/statDist3";
 import { nestedTiers } from "../../lib/statMarks";
 import type { GroupSpec } from "../../lib/statschooser";
@@ -104,7 +105,7 @@ export function computePairedDraw(data: DataStruct, o: Pick<MarginalPicks, "yCol
   const [before, after, ...rest] = cols.map((c) => columnOf(data, c));
   return {
     mode: "paired", series: pairedSeries(before, after, ...rest), ci: o.ci, labels: cols.map((c) => labelOf(data, c)),
-    valueLabel: "value",
+    valueLabel: sharedAxisTitle(cols.map((c) => ({ label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" }))) ?? "value", // Box's joint title
   };
 }
 

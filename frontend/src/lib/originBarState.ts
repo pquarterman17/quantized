@@ -24,7 +24,7 @@ export function categoryBarState(figure: OriginFigure, ds: Dataset): ChartState 
   const shape = { barStack: layout !== "grouped", barPercent: layout === "percent", valueRange };
   const { dist2Extra } = statAxisSeed(figure, "bar", undefined);
   const cols: StatCols = { group: 0, group2: null, value: 1, facet: null, color: null };
-  return { statMode: true, ...ONE_ROW_BARS, statPicks: { mode: "bar", ...shape, ...(dist2Extra ? { dist2Extra } : {}), cols: statColRefs(ds, cols) } };
+  return { statMode: true, ...ONE_ROW_BARS, statPicks: { mode: "bar", pageTitles: true, ...shape, ...(dist2Extra ? { dist2Extra } : {}), cols: statColRefs(ds, cols) } };
 }
 
 /** Origin's grouped / stacked / 100 % stacked column chart
@@ -53,5 +53,5 @@ export function figureBarState(
   const shape = { barStack: layout !== "grouped", barPercent: layout === "percent", valueRange };
   // the page's axis titles, by the rule every Stat mode uses (decoded text, proven blank, else the generic label)
   const { dist2Extra } = statAxisSeed(figure, "bar", undefined);
-  return { statMode: true, ...ONE_ROW_BARS, statPicks: { mode: "bar", ...shape, ...(dist2Extra ? { dist2Extra } : {}), cols: statColRefs(ds, cols) } };
+  return { statMode: true, ...ONE_ROW_BARS, statPicks: { mode: "bar", pageTitles: true, ...shape, ...(dist2Extra ? { dist2Extra } : {}), cols: statColRefs(ds, cols) } };
 }

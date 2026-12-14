@@ -102,7 +102,8 @@ function logSpan(ds: DataStruct, xKey: number | null, chs: readonly number[]): n
   if (vals.length === 0) return 0;
   const sorted = Float64Array.from(vals).sort();
   const n = sorted.length - 1;
-  const decades = Math.log10(sorted[Math.ceil(0.99 * n)] / sorted[Math.floor(0.01 * n)]);
+  // Difference of logs, not log of the ratio: 1e300 / 1e-300 overflows to Infinity ("spans Infinity decades").
+  const decades = Math.log10(sorted[Math.ceil(0.99 * n)]) - Math.log10(sorted[Math.floor(0.01 * n)]);
   return decades > 3 ? Math.round(decades * 10) / 10 : 0;
 }
 

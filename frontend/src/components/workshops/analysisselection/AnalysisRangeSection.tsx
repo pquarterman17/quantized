@@ -61,9 +61,12 @@ export interface AnalysisRangeSectionProps extends RangeOptions {
   dragDisabled?: string;
   /** The name of the column the tool's X range is read on, shown on the typed X boxes. */
   xName?: string;
+  /** A narrowing the tool applies on top of this range (the Peak analyzer's step-1 X window), said in the header so the
+   *  section never reads "all data" while the tool analyses less. */
+  narrowedBy?: string | null;
 }
 
-export default function AnalysisRangeSection({ toolId, active, noun = "Range", rowsOnly = false, xOnly = false, extras, footer, testId, dragDisabled: tool, xName }: AnalysisRangeSectionProps) {
+export default function AnalysisRangeSection({ toolId, active, noun = "Range", rowsOnly = false, xOnly = false, extras, footer, testId, dragDisabled: tool, xName, narrowedBy }: AnalysisRangeSectionProps) {
   // With X and Y exchanged the plot's horizontal axis shows a Y column: a drag would fill the X boxes with Y values.
   // The rule is the section's own, for every tool; it also draws no edge lines.
   const exchanged = useApp((s) => s.exchangeXY);
@@ -81,6 +84,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   const [rowFrom, setRowFrom] = useState(text(r.rowRange?.from, 1));
   const [rowTo, setRowTo] = useState(text(r.rowRange?.to, 1));
   const focus = r.focus;
+  const headline = !narrowedBy ? r.label : r.label.endsWith(": all data") ? `${noun}: ${narrowedBy}` : `${r.label} · ${narrowedBy}`;
   const moved = useRangeEdgeUndo(() => lastEdgeMove(toolId, r.range) !== null);
   // The window last clicked or typed in is the focused range tool (a new window is the newest). Listening on
   // the document survives the window being re-parented (docking, a portal) after this section mounts.
@@ -145,7 +149,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
         style={{ background: "none", border: "none", padding: 0, display: "flex", gap: 6, color: "var(--text)", font: "inherit", textAlign: "left" }}
         data-testid={testId ?? `${toolId}-range`}>
         <span aria-hidden>{open ? "▾" : "▸"}</span>
-        <span>{r.label}</span>
+        <span>{headline}</span>
       </button>
       {r.problem && <div role="alert" style={{ ...note, color: "var(--danger)" }}>{r.problem}</div>}
       {refused && <div style={note}>The saved range was refused: choose another range, or “Whole data” to run on every row.</div>}

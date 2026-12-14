@@ -1116,6 +1116,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "StatMarks.sigHand",
       "StatMarks.sigLook",
       "StatMarks.tierBrackets",
+      "StatPicks.pageTitles",
       "Workspace.projectComment",
       "Workspace.projectNotes",
       "Workspace.resultsLog",

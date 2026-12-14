@@ -26,6 +26,7 @@ import {
 import { PEAK_WIZARD_WINDOW_ID } from "./usePeakCandidates";
 import { usePeakWizard, WIZARD_STEPS } from "./usePeakWizard";
 import WizardInputLine from "./WizardInputLine";
+import { stepWindow } from "./wizardSegment";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import PeakBatchView from "./PeakBatchView";
@@ -106,7 +107,7 @@ export default function PeakWizardPanel() {
         </div>
       ) : (
         <>
-          <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range"
+          <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range" narrowedBy={stepWindow(w.recipe.range)}
             xName={w.binding ? columnName(w.active, w.binding.xKey) : undefined}
             dragDisabled={w.binding ? plotXMismatch(w.active, w.binding.xKey, plotX) : undefined} />
           {w.inputLine && <WizardInputLine line={w.inputLine} />}
