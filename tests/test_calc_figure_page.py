@@ -229,10 +229,10 @@ def test_free_placement_overlapping_rects_allowed() -> None:
     assert b"<svg" in out[:300]
 
 
-def test_free_placement_mixed_rect_and_no_rect_raises() -> None:
+def test_free_placement_mixed_rect_and_no_rect_renders() -> None:
+    # Pinning (tests/test_figure_page_pin_link.py has the placement checks): no longer refused
     panels = [_rect_panel((0.1, 0.1, 0.4, 0.4)), _panel(0, 0)]
-    with pytest.raises(ValueError, match="mixed free/grid"):
-        render_figure_page(panels, rows=1, cols=1)
+    assert render_figure_page(panels, rows=1, cols=1, fmt="svg")[:5] == b"<?xml"
 
 
 def test_free_placement_out_of_bounds_rect_raises() -> None:

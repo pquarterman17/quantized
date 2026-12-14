@@ -47,6 +47,7 @@ __all__ = [
     "layout_engine_kwargs",
     "rect_inside",
     "rect_overlaps",
+    "group_share_targets",
     "share_targets",
     "validate_layout",
 ]
@@ -123,6 +124,27 @@ def share_targets(n: int, link: bool, facet_mask: Sequence[bool] | None = None) 
     if anchor is None:
         return [None] * n
     return [None if mask[i] or i == anchor else anchor for i in range(n)]
+
+
+def group_share_targets(
+    groups: Sequence[str | None], facet_mask: Sequence[bool] | None = None
+) -> list[int | None]:
+    """:func:`share_targets` for link GROUPS: ``groups[i]`` names the group panel ``i`` links its
+    axis in (``None`` = none). Every panel after the first non-facet member of its group shares
+    with that member; a group of one links nothing. One group holding every panel is the page-wide
+    "link all" (same answer as ``share_targets(n, True, facet_mask)``)."""
+    n = len(groups)
+    mask = list(facet_mask) if facet_mask is not None else [False] * n
+    anchors: dict[str, int] = {}
+    out: list[int | None] = [None] * n
+    for i, g in enumerate(groups):
+        if g is None or mask[i]:
+            continue
+        if g in anchors:
+            out[i] = anchors[g]
+        else:
+            anchors[g] = i
+    return out
 
 
 def rect_inside(

@@ -19787,6 +19787,30 @@
             ],
             "title": "Label"
           },
+          "link_x": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link X"
+          },
+          "link_y": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Y"
+          },
           "origin_text": {
             "anyOf": [
               {
