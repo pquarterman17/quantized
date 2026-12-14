@@ -38,7 +38,7 @@ BYTE = 27
 
 
 def _object_span(b: bytes, p: int) -> tuple[int, int, int]:
-    """``(token start, clen, header length)`` of the packed object at ``p`` (``80 <clen> <tokens>``)."""
+    """``(token start, clen, header length)`` of the packed object at ``p``."""
     q = p + 1
     clen = b[q] & 0x7F
     if b[q] & 0x80:
@@ -97,18 +97,20 @@ def patch_byte(b: bytes, at: int, value: int) -> bytes:
             new += bytes((1, value))
             if pos + n > at + 1:
                 new += _zero_run(pos + n - at - 1)
-            body = b[q : fp] + bytes(new) + b[fp + 1 : q + clen]
+            body = b[q:fp] + bytes(new) + b[fp + 1 : q + clen]
             if len(body) >= 0x4000:
                 raise ValueError("object too long for a 2-byte length")
             head = bytes((0x80,)) + (
-                bytes((len(body),)) if len(body) < 0x80 else bytes((0x80 | (len(body) & 0x7F), len(body) >> 7))
+                bytes((len(body),))
+                if len(body) < 0x80
+                else bytes((0x80 | (len(body) & 0x7F), len(body) >> 7))
             )
             return b[:p] + head + body + b[q + clen :]
     raise ValueError(f"byte {at} sits in a token this tool does not split")
 
 
 def _zero_run(n: int) -> bytes:
-    """A run of ``n`` zeros as tokens: ``0x80 | (m - 3)`` carries 3..130 zeros; shorter ones are literals."""
+    """``n`` zeros as tokens: ``0x80 | (m - 3)`` is 3..130 zeros; fewer are literals."""
     out = bytearray()
     while n:
         m = min(n, 130)
@@ -167,7 +169,11 @@ def main(argv: list[str] | None = None) -> int:
             before = head_record(raw)[1][BYTE]
             dst.write_bytes(raw if value is None else patch_byte(raw, BYTE, value))
             after = head_record(dst.read_bytes())[1]
-            row: dict[str, Any] = {"byte27_before": before, "byte27_file": after[BYTE], "role": hex(after[6])}
+            row: dict[str, Any] = {
+                "byte27_before": before,
+                "byte27_file": after[BYTE],
+                "role": hex(after[6]),
+            }
             with s.deadline(180):
                 row["loaded"] = bool(s.app.Load(str(dst.resolve())))
                 if row["loaded"]:
