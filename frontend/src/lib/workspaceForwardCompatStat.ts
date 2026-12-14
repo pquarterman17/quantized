@@ -119,6 +119,8 @@ export const STAT_PICKS: Classify<StatPicks> = {
   lollipopCaps: G, ridgeShared: G,
   // Side-by-side histogram layout: v0.50.0's sanitizeStatPicks drops it and the plot would reopen overlaid (a different picture); NEW_SINCE_V050.
   histSide: G,
+  // A paired plot of three or more columns: v0.50.0's sanitizeStatPicks drops the key and the plot would reopen as the first two columns only; NEW_SINCE_V050.
+  pairedMore: G,
   // Marginal bin width, ridgeline colours / legend / x title (one object): rc2's sanitizeStatPicks keeps only the keys it lists, so it drops it.
   dist2Extra: G,
   // Pareto: v0.46.0-rc2 reads no `pareto` mode (it would reopen as a box plot) and keeps none of these keys; NEW_SINCE_V046.

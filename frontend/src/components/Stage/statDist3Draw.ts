@@ -87,13 +87,23 @@ export function pairedAfterCol(histCols: readonly number[], before: number, widt
   return -2;
 }
 
-/** The paired draw; rejects with the reason it cannot draw. */
-export function computePairedDraw(data: DataStruct, o: Pick<MarginalPicks, "yCol" | "histCols"> & { ci: boolean }): PairedDraw {
-  const after = pairedAfterCol(o.histCols, o.yCol, data.labels.length);
-  if (after === -2) throw new Error('a paired plot needs a second column: pick the "after" column');
-  const series = pairedSeries(columnOf(data, o.yCol), columnOf(data, after));
+/** The columns of a paired plot, in order: the "before", the "after", then each further pick that
+ *  still exists and is not already in the line (a stale or repeated pick is skipped, not an error). */
+export function pairedColumns(histCols: readonly number[], before: number, width: number, more: readonly number[] = []): number[] {
+  const after = pairedAfterCol(histCols, before, width);
+  if (after === -2) return [before];
+  const cols = [before, after];
+  for (const c of more) if (c >= 0 && c < width && !cols.includes(c)) cols.push(c);
+  return cols;
+}
+
+/** The paired draw; rejects with the reason it cannot draw. `more` adds columns after the "after" one. */
+export function computePairedDraw(data: DataStruct, o: Pick<MarginalPicks, "yCol" | "histCols"> & { ci: boolean; more?: readonly number[] }): PairedDraw {
+  const cols = pairedColumns(o.histCols, o.yCol, data.labels.length, o.more);
+  if (cols.length < 2) throw new Error('a paired plot needs a second column: pick the "after" column');
+  const [before, after, ...rest] = cols.map((c) => columnOf(data, c));
   return {
-    mode: "paired", series, ci: o.ci, labels: [labelOf(data, o.yCol), labelOf(data, after)],
+    mode: "paired", series: pairedSeries(before, after, ...rest), ci: o.ci, labels: cols.map((c) => labelOf(data, c)),
     valueLabel: "value",
   };
 }
@@ -119,8 +129,8 @@ export function dist3ExportSpec(draw: { mode: string } | null, fmt: string): Sta
   if (draw?.mode === "paired") {
     const d = draw as PairedDraw;
     return {
-      kind: "paired", data: [d.series.before, d.series.after], labels: [...d.labels], fmt, y_label: d.valueLabel,
-      dist3: { type: "paired", ci: d.ci, ...directionWire(d.direction, d.looks), ...(d.looks?.lines === false ? { lines: false } : {}), ...(d.looks?.width ? { line_width: d.looks.width } : {}), ...(d.direction && d.tol ? { tol: d.tol } : {}), ...(d.yBreaks ? { breaks: d.yBreaks } : {}) }, filename: `paired_${d.labels[0]}_${d.labels[1]}`,
+      kind: "paired", data: d.series.columns ?? [d.series.before, d.series.after], labels: [...d.labels], fmt, y_label: d.valueLabel,
+      dist3: { type: "paired", ci: d.ci, ...directionWire(d.direction, d.looks), ...(d.looks?.lines === false ? { lines: false } : {}), ...(d.looks?.width ? { line_width: d.looks.width } : {}), ...(d.direction && d.tol ? { tol: d.tol } : {}), ...(d.yBreaks ? { breaks: d.yBreaks } : {}) }, filename: `paired_${d.labels.join("_")}`,
     };
   }
   if (draw?.mode === "pareto") return paretoExportSpec(draw as ParetoDraw, fmt);
