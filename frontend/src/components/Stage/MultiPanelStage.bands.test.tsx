@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { spatialComposition } from "../../lib/composition";
@@ -69,7 +69,10 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useApp.setState(useApp.getInitialState(), true);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 
 const fontPx = (u: { opts: unknown }, i: number) => Number.parseFloat(String((u.opts as unknown as { axes: { font: string }[] }).axes[i].font));

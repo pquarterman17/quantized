@@ -2,7 +2,7 @@
 // the reason "no spread" (tests/test_stat_polish32.py pins the numbers). The Statistics stage takes
 // that answer without an error and shows no "NaN" anywhere.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset } from "../../lib/types";
@@ -36,7 +36,10 @@ beforeEach(() => {
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: { mode: "qq" }, history: [], future: [],
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 describe("Q-Q on a constant sample in the Statistics stage", () => {
   it("draws on the null R-squared without an error or a NaN", async () => {

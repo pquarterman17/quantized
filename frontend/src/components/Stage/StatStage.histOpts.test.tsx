@@ -2,7 +2,7 @@
 // the refusals beside them, the requests, the sparse save and the export (the numbers themselves are pinned against
 // numpy / scipy in tests/test_stat_hist_opts.py; the wire by statHistOpts.test.ts).
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -49,7 +49,10 @@ beforeEach(() => {
     seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: { mode: "histogram" }, history: [], future: [],
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 const field = (name: string) => screen.getByRole("textbox", { name });
 

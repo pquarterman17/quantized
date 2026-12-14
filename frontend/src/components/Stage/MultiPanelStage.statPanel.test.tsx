@@ -1,7 +1,7 @@
 // F-560: a violin layer on a multi-panel page is hosted by the stage as a statistics panel: no uPlot of its own, the Stat
 // stage's drawing (the same `StatStagePlot` a background window uses) in its cell, beside an ordinary XY panel, and the
 // page's exports refuse by name rather than draw an empty frame.
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { spatialComposition } from "../../lib/composition";
@@ -63,7 +63,10 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useApp.setState(useApp.getInitialState(), true);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 describe("a violin layer beside an XY panel", () => {
   it("hosts the Stat stage's drawing in its cell and builds a uPlot only for the XY panel", async () => {

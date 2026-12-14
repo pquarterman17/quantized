@@ -2,7 +2,7 @@
 // workspace plot renders, it does not crash on the missing label ("Cannot read properties of undefined
 // (reading 'includes')", pass 27). `effectiveChannels` is the one reader every stage shares.
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -24,7 +24,12 @@ class MockResizeObserver {
 const DATA: DataStruct = { time: [1, 2, 3], values: [[1], [2], [3]], labels: ["v"], units: [""], metadata: {} };
 
 beforeEach(() => vi.stubGlobal("ResizeObserver", MockResizeObserver));
-afterEach(() => vi.unstubAllGlobals());
+// Unmount BEFORE dropping the stub: the plot viewport is lazy, and on a slow runner it mounted after this
+// hook removed ResizeObserver but before Testing Library's own cleanup ran ("ResizeObserver is not defined").
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("an out-of-range Y key", () => {
   it("is not a plotted channel", () => {

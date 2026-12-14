@@ -1,6 +1,6 @@
 // The plain per-channel stack honours the plot's row window (ROW_RANGE_CONTRACT 3.3, item 31). The facet, break and
 // spatial arrangements honour it too: `MultiPanelStage.windowKinds.test.tsx`.
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset } from "../../lib/types";
@@ -40,7 +40,10 @@ beforeEach(() => {
   useApp.setState(useApp.getInitialState(), true);
   useApp.setState({ datasets: [ds], activeId: "d1", stackMode: true, yKeys: [0, 1], rowRange: WINDOW });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 describe("stackDataset", () => {
   it("narrows the analysis rows to the window, keeps no exclusion to re-apply, and ignores a window that does not fit", () => {

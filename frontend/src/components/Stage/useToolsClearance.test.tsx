@@ -2,7 +2,7 @@
 // rows in a small graph window and hid the whole chart (and at any width it
 // covered the top of the tallest bar or whisker). The plot now sits below it.
 
-import { act, render, renderHook } from "@testing-library/react";
+import { cleanup, act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import StatStagePlot from "./StatStagePlot";
@@ -20,7 +20,10 @@ class MockResizeObserver {
   disconnect(): void {}
 }
 beforeEach(() => vi.stubGlobal("ResizeObserver", MockResizeObserver));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 describe("Stat Stage tool-bar clearance", () => {
   it("measures the bar's bottom edge, however many rows it wraps to", () => {

@@ -1,7 +1,7 @@
 // F-265: an INSET panel on the multi-panel stage sits at its own frame rect INSIDE its parent's, above it, on an opaque
 // background; the DOM order stays the panel order. The resolver's own output (real `computePanelLayout` through
 // `resolveSpatialPanels`) goes into the real `MultiPanelStage`. NEG: tiled panels get neither a raise nor a background.
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { spatialComposition } from "../../lib/composition";
@@ -47,7 +47,10 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useApp.setState(useApp.getInitialState(), true);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup(); // unmount before the ResizeObserver stub goes: a lazy child can mount in between on a slow runner
+  vi.unstubAllGlobals();
+});
 
 const stageFor = (family: ReturnType<typeof entry>[]) => {
   const out = resolveSpatialPanels(family, datasets)!;
