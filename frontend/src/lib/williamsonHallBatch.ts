@@ -4,6 +4,10 @@ import type { WilliamsonHallResult } from "./reductionTypes";
 import type { Dataset } from "./types";
 import { williamsonHallPeakTableFingerprint, type WilliamsonHallPeakRow } from "./williamsonHallRecipe";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
+import {
+  williamsonHallInWindow, williamsonHallWindowRefusal, williamsonHallWindowSummary,
+  type WilliamsonHallWindow,
+} from "./williamsonHallWindow";
 
 export const WILLIAMSON_HALL_BATCH_LIMIT = 25;
 export const WILLIAMSON_HALL_BATCH_PEAK_LIMIT = 500;
@@ -11,13 +15,20 @@ export const WILLIAMSON_HALL_BATCH_PEAK_LIMIT = 500;
 export interface WilliamsonHallBatchItem {
   datasetId: string;
   datasetName: string;
+  /** The peaks FITTED: the included peaks inside the comparison's 2θ window (every included peak with no window). A
+   *  release that predates the window reads these as the fitted peaks, which they are. */
   rows: WilliamsonHallPeakRow[];
+  /** How many included peaks the worksheet's table held before the window picked from them (absent = no window). */
+  loadedPeaks?: number;
   wavelengthA: number;
   peakTableFingerprint: string;
 }
 
 export interface WilliamsonHallBatchRecipe {
   items: WilliamsonHallBatchItem[];
+  /** The 2θ window every worksheet was fitted through (absent = every included peak of each). Display only: a comparison
+   *  is not reopened, and each item's `rows` already hold the peaks inside it, so an older release shows the truth. */
+  twoThetaWindow?: WilliamsonHallWindow;
   kFactor: number;
   instrumentalBroadeningDeg: number;
 }
@@ -39,8 +50,8 @@ export interface WilliamsonHallBatchStatusRow {
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
 export function williamsonHallBatchItem(
-  source: Dataset, fallbackWavelengthA: number,
-): { item: WilliamsonHallBatchItem | null; issue: string | null; warning: string | null } {
+  source: Dataset, fallbackWavelengthA: number, window?: WilliamsonHallWindow,
+): { item: WilliamsonHallBatchItem | null; issue: string | null; warning: string | null; note?: string | null } {
   const table = source.peakTable;
   if (!table) return { item: null, issue: "No fitted peak table. Fit and publish peaks first.", warning: null };
   if (!peakTableMatchesData(table, source)) {
@@ -58,6 +69,10 @@ export function williamsonHallBatchItem(
   if (rows.length > WILLIAMSON_HALL_BATCH_PEAK_LIMIT) {
     return { item: null, issue: `Reduce the included peak table to ${WILLIAMSON_HALL_BATCH_PEAK_LIMIT} peaks or fewer.`, warning: null };
   }
+  // The comparison's 2θ window picks from each worksheet's own included peaks; fewer than 2 inside it refuses THIS worksheet by name.
+  const fitted = williamsonHallInWindow(rows, window);
+  const refusal = williamsonHallWindowRefusal(rows, window);
+  if (refusal) return { item: null, issue: refusal, warning: null, note: null };
   const wavelength = table.provenance.wavelengthA;
   const wavelengthA = finite(wavelength) && wavelength > 0 ? wavelength : fallbackWavelengthA;
   if (!finite(wavelengthA) || wavelengthA <= 0) {
@@ -65,11 +80,12 @@ export function williamsonHallBatchItem(
   }
   return {
     item: {
-      datasetId: source.id, datasetName: source.name, rows,
+      datasetId: source.id, datasetName: source.name, rows: fitted, ...(window ? { loadedPeaks: rows.length } : {}),
       wavelengthA, peakTableFingerprint: williamsonHallPeakTableFingerprint(table),
     },
     issue: null,
     warning: wavelength === wavelengthA ? null : `No peak-table wavelength; used the shared ${wavelengthA} Å fallback.`,
+    note: window ? williamsonHallWindowSummary(fitted.length, rows.length, window) : null,
   };
 }
 export function williamsonHallBatchResult(

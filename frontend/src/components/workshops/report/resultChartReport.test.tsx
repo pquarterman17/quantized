@@ -53,6 +53,12 @@ describe("a result chart's preview in the report panel", () => {
     expect(screen.getByTestId("report-figure-placeholder")).toHaveTextContent("no preview: matplotlib is unavailable");
   });
 
+  it("reads a block-level reason too (a plain figure that has no recorded source)", () => {
+    open({ type: "figure", name: "plain", caption: "c", spec: { fmt: "svg" }, previewNote: "matplotlib is unavailable" });
+    render(<ReportPanel />);
+    expect(screen.getByTestId("report-figure-placeholder")).toHaveTextContent("no preview: matplotlib is unavailable");
+  });
+
   it("marks the preview out of date when the saved result changes, or is deleted, and fails closed with no record", () => {
     open(chart());
     const { unmount } = render(<ReportPanel />);

@@ -6,19 +6,31 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-13
+
 ### Added
 
-- The Stat Stage draws a box or violin plot with some columns on a right-hand Y axis (own range, tick step and title; screen, export and saved view; a "Right axis" control in the tray); an imported Origin violin / box page whose plots sit on the layer's right Y opens that way (the `ZPL_violin` page of 15 violins, left 0.01 to 0.07, right -0.1 to 0.9) instead of being left out.
-- Imported Origin box pages whose boxes differ in colour (a group stepping its colours, plots set one by one) open with each box in the author's fill, screen and export; a mean symbol the file does not prove no longer keeps the page's other colours from opening.
-- The Stat Pareto's cumulative line takes a dash (screen, export and saved view); an imported Origin Pareto page's non-solid line dash is read from the file.
-- The Stat Q-Q has an opt-in legend; an imported Origin Q-Q page's default legend names (its column comments) open with it.
+- **Statistics plots.** Box and violin plots can put some columns on a right-hand Y axis (own range, tick step and title; screen, export and saved view; a "Right axis" control in the tray, also in the Axis popup and on facet grids) (#1668, #1669). The Stat Pareto's cumulative line takes a dash, and its text sizes follow the page (#1658, #1672). The Stat Q-Q takes colour and dash controls and an opt-in legend (#1646, #1658). The marginal box strips take a quantile rule option, and each side of a marginal plot can use its own strip kind, including box plus histogram (#1640, #1647). A Pareto can keep the sheet's order, and its line sits on the bars with the right axis on top (#1656).
+- **Opening Origin pages.** More Origin pages now open instead of being left out: violin and box pages with the right-hand Y (including the 15-violin `ZPL_violin` page) (#1668, #1667, #1670), box pages with each box in the author's own colours, line widths, symbol size and outlier symbol (#1637, #1659, #1660, #1665), stacked multi-column histograms (#1638), marginal pages with two box strips (#1642), grouped sideways bars (#1643), Q-Q pages with their statistics box (#1645), Stack Lines pages (#1650), fill-between-two-curves with one colour per side (#1663), FitLine and Hc2 pages (#1662, #1671, #1682), pages of plotted loose datasets in older `.opj` files and Origin 7/8-era column blocks (#1649, #1654, #1709), and box Extreme outliers with the Q-Q legend outside the frame (#1700). Note anchors, quarter turns, frames, fills and curved arrows on Origin pages are drawn (#1698). Complex worksheet columns keep their imaginary part when read from `.opju` (#1681).
+- **Statistics tools.** X-bar charts with unequal subgroup sizes, and SPC Phase I / Phase II frozen limits (#1680).
+- **Ranges.** A row range applies to every worksheet of a batch and to the shared Global fit range (#1708). A cross-worksheet correlation or other two-source recipe takes a row window per sheet, each following its own sheet's row edits (#1712). Williamson-Hall takes a 2θ window over its loaded peaks, recorded in the saved result ("peaks with 2θ in [a, b]: n of m") (#1712).
+- **Figure Pages and reports.** A mixed-content publication page with graph, map and values table (#1686). Add a map or a saved-result chart to a report in one step (#1683). Result charts show in the report, can go on a Figure Page, and link back to their source (#1716). The Figure Page session has per-edit undo and optional free placement of panels (#1715). Notes and panel letters shrink with small multi-panel pages (#1713).
+- **Search and navigation.** Search every tool and saved result from the Analysis Center, with synonyms and fits and report sheets found by name, one search in every Analysis window (#1677, #1688, #1711). The Origin migration review opens in a dockable window, and Dock all brings every floating window back (#1679, #1687, #1714). Map snapshots show when their data changed (#1711).
+- **Data and export.** Filter on text columns such as a CSV Group column (#1693, #1696). Complex values carry through join, stack, unstack and transpose (#1684). A worksheet export states its row scope and asks before exporting a stale fit report (#1685, #1689). Open a file and see how its first plot was made, for as long as that is true (#1678).
 
-- A cross-worksheet correlation takes a row window per sheet (each follows its own sheet's row edits), and Williamson-Hall takes a 2θ window over its loaded peaks, recorded in the saved result ("peaks with 2θ in [a, b]: n of m").
-- **`.dwk` reader ceiling becomes 12.** Projects that use a right-hand Y on a box or violin plot, an SPC baseline, a Figure Page snapshot block, a second-sheet row window or a Williamson-Hall 2θ window are written as version 12, which v0.49.0 and earlier refuse (they would otherwise silently open without it and give a different result). Projects using none of these keep their version.
+### Changed
+
+- **`.dwk` reader ceiling is now 12.** Projects that use a right-hand Y on a box or violin plot, SPC Phase I limits, mixed-content Figure Page blocks (including result-chart blocks), free placement on a Figure Page, a second-sheet row window on a two-source recipe, or a Williamson-Hall 2θ window are saved as version 12. Older releases refuse those files with a clear message instead of silently opening them without the setting. Projects that use none of these keep their version. Known gap: settings added between v0.47.0 and v0.49.0 are still dropped when the file is opened by v0.47.0 or v0.48.0.
+- Fits on InvsPoly pick their start points about twice as fast, with the same result (#1704).
 
 ### Fixed
 
-- A Pareto export draws its right axis at the page's tick-label and axis-title sizes instead of a fixed 10 px.
+- A Pareto export draws its right axis at the page's tick-label and axis-title sizes instead of a fixed 10 px (#1658, #1672).
+- Double-clicking a number on a third or later Y axis opens its tick-labels field (#1641). Whole Pareto table names show, and clicking its steps and bars works (#1697).
+- Wrapped axis titles stay whole and clear of the strip below, and axis titles follow moved tick numbers (#1644, #1699, #1710).
+- Picking viridis over an imported page's colours now takes over (#1703). Fit marks are settled for fits without recorded rows and on derived sheets (#1706). A second save of an overlay figure no longer gains an extra workbook (#1713).
+- Worksheet export no longer drops unresolved sheets silently, and quick export writes the figure the dialog named (#1675, #1676). The profiler no longer applies a stale desirability result (#1674).
+- Double-click in the library opens without renaming, held toasts still leave, new column windows open at a usable height, and many controls now have accessible names and a sensible tab order (#1687, #1690, #1691, #1692, #1694, #1695).
 
 ## [0.49.0] - 2026-12-07
 

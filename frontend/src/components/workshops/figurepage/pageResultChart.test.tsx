@@ -66,6 +66,8 @@ describe("a result chart as a page block", () => {
     expect(spec!.panels).toHaveLength(1);
     expect(spec!.panels[0].figure).toMatchObject({ fmt: "svg", x_cat: { labels: ["A", "B"] } });
     expect(spec!.panels[0].block).toBeUndefined();
+    // a vector panel has no caption slot of its own: the page's snapshot caption rides beside it for the backend to hang under the X title
+    expect(spec!.panels[0].caption).toMatch(/^Snapshot of Response by treatment\n\d{4}-\d\d-\d\d \d\d:\d\d . rev 0$/);
     expect(JSON.stringify(spec)).not.toContain("iVBORw"); // the preview never rides the export
   });
 

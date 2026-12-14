@@ -109,7 +109,7 @@ export function runExportFigureView(s: StoreGet, opts: { ownPlot?: boolean } = {
   }
   if (!active || st.statMode || st.polarMode || stack || waterfall) return runQuickExport(s);
   // A multi-panel page exports as the page (every panel, the screen's layout), never one flat plot. Lazy: click-only.
-  if (st.composition?.kind === "spatial") return runLazy("Loading page export…", () => import("./exportPageCommand")).then((m) => m.runSpatialFigureExport(s, runQuickExport), onLoadFailure);
+  if (st.composition?.kind === "spatial") return runLazy("Loading page export…", () => import("./exportPageCommand")).then((m) => m.runSpatialFigureExport(s), onLoadFailure);
   openPublicationPreview(s, "Export figure");
   return Promise.resolve();
 }

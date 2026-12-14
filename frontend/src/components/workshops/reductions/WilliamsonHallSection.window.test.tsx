@@ -165,4 +165,22 @@ describe("the saved result records the window and the peaks used, and reopens on
     expect(status()).toHaveTextContent(/peaks with 2θ in ≥ 55°: 1 of 3: Williamson–Hall needs at least 2 peaks/);
     expect(screen.getByRole("button", { name: "Fit" })).toBeDisabled();
   });
+
+  it("the panel's 2θ window reaches the batch comparison through the real panel, and a backwards one blocks it", async () => {
+    const second: Dataset = { ...film(), id: "d2", name: "film2.xrdml", peakTable: { ...table(), provenance: { ...table().provenance, datasetId: "d2", datasetName: "film2.xrdml" } } };
+    const sheets = [film(), second];
+    useApp.setState({ datasets: sheets, activeId: "d1", selectedIds: ["d1", "d2"], reductionsOpen: true, reductionsMethod: "williamson-hall", analysisResults: [], history: [], future: [],
+      resolveDataset: async (id: string) => sheets.find((d) => d.id === id) });
+    render(<ReductionsPanel />);
+    type("2θ window from", "40");
+    type("2θ window to", "55");
+    fireEvent.click(await screen.findByRole("button", { name: /compare selected worksheets/i }));
+    expect(screen.getAllByText(/peaks with 2θ in \[40, 55\]°: 2 of 3/)).toHaveLength(2);
+    type("2θ window to", "35");
+    expect(screen.getByRole("button", { name: "Run comparison" })).toBeDisabled();
+    type("2θ window to", "55");
+    fireEvent.click(screen.getByRole("button", { name: "Run comparison" }));
+    await vi.waitFor(() => expect(saved().producer.id).toBe("williamson-hall-batch"));
+    expect(vi.mocked(williamsonHall).mock.calls.map((c) => (c[0] as { two_theta_deg: number[] }).two_theta_deg)).toEqual([[43.2, 50.5], [43.2, 50.5]]);
+  });
 });

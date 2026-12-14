@@ -51,7 +51,7 @@ function RenderedFigure({ block, spec }: { block: ReportFigureBlock; spec: Recor
     [src, datasets, results],
   );
   const stale = status === "changed" || status === "gone";
-  const note = typeof src?.settings.previewNote === "string" ? src.settings.previewNote : null;
+  const note = block.previewNote ?? (typeof src?.settings.previewNote === "string" ? src.settings.previewNote : null);
   const exportNote = `rendered on export: ${embedNote(spec)}; LaTeX only references a figure file`;
   const image = block.image;
   return (

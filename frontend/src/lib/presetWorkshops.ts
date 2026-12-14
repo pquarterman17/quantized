@@ -40,7 +40,7 @@ export const PRESET_WORKSHOPS: Readonly<Record<string, PresetWorkshopInfo>> = {
   "stats-tests": { label: "Statistical tests", schema: 1, runLabel: "Run test", generic: true },
   tabulate: { label: "Tabulate", schema: 1, runLabel: "Export", generic: true },
   "time-series": { label: "Time series", schema: 1, runLabel: "Run", generic: true },
-  "williamson-hall": { label: "Williamson-Hall", schema: 1, runLabel: "Fit", generic: true },
+  "williamson-hall": { label: "Williamson-Hall", schema: 2, runLabel: "Fit", generic: true },
   "xrd-reference": { label: "XRD reference pattern", schema: 1, runLabel: "Add reference sticks", generic: true },
   variability: { label: "Variability chart", schema: 1, runLabel: "Save result", generic: true },
 };

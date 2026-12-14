@@ -19,6 +19,7 @@ from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_marks import drop_size_by
 from quantized.calc.figure_page_block import draw_block
+from quantized.calc.figure_page_caption import add_panel_caption
 from quantized.calc.figure_page_stat import mark_stat_axes, scale_glyphs
 from quantized.calc.figure_page_text_scale import scaled_notes
 from quantized.calc.figure_styles import FigureStyle
@@ -92,6 +93,7 @@ def draw_panel(
         )
         if f is not None:
             fps.apply_ticks(fig, ax, p.origin_text, f)
+        add_panel_caption(ax, p.caption, st)
         return
     draw_series_axes(
         fig,
@@ -116,6 +118,7 @@ def draw_panel(
     )
     if f is not None:  # before the page's band scale, which shrinks the tick labels with the titles
         fps.apply_ticks(fig, ax, p.origin_text, f)
+    add_panel_caption(ax, p.caption, st)
 
 
 def _draw_stat_panel(fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float | None) -> None:
