@@ -57,6 +57,7 @@ from quantized.calc.figure_sizes import add_size_legend, size_diameters
 from quantized.calc.figure_skip_rows import drop_skipped_rows
 from quantized.calc.figure_stack_totals import draw_stack_totals
 from quantized.calc.figure_symbols import apply_symbol_details
+from quantized.calc.figure_stick_swatch import tag_stick
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.calc.figure_waterfall_fill import apply_waterfall_fill
@@ -205,7 +206,7 @@ def fill_xy(
 
 def collect_drop(
     drops: list[DropLine], xv: NDArray[np.float64], yv: NDArray[np.float64],
-    spec: Mapping[str, Any] | None, color: Any,
+    spec: Mapping[str, Any] | None, color: Any, art: Any = None,
 ) -> None:
     """Queue one series' drop lines and rug (drawn by :func:`apply_drop_lines` once the limits
     are final). Colour-by, bar and plain series all get them, as on screen; a TURNED
@@ -216,6 +217,8 @@ def collect_drop(
     if spec.get("bars") == "horizontal":
         warn_marks_not_drawn([spec], "horizontal bar plots", ("drop_lines",))
         return
+    if art is not None:
+        tag_stick(art, spec, color)  # a stick-only series' legend row draws its stick
     drops.append((xv, yv, str(drop) if drop in ("x", "y", "both") else "", color, spec))
 
 
