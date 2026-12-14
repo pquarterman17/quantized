@@ -1,4 +1,4 @@
-"""The #806 whole-file memos (``opju_blocks._last_scan``, ``column_id_table``'s
+"""The #806 whole-file memos (``opju_blocks._scans``, ``column_id_table``'s
 ``last_call``) hold the project's bytes for their identity key. They must not
 outlive the import that filled them (a long-running server would pin the last
 ``.opju``, tens of MB), and must not change what an import returns."""
@@ -33,7 +33,7 @@ def _project_file(tmp_path: Path) -> Path:
 
 def test_an_import_leaves_no_scan_memo_behind(tmp_path: Path) -> None:
     books = read_opju_books(_project_file(tmp_path))
-    assert books and opju_blocks._last_scan is None
+    assert books and not opju_blocks._scans
 
 
 def test_an_import_that_fails_still_releases_the_memos(tmp_path: Path) -> None:
@@ -41,7 +41,7 @@ def test_an_import_that_fails_still_releases_the_memos(tmp_path: Path) -> None:
     bad.write_bytes(b"not an origin project")
     with pytest.raises(Exception):  # noqa: B017, PT011 - any reader failure
         read_opju_books(bad)
-    assert opju_blocks._last_scan is None
+    assert not opju_blocks._scans
 
 
 def test_scope_releases_the_bytes_both_memos_hold() -> None:
@@ -127,5 +127,5 @@ def test_the_template_reader_runs_inside_an_import_scope(tmp_path: Path) -> None
             pass
     finally:
         templates.extract_figures_opju = original  # type: ignore[assignment]
-    assert seen in ([], [True]) and opju_blocks._last_scan is None
+    assert seen in ([], [True]) and not opju_blocks._scans
     assert getattr(templates.read_origin_template, "__wrapped__", None) is not None
