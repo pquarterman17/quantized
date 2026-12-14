@@ -23,7 +23,7 @@ import type { PanelFit } from "../../lib/panelFit";
 import type { SpatialPanel } from "../../lib/multipanel";
 import type { PlotBg } from "../../lib/plotview";
 import type { AxisFormat } from "../../lib/types";
-import { framedBandPlan, panelBandInfo, type BandPlan } from "../../lib/panelBandScale";
+import { DROP_TITLE, framedBandPlan, panelBandInfo, scaledOuts, type BandFrame, type BandPlan } from "../../lib/panelBandScale";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import type { PixelRect } from "../../lib/panelLayout";
 import { placeSpatialPanel } from "./spatialPanelDiv";
@@ -33,6 +33,18 @@ export type { Outsets };
 /** The bands a statistics panel (no uPlot: the Stat stage draws its own axes in the cell) keeps around its frame, in CSS px:
  *  the canvas's own margins (`statRender` MARGIN, and a category axis's bottom band). */
 export const STAT_OUTSETS: Outsets = { l: 60, t: 20, r: 20, b: 64 };
+/** A statistics panel's margins hold text with no slack: at the page's band scale `s` they are `s ** STAT_BAND_K` times as wide (the plan's frame says the same). */
+export const STAT_BAND_K = 1;
+/** The stat panel as the plan's rule sees it: its margins as one band (no tick share, no title length), shrinking at `STAT_BAND_K`. A
+ *  plan that drops its title (`DROP_TITLE`) leaves no room for the axis numbers and title at all: the canvas draws none (`plotRect`). */
+export const STAT_FRAME: BandFrame = { inset: false, out: { ...STAT_OUTSETS }, xTick: 0, yTick: 0, xTitleLen: 0, yTitleLen: 0, xTitlePx: 14, yTitlePx: 14, xLines: 1, yLines: 1, bandK: STAT_BAND_K };
+
+/** The stat panel `i`'s bands under `plan` (the top padding does not scale, as for a plot): what `plotRect` draws and the layout reserves. */
+export function statOutsets(plan: BandPlan | null, i: number): Outsets {
+  if (!plan) return STAT_OUTSETS;
+  const [o] = scaledOuts([STAT_FRAME], plan.scale, [plan.xDrop[i] ?? 0], [plan.yDrop[i] ?? 0], STAT_BAND_K);
+  return { ...o, l: (plan.yDrop[i] ?? 0) & DROP_TITLE ? 1 : o.l, b: (plan.xDrop[i] ?? 0) & DROP_TITLE ? 1 : o.b }; // 1 px: the frame's own line
+}
 
 /** The axis bands around a panel's plot area, in CSS px. */
 export function plotOutsets(u: uPlot): Outsets {
@@ -60,9 +72,10 @@ export function placeFramedPanels(
   divs: readonly (HTMLElement | undefined)[],
   plots: readonly (uPlot | undefined)[],
   bg?: PlotBg,
+  plan: BandPlan | null = null,
 ): PixelRect[] | null {
   const inset = panels.map((p) => !!p.inset);
-  const out = plots.map((u, i) => (u ? plotOutsets(u) : panels[i]?.stat ? STAT_OUTSETS : { l: 0, t: 0, r: 0, b: 0 }));
+  const out = plots.map((u, i) => (u ? plotOutsets(u) : panels[i]?.stat ? statOutsets(plan, i) : { l: 0, t: 0, r: 0, b: 0 }));
   let placed = framedRects(w, h, panels, fit, pageSetup, out);
   if (!placed) return null;
   // a page label hanging outside its plot area needs a margin of the host, or the host's edge hides it (two passes: the
@@ -126,7 +139,7 @@ export function framedBandPlanFor(
   info: readonly ReturnType<typeof panelBandInfo>[],
   blankX: ReadonlySet<number> = new Set(),
 ): BandPlan | null {
-  const frames = panels.map((p, i) => ({ inset: !!p.inset, out: { ...base[i], b: blankX.has(i) ? 0 : base[i].b }, ...info[i] }));
+  const frames = panels.map((p, i) => ({ inset: !!p.inset, out: { ...base[i], b: blankX.has(i) && !p.stat ? 0 : base[i].b }, ...info[i] }));
   return framedBandPlan(frames, (out) => framedRects(w, h, panels, fit, pageSetup, out)?.rects ?? null);
 }
 

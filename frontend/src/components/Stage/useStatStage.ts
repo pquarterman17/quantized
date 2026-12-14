@@ -140,7 +140,9 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const splitMarginal = mode === "marginal" && dist2.marginalSplit && grouped; // the marginal's strips split by the "group by" level (its own pick, not the histogram's `histSplit`)
   const facetVar = facetVariant(mode); // the item 20 variants draw one panel per facet level too
   const facetOn = effectiveFacetCol != null && (marksMode != null || facetVar != null);
-  const { data, log, stamp: logStamp } = useLogMask(rawData, mode, params.axes, dist2.extra.qq?.orientation === "data" || (mode === "lollipop" && dist2.lollipopHoriz), { valueCol, plotted, histCols }); // a log value axis leaves out the values at or below zero
+  const pairedMore = dist2.pairedMore;
+  const maskCols = useMemo(() => (mode === "paired" && pairedMore ? [...histCols, ...pairedMore] : histCols), [mode, histCols, pairedMore]); // a paired plot's further columns are masked too
+  const { data, log, stamp: logStamp } = useLogMask(rawData, mode, params.axes, dist2.extra.qq?.orientation === "data" || (mode === "lollipop" && dist2.lollipopHoriz), { valueCol, plotted, histCols: maskCols }); // a log value axis leaves out the values at or below zero
   // The marks before the bar data is known: points / summary (all that
   // `wantPoints` / `barRaw` read). The error-bar kind settles below (`rm`).
   const rmBase = useMemo(() => stageMarks(mode, marks, grouped), [mode, marks, grouped]);
@@ -260,7 +262,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
         valueLabel, groupLabel, points: wantPoints ? { rowIds } : null, boxRule, log,
         bar: { channels: barValueChannels, labels: barLabels, valueLabel: barValueLabel, stack: barStack, errChannels: barErrorChannels, raw: barRaw ? { rowIds } : null },
         variantOpts: {
-          groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach, extra: dist2.extra, log,
+          groupCol: effectiveGroupCol, group2Col: nestCol, parent: data, valueCol, plotted, histCols, splitHist, pairedCi: dist2.pairedCi, pairedMore: dist2.pairedMore, bins, ridgeOverlap: dist2.ridgeOverlap, ridgeEach: dist2.ridgeEach, extra: dist2.extra, log,
           marginal: { kind: dist2.marginal, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols },
           side: dist2.violinSide, bw: dist2.ridgeBw, stat: dist2.lollipopStat, sort: dist2.lollipopSort, nestLabel,
           valueLabel: mode === "histogram" || effectiveGroupCol != null ? valueLabel : "value", // the flat draws' own label rule
@@ -338,7 +340,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       setBusy(true);
       computeColumnDraw(mode, data, {
         pareto: { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra },
-        paired: { yCol: valueCol, histCols, ci: dist2.pairedCi },
+        paired: { yCol: valueCol, histCols, more: dist2.pairedMore, ci: dist2.pairedCi },
         marginal: { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra },
         sample: { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined, extra: dist2.extra, log },
       })
@@ -376,6 +378,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     dist2.lollipopStat,
     dist2.lollipopSort,
     dist2.pairedCi,
+    dist2.pairedMore,
     dist2.paretoSum,
     dist2.paretoTable,
     boxRule, violinBw, log,

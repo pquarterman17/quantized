@@ -176,4 +176,6 @@ export const NEW_SINCE_V050: ReadonlySet<string> = new Set<string>([
   "StatPicks.histSide",
   // A bar stack that keeps its negatives apart (`SeriesStyle.stackSigned`, lane feat/signed-stacks): older releases keep the key and stack on ONE total, so mixed signs overlap; gated only when a flagged column holds a negative (see STACK_SIGNED).
   STACK_SIGNED,
+  // A paired (before-after) plot of three or more columns (`StatPicks.pairedMore`): v0.50.0 drops the key and would reopen the first two columns only, a different picture.
+  "StatPicks.pairedMore",
 ]);

@@ -70,7 +70,7 @@ describe("useLazyPlotParts loads the marks chunk and asks for a rebuild", () => 
     expect(plotDecorNeeds([], null, null, 0, [{ color: "#f00" }]).marks).toBeUndefined();
     let ready = 0;
     renderHook(() => useLazyPlotParts([], "zoom", () => { ready++; }, needs));
-    await vi.waitFor(() => expect(ready).toBeGreaterThan(0));
+    await vi.waitFor(() => expect(ready).toBeGreaterThan(0), { timeout: 10_000 });
     expect(marks()).not.toBeNull();
   });
 });

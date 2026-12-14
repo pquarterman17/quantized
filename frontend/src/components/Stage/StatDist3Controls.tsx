@@ -17,6 +17,7 @@ import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
 import { HIST_LAYOUTS, histLayoutOf, histLayoutPatch, type HistLayout } from "../../lib/statHistSide";
 import { pairedAfterCol } from "./statDist3Draw";
+import HistColumnsPicker from "./HistColumnsPicker";
 import StatFacetPicker from "./StatFacetPicker";
 import BandwidthPicker from "./StatBandwidth";
 import type { StatStageState } from "./useStatStageTypes";
@@ -141,10 +142,15 @@ function Controls({ st }: { st: StatStageState }) {
           onChange={(e) => st.setHistCols([Number(e.target.value)])}
         />
       </Picker>
-      <Checkbox checked={d.pairedCi} onChange={(v) => st.setDist2({ pairedCi: v })} title="Each side's mean with its 95 % confidence interval">
+      <HistColumnsPicker
+        columns={st.columns} valueCol={st.valueCol} also={[after]} picked={d.pairedMore ?? []}
+        onChange={(cols) => st.setDist2({ pairedMore: cols.length ? cols : undefined })}
+        title="Join further columns after the after column: each subject's line runs through every column in turn" idle="+ then"
+      />
+      <Checkbox checked={d.pairedCi} onChange={(v) => st.setDist2({ pairedCi: v })} title="Each column's mean with its 95 % confidence interval">
         mean ± CI
       </Checkbox>
-      <Checkbox checked={d.pairedDirection} onChange={(v) => st.setDist2({ pairedDirection: v })} title="Colour each line by increase, decrease or no change">
+      <Checkbox checked={d.pairedDirection} onChange={(v) => st.setDist2({ pairedDirection: v })} title="Colour each line by increase, decrease or no change (the last column against the first)">
         by direction
       </Checkbox>
       {d.pairedDirection && (

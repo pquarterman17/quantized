@@ -80,6 +80,9 @@ class BandPlan:
     y_drop: tuple[int, ...]
     x_chars: tuple[int | None, ...]
     y_chars: tuple[int | None, ...]
+    # each panel's frame (width, height) in px when the plan was made for a page whose cells are not
+    # fixed rects (a mixed page, ``figure_page_mixed``); empty = read the panel's own page_rect
+    frame_px: tuple[tuple[float, float], ...] = ()
 
 
 def band_ratio(s: float, k: float = EXPORT_K) -> float:
@@ -306,7 +309,10 @@ def remember_axes(fig: Any, axes: Sequence[Any], ordered: Sequence[Any]) -> None
         return
     insets = [
         p.facets is not None
-        or rect_inside(p.page_rect, [q.page_rect for q in ordered[:i] if q.page_rect])
+        or (
+            p.page_rect is not None
+            and rect_inside(p.page_rect, [q.page_rect for q in ordered[:i] if q.page_rect])
+        )
         for i, p in enumerate(ordered)
     ]
     fig.qz_page_axes = (list(axes), insets)
@@ -394,7 +400,7 @@ def scale_axes(
             axis.label.set_text(ellipsize(axis.label.get_text(), chars))
 
 
-def _measure(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], list[Rect]] | None:
+def measure_page(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], list[Rect]] | None:
     """The page's panels at scale 1 as the rule sees them (bands measured with matplotlib's
     renderer)."""
     held = getattr(fig, "qz_page_axes", None)
@@ -474,7 +480,7 @@ def settle_page_figure(
         )
         for p in ordered
     ]
-    measured = _measure(fig, rects)
+    measured = measure_page(fig, rects)
     if measured is None:
         return fig
     frames, fixed = measured

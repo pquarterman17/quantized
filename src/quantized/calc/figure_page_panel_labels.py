@@ -63,23 +63,23 @@ def panel_label(index: int, label_format: str = "(a)") -> str:
     return template.format(letters.upper() if upper else letters)
 
 
-def _place_label(ax: Any, text: str, pos: str, st: FigureStyle) -> None:
+def _place_label(ax: Any, text: str, pos: str, st: FigureStyle) -> Any:
     """Draw one panel label. ``nw``/``ne`` sit inside the axes at the top
     corner; ``outside`` uses matplotlib's LEFT title slot above the axes,
     which coexists with the panel's own (center) title -- the standard
     journal placement."""
     if not text:
-        return
+        return None
     size = float(st.title_font_size)
     if pos == "outside":
         ax.set_title(text, loc="left", fontweight="bold", fontsize=size)
-    elif pos == "ne":
-        ax.text(
+        return None
+    if pos == "ne":
+        return ax.text(
             0.97, 0.96, text, transform=ax.transAxes,
             ha="right", va="top", fontweight="bold", fontsize=size,
         )
-    else:  # "nw"
-        ax.text(
-            0.03, 0.96, text, transform=ax.transAxes,
-            ha="left", va="top", fontweight="bold", fontsize=size,
-        )
+    return ax.text(  # "nw"
+        0.03, 0.96, text, transform=ax.transAxes,
+        ha="left", va="top", fontweight="bold", fontsize=size,
+    )
