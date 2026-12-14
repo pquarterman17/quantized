@@ -41,17 +41,10 @@ import { buildFigureSpecFromDocument } from "./figureSpec";
 import type { FigureRenderOpts } from "./figureSpec";
 import { buildStageFigureSpec } from "./figureSpecStage";
 import { confirmScreenOnlyExport } from "./screenOnlyExport";
+import { attachSpecPreview } from "./reportFigurePreview";
 import { statReportBlock } from "./statFigureCommands";
 import { activeStatExporter } from "./statStageBridge";
-import {
-  appendFigureBlock,
-  estimateJsonBytes,
-  figureBlockFromSpec,
-  largeSpecNotice,
-  newFigureReport,
-  uniqueFigureName,
-  withSourceRefs,
-} from "./reportBlocks";
+import { appendFigureBlock, estimateJsonBytes, figureBlockFromSpec, largeSpecNotice, newFigureReport, uniqueFigureName, withSourceRefs } from "./reportBlocks";
 import { beginOp, endOp } from "../store/pendingOps";
 import { TOAST_ACTION_TTL, toast } from "../store/toasts";
 import { asOneEditStep } from "../store/undoStep";
@@ -313,6 +306,7 @@ async function sendActivePlot(s: StoreGet, requirement?: SendRequirement): Promi
       if (refused) throw new Error(refused);
       if (!(await confirmScreenOnlyExport(s(), picked.value, "Send"))) return false;
       const block = figureBlockFromSpec(picked.value, stem, caption);
+      if (!(await attachSpecPreview(block, picked.value, signal))) return false; // the panel's picture; the export still draws the spec
       addFigureToReport(s, targetId, block, stem, ds.id, newReportName, refs);
       added = true;
       // Estimated by walking the spec, never by serializing it (see
@@ -477,6 +471,7 @@ export async function runSendEditableFigureToReport(s: StoreGet, figureId: strin
       }
       const spec = picked.value;
       const block = figureBlockFromSpec(spec, stem, choice.caption);
+      if (!(await attachSpecPreview(block, spec, controller.signal))) return void cancelled(s, "send");
       const refs: ReportSourceRef[] = [{ kind: "figure", id: current.id, name: current.name }];
       if (dataset) refs.push({ kind: "dataset", id: dataset.id, name: dataset.name });
       try {

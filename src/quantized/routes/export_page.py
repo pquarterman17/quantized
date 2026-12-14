@@ -125,6 +125,8 @@ class PagePanelSpec(BaseModel):
     # Origin page labels pinned to this panel (calc.figure_page_labels): the corner as fractions of
     # the panel's frame. Empty = none, byte-identical to before.
     page_labels: list[PageLabelSpec] = []
+    # Printed under a plot panel (a result chart's snapshot label); blocks carry their own caption.
+    caption: str = Field(default="", max_length=300)
     # Origin's font sizes in points of its page (x_title, y_title, y2_title, legend, tick): drawn
     # times the page's scale when the request has `origin_page` (calc.figure_page_scale).
     origin_text: dict[str, float] | None = None
@@ -325,6 +327,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     or None,
                     origin_text=spec.origin_text,
                     frame=spec.frame.model_dump() if spec.frame else None,
+                    caption=spec.caption,
                 )
             )
         data = render_figure_page(
