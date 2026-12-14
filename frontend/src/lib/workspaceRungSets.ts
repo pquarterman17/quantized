@@ -5,7 +5,7 @@
 // field needs a new rung: v11, `NEW_SINCE_V046RC3` below. v0.47.0-v0.49.0 read v11, so that set is FROZEN too: the next gated
 // field goes in `NEW_SINCE_V049` (v12, last in this file).
 
-import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE, PAGE_BLOCK, PAGE_FREE_PLACEMENT } from "./workspaceValueGates";
+import { CATEGORY_ORDINALS, TOP_X_CURVES, TOP_RANGE_AUTO, FILTER_CONDITIONS, COMPLEX_COLUMN, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE, PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_PINNED, PAGE_LINK_GROUP } from "./workspaceValueGates";
 import { RECIPE_GATED_FEATURES, V12_RECIPE_FEATURES } from "./workspaceRecipeCompat";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS, metadataFeature } from "./workspaceMetadataGate";
 
@@ -160,4 +160,16 @@ export const NEW_SINCE_V049: ReadonlySet<string> = new Set<string>([
   // Two-source signal recipes carry a row window per sheet, and a Williamson-Hall result a 2θ window over its loaded peaks (2026-12-13):
   // v0.49.0 drops the second sheet's window (whole sheet) and ignores the 2θ window (every loaded peak): see SPECTRAL_SECONDARY, WILLIAMSON_HALL_RECIPE.
   ...V12_RECIPE_FEATURES,
+]);
+
+/** Gated fields added AFTER v0.50.0. v0.50.0 accepts a version-12 file at most, so v12 alone does not protect these: a file holding
+ *  one is written as v13 (`WORKSPACE_VERSION_POST_050`), which it refuses. NEW_SINCE_V049 is FROZEN (v0.50.0 reads v12). OPEN: the
+ *  first release that reads v13 freezes this set (RELEASE.md, "close the .dwk version ladder"); the next gated field then needs v14.
+ *  Reader: `featuresV050WouldDrop` (`workspaceForwardCompatV11.ts`); the backend's `WORKSPACE_VERSIONS` carries 13.
+ *  ONE ENTRY PER KEY: another lane adding a v13 field adds its own line to this set. */
+export const NEW_SINCE_V050: ReadonlySet<string> = new Set<string>([
+  // A Figure Page panel pinned to its own rectangle on a grid page (lane feat/page-pin-free-groups): older releases draw it in its cell (see PAGE_PINNED).
+  PAGE_PINNED,
+  // A Figure Page panel in an X / Y link group: older releases draw every panel on its own range (see PAGE_LINK_GROUP).
+  PAGE_LINK_GROUP,
 ]);

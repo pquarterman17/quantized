@@ -35,19 +35,19 @@ import {
   WORKSPACE_VERSION_POST_041,
   WORKSPACE_VERSION_POST_045,
   WORKSPACE_VERSION_POST_046,
-  WORKSPACE_VERSION_POST_046RC3, WORKSPACE_VERSION_POST_049,
+  WORKSPACE_VERSION_POST_046RC3, WORKSPACE_VERSION_POST_049, WORKSPACE_VERSION_POST_050,
   WORKSPACE_VERSION_TRANSFORM_STEPS,
   type LoadedWorkspace,
   type WorkspaceState,
 } from "./workspace";
 import {
   CLASSIFICATIONS, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop, GATED_VALUES, NEW_SINCE_V038, NEW_SINCE_V041,
-  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049,
+  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049, NEW_SINCE_V050,
   REPORT_FIGURE_SPEC, SERIES_STYLE, type OvList,
 } from "./workspaceForwardCompat";
-import { featuresV046Rc3WouldDrop, featuresV049WouldDrop } from "./workspaceForwardCompatV11";
+import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
-import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, POLAR_RADIANS } from "./workspaceValueGates";
+import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LINK_GROUP, PAGE_PINNED, POLAR_RADIANS } from "./workspaceValueGates";
 import { createPageDocument } from "./pageDocumentActions";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
@@ -117,6 +117,13 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   [PAGE_FREE_PLACEMENT]: (ws) => {
     const page = createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null }] });
     ws.pages = [{ ...page, layout: { ...page.layout, placement: "free" }, panels: page.panels.map((q) => ({ ...q, rect: [0.1, 0.1, 0.5, 0.5] })) } as never];
+  },
+  // A panel pinned to its own rectangle on a GRID page (no `layout.placement`), and a panel in a link group.
+  [PAGE_PINNED]: (ws) => {
+    ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, pinned: true, rect: [0.1, 0.1, 0.5, 0.5] }] })];
+  },
+  [PAGE_LINK_GROUP]: (ws) => {
+    ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, linkX: "A" }, { figureId: null, label: null, title: null, linkY: "B" }] })];
   },
   "Dataset.filter=conditions": (ws) => { dataset(ws, "c").filter = [{ col: 0, kind: "cond", op: "gt", a: 2 }]; },
   "PlotView.rowRange": (ws) => editView(ws, (v) => { v.rowRange = { from: 20, to: 43 }; }),
@@ -535,7 +542,7 @@ describe("forward compatibility with v0.34.0", () => {
   it("ratchet: every gated field is either one v0.38.0 already read or listed as new since", () => {
     // The gated fields v0.38.0's own map listed (`git show v0.38.0:frontend/src/lib/workspaceForwardCompat.ts`).
     // A field gated after this pin must go into NEW_SINCE_V038 (or this list, if a later release reads it).
-    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g));
+    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g) && !NEW_SINCE_V050.has(g));
     expect(readBy038).toEqual(READ_BY_V038);
     for (const f of NEW_SINCE_V038) expect(gatedEntries()).toContain(f);
   });
@@ -544,9 +551,9 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.41.0's classification maps are this build's minus NEW_SINCE_V041 and NEW_SINCE_V045
     // (`git show v0.41.0:frontend/src/lib/workspaceForwardCompat.ts`): it read
     // exactly READ_BY_V038 plus NEW_SINCE_V038.
-    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g));
+    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g) && !NEW_SINCE_V050.has(g));
     expect(readBy041).toEqual([...READ_BY_V038, ...NEW_SINCE_V038].sort());
-    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3, ...NEW_SINCE_V049]) expect(gatedEntries()).toContain(f);
+    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3, ...NEW_SINCE_V049, ...NEW_SINCE_V050]) expect(gatedEntries()).toContain(f);
     for (const f of NEW_SINCE_V041) expect(NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -590,7 +597,9 @@ describe("forward compatibility with v0.34.0", () => {
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 11 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
     expect(WORKSPACE_VERSION_POST_049).toBe(12); // above everything v0.47.0-v0.49.0 accept (1-11)
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 12 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
-    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 13 }), VIEWPORT)).toThrow("unsupported workspace version: 13");
+    expect(WORKSPACE_VERSION_POST_050).toBe(13); // above everything v0.50.0 accepts (1-12)
+    expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 13 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
+    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 14 }), VIEWPORT)).toThrow("unsupported workspace version: 14");
     for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported workspace version");
   });
 
@@ -646,7 +655,7 @@ describe("forward compatibility with v0.34.0", () => {
   for (const [name, edit] of Object.entries(FEATURES)) {
     // v9 for a field v0.42-v0.45 drop (they accept v8); v8 for one v0.39-v0.41 drop (they accept v7); v7 for one v0.35-v0.38
     // drop too (they accept v6); v6 otherwise.
-    const want = NEW_SINCE_V049.has(name) ? 12 : NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
+    const want = NEW_SINCE_V050.has(name) ? 13 : NEW_SINCE_V049.has(name) ? 12 : NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
     it(`${name}: saved as v${want} (older releases refuse it rather than dropping it), and this build keeps it`, () => {
       const ws = load();
       edit(ws);
@@ -658,6 +667,7 @@ describe("forward compatibility with v0.34.0", () => {
       expect(featuresV046WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 10);
       expect(featuresV046Rc3WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 11);
       expect(featuresV049WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 12);
+      expect(featuresV050WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 13);
       expect(version(text)).toBe(want);
       const back = parseWorkspace(text, VIEWPORT);
       expect(back.migrationWarnings).toEqual([]);
@@ -765,6 +775,34 @@ describe("forward compatibility with v0.34.0", () => {
     grid.pages = [page];
     expect(JSON.parse(serializeWorkspace(grid)).pages[0].panels[0].rect).toEqual([0.1, 0.1, 0.5, 0.5]);
     expect(version(serializeWorkspace(grid))).toBeLessThan(12);
+  });
+
+  it("v13 gates a pinned panel and a link group by name; a grid page with a stale rect, or none of them, stays below v13 (v0.50.0 reads v12)", () => {
+    const page = (panel: Record<string, unknown>) => ({ pages: [{ id: "p1", layout: { rows: 1, cols: 2 }, panels: [{ figureId: null, ...panel }] }] });
+    expect(featuresV050WouldDrop(page({ pinned: true, rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([PAGE_PINNED]);
+    expect(featuresV050WouldDrop(page({ linkX: "A" }))).toEqual([PAGE_LINK_GROUP]);
+    expect(featuresV050WouldDrop(page({ linkY: "B", pinned: true })).sort()).toEqual([PAGE_PINNED, PAGE_LINK_GROUP].sort());
+    expect(featuresV034WouldDrop(page({ rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([]); // a stale rect alone: not gated, the page stays a grid
+    expect(featuresV034WouldDrop(page({ pinned: false }))).toEqual([]);
+    expect(featuresV049WouldDrop(page({ pinned: true, linkX: "A" }))).toEqual([]); // v0.49.0's own set is frozen without them
+    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned"]);
+    for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
+  });
+
+  it("a v13 file is refused by the v0.50.0 reader (versions 1-12); a v12-only or plain file still opens there; a pinned page is v13 through the real sanitizer", () => {
+    const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
+    for (const name of [...NEW_SINCE_V050]) {
+      const ws = load();
+      FEATURES[name]!(ws);
+      expect(version(serializeWorkspace(ws)), name).toBe(13);
+      expect(READER_V050_ACCEPTS(serializeWorkspace(ws)), name).toBe(false);
+      expect(parseWorkspace(serializeWorkspace(ws), VIEWPORT).pages[0].panels.some((q) => q.pinned || q.linkX || q.linkY)).toBe(true); // this build keeps them
+    }
+    const free = load();
+    FEATURES[PAGE_FREE_PLACEMENT]!(free);
+    expect(version(serializeWorkspace(free))).toBe(12); // a free page alone (no pinned key) is still the v12 rung
+    expect(READER_V050_ACCEPTS(serializeWorkspace(free))).toBe(true);
+    expect(READER_V050_ACCEPTS(serializeWorkspace(load()))).toBe(true);
   });
 
   it("a v12 file is refused by the v0.47.0-v0.49.0 readers (versions 1-11); a file using only v11 fields still opens there", () => {
@@ -1308,6 +1346,8 @@ function sinkProblems(mutate?: (doc: unknown) => void): { problems: string[]; cl
     if (p.startsWith("$.pages[]")) {
       if (/\.panels\[\]\.block(\.|$)/.test(p)) classified.push("PageDocument.panels.block=gated");
       if (/\.layout\.placement$/.test(p) || /\.panels\[\]\.rect(\.|\[|$)/.test(p)) classified.push("PageDocument.layout.placement=gated");
+      if (/\.panels\[\]\.pinned$/.test(p)) classified.push("PageDocument.panels.pinned=gated");
+      if (/\.panels\[\]\.link[XY]$/.test(p)) classified.push("PageDocument.panels.linkGroup=gated");
       continue;
     }
     if (p === "$.analysisTemplates") continue; // the template library is v0.34 structure; only a fit template's row range is new

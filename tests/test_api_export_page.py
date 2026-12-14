@@ -187,12 +187,13 @@ def test_page_rect_free_placement_renders() -> None:
     assert b"<svg" in resp.content[:400]
 
 
-def test_page_rect_mixed_with_no_rect_is_422() -> None:
-    body = _page_rects([(0.1, 0.1, 0.4, 0.4)])
+def test_page_rect_mixed_with_no_rect_renders_a_mixed_page() -> None:
+    # One panel pinned, one in its grid cell: a MIXED page (docs: figure page pinning), not an error
+    body = _page_rects([(0.1, 0.1, 0.4, 0.4)], fmt="svg")
     body["panels"].append({"figure": {"dataset": _dataset()}, "row": 0, "col": 0})
     resp = client.post("/api/export/figure-page", json=body)
-    assert resp.status_code == 422
-    assert "mixed free/grid" in resp.json()["detail"]
+    assert resp.status_code == 200
+    assert b"<svg" in resp.content[:400]
 
 
 def test_page_rect_out_of_bounds_is_422() -> None:

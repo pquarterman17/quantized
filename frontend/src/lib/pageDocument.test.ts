@@ -532,3 +532,18 @@ describe("free placement (additive on v2)", () => {
     expect(sanitizePageDocument({ ...base, panels })!.panels.some((p) => "rect" in p)).toBe(false);
   });
 });
+
+describe("pinned panels and link groups (v13 gated, additive in the document)", () => {
+  const page = (panel: Record<string, unknown>) => sanitizePageDocument({ ...createPageDocument({ id: "p", name: "P", rows: 1, cols: 1 }), panels: [{ figureId: null, label: null, title: null, ...panel }] })!;
+  it("keeps pinned only as true, and a link group only as one capital letter; absent keys stay absent", () => {
+    expect(page({ pinned: true, linkX: "A", linkY: "C" }).panels[0]).toMatchObject({ pinned: true, linkX: "A", linkY: "C" });
+    const none = page({ pinned: false, linkX: "a", linkY: 3 }).panels[0];
+    expect("pinned" in none || "linkX" in none || "linkY" in none).toBe(false);
+    expect("pinned" in page({}).panels[0]).toBe(false);
+  });
+  it("a stale rect without pinned survives as it was, and does not pin", () => {
+    const p = page({ rect: [0.1, 0.1, 0.4, 0.4] }).panels[0];
+    expect(p.rect).toEqual([0.1, 0.1, 0.4, 0.4]);
+    expect(p.pinned).toBeUndefined();
+  });
+});

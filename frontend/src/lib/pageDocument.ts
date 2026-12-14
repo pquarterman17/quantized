@@ -123,9 +123,18 @@ export interface PagePanel {
   /** A snapshot block (picture / values table) in place of a figure. Opaque here (the eager reader keeps it
    *  as it is); lib/pageBlock.ts validates it where the editor and the export read it. */
   block?: Record<string, unknown>;
-  /** Where this panel stands under `layout.placement === "free"`; ignored on a grid page. */
+  /** Where this panel stands: under `layout.placement === "free"` (every panel), or when `pinned`; otherwise ignored, so a grid
+   *  page may hold a stale `rect` that changes nothing. */
   rect?: PageRect;
+  /** This panel stands at its `rect` while the others keep their grid cells. Written only as `true` (gated at v13: PAGE_PINNED). */
+  pinned?: true;
+  /** The group letter ("A", "B", ...) this panel shares its X / Y axis range with. Gated at v13 (PAGE_LINK_GROUP). */
+  linkX?: string;
+  linkY?: string;
 }
+
+/** A link group's name: one capital letter. */
+export const isLinkGroup = (v: unknown): v is string => typeof v === "string" && /^[A-Z]$/.test(v);
 
 export interface PageOutputSettings {
   format: string;
@@ -208,6 +217,9 @@ function sanitizePagePanel(value: unknown): PagePanel {
     ...(ok(sp.rows) && ok(sp.cols) ? { span: { rows: sp.rows, cols: sp.cols } } : {}),
     ...(isObject(value.block) ? { block: value.block } : {}),
     ...(isPageRect(value.rect) ? { rect: [...value.rect] as PageRect } : {}),
+    ...(value.pinned === true ? { pinned: true as const } : {}),
+    ...(isLinkGroup(value.linkX) ? { linkX: value.linkX } : {}),
+    ...(isLinkGroup(value.linkY) ? { linkY: value.linkY } : {}),
   };
 }
 

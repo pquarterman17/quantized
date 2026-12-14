@@ -55,7 +55,7 @@ import type { PanelSource } from "../../../lib/figurepageActions";
 import type { PageDocument } from "../../../lib/pageDocument";
 import { pagePanelLabels, resolvePagePanel } from "../../../lib/pageDocumentActions";
 import { blockPanelSpec, sanitizePageBlock } from "../../../lib/pageBlock";
-import { spanFields } from "../../../lib/pageSpan";
+import { freePlacementIssue, hasPinned, pageSizeIn, panelPlaceFields } from "../../../lib/pageFreePlace";
 import { withPageGreyscale } from "../../../lib/pageGreyscale";
 import { type PlotWindow } from "../../../lib/plotview";
 import { useApp, type AppState } from "../../../store/useApp";
@@ -379,6 +379,14 @@ export async function buildPageSpecFromDocument(
   const labels = pagePanelLabels(pageDoc.panels, pageDoc.output.labelFormat);
   const defaultTrace = useApp.getState().defaultTrace;
   const panels: PagePanelSpec[] = [];
+  // Pinned panels stand at their rects, so the page needs the size the window draws (as `buildSpec` sends it)
+  const free = pageDoc.layout.placement === "free";
+  const filled = pageDoc.panels.map((p) => ({ ...p, source: p.figureId || p.block ? { kind: "figure" as const, id: p.figureId ?? "", name: "" } : null }));
+  const size = hasPinned(filled, free) ? pageSizeIn(pageDoc.output.stylePreset, pageDoc.rows) : null;
+  if (hasPinned(filled, free)) {
+    const issue = size ? freePlacementIssue(filled, pageDoc.rows, pageDoc.cols, free) : `the "${pageDoc.output.stylePreset}" style has no page size to place panels on`;
+    if (issue) throw new Error(issue);
+  }
   for (let i = 0; i < pageDoc.panels.length; i++) {
     const panel = pageDoc.panels[i];
     if (panel.block) {
@@ -386,7 +394,7 @@ export async function buildPageSpecFromDocument(
       const block = sanitizePageBlock(panel.block);
       if (!block) throw new Error(`panel ${labels[i] || `#${i + 1}`}: its block cannot be read - open the page to clear it`);
       panels.push({
-        ...blockPanelSpec(block), row: Math.floor(i / pageDoc.cols), col: i % pageDoc.cols, ...spanFields(panel),
+        ...blockPanelSpec(block), ...panelPlaceFields(panel, i, pageDoc.rows, pageDoc.cols, free),
         ...(panel.label !== null ? { label: panel.label } : {}), ...(panel.title !== null ? { title: panel.title } : {}),
       });
       continue;
@@ -418,9 +426,7 @@ export async function buildPageSpecFromDocument(
     }
     panels.push({
       figure,
-      row: Math.floor(i / pageDoc.cols),
-      col: i % pageDoc.cols,
-      ...spanFields(panel),
+      ...panelPlaceFields(panel, i, pageDoc.rows, pageDoc.cols, free),
       ...(panel.label !== null ? { label: panel.label } : {}),
       ...(panel.title !== null ? { title: panel.title } : {}),
     });
@@ -444,6 +450,7 @@ export async function buildPageSpecFromDocument(
       link_y: pageDoc.layout.linkY,
       align_labels: pageDoc.layout.alignLabels,
       resize_mode: pageDoc.layout.resizeMode,
+      ...(size ? { width_in: size[0], height_in: size[1] } : {}),
     },
     pageDoc.output.greyscale,
   );

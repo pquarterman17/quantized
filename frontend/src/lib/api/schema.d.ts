@@ -15691,6 +15691,10 @@ export interface components {
             hide_x?: boolean;
             /** Label */
             label?: string | null;
+            /** Link X */
+            link_x?: string | null;
+            /** Link Y */
+            link_y?: string | null;
             /** Origin Text */
             origin_text?: {
                 [key: string]: number;
