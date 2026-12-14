@@ -1,0 +1,24 @@
+{
+  "public:Tsui-laba_origin-template-studio/templates/XRD1.opj": [
+    {
+      "kind": "curve_gained",
+      "contains": "Graph1/L",
+      "reason": "layers 5 and 6 are plots with no line, no symbol and vertical drop lines (record byte 28 = 1; Origin 2026b COM get %C -lv = 1, -lvw 3): they now open as stick series (style drops + dropLines) instead of being omitted, as Origin draws them (F-1040); the binding X=I Y=J / X=K Y=L is the one F-1030 proved against COM"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "drop_lines_not_drawn",
+      "reason": "the drop_lines_not_drawn note of F-1032 is replaced by the drawn sticks (F-1040): the two plots are drawn, so nothing is left out"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "the two layers no longer leave a curve out (F-1040), so curves_left_out and exact_curve_bindings leave their fidelity omissions"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "curves_left_out",
+      "reason": "follows the two layers above: the project no longer lists curves_left_out / exact_curve_bindings (F-1040)"
+    }
+  ]
+}

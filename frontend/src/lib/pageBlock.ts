@@ -124,9 +124,10 @@ export function tableRevision(rows: readonly (readonly string[])[], header: bool
 }
 
 /** The page panel a block prints as: the wire body the figure-page route takes (a block panel's `figure` is not read). */
-export function blockPanelSpec(b: PageBlock): Pick<PagePanelSpec, "figure" | "block"> {
-  if (b.kind === "figure") return { figure: b.spec as unknown as FigureSpec }; // drawn as a panel of its own: vector in a vector page
+export function blockPanelSpec(b: PageBlock): Pick<PagePanelSpec, "figure" | "block" | "caption"> {
   const caption = blockCaption(b);
+  // drawn as a panel of its own: vector in a vector page; the backend hangs the snapshot caption under its X title (a plot has no caption slot)
+  if (b.kind === "figure") return { figure: b.spec as unknown as FigureSpec, caption };
   return {
     figure: {} as FigureSpec,
     block: b.kind === "picture" ? { kind: "picture", png: b.png, caption } : { kind: "table", rows: b.rows, header: b.header, caption },

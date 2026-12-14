@@ -179,6 +179,7 @@ class PagePanel:
     stat: Mapping[str, Any] | None = None
     # A picture snapshot or values table (``figure_page_block``); ``x``/``series`` are unused.
     block: Mapping[str, Any] | None = None
+    caption: str = ""  # printed under a plot panel (figure_page_caption); blocks carry their own
 
 
 def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:
