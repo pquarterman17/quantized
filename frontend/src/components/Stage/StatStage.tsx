@@ -232,7 +232,7 @@ export default function StatStage() {
           <ToolbarIcon glyph={INSET_MODE.glyph} />
         </button>
         <span className="qzk-tool-sep" />
-        <SegmentedControl options={MODE_OPTIONS} value={st.mode} onChange={st.setMode} />
+        <SegmentedControl className="qz-seg-wrap" aria-label="Plot mode" options={MODE_OPTIONS} value={st.mode} onChange={st.setMode} />
         <span className="qzk-tool-sep" />
 
         <div style={{ display: moreOpen ? "contents" : "none" }}>
