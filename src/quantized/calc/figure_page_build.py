@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from quantized.calc import figure_page_bands as fpb
 from quantized.calc import figure_page_layout as fpl
+from quantized.calc import figure_page_mixed as fpm
 from quantized.calc import figure_page_polish as fpp
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_page_facets import (
@@ -143,9 +144,13 @@ def _build_page_figure(
                 sharey=sharey,
             )
             draw_panel(fig, ax, p, st, f)
+            if bands is not None:  # a mixed page's cell: the page's band scale, as a pinned panel's
+                fpm.scale_cell_axes(ax, bands, idx)
         axes.append(ax)
         _place_label(ax, safe_mathtext_label(text), label_pos, st)
-    fpb.remember_axes(fig, axes, ordered if free_placement else [])
+    mixed = any(p.page_rect is not None for p in ordered)
+    framed = free_placement or fpm.bandable_mixed(ordered, mixed)
+    fpb.remember_axes(fig, axes, ordered if framed else [])
     if deferred:
         # Every other page panel is now drawn -- ONE draw pass settles
         # "tight"'s whitespace-trimming solve (empirically confirmed

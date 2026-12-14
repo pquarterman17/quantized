@@ -55,6 +55,7 @@ from numpy.typing import ArrayLike
 from quantized.calc import figure_page_bands as fpb
 from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_layout as fpl
+from quantized.calc import figure_page_mixed as fpm
 from quantized.calc import figure_page_place as fpq
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure import style_rc
@@ -338,9 +339,14 @@ def render_figure_page(
                 if spec is not None and spec.rowspan.stop < rows:
                     ax.tick_params(axis="x", which="both", labelbottom=False)
                     ax.set_xlabel("")
-        fig = fpb.settle_page_figure(fig, build, ordered, w, h)  # redraw when a gap is too small
-        if free_placement:
+        # redraw when a gap is too small: a free page against its fixed rects, a mixed page with
+        # its cells measured where the layout put them (figure_page_mixed)
+        settle = fpm.settle_mixed_figure if mixed else fpb.settle_page_figure
+        fig = settle(fig, build, ordered, w, h)
+        if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
             held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one over its stack
+            if mixed:
+                fig.canvas.draw()  # the cells stand where the engine put them before titles share
             share_titles(fig, held[0], held[1]) if held else share_titles(fig, fig.axes)
         if f is not None:
             fpf.fit_page(fig)
