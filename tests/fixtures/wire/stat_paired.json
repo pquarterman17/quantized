@@ -29,7 +29,7 @@
    "type": "paired",
    "ci": true
   },
-  "y_label": "value",
+  "y_label": "before, after",
   "filename": "paired_before_after",
   "palette": [
    "#4e79a7",

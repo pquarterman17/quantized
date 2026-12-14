@@ -122,7 +122,7 @@ def requests(t: dict[str, Any]) -> dict[str, dict[str, Any]]:
                                  filename="half_violin_value_faceted"),
         "facetSplitQuartiles": req("sideviolin", split, y_label="value",
                                    filename="split_violin_value_faceted"),
-        "facetPairedDirection": req("paired", paired, y_label="value",
+        "facetPairedDirection": req("paired", paired, y_label="before, after",
                                     filename="paired_before_after_faceted"),
         "facetLollipopHorizontal": req("lollipop", lollipop, x_label="median of value",
                                        filename="lollipop_value_faceted"),

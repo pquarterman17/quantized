@@ -115,7 +115,8 @@ def _plain(t: dict[str, Any], s: int | None) -> dict[str, Any]:
 SPECS: dict[str, tuple[str, Any, dict[str, Any]]] = {
     "violinMeanRain": ("sideviolin", _violin,
                        {"y_label": "value", "filename": "half_violin_value"}),
-    "pairedTol": ("paired", _paired, {"y_label": "value", "filename": "paired_before_after"}),
+    "pairedTol": ("paired", _paired,
+                  {"y_label": "before, after", "filename": "paired_before_after"}),
     "lollipopWhisker": ("lollipop", _lollipop,
                         {"x_label": "mean of value", "filename": "lollipop_value"}),
     "stackPercent": ("histogram", _percent, {"bins": "sturges", "x_label": "value",
