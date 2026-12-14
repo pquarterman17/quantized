@@ -53,14 +53,21 @@ export async function statPanelSpec(
   if (!exporter) return { refusal: "a statistics panel of this page is not on screen: show the page, then export it" };
   let spec: StatSpec | null = null;
   let other = false;
-  const done = await exporter("svg", {
-    signal: opts.signal,
-    panelNotes: opts.panelNotes, // this panel's layer's own text and lines
-    deliver: async (req) => {
-      if (req.route === "statplot") spec = req.spec;
-      else other = true;
-    },
-  });
+  let done: boolean;
+  try {
+    done = await exporter("svg", {
+      signal: opts.signal,
+      panelNotes: opts.panelNotes, // this panel's layer's own text and lines
+      deliver: async (req) => {
+        if (req.route === "statplot") spec = req.spec;
+        else other = true;
+      },
+    });
+  } catch (e) {
+    // The stage's exporter REJECTS with its own refusal (mixed units, a failed compute, a closed plot). A slot or page build
+    // asks from a render/probe path, so every such reason comes back as this panel's notice, never as an exception.
+    return { refusal: e instanceof Error ? e.message : String(e) };
+  }
   if (!done) return { refusal: "cancelled" };
   if (!spec) return { refusal: other ? "this statistics plot (a bar chart) has no panel drawing yet: export it on its own page" : "a statistics panel has nothing to export yet (its plot is not drawn)" };
   return { spec };
