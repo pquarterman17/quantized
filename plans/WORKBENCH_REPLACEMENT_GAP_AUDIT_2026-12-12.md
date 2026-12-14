@@ -46,6 +46,8 @@ Owner decisions of 2026-12-12: work this whole audit before more Origin decodes 
 
 Next: orders 1 and 2 and items 3.1–3.2 are done. 3.3, 3.4 and Gate J stay workload-gated (start one only when a real study needs it). The open ends in the table's last column, the palette synonyms in search (2.1) and the booked flake below are the follow-ups; none blocks returning to the Origin decode work.
 
+Update 2026-12-14: item 2.4's follow-ups landed after the table above was written. Result charts on a Figure Page print their caption under the X title and plain "Send figure to report" blocks keep a 150-dpi preview (#1721); a Figure Page mixes free and grid panels (per-panel Pin free), links X / Y on groups A to D and labels panels in reading order, saved as `.dwk` v13 (#1724). Stacked Origin pages now export through the page route from every export opener (#1720). Still open on 2.4: the dialog offers link groups A to D only (the format accepts A to Z), and a pinned panel on a mixed page lacks the all-panels band polish. No other item here changed.
+
 Also booked: `lib/pageOpenSign.ts` throws `requestAnimationFrame is not defined` when a test (seen in `LibraryTree.aria.test.tsx`) tears its page down mid-open, an intermittent CI failure; the fix needs bytes in an eager bundle that has none to spare.
 
 ## 1. Protect the identity and freshness of published work
