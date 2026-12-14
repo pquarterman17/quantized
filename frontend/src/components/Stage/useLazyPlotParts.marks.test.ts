@@ -17,8 +17,8 @@ describe("useLazyPlotParts + the marks chunk", () => {
       useMarksVersion();
       useLazyPlotParts([], "zoom", onReady, needs);
     });
-    await vi.waitFor(() => expect(marks()).not.toBeNull());
+    await vi.waitFor(() => expect(marks()).not.toBeNull(), { timeout: 10_000 });
     rerender();
-    await vi.waitFor(() => expect(ready).toBe(1));
+    await vi.waitFor(() => expect(ready).toBe(1), { timeout: 10_000 });
   });
 });

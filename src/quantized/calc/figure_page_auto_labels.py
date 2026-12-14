@@ -1,0 +1,196 @@
+"""The auto panel letter ("(a)") never stands over a legend, a tick number or an axis title.
+
+The letter is drawn at the frame's top-left, inside the axes, before the page is laid out: a legend
+placed at the same corner, or the tick numbers of a panel whose axis sits at the frame's edge, then
+land under it. After the page is final (legends fitted, titles shared), every letter is measured
+against the real boxes of the page -- every legend, every tick number, every axis title and the
+letters already settled -- and a letter that touches one moves to the first free place:
+
+1. straight below the legend or number it touched (same left edge);
+2. down the frame's left side, then its right side, from the top corner in half-letter steps;
+3. above the frame, at its left edge (the ``outside`` placement's slot).
+
+A letter that touches nothing (its own panel's curves included) is not moved, so a roomy page
+is byte-identical. When no place is free the least-touched one is kept: a letter is never
+dropped.
+
+Pure layer: mutates the passed figure's text objects.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+
+__all__ = ["clear_auto_labels", "hold_auto_label"]
+
+_GAP_PT = 2.0  # clear space kept around a letter, points
+_PAD_FRAC = (0.03, 0.04)  # the letter's own inset from the frame corner (as ``_place_label``)
+
+Box = tuple[float, float, float, float]  # x0, y0, x1, y1 in display pixels
+
+
+def hold_auto_label(fig: Any, ax: Any, text: Any) -> None:
+    """Remember a drawn letter so :func:`clear_auto_labels` can settle it."""
+    fig.__dict__.setdefault("_qz_auto_labels", []).append((ax, text))
+
+
+def _box(bb: Any) -> Box:
+    return (float(bb.x0), float(bb.y0), float(bb.x1), float(bb.y1))
+
+
+def _tick_marks(axis: Any, tick: Any, renderer: Any) -> list[Box]:
+    """The drawn tick marks of one tick (an inward mark stands inside the frame, where a letter
+    sits): each mark's own length along the axis' cross direction."""
+    out: list[Box] = []
+    for line in (tick.tick1line, tick.tick2line):
+        if not line.get_visible() or not line.get_markersize():
+            continue
+        bb = line.get_window_extent(renderer)
+        reach = float(line.get_markersize()) * axis.figure.dpi / 72.0
+        if axis.axis_name == "y":  # horizontal marks
+            out.append(
+                (float(bb.x0) - reach, float(bb.y0) - 1, float(bb.x1) + reach, float(bb.y1) + 1)
+            )
+        else:
+            out.append(
+                (float(bb.x0) - 1, float(bb.y0) - reach, float(bb.x1) + 1, float(bb.y1) + reach)
+            )
+    return out
+
+
+def _obstacles(fig: Any, renderer: Any) -> list[Box]:
+    """Every legend frame, tick number, tick mark and axis title of the page, measured."""
+    out: list[Box] = []
+    for ax in fig.axes:
+        legend = ax.get_legend()
+        if legend is not None and legend.get_visible():
+            out.append(_box(legend.get_window_extent(renderer)))
+        for axis in (ax.xaxis, ax.yaxis):
+            axis.get_tightbbox(renderer)  # lays the numbers and the title out where they are drawn
+            texts = [axis.label] if axis.label.get_visible() else []
+            for tick in axis._update_ticks():
+                texts += [tick.label1, tick.label2]
+                out += _tick_marks(axis, tick, renderer)
+            for lab in texts:
+                if lab.get_visible() and lab.get_text().strip():
+                    bb = lab.get_window_extent(renderer)
+                    if bb.width > 0 and bb.height > 0:
+                        out.append(_box(bb))
+    return out
+
+
+def _hits(box: Box, other: Box, gap: float) -> bool:
+    return (
+        box[0] < other[2] + gap
+        and other[0] < box[2] + gap
+        and box[1] < other[3] + gap
+        and other[1] < box[3] + gap
+    )
+
+
+def _area(box: Box, other: Box) -> float:
+    w = min(box[2], other[2]) - max(box[0], other[0])
+    h = min(box[3], other[3]) - max(box[1], other[1])
+    return max(0.0, w) * max(0.0, h)
+
+
+def _curves(ax: Any) -> list[Any]:
+    """The panel's data lines as display-pixel polylines (N x 2 arrays)."""
+    out = []
+    for line in ax.lines:
+        if not line.get_visible() or len(line.get_xdata()) < 2:
+            continue
+        pts = np.asarray(line.get_transform().transform(line.get_xydata()), dtype=float)
+        out.append(pts[np.isfinite(pts).all(axis=1)])
+    return out
+
+
+def _crosses(box: Box, curves: list[Any]) -> bool:
+    """Whether any segment of any polyline passes through ``box`` (a segment's bounding box is
+    tested first, then its sampled points: a letter is small beside a segment)."""
+    for pts in curves:
+        if len(pts) < 2:
+            continue
+        a, b = pts[:-1], pts[1:]
+        near = (
+            (np.maximum(a[:, 0], b[:, 0]) >= box[0])
+            & (np.minimum(a[:, 0], b[:, 0]) <= box[2])
+            & (np.maximum(a[:, 1], b[:, 1]) >= box[1])
+            & (np.minimum(a[:, 1], b[:, 1]) <= box[3])
+        )
+        for p, q in zip(a[near], b[near], strict=True):
+            t = np.linspace(0.0, 1.0, 24)[:, None]
+            s = p + (q - p) * t
+            if bool(
+                (
+                    (s[:, 0] >= box[0])
+                    & (s[:, 0] <= box[2])
+                    & (s[:, 1] >= box[1])
+                    & (s[:, 1] <= box[3])
+                ).any()
+            ):
+                return True
+    return False
+
+
+def _cost(box: Box, obstacles: list[Box], curves: list[Any], gap: float) -> float:
+    """How badly a letter's ``box`` is placed: the area it shares with every obstacle, plus its own
+    area when a curve of its panel passes through it. Zero = free."""
+    area = sum(_area(box, o) for o in obstacles if _hits(box, o, gap))
+    return area + ((box[2] - box[0]) * (box[3] - box[1]) if _crosses(box, curves) else 0.0)
+
+
+def clear_auto_labels(fig: Any) -> None:
+    """Move every auto panel letter that touches a legend, a tick number, a tick mark, an axis
+    title, another letter or its own panel's curves to the first free place (see the module doc)."""
+    held = fig.__dict__.pop("_qz_auto_labels", None)
+    if not held:
+        return
+    renderer = fig.canvas.get_renderer()
+    gap = _GAP_PT * fig.dpi / 72.0
+    obstacles = _obstacles(fig, renderer)
+    page = (0.0, 0.0, float(fig.bbox.width), float(fig.bbox.height))
+    for ax, text in held:
+        if not text.get_visible():
+            continue
+        cur = _box(text.get_window_extent(renderer))
+        w, h = cur[2] - cur[0], cur[3] - cur[1]
+        curves = _curves(ax)
+
+        touched = [o for o in obstacles if _hits(cur, o, gap)]
+        start = _cost(cur, obstacles, curves, gap)
+        if start == 0.0:
+            obstacles.append(cur)
+            continue
+        frame = _box(ax.get_window_extent(renderer))
+        px = _PAD_FRAC[0] * (frame[2] - frame[0])
+        py = _PAD_FRAC[1] * (frame[3] - frame[1])
+        corners: list[tuple[float, float]] = []
+        if touched:
+            corners.append((cur[0], min(o[1] for o in touched) - gap))
+        left_x, right_x = frame[0] + px, frame[2] - px - w
+        steps = max(1, int((frame[3] - frame[1]) / (h / 2.0)))
+        for x in (left_x, right_x):  # down each side of the frame, nearest the corner first
+            corners += [(x, frame[3] - py - k * h / 2.0) for k in range(steps)]
+        corners.append((frame[0], frame[3] + gap + h))  # above the frame's left edge
+        best: tuple[float, float] | None = None
+        best_cost = start
+        for x, top in corners:
+            box = (x, top - h, x + w, top)
+            if box[0] < page[0] or box[1] < page[1] or box[2] > page[2] or box[3] > page[3]:
+                continue
+            c = _cost(box, obstacles, curves, gap)
+            if c < best_cost:
+                best, best_cost = (x, top), c
+            if c == 0.0:
+                break
+        if best is not None:
+            x, top = best
+            ax_x, ax_y = ax.transAxes.inverted().transform((x, top))
+            text.set_horizontalalignment("left")
+            text.set_verticalalignment("top")
+            text.set_position((float(ax_x), float(ax_y)))
+            cur = _box(text.get_window_extent(renderer))
+        obstacles.append(cur)

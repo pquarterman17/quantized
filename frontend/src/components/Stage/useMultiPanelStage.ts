@@ -56,7 +56,7 @@ import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
-import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_OUTSETS } from "./spatialFrameFit";
+import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_BAND_K, STAT_OUTSETS } from "./spatialFrameFit";
 import { DROP_TITLE, panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
 import { panelSeriesStyles } from "./spatialPanelStyles";
 import { spatialPanelOpts, type SpatialCellCtx } from "./spatialPanelOpts";
@@ -79,8 +79,8 @@ export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal }
  *  stays the opt-in item-13 XY feature). */
 export const MULTIPANEL_SYNC_KEY = "qz-multipanel";
 const GRID_GAP = 8;
-/** A statistics panel asks the band plan for no tick or title room of its own (`STAT_OUTSETS` are fixed). */
-const STAT_BAND_INFO = { xTick: 0, yTick: 0, xTitleLen: 0, yTitleLen: 0, xTitlePx: 14, yTitlePx: 14, xLines: 1, yLines: 1 };
+/** A statistics panel asks the band plan for no tick or title room of its own: its margins (`STAT_OUTSETS`) shrink with the page scale at `STAT_BAND_K`. */
+const STAT_BAND_INFO = { xTick: 0, yTick: 0, xTitleLen: 0, yTitleLen: 0, xTitlePx: 14, yTitlePx: 14, xLines: 1, yLines: 1, bandK: STAT_BAND_K };
 /** Stable "no renames" default: a fresh `{}` in the destructuring default
  *  would be referentially new on every render and re-run the render effect
  *  (which depends on `seriesLabels`) for nothing. */
@@ -236,7 +236,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const rects: PixelRect[] = [], yTitles: string[] = [];
       // A frame is the PLOT area, axes outside it; the page text layer follows the frames (lib/pageLabels).
       const place = (width: number, height: number) => {
-        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg);
+        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg, plan);
         if (frames && textLayer) {
           publishPageFrames(setPageText, textLayer, frames, plan);
           const ink = pageInkColor(pageSetup?.background) ?? resolvePlotBg(bg).inkDimColor;
@@ -278,7 +278,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           if (p.stat) {
             slot[i] = -1;
             baseInfo[i] = STAT_BAND_INFO;
-            stats.push({ key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`, target: div, panel: p });
+            stats.push({ key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`, target: div, panel: p, bandScale: next?.scale ?? 1, drop: { x: !!((next?.xDrop[i] ?? 0) & DROP_TITLE), y: !!((next?.yDrop[i] ?? 0) & DROP_TITLE) } });
             return;
           }
           slot[i] = plotsRef.current.length;
