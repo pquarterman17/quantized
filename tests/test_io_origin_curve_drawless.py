@@ -1,4 +1,6 @@
-"""A plot that draws neither line nor symbol is left out (F-1032); drop lines are drawn (F-1040, F-1068).
+"""A plot that draws neither line nor symbol is left out (F-1032); drop lines are drawn.
+
+F-1040 (``.opj``) and F-1068 (``.opju``).
 
 Synthetic records show the shape (line + symbol, connect byte 17 = 0, symbols hidden; byte 28 = 1
 for vertical drop lines). The ``realdata`` anchors are Tsui ``XRD1`` layers 5 and 6, whose plots
@@ -12,9 +14,9 @@ import pytest
 
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.curve_style_drawless import (
-    has_drop_lines,
     NO_LINE_NO_SYMBOL,
     drawless_reason,
+    has_drop_lines,
     with_drop_lines,
 )
 
@@ -30,16 +32,21 @@ def _record(*, style: int = 0xCA, connect: int = 0, size500: int = 0, drop: int 
 
 
 def test_a_plot_with_only_drop_lines_is_kept_in_both_containers() -> None:
-    """Its sticks are the picture (an ``.opju`` record is the same 519 bytes, F-580): no omission."""
+    """Its sticks are the picture (an ``.opju`` record is the same 519 bytes): no omission."""
     assert drawless_reason(_record(drop=1)) == ""
     assert drawless_reason(_record()) == NO_LINE_NO_SYMBOL  # nothing: out
 
 
 def test_the_drop_line_flag_is_bit_zero_of_byte_28() -> None:
-    """Origin 2026b specimens saved as ``.opju`` (``get %C -lv`` / ``-lh``): vertical 1, horizontal
-    4, both 5; the corpus ``.opju`` also holds 2 and 3 with ``-lv`` 0 and 1."""
+    """Origin 2026b specimens saved as ``.opju`` (``-lv`` / ``-lh``): vertical 1, horizontal 4,
+    both 5; the corpus ``.opju`` also holds 2 and 3 with ``-lv`` 0 and 1."""
     assert [has_drop_lines(_record(drop=d)) for d in (0, 1, 2, 3, 4, 5)] == [
-        False, True, False, True, False, True,
+        False,
+        True,
+        False,
+        True,
+        False,
+        True,
     ]
     assert not has_drop_lines(None)
     assert not has_drop_lines(b"\x00" * 20)
