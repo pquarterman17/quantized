@@ -19,6 +19,7 @@ import { AUX_VIEW_HAS_OWN_EXPORT, auxFigureViewShown } from "./auxFigureView";
 import { exportFigurePage } from "./api/figurePage";
 import { exportActive, type StoreGet } from "./exportActive";
 import { exportTarget, targetStillActive } from "./exportTarget";
+import { spatialPanelsOf } from "./composition";
 import { routeFigureTarget } from "./figureTarget";
 import type { FigureSpec } from "./api/figures";
 import type { FigureRenderOpts } from "./figureSpec";
@@ -129,6 +130,12 @@ export async function runExportFigureCommand(
     const p = await askParams(dialogTitle, outputFields(fmt), { confirmLabel: "Export" });
     if (p && await targetStillActive(s, target, reopen)) await exportStatFigure(s, stat, String(p.fmt), { style: String(p.style), dpi: Number(p.dpi) });
     return;
+  }
+  // A multi-panel page exports as its own panels, whichever opener asked (Export figure…, Export PDF…, Export SVG…): the quick dialog's
+  // one request is a single overlaid plot of the dataset's columns, which is not what the screen shows (lib/exportPageCommand).
+  if (!buildSpec && !s().statMode && !s().polarMode && spatialPanelsOf(s().composition)) {
+    const m = await import("./exportPageCommand");
+    return m.runSpatialFigureExport(s, fmt);
   }
   // Audit #5: the figure size (the window's page — the SAME `pageSetup` Page
   // setup edits, lib/pageSizeFields.ts) and the secondary axis' label are

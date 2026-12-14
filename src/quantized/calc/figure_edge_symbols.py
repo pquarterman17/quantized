@@ -211,6 +211,8 @@ def _prepare(ax: Any) -> list[Callable[[], None]]:
         copy = _copy_of(ax, line, whole)
         ax._children.insert(at + 1, copy)
         line.set_markevery(~whole & ~gone)
+        # a line of 1000+ sorted rows was cached sliced to the view; the mask is of every row
+        line.recache(always=True)
         undo.append(_drop_copy(ax, line, copy))
     return undo
 
@@ -239,6 +241,7 @@ def _drop_copy(ax: Any, line: Any, copy: Any) -> Callable[[], None]:
     def undo() -> None:
         ax._children.remove(copy)
         line.set_markevery(None)
+        line.recache(always=True)  # the slice to the view is back
         line.__dict__.pop(ROWS_ATTR, None)
 
     return undo
