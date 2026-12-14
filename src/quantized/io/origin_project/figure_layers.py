@@ -34,6 +34,7 @@ from quantized.io.origin_project.annotation_marks import (
     opj_object_box,
     opj_object_fractions,
     opj_text_rotation,
+    opj_turned_note_centre,
     page_point_fractions,
 )
 from quantized.io.origin_project.figure_geometry import opj_layer_frame
@@ -291,10 +292,8 @@ def _build_layer(
         if mark is not None:
             if mark_geom is not None:
                 mark["_geom"] = mark_geom  # popped by opj_page_marks.place_window_marks
-                if mark_geom.get("rotation") == _QUARTER_TURN:
-                    # An upward-reading note: its point is the turned box's bottom-left (the
-                    # anchor `opj_object_anchor` returns) and the app turns it a quarter, F-1002.
-                    mark["anchor"], mark["rot"] = "bl", 90
+                if mark_geom.get("centre"):
+                    mark["anchor"], mark["rot"] = "cc", 90
             marks.append(mark)
         mark_fracs = None
         mark_geom = None
@@ -336,15 +335,23 @@ def _build_layer(
             if mark_active:
                 mark_fracs = opj_object_fractions(payload, frame, page)
                 anchor = opj_object_anchor(payload, frame, page)
-                if anchor is not None:
-                    turn = opj_text_rotation(blocks[k + 1][1]) if k + 1 < end else None
-                    box = opj_object_box(payload)
-                    if turn == _QUARTER_TURN and box is not None and frame is not None:
-                        # An upward-reading note stands on its box's bottom-left corner: the stored
-                        # pair is the turn's pre-image, not that corner for every font (F-1063).
-                        anchor = (float(box[0]), float(box[3]))
-                        mark_fracs = page_point_fractions(anchor[0], anchor[1], frame) or mark_fracs
-                    mark_geom = {"anchor": anchor, "box": box, "rotation": turn}
+                turn = opj_text_rotation(blocks[k + 1][1]) if k + 1 < end else None
+                centre = (
+                    opj_turned_note_centre(payload, frame, page) if turn == _QUARTER_TURN else None
+                )
+                if centre is not None and frame is not None:
+                    # An upward-reading note stands on its box's centre, turned a quarter (F-1063).
+                    mark_fracs = page_point_fractions(centre[0], centre[1], frame)
+                    mark_geom = {
+                        "anchor": centre,
+                        "box": opj_object_box(payload),
+                        "rotation": turn,
+                        "centre": True,
+                    }
+                elif turn == _QUARTER_TURN and size != 133:
+                    mark_fracs = None  # a newer header whose box misses its anchor: no place proven
+                elif anchor is not None:
+                    mark_geom = {"anchor": anchor, "box": opj_object_box(payload), "rotation": turn}
             if bucket == "legend" and legend_fracs is None:
                 legend_fracs = opj_object_fractions(payload, frame, page)
             # Never text-scan the header block itself: its geometry floats can

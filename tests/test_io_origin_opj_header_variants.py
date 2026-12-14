@@ -126,22 +126,32 @@ def test_a_title_with_a_high_byte_is_not_cut_there() -> None:
     assert fig["x_title"] == "2 Theta (°)"
 
 
-def test_a_quarter_turned_opj_note_stands_on_its_box_corner() -> None:
-    header = bytearray(137)
+def _turned_page(size: int, pair: tuple[float, float]) -> list[dict]:
+    header = bytearray(size)
     struct.pack_into("<4H", header, 3, 200, 100, 300, 400)  # box x1 y1 x2 y2, page units
-    struct.pack_into("<dd", header, 19, 0.9, 0.9)  # a stored pair that is not the box corner
+    struct.pack_into("<dd", header, 19, *pair)
     header[70:75] = b"Text\x00"
     fmt = bytearray(103)
     struct.pack_into("<H", fmt, 2, 900)
     blob = b"CPYA 4.3380 188 W64 #\n" + _zero() + _window("Graph1")
     layer = bytearray(_layer((0.0, 10.0), (0.0, 100.0)))
     struct.pack_into("<4H", layer, 5 + FRAME_OFFSET, 100, 50, 900, 450)  # the frame
-    blob += bytes(layer)
-    blob += _block(bytes(header)) + _block(bytes(fmt)) + _text(b"(222)")
-    (fig,) = extract_figures(blob)
+    blob += bytes(layer) + _block(bytes(header)) + _block(bytes(fmt)) + _text(b"(222)")
+    return extract_figures(blob)
+
+
+def test_a_quarter_turned_opj_note_stands_on_its_box_centre() -> None:
+    # Origin reports a turned note's x, y as its box centre (64 notes read back, F-1063)
+    (fig,) = _turned_page(137, (0.1875, 0.625))  # the anchor lies inside the box
     (mark,) = fig["annotation_marks"]
-    assert (mark["anchor"], mark["rot"], mark["text"]) == ("bl", 90, "(222)")
-    assert (mark["x"], mark["y"]) == pytest.approx((1.25, 12.5))  # the box's bottom-left corner
+    assert (mark["anchor"], mark["rot"], mark["text"]) == ("cc", 90, "(222)")
+    assert (mark["x"], mark["y"]) == pytest.approx((1.875, 50.0))  # box centre (250, 250)
+
+
+def test_a_turned_note_whose_box_does_not_hold_its_anchor_is_left_unplaced() -> None:
+    # XRD1's two peak labels: the stored box is not Origin's, so no position is proven
+    (fig,) = _turned_page(137, (0.9, 0.9))
+    assert fig["annotation_marks"] == []
 
 
 @pytest.mark.realdata
