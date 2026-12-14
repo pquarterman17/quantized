@@ -131,9 +131,9 @@ def draw_paired(
     absolute "no change" tolerance (0 = exact equality). ``legend=False`` keeps the lines'
     colours and draws no legend (the plot's own legend setting). ``lines=False`` draws no subject
     line (and so no direction legend); ``line_width`` (points) replaces the plot's own."""
-    if len(data) != 2:
+    if len(data) < 2:
         raise ValueError("a paired plot needs two columns: before and after")
-    geo = paired_geometry(paired_series(data[0], data[1]), ci, direction, tol)
+    geo = paired_geometry(paired_series(*data), ci, direction, tol)
     with heavy_imports("matplotlib.collections"):
         from matplotlib.collections import LineCollection
     if not lines:
@@ -150,8 +150,10 @@ def draw_paired(
         ax.add_collection(LineCollection(geo["lines"], colors=[LINE_GREY], alpha=LINE_ALPHA,
                                          linewidths=line_width or 1.0,
                                          gid="paired-lines"), autolim=False)
-    for name, k in (("before", 0), ("after", 1)):
-        pts = geo[name]
+    # two columns: the "before" and "after" sets; three or more: one set per column (``points``)
+    sets = ([(f"col-{k}", pts, k) for k, pts in enumerate(geo["points"])] if "points" in geo
+            else [("before", geo["before"], 0), ("after", geo["after"], 1)])
+    for name, pts, k in sets:
         ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=PAIRED_POINT_AREA,
                    color=_color(colors, k), linewidths=0, zorder=3, gid=f"paired-{name}")
     for k, m in enumerate(geo["means"]):
@@ -160,7 +162,10 @@ def draw_paired(
                     gid=f"paired-mean-{k}")
     ax.set_xlim(*geo["x_domain"])
     ax.set_ylim(*geo["y_domain"])
-    _labels(ax, list(labels or ["before", "after"]))
+    n_cols = len(data)
+    names = list(labels or (["before", "after"] if n_cols == 2 else []))
+    _labels(ax, names if names and (n_cols == 2 or len(names) == n_cols)
+            else [str(k + 1) for k in range(n_cols)])
     if direction and legend and lines:
         keys = [f"paired-lines-{k}" for k in DIRECTIONS]
         ax.legend(handles=[h for h in ax.collections if h.get_gid() in keys])

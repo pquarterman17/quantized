@@ -236,6 +236,8 @@ export interface StatPicks {
   histStack?: boolean;
   /** Several columns drawn side by side in each bin (clustered bars, `lib/statHistSide`); exclusive with `histStack`. Gated: `NEW_SINCE_V050`. */
   histSide?: boolean;
+  /** Paired plot of three or more columns: the columns after the "after" one (in order; the line runs before, after, then these). Absent = a pair. Gated: `NEW_SINCE_V050`. */
+  pairedMore?: number[];
   /** Item 20 variants: inner median / quartile lines, lines coloured by direction, categories on Y,
    *  and the histogram split (stacked) by the "group by" column. */
   violinMarks?: (typeof VIOLIN_MARKS)[number];
@@ -292,6 +294,9 @@ export function sanitizeStatPicks(v: unknown): StatPicks {
   if (Array.isArray(r) && r.length === 2 && r[0] < r[1] && r.every(Number.isFinite)) out.valueRange = r;
   if (Array.isArray(o.histCols) && o.histCols.length <= 64 && o.histCols.every((i) => Number.isInteger(i) && i >= 0)) {
     out.histCols = [...new Set(o.histCols as number[])];
+  }
+  if (Array.isArray(o.pairedMore) && o.pairedMore.length > 0 && o.pairedMore.length <= 64 && o.pairedMore.every((i) => Number.isInteger(i) && i >= 0)) {
+    out.pairedMore = [...new Set(o.pairedMore as number[])];
   }
   if (typeof o.dist2Extra === "object" && o.dist2Extra && !Array.isArray(o.dist2Extra)) out.dist2Extra = o.dist2Extra;
   const rug = sanitizeRugPick(o.rug);

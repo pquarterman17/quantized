@@ -49,7 +49,7 @@ import type { StatStageSeed } from "../../store/useApp";
  *  violin, paired CI, lollipop, stacked histogram), with their defaults. */
 export type Dist2Picks = Required<
   Pick<StatPicks, "marginal" | "ridgeOverlap" | "ridgeBw" | "violinSide" | "pairedCi" | "lollipopStat" | "lollipopSort" | "histStack" | "violinMarks" | "pairedDirection" | "lollipopHoriz" | "histSplit" | "violinMean" | "violinRain" | "pairedTol" | "histPercent" | "lollipopWhisker" | "lollipopCaps" | "ridgeShared" | "ridgeEach" | "marginalSplit" | "paretoSum" | "paretoTable">
-> & Pick<StatPicks, "marginalSize" | "marginalColor" | "histSide"> & { // histSide optional: a fixture without it reads as overlaid/stacked
+> & Pick<StatPicks, "marginalSize" | "marginalColor" | "histSide" | "pairedMore"> & { // histSide / pairedMore optional: a fixture without them reads as overlaid/stacked, a pair
   /** The opt-in marginal bin width and ridgeline colours / legend / x title, validated (`lib/statDist2Extra`); change it with `setDist2Extra`. */
   extra: Dist2Extra;
 };
@@ -246,7 +246,7 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
     dist2: {
       marginal: picks.marginal ?? "histogram", ridgeOverlap: picks.ridgeOverlap ?? 1, ridgeBw: picks.ridgeBw ?? "scott",
       violinSide: picks.violinSide ?? "half", pairedCi: picks.pairedCi ?? false, lollipopStat: picks.lollipopStat ?? "mean",
-      lollipopSort: picks.lollipopSort ?? "none", histStack: picks.histStack ?? false, histSide: picks.histSide ?? false,
+      lollipopSort: picks.lollipopSort ?? "none", histStack: picks.histStack ?? false, histSide: picks.histSide ?? false, pairedMore: picks.pairedMore,
       violinMarks: picks.violinMarks ?? "none", pairedDirection: picks.pairedDirection ?? false,
       lollipopHoriz: picks.lollipopHoriz ?? false, histSplit: picks.histSplit ?? false,
       violinMean: picks.violinMean ?? false, violinRain: picks.violinRain ?? false, pairedTol: picks.pairedTol ?? 0,

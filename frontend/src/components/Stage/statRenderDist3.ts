@@ -71,7 +71,8 @@ export interface PairedDraw {
   tol?: number;
   /** The paired plot's look (lines on or off, width, the three direction colours; `lib/statModeLookWire`), stamped on (`statStageMarks`). */
   looks?: PairedLookWire | null;
-  labels: [string, string];
+  /** One name per column: the "before" and "after" of a pair, one per column otherwise. */
+  labels: string[];
   valueLabel: string;
   yBreaks?: [number, number][];
 }
@@ -231,16 +232,16 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
   const drawLines = d.looks?.lines !== false;
   ctx.globalAlpha = dirs ? DIRECTION_ALPHA : LINE_ALPHA;
   ctx.lineWidth = d.looks?.width ?? (dirs ? 1.2 : 1);
-  if (drawLines) geo.lines.forEach(([a, b], i) => {
+  if (drawLines) geo.lines.forEach((line, i) => {
     // the theme ink: the dim text colour is near-invisible against the dark plot
     ctx.strokeStyle = dirs ? dirs[["up", "down", "same"].indexOf(geo.directions![i])] : ink;
-    trace(ctx, [a, b], sx, sy);
+    trace(ctx, line, sx, sy);
     ctx.stroke();
   });
   ctx.globalAlpha = 1;
-  (["before", "after"] as const).forEach((side, k) => {
+  (geo.points ?? [geo.before, geo.after]).forEach((pts, k) => {
     ctx.fillStyle = seriesColor(k);
-    for (const [x, y] of geo[side]) {
+    for (const [x, y] of pts) {
       ctx.beginPath();
       ctx.arc(sx(x), sy(y), (MARK_PT.pairedPoint * markScale(rect.w)) / 2, 0, 2 * Math.PI);
       ctx.fill();
