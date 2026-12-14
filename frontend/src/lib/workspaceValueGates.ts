@@ -209,3 +209,19 @@ export const PAGE_FREE_PLACEMENT = "PageDocument.layout.placement";
 
 export const pageFreePlacementOn = (pages: unknown): boolean =>
   Array.isArray(pages) && pages.some((p: Obj) => isObj(p?.layout) && (p.layout as Obj).placement === "free");
+
+/** A Figure Page panel PINNED to its own rectangle on a grid page (`pages[].panels[].pinned`, written only as `true`; the page's
+ *  `layout.placement` stays absent, so PAGE_FREE_PLACEMENT does not see it). A release that predates the key drops it and draws the
+ *  panel in its grid cell: a different page, no word said. So such a file is v13 (`NEW_SINCE_V050`; v0.50.0 reads v12). A page whose
+ *  panels carry a stale `rect` and no `pinned` stays grid, and below v13. */
+export const PAGE_PINNED = "PageDocument.panels.pinned";
+
+export const pagePinnedOn = (pages: unknown): boolean =>
+  Array.isArray(pages) && pages.some((p: Obj) => Array.isArray(p?.panels) && p.panels.some((q: Obj) => q?.pinned === true));
+
+/** A Figure Page panel in a LINK GROUP (`pages[].panels[].linkX` / `linkY`: a group letter). A release that predates the keys drops
+ *  them and draws every panel with its own axis range: a different figure, no word said. So such a file is v13 (`NEW_SINCE_V050`). */
+export const PAGE_LINK_GROUP = "PageDocument.panels.linkGroup";
+
+export const pageLinkGroupOn = (pages: unknown): boolean =>
+  Array.isArray(pages) && pages.some((p: Obj) => Array.isArray(p?.panels) && p.panels.some((q: Obj) => typeof q?.linkX === "string" || typeof q?.linkY === "string"));

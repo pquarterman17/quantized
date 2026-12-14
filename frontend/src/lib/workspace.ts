@@ -101,7 +101,7 @@ export const WORKSPACE_VERSION_POST_045 = 9; // v9: a field v0.42-v0.45 (they ac
 export const WORKSPACE_VERSION_POST_046 = 10; // v10: a field v0.46.0-rc2 and earlier (rc2 accepts v9) drop, NEW_SINCE_V046 (FROZEN: v0.46.0-rc3 and v0.46.0 read v10)
 export const WORKSPACE_VERSION_POST_046RC3 = 11; // v11: a field v0.46.0 and earlier (they accept v10) drop, NEW_SINCE_V046RC3 (FROZEN: v0.47.0-v0.49.0 read v11)
 export const WORKSPACE_VERSION_POST_049 = 12; // v12: a field v0.49.0 and earlier (they accept v11) drop, NEW_SINCE_V049 (lib/workspaceRungSets.ts)
-
+export const WORKSPACE_VERSION_POST_050 = 13; // v13: a field v0.50.0 (it accepts v12) drops, NEW_SINCE_V050 (lib/workspaceRungSets.ts)
 /** The persistable slice of app state (input to serialize). The store's AppState
  *  is a structural superset, so `useApp.getState()` can be passed directly where
  *  this is expected; the extras are optional so a caller with only datasets can
@@ -332,7 +332,7 @@ export function parseWorkspace(
   if (o.format !== WORKSPACE_FORMAT) {
     throw new Error("not a quantized workspace (.dwk) file");
   }
-  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10 && o.version !== 11 && o.version !== 12) {
+  if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10 && o.version !== 11 && o.version !== 12 && o.version !== 13) {
     throw new Error(`unsupported workspace version: ${String(o.version)}`);
   }
   if (!Array.isArray(o.datasets)) {

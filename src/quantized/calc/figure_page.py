@@ -28,9 +28,10 @@ FREE PAGE-COORDINATE PLACEMENT (#54 residual): when every panel carries a
 frontend's ``NormalizedFrameRect`` convention, e.g. a decoded Origin page
 layout), panels are placed with ``fig.add_axes`` at their true page
 coordinates instead of the ``rows``/``cols`` gridspec; ``rows``/``cols`` are
-then accepted but unused. Mixing panels with and without a ``page_rect`` is
-rejected. Unlike the grid path, overlapping rects are ALLOWED (Origin layers
-can legitimately overlap).
+then accepted but unused. Some panels with a ``page_rect`` and some without is a MIXED page:
+the pinned stand at their rects, the rest keep their grid cells, and the auto labels run in
+reading order by position (``figure_page_place``). Unlike the grid path, overlapping rects are
+ALLOWED (Origin layers can legitimately overlap).
 
 FACETED PANELS (F4.4 follow-up, 2026-08-24): a panel whose ``PagePanel.facets``
 is set draws as a REAL VECTOR sub-grid of matplotlib Axes inside its cell --
@@ -54,30 +55,20 @@ from numpy.typing import ArrayLike
 from quantized.calc import figure_page_bands as fpb
 from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_layout as fpl
-from quantized.calc import figure_page_polish as fpp
+from quantized.calc import figure_page_place as fpq
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure import style_rc
-from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_note_frame import keep_notes_in_frame
-from quantized.calc.figure_page_facets import (
-    begin_grid_cell_fallback,
-    draw_facet_panel_cell,
-    finish_grid_cell_fallback,
-)
+from quantized.calc.figure_page_build import _build_page_figure
 from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
 from quantized.calc.figure_page_labels import clear_labels_of_titles
-from quantized.calc.figure_page_panel import draw_panel
-from quantized.calc.figure_page_panel_labels import (
-    _LABEL_TEMPLATES,
-    _place_label,
-    panel_label,
-)
+from quantized.calc.figure_page_panel_labels import _LABEL_TEMPLATES, panel_label
 from quantized.calc.figure_page_stat import fit_stat_labels
 from quantized.calc.figure_page_title_clear import keep_y_titles_off_frames
 from quantized.calc.figure_page_validate import _validate_page, _validate_page_rects
-from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_shared_title import share_titles
-from quantized.calc.figure_styles import FigureStyle, figure_style
+from quantized.calc.figure_styles import figure_style
 
 __all__ = ["PagePanel", "panel_label", "render_figure_page"]
 
@@ -172,6 +163,10 @@ class PagePanel:
     hide_x: bool = False  # x numbers and title blanked: the x axis is shared with the panel below
     page_labels: Sequence[Mapping[str, Any]] | None = None  # F-368, see figure_page_labels
     origin_text: Mapping[str, float] | None = None  # Origin's text sizes (pt), figure_page_scale
+    # Link GROUPS (``figure_page_layout.group_share_targets``): panels naming the same group share
+    # that axis. None = none; the page-wide ``link_x`` / ``link_y`` is one group of every panel.
+    link_x: str | None = None
+    link_y: str | None = None
     frame: Mapping[str, Any] | None = None  # a frame of its own round the plot area (P91)
     # A statistics panel (an Origin violin layer, F-564): ``draw_statplot_axes``'s arguments (kind,
     # data, labels, title, marks, colours, ...); ``x``/``series`` are unused. Drawn by the SAME
@@ -234,8 +229,8 @@ def render_figure_page(
     #54 residual: when every panel sets ``page_rect``, panels are placed at
     their true page coordinates instead of the ``rows``/``cols`` grid (see
     the module docstring); ``rows``/``cols`` are then accepted but unused,
-    and overlapping rects are allowed. Mixing panels with and without
-    ``page_rect`` raises ``ValueError``.
+    and overlapping rects are allowed. A MIXED page (some panels pinned by a ``page_rect``, the
+    rest in grid cells) places each as it says.
 
     F3.5 layout controls (see ``calc.figure_page_layout``): ``row_gap``/
     ``col_gap`` are gridspec spacing fractions (``None`` = engine default);
@@ -261,17 +256,16 @@ def render_figure_page(
     fpl.validate_layout(row_gap, col_gap, resize_mode)
 
     has_rect = [p.page_rect is not None for p in panels]
-    free_placement = any(has_rect)
-    if free_placement and not all(has_rect):
-        raise ValueError(
-            "panels must either all set page_rect or none -- mixed free/grid "
-            "placement is not supported"
-        )
+    free_placement = bool(panels) and all(has_rect)  # every panel pinned: no grid at all
+    mixed = any(has_rect) and not free_placement  # some pinned, the rest in their grid cells
     if free_placement:
         _validate_page_rects(panels)
+    elif mixed:
+        _validate_page(rows, cols, [p for p in panels if p.page_rect is None])
+        _validate_page_rects([p for p in panels if p.page_rect is not None])
     else:
         _validate_page(rows, cols, panels)
-    if stack and (free_placement or cols != 1):
+    if stack and (any(has_rect) or cols != 1):
         raise ValueError("a stack page is one column of grid panels")
 
     st = figure_style(style)
@@ -300,6 +294,8 @@ def render_figure_page(
     # or top-to-bottom/left-to-right by page_rect (y, x) in free placement.
     if free_placement:
         ordered = sorted(panels, key=_rect_sort_key)
+    elif mixed:  # reading order by position: a cell panel stands where its cell's plot area is
+        ordered = fpq.reading_order(panels, rows, cols)
     else:
         ordered = sorted(panels, key=lambda p: (p.row, p.col))
     scale = fps.parse_page_scale(origin_page)
@@ -362,134 +358,3 @@ def render_figure_page(
             ink_page_labels(fig, background)
         as_paths = svg_text_as_paths
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=as_paths, **face)
-
-
-def _build_page_figure(
-    ordered: Sequence[PagePanel],
-    *,
-    free_placement: bool,
-    w: float,
-    h: float,
-    rows: int,
-    cols: int,
-    st: FigureStyle,
-    label_format: str,
-    label_pos: str,
-    row_gap: float | None = None,
-    col_gap: float | None = None,
-    link_x: bool = False,
-    link_y: bool = False,
-    align_labels: bool = False,
-    resize_mode: str = "constrained",
-    bands: fpb.BandPlan | None = None,
-    f: float | None = None,
-    layer_rank: Mapping[int, int] | None = None,
-) -> Any:
-    """Build (but do not save) the composed page figure, in
-    ``ordered`` placement order. Split out of ``render_figure_page`` so a
-    test can inspect ``ax.get_position()`` directly -- the free-placement
-    y-flip is otherwise only observable via rendered image bytes. Must run
-    inside the caller's ``render_scope(style_rc(st, {}))``. F3.5
-    kwargs: see ``render_figure_page``'s doc -- free placement always
-    ignores ``resize_mode``/gaps but still honors ``link_x``/``link_y``."""
-    engine, spacing = (
-        (None, {}) if free_placement else fpl.layout_engine_kwargs(resize_mode, row_gap, col_gap)
-    )
-    fig = new_figure(figsize=(w, h), layout=engine)
-    gs = None if free_placement else fig.add_gridspec(rows, cols, **spacing)
-    # A faceted panel's sub-grid has its OWN internal x-sharing (see
-    # calc.figure_page_facets) and the cell-frame axes standing in for it
-    # here carries no data of its own -- share_targets' facet_mask keeps it
-    # out of the link graph entirely, as both a source AND a target (V3, fix
-    # round 2: anchoring unconditionally on index 0 regardless of facet
-    # status was a placement-order bug -- see share_targets' own doc).
-    facet_mask = [p.facets is not None or p.block is not None for p in ordered]  # no x/y link
-    share_x = fpl.share_targets(len(ordered), link_x, facet_mask)
-    share_y = fpl.share_targets(len(ordered), link_y, facet_mask)
-    # W1: a grid facet cell's SubFigure honours true cell geometry only under "constrained"; under
-    # "tight"/"none" a throwaway axes stands in and one draw pass settles it after the loop.
-    use_grid_subfigure = not free_placement and resize_mode == "constrained"
-    deferred: list[tuple[Any, PagePanel, str]] = []
-    axes: list[Any] = []
-    for idx, p in enumerate(ordered):
-        sx, sy = share_x[idx], share_y[idx]
-        sharex = axes[sx] if sx is not None else None
-        sharey = axes[sy] if sy is not None else None
-        text = p.label if p.label is not None else panel_label(idx, label_format)
-        if p.facets is not None and not free_placement and not use_grid_subfigure:
-            assert gs is not None
-            cell_spec = gs[p.row : p.row + p.row_span, p.col : p.col + p.col_span]
-            throwaway = begin_grid_cell_fallback(fig, cell_spec)
-            axes.append(throwaway)
-            deferred.append((throwaway, p, safe_mathtext_label(text)))
-            continue
-        if p.facets is not None:
-            if free_placement:
-                assert p.page_rect is not None
-                ax = draw_facet_panel_cell(fig, p, st, rect=p.page_rect)
-            else:
-                assert gs is not None
-                cell_spec = gs[p.row : p.row + p.row_span, p.col : p.col + p.col_span]
-                ax = draw_facet_panel_cell(fig, p, st, cell_spec=cell_spec)
-        elif free_placement:
-            assert p.page_rect is not None
-            x, y, pw, ph = p.page_rect
-            # y-flip: page_rect is top-left origin; matplotlib axes rects
-            # are bottom-left origin.
-            ax = fig.add_axes((x, 1 - y - ph, pw, ph), sharex=sharex, sharey=sharey)
-            before = [q.page_rect for q in ordered[:idx] if q.page_rect]
-            inset = fpl.rect_inside(p.page_rect, before)
-            rank = layer_rank or {}
-            mine = rank.get(id(p), 0)
-            below = [  # earlier layers, but never one that is this panel's own inset
-                q.page_rect
-                for q in ordered
-                if q.page_rect
-                and rank.get(id(q), 0) < mine
-                and not fpl.rect_inside(q.page_rect, [p.page_rect])
-            ]
-            over = inset or fpl.rect_overlaps(p.page_rect, below)
-            if over:
-                ax.set_zorder(2 + (mine + 1) / (len(ordered) + 1))  # later layers over earlier
-            draw_panel(fig, ax, p, st, f, bands.scale if bands else 1.0)
-            if not over and ax.get_legend() is not None:
-                # A legend anchored near a frame's edge can run past it, over the next panel, whose
-                # opaque face would hide the overflow (the screen draws every legend on top). An
-                # earlier panel draws above a later one, so its overflow is never under the next.
-                ax.set_zorder(1 + (len(ordered) - idx) / (len(ordered) + 1))
-            if inset:
-                fpl.compact_inset_x_axis(ax)  # its ticks and title fit above the parent's axis
-            if f is None:
-                fpp.polish_page_axes(ax, p, bands, idx, w, h)
-            else:  # Origin's sizes times the page scale (figure_page_scale)
-                fpp.polish_page_axes(ax, p, bands, idx, w, h, origin_f=f)
-        else:
-            assert gs is not None
-            ax = fig.add_subplot(
-                gs[p.row : p.row + p.row_span, p.col : p.col + p.col_span],
-                sharex=sharex,
-                sharey=sharey,
-            )
-            draw_panel(fig, ax, p, st, f)
-        axes.append(ax)
-        _place_label(ax, safe_mathtext_label(text), label_pos, st)
-    fpb.remember_axes(fig, axes, ordered if free_placement else [])
-    if deferred:
-        # Every other page panel is now drawn -- ONE draw pass settles
-        # "tight"'s whitespace-trimming solve (empirically confirmed
-        # necessary: an early read is stale under "tight", though already
-        # correct under "none" -- see module doc) before reading any
-        # throwaway's final position.
-        fig.canvas.draw()
-        for throwaway, p, text in deferred:
-            frame_ax = finish_grid_cell_fallback(fig, p, st, throwaway)
-            _place_label(frame_ax, text, label_pos, st)
-        if resize_mode == "tight":
-            # Freeze positions: prevent tight_layout from re-running at the caller's final
-            # savefig against a now-different axes set (the throwaway gone, the facet's real
-            # sub-grid present but built from a plain, unmanaged GridSpec tight_layout has no
-            # business touching) and silently perturbing everything again.
-            fig.set_layout_engine(None)
-    if align_labels:
-        fig.align_labels()
-    return fig

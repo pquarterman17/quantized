@@ -77,13 +77,13 @@ def test_text_covers_names_columns_units_comments_metadata_notes_results_figures
     assert search_workspace_text(d, "needle-in-blob") == ([], 0)
 
 
-def test_scan_reads_v12_and_skips_v13(tmp_path: Path) -> None:
-    _write(tmp_path / "v12.dwk", _doc("2311-B", version=12))
+def test_scan_reads_v13_and_skips_v14(tmp_path: Path) -> None:
     _write(tmp_path / "v13.dwk", _doc("2311-B", version=13))
+    _write(tmp_path / "v14.dwk", _doc("2311-B", version=14))
     res = scan_folder(str(tmp_path), "2311-B")
-    assert [Path(m.path).name for m in res.matches] == ["v12.dwk"]
+    assert [Path(m.path).name for m in res.matches] == ["v13.dwk"]
     reasons = {Path(s.path).name: s.reason for s in res.skipped}
-    assert "newer than this build reads (1-12)" in reasons["v13.dwk"]
+    assert "newer than this build reads (1-13)" in reasons["v14.dwk"]
 
 
 def test_scan_finds_the_right_project_and_lists_every_skip(

@@ -40,7 +40,7 @@ import RichLabelInput from "../../primitives/RichLabelInput";
 import { GREYSCALE_FIELD } from "../../../lib/exportFigureCommand";
 import { PAGE_LABEL_FORMATS, PAGE_LABEL_POSITIONS } from "../../../lib/figurepage";
 import { PAGE_RESIZE_MODES } from "../../../lib/pageDocument";
-import { pageSizeIn, slotRect } from "../../../lib/pageFreePlace";
+import { hasPinned, isPinned, pageSizeIn, slotRect } from "../../../lib/pageFreePlace";
 import { useApp } from "../../../store/useApp";
 import { FIGURE_FORMATS } from "../figurebuilder/useFigureBuilder";
 import { presetOptions } from "../../../lib/figurePresets";
@@ -53,6 +53,7 @@ import { slotBlockStatus } from "../../../store/pageTableLayers";
 import StatSlotProbes from "./StatSlotProbes";
 import { useFigurePage } from "./useFigurePage";
 import FreeCanvas from "./FreeCanvas";
+import PanelPinLinkFields from "./PanelPinLinkFields";
 import { PlacementSelect, RectFields } from "./FreePlacementFields";
 import { pageUndoKeyHandlers } from "./usePageUndoKeys";
 
@@ -75,7 +76,9 @@ export default function FigurePageView() {
   const selIdx = p.selected;
   const sel = selIdx !== null ? p.slots[selIdx] : null;
   const free = p.layout.placement === "free";
-  const pageSize = free ? pageSizeIn(p.style, p.rows) : null;
+  const placed = hasPinned(p.slots, free); // free, or at least one panel pinned: the page is drawn to scale as well
+  const pageSize = placed ? pageSizeIn(p.style, p.rows) : null;
+  const selPinned = !!sel && isPinned(sel, free);
   useApp((s) => s.datasets); // a map block's status follows its worksheet's content
   useApp((s) => s.layers); // a table block's status follows its source layer
   useApp((s) => s.analysisResults); // a result chart's status follows its saved result
@@ -238,10 +241,16 @@ export default function FigurePageView() {
             </>
           )}
 
-          {free && sel?.source && selIdx !== null && (
+          {sel?.source && selIdx !== null && (
+            <PanelPinLinkFields
+              index={selIdx} pinned={selPinned} free={free} linkX={sel.linkX} linkY={sel.linkY}
+              pageLinkX={p.layout.linkX} pageLinkY={p.layout.linkY} onPin={(on) => p.setSlotPinned(selIdx, on)} onLink={(axis, g) => p.setSlotLink(selIdx, axis, g)}
+            />
+          )}
+          {selPinned && sel?.source && selIdx !== null && (
             <RectFields index={selIdx} rect={slotRect(sel, selIdx, p.rows, p.cols)} own={!!sel.rect} onRect={(r, key) => p.setSlotRect(selIdx, r, key)} />
           )}
-          {!free && sel?.source && selIdx !== null && (
+          {!selPinned && sel?.source && selIdx !== null && (
             <SlotSpanFields index={selIdx} span={sel.span} status={slotBlockStatus(sel)} block={slotBlock(sel)} blocks={p.blocks} />
           )}
 
@@ -294,14 +303,14 @@ export default function FigurePageView() {
             onDuplicateForPage={p.duplicateForPage}
             outOfDate={p.slots.map((sl) => isOutOfDate(slotBlockStatus(sl)))}
           />
-          {free && (
+          {placed && (
             pageSize ? (
-              <FreeCanvas rows={p.rows} cols={p.cols} slots={p.slots} labels={p.labels} selected={p.selected} aspect={pageSize[0] / pageSize[1]} onSelect={p.setSelected} onRect={p.setSlotRect} />
+              <FreeCanvas rows={p.rows} cols={p.cols} slots={p.slots} labels={p.labels} selected={p.selected} free={free} aspect={pageSize[0] / pageSize[1]} onSelect={p.setSelected} onRect={p.setSlotRect} />
             ) : (
               <div role="note" className="qzk-helptext" style={{ color: "var(--danger)" }}>The {p.style} style has no page size to place panels on.</div>
             )
           )}
-          {free && p.placementIssue && <div role="alert" className="qzk-helptext" style={{ color: "var(--danger)" }}>{p.placementIssue}</div>}
+          {p.placementIssue && <div role="alert" className="qzk-helptext" style={{ color: "var(--danger)" }}>{p.placementIssue}</div>}
           <div
             style={{
               flex: 1,

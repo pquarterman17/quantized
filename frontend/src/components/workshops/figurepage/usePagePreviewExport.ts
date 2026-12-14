@@ -26,13 +26,12 @@ import type { PageLabelFormat, PageLabelPosition } from "../../../lib/figurepage
 import { filledCount, type PageSlot } from "../../../lib/figurepageActions";
 import type { PageLayoutSettings } from "../../../lib/pageDocument";
 import { copyOfficeGraphicFormats } from "../../../lib/officeClipboard";
-import { freePlacementIssue, pageSizeIn, slotRect } from "../../../lib/pageFreePlace";
+import { freePlacementIssue, hasPinned, pageSizeIn, panelPlaceFields } from "../../../lib/pageFreePlace";
 import { withPageGreyscale } from "../../../lib/pageGreyscale";
 import { runCancellable } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { blockSlotPanel } from "../../../lib/pageBlockSlots";
-import { spanFields } from "../../../lib/pageSpan";
 import { panelFigure, panelRenderInputs } from "./panelResolve";
 import { statDocumentOf, statPagePanel } from "../../../lib/figurePageStatSlots";
 
@@ -98,9 +97,10 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     const panels: PagePanelSpec[] = [];
     // Free placement: each panel at its own rect, the page at the size the window draws (lib/pageFreePlace.ts)
     const free = layout.placement === "free";
-    const size = free ? pageSizeIn(style, rows) : null;
-    if (free) {
-      const issue = size ? freePlacementIssue(slots, rows, cols) : `the "${style}" style has no page size to place panels on`;
+    const pinning = hasPinned(slots, free); // some panels (or all) at a rect of their own: the page has a size the window draws
+    const size = pinning ? pageSizeIn(style, rows) : null;
+    if (pinning) {
+      const issue = size ? freePlacementIssue(slots, rows, cols, free) : `the "${style}" style has no page size to place panels on`;
       if (issue) {
         setError(issue);
         return null;
@@ -109,9 +109,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i];
       if (!slot.source) continue;
-      const place = free
-        ? { row: Math.floor(i / cols), col: i % cols, page_rect: slotRect(slot, i, rows, cols) }
-        : { row: Math.floor(i / cols), col: i % cols, ...spanFields(slot) };
+      const place = panelPlaceFields(slot, i, rows, cols, free);
       if (slot.source.kind === "block") {
         // A snapshot block (picture / values table): its content rides the page, never looked up
         const block = blockSlotPanel(slot);
