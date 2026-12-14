@@ -1,6 +1,6 @@
 // A cross-worksheet correlation in Signal Processing: ONE ROW WINDOW PER SHEET (owner decision 2026-12-13). Every test goes
 // through the window's own controls: the first sheet's window is the shared "Signal range" section, the second's is the
-// two boxes under "Row window of each worksheet". Sheet "scan" is y = 100 + x over 60 rows, "reference" is y = 500 + x over
+// two boxes under "Window of each worksheet". Sheet "scan" is y = 100 + x over 60 rows, "reference" is y = 500 + x over
 // 80 rows, x = row; what the backend is sent is compared with the rows worked out here.
 
 import type { ReactNode } from "react";

@@ -112,8 +112,47 @@ describe("Williamson-Hall preset bar", () => {
     press("Fit");
     await waitFor(() => expect(readLastUsed("williamson-hall")).not.toBeNull());
     expect(vi.mocked(williamsonHall).mock.calls[0]?.[0]).toMatchObject({ wavelength_a: 0.7107, k_factor: 0.94, instrumental_broadening_deg: 0.05, two_theta_deg: [30, 43] });
-    expect(readLastUsed("williamson-hall")?.settings).toEqual({ wavelength: 0.7107, kFactor: 0.94, instrumentalBroadening: 0.05 });
-    expect(Object.keys(storedPresets()[0]!.settings).sort()).toEqual(["instrumentalBroadening", "kFactor", "wavelength"]); // no peak rows
+    expect(readLastUsed("williamson-hall")?.settings).toEqual({ wavelength: 0.7107, kFactor: 0.94, instrumentalBroadening: 0.05, twoThetaFrom: "", twoThetaTo: "" });
+    expect(Object.keys(storedPresets()[0]!.settings).sort()).toEqual(["instrumentalBroadening", "kFactor", "twoThetaFrom", "twoThetaTo", "wavelength"]); // no peak rows
+  });
+
+  it("a saved preset stores the 2θ window and Apply restores it: the next Fit sends only the peaks inside it; last used keeps no window", async () => {
+    await open("williamson-hall", TOOL);
+    peaks();
+    press("+ Add peak");
+    type(screen.getByLabelText("peak 3 2θ"), "52");
+    type(screen.getByLabelText("peak 3 FWHM"), "0.3");
+    type(screen.getByLabelText("2θ window from"), "40");
+    type(screen.getByLabelText("2θ window to"), "55");
+    savePreset("Mid peaks");
+    expect(storedPresets()[0]!.settings).toMatchObject({ twoThetaFrom: "40", twoThetaTo: "55" });
+    type(screen.getByLabelText("2θ window from"), "");
+    type(screen.getByLabelText("2θ window to"), "");
+    expect(screen.getByTestId("wh-window-status")).toHaveTextContent("3 peaks");
+    pick("Mid peaks");
+    press("Apply");
+    expect((screen.getByLabelText("2θ window from") as HTMLInputElement).value).toBe("40");
+    expect((screen.getByLabelText("2θ window to") as HTMLInputElement).value).toBe("55");
+    expect(screen.getByTestId("wh-window-status")).toHaveTextContent("peaks with 2θ in [40, 55]°: 2 of 3");
+    expect(williamsonHall).not.toHaveBeenCalled();
+    press("Fit");
+    await waitFor(() => expect(readLastUsed("williamson-hall")).not.toBeNull());
+    expect(vi.mocked(williamsonHall).mock.calls[0]?.[0]).toMatchObject({ two_theta_deg: [43, 52], fwhm_deg: [0.25, 0.3] });
+    expect(readLastUsed("williamson-hall")?.settings).toMatchObject({ twoThetaFrom: "", twoThetaTo: "" });
+  });
+
+  it("a schema 1 preset already on disk still applies, as every loaded peak (no window)", async () => {
+    localStorage.setItem("qz.presets", JSON.stringify({ version: 1, presets: [{
+      id: "old", workshop: "williamson-hall", schema: 1, name: "Old Mo", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
+      settings: { wavelength: 0.7107, kFactor: 0.94, instrumentalBroadening: 0.05 },
+    }] }));
+    await open("williamson-hall", TOOL);
+    peaks();
+    type(screen.getByLabelText("2θ window from"), "40");
+    pick("Old Mo");
+    press("Apply");
+    expect((screen.getByLabelText("Wavelength (Å)") as HTMLInputElement).value).toBe("0.7107");
+    expect((screen.getByLabelText("2θ window from") as HTMLInputElement).value).toBe("");
   });
 
   it("a failed Fit writes no last used", async () => {

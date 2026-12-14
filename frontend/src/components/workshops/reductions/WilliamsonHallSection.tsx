@@ -18,6 +18,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
 import { fmtNum as fmt } from "../../../lib/format";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import { williamsonHallWindowProblem } from "../../../lib/williamsonHallWindow";
 import { useWilliamsonHall } from "./useWilliamsonHall";
 
 const WilliamsonHallPresetBar = lazyRegion(() => import("./WilliamsonHallPresetBar"), "Presets");
@@ -215,7 +216,8 @@ export default function WilliamsonHallSection() {
       )}
       <Suspense fallback={<div className="qzk-ds-meta" style={{ marginTop: 12 }}>Loading comparison tools…</div>}>
         <WilliamsonHallBatchSection fallbackWavelengthA={wavelength} kFactor={kFactor}
-          instrumentalBroadeningDeg={instrumentalBroadening} />
+          instrumentalBroadeningDeg={instrumentalBroadening} twoThetaWindow={twoThetaWindow}
+          windowProblem={williamsonHallWindowProblem(windowFrom, windowTo)} />
       </Suspense>
     </div>
   );

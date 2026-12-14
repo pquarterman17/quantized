@@ -75,4 +75,45 @@ describe("WilliamsonHallBatchSection", () => {
     ]);
     expect(result.warnings).toContain("b.xrdml: fit matrix is singular");
   });
+
+  describe("with a 2θ window", () => {
+    // a: peaks 30, 45 (+ 52 added below); b: peaks 30, 45 only
+    const threePeaks = (id: string): Dataset => {
+      const base = source(id, 1.5406);
+      const extra = { ...base.peakTable!.peaks[1]!, id: `${id}-p3`, center: 52, fwhm: 0.35 };
+      return { ...base, peakTable: { ...base.peakTable!, peaks: [...base.peakTable!.peaks, extra] } };
+    };
+    beforeEach(() => {
+      const datasets = [threePeaks("a"), source("b", 1.5406)];
+      useApp.setState({ datasets, selectedIds: ["a", "b"],
+        resolveDataset: vi.fn(async (id: string) => datasets.find((dataset) => dataset.id === id)) });
+    });
+
+    it("fits each worksheet on ITS peaks inside the window, refuses by name the one left with fewer than 2, and records the window", async () => {
+      render(<WilliamsonHallBatchSection fallbackWavelengthA={1.2} kFactor={0.9} instrumentalBroadeningDeg={0} twoThetaWindow={{ from: 40, to: 55 }} />);
+      fireEvent.click(screen.getByRole("button", { name: /compare selected worksheets/i }));
+      const rows = screen.getAllByRole("row").map((row) => row.textContent);
+      expect(rows.some((row) => row?.includes("a.xrdml") && row.includes("Ready") && row.includes("peaks with 2θ in [40, 55]°: 2 of 3"))).toBe(true);
+      expect(rows.some((row) => row?.includes("b.xrdml") && row.includes("Failed") && row.includes("peaks with 2θ in [40, 55]°: 1 of 2") && row.includes("needs at least 2 peaks"))).toBe(true);
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Run comparison" })); });
+      await waitFor(() => expect(useApp.getState().analysisResults).toHaveLength(1));
+      expect(williamsonHall).toHaveBeenCalledTimes(1); // b is refused, never fitted on a lone peak or on every peak
+      expect(williamsonHall).toHaveBeenCalledWith(expect.objectContaining({ two_theta_deg: [45, 52], fwhm_deg: [0.3, 0.35] }));
+      const result = useApp.getState().analysisResults[0]!;
+      expect(result.parameters?.recipe).toMatchObject({ twoThetaWindow: { from: 40, to: 55 },
+        items: [{ datasetName: "a.xrdml", rows: [{ twoTheta: 45, fwhm: 0.3 }, { twoTheta: 52, fwhm: 0.35 }], loadedPeaks: 3 }] });
+      expect(result.tables?.[0]?.rows[1]).toEqual(["b.xrdml", null, null, null, null, null, "Failed",
+        expect.stringContaining("peaks with 2θ in [40, 55]°: 1 of 2")]);
+    });
+
+    it("no window is every included peak, as before; an unusable typed window blocks the run with its reason", () => {
+      const { rerender } = render(<WilliamsonHallBatchSection fallbackWavelengthA={1.2} kFactor={0.9} instrumentalBroadeningDeg={0} />);
+      fireEvent.click(screen.getByRole("button", { name: /compare selected worksheets/i }));
+      expect(screen.getAllByText("Ready")).toHaveLength(2);
+      rerender(<WilliamsonHallBatchSection fallbackWavelengthA={1.2} kFactor={0.9} instrumentalBroadeningDeg={0}
+        windowProblem="The 2θ window's From (55) must be below its To (40)." />);
+      expect(screen.getByRole("alert")).toHaveTextContent("must be below its To");
+      expect(screen.getByRole("button", { name: "Run comparison" })).toBeDisabled();
+    });
+  });
 });

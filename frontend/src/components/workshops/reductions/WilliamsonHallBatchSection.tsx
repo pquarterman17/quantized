@@ -9,6 +9,7 @@ import {
   type WilliamsonHallBatchOutcome,
 } from "../../../lib/williamsonHallBatch";
 import { williamsonHallPeakTableFingerprint } from "../../../lib/williamsonHallRecipe";
+import { williamsonHallWindowText, type WilliamsonHallWindow } from "../../../lib/williamsonHallWindow";
 import { registerAnalysisResult } from "../../../store/analysisResultActions";
 import { nextAnalysisResultId } from "../../../store/idSeq";
 import { beginOp, endOp, updateOp } from "../../../store/pendingOps";
@@ -36,10 +37,14 @@ function scientificWarnings(outcome: WilliamsonHallBatchOutcome, instrumentalBro
   return warnings;
 }
 
-export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFactor, instrumentalBroadeningDeg }: {
+export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFactor, instrumentalBroadeningDeg, twoThetaWindow, windowProblem = "" }: {
   fallbackWavelengthA: number;
   kFactor: number;
   instrumentalBroadeningDeg: number;
+  /** The section's 2θ window: each worksheet is fitted on ITS OWN peaks inside it (absent = every included peak). */
+  twoThetaWindow?: WilliamsonHallWindow;
+  /** Why the typed window is not usable ("" = fine): the comparison is not run on a window it cannot read. */
+  windowProblem?: string;
 }) {
   const datasets = useApp((state) => state.datasets);
   const selectedIds = useApp((state) => state.selectedIds);
@@ -55,12 +60,12 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
   }, [datasets, selectedIds]);
   const preflight = useMemo(() => selected.map((dataset): DisplayRow => {
     if (dataset.pending) return { id: dataset.id, name: dataset.name, status: "loads on run", detail: "Full peak table will be checked before fitting." };
-    const prepared = williamsonHallBatchItem(dataset, fallbackWavelengthA);
+    const prepared = williamsonHallBatchItem(dataset, fallbackWavelengthA, twoThetaWindow);
     return { id: dataset.id, name: dataset.name, status: prepared.item ? "ready" : "failed",
-      detail: prepared.issue ?? prepared.warning };
-  }), [fallbackWavelengthA, selected]);
+      detail: prepared.issue ?? ([prepared.note, prepared.warning].filter(Boolean).join(" · ") || null) };
+  }), [fallbackWavelengthA, selected, twoThetaWindow]);
   const overLimit = selected.length > WILLIAMSON_HALL_BATCH_LIMIT;
-  const inputKey = `${selected.map((dataset) => dataset.id).join("\0")}|${fallbackWavelengthA}|${kFactor}|${instrumentalBroadeningDeg}`;
+  const inputKey = `${selected.map((dataset) => dataset.id).join("\0")}|${fallbackWavelengthA}|${kFactor}|${instrumentalBroadeningDeg}|${JSON.stringify(twoThetaWindow ?? null)}`;
   const lastInputKey = useRef(inputKey);
   useEffect(() => {
     if (!running && lastInputKey.current !== inputKey) {
@@ -68,7 +73,7 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
       setLastRows(null);
     }
   }, [inputKey, running]);
-  const canRun = selected.length >= 2 && !overLimit && preflight.some((row) => row.status !== "failed") &&
+  const canRun = !windowProblem && selected.length >= 2 && !overLimit && preflight.some((row) => row.status !== "failed") &&
     Number.isFinite(kFactor) && kFactor > 0 && Number.isFinite(instrumentalBroadeningDeg) && instrumentalBroadeningDeg >= 0;
 
   const run = async (): Promise<void> => {
@@ -98,7 +103,7 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
         try {
           const source = await analysisBatchRuntime().resolveDataset(ids[index]);
           if (!source || source.pending) throw new Error("The full worksheet could not be loaded.");
-          const prepared = williamsonHallBatchItem(source, fallbackWavelengthA);
+          const prepared = williamsonHallBatchItem(source, fallbackWavelengthA, twoThetaWindow);
           if (!prepared.item) throw new Error(prepared.issue ?? "The fitted peaks are not usable.");
           const output = await williamsonHall({
             two_theta_deg: prepared.item.rows.map((row) => row.twoTheta),
@@ -114,7 +119,7 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
               .filter(Boolean).join(" ") || undefined,
           };
           outcomes.push(outcome);
-          rows[index].status = "completed"; rows[index].detail = outcome.warning ?? null;
+          rows[index].status = "completed"; rows[index].detail = [prepared.note, outcome.warning].filter(Boolean).join(" · ") || null;
           if (outcome.warning) runWarnings.push(`${source.name}: ${outcome.warning}`);
         } catch (error) {
           rows[index].status = "failed";
@@ -129,7 +134,7 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
         setStatus("Williamson–Hall comparison did not produce a result");
         return;
       }
-      const recipe = { items: outcomes.map((outcome) => outcome.item), kFactor, instrumentalBroadeningDeg };
+      const recipe = { items: outcomes.map((outcome) => outcome.item), ...(twoThetaWindow ? { twoThetaWindow } : {}), kFactor, instrumentalBroadeningDeg };
       const sourceFingerprint = outcomes.map((outcome) => fingerprints.get(outcome.source.id)!).join(":");
       const latest = analysisBatchRuntime().datasets;
       const stale = outcomes.some((outcome) => {
@@ -159,7 +164,8 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
       <span>{expanded ? "▾" : "▸"}</span>
     </button>
     {expanded && <div className="qzk-analysis-input-review-body">
-      <p className="qzk-ds-meta">Each worksheet uses its published included peaks and recorded wavelength. K = {kFactor}; instrument broadening = {instrumentalBroadeningDeg}°.</p>
+      <p className="qzk-ds-meta">Each worksheet uses its published included peaks and recorded wavelength. K = {kFactor}; instrument broadening = {instrumentalBroadeningDeg}°.{twoThetaWindow ? ` Only peaks with 2θ in ${williamsonHallWindowText(twoThetaWindow)} are fitted; a worksheet left with fewer than 2 is refused.` : ""}</p>
+      {windowProblem && <p className="qzk-analysis-input-issue" role="alert">{windowProblem}</p>}
       {selected.length < 2 ? <p className="qzk-helptext">Select at least two worksheets in the Library to compare them.</p> : <table className="qzk-analysis-batch-table">
         <thead><tr><th>Worksheet</th><th>Status</th><th>Preflight / warning</th></tr></thead>
         <tbody>{shown.map((row) => <tr key={row.id}><td>{row.name}</td><td>{statusLabel(row.status)}</td><td>{row.detail ?? "—"}</td></tr>)}</tbody>
