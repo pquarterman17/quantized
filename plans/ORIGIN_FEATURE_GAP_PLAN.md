@@ -303,7 +303,8 @@ avoid:
     - Drawing: a drop-line (stick) series style, on screen and in the export.
     - Origin pages: exporting stacked Origin pages as panels instead of a dataset overlay; XRD3 text labels; `3dband` plot type 242.
     - Figure Pages: mixing free and grid panels on one page, and axis links on a free page; page captions for result-chart blocks; a preview for plain "Send figure to report" blocks.
-    - Statistics: stat panels in a shrinking vertical stack keep fixed outsets.
+    - Statistics: ~~stat panels in a shrinking vertical stack keep fixed outsets~~ (done on `fix/page-layout-leftovers`: a stat panel's margins and text shrink with the band plan, k = 1, layout and canvas alike; the export already scaled its axes).
+    - Figure Pages (`fix/page-layout-leftovers`): link groups offer one letter per panel, A to Z (was A to D); a mixed page (pinned plus cell panels) takes the all-panels band pass, cells measured where the layout puts them (`calc/figure_page_mixed.py`). Left: an Origin page whose layout did not decode (ordinal stack on screen) is REFUSED by Export figure/page by design (no frame positions, no page size to draw on); a plain-stack export would need a size choice, so it is not built.
     - Ranges: X range and picked rows on the second sheet of two-source recipes; Williamson-Hall presets and batch do not carry the 2θ window.
     - Files: v0.47.0 and v0.48.0 drop the v11 keys added before v0.49.0 (listed in the v0.50.0 notes as a known gap; nothing to build, older releases cannot be changed).
   - **open after the thirteenth checkpoint (2026-12-10, a local Origin session; each one stands alone):**

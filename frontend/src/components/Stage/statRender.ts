@@ -127,7 +127,7 @@ export interface CategoryAxisMarks {
 }
 
 /** What a painter is handed; `axes` (stamped by the stage) is the page's axis settings (`lib/statAxisView`), absent = none. */
-export type StatDrawData = StatDrawUnion & { axes?: StatAxisView | null; logDropped?: number; logRefused?: string };
+export type StatDrawData = StatDrawUnion & { bandScale?: number; axes?: StatAxisView | null; logDropped?: number; logRefused?: string };
 type StatDrawUnion =
   | {
       mode: "box";
@@ -307,13 +307,16 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
   // fit it (shorter wrap, then no rotation, then an outright clamp) instead
   // of this function clamping the NUMBER externally while the painter drew
   // an uncapped one nothing here agreed with.
-  const t = withAxisSizes(textSizes(w), data?.axes);
-  const baseLeft = leftMargin(t), baseBottom = numericBottom(t);
+  const bs = data?.bandScale && data.bandScale < 1 ? data.bandScale : 1; // an Origin page's band plan shrank this panel's bands: text and margins shrink with it
+  const t0 = withAxisSizes(textSizes(w), data?.axes);
+  const t = scaleText(t0, bs);
+  const baseLeft = Math.round(leftMargin(t0) * bs), baseBottom = Math.round(numericBottom(t0) * bs);
   const maxBottom = Math.max(baseBottom, h * 0.45);
   const left = data?.mode === "lollipop" && data.horizontal ? lollipopLeft(data, w, baseLeft, t.tick)
     : data?.mode === "ridgeline" ? ridgelineLeft(data, w, baseLeft, t.tick) : baseLeft; // the row names need room
   const pm = data?.mode === "pareto" ? paretoMargins(data, baseBottom, w - left, t) 
     : (data?.mode === "histogram" && data.cumulative && !data.stack && !data.side) || ((data?.mode === "box" || data?.mode === "violin") && data.right) ? { ...MARGIN, bottom: baseBottom, right: rightMargin(t) } : { ...MARGIN, bottom: baseBottom }; // the right axes, the table
+  if (bs < 1 && pm.right === MARGIN.right) pm.right = Math.round(pm.right * bs); // a right axis keeps the room its (already scaled) text asks for
   const rectW = Math.max(1, w - left - pm.right - barLegendBand(data) - qqLegendBand(data, t, w)); // a bar legend with no free corner, and a Q-Q legend, stand right of the frame
   // The same pitch the painter's `slotPitch(rect, n)` computes from this rect.
   const bottom = labels.length
@@ -413,6 +416,13 @@ function strokeFrame(ctx: CanvasRenderingContext2D, rect: Rect, open: boolean) {
 }
 
 /** The text sizes with the page's typed tick-label and title size laid over them (one pair for the plot). */
+/** `t` at band scale `bs` (1 = as is): every size shrinks with the page, none under 6 px. */
+function scaleText(t: TextSizes, bs: number): TextSizes {
+  if (bs >= 1) return t;
+  const f = (v: number) => Math.max(6, Math.round(v * bs));
+  return { tick: f(t.tick), title: f(t.title), legend: f(t.legend), note: f(t.note) };
+}
+
 function withAxisSizes(t: TextSizes, axes: StatAxisView | null | undefined): TextSizes {
   if (!axes || (axes.tickPx === null && axes.titlePx === null)) return t;
   const tick = axes.tickPx ?? t.tick;

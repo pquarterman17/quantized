@@ -31,6 +31,8 @@ export interface SpatialStatPortal {
   key: string;
   target: HTMLDivElement;
   panel: SpatialPanel;
+  /** The band plan's scale this cell is drawn at (1 = the default margins). */
+  bandScale: number;
 }
 
 /** The page text layer's mount point and each panel's plot area in host pixels (`placeFramedPanels`). */

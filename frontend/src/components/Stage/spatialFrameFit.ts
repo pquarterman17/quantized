@@ -33,6 +33,14 @@ export type { Outsets };
 /** The bands a statistics panel (no uPlot: the Stat stage draws its own axes in the cell) keeps around its frame, in CSS px:
  *  the canvas's own margins (`statRender` MARGIN, and a category axis's bottom band). */
 export const STAT_OUTSETS: Outsets = { l: 60, t: 20, r: 20, b: 64 };
+/** A statistics panel's margins hold text with no slack: at the page's band scale `s` they are `s ** STAT_BAND_K` times as wide (the plan's frame says the same). */
+export const STAT_BAND_K = 1;
+/** The stat panel's bands at band scale `s` (the top padding does not scale, as for a plot): what `plotRect` draws and the layout reserves. */
+export function statOutsets(s: number): Outsets {
+  if (s >= 1) return STAT_OUTSETS;
+  const r = s ** STAT_BAND_K;
+  return { l: STAT_OUTSETS.l * r, t: STAT_OUTSETS.t, r: STAT_OUTSETS.r * r, b: STAT_OUTSETS.b * r };
+}
 
 /** The axis bands around a panel's plot area, in CSS px. */
 export function plotOutsets(u: uPlot): Outsets {
@@ -60,9 +68,10 @@ export function placeFramedPanels(
   divs: readonly (HTMLElement | undefined)[],
   plots: readonly (uPlot | undefined)[],
   bg?: PlotBg,
+  bandScale = 1,
 ): PixelRect[] | null {
   const inset = panels.map((p) => !!p.inset);
-  const out = plots.map((u, i) => (u ? plotOutsets(u) : panels[i]?.stat ? STAT_OUTSETS : { l: 0, t: 0, r: 0, b: 0 }));
+  const out = plots.map((u, i) => (u ? plotOutsets(u) : panels[i]?.stat ? statOutsets(bandScale) : { l: 0, t: 0, r: 0, b: 0 }));
   let placed = framedRects(w, h, panels, fit, pageSetup, out);
   if (!placed) return null;
   // a page label hanging outside its plot area needs a margin of the host, or the host's edge hides it (two passes: the
