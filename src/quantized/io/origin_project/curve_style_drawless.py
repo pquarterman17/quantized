@@ -28,6 +28,9 @@ __all__ = ["NO_LINE_NO_SYMBOL", "drawless_reason", "has_drop_lines", "with_drop_
 
 NO_LINE_NO_SYMBOL = "no_line_no_symbol"
 _DROP_LINES_OFF = 28
+_CONNECT_OFF = 17  # ``get %C -l``
+_STYLE_OFF = 76
+_LINE_PLOT = 0xC8  # Origin's plain Line plot (a line + symbol one is 0xCA)
 # u16, 1/1000 pt: Plot Details > Drop Lines > Vertical width (``-lvw``), default 3000
 _DROP_WIDTH_OFF = 282
 _LINE_SYMBOL_KEYS = (
@@ -62,6 +65,18 @@ def drawless_reason(record: bytes | None) -> str:
     return "" if has_drop_lines(record) else NO_LINE_NO_SYMBOL
 
 
+def _sticks_only(record: bytes) -> bool:
+    """A drop-line plot whose points are joined by no line and marked by no symbol. A line + symbol
+    plot is read as in :func:`drawless_reason`; a plain LINE plot (``0xC8``) with connect byte 0
+    draws no line (F-1068: ``get %C -l`` 0 on both corpus plots, ``reference_opju/XRD.opju``
+    Graph2 and Graph4 layer 2, which Origin's saved preview draws as sticks alone; byte 17 equals
+    ``-l`` on every one of the 5,600 plain line plots read, and 0 only on these two). Said only
+    for a plot with drop lines: any other line plot stays continuous (ledger R-01)."""
+    if record[_STYLE_OFF] == _LINE_PLOT:
+        return record[_CONNECT_OFF] == 0
+    return draws_no_line(record) and symbols_hidden(record)
+
+
 def with_drop_lines(curve: dict[str, str | float], record: bytes | None) -> dict[str, str | float]:
     """``curve`` plus its vertical drop lines (``dropLines: "vertical"``, ``dropWidth`` in points
     where the record states a whole one). A plot with no line and no symbol becomes
@@ -75,7 +90,7 @@ def with_drop_lines(curve: dict[str, str | float], record: bytes | None) -> dict
     width = int.from_bytes(record[_DROP_WIDTH_OFF:end], "little") if len(record) >= end else 0
     if width and width % 1000 == 0 and width // 1000 <= _DROP_WIDTH_MAX_PT:
         out["dropWidth"] = width // 1000
-    if draws_no_line(record) and symbols_hidden(record):
+    if _sticks_only(record):
         out["style"] = "drops"
         for key in _LINE_SYMBOL_KEYS:
             out.pop(key, None)

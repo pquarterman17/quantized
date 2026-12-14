@@ -89,6 +89,16 @@ def test_horizontal_plus_vertical_drop_lines_draw_the_vertical_ones() -> None:
     assert out == {"style": "scatter", "dropLines": "vertical"}
 
 
+def test_a_plain_line_plot_without_a_connect_is_sticks_only_when_it_has_drop_lines() -> None:
+    """``reference_opju/XRD.opju`` layer 2: a Line plot (0xC8), connect 0, drop lines on (COM
+    ``-l`` 0, ``-lv`` 1): sticks alone. The same record without drop lines is not claimed."""
+    curve = {"style": "line", "color": "#80c000", "lineWidth": 1.0}
+    out = with_drop_lines(dict(curve), _record(style=0xC8, drop=1))
+    assert out == {"style": "drops", "color": "#80c000", "dropLines": "vertical"}
+    assert with_drop_lines(dict(curve), _record(style=0xC8, connect=1, drop=1))["style"] == "line"
+    assert with_drop_lines(dict(curve), _record(style=0xC8)) == curve
+
+
 def test_a_column_plot_carries_no_drop_lines() -> None:
     curve = {"plotType": "column"}
     assert with_drop_lines(curve, _record(drop=1)) == curve
@@ -156,3 +166,43 @@ def test_a_scatter_with_drop_lines_draws_symbols_and_sticks() -> None:
         (1, [("B", "scatter", "vertical")]),
         (2, [("F", "line", None)]),
     ]
+
+
+def _opju_figures(name: str, parent: str) -> list[dict]:
+    from quantized.routes.parsers import _import_with_books
+
+    hits = sorted(origin_corpus_dir().rglob(f"{parent}/{name}")) or sorted(
+        p for p in origin_corpus_dir().rglob(name) if parent in str(p)
+    )
+    if not hits:
+        pytest.skip(f"{name} not in the corpus")
+    payload, _ = _import_with_books(hits[0])
+    figures: list[dict] = payload["figures"]
+    return figures
+
+
+@pytest.mark.realdata
+def test_an_opju_stick_pattern_draws_its_sticks_alone() -> None:
+    """``reference_opju/XRD.opju`` Graph2 / Graph4 layer 2 (COM: ``-lv`` 1, ``-l`` 0, ``-lvw`` 3):
+    a plain Line plot with no connect, whose only picture is its drop lines. Layer 1's three
+    line plots (COM ``-lv`` 0, ``-l`` 1) keep their line and gain no sticks."""
+    figs = _opju_figures("XRD.opju", "reference_opju")
+    seen = {
+        (f["name"], f["layer"]): [(c["y"], c["style"], c.get("dropLines")) for c in f["curves"]]
+        for f in figs
+        if f["name"] in ("Graph2", "Graph4")
+    }
+    assert seen[("Graph2", 2)] == [("I", "drops", "vertical")]
+    assert seen[("Graph4", 2)] == [("H", "drops", "vertical")]
+    assert all(s == "line" and d is None for _y, s, d in seen[("Graph2", 1)])
+
+
+@pytest.mark.realdata
+def test_an_opju_spline_with_drop_lines_keeps_its_line_and_gains_sticks() -> None:
+    """``hyperspectral.opju`` Graph2 layer 1 (COM ``-lv`` 1, ``-l`` 9 spline): line plus sticks;
+    Graph4 plots the same columns with ``-lv`` 0 and gets none."""
+    figs = _opju_figures("hyperspectral.opju", "Raw and Analyzed")
+    by = {f["name"]: f for f in figs if f["layer"] == 1 and f["name"] in ("Graph2", "Graph4")}
+    assert [c.get("dropLines") for c in by["Graph2"]["curves"]] == ["vertical"] * 2
+    assert all(c["style"] != "drops" for c in by["Graph2"]["curves"])
+    assert all("dropLines" not in c for c in by["Graph4"]["curves"])
