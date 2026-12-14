@@ -211,12 +211,22 @@ export const pageFreePlacementOn = (pages: unknown): boolean =>
   Array.isArray(pages) && pages.some((p: Obj) => isObj(p?.layout) && (p.layout as Obj).placement === "free");
 
 /** A BAR stack that keeps its negatives apart from its positives (`SeriesStyle.stackSigned`, lib/uplotStack.ts `stackSignedOf`). A release that predates the
- *  key keeps it and ignores it: it stacks every value on ONE running total, so a stack of mixed signs overlaps and cancels where this build draws it apart:
- *  a different picture, no word said (all-positive data reads the same). So such a file is v13 (`NEW_SINCE_V050`; v0.50.0 reads v12). The flag on an area or
- *  a 100 % stack changes nothing and is not gated. */
+ *  key keeps it and ignores it: it stacks every value on ONE running total, so a stack of MIXED signs overlaps and cancels where this build draws it apart:
+ *  a different picture, no word said. All-positive data reads the same there, so the flag alone gates nothing: the file is v13 (`NEW_SINCE_V050`; v0.50.0 reads
+ *  v12) only when a flagged series' data column holds a negative value (`stackSignedNegative`, read from the saved datasets: a column index is the series'
+ *  channel). The flag on an area or a 100 % stack changes nothing and is not gated. */
 export const STACK_SIGNED = "SeriesStyle.stackSigned";
-export const stackSignedOn = (v: Obj): boolean =>
-  isObj(v.seriesStyles) && Object.values(v.seriesStyles).some((s) => isObj(s) && s.stack === true && s.stackSigned === true && !!s.bars && s.stackPercent !== true);
+/** The channels of `v`'s series styles that are signed bar stacks. */
+export const stackSignedChannels = (v: Obj): number[] =>
+  isObj(v.seriesStyles)
+    ? Object.entries(v.seriesStyles).flatMap(([k, s]) => (isObj(s) && s.stack === true && s.stackSigned === true && !!s.bars && s.stackPercent !== true && Number.isInteger(Number(k)) ? [Number(k)] : []))
+    : [];
+/** True when some saved dataset holds a negative number in one of `channels` (its `data.values` rows). */
+export const stackSignedNegative = (datasets: unknown[], channels: ReadonlySet<number>): boolean =>
+  datasets.some((d) => {
+    const rows = isObj(d) && isObj(d.data) && Array.isArray(d.data.values) ? d.data.values : [];
+    return rows.some((r: unknown) => Array.isArray(r) && [...channels].some((c) => typeof r[c] === "number" && r[c] < 0));
+  });
 
 /** A Figure Page panel PINNED to its own rectangle on a grid page (`pages[].panels[].pinned`, written only as `true`; the page's
  *  `layout.placement` stays absent, so PAGE_FREE_PLACEMENT does not see it). A release that predates the key drops it and draws the

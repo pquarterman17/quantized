@@ -151,7 +151,7 @@ export interface SeriesStyle {
    *  so a mixed-sign stack never overlaps or cancels. Absent = one running total, as before (a file saved earlier keeps its picture); a new
    *  stack and an Origin import set it. All-positive data is drawn identically either way. A 100 % stack and an area ignore it.
    *  `lib/uplotStack.ts` (`stackSignedOf`), `calc/figure_bars.stacked_series` (wire `stack_signed`), `tests/fixtures/wire/bar_signed_stack.json`.
-   *  Gated: `SeriesStyle.stackSigned` (NEW_SINCE_V050). */
+   *  Gated (NEW_SINCE_V050) only where it changes the picture: a negative value in a flagged column (`workspaceValueGates.STACK_SIGNED`). */
   stackSigned?: boolean;
   /** Label the running total at this STACKED series' top edge (plan item 24, Origin's stack "total"):
    *  set it on the top series to total the stack. Canvas `lib/uplotStackTotals.ts`, export

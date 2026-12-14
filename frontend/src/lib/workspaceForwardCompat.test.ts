@@ -242,7 +242,10 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "StatPicks.pairedCi": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", pairedCi: true }; }),
   "StatPicks.lollipopStat": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "median", lollipopSort: "none" }; }),
   "StatPicks.lollipopSort": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "mean", lollipopSort: "desc" }; }),
-  [STACK_SIGNED]: (ws) => editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], bars: true, stack: true, stackSigned: true } }; }),
+  [STACK_SIGNED]: (ws) => { // a signed bar stack gates only over data with a negative value in a flagged channel
+    editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], bars: true, stack: true, stackSigned: true } }; });
+    dataset(ws, "c").data.values[0][0] = -1;
+  },
   "StatPicks.histSide": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histCols: [1, 2], histSide: true }; }),
   "StatPicks.histStack": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histStack: true }; }),
   "StatPicks.violinMarks": (ws) => editView(ws, (v) => { v.statPicks = { mode: "sideviolin", violinMarks: "both" }; }),
@@ -821,10 +824,11 @@ describe("forward compatibility with v0.34.0", () => {
     for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
   });
 
-  it("v13 gates a signed BAR stack, and only that: an area, a 100 % stack, an unstacked bar or a stack saved earlier stays below v13 (v0.50.0 reads v12)", () => {
-    const saved = (style: Record<string, unknown>) => {
+  it("v13 gates a signed BAR stack only where it changes the picture: a negative value in a flagged column; an all-positive stack, an area, a 100 % stack or an unstacked bar stays below v13 (v0.50.0 reads v12)", () => {
+    const saved = (style: Record<string, unknown>, negative = true) => {
       const ws = load();
       editView(ws, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], ...style } as never }; });
+      if (negative) dataset(ws, "c").data.values[0][0] = -1;
       return serializeWorkspace(ws);
     };
     const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
@@ -833,10 +837,20 @@ describe("forward compatibility with v0.34.0", () => {
     expect(version(on)).toBe(13);
     expect(READER_V050_ACCEPTS(on)).toBe(false);
     expect(JSON.stringify(parseWorkspace(on, VIEWPORT))).toContain('"stackSigned":true'); // this build keeps it
+    const positive = saved({ bars: true, stack: true, stackSigned: true }, false); // a NEW all-positive stack: older releases draw it identically
+    expect(featuresV050WouldDrop(JSON.parse(positive))).toEqual([]);
+    expect(version(positive)).toBeLessThan(13);
+    expect(READER_V050_ACCEPTS(positive)).toBe(true);
+    expect(JSON.stringify(parseWorkspace(positive, VIEWPORT))).toContain('"stackSigned":true'); // and keeps the user's choice
     for (const quiet of [{ fill: "under", stack: true, stackSigned: true }, { bars: true, stack: true, stackSigned: true, stackPercent: true }, { bars: true, stackSigned: true }, { bars: true, stack: true }, { bars: true, stack: true, stackSigned: false }]) {
       expect(featuresV050WouldDrop(JSON.parse(saved(quiet))), JSON.stringify(quiet)).toEqual([]);
       expect(version(saved(quiet)), JSON.stringify(quiet)).toBeLessThan(13);
     }
+    // a negative in ANOTHER column does not gate a flag on channel 0
+    const other = load();
+    editView(other, (v) => { v.seriesStyles = { ...v.seriesStyles, 0: { ...v.seriesStyles[0], bars: true, stack: true, stackSigned: true } as never }; });
+    dataset(other, "c").data.values[0][1] = -5;
+    expect(featuresV050WouldDrop(JSON.parse(serializeWorkspace(other)))).toEqual([]);
     expect(featuresV049WouldDrop(JSON.parse(on))).toEqual([]); // v0.49.0's own set is frozen without it
   });
 

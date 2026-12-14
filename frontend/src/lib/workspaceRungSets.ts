@@ -174,6 +174,6 @@ export const NEW_SINCE_V050: ReadonlySet<string> = new Set<string>([
   PAGE_LINK_GROUP,
   // A several-column histogram drawn side by side (clustered bars, `StatPicks.histSide`): v0.50.0's sanitizeStatPicks drops the key, so the plot would reopen overlaid.
   "StatPicks.histSide",
-  // A bar stack that keeps its negatives apart (`SeriesStyle.stackSigned`, lane feat/signed-stacks): older releases keep the key and stack on ONE total, so mixed signs overlap (see STACK_SIGNED).
+  // A bar stack that keeps its negatives apart (`SeriesStyle.stackSigned`, lane feat/signed-stacks): older releases keep the key and stack on ONE total, so mixed signs overlap; gated only when a flagged column holds a negative (see STACK_SIGNED).
   STACK_SIGNED,
 ]);
