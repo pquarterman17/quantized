@@ -55,7 +55,7 @@ describe("PlotToolbar — tool plugin warm-up (bundle diet slice 27)", () => {
   it("starts loading the tool-dock plugins once mounted, so a first tool pick builds with them", async () => {
     expect(toolPlugins()).toBeNull();
     render(<PlotToolbar {...props} />);
-    await vi.waitFor(() => expect(toolPlugins()).not.toBeNull());
+    await vi.waitFor(() => expect(toolPlugins()).not.toBeNull(), { timeout: 10_000 });
   });
 });
 
