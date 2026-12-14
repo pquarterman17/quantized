@@ -70,8 +70,11 @@ const divideBy = (v: number): Partial<AxisFormat> => ({ divide: v, divideMark: f
  *  axis on the plot's own Y format instead of inheriting this panel's. */
 export function originPanelFmt(fig: OriginFigure): PanelFmt | undefined {
   const d = figureDivides(fig);
-  if (!d.x && !d.y && d.xAnchor === undefined) return undefined;
-  return { ...(d.x || d.xAnchor !== undefined ? { x: { ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}) } } : {}), ...(d.y ? { y: divideBy(d.y), y2: {} } : {}) };
+  const noNumbers: Partial<AxisFormat> = { lines: { labels: { show: false } } }; // Origin draws no numbers on this axis (F-1066)
+  const x = { ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}), ...(d.hidden?.x ? noNumbers : {}) };
+  const y = { ...(d.y ? divideBy(d.y) : {}), ...(d.hidden?.y ? noNumbers : {}) };
+  if (!Object.keys(x).length && !Object.keys(y).length) return undefined;
+  return { ...(Object.keys(x).length ? { x } : {}), ...(Object.keys(y).length ? { y, y2: {} } : {}) };
 }
 
 /** `fmt` with the right axis of a merged frame-coincident layer `upper`. */

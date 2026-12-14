@@ -2087,6 +2087,13 @@ vertical peak-position markers) objects; a 133-byte header (position
 @19/@27) + format block + content. Axis grid/tick config (`__BCO2`, the
 873/546-byte blocks) is unmapped (low import value).
 
+**Axis tick numbers (F-1066, 2026-12-13).** The tail of every graph layer holds twelve plain 519-byte axis
+records (byte 6 = `0x0B`): X then Y, per axis two side-flag records and the axis record, the same
+layout an `.opju` packs as runs (F-883). Byte 38 of a side record (records 2, 4 for X, 8, 10 for Y;
+`f7 ff` at 15) is that side's "show numbers" flag: `0x40` / `0x80` shown, 0 hidden. An axis with both
+sides 0 is `layer.x|y.showLabels` = 0 and the figure says `tick_labels_hidden`. 284 layers read
+back by COM: every call equals Origin's. Not decoded: the tick MARKS (`layer.x|y.ticks`).
+
 #### 6.1.x Plot type, window kind, and unrecovered graph windows (2026-11-13)
 
 * **Plot type — curve anchor u8 @76** (`opj_curves._PLOT_TYPES`). Origin's
