@@ -234,6 +234,8 @@ export interface StatPicks {
   lollipopStat?: (typeof LOLLIPOP_STATS)[number];
   lollipopSort?: (typeof LOLLIPOP_SORTS)[number];
   histStack?: boolean;
+  /** Several columns drawn side by side in each bin (clustered bars, `lib/statHistSide`); exclusive with `histStack`. Gated: `NEW_SINCE_V050`. */
+  histSide?: boolean;
   /** Item 20 variants: inner median / quartile lines, lines coloured by direction, categories on Y,
    *  and the histogram split (stacked) by the "group by" column. */
   violinMarks?: (typeof VIOLIN_MARKS)[number];
@@ -264,7 +266,7 @@ const STAT_PICK_VALUES: Record<string, readonly unknown[]> = {
   fit: [null, ...DISTRIBUTIONS, "lognorm", "expon", "weibull_min", "gamma"], barStack: [true, false], barPercent: [true, false],
   cdfY: ["proportion", "count"], cdfBand: [true, false],
   marginal: MARGINAL_KINDS, ridgeEach: [true, false], marginalSplit: [true, false],
-  violinSide: VIOLIN_SIDES, pairedCi: [true, false], lollipopStat: LOLLIPOP_STATS, lollipopSort: LOLLIPOP_SORTS, histStack: [true, false],
+  violinSide: VIOLIN_SIDES, pairedCi: [true, false], lollipopStat: LOLLIPOP_STATS, lollipopSort: LOLLIPOP_SORTS, histStack: [true, false], histSide: [true, false],
   violinMarks: VIOLIN_MARKS, pairedDirection: [true, false], lollipopHoriz: [true, false], histSplit: [true, false],
   violinMean: [true, false], violinRain: [true, false], histPercent: [true, false], lollipopWhisker: LOLLIPOP_WHISKERS,
   lollipopCaps: [true, false], ridgeShared: [true, false], paretoSum: [true, false], paretoTable: [true, false],

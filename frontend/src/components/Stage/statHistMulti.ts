@@ -121,6 +121,7 @@ export function stackWire(draw: StatDrawData | null): Partial<StatplotFigureSpec
 
 function plainStackWire(draw: Extract<StatDrawData, { mode: "histogram" }>): Partial<StatplotFigureSpec> {
   const breaks = draw.yBreaks ? { breaks: draw.yBreaks } : {};
+  if (draw.side && !draw.stack) return { dist3: { type: "stack", stack: false, side: true, ...breaks } }; // clustered bars (`lib/statHistSide`)
   if (!draw.stack) return draw.yBreaks ? { dist3: { type: "stack", stack: false, ...breaks } } : {};
   return draw.percent ? { dist3: { type: "stack", stack: true, percent: true, ...breaks }, y_label: "percent" } : { dist3: { type: "stack", stack: true, ...breaks } };
 }

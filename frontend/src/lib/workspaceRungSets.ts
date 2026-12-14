@@ -172,4 +172,6 @@ export const NEW_SINCE_V050: ReadonlySet<string> = new Set<string>([
   PAGE_PINNED,
   // A Figure Page panel in an X / Y link group: older releases draw every panel on its own range (see PAGE_LINK_GROUP).
   PAGE_LINK_GROUP,
+  // A several-column histogram drawn side by side (clustered bars, `StatPicks.histSide`): v0.50.0's sanitizeStatPicks drops the key, so the plot would reopen overlaid.
+  "StatPicks.histSide",
 ]);

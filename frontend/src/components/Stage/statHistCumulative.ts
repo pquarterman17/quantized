@@ -15,7 +15,7 @@ export const CUM_TITLE = "Cumulative %";
 export const legendRoom = (d: Hist): number => (cumulativeOf(d) && d.showLegend !== false ? legendRowHeight() : 0);
 
 /** The lines to draw: absent for no option or a stacked draw. */
-export const cumulativeOf = (d: Hist) => (d.cumulative && !d.stack ? d.cumulative : null);
+export const cumulativeOf = (d: Hist) => (d.cumulative && !d.stack && !d.side ? d.cumulative : null);
 
 /** The legend row of the lines: ONE entry "Cumulative %" (a lone histogram's line in its own colour; several series' lines each take their
  *  series' colour, so the one key is neutral) keeps the one-row legend short. The export's twin is `figure_hist_opts.draw_extras`. */

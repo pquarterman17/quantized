@@ -54,6 +54,7 @@ const BY_HAND: Record<PlotPresetId, () => void> = {
   raincloud: () => { applyPlotType("sideViolin"); setStatPicks((p) => ({ ...p, violinRain: true })); },
   pairedDirection: () => { applyPlotType("paired"); setStatPicks((p) => ({ ...p, pairedDirection: true })); },
   dotChart: () => { applyPlotType("lollipop"); setStatPicks((p) => ({ ...p, lollipopHoriz: true })); },
+  sideHist: () => { applyPlotType("histogram"); setStatPicks((p) => ({ ...p, histSide: true, histCols: [1, 2] })); },
   percentHist: () => { applyPlotType("histogram"); setStatPicks((p) => ({ ...p, histStack: true, histPercent: true, histCols: [1, 2] })); },
   ridgeEach: () => { applyPlotType("ridgeline"); setStatPicks((p) => ({ ...p, ridgeEach: true })); },
   ridgeBwWide: () => { applyPlotType("ridgeline"); setStatPicks((p) => ({ ...p, ridgeBw: "0.6" })); },
@@ -120,6 +121,17 @@ describe("variant presets", () => {
     applyPlotPreset("stackedHist");
     expect(app().statPicks).toMatchObject({ mode: "histogram", histStack: true, histCols: [1, 2] });
     expect(app().status).toBe("plot type: Stacked histogram");
+  });
+
+  it("the side-by-side histogram tile bins the other plotted columns and clusters them, never stacked", () => {
+    applyPlotPreset("stackedHist");
+    applyPlotPreset("sideHist");
+    expect(app().statPicks).toMatchObject({ mode: "histogram", histSide: true, histCols: [1, 2] });
+    expect(app().statPicks.histStack).toBeUndefined();
+    expect(app().status).toBe("plot type: Side by side histogram");
+    applyPlotPreset("stackedHist");
+    expect(app().statPicks).toMatchObject({ histStack: true });
+    expect(app().statPicks.histSide).toBeUndefined(); // the stacked tile leaves no side flag behind
   });
 
   it("the 100% stacked histogram tile stacks the other columns and scales each bin", () => {

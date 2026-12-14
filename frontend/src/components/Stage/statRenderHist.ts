@@ -1,12 +1,13 @@
 // The Stat Stage's histogram canvas (split out of `statRender.ts`): bars in the
 // first series colour with an optional distribution-fit curve, or, for several
 // columns (`StatDrawData.series`, shared bin edges), one translucent bar set
-// per column in its own series colour with a name legend. The export draws the
+// per column in its own series colour with a name legend (stacked or side by side when picked). The export draws the
 // same (`calc/figure_hist_multi.py`).
 
 import { LEGACY_TEXT } from "../../lib/niceTicks";
 import { cutNote } from "../../lib/axisBreakCut";
 import { stackGeometry } from "../../lib/statDist3";
+import { sideGeometry } from "../../lib/statHistSide";
 import { histogramTops, valueAxis } from "../../lib/statBreaks";
 import { finiteDomain, zeroBasedDomain } from "../../lib/statstage";
 import { seriesColor } from "../../lib/uplotOpts";
@@ -41,6 +42,8 @@ export function drawHistogram(
   // Stacked (item 20): series k sits on the running total of 0..k-1 (`lib/statDist3.stackGeometry`).
   const stack = d.stack && sets.length > 1 ? stackGeometry(d.edges, sets.map((s) => s.counts), !!d.percent) : null;
   const percent = !!stack && !!d.percent;
+  // Side by side: each bin holds the k bars next to each other (`lib/statHistSide`), on the baseline.
+  const side = !stack && d.side && sets.length > 1 ? sideGeometry(d.edges, sets.map((s) => s.counts)) : null;
   const full = histogramDomain(d);
   const xDomain = d.view?.x ?? axisDomain("x", full.x, d.edges); // the Stat inset's window, else the whole plot
   const yDomain = d.view?.y ?? axisDomain("y", full.y);
@@ -62,8 +65,8 @@ export function drawHistogram(
   sets.forEach((set, k) => {
     const color = seriesColor(d.colorLevels?.[k] ?? k);
     for (let i = 0; i < set.counts.length; i++) {
-      const x0 = sx(d.edges[i]);
-      const x1 = sx(d.edges[i + 1]);
+      const x0 = sx(side ? side.bars[k][i][0] : d.edges[i]);
+      const x1 = sx(side ? side.bars[k][i][1] : d.edges[i + 1]);
       const yTop = sy(stack ? stack.bars[k][i][3] : set.counts[i]);
       const barX = Math.min(x0, x1);
       const barW = Math.abs(x1 - x0);

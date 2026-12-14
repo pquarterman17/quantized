@@ -242,6 +242,7 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   "StatPicks.pairedCi": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", pairedCi: true }; }),
   "StatPicks.lollipopStat": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "median", lollipopSort: "none" }; }),
   "StatPicks.lollipopSort": (ws) => editView(ws, (v) => { v.statPicks = { mode: "lollipop", lollipopStat: "mean", lollipopSort: "desc" }; }),
+  "StatPicks.histSide": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histCols: [1, 2], histSide: true }; }),
   "StatPicks.histStack": (ws) => editView(ws, (v) => { v.statPicks = { mode: "histogram", histStack: true }; }),
   "StatPicks.violinMarks": (ws) => editView(ws, (v) => { v.statPicks = { mode: "sideviolin", violinMarks: "both" }; }),
   "StatPicks.pairedDirection": (ws) => editView(ws, (v) => { v.statPicks = { mode: "paired", pairedDirection: true }; }),
@@ -785,13 +786,13 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV034WouldDrop(page({ rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([]); // a stale rect alone: not gated, the page stays a grid
     expect(featuresV034WouldDrop(page({ pinned: false }))).toEqual([]);
     expect(featuresV049WouldDrop(page({ pinned: true, linkX: "A" }))).toEqual([]); // v0.49.0's own set is frozen without them
-    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned"]);
+    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "StatPicks.histSide"]);
     for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
   });
 
   it("a v13 file is refused by the v0.50.0 reader (versions 1-12); a v12-only or plain file still opens there; a pinned page is v13 through the real sanitizer", () => {
     const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
-    for (const name of [...NEW_SINCE_V050]) {
+    for (const name of [...NEW_SINCE_V050].filter((n) => n !== "StatPicks.histSide")) {
       const ws = load();
       FEATURES[name]!(ws);
       expect(version(serializeWorkspace(ws)), name).toBe(13);
@@ -802,6 +803,30 @@ describe("forward compatibility with v0.34.0", () => {
     FEATURES[PAGE_FREE_PLACEMENT]!(free);
     expect(version(serializeWorkspace(free))).toBe(12); // a free page alone (no pinned key) is still the v12 rung
     expect(READER_V050_ACCEPTS(serializeWorkspace(free))).toBe(true);
+    expect(READER_V050_ACCEPTS(serializeWorkspace(load()))).toBe(true);
+  });
+
+  it("v13 gates the side-by-side histogram pick, and only when it is on: histSide false or a stacked histogram stays below v13 (v0.50.0 reads v12)", () => {
+    const saved = (statPicks: Record<string, unknown>) => {
+      const ws = load();
+      editView(ws, (v) => { v.statPicks = statPicks as never; });
+      return serializeWorkspace(ws);
+    };
+    expect(featuresV050WouldDrop(JSON.parse(saved({ mode: "histogram", histCols: [1, 2], histSide: true })))).toEqual(["StatPicks.histSide"]);
+    expect(version(saved({ mode: "histogram", histCols: [1, 2], histSide: true }))).toBe(13);
+    expect(version(saved({ mode: "histogram", histCols: [1, 2], histSide: false }))).toBeLessThan(13); // false is the default: nothing to lose
+    expect(featuresV050WouldDrop(JSON.parse(saved({ mode: "histogram", histStack: true, histPercent: true })))).toEqual([]); // the stacked picks are v9
+    expect(featuresV049WouldDrop(JSON.parse(saved({ mode: "histogram", histSide: true })))).toEqual([]); // v0.49.0's own set is frozen without it
+    for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
+  });
+
+  it("a side-by-side histogram is refused by the v0.50.0 reader (versions 1-12), which would reopen it overlaid, and this build keeps the pick through save and reopen", () => {
+    const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
+    const ws = load();
+    FEATURES["StatPicks.histSide"]!(ws);
+    const text = serializeWorkspace(ws);
+    expect(READER_V050_ACCEPTS(text)).toBe(false);
+    expect(JSON.stringify(parseWorkspace(text, VIEWPORT))).toContain('"histSide":true'); // this build keeps it
     expect(READER_V050_ACCEPTS(serializeWorkspace(load()))).toBe(true);
   });
 

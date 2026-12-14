@@ -91,8 +91,9 @@ export function pooledFixed(f: HistFixed | undefined, values: readonly (readonly
 export const heightTitle = (o: HistOpts | undefined): string | undefined => (o?.height ? HEIGHT_TITLES[o.height] : undefined);
 
 /** The reason the cumulative line is not drawn for this plot, or null (the checkbox is disabled with it). */
-export function cumulativeRefusal(stack: boolean, broken: boolean): string | null {
+export function cumulativeRefusal(stack: boolean, broken: boolean, side = false): string | null {
   if (stack) return "a stacked histogram has no cumulative line";
+  if (side) return "a side-by-side histogram has no cumulative line";
   if (broken) return "a histogram with a broken axis has no cumulative line";
   return null;
 }

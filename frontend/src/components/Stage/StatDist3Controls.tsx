@@ -2,7 +2,7 @@
 // histogram controls (plan item 20). Half / split: the style (a split needs a
 // "then by" column with two levels) and the KDE bandwidth (shared with the
 // ridgeline). Paired: the "before" (y) and "after" columns and the mean +- CI
-// marker. Lollipop: the statistic and the order. Histogram: stack the columns.
+// marker. Lollipop: the statistic and the order. Histogram: overlaid, stacked or side by side columns.
 // Split out of `StatStage.tsx` (400-line ceiling).
 
 import type { ReactNode } from "react";
@@ -15,6 +15,7 @@ import { Select } from "../primitives";
 import BufferedNumberField from "../primitives/BufferedNumberField";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
+import { HIST_LAYOUTS, histLayoutOf, histLayoutPatch, type HistLayout } from "../../lib/statHistSide";
 import { pairedAfterCol } from "./statDist3Draw";
 import StatFacetPicker from "./StatFacetPicker";
 import BandwidthPicker from "./StatBandwidth";
@@ -45,7 +46,7 @@ function Controls({ st }: { st: StatStageState }) {
     const pick = (v: string) => {
       if (v === "none") return st.setDist2({ histSplit: false });
       st.setGroupCol(Number(v));
-      st.setDist2({ histSplit: true, histStack: true });
+      st.setDist2({ histSplit: true, histStack: true, histSide: false });
     };
     return (
       <>
@@ -57,9 +58,12 @@ function Controls({ st }: { st: StatStageState }) {
         {/* A plain histogram draws per facet panel too: offer the pick, and keep it visible while a facet is set. */}
         {(split || st.categoricalCols.length > 0 || st.facetCol != null) && <StatFacetPicker st={st} />}
         {(st.histCols.length > 0 || split) && (
-          <Checkbox checked={d.histStack} onChange={(v) => st.setDist2({ histStack: v })} title="Stack the series on the shared bins">
-            stack
-          </Checkbox>
+          <Picker label="layout">
+            <Select
+              options={[...HIST_LAYOUTS]} title="How the series share the bins: on top of each other, summed, or next to each other"
+              value={histLayoutOf(d)} onChange={(e) => st.setDist2(histLayoutPatch(e.target.value as HistLayout))}
+            />
+          </Picker>
         )}
         {(st.histCols.length > 0 || split) && d.histStack && (
           <Checkbox checked={d.histPercent} onChange={(v) => st.setDist2({ histPercent: v })} title="Scale each bin's stack to 100 %">

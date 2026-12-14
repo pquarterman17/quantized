@@ -181,7 +181,7 @@ export interface StatplotFigureSpec {
     | { type: "lollipop"; stat: "mean" | "median"; sort: "none" | "asc" | "desc"; horizontal?: boolean; whisker?: "sd" | "sem" | "ci"; caps?: boolean; legend?: boolean; breaks?: [number, number][] }
     | { type: "pareto"; count: boolean; table: boolean; bar_color?: string; line_color?: string; right_label?: string; cutoff?: number; keep_order?: boolean; centred?: boolean; right_max?: number }
     | {
-      type: "stack"; stack: boolean; percent?: boolean; legend?: boolean; breaks?: [number, number][];
+      type: "stack"; stack: boolean; percent?: boolean; side?: boolean; legend?: boolean; breaks?: [number, number][];
       /** The opt-in fixed bins, bar height and cumulative line (`lib/statHistOpts.histWire`), with the colour of a lone series' line. */
       fixed?: { width?: number; count?: number; begin?: number; end?: number; closed: "left" | "right" };
       height?: "count" | "percent" | "probability" | "density"; cumulative?: boolean; cum_color?: string;

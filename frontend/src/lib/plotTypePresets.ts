@@ -19,7 +19,7 @@ export type PlotPresetId =
   | "cdfBand" | "cdfPlain" | "cdfRug" | "marginalBox" | "marginalRug" | "ridgeOverlap"
   | "splitViolin" | "pairedCi" | "lollipopSorted" | "stackedHist"
   | "violinMarks" | "raincloud" | "pairedDirection" | "dotChart" | "percentHist"
-  | "ridgeEach" | "ridgeBwWide" | "ridgeBwNarrow";
+  | "ridgeEach" | "ridgeBwWide" | "ridgeBwNarrow" | "sideHist";
 
 export interface PlotPresetDef {
   id: PlotPresetId;
@@ -52,6 +52,7 @@ export const PLOT_PRESETS: readonly PlotPresetDef[] = [
   { id: "pairedCi", parent: "paired", label: "Paired + mean ± 95% CI", glyph: GLYPHS.presetPairedCi, description: "Each side's mean with its confidence interval." },
   { id: "lollipopSorted", parent: "lollipop", label: "Lollipop, sorted", glyph: GLYPHS.presetLollipopSorted, description: "Largest value first." },
   { id: "stackedHist", parent: "histogram", label: "Stacked histogram", glyph: GLYPHS.presetStackedHist, description: "Columns stacked on shared bins." },
+  { id: "sideHist", parent: "histogram", label: "Side by side histogram", glyph: GLYPHS.presetSideHist, description: "Columns as clustered bars: in each bin one bar per column, next to each other." },
   { id: "violinMarks", parent: "sideViolin", label: "Half violin + marks", glyph: GLYPHS.presetViolinMarks, description: "Right-hand half violins with the median and quartile lines inside." },
   { id: "raincloud", parent: "sideViolin", label: "Raincloud", glyph: GLYPHS.presetRaincloud, description: "Half violins with every raw point beside them." },
   { id: "pairedDirection", parent: "paired", label: "Paired by direction", glyph: GLYPHS.presetPairedDirection, description: "Lines coloured by increase, decrease or no change." },
@@ -93,6 +94,7 @@ const STAT_PICKS: Partial<Record<PlotPresetId, Partial<StatPicks>>> = {
   pairedCi: { pairedCi: true },
   lollipopSorted: { lollipopSort: "desc" },
   stackedHist: { histStack: true },
+  sideHist: { histSide: true },
   violinMarks: { violinMarks: "both" },
   raincloud: { violinRain: true },
   pairedDirection: { pairedDirection: true },
@@ -107,8 +109,8 @@ const STAT_PICKS: Partial<Record<PlotPresetId, Partial<StatPicks>>> = {
  *  result never depends on which sibling preset was applied before it. */
 const RESET_PICKS: Partial<Record<PlotPresetId, readonly (keyof StatPicks)[]>> = {
   cdfBand: ["rug"], cdfRug: ["cdfBand"],
-  histogramFit: ["histStack", "histCols", "histSplit", "histPercent"],
-  stackedHist: ["fit", "histSplit", "histPercent"], percentHist: ["fit", "histSplit"],
+  histogramFit: ["histStack", "histSide", "histCols", "histSplit", "histPercent"],
+  stackedHist: ["fit", "histSplit", "histPercent", "histSide"], percentHist: ["fit", "histSplit", "histSide"], sideHist: ["fit", "histSplit", "histPercent", "histStack"],
   splitViolin: ["violinMarks", "violinRain"], violinMarks: ["violinSide", "violinRain"], raincloud: ["violinSide", "violinMarks"],
   pairedCi: ["pairedDirection"], pairedDirection: ["pairedCi"],
   lollipopSorted: ["lollipopHoriz"], dotChart: ["lollipopSort"],
@@ -119,7 +121,7 @@ const RESET_MARKS: Partial<Record<PlotPresetId, readonly (keyof StatMarks)[]>> =
   boxPoints: ["summary", "errorBars"], boxMean: ["points"], violinPoints: ["summary"], violinMedian: ["points"],
 };
 /** Presets that stack the other plotted columns on the value column's bins. */
-export const STACKS_COLUMNS: ReadonlySet<PlotPresetId> = new Set(["stackedHist", "percentHist"]);
+export const STACKS_COLUMNS: ReadonlySet<PlotPresetId> = new Set(["stackedHist", "percentHist", "sideHist"]);
 const pickKeys = (o: StatPicks, keys: readonly (keyof StatPicks)[]): StatPicks => {
   const out: Record<string, unknown> = {};
   for (const k of keys) if (k in o) out[k] = o[k];

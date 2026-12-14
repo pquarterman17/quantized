@@ -3,6 +3,7 @@
 // (the export spec takes `valueLabel` / `groupLabel` and `canvasYDomain(draw)`), so screen and figure agree.
 // Absent titles leave the stage's generic labels untouched.
 
+import { histXTitle } from "../../lib/histXTitle";
 import { sharedAxisTitle } from "../../lib/sharedAxisTitle";
 import type { Dist2Extra } from "../../lib/statDist2Extra";
 import type { DataStruct } from "../../lib/types";
@@ -36,7 +37,10 @@ export function withValueRange(draw: StatDrawData, range: [number, number] | nul
  *  of them (the joint title other multi-channel plots use), not the first alone. Other modes keep their label (undefined). */
 export function channelTitleOf(
   mode: string, groupCol: number | null, plotted: readonly number[], data: DataStruct | null | undefined,
+  histColumns: readonly number[] = [],
 ): string | undefined {
+  // A histogram of several columns (not split by a group column, whose series are levels of ONE column) is titled by what they share.
+  if (mode === "histogram" && data && histColumns.length > 1) return histXTitle(histColumns.map((c) => ({ label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" })));
   return (mode === "box" || mode === "violin" || mode === "strip") && groupCol == null && plotted.length > 1 && data
     ? sharedAxisTitle(plotted.map((c) => ({ label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" })))
     : undefined;

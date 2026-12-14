@@ -68,6 +68,12 @@ export function withStack(draw: StatDrawData | null, stack: boolean): StatDrawDa
   return { ...draw, stack };
 }
 
+/** A several-column histogram draw with `side` (clustered bars) stamped on (any other draw is returned as is). */
+export function withSide(draw: StatDrawData | null, side: boolean): StatDrawData | null {
+  if (!draw || draw.mode !== "histogram" || !draw.series || !!draw.side === side) return draw;
+  return { ...draw, side };
+}
+
 /** `draw` with the rug option stamped on (histogram and CDF only; any other
  *  draw is returned as is). Cheap: no refetch when only the rug changes. */
 export function withRug(

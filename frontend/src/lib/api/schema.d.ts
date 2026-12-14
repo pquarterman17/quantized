@@ -19646,8 +19646,9 @@ export interface components {
         };
         /**
          * StackOptions
-         * @description ``kind="histogram"``: stack the series of several columns on the shared bins, and carry the
-         *     opt-in fixed bins, bar height and cumulative line (``calc.statplots_hist_opts``).
+         * @description ``kind="histogram"``: stack the series of several columns on the shared bins (or set them
+         *     side by side), and carry the opt-in fixed bins, bar height and cumulative line
+         *     (``calc.statplots_hist_opts``).
          */
         StackOptions: {
             /** Breaks */
@@ -19675,6 +19676,11 @@ export interface components {
              * @default false
              */
             percent?: boolean;
+            /**
+             * Side
+             * @default false
+             */
+            side?: boolean;
             /**
              * Stack
              * @default true

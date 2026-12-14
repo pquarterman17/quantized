@@ -53,12 +53,14 @@ describe("StatDist3Controls", () => {
     expect(st.setDist2).toHaveBeenCalledWith({ lollipopSort: "desc" });
   });
 
-  it("histogram: the stack toggle only shows with extra columns", () => {
+  it("histogram: the layout select only shows with extra columns", () => {
     expect(render(<StatDist3Controls st={state({ mode: "histogram" })} />).container).toBeEmptyDOMElement(); // no column to split by either
     const st = state({ mode: "histogram", histCols: [1] });
     render(<StatDist3Controls st={st} />);
-    fireEvent.click(screen.getByLabelText("stack"));
-    expect(st.setDist2).toHaveBeenCalledWith({ histStack: true });
+    fireEvent.change(screen.getByLabelText("layout"), { target: { value: "stacked" } });
+    expect(st.setDist2).toHaveBeenCalledWith({ histStack: true, histSide: false });
+    fireEvent.change(screen.getByLabelText("layout"), { target: { value: "side" } });
+    expect(st.setDist2).toHaveBeenLastCalledWith({ histStack: false, histSide: true, histPercent: false });
   });
 
   it("violin: the side offers the left half and the inner marks write their pick", () => {
@@ -86,16 +88,16 @@ describe("StatDist3Controls", () => {
     render(<StatDist3Controls st={st} />);
     fireEvent.change(screen.getByLabelText("split by"), { target: { value: "3" } });
     expect(st.setGroupCol).toHaveBeenCalledWith(3);
-    expect(st.setDist2).toHaveBeenCalledWith({ histSplit: true, histStack: true });
+    expect(st.setDist2).toHaveBeenCalledWith({ histSplit: true, histStack: true, histSide: false });
     fireEvent.change(screen.getByLabelText("split by"), { target: { value: "none" } });
     expect(st.setDist2).toHaveBeenLastCalledWith({ histSplit: false });
   });
 
-  it("histogram: the stack toggle shows once the histogram is split, and no split picker without a categorical column", () => {
+  it("histogram: the layout select shows once the histogram is split, and no split picker without a categorical column", () => {
     const split = state({ mode: "histogram", groupCol: 3, categoricalCols: [{ index: 3, label: "lot" }] as never, dist2: { ...state({}).dist2, histSplit: true } });
     render(<StatDist3Controls st={split} />);
     expect((screen.getByLabelText("split by") as HTMLSelectElement).value).toBe("3");
-    expect(screen.getByLabelText("stack")).toBeTruthy();
+    expect(screen.getByLabelText("layout")).toBeTruthy();
   });
 });
 

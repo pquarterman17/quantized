@@ -47,10 +47,10 @@ export function histOptsWire(d: Hist): Partial<StatplotFigureSpec> {
   const o = d.histOpts;
   if (!o) return {};
   const w = histWire(o);
-  const cumulative = !!w.cumulative && !d.stack;
+  const cumulative = !!w.cumulative && !d.stack && !d.side;
   return {
     dist3: {
-      type: "stack", stack: !!d.stack, ...(d.stack && d.percent ? { percent: true } : {}),
+      type: "stack", stack: !!d.stack, ...(d.side && !d.stack ? { side: true } : {}), ...(d.stack && d.percent ? { percent: true } : {}),
       ...(d.yBreaks ? { breaks: d.yBreaks } : {}),
       ...(w.fixed ? { fixed: w.fixed } : {}), ...(w.height ? { height: w.height } : {}),
       ...(cumulative ? { cumulative: true, cum_color: resolvedPalette()?.[1] } : {}),
