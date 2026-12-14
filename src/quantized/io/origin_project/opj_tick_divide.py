@@ -35,6 +35,8 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
+from quantized.io.origin_project.opj_object_header import is_object_header_size
+
 __all__ = ["DIVIDE_SIDES", "opj_tick_divide"]
 
 # Object name -> the axis side whose tick labels it divides.
@@ -53,7 +55,7 @@ def opj_tick_divide(
     if side is None or blocks[k][1][2:3] != bytes([_FACTOR_TYPE]) or k + 1 >= end:
         return None
     size, body = blocks[k + 1]
-    if size == 133 or not 2 <= len(body) <= 32 or body[-1] != 0:
+    if is_object_header_size(size) or not 2 <= len(body) <= 32 or body[-1] != 0:
         return None
     try:
         factor = float(body.split(b"\x00", 1)[0].decode("ascii"))

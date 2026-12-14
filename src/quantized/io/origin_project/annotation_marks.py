@@ -219,6 +219,40 @@ def opj_text_rotation(format_payload: bytes) -> int | None:
     return int(struct.unpack_from("<H", format_payload, 2)[0])
 
 
+_TURN_CONTAINMENT = 12  # page units: slack for the stored anchor against the stored box
+
+
+def opj_turned_note_centre(
+    payload: bytes,
+    frame: tuple[int, int, int, int] | None,
+    page: tuple[int, int] | None,
+) -> tuple[float, float] | None:
+    """The centre of an upward-reading (quarter-turned) note's box in page units, or ``None``.
+
+    Origin reports a turned note's ``x`` / ``y`` as the CENTRE of its turned box (read back on 64
+    notes of 6 files: the point equals ``left + width / 2``, ``top + height / 2`` to a page unit
+    on every one, ledger F-1063), and the header box is that box whenever it holds the note's own
+    anchor point: the stored anchor lies inside it. Where the anchor falls outside the box (XRD1's
+    two peak labels: the box is 154 units left of Origin's) the box is not proven and ``None`` is
+    returned, never a guess.
+    """
+    box = opj_object_box(payload)
+    fracs = opj_text_fractions(payload)
+    if box is None or fracs is None or frame is None:
+        return None
+    if opj_page_attached(payload):
+        if page is None:
+            return None
+        ax, ay = fracs[0] * page[0], fracs[1] * page[1]
+    else:
+        ax = frame[0] + fracs[0] * (frame[2] - frame[0])
+        ay = frame[1] + fracs[1] * (frame[3] - frame[1])
+    slack = _TURN_CONTAINMENT
+    if not (box[0] - slack <= ax <= box[2] + slack and box[1] - slack <= ay <= box[3] + slack):
+        return None
+    return (box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0
+
+
 def opj_object_anchor(
     payload: bytes,
     frame: tuple[int, int, int, int] | None,

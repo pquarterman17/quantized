@@ -528,6 +528,9 @@ def test_realdata_annotation_positions_expanded_oracle_sweep() -> None:
                         px = (fr["left"] + fx * (fr["right"] - fr["left"])) / pg["width"]
                         py = (fr["top"] + fy * (fr["bottom"] - fr["top"])) / pg["height"]
                         return abs(px - a["x1"]) + abs(py - a["y1"])
+                    if m.get("anchor") == "cc":
+                        # a quarter-turned note stands on its box CENTRE: Origin's own x, y (F-1063)
+                        return abs(m["x"] - a["x"]) / xspan + abs(m["y"] - a["y"]) / yspan
                     return abs(m["x"] - a["x1"]) / xspan + abs(m["y"] - a["y1"]) / yspan
 
                 best = min(err(m) for m in cands)
