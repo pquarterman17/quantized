@@ -78,9 +78,11 @@ for (const height of [900, 560]) {
     await dlg.getByRole("button", { name: /^Export$/ }).click();
     const res = await exported;
     expect(res.ok(), (await res.text()).slice(0, 600)).toBe(true);
-    const body = res.request().postDataJSON() as { panels: { stat?: { kind: string } }[]; width_in?: number; height_in?: number };
+    const body = res.request().postDataJSON() as { panels: { stat?: { kind: string }; hide_x?: boolean }[]; width_in?: number; height_in?: number };
     expect(body.panels).toHaveLength(3);
     expect(body.panels.every((p) => !!p.stat)).toBe(true);
+    // a stat cell draws its own X axis on screen (the plan drops it where there is no room), so the export never blanks it by the shared-axis rule
+    expect(body.panels.some((p) => p.hide_x)).toBe(false);
     if (SHOTS) writeFileSync(path.join(SHOTS, `stat-stack-export-${height}.png`), await res.body());
   });
 }
