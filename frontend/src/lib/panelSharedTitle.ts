@@ -13,6 +13,8 @@ export interface TitleCell {
   label: string;
   /** Its font size. */
   px: number;
+  /** The measured average glyph width of the title, as a fraction of `px` (`titleEm`); absent = the `GLYPH_EM` estimate. */
+  em?: number;
   /** An inset sits inside its parent: never a neighbour. */
   inset?: boolean;
 }
@@ -55,7 +57,7 @@ function neighbours(cells: readonly TitleCell[]): { below: number[]; above: numb
   return { below, above };
 }
 
-const lengthOf = (c: TitleCell): number => c.label.length * GLYPH_EM * c.px;
+const lengthOf = (c: TitleCell): number => c.label.length * (c.em ?? GLYPH_EM) * c.px;
 
 export function sharedYTitles(cells: readonly TitleCell[]): SharedTitle[] {
   const { below, above } = neighbours(cells);
@@ -86,7 +88,7 @@ export function sharedYTitles(cells: readonly TitleCell[]): SharedTitle[] {
     chain.forEach((j) => taken.add(j));
     const room = span() - AIR;
     const scale = SCALES.find((s) => lengthOf(c) * s <= room) ?? SCALES[SCALES.length - 1];
-    const chars = Math.floor(room / (GLYPH_EM * c.px * scale));
+    const chars = Math.floor(room / ((c.em ?? GLYPH_EM) * c.px * scale));
     const text = lengthOf(c) * scale <= room ? label : chars >= MIN_CHARS ? ellipsize(label, chars) : "";
     out.push({ owner: i, members: chain, drop: chain.filter((j) => cells[j].label === label), text, label, scale });
   });

@@ -8,8 +8,9 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { setTitleMeasurer } from "./axisTitleFit";
 import { framedRects } from "./framedLayout";
 import {
   BAND_FLOOR,
@@ -60,6 +61,8 @@ const rectsAt = (c: FxCase): RectsAt => {
   const panels = L.norm.map(([left, top, width, height], i) => ({ frameRect: { left, top, width, height }, layoutAspect: L.aspect, inset: c.frames[i].inset }));
   return (out) => framedRects(L.stage[0], L.stage[1], panels as never[], "frames", null, out)?.rects ?? null;
 };
+
+afterEach(() => setTitleMeasurer(undefined));
 
 describe("panel band scale: the shared wire cases", () => {
   it("floor matches the fixture", () => expect(BAND_FLOOR).toBe(FX.floor));
@@ -159,6 +162,7 @@ describe("scalePanelAxes", () => {
     expect(clipped[0].font).toBe("12px mono"); // scale 1: only the title changes
   });
   it("panelBandInfo reads the tick share and the titles' length and size", () => {
+    setTitleMeasurer(null); // jsdom has a real canvas now: this case pins the no-canvas fallback (the measured one is `panelTitleMeasure.test.ts`)
     const info = panelBandInfo({ axes: [{ size: 54, labelSize: 30, label: "Time", labelFont: "600 14px ui" }, { size: 60, labelSize: 30, label: "Load", labelFont: "600 14px ui" }] });
     expect(info.xTick).toBeCloseTo(54 / 84, 9);
     expect(info.yTitleLen).toBeCloseTo(4 * 0.58 * 14, 9);
