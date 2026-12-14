@@ -11,15 +11,23 @@ export default function HistColumnsPicker({
   valueCol,
   picked,
   onChange,
+  also = [],
+  title = "Bin more columns in this graph (shared bins)",
+  idle = "+ columns",
 }: {
   columns: readonly StatColumn[];
   valueCol: number;
   picked: readonly number[];
   onChange: (cols: number[]) => void;
+  /** Columns the list leaves out besides `valueCol` (they are already in the plot another way). */
+  also?: readonly number[];
+  title?: string;
+  /** The summary while nothing is picked. */
+  idle?: string;
 }) {
   // The list is fixed under its summary: inside the toolbar (a scrolling box) an absolute list was cut off.
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
-  const others = columns.filter((c) => c.index !== valueCol);
+  const others = columns.filter((c) => c.index !== valueCol && !also.includes(c.index));
   if (!others.length) return null;
   const toggle = (index: number, on: boolean) =>
     onChange(on ? [...picked, index] : picked.filter((c) => c !== index));
@@ -31,8 +39,8 @@ export default function HistColumnsPicker({
         setAt(e.currentTarget.open ? { top: r.bottom + 2, left: r.left } : null);
       }}
     >
-      <summary title="Bin more columns in this graph (shared bins)">
-        {picked.length ? `+ ${picked.length} column${picked.length > 1 ? "s" : ""}` : "+ columns"}
+      <summary title={title}>
+        {picked.length ? `+ ${picked.length} column${picked.length > 1 ? "s" : ""}` : idle}
       </summary>
       <div
         className="qzk-popover"
