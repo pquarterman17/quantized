@@ -28,3 +28,10 @@ others (`column-dataid-collision`, `test`) spell a name another way and fail the
 
 `3dband-origin.opj` Graph1 / 4 / 5 / 6 (plot type 242 over one-cell datasets whose ids 1 to 4 are not worksheet
 columns): still `column_not_resolved`. `strings_testing.opj` Graph1: 2 plots on a fit sheet, unchanged.
+
+## Drop lines (F-1032, F-1040)
+
+Two of the pages above (XRD1 Graph1 layers 5 and 6, XRD3 Graph4 layer 1) carry vertical drop lines (curve record
+byte 28 = 1). An `.opj` plot with the flag draws them as the app's `dropLines` series style (solid, the plot's colour,
+`u16@282` / 1000 pt wide where it is a whole number of points); a plot that draws no line and no symbol is the sticks
+alone (`style: "drops"`). The `.opju` container is not read: its drop-line plots stay `drop_lines_not_drawn`.
