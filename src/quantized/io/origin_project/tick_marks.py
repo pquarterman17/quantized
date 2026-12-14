@@ -9,8 +9,9 @@ minor ticks IN, 8 = minor ticks OUT (both out, 10, is the default of an ``.opj``
 Origin 2026b COM read-back of ``layer.x.ticks`` / ``layer.y.ticks``: byte 37 >> 4 equals it on
 all 898 axes of the 449 figure layers of the corpus ``.opj`` and on all 6,548 axes of the 3,274
 figure layers of the corpus ``.opju`` whose twelve records the reader found (values 0, 1, 2, 4, 5,
-8, 9, 10, 12, 15; 0 contradicted; the 85 axes whose record guard fails stay unclaimed). Only those ten styles are read; the low
-nibble is not (it is 0 in the ``.opj``, 1 or 2 on 20 ``.opju`` axes whose read-back still equals the high nibble).
+8, 9, 10, 12, 15; 0 contradicted; the 85 axes whose record guard fails stay unclaimed).
+Only those ten styles are read. The low nibble is not read: it is 0 in the ``.opj`` and 1 or 2 on
+20 ``.opju`` axes whose read-back still equals the high nibble.
 
 What is said is only what differs from a plain outward axis: ``{"tick_marks": {"x": {"major":
 "in", "minor": "in"}}}`` with ``major`` / ``minor`` ``"in"``, ``"out"``, ``"both"`` or ``"none"``.
