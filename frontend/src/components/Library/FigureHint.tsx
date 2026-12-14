@@ -56,7 +56,9 @@ export default function FigureHint({ node, expanded, treeItem }: { node: Library
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      figures: {under.n}
+      <span className="qzk-figure-hint-glyph" aria-hidden="true">⌁</span>
+      <span className="qzk-figure-hint-word">figures: </span>
+      {under.n}
     </button>
   );
 }

@@ -267,7 +267,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
           }
           if (breaks && marks) drawBreakMarks(u, key, edge, breaks, pr, horizontal);
           if (note) drawLineCutNote(u, note, ink, idx === 0 ? extras.filter((e) => e.idx && e.note).length : idx === 2 && extras.some((e) => e.idx === 1 && e.note) ? 1 : 0);
-          if (fmt.divide && fmt.divide > 0 && fmt.divide !== 1 && fmt.divideMark !== false) {
+          if (fmt.divide && fmt.divide > 0 && fmt.divide !== 1 && fmt.divideMark !== false && labels?.show !== false) {
             // Outside the frame, where the export's offset text sits, in the
             // axis' own tick font (lib/axisDivideLabel.ts): inside the corner
             // it was small and under the legend.
