@@ -71,6 +71,34 @@ describe("the status line names each sheet and the rows it reads", () => {
   });
 });
 
+describe("the second sheet's window is an X span or picked rows too", () => {
+  it("the sanitizer keeps an X span and picked rows of the second sheet, apart from the first sheet's", () => {
+    const r = recipe({ rows: [1, 4] }, { x: [2, 9], rowIds: [9, 3, 5] });
+    expect(r.secondarySource?.fitRange).toEqual({ x: [2, 9], rowIds: [3, 5, 9] });
+    expect(r.fitRange).toEqual({ rows: [1, 4] });
+  });
+  it("the rows read: X in the second sheet's own X, picked rows, both together; a pick off the sheet is refused by name", () => {
+    expect(secondaryRecipeInputData(recipe(undefined, { x: [10, 14] }), sheet(40)).time).toEqual([10, 11, 12, 13, 14]);
+    expect(secondaryRecipeInputData(recipe(undefined, { rowIds: [2, 6, 7, 20] }), sheet(40)).time).toEqual([2, 6, 7, 20]);
+    expect(secondaryRecipeInputData(recipe(undefined, { x: [5, 30], rowIds: [2, 6, 7, 8, 9, 39] }), sheet(40)).time).toEqual([6, 7, 8, 9]);
+    expect(() => secondaryRecipeInputData(recipe(undefined, { rowIds: [2, 6, 7, 60] }), sheet(40))).toThrow(/^Second worksheet "B": .*picks row 61, which is not on this worksheet/);
+  });
+  it("the status line says an X span with the sheet's unit and the picked rows", () => {
+    expect(sheetWindowLine("Second worksheet B", { x: [1, 2] }, 80, 7, "eV")).toBe("Second worksheet B: X 1 – 2 eV · 7 of 80 rows read");
+    expect(sheetWindowLine("Second worksheet B", { rowIds: [1, 2, 3] }, 80, 3)).toBe("Second worksheet B: 3 picked rows · 3 of 80 rows read");
+    expect(sheetWindowLine("Second worksheet B", { x: [1, 2], rowIds: [1] }, 80, 1)).toBe("Second worksheet B: X 1 – 2 · 1 picked row · 1 of 80 rows read");
+  });
+  it("is the same gated key as the rows window: no new persisted key, so an X span or picks fall under the v12 gate", () => {
+    for (const w of [{ x: [1, 9] }, { rowIds: [1, 2, 3] }, { x: [1, 9], rowIds: [2, 3] }]) {
+      const ws = parseWorkspace(JSON.stringify(dwk034), { width: 1600, height: 900 });
+      Object.assign(ws.datasets.find((d) => d.id === "c")!, { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe(undefined, w) });
+      const text = serializeWorkspace(ws);
+      expect(featuresV034WouldDrop(JSON.parse(text))).toContain("SpectralSecondary.fitRange");
+      expect((JSON.parse(text) as { version: number }).version).toBe(WORKSPACE_VERSION_POST_049);
+    }
+  });
+});
+
 describe("a file holding a second-sheet window is gated (v12), wherever the recipe sits", () => {
   const load = (): LoadedWorkspace => parseWorkspace(JSON.stringify(dwk034), { width: 1600, height: 900 });
   const version = (text: string): number => (JSON.parse(text) as { version: number }).version;

@@ -19,17 +19,36 @@ const COLUMNS = [{ index: 0, label: "Intensity" }, { index: 1, label: "Counts" }
 
 // ---- Williamson-Hall
 const wh = {
-  wavelength: 1.5406, kFactor: 0.9, instrumentalBroadening: 0, calls: [] as string[],
+  wavelength: 1.5406, kFactor: 0.9, instrumentalBroadening: 0, windowFrom: "", windowTo: "", calls: [] as string[],
   setWavelength(v: number) { wh.wavelength = v; wh.calls.push("wavelength"); },
   setKFactor(v: number) { wh.kFactor = v; wh.calls.push("kFactor"); },
   setInstrumentalBroadening(v: number) { wh.instrumentalBroadening = v; wh.calls.push("broadening"); },
+  setWindowFrom(v: string) { wh.windowFrom = v; wh.calls.push("windowFrom"); },
+  setWindowTo(v: string) { wh.windowTo = v; wh.calls.push("windowTo"); },
 } satisfies WilliamsonHallHandle & { calls: string[] };
 const whAdapter = createWilliamsonHallAdapter(wh);
-const whSample: WilliamsonHallPreset = { wavelength: 0.7107, kFactor: 0.94, instrumentalBroadening: 0.05 };
+const whSample: WilliamsonHallPreset = { wavelength: 0.7107, kFactor: 0.94, instrumentalBroadening: 0.05, twoThetaFrom: "40", twoThetaTo: "55" };
 
-describePresetAdapterContract({ adapter: whAdapter, sample: whSample, wrongType: { field: "kFactor", value: "0.9" }, outOfRange: { field: "wavelength", value: 0 } });
+describePresetAdapterContract({
+  adapter: whAdapter, sample: whSample, wrongType: { field: "kFactor", value: "0.9" }, outOfRange: { field: "wavelength", value: 0 },
+  // A schema 1 preset had no window: every loaded peak, which is both ends blank.
+  migrations: [{ from: 1, old: { wavelength: 0.7107, kFactor: 0.94, instrumentalBroadening: 0.05 }, expected: { ...whSample, twoThetaFrom: "", twoThetaTo: "" } }],
+});
 
 describe("Williamson-Hall adapter specifics", () => {
+  it("stores the 2θ window as typed, restores it, and refuses a backwards or non-numeric one naming the settings", () => {
+    Object.assign(wh, { windowFrom: " 40 ", windowTo: "" });
+    expect(whAdapter.capture()).toMatchObject({ twoThetaFrom: "40", twoThetaTo: "" });
+    expect(whAdapter.parse({ ...whSample, twoThetaFrom: "55", twoThetaTo: "40" })).toMatchObject({ error: expect.stringContaining("'twoThetaFrom'") });
+    expect(whAdapter.parse({ ...whSample, twoThetaFrom: "abc" })).toMatchObject({ error: expect.stringContaining("'twoThetaFrom'") });
+    expect(whAdapter.parse({ ...whSample, twoThetaFrom: "", twoThetaTo: "55" })).not.toHaveProperty("error"); // one open end is a window
+    expect(whAdapter.describe(whSample)).toContain("2θ window [40, 55]°");
+    expect(whAdapter.describe({ ...whSample, twoThetaFrom: "", twoThetaTo: "" })).toContain("every loaded peak");
+  });
+  it("a schema 2 preset is locked in a schema 1 release, never applied without its window", async () => {
+    const { resolveSettings } = await import("../../../lib/presets");
+    expect(resolveSettings({ ...whAdapter, schema: 1 }, 2, whSample)).toMatchObject({ state: "locked", reason: expect.stringContaining("newer version") });
+  });
   it("rejects each bad value with its field named; zero broadening is fine", () => {
     expect(whAdapter.parse({ ...whSample, kFactor: -1 })).toMatchObject({ error: expect.stringContaining("'kFactor'") });
     expect(whAdapter.parse({ ...whSample, instrumentalBroadening: -0.1 })).toMatchObject({ error: expect.stringContaining("'instrumentalBroadening'") });
@@ -38,9 +57,9 @@ describe("Williamson-Hall adapter specifics", () => {
   it("stores no peaks, and only writes a value that changes (a setter retires the shown result)", () => {
     expect(whAdapter.parse({ ...whSample, rows: [{ twoTheta: 30, fwhm: 0.2 }] })).toMatchObject({ error: expect.stringContaining("'rows'") });
     wh.calls.length = 0;
-    Object.assign(wh, { wavelength: 0.7107, kFactor: 0.9, instrumentalBroadening: 0 });
+    Object.assign(wh, { wavelength: 0.7107, kFactor: 0.9, instrumentalBroadening: 0, windowFrom: "", windowTo: "" });
     const out = whAdapter.apply(whSample);
-    expect(wh.calls).toEqual(["kFactor", "broadening"]);
+    expect(wh.calls).toEqual(["kFactor", "broadening", "windowFrom", "windowTo"]);
     expect(out).toMatchObject({ ok: true, notes: [expect.stringContaining("does not store them")] });
   });
 });

@@ -80,6 +80,9 @@ export function signalRangeParse(raw: unknown, where = "signal range"): SignalRa
 /** The ONE refusal predicate: shape, rows on the sheet and enough points. `need` is the transform's own minimum. */
 export function signalRangeRefusal(range: SignalRange | undefined, sheetRows: number, points: number, need: number, noun: string): string | null {
   if (!signalRangeSet(range)) return null;
+  // A picked row that is not on the sheet (rows deleted or a different sheet) is refused, never dropped from the subset.
+  const off = range?.rowIds?.find((row) => row >= sheetRows);
+  if (off !== undefined) return `The ${noun} picks row ${off + 1}, which is not on this worksheet (${sheetRows.toLocaleString()} rows).`;
   return fitRangeRefusal(rangeAsItem(range), sheetRows, { points, free: need, need: "points" }, noun);
 }
 

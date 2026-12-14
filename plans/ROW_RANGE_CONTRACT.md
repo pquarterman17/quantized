@@ -239,6 +239,18 @@ owner's decision, built in lane `range-two-source-wh`:
   gated (`SpectralSecondary.fitRange`, rung v12, `NEW_SINCE_V049`): the file is written as v12, which older releases
   refuse. Dropping the key would be wrong, so it is not safe-drop.
 
+- S6. The second sheet's window is not rows only (lane `range-followups`, 2026-12-13): the panel offers rows OR an X span, plus
+  picked rows, for it. The X span is typed in THAT sheet's own X (the boxes name its X column and unit; no plot control fills
+  them, `plotXGuard`'s rule), picked rows come from the worksheet selection of that sheet (a row-count change after the pick
+  refuses by name), and the status line says "Second worksheet reference: X 10 – 20 eV · 21 of 80 rows read". The recipe key is
+  the same `secondarySource.fitRange` (`x`, `rows`, `rowIds` inside it), so the v12 gate of S5 already covers it: no new key.
+  A picked row that is not on a sheet is refused by `signalRangeRefusal` (both sheets), never dropped from the subset.
+- S7. Williamson-Hall presets and the comparison carry the 2θ window (same lane): preset schema 2 stores `twoThetaFrom` /
+  `twoThetaTo` (migration 1 to 2 = blank = every loaded peak; localStorage only, an older release locks a schema 2 preset); the
+  comparison fits each worksheet on its own peaks inside the window and refuses by name one left with fewer than 2. The
+  comparison result keeps `recipe.twoThetaWindow` and each item's fitted `rows` + `loadedPeaks`; it is display-only (never
+  reopened), an older release shows the fitted rows, so it is not gated.
+
 ## 4. Materialized subsets
 
 A subset is a copy. It is the answer to "I want these exact rows as their own data", and it is the only one of the
