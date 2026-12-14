@@ -231,7 +231,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
           <input
             type="checkbox"
             aria-label={`${AXIS_NAMES[current]} Include zero`}
-            title="Bars stand on a zero baseline: the automatic range always includes 0. Off keeps the range tight about the values (zero only when they spread out). A typed range always wins; a log axis never shows zero."
+            title="Bars stand on a zero baseline: the automatic range includes 0 (off keeps it tight about the values; a typed range always wins)."
             checked={draft.includeZero}
             disabled={!!why("includeZero")}
             onChange={(e) => set("includeZero", e.target.checked)}
