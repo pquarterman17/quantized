@@ -8,7 +8,9 @@
 // column; `SeriesStyle.float`, lib/uplotStack.floatLowColumn): the series above
 // becomes the bar's low end and draws nothing itself.
 
+import { sideOnBarsOn } from "../../lib/barSideDefault";
 import type { SeriesStyle } from "../../lib/types";
+import { useApp } from "../../store/useApp";
 import { Select } from "../primitives";
 
 type BarsChoice = "none" | "vertical" | "horizontal";
@@ -22,7 +24,7 @@ const OPTIONS: { value: BarsChoice; label: string }[] = [
 const choiceOf = (b: SeriesStyle["bars"]): BarsChoice => (b === "horizontal" ? "horizontal" : b ? "vertical" : "none");
 
 export default function SeriesBarsControl({
-  channel, style, setSeriesStyle, above, aboveStyle,
+  channel, style, setSeriesStyle, above, aboveStyle, styles,
 }: {
   channel: number;
   style: SeriesStyle;
@@ -30,7 +32,11 @@ export default function SeriesBarsControl({
   above?: number;
   aboveStyle?: SeriesStyle;
   setSeriesStyle: (channel: number, patch: Partial<SeriesStyle>, coalesce?: string) => void;
+  /** Every curve's style when the caller edits a draft (the curve popup); the plot's own otherwise. */
+  styles?: Readonly<Record<number, SeriesStyle | undefined>>;
 }) {
+  const stored = useApp((s) => s.seriesStyles);
+  const y2 = useApp((s) => s.y2Keys);
   const floating = style.float === "high";
   // A series can be a bar's low end or its high end, not both, and the series
   // above must be free to be a low end (not the high of an earlier pair).
@@ -60,7 +66,12 @@ export default function SeriesBarsControl({
             if (floating && above !== undefined) setSeriesStyle(above, { float: undefined });
             setSeriesStyle(channel, { bars: undefined, float: undefined });
           }
-          else setSeriesStyle(channel, { bars: v === "horizontal" ? "horizontal" : true, marker: false, fill: undefined });
+          else {
+            // A second bar curve on this axis stands beside the first instead of hiding it (lib/barSideDefault).
+            const side = style.bars ? {} : sideOnBarsOn(channel, { ...stored, ...styles, [channel]: style }, y2);
+            for (const [ch, patch] of Object.entries(side)) if (Number(ch) !== channel) setSeriesStyle(Number(ch), patch);
+            setSeriesStyle(channel, { bars: v === "horizontal" ? "horizontal" : true, marker: false, fill: undefined, ...side[channel] });
+          }
         }}
       />
     </div>
