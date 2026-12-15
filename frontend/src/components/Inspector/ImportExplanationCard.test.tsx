@@ -14,7 +14,7 @@ import Inspector from "./Inspector";
 
 vi.mock("../../lib/api", async (orig) => ({ ...(await orig<typeof import("../../lib/api")>()), uploadFile: vi.fn() }));
 
-const NOTE_X = "Column 'Run' is text, not numeric or datetime; the time axis fell back to a 1..N row index and the column was imported as a categorical channel.";
+const NOTE_X = "The first column ('Run') holds text, so rows are numbered 1..N for the X axis and that column is kept as a category.";
 const grouped: DataStruct = {
   time: [1, 2, 3, 4],
   values: [[0, 5, 0.5], [0, 6, 0.4], [1, 7, 0.6], [1, 8, 0.5]],
