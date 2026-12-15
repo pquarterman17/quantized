@@ -34,6 +34,7 @@ import {
   topXMap,
   topAxisPatch,
 } from "../lib/originOverlayFigure";
+import { figureOnHostY, hostedLayerGroup } from "../lib/originHostedLayers";
 import { overlayLegendChannels, withoutUnnamedRight } from "../lib/originOverlayLegendChannels";
 import { withResolvedAxisTitles } from "../lib/originAxisTitles";
 import { axisTitleLabel, hiddenTitleStyles, rightTitleLabel } from "../lib/originHiddenTitles";
@@ -201,13 +202,15 @@ export function runOriginFigureApply(
   // its own X, drawn on top (SerialCore Bqqbar Graph2). Its curves join the
   // overlay mapped onto the lower layer's X, and the top axis labels them.
   const topPair = y2Pair ? null : overlayTopXPair(layerFamily.map(prepare));
-  const main = (y2Pair ?? topPair)?.[0].figure ?? fig;
+  // F-1173: three or more coincident layers, every one above the first with no Y axis of its own: all drawn on the first's Y
+  const hostedGroup = y2Pair || topPair ? null : hostedLayerGroup(layerFamily.map(prepare));
+  const main = hostedGroup?.host.figure ?? (y2Pair ?? topPair)?.[0].figure ?? fig;
   const right = y2Pair?.[1].figure;
   const top = topPair?.[1].figure;
   // B1: a >=2-layer window whose layers each plot several books keeps every
   // layer as its own panel, each on its own overlay, when the page geometry
   // is trusted; otherwise the clicked layer's overlay below, as before.
-  if (layerFamily.length >= 2 && !y2Pair && !topPair) {
+  if (layerFamily.length >= 2 && !y2Pair && !topPair && !hostedGroup) {
     const staged = layerOverlays(layerFamily.map(prepare), siblings, get().datasets);
     if (staged && applySpatialPanels(set, get, entry, id, fig.name, staged.family, libs, staged.datasets)) return;
   }
@@ -229,7 +232,7 @@ export function runOriginFigureApply(
   // F-480: Origin's plot range rides the overlay as blanked rows; a window the sheet cannot hold builds none (refused below)
   const bookWin = y2Pair || topPair ? pairWindow([main, right, top].filter((f): f is OriginFigure => !!f), bookDs) : figureWindow(fig, bookDs, false);
   if (bookWin.refusal && (y2Pair || topPair)) toast(bookWin.refusal, "info");
-  const overlay = bookWin.refusal || fig.bar_categories ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange, !statFold);
+  const overlay = bookWin.refusal || fig.bar_categories ? null : buildOverlayDataset(main, siblings, right ?? top, ownX, top && topXMap(main, top), bookWin.rowRange, !statFold, hostedGroup?.hosted.map((m) => m.figure));
   if (overlay) {
     const maskedHidden = overlay.metadata?.origin_masked_hidden as Record<string, number> | undefined;
     if (maskedHidden) toast(`${fig.name}: ${Object.entries(maskedHidden).map(([c, n]) => `${n} masked cell${n === 1 ? "" : "s"} of ${c}`).join(", ")} not drawn, as in Origin (the worksheet keeps the values)`, "info");
@@ -250,7 +253,8 @@ export function runOriginFigureApply(
       const src = refreshed.data;
       const n = src?.labels.length ?? 0;
       const y2 = overlayY2Columns(src);
-      const layers = right && y2.length ? [main, right] : [main];
+      const layers = right && y2.length ? [main, right] : hostedGroup ? [main, ...hostedGroup.hosted.map((m) => figureOnHostY(main, m.figure))] : [main];
+      const axisTags: (0 | 1)[] = hostedGroup ? layers.map(() => 0) : [0, 1];
       const errs = overlayErrorState(src); // Origin error-bar columns: whiskers only
       set({
         // F4.4 review L1: every branch below that installs a plot onto an
@@ -285,10 +289,10 @@ export function runOriginFigureApply(
         ...titleLabels(get().axisLabelStyles, { x: axisTitleLabel("x", main, ...(right ? [right] : [])), y: axisTitleLabel("y", main), ...(right && y2.length ? { y2: rightTitleLabel(right) } : {}) }), // a title Origin hides stays blank (F-330)
         // Pin the figure's decoded floating text; replace the page's own so re-applying
         // or switching figures never stacks stale marks (a y2 layer's on y2).
-        annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations(layers, entry.id, [0, 1])),
+        annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations(layers, entry.id, axisTags)),
         // Decoded Rect* region bands (item 41) — REPLACE, same lifecycle
         // as annotations (figures without shades clear the plot's bands).
-        regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, [0, 1])),
+        regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, axisTags)),
         ...marks(main), // the lower layer's own lines (its axes are the plot's)
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
