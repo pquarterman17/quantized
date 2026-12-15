@@ -54,8 +54,10 @@ directly. Existing goldens remain regression tests.
 ## Jobs and export
 
 - Long-running work goes through the poll-based job queue
-  (`routes/jobs_api`, ~1 s GET polling, not WebSocket); only the DREAM/bumps
-  fit uses it so far (import/export wiring is plan P3.4). The queue is thin
-  transport; the work stays pure in `calc/`.
+  (`routes/jobs_api`, GET polling, not WebSocket): the DREAM/bumps fit, the
+  bootstrap and reflectivity fits, and the Origin project import
+  (`routes/_originjob`, `?as_job=true`: inline if done within 1 s, else a job
+  whose encoded result is served once, then 410). The queue is thin transport;
+  the work stays pure in `calc/` / `io/` (progress is a plain callback).
 - Publication export (PDF/SVG) is server-side matplotlib in `routes/export`;
   vector is the default.

@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
 from quantized.jobs import jobs
-from quantized.routes._encoded import EncodedJson, Rejected
+from quantized.routes._encoded import EncodedJson, Rejected, Released
 from quantized.routes._payload import to_jsonable
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -55,7 +55,10 @@ def job_result(job_id: str) -> Response | dict[str, Any]:
     result = snap["result"]
     if isinstance(result, Rejected):
         raise HTTPException(status_code=422, detail=result.message)
+    if isinstance(result, Released):
+        raise HTTPException(status_code=410, detail=f"job result already read: {job_id}")
     if isinstance(result, EncodedJson):
+        job.result = Released()  # served once: the registry must not keep megabytes until eviction
         head = f'{{"id":"{job_id}","status":"done","result":'.encode()
         return Response(head + result + b"}", media_type="application/json")
     return {"id": job_id, "status": "done", "result": to_jsonable(result)}

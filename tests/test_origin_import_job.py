@@ -104,6 +104,9 @@ def test_a_slow_import_reports_progress_and_delivers_the_synchronous_bytes(
     assert res.content.startswith(prefix)
     assert _norm(res.content[len(prefix) : -1]) == _norm(sync.content)
     assert res.json()["result"]["origin_fidelity"]["container_integrity"]["complete"] is True
+    # served once: the registry no longer holds the body
+    again = client.get(f"/api/jobs/{job_id}/result")
+    assert again.status_code == 410
 
 
 def test_progress_only_moves_forward(
