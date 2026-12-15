@@ -14,7 +14,7 @@ import type { AxisFormat, AxisScale } from "./types";
 import { MULTI_Y_DATE_SLOT_PT, MULTI_Y_SLOT_PT, type ResolvedExtraY } from "./multiY";
 import { errorRange, fullYExtents, type BarEnds } from "./uplotErrorRange";
 import type { PlotPayload } from "./plotdata";
-import { logMajorTickFilter } from "./logTicks";
+import { logIncrs, logMajorTickFilter } from "./logTicks";
 import { categoricalXAxis } from "./categoricalTicks";
 import "./catExtraY"; // PlotPayload.extraCategories
 
@@ -89,7 +89,7 @@ export function pushExtraYAxes(scales: uPlot.Scales, axes: uPlot.Axis[], extra: 
       ...(values ? { values } : {}),
       ...(splits ? { splits } : {}),
       ...(space ? { space } : {}),
-      ...(a.scale === "log" ? { filter: logMajorTickFilter } : {}),
+      ...(a.scale === "log" ? { filter: logMajorTickFilter, incrs: logIncrs } : {}),
     });
   }
   // Y2 takes a slot only with a DRAWN series (the export draws no Y2 axis

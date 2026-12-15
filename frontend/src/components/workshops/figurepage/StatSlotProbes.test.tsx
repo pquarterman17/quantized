@@ -11,16 +11,18 @@ import type { DataStruct } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import StatSlotProbes from "./StatSlotProbes";
 
-const DATA: DataStruct = { time: [0, 1, 2, 3], values: [[1, 9], [2, 8], [3, 7], [4, 6]], labels: ["A", "B"], units: ["u", "v"], metadata: {} };
+const DATA: DataStruct = { time: [0, 1, 2, 3], values: [[1, 9], [2, 8], [3, 7], [4, 6]], labels: ["A", "B"], units: ["u", "u"], metadata: {} };
+const MIXED: DataStruct = { ...DATA, units: ["u", "v"] };
 
-beforeEach(() => {
+function seed(data: DataStruct) {
   const view = { ...defaultPlotView(), statMode: true, plotTitle: "Two boxes", yKeys: [0, 1] };
   useApp.setState({
-    datasets: [{ id: "d1", name: "scan.dat", data: DATA }],
+    datasets: [{ id: "d1", name: "scan.dat", data }],
     activeId: "d1", focusedWindowId: null, plotWindows: [], figureDocs: [], status: "",
     editableFigures: [createFigureDocument({ id: "fig-stat", name: "Boxes", datasetId: "d1", view })],
   });
-});
+}
+beforeEach(() => seed(DATA));
 
 describe("StatSlotProbes", () => {
   it("makes the slot's stat body from the figure's own stage", async () => {
@@ -35,5 +37,13 @@ describe("StatSlotProbes", () => {
       expect(r.panel.stat).toMatchObject({ kind: "box", title: "Two boxes" });
       expect(r.panel.stat?.labels).toHaveLength(2);
     }
+  });
+
+  it("a mixed-unit figure is that slot's notice, not an exception", async () => {
+    seed(MIXED);
+    const doc = statDocumentOf({ kind: "figure" as const, id: "fig-stat", name: "Boxes" })!;
+    render(<StatSlotProbes found={[{ key: statSlotKey(0, doc.id), doc }]} />);
+    const r = await statPagePanel(0, doc);
+    expect(r).toEqual({ refusal: expect.stringContaining("different units") });
   });
 });

@@ -15,7 +15,9 @@ __all__ = [
     "CORRUPT_ARCHIVE_ERRORS",
     "NO_COLUMN",
     "decode_text",
+    "looks_binary",
     "looks_utf16_without_bom",
+    "reject_binary",
     "parse_col_header",
     "read_head",
     "read_text",
@@ -63,6 +65,7 @@ def decode_text(raw: bytes) -> str:
         return raw.decode("utf-16", errors="replace")
     if looks_utf16_without_bom(raw):
         return decode_utf16_without_bom(raw)
+    reject_binary(raw)
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -70,6 +73,40 @@ def decode_text(raw: bytes) -> str:
     # A DOS end-of-file marker (Ctrl-Z) some old acquisition programs append
     # would otherwise import as a final all-NaN row.
     return text.rstrip("\x1a") if text.endswith("\x1a") else text
+
+
+#: Bytes a text file may hold below 0x20: tab, LF, FF, CR, Ctrl-Z (DOS end of
+#: file) and ESC (terminal colour codes some loggers leave in).
+_TEXT_CONTROLS = frozenset(b"\t\n\x0c\r\x1a\x1b")
+#: How much of a file the binary check reads, and the share of control bytes
+#: (NUL included) above which it is binary: random bytes run ~11 %, text ~0 %.
+_BINARY_PROBE = 4096
+_BINARY_CONTROL_SHARE = 0.05
+
+
+def looks_binary(raw: bytes) -> bool:
+    """Is ``raw`` (the start of a file) binary content rather than text? A NUL
+    byte, or a high share of other control bytes, never occurs in the 7/8-bit
+    or UTF-8 text the parsers read (BOM-marked and BOM-less UTF-16, whose NULs
+    are legitimate, are routed away before this runs)."""
+    head = raw[:_BINARY_PROBE]
+    if not head:
+        return False
+    if b"\x00" in head:
+        return True
+    odd = sum(1 for b in head if (b < 0x20 and b not in _TEXT_CONTROLS) or b == 0x7F)
+    return odd / len(head) > _BINARY_CONTROL_SHARE
+
+
+def reject_binary(raw: bytes) -> None:
+    """Raise ``ValueError`` (the routes answer 4xx with the message) for binary
+    content, so a renamed image or random bytes is refused instead of importing
+    as a dataset of garbage cells."""
+    if looks_binary(raw):
+        raise ValueError(
+            "this file is binary, not a text table (it holds NUL or control bytes); "
+            "check that it is the instrument export, not a renamed image or archive"
+        )
 
 
 def decode_utf16_without_bom(raw: bytes) -> str:

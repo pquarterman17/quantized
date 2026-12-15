@@ -136,6 +136,21 @@ export function logGridSplits(u: uPlot, axisIdx: number, splits: number[]): numb
     : splits;
 }
 
+/** uPlot's `axis.incrs` for a log axis. uPlot only draws an axis when its
+ *  increment search (`findIncr`) finds a step in its built-in list, which stops
+ *  at 5e32; a log view of more than ~33 decades (a CSV of 1e-300 and 1e300)
+ *  finds none, and uPlot then skips the WHOLE axis -- no ticks, no grid. A log
+ *  axis takes its positions from `fixedLogAxisSplits` and its label thinning
+ *  from `logMajorTickFilter` (never from this increment), so one step that spans
+ *  the view is always acceptable. */
+export const logIncrs: uPlot.Axis["incrs"] = (_u, _axisIdx, min, max, fullDim, minSpace) => {
+  const span = max - min;
+  if (!(span > 0) || !Number.isFinite(span)) return [1];
+  // `findIncr` accepts a step whose pixel width (fullDim * step / span) reaches minSpace: a plot shorter than that still draws its ticks.
+  // 1% over: float rounding must not land under minSpace. At least 5: `findIncr` reads the digit count of a smaller step from a table of its own.
+  return [Math.max(5, span * Math.max(1, (1.01 * minSpace) / Math.max(fullDim, 1e-9)))];
+};
+
 /** The tick-label filter an axis of `scale` takes: the log rule on a log axis; every label on a reciprocal one (uPlot's default for a custom scale is the log rule, which blanked 2.5 and 5 on 1..5, as the export never did). */
-export const scaleFilter = (scale: string): { filter?: uPlot.Axis["filter"] } =>
-  scale === "log" ? { filter: logMajorTickFilter } : scale === "reciprocal" ? { filter: (_u, splits) => splits } : {};
+export const scaleFilter = (scale: string): { filter?: uPlot.Axis["filter"]; incrs?: uPlot.Axis["incrs"] } =>
+  scale === "log" ? { filter: logMajorTickFilter, incrs: logIncrs } : scale === "reciprocal" ? { filter: (_u, splits) => splits } : {};

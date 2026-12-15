@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import type uPlot from "uplot";
 import { describe, expect, it } from "vitest";
 
-import { logDecadeLabels, logGridSplits, logMajorTickFilter, MIN_MINOR_GAP_PX } from "./logTicks";
+import { logDecadeLabels, logGridSplits, logMajorTickFilter, MIN_MINOR_GAP_PX, scaleFilter } from "./logTicks";
 import { fixedLogAxisSplits } from "./uplotOpts";
 
 /** A uPlot stand-in whose y axis (index 1, 30 px label spacing) spends
@@ -146,5 +146,31 @@ describe("UX9-I: a few-decade view also labels 2 and 5", () => {
 
   it("leaves a view of three or more decades on its decade anchors", () => {
     expect(labelled(logMajorTickFilter(plotWith(200), fixedLogAxisSplits(1e-3, 0.1), 1))).toEqual([1e-3, 1e-2, 0.1]);
+  });
+});
+
+describe("a log axis over hundreds of decades still draws ticks", () => {
+  // uPlot skips an axis whose increment search finds nothing; its built-in list
+  // stops at 5e32, so a CSV of 1e-300 and 1e300 drew no Y ticks at all.
+  const [lo, hi] = [1e-300, 1e300];
+
+  it("hands uPlot one increment that spans the view, so the axis is never skipped", () => {
+    const incrs = scaleFilter("log").incrs as unknown as (...a: unknown[]) => number[];
+    const found = incrs(undefined, 1, lo, hi, 400, 30);
+    expect(found).toHaveLength(1);
+    expect((400 * found[0]) / (hi - lo)).toBeGreaterThanOrEqual(30); // uPlot's findIncr acceptance
+  });
+
+  it("labels a thinned handful of decades, every n-th, anchored on 10^0", () => {
+    const splits = logGridSplits(plotWith(0.6), 1, fixedLogAxisSplits(lo, hi));
+    const kept = labelled(logMajorTickFilter(plotWith(0.6), splits, 1));
+    expect(kept.length).toBeGreaterThanOrEqual(5);
+    expect(kept.length).toBeLessThanOrEqual(30);
+    expect(kept.map((v) => Math.round(Math.log10(v))).every((k) => k % 50 === 0)).toBe(true);
+    expect(logDecadeLabels(logMajorTickFilter(plotWith(0.6), splits, 1))!.filter(Boolean).length).toBe(kept.length);
+  });
+
+  it("leaves other scales' increments to uPlot", () => {
+    expect(scaleFilter("linear").incrs).toBeUndefined();
   });
 });

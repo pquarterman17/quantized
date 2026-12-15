@@ -15,6 +15,7 @@ test("the facet grid starts below the wrapped tool bar", async ({ page }) => {
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("lot-wafer-thickness.csv"));
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "Toggle statistics view");
+  await page.getByRole("button", { name: "Statistics plot options" }).click(); // a 700 px window starts with the mode row only
   await page.locator("label", { hasText: "facet by" }).locator("select").selectOption({ label: "Lot" });
 
   const bar = page.locator(".qzk-float-tools");
