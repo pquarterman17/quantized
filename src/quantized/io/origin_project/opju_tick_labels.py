@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from quantized.heavy_import import heavy_imports
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_stat_labels import _AXIS_HEAD, _AXIS_LEN, _SIDE_ID
 from quantized.io.origin_project.tick_extras import tick_extras_of_records
@@ -61,7 +62,8 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     """The hidden tick numbers (F-883), tick marks (F-1067), opposite sides and minor counts
     (F-1110, F-1111) of the layer window."""
     # imported here: opju_layer_record reaches figure_layers, which imports this module
-    from quantized.io.origin_project.opju_layer_record import authenticated_record
+    with heavy_imports("quantized.io.origin_project.opju_layer_record"):
+        from quantized.io.origin_project.opju_layer_record import authenticated_record
 
     recs = axis_records(b, start, end)
     layer = authenticated_record(b, start - _ANCHOR_LEN)  # the layer record (fixed form only)
