@@ -73,9 +73,10 @@ describe("an ordinal page exports at the screen's proportions", () => {
     expect(fields.find((f) => f.key === "width")?.hint).toContain(ORDINAL_NOTE);
   });
 
-  it("Export page takes the same path", async () => {
+  it("Export page has no true page to draw: it refuses and points to Export figure", async () => {
     await runExportSpatialPageCommand(useApp.getState);
-    expect(exportFigurePage).toHaveBeenCalledTimes(1);
+    expect(exportFigurePage).not.toHaveBeenCalled();
+    expect(useApp.getState().status).toContain("use Export figure");
   });
 
   it("a size typed in the dialog is honoured; one side alone follows the screen's aspect", async () => {

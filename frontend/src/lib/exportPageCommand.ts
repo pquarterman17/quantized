@@ -79,8 +79,9 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   // "Export figure" lays the decoded frames out as the screen does (lib/framedPageExport); "Export page" never does,
   // it needs the true page.
   const framed = !!opts.figure && figureUsesFrames(panels, st.pageSetup);
-  // A page whose layer positions did not decode is drawn by the screen as an equal grid; it exports as that (lib/ordinalPageExport).
-  const ordinal = isOrdinalPage(panels);
+  // A page whose layer positions did not decode is drawn by the screen as an equal grid; "Export figure" exports it as that
+  // (lib/ordinalPageExport). "Export page" has no true page to draw, so it keeps refusing and points to Export figure.
+  const ordinal = !!opts.figure && isOrdinalPage(panels);
   const screen = ordinal ? screenStageBox(document, panels!.length) : null;
   const what = opts.figure ? "export figure" : "export page";
   // A page is exported whole or not at all: a layer the page cannot draw (a pie, a layer of drop lines, `emptyNote`) would be an
@@ -97,7 +98,9 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       ? "export figure: only some of the page's panels have a decoded frame position, so the page cannot be drawn faithfully"
       : canExportFramedPage(panels)
         ? `export page: ${st.pageSetup ? "a layer has no page position, or stands so far off this page that its y axis or over half its plot would be cut" : "this page's size did not decode, so no panel has a page position (the frames did)"}: use Export figure, which lays them out as the screen does`
-        : "export page: needs a decoded page and every panel's page position";
+        : isOrdinalPage(panels)
+          ? "export page: this page's layout was not stored in the Origin file, so it has no page to draw: use Export figure, which lays it out as the screen does"
+          : "export page: needs a decoded page and every panel's page position";
     st.setStatus(msg);
     toast(msg, "danger");
     return;
