@@ -1,6 +1,8 @@
 // The room below the plot for an imported note Origin hangs under its axis (TEA `Graph9`'s caption "Changes in NPV (%)", a typed x title).
 // The page left the room; the stage's own bottom band holds the tick numbers only, so the note stood past the canvas edge and was never seen.
 // The plot reserves it as bottom padding, only where such a note is on the page: a plot without one is built as it always was.
+import type uPlot from "uplot";
+
 import { fontPx } from "./annotationFont";
 import { readNoteLook } from "./objectLookRead";
 import type { Annotation } from "./types";
@@ -39,4 +41,18 @@ export function belowAxisRoom(a: NoteRoomArgs): number {
     need = Math.max(need, -frac * plotH + px * LINE * lines + GAP - AXIS_BAND);
   }
   return Math.min(Math.ceil(Math.max(0, need)), Math.floor(a.height * 0.4));
+}
+
+/** `opts` with the bottom padding that holds an imported note below the plot (`lims`: the plot's current x and y ranges); unchanged when none is. */
+export function withNoteRoom(opts: uPlot.Options, annotations: readonly Annotation[] | undefined, lims: { x?: readonly [number, number] | null; y?: readonly [number, number] | null }, width: number, height: number): void {
+  const turned = opts.scales?.x?.ori === 1; // horizontal bars: the vertical axis is X
+  const along = turned ? opts.scales?.x : opts.scales?.y;
+  const room = belowAxisRoom({
+    annotations, vertical: turned ? lims.x : lims.y, width, height, baseFont: "11px sans-serif",
+    skip: !!along && (along.dir === -1 || (along.distr ?? 1) !== 1),
+  });
+  if (room <= 0) return;
+  const [t, r, bt, l] = opts.padding ?? [null, null, null, null];
+  const more = typeof bt === "function" ? (...x: Parameters<typeof bt>) => bt(...x) + room : (bt ?? 0) + room;
+  opts.padding = [t ?? null, r ?? null, more, l ?? null];
 }

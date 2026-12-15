@@ -217,7 +217,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
           const edge = (side === 2 ? top + height : side === 3 ? left : side === 1 ? left + width : top) - inward * off;
           const tickBoxes: Box[] = [];
           // a tick stands only where the scale does: a split or a minor stretch past its end ran on to the canvas edge, which hid it until a note's room below the plot showed it
-          const sc = u.scales[key];
+          const sc = u.scales?.[key]; // a stand-in plot may have no scales
           const off0 = (v: number): boolean => sc?.min != null && sc.max != null && (v < Math.min(sc.min, sc.max) - 1e-9 * Math.abs(sc.max - sc.min) || v > Math.max(sc.min, sc.max) + 1e-9 * Math.abs(sc.max - sc.min));
           const tick = (v: number, len: number, dir: number) => {
             const p = u.valToPos(v, key, true);

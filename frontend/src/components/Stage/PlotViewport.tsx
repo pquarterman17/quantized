@@ -20,8 +20,7 @@ import {
   xExtent,
 } from "../../lib/plotDecimate";
 import { classifyLimChange, type Lim } from "../../lib/plotLimApply";
-import { frameVarsPlugin } from "../../lib/uplotFrameVars";
-import { belowAxisRoom } from "../../lib/noteRoom";
+import { frameVarsPlugin } from "../../lib/uplotFrameVars"; import { withNoteRoom } from "../../lib/noteRoom";
 import type { LivePaintRef } from "../../lib/uplotLivePaint";
 import { buildOpts, fontStepped } from "../../lib/uplotOpts";
 import { xSortedFast } from "../../lib/uplotXRange";
@@ -191,20 +190,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     // calc(). Patched post-buildOpts (like `syncKey`) and only for the main
     // stage (`frameVars`) — background/snapshot/panel windows mount no legend,
     // so they keep their plugin-free data pipeline.
-    if (frameVars) opts.plugins = [...(opts.plugins ?? []), frameVarsPlugin()];
-    if (frameVars) { // the main stage: an imported note Origin hangs under the axis gets its room below the plot (lib/noteRoom)
-      const turned = opts.scales?.x?.ori === 1; // horizontal bars: the vertical axis is X
-      const along = turned ? opts.scales?.x : opts.scales?.y;
-      const room = belowAxisRoom({
-        annotations: args.annotations, vertical: turned ? curLims.x : curLims.y, width: w, height: h, baseFont: "11px sans-serif",
-        skip: !!along && (along.dir === -1 || (along.distr ?? 1) !== 1),
-      });
-      if (room > 0) {
-        const [t, r, bt, l] = opts.padding ?? [null, null, null, null];
-        const more = typeof bt === "function" ? (...x: Parameters<typeof bt>) => bt(...x) + room : (bt ?? 0) + room;
-        opts.padding = [t ?? null, r ?? null, more, l ?? null];
-      }
-    }
+    if (frameVars) { opts.plugins = [...(opts.plugins ?? []), frameVarsPlugin()]; withNoteRoom(opts, args.annotations, curLims, w, h); } // + room under the plot for a note Origin hangs below the axis
     if (syncKey) {
       // Item 13 (cross-window link groups) — the MultiPanelStage sync idiom,
       // applied POST-buildOpts so no other buildOpts caller changes: cursor
