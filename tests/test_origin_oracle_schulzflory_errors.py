@@ -34,7 +34,12 @@ the reported parameters.
 Also recorded (probe, not a test): an ``nlbegin`` with ``func:=SchulzFlory`` reports its fit
 curve as ``Gauss Fit``; Origin C ``NLFitSession`` could not be driven headless (constructor
 aborts) and a user FDF copy is not found by ``nlbegin`` (not even with a ``[User Defined]``
-entry in NLSF.ini)."""
+entry in NLSF.ini).
+
+2026-12-15 (F-1182, docs/origin_re/evidence_leftovers_2026-12.md): also ruled out, a user FDF
+with the base-10 formula in ``User Files/fitfunc`` placed before Origin started (``nlbegin`` still
+False), the report's function label ``Gauss``, and a closed form for the mixing constants (refit
+``a`` = 1.33013 is not ``10^w`` = 1.2948, ``c/A`` = -4.797, residual 2e-5)."""
 
 from __future__ import annotations
 
