@@ -143,14 +143,25 @@ def _index_colour(value: int) -> str | None:
 
 
 def _mean_look(opts: dict[str, Any], edge: str) -> dict[str, str] | None:
-    """The mean symbol of a layer whose mean is shown (``edge`` where its colours are automatic)."""
+    """The mean symbol of a layer whose mean is shown (``edge`` where its colours are automatic).
+
+    A SOLID interior (0) is filled with the symbol's fill colour (automatic: the border's). An OPEN
+    interior (1, F-1171; specimens ``box_mean/*``) is filled with the fill colour too, but
+    automatic (-9) fills it WHITE and -4 leaves it hollow (not drawn: the app has no hollow mean).
+    Any other interior is not told apart."""
     shape = symbol_shape(int(opts["mean_shape"]))
-    if shape is None or opts["mean_interior"] != 0:
+    interior = opts["mean_interior"]
+    if shape is None or interior not in (0, 1):
         return None
     own = int(opts["mean_edge"])
     line = edge if own in _FOLLOW else _index_colour(own)
     fill_raw = int(opts["mean_fill"])
-    fill = line if fill_raw in _FOLLOW else _index_colour(fill_raw)
+    if interior == 1:
+        if fill_raw == -4:
+            return None
+        fill = "#FFFFFF" if fill_raw == -9 else _index_colour(fill_raw)
+    else:
+        fill = line if fill_raw in _FOLLOW else _index_colour(fill_raw)
     if line is None or fill is None:
         return None
     return {"shape": shape, "edge": line, "fill": fill}

@@ -84,6 +84,23 @@ def test_a_layer_that_is_not_the_two_d_shape_reads_nothing() -> None:
     assert _hidden(whole[: len(whole) // 2]) == []  # fewer than twelve records
 
 
+def _mixed(*, x_sides: bool, y_sides: bool) -> bytes:
+    """Twelve records, every flag 0; each axis' side records carry ``f7 ff`` or ``0000``."""
+    out = b"\x00\x01\x02"
+    for sides in (x_sides, y_sides):
+        out += _pack(_record(0, False)) * 2
+        out += _pack(_record(0, sides)) + _pack(_record(0, False))
+        out += _pack(_record(0, sides)) + _pack(_record(0, False))
+    return out + b"\x03"
+
+
+def test_sides_origin_never_set_read_as_hidden_beside_one_set_side() -> None:
+    """XRD Graph2 layer 2 (COM: x and y showLabels 0): x sides ``f7 ff``, y sides ``0000``."""
+    assert _hidden(_mixed(x_sides=True, y_sides=False)) == ["x", "y"]
+    assert _hidden(_mixed(x_sides=False, y_sides=True)) == ["x", "y"]  # TEP Graph4 layer 2
+    assert _hidden(_mixed(x_sides=False, y_sides=False)) == []  # a ghost: no side record at all
+
+
 @pytest.mark.realdata
 def test_raman_graph2_hides_its_y_numbers_and_shows_its_x_numbers() -> None:
     """Origin (COM, 2026-12-07): Graph1 and Graph2, layer 1: x.showLabels 1, y.showLabels 0."""

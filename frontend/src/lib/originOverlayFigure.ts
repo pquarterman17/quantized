@@ -16,6 +16,7 @@ import {
 } from "./originCurveText";
 import { sanitizeBindings, type ErrorBinding } from "./errorRoles";
 import { curveErrorBindings } from "./originCurveErrorRoles";
+import { hostedYMap, onHostY } from "./originHostedLayers";
 import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type OverlayBound } from "./originOverlay";
 import { framesCoincide } from "./originPanels";
 import { textXLetter } from "./originRecordedX";
@@ -247,18 +248,21 @@ export function buildOverlayDataset(
   window?: { from: number; to: number },
   /** F-550: draw no point for a masked cell. Off for a Stat page, which draws its own view of the sheet. */
   masks = true,
+  /** F-1173: layers whose own Y axis Origin draws none for, standing over `figure`'s frame: their curves ride the overlay on `figure`'s Y. */
+  hosted: OriginFigure[] = [],
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
+  const hostedBound = hosted.flatMap((h) => onHostY(boundCurves(h, overlayBooks(h, datasets)).bound, hostedYMap(figure, h), h.show_legend !== false));
   const rightRaw = y2Figure
     ? boundCurves(y2Figure, overlayBooks(y2Figure, datasets))
     : { bound: [] as OverlayBound[], errorCols: {} as Record<number, number>, roles: [] as ErrorBinding[] };
   const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
-  const allBound = [...main.bound, ...right.bound];
+  const allBound = [...main.bound, ...right.bound, ...hostedBound];
   // F-550: a curve with masked cells draws only through this overlay, whose copy of its Y cells is blank there.
   const masked = masks && hasMaskedCells(allBound);
-  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked;
+  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked || hostedBound.length > 0;
   const assembled = assembleOverlay(allBound, figure.name || "", own);
   if (!assembled) return assembled;
   const { overlay: stacked, hidden } = masked ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };

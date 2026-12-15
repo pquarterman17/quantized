@@ -93,7 +93,7 @@ export function resolveFigurePanels(
       yStep: fig.y_step ?? null,
       ...(fig.text_pt ? { originText: fig.text_pt } : {}),
       // This layer's own tick-label "Divide by" (lib/originTickDivide).
-      ...(originPanelFmt(fig) ? { fmt: originPanelFmt(fig) } : {}),
+      ...(panelFmt(family, fi) ? { fmt: panelFmt(family, fi) } : {}),
       // Each panel's OWN layer's marks, in that layer's own data coords —
       // annotation_marks are already recorded per-layer, so no coordinate
       // transform is needed (fix #5: multi-panel figures used to drop them).
@@ -113,6 +113,15 @@ export function resolveFigurePanels(
     });
   }
   return out.every((p) => p.emptyNote) ? null : out;
+}
+
+/** The panel's format overrides. A layer that stands over an earlier layer's frame draws its panel on top of that layer's: its
+ *  own hidden bottom numbers (Origin draws the base layer's) are not applied, or the opaque panel would cover the base's (F-1173). */
+function panelFmt(family: OriginFigureEntry[], fi: number): ReturnType<typeof originPanelFmt> {
+  const fig = family[fi].figure;
+  const over = !!fig.frame && family.slice(0, fi).some((e) => !!e.figure.frame && framesCoincide(e.figure.frame, fig.frame!));
+  const hidden = (fig as OriginFigure & { tick_labels_hidden?: string[] }).tick_labels_hidden;
+  return originPanelFmt(over && hidden?.includes("x") ? ({ ...fig, tick_labels_hidden: hidden.filter((a) => a !== "x") } as OriginFigure) : fig);
 }
 
 /** What an empty cell says: the layer's own left-out lines (a pie layer: why it is not drawn), else the general note. */

@@ -98,7 +98,14 @@ def test_the_mean_symbol_follows_the_border_where_automatic() -> None:
 
 
 @pytest.mark.parametrize(
-    "bad", [{"mean_interior": 1}, {"mean_shape": 99}, {"mean_edge": 40}, {"mean_fill": 77}]
+    "bad",
+    [
+        {"mean_interior": 2},
+        {"mean_interior": 3},
+        {"mean_shape": 99},
+        {"mean_edge": 40},
+        {"mean_fill": 77},
+    ],
 )
 def test_an_unproven_mean_symbol_reads_nothing(bad: dict[str, int]) -> None:
     assert bl._mean_look(_opts(**bad), "#000000") is None
@@ -491,7 +498,9 @@ def test_significance_pages_give_each_box_its_own_fill_under_one_grey_border() -
     look = figs["Graph1BC"]["box_look"]
     assert _fills(look) == ["#403990", "#80A6E2", "#FBDD85"] * 5
     assert look["edge"] == "#808080" and all("edge" not in own for own in look["boxes"])
-    assert "mean" not in look  # the mean symbol is not proven (F-862: interior 1): the app's own
+    # interior 1, automatic fill: Origin's white circle in the border's grey (F-1171)
+    assert look["mean"]["shape"] == "circle" and look["mean"]["fill"] == "#FFFFFF"
+    assert look["mean"]["edge"] == "#808080"
     four = _fills(figs["Graph2"]["box_look"])
     assert four == ["#403990", "#80A6E2", "#FBDD85", "#F46F43"] * 6
 

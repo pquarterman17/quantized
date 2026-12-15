@@ -1,0 +1,9 @@
+{
+  "public:*Significance_boxplot.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.mean",
+      "reason": "The mean symbol of every Significance_boxplot layer (both copies, 16 pages each) is now the author's: _BCO2 shape 2 (circle), interior 1 (open), edge -9 and fill -9 (both automatic) draw a WHITE circle in the grey border, read from Origin's own export of Graph1 (white circle, grey edge, over the dark and light boxes) and from the specimens box_mean/circle_open_fill_auto (white) against circle_interior_1 (fill -4: hollow) and circle_interior_0 (solid, F-862); before, the app's black diamond stood in. No curve, colour or binding changes (F-1171)."
+    }
+  ]
+}
