@@ -33,79 +33,28 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+sys.path.insert(0, str(HERE.parents[1] / "src"))
+
 from axis_title_oracle import find_corpus  # noqa: E402
 
-SIG = bytes.fromhex("80016084010180010280010380010480010580010680010780010880010980010a")
-_WINDOW = 6000  # expanded bytes read after one anchor
-_GROUP = "/Page/Layers/All/Groups/All/Increment/"
-
-
-def expand(b: bytes, p: int, limit: int = _WINDOW) -> tuple[bytes, list[int]]:
-    """Sparse tokens from ``p``: ``(expanded bytes, raw offset of each expanded byte)``."""
-    out, where = bytearray(), []
-    while len(out) < limit and p < len(b):
-        t = b[p]
-        if t == 0:
-            break
-        if t < 0x80:
-            if p + 1 + t > len(b):
-                break
-            out += b[p + 1 : p + 1 + t]
-            where += [p] * t
-            p += 1 + t
-        elif t < 0xC0:
-            out += bytes(t - 0x80 + 3)
-            where += [p] * (t - 0x80 + 3)
-            p += 1
-        else:
-            if p + 2 > len(b):
-                break
-            n = t - 0xC0 + 3
-            out += bytes([b[p + 1]]) * n
-            where += [p] * n
-            p += 2
-    return bytes(out), where
-
-
-def arrays_in(words: list[int]) -> list[tuple[int, list[int], int, list[int], list[int]]]:
-    """``(word index, Nester, sep, Stretch, Subgroup)`` of every place the layout above fits; of
-    overlapping matches (a shorter Nester read inside a longer one) the earliest wins."""
-    n = len(words)
-    found: dict[int, tuple[int, list[int], int, list[int], list[int]]] = {}
-    for i in range(n):
-        k4 = words[i]
-        if k4 % 4 or not 0 <= k4 <= 96:
-            continue
-        k = k4 // 4
-        j = i + 1 + k
-        if j + 1 >= n or words[j] > 64:
-            continue
-        m4 = words[j + 1]
-        if m4 % 4 or not 4 <= m4 <= 256:
-            continue
-        m = m4 // 4
-        g = j + 2 + m
-        if g + 1 + m >= n or words[g] != m4:
-            continue
-        found.setdefault(
-            g, (i, words[i + 1 : i + 1 + k], words[j], words[j + 2 : g], words[g + 1 : g + 1 + m])
-        )
-    return sorted(found.values())
+from quantized.io.origin_project.opju_figure_curves import opju_pages  # noqa: E402
+from quantized.io.origin_project.opju_group_tail import (  # noqa: E402,F401
+    SIG,
+    arrays_in,
+    bind_pages,
+    expand,
+    tail_blocks,
+)
 
 
 def file_arrays(
     b: bytes,
 ) -> list[tuple[int, tuple[int, ...], int, tuple[int, ...], tuple[int, ...]]]:
     """Unique ``(raw offset, Nester, sep, Stretch, Subgroup)`` reached from ``SIG``."""
-    seen: dict[tuple[int, tuple[int, ...], int, tuple[int, ...], tuple[int, ...]], None] = {}
-    i = b.find(SIG)
-    while i >= 0:
-        e, where = expand(b, i)
-        words = list(struct.unpack(f">{len(e) // 4}I", e[: len(e) // 4 * 4]))
-        for wi, nester, sep, stretch, sub in arrays_in(words):
-            seen.setdefault((where[wi * 4], tuple(nester), sep, tuple(stretch), tuple(sub)), None)
-        i = b.find(SIG, i + 1)
-    return sorted(seen)
+    return [(g.offset, g.nester, g.sep, g.stretch, g.subgroup) for g in tail_blocks(b)]
+
+
+_GROUP = "/Page/Layers/All/Groups/All/Increment/"
 
 
 def _words(b64: str | None) -> tuple[int, ...] | None:
@@ -134,16 +83,60 @@ def oracle_layers(path: Path) -> dict[str, list[tuple[Any, ...]]]:
     return out
 
 
+def bind_report(path: Path, root: Path) -> dict[str, int]:
+    """F-1140 against Origin's read-back: per project, the grouped layers of the graph pages in
+    FILE order must equal ``bind_pages``' own blocks; negative control: the same with the own
+    blocks of the first two grouped pages swapped (counted where the two differ)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    want = oracle_layers(path)
+    n: dict[str, int] = collections.Counter()
+    for rel, row in sorted(data.items()):
+        f = root / rel
+        if not isinstance(row, dict) or f.suffix != ".opju" or not f.exists():
+            continue
+        b = f.read_bytes()
+        pos = {name: off for off, name in opju_pages(b)}
+        graphs = (pg for pg in row.get("pages", []) if pg["name"] in pos)
+        pages = sorted(graphs, key=lambda g: pos[g["name"]])
+        own = {(r[0], r[1]): r[2:] for r in want.get(rel, [])}
+        if not pages or not own:
+            n["projects_without_groups_or_pages"] += 1
+            continue
+        got = bind_pages(tail_blocks(b), [(pg["name"], 0) in own for pg in pages])
+        if got is None:
+            n["projects_refused"] += 1
+            continue
+        n["projects_bound"] += 1
+        trip = [own.get((pg["name"], 0)) for pg in pages]
+        for t, g in zip(trip, got, strict=True):
+            if t is None:
+                n["ungrouped_pages"] += 1
+                assert g is None
+                continue
+            n["layers_equal" if g is not None and g.triple == t else "layers_different"] += 1
+            n["layers_nondefault"] += t != ((0,), (1, 0, 0), (0, 0, 0))
+        idx = [i for i, t in enumerate(trip) if t is not None]
+        if len(idx) >= 2 and trip[idx[0]] != trip[idx[1]]:
+            n["swap_control_projects"] += 1
+            n["swap_control_detected"] += (
+                got[idx[1]] is not None and got[idx[1]].triple != trip[idx[0]]  # type: ignore[union-attr]
+            )
+    return dict(n)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("file", nargs="?", type=Path)
     ap.add_argument("--oracle", type=Path)
     ap.add_argument("--corpus", type=Path)
+    ap.add_argument("--bind", type=Path, help="MEMBERS.json: check the page binding (F-1140)")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
     if args.file:
         for raw, nester, sep, stretch, sub in file_arrays(args.file.read_bytes()):
             print(raw, "Nester", nester, "sep", sep, "Stretch", stretch, "Subgroup", sub)
+    if args.bind:
+        print(bind_report(args.bind, args.corpus or find_corpus()))
     if args.oracle:
         root = args.corpus or find_corpus()
         layers = oracle_layers(args.oracle)
