@@ -17,7 +17,7 @@ def legend_on_curves(fig: Figure) -> list[Hit]:
     from matplotlib.path import Path
     from matplotlib.transforms import Bbox
 
-    face_alpha = 0.82  # the app's legend face (figure_legend_fit.FACE_ALPHA)
+    from quantized.calc.figure_legend_fit import READING_FACE_ALPHA as face_alpha
 
     def curve_hits(box: Any) -> int:
         n = 0
@@ -40,8 +40,10 @@ def legend_on_curves(fig: Figure) -> list[Hit]:
     rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
     legs = [lg for ax in fig.axes for lg in ax.get_children() if isinstance(lg, Legend)]
     for lg in legs:
-        alpha = lg.get_frame().get_alpha()
-        if lg.get_frame_on() and alpha is not None and alpha >= face_alpha - 1e-9:
+        frame = lg.get_frame()
+        # the face's effective opacity: the patch alpha when set, else the face colour's own alpha
+        alpha = frame.get_alpha() if frame.get_alpha() is not None else frame.get_facecolor()[3]
+        if lg.get_frame_on() and alpha >= face_alpha - 1e-9:
             continue
         bb = lg.get_window_extent(rend)
         n = curve_hits(bb)
