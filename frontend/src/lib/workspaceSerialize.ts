@@ -68,6 +68,7 @@ import { featuresV034WouldDrop, featuresV038WouldDrop, featuresV041WouldDrop, fe
 import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
 import type { WindowLayoutV1 } from "./windowLayout/types";
 import { windowLayoutForSave } from "./workspaceWindowLayout";
+import { pageDraftForSave, type PageDraft } from "./pageDraft";
 import { windowPagesForSave, type WindowPageRefs } from "./workspaceWindowPages";
 import type { NamedRange } from "./namedRanges";
 import { ternaryFiguresForSave, type TernaryFiguresMap } from "./ternaryProject";
@@ -193,6 +194,8 @@ interface WorkspaceDoc {
   windowLayout?: WindowLayoutV1;
   /** Each plot window's Origin page reference; absent when none shows one (lib/workspaceWindowPages.ts). */
   windowPages?: WindowPageRefs;
+  /** The open Figure Page session (unsaved or edited), absent when none is worth keeping (lib/pageDraft.ts). */
+  pageDraft?: PageDraft;
   visibleDetailsColumns: LibraryDetailsColumnKey[];
   plotRecipes: PlotRecipe[];
   /** P2.7 follow-up — absent when there are none (lib/fitModelsProject.ts). */
@@ -233,6 +236,7 @@ export function serializeWorkspace(
   const templates = projectTemplatesForSave(opts?.fitModelLibrary !== false);
   const windowLayout = windowLayoutForSave(ws);
   const windowPages = windowPagesForSave(ws, ws.plotWindows ?? []);
+  const pageDraft = pageDraftForSave(ws.pageSession, ws.pages ?? []);
   const ternaryFigures = ternaryFiguresForSave(ws.ternaryFigures ?? {}, ws.datasets.map((d) => d.id));
   const doc: WorkspaceDoc = {
     format: WORKSPACE_FORMAT,
@@ -301,6 +305,7 @@ export function serializeWorkspace(
     ...(windowLayout ? { windowLayout } : {}),
     ...projectNotesForSave(ws), // safe-drop for older readers (lib/projectNotes.ts)
     ...(windowPages ? { windowPages } : {}), // safe-drop for older readers (lib/workspaceForwardCompat.ts)
+    ...(pageDraft ? { pageDraft } : {}), // safe-drop for older readers (lib/pageDraft.ts)
     visibleDetailsColumns: ws.visibleDetailsColumns ?? [], // PR L slice 2 — verbatim; sanitizeVisibleDetailsColumns defaults on PARSE
     plotRecipes: ws.plotRecipes ?? [], // P1.3 — verbatim, same convention as savedPlotSpecs/quickPlotTemplates
     // P2.7 follow-up: the saved fit models (the local library) plus the

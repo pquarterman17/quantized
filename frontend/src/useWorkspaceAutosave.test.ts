@@ -7,6 +7,7 @@ import { createBrowserLockProvider } from "./lib/browserLockProvider";
 import { FIGURE_DOCUMENT_SCHEMA } from "./lib/figureDocument";
 import { STALE_AFTER_MS } from "./lib/lockState";
 import { EMPTY_MAP_VIEWS } from "./lib/mapView";
+import { createPageDocument } from "./lib/pageDocumentActions";
 import { serializeWorkspace } from "./lib/workspace";
 import { useAutosaveStatus } from "./store/autosaveStatus";
 import { useProjectLock } from "./store/projectLock";
@@ -44,6 +45,7 @@ async function flush() {
 const base: AutosaveState = {
   fitOverlay: null, // gap audit 5 lane C: the focused window's saved fit (untouched)
   baselineOverlay: null,
+  pageSession: null,
   mapViews: EMPTY_MAP_VIEWS, // P2.8 — the per-dataset durable map views (untouched)
   savedSampleProfiles: [], // MAIN_PLAN #42 — named sample profiles (untouched)
   savedRecodeMappings: [], // gap audit 5 lane J — saved Recode mappings (untouched)
@@ -136,6 +138,13 @@ describe("shouldAutosave", () => {
     ] as const,
   )("saves when %s changes", (field) => {
     expect(shouldAutosave({ ...base, [field]: [] }, base)).toBe(true);
+  });
+
+  // The open Figure Page session is saved as `pageDraft` (lib/pageDraft.ts) and moves on its own.
+  it("saves when the Figure Page session changes", () => {
+    const session = { key: "k", draft: createPageDocument({ id: "p", name: "P" }), slots: [] };
+    expect(shouldAutosave({ ...base, pageSession: session }, base)).toBe(true);
+    expect(shouldAutosave({ ...base, pageSession: session }, { ...base, pageSession: session })).toBe(false);
   });
 
   // WORKSPACE_LAYOUT_PLAN P0: the dock layout is saved (in windows mode) and
@@ -492,7 +501,7 @@ const DOC_METADATA_FIELDS = new Set(["format", "version", "savedAt"]);
 
 // WorkspaceDoc field name -> the differently-named AppState field it actually
 // serializes (lib/workspace.ts: `pipeline: ws.macroSteps ?? []`).
-const WORKSPACE_DOC_RENAMES: Record<string, string> = { pipeline: "macroSteps" };
+const WORKSPACE_DOC_RENAMES: Record<string, string> = { pipeline: "macroSteps", pageDraft: "pageSession" }; // the Figure Page session is saved as `pageDraft` (lib/pageDraft.ts)
 
 // Fields deliberately NOT tracked by shouldAutosave, with why — same
 // discipline as architecture.test.ts's HISTORY_EXCLUDED list.
