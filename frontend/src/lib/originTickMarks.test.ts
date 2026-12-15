@@ -71,3 +71,39 @@ describe("Origin tick marks (F-1067)", () => {
     expect(withY2PanelFmt(left, fig({ tick_labels_hidden: ["x"] }))).toBe(left);
   });
 });
+
+describe("Origin minor ticks and opposite side (F-1110, F-1111)", () => {
+  it("reads a minor count and an opposite side with or without directions", () => {
+    const main = fig({ tick_marks: { x: IN }, minor_ticks: { x: 3, y: 4 }, tick_sides: { y: { ticks: true } } });
+    expect(figureTickMarks(main)).toEqual({ x: { ...IN, count: 3 }, y: { count: 4, opposite: { ticks: true } } });
+  });
+
+  it("draws the minor count through AxisFormat.minor and keeps the default directions untouched", () => {
+    const got = originTicksFmt(AUTO, { count: 3 });
+    expect(got).toEqual({ ...AUTO, minor: 3 });
+    expect(got.lines).toBeUndefined();
+    expect(originTicksFmt(got, { ...IN, count: 3 })).toEqual({ ...AUTO, minor: 3, lines: { major: { dir: "in" } } });
+  });
+
+  it("a page that draws no minors removes an earlier page's count", () => {
+    expect(originTicksFmt({ ...AUTO, minor: 4 }, undefined)).toEqual(AUTO);
+    expect(originTicksFmt({ ...AUTO, minor: 4 }, { count: 2 }).minor).toBe(2);
+  });
+
+  it("shows the opposite side's line and ticks, and takes only those back, keeping its labels", () => {
+    const on = originTicksFmt({ ...AUTO, lines: { opposite: { labels: true } } }, { opposite: { ticks: true } });
+    expect(on.lines?.opposite).toEqual({ labels: true, line: true, ticks: true });
+    expect(originTicksFmt(on, undefined).lines).toEqual({ opposite: { labels: true } });
+    expect(originTicksFmt(originTicksFmt(AUTO, { opposite: { ticks: true } }), undefined)).toEqual(AUTO);
+    expect(originTicksFmt(AUTO, { opposite: { ticks: false } }).lines?.opposite).toEqual({ line: true, ticks: false });
+  });
+
+  it("applies through the plot's axes and a spatial panel", () => {
+    const f = fig({ minor_ticks: { x: 1 }, tick_sides: { x: { ticks: true } } });
+    const patch = originDividePatch({ xFmt: AUTO, yFmt: AUTO, y2Fmt: null }, figureDivides(f));
+    expect(patch.xFmt.minor).toBe(1);
+    expect(patch.xFmt.lines?.opposite).toEqual({ line: true, ticks: true });
+    expect(originDividePatch(patch, {}).xFmt).toEqual(AUTO);
+    expect(originPanelFmt(f)?.x).toEqual({ minor: 1, lines: { opposite: { line: true, ticks: true } } });
+  });
+});

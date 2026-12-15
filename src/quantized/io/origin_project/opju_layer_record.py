@@ -136,7 +136,13 @@ from quantized.io.origin_project.opju_scale_type import (
     scale_type_pair,
 )
 
-__all__ = ["expand_sparse", "layer_flags", "layer_record", "layer_scale_types"]
+__all__ = [
+    "authenticated_record",
+    "expand_sparse",
+    "layer_flags",
+    "layer_record",
+    "layer_scale_types",
+]
 
 _LENGTH = 100  # through the Y scale field
 _X_FIELDS = (15, 23, 31)
@@ -254,6 +260,18 @@ def layer_record(b: bytes, anchor: int, *, drawn: bool = False) -> LayerRecord |
         x[2],
         y[2],
     )
+
+
+def authenticated_record(b: bytes, anchor: int) -> bytes | None:
+    """The 100-byte expanded layer record at ``anchor`` when its head and both axis triples
+    authenticate, whatever its scale bytes (a minor tick count there is not a scale type, F-1111);
+    else ``None``. The scale bytes are the caller's to judge."""
+    buf = expand_sparse(b, anchor, _LENGTH)
+    if buf is None or buf[:4] not in _HEADS:
+        return None
+    if _axis(buf, _X_FIELDS) is None or _axis(buf, _Y_FIELDS) is None:
+        return None
+    return buf
 
 
 def layer_flags(b: bytes, anchor: int) -> dict[str, bool]:

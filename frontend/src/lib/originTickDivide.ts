@@ -8,7 +8,7 @@
 
 import type { AxisFormat } from "./axisFormat";
 import { figureHiddenLabels, type HiddenLabels, originLabelsFmt } from "./originTickLabels";
-import { type AxisTickMarks, figureTickMarks, originTicksFmt, type TickMarks } from "./originTickMarks";
+import { type AxisTicks, type AxisTickMarks, figureTickMarks, originTicksFmt } from "./originTickMarks";
 import type { OriginFigure } from "./types";
 
 /** The decoded figure field: tick labels read value / factor, per axis side. */
@@ -70,7 +70,7 @@ type PanelFmt = { x?: Partial<AxisFormat>; y?: Partial<AxisFormat>; y2?: Partial
 const divideBy = (v: number): Partial<AxisFormat> => ({ divide: v, divideMark: false });
 /** One panel axis' overrides: `base` (its factor, anchor) plus no numbers (F-1066) and Origin's tick marks (F-1067),
  *  both merged into the one `lines` object. */
-const panelAxis = (base: Partial<AxisFormat>, noNumbers: boolean | undefined, marks: TickMarks | undefined): Partial<AxisFormat> =>
+const panelAxis = (base: Partial<AxisFormat>, noNumbers: boolean | undefined, marks: AxisTicks | undefined): Partial<AxisFormat> =>
   originTicksFmt(noNumbers ? originLabelsFmt(base as AxisFormat, true) : (base as AxisFormat), marks);
 
 /** A spatial panel's own format overrides (`SpatialPanel.fmt`) for one
@@ -106,7 +106,7 @@ interface Fmts {
  *  axis' factor. */
 export function originDividePatch(s: Fmts, d: OriginDivides, xFmt: AxisFormat = s.xFmt): Fmts {
   const yFmt = originTicksFmt(originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y), d.ticks?.y);
-  const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir; // an earlier page's directions
+  const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir || f?.minor !== undefined || !!f?.lines?.opposite; // an earlier page's ticks
   const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false || d.ticks?.y2 !== undefined || marked(s.y2Fmt);
   const y2Fmt = involved ? originTicksFmt(originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2), d.ticks?.y2) : s.y2Fmt;
   return { xFmt: originTicksFmt(originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), d.ticks?.x), yFmt, y2Fmt };
