@@ -258,7 +258,8 @@ def test_the_value_axis_gets_room_for_a_star_over_its_bar_so_none_hangs_on_a_whi
     draw_page_marks(ax, 3, {"stars": [star], "brackets": [bracket]})
     lo, hi = ax.get_ylim()
     assert hi > 11 and lo == -1  # only the end the star needs moves
-    assert (hi - 10.4) / (hi - lo) * 4 * 72 * 0.55 >= 14.5  # the star's box (1.15 em and a gap) fits over the bar
+    room_pt = (hi - 10.4) / (hi - lo) * 4 * 72 * 0.55
+    assert room_pt >= 14.5  # the star's box (1.15 em and a gap) fits over the bar
     top = ax.get_ylim()
     star_headroom(ax)
     assert ax.get_ylim() == top  # asking again changes nothing
