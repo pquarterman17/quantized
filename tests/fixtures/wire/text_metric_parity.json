@@ -1,0 +1,366 @@
+{
+ "note": "em = Arimo-Regular linear (unhinted) advance width of text in em; the canvas and the export must both agree",
+ "tolerance": 0.005,
+ "cases": [
+  {
+   "text": "Temperature (K)",
+   "em": 7.2241,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 78.67,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 80.26,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 92.97,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 94.85,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 114.43,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 116.74,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "Magnetic moment density (emu/cm³)",
+   "em": 16.2259,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 176.7,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 180.27,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 208.83,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 213.05,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 257.02,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 262.21,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "Out-of-plane magnetization M as a function of field H",
+   "em": 23.3441,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 254.22,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 259.35,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 300.44,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 306.51,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 369.77,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 377.24,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "Longitudinal resistivity ρxx of the sample versus temperature measured in applied field",
+   "em": 38.1967,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 415.96,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 424.37,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 491.59,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 501.52,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 605.04,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 617.26,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "Wavevector Q (Å⁻¹)",
+   "em": 8.5744,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 93.38,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 95.26,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 110.35,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 112.58,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 135.82,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 138.56,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "Scattering angle 2θ (°)",
+   "em": 9.9602,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 108.47,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 110.66,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 128.19,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 130.78,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 157.77,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 160.96,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "Thickness t (µm), roughness σ (nm)",
+   "em": 15.8628,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 172.75,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 176.24,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 204.15,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 208.28,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 251.27,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 256.34,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "SLD (10⁻⁶ Å⁻²)",
+   "em": 6.278,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 68.37,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 69.75,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 80.8,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 82.43,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 99.44,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 101.45,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "Susceptibility χ (10⁻³ emu mol⁻¹ Oe⁻¹)",
+   "em": 16.4159,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 178.77,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 182.38,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 211.27,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 215.54,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 260.03,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 265.28,
+     "fits": true
+    }
+   ]
+  },
+  {
+   "text": "Intensity (arb. units)",
+   "em": 8.7806,
+   "rooms": [
+    {
+     "size_px": 11.0,
+     "room_px": 95.62,
+     "fits": false
+    },
+    {
+     "size_px": 11.0,
+     "room_px": 97.55,
+     "fits": true
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 113.01,
+     "fits": false
+    },
+    {
+     "size_px": 13.0,
+     "room_px": 115.29,
+     "fits": true
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 139.08,
+     "fits": false
+    },
+    {
+     "size_px": 16.0,
+     "room_px": 141.89,
+     "fits": true
+    }
+   ]
+  }
+ ]
+}

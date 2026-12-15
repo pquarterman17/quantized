@@ -17,6 +17,7 @@ from matplotlib.text import Annotation
 import quantized.calc.figure as fig_mod
 from quantized.calc.figure import render_figure
 from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, validate_note_looks
+from quantized.calc.figure_render import render_scope
 
 F = json.loads(
     (Path(__file__).parent / "fixtures" / "wire" / "note_look.json").read_text(encoding="utf-8")
@@ -35,7 +36,8 @@ def _render(annotations: list[dict[str, Any]]) -> Any:
     with patch.object(fig_mod, "savefig_bytes", grab):
         render_figure(x, [("S", x)], fmt="png", overrides={"annotations": annotations})
     fig = captured["fig"]
-    fig.canvas.draw()
+    with render_scope():  # as the export laid it out (unhinted text)
+        fig.canvas.draw()
     return fig
 
 

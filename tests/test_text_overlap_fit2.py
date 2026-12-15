@@ -85,12 +85,18 @@ def test_a_legend_with_free_room_is_left_alone() -> None:
 
 def test_a_legend_wider_than_its_frame_stays_inside_it_and_the_page() -> None:
     fig = _saved("xy-bigfont", "small")
-    fig.canvas.draw()
-    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
-    ax = fig.axes[0]
-    leg = next(c for c in ax.get_children() if hasattr(c, "get_frame"))
-    box, frame = leg.get_window_extent(rend), ax.get_window_extent(rend)
-    assert box.x0 >= frame.x0 - 1 and box.x1 <= frame.x1 + 1
+    with render_scope():  # measured as the export drew it (unhinted text)
+        fig.canvas.draw()
+        rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+        ax = fig.axes[0]
+        leg = next(c for c in ax.get_children() if hasattr(c, "get_frame"))
+        box, frame = leg.get_window_extent(rend), ax.get_window_extent(rend)
+    # inside the frame, or - when the smaller text does not fit across it - in columns below the
+    # plot (the fit's documented next step). Which one a borderline legend gets follows the text's
+    # width: with the export's unhinted (screen-equal) widths this one no longer fits at 70 %.
+    inside = box.x0 >= frame.x0 - 1 and box.x1 <= frame.x1 + 1
+    below = box.y1 <= frame.y0 + 1 and box.x0 >= 0 and box.x1 <= fig.bbox.width
+    assert inside or below
     assert box.y0 >= 0 and box.y1 <= fig.bbox.height
     assert leg.get_texts()[0].get_fontsize() < 18 * 0.9
 
