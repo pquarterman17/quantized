@@ -3,6 +3,8 @@
 // rule (`lib/panelBandScale.ts`: tick labels, then the title, are dropped when a band does not fit), judged here against the cell's own
 // size, since a cell has neighbours only through the window's grid and its bands are measured, not planned. Pure.
 
+import { titleEm } from "./axisTitleFit";
+import { FIGURE_FAMILY } from "./figureFont";
 import { fitTickPx, SCREEN_TICK_PX } from "./plotTemplates";
 
 // (the drop bits and glyph width are those of `lib/panelBandScale.ts`, repeated here: that module is lazy, this one rides the plot viewport)
@@ -17,8 +19,18 @@ export const MIN_FRAME_PX = 48;
 /** Pad above the frame (the plot's own top margin). */
 const TOP_PX = 10;
 
+/** The title size `holds` judges at, px. */
+const TITLE_PX = 14;
+
+/** A title's average glyph width as a fraction of its size, MEASURED on the canvas the title fitter uses (`titleEm`, at the figure family); the
+ *  `GLYPH_EM` estimate where there is no canvas (jsdom) or no text. A cell and its resize test read the same value, so they agree on a step. */
+export const cellTitleEm = (text: string | undefined): number => titleEm(text, `${TITLE_PX}px ${FIGURE_FAMILY}`) ?? GLYPH_EM;
+
+/** The titles' lengths in characters, and (when measured) their average glyph width as a fraction of the size (`cellTitleEm`). */
+export interface CellTitles { x: number; y: number; xEm?: number; yEm?: number }
+
 /** What the X (bottom) and Y (left) axes of a cell `width` x `height` px drop: `DROP_TITLE`, then `DROP_TICKS` with it. */
-export function cellDrops(width: number, height: number, fontSize: number | undefined, titles: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
+export function cellDrops(width: number, height: number, fontSize: number | undefined, titles: CellTitles = { x: 0, y: 0 }): { x: number; y: number } {
   const tick = fitTickPx(fontSize ?? SCREEN_TICK_PX, width);
   const yNums = Math.max(tick * 2 + 16, Math.ceil(tick * 0.62 * 5) + 17); // about five characters and the tick marks
   const yTitle = 30;
@@ -28,15 +40,16 @@ export function cellDrops(width: number, height: number, fontSize: number | unde
   const x = pick(height - MIN_FRAME_PX - TOP_PX, xNums, xTitle);
   const y = pick(width - MIN_FRAME_PX, yNums, yTitle);
   // a title is wrapped (`axisTitleFit`: 3 lines, then 70 %), so it is left out only when even that would not hold it along the side it runs on
-  const holds = (chars: number, side: number): boolean => chars * GLYPH_EM * 14 * WRAP_SCALE <= WRAP_LINES * (side - 8);
-  return { x: holds(titles.x, width) ? x : x | DROP_TITLE, y: holds(titles.y, height) ? y : y | DROP_TITLE };
+  const holds = (chars: number, em: number | undefined, side: number): boolean => chars * (em ?? GLYPH_EM) * TITLE_PX * WRAP_SCALE <= WRAP_LINES * (side - 8);
+  return { x: holds(titles.x, titles.xEm, width) ? x : x | DROP_TITLE, y: holds(titles.y, titles.yEm, height) ? y : y | DROP_TITLE };
 }
 
 /** `opts` with what a cell of this size cannot hold left out; the very same object when everything fits. */
 export function withCellFit<O extends { axes?: unknown[] }>(on: boolean, width: number, height: number, fontSize: number | undefined, opts: O): O {
   const [ax, ay] = (opts.axes ?? []) as { label?: string; _qzFull?: string }[];
   const len = (a?: { label?: string; _qzFull?: string }): number => a?._qzFull?.length ?? a?.label?.length ?? 0; // a wrapped title counts whole
-  const d = on ? cellDrops(width, height, fontSize, { x: len(ax), y: len(ay) }) : { x: 0, y: 0 };
+  const text = (a?: { label?: string; _qzFull?: string }): string | undefined => a?._qzFull ?? a?.label;
+  const d = on ? cellDrops(width, height, fontSize, { x: len(ax), y: len(ay), xEm: cellTitleEm(text(ax)), yEm: cellTitleEm(text(ay)) }) : { x: 0, y: 0 };
   if (!opts.axes || (!d.x && !d.y)) return opts;
   opts.axes = opts.axes.map((a, i) => {
     const drop = i === 0 ? d.x : i === 1 ? d.y : 0;
@@ -56,7 +69,7 @@ export function withCellFit<O extends { axes?: unknown[] }>(on: boolean, width: 
 }
 
 /** Whether a resize from `a` to `b` changes what the cell drops (the plot is then rebuilt). */
-export const cellFitStepped = (on: boolean, w: number, h: number, w0: number, h0: number, fontSize: number | undefined, titles?: { x: number; y: number }): boolean => {
+export const cellFitStepped = (on: boolean, w: number, h: number, w0: number, h0: number, fontSize: number | undefined, titles?: CellTitles): boolean => {
   if (!on) return false;
   const a = cellDrops(w, h, fontSize, titles);
   const b = cellDrops(w0, h0, fontSize, titles);
