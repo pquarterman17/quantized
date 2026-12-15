@@ -1,0 +1,72 @@
+{
+  "public:PacoSanto_Data_Availability_papers/*hyperspectral.opju": [
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropWidth 3 -> 0.5",
+      "reason": "a vertical drop-line width read from its own field (u16@164, 500 per pt, F-1120 / R-42) instead of byte 282: these plots store 250 = the 0.5 pt default (Origin 2026b COM `-lvw` reads 0 = default on every such plot: hyperspectral Graph2 Book1 B and D, 2graphs Book1 B); the 3 pt was a coincidence of byte 282 and is not what Origin draws"
+    }
+  ],
+  "public:gh_KDE_labplot/tests/import_export/Project/data/2graphs.opj": [
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropWidth 3 -> 0.5",
+      "reason": "a vertical drop-line width read from its own field (u16@164, 500 per pt, F-1120 / R-42) instead of byte 282: these plots store 250 = the 0.5 pt default (Origin 2026b COM `-lvw` reads 0 = default on every such plot: hyperspectral Graph2 Book1 B and D, 2graphs Book1 B); the 3 pt was a coincidence of byte 282 and is not what Origin draws"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropColor None -> '#0000FF'",
+      "reason": "vertical sticks in classic palette colour 4: stored u32@166 = 3, COM `get %C -lvc` = 4 (= stored + 1; specimens `-lvc` 3 and 4 draw green and blue pixels exactly); Origin draws them blue, the app drew the series colour"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropLines None -> 'horizontal'",
+      "reason": "byte 28 = 4: COM `get %C -lh` = 1 and `-lv` = 0 on Book2 B (bit 2 = horizontal drop lines, F-1120); Origin draws them left to the plot edge, as the app's y mode does"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropWidth None -> 0.5",
+      "reason": "the horizontal drop lines' own width, u16@148 = 250 = the 0.5 pt default (COM `-lhw` 0 = default; specimen PNG 2 px at 4 px / pt)"
+    }
+  ],
+  "public:*2folder-with-graphs.opj": [
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropWidth 3 -> 0.5",
+      "reason": "a vertical drop-line width read from its own field (u16@164, 500 per pt, F-1120 / R-42) instead of byte 282: these plots store 250 = the 0.5 pt default (Origin 2026b COM `-lvw` reads 0 = default on every such plot: hyperspectral Graph2 Book1 B and D, 2graphs Book1 B); the 3 pt was a coincidence of byte 282 and is not what Origin draws"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropColor None -> '#0000FF'",
+      "reason": "vertical sticks in classic palette colour 4: stored u32@166 = 3, COM `get %C -lvc` = 4 (same plot as 2graphs.opj Book1 B; specimens `-lvc` 3 and 4 draw green and blue pixels exactly)"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropLines None -> 'horizontal'",
+      "reason": "byte 28 = 4: COM `get %C -lh` = 1 and `-lv` = 0 on Book2 B (bit 2 = horizontal drop lines, F-1120)"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropWidth None -> 0.5",
+      "reason": "the horizontal drop lines' width, u16@148 = 250 = the 0.5 pt default (COM `-lhw` 0 = default)"
+    }
+  ],
+  "public:Tsui-laba_origin-template-studio/templates/XRD2.opj": [
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropColor None -> '#000000'",
+      "reason": "the sticks' own colour: stored u32@166 = 0 = classic palette 1 = black, COM `get %C -lvc` = 1 (palette index 1 is black: hc2convert, F-580); Origin draws them black, the app drew the series colour"
+    }
+  ],
+  "public:zhichaojin357-ctrl_ResearchDataOriginPipeline/templates/origin_styles/reference_opju/XRD.opju": [
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropColor None -> '#BAED6D'",
+      "reason": "direct-RGB stick colour u32@166 = 0x016DEDBA (COM `-lvc` 23981499 = stored + 1): Origin's own PNG of Graph2 layer 2 draws the sticks (186, 237, 109) = #BAED6D, pixel-sampled"
+    },
+    {
+      "kind": "drop_lines_changed",
+      "contains": "dropColor None -> '#AF550C'",
+      "reason": "direct-RGB stick colour u32@166 = 0x010C55AF (COM `-lvc` 17585584 = stored + 1), decoded as the same ocolor as the line colours (F-580); Graph4 layer 2 of the same file as the pixel-checked Graph2"
+    }
+  ]
+}

@@ -6,7 +6,9 @@ Loads the project (never saved) into a fresh hidden ``Origin.Application`` (neve
 * ``x`` / ``y``: ``layer.<axis>.ticks`` (the tick direction), ``.showAxes`` (the sides drawn),
   ``.showLabels``, ``.minorTicks``, ``.majorTicks`` and ``.inc`` (F-1067);
 * ``plots``: per data plot ``get %C -lv`` (vertical drop lines on), ``-lvw`` (their width), ``-l``
-  (connect), ``-z`` (symbol size), ``-k`` (symbol shape) and the dataset reference (F-1040, F-1068).
+  (connect), ``-z`` (symbol size), ``-k`` (symbol shape) and the dataset reference (F-1040, F-1068);
+  ``-lh`` / ``-lhw`` / ``-lhc`` (horizontal drop lines) and ``-lvc`` (vertical colour, -8 = the
+  plot's own) added for F-1120.
 
 Drive many files with ``run_axis_oracle.py``
 (``<list.json> <outdir> [timeout_s] export_drops_ticks.py``):
@@ -40,7 +42,17 @@ _AXIS_PROPS = (
     "majorTicks",
     "inc",
 )
-_GET_OPTS = {"lv": "drop_v", "lvw": "drop_w", "l": "connect", "z": "size", "k": "shape"}
+_GET_OPTS = {
+    "lv": "drop_v",
+    "lvw": "drop_w",
+    "lvc": "drop_vc",
+    "lh": "drop_h",
+    "lhw": "drop_hw",
+    "lhc": "drop_hc",
+    "l": "connect",
+    "z": "size",
+    "k": "shape",
+}
 _MAX_PLOTS = 80
 
 
