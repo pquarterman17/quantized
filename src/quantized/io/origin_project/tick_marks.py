@@ -16,8 +16,8 @@ Only those ten styles are read. The low nibble is not read: it is 0 in the ``.op
 What is said is only what differs from a plain outward axis: ``{"tick_marks": {"x": {"major":
 "in", "minor": "in"}}}`` with ``major`` / ``minor`` ``"in"``, ``"out"``, ``"both"`` or ``"none"``.
 Major out with no minor or outward minor ticks is the app's own look, so it says nothing. The
-opposite side (top / right) has its own record (5 / 11) and is not read: the app draws no opposite
-ticks of an imported figure.
+opposite side (top / right) has its own record (5 / 11) and the minor COUNT its own byte of the
+layer record: both are read by :mod:`tick_extras` (F-1110, F-1111).
 
 Pure library: records in, a dict out.
 """

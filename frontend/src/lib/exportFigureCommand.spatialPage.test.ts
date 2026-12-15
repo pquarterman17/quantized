@@ -88,12 +88,12 @@ describe("a multi-panel page exports its panels from every opener", () => {
     expect(useApp.getState().status).toContain("a layer plots no curve");
   });
 
-  it("a page with no decoded frames is refused with that reason, never exported as one plot", async () => {
-    useApp.setState((s) => ({ composition: spatialComposition((s.composition!.panels as SpatialPanel[]).map(({ frameRect: _f, pageRect: _p, ...p }) => p)), pageSetup: null }));
+  it("a page with only SOME panels decoded is refused with that reason, never exported as one plot", async () => {
+    useApp.setState((s) => ({ composition: spatialComposition((s.composition!.panels as SpatialPanel[]).map(({ frameRect: _f, pageRect: _p, ...p }, i) => (i === 0 ? p : { ...p, frameRect: { left: 0, top: 0.5, width: 1, height: 0.5 }, layoutAspect: 1.5 }))), pageSetup: null }));
     await runExportFigureCommand(useApp.getState, undefined, "svg");
     expect(exportFigure).not.toHaveBeenCalled();
     expect(exportFigurePage).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toContain("no decoded frame positions");
+    expect(useApp.getState().status).toContain("only some of the page's panels");
   });
 
   it("Copy figure and Send to report say precisely that a page cannot ride one picture", () => {

@@ -34,6 +34,7 @@ import { analysisData } from "./rowstate";
 import { chooseExcludedRows, pageExcludedChoiceMatters } from "./excludedRowsChoice";
 import type { ExcludedRowsGhoster } from "./figureSpec";
 import { canExportFramedPage, figureUsesFrames, framedPage, readablePage } from "./framedPageExport";
+import { isOrdinalPage, ordinalPage, ORDINAL_NOTE, screenStageBox } from "./ordinalPageExport";
 import { spatialPlottedChannels, type SpatialPanel } from "./multipanel";
 import { chosenPageSize, originPageRef, originWidthIn, smallestTextPt, SMALL_TEXT_PT } from "./originPageScale";
 import { toInches } from "./pageGeometry";
@@ -78,6 +79,10 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   // "Export figure" lays the decoded frames out as the screen does (lib/framedPageExport); "Export page" never does,
   // it needs the true page.
   const framed = !!opts.figure && figureUsesFrames(panels, st.pageSetup);
+  // A page whose layer positions did not decode is drawn by the screen as an equal grid; "Export figure" exports it as that
+  // (lib/ordinalPageExport). "Export page" has no true page to draw, so it keeps refusing and points to Export figure.
+  const ordinal = !!opts.figure && isOrdinalPage(panels);
+  const screen = ordinal ? screenStageBox(document, panels!.length) : null;
   const what = opts.figure ? "export figure" : "export page";
   // A page is exported whole or not at all: a layer the page cannot draw (a pie, a layer of drop lines, `emptyNote`) would be an
   // empty frame in the file, so such a page is refused and names what is missing.
@@ -88,12 +93,14 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     toast(msg, "danger");
     return;
   }
-  if (!framed && !canExportSpatialPage(panels, st.pageSetup)) {
+  if (!framed && !ordinal && !canExportSpatialPage(panels, st.pageSetup)) {
     const msg = opts.figure
-      ? "export figure: the page's panels have no decoded frame positions"
+      ? "export figure: only some of the page's panels have a decoded frame position, so the page cannot be drawn faithfully"
       : canExportFramedPage(panels)
         ? `export page: ${st.pageSetup ? "a layer has no page position, or stands so far off this page that its y axis or over half its plot would be cut" : "this page's size did not decode, so no panel has a page position (the frames did)"}: use Export figure, which lays them out as the screen does`
-        : "export page: needs a decoded page and every panel's page position";
+        : isOrdinalPage(panels)
+          ? "export page: this page's layout was not stored in the Origin file, so it has no page to draw: use Export figure, which lays it out as the screen does"
+          : "export page: needs a decoded page and every panel's page position";
     st.setStatus(msg);
     toast(msg, "danger");
     return;
@@ -133,6 +140,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     // the backend, but this dialog offers no per-panel UI, so "on" means
     // "on for the whole page"). A facet panel would grey too (U2), though
     // `spatialPanelFigure` never emits `.facets` today.
+    ...(ordinal ? pageSizeFields(null, `${ORDINAL_NOTE} (${screen ? "the window's proportions" : "the default proportions, no window shows it"}). Blank = that shape, sized from the rows`) : []),
     ...(framed ? pageSizeFields(null, "blank = sized from the panels' own layout; this is the figure's size, not Origin's page") : []),
     ...(trueSize ? pageSizeFields(trueSize, sizeHint(panels!, trueSize)) : []),
     GREYSCALE_FIELD,
@@ -140,7 +148,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
   if (!params) return;
   const unit = (params.unit as PageUnit | undefined) ?? "in";
   const inches = (v: unknown): number | null => (v === "" || v == null || !(Number(v) > 0) ? null : toInches(Number(v), unit));
-  const layout = framed ? framedPage(panels!, inches(params.width), inches(params.height)) : null;
+  const layout = ordinal ? ordinalPage(panels!, screen, inches(params.width), inches(params.height)) : framed ? framedPage(panels!, inches(params.width), inches(params.height)) : null;
   // the chosen page (true size by default) of an Origin page of proven size: its width in inches
   const chosen = trueSize ? chosenPageSize(trueSize, params) : null;
   const controller = new AbortController();
@@ -184,7 +192,9 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     const { withoutOffCanvasMarks } = await import("./spatialMarksOnCanvas");
     const cells = new Map([...document.querySelectorAll<HTMLElement & { qzPlot?: uPlot; qzIndex?: number }>(".qzk-spatial-panel .uplot")].map((el) => [el.qzIndex, el.qzPlot] as const));
     const windowedPanels = withoutOffCanvasMarks(spatialPanelsOf(windowed.composition) ?? panels!, (i) => cells.get(i)) as SpatialPanel[];
-    const pagePanels = layout ? framedPage(windowedPanels, layout.pageSetup.width, layout.pageSetup.height)!.panels : windowedPanels;
+    const pagePanels = layout
+      ? (ordinal ? ordinalPage(windowedPanels, screen, layout.pageSetup.width, layout.pageSetup.height) : framedPage(windowedPanels, layout.pageSetup.width, layout.pageSetup.height))!.panels
+      : windowedPanels;
     const full = new Map(windowed.sheets.map((ds) => [ds.id, ds] as const));
     const datasets = new Map([...full].map(([id, ds]) => [id, analysisData(ds) ?? ds.data] as const));
     const live = s();

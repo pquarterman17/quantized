@@ -22,8 +22,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from quantized.heavy_import import heavy_imports
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_stat_labels import _AXIS_HEAD, _AXIS_LEN, _SIDE_ID
+from quantized.io.origin_project.tick_extras import tick_extras_of_records
 from quantized.io.origin_project.tick_marks import tick_marks_of_records
 
 __all__ = [
@@ -35,6 +37,7 @@ __all__ = [
 
 LABEL_SHOWN_BITS = 0xC0  # 0x40 (older files) or 0x80 (Origin 2026b): the side shows its numbers
 _RECORDS = 12
+_ANCHOR_LEN = 4  # the layer anchor ``03 00 00 1f|5f`` that ``start`` follows
 _SIDES = {"x": (2, 4), "y": (8, 10)}  # axis -> its two side records (bottom/left, top/right)
 
 
@@ -56,9 +59,19 @@ def hidden_label_axes(b: bytes, start: int, end: int) -> dict[str, list[str]]:
 
 
 def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
-    """The hidden tick numbers (F-883) and the tick marks (F-1067) of the layer window."""
+    """The hidden tick numbers (F-883), tick marks (F-1067), opposite sides and minor counts
+    (F-1110, F-1111) of the layer window."""
+    # imported here: opju_layer_record reaches figure_layers, which imports this module
+    with heavy_imports("quantized.io.origin_project.opju_layer_record"):
+        from quantized.io.origin_project.opju_layer_record import authenticated_record
+
     recs = axis_records(b, start, end)
-    return {**hidden_label_axes_of_records(recs), **tick_marks_of_records(recs)}
+    layer = authenticated_record(b, start - _ANCHOR_LEN)  # the layer record (fixed form only)
+    return {
+        **hidden_label_axes_of_records(recs),
+        **tick_marks_of_records(recs),
+        **tick_extras_of_records(recs, layer),
+    }
 
 
 def hidden_label_axes_of_records(recs: list[bytes]) -> dict[str, list[str]]:

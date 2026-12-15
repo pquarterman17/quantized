@@ -12,12 +12,13 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-# 7: curves carry dropColor (the drop lines' own colour, F-1120)
+# 8: curves carry dropColor (the drop lines' own colour, F-1120)
+# 7: the figure look carries tick_sides (opposite side, F-1110) and minor_ticks (F-1111)
 # 6: curves carry dropLines / dropWidth; the figure look carries tick_labels_hidden and tick_marks
 # 5: figures carry plot_title and the box_look; boxFill / boxEdge / boxAlpha on curves;
 # 4: curves carry connect and yOffset; 3: the look keys; 2: figures carry idx/page and omitted
 # entries keep every field
-SCHEMA = 7
+SCHEMA = 8
 _AXIS_KEYS = ("x_from", "x_to", "x_log", "y_from", "y_to", "y_log")
 # Curve fields kept verbatim; any field whose name suggests an error role
 # (yErr / plus / minus / xErr / band) is kept too, so new roles are seen.
@@ -57,6 +58,12 @@ def _look_fp(f: dict[str, Any]) -> dict[str, Any]:
         out["tick_labels_hidden"] = ",".join(sorted(f["tick_labels_hidden"]))
     for axis, mark in sorted((f.get("tick_marks") or {}).items()):  # F-1067
         out[f"tick_marks.{axis}"] = f"{mark.get('major')}/{mark.get('minor')}"
+    for axis, side in sorted((f.get("tick_sides") or {}).items()):  # F-1110
+        ticks = side.get("ticks")
+        kind = "line_only" if ticks is None else "ticks" if ticks else "no_ticks"
+        out[f"tick_sides.{axis}"] = kind
+    for axis, count in sorted((f.get("minor_ticks") or {}).items()):  # F-1111
+        out[f"minor_ticks.{axis}"] = count
     for k, v in sorted((f.get("box_look") or {}).items()):
         if isinstance(v, dict):
             out.update({f"box_look.{k}.{kk}": _scalar(vv) for kk, vv in sorted(v.items())})

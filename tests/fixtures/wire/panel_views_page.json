@@ -197,7 +197,7 @@
               "text_fonts": {
                 "legend": {
                   "bg": "axes",
-                  "bg_alpha": 0.82,
+                  "bg_alpha": 0.2,
                   "frame_width": 0
                 }
               },
@@ -421,7 +421,7 @@
               "text_fonts": {
                 "legend": {
                   "bg": "axes",
-                  "bg_alpha": 0.82,
+                  "bg_alpha": 0.2,
                   "frame_width": 0
                 }
               },
