@@ -15,13 +15,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.figure_star_layout import layout_stars, star_width
+from quantized.calc.figure_star_obstacles import axes_obstacles
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["CAP_HALF_SLOT", "GAP_PT", "SIZE_EM", "install_star_placer", "star_nudge", "star_place"]
 
 GAP_PT = 3.0
+PAD_PT = 1.5  # the room a star keeps from any line, box or other star
 SIZE_EM = 1.15  # the star's box, in font sizes
-CHAR_EM = 0.6  # a star's width per character, in font sizes
 CAP_HALF_SLOT = 0.125  # matplotlib's default cap: half of a half-slot box (the screen's is 0.15)
 
 
@@ -66,8 +68,8 @@ def star_nudge(
     ``starNudge``."""
     bottom, top = (y, y + size) if anchor == "bc" else (y - size, y)
     lo, hi = float("-inf"), float("inf")
-    for ax_, ay, bar in arms:
-        if not (bottom <= ay + gap if ay < bar else top >= ay - gap):
+    for ax_, ay, _bar in arms:
+        if not (bottom <= ay + gap and top >= ay - gap):  # the box reaches the level of the cap
             continue
         if ax_ <= cx:
             lo = max(lo, ax_ + cap_half + gap + width / 2)
@@ -106,6 +108,7 @@ def install_star_placer(ax: Any) -> None:
 
             lines = [ln for ln in ax.lines if ln.get_gid() == "page-bracket" and ln.get_visible()]
             slot_pt = abs(across(1.0) - across(0.0))
+            recs = []
             for text in ax.texts:
                 if text.get_gid() != "page-star":
                     continue
@@ -115,20 +118,41 @@ def install_star_placer(ax: Any) -> None:
                 x, v, anchor = text._qz_star
                 bars = []
                 arms = []
+                owner = None  # the bracket over the star's x whose bar is nearest its y
                 for ln in lines:
                     xs, ys = ln.get_xdata(), ln.get_ydata()
                     if min(xs[0], xs[2]) <= x <= max(xs[0], xs[2]):
-                        bars.append(up(x, float(ys[1])))
+                        bar = up(x, float(ys[1]))
+                        bars.append(bar)
                         arms += [
-                            (across(float(xs[0])), up(x, float(ys[0])), up(x, float(ys[1]))),
-                            (across(float(xs[3])), up(x, float(ys[3])), up(x, float(ys[1]))),
+                            (across(float(xs[0])), up(x, float(ys[0])), bar),
+                            (across(float(xs[3])), up(x, float(ys[3])), bar),
                         ]
-                size = SIZE_EM * float(text.get_fontsize())
+                        if owner is None or abs(bar - up(x, v)) < abs(owner[2] - up(x, v)):
+                            owner = (across(float(min(xs[0], xs[2]))),
+                                     across(float(max(xs[0], xs[2]))), bar)
+                font = float(text.get_fontsize())
+                size = SIZE_EM * font
                 a, y = star_place(anchor, up(x, v), bars, size, GAP_PT, floor, ceil)
-                width = CHAR_EM * float(text.get_fontsize()) * len(text.get_text())
-                cx = star_nudge(
-                    across(x), a, y, size, width, arms, CAP_HALF_SLOT * slot_pt, GAP_PT
-                )
+                width = star_width(text.get_text(), font)
+                cx = star_nudge(across(x), a, y, size, width, arms, CAP_HALF_SLOT * slot_pt, GAP_PT)
+                recs.append((text, x, v, anchor, a, y, cx, size, width, owner))
+            recs.sort(key=lambda r: r[6])
+            left = float(ax.transAxes.transform((0, 0))[0]) * k
+            right = float(ax.transAxes.transform((1, 0))[0]) * k
+            obstacles = axes_obstacles(ax, k)
+            laid = layout_stars(
+                [
+                    {"cx": r[6], "y": up(r[1], r[2]), "anchor": r[3], "w": r[8], "h": r[7],
+                     "x1": r[9][0] if r[9] else 0.0, "x2": r[9][1] if r[9] else 0.0,
+                     "bar": r[9][2] if r[9] else None}
+                    for r in recs
+                ],
+                obstacles, (left, floor, right, ceil), GAP_PT, PAD_PT,
+            )
+            for (text, x, v, anchor, a, y, cx, _s, _w, _o), got in zip(recs, laid, strict=True):
+                if got is not None:
+                    cx, a, y = got
                 nx = x
                 if cx != across(x):
                     nx = float(ax.transData.inverted().transform((cx / k, 0.0))[0])

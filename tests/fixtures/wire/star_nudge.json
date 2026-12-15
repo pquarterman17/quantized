@@ -196,6 +196,29 @@
    "cap_half": 5,
    "gap": 3,
    "expect": 30.5
+  },
+  {
+   "name": "arms that rise to a cap far below the star's box are not met",
+   "cx": 30,
+   "anchor": "bc",
+   "y": 228,
+   "size": 11.5,
+   "width": 18,
+   "arms": [
+    {
+     "x": 10,
+     "y": 99,
+     "bar": 95.5
+    },
+    {
+     "x": 60,
+     "y": 99,
+     "bar": 95.5
+    }
+   ],
+   "cap_half": 3,
+   "gap": 3,
+   "expect": 30
   }
  ]
 }

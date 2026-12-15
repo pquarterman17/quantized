@@ -41,6 +41,7 @@ import {
 } from "./statRender";
 import { drawComparisons } from "./statDrawComparisons";
 import { drawPageMarks } from "./statDrawPageMarks";
+import { boxRects } from "./statStarObstacles";
 import { drawEmptySlotMarkers, drawSlotCounts, slotPlan, type SlotPlan } from "./statRenderSlots";
 import { boxLooksOf, paintLookedBox, paintLookedPoints } from "./statBoxLookPaint";
 import { stripDotDiameter } from "../../lib/statMarkRule";
@@ -318,7 +319,11 @@ export function drawBoxesWithMarks(
   else if (m.connectMeans) drawConnectMeansLine(ctx, d.boxes, slots, rect, vy, ink, plan.gaps, d.nestLabel);
   if (clipped) ctx.restore();
   drawComparisons(ctx, rect, plan.slots, vy, d.comparisons, ink);
-  drawPageMarks(ctx, rect, d, vy, domain, ink);
+  // the stars keep clear of every box's whiskers, caps and body (`statStarObstacles`)
+  const starRects = d.pageMarks?.stars.length
+    ? d.boxes.flatMap((b, i) => boxRects(b, rect.x + slots[i].cx * rect.w, looks?.[i] ? (looks[i].width / 2) * (rect.w / plan.span) : slots[i].halfWidth * rect.w, looks?.[i]?.style ?? "box", looks?.[i]?.cap ?? 50, vy))
+    : undefined;
+  drawPageMarks(ctx, rect, d, vy, domain, ink, starRects);
 }
 
 // ── Strip (points-only, JMP_GAP J5 #3) ──────────────────────────────────────

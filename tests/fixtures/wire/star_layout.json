@@ -1,0 +1,387 @@
+{
+ "note": "Pinned for calc/figure_star_layout.py and components/Stage/statStarLayout.ts; lengths in one unit, y up.",
+ "cases": [
+  {
+   "name": "a free star stands centred over its bar",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 31,
+     "anchor": "bc",
+     "w": 12,
+     "h": 10,
+     "x1": 20,
+     "x2": 80,
+     "bar": 30
+    }
+   ],
+   "obstacles": [
+    [
+     20,
+     29.5,
+     80,
+     30.5
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    {
+     "cx": 50.0,
+     "anchor": "bc",
+     "y": 33.0
+    }
+   ]
+  },
+  {
+   "name": "a whisker cap over the bar slides the star to the nearest free place",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 31,
+     "anchor": "bc",
+     "w": 12,
+     "h": 10,
+     "x1": 20,
+     "x2": 80,
+     "bar": 30
+    }
+   ],
+   "obstacles": [
+    [
+     20,
+     29.5,
+     80,
+     30.5
+    ],
+    [
+     44,
+     32,
+     56,
+     40
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    {
+     "cx": 66.0,
+     "anchor": "bc",
+     "y": 33.0
+    }
+   ]
+  },
+  {
+   "name": "two stars side by side: the second keeps clear of the first",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 31,
+     "anchor": "bc",
+     "w": 12,
+     "h": 10,
+     "x1": 20,
+     "x2": 80,
+     "bar": 30
+    },
+    {
+     "cx": 56,
+     "y": 31,
+     "anchor": "bc",
+     "w": 12,
+     "h": 10,
+     "x1": 40,
+     "x2": 100,
+     "bar": 30
+    }
+   ],
+   "obstacles": [
+    [
+     20,
+     29.5,
+     100,
+     30.5
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    {
+     "cx": 50.0,
+     "anchor": "bc",
+     "y": 33.0
+    },
+    {
+     "cx": 64.0,
+     "anchor": "bc",
+     "y": 33.0
+    }
+   ]
+  },
+  {
+   "name": "no room over the bar: the star hangs under it, inside the bracket",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 31,
+     "anchor": "bc",
+     "w": 12,
+     "h": 10,
+     "x1": 20,
+     "x2": 80,
+     "bar": 95
+    }
+   ],
+   "obstacles": [
+    [
+     20,
+     94.5,
+     80,
+     95.5
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    {
+     "cx": 50.0,
+     "anchor": "tc",
+     "y": 92.0
+    }
+   ]
+  },
+  {
+   "name": "a tc star written well over its bar stands over it",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 40,
+     "anchor": "tc",
+     "w": 12,
+     "h": 10,
+     "x1": 20,
+     "x2": 80,
+     "bar": 30
+    }
+   ],
+   "obstacles": [
+    [
+     20,
+     29.5,
+     80,
+     30.5
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    {
+     "cx": 50.0,
+     "anchor": "bc",
+     "y": 33.0
+    }
+   ]
+  },
+  {
+   "name": "a tc star written on its bar hangs under it",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 30,
+     "anchor": "tc",
+     "w": 12,
+     "h": 10,
+     "x1": 20,
+     "x2": 80,
+     "bar": 30
+    }
+   ],
+   "obstacles": [
+    [
+     20,
+     29.5,
+     80,
+     30.5
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    {
+     "cx": 50.0,
+     "anchor": "tc",
+     "y": 27.0
+    }
+   ]
+  },
+  {
+   "name": "a star with no bracket is not moved",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 31,
+     "anchor": "bc",
+     "w": 12,
+     "h": 10,
+     "x1": 0,
+     "x2": 0,
+     "bar": null
+    }
+   ],
+   "obstacles": [],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    null
+   ]
+  },
+  {
+   "name": "no free place: the star stays at its bar where it meets the fewest things",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 31,
+     "anchor": "bc",
+     "w": 12,
+     "h": 10,
+     "x1": 45,
+     "x2": 55,
+     "bar": 30
+    }
+   ],
+   "obstacles": [
+    [
+     45,
+     29.5,
+     55,
+     30.5
+    ],
+    [
+     40,
+     32,
+     60,
+     60
+    ],
+    [
+     40,
+     0,
+     60,
+     28
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    {
+     "cx": 50.0,
+     "anchor": "bc",
+     "y": 33.0
+    }
+   ]
+  },
+  {
+   "name": "a tight place clears at a third of the pad",
+   "stars": [
+    {
+     "cx": 50,
+     "y": 31,
+     "anchor": "bc",
+     "w": 10,
+     "h": 10,
+     "x1": 44,
+     "x2": 56,
+     "bar": 30
+    }
+   ],
+   "obstacles": [
+    [
+     43,
+     29.5,
+     57.5,
+     30.5
+    ],
+    [
+     43,
+     31,
+     44,
+     60
+    ],
+    [
+     56.5,
+     31,
+     57.5,
+     60
+    ],
+    [
+     40,
+     0,
+     60,
+     29
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "gap": 3.0,
+   "pad": 2.0,
+   "expect": [
+    {
+     "cx": 50.0,
+     "anchor": "bc",
+     "y": 33.0
+    }
+   ]
+  }
+ ]
+}

@@ -32,6 +32,7 @@ import type { LegendObject } from "./statLegendObjects";
 import { barLegendBand } from "./statBarLegendPlace";
 import { letterRoom, type LetterSource } from "./statLetterRoom";
 import { drawComparisons } from "./statDrawComparisons";
+import { drawPanelNote } from "./statPanelEmpty";
 import { drawPageMarks } from "./statDrawPageMarks";
 import { drawBar } from "./statRenderBar";
 import { drawBoxesWithMarks, drawJitteredPoints, drawStrip, drawSummaryMarker } from "./statRenderBox";
@@ -120,6 +121,8 @@ export interface CategoryAxisMarks {
   comparisons?: ComparisonMarks | null;
   /** The Stat inset's window over the value axis (`StatInsetBox`); absent = the whole plot. */
   view?: StatView | null;
+  /** The reason a panel of an Origin page draws nothing (`statPanelEmpty`), painted inside its frame; absent = none. */
+  panelNote?: string | null;
   /** An Origin page's colour legend and significance stars, resolved live (`statPageMarks`); null/absent = none. */
   pageMarks?: PageMarks | null;
   /** The plot's own legend setting (`PlotView.showLegend`, stamped by the stage): false draws no colour legend; absent = drawn. */
@@ -386,6 +389,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
       if (data.axes) drawUncaptionedTitles(ctx, rect, data.mode, data.mode === "lollipop" && !!data.horizontal, ink);
     }),
   );
+  if ((data.mode === "box" || data.mode === "violin") && data.panelNote) drawPanelNote(ctx, rect, data.panelNote, muted);
   if ("selection" in data && data.selection) drawSlotSelection(ctx, rect, data.selection, cssVar("--accent", ink));
   return { rect, w: W, h: H, axes };
 }

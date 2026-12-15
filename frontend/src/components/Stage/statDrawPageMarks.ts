@@ -8,7 +8,8 @@ import { entryWidthPx, outsideRowsPx, type LegendPlace } from "./statLegendFit";
 import { labelWidth } from "./statLabelMetrics";
 import { legendFills } from "./statLegendFills";
 import { bracketsOf, legendDomain, legendPlace, OUTSIDE_ROW, starsOf } from "./statPageMarks";
-import { CAP_HALF_SLOT, STAR_CHAR_EM, STAR_GAP_PT, STAR_SIZE_EM, starNudge, starPlace, type StarArm } from "./statStarPlace";
+import { CAP_HALF_SLOT, STAR_GAP_PT, STAR_SIZE_EM, starNudge, starPlace, type StarArm } from "./statStarPlace";
+import { layoutStars, starWidth, type StarRect } from "./statStarLayout";
 import type { Rect, StatDrawData } from "./statRender";
 import { figureFont } from "../../lib/figureFont";
 
@@ -64,7 +65,7 @@ function drawColorLegend(
 
 /** The page's legend (while the plot's legend setting is on) and its stars, in `ink`. `vy` maps a value to a pixel, `domain` is the drawn value
  *  axis: a star outside it is not painted, and neither is any while the axis has not the slot count the stars were measured on. */
-export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind, vy: (v: number) => number, domain: readonly [number, number], ink: string) {
+export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind, vy: (v: number) => number, domain: readonly [number, number], ink: string, boxRects?: readonly StarRect[]) {
   const pm = d.pageMarks;
   if (!pm) return;
   ctx.save();
@@ -77,20 +78,39 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
     ctx.font = figureFont(13);
     ctx.textAlign = "center";
     const shown = bracketsOf(d).filter((b) => ![b.y1, b.y2, b.bar].some((v) => v < domain[0] || v > domain[1]));
-    for (const s of stars) {
-      if (s.y < domain[0] || s.y > domain[1]) continue;
+    const px = (x: number) => rect.x + starFraction(x, pm.slots) * rect.w;
+    const gap = (STAR_GAP_PT * 4) / 3;
+    const size = STAR_SIZE_EM * 13;
+    const frame: StarRect = [rect.x, -(rect.y + rect.h), rect.x + rect.w, -rect.y];
+    const obstacles: StarRect[] = shown.flatMap((b) => [
+      [Math.min(px(b.x1), px(b.x2)), -vy(b.bar) - 0.75, Math.max(px(b.x1), px(b.x2)), -vy(b.bar) + 0.75] as StarRect,
+      ...[[b.x1, b.y1], [b.x2, b.y2]].map(([x, y]) => [px(x) - 0.75, -Math.max(vy(y), vy(b.bar)), px(x) + 0.75, -Math.min(vy(y), vy(b.bar))] as StarRect),
+    ]);
+    for (const r of boxRects ?? []) obstacles.push([r[0], -r[3], r[2], -r[1]]); // painted px (y down) -> y up
+    const recs = stars.filter((s) => s.y >= domain[0] && s.y <= domain[1]).map((s) => {
       // clear of the bar of the bracket it stands in, and inside the frame (`statStarPlace`; lengths in px, y up)
       const within = shown.filter((b) => s.x >= Math.min(b.x1, b.x2) && s.x <= Math.max(b.x1, b.x2));
       const bars = within.map((b) => -vy(b.bar));
-      const gap = (STAR_GAP_PT * 4) / 3;
-      const at = starPlace(s.anchor === "tc" ? "tc" : "bc", -vy(s.y), bars, STAR_SIZE_EM * 13, gap, -(rect.y + rect.h), -rect.y);
+      const at = starPlace(s.anchor === "tc" ? "tc" : "bc", -vy(s.y), bars, size, gap, frame[1], frame[3]);
       // a star that hangs inside its bracket keeps clear of the whisker caps under the arms (`starNudge`; the export's twin is `figure_star_place`)
-      const px = (x: number) => rect.x + starFraction(x, pm.slots) * rect.w;
       const arms: StarArm[] = within.flatMap((b) => [{ x: px(b.x1), y: -vy(b.y1), bar: -vy(b.bar) }, { x: px(b.x2), y: -vy(b.y2), bar: -vy(b.bar) }]);
-      const cx = starNudge(px(s.x), at.anchor, at.y, STAR_SIZE_EM * 13, s.text.length * STAR_CHAR_EM * 13, arms, CAP_HALF_SLOT * (rect.w / pm.slots), gap);
+      const w = starWidth(s.text, 13);
+      const cx = starNudge(px(s.x), at.anchor, at.y, size, w, arms, CAP_HALF_SLOT * (rect.w / pm.slots), gap);
+      let owner: { x1: number; x2: number; bar: number } | null = null;
+      for (const b of within) {
+        const bar = -vy(b.bar);
+        if (!owner || Math.abs(bar - -vy(s.y)) < Math.abs(owner.bar - -vy(s.y))) owner = { x1: px(Math.min(b.x1, b.x2)), x2: px(Math.max(b.x1, b.x2)), bar };
+      }
+      return { s, at, cx, w, owner };
+    });
+    recs.sort((a, b) => a.cx - b.cx);
+    // every star keeps clear of every line, box and other star, at its own bracket (`statStarLayout`; the export's twin is `figure_star_layout`)
+    const laid = layoutStars(recs.map((r) => ({ cx: r.cx, y: -vy(r.s.y), anchor: r.s.anchor === "tc" ? "tc" as const : "bc" as const, w: r.w, h: size, x1: r.owner?.x1 ?? 0, x2: r.owner?.x2 ?? 0, bar: r.owner?.bar ?? null })), obstacles, frame, gap, 2);
+    recs.forEach((r, k) => {
+      const at = laid[k] ?? { cx: r.cx, anchor: r.at.anchor, y: r.at.y };
       ctx.textBaseline = at.anchor === "tc" ? "top" : "bottom";
-      ctx.fillText(s.text, cx, -at.y);
-    }
+      ctx.fillText(r.s.text, at.cx, -at.y);
+    });
   }
   if (pm.slots > 0) {
     ctx.strokeStyle = ink;
