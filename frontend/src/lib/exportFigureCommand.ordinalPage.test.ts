@@ -95,6 +95,18 @@ describe("an ordinal page exports at the screen's proportions", () => {
     expect(b.h).toBe(3 * 400 + 8); // one seam of 8 px (rows 0-1 are flush)
   });
 
+  it("a seam the stage does not fuse keeps a gap: one column sharing x is not enough (its y numbers met the panel below's)", () => {
+    const mk = (row: number, col: number, xl: [number, number]): SpatialPanel => ({
+      datasetId: "d1", xKey: null, yKeys: [0], xLim: xl, yLim: [0, 5], xLog: false, yLog: false, row, col,
+    });
+    const grid = [mk(0, 0, [0, 3]), mk(1, 0, [0, 3]), mk(0, 1, [0, 3]), mk(1, 1, [0, 9])];
+    const out = ordinalPage(grid, { w: 800, h: 600 }, 8, 6)!;
+    const r = out.panels.map((p) => p.pageRect!);
+    expect(r[1].top).toBeGreaterThan(r[0].top + r[0].height + 0.02); // visible gap, not flush
+    expect(r[0].height).toBeCloseTo(r[2].height, 9); // both columns' top panels are the same height
+    expect(r[0].top).toBeCloseTo(r[2].top, 9);
+  });
+
   it("negative control: a layer that plots nothing is still refused, as before", async () => {
     seed({ yKeys: [], emptyNote: "Left out of this page: Book1 column J" });
     await runExportFigureCommand(useApp.getState, undefined, "pdf");
