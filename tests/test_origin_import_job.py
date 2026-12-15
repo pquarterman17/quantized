@@ -181,6 +181,8 @@ def test_realdata_hc2_job_matches_the_synchronous_import_and_reports_figures(
     messages: list[str] = []
     _wait_for(client, job_id, lambda s: (messages.append(s["message"]), s["status"] == "done")[1])
     assert any(re.fullmatch(r"Reading figures \d+ of \d+", m) for m in messages)
+    # the workbook stage moves too: per workbook, not one long silence at 2 %
+    assert any(re.fullmatch(r"Reading workbooks · names and units \d+ of \d+", m) for m in messages)
     res = client.get(f"/api/jobs/{job_id}/result")
     prefix = f'{{"id":"{job_id}","status":"done","result":'.encode()
     assert _norm(res.content[len(prefix) : -1]) == _norm(sync.content)

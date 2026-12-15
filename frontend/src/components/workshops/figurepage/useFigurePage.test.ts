@@ -812,6 +812,17 @@ describe("useFigurePage F3.3 save/reopen/dirty", () => {
       expect(askConfirm).not.toHaveBeenCalled();
     });
 
+    it("gates a never-saved page that already has a panel in it (the draft would be discarded), and cancel keeps it open", async () => {
+      useApp.setState({ editableFigures: [FIGURE] });
+      const { result } = renderHook(() => useFigurePage());
+      act(() => result.current.assign(0, result.current.figureSources[0]));
+      askConfirm.mockResolvedValueOnce(false);
+      expect(await result.current.requestClose()).toBe(false);
+      expect(askConfirm).toHaveBeenCalledOnce();
+      askConfirm.mockResolvedValueOnce(true);
+      expect(await result.current.requestClose()).toBe(true);
+    });
+
     it("gates a SAVED page that has since drifted, and cancel keeps it open", async () => {
       useApp.setState({ editableFigures: [FIGURE] });
       const { result } = renderHook(() => useFigurePage());

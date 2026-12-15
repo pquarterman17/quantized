@@ -53,7 +53,7 @@ function parseSlot(v: unknown): PageSlot {
   };
 }
 
-const slotIsEmpty = (s: PageSlot): boolean => s.source === null && s.label === null && s.title === null && !s.block;
+export const slotIsEmpty = (s: PageSlot): boolean => s.source === null && s.label === null && s.title === null && !s.block;
 
 /** The workspace fields the draft rides on: `pageSession` is the live window's session (read at save), `pageDraft` what a
  *  parsed file restored (adopted by the store's load, never serialized from here). */
@@ -90,6 +90,7 @@ export function parsePageDraft(
   if (!draft) return undefined;
   const rawSlots = Array.isArray(raw.slots) ? raw.slots : [];
   const slots = Array.from({ length: draft.rows * draft.cols }, (_, i) => parseSlot(rawSlots[i]));
+  const before = warnings.length;
   for (const s of slots) {
     const src = s.source;
     if (!src || (src.kind !== "window" && src.kind !== "figdoc")) continue;
@@ -97,5 +98,7 @@ export function parsePageDraft(
     warnings.push(`the unsaved figure page "${draft.name}" opened without "${src.name}": that ${src.kind === "window" ? "plot window" : "figure"} is no longer in the project`);
     s.source = null;
   }
+  // the window opens on its own, so the load says why (a dropped source's warning already says the page was restored)
+  if (warnings.length === before) warnings.push(`restored your unsaved figure page "${draft.name}" (open in the Multi-panel export window)`);
   return { draft, slots };
 }

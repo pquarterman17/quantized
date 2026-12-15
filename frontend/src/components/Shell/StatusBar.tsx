@@ -1,14 +1,14 @@
 // Status bar: backend connection dot + status copy + pending-op indicator +
 // autosave health + active dataset + count.
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { plural } from "../../lib/plural";
 
 import { StatusDot } from "../primitives";
 import ExcludedRowsToggle from "./ExcludedRowsToggle";
 import { useConnection } from "../../lib/lifecycle";
 import { useAutosaveStatus } from "../../store/autosaveStatus";
-import { usePendingOps, type PendingOp } from "../../store/pendingOps";
+import { useVisiblePendingOps } from "../../store/useVisiblePendingOps";
 import { useApp } from "../../store/useApp";
 import { useSelectionStats } from "../../store/selectionStats";
 import { useShownDataset } from "../../store/useShownDataset";
@@ -22,33 +22,9 @@ function savedAtLabel(savedAt: number | null): string {
   return new Date(savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
-// P3.4 slice 2 (2026-07-26 audit gap #2): an op younger than this is likely
-// to finish before a user could even register seeing it — showing it
-// immediately would make every fast command flicker a busy dot. 250 ms
-// matches the plan's own age-gate.
-const PENDING_OP_MIN_AGE_MS = 250;
 /** A command's status line fades after this long (UX10 P1-13: "2 non-positive
  *  points hidden" stayed up after the plot changed). Errors stay until replaced. */
 const STATUS_TTL_MS = 15_000;
-
-// How often to re-check ages while at least one op is still under the gate —
-// only needs to be finer than the gate itself, not per-frame.
-const PENDING_OP_POLL_MS = 100;
-
-/** `usePendingOps().ops` filtered to ones old enough to show. beginOp/endOp
- *  already trigger a re-render at start/end; the interval here only covers
- *  the silent stretch in between, where an op crosses the age threshold
- *  without any store change of its own — it runs only while ops exist. */
-function useVisiblePendingOps(): PendingOp[] {
-  const ops = usePendingOps((s) => s.ops);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (ops.length === 0) return;
-    const t = setInterval(() => tick((n) => n + 1), PENDING_OP_POLL_MS);
-    return () => clearInterval(t);
-  }, [ops]);
-  return ops.filter((o) => Date.now() - o.startedAt >= PENDING_OP_MIN_AGE_MS);
-}
 
 export default function StatusBar() {
   const status = useApp((s) => s.status);

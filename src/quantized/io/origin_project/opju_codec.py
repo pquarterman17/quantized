@@ -56,6 +56,7 @@ from numpy.typing import NDArray
 from quantized.io.origin_project.container import ORIGIN_MISSING, plausible_column
 from quantized.io.origin_project.opju_budget import DECODE_BUDGET_CELLS, DecodeBudget
 from quantized.io.origin_project.opju_curve_style import curve_plot_style
+from quantized.io.origin_project.progress import ticker
 
 __all__ = [
     "DECODE_BUDGET_CELLS",
@@ -404,7 +405,10 @@ def _marker_walk(b: bytes) -> tuple[list[tuple[int, str, NDArray[np.float64]]], 
     out: list[tuple[int, str, NDArray[np.float64]]] = []
     cursor = tail_cursor = tail = 0
     budget = DecodeBudget()
+    # the walk's place in the file is its progress
+    tick = ticker(len(b), "Reading workbooks · worksheet data")
     for marker in _records(b):
+        tick(marker)
         columns_walk = marker >= cursor  # else a false marker inside a decoded record
         tail_walk = marker >= tail_cursor
         if not (columns_walk or tail_walk):

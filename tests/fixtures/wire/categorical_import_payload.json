@@ -16,7 +16,7 @@
     ],
     "delimiter": ",",
     "notes": [
-      "Column 'Sample' is text, not numeric or datetime; the time axis fell back to a 1..N row index and the column was imported as a categorical channel."
+      "The first column ('Sample') holds text, so rows are numbered 1..N for the X axis and that column is kept as a category."
     ],
     "parser_name": "import_csv",
     "source": "categorical_import.csv",

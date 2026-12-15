@@ -71,8 +71,11 @@ export function ordinalPage(
   // a panel that prints no x numbers has no band under it, and the panel under it none over it: the wall the screen draws
   const sharedX = suppressedXIndices(panels);
   const { l, t, r, b } = FRAMED_BANDS_IN;
-  const flushAbove = (p: SpatialPanel): boolean => panels.some((q, j) => sharedX.has(j) && q.col === p.col && q.row === p.row - 1);
-  const bands = panels.map((p, i) => ({ t: flushAbove(p) ? 0 : t, b: sharedX.has(i) ? 0 : b }));
+  // The seam is flush only where the stage fuses the whole boundary (`rowBoundaryGaps`: every column shares x). Where it keeps its
+  // normal gap, a hidden-x panel still keeps its band: dropping it put one panel's top y number on the one above's bottom number.
+  const flushBelow = (p: SpatialPanel): boolean => rowGaps[p.row] === 0;
+  const flushAbove = (p: SpatialPanel): boolean => p.row > 0 && rowGaps[p.row - 1] === 0 && panels.some((q, j) => sharedX.has(j) && q.col === p.col && q.row === p.row - 1);
+  const bands = panels.map((p, i) => ({ t: flushAbove(p) ? 0 : t, b: sharedX.has(i) && flushBelow(p) ? 0 : b }));
   // the figure's size
   let w = good(widthIn) ? widthIn : null;
   let h = good(heightIn) ? heightIn : null;
