@@ -57,6 +57,15 @@ describe("an unsaved Figure Page draft in the project file", () => {
     expect(parsed.migrationWarnings?.some((w) => w.includes("Graph 9"))).toBe(true);
   });
 
+  it("opening a project with no draft closes the page window, so the last project's session is not saved into it", () => {
+    const draft = createPageDocument({ id: "old", name: "Old project's page", rows: 1, cols: 2 });
+    useApp.setState({ pageSession: { key: "k", draft, slots }, figurePageOpen: true });
+    useApp.getState().loadWorkspace(parseWorkspace(JSON.stringify({ ...JSON.parse(save()), pageDraft: undefined }), VIEWPORT));
+    expect(useApp.getState().pageSession).toBeNull();
+    expect(useApp.getState().figurePageOpen).toBe(false);
+    expect(JSON.parse(save())).not.toHaveProperty("pageDraft");
+  });
+
   it("a malformed draft is ignored, never thrown", () => {
     const doc = JSON.parse(save()) as Record<string, unknown>;
     expect(parseWorkspace(JSON.stringify({ ...doc, pageDraft: { draft: 5, slots: "x" } }), VIEWPORT).pageDraft).toBeUndefined();
