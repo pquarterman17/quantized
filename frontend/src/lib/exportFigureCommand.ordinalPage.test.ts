@@ -114,6 +114,12 @@ describe("an ordinal page exports at the screen's proportions", () => {
     try {
       expect(screenStageBox(document, 3)).toEqual({ w: 900, h: 700 });
       expect(screenStageBox(document, 2)).toBeNull();
+      const twin = host.cloneNode(true) as HTMLElement; // a second window with as many panels: ambiguous, fail closed
+      Object.defineProperty(twin, "clientWidth", { value: 400 });
+      Object.defineProperty(twin, "clientHeight", { value: 900 });
+      document.body.appendChild(twin);
+      expect(screenStageBox(document, 3)).toBeNull();
+      twin.remove();
     } finally {
       host.remove();
     }

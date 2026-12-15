@@ -32,16 +32,13 @@ export function isOrdinalPage(panels: readonly SpatialPanel[] | null): boolean {
 }
 
 /** The stage's pixel box of the open window that shows `panelCount` panels, or null when none does (no window open, hidden,
- *  or several windows with other pages). The host is the parent of the panel divs, the element `useMultiPanelStage` sizes by. */
+ *  several windows with other pages, or two windows with as many panels). The host is the parent of the panel divs, the element `useMultiPanelStage` sizes by. */
 export function screenStageBox(doc: Document, panelCount: number): { w: number; h: number } | null {
   const hosts = new Set<HTMLElement>();
   doc.querySelectorAll<HTMLElement>(".qzk-spatial-panel").forEach((el) => el.parentElement && hosts.add(el.parentElement));
-  for (const host of hosts) {
-    if (host.querySelectorAll(":scope > .qzk-spatial-panel").length === panelCount && good(host.clientWidth) && good(host.clientHeight)) {
-      return { w: host.clientWidth, h: host.clientHeight };
-    }
-  }
-  return null;
+  const matches = [...hosts].filter((host) => host.querySelectorAll(":scope > .qzk-spatial-panel").length === panelCount && good(host.clientWidth) && good(host.clientHeight));
+  // Two windows with as many panels cannot be told apart: fail closed to the default proportions (the dialog says so).
+  return matches.length === 1 ? { w: matches[0].clientWidth, h: matches[0].clientHeight } : null;
 }
 
 /** The stage box when no window shows the page: every cell at the default aspect, the stage's own gaps between. */
