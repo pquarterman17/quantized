@@ -10,7 +10,7 @@ kept as operations (``fig._qz_ops``) the real figure replays. Only a legend plac
   still smaller down to 5 pt when that is what it takes,
   else the smaller text stays inside the frame; or
 * it still lies over a curve (a curve passes through its box): it gets a paper-coloured
-  face at :data:`FACE_ALPHA`, so its text can be read.
+  see-through face at :data:`FACE_ALPHA` (``figure_legend_face``).
 
 A legend with free room is not touched, so its bytes do not change. A legend placed at a corner
 (an imported Origin legend, one the user placed) keeps its text and place; with no face of its own
@@ -32,11 +32,11 @@ from matplotlib.path import Path
 from matplotlib.transforms import Bbox
 
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
+from quantized.calc.figure_legend_face import FACE_ALPHA, set_face
 from quantized.calc.figure_title_fit import FLOOR, MIN_PT, single_frame
 
 __all__ = ["FACE_ALPHA", "curve_hits", "fit_legends"]
 
-FACE_ALPHA = 0.82  # the opacity the app gives a legend's face elsewhere
 _SCALES = (0.9, 0.8, 0.7)
 _BELOW = (0.7, 0.6, 0.5, 0.4)
 _PAD_PX = 3.0
@@ -173,8 +173,7 @@ def _face_op(ai: int, paper: Any, had_frame: bool) -> Callable[[Figure], None]:
         assert leg is not None
         leg.set_frame_on(True)
         frame = leg.get_frame()
-        frame.set_facecolor(paper)
-        frame.set_alpha(FACE_ALPHA)
+        set_face(frame, paper, FACE_ALPHA)
         if not had_frame:
             frame.set_edgecolor("none")
 

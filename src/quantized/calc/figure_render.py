@@ -75,6 +75,7 @@ from quantized.calc.figure_bundled_fonts import ensure_bundled_fonts
 from quantized.calc.figure_clabel import thin_contour_labels
 from quantized.calc.figure_headroom_fit import fit_headroom
 from quantized.calc.figure_heavy_markers import rasterize_heavy_markers
+from quantized.calc.figure_legend_face import see_through_legends
 from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_note_face import face_notes
@@ -285,6 +286,7 @@ def savefig_bytes(
     PDF bytes are unchanged). Default ``False``: live, editable ``<text>``.
     """
     _fit_text(fig, fmt, kwargs)
+    see_through_legends(fig)  # every exported legend: one see-through face, opaque frame
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":

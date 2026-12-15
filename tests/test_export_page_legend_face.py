@@ -52,7 +52,7 @@ def test_a_panel_legend_has_the_plots_background_at_the_screens_opacity_and_no_b
         frame = lg.get_frame()
         face = matplotlib.colors.to_rgba(lg.axes.get_facecolor())
         assert tuple(frame.get_facecolor()[:3]) == pytest.approx(face[:3])
-        assert frame.get_facecolor()[3] == pytest.approx(0.82)
+        assert frame.get_facecolor()[3] == pytest.approx(0.2)
         assert frame.get_linewidth() == 0.0
         assert tuple(frame.get_edgecolor()) == (0.0, 0.0, 0.0, 0.0)
 

@@ -103,7 +103,6 @@ def _legend(ax: Any, names: list[str]) -> None:
             bbox_to_anchor=(1.01, 1.0),
             borderaxespad=0.0,
             fontsize="small",
-            framealpha=1.0,
         )
 
 
