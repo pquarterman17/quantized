@@ -102,7 +102,7 @@ def _to_frame(
     page: tuple[int, int] | None,
 ) -> tuple[float, float] | None:
     """A point as ``(u, v)`` fractions of the layer frame, u from the left, v from the TOP."""
-    axes, x_log, y_log, frame = geometry
+    axes, x_log, y_log, frame = geometry[:4]
     a, b = pt
     if attach == 2:
         u = _frac(a, axes[0], axes[1], x_log)
@@ -119,7 +119,7 @@ def _to_frame(
 
 
 def _to_data(uv: tuple[float, float], geometry: Geometry) -> tuple[float, float] | None:
-    axes, x_log, y_log, _ = geometry
+    axes, x_log, y_log = geometry[:3]
     x = _value(uv[0], axes[0], axes[1], x_log)
     y = _value(1.0 - uv[1], axes[2], axes[3], y_log)
     return None if x is None or y is None else (x, y)

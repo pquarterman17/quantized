@@ -15,6 +15,19 @@ draws no numbers on a top or right side of a plain layer, so hiding the other si
 the axis bare where Origin shows numbers. A layer whose axis records are not the 2D shape (twelve
 records, four side records carrying ``f7 ff``) reads nothing.
 
+**The number format (F-1150).** The same side record's byte 37 packs the label type in its low
+nibble (0 = numbers) and Origin's ``layer.x.label.numFormat`` in the high one: bits 4 to 6 hold
+``numFormat - 1`` (so a default axis, 0, is format 1) and bit 7 is set once the format has been
+edited in Origin. Format 6 is PERCENT (``-20%`` ... ``20%``: value times 100, then ``%``). Proof:
+a specimen set (``numFormat`` 0 to 9 set on one axis by COM, saved, the bytes diffed: byte 37
+reads ``0x80 | (n - 1) << 4``), Origin's own export of each (6 draws the percent labels, 5 the
+scientific ``-2E-1``) and a read-back of every layer of 35 projects (axis sides with a clear nibble
+read format 1 on 1,133 of 1,133; the nibbles 1, 3, 5 and 13 read formats 2, 4, 6 and 6 on 35, 3, 8
+and 3 sides, and the flag alone reads 1 on 29; the 4 exceptions are the non-numeric label type 7,
+whose low nibble is not 0 and whose number is another field). Only the
+primary sides (bottom for X, left for Y) are read; only percent is reported, as only percent has
+a counterpart on the screen (``AxisFormat.percent``).
+
 Pure library: bytes in, a dict out.
 """
 
@@ -33,6 +46,7 @@ __all__ = [
     "axis_flags",
     "hidden_label_axes",
     "hidden_label_axes_of_records",
+    "tick_number_formats_of_records",
 ]
 
 LABEL_SHOWN_BITS = 0xC0  # 0x40 (older files) or 0x80 (Origin 2026b): the side shows its numbers
@@ -69,6 +83,7 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     layer = authenticated_record(b, start - _ANCHOR_LEN)  # the layer record (fixed form only)
     return {
         **hidden_label_axes_of_records(recs),
+        **tick_number_formats_of_records(recs),
         **tick_marks_of_records(recs),
         **tick_extras_of_records(recs, layer),
     }
@@ -88,3 +103,22 @@ def hidden_label_axes_of_records(recs: list[bytes]) -> dict[str, list[str]]:
         if not any(recs[i][38] & LABEL_SHOWN_BITS for i in pair)
     ]
     return {"tick_labels_hidden": hidden} if hidden else {}
+
+
+_PERCENT = 6  # Origin's numFormat 6 (module docstring)
+
+
+def tick_number_formats_of_records(recs: list[bytes]) -> dict[str, dict[str, str]]:
+    """``{"tick_number_format": {"y": "percent"}}`` for the axes whose primary side shows numbers
+    (label type 0) in Origin's Percent format, or ``{}`` (same 2D-shape test as the hidden
+    numbers; a non-numeric label type is never read)."""
+    if len(recs) != _RECORDS:
+        return {}
+    if any(recs[i][15:17] != _SIDE_ID for pair in _SIDES.values() for i in pair):
+        return {}
+    out = {}
+    for axis, (primary, _other) in _SIDES.items():
+        code = recs[primary][37]
+        if code & 0x0F == 0 and ((code >> 4) & 7) + 1 == _PERCENT:
+            out[axis] = "percent"
+    return {"tick_number_format": out} if out else {}

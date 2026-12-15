@@ -22,7 +22,11 @@ condition the oracle did not confirm leaves the object unplaced (it stays a list
   width was not the drawn one, which was an anchor-7 legend (its field is the RIGHT edge);
 - the point must lie inside the layer's frame (0 to 1 on both axes) and the box must end inside it
   (to ``_MARGIN``): an object outside the frame is not drawn here. A centred note may overhang the
-  frame by up to ``OVERHANG`` of it (F-464): Origin draws it unclipped, and so do we;
+  frame by up to ``OVERHANG`` of it (F-464): Origin draws it unclipped, and so do we. The one
+  exception is an attach-0 top-left note (``_off_frame_fits``, F-1150): its corner is a fraction of
+  the layer's frame that may lie beyond 0 to 1 (a caption under the axis, a panel tag above the
+  frame), and the header box says where Origin put it, so the whole box may stand outside the frame
+  as long as it stands on the PAGE;
 - a page note that no frame holds is handed up by ``page_candidate`` (F-366) to the page pass
   (``opju_page_notes``), which pins it to the nearest panel.
 
@@ -37,10 +41,22 @@ from collections.abc import Sequence
 from quantized.io.origin_project.annotation_marks import frac_to_data
 from quantized.io.origin_project.opju_text_records import TextRecord
 
-__all__ = ["OVERHANG", "Geometry", "framed_mark", "framed_position", "page_candidate"]
+__all__ = [
+    "OVERHANG",
+    "Geometry",
+    "framed_mark",
+    "framed_position",
+    "leaves_frame",
+    "page_candidate",
+]
 
-# the layer's (x_from, x_to, y_from, y_to), its X and Y log flags, and its frame in page units
-Geometry = tuple[tuple[float, float, float, float], bool, bool, Sequence[int] | None]
+# the layer's (x_from, x_to, y_from, y_to), its X and Y log flags, and its frame in page units; an
+# optional fifth item says the layer's axes are EXCHANGED (Origin's horizontal bars, F-1150): its
+# X axis runs up the page and its Y axis across it
+Geometry = (
+    tuple[tuple[float, float, float, float], bool, bool, Sequence[int] | None]
+    | tuple[tuple[float, float, float, float], bool, bool, Sequence[int] | None, bool]
+)
 
 _MARGIN = 1.02  # the box may end this far past the frame (rounding of the stored size)
 # A CENTRED note (anchor 4 or 6, a significance star) whose point lies inside the frame may hang
@@ -88,6 +104,65 @@ def _data_fractions(
     return one(x, axes[0], axes[1], x_log), one(y, axes[3], axes[2], y_log)
 
 
+# The slack of the page test (F-1150): a box that ends this far past the page (as a fraction of it)
+# is the stored size's rounding: the tolerance of the oracle comparison (0.003 of the page).
+_PAGE_SLACK = 0.003
+
+
+def _off_frame_fits(
+    r: TextRecord,
+    a: float,
+    b: float,
+    size: tuple[int, int],
+    frame: Sequence[int],
+    page: tuple[int, int] | None,
+) -> bool:
+    """Whether an attach-0 top-left note whose corner ``(a, b)`` (fractions of the layer's frame) is
+    NOT inside the frame stands wholly on the page (F-1150).
+
+    The corner is Origin's own: over the 324 attach-0 notes of the oracle corpus (every ``.opju``
+    object read back, ``page_size.json``) that the frame test refused, ``frame + fraction * frame
+    size`` equals the object's ``left`` / ``top`` to 0.003 / 0.004 of the page on all 324 (229 of
+    anchor 1 with a left ``halign``, 37 with a centred one, 45 of anchor 0, 13 more not placed
+    because their box leaves the page). A box that leaves the page is not drawn: Origin shows
+    nothing of it, and nothing proves where a viewer would put it.
+    """
+    if page is None or r.attach != 0 or not (math.isfinite(a) and math.isfinite(b)):
+        return False
+    x0 = frame[0] + a * (frame[2] - frame[0])
+    y0 = frame[1] + b * (frame[3] - frame[1])
+    return (
+        x0 >= 0
+        and y0 >= 0
+        and x0 + size[0] <= page[0] * (1 + _PAGE_SLACK)
+        and y0 + size[1] <= page[1] * (1 + _PAGE_SLACK)
+    )
+
+
+def leaves_frame(x: float, y: float, geometry: Geometry) -> bool:
+    """Whether the data point ``(x, y)`` lies outside the layer's frame (a note placed by
+    ``_off_frame_fits`` does: the screen must not pull it back inside, F-1150)."""
+    axes, x_log, y_log = geometry[:3]
+    fx, fy = _data_fractions(x, y, axes, x_log, y_log)
+    return fx is None or fy is None or not (-1e-9 <= fx <= 1 + 1e-9 and -1e-9 <= fy <= 1 + 1e-9)
+
+
+def _to_data(
+    a: float,
+    b: float,
+    axes: tuple[float, float, float, float],
+    x_log: bool,
+    y_log: bool,
+    turned: bool,
+) -> tuple[float, float]:
+    """The data point of the frame fractions ``(a, b)`` (``a`` from the left, ``b`` from the TOP).
+    On a turned layer ``a`` runs along Y (from ``y_from`` at the left) and ``b`` down X (``x_to``
+    at the top, ``x_from`` at the bottom: the first category stands lowest)."""
+    if turned:
+        return frac_to_data(b, a, axes[1], axes[0], axes[3], axes[2], x_log, y_log)
+    return frac_to_data(a, b, *axes, x_log, y_log)
+
+
 def _kind(r: TextRecord) -> str | None:
     if r.anchor == 0:
         return "tl" if r.halign == 0 else "cc" if r.halign == 1 else None
@@ -102,7 +177,13 @@ def _place(
     kind = _kind(r)
     if geometry is None or r.hidden or kind is None or r.attach not in (0, 1, 2):
         return None
-    axes, x_log, y_log, frame = geometry
+    axes, x_log, y_log, frame = geometry[:4]
+    # a turned layer's notes are placed on the page, not on its data: the horizontal fraction runs
+    # along its Y axis and the vertical one down its X axis (F-1150); a note attached to the data
+    # has no proven reading there and is not drawn
+    turned = not legend and len(geometry) > 4 and bool(geometry[4])
+    if turned and r.attach == 2:
+        return None
     size = r.size
     if size is None or not (math.isfinite(r.a) and math.isfinite(r.b)):
         return None
@@ -141,15 +222,23 @@ def _place(
         inside = 0.0 <= a <= 1.0 and 0.0 <= b_ <= _CENTRE_BELOW
         if not inside or a - wf / 2 < -OVERHANG or a + wf / 2 > 1 + OVERHANG:
             return None
-        return (*frac_to_data(a, b_, *axes, x_log, y_log), kind)
-    if not (0.0 <= a <= 1.0 and 0.0 <= b_ <= 1.0):
-        return None
-    x0, y0 = a - _LEFT[kind] * wf, b_ - _ABOVE[kind] * hf
-    x1, y1 = x0 + wf, y0 + hf
-    limit = 1 + OVERHANG if kind != "tl" and not legend else _MARGIN
-    if min(x0, y0) < 1 - limit or max(x1, y1) > limit:
-        return None
-    return (*frac_to_data(a, b_, *axes, x_log, y_log), _MARK.get(pivot or kind, pivot or kind))
+        return (*_to_data(a, b_, axes, x_log, y_log, turned), kind)
+    off_frame = (
+        not legend
+        and kind == "tl"
+        and pivot is None
+        and not (0.0 <= a <= 1.0 and 0.0 <= b_ <= 1.0 and max(a + wf, b_ + hf) <= _MARGIN)
+        and _off_frame_fits(r, a, b_, size, frame, page)
+    )
+    if not off_frame:
+        if not (0.0 <= a <= 1.0 and 0.0 <= b_ <= 1.0):
+            return None
+        x0, y0 = a - _LEFT[kind] * wf, b_ - _ABOVE[kind] * hf
+        x1, y1 = x0 + wf, y0 + hf
+        limit = 1 + OVERHANG if kind != "tl" and not legend else _MARGIN
+        if min(x0, y0) < 1 - limit or max(x1, y1) > limit:
+            return None
+    return (*_to_data(a, b_, axes, x_log, y_log, turned), _MARK.get(pivot or kind, pivot or kind))
 
 
 def framed_position(

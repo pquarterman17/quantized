@@ -66,6 +66,7 @@ _INERT = frozenset(
         "saved_preview",
         "text_pt",
         "tick_labels_hidden",
+        "tick_number_format",
         "tick_marks",
         "tick_sides",
         "minor_ticks",

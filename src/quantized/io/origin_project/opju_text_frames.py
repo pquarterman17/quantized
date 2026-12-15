@@ -81,6 +81,7 @@ from quantized.io.origin_project.opju_text_marks import (
     Geometry,
     framed_mark,
     framed_position,
+    leaves_frame,
     page_candidate,
 )
 from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
@@ -270,9 +271,11 @@ def _framed(
             shown = [clean_richtext(t) for t in _clean_annotations(kept)]
             text = "\n".join(t for t in shown if t.strip())
             if where is not None and text and len(marks) < _MAX_NOTES:
+                off = geometry is not None and leaves_frame(where[0], where[1], geometry)
                 marks.append(
                     {"text": text, "x": where[0], "y": where[1]}
                     | ({"anchor": where[2]} if where[2] != "tl" else {})
+                    | ({"off_frame": True} if off else {})
                     | (note_look(rec) if rec is not None else {})
                 )
             elif where is None and text and len(page_notes) < _MAX_NOTES:
