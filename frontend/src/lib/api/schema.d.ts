@@ -2884,6 +2884,9 @@ export interface paths {
         /**
          * Job Result
          * @description The completed job's result. 409 until the job reaches ``done``.
+         *
+         *     A result already encoded by its job (``_encoded.EncodedJson``) is spliced into
+         *     the envelope verbatim; a refused input (``Rejected``) is the route's own 422.
          */
         get: operations["job_result_api_jobs__job_id__result_get"];
         put?: never;
@@ -3959,6 +3962,11 @@ export interface paths {
          *     temp dir: it's deleted before this handler returns, since nothing needs
          *     it afterwards. An upload past ``_uploadstream.MAX_UPLOAD_BYTES`` is
          *     rejected with HTTP 413 before it fully lands on disk.
+         *
+         *     ``as_job`` (Origin projects only; ``_originjob``): run the import on the job
+         *     queue so the client can show progress -- the payload itself if it finishes
+         *     within a second, else ``{"job_id"}`` to poll. The staged file stays pinned
+         *     until the job ends.
          *
          *     The parse (``_import_with_books``) AND its JSON encoding (see
          *     ``_import_response``) are both synchronous, CPU-bound work over a plain
@@ -13468,6 +13476,11 @@ export interface components {
         };
         /** ImportRequest */
         ImportRequest: {
+            /**
+             * As Job
+             * @default false
+             */
+            as_job?: boolean;
             /**
              * Full Books
              * @default false
@@ -28295,6 +28308,7 @@ export interface operations {
         parameters: {
             query?: {
                 full_books?: boolean;
+                as_job?: boolean;
             };
             header?: never;
             path?: never;

@@ -37,14 +37,29 @@ from quantized.io.origin_project.opju_graph_pages import (
 )
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_packed_fit_pages import add_packed_fit_pages
+from quantized.io.origin_project.progress import ImportProgress, scaled
 from quantized.io.origin_project.worksheet_fidelity import worksheet_fidelity_summary
 
 __all__ = ["origin_figures_and_fidelity"]
 
 
+def _attached(progress: ImportProgress | None) -> ImportProgress | None:
+    """The second half of the figure stage: the attached fit pages' own layers."""
+    second = scaled(progress, 0.5, 1.0)
+    if second is None:
+        return None
+    return lambda fraction, message: second(
+        fraction, message.replace("figures", "attached fit pages")
+    )
+
+
 @import_scoped
 def origin_figures_and_fidelity(
-    raw: bytes, suffix: str, books: list[DataStruct], primary: DataStruct | None = None
+    raw: bytes,
+    suffix: str,
+    books: list[DataStruct],
+    primary: DataStruct | None = None,
+    progress: ImportProgress | None = None,
 ) -> tuple[list[dict[str, Any]], OriginFidelityManifest]:
     """``(actionable figures, fidelity manifest)`` for one Origin project.
 
@@ -53,6 +68,9 @@ def origin_figures_and_fidelity(
     is folded in as ``origin_fidelity["worksheet"]`` — a short, bounded
     summary (``io.origin_project.worksheet_fidelity``) — so worksheet losses
     are shown at import time instead of sitting unread in metadata.
+
+    ``progress`` (``progress.py``) hears the graph layers being read (the first half of
+    its range), then those of the attached fit pages; it may raise to stop the import.
     """
     container: Literal["opj", "opju"] = "opj" if suffix == ".opj" else "opju"
     missed = GraphPageReport(0, [])
@@ -63,11 +81,16 @@ def origin_figures_and_fidelity(
             raw_figs = attach_error_bars(extract_figures(raw), books)
             preview_diagnostics: list[PreviewDiagnostic] = []
         else:
-            raw_figs, preview_diagnostics = opju_figures(raw, books, primary)
+            raw_figs, preview_diagnostics = opju_figures(
+                raw, books, primary, scaled(progress, 0, 0.5)
+            )
             # a fit page kept in a packed attachment that the stored layers never reach: opened from
             # the spliced file where its structure proves it (opju_packed_fit_pages, F-990)
             raw_figs = add_packed_fit_pages(
-                raw_figs, raw, books, lambda spliced: opju_figures(spliced, books, primary)[0]
+                raw_figs,
+                raw,
+                books,
+                lambda spliced: opju_figures(spliced, books, primary, _attached(progress))[0],
             )
         figs, fidelity = assess_origin_figures(
             raw_figs,

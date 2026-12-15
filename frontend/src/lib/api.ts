@@ -31,6 +31,7 @@
 // extension of a function that's still (rightly) in this file.
 
 import { getJSON, postDownload, postImport, postJSON } from "./api/http";
+import type { JobSubmitResponse } from "./jobs";
 import type { BookSource, CorrectionParams, DataStruct } from "./types";
 
 // The transport helpers the standalone clients already import from "./api"
@@ -64,20 +65,25 @@ export async function health(): Promise<{ status: string; app?: string; version?
 }
 
 /** Upload a file's bytes from the browser (file-picker / drag-drop) → DataStruct.
- *  `signal` — see importFile. Both remember the parsed dataset's handle. */
+ *  `signal` — see importFile. Both remember the parsed dataset's handle.
+ *  An Origin project (`.opj`/`.opju`) is imported as a backend job so a big one
+ *  reports its stage (`lib/api/importJob.ts`); a quick one still answers inline. */
 export async function uploadFile(
   file: File,
   signal?: AbortSignal,
-  /** With a callback the upload goes through XHR for a byte fraction (lib/api/uploadProgress.ts). */
-  onProgress?: (fraction: number) => void,
+  /** With a callback the upload goes through XHR for a byte fraction (lib/api/uploadProgress.ts);
+   *  `stage` is the job's own text once the server is parsing. */
+  onProgress?: (fraction: number, stage?: string) => void,
 ): Promise<DataStruct> {
   const form = new FormData();
   form.append("file", file, file.name);
-  if (onProgress) {
-    const { postImportWithProgress } = await import("./api/uploadProgress");
-    return postImportWithProgress<DataStruct>("/api/parsers/upload", form, signal, onProgress);
-  }
-  return postImport<DataStruct>("/api/parsers/upload", { body: form, signal });
+  const url = /\.opju?$/i.test(file.name) ? "/api/parsers/upload?as_job=true" : "/api/parsers/upload";
+  const first = onProgress
+    ? await (await import("./api/uploadProgress")).postImportWithProgress<DataStruct | JobSubmitResponse>(url, form, signal, onProgress)
+    : await postImport<DataStruct | JobSubmitResponse>(url, { body: form, signal });
+  if (!("job_id" in first)) return first;
+  const { awaitImportJob } = await import("./api/importJob");
+  return awaitImportJob<DataStruct>(first.job_id, signal, onProgress && ((stage) => onProgress(1, stage)));
 }
 
 /** Fetch one Origin book's full data (ORIGIN_FILE_DECODE_PLAN #38 — the lazy

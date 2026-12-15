@@ -19,6 +19,7 @@ from quantized.io.origin_project.sheet_order import in_sheet_order
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 from quantized.io.origin_project.writer import opj_bytes
 from quantized.routes import _bookcache
+from quantized.routes import _originimport as originimport_route
 from quantized.routes import parsers as parsers_route
 
 client = TestClient(app)
@@ -227,8 +228,10 @@ def _stub_project(monkeypatch, moved: set[str]):
         return DataStruct(time=t, values=values, labels=["a", "b"], units=["", ""], metadata=meta)
 
     books = [book("Prim"), book("Moved"), book("Plain")]
-    monkeypatch.setattr(parsers_route, "read_origin_project_all", lambda *a, **k: (books[0], books))
-    monkeypatch.setattr(parsers_route, "origin_figures_and_fidelity", lambda *a, **k: ([], {}))
+    monkeypatch.setattr(
+        originimport_route, "read_origin_project_all", lambda *a, **k: (books[0], books)
+    )
+    monkeypatch.setattr(originimport_route, "origin_figures_and_fidelity", lambda *a, **k: ([], {}))
     return books
 
 

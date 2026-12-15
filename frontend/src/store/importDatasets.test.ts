@@ -100,7 +100,7 @@ describe("importPaths", () => {
   it("reads through the PATH route, not upload", async () => {
     await useApp.getState().importPaths(["/data/scan.dat"]);
     // P3.4 slice 1: every call now carries the batch's AbortSignal too.
-    expect(importFile).toHaveBeenCalledWith("/data/scan.dat", expect.any(AbortSignal));
+    expect(importFile).toHaveBeenCalledWith("/data/scan.dat", expect.any(AbortSignal), expect.any(Function));
     expect(uploadFile).not.toHaveBeenCalled();
   });
 

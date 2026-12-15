@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from quantized.app import app
 from quantized.datastruct import DataStruct
 from quantized.io.origin_project import import_manifest as originfigures_mod
+from quantized.routes import _originimport
 from quantized.routes import _plainimport as plainimport_mod
 from quantized.routes import parsers as parsers_mod
 
@@ -262,7 +263,7 @@ def test_opj_import_filters_nonactionable_figure_records(
         units=("",),
         metadata={"origin_book": "Book1"},
     )
-    monkeypatch.setattr(parsers_mod, "read_origin_project_all", lambda *_args, **_kw: (ds, [ds]))
+    monkeypatch.setattr(_originimport, "read_origin_project_all", lambda *_args, **_kw: (ds, [ds]))
     monkeypatch.setattr(
         originfigures_mod,
         "extract_figures",
