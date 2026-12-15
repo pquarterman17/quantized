@@ -33,6 +33,7 @@ columns): still `column_not_resolved`. `strings_testing.opj` Graph1: 2 plots on 
 
 Two of the pages above (XRD1 Graph1 layers 5 and 6, XRD3 Graph4 layer 1) carry vertical drop lines (curve record
 byte 28 = 1). An `.opj` plot with the flag draws them as the app's `dropLines` series style (solid, the plot's colour,
-`u16@282` / 1000 pt wide where it is a whole number of points); a plot that draws no line and no symbol is the sticks
+0.5 pt or the whole-point width stored at `u16@164` (500 per pt; F-1120 corrected the first reading, `u16@282`); a plot that draws no line and no symbol is the sticks
 alone (`style: "drops"`). The `.opju` container reads the same bit (bit 0 of byte 28 of the same 519-byte record, F-1068), so
-`drop_lines_not_drawn` is no longer written by either reader.
+`drop_lines_not_drawn` is no longer written by either reader. Bit 2 of byte 28 is the HORIZONTAL drop lines
+(`-lh`, drawn to the left plot edge; width u16@148, colour u32@150), and Origin draws none on a column / bar plot (F-1120, F-1121).
