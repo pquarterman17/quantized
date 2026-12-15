@@ -12,18 +12,19 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
+# 7: curves carry dropColor (the drop lines' own colour, F-1120)
 # 6: curves carry dropLines / dropWidth; the figure look carries tick_labels_hidden and tick_marks
 # 5: figures carry plot_title and the box_look; boxFill / boxEdge / boxAlpha on curves;
 # 4: curves carry connect and yOffset; 3: the look keys; 2: figures carry idx/page and omitted
 # entries keep every field
-SCHEMA = 6
+SCHEMA = 7
 _AXIS_KEYS = ("x_from", "x_to", "x_log", "y_from", "y_to", "y_log")
 # Curve fields kept verbatim; any field whose name suggests an error role
 # (yErr / plus / minus / xErr / band) is kept too, so new roles are seen.
 _CURVE_KEYS = (
     "book", "sheet", "x", "y", "xRecorded", "plotType", "style", "symbol",
     "color", "hidden", "lineStyle", "markerFill", "markerInterior", "markerAlpha", "markerEdge",
-    "connect", "yOffset", "boxFill", "boxEdge", "boxAlpha", "dropLines", "dropWidth",
+    "connect", "yOffset", "boxFill", "boxEdge", "boxAlpha", "dropLines", "dropWidth", "dropColor",
 )  # fmt: skip
 _ROLE_HINTS = ("err", "plus", "minus", "band")
 _OMIT_LISTS = ("curve_sheet_omitted", "omitted_curves", "curve_omissions")

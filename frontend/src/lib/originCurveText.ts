@@ -49,7 +49,7 @@ function originLookFields(
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "yOffset" | "style" | "dropLines" | "dropWidth" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "rows" | "barSide" | "barStack"> | undefined,
+  curve: Pick<OriginCurve, "yOffset" | "style" | "dropLines" | "dropWidth" | "dropColor" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "rows" | "barSide" | "barStack"> | undefined,
   figure?: { y_log: boolean },
 ): SeriesStyle | null {
   if (!curve) return null;
@@ -85,11 +85,12 @@ export function originCurveSeriesStyle(
     out.markerSize = originSymbolSize(curve.symbol, curve.symbolSize); // Origin's size in the app's glyph (F-740)
   }
   Object.assign(out, originLookFields(curve, out));
-  // Origin's vertical drop lines (F-1040): each point's solid stick down to the X axis, in the plot's colour, `dropWidth` points thick.
-  if (curve.dropLines === "vertical") {
-    out.dropLines = "x";
+  // Origin's drop lines (F-1040, F-1120): each point's solid stick down to the X axis and / or left to the Y axis, in the plot's colour, `dropWidth` points thick.
+  if (curve.dropLines) {
+    out.dropLines = curve.dropLines === "vertical" ? "x" : curve.dropLines === "horizontal" ? "y" : "both"; // to the bottom / left edge, as Origin (F-1120)
     out.dropDash = "solid";
     if (typeof curve.dropWidth === "number") out.dropWidth = curve.dropWidth;
+    if (typeof curve.dropColor === "string" && /^#[0-9a-fA-F]{6}$/.test(curve.dropColor)) out.dropColor = curve.dropColor.toLowerCase();
   }
   // The sizes the RECORD states (not the 1.5 a line gets undecoded): Origin's, in points of its page (F-472).
   const origin: NonNullable<SeriesStyle["originPt"]> = {};

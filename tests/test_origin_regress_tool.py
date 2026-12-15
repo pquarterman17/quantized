@@ -124,7 +124,7 @@ def test_the_shape_and_offset_keys_are_fingerprinted_and_classified() -> None:
 def test_drop_lines_and_tick_marks_are_fingerprinted_and_classified() -> None:
     """Sticks (F-1040, F-1068) and the tick numbers / marks of a layer (F-1066, F-1067) change
     what a figure draws, so the gate sees them."""
-    for key in ("dropLines", "dropWidth"):
+    for key in ("dropLines", "dropWidth", "dropColor"):
         assert key in fpl.curve_fp({"book": "B", "x": "A", "y": "B", key: "v"})
     base = _snap(p=_proj([_curve()]))
     head = _snap(p=_proj([_curve(dropLines="vertical", dropWidth=3)]))

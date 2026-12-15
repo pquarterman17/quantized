@@ -21,18 +21,30 @@ over the corpus ``.opju`` (F-1068) the values 1 and 3 are exactly the plots COM 
 
 from __future__ import annotations
 
-from quantized.io.origin_project.curve_style_color import symbols_hidden
+from quantized.io.origin_project.curve_style_color import _explicit_rgb, symbols_hidden
 from quantized.io.origin_project.curve_style_unset import draws_no_line
 
-__all__ = ["NO_LINE_NO_SYMBOL", "drawless_reason", "has_drop_lines", "with_drop_lines"]
+__all__ = [
+    "NO_LINE_NO_SYMBOL",
+    "drawless_reason",
+    "drop_line_mode",
+    "has_drop_lines",
+    "with_drop_lines",
+]
 
 NO_LINE_NO_SYMBOL = "no_line_no_symbol"
 _DROP_LINES_OFF = 28
+_HORIZONTAL_BIT = 4  # ``get %C -lh`` (F-1120)
 _CONNECT_OFF = 17  # ``get %C -l``
 _STYLE_OFF = 76
 _LINE_PLOT = 0xC8  # Origin's plain Line plot (a line + symbol one is 0xCA)
-# u16, 1/1000 pt: Plot Details > Drop Lines > Vertical width (``-lvw``), default 3000
-_DROP_WIDTH_OFF = 282
+# Plot Details > Drop Lines, per direction: the width u16 (1/500 pt, ``-lvw`` / ``-lhw``) and the
+# colour u32 (an ocolor: the 0-based classic palette, ``0x01BBGGRR``, or ``0xFFFFFFF7`` = the
+# plot's own; ``-lvc`` / ``-lhc`` read it + 1) of the vertical and horizontal drop lines (F-1120).
+_VERT_WIDTH_OFF, _VERT_COLOR_OFF = 164, 166
+_HORZ_WIDTH_OFF, _HORZ_COLOR_OFF = 148, 150
+_DEFAULT_WIDTH = 250  # 0.5 pt, what an unset plot draws (Origin's PNG: 2 px at 4 px / pt)
+_WIDTH_UNIT = 500
 _LINE_SYMBOL_KEYS = (
     "symbol",
     "symbolSize",
@@ -45,7 +57,7 @@ _LINE_SYMBOL_KEYS = (
     "markerEdge",
     "markerFillColor",
 )  # what a stick-only plot does not draw
-_DROP_WIDTH_MAX_PT = 36  # Origin's cut for ``-lvw`` (F-697)
+_DROP_WIDTH_MAX_PT = 8  # the app's own drop-line width range (0.25 to 8 pt)
 
 
 def has_drop_lines(record: bytes | None) -> bool:
@@ -55,6 +67,18 @@ def has_drop_lines(record: bytes | None) -> bool:
     return bool(record[_DROP_LINES_OFF] & 1)
 
 
+def drop_line_mode(record: bytes | None) -> str:
+    """Which drop lines the plot draws: ``"vertical"`` (bit 0, ``-lv``), ``"horizontal"`` (bit 2,
+    ``-lh``), ``"both"`` or ``""`` (F-1120)."""
+    if record is None or len(record) <= _DROP_LINES_OFF:
+        return ""
+    bits = record[_DROP_LINES_OFF]
+    vertical, horizontal = bool(bits & 1), bool(bits & _HORIZONTAL_BIT)
+    if vertical and horizontal:
+        return "both"
+    return "vertical" if vertical else "horizontal" if horizontal else ""
+
+
 def drawless_reason(record: bytes | None) -> str:
     """``no_line_no_symbol`` for a plot that draws neither line, symbol nor drop lines, else ``""``
     (a plot whose only mark is its drop lines is kept: :func:`with_drop_lines` draws the sticks)."""
@@ -62,7 +86,24 @@ def drawless_reason(record: bytes | None) -> str:
         return ""
     if not (draws_no_line(record) and symbols_hidden(record)):
         return ""
-    return "" if has_drop_lines(record) else NO_LINE_NO_SYMBOL
+    return "" if drop_line_mode(record) else NO_LINE_NO_SYMBOL
+
+
+def _has(record: bytes, off: int) -> bool:
+    return len(record) >= off + 4
+
+
+def _drop_width(record: bytes, off: int) -> float | None:
+    """A drop line's width in points: the default 0.5, or a whole number of points up to 8 (the
+    values COM reads back as ``-lvw`` / ``-lhw`` and Origin's PNG draws in proportion); any other
+    stored value is not claimed."""
+    if len(record) < off + 2:
+        return None
+    raw = int.from_bytes(record[off : off + 2], "little")
+    if raw == _DEFAULT_WIDTH:
+        return raw / _WIDTH_UNIT
+    pts, rest = divmod(raw, _WIDTH_UNIT)
+    return float(pts) if rest == 0 and 1 <= pts <= _DROP_WIDTH_MAX_PT else None
 
 
 def _sticks_only(record: bytes) -> bool:
@@ -78,18 +119,32 @@ def _sticks_only(record: bytes) -> bool:
 
 
 def with_drop_lines(curve: dict[str, str | float], record: bytes | None) -> dict[str, str | float]:
-    """``curve`` plus its vertical drop lines (``dropLines: "vertical"``, ``dropWidth`` in points
-    where the record states a whole one). A plot with no line and no symbol becomes
-    ``style: "drops"`` (the sticks alone, no symbol or line key kept). Only a line / scatter family
-    plot carries them (a column or area plot has its own bars)."""
-    if record is None or "plotType" in curve or not has_drop_lines(record):
+    """``curve`` plus its drop lines (``dropLines`` ``"vertical"`` / ``"horizontal"`` / ``"both"``;
+    ``dropWidth`` in points and ``dropColor`` where the record states them, F-1120). A plot with no
+    line and no symbol becomes ``style: "drops"`` (the sticks alone, no symbol or line key kept).
+    Only a line / scatter family plot carries them: Origin draws none for a column or bar plot
+    (F-1121, pixel-identical to the same plot without them)."""
+    mode = drop_line_mode(record)
+    if record is None or "plotType" in curve or not mode:
         return curve
     out = dict(curve)
-    out["dropLines"] = "vertical"
-    end = _DROP_WIDTH_OFF + 2
-    width = int.from_bytes(record[_DROP_WIDTH_OFF:end], "little") if len(record) >= end else 0
-    if width and width % 1000 == 0 and width // 1000 <= _DROP_WIDTH_MAX_PT:
-        out["dropWidth"] = width // 1000
+    out["dropLines"] = mode
+    offs = [
+        off
+        for on, off in (
+            (mode in ("vertical", "both"), (_VERT_WIDTH_OFF, _VERT_COLOR_OFF)),
+            (mode in ("horizontal", "both"), (_HORZ_WIDTH_OFF, _HORZ_COLOR_OFF)),
+        )
+        if on
+    ]
+    widths = {_drop_width(record, w) for w, _c in offs}
+    width = next(iter(widths))
+    if len(widths) == 1 and width is not None:
+        out["dropWidth"] = width
+    colors = {_explicit_rgb(record, c) if _has(record, c) else None for _w, c in offs}
+    color = next(iter(colors))
+    if len(colors) == 1 and color is not None:  # directions that differ are not claimed
+        out["dropColor"] = color
     if _sticks_only(record):
         out["style"] = "drops"
         for key in _LINE_SYMBOL_KEYS:
