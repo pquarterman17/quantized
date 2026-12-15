@@ -89,7 +89,7 @@ describe("Export figure on a page without a decoded size", () => {
     useApp.setState({ composition: spatialComposition(panels.map((p) => ({ ...p, frameRect: undefined, layoutAspect: undefined }))) });
     await runExportSpatialPageCommand(useApp.getState);
     expect(exportFigurePage).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe("export page: needs a decoded page and every panel's page position");
+    expect(useApp.getState().status).toBe("export page: this page's layout was not stored in the Origin file, so it has no page to draw: use Export figure, which lays it out as the screen does");
   });
 });
 
