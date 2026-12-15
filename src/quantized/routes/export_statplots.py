@@ -61,6 +61,7 @@ from quantized.routes.export_statplots_marks import (
     BoxRuleFields,
     ComparisonMarks,
     LegendAt,
+    LegendFill,
     LegendLoc,
     PageBracket,
     PageStar,
@@ -157,6 +158,8 @@ class StatplotFigureRequest(StatInsetAxesFields):
     # An Origin box page's colour legend (entry k names colour k, in the request's palette) and
     # significance stars (flat panel only): `calc.figure_stat_page_marks`.
     color_legend: list[str] | None = Field(default=None, max_length=12)
+    # Each entry's own swatch colour (`#rrggbb[aa]`, null: the palette's): a box page's box fill.
+    color_legend_fills: list[LegendFill | None] | None = Field(default=None, max_length=12)
     page_stars: list[PageStar] | None = Field(default=None, max_length=400)
     page_brackets: list[PageBracket] | None = Field(default=None, max_length=400)
     x_positions: list[float] | None = Field(default=None, max_length=200)  # box x of an Origin page
@@ -305,7 +308,7 @@ def export_statplot_figure(req: StatplotFigureRequest) -> Response:
                 text_fonts=text_fonts_of(req), inset=req.inset_wire(),
                 page_marks=page_marks_of(
                     req.color_legend, req.page_stars, req.palette, req.legend_loc,
-                    req.page_brackets, req.legend_at, req.legend_rows,
+                    req.page_brackets, req.legend_at, req.legend_rows, req.color_legend_fills,
                 ),
                 x_positions=req.x_positions, box_layout=box_layout_wire(req.box_layout),
             )

@@ -3,9 +3,10 @@
 // star sits at the same fraction of the plot on screen and in the figure (`tests/fixtures/wire/stat_page_marks.json`).
 
 import { glyphColor } from "../../lib/statColor";
-import { legendCtxFont, legendRowPitch } from "./statLegendFont";
+import { legendCtxFont, legendPx, legendRowPitch } from "./statLegendFont";
 import { entryWidthPx, outsideRowsPx, type LegendPlace } from "./statLegendFit";
 import { labelWidth } from "./statLabelMetrics";
+import { legendFills } from "./statLegendFills";
 import { bracketsOf, legendDomain, legendPlace, OUTSIDE_ROW, starsOf } from "./statPageMarks";
 import { CAP_HALF_SLOT, STAR_CHAR_EM, STAR_GAP_PT, STAR_SIZE_EM, starNudge, starPlace, type StarArm } from "./statStarPlace";
 import type { Rect, StatDrawData } from "./statRender";
@@ -22,6 +23,7 @@ export const starFraction = (x: number, n: number): number => (x - 0.5) / n;
  *  colour `level` and its entry per row, boxed; outside, the entries fill `place.rows` rows column by column. Sets `ctx.font` itself. */
 function drawColorLegend(
   ctx: CanvasRenderingContext2D, rect: Rect, rows: readonly { label: string; level: number }[], ink: string, place: LegendPlace, slots: number, domain: readonly [number, number],
+  fills: readonly (string | null)[] = [],
 ) {
   ctx.font = legendCtxFont();
   ctx.textAlign = "left";
@@ -31,8 +33,11 @@ function drawColorLegend(
   const labels = rows.map((r) => r.label);
   const widest = Math.max(0, ...rows.map((r) => ctx.measureText?.(r.label)?.width ?? 0));
   // outside, the layout (`legendBand`) fixed the rows from the plot's width on its own estimate: the same columns here
-  const entryW = outside ? entryWidthPx(labels, labelWidth) : SWATCH + 12 + widest;
-  const nrows = outside ? outsideRowsPx(labels, rect.w, labelWidth) : rows.length;
+  // outside, an entry is as wide as the widest text DRAWN (measured here, the layout's estimate at the same text size), so the frame holds every entry and a gap separates them
+  const px = legendPx();
+  const at10 = (t: string) => ((ctx.measureText?.(t)?.width ?? labelWidth(t) * (px / 10)) * 10) / px;
+  const entryW = outside ? entryWidthPx(labels, at10, px) : SWATCH + 12 + widest;
+  const nrows = outside ? outsideRowsPx(labels, rect.w, labelWidth, px) : rows.length;
   const w = Math.ceil(rows.length / nrows) * entryW;
   const h = nrows * pitch + 4;
   let x = place.loc.endsWith("right") ? rect.x + rect.w - 6 - w : rect.x + 6;
@@ -50,7 +55,7 @@ function drawColorLegend(
   rows.forEach((r, k) => {
     const cx = x + Math.floor(k / nrows) * entryW;
     const cy = y + 2 + pitch / 2 + (k % nrows) * pitch;
-    ctx.fillStyle = glyphColor([r.level], 0);
+    ctx.fillStyle = fills[k] ?? glyphColor([r.level], 0); // the colour its boxes are drawn in
     ctx.fillRect(cx + 4, cy - SWATCH / 2, SWATCH, SWATCH);
     ctx.fillStyle = ink;
     ctx.fillText(r.label, cx + SWATCH + 8, cy);
@@ -65,7 +70,7 @@ export function drawPageMarks(ctx: CanvasRenderingContext2D, rect: Rect, d: Kind
   ctx.save();
   const where = legendDomain(d);
   const place: LegendPlace = where ? legendPlace(d, where) : { loc: "upper left" }; // no known axis: the corner, as the export draws it
-  if (pm.legend && d.showLegend !== false) drawColorLegend(ctx, rect, pm.legend, ink, place, pm.slots, where ?? [0, 1]);
+  if (pm.legend && d.showLegend !== false) drawColorLegend(ctx, rect, pm.legend, ink, place, pm.slots, where ?? [0, 1], legendFills(d));
   const stars = starsOf(d);
   if (stars.length && pm.slots > 0) {
     ctx.fillStyle = ink;

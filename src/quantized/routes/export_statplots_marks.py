@@ -3,9 +3,9 @@ an Origin page's colour legend and stars (split out of ``export_statplots``, a c
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from quantized.heavy_import import heavy_imports
 
@@ -15,6 +15,7 @@ __all__ = [
     "ComparisonLetter",
     "ComparisonMarks",
     "LegendAt",
+    "LegendFill",
     "LegendLoc",
     "PageBracket",
     "PageStar",
@@ -22,6 +23,8 @@ __all__ = [
     "page_marks_of",
 ]
 
+# one entry's own swatch: a box page's fill of the boxes at that level (``#rrggbb[aa]``)
+LegendFill = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")]
 # where the client put the colour legend: a corner, Origin's own place (``legend_at``) or outside
 # the plot, above the ``n=`` captions (``legend_rows`` rows): ``lib`` ``statLegendFit.legendPlace``
 LegendLoc = Literal["upper left", "upper right", "lower left", "lower right", "at", "outside"]
@@ -126,6 +129,7 @@ def page_marks_of(
     brackets: list[PageBracket] | None = None,
     legend_at: LegendAt | None = None,
     legend_rows: int | None = None,
+    legend_fills: list[str | None] | None = None,
 ) -> dict[str, Any] | None:
     """The request's legend (coloured from its palette) and stars as ``render_statplot_figure``'s
     ``page_marks``, or None."""
@@ -134,7 +138,7 @@ def page_marks_of(
     with heavy_imports("quantized.calc.figure_stat_page_marks"):
         from quantized.calc.figure_stat_page_marks import legend_rows as entries  # lazy
     return {
-        "legend": entries(legend or [], palette),
+        "legend": entries(legend or [], palette, legend_fills),
         **({"legend_loc": legend_loc} if legend_loc else {}),
         **({"legend_at": legend_at.model_dump()} if legend_at else {}),
         **({"legend_rows": legend_rows} if legend_rows else {}),

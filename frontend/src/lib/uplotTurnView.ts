@@ -29,6 +29,13 @@ export function canvasToView(view: Pick<uPlot, "bbox">, x: number, y: number): {
   return { x: left + top + width - y, y: left + top + height - x };
 }
 
+/** The canvas pixel a point (x, y) of the upright VIEW lands on: the view's canvas transform, view (vx, vy) -> canvas (e - vy, f - vx). NOT the same
+ *  call as `canvasToView` (its inverse): the two only agree on a square canvas, so a point of the view is never tested against the canvas through it. */
+export function viewToCanvas(view: Pick<uPlot, "bbox">, x: number, y: number): { x: number; y: number } {
+  const { left, top, width, height } = view.bbox;
+  return { x: left + top + height - y, y: left + top + width - x };
+}
+
 /** `u` is an upright VIEW of a turned plot (`uprightView`), not the plot itself: a draw hook that must place something
  *  by canvas pixel on either asks this, then `canvasToView`. */
 export const isUprightView = (u: uPlot): boolean => (u as { upright?: boolean }).upright === true;
@@ -109,4 +116,3 @@ function uprightContext(
     },
   });
 }
-

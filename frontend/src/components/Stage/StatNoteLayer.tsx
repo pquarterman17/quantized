@@ -2,9 +2,9 @@
 // store, the very ones the X-Y plot and the Origin import fill) are drawn by the X-Y plot's note and shape plugins over a map of the
 // painted plot (`statNoteFrame`, `statNoteHost`): select, move, resize, double-click for the popup, right-click for the menu, Delete,
 // and undo are the X-Y plot's, and the popups are the same two. A category axis keeps each object on its slot (`lib/statNotePin`).
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
-import { FIGURE_MARK_ID, FIGURE_NOTE_ID, noteConvRaw, pinAt, pinShift, placeOnAxis, readPin, shapeConvRaw, shiftNote, shiftShape, unshiftAll } from "../../lib/statNotePin";
+import { FIGURE_MARK_ID, FIGURE_NOTE_ID, noteConvRaw, noteOnAxis, pinAt, pinShift, placeOnAxis, readPin, shapeConvRaw, shapeOnAxis, shiftNote, shiftShape, statAxisMap, unshiftAll } from "../../lib/statNotePin";
 import { STAR_TEXT } from "../../lib/statPageMarks";
 import type { Annotation, Shape } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -13,6 +13,7 @@ import { loadObjectMenus } from "./objectMenusLoader";
 import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
+import { keepInside } from "./statNoteKeepInside";
 import { mountNoteHost } from "./statNoteHost";
 import { barCaps, barOver, liftLetters, linesOver } from "./statNoteClearCap";
 import { inkedNote, inkedShape } from "../../lib/statNoteInk";
@@ -27,19 +28,12 @@ interface Props {
   /** Set when a click on an object ends: the stage must not read the same click as a slot pick. */
   onObjectTouched: () => void;
   /** A page panel's own objects: drawn where the page put them, not editable, no menu. Absent = the window's (the store's). */
-  fixed?: { annotations: readonly Annotation[]; shapes: readonly Shape[] };
+  fixed?: { annotations: readonly Annotation[]; shapes: readonly Shape[]; /** The x range the objects were written on (the layer's own): drawn as the same share of the plot's width on the slot axis. */ xLim?: readonly [number, number] };
   /** Entries a right-click on the empty plot adds to its menu (the significance-bracket tool's, on a group). */
   extraMenuItems?: (clientX: number, clientY: number) => ContextMenuItem[];
 }
 
 const lookWith = (look: Annotation["look"] | Shape["look"], pin: string) => ({ ...look, pin });
-
-/** A centred text box under the axis (a typed axis title) stays on the canvas: the room below the plot is the painter's, a title Origin placed
- *  lower than that is drawn as low as the canvas goes (the figure has the room). */
-function keepInside(n: Annotation, frame: NoteFrame, canvasH: number, px: number): Annotation {
-  const lowest = canvasH - px * 0.75 - 2;
-  return frame.yPx(n.y) > lowest ? { ...n, y: frame.yVal(lowest) } : n;
-}
 
 /** A significance star or "ns" an Origin page anchors at its centre: the page marks' own (`originStatMarks.starSet`). */
 const isStar = (a: Annotation): boolean => (a.corner === "tc" || a.corner === "bc") && STAR_TEXT.test(a.text.trim());
@@ -54,9 +48,22 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
   const storeNotes = useApp((s) => s.annotations);
   const storeShapes = useApp((s) => s.shapes);
   const xLim = useApp((s) => s.xLim);
+  const frameOrWhy = noteFrame(data, painted);
+  const frame: NoteFrame | null = hasFrame(frameOrWhy) ? frameOrWhy : null;
+  const why = hasFrame(frameOrWhy) ? "" : frameOrWhy.why;
+  // a page panel's objects were written on its layer's x axis, which is not the slot axis where the layer groups its boxes within one category
+  const [axLo, axHi] = frame?.keys ? [frame.xVal(frame.rect.x), frame.xVal(frame.rect.x + frame.rect.w)] : [NaN, NaN];
+  const [limLo, limHi] = fixed?.xLim ?? [NaN, NaN];
+  const onAxis = useMemo(() => statAxisMap([limLo, limHi], [axLo, axHi]), [limLo, limHi, axLo, axHi]);
   // the page's significance stars are the stage's page marks (`statPageMarks`), drawn there where their boxes are proven: never also as notes
-  const annotations = (fixed?.annotations ?? storeNotes).filter((a) => !isStar(a)) as Annotation[];
-  const shapes = (fixed?.shapes ?? storeShapes) as Shape[];
+  const annotations = useMemo(() => {
+    const own = (fixed?.annotations ?? storeNotes).filter((a) => !isStar(a)) as Annotation[];
+    return onAxis ? own.map((a) => noteOnAxis(a, onAxis)) : own;
+  }, [fixed?.annotations, storeNotes, onAxis]);
+  const shapes = useMemo(() => {
+    const own = (fixed?.shapes ?? storeShapes) as Shape[];
+    return onAxis ? own.map((s) => shapeOnAxis(s, onAxis)) : own;
+  }, [fixed?.shapes, storeShapes, onAxis]);
   const tool = useApp((s) => s.plotTool);
   const armed = useApp((s) => s.drawShapeKind);
   const updateAnnotation = useApp((s) => s.updateAnnotation);
@@ -67,9 +74,6 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
   const sEdit = useShapeEdit(tool);
   const [here, setHere] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const [hiddenCount, setHiddenCount] = useState(0);
-  const frameOrWhy = noteFrame(data, painted);
-  const frame: NoteFrame | null = hasFrame(frameOrWhy) ? frameOrWhy : null;
-  const why = hasFrame(frameOrWhy) ? "" : frameOrWhy.why;
   const live = useRef({ annotations, shapes }); // the objects as of this render, for the gesture callbacks
   live.current = { annotations, shapes };
   const touched = useRef(onObjectTouched);
@@ -147,7 +151,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
       ink: cssVar("--text", "#e6e6e6"), paper: cssVar("--axes-bg", "#fff"), accent: cssVar("--accent", "#8b5cf6"),
       annotations: lifted.map(({ n, size }) => {
         const m = size ? { ...n, size: size * dpr } : n;
-        return n.corner === "cc" ? keepInside(m, frame, painted.h, size ?? frame.title) : m;
+        return keepInside(m, frame, painted.h, size ?? frame.title);
       }), shapes: marks.drawn.map((o) => inkedShape(o, theme === "dark", cssVar("--text", "#e6e6e6"))), // a size is in CSS px; the overlay draws in device px
       selectedAnnotation: selA, selectedShape: selS,
       annotationEdit: a && {

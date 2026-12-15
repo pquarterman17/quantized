@@ -77,3 +77,18 @@ export const unshiftAll = <T extends Partial<Record<"x1" | "x2" | "x3", number>>
   if (patch.pts) out.pts = patch.pts.map(([x, y]) => [x - by, y]);
   return out as T;
 };
+
+/** The x map of a page panel's objects written on the layer's own x axis (`from`: its decoded range, e.g. 0.5 to 1.5 for three violins grouped within
+ *  one category) onto the statistics axis (`to`: 0.5 to N + 0.5, the slots): a position is the same FRACTION of the plot's width on both. Null where
+ *  the ranges are equal or `from` is not a usable range: the objects stay as they are. */
+export function statAxisMap(from: readonly [number, number] | undefined, to: readonly [number, number]): ((x: number) => number) | null {
+  if (!from || ![...from, ...to].every(Number.isFinite) || !(from[1] > from[0])) return null;
+  if (Math.abs(from[0] - to[0]) < 1e-6 && Math.abs(from[1] - to[1]) < 1e-6) return null;
+  return (x) => to[0] + ((x - from[0]) / (from[1] - from[0])) * (to[1] - to[0]);
+}
+
+export const noteOnAxis = (a: Annotation, at: (x: number) => number): Annotation => ({ ...a, x: at(a.x) });
+export const shapeOnAxis = (s: Shape, at: (x: number) => number): Shape => ({
+  ...s, x1: at(s.x1), x2: at(s.x2), ...(s.x3 !== undefined ? { x3: at(s.x3) } : {}),
+  ...(s.pts ? { pts: s.pts.map(([x, y]): [number, number] => [at(x), y]) } : {}),
+});

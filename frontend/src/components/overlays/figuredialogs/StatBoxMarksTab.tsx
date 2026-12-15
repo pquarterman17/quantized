@@ -68,7 +68,8 @@ function PercentileRow({ slot, item, base, onChange }: { slot: number; item: Per
   );
 }
 
-export function MarksTab({ look, set, base, outliersDefault }: TabProps & { outliersDefault: boolean }): ReactNode {
+/** `meanDefault`: the "all groups" look draws a mean this group's own look does not restate (it inherits it). */
+export function MarksTab({ look, set, base, outliersDefault, meanDefault = false }: TabProps & { outliersDefault: boolean; meanDefault?: boolean }): ReactNode {
   const pct = look.percentiles ?? [];
   const setPct = (slot: number, v: PercentileLook): void => {
     // the slot of a percentile is its place in the list: a slot further down pads the ones above it with off entries
@@ -83,7 +84,7 @@ export function MarksTab({ look, set, base, outliersDefault }: TabProps & { outl
   return (
     <div style={{ marginTop: 8 }}>
       <MarkRow name="Outliers" mark={look.outliers} def={{ shape: "circle", size: 5 }} on={look.outliers?.on ?? outliersDefault} base={base} onChange={mark("outliers")} />
-      <MarkRow name="Mean" mark={look.mean} def={{ shape: "square", size: 6 }} on={!!look.mean?.on} base={base} onChange={mark("mean")} />
+      <MarkRow name="Mean" mark={look.mean} def={{ shape: "square", size: 6 }} on={look.mean?.on ?? meanDefault} base={base} onChange={mark("mean")} />
       <MarkRow name="Median" mark={look.median} def={{ shape: "circle", size: 6 }} on={!!look.median?.on} base={base} onChange={mark("median")} />
       {rows.map((item, k) => <PercentileRow key={k} slot={k} item={item} base={base} onChange={(v) => setPct(k, v)} />)}
       <div className="qzk-ds-meta" style={{ marginTop: 8 }}>The mean with error bars stays in the plot&rsquo;s own Marks panel; a symbol here is drawn in addition.</div>

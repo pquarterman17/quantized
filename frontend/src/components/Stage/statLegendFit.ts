@@ -30,11 +30,15 @@ export function outsideRows(labels: readonly string[]): 1 | 2 {
 /** On screen the legend that goes outside fits the plot's PIXEL width: every entry as wide as the widest, as many columns as fit (at least
  *  one), the rest in rows. The export's `legend_rows` is the same rule on its own estimate of the figure's width. */
 export const SWATCH_PX = 12;
-export function entryWidthPx(labels: readonly string[], widthOf: (t: string) => number): number {
-  return SWATCH_PX + 12 + Math.max(0, ...labels.map((t) => widthOf(t) * 1.1));
+/** An entry is the swatch (4 px in), 4 px, the text, then a gap before the next entry: the frame and the neighbour both clear the text. */
+const ENTRY_LEAD = 20;
+const ENTRY_GAP = 16;
+/** `widthOf(t)`: the text's width at 10 px (`labelWidth`), scaled to the legend's own size `px` (11 = the painters' own). */
+export function entryWidthPx(labels: readonly string[], widthOf: (t: string) => number, px = 11): number {
+  return ENTRY_LEAD + Math.max(0, ...labels.map((t) => (widthOf(t) * px) / 10)) + ENTRY_GAP;
 }
-export function outsideRowsPx(labels: readonly string[], plotW: number, widthOf: (t: string) => number): number {
-  const cols = Math.max(1, Math.min(labels.length, Math.floor(plotW / entryWidthPx(labels, widthOf))));
+export function outsideRowsPx(labels: readonly string[], plotW: number, widthOf: (t: string) => number, px = 11): number {
+  const cols = Math.max(1, Math.min(labels.length, Math.floor(plotW / entryWidthPx(labels, widthOf, px))));
   return Math.ceil(labels.length / cols);
 }
 

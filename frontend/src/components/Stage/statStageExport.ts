@@ -389,7 +389,7 @@ export interface StatStageExportInputs extends FacetedExportInputs {
    *  nested-axis flag comes from here when given, never from a pending draw. */
   nestLabel?: string | null;
   /** The plot's notes and drawn shapes (the store's `annotations` / `shapes`), drawn in a flat figure as on the stage. */
-  notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[]; raw?: boolean };
+  notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[]; raw?: boolean; xLim?: readonly [number, number] };
   /** The magnifier inset when it is on (the saved window and placement); absent = off. */
   inset?: { saved: InsetView | null } | null;
 }
@@ -403,7 +403,7 @@ export async function exportStatStage(
   const { mode, draw } = o;
   const axes = (draw ?? o.drawFacets?.[0]?.draw)?.axes; // ONE object: what the painters were given, with the axes as they drew them
   out = { ...out, statAxes: axes ? withResolvedAxes(axes, !!o.drawFacets?.length) : undefined };
-  const notes = o.drawFacets?.length ? null : statNoteExport(draw, o.notes?.annotations ?? [], o.notes?.shapes ?? [], out.statAxes, !!o.notes?.raw);
+  const notes = o.drawFacets?.length ? null : statNoteExport(draw, o.notes?.annotations ?? [], o.notes?.shapes ?? [], out.statAxes, !!o.notes?.raw, o.notes?.xLim);
   if (notes) out = { ...out, statAxes: notes.axes, statNotes: notes.notes }; // the figure spans the screen's axis and draws what the canvas draws
   const showN = o.showN ?? false;
   const caveat = o.caveat ?? null;

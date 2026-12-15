@@ -107,6 +107,17 @@ describe("Box look popup", () => {
     expect(looks()).toBeUndefined();
   });
 
+  it("a group whose mean is the page's (the all-groups look) reads it on, and switching it off is the group's own", () => {
+    useApp.setState({ statMarks: { box: { seriesLooks: { "*": { mean: { on: true, shape: "circle", size: 5 } } } } } });
+    useFigureDialog.setState({ open: { kind: "statBox", label: "B" } });
+    render(<FigureDialogs />);
+    fireEvent.click(screen.getByRole("tab", { name: "Marks" }));
+    expect(screen.getByLabelText("Mean on")).toBeChecked(); // inherited from "all groups", as the plot draws it
+    fireEvent.click(screen.getByLabelText("Mean on"));
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    expect(looks()).toEqual({ "*": { mean: { on: true, shape: "circle", size: 5 } }, B: { mean: { on: false } } });
+  });
+
   it("a percentile row keeps its own slot: the third row can be switched on first", () => {
     useFigureDialog.setState({ open: { kind: "statBox", label: "B" } });
     render(<FigureDialogs />);

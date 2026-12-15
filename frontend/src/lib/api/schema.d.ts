@@ -19914,6 +19914,8 @@ export interface components {
             ci_level?: number | null;
             /** Color Legend */
             color_legend?: string[] | null;
+            /** Color Legend Fills */
+            color_legend_fills?: (string | null)[] | null;
             /** Color Levels */
             color_levels?: (number | null)[] | null;
             comparisons?: components["schemas"]["ComparisonMarks"] | null;

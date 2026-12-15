@@ -31,7 +31,7 @@ import {
   type AnnotationEditOpts,
 } from "./annotationGeometry";
 import { annotationHit, overlayFrame } from "./turnedOverlayHit";
-import { canvasToView, isTurned } from "./uplotTurnView";
+import { isTurned, viewToCanvas } from "./uplotTurnView";
 import { clampAnnotationSize } from "./uplotOverlays";
 import { pointerVal } from "./uplotPointerPx";
 const MOVE = "mousemove", UP = "mouseup";
@@ -362,9 +362,9 @@ export function annotationPlugin(
           const { px, py } = layout;
           const ink = readNoteLook(a.look)?.color ?? color; // an imported note's own colour (F-471)
           // On a turned plot `u` is the upright view, whose frame is the canvas turned: its x runs the canvas's HEIGHT, so the
-          // anchor is tested in CANVAS pixels (the view's transform is its own inverse, `canvasToView`), never against the
+          // anchor is tested in CANVAS pixels (the view's own transform, `viewToCanvas`; `canvasToView` is its inverse, not the same map), never against the
           // canvas's width, which culled an anchor near the top of a tall canvas early.
-          const on = isTurned(u) ? canvasToView(u, px, py) : { x: px, y: py };
+          const on = isTurned(u) ? viewToCanvas(u, px, py) : { x: px, y: py };
           if (on.x < 0 || on.x > cw || on.y < 0 || on.y > chh) continue;
           const turned = isTurned(u); // a turned plot draws its labels upright
           if (a.text && !layout.rot && !turned) boxes.push(annotationBox(layout));
@@ -401,3 +401,6 @@ export function annotationPlugin(
     },
   };
 }
+
+// the room under the plot for an imported note below the axis rides this chunk, which every plot with a note loads (lib/noteRoom)
+export { withNoteRoom } from "./noteRoom";

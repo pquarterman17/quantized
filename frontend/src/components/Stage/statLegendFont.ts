@@ -35,6 +35,9 @@ export function legendCtxFont(): string {
   return `${current?.italic ? "italic " : ""}${current?.bold ? "bold " : ""}${current?.size ?? fallbackPx}px ${currentLook?.family ? familyStack(currentLook.family) : FIGURE_FAMILY}`;
 }
 
+/** The size of a legend row's text in this paint (the user's, else the stage's own `textSizes(w).legend`), px. */
+export const legendPx = (): number => current?.size ?? fallbackPx;
+
 const KEY_ROW = 11;
 
 /** The marginal corner key's `ctx.font` and its row pitch: the painters' own 9 px figure face with no legend font set, else

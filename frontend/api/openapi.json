@@ -31008,6 +31008,29 @@
             ],
             "title": "Color Legend"
           },
+          "color_legend_fills": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Legend Fills"
+          },
           "color_levels": {
             "anyOf": [
               {

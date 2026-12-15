@@ -27,10 +27,11 @@ import StatBarGeometry from "./StatBarGeometry";
 import StatCiLevel from "./StatCiLevel";
 import { DEFAULT_BAR_GAP, DEFAULT_BAR_WIDTH } from "../../lib/barGeometry";
 import StatLabelAngle from "./StatLabelAngle";
+import { lookMeanOn, shownSummary, summaryPatch } from "../../lib/boxMeanSummary";
 import type { ReactNode } from "react";
 
 import type { StatMode } from "../../lib/statstage";
-import type { ResolvedStatMarks, StatMarks } from "../../lib/statMarks";
+import type { ResolvedStatMarks, StatMarks, StatSummaryMark } from "../../lib/statMarks";
 import { Checkbox } from "../primitives/Checkbox";
 import { Select } from "../primitives";
 import StatBoxRuleControls from "./StatBoxRuleControls";
@@ -149,10 +150,15 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
           <Select
             aria-label="summary marker"
             disabled={off}
-            title={off ? STACKED_HINT : undefined}
+            title={off ? STACKED_HINT : mode === "box" && lookMeanOn(marks.boxLooks) ? "The page's own mean marker (its look): pick none to hide it" : undefined}
             options={SUMMARY}
-            value={marks.summary}
-            onChange={(e) => setMarks({ summary: e.target.value as StatMarks["summary"] }, "set summary marker")}
+            value={mode === "box" ? shownSummary(marks.summary, marks.boxLooks) : marks.summary}
+            onChange={(e) => {
+              const next = e.target.value as StatSummaryMark;
+              if (mode !== "box") return setMarks({ summary: next }, "set summary marker");
+              const { summary, looks } = summaryPatch(next, marks.boxLooks); // a mean the box look draws is switched through the look
+              setMarks({ summary, ...(looks ? { seriesLooks: looks as StatMarks["seriesLooks"] } : {}) }, "set summary marker");
+            }}
           />
         </Picker>
       )}

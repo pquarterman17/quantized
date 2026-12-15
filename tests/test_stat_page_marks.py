@@ -223,3 +223,52 @@ def test_the_route_draws_brackets_and_refuses_them_on_facets_and_off_the_axis() 
     hidden = _post(client, page_brackets=[{**BRACKET, "bar": 40.0}], y_domain=[0, 10], fmt="svg")
     # an out-of-range bracket is hidden whole, never cut
     assert 'id="page-bracket"' not in hidden.text
+
+
+def test_an_entry_with_a_fill_of_its_own_is_drawn_in_it_not_in_the_palette() -> None:
+    """The key shows the colour the boxes are drawn in: a box page's per-level fill wins."""
+    palette = ["#aa0000", "#00aa00", "#0000aa"]
+    rows = legend_rows(["a", "b", "c"], palette, ["#403990", None, "#FBDD85cc"])
+    assert rows == [("a", "#403990"), ("b", "#00aa00"), ("c", "#FBDD85cc")]
+    assert legend_rows(["a"], None, [None]) == [("a", "C0")]
+    assert legend_rows(["a", "b"], None, ["#112233"]) == [("a", "#112233"), ("b", "C1")]  # short
+
+
+def test_the_route_draws_the_legend_in_the_fills_and_refuses_a_malformed_one() -> None:
+    client = TestClient(create_app())
+    base = {
+        "color_legend": ["5 m", "15 m"], "palette": ["#aa0000", "#00aa00"],
+        "color_levels": [0, 1, 0, 1], "y_domain": [0, 10],
+    }
+    ok = _post(client, **base, color_legend_fills=["#403990", None])
+    assert ok.status_code == 200, ok.text
+    plain = _post(client, **base)
+    assert "#403990" in ok.text and "#403990" not in plain.text  # the legend's own swatch
+    for bad in (["red", None], ["#12345", None], ["#1234567", None], ["#aabbcc"] * 13):
+        r = _post(client, **{**base, "color_legend_fills": bad})
+        assert r.status_code == 422, bad
+
+
+def test_the_value_axis_gets_room_for_a_star_over_its_bar_so_none_hangs_on_a_whisker() -> None:
+    from quantized.calc.figure_stat_page_marks import star_headroom
+
+    ax = _axes(3)
+    star = {"x": 2.0, "y": 10.0, "text": "*", "anchor": "bc"}
+    bracket = {"x1": 1.0, "y1": 10.1, "x2": 3.0, "y2": 10.1, "bar": 10.4}
+    draw_page_marks(ax, 3, {"stars": [star], "brackets": [bracket]})
+    lo, hi = ax.get_ylim()
+    assert hi > 11 and lo == -1  # only the end the star needs moves
+    room_pt = (hi - 10.4) / (hi - lo) * 4 * 72 * 0.55
+    assert room_pt >= 14.5  # the star's box (1.15 em and a gap) fits over the bar
+    top = ax.get_ylim()
+    star_headroom(ax)
+    assert ax.get_ylim() == top  # asking again changes nothing
+
+
+def test_an_axis_with_room_already_is_left_alone() -> None:
+    ax = _axes(3)
+    ax.set_ylim(0, 20)
+    star = {"x": 2.0, "y": 10.0, "text": "*", "anchor": "bc"}
+    bracket = {"x1": 1.0, "y1": 10.1, "x2": 3.0, "y2": 10.1, "bar": 10.4}
+    draw_page_marks(ax, 3, {"stars": [star], "brackets": [bracket]})
+    assert ax.get_ylim() == (0, 20)

@@ -216,9 +216,12 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
           const off = (look?.offset ?? 0) * pr;
           const edge = (side === 2 ? top + height : side === 3 ? left : side === 1 ? left + width : top) - inward * off;
           const tickBoxes: Box[] = [];
+          // a tick stands only where the scale does: a split or a minor stretch past its end ran on to the canvas edge, which hid it until a note's room below the plot showed it
+          const sc = u.scales?.[key]; // a stand-in plot may have no scales
+          const off0 = (v: number): boolean => sc?.min != null && sc.max != null && (v < Math.min(sc.min, sc.max) - 1e-9 * Math.abs(sc.max - sc.min) || v > Math.max(sc.min, sc.max) + 1e-9 * Math.abs(sc.max - sc.min));
           const tick = (v: number, len: number, dir: number) => {
             const p = u.valToPos(v, key, true);
-            if (!Number.isFinite(p)) return;
+            if (!Number.isFinite(p) || off0(v) || p < (horizontal ? left : top) - 1 || p > (horizontal ? left + width : top + height) + 1) return; // on the axis, never past the plot's own ends
             const q = edge + dir * len * pr;
             tickBoxes.push(horizontal ? { left: p, top: Math.min(edge, q), width: 1, height: Math.abs(q - edge) } : { left: Math.min(edge, q), top: p, width: Math.abs(q - edge), height: 1 });
             ctx.beginPath();
@@ -245,7 +248,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
           }
           if (pen) {
             const count = fmt.minor && scale === "linear" ? fmt.minor : 0;
-            drawLines(u, pen, ink, { key, horizontal, inward, edge, special, majors, minors: minorValues(majors, count, (v) => !!breaks && insideBreak(v, breaks)) });
+            drawLines(u, pen, ink, { key, horizontal, inward, edge, special, majors, minors: minorValues(majors, count, (v) => off0(v) || (!!breaks && insideBreak(v, breaks))) });
             ctx.strokeStyle = ink;
             ctx.lineWidth = pr;
           }
@@ -260,7 +263,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
             const lo = majors[0] - step * fmt.minor;
             for (let v = lo; v <= majors[majors.length - 1] + step * fmt.minor; v += step) {
               if (majors.some((m) => Math.abs(m - v) < step / 2)) continue;
-              if (breaks && insideBreak(v, breaks)) continue; // no tick in the elided stretch
+              if (off0(v) || (breaks && insideBreak(v, breaks))) continue; // no tick outside the scale, none in the elided stretch
               if (wantIn) tick(v, 3, inward);
               if (wantOut) tick(v, 3, -inward);
             }
