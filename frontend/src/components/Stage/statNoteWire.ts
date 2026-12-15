@@ -5,7 +5,7 @@
 import { liveViewOverrides } from "../../lib/figureViewOverrides";
 import { readNoteLook } from "../../lib/objectLookRead";
 import type { StatAxisSide, StatAxisView } from "../../lib/statAxisView";
-import { placeOnAxis, shiftNote, shiftShape } from "../../lib/statNotePin";
+import { noteOnAxis, placeOnAxis, shapeOnAxis, shiftNote, shiftShape, statAxisMap } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
 import { barCaps, barOver, linesOver } from "./statNoteClearCap";
 import { hasFrame, noteFrame, noteSizePx } from "./statNoteFrame";
@@ -45,7 +45,7 @@ function sizeFrac(a: Annotation, plotW: number, tick: number): { size_frac?: num
 
 /** Null when there is nothing to draw, or the plot has no map (`noteFrame`). */
 export function statNoteExport(
-  data: StatDrawData | null, annotations: readonly Annotation[], shapes: readonly Shape[], axes: StatAxisView | undefined, raw = false,
+  data: StatDrawData | null, annotations: readonly Annotation[], shapes: readonly Shape[], axes: StatAxisView | undefined, raw = false, xLim?: readonly [number, number],
 ): StatNoteExport | null {
   if (!data || (!annotations.length && !shapes.length) || typeof document === "undefined") return null;
   const host = document.createElement("div");
@@ -55,9 +55,12 @@ export function statNoteExport(
   // the categorical bar figure counts its slots from 0, every other figure from 1 (`calc.figure_categorical`)
   const zero = data.mode === "bar" ? -1 : 0;
   // a page panel's objects stand where the page put them (`raw`); the focused window's follow their category slots
-  const place = <T extends Annotation | Shape>(list: readonly T[], shift: (o: T, by: number) => T) => (raw ? [...list] : placeOnAxis(list, frame.keys, shift, frame.xs).drawn);
-  const notes = place(annotations, shiftNote).map((a) => (zero && a.anchor !== "page" ? shiftNote(a, zero) : a));
-  const marks = place(shapes, shiftShape).map((s) => (zero && s.anchor !== "page" ? shiftShape(s, zero) : s));
+  // (written on the layer's own x axis where it groups its boxes within one category: the same share of the plot's width on the slot axis, as the screen's `StatNoteLayer`)
+  const onAxis = raw && frame.keys && xLim ? statAxisMap(xLim, [frame.xVal(frame.rect.x), frame.xVal(frame.rect.x + frame.rect.w)]) : null;
+  const place = <T extends Annotation | Shape>(list: readonly T[], shift: (o: T, by: number) => T, map: (o: T, at: (x: number) => number) => T) =>
+    raw ? (onAxis ? list.map((o) => map(o, onAxis)) : [...list]) : placeOnAxis(list, frame.keys, shift, frame.xs).drawn;
+  const notes = place(annotations, shiftNote, noteOnAxis).map((a) => (zero && a.anchor !== "page" ? shiftNote(a, zero) : a));
+  const marks = place(shapes, shiftShape, shapeOnAxis).map((s) => (zero && s.anchor !== "page" ? shiftShape(s, zero) : s));
   if (!notes.length && !marks.length) return null;
   const base = axes ?? { x: NEUTRAL, y: NEUTRAL, frame: null, tickPx: null, titlePx: null };
   const side = (which: "x" | "y") => {
