@@ -122,9 +122,10 @@ def tick_number_formats_of_records(recs: list[bytes]) -> dict[str, dict[str, str
     numbers; a non-numeric label type is never read)."""
     if len(recs) != _RECORDS:
         return {}
-    ids = [recs[i][15:17] for pair in _SIDES.values() for i in pair]
-    if any(i not in _SIDE_IDS for i in ids) or all(i != _SIDE_ID for i in ids):
-        return {}  # sides never set read 0000 (F-1172); a layer with no set side is a ghost
+    # F-1172's ``0000`` sides are proven for the shown/hidden bits only (Origin's showLabels); the
+    # number format of such a layer is not, so it stays unread here.
+    if any(recs[i][15:17] != _SIDE_ID for pair in _SIDES.values() for i in pair):
+        return {}
     out = {}
     for axis, (primary, _other) in _SIDES.items():
         code = recs[primary][37]
