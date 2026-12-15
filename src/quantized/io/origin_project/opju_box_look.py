@@ -60,7 +60,7 @@ from typing import Any
 
 from quantized.io.origin_project.curve_style_bar import colour_of
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, symbol_shape
-from quantized.io.origin_project.opju_box_alpha import box_alphas
+from quantized.io.origin_project.opju_box_alpha import box_alphas, default_alpha
 from quantized.io.origin_project.opju_box_extreme import extreme_symbol
 from quantized.io.origin_project.opju_box_options import box_options
 from quantized.io.origin_project.opju_box_outliers import (
@@ -184,7 +184,7 @@ def _mark_of(sym: dict[str, Any], edge: str) -> dict[str, Any]:
 
 
 def _outlier_marks(
-    b: bytes, span: tuple[int, int], edge: str, n_plots: int
+    b: bytes, span: tuple[int, int], edge: str, n_plots: int, shown: bool = True
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """The outlier symbol the author set (``opju_box_outliers``, F-925) as the look's mark
     ``{"shape", "edge", "fill", "size"?}``, or ``{}`` where it is not proven, and the symbol of the
@@ -194,9 +194,14 @@ def _outlier_marks(
     solid in the edge colour, else the fill colour, automatic = open, drawn white. A transparency
     (AutoAlpha 0, ``opju_box_alpha``, F-1160) is the mark's ``opacity``. An Extreme node
     that cannot be proven leaves BOTH marks out: the outlier mark alone would be drawn on the
-    extreme values too."""
+    extreme values too. ``shown`` is whether Origin draws outliers at all: a page that does NOT and
+    whose alpha state is not the default keeps the old reading (no mark), because the app draws its
+    own dots there where Origin draws none, and a restyled one must not appear
+    (``Significance_boxplot``, F-1160; its 135 plots state AutoAlpha 0)."""
     records = plot_outlier_records(b[span[0] : span[1]])
     if len(records) != n_plots:
+        return {}, {}
+    if not shown and not default_alpha(records):
         return {}, {}
     sym = outlier_symbol(records) or automatic_symbol(records)
     if sym is None:
@@ -245,7 +250,9 @@ def _colours(
         if marks is None:
             return None
         look["percentiles"] = [{**m, **size} for m in marks]
-    mark, extreme = _outlier_marks(ctx["b"], ctx["span"], edge, ctx["n_plots"])
+    mark, extreme = _outlier_marks(
+        ctx["b"], ctx["span"], edge, ctx["n_plots"], bool(opts["outliers"])
+    )
     if mark:
         look["outlier_mark"] = mark
     if extreme:

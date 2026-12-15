@@ -32,7 +32,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-__all__ = ["ALPHA_BITS", "ALPHA_BYTES", "box_alphas"]
+__all__ = ["ALPHA_BITS", "ALPHA_BYTES", "box_alphas", "default_alpha"]
 
 _SUB_AUTO, _EXT_AUTO = 0x08, 0x20
 ALPHA_BITS = _SUB_AUTO | _EXT_AUTO
@@ -68,3 +68,15 @@ def box_alphas(
     outlier = 0 if sub_auto else sub_byte
     extreme = outlier if ext_auto else ext_byte
     return _opacity(outlier), _opacity(extreme), True
+
+
+def default_alpha(pairs: Sequence[tuple[int, bytes] | None]) -> bool:
+    """True when every plot states the pre-F-1160 default: both AutoAlpha bits set and zero
+    transparency bytes (what every symbol reader required before alpha was read)."""
+    return bool(pairs) and all(
+        p is not None
+        and p[0] & ALPHA_BITS == ALPHA_BITS
+        and not p[1][_SUB_AT]
+        and not p[1][_EXT_AT]
+        for p in pairs
+    )

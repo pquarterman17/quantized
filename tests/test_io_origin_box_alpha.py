@@ -126,3 +126,18 @@ def test_wire_mark_carries_an_opacity_through_the_route() -> None:
     assert MarkFields(shape="circle", size=5.0, edge="#000000").opacity is None
     with pytest.raises(ValueError):
         MarkFields(shape="circle", size=5.0, edge="#000000", opacity=1.5)
+
+
+def test_a_page_without_outliers_and_a_non_default_alpha_keeps_the_old_reading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Significance_boxplot: outlier AutoAlpha 0, transparency 0, Extreme AutoAlpha 1 with 255
+    # stored, outliers unchecked in Origin: the app draws its own dots there, so no symbol is read
+    sig = [(0x3034, _rec(b30=255))] * 2
+    monkeypatch.setattr(bl, "plot_outlier_records", lambda _b: sig)
+    assert bl._outlier_marks(b"", (0, 0), "#808080", 2, False) == ({}, {})
+    mark, _ = bl._outlier_marks(b"", (0, 0), "#808080", 2, True)  # outliers shown: read, opaque
+    assert mark == {"shape": "diamond", "edge": "#808080", "fill": "#808080", "size": 5.0}
+    plain = [(AUTO, _rec())] * 2  # the default alpha state is read either way (as before F-1160)
+    monkeypatch.setattr(bl, "plot_outlier_records", lambda _b: plain)
+    assert bl._outlier_marks(b"", (0, 0), "#808080", 2, False)[0]["shape"] == "diamond"
