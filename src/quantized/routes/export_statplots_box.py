@@ -49,6 +49,8 @@ class MarkFields(BaseModel):
     edge: str = Hex
     # Origin's own size: drawn times the page scale (`calc.figure_page_scale`, F-887)
     origin_pt: bool = False
+    # the whole symbol's opacity where below 1: Origin's outlier / extreme transparency (F-1160)
+    opacity: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
 
 
 class PercentileMark(MarkFields):

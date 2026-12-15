@@ -1,0 +1,16 @@
+{
+  "public:clintonochwal-lab_comprehensive-master-s-degree-assignment-on-modeling-perceived-risk-in-autonomous-vehicles/Fig2/Significance_boxplot.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.outlier_mark",
+      "reason": "Significance_boxplot stores outlier flags 0x3034 on 135 of 249 plots: AutoSymbol 1 (the automatic diamond, F-935) with the outlier node's AutoAlpha 0 and transparency 0, the Extreme node automatic (its stored 255 is ignored while AutoAlpha is 1). Before F-1160 that alpha state read NOTHING, so the 36 box layers of each project had no outlier_mark; now the F-935 diamond (5 pt, the border's #808080) is read. The alpha is proven by specimens box_alpha/sub_alpha0_t0 and sub_t100 (opaque, a 255 byte under AutoAlpha 1 ignored) and ext_t25..75; no opacity is added (0 opacity keys in the diff). Origin's saved preview of Graph1 / Graph1D (upscaled) draws whiskers to the data's min and max and no outlier dot, so the mark styles no drawn point"
+    }
+  ],
+  "public:he-xiaolin_Online-perceived-risk-study/Fig2/Significance_boxplot.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.outlier_mark",
+      "reason": "Significance_boxplot stores outlier flags 0x3034 on 135 of 249 plots: AutoSymbol 1 (the automatic diamond, F-935) with the outlier node's AutoAlpha 0 and transparency 0, the Extreme node automatic (its stored 255 is ignored while AutoAlpha is 1). Before F-1160 that alpha state read NOTHING, so the 36 box layers of each project had no outlier_mark; now the F-935 diamond (5 pt, the border's #808080) is read. The alpha is proven by specimens box_alpha/sub_alpha0_t0 and sub_t100 (opaque, a 255 byte under AutoAlpha 1 ignored) and ext_t25..75; no opacity is added (0 opacity keys in the diff). Origin's saved preview of Graph1 / Graph1D (upscaled) draws whiskers to the data's min and max and no outlier dot, so the mark styles no drawn point"
+    }
+  ]
+}

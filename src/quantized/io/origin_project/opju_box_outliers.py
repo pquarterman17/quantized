@@ -39,6 +39,8 @@ from typing import Any
 
 from quantized.io.origin_project.curve_style_bar import colour_of
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, symbol_shape
+from quantized.io.origin_project.opju_box_alpha import ALPHA_BITS as _ALPHA_BITS
+from quantized.io.origin_project.opju_box_alpha import ALPHA_BYTES as _ALPHA_BYTES
 from quantized.io.origin_project.opju_stat_labels import plot_runs
 
 __all__ = [
@@ -72,8 +74,12 @@ _BUILD = (17, 59)
 # the Extreme node's own fields are read by ``opju_box_extreme`` (F-1012) and do not make an
 # outlier record "not plain"
 _EXTREME = (15, 16, 18, 19, *range(22, 30))
+# the two transparency bytes (+14 outlier, +30 extreme) and the two AutoAlpha flag bits are read by
+# ``opju_box_alpha`` (F-1160) and do not make a record "not plain"
 FIXED = tuple(
-    i for i in range(_RECORD_LEN) if i not in _FIELDS and i not in _BUILD and i not in _EXTREME
+    i
+    for i in range(_RECORD_LEN)
+    if i not in _FIELDS and i not in _BUILD and i not in _EXTREME and i not in _ALPHA_BYTES
 )
 
 
@@ -103,7 +109,9 @@ def _colour(field: int) -> str | None | bool:
 def record_symbol(flags: int, record: bytes) -> dict[str, Any] | None:
     """The author's outlier symbol of one plot, ``{"shape", "solid"?, "size"?, "edge"?, "fill"?}``,
     or ``None`` when the symbol is automatic or the record is not exactly a plain one."""
-    flags |= _EXTREME_AUTO  # the Extreme node's own auto bit is ``opju_box_extreme``'s (F-1012)
+    # the Extreme node's own auto bit is ``opju_box_extreme``'s (F-1012), the AutoAlpha bits are
+    # ``opju_box_alpha``'s (F-1160)
+    flags |= _EXTREME_AUTO | _ALPHA_BITS
     if flags not in (_FLAGS_AUTO, _FLAGS_OWN) or flags & _AUTO_BIT or len(record) != _RECORD_LEN:
         return None
     if any(record[i] != _DEFAULT[i] for i in FIXED):
@@ -163,7 +171,7 @@ def automatic_symbol(pairs: Sequence[tuple[int, bytes] | None]) -> dict[str, Any
         return None
     read: list[tuple[float | None, str | None]] = []
     for flags, rec in pairs:  # type: ignore[misc]
-        if flags | _EXTREME_AUTO != _FLAGS_AUTO or len(rec) != _RECORD_LEN:
+        if flags | _EXTREME_AUTO | _ALPHA_BITS != _FLAGS_AUTO or len(rec) != _RECORD_LEN:
             return None
         if rec[_SYM_STYLE] != _DEFAULT[_SYM_STYLE]:
             return None
