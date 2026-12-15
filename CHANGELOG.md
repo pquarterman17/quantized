@@ -6,6 +6,33 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-15
+
+This release covers PRs #1749-#1761 since v0.51.0. Exported legends are see-through, Origin project imports show progress, and exported text now measures the same as on screen. More of what imported Origin pages store now opens: top and right ticks, minor ticks, horizontal drop lines, side-by-side histograms, off-frame text notes, percent tick numbers and box-plot transparency.
+
+### Added
+
+- **Origin import progress.** Large `.opj`/`.opju` imports run as a job and show which stage they are on. Cancelling stops the import. Small files import as before (#1750).
+- **Opening Origin pages.**
+  - Ticks on the top and right axes, and minor ticks, as Origin draws them (#1753).
+  - Horizontal drop lines. Drop-line width and colour now come from their own settings, so default sticks draw at Origin's 0.5 pt instead of 3 pt (#1755).
+  - Pages with several grouped histogram columns open side by side or overlaid as in Origin, with Origin's bins (#1756).
+  - Text notes placed outside the frame, such as TEA Graph9's caption, and percent tick numbers. A note that would land on tick numbers is left out of the drawing (#1758).
+  - Box-plot outlier and extreme-point transparency (#1759).
+- A Figure Page that is open but not yet made is saved in the `.dwk` and comes back on reopen. Older releases ignore it (#1749).
+
+### Changed
+
+- The exported legend's face is see-through (about 80 % clear), with an opaque frame and text. A legend that cannot avoid a curve keeps a mostly solid face. Legends with their own or an Origin-imported background keep it (#1751).
+- Export figure saves a page that Origin stored without a layout at its on-screen proportions. Export page refuses such a page and points to Export figure (#1752).
+- Exported text is no longer rounded to whole pixels per letter, so titles measure the same in the export as on screen. Before, exported titles ran 2-5 % wider (#1754).
+- A long Y title on a short Stat Stage shrinks in steps before it is cut. Figure Page cell titles are measured, not estimated (#1749).
+
+### Fixed
+
+- Imported box pages whose Origin Outliers setting is off no longer show outlier dots (#1760).
+- Two tests that failed intermittently in CI now wait for the page to update (#1760).
+
 ## [0.51.0] - 2026-12-14
 
 This release covers PRs #1719-#1742 since v0.50.0. It adds Figure Page link groups and per-panel pinning, side-by-side histograms, before-after plots of more than two columns, signed stacking of mixed-sign bars, and more of what imported Origin pages store (drop lines, tick marks, hidden tick numbers and titles, text on newer `.opj` pages). It closes with five bug and usability passes over the app.
