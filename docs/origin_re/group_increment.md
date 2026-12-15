@@ -67,3 +67,31 @@ the generated `symbol_kinds` specimen (the group's shape increment is off, Origi
 colours, 43 are `Figure-1` Graph1's auto line colours, which Origin draws as the stored colour blended with white
 (F-627: not a list step), 17 are one colour each on 17 other layers of PALS, `cleaned_data` and `SOP_meas`. The wrong values the corpus
 holds are few and in specimens; the gain of reading the arrays is at most those 17 colours plus the 7 shapes.
+
+## 4. Which page a block belongs to (wave 56, lane `plot-group-binding`; F-1140 to F-1142)
+
+Tools: `tools/plot_corpus/group_bind_w56.py` (COM specimens, `Origin.Application`, output `~/origin_specimens_w56`;
+`--check` reads the saved files), `group_tail_probe_w55.py --bind MEMBERS.json`; reader `io/origin_project/opju_group_tail.py`.
+
+Method: projects of several graphs whose group blocks differ in one word nobody else uses (`Subgroup[0]` = a tag below
+256; Origin keeps it verbatim and draws nothing), saved with a different window on top each time, the tag read out of
+the file in block order.
+
+| specimen | pages in the file | own tags in block order |
+|---|---|---|
+| `four` (Graph1..4, tags 101..104, Graph1 on top) | Graph2, 3, 4, 1 | 102, 103, 104, 101 |
+| `act` (tags 71..74, Graph2 on top) | Graph1, 3, 4, 2 | 71, 73, 74, 72 |
+| `gap` (Graph2 and 3 ungrouped) | Graph2, 3, 4, 1 | none, none, 42, 41 |
+
+So the blocks follow the pages in FILE order (stacking order), a page has one default block, and a page with a group in
+its first layer one own block after it. Over the wave 47 oracle (Origin's own read-back of 532 grouped layers): 29
+projects satisfy the count rule and in all of them every grouped layer's (Nester, Stretch, Subgroup) equals its own block
+(70 layers, 0 different, 66 non-default triples). A control that swaps two own blocks is seen in the only 2 projects
+that hold two different triples: the corpus alone does not prove the ORDER, the specimens do. The other 59 projects
+(of the 88 with grouped layers) hold more or fewer blocks than the rule
+counts; a page of two layers (`twolay`, `lay_ungrp`) does not fit it either (the second layer's tag is in no block).
+`bind_pages` therefore binds only where the count is exact and gives nothing otherwise.
+
+What the app does with it: nothing. A member's colour and shape come from its own record (5,950 of 5,950 compared colours
+equal, F-1024), its role from the record's role byte, and no feature edits a group's increment rule, so the binding changes
+no picture, no curve and no `.dwk` (v13). It is booked for the lane that gives a group an editable increment list.
