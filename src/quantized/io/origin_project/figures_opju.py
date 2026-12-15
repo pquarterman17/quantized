@@ -381,8 +381,7 @@ def extract_figures_opju(
         k = bisect_right(dropped, anchor)
         if k < len(dropped):
             text_end = min(text_end, dropped[k])
-        window = b[anchor:text_end]
-        texts = _texts_in(window)
+        texts = _texts_in(b[anchor:text_end])
         titles = clean_flat_annotations(
             [t for t in texts if not _AUTO_TITLE.match(t) and "\\l(" not in t]
         )
@@ -391,7 +390,9 @@ def extract_figures_opju(
         types = layer_scale_types(b, anchor) if is_graph_page or legacy else {}
         x_log = types.get("x") in LOG_TYPES if "x" in types else x_log
         y_log = types.get("y") in LOG_TYPES if "y" in types else y_log
-        geometry = ((x_from, x_to, y_from, y_to), x_log, y_log, frame)
+        fl = layer_flags(b, anchor)  # exchanged axes / 100 % stack, when the record proves them
+        axes = (x_from, x_to, y_from, y_to)
+        geometry = (axes, x_log, y_log, frame, fl.get("axes_exchanged", False))
         routed = routed_figure_text(
             b, anchor, text_end, (x_from, x_to, y_from, y_to), x_log, y_log, geometry, size
         )
@@ -419,8 +420,7 @@ def extract_figures_opju(
                 "y_from": y_from,
                 "y_to": y_to,
                 "y_log": y_log,
-                # axes_exchanged / stack_percent, when the record proves them
-                **(layer_flags(b, anchor) if is_graph_page or legacy else {}),
+                **(fl if is_graph_page or legacy else {}),
                 # tick labels drawn as value / factor, per side (opju_tick_divide)
                 **_tick_divide(b, anchor, window_end, is_graph_page or legacy),
                 "source_hint": _source_hint(b, anchor),

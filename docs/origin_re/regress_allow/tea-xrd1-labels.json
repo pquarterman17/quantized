@@ -1,0 +1,49 @@
+{
+  "public:mobilebandwidth_Artifacts/plots/Figure_10.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph3/L1: tick_number.y None -> 'percent'",
+      "reason": "F-1151: the layer's primary Y axis side record has numFormat 6 (byte 37 high nibble 5 or 13), which Origin's own read-back (layer.y.label.numFormat, COM, Origin.Application, a copy; 35 projects, 0 wrong) reads as 6 = Percent on this layer; the axis now draws percent (-20% ... 20%), as Origin's export of TEA Graph9 does. Specimen: numFormat 0 to 9 set on Graph9 and saved, the byte diffed"
+    }
+  ],
+  "public:mobilebandwidth_Artifacts/plots/Figure_14.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph4/L1: tick_number.y None -> 'percent'",
+      "reason": "F-1151: the layer's primary Y axis side record has numFormat 6 (byte 37 high nibble 5 or 13), which Origin's own read-back (layer.y.label.numFormat, COM, Origin.Application, a copy; 35 projects, 0 wrong) reads as 6 = Percent on this layer; the axis now draws percent (-20% ... 20%), as Origin's export of TEA Graph9 does. Specimen: numFormat 0 to 9 set on Graph9 and saved, the byte diffed"
+    }
+  ],
+  "public:mobilebandwidth_Artifacts/plots/Figure_16.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph4/L1: tick_number.y None -> 'percent'",
+      "reason": "F-1151: the layer's primary Y axis side record has numFormat 6 (byte 37 high nibble 5 or 13), which Origin's own read-back (layer.y.label.numFormat, COM, Origin.Application, a copy; 35 projects, 0 wrong) reads as 6 = Percent on this layer; the axis now draws percent (-20% ... 20%), as Origin's export of TEA Graph9 does. Specimen: numFormat 0 to 9 set on Graph9 and saved, the byte diffed"
+    }
+  ],
+  "public:mobilebandwidth_Artifacts/plots/Figure_17.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph4/L1: tick_number.y None -> 'percent'",
+      "reason": "F-1151: the layer's primary Y axis side record has numFormat 6 (byte 37 high nibble 5 or 13), which Origin's own read-back (layer.y.label.numFormat, COM, Origin.Application, a copy; 35 projects, 0 wrong) reads as 6 = Percent on this layer; the axis now draws percent (-20% ... 20%), as Origin's export of TEA Graph9 does. Specimen: numFormat 0 to 9 set on Graph9 and saved, the byte diffed"
+    }
+  ],
+  "public:mobilebandwidth_Artifacts/plots/Figure_9.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph3/L1: tick_number.y None -> 'percent'",
+      "reason": "F-1151: the layer's primary Y axis side record has numFormat 6 (byte 37 high nibble 5 or 13), which Origin's own read-back (layer.y.label.numFormat, COM, Origin.Application, a copy; 35 projects, 0 wrong) reads as 6 = Percent on this layer; the axis now draws percent (-20% ... 20%), as Origin's export of TEA Graph9 does. Specimen: numFormat 0 to 9 set on Graph9 and saved, the byte diffed"
+    }
+  ],
+  "public:niloofarcrno_Techno-Economic-Model/TEA_ExcelGraphs.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph19/L1: tick_number.y None -> 'percent'",
+      "reason": "F-1151: the layer's primary Y axis side record has numFormat 6 (byte 37 high nibble 5 or 13), which Origin's own read-back (layer.y.label.numFormat, COM, Origin.Application, a copy; 35 projects, 0 wrong) reads as 6 = Percent on this layer; the axis now draws percent (-20% ... 20%), as Origin's export of TEA Graph9 does. Specimen: numFormat 0 to 9 set on Graph9 and saved, the byte diffed"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph9/L1: tick_number.y None -> 'percent'",
+      "reason": "F-1151: the layer's primary Y axis side record has numFormat 6 (byte 37 high nibble 5 or 13), which Origin's own read-back (layer.y.label.numFormat, COM, Origin.Application, a copy; 35 projects, 0 wrong) reads as 6 = Percent on this layer; the axis now draws percent (-20% ... 20%), as Origin's export of TEA Graph9 does. Specimen: numFormat 0 to 9 set on Graph9 and saved, the byte diffed"
+    }
+  ]
+}

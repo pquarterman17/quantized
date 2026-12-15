@@ -12,13 +12,14 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
+# 9: the figure look carries tick_number (an axis whose numbers are Origin's Percent format, F-1151)
 # 8: curves carry dropColor (the drop lines' own colour, F-1120)
 # 7: the figure look carries tick_sides (opposite side, F-1110) and minor_ticks (F-1111)
 # 6: curves carry dropLines / dropWidth; the figure look carries tick_labels_hidden and tick_marks
 # 5: figures carry plot_title and the box_look; boxFill / boxEdge / boxAlpha on curves;
 # 4: curves carry connect and yOffset; 3: the look keys; 2: figures carry idx/page and omitted
 # entries keep every field
-SCHEMA = 8
+SCHEMA = 9
 _AXIS_KEYS = ("x_from", "x_to", "x_log", "y_from", "y_to", "y_log")
 # Curve fields kept verbatim; any field whose name suggests an error role
 # (yErr / plus / minus / xErr / band) is kept too, so new roles are seen.
@@ -56,6 +57,8 @@ def _look_fp(f: dict[str, Any]) -> dict[str, Any]:
         out["plot_title"] = _scalar(f["plot_title"])
     if f.get("tick_labels_hidden"):  # F-883, F-1066: the axes Origin draws no numbers on
         out["tick_labels_hidden"] = ",".join(sorted(f["tick_labels_hidden"]))
+    for axis, kind in sorted((f.get("tick_number_format") or {}).items()):  # F-1150
+        out[f"tick_number.{axis}"] = kind
     for axis, mark in sorted((f.get("tick_marks") or {}).items()):  # F-1067
         out[f"tick_marks.{axis}"] = f"{mark.get('major')}/{mark.get('minor')}"
     for axis, side in sorted((f.get("tick_sides") or {}).items()):  # F-1110

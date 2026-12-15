@@ -149,6 +149,9 @@ export interface OriginFigure {
    *  plot `annotations` by applyOriginFigure. */
   annotation_marks?: {
     text: string; x: number; y: number; anchor?: "tc" | "bc" | "cc" | "tr" | "bl" | "br"; font?: number; color?: string;
+    /** F-1150: Origin stores this note's corner outside the layer's frame (a caption under the axis, a tag above the frame) and the
+     *  header box proves it, so it stands there: the apply never pulls it back inside (`clampIntoAxis`). */
+    off_frame?: boolean;
     /** F-1001 to F-1005: the angle in degrees, counter-clockwise; the note's frame (`stroke`, `fill`, `opacity`) and its line width in points. */
     rot?: number; frame?: { stroke?: string; fill?: string; opacity?: number }; frame_pt?: number;
   }[];
