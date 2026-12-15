@@ -30,6 +30,7 @@ from matplotlib.ticker import FixedLocator, FuncFormatter, LogLocator, MultipleL
 from quantized.calc.axis_extras import apply_axis_extras
 from quantized.calc.axis_style import DASHES, apply_axis_style
 from quantized.calc.figure_dash import dash_pattern
+from quantized.calc.figure_stat_page_marks import star_headroom
 from quantized.calc.figure_ticks import axis_tick_formatter
 
 __all__ = ["apply_stat_axes"]
@@ -211,6 +212,7 @@ def apply_stat_axes(fig: Any, spec: Any) -> None:
                 apply_axis_style(ax, which, fmt, side=side_name)
                 if grid.get("minor") and str(side.get("scale")) in _BASES:
                     _log_minor_grid(ax, which, grid)
+        star_headroom(ax)  # the screen's axis may leave a page star no room over its bar here
         if spec.get("frame") is False:
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)

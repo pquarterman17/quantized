@@ -29,12 +29,12 @@ from collections.abc import Sequence
 from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
-from quantized.calc.figure_star_place import install_star_placer
+from quantized.calc.figure_star_place import GAP_PT, SIZE_EM, install_star_placer
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "LEGEND_LOCS", "MAX_BRACKETS", "MAX_LEGEND", "MAX_STARS", "draw_page_marks",
-    "hide_out_of_range_brackets", "legend_rows", "outside_legend_pad",
+    "hide_out_of_range_brackets", "legend_rows", "outside_legend_pad", "star_headroom",
 ]
 
 MAX_LEGEND = 12
@@ -92,6 +92,46 @@ def _check(marks: dict[str, Any], n_slots: float) -> None:
             raise ValueError("a significance mark's anchor must be 'tc' or 'bc'")
 
 
+_AXES_SHARE = 0.55  # of the figure's height: the axes' share assumed before the layout (low)
+
+
+def star_headroom(ax: Any) -> None:
+    """Widen the value axis where a page star stands over (``bc``) or hangs under (``tc``) the
+    bar of the bracket it belongs to and the axis ends too close: the star's box (``SIZE_EM``
+    font sizes, and a gap) would otherwise be pushed to the other side of the bar, onto the
+    whiskers of the boxes it compares. The screen has the room (its plot is taller); the
+    export's 4 in figure may not. Reads the stars and brackets drawn into ``ax`` (call after the
+    final ``set_ylim``); only the end a star needs moves, by what its box needs at the axes'
+    height assumed here."""
+    stars = [t for t in ax.texts if t.get_gid() == "page-star"]
+    lines = [ln for ln in ax.lines if ln.get_gid() == "page-bracket" and ln.get_visible()]
+    if not stars or not lines:
+        return
+    lo, hi = (float(v) for v in ax.get_ylim())
+    reversed_ = lo > hi
+    lo, hi = min(lo, hi), max(lo, hi)
+    h = ax.figure.get_figheight() * 72.0 * _AXES_SHARE
+    top, bottom = hi, lo
+    for st in stars:
+        x, _y = st.xy
+        bars = []
+        for ln in lines:
+            xs, ys = ln.get_xdata(), ln.get_ydata()
+            if min(xs[0], xs[2]) <= x <= max(xs[0], xs[2]):
+                bars.append(float(ys[1]))
+        if not bars:
+            continue
+        need = 1.15 * (SIZE_EM * float(st.get_fontsize()) + GAP_PT)  # +15 % on the guessed height
+        if need >= h * 0.5:
+            continue  # not a figure that can hold it
+        if st.get_va() == "bottom":
+            top = max(top, (max(bars) - need * lo / h) / (1.0 - need / h))
+        else:
+            bottom = min(bottom, (min(bars) - need * hi / h) / (1.0 - need / h))
+    if top > hi or bottom < lo:
+        ax.set_ylim((top, bottom) if reversed_ else (bottom, top))
+
+
 def draw_page_marks(ax: Any, n_slots: float, marks: dict[str, Any] | None) -> None:
     """Draw the legend (in ``legend_loc``), the stars and the brackets into ``ax``; None: no-op."""
     if not marks or not (marks.get("legend") or marks.get("stars") or marks.get("brackets")):
@@ -115,6 +155,7 @@ def draw_page_marks(ax: Any, n_slots: float, marks: dict[str, Any] | None) -> No
             gid="page-star",
         )
     if stars and brackets:
+        star_headroom(ax)  # room for a star over its bar: none on a whisker
         install_star_placer(ax)  # a star keeps clear of its bracket's bar and inside the frame
     if legend:
         with heavy_imports("matplotlib.patches"):

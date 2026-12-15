@@ -247,3 +247,27 @@ def test_the_route_draws_the_legend_in_the_fills_and_refuses_a_malformed_one() -
     for bad in (["red", None], ["#12345", None], ["#1234567", None], ["#aabbcc"] * 13):
         r = _post(client, **{**base, "color_legend_fills": bad})
         assert r.status_code == 422, bad
+
+
+def test_the_value_axis_gets_room_for_a_star_over_its_bar_so_none_hangs_on_a_whisker() -> None:
+    from quantized.calc.figure_stat_page_marks import star_headroom
+
+    ax = _axes(3)
+    star = {"x": 2.0, "y": 10.0, "text": "*", "anchor": "bc"}
+    bracket = {"x1": 1.0, "y1": 10.1, "x2": 3.0, "y2": 10.1, "bar": 10.4}
+    draw_page_marks(ax, 3, {"stars": [star], "brackets": [bracket]})
+    lo, hi = ax.get_ylim()
+    assert hi > 11 and lo == -1  # only the end the star needs moves
+    assert (hi - 10.4) / (hi - lo) * 4 * 72 * 0.55 >= 14.5  # the star's box (1.15 em and a gap) fits over the bar
+    top = ax.get_ylim()
+    star_headroom(ax)
+    assert ax.get_ylim() == top  # asking again changes nothing
+
+
+def test_an_axis_with_room_already_is_left_alone() -> None:
+    ax = _axes(3)
+    ax.set_ylim(0, 20)
+    star = {"x": 2.0, "y": 10.0, "text": "*", "anchor": "bc"}
+    bracket = {"x1": 1.0, "y1": 10.1, "x2": 3.0, "y2": 10.1, "bar": 10.4}
+    draw_page_marks(ax, 3, {"stars": [star], "brackets": [bracket]})
+    assert ax.get_ylim() == (0, 20)
