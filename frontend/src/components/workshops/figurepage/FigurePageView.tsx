@@ -122,7 +122,7 @@ export default function FigurePageView() {
           ) : (
             !p.everSaved && (
               <div role="note" className="qzk-helptext qzk-msg" style={{ color: "var(--text-dim)" }}>
-                Not yet saved as a page. The draft is kept in the project file while this window is open; closing the window discards it.
+                Not yet saved as a page. The draft is kept in the project file while this window is open; closing the window asks first, then discards it.
               </div>
             )
           )}

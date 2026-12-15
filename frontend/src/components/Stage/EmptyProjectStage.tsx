@@ -2,6 +2,7 @@ import { buildFileCommands } from "../../commands/fileCommands";
 import { formatShortcut, isMacPlatform } from "../../lib/shortcutFormat";
 import { runAction } from "../../store/commands";
 import { useApp } from "../../store/useApp";
+import { useVisiblePendingOps } from "../../store/useVisiblePendingOps";
 import RestoreSessionCard from "./RestoreSessionCard";
 
 /** Lightweight center workspace used after Remove all and on a fresh project.
@@ -13,6 +14,9 @@ export default function EmptyProjectStage() {
   const pasteData = useApp((s) => s.pasteDataFromClipboard);
   const setImportWizardOpen = useApp((s) => s.setImportWizardOpen);
   const mac = isMacPlatform();
+  // an import that is running (the status bar's label, "Importing x · Reading figures 12 of 49 · 45%"): the stage says so
+  // instead of inviting a drop while the file is on its way in
+  const importing = useVisiblePendingOps().find((o) => o.label.startsWith("Importing"));
   const runCommand = (id: string): void => {
     const cmd = buildFileCommands(useApp.getState).find((a) => a.id === id);
     if (cmd) runAction(cmd);
@@ -28,8 +32,17 @@ export default function EmptyProjectStage() {
     <section className="qzk-stage-cell qzk-empty-project" aria-label="Empty project">
       <div>
         <RestoreSessionCard />
-        <h2>No data loaded</h2>
-        <p>Drop a data file here, or Open… ({formatShortcut("⌘O", mac)}). The whole window accepts drops.</p>
+        {importing ? (
+          <>
+            <h2>Importing…</h2>
+            <p role="status" aria-live="polite">{importing.label.replace(/^Importing /, "")}</p>
+          </>
+        ) : (
+          <>
+            <h2>No data loaded</h2>
+            <p>Drop a data file here, or Open… ({formatShortcut("⌘O", mac)}). The whole window accepts drops.</p>
+          </>
+        )}
         <div className="qzk-empty-actions">
           {actions.map((a) => (
             <button

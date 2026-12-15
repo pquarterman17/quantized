@@ -15,7 +15,7 @@ from quantized.io.origin_dates import convert_project
 from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
 from quantized.io.origin_project.fidelity import with_data_diagnostics
 from quantized.io.origin_project.opju_data_only import prune_data_only
-from quantized.io.origin_project.progress import ImportProgress, scaled
+from quantized.io.origin_project.progress import ImportProgress, listening, scaled
 from quantized.routes._bookcache import cache_project_books
 from quantized.routes._bookpayload import (
     _book_payload,
@@ -47,7 +47,9 @@ def origin_import_payload(
     if progress:
         progress(_BOOKS, "Reading workbooks")
     raw = path.read_bytes()
-    ds, all_books = read_origin_project_all(path, raw=raw)
+    # the decoder's own passes report as they go (progress.py)
+    with listening(scaled(progress, _BOOKS, _FIGURES)):
+        ds, all_books = read_origin_project_all(path, raw=raw)
     books = drop_empty_library_books(all_books)
     if progress:
         progress(_FIGURES, "Reading figures")

@@ -16,8 +16,13 @@ const WRAP_LINES = 3;
 const WRAP_SCALE = 0.7;
 /** The frame must keep at least this many px each way. */
 export const MIN_FRAME_PX = 48;
-/** Pad above the frame (the plot's own top margin). */
+/** Pad above the frame (the plot's own top margin), and beside it on the side with no axis. */
 const TOP_PX = 10;
+const SIDE_PAD_PX = 10;
+/** The pad right of the frame (`lib/uplotRightPad.ts`: never under uPlot's 25), which the one-line threshold does not count; a WRAPPED Y title is kept only if the frame still has its MIN_FRAME_PX beside it. */
+const RIGHT_PAD_PX = 25;
+/** What each further line of a wrapped title adds to its band, px (a 14 px title at the wrap's 1.25 line step, rounded up). */
+const LINE_PX = 18;
 
 /** The title size `holds` judges at, px. */
 const TITLE_PX = 14;
@@ -37,11 +42,20 @@ export function cellDrops(width: number, height: number, fontSize: number | unde
   const xNums = Math.max(50, tick + 42) - 20;
   const xTitle = 30;
   const pick = (room: number, nums: number, title: number): number => (room >= nums + title ? 0 : room >= nums ? DROP_TITLE : DROP_TITLE | DROP_TICKS);
-  const x = pick(height - MIN_FRAME_PX - TOP_PX, xNums, xTitle);
-  const y = pick(width - MIN_FRAME_PX, yNums, yTitle);
-  // a title is wrapped (`axisTitleFit`: 3 lines, then 70 %), so it is left out only when even that would not hold it along the side it runs on
-  const holds = (chars: number, em: number | undefined, side: number): boolean => chars * (em ?? GLYPH_EM) * TITLE_PX * WRAP_SCALE <= WRAP_LINES * (side - 8);
-  return { x: holds(titles.x, titles.xEm, width) ? x : x | DROP_TITLE, y: holds(titles.y, titles.yEm, height) ? y : y | DROP_TITLE };
+  const x0 = pick(height - MIN_FRAME_PX - TOP_PX, xNums, xTitle);
+  const y0 = pick(width - MIN_FRAME_PX, yNums, yTitle);
+  // a title runs along the FRAME, not the cell: what is left of the cell's side once the other axis has taken its numbers and title
+  const alongX = width - SIDE_PAD_PX - (y0 & DROP_TICKS ? 4 : yNums) - (y0 & DROP_TITLE ? 0 : yTitle);
+  const alongY = height - TOP_PX - (x0 & DROP_TICKS ? 4 : xNums) - (x0 & DROP_TITLE ? 0 : xTitle);
+  // a title is wrapped (`axisTitleFit`: 3 lines, then 70 %), so it is left out only when even that would not hold it along its frame
+  const need = (chars: number, em: number | undefined): number => chars * (em ?? GLYPH_EM) * TITLE_PX;
+  const holds = (chars: number, em: number | undefined, along: number): boolean => need(chars, em) * WRAP_SCALE <= WRAP_LINES * (along - 8);
+  // each line a title wraps into beyond the first takes another LINE_PX of its band: of the width for a Y title, of the height for an X one
+  const extra = (chars: number, em: number | undefined, along: number): number => (Math.min(WRAP_LINES, Math.max(1, Math.ceil(need(chars, em) / Math.max(along, 1)))) - 1) * LINE_PX;
+  const x = pick(height - MIN_FRAME_PX - TOP_PX, xNums, xTitle + extra(titles.x, titles.xEm, alongX));
+  const yExtra = extra(titles.y, titles.yEm, alongY);
+  const y = pick(width - MIN_FRAME_PX, yNums, yTitle + yExtra + (yExtra ? RIGHT_PAD_PX : 0)); // a one-line title keeps the old threshold
+  return { x: holds(titles.x, titles.xEm, alongX) ? x : x | DROP_TITLE, y: holds(titles.y, titles.yEm, alongY) ? y : y | DROP_TITLE };
 }
 
 /** `opts` with what a cell of this size cannot hold left out; the very same object when everything fits. */

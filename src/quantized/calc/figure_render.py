@@ -82,6 +82,7 @@ from quantized.calc.figure_note_face import face_notes
 from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_ring_fit import fit_ring_numbers
+from quantized.calc.figure_svg_fonts import add_generic_family
 from quantized.calc.figure_tick_fit import fit_ticks
 from quantized.calc.figure_title_fit import TYPED_SIZE, fit_titles
 from quantized.calc.render_lock import (
@@ -320,4 +321,6 @@ def savefig_bytes(
             fig.savefig(buf, format=fmt, **kwargs)
     else:
         fig.savefig(buf, format=fmt, **kwargs)
+    if fmt == "svg" and not svg_text_as_paths:
+        return add_generic_family(buf.getvalue())  # no font installed: still a sans face
     return buf.getvalue()
