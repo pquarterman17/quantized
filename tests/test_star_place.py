@@ -66,9 +66,13 @@ def test_the_nudge_matches_the_screen(case: dict) -> None:
     assert got == case["expect"]
 
 
-def test_a_star_hanging_inside_a_narrow_bracket_clears_the_caps_in_the_figure() -> None:
-    """Two boxes whose bracket reaches the frame top: the star hangs inside it and must not touch
-    the whisker cap under the left arm."""
+def test_a_star_hanging_inside_a_narrow_bracket_clears_the_caps_in_the_figure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two boxes whose bracket reaches the frame top and an axis that cannot widen (the headroom
+    is switched off here, it is what normally spares the star this): the star hangs inside the
+    bracket and must not touch the whisker cap under the left arm."""
+    monkeypatch.setattr("quantized.calc.figure_stat_page_marks.star_headroom", lambda ax: None)
     fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
     ax.set_xlim(0.5, 2.5)
     ax.set_ylim(0, 10)
@@ -101,3 +105,27 @@ def test_a_centred_star_with_clear_caps_stays_exactly_centred() -> None:
     star = next(t for t in ax.texts if t.get_gid() == "page-star")
     assert star.xyann[0] == 1.5
     plt.close(fig)
+
+
+def test_the_axis_widens_so_the_star_stands_over_its_bar_clear_of_caps_and_whiskers() -> None:
+    """The same figure with the headroom on (the export's rule): the value axis grows, the star
+    stands over the bar, and its box is clear of the whisker cap and the arm under the bar."""
+    fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
+    ax.set_xlim(0.5, 2.5)
+    ax.set_ylim(0, 10)
+    marks = {
+        "stars": [{"x": 1.05, "y": 9.62, "text": "***", "anchor": "bc"}],
+        "brackets": [{"x1": 1.0, "y1": 9.0, "x2": 2.0, "y2": 9.0, "bar": 9.6}],
+    }
+    draw_page_marks(ax, 2, marks)
+    ax.plot([0.85, 1.15], [8.85, 8.85], color="black", zorder=3)
+    fig.canvas.draw()
+    star = next(t for t in ax.texts if t.get_gid() == "page-star")
+    box = star.get_window_extent()
+    bar_y = ax.transData.transform((1.5, 9.6))[1]
+    cap_top = ax.transData.transform((1.0, 8.85))[1]
+    top = ax.get_ylim()[1]
+    plt.close(fig)
+    assert top > 10  # only the end the star needs moved
+    assert box.y0 >= bar_y - 0.5  # over the bar, not hanging inside it
+    assert box.y0 > cap_top  # and so clear of the cap and the whisker under it
