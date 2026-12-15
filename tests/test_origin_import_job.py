@@ -19,10 +19,10 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from origin_corpus import has_project, origin_corpus_dir
 from quantized.datastruct import DataStruct
 from quantized.io.origin_project.writer import opj_bytes
 from quantized.routes import _originimport, _originjob
-from origin_corpus import has_project, origin_corpus_dir
 
 _TOKEN = re.compile(rb'"token":"[0-9a-f]+"')  # a staged upload's token is random per upload
 
@@ -112,7 +112,7 @@ def test_progress_only_moves_forward(
     job_id = _upload(client, _project(), "?as_job=true").json()["job_id"]
     seen: list[float] = []
     held_figures["release"].set()
-    _wait_for(client, job_id, lambda s: seen.append(s["progress"]) is None and s["status"] == "done")
+    _wait_for(client, job_id, lambda s: (seen.append(s["progress"]), s["status"] == "done")[1])
     assert seen == sorted(seen)
 
 
@@ -176,7 +176,7 @@ def test_realdata_hc2_job_matches_the_synchronous_import_and_reports_figures(
     monkeypatch.setattr(_originjob, "INLINE_WAIT_S", 0.0)
     job_id = _upload(client, raw, "?as_job=true", name="hc2.opju").json()["job_id"]
     messages: list[str] = []
-    _wait_for(client, job_id, lambda s: messages.append(s["message"]) is None and s["status"] == "done")
+    _wait_for(client, job_id, lambda s: (messages.append(s["message"]), s["status"] == "done")[1])
     assert any(re.fullmatch(r"Reading figures \d+ of \d+", m) for m in messages)
     res = client.get(f"/api/jobs/{job_id}/result")
     prefix = f'{{"id":"{job_id}","status":"done","result":'.encode()

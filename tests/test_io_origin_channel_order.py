@@ -228,7 +228,9 @@ def _stub_project(monkeypatch, moved: set[str]):
         return DataStruct(time=t, values=values, labels=["a", "b"], units=["", ""], metadata=meta)
 
     books = [book("Prim"), book("Moved"), book("Plain")]
-    monkeypatch.setattr(originimport_route, "read_origin_project_all", lambda *a, **k: (books[0], books))
+    monkeypatch.setattr(
+        originimport_route, "read_origin_project_all", lambda *a, **k: (books[0], books)
+    )
     monkeypatch.setattr(originimport_route, "origin_figures_and_fidelity", lambda *a, **k: ([], {}))
     return books
 
