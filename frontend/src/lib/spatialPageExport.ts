@@ -70,6 +70,7 @@ import type { FigureSpec, StatplotFigureSpec } from "./api/figures";
 import { FRAME_PT } from "./panelFrame";
 import { statPanelKey } from "./statPanelExport";
 import { withUnit } from "./unitDisplay";
+import { LEGEND_FACE_ALPHA } from "./legendFaceAlpha";
 
 /** One spatial panel's own dataset + channel selection -> the single-figure
  *  payload the page route embeds — the same field mapping the on-screen
@@ -120,12 +121,12 @@ export interface SpatialPageAppearance {
 }
 
 /** The look of a panel legend's box on the page: the page's own frame and background where it sets them, else the plot's background
- *  (`"axes"`, the face of the panel's axes) at the screen legend's opacity (the glass, 0.82) and no border. */
+ *  (`"axes"`, the face of the panel's axes) at the see-through face opacity (LEGEND_FACE_ALPHA) and no border. */
 function legendFace(look: unknown): Record<string, unknown> {
   const own = readLegendLook(look);
   const keys = own ? lookKeys(own) : {};
   const pick = (k: string) => (keys[k] !== undefined ? { [k]: keys[k] } : {});
-  return { bg: "axes", bg_alpha: 0.82, frame_width: 0, ...pick("bg"), ...pick("bg_alpha"), ...pick("frame_color"), ...pick("frame_width") };
+  return { bg: "axes", bg_alpha: LEGEND_FACE_ALPHA, frame_width: 0, ...pick("bg"), ...pick("bg_alpha"), ...pick("frame_color"), ...pick("frame_width") };
 }
 
 function panelOverrides(

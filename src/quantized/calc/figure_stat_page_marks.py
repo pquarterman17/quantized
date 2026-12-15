@@ -138,7 +138,7 @@ def draw_page_marks(ax: Any, n_slots: float, marks: dict[str, Any] | None) -> No
             handles=[Patch(facecolor=c, edgecolor=c) for _, c in legend],
             labels=[safe_mathtext_label(t) for t, _ in legend],
             frameon=True,
-            fancybox=False, edgecolor="black", framealpha=1.0, **where,
+            fancybox=False, edgecolor="black", **where,
         )
         leg.set_gid("stat-color-legend")
 
