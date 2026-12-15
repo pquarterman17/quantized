@@ -94,7 +94,7 @@ def test_a_member_may_state_the_default_but_not_another_symbol() -> None:
 
 @pytest.mark.parametrize(
     "poke",
-    [{"b30": 0x80}, {"b46": 0x21}, {"b20": 1}],  # transparency, a text symbol, the size pad
+    [{"b46": 0x21}, {"b20": 1}],  # a text symbol, the size pad (transparency: ``opju_box_alpha``)
 )
 def test_what_the_stage_cannot_draw_blocks_the_extreme_and_so_the_marks(
     poke: dict[str, int],
@@ -117,7 +117,7 @@ def test_the_look_carries_the_extreme_mark_only_where_it_differs(
     mark, ext = bl._outlier_marks(b"", (0, 0), "#000000", 2)
     assert mark == {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0}
     assert ext == {"shape": "triangle", "edge": "#DC1E1E", "fill": "#DC1E1E", "size": 12.0}
-    bad = [(EXT_OWN, _record(b30=0x80))] * 2
+    bad = [(EXT_OWN, _record(b46=0x21))] * 2  # a text symbol is still not drawn
     monkeypatch.setattr(bl, "plot_outlier_records", lambda _b: bad)
     assert bl._outlier_marks(b"", (0, 0), "#000000", 2) == ({}, {})  # no mark on a half-known page
 

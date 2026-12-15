@@ -38,6 +38,8 @@ export interface MarkLook {
   /** Fill colour; absent = the box's colour. */
   fill?: string;
   edge?: string;
+  /** The symbol's opacity, 0 to 1 (Origin's transparency of an outlier or extreme symbol, F-1160); absent = opaque. */
+  opacity?: number;
 }
 /** Where the raw points of a box stand: over the box, or in a column beside it (left or right). */
 export const POINT_PLACES = ["over", "left", "right"] as const;
@@ -130,6 +132,7 @@ function cleanMark(raw: unknown): MarkLook | undefined {
   if (num(o.size, 1, 30)) out.size = o.size;
   if (colour(o.fill)) out.fill = o.fill.toLowerCase();
   if (colour(o.edge)) out.edge = o.edge.toLowerCase();
+  if (num(o.opacity, 0, 1)) out.opacity = o.opacity;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -242,6 +245,8 @@ export interface MarkWire {
   edge: string;
   /** The size is Origin's (points of its page): the export draws it times the page scale. */
   origin_pt?: true;
+  /** The whole symbol's opacity where below 1 (F-1160). */
+  opacity?: number;
 }
 export interface BoxLookWire {
   style: BoxStyle;
@@ -281,7 +286,8 @@ export function markWire(m: MarkLook | undefined, def: { shape: string; size: nu
   const shape = m?.shape ?? def.shape;
   const edge = m?.edge ?? base;
   const own = originSize != null && m?.size === originSize ? { origin_pt: true as const } : {};
-  return { shape, size: m?.size ?? def.size, fill: OPEN_MARK_SHAPES.has(shape) ? null : (m?.fill ?? base), edge, ...own };
+  const opacity = m?.opacity != null && m.opacity < 1 ? { opacity: m.opacity } : {};
+  return { shape, size: m?.size ?? def.size, fill: OPEN_MARK_SHAPES.has(shape) ? null : (m?.fill ?? base), edge, ...own, ...opacity };
 }
 
 /** The line widths of `look` that are still the imported ones (F-887). */

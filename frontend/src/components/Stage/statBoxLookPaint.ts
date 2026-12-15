@@ -27,6 +27,13 @@ export function boxLooksOf(d: BoxDraw, m: ResolvedStatMarks): (BoxLookWire | nul
 
 /** One symbol of `size` px across centred on (x, y): the fill (null = open) and a 1 px edge. */
 export function drawMarkSymbol(ctx: CanvasRenderingContext2D, mark: MarkWire, x: number, y: number): void {
+  if (mark.opacity != null) {
+    ctx.save();
+    ctx.globalAlpha *= mark.opacity; // Origin's transparency of an outlier / extreme symbol (F-1160)
+    drawMarkSymbol(ctx, { ...mark, opacity: undefined }, x, y);
+    ctx.restore();
+    return;
+  }
   const r = mark.size / 2;
   ctx.beginPath();
   let closed = true;

@@ -50,6 +50,7 @@ BRIEF_ORDER = (
     "pareto_text",  # Pareto tick, axis-title and plot-title sizes per layer (F-995)
     "box_extreme",  # box Extreme-outlier node, own and automatic (F-1010, F-1012)
     "box_fence",  # the Extreme fence against the whisker coefficient (F-1011)
+    "box_alpha",  # box outlier / extreme transparency (F-1160 onward)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 

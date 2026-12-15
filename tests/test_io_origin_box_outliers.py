@@ -82,7 +82,9 @@ def test_specimen_records_read_back_what_origin_was_asked() -> None:
 
 def test_anything_not_proven_reads_nothing() -> None:
     assert ob.record_symbol(OWN, _record(b42=33)) is None  # a text symbol (own_symstyle_1)
-    assert ob.record_symbol(OWN, _record(b30=1)) is None  # a changed extreme-outlier set
+    # byte 30 is the extreme node's transparency (F-1160): it no longer makes the record unread;
+    # ``opju_box_alpha`` reads it (and blocks both marks where it cannot be proven)
+    assert ob.record_symbol(OWN, _record(b30=1)) is not None
     assert ob.record_symbol(OWN, _record(b17=0, b59=3)) is not None  # an older build's bytes
     assert ob.record_symbol(OWN, _record(0)) is None  # no such shape
     assert ob.record_symbol(OWN, _record(fill=2)) is None
@@ -114,6 +116,8 @@ def _mark(sym: dict[str, Any] | None, monkeypatch: pytest.MonkeyPatch) -> dict[s
     monkeypatch.setattr(bl, "plot_outlier_records", lambda _b: [(OWN, b"x")] * 2)
     monkeypatch.setattr(bl, "outlier_symbol", lambda _r: sym)
     monkeypatch.setattr(bl, "extreme_symbol", lambda _r, _s: (True, None))
+    monkeypatch.setattr(bl, "box_alphas", lambda _r: (None, None, True))  # opaque (F-1160)
+    monkeypatch.setattr(bl, "default_alpha", lambda _r: True)
     return bl._outlier_mark(b"", (0, 0), "#336699", 2)
 
 

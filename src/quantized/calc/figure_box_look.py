@@ -86,6 +86,8 @@ def draw_mark(
     """The symbol of ``mark["size"]`` points at (x, y) (one place or many): the fill (``None`` =
     open) and a 1 pt edge, as the canvas draws it; ``alpha`` fades the whole symbol."""
     shape = str(mark["shape"])
+    if alpha is None and mark.get("opacity") is not None:
+        alpha = float(mark["opacity"])  # Origin's outlier / extreme transparency (F-1160)
     marker: Any = _MARKERS.get(shape, "o")
     if shape == "star":
         marker = asterisk_path()

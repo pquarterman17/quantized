@@ -35,6 +35,7 @@ from origin_session import OriginSession  # noqa: E402
 from variant_build import build_variant  # noqa: E402
 from variant_recipes import FAMILIES_A  # noqa: E402
 from variant_recipes_box import FAMILIES_D  # noqa: E402
+from variant_recipes_box_alpha import FAMILIES_K  # noqa: E402
 from variant_recipes_box_colours import FAMILIES_H  # noqa: E402
 from variant_recipes_box_extreme import FAMILIES_J  # noqa: E402
 from variant_recipes_box_outliers import FAMILIES_G  # noqa: E402
@@ -56,6 +57,7 @@ ALL_FAMILIES: tuple[Family, ...] = (
     + FAMILIES_H
     + FAMILIES_I
     + FAMILIES_J
+    + FAMILIES_K
 )
 DEFAULT_TIMEOUT = 90.0
 TOOLS_C = ("qz_oracle.c", "qz_tree.c", "qz_hist.c", "qz_box.c")
