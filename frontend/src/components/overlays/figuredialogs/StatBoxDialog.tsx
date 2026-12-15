@@ -85,7 +85,7 @@ export default function StatBoxDialog({ label, onClose }: { label: string; onClo
       <div role="tabpanel" id="boxlook-panel" aria-labelledby={`boxlook-tab-${tab}`}>
         {tab === "Box" && <BoxTab look={look} set={set} base={base} />}
         {tab === "Whiskers" && <WhiskersTab look={look} set={set} base={base} />}
-        {tab === "Marks" && <MarksTab look={look} set={set} base={base} outliersDefault={(stored?.points ?? "outliers") === "outliers"} />}
+        {tab === "Marks" && <MarksTab look={look} set={set} base={base} outliersDefault={(stored?.points ?? "outliers") === "outliers"} meanDefault={scope === "group" && !!drafts.all.mean?.on} />}
         {tab === "Points" && <PointsTab look={look} set={set} base={base} pointsShown={stored?.points === "all"} jitter={stored?.jitter === false ? 0 : (stored?.jitterWidth ?? 0.7)} />}
         {tab === "Connect" && (
           <ConnectTab
