@@ -401,3 +401,6 @@ export function annotationPlugin(
     },
   };
 }
+
+// the room under the plot for an imported note below the axis rides this chunk, which every plot with a note loads (lib/noteRoom)
+export { withNoteRoom } from "./noteRoom";

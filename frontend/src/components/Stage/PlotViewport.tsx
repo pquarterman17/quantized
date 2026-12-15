@@ -20,7 +20,7 @@ import {
   xExtent,
 } from "../../lib/plotDecimate";
 import { classifyLimChange, type Lim } from "../../lib/plotLimApply";
-import { frameVarsPlugin } from "../../lib/uplotFrameVars"; import { withNoteRoom } from "../../lib/noteRoom";
+import { frameVarsPlugin } from "../../lib/uplotFrameVars"; import { loadedAnnotations } from "../../lib/annotationsLoader";
 import type { LivePaintRef } from "../../lib/uplotLivePaint";
 import { buildOpts, fontStepped } from "../../lib/uplotOpts";
 import { xSortedFast } from "../../lib/uplotXRange";
@@ -190,7 +190,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     // calc(). Patched post-buildOpts (like `syncKey`) and only for the main
     // stage (`frameVars`) — background/snapshot/panel windows mount no legend,
     // so they keep their plugin-free data pipeline.
-    if (frameVars) { opts.plugins = [...(opts.plugins ?? []), frameVarsPlugin()]; withNoteRoom(opts, args.annotations, curLims, w, h); } // + room under the plot for a note Origin hangs below the axis
+    if (frameVars) { opts.plugins = [...(opts.plugins ?? []), frameVarsPlugin()]; loadedAnnotations()?.withNoteRoom(opts, args.annotations, curLims, w, h); } // + room under the plot for a note Origin hangs below the axis
     if (syncKey) {
       // Item 13 (cross-window link groups) — the MultiPanelStage sync idiom,
       // applied POST-buildOpts so no other buildOpts caller changes: cursor
