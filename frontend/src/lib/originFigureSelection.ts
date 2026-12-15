@@ -114,13 +114,14 @@ export function figureStatState(
   if (more.some((i) => i < 0) || curves.some((c) => c.book !== curves[0].book)) return {};
   const histCols = more.length > 0 ? { histCols: [...new Set(more)].filter((i) => i !== value) } : {};
   const stacked = stat === "histogram" && more.length > 0 && figure.hist_stacked === true ? { histStack: true as const } : {};
+  const side = stat === "histogram" && more.length > 0 && figure.hist_side === true && figure.hist_stacked !== true ? { histSide: true as const } : {};
   const seed = stat === "violin" ? violinInnerSeed(figure.stat_box) : stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   const axes = statAxisSeed(figure, stat, { ...(seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ...rightAxisSeed(figure, stat, letters) }, ds); // + the right-hand Y (F-967)
   const names = curves.map((c) => (letters.includes(c.y) ? columnDisplayName(ds.data, letters.indexOf(c.y)) : null)); // the box's label on the stage (F-955)
   const marks = stat === "box" ? boxLookSeed(figure.box_look, boxMarksSeed(figure.stat_box), names) : stat === "violin" ? violinLookSeed(figure.stat_box) : undefined; // the page's own outliers and mean marker
   // a box / violin / strip page of Origin's carries no n= over its groups (the counts stay one switch away)
   const noCounts = stat === "box" || stat === "violin" || stat === "strip" ? { statShowGroupN: false as const } : {};
-  return { statMode: true, ...noCounts, statPicks: { mode: stat, ...seed, ...histCols, ...stacked, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) }, ...(marks ? { statMarks: marks } : {}) };
+  return { statMode: true, ...noCounts, statPicks: { mode: stat, ...seed, ...histCols, ...stacked, ...side, ...axes, cols: withTextXGroup(statColRefs(ds, cols), stat, curves, ds) }, ...(marks ? { statMarks: marks } : {}) };
 }
 
 /** An Origin Polar layer (`OriginFigure.coordinates`, theta = X in degrees,
