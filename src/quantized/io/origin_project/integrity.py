@@ -40,8 +40,8 @@ the field match exactly; zero mismatches in either direction. Of the 64
 files 46 parse with the reader, and the 42 of those in a gated version all
 read "complete" -- zero false "truncated" verdicts. Three versions
 rest on a single file each. Any other version -- older, newer, or in between
--- reports ``checked: False`` rather than extrapolating, as does ``.opju``
-(CPYUA), for which no size field is known. The windows/folder tree that
+-- reports ``checked: False`` rather than extrapolating. ``.opju`` (CPYUA) carries the same field
+(``_OPJU_SIZE_OFFSET``). The windows/folder tree that
 would let us compare "windows found vs declared" lives in the file's TAIL,
 which is exactly what a truncation removes, so the recorded size is the one
 usable signal.
@@ -73,6 +73,24 @@ _MEASURED: dict[str, int] = {
     "4.3778": 146,
 }
 _VERSION_RE = re.compile(rb"^CPYA (\d+\.\d+)")
+# # .opju (CPYUA): the first block after the header line opens with a u32 signature and a 0x11
+# byte, and the file's own length stands as a u32 at a fixed offset of that block's payload.
+# Measured 2026-12 over every .opju of the local corpus (580 files): each (version, signature)
+# below read "u32 == file length" on every file that carries it, none missed. Not covered, so
+# ``checked: False``: CPYUA 4.3268 (17 files) and two synthetic stubs have no such field; 4.3445
+# with signature 3228303682 is a single file.
+_OPJU_FH_MARK = 0x11
+_OPJU_SIGNATURE = 3228303655  # the block every version from 4.3445 on opens with
+_OPJU_SIZE_OFFSET: dict[tuple[str, int], int] = {
+    ("4.3330", 3228303637): 154,
+    ("4.3380", 3228303650): 167,
+    ("4.3522", 3228303724): 241,
+    **{(v, _OPJU_SIGNATURE): 172 for v in (
+        "4.3445", "4.3522", "4.3551", "4.3598", "4.3641", "4.3668",
+        "4.3683", "4.3721", "4.3748", "4.3751", "4.3778", "4.3811",
+    )},
+}
+_OPJU_VERSION_RE = re.compile(rb"^CPYUA (\d+\.\d+)")
 
 
 class ContainerIntegrity(TypedDict):
@@ -99,8 +117,7 @@ def container_integrity(raw: bytes, container: Literal["opj", "opju"]) -> Contai
     """Compare the file's length with the size its header records."""
     n = len(raw)
     if container != "opj":
-        return _result(n, checked=False, complete=None, declared=None,
-                       detail="no recorded file size is known for .opju")
+        return _opju_integrity(raw)
     m = _VERSION_RE.match(raw)
     nl = raw.find(b"\n")
     if m is None or nl < 0:
@@ -131,6 +148,36 @@ def container_integrity(raw: bytes, container: Literal["opj", "opju"]) -> Contai
                        detail=f"file is {n} bytes but its header records {declared}")
     # Longer than recorded: data past the recorded end is not a truncation,
     # and we cannot say what it is -- report it unverified, never "complete".
+    return _result(n, checked=True, complete=None, declared=declared,
+                   detail=f"file is {n} bytes, longer than the {declared} its header records")
+
+
+def _opju_integrity(raw: bytes) -> ContainerIntegrity:
+    """The same comparison for a CPYUA file, gated to the header blocks measured."""
+    n = len(raw)
+    nl = raw.find(b"\n")
+    if not raw.startswith(b"CPYUA ") or nl < 0 or nl + 6 > n:
+        return _result(n, checked=False, complete=None, declared=None, detail="not a CPYUA header")
+    m = _OPJU_VERSION_RE.match(raw)
+    offset = (
+        _OPJU_SIZE_OFFSET.get((m.group(1).decode(), struct.unpack_from("<I", raw, nl + 1)[0]))
+        if m
+        else None
+    )
+    if offset is None or raw[nl + 5] != _OPJU_FH_MARK:
+        return _result(n, checked=False, complete=None, declared=None,
+                       detail="no measured file-size field for this .opju header")
+    at = nl + 6 + offset
+    if at + 4 > n:
+        return _result(n, checked=True, complete=False, declared=None,
+                       detail="file ends inside its header")
+    declared = struct.unpack_from("<I", raw, at)[0]
+    if declared == n:
+        return _result(n, checked=True, complete=True, declared=declared,
+                       detail="file length matches its header")
+    if declared > n:
+        return _result(n, checked=True, complete=False, declared=declared,
+                       detail=f"file is {n} bytes but its header records {declared}")
     return _result(n, checked=True, complete=None, declared=declared,
                    detail=f"file is {n} bytes, longer than the {declared} its header records")
 
