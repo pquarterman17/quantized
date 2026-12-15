@@ -34,6 +34,9 @@ const PLS: PlsResult = {
 };
 const outputs = () => useApp.getState().datasets.filter((d) => d.id !== "d1");
 
+/** The PLS response-column list (its label's next sibling): "conc" is ticked there, not among the predictors. */
+const responseList = (): HTMLElement => screen.getByText(/^Response \(Y\) columns/).nextElementSibling as HTMLElement;
+
 async function openPls() {
   render(<MultivarPanel />);
   fireEvent.click(screen.getByRole("radio", { name: "PLS / LDA" }));
@@ -61,13 +64,14 @@ describe("PLS / LDA tab", () => {
     expect(within(review).queryByText("PCA standardize")).toBeNull();
     for (const label of ["Predictors (X)", "Response (Y)", "Preprocessing", "CV folds"]) expect(within(review).getByText(label)).toBeInTheDocument();
     expect(within(review).getByText("not picked")).toBeInTheDocument(); // no response yet
-    fireEvent.click(screen.getByRole("checkbox", { name: "conc", checked: false }));
-    expect(within(review).getByText("Response (Y)").nextElementSibling?.textContent).toBe("conc");
+    // "conc" is also in the predictor list above: tick the RESPONSE list's own box, then wait for the review
+    fireEvent.click(within(responseList()).getByRole("checkbox", { name: "conc" }));
+    await waitFor(() => expect(within(review).getByText("Response (Y)").nextElementSibling?.textContent).toBe("conc"));
     fireEvent.click(screen.getByRole("radio", { name: "LDA" }));
     for (const label of ["Variables", "Class column", "Priors"]) expect(within(review).getByText(label)).toBeInTheDocument();
     expect(within(review).queryByText("Response (Y)")).toBeNull();
     fireEvent.change(screen.getByRole("combobox", { name: "Class column" }), { target: { value: "2" } });
-    expect(within(review).getByText("Class column").nextElementSibling?.textContent).toBe("conc");
+    await waitFor(() => expect(within(review).getByText("Class column").nextElementSibling?.textContent).toBe("conc"));
   });
 
   it("refuses to run without a response column, naming the reason", async () => {

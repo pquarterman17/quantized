@@ -19,6 +19,20 @@ vi.mock("../../../lib/api/curveAverage", () => ({ averageCurves: vi.fn() }));
 vi.mock("../../../lib/api/resample", () => ({ resampleDataset: vi.fn() }));
 vi.mock("../../../lib/api/rsm", () => ({ rsmBoxCut: vi.fn(), rsmBoxStats: vi.fn(), rsmSector: vi.fn(), rsmChiProfile: vi.fn() }));
 vi.mock("../../../store/toasts", () => ({ toast: vi.fn() }));
+// The commit writes the output, THEN the panel's `busy` flag clears a few awaits later. `hold` parks the commit between the two so a test can
+// stand in that window deterministically (the dataset exists, the button still reads "Averaging…"); unset, the real commit runs untouched.
+const hold: { gate: Promise<void> | null } = { gate: null };
+vi.mock("../../../store/commitTransformOutput", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../../../store/commitTransformOutput")>();
+  return {
+    ...real,
+    commitTransformOutput: async (...args: Parameters<typeof real.commitTransformOutput>) => {
+      const out = await real.commitTransformOutput(...args);
+      await hold.gate;
+      return out;
+    },
+  };
+});
 const { averageCurves } = await import("../../../lib/api/curveAverage");
 const { resampleDataset } = await import("../../../lib/api/resample");
 const { rsmBoxCut } = await import("../../../lib/api/rsm");
@@ -50,7 +64,8 @@ beforeEach(() => {
 describe("Average curves", () => {
   async function average(): Promise<void> {
     vi.mocked(averageCurves).mockResolvedValue({ dataset: AVG, warnings: [], overlap: [0, 2], channels: ["I", "I"] });
-    fireEvent.click(screen.getByRole("button", { name: /Average → new dataset/ }));
+    // The button reads "Averaging…" until the previous commit has settled: wait for it to be the idle button, never assume it is.
+    fireEvent.click(await screen.findByRole("button", { name: /Average → new dataset/ }));
   }
 
   it("a repeat click creates no duplicate and says so", async () => {
@@ -63,6 +78,28 @@ describe("Average curves", () => {
     expect(useApp.getState().datasets).toHaveLength(3);
     expect(useApp.getState().analysisResults).toHaveLength(1);
     expect(useApp.getState().macroSteps.filter((m) => m.kind === "transform")).toHaveLength(1);
+  });
+
+  it("forces the race: a click while the previous commit is still settling waits for the idle button instead of failing", async () => {
+    let release = (): void => undefined;
+    hold.gate = new Promise<void>((resolve) => { release = resolve; });
+    try {
+      render(<DatasetMathPanel />);
+      fireEvent.change(screen.getByRole("combobox", { name: "Y column to average" }), { target: { value: "I" } });
+      await average();
+      await waitFor(() => expect(useApp.getState().datasets).toHaveLength(3));
+      // the output is in the store but the commit has not returned: the panel is busy, so the idle button is NOT there (what `getByRole` threw on)
+      expect(screen.queryByRole("button", { name: /Average → new dataset/ })).toBeNull();
+      expect(screen.getByRole("button", { name: /Averaging…/ })).toBeDisabled();
+      const second = average(); // waits on state
+      release();
+      await second;
+      expect(await screen.findByText(/Already added as/)).toBeInTheDocument();
+      expect(useApp.getState().datasets).toHaveLength(3);
+    } finally {
+      hold.gate = null;
+      release();
+    }
   });
 
   it("is one undo step with its Library result, and the output goes stale when ANY input changes", async () => {
