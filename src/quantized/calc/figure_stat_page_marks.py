@@ -47,13 +47,19 @@ _ABOVE_CAPTIONS = 1.6  # font sizes (10 pt) over the axes: the n= captions' room
 _OUTSIDE_ROW_PT = 16.0
 
 
-def legend_rows(labels: Sequence[str], palette: Sequence[str] | None) -> list[tuple[str, str]]:
+def legend_rows(
+    labels: Sequence[str], palette: Sequence[str] | None, fills: Sequence[str | None] | None = None,
+) -> list[tuple[str, str]]:
     """``(label, colour)`` per legend entry: entry k in colour k, ``palette[k % len]`` as the boxes
-    are coloured (``figure_stat_colors.level_colors``), matplotlib's ``C<k>`` without a palette."""
-    return [
-        (str(t), str(palette[k % len(palette)]) if palette else f"C{k % 10}")
-        for k, t in enumerate(labels)
-    ]
+    are coloured (``figure_stat_colors.level_colors``), matplotlib's ``C<k>`` without a palette.
+    ``fills[k]`` (a box page's own fill of the boxes at level k, ``#rrggbb[aa]``) wins over both:
+    the key must show the colour the boxes are actually drawn in."""
+    own = list(fills or [])
+    rows: list[tuple[str, str]] = []
+    for k, t in enumerate(labels):
+        mine = own[k] if k < len(own) else None
+        rows.append((str(t), mine or (str(palette[k % len(palette)]) if palette else f"C{k % 10}")))
+    return rows
 
 
 def _check(marks: dict[str, Any], n_slots: float) -> None:

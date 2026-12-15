@@ -324,7 +324,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
     : pm.bottom + (data?.mode === "histogram" ? noteBand(data.note, w, t) : 0); // a histogram's note sits under its X title
   if (data?.bandDrop?.x) bottom = 1; // likewise its X numbers and title: whatever a painter puts below the frame falls off the canvas
-  const top0 = MARGIN.top + legendBand(data, rectW) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
+  const top0 = MARGIN.top + legendBand(data, rectW, t.legend) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
   const top = top0 + letterRoom(data, h - top0 - bottom, t.title, MARGIN.top); // a letter lifted over the frame needs the room above it
   return {
     x: left,

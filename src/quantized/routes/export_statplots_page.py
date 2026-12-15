@@ -59,6 +59,7 @@ def statplot_panel_args(req: StatplotFigureRequest, title: str | None = None) ->
             req.page_brackets,
             req.legend_at,
             req.legend_rows,
+            req.color_legend_fills,
         ),
         "x_positions": req.x_positions,
         "box_layout": box_layout_wire(req.box_layout),

@@ -26,6 +26,7 @@ import { channelsOf, type PageBracket, type PageStar } from "../../lib/statPageM
 import { labelWidth } from "./statLabelMetrics";
 import { clearBracketArms } from "./statArmClear";
 import { boxValueDomain, comparisonExtent, drawMarks, stripValueDomain } from "./statDrawMarks";
+import { fillsWire } from "./statLegendFills";
 import type { LegendObject } from "./statLegendObjects";
 import type { StatDrawData } from "./statRender";
 
@@ -135,14 +136,14 @@ export function legendDomain(d: StatDrawData | null): [number, number] | null {
 
 /** The row pitch and padding of a legend placed outside the plot (fixed: the layout is computed outside a paint, where no legend font is held). */
 export const OUTSIDE_ROW = 16;
-/** The rows a legend that goes outside the plot takes on a plot `plotW` px wide (`outsideRowsPx`), or 0 for any other place or plot. */
-export function legendOutsideRows(d: StatDrawData | null, plotW: number): number {
+/** The rows a legend of text size `px` that goes outside the plot takes on a plot `plotW` px wide (`outsideRowsPx`), or 0 for any other place or plot. */
+export function legendOutsideRows(d: StatDrawData | null, plotW: number, px = 11): number {
   if (!d || (d.mode !== "box" && d.mode !== "violin" && d.mode !== "strip") || !d.pageMarks?.legend || d.showLegend === false) return 0;
-  return legendPlace(d, legendDomain(d)).loc === "outside" ? outsideRowsPx(legendLabels(d), plotW, labelWidth) : 0;
+  return legendPlace(d, legendDomain(d)).loc === "outside" ? outsideRowsPx(legendLabels(d), plotW, labelWidth, px) : 0;
 }
 /** The pixels the layout reserves above a plot `plotW` px wide for a legend that goes outside it (0 for any other place or plot). */
-export const legendBand = (d: StatDrawData | null, plotW: number): number => {
-  const rows = legendOutsideRows(d, plotW);
+export const legendBand = (d: StatDrawData | null, plotW: number, px = 11): number => {
+  const rows = legendOutsideRows(d, plotW, px);
   return rows ? rows * OUTSIDE_ROW + 8 : 0;
 };
 
@@ -197,13 +198,13 @@ export function withPageMarks(
 /** The export request's fields for a draw's page marks (`color_legend`: the entries in colour-level order; `page_stars`), only those drawn.
  *  Facet panels never carry them. The stage's own comparisons win over the stars (`starsOf`). */
 export function pageMarksWire(d: StatDrawData | null, domain: readonly [number, number] | null = null): {
-  color_legend?: string[]; legend_loc?: string; legend_at?: { x: number; y: number }; legend_rows?: number; page_stars?: PageStar[]; page_brackets?: PageBracket[];
+  color_legend?: string[]; color_legend_fills?: (string | null)[]; legend_loc?: string; legend_at?: { x: number; y: number }; legend_rows?: number; page_stars?: PageStar[]; page_brackets?: PageBracket[];
 } {
   if (!d || (d.mode !== "box" && d.mode !== "violin" && d.mode !== "strip") || !d.pageMarks) return {};
   const stars = starsOf(d);
   const place = legendPlace(d, domain);
   const legend = d.pageMarks.legend ? {
-    color_legend: d.pageMarks.legend.map((r) => r.label), legend_loc: place.loc, ...(place.at ? { legend_at: place.at } : {}), ...(place.rows ? { legend_rows: place.rows } : {}),
+    color_legend: d.pageMarks.legend.map((r) => r.label), ...fillsWire(d), legend_loc: place.loc, ...(place.at ? { legend_at: place.at } : {}), ...(place.rows ? { legend_rows: place.rows } : {}),
   } : {};
   const brackets = bracketsOf(d);
   return { ...legend, ...(stars.length ? { page_stars: stars } : {}), ...(brackets.length ? { page_brackets: brackets } : {}) };

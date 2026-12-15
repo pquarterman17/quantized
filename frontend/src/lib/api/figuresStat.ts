@@ -108,6 +108,8 @@ export interface StatplotFigureSpec {
     violins?: (ViolinLookWire | null)[]; strips?: (StripLookWire | null)[]; bandwidth?: string | number;
   } | null;
   color_legend?: string[] | null;
+  /** Each legend entry's own swatch colour (`#rrggbb[aa]`, null: the palette's): the fill of the boxes at its level (`Stage/statLegendFills`). */
+  color_legend_fills?: (string | null)[] | null;
   /** Where the colour legend stands (`legendPlace`): Origin's own place ("at", with `legend_at`), a corner that covers nothing, or outside the
    *  plot above the `n=` captions ("outside", in `legend_rows` rows): one rule for screen and figure. */
   legend_loc?: "upper left" | "upper right" | "lower left" | "lower right" | "at" | "outside" | null;
