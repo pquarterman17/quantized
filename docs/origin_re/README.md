@@ -111,6 +111,7 @@ ever committed.
 | [curve_visibility.md](curve_visibility.md) | Shown/hidden plots (offset 38) and why COM lists are not a visibility oracle |
 | [ordinal_ids_2026-12.md](ordinal_ids_2026-12.md) | The 20 unresolved-column pages split by mechanism; ids with no record read from their dataset's place (F-911); the decisions left |
 | [flow_contour_2026-12.md](flow_contour_2026-12.md) | The tilapia flow pages Graph6 / Graph10: an XYZ contour of a loose sheet; which X Origin uses; the exact gaps (F-915) |
+| [evidence_leftovers_2026-12.md](evidence_leftovers_2026-12.md) | Split violin group stored by identity (not located), tilapia flow X derivable from the dataset header marker, SchulzFlory error causes ruled out further (F-1180 to F-1182) |
 | [paretobin_2026-12.md](paretobin_2026-12.md) | What the Stat Pareto mode draws of a `ParetoBin` page: Origin 2026b's own is the ParetoRaw shape (F-912); the MCM layout is a booked gap (F-913) |
 | [error_bars.md](error_bars.md) | Which curve an error-bar plot decorates; halves, X errors, bands |
 | [plot_kinds.md](plot_kinds.md) | Column, bar, stacked, pie, histogram + cumulative plot kinds |
