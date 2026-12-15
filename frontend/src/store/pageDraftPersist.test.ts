@@ -45,6 +45,7 @@ describe("an unsaved Figure Page draft in the project file", () => {
     expect(s.pageSession?.draft.name).toBe("Draft of fig 3");
     expect(s.pageSession?.draft.id).toBe("figurepage-draft-x");
     expect(s.pageSession?.slots).toEqual(slots);
+    expect(s.status).toContain('restored your unsaved figure page "Draft of fig 3"'); // the load says why the window opened
     expect(s.pages).toEqual([]); // still not a saved page
     expect(save()).toContain("Draft of fig 3"); // and it keeps surviving further saves
   });
@@ -55,6 +56,7 @@ describe("an unsaved Figure Page draft in the project file", () => {
     const parsed = parseWorkspace(save(), VIEWPORT);
     expect(parsed.pageDraft?.slots[0]).toEqual({ source: null, label: "(a)", title: null });
     expect(parsed.migrationWarnings?.some((w) => w.includes("Graph 9"))).toBe(true);
+    expect(parsed.migrationWarnings).toHaveLength(1); // the dropped source's warning stands for the restore note too
   });
 
   it("opening a project with no draft closes the page window, so the last project's session is not saved into it", () => {
