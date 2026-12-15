@@ -6,6 +6,44 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-14
+
+This release covers PRs #1719-#1742 since v0.50.0. It adds Figure Page link groups and per-panel pinning, side-by-side histograms, before-after plots of more than two columns, signed stacking of mixed-sign bars, and more of what imported Origin pages store (drop lines, tick marks, hidden tick numbers and titles, text on newer `.opj` pages). It closes with five bug and usability passes over the app.
+
+### Added
+
+- **Figure Pages.** A panel on a grid page can be pinned to its own rectangle while the rest keep their cells. Each panel can join an X or Y link group, so the panels in a group share that axis. Panel letters run in reading order (#1724, #1732). Result charts on a page export with their captions, and plain figure blocks in a report show a preview (#1721).
+- **Statistics plots.** Histograms of several columns can sit side by side, as well as overlaid or stacked (#1727). A before-after (paired) plot takes any number of columns, two or more (#1731).
+- **Bars.** Bar charts have an "Include zero" axis option, on by default, on screen and in the export (#1723). Stacked bars with mixed signs stack positives up and negatives down, as Origin does. This is the "Stack negatives separately" option, on for new stacks and Origin stacked-bar imports (#1733). Two plain bar curves on one axis now sit side by side instead of hiding each other (#1737).
+- **Ranges.** A two-source recipe's second sheet takes an X span and picked rows, not only a row window. Williamson-Hall presets and the batch comparison carry the 2θ window (#1719).
+- **Opening Origin pages.**
+  - Vertical drop lines ("sticks", as in XRD reference patterns) open from `.opj` and `.opju`, with stick legend swatches (#1722, #1726, #1735).
+  - Tick-mark directions per axis (#1735). Tick numbers and axis titles that Origin hides per axis stay hidden (#1726, #1728, #1735).
+  - Text objects on pages written by newer Origin versions keep their positions. Labels turned a quarter turn are placed on their centre. Legends without a swatch open as notes. Chinese code-page text reads correctly (#1725).
+  - The TEA tornado page opens (#1733). 3D band pages say why they are not drawn (#1730).
+
+### Changed
+
+- **`.dwk` reader ceiling is now 13.** These projects are saved as version 13, which v0.50.0 and earlier refuse rather than open without the setting:
+  - a Figure Page with a pinned panel or a link group;
+  - a side-by-side histogram;
+  - a before-after plot of more than two columns;
+  - a signed stack whose data holds a negative value.
+
+  Projects using none of these keep their version.
+- Large `.opju` imports are much faster: Hc2 data.opju takes 12 s instead of 131 s, with identical results (#1736).
+- A histogram of several columns is titled by their shared name and unit, and a paired or several-series bar plot by its joint title, instead of the first column or a bare "value" (#1727, #1737).
+- A file that is not text (a NUL byte, or more than 5 % control bytes) is refused with a message instead of importing as noise. An empty column skipped on import is now noted (#1742).
+
+### Fixed
+
+- Imported stacked Origin pages export their panels from Export PDF / SVG, not one overlay (#1720).
+- A linked Figure Page axis covers every panel's data, not only the first panel's, which left later panels blank (#1740).
+- Panel letters move clear of legends, tick numbers and curves in page exports (#1732). Panel axis titles are measured, not estimated, so a title that fits is no longer cut (#1741).
+- Log axes spanning hundreds of decades draw ticks, and the first-plot hint no longer reports "Infinity decades" (#1739, #1742).
+- The Stat Stage mode strip wraps so every mode is reachable. The stat tray folds on short windows so the plot keeps at least half the stage. Mixed units on one stat value axis show a notice instead of a flattened plot (#1734, #1742).
+- No ×10ⁿ multiplier over an axis whose tick numbers are hidden (#1734). Library folder and graph names stay readable in a narrow Library (#1734, #1737). The Figure Page dialog keeps its preview on screen (#1737). The peak analyzer shows one range (#1737).
+
 ## [0.50.0] - 2026-12-13
 
 ### Added
