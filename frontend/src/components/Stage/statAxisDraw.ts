@@ -10,21 +10,23 @@ import { axisCaption, axisFrac, axisSide, axisTicks, recordAxis, type TickSet } 
 import { cssVar, fmt, type Rect } from "./statRender";
 import { xTitleDy, yTitleX } from "./statTextLayout";
 import { noteTitleBox, noteYTitle } from "./pageTitleBoxes";
-import { fitTitle } from "./titleFit";
+import { fitTitleScaled } from "./titleFit";
 import { neighbourRightOf, noteFrame, slotYTitleX } from "./statYTitleSlot";
 import { noteDrawnText, textWidth } from "./statTitleHit";
 
-/** Draw the rotated Y title `full` of the panel `rect` (cut to its height) at `x`, or at the nearest place clear of a neighbouring
+/** Draw the rotated Y title `full` of the panel `rect` (set smaller to hold its height, cut only at the smallest size) at `x`, or at the nearest place clear of a neighbouring
  *  panel's frame; not at all, with the full text in the canvas's tooltip, when there is none (`statYTitleSlot`). */
 function drawYTitle(ctx: CanvasRenderingContext2D, rect: Rect, x0: number, size: number, tickW: number, full: string): void {
   noteFrame(ctx, { left: rect.x, top: rect.y, width: rect.w, height: rect.h });
-  const text = fitTitle(ctx, full, rect.h);
-  const len = typeof ctx.measureText === "function" ? (ctx.measureText(text)?.width ?? 0) : 0;
+  const font = typeof ctx.font === "string" ? ctx.font : "";
+  const { text, scale } = fitTitleScaled(ctx, full, rect.h, Number(/([\d.]+)px/.exec(font)?.[1]) || size);
+  const len = typeof ctx.measureText === "function" ? (ctx.measureText(text)?.width ?? 0) * scale : 0;
   const cy = rect.y + rect.h / 2;
   const x = slotYTitleX(x0, size, rect.x, tickW, neighbourRightOf(ctx, rect.x, cy - len / 2, cy + len / 2));
   if (ctx.canvas instanceof HTMLCanvasElement) ctx.canvas.title = x === null ? full : "";
   if (x === null) return noteTitleBox(ctx, "y", null);
   ctx.save();
+  if (scale < 1 && font) ctx.font = font.replace(/([\d.]+)px/, (_m, px: string) => `${+(Number(px) * scale).toFixed(2)}px`);
   ctx.translate(x, cy);
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";

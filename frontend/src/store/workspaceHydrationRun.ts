@@ -22,6 +22,7 @@ import { focusTransientReset, mainWindow } from "./windows";
 import { loadWindowOverlays } from "./windowOverlaysLazy";
 import { announceWorkspaceReplace } from "./workspaceReplace";
 import { relinkLoadedGraphs, type WorkspaceHydrationSlice, type WorkspaceToLoad } from "./workspaceHydration";
+import { pageDraftHydration } from "./pageDraftHydrate";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
@@ -127,7 +128,7 @@ export function createWorkspaceHydrationRun(set: SliceSet, get: SliceGet): Works
           recalcMode: ws.recalcMode ?? "auto", // recalc engine (#1) — .dwk v3
           figureDocs: ws.figureDocs ?? [], // figure documents (#12) — .dwk v3
           editableFigures: ws.editableFigures ?? [],
-          pages: ws.pages ?? [],
+          pages: ws.pages ?? [], ...pageDraftHydration(ws.pageDraft), // the Figure Page window's saved session (lib/pageDraft.ts)
           figureDocSeed: null, figurePublicationSession: null, pageDocSeed: null,
           savedPlotSpecs: ws.savedPlotSpecs ?? [], // named graphs (#11) — .dwk v3
           quickPlotTemplates: ws.quickPlotTemplates ?? [], // Quick Plot templates (PR H) — .dwk v4 additive

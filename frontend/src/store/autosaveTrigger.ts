@@ -48,6 +48,7 @@ export type AutosaveState = Pick<
   | "figureDocs"
   | "editableFigures"
   | "pages"
+  | "pageSession" // the open Figure Page session is saved as `pageDraft` (lib/pageDraft.ts)
   | "plotWindows"
   | "focusedWindowId"
   // P2-1: persists (lib/workspace.ts) and mutates independently via
@@ -145,7 +146,7 @@ export function shouldAutosave(state: AutosaveState, prev: AutosaveState): boole
     state.recalcMode === prev.recalcMode &&
     state.figureDocs === prev.figureDocs &&
     state.editableFigures === prev.editableFigures &&
-    state.pages === prev.pages &&
+    state.pages === prev.pages && state.pageSession === prev.pageSession &&
     state.plotWindows === prev.plotWindows &&
     state.focusedWindowId === prev.focusedWindowId &&
     state.toolWindowLayout === prev.toolWindowLayout && state.windowLayout === prev.windowLayout && state.layoutMode === prev.layoutMode &&

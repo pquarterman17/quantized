@@ -338,6 +338,10 @@ export const WORKSPACE_TOP: Classify<Record<NewTopKey, unknown>> = {
   // only the page (rebuilt from the saved figure entries and datasets) is lost, exactly as before the key existed; nothing is replayed more
   // widely. Not gated, so no v10 rung entry.
   windowPages: S,
+  // `pageDraft` (the open Figure Page session, lib/pageDraft.ts): SAFE-DROP. A release without the key reads top-level keys one by one and
+  // names every key it writes (as for `windowPages` above), so it drops the draft on open + save: the unsaved work is lost as it was before
+  // the key existed, and nothing is drawn differently (saved pages, figures and windows are separate keys). Not gated: no rung.
+  pageDraft: S,
   projectNotes: S, projectComment: S, resultsLog: S, // SAFE-DROP, measured against v0.46.0: the reasoning is in lib/projectNotes.ts's header
 };
 

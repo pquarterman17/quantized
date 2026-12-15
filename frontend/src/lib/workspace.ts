@@ -27,6 +27,7 @@ import { sanitizeMapViews } from "./mapViewSanitize";
 import { cleanMapViews } from "./mapViewClean";
 import { noExchange, parseWorkspaceWindows } from "./workspaceWindowsParse";
 import type { WindowPageRefs, WindowPagesSource } from "./workspaceWindowPages";
+import { parsePageDraft, type PageDraftFields } from "./pageDraft";
 import { librarySelectionLiveIds, parseLibrarySelection, parseWorkbookLastChild } from "./workspaceLibraryPanel";
 import { sanitizeTechniqueViewMemory } from "./techniqueViewMemorySanitize";
 import type { TechniqueViewMemoryMap } from "./techniqueViewMemory";
@@ -109,7 +110,7 @@ export const WORKSPACE_VERSION_POST_050 = 13; // v13: a field v0.50.0 (it accept
  *  live view frozen into its record (the store's `windowsForSave()` getter does
  *  this — never pass `state.plotWindows` raw, or the focused window's on-screen
  *  changes are lost). */
-export interface WorkspaceState extends WindowPagesSource, ProjectNotesFields {
+export interface WorkspaceState extends WindowPagesSource, ProjectNotesFields, PageDraftFields {
   datasets: Dataset[];
   folders?: FolderNode[];
   /** LIBRARY_WORKBOOK_UX_PLAN L0.1's middle hierarchy layer (folder ->
@@ -200,7 +201,7 @@ export interface WorkspaceState extends WindowPagesSource, ProjectNotesFields {
 
 /** A parsed workspace — every field populated (folder tree defaults to empty,
  *  active/selection defaulted from the datasets). Assignable to WorkspaceState. */
-export interface LoadedWorkspace extends ProjectNotesFields {
+export interface LoadedWorkspace extends ProjectNotesFields, Pick<PageDraftFields, "pageDraft"> {
   /** Browser Open only: the picked file's name, so a later download is named after it. */
   fileName?: string;
   datasets: Dataset[];
@@ -285,10 +286,8 @@ export interface LoadedWorkspace extends ProjectNotesFields {
   windowPages?: WindowPageRefs; // each window's Origin page reference, rebuilt on open (store/windowPageRestore.ts)
 }
 
-
 // `parseEditableFigures` lives in ./workspaceEditableFigures.ts (moved out
 // under this file's size ceiling for MAIN_PLAN #42).
-
 // `slotFidelity` (did a recipe array survive its sanitizer whole?) lives in
 // ./workspaceSlotFidelity.ts (moved out under this file's size ceiling).
 
@@ -456,6 +455,7 @@ export function parseWorkspace(
     plotWindows,
     focusedWindowId,
     windowPages,
+    pageDraft: parsePageDraft(o.pageDraft, new Set(plotWindows.map((w) => w.id)), new Set(figureDocs.map((f) => f.id)), migrationWarnings),
     toolWindowLayout,
     savedPlotSpecs,
     techniqueViewMemory,

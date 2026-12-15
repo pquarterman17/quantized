@@ -1,7 +1,9 @@
 // A cell too small for its frame, numbers and titles leaves out the titles first, then the numbers; a cell that holds everything is untouched.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { cellDrops, cellFitStepped, withCellFit } from "./cellBandFit";
+import { setTitleMeasurer } from "./axisTitleFit";
+
+import { cellDrops, cellFitStepped, cellTitleEm, withCellFit } from "./cellBandFit";
 import { DROP_TICKS, DROP_TITLE } from "./panelBandScale";
 import { measuredYAxisSize } from "./uplotAxisSize";
 
@@ -46,6 +48,38 @@ describe("cell band fit", () => {
     expect(cellFitStepped(true, 420, 300, 400, 300, 16)).toBe(false);
     expect(cellFitStepped(true, 70, 300, 400, 300, 16)).toBe(true);
     expect(cellFitStepped(false, 70, 300, 400, 300, 16)).toBe(false);
+  });
+});
+
+describe("a title judged by its measured width, not the glyph estimate", () => {
+  afterEach(() => setTitleMeasurer(undefined));
+  const long = "x".repeat(100);
+  const wide = (em: number) => (_font: string, text: string): number => text.length * 14 * em;
+
+  it("cellTitleEm reads the canvas measurer, and falls back to the estimate where there is no canvas", () => {
+    setTitleMeasurer(wide(0.9));
+    expect(cellTitleEm(long)).toBeCloseTo(0.9, 6);
+    setTitleMeasurer(null);
+    expect(cellTitleEm(long)).toBe(0.58);
+    expect(cellTitleEm("")).toBe(0.58);
+  });
+
+  it("a Y title of wide glyphs is left out of a 300 px cell that the estimate would have kept; narrow glyphs keep a title the estimate dropped", () => {
+    const o = () => ({ axes: [{ size: 30, labelSize: 30, label: "t", gap: 5 }, { size: () => 40, labelSize: 30, label: long, gap: 5 }] });
+    setTitleMeasurer(null);
+    const estimated = withCellFit(true, 400, 300, 16, o()).axes?.[1] as { label?: string };
+    expect(estimated.label).toBe(long); // 100 chars x 0.58 estimate: holds
+    setTitleMeasurer(wide(1.0));
+    const measured = withCellFit(true, 400, 300, 16, o()).axes?.[1] as { label?: string };
+    expect(measured.label).toBeUndefined(); // really 1400 px wide: three 70 % lines of a 292 px side cannot hold it
+    expect(cellDrops(400, 300, 16, { x: 0, y: 200 }).y & DROP_TITLE).toBe(DROP_TITLE); // the estimate drops 200 chars
+    expect(cellDrops(400, 300, 16, { x: 0, y: 200, yEm: 0.3 }).y & DROP_TITLE).toBe(0); // measured narrow: held
+  });
+
+  it("the resize test and the build agree: both read the measured width", () => {
+    setTitleMeasurer(wide(1.0));
+    const t = { x: 0, y: 100, yEm: cellTitleEm(long) };
+    expect(cellFitStepped(true, 400, 300, 400, 600, 16, t)).toBe(true); // 300 px drops the title, 600 px keeps it
   });
 });
 

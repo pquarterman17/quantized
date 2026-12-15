@@ -16,3 +16,24 @@ export function fitTitle(ctx: Pick<CanvasRenderingContext2D, "measureText">, tex
   }
   return `${text.slice(0, lo)}…`;
 }
+
+/** The shares of its size a title is set smaller by before it is cut (the export's `SCALES` of `calc/figure_title_fit.py`, which also shrinks
+ *  before it cuts), and the smallest size it is set at, px (the export's `MIN_PT`). */
+export const TITLE_SHRINK = [0.85, 0.7, 0.6, 0.5] as const;
+export const MIN_TITLE_PX = 5;
+
+/** `text` for `maxPx` of room at a size of `basePx`: whole at full size when it fits, else the whole text SMALLER (the first of
+ *  `TITLE_SHRINK` that holds it, never under `MIN_TITLE_PX`), and cut with an ellipsis only at the smallest size allowed. Widths are measured at the
+ *  canvas's current font (the full size) and scaled, which is what a smaller size of the same face does. */
+export function fitTitleScaled(ctx: Pick<CanvasRenderingContext2D, "measureText">, text: string, maxPx: number, basePx: number): { text: string; scale: number } {
+  const whole = fitTitle(ctx, text, maxPx);
+  if (whole === text) return { text, scale: 1 };
+  const w = ctx.measureText(text).width; // fitTitle returned a cut one, so the context can measure
+  let floor = 1;
+  for (const s of TITLE_SHRINK) {
+    if (!(basePx * s >= MIN_TITLE_PX)) break;
+    floor = s;
+    if (w * s <= maxPx) return { text, scale: s };
+  }
+  return { text: fitTitle(ctx, text, maxPx / floor), scale: floor };
+}
