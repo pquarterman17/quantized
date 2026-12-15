@@ -167,7 +167,9 @@ def test_realdata_stacked_histogram_specimen_and_corpus_pages(corpus_dir: Path) 
     """The specimen (``HistStack``, two columns, ``Stack/Offset`` 1) draws stacked in Origin and
     its layer record carries the stack bit, so it opens stacked. SOP_meas shows why the layout
     is the LAYER's: Graph7 / 8 / 16 (same template, bit clear, drawn side by side in their
-    saved previews) stay out, Graph21 (bit set, stacked in its preview) opens stacked (F-824)."""
+    saved previews) open side by side since F-1130 (their page records have the overlay bit clear:
+    ``test_io_origin_opju_hist_layout.py``), Graph21 (bit set, stacked in its preview) opens
+    stacked (F-824)."""
     fig = _graph1("stacked_histogram")
     assert fig.get("hist_stacked") is True
     assert [c["plotType"] for c in fig["curves"]] == ["histogram", "histogram"]
@@ -182,10 +184,8 @@ def test_realdata_stacked_histogram_specimen_and_corpus_pages(corpus_dir: Path) 
     )
     by = {f.get("name"): f for f in figs}
     for name in ("Graph7", "Graph8", "Graph16"):
-        assert not by[name].get("hist_stacked")
-        assert any(
-            n["reason"] == HISTOGRAM_OF_SEVERAL_COLUMNS for n in by[name]["curve_sheet_omitted"]
-        )
+        assert not by[name].get("hist_stacked") and by[name].get("hist_side") is True
+        assert {c["plotType"] for c in by[name]["curves"]} == {"histogram"}
     assert by["Graph21"].get("hist_stacked") is True
     assert {c["plotType"] for c in by["Graph21"]["curves"]} == {"histogram"}
     # Graph43 / 44 are stacked too but hold a step line beside the bars: still left out

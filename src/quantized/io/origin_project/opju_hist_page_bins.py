@@ -10,11 +10,12 @@ Graph2 / Graph31 / Graph49 read ``BinBegin`` 0, ``BinEnd`` 100 / 65 / 240, ``Bin
 ``hist_bins`` (``{begin, end, width}``) is put on the figure, and ``histogram_bins_not_decoded``
 leaves it, only when ALL of these hold; else the figure is returned untouched:
 
-- the page is one figure of one row-less histogram curve and its span holds exactly ONE bin record;
+- the page is one figure of row-less histogram curves and its span holds exactly ONE bin record
+  per curve (several columns: F-1132), all with the SAME triple and under ONE node-block head;
 - the record's node block reads DataHeight count (``opju_layer_hist_bins.data_height``);
 - the triple is a valid spec (``calc.hist_bins.hist_spec``, Origin's last bin is full width, so
   ``end`` is moved up to the last edge: Graph31's 65 / 2 draws to 66);
-- the plotted column (its X column included: the importer names a designated-X column ``time``)
+- every plotted column (its X column included: the importer names a designated-X column ``time``)
   is finite somewhere and lies inside ``[begin, last edge)`` (a value on the final edge was not
   tested, F-257).
 
@@ -41,18 +42,21 @@ _RECORD_LEN = 12  # opju_layer_hist_bins._RECORD: the tag and the 0x28 length
 
 
 def _bins(
-    b: bytes, name: str, curve: dict[str, Any], books: Sequence[Any]
+    b: bytes, name: str, curves: list[dict[str, Any]], books: Sequence[Any]
 ) -> dict[str, float] | None:
     span = page_span(b, name)
     if span is None:
         return None
     records = _records(b, span)
-    if len(records) != 1:
+    if not curves or len(records) != len(curves):
         return None
-    begin, end, width = _TRIPLE.unpack_from(b, records[0] + _RECORD_LEN)
+    triples = {_TRIPLE.unpack_from(b, r + _RECORD_LEN) for r in records}
     heads = _heads(b, span)
-    owner = bisect.bisect_left(heads, records[0]) - 1
-    if owner < 0 or data_height(b, heads[owner], width) != 0:
+    owners = {bisect.bisect_left(heads, r) - 1 for r in records}
+    if len(triples) != 1 or len(owners) != 1 or min(owners) < 0:
+        return None
+    ((begin, end, width),) = triples
+    if data_height(b, heads[min(owners)], width) != 0:
         return None
     try:
         edges = hist_edges(
@@ -63,18 +67,20 @@ def _bins(
         )
     except HistRefusal:
         return None
-    values = _column(books, str(curve.get("book") or ""), str(curve.get("y") or ""))
-    if values is None or values.size == 0:
-        return None
-    if float(values.min()) < edges[0] or float(values.max()) >= edges[-1]:
-        return None
+    for curve in curves:
+        values = _column(books, str(curve.get("book") or ""), str(curve.get("y") or ""))
+        if values is None or values.size == 0:
+            return None
+        if float(values.min()) < edges[0] or float(values.max()) >= edges[-1]:
+            return None
     return {"begin": float(edges[0]), "end": float(edges[-1]), "width": float(width)}
 
 
 def apply_page_hist_bins(
     figs: list[dict[str, Any]], b: bytes, books: Sequence[Any]
 ) -> list[dict[str, Any]]:
-    """``figs`` with ``hist_bins`` on each provable single-layer histogram page."""
+    """``figs`` with ``hist_bins`` on each provable single-layer histogram page (one or several
+    columns)."""
     count: dict[str, int] = {}
     for f in figs:
         count[str(f.get("name") or "")] = count.get(str(f.get("name") or ""), 0) + 1
@@ -82,12 +88,10 @@ def apply_page_hist_bins(
     for fig in figs:
         name = str(fig.get("name") or "")
         curves = fig.get("curves") or []
-        one = (
-            len(curves) == 1
-            and curves[0].get("plotType") == "histogram"
-            and curves[0].get("x") == ""
+        rowless = bool(curves) and all(
+            c.get("plotType") == "histogram" and c.get("x") == "" for c in curves
         )
-        got = _bins(b, name, curves[0], books) if name and count[name] == 1 and one else None
+        got = _bins(b, name, curves, books) if name and count[name] == 1 and rowless else None
         if got is None:
             out.append(fig)
             continue

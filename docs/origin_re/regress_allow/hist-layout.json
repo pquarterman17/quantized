@@ -1,0 +1,74 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Graph7/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 6 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped); the 6 columns are the layer's own plots"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "Graph7/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 6 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped). The layer's own plots now draw as the Stat Stage histogram of several columns (curves_left_out becomes histogram_bins_not_decoded, as every drawn histogram)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph7/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 6 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped). The layer's own plots now draw as the Stat Stage histogram of several columns (curves_left_out becomes histogram_bins_not_decoded, as every drawn histogram)"
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Graph8/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 6 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped); the 6 columns are the layer's own plots"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "Graph8/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 6 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped). The layer's own plots now draw as the Stat Stage histogram of several columns (curves_left_out becomes histogram_bins_not_decoded, as every drawn histogram)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph8/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 6 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped). The layer's own plots now draw as the Stat Stage histogram of several columns (curves_left_out becomes histogram_bins_not_decoded, as every drawn histogram)"
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Graph16/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 14 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped); the 14 columns are the layer's own plots"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "Graph16/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 14 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped). The layer's own plots now draw as the Stat Stage histogram of several columns (curves_left_out becomes histogram_bins_not_decoded, as every drawn histogram)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph16/L1",
+      "reason": "F-1130: Origin's own export of the page (hist_layout_corpus_w27.py, COM load of a copy) draws the 14 columns side by side (`histSide`); the page record byte 177 bit 0x80 is clear and the head role is 0x20 (grouped). The layer's own plots now draw as the Stat Stage histogram of several columns (curves_left_out becomes histogram_bins_not_decoded, as every drawn histogram)"
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Graph9/L1",
+      "reason": "F-1130: Origin's own export draws the 6 columns overlaid; no plot of the layer has a group role (byte 6 & 0x30 = 0), so the layout is overlaid whatever the page bit says; the 6 columns are the layer's own plots"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "Graph9/L1",
+      "reason": "F-1130: Origin's own export draws the 6 columns overlaid; no plot of the layer has a group role (byte 6 & 0x30 = 0), so the layout is overlaid whatever the page bit says. The layer's own plots now draw as the Stat Stage histogram of several columns (curves_left_out becomes histogram_bins_not_decoded, as every drawn histogram)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph9/L1",
+      "reason": "F-1130: Origin's own export draws the 6 columns overlaid; no plot of the layer has a group role (byte 6 & 0x30 = 0), so the layout is overlaid whatever the page bit says. The layer's own plots now draw as the Stat Stage histogram of several columns (curves_left_out becomes histogram_bins_not_decoded, as every drawn histogram)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph21/L1",
+      "reason": "F-1132: the stacked 15-column layer (F-888) now draws with Origin's own bins (hist_bins -30 / 90 / 20, one triple under one head, DataHeight count; COM read-back of its Histogram node reads the same), so it no longer reports histogram_bins_not_decoded; no curve changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "omissions",
+      "reason": "F-1130 / F-1132: the project-level roll-up of the SOP_meas page changes above (histogram_bins_not_decoded no longer reported by any page of the project); no other page of the project changes"
+    }
+  ]
+}

@@ -63,8 +63,9 @@ layout is the LAYER's, not the template's (F-824): a layer record whose byte 104
 stacked, and the figure carries ``hist_stacked`` (the stage's ``histStack``). A ``HistStack`` page
 without the bit (SOP_meas Graph7 / 8 / 16 are drawn side by side), a probability one
 (``HISTPROB``) or a page naming no template stays omitted (``histogram_of_several_columns``).
-Side by side against overlaid is NOT decoded (F-825, F-888): no plot or layer byte was
-flipped by a setting that flips the picture.
+Side by side against overlaid is the PAGE record's (F-1130, ``opju_hist_layout``): a grouped
+layer whose page record has byte 177 bit ``0x80`` clear draws side by side (``hist_side``, the
+stage's ``histSide``), an ungrouped one or one with the bit set overlaid.
 
 **Ridgeline (F-137).** A row-less plot 121 on a page whose template reads ``Ridgelin(e)``
 keeps ``plotType`` ``"ridgeline"``: the Stat Stage ridgeline, one ridge per column (Origin
@@ -82,6 +83,7 @@ from typing import Any
 
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
+from quantized.io.origin_project.opju_hist_layout import page_hist_layout
 from quantized.io.origin_project.opju_hist_mixed import split_mixed_layer
 from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, layer_hist_bins
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
@@ -183,6 +185,7 @@ def apply_stat_kinds(
         right_range: dict[str, float] | None = None
         fold: tuple[dict[str, list[str]], dict[str, float]] | None = None
         hist_stacked = False
+        hist_side = False
         reason = _X_NOT_A_COLUMN
         name = str(fig.get("name") or "")
         if kind == _BOX_FAMILY and name:
@@ -237,10 +240,19 @@ def apply_stat_kinds(
             stacked = fig.get("layer_stacked") is True and _page_reads(
                 b, pages, name, _HIST_OR_STACK
             )
-            if not stacked and not _plain_histogram_page(b, pages, name):
+            layout = (  # F-1130: clustered or overlaid, from the page record and the plot group
+                None
+                if stacked
+                or len(rowless) != len(curves)
+                or not _page_reads(b, pages, name, _HIST_OR_STACK)
+                else page_hist_layout(b, name, len(curves))
+            )
+            if not stacked and layout is None and not _plain_histogram_page(b, pages, name):
                 kind, reason = None, HISTOGRAM_OF_SEVERAL_COLUMNS
             elif stacked:
                 hist_stacked = True
+            elif layout == "side":
+                hist_side = True
         if name and reason == STAT_LAYER_IN_PANELS and was_hist:
             page = [f for f in figs if f.get("name") == name]
             bins, why = layer_hist_bins(
@@ -265,6 +277,8 @@ def apply_stat_kinds(
                 drawn_fig.update(stat_right_y=fold[0], stat_right_y_range=fold[1])
             if hist_stacked:
                 drawn_fig["hist_stacked"] = True  # the Stat Stage stacks the columns (F-824)
+            if hist_side:
+                drawn_fig["hist_side"] = True  # side by side in each bin (F-1130)
             out.append(drawn_fig)
             continue
         stat_layer: dict[str, Any] = {}
