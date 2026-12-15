@@ -12,7 +12,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-# 9: the figure look carries tick_number (an axis whose numbers are Origin's Percent format, F-1150)
+# 9: the figure look carries tick_number (an axis whose numbers are Origin's Percent format, F-1151)
 # 8: curves carry dropColor (the drop lines' own colour, F-1120)
 # 7: the figure look carries tick_sides (opposite side, F-1110) and minor_ticks (F-1111)
 # 6: curves carry dropLines / dropWidth; the figure look carries tick_labels_hidden and tick_marks
