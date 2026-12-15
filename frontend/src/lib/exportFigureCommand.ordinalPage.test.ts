@@ -107,6 +107,13 @@ describe("an ordinal page exports at the screen's proportions", () => {
     expect(r[0].top).toBeCloseTo(r[2].top, 9);
   });
 
+  it("Export page on a plot that is not a panel page refuses and points to Export figure too", async () => {
+    useApp.setState({ composition: null, status: "" });
+    await runExportSpatialPageCommand(useApp.getState);
+    expect(exportFigurePage).not.toHaveBeenCalled();
+    expect(useApp.getState().status).toContain("use Export figure");
+  });
+
   it("negative control: a layer that plots nothing is still refused, as before", async () => {
     seed({ yKeys: [], emptyNote: "Left out of this page: Book1 column J" });
     await runExportFigureCommand(useApp.getState, undefined, "pdf");
