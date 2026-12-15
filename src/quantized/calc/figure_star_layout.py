@@ -12,6 +12,9 @@ cap, on another bracket's bar, or on each other. One rule, in one length unit wi
   (or down) by a share of its height;
 * a place is free when the box, grown by ``pad``, meets no obstacle (a whisker, a cap, a box, a
   bracket's arm or bar: all rectangles), no star placed before it, and stays inside the frame;
+* when no place inside the span is free, the centre may pass an end of the bracket by up to
+  :data:`OVERHANG` of the box's width (the box still touches the bracket's end): the nearest free
+  place of that wider reach, at the bar's side and lift order as above;
 * the nearest free place wins; with none free, the place that meets the fewest things (a star on
   another star counts ten lines); a star with no place at all keeps the bar-clear place it has.
 
@@ -30,6 +33,8 @@ ASTERISK_EM = 0.4  # an asterisk's advance, in font sizes (Arimo 0.39, DejaVu 0.
 CHAR_EM = 0.6
 LIFTS = {"over": 2, "under": 1}  # how many lifts a side may take before the other is tried
 STAR_HIT = 10  # a star on another star is worse than a star on a line
+OVERHANG = 0.75  # share of its width a star may stand past its bracket's end (no place inside)
+_FINE = 12.0  # the overhang search slides in steps of this fraction of the width
 _TOP = 0.6  # a lift is this share of the box's height
 
 
@@ -58,14 +63,17 @@ def _search(
     frame: Rect,
     gap: float,
     pad: float,
+    reach: float = 0.0,
+    fine: bool = False,
 ) -> _Best | None:
-    """The cheapest place of one star at ``pad``: (fewest things met, nearest side/lift, slide)."""
+    """The cheapest place of one star at ``pad``: (fewest things met, nearest side/lift, slide).
+    Its centre stays within ``reach`` of the bracket's span (0: inside it)."""
     w, h, cx0, y0 = float(s["w"]), float(s["h"]), float(s["cx"]), float(s["y"])
     x1, x2 = float(s["x1"]), float(s["x2"])
     left, floor, right, ceil = frame
     sides = ("over", "under") if s["anchor"] == "bc" or y0 - bar > gap else ("under", "over")
-    step = max(w / 3.0, 1e-6)
-    n = int(max(x2 - x1, 0.0) / step) + 1
+    step = max(w / (_FINE if fine else 3.0), 1e-6)
+    n = int((max(x2 - x1, 0.0) + 2 * reach) / step) + 1
     slides = {0.0, *(k * step * sg for k in range(1, n + 1) for sg in (1, -1))}
     offsets = sorted(slides, key=lambda d: (abs(d), -d))
     best: _Best | None = None
@@ -81,7 +89,7 @@ def _search(
                 continue
             for d in offsets:
                 cx = cx0 + d
-                if not (x1 <= cx <= x2) or cx - w / 2 < left or cx + w / 2 > right:
+                if not (x1 - reach <= cx <= x2 + reach) or cx - w / 2 < left or cx + w / 2 > right:
                     continue
                 box = (cx - w / 2, bottom, cx + w / 2, bottom + h)
                 bad = _hits(box, near, pad) + STAR_HIT * _hits(box, placed, pad)
@@ -91,6 +99,30 @@ def _search(
                 if best is None or cost < best[0]:
                     best = (cost, (cx, anchor, yy))
     return best
+
+
+def _overhang(
+    s: dict[str, Any],
+    bar: float,
+    near: Sequence[Rect],
+    placed: Sequence[Rect],
+    frame: Rect,
+    gap: float,
+    pad: float,
+) -> _Best | None:
+    """No free place inside the span: the nearest free place that has the star's centre past an end
+    of its bracket by at most :data:`OVERHANG` of its width (its box still touches the bracket's
+    end), at ``pad``, a third of it and none, sliding in fine steps (a gap between two lines is
+    narrower than the coarse step), the frame's sides given ``2 * pad / 3`` of slack. None when
+    that is no free place either."""
+    reach = OVERHANG * float(s["w"])
+    slack = 2.0 * pad / 3.0  # the box's side room has no glyph: it may pass the frame this far
+    wide = (frame[0] - slack, frame[1], frame[2] + slack, frame[3])
+    for p in (pad, pad / 3.0, 0.0):
+        found = _search(s, bar, near, placed, wide, gap, p, reach, fine=True)
+        if found is not None and not found[0][0]:
+            return found
+    return None
 
 
 def layout_stars(
@@ -127,6 +159,8 @@ def layout_stars(
             tight = _search(s, bar, near, placed, frame, gap, pad / 3.0)
             if tight is not None and not tight[0][0]:
                 best = tight
+        if best is not None and best[0][0]:
+            best = _overhang(s, bar, near, placed, frame, gap, pad) or best
         if best is None:
             out.append(None)
             continue

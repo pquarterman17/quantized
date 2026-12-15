@@ -2,7 +2,7 @@
 // `calc/figure_star_layout.py`; both read `tests/fixtures/wire/star_layout.json`). Lengths in one unit, y UP: a star belongs to the bracket whose span
 // holds its x; its box is tried over the bar, then under it (the side Origin wrote it on first), sliding along the bracket (its centre stays in the span)
 // and, only while a place is free, lifting by a share of its height; a place is free when the box, grown by `pad`, meets no obstacle rectangle and no
-// star placed before it, and stays in the frame. The nearest free place wins; none free: the place at the bar that meets the fewest things.
+// star placed before it, and stays in the frame. The nearest free place wins; none free: the centre may pass an end of the bracket by up to half the box's width; still none: the place at the bar that meets the fewest things.
 export type StarRect = readonly [number, number, number, number];
 export interface LayoutStar {
   cx: number;
@@ -21,6 +21,8 @@ const CHAR_EM = 0.6;
 const LIFTS = { over: 2, under: 1 } as const;
 const STAR_HIT = 10;
 const LIFT_SHARE = 0.6;
+const FINE = 12; // the overhang search slides in steps of this fraction of the width
+const OVERHANG = 0.75; // a star with no free place in its span may stand this share of its width past an end
 
 /** The box width of `text` set at `font` (an asterisk is narrow). */
 export const starWidth = (text: string, font: number): number => [...text].reduce((w, c) => w + (c === "*" ? ASTERISK_EM : CHAR_EM), 0) * font;
@@ -30,12 +32,12 @@ const hits = (b: StarRect, rects: readonly StarRect[], pad: number): number => r
 type Best = { cost: [number, number, number]; at: { cx: number; anchor: "tc" | "bc"; y: number } };
 
 /** The cheapest place of one star at `pad`: fewest things met, then nearest side and lift, then smallest slide. */
-function search(s: LayoutStar, bar: number, near: readonly StarRect[], placed: readonly StarRect[], frame: StarRect, gap: number, pad: number): Best | null {
+function search(s: LayoutStar, bar: number, near: readonly StarRect[], placed: readonly StarRect[], frame: StarRect, gap: number, pad: number, reach = 0, fine = false): Best | null {
   const { w, h } = s;
   const [left, floor, right, ceil] = frame;
   const sides = s.anchor === "bc" || s.y - bar > gap ? (["over", "under"] as const) : (["under", "over"] as const);
-  const step = Math.max(w / 3, 1e-6);
-  const n = Math.floor(Math.max(s.x2 - s.x1, 0) / step) + 1;
+  const step = Math.max(w / (fine ? FINE : 3), 1e-6);
+  const n = Math.floor((Math.max(s.x2 - s.x1, 0) + 2 * reach) / step) + 1;
   const offsets = [0, ...Array.from({ length: n }, (_, k) => [(k + 1) * step, -(k + 1) * step]).flat()].sort((a, b) => Math.abs(a) - Math.abs(b) || b - a);
   let best: Best | null = null;
   sides.forEach((side, si) => {
@@ -44,7 +46,7 @@ function search(s: LayoutStar, bar: number, near: readonly StarRect[], placed: r
       if (bottom < floor || bottom + h > ceil) continue;
       for (const d of offsets) {
         const cx = s.cx + d;
-        if (cx < s.x1 || cx > s.x2 || cx - w / 2 < left || cx + w / 2 > right) continue;
+        if (cx < s.x1 - reach || cx > s.x2 + reach || cx - w / 2 < left || cx + w / 2 > right) continue;
         const box: StarRect = [cx - w / 2, bottom, cx + w / 2, bottom + h];
         const bad = hits(box, near, pad) + STAR_HIT * hits(box, placed, pad);
         if (bad && lift) continue; // a place that meets something stays at the bar
@@ -57,6 +59,18 @@ function search(s: LayoutStar, bar: number, near: readonly StarRect[], placed: r
     }
   });
   return best;
+}
+
+/** No free place inside the span: the nearest free place with the centre past an end of the bracket by at most OVERHANG of the width (the box still
+ *  touches the bracket's end), at `pad`, a third of it and none (the frame's sides given 2/3 of `pad` of slack); null when that is no free place either. */
+function overhang(s: LayoutStar, bar: number, near: readonly StarRect[], placed: readonly StarRect[], frame: StarRect, gap: number, pad: number): Best | null {
+  const slack = (2 * pad) / 3; // the box's side room is glyph-free: it may stand this far past the frame
+  const wide: StarRect = [frame[0] - slack, frame[1], frame[2] + slack, frame[3]];
+  for (const p of [pad, pad / 3, 0]) {
+    const found = search(s, bar, near, placed, wide, gap, p, OVERHANG * s.w, true);
+    if (found && !found.cost[0]) return found;
+  }
+  return null;
 }
 
 /** `(cx, anchor, y)` per star, or null where no place exists (the star keeps its own). A star with no `bar` has no bracket and is not moved. When no
@@ -72,6 +86,7 @@ export function layoutStars(stars: readonly LayoutStar[], obstacles: readonly St
       const tight = search(s, bar, near, placed, frame, gap, pad / 3);
       if (tight && !tight.cost[0]) best = tight;
     }
+    if (best && best.cost[0]) best = overhang(s, bar, near, placed, frame, gap, pad) ?? best;
     if (!best) return null;
     const at = best.at;
     const bot = at.anchor === "bc" ? at.y : at.y - h;
