@@ -1648,6 +1648,12 @@ describe("Origin column / bar / histogram graphs (re-audit #2: a bar graph resto
     const stacked = figureStatState(figure({ curves: [hist("B"), hist("C")], hist_stacked: true }), two);
     expect(stacked.statPicks).toMatchObject({ histCols: [1], histStack: true });
     expect(figureStatState(figure({ curves: [hist("B")], hist_stacked: true }), two).statPicks).not.toHaveProperty("histStack");
+    // a grouped layer whose page record says clustered (F-1130) opens the stage side by side; never beside the stack flag
+    const side = figureStatState(figure({ curves: [hist("B"), hist("C")], hist_side: true }), two);
+    expect(side.statPicks).toMatchObject({ histCols: [1], histSide: true });
+    expect(side.statPicks).not.toHaveProperty("histStack");
+    expect(figureStatState(figure({ curves: [hist("B"), hist("C")], hist_side: true, hist_stacked: true }), two).statPicks).not.toHaveProperty("histSide");
+    expect(figureStatState(figure({ curves: [hist("B")], hist_side: true }), two).statPicks).not.toHaveProperty("histSide");
   });
 
   it("a histogram of the X column opens the Stat Stage's histogram of that column", () => {
