@@ -47,15 +47,17 @@ const addStructure = (s: CrystalStructure): StructurePreset => useCrystalStructu
 /** A picked / dropped File (`/upload`: bytes; the browser never knows a path). */
 export async function loadUpload(file: File, signal: AbortSignal, onStage?: (stage: string) => void): Promise<ImportLoad> {
   if (structureFileName(file.name)) return { structure: addStructure(await uploadStructure(file, signal)) };
-  // "uploading N%" while bytes go up, then "parsing…" while the server parses (no fraction exists for that).
-  const stage = onStage && ((f: number) => onStage(f < 1 ? `uploading ${Math.floor(f * 100)}%` : "parsing…"));
+  // "uploading N%" while bytes go up, then "parsing…" while the server parses, or the job's own
+  // stage ("Reading figures 12 of 49 · 45%") for an Origin project that runs as a backend job.
+  const stage =
+    onStage && ((f: number, text?: string) => onStage(text ?? (f < 1 ? `uploading ${Math.floor(f * 100)}%` : "parsing…")));
   return { data: await uploadFile(file, signal, stage), origin: { name: file.name, size: file.size } };
 }
 
 /** A real filesystem path (the native dialog, Recent files, relink). */
-export async function loadPath(path: string, signal: AbortSignal): Promise<ImportLoad> {
+export async function loadPath(path: string, signal: AbortSignal, onStage?: (stage: string) => void): Promise<ImportLoad> {
   if (structureFileName(path)) return { structure: addStructure(await importStructurePath(path, signal)) };
-  const data = await importFile(path, signal);
+  const data = await importFile(path, signal, onStage);
   // P1.7 / L0.32 provenance: "record source path, import time,
   // observed modification time, and a checksum where practical".
   // `probeSource` returns null with no bridge (a browser tab, or a

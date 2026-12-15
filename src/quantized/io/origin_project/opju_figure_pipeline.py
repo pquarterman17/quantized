@@ -49,6 +49,7 @@ from quantized.io.origin_project.opju_text_bars import refuse_rows_on_panels
 from quantized.io.origin_project.opju_top_title import apply_top_title
 from quantized.io.origin_project.opju_unresolved_columns import settle_unresolved
 from quantized.io.origin_project.opju_x_free_boxes import settle_x_free_boxes
+from quantized.io.origin_project.progress import ImportProgress
 
 __all__ = ["opju_figures"]
 
@@ -62,13 +63,18 @@ def connector_books(primary: DataStruct | None) -> list[str]:
 
 
 def opju_figures(
-    raw: bytes, books: list[DataStruct], primary: DataStruct | None
+    raw: bytes,
+    books: list[DataStruct],
+    primary: DataStruct | None,
+    progress: ImportProgress | None = None,
 ) -> tuple[list[dict[str, Any]], list[PreviewDiagnostic]]:
     """``(figures, preview diagnostics)`` of the ``.opju`` bytes ``raw`` after every fold."""
     # curves of a book whose data the file does not hold: omitted with
     # that reason first (opju_no_data), before the sheet check below
     raw_figs = omit_unsaved_curves(
-        extract_figures_opju(raw, row_windows=True), books, connector_books(primary)
+        extract_figures_opju(raw, row_windows=True, progress=progress),
+        books,
+        connector_books(primary),
     )
     # a proven Origin Pareto page (two layers over a derived sheet) is
     # one Pareto-tagged figure, before its text-X curve is dropped below

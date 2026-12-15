@@ -29,10 +29,11 @@ from quantized.io.origin_project import (
 )
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
 from quantized.routes._bookcache import cache_project_books, get_cached_book
+from quantized.routes._bookpayload import _book_payload
 from quantized.routes._errors import CALC_ERRORS_IO
 from quantized.routes._payload import DataStructResponse
 from quantized.routes._uploadcache import get_cache, resolve_upload_token
-from quantized.routes.parsers import _allowed_prefixes, _book_payload
+from quantized.routes.parsers import _allowed_prefixes
 
 router = APIRouter(prefix="/api/parsers", tags=["parsers"])
 

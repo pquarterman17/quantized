@@ -16,7 +16,7 @@ from quantized.calc.corrections import apply_corrections
 from quantized.calc.resample import resample_data
 from quantized.datastruct import DataStruct
 from quantized.io.origin_project.preview import decimate_with_alignment
-from quantized.routes.parsers import _book_preview_payload
+from quantized.routes._bookpayload import _book_preview_payload
 from quantized.row_sidecars import (
     ROW_INDEXED_SIDECARS,
     drop_row_sidecars,

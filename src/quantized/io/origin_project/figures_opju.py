@@ -179,6 +179,7 @@ from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
 from quantized.io.origin_project.opju_tick_labels import axis_flags
 from quantized.io.origin_project.opju_tick_size import layer_tick_pt, with_tick_pt
 from quantized.io.origin_project.opju_unresolved_columns import extract_curves_noting_unresolved
+from quantized.io.origin_project.progress import ImportProgress
 
 __all__ = ["extract_figures_opju"]
 
@@ -191,10 +192,9 @@ _ANCHOR_PANEL = bytes.fromhex("0300005f")
 # four single/dual-variable specimens (fig_lin/log toggled Y, fig_linx/logx
 # toggled X, fig_xylog toggled both — see tools/origin_trial/generate_specimens*):
 #   0x03 -> X-lin, Y-lin      0x04 -> X-log, Y-lin
-#   0x0d -> Y-log  (0x0d whether X is lin OR log: the field does NOT encode X
-#                   once Y is log — X lives in the separate filler flag there,
-#                   see _parse_specimen_record; heuristic only if that is
-#                   unrecognized too). Y-scale is always exact (0x0d == log).
+#   0x0d -> Y-log  (whether X is lin OR log: the field does NOT encode X once Y is
+#                   log — X lives in the separate filler flag, see _parse_specimen_record;
+#                   heuristic only if that is unrecognized too). Y-scale is always exact.
 _TYPE_LOG = 0x0D  # Y log (X unencoded)
 _TYPE_LIN = 0x03  # both linear
 _TYPE_XLOG = 0x04  # X log, Y linear
@@ -205,8 +205,6 @@ _OptF = float | None
 _OptB = bool | None
 _RealRecord = tuple[float, float, float, float, _OptB, _OptB, _OptF, _OptF]
 _MAX_FLAT_ANNOTATIONS = 64  # flat-scrape cap (routed text uncapped; XRD peak labels)
-
-# ── specimen-form value spans (item 14) ───────────────────────────────────────
 
 
 def _find_all(b: bytes, pat: bytes) -> list[int]:
@@ -268,10 +266,13 @@ def _text_pt(b: bytes, p: int, end: int, win_end: int) -> dict[str, Any]:
     return {**with_tick_pt(out, layer_tick_pt(b, p, win_end)), **axis_flags(b, p, win_end)}
 
 
-def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, Any]]:
+def extract_figures_opju(
+    b: bytes, row_windows: bool = False, progress: ImportProgress | None = None
+) -> list[dict[str, Any]]:
     """Every decodable graph layer in a CPYUA project as a plot-state snapshot.
 
-    ``row_windows`` (the import's) keeps curves one ``row_range`` serves (``opju_curve_window``).
+    ``row_windows`` (the import's) keeps curves one ``row_range`` serves (``opju_curve_window``);
+    ``progress`` hears each layer as it starts (``progress.py``).
 
     Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each
     dict has ``name``, ``layer``, ``x_from``, ``x_to``, ``x_log``,
@@ -322,6 +323,8 @@ def extract_figures_opju(b: bytes, row_windows: bool = False) -> list[dict[str, 
     # as junk "annotations". Curves/frame/axis scan the full window to the next
     # real anchor; the text scan stops here, exactly where it did before.
     for idx, (anchor, page_idx) in enumerate(kept):
+        if progress:
+            progress(idx / len(kept), f"Reading figures {idx + 1} of {len(kept)}")
         p = anchor + len(_ANCHOR)
         next_anchor = kept[idx + 1][0] if idx + 1 < len(kept) else len(b)
         # Scope the window by the containing page span (see opju_figure_curves):

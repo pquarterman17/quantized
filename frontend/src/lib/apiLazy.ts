@@ -6,6 +6,7 @@
 
 import { postImport, postJSON } from "./api/http";
 import type { FftSpectralResult, IntegrateResponse } from "./api";
+import type { JobSubmitResponse } from "./jobs";
 import type { DataStruct } from "./types";
 
 export interface SqliteQueryRequest {
@@ -22,10 +23,19 @@ export async function querySqlite(req: SqliteQueryRequest): Promise<DataStruct> 
 
 /** Import a local file path (auto-detect format) → DataStruct. `signal` lets
  *  a caller abort mid-request (P3.4 slice 1 import cancel) — the backend may
- *  still finish parsing server-side; the client just stops waiting. */
-export function importFile(path: string, signal?: AbortSignal): Promise<DataStruct> {
-  const init = { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }), signal };
-  return postImport<DataStruct>("/api/parsers/import", init);
+ *  still finish parsing server-side; the client just stops waiting. An Origin
+ *  project runs as a backend job and reports its stage to `onStage`. */
+export async function importFile(
+  path: string,
+  signal?: AbortSignal,
+  onStage?: (stage: string) => void,
+): Promise<DataStruct> {
+  const as_job = /\.opju?$/i.test(path);
+  const init = { headers: { "Content-Type": "application/json" }, body: JSON.stringify(as_job ? { path, as_job } : { path }), signal };
+  const first = await postImport<DataStruct | JobSubmitResponse>("/api/parsers/import", init);
+  if (!("job_id" in first)) return first;
+  const { awaitImportJob } = await import("./api/importJob");
+  return awaitImportJob<DataStruct>(first.job_id, signal, onStage);
 }
 
 /** Best-effort starting import settings for raw text (delimiter, header/units

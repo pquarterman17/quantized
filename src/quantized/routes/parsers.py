@@ -18,32 +18,19 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from quantized.data_roots import allowed_data_roots
-from quantized.datastruct import DataStruct
 from quantized.desktop_consent import consented_path
-from quantized.io.origin_dates import convert_project
-from quantized.io.origin_project import (
-    drop_empty_library_books,
-    read_origin_project_all,
-)
-from quantized.io.origin_project.fidelity import with_data_diagnostics
-from quantized.io.origin_project.opju_data_only import prune_data_only
 from quantized.io.origin_project.opju_memo import import_scoped
-from quantized.io.origin_project.preview import decimate_with_alignment
-from quantized.routes._bookcache import cache_project_books
 from quantized.routes._datasetcache import cache_dataset
 from quantized.routes._errors import CALC_ERRORS_IO
 from quantized.routes._liveimport import live_import_response
-from quantized.routes._originfigures import origin_figures_and_fidelity
-from quantized.routes._payload import DataStructResponse, datastruct_payload, jsonify
+from quantized.routes._originimport import origin_import_payload
+from quantized.routes._originjob import origin_import_job_response
+from quantized.routes._payload import DataStructResponse
 from quantized.routes._plainimport import plain_import_payload
 from quantized.routes._uploadcache import clear_in_flight, stage_upload_stream
 from quantized.routes._uploadstream import UploadTooLargeError, stream_to_path
 
 router = APIRouter(prefix="/api/parsers", tags=["parsers"])
-
-# Rows kept in a non-primary book's preview (Library sparkline resolution;
-# see io/origin_project/preview.decimate_with_alignment).
-_PREVIEW_POINTS = 200
 
 
 class ImportRequest(BaseModel):
@@ -56,6 +43,9 @@ class ImportRequest(BaseModel):
     # The source watch's re-read (routes/_liveimport.py): one consistent byte
     # snapshot, 409 when the file changed during the read, baseline headers.
     live: bool = False
+    # An Origin project import as a job on the poll queue (``_originjob``): the
+    # payload itself when it is quick, else ``{"job_id"}`` with live progress.
+    as_job: bool = False
     # Live only: cut a text file's unterminated last line (still being written).
     hold_partial: bool = True
 
@@ -87,107 +77,6 @@ def _allowed_prefixes() -> tuple[str, ...]:
     a guard no tool can check is a guard nobody notices the loss of.
     """
     return tuple(root.rstrip(os.sep) + os.sep for root in _allowed_roots())
-
-
-def _origin_book_id(ds: DataStruct) -> str:
-    return str(ds.metadata.get("origin_book", ""))
-
-
-# ``origin_worksheet_fidelity`` (the primary ``.opju`` book's full worksheet
-# loss report) reaches the client as ``origin_fidelity["worksheet"]``
-# instead (``_originfigures``), so it is not sent a second time.
-_UNSENT_METADATA = frozenset({"origin_books", "origin_worksheet_fidelity"})
-
-
-def _slim_metadata(meta: Any) -> dict[str, Any]:
-    """Wire-payload metadata, minus ``origin_books`` — the full per-project
-    book inventory ``_build_book`` (io/origin_project/opj.py) embeds in
-    EVERY book's metadata. Grepped: nothing in routes/calc or the frontend
-    reads it back off the wire (``read_origin_books`` callers that DO use it
-    go through the pure Python API, untouched by this trim) — it duplicates
-    ~10-15 KB per book project-wide, which is material at PNR.opj's 122-book
-    scale (~1.4 MB of dead weight). Trimmed only here, at the HTTP boundary."""
-    return {k: v for k, v in dict(meta).items() if k not in _UNSENT_METADATA}
-
-
-def _book_payload(ds: DataStruct) -> dict[str, Any]:
-    """``datastruct_payload``, with ``_slim_metadata`` applied."""
-    payload = datastruct_payload(ds)
-    payload["metadata"] = _slim_metadata(payload["metadata"])
-    return payload
-
-
-def _book_primary_marker(ds: DataStruct) -> dict[str, Any]:
-    """The ``books[]`` entry for the book ALREADY returned in full at the
-    payload's top level — carries no ``time``/``values``/preview of its own
-    (nothing to duplicate): the frontend builds this book's Dataset from the
-    top-level payload instead of this entry. ``primary: true`` is its
-    discriminant (see ``_book_preview_payload``'s ``lazy: true`` sibling)."""
-    return {
-        "lazy": False,
-        "primary": True,
-        "id": _origin_book_id(ds),
-        "labels": list(ds.labels),
-        "units": list(ds.units),
-        "metadata": _slim_metadata(ds.metadata),
-        "rows": ds.n_points,
-        "cols": ds.n_channels,
-    }
-
-
-def _book_preview_payload(ds: DataStruct) -> dict[str, Any]:
-    """A non-primary book's lightweight inventory entry: real labels/units/
-    metadata (so the Library folder tree, tags, and book name all resolve
-    immediately) plus a downsampled preview time/values series (so a Library
-    sparkline renders without the full column data) — never the full
-    ``.time``/``.values``. ``lazy: true`` is the frontend's discriminant
-    between this shape and a full/primary entry."""
-    preview, source_rows = decimate_with_alignment(ds, target_points=_PREVIEW_POINTS)
-    return {
-        "lazy": True,
-        "id": _origin_book_id(ds),
-        "labels": list(ds.labels),
-        "units": list(ds.units),
-        "metadata": _slim_metadata(ds.metadata),
-        "rows": ds.n_points,
-        "cols": ds.n_channels,
-        # Just time/values (not a full datastruct_payload): labels/units/
-        # metadata above already describe this book, so nesting a second
-        # copy of them under `preview` would double the very weight this
-        # entry exists to avoid.
-        "preview": {"time": jsonify(preview.time), "values": jsonify(preview.values)},
-        # Do the preview's rows correspond one-to-one with the book's rows?
-        # FALSE when they do (an untouched or merely padding-TRIMMED preview is a
-        # strict prefix), TRUE when the bucketed min/max sampler ran and row r is
-        # some arbitrary source row. The frontend needs this to know whether the
-        # FULL-length row-indexed metadata sidecars above can be indexed against
-        # these numbers (BUG-006 site 9); it cannot infer it, because the trim and
-        # the sampling both shorten the data and only one breaks correspondence.
-        "preview_sampled": source_rows is not None,
-        # ...and WHICH source row each preview row is, when they differ, so a
-        # sampled preview's row-indexed sidecars can be read exactly
-        # (`sidecar[preview_rows[r]]`) instead of refused outright. Without it the
-        # frontend can only decline: a large book's category labels showed
-        # formatted numbers until the full book arrived.
-        #
-        # OMITTED, not sent as an identity map, when the rows already correspond.
-        # That keeps every unsampled payload byte-identical to before this field
-        # existed — which matters, since this whole entry exists to keep a
-        # project's book inventory light. At most `_PREVIEW_POINTS` integers when
-        # it IS sent, against a preview that already carries that many time values
-        # plus that many rows of every channel.
-        **({} if source_rows is None else {"preview_rows": source_rows}),
-    }
-
-
-def _book_source_ref(path: Path, upload_token: str | None) -> dict[str, str]:
-    """A stable reference the frontend echoes back to ``/api/parsers/books/data``
-    to fetch one lazy book's full data later: an upload token when this import
-    came from ``/upload`` (its bytes are staged, not at a caller-visible path),
-    else the resolved path ``/import`` already validated."""
-    if upload_token is not None:
-        return {"kind": "upload", "token": upload_token}
-    return {"kind": "path", "path": str(path)}
 
 
 @import_scoped
@@ -234,48 +123,9 @@ def _import_with_books(
     the parsed book list is also handed to ``_bookcache`` so the common
     "activate a book right after import" path never re-parses.
     """
-    suffix = path.suffix.lower()
-    if suffix in (".opj", ".opju"):
-        raw = path.read_bytes()
-        ds, all_books = read_origin_project_all(path, raw=raw)
-        books = drop_empty_library_books(all_books)
-        # The figures are read from the raw books, then the date columns they plot are
-        # converted together with those figures (io/origin_dates.py): one decision.
-        figs, fidelity = origin_figures_and_fidelity(raw, suffix, books, primary=ds)
-        books = prune_data_only(books, figs)  # hidden data-only books no curve binds to (F-914)
-        dated = convert_project(raw, suffix, ds, books, figs)
-        ds, books, figs = dated.primary, dated.books, dated.figures
-        if full_books:
-            # Byte-for-byte the pre-#38 shape: every book inline, top level
-            # unchanged (no metadata slimming — tooling built against the old
-            # response, e.g. tools/visual/origin_figures.mjs, gets exactly
-            # what it always got).
-            payload = datastruct_payload(ds)
-            if len(books) > 1:
-                payload["books"] = [datastruct_payload(b) for b in books]
-        else:
-            payload = _book_payload(ds)
-            if len(books) > 1:
-                primary_id = _origin_book_id(ds)
-                payload["books"] = [
-                    _book_primary_marker(b)
-                    if _origin_book_id(b) == primary_id
-                    else _book_payload(b)
-                    if b.metadata.get("origin_channels_moved")
-                    else _book_preview_payload(b)
-                    for b in books
-                ]
-                payload["book_source"] = _book_source_ref(path, upload_token)
-                cache_project_books(path, books)
-        if figs:
-            payload["figures"] = figs
-        # Data the reader could not import (an undecoded dataset, a matrix
-        # book) joins the same manifest the graph omissions are listed in.
-        diagnostics = ds.metadata.get("origin_data_diagnostics")
-        fidelity = with_data_diagnostics(fidelity, diagnostics)
-        if dated.notes:  # a date column left as day numbers is a loss the report names
-            fidelity = {**fidelity, "omissions": sorted({*fidelity["omissions"], *dated.notes})}
-        payload["origin_fidelity"] = fidelity
+    if path.suffix.lower() in (".opj", ".opju"):
+        # ``_originimport``: the whole Origin branch (also the job queue's body)
+        payload = origin_import_payload(path, full_books=full_books, upload_token=upload_token)
         return payload, None
 
     payload, ds = plain_import_payload(path, upload_name)
@@ -399,6 +249,8 @@ def import_file(req: ImportRequest) -> Response:
         return live_import_response(
             Path(safe_path), hold_partial=req.hold_partial, parse=_import_with_books
         )
+    if req.as_job and Path(safe_path).suffix.lower() in (".opj", ".opju"):
+        return origin_import_job_response(Path(safe_path), None, full_books=req.full_books)
     try:
         payload, handle = _import_with_books(Path(safe_path), full_books=req.full_books)
     except CALC_ERRORS_IO as exc:
@@ -407,7 +259,9 @@ def import_file(req: ImportRequest) -> Response:
 
 
 @router.post("/upload", response_model=dict[str, Any], response_class=DataStructResponse)
-async def upload_file(file: UploadFile, full_books: bool = False) -> Response:
+async def upload_file(
+    file: UploadFile, full_books: bool = False, as_job: bool = False
+) -> Response:
     """Import an uploaded data file (browser file-picker / drag-drop).
 
     ``response_model`` is documentation only (OpenAPI / ``schema.d.ts``): the
@@ -426,6 +280,11 @@ async def upload_file(file: UploadFile, full_books: bool = False) -> Response:
     temp dir: it's deleted before this handler returns, since nothing needs
     it afterwards. An upload past ``_uploadstream.MAX_UPLOAD_BYTES`` is
     rejected with HTTP 413 before it fully lands on disk.
+
+    ``as_job`` (Origin projects only; ``_originjob``): run the import on the job
+    queue so the client can show progress -- the payload itself if it finishes
+    within a second, else ``{"job_id"}`` to poll. The staged file stays pinned
+    until the job ends.
 
     The parse (``_import_with_books``) AND its JSON encoding (see
     ``_import_response``) are both synchronous, CPU-bound work over a plain
@@ -476,6 +335,10 @@ async def upload_file(file: UploadFile, full_books: bool = False) -> Response:
             raise HTTPException(status_code=413, detail=str(exc)) from exc
         except CALC_ERRORS_IO as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if as_job:
+            return await run_in_threadpool(
+                origin_import_job_response, dest, token, full_books=full_books
+            )
         try:
             return await run_in_threadpool(
                 _import_response, dest, full_books=full_books, upload_token=token

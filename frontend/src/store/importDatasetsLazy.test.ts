@@ -76,7 +76,7 @@ describe("the import-slice seam (store/importDatasetsLazy.ts)", () => {
   it("a cold importPaths forwards its paths and options", async () => {
     const ids = await useApp.getState().importPaths(["/data/two.dat"], { presentOutcome: false });
     expect(ids).toHaveLength(1);
-    expect(importFile).toHaveBeenCalledWith("/data/two.dat", expect.any(AbortSignal));
+    expect(importFile).toHaveBeenCalledWith("/data/two.dat", expect.any(AbortSignal), expect.any(Function));
     expect(useApp.getState().datasets[0].source?.path).toBe("/data/two.dat");
     expect(useApp.getState().status).toBe("imported 1 file");
     // presentOutcome: false reached the real action: no "imported 1 file" toast.
