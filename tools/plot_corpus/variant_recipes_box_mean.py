@@ -28,8 +28,8 @@ def _all() -> tuple[Variant, ...]:
     out += [_v("circle_open_fill_red", "ShapeMean=2", "InteriorMean=1", "FillColor=2")]
     out += [_v("circle_solid_fill_red", "ShapeMean=2", "InteriorMean=0", "FillColor=2")]
     out += [
-        _v(f"circle_open_fill_{n}", "ShapeMean=2", "InteriorMean=1", f"FillColor={n}")
-        for n in ("-9", "17")
+        _v(f"circle_open_fill_{name}", "ShapeMean=2", "InteriorMean=1", f"FillColor={n}")
+        for name, n in (("auto", "-9"), ("17", "17"))
     ]
     out += [_v("circle_open_edge_17", "ShapeMean=2", "InteriorMean=1", "EdgeColor=17")]
     out += [

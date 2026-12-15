@@ -51,6 +51,7 @@ BRIEF_ORDER = (
     "box_extreme",  # box Extreme-outlier node, own and automatic (F-1010, F-1012)
     "box_fence",  # the Extreme fence against the whisker coefficient (F-1011)
     "box_alpha",  # box outlier / extreme transparency (F-1160 onward)
+    "box_mean",  # box mean symbol interior, shape and colours (F-1171)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 

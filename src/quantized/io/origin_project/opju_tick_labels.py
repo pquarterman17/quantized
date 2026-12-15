@@ -9,6 +9,12 @@ bits are the label type (``opju_stat_labels``, F-381) and are not read here. Ori
 ``layer.x.showLabels`` / ``layer.y.showLabels`` read back as a bit field of the two sides (1 bottom
 or left, 2 top or right, 3 both, 0 none): the side bits equal the flags, side for side.
 
+**Sides Origin never set (F-1172).** On a layer that sits over another (an overlaid reference
+pattern, a second Y layer) a side record that no one set carries the id ``0000`` and byte 38 = 0,
+not ``f7 ff``. The layer still reads as long as ONE of its four side records is ``f7 ff`` (a layer
+with none is a ghost, read as nothing) and every other one is ``0000``. Judged against Origin's own
+``showLabels`` of 15 projects: 57 layers newly read, 63 hidden axes, 63 equal, 0 different.
+
 **What is read.** An axis whose BOTH sides hide their numbers (``showLabels == 0``). An axis that
 shows its numbers on one side only (Y numbers at the right of a layer) is not reported: quantized
 draws no numbers on a top or right side of a plain layer, so hiding the other side too would leave
@@ -51,6 +57,7 @@ __all__ = [
 
 LABEL_SHOWN_BITS = 0xC0  # 0x40 (older files) or 0x80 (Origin 2026b): the side shows its numbers
 _RECORDS = 12
+_SIDE_IDS = (_SIDE_ID, b"\x00\x00")
 _ANCHOR_LEN = 4  # the layer anchor ``03 00 00 1f|5f`` that ``start`` follows
 _SIDES = {"x": (2, 4), "y": (8, 10)}  # axis -> its two side records (bottom/left, top/right)
 
@@ -95,8 +102,9 @@ def hidden_label_axes_of_records(recs: list[bytes]) -> dict[str, list[str]]:
     carry ``f7 ff``."""
     if len(recs) != _RECORDS:
         return {}
-    if any(recs[i][15:17] != _SIDE_ID for pair in _SIDES.values() for i in pair):
-        return {}
+    ids = [recs[i][15:17] for pair in _SIDES.values() for i in pair]
+    if any(i not in _SIDE_IDS for i in ids) or all(i != _SIDE_ID for i in ids):
+        return {}  # sides never set read 0000 (F-1172); a layer with no set side is a ghost
     hidden = [
         axis
         for axis, pair in _SIDES.items()
@@ -114,6 +122,8 @@ def tick_number_formats_of_records(recs: list[bytes]) -> dict[str, dict[str, str
     numbers; a non-numeric label type is never read)."""
     if len(recs) != _RECORDS:
         return {}
+    # F-1172's ``0000`` sides are proven for the shown/hidden bits only (Origin's showLabels); the
+    # number format of such a layer is not, so it stays unread here.
     if any(recs[i][15:17] != _SIDE_ID for pair in _SIDES.values() for i in pair):
         return {}
     out = {}

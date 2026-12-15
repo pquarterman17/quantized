@@ -1,0 +1,16 @@
+{
+  "public:*": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_labels_hidden",
+      "reason": "An overlaid layer's axis whose side records Origin never set (id 0000, flag 0, beside at least one f7 ff side) now reads as hiding its numbers (F-1172). Judged against Origin's own layer.x|y.showLabels over every changed layer: 57 layers of 12 projects (XRD, XRD no card, TEP, Absorption-D3, aircraft airfoil, Raman, XPS in situ, Figure_9/10, RPRA, MCM, Bqqbar), 63 axes, 63 showLabels equal 0, 0 different. A 68-page screen sweep of the multi-layer pages before and after changes only XRD Graph2 (the stray right-hand numbers go) and Graph4 (F-1173). No curve, colour or binding changes."
+    }
+  ],
+  "public:*Significance_boxplot.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.mean",
+      "reason": "The mean symbol of every Significance_boxplot layer (both copies, 16 pages each) is now the author's: _BCO2 shape 2 (circle), interior 1 (open), edge -9 and fill -9 (both automatic) draw a WHITE circle in the grey border, read from Origin's own export of Graph1 (white circle, grey edge, over the dark and light boxes) and from the specimens box_mean/circle_open_fill_auto (white) against circle_interior_1 (fill -4: hollow) and circle_interior_0 (solid, F-862); before, the app's black diamond stood in. No curve, colour or binding changes (F-1171)."
+    }
+  ]
+}
