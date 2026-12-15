@@ -14984,6 +14984,8 @@ export interface components {
             edge: string;
             /** Fill */
             fill?: string | null;
+            /** Opacity */
+            opacity?: number | null;
             /**
              * Origin Pt
              * @default false
@@ -16413,6 +16415,8 @@ export interface components {
             edge: string;
             /** Fill */
             fill?: string | null;
+            /** Opacity */
+            opacity?: number | null;
             /**
              * Origin Pt
              * @default false

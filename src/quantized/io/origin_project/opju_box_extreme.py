@@ -57,14 +57,15 @@ _SHAPE, _FILL_FLAG, _SIZE, _EDGE, _FILL = 15, 16, 18, 22, 26
 _PER_POINT = 500
 _DEFAULT_SHAPE, _DEFAULT_FILL_FLAG = 2, 1
 # every byte the Extreme node owns, other than the build byte (17), the pad (20, 21), the
-# transparency (30) and the text-symbol byte (46), which the plain-record check still demands
+# transparency (30, read by ``opju_box_alpha``) and the text-symbol byte (46), which the
+# plain-record check still demands
 EXTREME_BYTES = (_SHAPE, _FILL_FLAG, 18, 19, *range(22, 30))
 
 
 def _read(flags: int, rec: bytes) -> dict[str, Any] | None:
     """One plot's Extreme node: ``{"auto": True, "size"?, "edge"?}`` or the own symbol
     ``{"shape", "solid", "size"?, "edge"?, "fill"?}``; ``None`` where a field cannot be read."""
-    if len(rec) < 62 or rec[30] or rec[46] or rec[20] or rec[21]:  # transparency, text, pad
+    if len(rec) < 62 or rec[46] or rec[20] or rec[21]:  # text, pad (transparency: opju_box_alpha)
         return None
     raw = struct.unpack_from("<H", rec, _SIZE)[0]
     size = raw / _PER_POINT
