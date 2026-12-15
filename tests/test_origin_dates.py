@@ -181,6 +181,15 @@ def test_a_figure_key_that_is_not_understood_leaves_the_page() -> None:
     assert "A" in _stamp(c2)["kept"]  # a log axis over dates
 
 
+def test_tick_facts_do_not_keep_a_date_page_from_converting() -> None:
+    """Minor counts and opposite sides carry no axis units (F-1110, F-1111): the page converts."""
+    fig = _fig(minor_ticks={"x": 1}, tick_sides={"x": {"ticks": False}}, tick_marks={})
+    c = _run(_book(), [fig])
+    assert c.figures[0]["x_from"] == 1767225600.0 - 86400
+    assert c.figures[0]["minor_ticks"] == {"x": 1}
+    assert c.notes == []
+
+
 def test_a_sheet_that_keeps_numbers_of_the_column_is_refused() -> None:
     c = _run(_book(origin_worksheet_filter={"column": "A"}), [])
     assert _stamp(c)["converted"] == []

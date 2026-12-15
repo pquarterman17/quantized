@@ -3,7 +3,8 @@
 In the 100-byte layer record (``opju_layer_record``) the scale field is two bytes, X at 55/56 and
 Y at 98/99. Byte 56 / 99 is Origin's ``layer.x.type`` / ``layer.y.type`` minus one; byte 55 / 98 is
 8 for the log-like types (log10, ln, log2) and 1 otherwise (the older codes 0, 3, 4 on linear
-layers are other flags, not types). The pairs below are the 14 specimens of
+layers are other flags, not types). Byte 55 / 98 is Origin's ``layer.x|y.minorTicks``, whose
+defaults are 1 (linear) and 8 (log): F-1111. The pairs below are the 14 specimens of
 ``docs/origin_re/specimens_w26.md`` section 2 read back by COM.
 
 Pure functions of the expanded record: no I/O, no app knowledge. Which type the app can draw is

@@ -1,0 +1,64 @@
+{
+  "*": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_sides.x None -> 'ticks'",
+      "reason": "the opposite side of the X axis is shown (`showAxes` bit 2) with the very ticks of its primary side (`layer.x2.ticks` equals `layer.x.ticks`, not 0): its line and ticks are drawn (F-1110); Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew an open frame (left and bottom lines only)"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_sides.x None -> 'no_ticks'",
+      "reason": "the opposite side of the X axis is shown (`showAxes` bit 2) with no ticks (`layer.x2.ticks` = 0, a frame): its line is drawn, no ticks (F-1110); Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew an open frame (left and bottom lines only)"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_sides.x None -> 'line_only'",
+      "reason": "the opposite side of the X axis is shown (`showAxes` bit 2) with ticks of another look than its primary side: its line is drawn, no ticks (F-1110); Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew an open frame (left and bottom lines only)"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_sides.y None -> 'ticks'",
+      "reason": "the opposite side of the Y axis is shown (`showAxes` bit 2) with the very ticks of its primary side (`layer.y2.ticks` equals `layer.y.ticks`, not 0): its line and ticks are drawn (F-1110); Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew an open frame (left and bottom lines only)"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_sides.y None -> 'no_ticks'",
+      "reason": "the opposite side of the Y axis is shown (`showAxes` bit 2) with no ticks (`layer.y2.ticks` = 0, a frame): its line is drawn, no ticks (F-1110); Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew an open frame (left and bottom lines only)"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_sides.y None -> 'line_only'",
+      "reason": "the opposite side of the Y axis is shown (`showAxes` bit 2) with ticks of another look than its primary side: its line is drawn, no ticks (F-1110); Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew an open frame (left and bottom lines only)"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "minor_ticks.x None -> 1",
+      "reason": "the X axis is linear and its tick style draws minor ticks, with 1 between majors (byte 55 / 98 of the layer record = `layer.x.minorTicks`, F-1111): Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew majors only"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "minor_ticks.x None -> 2",
+      "reason": "the X axis is linear and its tick style draws minor ticks, with 2 between majors (byte 55 / 98 of the layer record = `layer.x.minorTicks`, F-1111): Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew majors only"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "minor_ticks.x None -> 3",
+      "reason": "the X axis is linear and its tick style draws minor ticks, with 3 between majors (byte 55 / 98 of the layer record = `layer.x.minorTicks`, F-1111): Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew majors only"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "minor_ticks.y None -> 1",
+      "reason": "the Y axis is linear and its tick style draws minor ticks, with 1 between majors (byte 55 / 98 of the layer record = `layer.y.minorTicks`, F-1111): Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew majors only"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "minor_ticks.y None -> 3",
+      "reason": "the Y axis is linear and its tick style draws minor ticks, with 3 between majors (byte 55 / 98 of the layer record = `layer.y.minorTicks`, F-1111): Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew majors only"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "minor_ticks.y None -> 4",
+      "reason": "the Y axis is linear and its tick style draws minor ticks, with 4 between majors (byte 55 / 98 of the layer record = `layer.y.minorTicks`, F-1111): Origin 2026b COM (`layer.x|y.showAxes`, `layer.x2|y2.ticks`, `layer.x|y.minorTicks`, `layer.x|y.type`) over 334 corpus projects, .opj and .opju: 1,440 opposite sides and 2,352 minor counts the reader claims, all equal, 0 contradicted; the app drew majors only"
+    }
+  ]
+}
