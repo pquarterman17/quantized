@@ -5,8 +5,6 @@
 // would cross `floor` (the frame's bottom edge), stands over it. Nothing else moves.
 export const STAR_GAP_PT = 3;
 export const STAR_SIZE_EM = 1.15;
-/** The width of a star text per character, in font sizes. */
-export const STAR_CHAR_EM = 0.6;
 
 export function starPlace(anchor: "tc" | "bc", y: number, bars: readonly number[], size: number, gap: number, floor: number, ceil = Infinity): { anchor: "tc" | "bc"; y: number } {
   const [lo, hi] = anchor === "bc" ? [y, y + size] : [y - size, y];
@@ -37,8 +35,7 @@ export function starNudge(cx: number, anchor: "tc" | "bc", y: number, size: numb
   let lo = -Infinity;
   let hi = Infinity;
   for (const a of arms) {
-    const reaches = a.y < a.bar ? bottom <= a.y + gap : top >= a.y - gap; // the arm hangs below its bar, or rises over it
-    if (!reaches) continue;
+    if (!(bottom <= a.y + gap && top >= a.y - gap)) continue; // the box does not reach the level of the cap
     if (a.x <= cx) lo = Math.max(lo, a.x + capHalf + gap + width / 2);
     else hi = Math.min(hi, a.x - capHalf - gap - width / 2);
   }
