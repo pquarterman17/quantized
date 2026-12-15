@@ -34,6 +34,7 @@ TURNED = (*GEOM, True)  # the layer's axes are exchanged: X runs up the page, Y 
 
 
 def _marks(a: float, b: float, geometry: Any = GEOM, **kw: Any) -> list[dict[str, Any]]:
+    kw.setdefault("size", (400, 100))  # one line, so the tick bands are 80 units deep
     obj = text_object("Text", "Caption", a, b, **kw)
     got = with_framed_text(None, obj, 0, len(obj), geometry=geometry, page=PAGE)
     return got.annotation_marks if got else []
@@ -49,7 +50,7 @@ def test_a_caption_under_the_frame_is_drawn_where_its_corner_is() -> None:
 
 
 @pytest.mark.parametrize(
-    "ab", [(0.25, -0.1), (1.02, 0.5), (0.25, 1.05), (-0.1, 0.5), (1.02, 1.05)], ids=str
+    "ab", [(0.25, -0.1), (1.12, 0.5), (0.25, 1.05), (-0.2, 0.5), (1.12, 1.05)], ids=str
 )
 def test_a_corner_off_the_frame_on_any_side_is_drawn_and_flagged(ab: tuple[float, float]) -> None:
     (m,) = _marks(*ab)
@@ -61,9 +62,12 @@ def test_a_note_inside_the_frame_is_not_flagged() -> None:
     assert "off_frame" not in m
 
 
-def test_a_corner_inside_the_frame_whose_box_hangs_over_its_edge_is_drawn_unflagged() -> None:
-    (m,) = _marks(0.9, 0.97, size=(900, 300))  # ends at 1.1 of the frame, its corner is inside
-    assert "off_frame" not in m
+def test_a_box_that_reaches_the_tick_numbers_of_its_frame_is_not_drawn() -> None:
+    # F-1150: 0.02 of the frame (70 units) under the frame is inside the band of its numbers
+    assert _marks(0.25, 1.02) == []
+    assert _marks(0.25, 1.05)  # 175 units under it is clear of the band (152)
+    assert _marks(-0.05, 0.5) == []  # a hand-made label among the left numbers
+    assert _marks(0.9, 0.97, size=(900, 300)) == []  # a corner inside, its box hangs into it
 
 
 def test_the_flag_follows_the_point_not_the_record() -> None:
@@ -77,7 +81,7 @@ def test_the_flag_follows_the_point_not_the_record() -> None:
 
 def test_a_box_that_leaves_the_page_is_not_drawn() -> None:
     assert _marks(0.25, 1.3) == []  # 500 + 1.3 * 3500 = 5050 on a 4923 page
-    assert _marks(0.25, 1.1, size=(900, 700)) == []  # 4350 + 700 > 4923
+    assert _marks(0.25, 1.1, size=(900, 600)) == []  # 4350 + 600 > 4923
     assert _marks(1.3, 0.5) == []  # 1000 + 1.3 * 4400 = 6720 on a 6432 page
     assert _marks(-0.5, 0.5) == []  # 1000 - 2200 < 0
 
@@ -106,7 +110,7 @@ def test_a_note_with_no_box_is_not_placed_outside_the_frame() -> None:
 
 
 def test_a_legend_outside_the_frame_is_not_placed() -> None:
-    obj = text_object("Legend", "\\l(1) %(1)", 0.25, 1.05)
+    obj = text_object("Legend", "\\l(1) %(1)", 0.25, 1.05, size=(400, 100))
     (r,) = text_records(obj, 0, len(obj))
     assert framed_mark(r, GEOM, PAGE) is not None  # a NOTE reading of the same record is drawn
     got = with_framed_text(None, obj, 0, len(obj), geometry=GEOM, page=PAGE)
@@ -177,7 +181,7 @@ def test_realdata_tea_graph9_caption_stands_under_its_axis() -> None:
 def test_realdata_every_off_frame_note_sits_where_origin_puts_it() -> None:
     """Every mark flagged ``off_frame`` lies on the ``left`` / ``top`` Origin reports for one object
     of its text on its layer (taken back to page units through the decoded frame): zero wrong, and
-    over 200 are drawn that the frame test used to refuse."""
+    about a hundred are drawn that the frame test used to refuse."""
     oracle = _oracle("page_size.json", "page_size_oracle")
     legends = _oracle("legends.json", "legend_oracle")
     if not oracle or not legends:
@@ -215,4 +219,4 @@ def test_realdata_every_off_frame_note_sits_where_origin_puts_it() -> None:
                 drawn += 1
                 wrong += not near
     assert wrong == 0
-    assert drawn >= 200  # 238 at the time of writing
+    assert drawn >= 90  # 107 at the time of writing

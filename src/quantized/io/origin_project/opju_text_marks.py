@@ -123,19 +123,51 @@ def _off_frame_fits(
     The corner is Origin's own: over the 324 attach-0 notes of the oracle corpus (every ``.opju``
     object read back, ``page_size.json``) that the frame test refused, ``frame + fraction * frame
     size`` equals the object's ``left`` / ``top`` to 0.003 / 0.004 of the page on all 324 (229 of
-    anchor 1 with a left ``halign``, 37 with a centred one, 45 of anchor 0, 13 more not placed
-    because their box leaves the page). A box that leaves the page is not drawn: Origin shows
-    nothing of it, and nothing proves where a viewer would put it.
+    anchor 1 with a left ``halign``, 37 with a centred one, 45 of anchor 0). A box that leaves the
+    page is not drawn (Origin shows nothing of it), and neither is one in the band of its frame's
+    tick numbers (``_in_tick_band``): the position is proven, but the app lays the numbers out its
+    own way and a note there printed over them in the overlap sweep.
     """
     if page is None or r.attach != 0 or not (math.isfinite(a) and math.isfinite(b)):
         return False
     x0 = frame[0] + a * (frame[2] - frame[0])
     y0 = frame[1] + b * (frame[3] - frame[1])
-    return (
+    x1, y1 = x0 + size[0], y0 + size[1]
+    if not (
         x0 >= 0
         and y0 >= 0
-        and x0 + size[0] <= page[0] * (1 + _PAGE_SLACK)
-        and y0 + size[1] <= page[1] * (1 + _PAGE_SLACK)
+        and x1 <= page[0] * (1 + _PAGE_SLACK)
+        and y1 <= page[1] * (1 + _PAGE_SLACK)
+    ):
+        return False
+    line = size[1] / max(1, (r.text or "").count("\n") + 1)
+    return not _in_tick_band((x0, y0, x1, y1), frame, line)
+
+
+def _in_tick_band(
+    box: tuple[float, float, float, float], frame: Sequence[int], line: float
+) -> bool:
+    """Whether a note box reaches the band where its own frame's tick numbers stand (F-1150).
+
+    The numbers' own size is not stored with the note, so one text line of the note stands for it
+    (0.8 of its box height: Origin's tick numbers are a little smaller than a caption). The bands:
+    below the frame one number's height plus its tick and gap (1.9 lines), to the left and right
+    that plus five digits (3.5 more), above it the tick alone (0.7); each reaches one line past
+    the frame's ends. A note there either hides a number or is one of the hand-made labels Origin
+    draws among them, and where the app lays its own numbers out differently it would print over
+    them: such a note is left listed, never drawn over a number (the 98 pages of the overlap sweep).
+    """
+    t = 0.8 * line
+    left, top, right, bottom = frame[0], frame[1], frame[2], frame[3]
+    bands = (
+        (left - t, bottom, right + t, bottom + 1.9 * t),
+        (left - 1.9 * t - 3.5 * t, top - t, left, bottom + t),
+        (right, top - t, right + 1.9 * t + 3.5 * t, bottom + t),
+        (left - t, top - 0.7 * t, right + t, top),
+    )
+    return any(
+        box[0] < bx1 and bx0 < box[2] and box[1] < by1 and by0 < box[3]
+        for bx0, by0, bx1, by1 in bands
     )
 
 
