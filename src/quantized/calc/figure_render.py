@@ -129,7 +129,17 @@ R = TypeVar("R")
 # via ``tests/test_export_copy_figure_vector.py``, which pins the embedded
 # subtype and fails under the matplotlib default). ps.fonttype 42 does the same
 # for EPS (gap-audit-2 #16): real embedded fonts, not Type 3 procedures.
-BASE_RC: Mapping[str, Any] = {"svg.fonttype": "none", "pdf.fonttype": 42, "ps.fonttype": 42}
+# text.hinting "none": matplotlib's default runs the font's TrueType bytecode, which rounds every
+# glyph advance to whole pixels AT THE EXPORT'S DPI. That moved a title's measured width by 2-10 %
+# with the dpi (and 2-5 % from the screen's canvas, whose advances are linear), so the title fit
+# decided differently on screen, at 100 dpi and at 300 dpi. Unhinted advances scale linearly:
+# width in points is the same at every dpi and equals the canvas (tests/test_text_metric_parity).
+BASE_RC: Mapping[str, Any] = {
+    "svg.fonttype": "none",
+    "pdf.fonttype": 42,
+    "ps.fonttype": 42,
+    "text.hinting": "none",
+}
 
 
 @contextmanager

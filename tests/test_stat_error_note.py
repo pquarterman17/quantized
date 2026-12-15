@@ -106,7 +106,8 @@ def test_the_error_note_is_drawn_verbatim_with_and_without_a_caveat(
     both = _texts(path, {**body, "error_note": NOTE, "caveat": CAVEAT})
     assert NOTE in both
     # Word for word; on a narrow figure the caveat goes on in a second line (drawn bottom-up).
-    parts = [t for t in both if t and len(t) > 12 and t in CAVEAT]
+    # (a line may be one word: this caveat now wraps with 'unreliable' alone)
+    parts = [t for t in both if t and len(t) > 5 and t in CAVEAT]
     assert " ".join(sorted(parts, key=CAVEAT.index)) == CAVEAT
 
 
@@ -151,7 +152,7 @@ def _assert_stacked(fig: Any, *top_to_bottom: str) -> None:
     for want in top_to_bottom:  # a footnote wider than the figure is several lines: their union
         lines = [
             t for t in fig.findobj(Text)
-            if len(t.get_text()) > 10 and t.get_text() in want and t.get_visible()
+            if len(t.get_text()) > 5 and t.get_text() in want and t.get_visible()  # may be 1 word
         ]
         lines.sort(key=lambda t, w=want: w.index(t.get_text()))
         if " ".join(t.get_text() for t in lines) == want:

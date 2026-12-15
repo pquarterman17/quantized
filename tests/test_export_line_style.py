@@ -220,8 +220,10 @@ def test_an_explicit_marker_fill_is_not_overridden(monkeypatch: pytest.MonkeyPat
     body = json.loads(json.dumps(case["request"]))
     body["series_styles"][0]["marker_face"] = "#00aa00"
     fig, _ = _export(monkeypatch, body)
-    _, above, _ = _pixel_above_and_at_the_peak(fig)
-    assert above[1] > 140 and above[0] < 40 and above[2] < 40  # the chosen green, not white
+    # the layout (tick widths) sets the line's slope, so one side
+    # of the face may be crossed by the line: some side shows the chosen green, not white
+    faces = _face_pixels_around_the_peak(fig)
+    assert any(p[1] > 140 and p[0] < 40 and p[2] < 40 for p in faces)
 
 
 def test_a_line_behind_keeps_the_solid_default_marker(monkeypatch: pytest.MonkeyPatch) -> None:

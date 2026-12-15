@@ -186,14 +186,18 @@ def test_a_label_over_a_neighbouring_panels_axis_title_stands_over_its_own_frame
     fig = _two_panels(-1.87, 0.3)
     (lab,) = _label_texts(fig)
     title = fig.axes[0].yaxis.label
-    fig.axes[0].yaxis.get_tightbbox(fig.canvas.get_renderer())
-    assert _touch(_extent(fig, lab), _extent(fig, title))  # as drawn before the pass: on the title
-    before = lab.get_position()
-    clear_labels_of_titles(fig)
-    after = lab.get_position()
-    assert after[0] == pytest.approx(before[0])  # same x
-    assert after[1] > before[1]  # up, over its own frame (whose top edge is 0.2 down)
-    assert not _touch(_extent(fig, lab), _extent(fig, title))
+    with render_scope():  # as the export measures (unhinted)
+        fig.axes[0].yaxis.get_tightbbox(fig.canvas.get_renderer())
+        assert _touch(_extent(fig, lab), _extent(fig, title))  # drawn before the pass: on the title
+        before = lab.get_position()
+        clear_labels_of_titles(fig)
+        after = lab.get_position()
+        # Standing over its own frame is the point; the exact x is not. With the export's unhinted
+        # text (the screen's widths) the tick numbers sit ~9 px differently and the pass also
+        # steps left of them: x may move by a tick-number clearance (under 0.02 of the page).
+        assert after[0] == pytest.approx(before[0], abs=0.02)
+        assert after[1] > before[1]  # up, over its own frame
+        assert not _touch(_extent(fig, lab), _extent(fig, title))
 
 
 def test_a_label_clear_of_every_title_does_not_move() -> None:
