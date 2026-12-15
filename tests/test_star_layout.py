@@ -96,3 +96,25 @@ def test_a_star_keeps_off_a_whisker_that_passes_through_its_bracket() -> None:
     x = ax.transData.transform((2.0, 0))[0]
     plt.close(fig)
     assert not (box[0] < x < box[2]) or box[1] > ax.transData.transform((0, 12))[1]
+
+
+def test_the_obstacles_of_an_axes_are_its_lines_markers_and_boxes() -> None:
+    from matplotlib.patches import Polygon
+
+    from quantized.calc.figure_star_obstacles import axes_obstacles
+
+    fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
+    ax.set_xlim(0, 4)
+    ax.set_ylim(0, 4)
+    ax.plot([1, 1], [0, 2], color="k", linewidth=2)  # a whisker
+    ax.plot([2], [2], marker="o", linestyle="None", markersize=6)  # a mean
+    ax.add_patch(Polygon([[2.5, 1], [3.5, 1], [3.5, 2], [2.5, 2]], closed=True))  # a box body
+    ax.add_patch(Polygon([[0, 0], [1, 1], [2, 0], [1, -1], [0.5, 0.5], [0.2, 0.1]], closed=True))
+    fig.canvas.draw()
+    rects = axes_obstacles(ax, 72.0 / fig.dpi)
+    plt.close(fig)
+    assert len(rects) == 3  # the whisker, the marker, the box: a six-corner shape is not a box
+    whisker, marker, body = rects
+    assert whisker[2] - whisker[0] == pytest.approx(2.0)  # the line's width, both sides
+    assert marker[2] - marker[0] == pytest.approx(6.0)
+    assert body[2] > body[0] and body[3] > body[1]

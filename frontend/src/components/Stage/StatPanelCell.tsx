@@ -12,6 +12,7 @@ import type { SpatialPanel } from "../../lib/multipanel";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import StatStagePlot from "./StatStagePlot";
+import { emptyPanelNote } from "./statPanelEmpty";
 import { useStatStage } from "./useStatStage";
 
 const noSeedConsumed = () => {};
@@ -33,7 +34,11 @@ export default function StatPanelCell({ panel, dataset, bandScale = 1, drop }: {
   const key = statPanelKey(panel);
   useEffect(() => registerStatPanelExporter(key, st.exportFigure), [key, st.exportFigure]);
   // the page's band plan shrank the bands: this cell's margins and text shrink with it (`plotRect`), as the layout around it assumes
-  const scaled = useMemo(() => (st.draw && (bandScale < 1 || drop?.x || drop?.y) ? { ...st.draw, bandScale, ...(drop?.x || drop?.y ? { bandDrop: drop } : {}) } : st.draw), [st.draw, bandScale, drop]);
+  const scaled = useMemo(() => {
+    const note = emptyPanelNote(st.draw); // the layer's saved range holds none of its values: the panel says so inside its frame
+    const d = st.draw && note && (st.draw.mode === "box" || st.draw.mode === "violin") ? { ...st.draw, panelNote: note } : st.draw;
+    return d && (bandScale < 1 || drop?.x || drop?.y) ? { ...d, bandScale, ...(drop?.x || drop?.y ? { bandDrop: drop } : {}) } : d;
+  }, [st.draw, bandScale, drop]);
   return (
     <div data-testid="stat-panel-cell" data-band-scale={bandScale} data-band-drop={`${drop?.x ? "x" : ""}${drop?.y ? "y" : ""}`} title={STAT_PANEL_TIP} style={{ position: "absolute", inset: 0 }}>
       <StatStagePlot draw={scaled} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={showLegend} notes={notes} />

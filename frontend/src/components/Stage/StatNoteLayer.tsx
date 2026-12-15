@@ -83,16 +83,18 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
   useEffect(() => {
     if (!frame?.keys || fixed) return;
     const keys = frame.keys;
-    // written for the axis the page drew, 0.5 to N + 0.5; another axis than that one is not the page's
-    if (xLim && (Math.abs((xLim[0] ?? NaN) - 0.5) > 1e-6 || Math.abs((xLim[1] ?? NaN) - (keys.length + 0.5)) > 1e-6)) return;
+    // written for the layer's own x range (`xLim`), which is 0.5 to N + 0.5 only where the layer has one box per category: on any other range
+    // (violins grouped within one category: 0.5 to 1.5) the object keeps its share of the plot's width on the slot axis, as a panel's do (`statAxisMap`)
+    const at = xLim ? statAxisMap([xLim[0] ?? NaN, xLim[1] ?? NaN], [0.5, keys.length + 0.5]) : null;
     // outside the axis (a panel letter) and a text box centred on the axis (a typed axis title, `corner` "cc") belong to no slot
-    const fix = (x: number, corner?: unknown): string => (corner === "cc" ? `0|mid:${keys.length}` : x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys, frame.xs));
+    // on another range the keys are not settled yet at the first frame (the labels load after it), so such an object stands on no slot: it keeps its share of the width
+    const fix = (x: number, corner?: unknown): string => (corner === "cc" ? `0|mid:${keys.length}` : at || x < 0.5 || x > keys.length + 0.5 ? "0|-" : pinAt(x, keys, frame.xs));
     const notes = annotations.some((a) => adoptable(a, FIGURE_NOTE_ID));
     const marks = shapes.some((s) => adoptable(s, FIGURE_MARK_ID));
     if (!notes && !marks) return;
     useApp.setState((s) => ({
-      annotations: notes ? s.annotations.map((a) => (adoptable(a, FIGURE_NOTE_ID) ? { ...a, look: lookWith(a.look, fix(a.x, a.corner)) } : a)) : s.annotations,
-      shapes: marks ? s.shapes.map((o) => (adoptable(o, FIGURE_MARK_ID) ? { ...o, look: lookWith(o.look, fix(o.x1)) } : o)) : s.shapes,
+      annotations: notes ? s.annotations.map((a) => { if (!adoptable(a, FIGURE_NOTE_ID)) return a; const m = at ? noteOnAxis(a, at) : a; return { ...m, look: lookWith(m.look, fix(m.x, m.corner)) }; }) : s.annotations,
+      shapes: marks ? s.shapes.map((o) => { if (!adoptable(o, FIGURE_MARK_ID)) return o; const m = at ? shapeOnAxis(o, at) : o; return { ...m, look: lookWith(m.look, fix(m.x1)) }; }) : s.shapes,
     }));
   }, [frame, annotations, shapes, xLim, fixed]);
 

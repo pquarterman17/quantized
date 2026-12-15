@@ -16,7 +16,7 @@ export interface LayoutStar {
 }
 export type Laid = { cx: number; anchor: "tc" | "bc"; y: number } | null;
 
-const ASTERISK_EM = 0.45;
+const ASTERISK_EM = 0.4;
 const CHAR_EM = 0.6;
 const LIFTS = { over: 2, under: 1 } as const;
 const STAR_HIT = 10;

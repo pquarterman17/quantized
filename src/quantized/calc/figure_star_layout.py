@@ -26,7 +26,7 @@ from typing import Any
 __all__ = ["layout_stars", "star_width"]
 
 Rect = tuple[float, float, float, float]  # x0, y0, x1, y1 with x0 <= x1, y0 <= y1
-ASTERISK_EM = 0.45  # an asterisk's advance, in font sizes (Arimo 0.39, DejaVu 0.5)
+ASTERISK_EM = 0.4  # an asterisk's advance, in font sizes (Arimo 0.39, DejaVu 0.5)
 CHAR_EM = 0.6
 LIFTS = {"over": 2, "under": 1}  # how many lifts a side may take before the other is tried
 STAR_HIT = 10  # a star on another star is worse than a star on a line

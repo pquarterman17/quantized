@@ -56,6 +56,17 @@ describe("StatNoteLayer over the stat canvas", () => {
     expect(paintedPixels()).toBe(0);
   });
 
+  it("takes a page note written on a layer range of 0.5 to 1.5 onto the slots of a three-box axis (soil deep's x title)", async () => {
+    const three: StatDrawData = { ...BOX, boxes: [...BOX.boxes, box("c", [2, 4, 6], 0, 8)] } as StatDrawData;
+    act(() => useApp.setState({ annotations: [note("figann-t", 0.92, undefined, "soil deep")], xLim: [0.5, 1.5] }));
+    render(<StatStageCanvas data={three} theme="dark" accent="violet" notes />);
+    await waitFor(() => expect(useApp.getState().annotations[0].look?.pin).toBeDefined());
+    const a = useApp.getState().annotations[0];
+    expect(a.x).toBeCloseTo(0.5 + (0.92 - 0.5) * 3, 6); // the same share of the plot's width
+    expect(a.look?.pin).toBe("0|-"); // no slot: the label keys are not settled at the first frame
+    expect(screen.queryByTestId("stat-notes-note")).toBeNull(); // nothing is "not on the axis"
+  });
+
   it("leaves the page's significance stars to the page marks", async () => {
     act(() => useApp.setState({ annotations: [note("s", 1, undefined, "***", { corner: "tc" })] }));
     const { container } = render(<StatStageCanvas data={BOX} theme="dark" accent="violet" notes />);
