@@ -251,7 +251,7 @@ def _colours(
             return None
         look["percentiles"] = [{**m, **size} for m in marks]
     mark, extreme = _outlier_marks(
-        ctx["b"], ctx["span"], edge, ctx["n_plots"], bool(opts["outliers"])
+        ctx["b"], ctx["span"], edge, ctx["n_plots"], bool(opts.get("outliers", True))
     )
     if mark:
         look["outlier_mark"] = mark
