@@ -38,6 +38,7 @@ from quantized.io.origin_project.opju_records import (
     orphan_records,
     scan_records,
 )
+from quantized.io.origin_project.progress import ticker
 
 __all__ = ["MatrixBook", "WorksheetScan", "scan_worksheet"]
 
@@ -169,7 +170,9 @@ def scan_worksheet(
     def lose(kind: str, name: str) -> None:
         losses.setdefault(_book_of(name), {}).setdefault(kind, []).append(_short(name))
 
-    for rec in records:
+    tick = ticker(len(records), "Reading workbooks · worksheets {i} of {n}")
+    for i, rec in enumerate(records):
+        tick(i)
         h = rec.header
         pos = h.start
         if rec.checksum_ok is False and (rec.decoded or pos in fallback):

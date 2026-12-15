@@ -69,6 +69,7 @@ from quantized.io.origin_project.opju_codec import tail_start
 from quantized.io.origin_project.opju_figure_curves import opju_pages
 from quantized.io.origin_project.opju_label_place import parse_label_record, structural_label
 from quantized.io.origin_project.opju_marker_designations import marker_designations
+from quantized.io.origin_project.progress import report, ticker
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta
 
 __all__ = ["label_rows", "opju_window_metadata"]
@@ -310,6 +311,7 @@ def opju_window_metadata(
     anchor depends only on the file and the book's name, never on the column
     list, so sharing it cannot change an answer.
     """
+    report(0.0, "Reading workbooks · names and units")
     start = tail_start(b)
     proven = marker_designations(b, start)
     markers = sorted(
@@ -328,7 +330,9 @@ def opju_window_metadata(
     # whose window section sits before an already-anchored one. Anchors are exact
     # (length-prefixed name / filename basename), so independent search cannot
     # cross-match a different book.
-    for book, cols in book_columns.items():
+    tick = ticker(len(book_columns), "Reading workbooks · names and units {i} of {n}")
+    for i, (book, cols) in enumerate(book_columns.items()):
+        tick(i)
         if not cols:
             continue
         if anchors is not None and book in anchors:
