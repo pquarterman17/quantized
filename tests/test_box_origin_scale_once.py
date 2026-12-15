@@ -1,8 +1,9 @@
-"""Origin's box sizes on a stat panel are scaled ONCE, by the page scale alone (F-887).
+"""Origin's box sizes on a stat panel are sized ONCE (F-887, F-1211).
 
-``scale_box_layout`` multiplies the sizes a look lists as Origin's by ``f``; the panel's own glyph
-shrink (``figure_page_stat.scale_glyphs``) must then leave those artists alone, while a size the
-user typed still follows the panel's width as it always did.
+``scale_box_layout`` multiplies the line widths a look lists as Origin's by ``f`` and draws a
+marked symbol at its FIXED size (``figure_origin_text``: the preset's tick size times its ratio to
+Origin's tick size); the panel's own glyph shrink (``figure_page_stat.scale_glyphs``) must then
+leave those artists alone, while a size the user typed still follows the panel's width.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from quantized.calc.figure_styles import figure_style  # noqa: E402
 F = 0.5
 PANEL_IN = 3.0  # a 3 in page whose panel fills 0.8 of it, against a 6.4 in preset
 PRESET_IN = 6.4
+# Origin's tick size on the page: a 10 pt mean beside it is 10 / 16 of the preset's tick size
+ORIGIN_TICK = 16.0
 
 
 def _look(**kw: Any) -> dict[str, Any]:
@@ -45,7 +48,7 @@ def _draw(look: dict[str, Any]) -> Any:
     ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
     data = np.arange(1.0, 11.0).tolist()
     stat = {"kind": "box", "data": [data], "labels": ["a"], "box_layout": {"looks": [look]}}
-    panel = PagePanel(x=[], series=(), row=0, col=0, stat=stat)
+    panel = PagePanel(x=[], series=(), row=0, col=0, stat=stat, origin_text={"tick": ORIGIN_TICK})
     _draw_stat_panel(fig, ax, panel, st, F)
     return fig, ax
 
@@ -61,14 +64,16 @@ def _widths(ax: Any) -> dict[str, float]:
     }  # fmt: skip
 
 
-def test_origin_sized_box_artists_scale_by_the_page_scale_alone() -> None:
+def test_origin_sized_box_artists_are_sized_once() -> None:
     k = PANEL_IN * 0.8 / (0.8 * PRESET_IN)
     assert k < 1  # the glyph shrink is in force on this panel
     look = _look(origin_sized=["edge_width", "median_width"])
     look["mean"]["origin_pt"] = True
     fig, ax = _draw(look)
     got = _widths(ax)
-    assert got["mean"] == pytest.approx(10.0 * F)  # the FedPB-like mean: 10 pt x f, not x f x k
+    # the FedPB-like mean: FIXED at the preset's tick size (aps: 9 pt) x 10 / 16, then not
+    # shrunk again by k
+    assert got["mean"] == pytest.approx(figure_style("aps").font_size * 10.0 / ORIGIN_TICK)
     assert got["edge"] == pytest.approx(1.5 * F)  # and the 1.5 pt border
     assert any(w == pytest.approx(1.0 * F) for w in got["lines"])  # the median
     assert any(w == pytest.approx(2.0 * k) for w in got["lines"])  # a typed whisker: shrunk by k

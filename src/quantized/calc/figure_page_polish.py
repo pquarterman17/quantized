@@ -24,6 +24,7 @@ from matplotlib import ticker as mticker
 
 from quantized.calc import figure_page_bands as fpb
 from quantized.calc.figure_frame import draw_panel_frame
+from quantized.calc.figure_origin_text import tick_of
 from quantized.calc.figure_page_labels import draw_page_labels
 
 GAP_EM_X = 0.5  # the space (in font sizes) two x labels keep between them
@@ -147,6 +148,7 @@ def polish_page_axes(
     w_in: float,
     h_in: float,
     origin_f: float | None = None,
+    origin_base: float | None = None,
 ) -> None:
     """One free-placement panel after it is drawn: its shared x axis hidden, the band scale, the
     legend scaled with the page and the curves' markers, then the touching tick labels thinned
@@ -165,6 +167,7 @@ def polish_page_axes(
     scale_legend(ax, s, marker)
     if not getattr(ax, "_qz_stat_panel", False):  # a stat axis has its own rule (figure_page_stat)
         thin_tick_labels(ax)
-    draw_page_labels(ax.figure, ax, r, getattr(panel, "page_labels", None), origin_f, s)
+    draw_page_labels(ax.figure, ax, r, getattr(panel, "page_labels", None), origin_f, s,
+                      origin_base, tick_of(getattr(panel, "origin_text", None)))
     if getattr(panel, "frame", None):
         draw_panel_frame(ax, panel.frame)

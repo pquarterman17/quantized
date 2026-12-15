@@ -64,6 +64,7 @@ from quantized.calc.figure_page_auto_labels import clear_auto_labels
 from quantized.calc.figure_page_build import _build_page_figure
 from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
 from quantized.calc.figure_page_labels import clear_labels_of_titles
+from quantized.calc.figure_page_note_page import keep_notes_on_page
 from quantized.calc.figure_page_panel_labels import _LABEL_TEMPLATES, panel_label
 from quantized.calc.figure_page_stat import fit_stat_labels
 from quantized.calc.figure_page_title_clear import keep_y_titles_off_frames
@@ -304,8 +305,8 @@ def render_figure_page(
     f = scale.factor(w) if scale else None  # Origin's points -> this page's (figure_page_scale)
     st_page = st
     page_ov: dict[str, Any] = {}
+    text = next((p.origin_text for p in ordered if p.origin_text), None) if f is not None else None
     if f is not None:
-        text = next((p.origin_text for p in ordered if p.origin_text), None)
         st_page, page_ov = fps.scaled_style(st, text, f)
     build = partial(
         _build_page_figure,
@@ -329,7 +330,7 @@ def render_figure_page(
     )
     rc = {
         **style_rc(st_page, page_ov),
-        **fps.page_rc(st, st_page, f or 1.0, origin=f is not None),
+        **fps.page_rc(st, text, f or 1.0, origin=f is not None),
         **page_ink_rc(background),
     }
     with render_scope(rc):
@@ -355,6 +356,8 @@ def render_figure_page(
             fpf.fit_legends(fig)
         if free_placement:
             keep_notes_in_frame(fig)
+        if f is not None:
+            keep_notes_on_page(fig)  # fixed text on a small page: never cut at its edge (F-1212)
         fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
         keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
         clear_labels_of_titles(fig)  # a page label off every panel's axis titles

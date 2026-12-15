@@ -21,6 +21,7 @@ import matplotlib as mpl
 
 from quantized.calc.figure_note_look import validate_note_looks
 from quantized.calc.figure_notes import apply_annotations
+from quantized.calc.figure_origin_text import RATIO_MAX
 from quantized.calc.figure_shapes import _apply_shapes, _validate_shapes
 from quantized.calc.figure_stat_axes import _main_axes
 from quantized.calc.figure_stat_note_lift import lift_clear_of_caps
@@ -33,13 +34,14 @@ def _share(v: Any, hi: float) -> float | None:
     return float(v) if ok else None
 
 
-def _sized(note: Mapping[str, Any], width_pt: float, title_pt: float) -> dict[str, Any]:
-    """``note`` with ``size_title`` (a share of the axis title's size: an imported Origin note) or
-    ``size_frac`` (a share of the plot's width) turned into ``size`` points."""
-    out = {k: v for k, v in note.items() if k not in ("size_frac", "size_title")}
-    share = _share(note.get("size_title"), 3.0)
+def _sized(note: Mapping[str, Any], width_pt: float, tick_pt: float) -> dict[str, Any]:
+    """``note`` with ``size_tick`` (an imported Origin note: its FIXED share of the plot's tick
+    size, ``figure_origin_text``) or ``size_frac`` (a share of the plot's width: a size the user
+    set) turned into ``size`` points."""
+    out = {k: v for k, v in note.items() if k not in ("size_frac", "size_tick")}
+    share = _share(note.get("size_tick"), RATIO_MAX)
     if share is not None:
-        out["size"] = max(4.0, min(200.0, share * title_pt))
+        out["size"] = max(4.0, min(200.0, share * tick_pt))
         return out
     frac = _share(note.get("size_frac"), 1.0)
     if frac is not None:
@@ -67,7 +69,8 @@ def draw_notes(fig: Any, ax: Any, spec: Mapping[str, Any]) -> None:
     size = float(mpl.rcParams["font.size"])
     # a note drawn at a size of its own keeps its share of the plot's width (the axes as they stand)
     width_pt = ax.get_position().width * fig.get_figwidth() * 72.0
-    title_pt = float(ax.xaxis.label.get_fontsize())
-    notes = lift_clear_of_caps(fig, ax, [_sized(n, width_pt, title_pt) for n in notes])
+    ticks = ax.xaxis.get_ticklabels()
+    tick_pt = float(ticks[0].get_fontsize()) if ticks else size  # the plot's own tick size
+    notes = lift_clear_of_caps(fig, ax, [_sized(n, width_pt, tick_pt) for n in notes])
     apply_annotations(fig, ax, notes, size)  # shapes paint last, over the notes
     _apply_shapes(fig, ax, shapes, size)

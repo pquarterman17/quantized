@@ -5,6 +5,7 @@ import type uPlot from "uplot";
 
 import { fontPx } from "./annotationFont";
 import { readNoteLook } from "./objectLookRead";
+import { noteRatio } from "./originTextSize";
 import type { Annotation } from "./types";
 
 /** The band under the plot the axis already owns (tick numbers and their gap), px: a note starts below it. */
@@ -29,14 +30,13 @@ export function belowAxisRoom(a: NoteRoomArgs): number {
   const v = a.vertical;
   if (a.skip || !v || !(v[0] !== v[1]) || ![v[0], v[1]].every(Number.isFinite) || !(a.height > 0)) return 0;
   const plotH = Math.max(1, a.height - AXIS_BAND - 12);
-  const plotW = Math.max(1, a.width - 70);
   let need = 0;
   for (const n of a.annotations ?? []) {
     if (!n.id.startsWith("figann-") || n.anchor === "page" || !n.corner || !n.text || !Number.isFinite(n.y)) continue;
     const frac = (n.y - v[0]) / (v[1] - v[0]); // from the bottom edge: below it is negative
     if (!(frac < 0)) continue;
     const look = readNoteLook(n.look);
-    const px = n.size ?? (look?.pt && look.fw ? Math.max(fontPx(a.baseFont), (look.pt * plotW) / look.fw) : fontPx(a.baseFont));
+    const px = n.size ?? fontPx(a.baseFont) * (noteRatio(look) ?? 1);
     const lines = n.text.split("\n").length;
     need = Math.max(need, -frac * plotH + px * LINE * lines + GAP - AXIS_BAND);
   }

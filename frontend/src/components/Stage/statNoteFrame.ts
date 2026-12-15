@@ -6,6 +6,7 @@
 //  - A numeric plot (histogram, Q-Q, CDF) reads x and y through the axes the painter drew (`statAxisPaint.captureAxes`): typed range,
 //    reversed, log, ln and log2 all hold because the map goes through the DRAWN domain, never a copy of the setting.
 //  - Anything else (a facet grid, a marginal plot, a ridgeline, a Pareto chart ...) has no map: `why` says so and the layer draws nothing.
+import { noteRatio } from "../../lib/originTextSize";
 import { onScale } from "./statAxisPaint";
 import type { DrawnAxis } from "./statAxisPaint";
 import type { StatDrawData, StatPainted } from "./statRender";
@@ -17,7 +18,7 @@ export interface NoteFrame {
   rect: { x: number; y: number; w: number; h: number };
   /** The plot's tick-label size, px: the notes' base font. */
   tick: number;
-  /** The plot's axis-title size, px: what an imported note is sized against (`noteSizePx`). */
+  /** The plot's axis-title size, px. */
   title: number;
   /** The category axis' slot keys in order (null: x is numeric). */
   keys: string[] | null;
@@ -87,12 +88,12 @@ export function noteFrame(data: StatDrawData | null, painted: StatPainted | null
   return { ...base, keys: null, xLog: xScale !== "linear", xPx: x.to, xVal: x.from };
 }
 
-/** An imported note's size in CSS px on a statistics plot: its point size over the page's own axis-title size (`look.tp`) times THIS plot's
- *  axis-title size, so Origin's letters stay a little smaller than its titles at the app's sizes. `undefined` for any other note (a size the
- *  user set wins; a note with no `tp` keeps the X-Y plot's rule). */
-export function noteSizePx(a: { size?: number; look?: { pt?: number; tp?: number } }, title: number): number | undefined {
-  const { pt, tp } = a.look ?? {};
-  return !a.size && pt && tp ? (pt / tp) * title : undefined;
+/** An imported note's size in CSS px on a statistics plot: FIXED (`lib/originTextSize.ts`), THIS plot's tick size times the note's ratio to Origin's tick
+ *  size as stored, so Origin's letters keep their place among the plot's own texts at the app's sizes. `undefined` for any other note (a size the user set
+ *  wins; a note Origin did not size keeps the plot's own note size). */
+export function noteSizePx(a: { size?: number; look?: { pt?: number; fw?: number; tk?: number; tp?: number } }, tick: number): number | undefined {
+  const ratio = a.size ? undefined : noteRatio(a.look);
+  return ratio === undefined ? undefined : tick * ratio;
 }
 
 export const hasFrame = (f: NoteFrame | { why: string }): f is NoteFrame => "rect" in f;

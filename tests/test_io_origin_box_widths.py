@@ -99,12 +99,13 @@ def _look(**kw: Any) -> dict[str, Any]:
 def test_only_the_sizes_the_look_lists_as_origins_are_scaled() -> None:
     look = _look(origin_sized=["edge_width", "median_width"])
     look["mean"]["origin_pt"] = True
-    out = fps.scale_box_layout({"looks": [look, None], "span": 3}, 0.5)
+    out = fps.scale_box_layout({"looks": [look, None], "span": 3}, 0.5, 10.0, 16.0)
     assert out is not None and out["span"] == 3 and out["looks"][1] is None
     got = out["looks"][0]
     assert got["edge_width"] == 0.75 and got["median_width"] == 0.5
     assert got["whisker_width"] == 2.0  # typed by the user: as typed
-    assert got["mean"]["size"] == 5.0 and got["mean"]["origin_pt"] is True  # kept: already scaled
+    # a symbol is FIXED (F-1211): the app's 10 pt tick size times 10 pt over Origin's 16 pt ticks
+    assert got["mean"]["size"] == 6.25 and got["mean"]["origin_pt"] is True  # kept: already sized
     assert got["percentiles"][0]["size"] == 10.0  # not Origin's
     assert got["origin_sized"] == ["edge_width", "median_width"]  # kept: tags the artists
 

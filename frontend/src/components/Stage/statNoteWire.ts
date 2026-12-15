@@ -3,7 +3,6 @@
 // same slot keys and the same pins as the layer over the stage (`StatNoteLayer`), and a note whose category is not on the axis is left
 // out of both. The axes the canvas drew are sent too (`stat_axes.domain`), so that the figure spans exactly the screen's axis.
 import { liveViewOverrides } from "../../lib/figureViewOverrides";
-import { readNoteLook } from "../../lib/objectLookRead";
 import type { StatAxisSide, StatAxisView } from "../../lib/statAxisView";
 import { noteOnAxis, placeOnAxis, shapeOnAxis, shiftNote, shiftShape, statAxisMap } from "../../lib/statNotePin";
 import type { Annotation, Shape } from "../../lib/types";
@@ -32,15 +31,13 @@ export interface StatNoteExport {
   axes: StatAxisView;
 }
 
-/** The note's size as a fraction of the plot's width, when the screen draws it at a size of its own (an imported note's point size over Origin's
- *  frame width, or a size the user dragged); the figure draws it at the same fraction of ITS plot (`calc.figure_stat_notes`). A plain note sends none. */
-function sizeFrac(a: Annotation, plotW: number, tick: number): { size_frac?: number; size_title?: number } {
+/** The note's size on the wire: `size_frac`, a share of the plot's width, for a size the user set (dragged); `size_tick`, its FIXED ratio to the plot's
+ *  tick size (`lib/originTextSize.ts`), for an imported note (`calc.figure_stat_notes`: the figure takes the same share of ITS tick size). A plain note sends none. */
+function sizeFrac(a: Annotation, plotW: number): { size_frac?: number; size_tick?: number } {
   if (plotW <= 0) return {};
   if (a.size) return { size_frac: a.size / plotW };
-  const own = noteSizePx(a, 1); // an imported note is sized against the axis title: the figure takes the same share of ITS title size
-  if (own) return { size_title: own };
-  const look = readNoteLook(a.look);
-  return look?.pt && look.fw ? { size_frac: Math.max(tick, (look.pt * plotW) / look.fw) / plotW } : {};
+  const ratio = noteSizePx(a, 1); // the ratio: a size over a tick of 1 px
+  return ratio === undefined ? {} : { size_tick: ratio };
 }
 
 /** Null when there is nothing to draw, or the plot has no map (`noteFrame`). */
@@ -76,5 +73,5 @@ export function statNoteExport(
     const bar = barOver(at, caps);
     return bar === null ? {} : { clear_cap: bar.top, clear_at: (bar.lo + bar.hi) / 2, clear_over: linesOver(at, caps, bar), ...(bar.rise ? { clear_rise: bar.rise } : {}) };
   };
-  return { notes: { ...w, annotations: w.annotations.map((a, i) => ({ ...a, ...sizeFrac(finite[i]!, painted.rect.w, frame.tick), ...clear(finite[i]!) })) }, axes: { ...base, x: side("x"), y: side("y") } };
+  return { notes: { ...w, annotations: w.annotations.map((a, i) => ({ ...a, ...sizeFrac(finite[i]!, painted.rect.w), ...clear(finite[i]!) })) }, axes: { ...base, x: side("x"), y: side("y") } };
 }

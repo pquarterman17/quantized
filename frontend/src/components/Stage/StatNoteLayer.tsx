@@ -141,7 +141,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     };
     // letters over a bar clear the bar's cap by a gap in points (`statNoteClearCap`); the stack of letters over one bar keeps its order
     const inkC = cssVar("--text", "#e6e6e6");
-    const inked = notes.drawn.map((n0) => { const n = inkedNote(n0, theme === "dark", inkC); return { n, size: n.size ?? noteSizePx(n, frame.title) }; });
+    const inked = notes.drawn.map((n0) => { const n = inkedNote(n0, theme === "dark", inkC); return { n, size: n.size ?? noteSizePx(n, frame.tick) }; });
     const over = inked.map(({ n, size }) => (size ? barOver(n, caps) : null));
     const { ys } = liftLetters(frame, inked.flatMap(({ n, size }, i) => (over[i] ? [{ y: n.y, bar: over[i]!, sizePx: size!, others: linesOver(n, caps, over[i]!) }] : [])), frame.yVal(frame.rect.y));
     let k = 0;

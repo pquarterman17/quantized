@@ -1,5 +1,5 @@
 {
- "_doc": "A page's free notes shrink with the page's band scale s (the rule that shrinks its axis titles). frontend/src/lib/panelTextScale.ts and src/quantized/calc/figure_page_text_scale.py read these cases (src/lib/panelTextScale.test.ts, tests/test_figure_page_text_scale.py). A note with no size takes 'base' first; a note at Origin's own size (the export's origin_pt) follows the page and is left; s of 1 or more changes nothing. 'sizes' are the sizes the notes are DRAWN at after, in px (an unsized note: its base size times s), null = the note keeps the size it has (no size set). 'export_only' cases carry the export's origin_pt, which the screen has no key for (its look does that job); the vitest skips them. 'screen_only' cases involve an Origin look (pt of a fw-wide frame, drawn at pt * plotW / fw px with 'base' as its floor): the screen floors it at base * s, the export has no floor (it sends the size, origin_pt) and skips the case. plotW is the plot area's px.",
+ "_doc": "A page's free notes shrink with the page's band scale s (the rule that shrinks its axis titles). frontend/src/lib/panelTextScale.ts and src/quantized/calc/figure_page_text_scale.py read these cases (src/lib/panelTextScale.test.ts, tests/test_figure_page_text_scale.py). A note with no size takes 'base' first; a note at Origin's own size (the export's origin_pt) follows the page and is left; s of 1 or more changes nothing. 'sizes' are the sizes the notes are DRAWN at after, in px (an unsized note: its base size times s), null = the note keeps the size it has (no size set). 'export_only' cases carry the export's origin_pt, which the screen has no key for (its look does that job); the vitest skips them. 'screen_only' cases involve an Origin look: since 2026-12-15 (F-1210) a note is FIXED, drawn at base * s * clamp(pt / tk, 0.6, 2.5) px (lib/originTextSize.ts; tk the page's tick size, else tp * 0.9, else a ratio of 1); the export sends the size and origin_pt and applies the same rule to its own base (calc/figure_origin_text.py), so it skips these cases.",
  "cases": [
   {
    "name": "s of 1 changes nothing",
@@ -81,63 +81,6 @@
    ]
   },
   {
-   "name": "origin look under its floor takes the scaled floor",
-   "screen_only": true,
-   "s": 0.65,
-   "base": 13,
-   "plotW": 102,
-   "notes": [
-    {
-     "text": "a",
-     "look": {
-      "pt": 6,
-      "fw": 107.76
-     }
-    }
-   ],
-   "sizes": [
-    8.45
-   ]
-  },
-  {
-   "name": "origin look over the floor follows the page",
-   "screen_only": true,
-   "s": 0.65,
-   "base": 13,
-   "plotW": 400,
-   "notes": [
-    {
-     "text": "a",
-     "look": {
-      "pt": 6,
-      "fw": 107.76
-     }
-    }
-   ],
-   "sizes": [
-    22.2717
-   ]
-  },
-  {
-   "name": "origin look between the scaled floor and the floor",
-   "screen_only": true,
-   "s": 0.65,
-   "base": 13,
-   "plotW": 190,
-   "notes": [
-    {
-     "text": "a",
-     "look": {
-      "pt": 6,
-      "fw": 107.76
-     }
-    }
-   ],
-   "sizes": [
-    10.5791
-   ]
-  },
-  {
    "name": "own size beats the look",
    "screen_only": true,
    "s": 0.7,
@@ -155,6 +98,81 @@
    ],
    "sizes": [
     7
+   ]
+  },
+  {
+   "name": "origin look is its ratio to the tick size times the scaled base",
+   "screen_only": true,
+   "s": 0.65,
+   "base": 13,
+   "notes": [
+    {
+     "text": "a",
+     "look": {
+      "pt": 18,
+      "fw": 107.76,
+      "tk": 14
+     }
+    }
+   ],
+   "sizes": [
+    10.8643
+   ]
+  },
+  {
+   "name": "origin look under 0.6 of the tick size is held at 0.6",
+   "screen_only": true,
+   "s": 0.65,
+   "base": 13,
+   "notes": [
+    {
+     "text": "a",
+     "look": {
+      "pt": 6,
+      "fw": 107.76,
+      "tk": 30
+     }
+    }
+   ],
+   "sizes": [
+    5.07
+   ]
+  },
+  {
+   "name": "origin look over 2.5 of the tick size is held at 2.5",
+   "screen_only": true,
+   "s": 0.65,
+   "base": 13,
+   "notes": [
+    {
+     "text": "a",
+     "look": {
+      "pt": 100,
+      "fw": 107.76,
+      "tk": 20
+     }
+    }
+   ],
+   "sizes": [
+    21.125
+   ]
+  },
+  {
+   "name": "origin look with no tick size draws at the tick size",
+   "screen_only": true,
+   "s": 0.65,
+   "base": 13,
+   "notes": [
+    {
+     "text": "a",
+     "look": {
+      "pt": 6,
+      "fw": 107.76
+     }
+    }
+   ],
+   "sizes": [
+    8.45
    ]
   }
  ]

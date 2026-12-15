@@ -10,12 +10,12 @@ import type { Annotation } from "./plotDecorTypes";
 import { BAND_FLOOR } from "./panelBandScale";
 import { pageTextScale, scaledNotes } from "./panelTextScale";
 
-type Case = { name: string; s: number; base: number; plotW?: number; export_only?: boolean; notes: Partial<Annotation>[]; sizes: (number | null)[] };
+type Case = { name: string; s: number; base: number; export_only?: boolean; notes: Partial<Annotation>[]; sizes: (number | null)[] };
 const FX = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../tests/fixtures/wire/page_text_scale.json"), "utf-8")) as { cases: Case[] };
 
-/** The px a note is drawn at in a plot `plotW` wide whose base font is `base` px: what `annotationLayout` resolves (size, else the look's, else the base times the band scale). */
-const drawnPx = (a: Annotation, base: number, plotW: number): number =>
-  a.size ?? noteLookPx(plotW, a, `${base}px sans-serif`) ?? base * (bandScaleOf(a) ?? 1);
+/** The px a note is drawn at in a plot whose base font is `base` px: what `annotationLayout` resolves (size, else the look's, else the base times the band scale). */
+const drawnPx = (a: Annotation, base: number): number =>
+  a.size ?? noteLookPx(a, `${base}px sans-serif`) ?? base * (bandScaleOf(a) ?? 1);
 
 describe("page text scale", () => {
   it.each(FX.cases.filter((c) => !c.export_only))("matches the wire case: $name", (c) => {
@@ -23,7 +23,7 @@ describe("page text scale", () => {
     const got = scaledNotes(notes, c.s) ?? [];
     got.forEach((a, i) => {
       if (c.sizes[i] === null) expect(a.size).toBeUndefined();
-      else expect(drawnPx(a, c.base, c.plotW ?? 0)).toBeCloseTo(c.sizes[i]!, 3);
+      else expect(drawnPx(a, c.base)).toBeCloseTo(c.sizes[i]!, 3);
     });
   });
 

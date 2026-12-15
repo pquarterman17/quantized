@@ -54,10 +54,11 @@ describe("the reference an export reproduces", () => {
     expect(originPageRef([panel({ pageRect: undefined })], null)).toBeNull();
   });
 
-  it("names the smallest text the export would print, notes the user resized not counted", () => {
-    const p = panel({ originText: { x_title: 22, legend: 18 }, annotations: [{ id: "a", x: 0, y: 0, text: "t", look: { pt: 14 } }, { id: "b", x: 0, y: 0, text: "t", size: 8, look: { pt: 6 } }] });
-    expect(smallestTextPt([p], { refWidthIn: 10, refFrac: 1 }, 5)).toBeCloseTo(7, 9);
-    expect(smallestTextPt([panel()], { refWidthIn: 10, refFrac: 1 }, 5)).toBeNull();
+  it("names the smallest text the export would print (FIXED: the tick size times the smallest ratio), notes the user resized not counted", () => {
+    const p = panel({ originText: { x_title: 22, legend: 18, tick: 18 }, annotations: [{ id: "a", x: 0, y: 0, text: "t", look: { pt: 14 } }, { id: "b", x: 0, y: 0, text: "t", size: 8, look: { pt: 6 } }] });
+    expect(smallestTextPt([p])).toBeCloseTo((10 * 14) / 18, 9); // the 14 pt note beside 18 pt ticks at a 10 pt tick size
+    expect(smallestTextPt([p], 20)).toBeCloseTo((20 * 14) / 18, 9);
+    expect(smallestTextPt([panel()])).toBeNull();
   });
 });
 
@@ -65,16 +66,24 @@ describe("an imported note on the screen (Annotation.look)", () => {
   const note = (extra: Partial<Annotation> = {}): Annotation => ({ id: "n", x: 0.5, y: 0.5, text: "Delay = 6 h", corner: true, look: { pt: 18, fw: 600 }, ...extra });
   const font = "11px sans-serif";
 
-  it("is its points over the frame's width times the plot's width, never below the plot's own note size", () => {
-    expect(noteLookPx(800, note(), font)).toBeCloseTo((18 * 800) / 600, 9); // 24 px on an 800 px plot
-    expect(noteLookPx(200, note(), font)).toBe(11); // a small plot keeps the readable size
+  it("is FIXED: the plot's own note size times its ratio to Origin's tick size, whatever the plot's width", () => {
+    const n = note({ look: { pt: 30, fw: 617, tk: 32 } }); // Figure_11 Graph2: a 30 pt note beside 32 pt ticks
+    expect(noteLookPx(n, font)).toBeCloseTo((11 * 30) / 32, 9);
+    expect(noteLookPx(n, "22px sans-serif")).toBeCloseTo((22 * 30) / 32, 9);
+    expect(noteLookPx(note({ look: { pt: 18, fw: 600, tp: 20 } }), font)).toBeCloseTo((11 * 18) / (20 * 0.9), 9); // saved before `tk`: the title's size times 0.9
+    expect(noteLookPx(note({ look: { pt: 18, fw: 600 } }), font)).toBe(11); // neither: the tick size itself
+  });
+
+  it("clamps the ratio to 0.6 .. 2.5 so a bad file cannot make huge or tiny text", () => {
+    expect(noteLookPx(note({ look: { pt: 100, fw: 600, tk: 10 } }), font)).toBeCloseTo(11 * 2.5, 9);
+    expect(noteLookPx(note({ look: { pt: 1, fw: 600, tk: 30 } }), font)).toBeCloseTo(11 * 0.6, 9);
   });
 
   it("is nothing for a note the user resized, a note without a frame width and a note of the plot's own look", () => {
-    expect(noteLookPx(800, note({ size: 14 }), font)).toBeUndefined();
-    expect(noteLookPx(800, note({ look: { pt: 18 } }), font)).toBeUndefined();
-    expect(noteLookPx(800, note({ look: undefined }), font)).toBeUndefined();
-    expect(noteLookPx(800, note({ look: { pt: Number.NaN, fw: 600 } }), font)).toBeUndefined();
+    expect(noteLookPx(note({ size: 14 }), font)).toBeUndefined();
+    expect(noteLookPx(note({ look: { pt: 18 } }), font)).toBeUndefined();
+    expect(noteLookPx(note({ look: undefined }), font)).toBeUndefined();
+    expect(noteLookPx(note({ look: { pt: Number.NaN, fw: 600 } }), font)).toBeUndefined();
   });
 
   it("sizes the note's layout (hit box and draw) from it", () => {
@@ -83,11 +92,11 @@ describe("an imported note on the screen (Annotation.look)", () => {
       ctx, bbox: { left: 0, top: 0, width: 800, height: 400 }, scales: { y: {} },
       valToPos: (v: number) => v * 100,
     } as unknown as Parameters<typeof annotationLayout>[0];
-    const big = annotationLayout(u, note(), font);
+    const big = annotationLayout(u, note({ look: { pt: 36, fw: 600, tk: 18 } }), font);
     const own = annotationLayout(u, note({ look: undefined }), font);
-    expect(big?.size).toBeCloseTo(24, 9);
+    expect(big?.size).toBeCloseTo(22, 9); // twice Origin's tick size
     expect(own?.size).toBeUndefined();
-    expect(big!.textWidth).toBeGreaterThan(own!.textWidth * 2); // 24 px against 11 px
+    expect(big!.textWidth).toBeGreaterThan(own!.textWidth * 1.9); // 22 px against 11 px
   });
 });
 
@@ -102,8 +111,19 @@ describe("the apply path of an imported note", () => {
       ],
     } as unknown as OriginFigure;
     const [red, plain] = originFigureAnnotations([fig], "k");
-    expect(red.look).toEqual({ pt: 18, fw: 360, color: "#FF0000" }); // 3000 units / 600 per inch x 72
+    expect(red.look).toEqual({ pt: 18, fw: 360, color: "#FF0000" }); // 3000 units / 600 per inch x 72 (no decoded tick size: no `tk`)
     expect(plain.look).toBeUndefined();
+  });
+
+  it("keeps the page's tick size beside the note's (`tk`: Origin's own, else the title's times 0.9) so the note draws at its ratio to the ticks", () => {
+    const fig = (text_pt: Record<string, number>) => ({
+      x_from: 0, x_to: 1, y_from: 0, y_to: 1, x_log: false, y_log: false, text_pt,
+      frame: { left: 1000, top: 500, right: 4000, bottom: 2500 }, page: { width: 6000, height: 3000, resx: 600, resy: 600 },
+      annotation_marks: [{ text: "Max = 447", x: 0.2, y: 0.5, font: 30 }],
+    }) as unknown as OriginFigure;
+    expect(originFigureAnnotations([fig({ tick: 32, y_title: 50 })], "k")[0].look).toMatchObject({ pt: 30, tk: 32, tp: 50 });
+    expect(originFigureAnnotations([fig({ y_title: 40 })], "k")[0].look?.tk).toBeCloseTo(36, 9); // no decoded tick size: the title's times 0.9
+    expect(originFigureAnnotations([fig({})], "k")[0].look?.tk).toBeUndefined();
   });
 });
 

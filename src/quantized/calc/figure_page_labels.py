@@ -23,6 +23,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_origin_text import fixed_pt
 from quantized.calc.figure_page_label_numbers import clear_of_numbers, tick_number_boxes
 
 __all__ = ["clear_labels_of_titles", "clear_page_label", "draw_page_labels", "page_label_xy"]
@@ -81,11 +82,15 @@ def draw_page_labels(
     labels: Sequence[Mapping[str, Any]] | None,
     f: float | None = None,
     s: float = 1.0,
+    base_pt: float | None = None,
+    tick: float | None = None,
 ) -> None:
     """Draw each label of one panel (``rect`` its page-normalised frame, top-left origin). On an
     Origin page (``f`` the page scale, ``calc.figure_page_scale``) a label that states its size
-    ``pt`` in points of Origin's page is drawn at ``pt * f`` and in its own ``color``; ``s`` is the
-    page's band scale, which shrinks that size with the rest of the page's text."""
+    ``pt`` in points of Origin's page is drawn at its FIXED size (``figure_origin_text``:
+    ``base_pt``, the app's tick size, times ``pt`` over Origin's tick size ``tick``) and in its
+    own ``color``;
+    ``s`` is the page's band scale, which shrinks that size with the rest of the page's text."""
     base = float(ax.xaxis.label.get_fontsize())
     fig_w, fig_h = (float(v) for v in fig.get_size_inches())
     renderer = fig.canvas.get_renderer()
@@ -93,7 +98,7 @@ def draw_page_labels(
         pt = label.get("pt")
         size = base
         if f is not None and isinstance(pt, (int, float)) and pt > 0:
-            size = float(pt) * f * s
+            size = fixed_pt(base_pt if base_pt else base, float(pt), tick) * s
         colour = label.get("color")
         u, v = float(label["u"]), float(label["v"])
         text = str(label.get("text", ""))

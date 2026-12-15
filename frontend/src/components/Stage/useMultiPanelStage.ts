@@ -291,7 +291,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
             const target = document.createElement("div");
             target.className = "qzk-spatial-legend-layer";
             div.appendChild(target);
-            target.style.setProperty("--lg-fs", `${spatialLegendPx({ fontSize, width: rect.width, height: rect.height, rows: legendEntries.length + (p.legendTitle ? 1 : 0), bandScale: next?.scale })}px`); // one text rule with the panel's axes
+            target.style.setProperty("--lg-fs", `${spatialLegendPx({ fontSize, width: rect.width, height: rect.height, rows: legendEntries.length + (p.legendTitle ? 1 : 0), bandScale: next?.scale, text: p.originText })}px`); // one text rule with the panel's axes
             legends.push({
               key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`,
               target,

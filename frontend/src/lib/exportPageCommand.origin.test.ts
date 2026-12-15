@@ -90,11 +90,11 @@ describe("Export page of an imported Origin page", () => {
     expect(body.origin_page).toEqual({ ref_width_in: TRUE_IN, ref_frac: 1 });
   });
 
-  it("warns, and enlarges nothing, when the chosen size would print text under 5 pt", async () => {
+  it("does not warn about small text at a small size: text is FIXED (F-1210), never under 0.6 of the preset's tick size", async () => {
     setup([panel({ 0: { width: 1.5, originPt: { width: 1.5 } } })]);
     vi.mocked(askParams).mockResolvedValue({ fmt: "svg", dpi: 300, width: 1.5, height: "", unit: "in" });
     await runExportSpatialPageCommand(useApp.getState);
-    expect(toastSpy.mock.calls.some(([m]) => /smallest text comes out at 3\.9 pt/.test(String(m)))).toBe(true);
+    expect(toastSpy.mock.calls.some(([m]) => /smallest text comes out/.test(String(m)))).toBe(false); // 9.1 pt: the 18 pt note beside 19.8 pt ticks
     expect(vi.mocked(exportFigurePage).mock.calls[0][0].width_in).toBeCloseTo(1.5, 3);
   });
 

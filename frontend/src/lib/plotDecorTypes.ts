@@ -137,6 +137,10 @@ export interface Annotation {
      *  note at `pt / tp` times ITS axis-title size (Origin's letters over bars are a little smaller than its axis titles), so a note keeps its place
      *  among the plot's own texts at the app's sizes. Absent = sized by `pt` and `fw`. v0.46.0 ignores it (SAFE-DROP). */
     tp?: number;
+    /** The page's tick-number size, points of Origin's page (`figure.text_pt.tick`, else the axis title's times 0.9): an imported note draws at its FIXED size,
+     *  `pt / tk` (clamped, `lib/originTextSize.ts`) times the app's tick size, whatever the page or the window. Absent (saved before it) = `tp` times 0.9, else 1.
+     *  v0.52.0 ignores it (SAFE-DROP, `workspaceForwardCompat.ts`). */
+    tk?: number;
     /** The note popup's own look (plan item 56, P62 to P65): font family, bold, italic, rotation in degrees (counter-clockwise,
      *  as matplotlib's `rotation`, about the point the note is placed by) and the frame's line width in points. Every key
      *  absent = today's pixels. Kept as they are by the eager sanitizer (`look` is passed through whole). v0.46.0 keeps `look`

@@ -1,0 +1,20 @@
+{
+ "_doc": "The FIXED size of an imported Origin text (owner decision 2026-12-15, F-1210): base * clamp(pt / tick, 0.6, 2.5), tick = Origin's tick-number size (the decoded one, else the axis title's times 0.9). frontend/src/lib/originTextSize.ts and src/quantized/calc/figure_origin_text.py read these cases (originTextSize.test.ts, tests/test_figure_origin_text.py). 'ratio' is null where the tick size is unknown: the text then draws at 1 (the app's own tick size).",
+ "clamp": [0.6, 2.5],
+ "ratios": [
+  {"name": "Figure_11 note beside its ticks", "pt": 30, "tick": 32, "ratio": 0.9375},
+  {"name": "the ticks themselves", "pt": 32, "tick": 32, "ratio": 1.0},
+  {"name": "an axis title", "pt": 50, "tick": 32, "ratio": 1.5625},
+  {"name": "held at 0.6", "pt": 6, "tick": 30, "ratio": 0.6},
+  {"name": "held at 2.5", "pt": 100, "tick": 20, "ratio": 2.5},
+  {"name": "no tick size", "pt": 20, "tick": null, "ratio": 1.0},
+  {"name": "no text size", "pt": null, "tick": 20, "ratio": 1.0},
+  {"name": "a zero size", "pt": 0, "tick": 20, "ratio": 1.0}
+ ],
+ "ticks": [
+  {"name": "decoded tick wins", "text": {"tick": 28, "x_title": 36}, "tick": 28},
+  {"name": "else the title times 0.9", "text": {"x_title": 36}, "tick": 32.4},
+  {"name": "x title first, then y, then y2", "text": {"y_title": 20, "y2_title": 10}, "tick": 18},
+  {"name": "nothing decoded", "text": {"legend": 12}, "tick": null}
+ ]
+}

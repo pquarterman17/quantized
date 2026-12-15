@@ -14,6 +14,7 @@
 
 import { originErrKeys, originHiddenChannels } from "./errorbars";
 import { originNoteExtras } from "./originNoteExtras";
+import { tickOf } from "./originTextSize";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
 import type { ErrorBinding } from "./errorRoles";
 import { applyFillBetween } from "./originFillBetween";
@@ -356,6 +357,11 @@ const titlePt = (f: OriginFigure): { tp?: number } => {
   return tp ? { tp } : {};
 };
 
+const tickPt = (f: OriginFigure): { tk?: number } => {
+  const tk = tickOf(f.text_pt);
+  return tk ? { tk } : {};
+};
+
 const frameWidthPt = (f: OriginFigure): { fw?: number } =>
   f.frame && f.page?.resx ? { fw: ((f.frame.right - f.frame.left) / f.page.resx) * 72 } : {};
 
@@ -369,7 +375,7 @@ const frameWidthPt = (f: OriginFigure): { fw?: number } =>
 /** A mark's `look` (size and colour, the turn and the frame's width) and `frame`, each key only when the file states it. */
 function noteLook(m: NonNullable<OriginFigure["annotation_marks"]>[number], f: OriginFigure): Pick<Annotation, "look" | "frame"> {
   const { look: more, frame } = originNoteExtras(m);
-  const look = { ...(m.font ? { pt: m.font, ...frameWidthPt(f), ...titlePt(f) } : {}), ...(m.color ? { color: m.color } : {}), ...more };
+  const look = { ...(m.font ? { pt: m.font, ...frameWidthPt(f), ...titlePt(f), ...tickPt(f) } : {}), ...(m.color ? { color: m.color } : {}), ...more };
   return { ...(Object.keys(look).length ? { look } : {}), ...(frame ? { frame } : {}) };
 }
 

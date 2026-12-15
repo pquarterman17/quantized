@@ -61,6 +61,7 @@ import { dateAxisSplits } from "./dateAxisSplits";
 import { xLabelRightPad, xTickSpace, yTickSpace } from "./uplotRightPad";
 import { isTurned, orientArgs, orientAxes, orientPlugins } from "./uplotOrient";
 import { withUnit } from "./unitDisplay";
+import { pageTitleRatio } from "./originTextSize";
 import { fitTickPx, PLOT_TEMPLATES } from "./plotTemplates";
 import { measuredYAxisSize } from "./uplotAxisSize";
 import type { PanelFrame } from "./panelFrame";
@@ -692,7 +693,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const monoFamily = FIGURE_FAMILY, pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   const font = `${tickPx}px ${monoFamily}`;
   const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
-  const titlePx = tickPx + 2 + +fit;
+  const titleRatio = fit && pageTitleRatio(args.seriesStyles); // an imported page: the title keeps its ratio to Origin's tick size (lib/originTextSize.ts)
+  const titlePx = titleRatio ? Math.round(tickPx * titleRatio) : tickPx + 2 + +fit;
   const uiFamily = FIGURE_FAMILY;
   const labelFont = `${titlePx}px ${uiFamily}`;
   // X-axis label: an explicit override wins; `null` forces blank (item B —

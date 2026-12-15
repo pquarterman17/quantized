@@ -1,60 +1,53 @@
-// A Pareto page's text sizes (points of Origin's page) as the Stage's own size fields (F-995). The page is the
-// `pareto_text` specimen's (6432 x 4560 at 600 per inch: 10.72 in = 771.84 pt wide), whose default sizes are
-// Origin's own 14 / 16 / 20 pt, so a default page is the Stage's default and only a size that differs is written.
+// A Pareto page's text sizes (points of Origin's page) as the Stage's own size fields (F-995, F-1210). Owner decision 2026-12-15: an
+// imported text is FIXED, the Stage's tick size times its ratio to Origin's tick size (clamped 0.6 to 2.5), whatever the page's size.
 import { describe, expect, it } from "vitest";
 
-import { paretoTextPatch, STAT_DEFAULT_PX, STAT_TEXT_MAX_PX, STAT_TEXT_MIN_PX } from "./originStatText";
+import { paretoTextPatch, STAT_DEFAULT_PX, STAT_TEXT_MAX_PX } from "./originStatText";
 
-const page = { width: 6432, height: 4560, resx: 600, resy: 600 };
-const view = { yFmt: { mode: "auto" }, axisLabelStyles: {}, titleFont: undefined } as never;
-const px = (pt: number) => Math.round((pt / 771.84) * 900);
+const view = { axisLabelStyles: {}, titleFont: undefined } as never;
+const fixed = (pt: number, tick: number) => Math.round(STAT_DEFAULT_PX.tick * Math.min(2.5, Math.max(0.6, pt / tick)));
 
 describe("paretoTextPatch", () => {
-  it("leaves the tick and axis-title sizes of Origin's own defaults to the Stage's", () => {
-    expect(px(14)).toBe(STAT_DEFAULT_PX.tick);
-    expect(px(16)).toBe(STAT_DEFAULT_PX.title);
-    expect(paretoTextPatch({ page, pareto_text_pt: { tick: 14, axis_title: 16 } }, view)).toBeNull();
+  it("never writes a tick size: the tick numbers are the Stage's own, the ratio's anchor", () => {
+    expect(paretoTextPatch({ pareto_text_pt: { tick: 22 } }, view)).toBeNull();
+    expect(paretoTextPatch({ pareto_text_pt: { tick: 14 } }, view)).toBeNull();
   });
 
-  it("writes a tick size in points (the popup's unit), the axis title in px and the plot title font in px", () => {
-    const patch = paretoTextPatch({ page, pareto_text_pt: { tick: 22, axis_title: 24, plot_title: 30 } }, view);
-    expect(patch?.yFmt?.size).toBeCloseTo(STAT_TEXT_MAX_PX.tick * 0.75, 6); // 22 pt = 26 px, held at the ceiling
-    expect(Math.round(((patch?.yFmt?.size ?? 0) * 96) / 72)).toBe(22); // `statAxisView` reads it back as px
-    expect(patch?.axisLabelStyles?.y?.size).toBe(28);
-    expect(patch?.titleFont?.size).toBe(35);
+  it("writes the axis title in px and the plot title font in px at their ratio to Origin's ticks", () => {
+    const patch = paretoTextPatch({ pareto_text_pt: { tick: 22, axis_title: 30, plot_title: 40 } }, view);
+    expect(patch?.axisLabelStyles?.y?.size).toBe(fixed(30, 22)); // 22 px
+    expect(patch?.titleFont?.size).toBe(fixed(40, 22)); // 29 px
   });
 
-  it("is proportional to the page's width: the same points on a page twice as wide are half the size", () => {
-    const wide = { ...page, width: page.width * 2 };
-    expect(paretoTextPatch({ page: wide, pareto_text_pt: { tick: 36 } }, view)?.yFmt?.size).toBeCloseTo(px(36 / 2) * 0.75, 6);
-    expect(paretoTextPatch({ page, pareto_text_pt: { tick: 18 } }, view)?.yFmt?.size).toBeCloseTo(px(18) * 0.75, 6); // 21 px, under the ceiling
+  it("does not depend on the page's size: the same points beside the same ticks are the same px", () => {
+    // the page's width is not an input any more (it was a share of the page's width)
+    expect(paretoTextPatch({ pareto_text_pt: { tick: 36, axis_title: 54 } }, view)?.axisLabelStyles?.y?.size).toBe(24);
+    expect(paretoTextPatch({ pareto_text_pt: { tick: 18, axis_title: 27 } }, view)?.axisLabelStyles?.y?.size).toBe(24);
   });
 
   it("keeps what the view already holds and touches only the sizes that differ", () => {
-    const own = { yFmt: { mode: "fixed", digits: 3 }, axisLabelStyles: { y: { bold: true }, x: { italic: true } }, titleFont: { bold: true } } as never;
-    const patch = paretoTextPatch({ page, pareto_text_pt: { tick: 22, axis_title: 24, plot_title: 30 } }, own);
-    expect(patch?.yFmt).toMatchObject({ mode: "fixed", digits: 3 });
-    expect(patch?.axisLabelStyles).toMatchObject({ y: { bold: true, size: 28 }, x: { italic: true } });
-    expect(patch?.titleFont).toMatchObject({ bold: true, size: 35 });
-    expect(paretoTextPatch({ page, pareto_text_pt: { tick: 22 } }, own)).not.toHaveProperty("titleFont");
+    const own = { axisLabelStyles: { y: { bold: true }, x: { italic: true } }, titleFont: { bold: true } } as never;
+    const patch = paretoTextPatch({ pareto_text_pt: { tick: 22, axis_title: 30, plot_title: 40 } }, own);
+    expect(patch?.axisLabelStyles).toMatchObject({ y: { bold: true, size: 22 }, x: { italic: true } });
+    expect(patch?.titleFont).toMatchObject({ bold: true, size: 29 });
+    expect(paretoTextPatch({ pareto_text_pt: { tick: 22, axis_title: 30 } }, own)).not.toHaveProperty("titleFont");
   });
 
-  it("draws a tiny size at the smallest readable and a huge one at the largest that fits", () => {
-    const tiny = paretoTextPatch({ page, pareto_text_pt: { tick: 4, axis_title: 4, plot_title: 4 } }, view);
-    expect([tiny?.yFmt?.size, tiny?.axisLabelStyles?.y?.size, tiny?.titleFont?.size]).toEqual([STAT_TEXT_MIN_PX * 0.75, STAT_TEXT_MIN_PX, STAT_TEXT_MIN_PX]);
-    const huge = paretoTextPatch({ page, pareto_text_pt: { tick: 72, axis_title: 72, plot_title: 72 } }, view);
-    expect([huge?.yFmt?.size, huge?.axisLabelStyles?.y?.size, huge?.titleFont?.size]).toEqual([STAT_TEXT_MAX_PX.tick * 0.75, STAT_TEXT_MAX_PX.title, STAT_TEXT_MAX_PX.plotTitle]);
+  it("clamps the ratio (0.6 to 2.5) so a bad file cannot make tiny or huge text, then the Stage's range", () => {
+    const tiny = paretoTextPatch({ pareto_text_pt: { tick: 40, axis_title: 4, plot_title: 4 } }, view);
+    expect([tiny?.axisLabelStyles?.y?.size, tiny?.titleFont?.size]).toEqual([10, 10]); // 0.6 x 16 px
+    const huge = paretoTextPatch({ pareto_text_pt: { tick: 4, axis_title: 72, plot_title: 72 } }, view);
+    expect([huge?.axisLabelStyles?.y?.size, huge?.titleFont?.size]).toEqual([Math.min(STAT_TEXT_MAX_PX.title, 40), Math.min(STAT_TEXT_MAX_PX.plotTitle, 40)]);
   });
 
-  it("reads nothing without a size, a page width or a resolution", () => {
-    expect(paretoTextPatch({ page, pareto_text_pt: {} }, view)).toBeNull();
-    expect(paretoTextPatch({ page, pareto_text_pt: undefined }, view)).toBeNull();
-    expect(paretoTextPatch({ page: null, pareto_text_pt: { tick: 30 } }, view)).toBeNull();
-    expect(paretoTextPatch({ page: { width: 6432, height: 4560 }, pareto_text_pt: { tick: 30 } }, view)).toBeNull();
-    expect(paretoTextPatch({ page, pareto_text_pt: { tick: 0, axis_title: -3 } }, view)).toBeNull();
+  it("reads nothing without a size or without Origin's tick size to compare with", () => {
+    expect(paretoTextPatch({ pareto_text_pt: {} }, view)).toBeNull();
+    expect(paretoTextPatch({ pareto_text_pt: undefined }, view)).toBeNull();
+    expect(paretoTextPatch({ pareto_text_pt: { axis_title: 30 } }, view)).toBeNull();
+    expect(paretoTextPatch({ pareto_text_pt: { tick: 0, axis_title: -3 } }, view)).toBeNull();
   });
 
   it("does not draw the right axis' own sizes separately (the Stage has one size per plot)", () => {
-    expect(paretoTextPatch({ page, pareto_text_pt: { tick_y2: 30, tick_x: 30, right_title: 30 } }, view)).toBeNull();
+    expect(paretoTextPatch({ pareto_text_pt: { tick_y2: 30, tick_x: 30, right_title: 30 } }, view)).toBeNull();
   });
 });
