@@ -15,6 +15,7 @@ import { pageDocumentDirty, pageDocumentHasUnsavedEdits } from "../../../lib/pag
 import { slotLabels, type PageSlot } from "../../../lib/figurepageActions";
 import { useApp } from "../../../store/useApp";
 import { askConfirm } from "../../overlays/ConfirmDialog";
+import { slotIsEmpty } from "../../../lib/pageDraft";
 import { toast } from "../../../store/toasts";
 import { blockSource } from "../../../lib/pageBlockSlots";
 import { resolveSlotFigureId } from "./panelResolve";
@@ -218,18 +219,29 @@ export function usePageLifecycle(
     }
   }
 
-  /** Gate the ToolWindow's close button: only a SAVED page's drift confirms
-   *  (see `hasUnsavedEdits`'s doc) — a fresh, never-saved page discards
-   *  plainly, same as the pre-F3.3 "this composition is temporary" behavior.
+  /** Gate the ToolWindow's close button (and Escape, which closes it through the same path): a SAVED page's drift confirms
+   *  (see `hasUnsavedEdits`'s doc), and so does a page never saved that already has something in it, because closing the
+   *  window now also discards the draft the project file keeps (`lib/pageDraft.ts`). A fresh, empty page closes plainly.
    *  Returns whether the caller should actually close. */
   async function requestClose(): Promise<boolean> {
-    if (!hasUnsavedEdits) return true;
-    return askConfirm(
-      `Close "${draft.name || "Untitled page"}" without saving?`,
-      "Changes to this saved page will be lost. Use Save first to keep them.",
-      "Close without saving",
-      true,
-    );
+    const name = draft.name || "Untitled page";
+    if (hasUnsavedEdits) {
+      return askConfirm(
+        `Close "${name}" without saving?`,
+        "Changes to this saved page will be lost. Use Save first to keep them.",
+        "Close without saving",
+        true,
+      );
+    }
+    if (!everSaved && slots.some((s) => !slotIsEmpty(s))) {
+      return askConfirm(
+        `Close "${name}" without saving?`,
+        "This page has not been saved, and closing the window discards its draft from the project too. Use Save first to keep it.",
+        "Close without saving",
+        true,
+      );
+    }
+    return true;
   }
 
   return { labels, pageDocument, unresolvedSlots, everSaved, dirty, hasUnsavedEdits, save, saveAs, requestClose };

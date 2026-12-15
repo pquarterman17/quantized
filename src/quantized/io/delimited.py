@@ -456,17 +456,16 @@ def import_csv(
     if time_promoted:
         if time_idx in categorical_idx:
             notes.append(
-                f"Column '{col_headers[time_idx]}' is text, not numeric or datetime; the time "
-                "axis fell back to a 1..N row index and the column was imported as a "
-                "categorical channel."
+                f"The first column ('{col_headers[time_idx]}') holds text, so rows are numbered "
+                "1..N for the X axis and that column is kept as a category."
             )
         else:
             # D6: the column was blank (not merely non-numeric text), so it
             # was dropped as padding rather than promoted -- see the
             # `time_cells` guard above.
             notes.append(
-                f"Column '{col_headers[time_idx]}' is blank; the time axis fell back to a "
-                "1..N row index and the column was dropped (no data)."
+                f"The first column ('{col_headers[time_idx]}') is blank, so rows are numbered "
+                "1..N for the X axis and that column was left out."
             )
     other_categorical = [c for c in categorical_idx if not (time_promoted and c == time_idx)]
     if other_categorical:

@@ -83,6 +83,29 @@ describe("a title judged by its measured width, not the glyph estimate", () => {
   });
 });
 
+describe("a title that wraps into the cell's narrow frame", () => {
+  const yLong = 66; // "Out-of-plane magnetization normalized to saturation value (emu/cm3)"
+  const xLong = 63; // "Temperature of the sample stage measured at the cold finger (K)"
+
+  it("a Y title that would wrap into 3 lines is left out of a 151 px cell: its lines would squeeze the frame under MIN_FRAME_PX", () => {
+    expect(cellDrops(151, 326, 16, { x: 0, y: yLong }).y & DROP_TITLE).toBe(DROP_TITLE);
+    expect(cellDrops(151, 326, 16, { x: 0, y: 8 }).y & DROP_TITLE).toBe(0); // a short one still fits on one line
+    expect(cellDrops(400, 326, 16, { x: 0, y: yLong }).y & DROP_TITLE).toBe(0); // and a wide cell keeps the long one
+  });
+
+  it("an X title is judged by the frame it runs along, not by the cell: 151 px of cell leave about 60 px of frame", () => {
+    expect(cellDrops(151, 326, 16, { x: xLong, y: 0 }).x & DROP_TITLE).toBe(DROP_TITLE);
+    expect(cellDrops(400, 326, 16, { x: xLong, y: 0 }).x & DROP_TITLE).toBe(0);
+  });
+
+  it("the extra lines of a wrapped X title are taken from the frame's height, so a short cell drops its numbers before it overlaps", () => {
+    const tall = cellDrops(400, 300, 16, { x: xLong, y: 0 }).x;
+    const short = cellDrops(400, 110, 16, { x: xLong, y: 0 }).x;
+    expect(tall).toBe(0);
+    expect(short & DROP_TITLE).toBe(DROP_TITLE);
+  });
+});
+
 describe("a tight Y band", () => {
   it("keeps room for uPlot's tick marks and gap (15 px) and 2 more beside the widest number, at any small font", () => {
     const ctx = { font: "", measureText: () => ({ width: 30 }) };

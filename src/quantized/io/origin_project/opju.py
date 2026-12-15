@@ -80,6 +80,7 @@ from quantized.io.origin_project.opju_reports import scan_marked_report_columns
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
 from quantized.io.origin_project.opju_vm_import import virtual_matrix_books
 from quantized.io.origin_project.opju_worksheet import MatrixBook, scan_worksheet
+from quantized.io.origin_project.progress import report, stage
 from quantized.io.origin_project.windows import BookMeta
 from quantized.io.origin_project.windows_opju import opju_window_metadata
 
@@ -164,13 +165,15 @@ def _window_metadata(
     """
     legacy_columns = {k: [c for c, _ in v] for k, v in _group(legacy).items()}
     anchors: dict[str, tuple[int, bytes | None] | None] = {}  # shared by both lookups
-    validated = opju_window_metadata(b, legacy_columns, anchors)
+    with stage(0.0, 0.45):
+        validated = opju_window_metadata(b, legacy_columns, anchors)
     wider = {
         book: cols
         for book, cols in columns_by_book.items()
         if book not in validated or set(cols) - set(legacy_columns.get(book, ()))
     }
-    full = opju_window_metadata(b, wider, anchors) if wider else {}
+    with stage(0.45, 0.6):
+        full = opju_window_metadata(b, wider, anchors) if wider else {}
     merged: dict[str, BookMeta] = {}
     for book in columns_by_book:
         base, wide = validated.get(book), full.get(book)
@@ -182,7 +185,8 @@ def _window_metadata(
         if wide is not None and all(wide.columns.get(c) == m for c, m in base.columns.items()):
             columns = {**wide.columns, **base.columns}
         merged[book] = BookMeta(base.short, base.long_name, columns)
-    return _bind_by_record(b, merged, columns_by_book)
+    with stage(0.6, 1.0):
+        return _bind_by_record(b, merged, columns_by_book)
 
 
 def _bind_by_record(
@@ -195,8 +199,10 @@ def _bind_by_record(
     wanted = {k: v for k, v in columns_by_book.items() if v}
     if not wanted:
         return {}
+    report(0.0, "Reading workbooks · matching columns")
     pages = opju_pages(b)
     table = column_id_table(b, pages)
+    report(0.4, "Reading workbooks · matching columns")
     off_sheet, _gates = sheet_map_with_segments(b, table)
     by_record = record_column_metadata(b, pages, table, off_sheet, wanted)
     rest = {k: m for k, m in positional.items() if k not in by_record}
@@ -220,10 +226,14 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
     b = path.read_bytes() if raw is None else raw
     if not b.startswith(b"CPYUA"):
         raise bad_header(path, b, "CPYUA .opju")
+    # shares of the read by where the time goes (progress.py; measured on a 30 and a 16 MB project)
+    report(0.0, "Reading workbooks · report sheets")
     reports = scan_marked_report_columns(b)
     with shared_fpc_decodes(b):
-        marked = scan_marked_columns(b)
-        scan = scan_worksheet(b, marked, [m for m, _, _ in reports])
+        with stage(0.08, 0.40):
+            marked = scan_marked_columns(b)
+        with stage(0.40, 0.52):
+            scan = scan_worksheet(b, marked, [m for m, _, _ in reports])
     report_books = _group_named([(name, rows) for _, name, rows in reports])
     empty = scan.fidelity.get("empty_books_omitted")
     empty_books = [str(k) for k in empty] if isinstance(empty, list) else []
@@ -265,7 +275,8 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
     for k, tcols in text_books.items():
         known = columns_by_book.setdefault(k, [])
         known += [c for c, _ in tcols if c not in known]
-    books_meta = _window_metadata(b, [(n, v) for _, n, v in marked], columns_by_book)
+    with stage(0.52, 0.97):
+        books_meta = _window_metadata(b, [(n, v) for _, n, v in marked], columns_by_book)
     text_only = OrderedDict((k, v) for k, v in text_books.items() if k not in books)
     side_books = OrderedDict(report_books)
     for k, v in text_only.items():
