@@ -101,6 +101,10 @@ class LegendBoxLook(BaseModel):
         description="A #rrggbb colour, or `axes`: the plot's own background.",
     )
     bg_alpha: float | None = Field(default=None, ge=0, le=1)
+    bg_auto: bool | None = Field(
+        default=None,
+        description="`bg` is the app's default face, not the user's: the export may fit it.",
+    )
     columns: int | None = Field(default=None, ge=1, le=6)
     one_row: bool | None = None
     swatch_len: float | None = Field(

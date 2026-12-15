@@ -57,6 +57,7 @@ describe("the page of a panel window", () => {
     expect(shows[2]?.show).toBe(false);
     const faces = buildPanelWindowPage(win, views, panelGridShape("grid", 3), {}).panels.map((x) => x.figure.text_fonts?.legend);
     expect(faces[0]).toMatchObject({ bg: "axes", bg_alpha: 0.2 }); // a see-through face: the curves under it stay visible
+    expect(faces[0]?.bg_auto).toBe(true); // the app's default face: the export may make it readable over a curve
     expect(faces[1]?.bg).toBeUndefined(); // NEG: a cell without a legend sends no face
   });
 
