@@ -328,6 +328,36 @@ def _fit_one(run: _Run, ai: int) -> int:
     return 1
 
 
+def _restore_op(
+    ai: int, size: float, ncol: int, loc: Any, anchor: Any
+) -> Callable[[Figure], None]:
+    def op(fig: Figure) -> None:
+        leg = _leg(fig.axes[ai])
+        assert leg is not None
+        _reflow(leg, size, ncol)
+        leg.set_loc(loc)
+        leg._bbox_to_anchor = anchor
+
+    return op
+
+
+def _outside_for_labels(run: _Run, ai: int, leg: Legend) -> bool:
+    """A legend put at a place of its own lies over an Origin bar label that would be written:
+    below the plot (``_below``) when it fits there; else it stays where it was (the label is then
+    hidden by the legend, the last resort)."""
+    rend = run.fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    size = (
+        float(leg.get_texts()[0].get_fontsize())
+        if leg.get_texts()
+        else float(leg.prop.get_size_in_points())
+    )
+    saved = (size, int(getattr(leg, "_ncols", 1)), leg._loc, leg._bbox_to_anchor)  # type: ignore[attr-defined]
+    if _below(run, ai, size, rend) and bar_label_hits(run.fig, run.box(ai)[0]) < 1:
+        return True
+    run.do(_restore_op(ai, *saved))
+    return False
+
+
 def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
     """A legend put at a corner (an imported Origin legend, a page panel's, or one the user placed)
     that has no face of its own and that a curve, a symbol or a tick crosses gets the paper face:
@@ -337,6 +367,11 @@ def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
     face."""
     if getattr(leg, "_qz_own_face", False):
         return 0
+    covered = curve_hits(run.fig, run.box(ai)[0]) + marker_hits(run.fig, run.box(ai)[0]) >= 1
+    if bar_label_hits(run.fig, run.box(ai)[0]) >= 1 and not covered and _outside_for_labels(
+        run, ai, leg
+    ):
+        return 1  # an Origin bar label is an obstacle: the legend goes below the plot
     if leg.get_frame_on() and not getattr(leg, "_qz_app_face", False):
         return 0  # a preset's frame: see-through
     bb = run.box(ai)[0]

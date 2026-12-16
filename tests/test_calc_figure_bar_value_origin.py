@@ -195,3 +195,20 @@ def test_a_figure_without_origin_labels_keeps_its_legend_untouched() -> None:
 
     fig = _legend_figure(False)
     assert bar_label_hits(fig, fig.axes[0].get_legend().get_window_extent()) == 0
+
+
+def test_a_legend_placed_over_a_label_goes_below_the_plot_instead_of_hiding_it() -> None:
+    from quantized.calc.figure_bar_label_hits import bar_label_hits
+    from quantized.calc.figure_legend_fit import fit_legends
+
+    fig = _legend_figure(True)
+    ax = fig.axes[0]
+    legend = ax.get_legend()
+    legend.set_loc("upper left")  # a place of its own (an imported Origin legend), over the labels
+    legend.set_bbox_to_anchor((0.0, 1.0), transform=ax.transAxes)
+    fig.canvas.draw()
+    assert bar_label_hits(fig, legend.get_window_extent()) >= 1
+    fit_legends(fig)
+    fig.canvas.draw()
+    assert bar_label_hits(fig, ax.get_legend().get_window_extent()) == 0
+    assert all(t.drawn for t in _labels(ax) if t.free)
