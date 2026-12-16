@@ -11,6 +11,12 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 
 type LabelPage = Pick<OriginFigure, "curves" | "text_pt">;
 
+/** The page's text sizes with the tick size of the VALUE axis (Origin's Y axis, `tick_y`, on a column and on a horizontal bar alike: TEA Graph13 has 24 pt on its
+ *  category axis and 18 pt on its value axis, and its 20 pt labels read about the size of the 18 pt numbers) where the page states one. */
+function valueAxisText(t: LabelPage["text_pt"]): LabelPage["text_pt"] {
+  return t?.tick_y ? { ...t, tick: t.tick_y } : t;
+}
+
 /** The `SeriesStyle` keys of `curve`'s data labels; `{}` when it has none or the page may not draw them. */
 export function originBarLabelFields(curve: Pick<OriginCurve, "dataLabels" | "barStack">, figure?: Partial<LabelPage>): Partial<SeriesStyle> {
   const d = curve.dataLabels;
@@ -20,7 +26,7 @@ export function originBarLabelFields(curve: Pick<OriginCurve, "dataLabels" | "ba
   if (!position || typeof d.size !== "number") return {};
   const [dx, dy] = d.offset ?? [0, 0];
   const out: Partial<SeriesStyle> = {
-    barValueOrigin: { position, ratio: ratioOf(d.size, tickOf(figure?.text_pt)), dx, dy, ...(d.format === "#%" ? { percent: true as const } : {}) },
+    barValueOrigin: { position, ratio: ratioOf(d.size, tickOf(valueAxisText(figure?.text_pt))), dx, dy, ...(d.format === "#%" ? { percent: true as const } : {}) },
   };
   if (typeof d.color === "string" && /^#[0-9a-fA-F]{6}$/.test(d.color)) out.barValueColor = d.color;
   return out;

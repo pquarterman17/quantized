@@ -15,6 +15,8 @@ kept as operations (``fig._qz_ops``) the real figure replays. Only a legend plac
   text drawn over a curve is a blocking defect, so a legend that cannot avoid the curves keeps a
   face its text can be read on. It is marked ``_qz_own_face`` so the see-through pass leaves it.
 
+An Origin bar label (``figure_bar_label_hits``) is an obstacle like a curve: a legend over one
+moves to the first corner that touches nothing, else below the plot, before any label is hidden.
 A legend with free room is not touched, so its bytes do not change. A legend placed at a corner
 (an imported Origin legend, one the user placed) keeps its text and place; with no face of its own
 (``legend look`` background, or a frame the preset draws) it gets the paper face too when a curve
@@ -34,6 +36,7 @@ from matplotlib.legend import Legend
 from matplotlib.path import Path
 from matplotlib.transforms import Bbox
 
+from quantized.calc.figure_bar_label_hits import bar_label_hits
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
 from quantized.calc.figure_title_fit import FLOOR, MIN_PT, single_frame
@@ -158,7 +161,8 @@ def _clear_corner(run: _Run, ai: int) -> bool:
     for loc in _CORNERS:
         run.do(_loc_op(ai, loc))
         bb, frame, page = run.box(ai)
-        if not _outside(bb, frame, page) and curve_hits(run.fig, bb) + marker_hits(run.fig, bb) < 1:
+        hits = curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + bar_label_hits(run.fig, bb)
+        if not _outside(bb, frame, page) and hits < 1:
             return True
     run.do(_loc_op(ai, "best"))
     return False
@@ -294,15 +298,19 @@ def _fit_one(run: _Run, ai: int) -> int:
     bb, frame, page = run.box(ai)
     wide = _outside(bb, frame, page) and len(leg.get_texts()) <= _MAX_ENTRIES
     covered = curve_hits(fig, bb) + marker_hits(fig, bb) >= 1  # a symbol is text-on-data too
-    if not (wide or covered):
+    labelled = bar_label_hits(fig, bb) >= 1  # an Origin bar label is an obstacle like a curve
+    if not (wide or covered or labelled):
         return 0
-    if covered and not wide and curve_hits(fig, bb) == 0 and _clear_corner(run, ai):
-        return 1
     size = (
         float(leg.get_texts()[0].get_fontsize())
         if leg.get_texts()
         else float(leg.prop.get_size_in_points())
     )
+    if (covered or labelled) and not wide and curve_hits(fig, bb) == 0:
+        if _clear_corner(run, ai):
+            return 1
+        if labelled and not covered and _below(run, ai, size, rend):
+            return 1  # no free corner: below the plot, before a label is hidden
     fitted = wide and _smaller(run, ai, size)
     if fitted and curve_hits(fig, run.box(ai)[0]) >= 1:
         # The smaller text fits its frame but lies over a curve: below the plot is clear. With no

@@ -96,18 +96,18 @@ def _labels(ax: Any) -> list[Any]:
     return [t for t in ax.texts if t.get_gid() == "bar-value"]
 
 
-def test_a_column_label_starts_at_the_bar_end_in_origins_text() -> None:
+def test_a_column_label_starts_just_beyond_the_bar_end_in_origins_text() -> None:
     style = {"bars": True, "bar_value_origin": {**_LOOK, "percent": True}}
     labels = _labels(_draw([style], [[0.16, -0.04, 0.012]]))
     assert [t.get_text() for t in labels] == ["16%", "−4%", "1%"]
     assert all(t.drawn for t in labels)
     ys = [t.get_position()[1] for t in labels]
-    assert ys[0] == pytest.approx(0.16, abs=1e-6)  # the anchor IS the bar's end: no gap
-    assert ys[1] == pytest.approx(-0.04, abs=1e-6)
+    assert 0.16 < ys[0] < 0.16 + 0.02  # the anchor stands a little beyond the bar's end
+    assert -0.04 - 0.02 < ys[1] < -0.04
     assert [t.get_va() for t in labels] == ["bottom", "top", "bottom"]  # a negative one: below
 
 
-def test_a_horizontal_bar_label_starts_at_the_end_and_a_centre_label_is_centred() -> None:
+def test_a_horizontal_bar_label_starts_beyond_the_end_and_a_centre_label_is_centred() -> None:
     style = [{"bars": "horizontal", "bar_value_origin": _LOOK}]
     labels = _labels(_draw(style, [[1.5, 3.0, -2.0]], turned=True))
     assert [t.get_text() for t in labels] == ["1.5", "3", "−2"]
@@ -134,6 +134,7 @@ def test_labels_that_touch_are_not_both_drawn() -> None:
         fig, ax, np.arange(1.0, 9.0), [("S", np.full(8, 123456.0))], st=figure_style("default"),
         ov={}, series_styles=[style],
     )
+    ax.set_ylim(0, 123456 * 1.4)  # room above the bars for their labels
     fig.canvas.draw()
     labels = _labels(ax)
     drawn = [t for t in labels if t.drawn]
@@ -156,3 +157,41 @@ def test_the_legend_is_not_written_over() -> None:
     for t in _labels(ax):
         if t.drawn:
             assert not t.get_window_extent().overlaps(legend)
+
+
+def _legend_figure(labelled: bool) -> Any:
+    fig, ax = plt.subplots(figsize=(3.5, 2.6), dpi=100)
+    styles: list[dict[str, Any]] = [
+        {"bars": True, **({"bar_value_origin": _LOOK} if labelled else {})} for _ in range(2)
+    ]
+    draw_series_axes(
+        fig, ax, np.arange(1.0, 5.0),
+        [("Alpha", np.array([5.0, 5.0, 5.0, 5.0])), ("Beta", np.array([4.0, 4.0, 4.0, 4.0]))],
+        st=figure_style("default"), ov={"legend": {"loc": "auto"}}, series_styles=styles,
+    )
+    fig.canvas.draw()
+    return fig
+
+
+def test_the_legend_fit_moves_a_legend_off_the_labels_before_one_is_hidden() -> None:
+    from quantized.calc.figure_bar_label_hits import bar_label_hits
+    from quantized.calc.figure_legend_fit import fit_legends
+
+    fig = _legend_figure(True)
+    ax = fig.axes[0]
+    before = bar_label_hits(fig, ax.get_legend().get_window_extent())
+    assert before >= 1  # matplotlib's "best" knows no labels: the legend starts over one
+    fit_legends(fig)
+    fig.canvas.draw()
+    legend = ax.get_legend().get_window_extent()
+    labels = [t for t in _labels(ax) if t.free]
+    assert labels  # labels exist
+    assert bar_label_hits(fig, legend) == 0  # no free label lies under the legend
+    assert all(t.drawn for t in labels)  # so none is hidden by it
+
+
+def test_a_figure_without_origin_labels_keeps_its_legend_untouched() -> None:
+    from quantized.calc.figure_bar_label_hits import bar_label_hits
+
+    fig = _legend_figure(False)
+    assert bar_label_hits(fig, fig.axes[0].get_legend().get_window_extent()) == 0

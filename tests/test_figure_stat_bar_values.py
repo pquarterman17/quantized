@@ -35,12 +35,14 @@ def test_rule_matches_the_canvas(case: dict) -> None:
 
 def _chart(look: dict | None, *, counts: bool = False, stacked: bool = False):  # type: ignore[no-untyped-def]
     import numpy as np
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
     from quantized.calc.figure_categorical import _draw_categorical_bars
     from quantized.calc.figure_stat_bar_values import apply_stat_bar_values
 
     fig = Figure(figsize=(4, 3), dpi=100)
+    FigureCanvasAgg(fig)  # a real canvas: the Origin labels decide at draw time
     ax = fig.subplots()
     series = ["S", "T"] if stacked else ["S"]
     vals = np.array([[10.0, 5.0], [20.0, 4.0]][: 2])[:, : len(series)]
@@ -195,3 +197,34 @@ def test_no_value_label_meets_the_error_bar_of_its_bar() -> None:
         y1 = float(inv.transform((box.x1, box.y1))[1])
         assert y0 >= hi or y1 <= lo, f"label {i} meets its error bar: {y0:.1f}..{y1:.1f}"
 
+
+
+# ---- the labels an imported Origin page carried (F-1270)
+
+_ORIGIN = {"bar_value_origin": {"position": "outside", "ratio": 1.0, "dx": 0, "dy": 0}}
+
+
+def test_an_origin_label_on_a_statistics_bar_starts_just_beyond_its_end_in_origins_text() -> None:
+    ax = _chart(_ORIGIN)
+    labels = _labels(ax)
+    assert [t.get_text() for t in labels] == ["10", "20"]
+    assert all(t.drawn for t in labels)  # type: ignore[attr-defined]
+    assert all(t.get_va() == "bottom" for t in labels)
+    for t, end in zip(labels, (10.0, 20.0), strict=True):
+        assert end < t.get_position()[1] < end + 3  # beyond the end, not over the whisker rule
+
+
+def test_an_origin_percent_label_and_a_negative_bar() -> None:
+    look = {"bar_value_origin": {"position": "centre", "ratio": 1.0, "dx": 0, "dy": 0,
+                                "percent": True}}
+    labels = _labels(_chart(look))
+    assert [t.get_text() for t in labels] == ["1000%", "2000%"]
+    assert {t.get_va() for t in labels} == {"center"}
+
+
+def test_origin_labels_do_not_touch_one_another_on_a_statistics_chart() -> None:
+    look = {"bar_value_origin": {"position": "outside", "ratio": 2.5, "dx": 0, "dy": 0}}
+    labels = _labels(_chart(look, stacked=True))
+    boxes = [t.get_window_extent() for t in labels if t.drawn]  # type: ignore[attr-defined]
+    assert boxes
+    assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[i + 1 :])

@@ -2,7 +2,7 @@
 // `calc/figure_bar_value_origin.py` (+ `_draw`); `tests/fixtures/wire/bar_value_origin.json` pins both. Lazy with the marks chunk.
 //
 // `SeriesStyle.barValueOrigin = { position, ratio, dx, dy, percent? }`, decoded by `io/origin_project/opju_data_labels.py` (F-1250 to F-1254):
-//  * `position` "outside": the text starts AT the end of its bar (no gap); "centre": centred on the bar;
+//  * `position` "outside": the text starts `GAP_EM` of its size beyond the end of its bar; "centre": centred on the bar;
 //  * `ratio`: the label's size over Origin's tick-number size, clamped (`originTextSize.ratioOf`): the size drawn is that share of the
 //    plot's tick label size, on screen and in every export width;
 //  * `dx`, `dy`: Origin's Label/XOffset and YOffset; one unit is 0.0133 of the label's font size. On a column dx moves the text right and dy
@@ -14,6 +14,8 @@
 import { RATIO_MAX, RATIO_MIN } from "./originTextSize";
 
 export const OFFSET_EM = 0.0133;
+/** The clear space between a bar's end (or its outline) and an outside label, in label sizes: half a digit. Origin's pictures leave about 0.1 em between the outline and the first digit before the digit's own side bearing (TEA Graph13 `13.8`, `1.6`, `1.07`, crops in the ledger); the app's thinner outline and different glyphs need this much for no label to touch its bar. */
+export const GAP_EM = 0.3;
 export const MINUS = "−";
 const MAX_UNITS = 1000;
 
@@ -67,6 +69,21 @@ export function originShift(look: OriginLook, size: number, value: number, turne
   if (turned) return [sign * look.dx * unit, look.dy * unit];
   if (look.dy && sign < 0) return null;
   return [look.dx * unit, look.dy * unit];
+}
+
+/** One drawn bar in canvas pixels: where it stands across, how it runs along its value axis (`from` its base, `to` its end) and its value. */
+export interface OriginBar { across: number; from: number; to: number; value: number }
+
+/** Where an Origin label of `bar` is written, canvas pixels and canvas alignment, or null (a label left out: a Y offset on a negative column). `turned`: a horizontal bar. */
+export function originAnchor(look: OriginLook, fontPx: number, bar: OriginBar, turned: boolean): { x: number; y: number; ha: CanvasTextAlign; va: CanvasTextBaseline } | null {
+  const shift = originShift(look, fontPx, bar.value, turned);
+  if (!shift) return null;
+  const dir = Math.sign(bar.to - bar.from) || (turned ? 1 : -1); // a zero bar points up or right, as a positive one
+  const along = look.position === "outside" ? bar.to + dir * GAP_EM * fontPx : (bar.from + bar.to) / 2;
+  const [right, up] = shift;
+  const away = look.position === "outside" ? dir : 0; // +1 right or down, -1 left or up, in pixels
+  if (turned) return { x: along + right, y: bar.across - up, ha: away > 0 ? "left" : away < 0 ? "right" : "center", va: "middle" };
+  return { x: bar.across + right, y: along - up, ha: "center", va: away < 0 ? "bottom" : away > 0 ? "top" : "middle" };
 }
 
 export interface Box { x0: number; y0: number; x1: number; y1: number }

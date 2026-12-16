@@ -48,8 +48,8 @@ from quantized.calc.figure_bar_value_origin import (
 from quantized.calc.figure_bar_value_origin import (
     text_alignment as _alignment,
 )
-from quantized.calc.figure_bar_value_origin_draw import apply_origin_values
 from quantized.calc.figure_stack_totals import stack_total_label
+from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "GAP_PT",
@@ -172,7 +172,10 @@ def apply_bar_values(ax: Any) -> None:
             lo, hi = (box.y0, box.y1) if not turned else (box.x0, box.x1)
             across_px = (box.x1 - box.x0) if not turned else (box.y1 - box.y0)
             _label(real, patch, look, float(v), turned, lo, hi, across_px, area, to_pt)
-    apply_origin_values(ax, origin_tags)
+    if origin_tags:
+        with heavy_imports("quantized.calc.figure_bar_value_origin_draw"):
+            from quantized.calc.figure_bar_value_origin_draw import apply_origin_values
+        apply_origin_values(ax, origin_tags)
 
 
 def _label(

@@ -73,7 +73,10 @@ export function withBarSeriesLooks<S extends StatState>(
     if (!name || !st) continue;
     const { barWidth: share, ...clean } = cleanLookKeys(st);
     if (cluster === undefined && typeof share === "number") cluster = Math.round(share * 100);
-    const look: SeriesLook = { ...clean, ...(typeof st.color === "string" && HEX.test(st.color) ? { color: st.color } : {}) };
+    const look: SeriesLook = {
+      ...clean, ...(typeof st.color === "string" && HEX.test(st.color) ? { color: st.color } : {}),
+      ...(st.barValueOrigin ? { barValueOrigin: st.barValueOrigin, ...(st.barValueColor ? { barValueColor: st.barValueColor } : {}) } : {}), // the labels Origin drew (F-1270, `normalizeSeriesLooks` validates them where read)
+    };
     if (Object.keys(look).length) looks[name] = look;
   }
   // Origin's bars of one category touch (its Overlap is 0 on every column plot read back, and the saved pictures of `zongdanbai`, `Figure_1`

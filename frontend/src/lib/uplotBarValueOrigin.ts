@@ -4,8 +4,7 @@
 
 import type uPlot from "uplot";
 
-import { alignment } from "./barValues";
-import { PAD_EM, keepLabel, originShift, originValueText, textBox, type Box } from "./barValueOrigin";
+import { PAD_EM, keepLabel, originAnchor, originValueText, textBox, type Box } from "./barValueOrigin";
 import { figureFont } from "./figureFont";
 import { DEFAULT_TICK_PX, tickPxOf } from "./pointLabelMetrics";
 import type { ValueSeries } from "./uplotBarValues";
@@ -17,7 +16,8 @@ export function drawOriginValues(u: uPlot, series: readonly ValueSeries[], turne
   const { left, top, width, height } = u.bbox;
   const area: Box = turned ? { x0: left, y0: top, x1: left + height, y1: top + width } : { x0: left, y0: top, x1: left + width, y1: top + height };
   const ctx = u.ctx.canvas.getContext("2d") as CanvasRenderingContext2D;
-  const tickPx = tickPxOf(u.axes?.[0]?.font, DEFAULT_TICK_PX * k);
+  // the size follows the tick text of the VALUE axis (the one the series is drawn against), as Origin's label size is judged against it
+  const tickOfSeries = (s: ValueSeries): number => tickPxOf((u.axes?.find((a) => a.scale === (s.scale ?? "y")) ?? u.axes?.[0])?.font, DEFAULT_TICK_PX * k);
   const kept: Box[] = [];
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -26,21 +26,14 @@ export function drawOriginValues(u: uPlot, series: readonly ValueSeries[], turne
     const v = s.qzValue;
     const origin = v?.origin;
     if (!v || !origin || !s.qzBars) continue;
-    const fontPx = origin.ratio * tickPx;
+    const fontPx = origin.ratio * tickOfSeries(s);
     ctx.font = figureFont(fontPx);
     ctx.fillStyle = v.ink;
     for (const b of s.qzBars) {
-      const shift = originShift(origin, fontPx, b.value, turned);
-      if (!shift) continue;
+      const at = originAnchor(origin, fontPx, b, turned);
+      if (!at) continue;
+      const { x, y, ha, va } = at;
       const text = originValueText(b.value, origin);
-      // the bar's direction in pixels (a zero bar points up or right, as a positive one)
-      const dir = Math.sign(b.to - b.from) || (turned ? 1 : -1);
-      const along = origin.position === "outside" ? b.to : (b.from + b.to) / 2;
-      const [right, up] = shift;
-      const x = turned ? along + right : b.across + right;
-      const y = turned ? b.across - up : along - up; // up is up the screen on a horizontal bar and along a positive column
-      const away = origin.position === "outside" ? dir : 0; // +1 right or down, -1 left or up, in pixels
-      const [ha, va] = alignment(turned ? away : -away, !turned, false);
       const box = textBox(x, y, ctx.measureText(text).width, fontPx, ha, va);
       if (!keepLabel(box, area, kept, k, PAD_EM * fontPx)) continue;
       ctx.textAlign = ha;

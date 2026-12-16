@@ -6,8 +6,8 @@ sides. Origin's look is carried by the series style's
 ``bar_value_origin = {position, ratio, dx, dy, percent}`` (decoded by
 ``io/origin_project/opju_data_labels.py``, F-1250 to F-1254):
 
-* ``position`` -- ``"outside"`` (the text starts AT the end of the bar, no gap) or ``"centre"``
-  (centred on the bar);
+* ``position`` -- ``"outside"`` (the text starts ``GAP_EM`` of its size beyond the end of the
+  bar, so it never touches the bar or its outline) or ``"centre"`` (centred on the bar);
 * ``ratio`` -- the label's size over Origin's tick-number size (clamped, ``figure_origin_text``):
   the size drawn is that share of the figure's tick label size, whatever the page or the width;
 * ``dx`` / ``dy`` -- Origin's ``Label/XOffset`` / ``YOffset``: one unit is 0.0133 of the label's
@@ -38,6 +38,7 @@ from typing import Any
 from quantized.calc.figure_origin_text import RATIO_MAX, RATIO_MIN
 
 __all__ = [
+    "GAP_EM",
     "OFFSET_EM",
     "OriginLook",
     "bar_direction",
@@ -50,6 +51,10 @@ __all__ = [
 ]
 
 OFFSET_EM = 0.0133
+#: Clear space between a bar's end and an outside label, in label sizes (``barValueOrigin.GAP_EM``):
+#: half a digit: Origin leaves about 0.1 em between the outline and the first digit (TEA Graph13
+#: crops) before the digit's side bearing; the app's thinner outline needs more to never touch.
+GAP_EM = 0.3
 MINUS = "−"
 _MAX_UNITS = 1000.0
 _POSITIONS = ("outside", "centre")

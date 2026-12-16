@@ -9,6 +9,8 @@ import type { OriginLook } from "./barValueOrigin";
 import { drawOriginValues } from "./uplotBarValueOrigin";
 import type { DrawnBar, ValueSeries } from "./uplotBarValues";
 
+const GAP = 0.3 * 16; // the label size is 16 px (ratio 1 over a 16 px tick)
+
 interface Drawn { text: string; x: number; y: number; align: string; base: string; font: string }
 
 function run(bars: DrawnBar[], look: Partial<OriginLook>, turned: boolean, bbox = { left: 50, top: 20, width: 600, height: 300 }): Drawn[] {
@@ -31,11 +33,11 @@ function run(bars: DrawnBar[], look: Partial<OriginLook>, turned: boolean, bbox 
 
 describe("a column's label", () => {
   const bars: DrawnBar[] = [{ across: 200, width: 60, from: 300, to: 100, value: 4 }, { across: 400, width: 60, from: 200, to: 240, value: -1 }];
-  it("starts at the end of its bar: above a positive one, below a negative one, centred across", () => {
+  it("starts a little beyond the end of its bar (0.3 of its size): above a positive one, below a negative one, centred across", () => {
     const d = run(bars, {}, false);
     expect(d.map((t) => t.text)).toEqual(["4", "−1"]);
-    expect(d[0]).toMatchObject({ x: 200, y: 100, align: "center", base: "bottom" });
-    expect(d[1]).toMatchObject({ x: 400, y: 240, align: "center", base: "top" });
+    expect(d[0]).toMatchObject({ x: 200, y: 100 - GAP, align: "center", base: "bottom" });
+    expect(d[1]).toMatchObject({ x: 400, y: 240 + GAP, align: "center", base: "top" });
   });
   it("a centred label stands in the middle of the bar, and the offset follows the font size", () => {
     const d = run(bars.slice(0, 1), { position: "centre", dx: 100, dy: 50 }, false);
@@ -49,11 +51,11 @@ describe("a column's label", () => {
 
 describe("a horizontal bar's label", () => {
   const bars: DrawnBar[] = [{ across: 100, width: 40, from: 300, to: 500, value: 0.16 }, { across: 200, width: 40, from: 300, to: 200, value: -0.12 }];
-  it("starts at the end of its bar, to the right of a positive one and the left of a negative one, in Origin's percent text", () => {
+  it("starts beyond the end of its bar, to the right of a positive one and the left of a negative one, in Origin's percent text", () => {
     const d = run(bars, { percent: true }, true);
     expect(d.map((t) => t.text)).toEqual(["16%", "−12%"]);
-    expect(d[0]).toMatchObject({ x: 500, y: 100, align: "left", base: "middle" });
-    expect(d[1]).toMatchObject({ x: 200, y: 200, align: "right", base: "middle" });
+    expect(d[0]).toMatchObject({ x: 500 + GAP, y: 100, align: "left", base: "middle" });
+    expect(d[1]).toMatchObject({ x: 200 - GAP, y: 200, align: "right", base: "middle" });
   });
   it("the X offset runs along the bar in the sign of its value, the Y offset up", () => {
     const d = run(bars, { position: "centre", dx: 52, dy: 9 }, true);
@@ -64,7 +66,7 @@ describe("a horizontal bar's label", () => {
   it("the plot area is the turned plot's real rectangle: a label that runs past it is dropped", () => {
     // the plot is 600 wide (x 50 to 650): a bar ending at 640 leaves no room for "16%" beside it
     expect(run([{ across: 100, width: 40, from: 300, to: 640, value: 0.16 }], { percent: true }, true)).toEqual([]);
-    expect(run([{ across: 100, width: 40, from: 300, to: 600, value: 0.16 }], { percent: true }, true)).toHaveLength(1);
+    expect(run([{ across: 100, width: 40, from: 300, to: 590, value: 0.16 }], { percent: true }, true)).toHaveLength(1);
   });
 });
 

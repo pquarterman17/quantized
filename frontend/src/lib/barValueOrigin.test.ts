@@ -64,6 +64,10 @@ describe("the decoded labels of an Origin page", () => {
     expect(f.barValueOrigin).toEqual({ position: "outside", ratio: 1.1, dx: 32, dy: 4, percent: true });
     expect(f.barValueColor).toBe("#000000");
   });
+  it("the size is judged against the VALUE axis' tick size (tick_y), not the category axis'", () => {
+    const f = originBarLabelFields({ dataLabels: { ...good, format: undefined, size: 20 } }, { text_pt: { tick: 24, tick_y: 18 }, curves: [] });
+    expect(f.barValueOrigin?.ratio).toBeCloseTo(20 / 18, 6); // TEA Graph13: 1.1 of the numbers, not 0.83
+  });
   it("one refused plot silences its whole page", () => {
     const page = { curves: [{ dataLabels: good }, { dataLabels: { refused: true as const } }] as never };
     expect(originBarLabelFields({ dataLabels: good }, page)).toEqual({});
