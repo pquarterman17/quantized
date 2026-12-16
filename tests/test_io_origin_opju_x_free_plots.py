@@ -170,13 +170,14 @@ def test_realdata_degree_of_impact_graph4a_stays_left_out(corpus_dir: Path) -> N
 
 
 @pytest.mark.realdata
-def test_realdata_before_after_page_stays_left_out(corpus_dir: Path) -> None:
+def test_realdata_before_after_page_is_the_connected_pair_not_a_box(corpus_dir: Path) -> None:
     """Graph1 plots Book306 C / D / E as a before-after page (plot 206 with an X-designated first
-    column): freeing the box from the X gates drew it as a box plot, which its preview is not."""
+    column): freeing the box from the X gates drew it as a box plot, which its preview is not. With
+    the connect switch read (F-1230) it opens as the paired plot (F-1236, test_io_origin_connected_pairs)."""
     figs, _books = _import(corpus_dir, _DEGREE)
     (f,) = [f for f in figs if f["name"] == "Graph1"]
-    assert f["curves"] == []
-    assert {n["reason"] for n in f["curve_sheet_omitted"]} >= {"y_is_x_column"}  # type: ignore[index]
+    assert [c["plotType"] for c in f["curves"]] == ["paired"] * 3  # type: ignore[attr-defined]
+    assert not f.get("curve_sheet_omitted")
 
 
 # ---- settle_x_free_boxes: the tag is judged after the box settings are read -----------------

@@ -150,7 +150,7 @@ def test_synthetic_xlog_record_flags_x_log() -> None:
 def test_axis_scales_mapping() -> None:
     """The combined-flag table, pinned from four controlled specimens; when Y
     is log (0x0d) the byte carries no X info, so X uses the decade heuristic."""
-    from quantized.io.origin_project.figures_opju import _axis_scales
+    from quantized.io.origin_project.opju_axis_scales import axis_scales as _axis_scales
 
     assert _axis_scales(0x03, 1.0, 8.0, 0.0, 1000.0) == (False, False)
     assert _axis_scales(0x04, 1.0, 8.0, 0.0, 1000.0) == (True, False)

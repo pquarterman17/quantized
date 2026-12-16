@@ -39,7 +39,7 @@ import re
 
 from quantized.io.origin_project.opju_blocks import rle_expand
 
-__all__ = ["connect_flag", "layer_connect_flags"]
+__all__ = ["connect_flag", "head_stream", "layer_connect_flags", "layer_heads"]
 
 _NAME = b"_HISTOGRAM"
 _BCO2 = b"_BCO2"
@@ -50,9 +50,9 @@ _FLAGS = b"\x01\x3c"
 _SHOW_DATA_LINE = 0x04
 
 
-def connect_flag(b: bytes, name_at: int) -> bool | None:
-    """``ShowDataLine`` of the ``_HISTOGRAM`` object whose name starts at ``name_at``, or ``None``
-    when its stream does not read."""
+def head_stream(b: bytes, name_at: int) -> tuple[bytes, int] | None:
+    """``(expanded stream, index of its ``01 3c`` connect flags)`` of the ``_HISTOGRAM`` object
+    whose name starts at ``name_at``, or ``None`` when it does not read ("Fail closed" above)."""
     m = _STREAM.search(b, name_at, name_at + _SEARCH)
     if m is None:
         return None
@@ -64,24 +64,38 @@ def connect_flag(b: bytes, name_at: int) -> bool | None:
     if x is None or x.count(_FLAGS) != 1:
         return None
     i = x.index(_FLAGS)
-    if len(x) < i + 13 or x[i + 3 : i + 6] != b"\x00\x00\x00" or x[i + 11 : i + 13] != b"\x80\x3f":
+    zeros, tail = x[i + 3 : i + 6], x[i + 11 : i + 13]
+    if len(x) < i + 13 or zeros != b"\x00\x00\x00" or tail != b"\x80\x3f":
         return None
-    return bool(x[i + 2] & _SHOW_DATA_LINE)
+    return x, i
 
 
-def layer_connect_flags(page: bytes) -> list[bool | None]:
-    """Per layer of the page bytes (one per ``_BCO2``, in file order): the head plot's
-    ``ShowDataLine``, or ``None`` for a layer with no readable plot object."""
+def connect_flag(b: bytes, name_at: int) -> bool | None:
+    """``ShowDataLine`` of the ``_HISTOGRAM`` object whose name starts at ``name_at``, or ``None``
+    when its stream does not read."""
+    got = head_stream(b, name_at)
+    return None if got is None else bool(got[0][got[1] + 2] & _SHOW_DATA_LINE)
+
+
+def layer_heads(page: bytes) -> list[int | None]:
+    """Per layer of the page bytes (one per ``_BCO2``, in file order): where its head plot's
+    ``_HISTOGRAM`` name starts, or ``None`` for a layer with no plot object."""
     marks = [(m.start(), "B") for m in re.finditer(re.escape(_BCO2), page)]
     marks += [(m.start(), "H") for m in re.finditer(re.escape(_NAME), page)]
     marks.sort()
-    out: list[bool | None] = []
+    out: list[int | None] = []
     head_pending = False
     for pos, kind in marks:
         if kind == "B":
             out.append(None)
             head_pending = True
         elif head_pending:
-            out[-1] = connect_flag(page, pos)
+            out[-1] = pos
             head_pending = False
     return out
+
+
+def layer_connect_flags(page: bytes) -> list[bool | None]:
+    """Per layer of the page bytes (one per ``_BCO2``, in file order): the head plot's
+    ``ShowDataLine``, or ``None`` for a layer with no readable plot object."""
+    return [None if at is None else connect_flag(page, at) for at in layer_heads(page)]

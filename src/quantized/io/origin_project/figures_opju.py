@@ -10,7 +10,7 @@ forms exist, both decoded here:
 come the X-axis ``(from, to)`` values, a step field, a fixed 8-byte marker
 ``81 04 06 00 00 01 c3 66`` whose *next byte* is a **combined axis-scale flag**
 (``0x03`` X-lin+Y-lin / ``0x04`` X-log+Y-lin / ``0x0d`` Y-log — pinned from
-four controlled specimens toggling X, Y, and both; see ``_axis_scales`` and
+four controlled specimens toggling X, Y, and both; see ``opju_axis_scales`` and
 ``tools/origin_trial/generate_specimens*``). Y-scale is always exact from that
 byte. X-scale is exact from the NEXT field (solved 2026-07-06): the "filler"
 after the type byte is really ``7b 40`` + a 2-value X-scale field, ``01`` =
@@ -140,6 +140,7 @@ from quantized.io.origin_project.opju_axis_real_form import (
     _Y_TRANSITION,
     _parse_real_record,
 )
+from quantized.io.origin_project.opju_axis_scales import axis_scales
 from quantized.io.origin_project.opju_axis_specimen_form import (
     _parse_specimen_record,
     parse_hybrid_record,
@@ -170,6 +171,7 @@ from quantized.io.origin_project.opju_offset_proof import strip_offset_proof
 from quantized.io.origin_project.opju_packed_page import layer_title_fields
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
+from quantized.io.origin_project.opju_pair_look import keep_captions
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES
 from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
@@ -188,16 +190,6 @@ _ANCHOR = bytes.fromhex("0300001f")
 # `1f | 0x40` instead (Fixed Lambdas SI Graph5/Graph6, RockingCurve and
 # UnpolPlots Graph3 -- all GT-verified); same record grammar after the anchor.
 _ANCHOR_PANEL = bytes.fromhex("0300005f")
-# The byte after _Y_TRANSITION is a *combined* axis-scale field, pinned from
-# four single/dual-variable specimens (fig_lin/log toggled Y, fig_linx/logx
-# toggled X, fig_xylog toggled both — see tools/origin_trial/generate_specimens*):
-#   0x03 -> X-lin, Y-lin      0x04 -> X-log, Y-lin
-#   0x0d -> Y-log  (whether X is lin OR log: the field does NOT encode X once Y is
-#                   log — X lives in the separate filler flag, see _parse_specimen_record;
-#                   heuristic only if that is unrecognized too). Y-scale is always exact.
-_TYPE_LOG = 0x0D  # Y log (X unencoded)
-_TYPE_LIN = 0x03  # both linear
-_TYPE_XLOG = 0x04  # X log, Y linear
 _BKNAME_RE = re.compile(rb"<BKNAME>([^<]+)</BKNAME>")
 _TEXT_WINDOW = 20_000  # bytes scanned per layer for legend/annotation/source-hint text
 # _parse_real_record's return: (xf, xt, yf, yt, x_log, y_log, x_step, y_step).
@@ -231,25 +223,6 @@ def _scale_byte(b: bytes, p: int, end: int) -> int | None:
     if yt < 0 or yt + len(_Y_TRANSITION) >= len(b):
         return None
     return b[yt + len(_Y_TRANSITION)]
-
-
-def _axis_scales(
-    type_byte: int, x_from: float, x_to: float, y_from: float, y_to: float
-) -> tuple[bool, bool]:
-    """``(x_log, y_log)`` from the combined scale byte (see ``_TYPE_*`` notes).
-
-    Y-scale is exact for every observed byte; X-scale is exact only when the
-    byte isolates it (``0x04``) and otherwise honestly falls back to the
-    decade heuristic — the byte carries no X information once Y is log.
-    """
-    if type_byte == _TYPE_LIN:  # 0x03: both linear
-        return False, False
-    if type_byte == _TYPE_XLOG:  # 0x04: X log, Y linear
-        return True, False
-    if type_byte == _TYPE_LOG:  # 0x0d: Y log; X not encoded -> heuristic
-        return _log_heuristic(x_from, x_to), True
-    # unrecognized flag: no isolated evidence, heuristic for both (like .opj)
-    return _log_heuristic(x_from, x_to), _log_heuristic(y_from, y_to)
 
 
 def _tick_divide(b: bytes, anchor: int, end: int, graph: bool) -> dict[str, Any]:
@@ -366,7 +339,7 @@ def extract_figures_opju(
             x_log = _log_heuristic(x_from, x_to)
             y_log = _log_heuristic(y_from, y_to)
         else:
-            x_log, y_log = _axis_scales(type_byte, x_from, x_to, y_from, y_to)
+            x_log, y_log = axis_scales(type_byte, x_from, x_to, y_from, y_to)
         if x_flag is not None:
             # the exact X-scale flag (both forms carry it right before the Y
             # span, see _real_x_log_flag) wins over type byte and heuristic.
@@ -410,6 +383,7 @@ def extract_figures_opju(
                 b, anchor, window_end, table, off_sheet, omitted, gates,
                 win if row_windows else None, page=name,
             )
+        keep_captions(omitted, routed.legend_labels if routed else [])  # F-1236
         figures.append(
             {
                 "name": name,
