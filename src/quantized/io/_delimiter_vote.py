@@ -145,6 +145,31 @@ def _tab_over_space(lines: Sequence[str]) -> bool:
 _MAX_PREAMBLE_SKIP = 20
 
 
+def _uniform_over_space(test: Sequence[str]) -> str:
+    """A non-whitespace delimiter that splits EVERY line into the same field
+    count, or ``""`` when there is none.
+
+    Whitespace wins the plurality vote on a bigger mean count, but free text
+    makes that count meaningless: ``Insufficient solder flux,21.98`` has two
+    spaces and one comma, so a text-plus-number CSV imported split on spaces
+    (``Col1..Col4``). A delimiter whose count is exactly the same on every
+    line is far stronger evidence than a whitespace-run count that follows
+    the wording of the text cells, so it outranks whitespace. A comma that
+    only appears as a decimal comma inside whitespace-separated tokens
+    (``1,5 2,5``) is not such a delimiter and leaves whitespace the winner.
+    """
+    for ch in (",", "\t", ";"):
+        counts = {line.count(ch) for line in test}
+        if len(counts) != 1 or 0 in counts:
+            continue
+        if ch == "," and all(
+            _COMMA_NUMBER_RE.match(tok) for line in test for tok in line.split() if "," in tok
+        ):
+            continue
+        return ch
+    return ""
+
+
 def _vote(test: Sequence[str]) -> tuple[str, float]:
     """The plurality vote over one window: (winner, its mean count); the
     comma default with score 0 when no candidate is on every line."""
@@ -158,6 +183,10 @@ def _vote(test: Sequence[str]) -> tuple[str, float]:
             if std < mean * 0.5 and mean > best_score:
                 best_score = mean
                 best_delim = ch
+    if best_delim == " ":
+        stronger = _uniform_over_space(test)
+        if stronger:
+            return stronger, float(test[0].count(stronger))
     return best_delim, best_score
 
 
