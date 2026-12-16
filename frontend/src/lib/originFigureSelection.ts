@@ -21,7 +21,7 @@ import { applyFillBetween } from "./originFillBetween";
 import { withOriginPage } from "./originPageInfo";
 import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle } from "./originCurveText";
 export { doubleYPartner } from "./originDoubleY";
-export { figureMapState, figurePieState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
+export { dropFigurePie, figureMapState, figurePieState, queueFigurePie, queueFigureTernary } from "./originFigureMap";
 import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import { categoryBarState, figureBarState } from "./originBarState";
 import { marginalStatState } from "./originMarginalState";

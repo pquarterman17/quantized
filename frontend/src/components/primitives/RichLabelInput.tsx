@@ -117,11 +117,13 @@ export default function RichLabelInput({ value, onCommit, placeholder, labelledB
 
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+      {/* The span toolbar (colour, size, font, U) beside the input left a title field of ~90 px in the Axis dialog ("Wavelengt|");
+          the input keeps at least 150 px and the buttons wrap to the next line instead. */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
         <input
           ref={inputRef}
           className="qz-input"
-          style={{ flex: 1, minWidth: 0 }}
+          style={{ flex: "1 1 150px", minWidth: 0 }}
           value={draft}
           placeholder={placeholder}
           aria-labelledby={labelledBy}

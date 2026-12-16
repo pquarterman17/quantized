@@ -53,7 +53,8 @@ export function originImportToast(
   stem: string,
   m: OriginFidelityManifest,
 ): { msg: string; kind: "info" | "danger" } {
-  const graphs = `${m.graph_records_actionable}/${m.graph_records_total} Origin graph records are editable`;
+  // A "record" is one graph LAYER (falcon: 34 records in 18 pages); say so, a page count beside it read as a contradiction
+  const graphs = `${m.graph_records_actionable} of ${m.graph_records_total} Origin graph layers are editable`;
   const lost = (m.worksheet?.losses ?? []).reduce((n, loss) => n + loss.count, 0);
   const missedGraphs = m.unrecovered_graph_count ?? 0;
   const parts: string[] = [];

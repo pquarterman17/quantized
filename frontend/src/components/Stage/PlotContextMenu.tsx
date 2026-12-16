@@ -143,6 +143,13 @@ export default function PlotContextMenu({ x, y, plotRef, payload, plotted, hidde
         if (swapped) setter(reversed ? [swapped[1], swapped[0]] : swapped);
       });
     };
+    // A range typed here, or autoscaled, is a view change like a drag or a wheel zoom: Alt+Left (Back) returns to the range before it
+    // (it used to leave no step, so the typed range could only be retyped). Read at confirm time, the dialog being asynchronous.
+    const navLim = (axis: "x" | "y") => (lim: HalfLim | null) => {
+      const now = useApp.getState();
+      const before = { xLim: now.xLim, yLim: now.yLim };
+      now.recordView(before, axis === "x" ? { ...before, xLim: lim } : { ...before, yLim: lim });
+    };
     const y2ScaleEff = st.y2Scale ?? st.yScale;
 
     // UX-R6 manual annotation: `dataX`/`dataY` were already converted from the
@@ -240,11 +247,11 @@ export default function PlotContextMenu({ x, y, plotRef, payload, plotted, hidde
       setXScale: st.setXScale,
       setYScale: st.setYScale,
       setY2Scale: st.setY2Scale,
-      autoscaleX: () => st.setXLim(null),
-      autoscaleY: () => st.setYLim(null),
+      autoscaleX: () => navLim("x")(null),
+      autoscaleY: () => navLim("y")(null),
       autoscaleY2: () => st.setY2Lim(null),
-      limitsX: () => editLimits("x", st.xLim, st.setXLim),
-      limitsY: () => editLimits("y", st.yLim, st.setYLim),
+      limitsX: () => editLimits("x", st.xLim, navLim("x")),
+      limitsY: () => editLimits("y", st.yLim, navLim("y")),
       // y2 has no half-open limit: one blank side leaves it unchanged.
       limitsY2: () => editLimits("y2", st.y2Lim, (lim) => (!lim || fixedLim(lim)) && st.setY2Lim(fixedLim(lim))),
       setShowGrid: st.setShowGrid,

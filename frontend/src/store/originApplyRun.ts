@@ -138,6 +138,7 @@ export function runOriginFigureApply(
   opts: { newWindow?: boolean } | undefined,
   libs: OriginApplyLibs,
 ): void {
+  if (!entry.figure.pie) libs.dropFigurePie(); // a page that is no pie takes the Pie window of the page before it away (every path below)
   // Past every preflight: the apply happens now, as ONE undo step (the
   // wrapper below folds a new window's and a new overlay's own entries in).
   // A heat-map page is one window, the map (originApplyMapPage.ts): none of the XY stage below applies to it, and
