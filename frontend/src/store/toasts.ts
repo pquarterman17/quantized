@@ -6,6 +6,8 @@
 
 import { create } from "zustand";
 
+import { withConnectionHint } from "../lib/connectionHint";
+
 export type ToastKind = "info" | "ok" | "danger";
 
 /** An inline action a toast can offer (PLOT_WORKFLOW_PLAN #4 batch-overlay
@@ -166,7 +168,8 @@ function expire(id: number, plain?: boolean): void {
 
 export const useToasts = /* @__PURE__ */ create<ToastsState>((set) => ({
   toasts: [],
-  push: (msg, kind = "info", opts) => {
+  push: (message, kind = "info", opts) => {
+    const msg = kind === "danger" ? withConnectionHint(message) : message; // a bare "Failed to fetch" says the server stopped answering
     const id = ++seq;
     totalCount += 1;
     if (kind === "danger") {

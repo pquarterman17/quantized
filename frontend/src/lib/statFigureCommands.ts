@@ -34,7 +34,7 @@ export async function exportStatFigure(
     s().setStatus(done ? "exported statistical-plot figure" : "export cancelled");
   } catch (e) {
     const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
-    s().setStatus(msg);
+    s().setStatus(msg, "danger");
     toast(msg, "danger");
   }
 }

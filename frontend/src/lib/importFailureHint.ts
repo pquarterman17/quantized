@@ -9,9 +9,12 @@
 // advice (audit 2026-11: a corrupt .opju said "try the Import wizard"). Those
 // failures carry their own, format-specific advice in the server's message.
 
+import { connectionHint } from "./connectionHint"; // import-free module: the store and toasts use it too
 import { plural } from "./plural";
 import { PALETTE_SHORTCUT } from "../store/commands";
 import { formatShortcut, isMacPlatform } from "./shortcutFormat";
+
+export { connectionHint, withConnectionHint } from "./connectionHint";
 
 /** Binary containers the wizard cannot read, by lower-cased extension. */
 const BINARY_EXTS: ReadonlySet<string> = new Set([
@@ -22,20 +25,6 @@ const BINARY_EXTS: ReadonlySet<string> = new Set([
   ".xlsx", ".xls", ".h5", ".hdf5", ".nxs", ".nc", ".brml", ".raw", ".spc", ".opus",
   ".mat", ".ibw", ".png", ".tif", ".tiff", ".jpg", ".jpeg",
 ]);
-
-/** The real cause and remedy for an error that never reached the backend's
- *  code — the server is down (`fetch` rejected: "Failed to fetch" in Chrome,
- *  "NetworkError…" in Firefox, "Load failed" in Safari) or this page's token
- *  is stale (a relaunched `qz` mints a new one, so every call is 401) — as a
- *  " — …" suffix, or "" for any other error. Shared by the import summary and
- *  the workshops' own error lines (Curve Fit, Peaks), which said only
- *  "Failed to fetch". */
-export function connectionHint(message: string): string {
-  if (/failed to fetch|networkerror|load failed/i.test(message)) {
-    return " — the qz server is not responding (if you relaunched qz, reload this page)";
-  }
-  return /invalid API token/i.test(message) ? " — qz was relaunched; reload this page" : "";
-}
 
 /** Whether the Import wizard can help with a failed import of `name`: a
  *  text-like file whose failure reached a parser (not a down server / stale
