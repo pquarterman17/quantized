@@ -15,24 +15,13 @@
 
 import type { DefaultTrace } from "./types";
 
+// The size of the markers it promotes is `markerDensity.defaultMarkerSize`, the rule every default marker follows.
+
 /** The canvas dash pattern (px on, px off) of a fit curve. */
 export const FIT_DASH: number[] = [6, 4];
 
 /** Above this many plotted rows the data does not gain markers. */
 export const FIT_MARKER_MAX_POINTS = 2000;
-
-/** Past this many plotted rows the markers the fit promotes shrink (a 401-row trace drawn with 5 pt dots is a
- *  solid blob that hides the fit line and the error bars). The size scales as sqrt(FIT_MARKER_FULL_POINTS / rows),
- *  floored at FIT_MARKER_MIN, which is the smallest marker either side draws anyway (`markers.MIN_MARKER_PX`,
- *  `calc/figure.py` `_MIN_MARKER_PT`). One function on the canvas AND in the export request, which carries the
- *  size as `marker_size`, so the backend needs no copy of it. */
-export const FIT_MARKER_FULL_POINTS = 200;
-export const FIT_MARKER_MIN = 2;
-
-/** The size (px / pt) of the markers promoted onto unstyled data beside a Curve Fit curve, from the preferred
- *  size `base` and the plotted row count. A marker size the user set on a series never passes through here. */
-export const fitMarkerSize = (base: number, rows: number): number =>
-  rows <= FIT_MARKER_FULL_POINTS ? base : Math.min(base, Math.max(FIT_MARKER_MIN, base * Math.sqrt(FIT_MARKER_FULL_POINTS / rows)));
 
 /** A fit curve's line width given the width a plain data line would get. */
 export const fitLineWidth = (base: number): number => Math.max(1, base * 0.8);

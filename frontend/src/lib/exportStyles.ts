@@ -4,7 +4,7 @@
 // straight from the per-channel overrides. Aligns 1:1 with the route's y_keys.
 
 import { resolveToHex } from "./color";
-import { plotStyle } from "./plotStylePrefs";
+import { defaultMarkerSize } from "./markerDensity";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./types";
 import { resolveSeriesStyle, seriesColor, withSubgroup } from "./seriesStyleCycle";
@@ -236,8 +236,8 @@ export function buildExportStyles(
  *
  * 3. A marker with no `marker_size` (an Inspector "Markers" box or Scatter
  *    trace, a Graph Builder Line + markers / Scatter mark, a pinned or imported
- *    array) is sent at `markers.DEFAULT_MARKER_PX`, the size the canvas draws
- *    it, instead of leaving the backend to fall back to the style preset's
+ *    array) is sent at `markerDensity.defaultMarkerSize(rows)`, the size the canvas draws
+ *    it (`rows` = the plotted row count; absent = the preferred size), instead of leaving the backend to fall back to the style preset's
  *    `marker_size` (4 pt on "aps", 10 on "poster"). Screen px are read as
  *    points, the rule an explicit width or marker size already follows, and
  *    the rule `exportDefaultTrace` applies to a default-trace marker. Done here,
@@ -260,6 +260,7 @@ export function buildExportStyles(
 export function toWireSeriesStyles(
   styles: (ExportSeriesStyle | null)[],
   grouped: boolean,
+  rows?: number,
 ): (ExportSeriesStyle | null)[] {
   let changed = false;
   const out = styles.map((style) => {
@@ -277,7 +278,7 @@ export function toWireSeriesStyles(
     const rest: ExportSeriesStyle = { ...style };
     delete rest.colorDerived;
     if (dropColor) delete rest.color;
-    if (sizeless) rest.marker_size = plotStyle.markerSize;
+    if (sizeless) rest.marker_size = defaultMarkerSize(rows);
     // An emptied entry collapses to `null`, not `{}` — `buildExportStyles`'
     // own trailing rule, and the shape the backend reads as "no styling".
     return Object.keys(rest).length > 0 ? rest : null;

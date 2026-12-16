@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { FigureSpec } from "./api/figures";
-import { FIT_MARKER_MAX_POINTS, fitLineWidth, fitMarkerSize } from "./fitOverlayStyle";
+import { FIT_MARKER_MAX_POINTS, fitLineWidth } from "./fitOverlayStyle";
+import { denseMarkerSize } from "./markerDensity";
 import { resolveToHex } from "./color";
 import type { StoreGet } from "./exportActive";
 import { drawnOverlayLabels, withAnalysisOverlays, type OverlayGrey, type OverlaySources, type OverlayView } from "./figureSpecOverlays";
@@ -147,7 +148,7 @@ describe("withAnalysisOverlays", () => {
       return overlay(flat({ dataset: big.data, ...(own ? { series_styles: [own] } : {}) } as never), big, view).series_styles?.[0];
     };
     expect(run(50, null)).toMatchObject({ marker: true, marker_size: 5 });
-    expect(run(401, null)).toMatchObject({ marker: true, marker_size: fitMarkerSize(5, 401) });
+    expect(run(401, null)).toMatchObject({ marker: true, marker_size: denseMarkerSize(5, 401) });
     expect(run(1500, { marker: true, marker_size: 9 })).toMatchObject({ marker: true, marker_size: 9 });
   });
 

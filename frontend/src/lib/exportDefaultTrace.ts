@@ -10,7 +10,7 @@
 //                        style (the canvas checks the RAW style, not the P3.3
 //                        auto dash, so `rawStyles` is the view's own map).
 // A marker it adds is the canvas' plain circle at the canvas' size
-// (`markers.DEFAULT_MARKER_PX`), not the preset's.
+// (`markerDensity.defaultMarkerSize`: the preferred size, shrunk past 200 rows), not the preset's.
 //
 // Every builder applies it: `figureSpec.buildFigureSpecForView` (the Stage,
 // saved documents, page panels, the Figure Builder's canonical path, report
@@ -33,7 +33,7 @@
 
 import type { FigureSpec } from "./api/figures";
 import { seriesTrace } from "./markers";
-import { plotStyle } from "./plotStylePrefs";
+import { defaultMarkerSize } from "./markerDensity";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { DefaultTrace, SeriesStyle } from "./types";
 
@@ -45,7 +45,7 @@ function traced(
   entry: ExportSeriesStyle | null | undefined,
   raw: RawLine,
   trace: DefaultTrace,
-  markerSize: number = plotStyle.markerSize,
+  markerSize: number = defaultMarkerSize(),
 ): ExportSeriesStyle | null {
   if (seriesTrace(raw, trace) === "Line" || entry?.color_by != null || entry?.line === "none") return entry ?? null;
   const out: ExportSeriesStyle = { ...entry };
@@ -99,5 +99,5 @@ export function withDefaultTrace(
   }
   const keys = spec.y_keys;
   if (!keys?.length) return spec;
-  return { ...spec, series_styles: traceSeriesStyles(spec.series_styles, keys, trace, rawStyles) ?? undefined };
+  return { ...spec, series_styles: traceSeriesStyles(spec.series_styles, keys, trace, rawStyles, defaultMarkerSize(spec.dataset?.values?.length)) ?? undefined };
 }

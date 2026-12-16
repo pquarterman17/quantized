@@ -140,7 +140,7 @@ export function markerDecision(
   defaultSize: number = plotStyle.markerSize,
 ): { show: boolean; shape: MarkerShape; size: number } {
   if (style?.marker) {
-    return { show: true, shape: style.markerShape ?? "circle", size: Math.max(style.markerSize ?? plotStyle.markerSize, MIN_MARKER_PX) };
+    return { show: true, shape: style.markerShape ?? "circle", size: Math.max(style.markerSize ?? defaultSize, MIN_MARKER_PX) };
   }
   const t = seriesTrace(style, trace);
   return { show: t === "Scatter" || t === "Line + markers", shape: "circle", size: defaultSize };

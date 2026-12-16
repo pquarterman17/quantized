@@ -23,6 +23,7 @@ import { buildExportStyles, toWireSeriesStyles, type ExportSeriesStyle } from ".
 import type { FigureDoc } from "../../../lib/figuredoc";
 import { compactOverrides, type FigureOverrides } from "../../../lib/figureOverrides";
 import { traceSeriesStyles } from "../../../lib/exportDefaultTrace";
+import { defaultMarkerSize } from "../../../lib/markerDensity";
 import { lineWidthSeriesStyles } from "../../../lib/exportLineWidth";
 import { canvasLineWidth } from "../../../lib/plotTemplates";
 import { ghosterFor } from "../../../lib/excludedRowsExport";
@@ -141,7 +142,7 @@ export function buildLegacyFigureSpec(
   // The document form -> the wire form: the grouped colour rule for a PINNED
   // array, and the provenance flag off, on every request (BUG-016 round 3).
   const docStyles = exportStyles(state, state.data);
-  const wireStyles = docStyles === null ? null : toWireSeriesStyles(docStyles, state.docGroupCol !== null);
+  const wireStyles = docStyles === null ? null : toWireSeriesStyles(docStyles, state.docGroupCol !== null, state.data.time.length);
   // The default trace reads each series' RAW line: a saved doc's own entry, else the live style.
   const plotted = plottedChannels(state, state.data);
   const raw = state.docSeriesStyles === undefined
@@ -149,7 +150,7 @@ export function buildLegacyFigureSpec(
     : Object.fromEntries(plotted.map((ch, i) => [ch, docStyles?.[i] ?? undefined]));
   // The canvas' line width, except on a doc that explicitly carries no styles.
   const styles = lineWidthSeriesStyles(
-    traceSeriesStyles(wireStyles, plotted, state.defaultTrace, raw),
+    traceSeriesStyles(wireStyles, plotted, state.defaultTrace, raw, defaultMarkerSize(state.data.time.length)),
     plotted,
     docStyles === null ? undefined : canvasLineWidth(state.plotTemplate ?? "screen", state.defaultLineWidth),
   );
