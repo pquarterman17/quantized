@@ -137,12 +137,13 @@ export const MIN_MARKER_PX = 2;
 export function markerDecision(
   style: SeriesStyle | undefined,
   trace: DefaultTrace,
+  defaultSize: number = plotStyle.markerSize,
 ): { show: boolean; shape: MarkerShape; size: number } {
   if (style?.marker) {
     return { show: true, shape: style.markerShape ?? "circle", size: Math.max(style.markerSize ?? plotStyle.markerSize, MIN_MARKER_PX) };
   }
   const t = seriesTrace(style, trace);
-  return { show: t === "Scatter" || t === "Line + markers", shape: "circle", size: plotStyle.markerSize };
+  return { show: t === "Scatter" || t === "Line + markers", shape: "circle", size: defaultSize };
 }
 
 /** The trace that fills a series' UNSET style fields: the Preferences default
@@ -165,8 +166,9 @@ export function seriesPoints(
   style: SeriesStyle | undefined,
   trace: DefaultTrace,
   stroke: string,
+  defaultSize?: number,
 ): uPlot.Series.Points {
-  const { show, shape, size } = markerDecision(style, trace);
+  const { show, shape, size } = markerDecision(style, trace, defaultSize);
   if (!show) return { show: false };
   const paths = markerPaths(shape, size);
   // Gap audit 2 #6: an open symbol paints no interior ("transparent": uPlot

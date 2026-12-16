@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FigureSpec } from "./api/figures";
-import { FIT_MARKER_MAX_POINTS, fitLineWidth } from "./fitOverlayStyle";
+import { FIT_MARKER_MAX_POINTS, fitLineWidth, fitMarkerSize } from "./fitOverlayStyle";
 import { resolveToHex } from "./color";
 import type { StoreGet } from "./exportActive";
 import { drawnOverlayLabels, withAnalysisOverlays, type OverlayGrey, type OverlaySources, type OverlayView } from "./figureSpecOverlays";
@@ -138,6 +138,17 @@ describe("withAnalysisOverlays", () => {
     expect(fit).toMatchObject({ legend: "fit", width: 1.5 });
     expect(fit?.line).toBeUndefined();
     expect(data).toEqual({ color: "#111111", width: 1.5 });
+  });
+
+  it("shrinks the promoted data markers with the row count, exactly as the canvas does; an own size stays", () => {
+    const run = (n: number, own: Record<string, unknown> | null) => {
+      const big: Dataset = { ...DS, data: { ...DS.data, time: Array.from({ length: n }, (_, i) => i), values: Array.from({ length: n }, () => [1]) } };
+      const view: TestView = { ...VIEW, peakOverlay: null, fitOverlay: { datasetId: "d1", binding: SINGLE_X, y: Array(n).fill(1), curveFit: true } };
+      return overlay(flat({ dataset: big.data, ...(own ? { series_styles: [own] } : {}) } as never), big, view).series_styles?.[0];
+    };
+    expect(run(50, null)).toMatchObject({ marker: true, marker_size: 5 });
+    expect(run(401, null)).toMatchObject({ marker: true, marker_size: fitMarkerSize(5, 401) });
+    expect(run(1500, { marker: true, marker_size: 9 })).toMatchObject({ marker: true, marker_size: 9 });
   });
 
   it("does not add data markers past the density cap, even for the Curve Fit's curve", () => {

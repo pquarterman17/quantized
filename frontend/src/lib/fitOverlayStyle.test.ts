@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { FIT_DASH, FIT_MARKER_MAX_POINTS, fitLineWidth, isFitSeries, traceWithFit } from "./fitOverlayStyle";
+import { FIT_DASH, FIT_MARKER_MAX_POINTS, FIT_MARKER_MIN, fitLineWidth, fitMarkerSize, isFitSeries, traceWithFit } from "./fitOverlayStyle";
 import { withFitOverlay, type PlotPayload } from "./plotdata";
 import { buildSeriesDefs } from "./uplotSeries";
 import { SINGLE_X } from "../test/overlayBinding";
@@ -51,6 +51,22 @@ describe("fit overlay style", () => {
   it("skips data markers above the density cap", () => {
     expect(defs(payload(true, true, FIT_MARKER_MAX_POINTS))[1]!.points?.show).toBe(true);
     expect(defs(payload(true, true, FIT_MARKER_MAX_POINTS + 1))[1]!.points?.show).toBe(false);
+  });
+  it("fitMarkerSize: full size to 200 rows, then sqrt(200/n), floored", () => {
+    expect(fitMarkerSize(5, 50)).toBe(5);
+    expect(fitMarkerSize(5, 200)).toBe(5);
+    expect(fitMarkerSize(5, 401)).toBeCloseTo(5 * Math.sqrt(200 / 401), 10);
+    expect(fitMarkerSize(5, 401)).toBeGreaterThan(fitMarkerSize(5, 800));
+    expect(fitMarkerSize(5, FIT_MARKER_MAX_POINTS)).toBe(FIT_MARKER_MIN);
+    expect(fitMarkerSize(1.5, 1000)).toBe(1.5); // never grows past the preferred size
+  });
+  it("shrinks the promoted data markers with the row count; a user-set size is untouched", () => {
+    const size = (n: number, styles: PlotPayloadStyles = []) => (defs(payload(true, true, n), styles)[1]!.points as { qzSize?: number; size?: number }).qzSize;
+    expect(size(50)).toBe(5);
+    expect(size(401)).toBeCloseTo(fitMarkerSize(5, 401), 10);
+    expect(size(401)!).toBeLessThan(5);
+    expect(size(1500, [{ marker: true, markerSize: 8 }] as PlotPayloadStyles)).toBe(8);
+    expect(size(1500, [{ marker: true }] as PlotPayloadStyles)).toBe(5); // markers ticked, no size: the preferred size
   });
   it("leaves a series the user styled alone", () => {
     const own = [{ explicit: true, width: 3 }] as PlotPayloadStyles;
