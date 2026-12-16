@@ -10,11 +10,9 @@ import { describe, expect, it } from "vitest";
 
 import v1 from "./__fixtures__/figureDocument/v1.json";
 import v2Overlays from "./__fixtures__/figureDocument/v2-overlays.json";
-import {
-  FIGURE_DOCUMENT_VERSION,
-  sanitizeFigureDocument,
-  serializeFigureDocument,
-} from "./figureDocument";
+import { FIGURE_DOCUMENT_VERSION } from "./figureDocument";
+import { sanitizeFigureDocument } from "./figureDocumentSanitize";
+import { serializeFigureDocument } from "./figureDocumentWire";
 import { fitFromDocument, overlayRowsKey } from "./figureOverlays";
 import type { Dataset } from "./types";
 

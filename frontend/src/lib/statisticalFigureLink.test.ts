@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { AnalysisResult } from "./analysisResult";
 import { analysisDataFingerprint } from "./analysisResultFreshness";
-import { createFigureDocument, sanitizeFigureDocument } from "./figureDocument";
+import { createFigureDocument } from "./figureDocument";
+import { sanitizeFigureDocument } from "./figureDocumentSanitize";
 import { defaultPlotView } from "./plotview";
 import {
   figureRowsForSourceRows,

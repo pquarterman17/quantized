@@ -3880,6 +3880,9 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     // SLICE 40: the load / Remove all bodies (a part of the same seam).
     "/store/workspaceHydrationRun.ts",
     "/store/reportsFigureDocsRun.ts",
+    // 2026-12-16 bundle headroom: the figure document/override sanitizers run only on workspace load and lazy paths.
+    "/lib/figureDocumentSanitize.ts",
+    "/lib/figureOverridesParse.ts",
   ];
 
   /** The eager chunk's module set, computed the way Rollup computes it: walk
@@ -4072,7 +4075,6 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     // dataset removal through lib/deleteSelection, a lazy chunk, so no eager module imports the parent at all.)
     { parent: "/lib/api.ts", half: "/lib/apiLazy.ts" },
     { parent: "/lib/autosaveGenerations.ts", half: "/lib/autosaveGenerationRules.ts" },
-    { parent: "/lib/nonFiniteCells.ts", half: "/lib/nonFiniteCellsStruct.ts" },
     { parent: "/lib/errorRoles.ts", half: "/lib/errorRolesSanitize.ts" },
     { parent: "/lib/colorscatter.ts", half: "/lib/colorscatterPaint.ts" },
     { parent: "/lib/lockState.ts", half: "/lib/lockStateOps.ts" },
@@ -4090,7 +4092,6 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     { parent: "/lib/axisFormat.ts", half: "/lib/axisFormatInherit.ts" },
     { parent: "/store/projectLockPaths.ts", half: "/store/projectLockReasons.ts" },
     { parent: "/lib/committedOutputGraph.ts", half: "/lib/committedOutputIdsOf.ts" },
-    { parent: "/lib/figureDocument.ts", half: "/lib/figureDocumentWire.ts" },
     { parent: "/lib/plotDecimate.ts", half: "/lib/plotDecimateBuckets.ts" },
     { parent: "/store/windowHydration.ts", half: "/store/windowHydrationStaged.ts" },
     { parent: "/store/toasts.ts", half: "/store/toastsMigration.ts" },

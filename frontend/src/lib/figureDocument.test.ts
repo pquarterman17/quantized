@@ -1,16 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  createFigureDocument,
-  deserializeFigureDocument,
-  FIGURE_DOCUMENT_SCHEMA,
-  FIGURE_DOCUMENT_VERSION,
-  figureDocumentVersion,
-  figureDocumentToPlotView,
-  sanitizeFigureDocument,
-  serializeFigureDocument,
-  updateFigureDocumentFromPlotView,
-} from "./figureDocument";
+import { createFigureDocument, FIGURE_DOCUMENT_SCHEMA, FIGURE_DOCUMENT_VERSION, figureDocumentToPlotView, updateFigureDocumentFromPlotView } from "./figureDocument";
+import { figureDocumentVersion, sanitizeFigureDocument } from "./figureDocumentSanitize";
+import { deserializeFigureDocument, serializeFigureDocument } from "./figureDocumentWire";
 import { defaultPlotView } from "./plotview";
 import type { DataStruct } from "./types";
 
