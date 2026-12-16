@@ -126,7 +126,8 @@ function legendFace(look: unknown): Record<string, unknown> {
   const own = readLegendLook(look);
   const keys = own ? lookKeys(own) : {};
   const pick = (k: string) => (keys[k] !== undefined ? { [k]: keys[k] } : {});
-  return { bg: "axes", bg_alpha: LEGEND_FACE_ALPHA, frame_width: 0, ...pick("bg"), ...pick("bg_alpha"), ...pick("frame_color"), ...pick("frame_width") };
+  const stated = keys.bg !== undefined || keys.bg_alpha !== undefined; // the user's face stays as set; the default one is the export's to make readable (`bg_auto`)
+  return { bg: "axes", bg_alpha: LEGEND_FACE_ALPHA, frame_width: 0, ...(stated ? {} : { bg_auto: true }), ...pick("bg"), ...pick("bg_alpha"), ...pick("frame_color"), ...pick("frame_width") };
 }
 
 function panelOverrides(

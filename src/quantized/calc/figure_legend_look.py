@@ -136,6 +136,8 @@ def validate_legend_look(entry: Mapping[str, Any]) -> None:
         isinstance(cols, int) and not isinstance(cols, bool) and 1 <= cols <= 6
     ):
         raise ValueError("legend columns must be a whole number from 1 to 6")
+    if entry.get("bg_auto") is not None and not isinstance(entry["bg_auto"], bool):
+        raise ValueError("legend bg_auto must be true or false")
     if entry.get("one_row") is not None and not isinstance(entry["one_row"], bool):
         raise ValueError("legend one_row must be true or false")
     validate_rich(entry.get("row_rich"))
@@ -235,7 +237,10 @@ def style_look(legend: Any, look: Mapping[str, Any]) -> None:
     if edge is not None and (line is None or line > 0):
         frame.set_edgecolor(edge)
     if bg is not None:
-        legend._qz_own_face = True  # the export fit leaves it alone
+        # the export fit leaves a face of the user's or an import's alone; the app's own default
+        # face (``bg_auto``: a panel legend's see-through face) stays the fit's to make readable
+        legend._qz_own_face = not look.get("bg_auto")
+        legend._qz_app_face = bool(look.get("bg_auto"))
         with heavy_imports("matplotlib.colors"):
             from matplotlib.colors import to_rgba
 

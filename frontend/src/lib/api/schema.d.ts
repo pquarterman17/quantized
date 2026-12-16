@@ -15147,6 +15147,11 @@ export interface components {
             bg?: string | null;
             /** Bg Alpha */
             bg_alpha?: number | null;
+            /**
+             * Bg Auto
+             * @description `bg` is the app's default face, not the user's: the export may fit it.
+             */
+            bg_auto?: boolean | null;
             /** Color */
             color?: string | null;
             /** Columns */
@@ -20838,6 +20843,11 @@ export interface components {
             bg?: string | null;
             /** Bg Alpha */
             bg_alpha?: number | null;
+            /**
+             * Bg Auto
+             * @description `bg` is the app's default face, not the user's: the export may fit it.
+             */
+            bg_auto?: boolean | null;
             /** Bold */
             bold?: boolean | null;
             /**
