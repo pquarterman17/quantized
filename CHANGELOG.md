@@ -6,10 +6,41 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-16
+
+This release covers PRs #1764-#1791 since v0.52.0. Imported Origin pages draw their text at fixed sizes, show bar data labels, open paired before-after plots and pages with three or more Y axes. Two usability passes fixed import, export, Statistics stage and app-shell problems, and dense data with markers is readable by default. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.52.0.
+
 ### Added
 
-- **Bar data labels of Origin pages.** Column and horizontal-bar pages open with the labels Origin prints on each bar (TEA's `−16%` and `63%`, the counts of Fig2, the values of SOP and xgx), on screen and in an export. They stand where Origin puts them (at the end of the bar or centred, moved by its offsets), in Origin's text for the number (`#%` percent; `1.23456E-4` for a tiny value, with the true minus) and at Origin's size relative to the ticks. A label never touches another label, the legend or the frame; one that would is left out. A page whose labels cannot all be proven draws none. Bar charts of the Statistics stage draw them too (Pareto charts do not yet), and an export's legend moves off them before one is hidden.
-- **Before-after pages of Origin.** A box layer that draws dots with a line per row (Connect Line on) opens as the paired plot, with each column's own marker shape, size and colour, the line's colour and width, a legend key, no X tick labels when Origin hides them, and Origin's automatic Y title. The Degree-of-impact Graph1 is the first such page; pages whose line colour is automatic or a colour map (Graph306 layer 1, Graph125) still open without it. Older releases ignore the saved look and draw the plain paired plot.
+- **Bar data labels of Origin pages.** Column and horizontal-bar pages open with the labels Origin prints on each bar (TEA's `−16%` and `63%`, the counts of Fig2, the values of SOP and xgx), on screen and in an export. They stand where Origin puts them (at the end of the bar or centred, moved by its offsets), in Origin's text for the number (`#%` percent; `1.23456E-4` for a tiny value, with the true minus) and at Origin's size relative to the ticks. A label never touches another label, the legend or the frame; one that would is left out. A page whose labels cannot all be proven draws none. Bar charts of the Statistics stage draw them too (Pareto charts do not yet), and an export's legend moves off them before one is hidden (#1773, #1779).
+- **Before-after pages of Origin.** A box layer that draws dots with a line per row (Connect Line on) opens as the paired plot, with each column's own marker shape, size and colour, the line's colour and width, a legend key, no X tick labels when Origin hides them, and Origin's automatic Y title. The Degree-of-impact Graph1 is the first such page; pages whose line colour is automatic or a colour map (Graph306 layer 1, Graph125) still open without it. Older releases ignore the saved look and draw the plain paired plot (#1774).
+- **Three or more Y axes on Origin pages.** Pages with three or more coincident layers (TEP Graph3 and Graph4) draw a Y axis for each, on screen and in export, and the hover readout reports each layer's values in its own units (#1775).
+- **Statistics stage axes as Origin draws them.** Imported statistics pages draw only the axis lines Origin draws and its fixed tick decimals (#1776).
+- **Plot the X column as a group.** On a plain sheet, box, violin, strip, ridgeline, half violin and lollipop plots say when the first numeric column (the X column) is not drawn, with a button to plot it as a group. The choice is saved and can be undone (#1786, #1789).
+- **Copy figure and Export figure on Statistics plots.** Right-click any Statistics plot, including one in a background window (#1786).
+- One-column numeric files import as Y against the row number instead of being refused; files with ragged rows import with a note that short rows were padded (#1780).
+
+### Changed
+
+- **Fixed text sizes on imported Origin pages.** Every imported text element draws at a fixed size in proportion to Origin's tick size (clamped to 0.6-2.5 times the tick size), on screen and in export, instead of scaling with the page. Sizes you set are untouched, and callout arrows stay attached to their notes (#1771).
+- **Dense data stays readable.** Default markers on Scatter and Line + markers traces, and markers next to a fit, shrink above 200 points (base x sqrt(200/n), never below 2 pt), on screen and in export alike. A size you set, or one an Origin page stores, never changes (#1787, #1791).
+- Page panels (Figure Page, Origin page export, panel windows) give a legend a reading face when a curve passes under it, like single plots; a significance star with no free place may stand just past its bracket (#1770).
+- Opening another graph from the Library after you edited the current page opens it in a new window instead of replacing your edited page; an untouched page is still replaced in place (#1785).
+- Overlay auto Y titles drop the per-sheet prefix and repeated names: 'Book7: Magnetic, Book2: Magnetic (…)' reads 'Magnetic (…)'. A lone curve on a page that overlays several sheets drops its prefix too; typed titles are never changed (#1785, #1788).
+- A Pareto of data that already holds totals (every category once) sums the numeric column, with a note and a 'Count rows' button; files saved earlier keep counting rows (#1786).
+- Export figure with a Panel window in front runs that panel's Export page (#1780). Choosing a journal preset in Export figure resizes the page under it, Origin pages included (#1783).
+- When the qz server stops answering, failed actions say so instead of 'Failed to fetch', and after 3 s the status bar reads 'server not responding — retrying' (#1781).
+- Faster startup: about 8 kB less JavaScript loads before the app opens (#1784).
+
+### Fixed
+
+- A CSV whose text cells contain spaces (`Component misaligned,14.36`) is split on its commas, not on the spaces (#1782).
+- A formula column with NaN or infinite values says how many and why (for example the log of values at or below zero) (#1780).
+- Showing a multi-layer page after a pie page closes the pie page's window; typed and autoscaled axis ranges can be undone; an imported page's legend drags by its text, not only its frame; the import message counts graph layers (#1783).
+- Nested group names on Statistics plots wrap instead of running into each other in a narrow window; stage notes sit below the plot instead of over category labels; dialogs open at their top; the first-run 'Compare groups' example no longer draws its group column as lines (#1781, #1786).
+- Export legends of a small plot with three axes go below the plot; Y3+ axes and titles no longer overlap (#1775). Exported legends move off Origin bar labels (#1779).
+- Pass 31 over v0.52.0: ordinal-page export bands, Export page refusals point to Export figure, SVG fonts fall back to a generic family (#1764); an unsaved Figure Page asks before Escape discards it, `.opju` workbook reading reports progress and cancels within a second, a truncated `.opju` is flagged (#1765); overlaid layers with hidden Y axes draw on the first layer's Y, Origin's open box mean symbol (#1766); box legend keys, summary control and panel notes (#1767); significance stars placed clear of lines and each other, single-layer violin X titles, an empty panel says why (#1768).
+- Two tests that failed only on CI's Windows runner (a last-digit float difference and a test cleanup order) (#1777, #1778).
 
 ## [0.52.0] - 2026-12-15
 
