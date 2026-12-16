@@ -66,7 +66,7 @@ function Readouts({ tool, readout, measurement, stats, pointRow }: Props) {
             key={`${r.label}-${i}`}
             style={{ display: "flex", gap: 6, justifyContent: "space-between" }}
           >
-            <span>{r.label || "y"}</span>
+            <span>{r.label || "y"}{r.axis && <span style={{ color: "var(--text-faint)" }}> &middot; {r.axis}</span>}</span>
             <span title={r.total === undefined ? undefined : "This series' own value, then the running stacked total"}>
               {r.text ?? r.y.toPrecision(5)}
               {r.total === undefined ? "" : ` (total ${r.total.toPrecision(5)})`}
