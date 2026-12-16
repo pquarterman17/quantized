@@ -39,7 +39,12 @@ function nearestEdge(p: Pt, box: Box): Pt {
   return [Math.min(Math.max(p[0], l), r), Math.min(Math.max(p[1], t), b)];
 }
 
+const level = (a: Pt, b: Pt): boolean => Math.abs(a[1] - b[1]) <= 1e-6 * Math.max(1, Math.abs(a[1]));
+
 /** Where the end `end` of a line goes when the note's box shrinks from `old` to `box`: null when the end was not on the old box (within `tol`).
  *  Else the point where the line from the far end `other` first meets the new box (it never crosses the note's text), or, when it misses the box, the
- *  nearest new-edge point. */
-export const attachEnd = (end: Pt, other: Pt, old: Box, box: Box, tol: number): Pt | null => (inside(end, old, tol) ? (firstHit(other, end, box) ?? nearestEdge(end, box)) : null);
+ *  nearest new-edge point. A LEVEL line (the same height at both ends) takes HALF the tolerance: a callout's tail meets the box (the four attach pages
+ *  measure 0 to 0.18 em off it) while a swatch stands a gap from its note (XRD Graph4's hand-built legend row, a tan line then `BiCu-10`: 0.26 em),
+ *  and is left where Origin put it (F-1222). */
+export const attachEnd = (end: Pt, other: Pt, old: Box, box: Box, tol: number): Pt | null =>
+  inside(end, old, level(end, other) ? tol / 2 : tol) ? (firstHit(other, end, box) ?? nearestEdge(end, box)) : null;

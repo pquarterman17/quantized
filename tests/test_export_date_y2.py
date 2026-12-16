@@ -119,14 +119,13 @@ def _offsets(fig: Any) -> list[float]:
 
 
 def test_a_date_axis_inside_another_takes_the_wide_slot(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The slot is the screen's (``MULTI_Y_DATE_SLOT_PT``): a date Y2 pushes Y3 out by the date
-    slot, a number Y2 by the narrow one, and a date Y3 pushes Y4 out by the date slot."""
-    from quantized.calc.multi_y_slots import DATE_SLOT_PT, SLOT_PT
-
+    """The export sizes a slot from its numbers (calc.figure_multi_y_fit): a date axis' long labels
+    push the next axis out further than a number axis' short ones."""
     date_y2 = _figure(monkeypatch, _body([3, 0, 1], y2_keys=[0], y_axes=[{"keys": [1]}]))
-    assert _offsets(date_y2) == [0.0, DATE_SLOT_PT]
     number_y2 = _figure(monkeypatch, _body([0, 3, 1], y2_keys=[3], y_axes=[{"keys": [1]}]))
-    assert _offsets(number_y2) == [0.0, SLOT_PT]
+    assert _offsets(date_y2)[0] == _offsets(number_y2)[0] == 0.0
+    assert _offsets(date_y2)[1] > _offsets(number_y2)[1] + 20.0
     axes = [{"keys": [0]}, {"keys": [1]}]
     date_y3 = _figure(monkeypatch, _body([3, 2, 0, 1], y2_keys=[2], y_axes=axes))
-    assert _offsets(date_y3) == [0.0, SLOT_PT, SLOT_PT + DATE_SLOT_PT]
+    offs = _offsets(date_y3)
+    assert offs[2] - offs[1] > offs[1] - offs[0] + 20.0  # the date Y3 is the wide one

@@ -3472,6 +3472,8 @@ describe("useApp applyOriginFigure — spatial multi-panel (decode-plan #36, ite
     const host = mkEntry("fig-h", 2, "p1", "Book1", bottomFrame, [-1, 10]);
     const partner = mkEntry("fig-p", 3, "p1", "Book1", bottomFrame, [-0.5, 2.5]);
     const dropped = mkEntry("fig-d", 4, "p1", "Book1", bottomFrame, [-10, 10]);
+    // an error-bar curve keeps this layer out of the Y3 apply (F-1223: three layers that each show their own Y draw as one overlay)
+    (dropped.figure.curves as Record<string, unknown>[])[0].yErr = "C";
     useToasts.setState({ toasts: [] });
     useApp.setState({ originFigures: [host, partner, dropped] });
     useApp.getState().applyOriginFigure("fig-h");
@@ -3480,6 +3482,22 @@ describe("useApp applyOriginFigure — spatial multi-panel (decode-plan #36, ite
     expect(spatialPanelsOf(s.composition)).toHaveLength(1); // host+partner merged; the 3rd never becomes its own panel
     const msgs = useToasts.getState().toasts.map((t) => t.msg);
     expect(msgs.some((m) => m.includes("1 overlay layer(s) exceed the 2-axis native renderer"))).toBe(true);
+  });
+
+  // F-1223: the same three layers without that curve are the TEP class: ONE overlay, layer 2 on Y2, layer 3 on Y3.
+  it("three frame-coincident layers that each show their own Y numbers draw as one overlay on Y, Y2 and Y3", () => {
+    const bottomFrame = { left: 0, top: 520, right: 995, bottom: 990 };
+    const host = mkEntry("fig-h", 2, "p1", "Book1", bottomFrame, [-1, 10]);
+    const partner = mkEntry("fig-p", 3, "p1", "Book1", bottomFrame, [-0.5, 2.5]);
+    const third = mkEntry("fig-d", 4, "p1", "Book1", bottomFrame, [-10, 10]);
+    useApp.setState({ originFigures: [host, partner, third] });
+    useApp.getState().applyOriginFigure("fig-h");
+    const s = useApp.getState();
+    expect(s.stackMode).toBe(false);
+    expect(s.yAxes).toHaveLength(1);
+    expect(s.yAxes[0]).toMatchObject({ lim: [-10, 10], scale: "linear", color: null });
+    expect(s.y2Lim).toEqual([-0.5, 2.5]);
+    expect(Object.values(s.yAxisOf)).toEqual([3]);
   });
 });
 

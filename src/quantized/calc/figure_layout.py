@@ -33,6 +33,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from quantized.calc.figure_footer import footer_band
+from quantized.calc.figure_multi_y_fit import fit_extra_axes
 from quantized.calc.figure_point_label_place import NOTE_BAND_ATTR
 from quantized.calc.figure_scale_bars import place_deferred_bars
 from quantized.calc.figure_warnings import note_figure_warning
@@ -83,7 +84,9 @@ def page_pad_rect(ov: Mapping[str, Any]) -> tuple[float, float, float, float] | 
 
 def apply_figure_layout(fig: Any, ov: Mapping[str, Any], *, default_tight: bool = True) -> None:
     """:func:`_lay_out`, then the colour bars a figure with secondary axes kept for last."""
+    fit_extra_axes(fig, ov, after_layout=False)  # Y3+ slots from their numbers
     _lay_out(fig, ov, default_tight=default_tight)
+    fit_extra_axes(fig, ov, after_layout=True)  # frame, text and legend
     place_deferred_bars(fig)
 
 
