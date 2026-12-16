@@ -152,11 +152,12 @@ def draw_box_connect(
     # absolute points: matplotlib scales a dash tuple by the line width
     style: Any = (0, tuple(d / width for d in dash)) if dash else "-"
     at = wire.get("at") if what == "points" else None
+    colors = wire.get("colors")
     for path in paths:
         ax.plot(
             [row_x(at, ticks[p[0]], p[0], p[2]) if at else ticks[p[0]] for p in path],
             [p[1] for p in path],
-            color=wire.get("color") or "black",
+            color=(colors[path[0][0]] if colors else None) or wire.get("color") or "black",
             linewidth=width,
             linestyle=style,
             zorder=_Z_CONNECT,

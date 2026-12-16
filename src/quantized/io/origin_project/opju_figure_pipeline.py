@@ -16,6 +16,7 @@ from quantized.io.origin_project.figures_opju import extract_figures_opju
 from quantized.io.origin_project.graph_preview import PreviewDiagnostic, attach_opju_graph_previews
 from quantized.io.origin_project.opju_auto_titles import apply_auto_titles
 from quantized.io.origin_project.opju_bar_kinds import apply_bar_kinds
+from quantized.io.origin_project.opju_box_bare_look import apply_bare_look
 from quantized.io.origin_project.opju_box_look import apply_box_look
 from quantized.io.origin_project.opju_category_bars import refuse_rich_errors
 from quantized.io.origin_project.opju_cdf_titles import apply_cdf_titles
@@ -101,6 +102,7 @@ def opju_figures(
     # ... and the box's own whisker rule, outliers, mean marker (opju_stat_box_settings)
     raw_figs = apply_stat_box_settings(raw_figs, raw)
     raw_figs = apply_box_look(raw_figs, raw)  # ... and its own colours (opju_box_look)
+    raw_figs = apply_bare_look(raw_figs, raw)  # no-box / dots-only layers (opju_box_bare_look)
     raw_figs = apply_top_title(raw_figs, raw)  # ... and its title: the top X title (F-864)
     raw_figs = settle_x_free_boxes(raw_figs)  # a box freed from sheet_x_not_found (F-801)
     raw_figs = restore_connected_pairs(raw_figs, raw)  # dots + data line: paired (F-1236)

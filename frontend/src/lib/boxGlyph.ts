@@ -8,9 +8,11 @@
 //  - notched: matplotlib's own notched polygon: the notch is median +- 1.57 x IQR / sqrt(n); where it leaves the quartiles the polygon
 //    folds over itself, as matplotlib draws it (never clamped). The median is drawn across the notch's tips (a quarter of the box width
 //    to each side of the centre), as matplotlib does.
+//  - none: Origin's "no box" (BoxStyle 0): no body and no median line, the whisker stem runs unbroken from one end to the other, caps on it.
+//  - dots: Origin's dots-only box type: nothing but the points and marks (no body, median, whiskers or caps).
 // The whiskers run from the quartile to the whisker end; a cap is a line across the whisker end, `cap` percent of the half box width.
 
-export const BOX_STYLES = ["box", "ibeam", "diamond", "notched"] as const;
+export const BOX_STYLES = ["box", "ibeam", "diamond", "notched", "none", "dots"] as const;
 export type BoxStyle = (typeof BOX_STYLES)[number];
 
 export interface GlyphStat {
@@ -23,10 +25,11 @@ export interface GlyphStat {
 }
 export type Pt = [number, number];
 export interface Glyph {
-  /** The closed outline of the body, or null for an I-shaped box. */
+  /** The closed outline of the body, or null for an I-shaped, bare or dots-only box. */
   body: Pt[] | null;
   /** The stem and bars of an I-shaped box (stroked in the border colour). */
   ibeam: Pt[][];
+  /** The median line; empty for a bare or dots-only box. */
   median: Pt[];
   whiskers: Pt[][];
   caps: Pt[][];
@@ -46,9 +49,11 @@ export function boxGlyph(s: GlyphStat, cx: number, hw: number, style: BoxStyle, 
   const m = s.median;
   const whiskers: Pt[][] = [[[cx, s.whislo], [cx, s.q1]], [[cx, s.q3], [cx, s.whishi]]];
   const caps: Pt[][] = c > 0 ? [[[cx - c, s.whislo], [cx + c, s.whislo]], [[cx - c, s.whishi], [cx + c, s.whishi]]] : [];
+  if (style === "dots") return { body: null, ibeam: [], median: [], whiskers: [], caps: [] };
   let body: Pt[] | null = [[l, s.q1], [r, s.q1], [r, s.q3], [l, s.q3]];
   let ibeam: Pt[][] = [];
   let median: Pt[] = [[l, m], [r, m]];
+  if (style === "none") return { body: null, ibeam: [], median: [], whiskers: [[[cx, s.whislo], [cx, s.whishi]]], caps };
   if (style === "diamond") body = [[cx, s.q1], [r, m], [cx, s.q3], [l, m]];
   else if (style === "ibeam") {
     body = null;

@@ -14,7 +14,7 @@
 import { DASH_KINDS } from "./dashListUi";
 import { dashPattern, validDashList } from "./dashList";
 import { KIND_OUTLINE } from "./symbolGeometry";
-import type { BoxStyle } from "./boxGlyph";
+import { BOX_STYLES, type BoxStyle } from "./boxGlyph";
 import { cleanConnect, cleanCurve, type ConnectLook, type CurveLook } from "./boxConnect";
 import { cleanModeKeys, type ModeLookExtra } from "./statModeLook";
 
@@ -121,7 +121,7 @@ export const BOX_DEFAULTS = { fillAlpha: 0.28, edgeWidth: 1.25, medianWidth: 2, 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const num = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
 const colour = (v: unknown): v is string => typeof v === "string" && HEX.test(v);
-const STYLES: readonly unknown[] = ["box", "ibeam", "diamond", "notched"];
+const STYLES: readonly unknown[] = BOX_STYLES;
 
 function cleanMark(raw: unknown): MarkLook | undefined {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;

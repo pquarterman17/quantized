@@ -123,7 +123,7 @@ export function figureStatState(
   const seed = stat === "violin" ? violinInnerSeed(figure.stat_box) : stat === "sideviolin" ? { violinSide: "half" as const } : stat === "paired" ? { pairedCi: false } : stat === "ridgeline" ? { ridgeOverlap: 1, ridgeBw: "scott", ...ridgeStyle(figure) } : {};
   const pairedLook = stat === "paired" ? pairedImportLook(figure) : undefined; // a dots-and-lines page's markers, line, key (F-1236)
   const axes = statAxisSeed(figure, stat, { ...(seed as Pick<StatPicks, "dist2Extra">).dist2Extra, ...(pairedLook ? { pairedLook } : {}), ...rightAxisSeed(figure, stat, letters) }, ds); // + the right-hand Y (F-967)
-  const names = curves.map((c) => (letters.includes(c.y) ? columnDisplayName(ds.data, letters.indexOf(c.y)) : null)); // the box's label on the stage (F-955)
+  const names = curves.map((c) => (letters.includes(c.y) ? columnDisplayName(ds.data, letters.indexOf(c.y)) : c.y === String(meta.x_column_name ?? "") ? columnDisplayName(ds.data, -1) : null)); // the box's label on the stage (F-955)
   const marks = stat === "box" ? boxLookSeed(figure.box_look, boxMarksSeed(figure.stat_box), names) : stat === "violin" ? violinLookSeed(figure.stat_box) : undefined; // the page's own outliers and mean marker
   // a box / violin / strip page of Origin's carries no n= over its groups (the counts stay one switch away)
   const noCounts = stat === "box" || stat === "violin" || stat === "strip" ? { statShowGroupN: false as const } : {};

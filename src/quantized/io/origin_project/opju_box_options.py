@@ -23,6 +23,9 @@ byte    meaning (Origin's tree node)
 48..55  ``WhiskerCoeff`` (little-endian float64: 1.5, 1, 3)
 64      bit 0x40 ``Outliers``; bits 0x24 with bytes 65 and 67 the ``BoxType``
 330     ``BoxStyle`` (0 none, 1 box, 2 I-shaped, 3 diamond, 4 notched)
+344..351 ``BoxChart/DataWidth`` (little-endian float64, percent of the box width the raw points
+        spread over: 0, 40, 60; Origin's "not set" -1.23456789e-300 reads as ``None``). One place
+        for all 92 box layers of the owner corpus, equal to the COM read-back (F-1305)
 0, 1, 3, 4  the 1 %, 99 %, maximum and minimum symbol's kind (same numbering as byte 2; the tree's
         13 is 7 and 15 is 9, a horizontal bar: specimens set each to 3 and read it back at its own
         byte); 5, 6, 8, 9 their ``Interior*`` (specimens set each to 0; byte 7 is the mean's)
@@ -83,6 +86,11 @@ _ENABLE_BITS = 0x5F
 _NO_SYMBOLS = frozenset({1, 5})
 
 
+def _unset(v: float) -> bool:
+    """Origin's "not set" double, -1.23456789e-300."""
+    return -1e-200 < v < 0
+
+
 def _varint(b: bytes, p: int) -> tuple[int | None, int]:
     v = s = 0
     while p < len(b) and s < 35:
@@ -124,6 +132,7 @@ def box_options(block: bytes | None) -> dict[str, Any] | None:
     kind = _BOX_TYPES.get((flags & 0x24, block[65] & 0x18, block[67] & 0x02))
     (coeff,) = struct.unpack_from("<d", block, 48)
     style, enable = block[330], block[352]
+    (spread,) = struct.unpack_from("<d", block, 344)
     if (
         whisker not in _WHISKERS
         or box_range > 5
@@ -131,6 +140,7 @@ def box_options(block: bytes | None) -> dict[str, Any] | None:
         or style > 4
         or enable & ~_ENABLE_BITS
         or not 0 < coeff < 100
+        or not (_unset(spread) or 0 <= spread <= 100)  # Origin's sentinel, or a percent
     ):
         return None
     # a dots-only (1) or bar (5) layer stores the bits it had but Origin reads every symbol back OFF
@@ -144,6 +154,7 @@ def box_options(block: bytes | None) -> dict[str, Any] | None:
         "outliers": bool(flags & 0x40),
         "box_type": kind,
         "box_style": style,
+        "data_width": None if _unset(spread) else spread,
         "mean": bool(enable & 0x04),
         "enable": enable,
         "mean_shape": block[2],

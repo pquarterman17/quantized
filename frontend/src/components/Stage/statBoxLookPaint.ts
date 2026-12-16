@@ -97,7 +97,7 @@ export function paintLookedBox(
     ctx.stroke();
   }
   stroke(ctx, g.ibeam, vy, w.edge, w.edge_width, null);
-  stroke(ctx, [g.median], vy, w.median, w.median_width, null);
+  stroke(ctx, g.median.length ? [g.median] : [], vy, w.median, w.median_width, null);
   ctx.restore();
   if (w.outliers) for (const f of b.fliers) drawMarkSymbol(ctx, w.extreme && isExtremeOutlier(b.q1, b.q3, f) ? w.extreme : w.outliers, cx, vy(f)); // F-1012: the Extreme node past 3 IQR
   if (w.mean && Number.isFinite(b.mean)) drawMarkSymbol(ctx, w.mean, cx, vy(b.mean));

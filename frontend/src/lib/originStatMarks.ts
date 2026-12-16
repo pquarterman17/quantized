@@ -121,13 +121,15 @@ type PageLook = NonNullable<OriginFigure["box_look"]>;
  *  the author's outlier symbol, so a box that only restates the border-coloured dot adds none. `outliersOn`: Origin draws outliers (`stat_box.outliers`);
  *  where it does not, the outlier and extreme marks keep the author's style but carry no `on: true`, so the stage's Points setting (seeded "none")
  *  alone decides whether a dot is drawn, on screen and in the export (F-1170). */
-function colourLook(look: Partial<PageLook>, hasMark: boolean, outliersOn = true): BoxLook {
+function colourLook(look: Partial<PageLook>, hasMark: boolean, outliersOn = true, dots?: PageLook["points"]): BoxLook {
   const sized = (s: number | undefined): { size?: number } => (s != null ? { size: s } : {});
   const own = look.outlier_mark; // the author's own outlier symbol (F-925); else the border-coloured dot of the app
   const lit = outliersOn ? { on: true as const } : {};
   const mark = own ? { ...lit, ...own } : look.outliers && !hasMark ? { ...lit, edge: look.outliers, fill: look.outliers } : undefined;
   const m = look.mean;
   return {
+    ...(look.style ? { style: look.style === "dots" ? ("dots" as const) : ("none" as const) } : {}),
+    ...(dots && look.edge ? { points: { where: dots.where, jitter: dots.jitter, size: dots.size, shape: dots.shape, fill: look.edge, edge: look.edge, opacity: 1 } } : {}),
     ...(look.fill ? { fillColor: look.fill } : {}),
     ...(look.alpha != null ? { fillAlpha: look.alpha } : {}),
     ...(look.edge ? { edgeColor: look.edge } : {}),
@@ -142,14 +144,19 @@ function colourLook(look: Partial<PageLook>, hasMark: boolean, outliersOn = true
 
 /** What each box adds to the page look, under the box's own name (F-955): the names of the plotted columns, one per curve in the look's order.
  *  Only where every name is there and no two are alike (a look keyed by a label that two boxes share would colour both), else `undefined`. */
-function boxLooksByName(boxes: Partial<PageLook>[], names: readonly (string | null)[] | undefined, hasMark: boolean, outliersOn: boolean): Record<string, BoxLook> | undefined {
+function boxLooksByName(boxes: Partial<PageLook>[], names: readonly (string | null)[] | undefined, hasMark: boolean, outliersOn: boolean, dots?: PageLook["points"]): Record<string, BoxLook> | undefined {
   if (!names || names.length !== boxes.length || names.some((n) => !n) || new Set(names).size !== names.length) return undefined;
   const out: Record<string, BoxLook> = {};
   boxes.forEach((b, i) => {
-    const own = colourLook(b, hasMark, outliersOn);
+    const own = colourLook(b, hasMark, outliersOn, dots);
     if (Object.keys(own).length) out[levelKey(names[i] as string)] = own;
   });
   return out;
+}
+
+/** The layer's connect line (`box_look.connect`) as the look's: `group` is Origin's automatic colour. */
+function connectOf(c: NonNullable<PageLook["connect"]>): NonNullable<BoxLook["connect"]> {
+  return { what: c.what, color: c.color === "group" ? "group" : c.color, width: c.width };
 }
 
 /** The importer's box look (`OriginFigure.box_look`, F-861 to F-866) as the look of "all groups" (`statMarks.box.seriesLooks["*"]`): the
@@ -161,7 +168,7 @@ export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMod
   if (!look) return base;
   const hasMark = !!look.outlier_mark;
   const outliersOn = base?.box?.points !== "none"; // Origin's Outliers setting, seeded by `boxMarksSeed` (F-1170)
-  const each = look.boxes ? boxLooksByName(look.boxes, names, hasMark, outliersOn) : {};
+  const each = look.boxes ? boxLooksByName(look.boxes, names, hasMark, outliersOn, look.points) : {};
   if (!each) return base; // boxes that differ but cannot be told apart: no look at all, never the first box's colours on all of them
   const lines = originLineWidths(look);
   return {
@@ -169,7 +176,8 @@ export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMod
       ...(base?.box ?? {}),
       summary: look.mean ? "none" : (base?.box?.summary ?? "none"),
       errorBars: "none",
-      seriesLooks: { "*": { ...colourLook(look, false, outliersOn), ...lines }, ...each },
+      ...(look.points ? { points: "all" as const } : {}), // a dots-only layer shows its raw points
+      seriesLooks: { "*": { ...colourLook(look, false, outliersOn, look.points), ...lines, ...(look.connect ? { connect: connectOf(look.connect) } : {}) }, ...each },
     },
   };
 }

@@ -70,7 +70,7 @@ class PointsFields(BaseModel):
 
 
 class BoxLookFields(BaseModel):
-    style: Literal["box", "ibeam", "diamond", "notched"]
+    style: Literal["box", "ibeam", "diamond", "notched", "none", "dots"]
     fill: str = Hex
     fill_alpha: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
     edge: str = Hex
@@ -127,6 +127,8 @@ class ConnectFields(BaseModel):
     what: Literal["mean", "median", "percentile", "points"]
     p: float = Field(default=50.0, ge=0.0, le=100.0, allow_inf_nan=False)
     color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    # one colour per plotted group (a line takes its first group's); absent: ``color`` or black
+    colors: list[str] | None = Field(default=None, max_length=200)
     width: float = Field(gt=0.0, le=10.0, allow_inf_nan=False)
     dash: list[float] | None = Field(default=None, min_length=1, max_length=16)
     breaks: list[bool] = Field(max_length=200)
@@ -174,9 +176,11 @@ class BoxLayoutFields(BaseModel):
     # S30-S32, S35: the violins' looks and kernel bandwidth, the strip groups' points looks
     violins: list[ViolinLookFields | None] = Field(default=[], max_length=200)
     strips: list[PointsFields | None] = Field(default=[], max_length=200)
-    bandwidth: Literal["scott", "silverman"] | Annotated[
-        float, Field(ge=0.001, le=100.0, allow_inf_nan=False)
-    ] | None = None
+    bandwidth: (
+        Literal["scott", "silverman"]
+        | Annotated[float, Field(ge=0.001, le=100.0, allow_inf_nan=False)]
+        | None
+    ) = None
     span: float | None = Field(default=None, gt=0.0, le=2000.0, allow_inf_nan=False)
     right: RightAxisFields | None = None  # F-967: the groups on a right-hand Y axis
 
