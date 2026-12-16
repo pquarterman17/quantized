@@ -1,0 +1,19 @@
+{
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "omission_removed",
+      "contains": "Graph1/L1",
+      "reason": "Graph1 plots Book306 C / D / E as dots with a data line per row (box type dots, ConnectLine ShowDataLine on, F-1230; black solid 1 pt line, F-1236). The three omissions (C X-designated, D and E riding on it) were the page left out because the app could not tell it from a column chart (F-1091); with the switch and the line read it opens as the N-column paired plot, as Origin's picture and COM render draw it"
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Graph1/L1",
+      "reason": "the same three columns, now ONE paired plot of C, D, E in order with each column's own square marker, size and colour from its curve record (#515151, #F14040, #1A6FDF: the System Color List's first three, matching Origin's render)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph1/L1",
+      "reason": "curves_left_out and exact_curve_bindings no longer apply (the three plots are drawn); some_curve_styles is the honest remainder: the legend's position and text size, the open axes (Origin draws the left axis only) and Origin's tick decimals are not reproduced"
+    }
+  ]
+}

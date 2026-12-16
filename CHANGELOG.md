@@ -6,6 +6,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **Before-after pages of Origin.** A box layer that draws dots with a line per row (Connect Line on) opens as the paired plot, with each column's own marker shape, size and colour, the line's colour and width, a legend key, no X tick labels when Origin hides them, and Origin's automatic Y title. The Degree-of-impact Graph1 is the first such page; pages whose line colour is automatic or a colour map (Graph306 layer 1, Graph125) still open without it. Older releases ignore the saved look and draw the plain paired plot.
+
 ## [0.52.0] - 2026-12-15
 
 This release covers PRs #1749-#1761 since v0.51.0. Exported legends are see-through, Origin project imports show progress, and exported text now measures the same as on screen. More of what imported Origin pages store now opens: top and right ticks, minor ticks, horizontal drop lines, side-by-side histograms, off-frame text notes, percent tick numbers and box-plot transparency.

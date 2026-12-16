@@ -175,7 +175,7 @@ export interface OriginFigure {
   box_look?: BoxPageLook;
   hist_stacked?: boolean; // a multi-column histogram layer drawn stacked (layer record byte 104 bit 0x20, F-824): the stage's histStack
   hist_side?: boolean; // a multi-column histogram layer drawn side by side in each bin (grouped, page record byte 177 bit 0x80 clear, F-1130): the stage's histSide
-  stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default" };
+  stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default"; connect_data?: boolean };
   /** The page's visible significance brackets (F-427): two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them, data units. */
   stat_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[];
   /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:
@@ -202,6 +202,8 @@ export interface OriginFigure {
   plot_title?: string;
   /** `false`: Origin's page draws no legend (a CDF page F-149, a layer with no shown Legend object F-501); absent = the file says nothing. */
   show_legend?: boolean;
+  /** A dots-plus-a-line-per-row box page restored as a paired plot (F-1236): the connect line's width in points and colour (`opju_connected_pairs`). */
+  pair_line?: { width: number; color: string };
   /** A marginal page's decoded histogram bins per strip (F-160): the top strip is X, the right strip Y. */
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
   qq?: { orientation?: string; line?: string; band?: { method: string; level: number }; stats?: string[]; pointColor?: string; lineColor?: string; bandColor?: string; lineDash?: string; bandDash?: string; legend?: string[] };

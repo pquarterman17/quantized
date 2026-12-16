@@ -19968,6 +19968,110 @@
         "title": "PageStar",
         "type": "object"
       },
+      "PairedLineLook": {
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "rel": {
+            "exclusiveMaximum": 0.2,
+            "exclusiveMinimum": 0.0,
+            "title": "Rel",
+            "type": "number"
+          }
+        },
+        "required": [
+          "color",
+          "rel"
+        ],
+        "title": "PairedLineLook",
+        "type": "object"
+      },
+      "PairedLook": {
+        "description": "The imported look of the paired plot (F-1236): per-column markers, the connecting line, the\nlegend key (one name per column) and no X tick labels. Absent = the plot as drawn before.",
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairedLineLook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/PairedMark"
+            },
+            "maxItems": 64,
+            "minItems": 2,
+            "title": "Marks",
+            "type": "array"
+          },
+          "no_x_labels": {
+            "default": false,
+            "title": "No X Labels",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "marks"
+        ],
+        "title": "PairedLook",
+        "type": "object"
+      },
+      "PairedMark": {
+        "description": "One column's marker of an imported dots-plus-a-line-per-row page (``lib/statPairedLook``).",
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "rel": {
+            "exclusiveMaximum": 0.2,
+            "exclusiveMinimum": 0.0,
+            "title": "Rel",
+            "type": "number"
+          },
+          "shape": {
+            "enum": [
+              "circle",
+              "square",
+              "triangle",
+              "downtriangle",
+              "diamond"
+            ],
+            "title": "Shape",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shape",
+          "rel",
+          "color"
+        ],
+        "title": "PairedMark",
+        "type": "object"
+      },
       "PairedOptions": {
         "description": "``kind=\"paired\"`` (``data = [before, after]``, or three or more columns joined by one\nline per subject): ``ci`` adds each column's mean and 95 % CI;\n``direction`` colours each subject's line up / down / same, with ``direction_colors`` (one\nper direction, the client's theme tokens as hex) and a legend row each.",
         "properties": {
@@ -20029,6 +20133,16 @@
             "default": true,
             "title": "Lines",
             "type": "boolean"
+          },
+          "pair_look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairedLook"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tol": {
             "default": 0.0,

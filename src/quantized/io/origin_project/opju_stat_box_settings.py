@@ -10,7 +10,8 @@ NOT read: an index into a list with a hole would name the wrong layer.
 ``stat_box`` on a figure (box / violin curves, or a ``stat_layer``): ``whisker`` (Origin's
 ``WhiskerRange``), ``box_range``, ``whisker_coeff``, ``outliers``, ``box_type``, ``box_style``,
 ``mean`` (effective: a dots or bar layer reads every symbol off), ``symbols`` (the other enabled
-percentile symbols), ``symbol_size`` (points), ``quantile`` ("default": Origin's own rule, EDF with
+percentile symbols), ``symbol_size`` (points), ``connect_data`` (where the layer joins its rows'
+points, ``opju_box_connect``), ``quantile`` ("default": Origin's own rule, EDF with
 averaging, on every plot of the page). The whisker and quantile rules ride with the figure into the
 stage's box rule (F-620). ``box_whisker_rule_differs`` marks a page whose box is proven not to be
 the app's (a box range other than 25 to 75 percent, or a box style the stage does not draw);
@@ -27,6 +28,7 @@ import struct
 from typing import Any
 
 from quantized.io.origin_project.figure_geometry import opju_anchor_has_length_prefix
+from quantized.io.origin_project.opju_box_connect import layer_connect_flags
 from quantized.io.origin_project.opju_box_options import MEAN_LOOK_KEYS, bco2_blocks, box_options
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_stat_labels import _plot_chunks
@@ -85,8 +87,10 @@ def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | 
     default_rule = bool(chunks) and all(
         len(c) > _INTERPOLATE_BYTE and c[_INTERPOLATE_BYTE] == 0 for c in chunks
     )
+    flags = layer_connect_flags(page)
+    flags = flags if len(flags) == len(blocks) else [None] * len(blocks)
     out: list[dict[str, Any] | None] = []
-    for block in blocks:
+    for block, connect in zip(blocks, flags, strict=True):
         got = box_options(block)
         if got is None or block is None:
             out.append(None)
@@ -102,6 +106,8 @@ def page_box_layers(b: bytes, region: tuple[int, int]) -> list[dict[str, Any] | 
             got["symbol_size"] = size
         if default_rule:
             got["quantile"] = "default"
+        if connect:  # ShowDataLine (F-1230): a line through the points of every row
+            got["connect_data"] = True
         out.append(got)
     return out
 

@@ -79,6 +79,35 @@ class SideViolinOptions(BaseModel):
         return self
 
 
+class PairedMark(BaseModel):
+    """One column's marker of an imported dots-plus-a-line-per-row page (``lib/statPairedLook``)."""
+
+    shape: Literal["circle", "square", "triangle", "downtriangle", "diamond"]
+    rel: float = Field(gt=0.0, lt=0.2, allow_inf_nan=False)  # diameter / plot width
+    color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class PairedLineLook(BaseModel):
+    color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    rel: float = Field(gt=0.0, lt=0.2, allow_inf_nan=False)  # width / plot width
+
+
+class PairedLook(BaseModel):
+    """The imported look of the paired plot (F-1236): per-column markers, the connecting line, the
+    legend key (one name per column) and no X tick labels. Absent = the plot as drawn before."""
+
+    marks: list[PairedMark] = Field(min_length=2, max_length=64)
+    line: PairedLineLook | None = None
+    key: list[Annotated[str, Field(max_length=80)]] | None = None
+    no_x_labels: bool = False
+
+    @model_validator(mode="after")
+    def _key_per_column(self) -> PairedLook:
+        if self.key is not None and len(self.key) != len(self.marks):
+            raise ValueError("the key names one column per marker")
+        return self
+
+
 class PairedOptions(BaseModel):
     """``kind="paired"`` (``data = [before, after]``, or three or more columns joined by one
     line per subject): ``ci`` adds each column's mean and 95 % CI;
@@ -94,6 +123,7 @@ class PairedOptions(BaseModel):
     legend: bool = True  # the direction legend; off follows PlotView.showLegend
     lines: bool = True  # the subject lines (the paired plot's look); off draws none, and no legend
     line_width: float | None = Field(default=None, gt=0.0, le=10.0, allow_inf_nan=False)
+    pair_look: PairedLook | None = None  # an imported dots-and-lines page's markers, line, key
     breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=MAX_AXIS_BREAKS)
 
     @model_validator(mode="after")

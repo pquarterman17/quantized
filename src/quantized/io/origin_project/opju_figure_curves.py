@@ -143,6 +143,7 @@ from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
 from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.opju_offset_proof import offset_proof_fields
 from quantized.io.origin_project.opju_packed_token import token_at
+from quantized.io.origin_project.opju_pair_look import with_look
 from quantized.io.origin_project.opju_plot_gates import error_bar_reason
 from quantized.io.origin_project.opju_plot_kinds import (
     X_FREE,
@@ -489,10 +490,8 @@ def extract_curves_by_id(
         window.append(rows)
         for n in notes:
             n["reason"] = "" if n["reason"] == RANGED else n["reason"]
-    kept: list[dict[str, str | float]] = []
-    for i, (curve, note) in enumerate(zip(out, notes, strict=True)):
-        if not note["reason"]:
-            kept.append(curve)
-        elif omitted is not None:  # unique: `seen` already deduped the key
-            omitted.append((i, note))
+    kept = [c for c, n in zip(out, notes, strict=True) if not n["reason"]]
+    if omitted is not None:  # unique: `seen` already deduped the key
+        left = [(i, n, c) for i, (c, n) in enumerate(zip(out, notes, strict=True)) if n["reason"]]
+        omitted.extend((i, with_look(n, c, window is not None)) for i, n, c in left)
     return kept

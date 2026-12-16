@@ -19,6 +19,7 @@ import { cleanQQOpts, type QQOpts } from "./statQQOpts";
 import type { MarginalKind } from "./statMarginal";
 import { QQ_DASHES, type QQDash } from "./statQQLooks";
 import { cleanRightAxis, type RightAxisPicks } from "./statRightAxis";
+import { cleanPairedLook, type PairedImportLook } from "./statPairedLook";
 
 const MARGINAL_STRIP_KINDS: readonly string[] = ["histogram", "box", "rug", "density", "violin"];
 
@@ -90,6 +91,8 @@ export interface Dist2Extra extends RightAxisPicks {
   groupPitch?: number;
   stars?: StarSet;
   starsHidden?: true;
+  /** An imported dots-plus-a-line-per-row page's paired look: markers, line, legend key, no X labels (`lib/statPairedLook`, F-1236). */
+  pairedLook?: PairedImportLook;
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -158,6 +161,8 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (o.paretoKeepOrder === true) out.paretoKeepOrder = true;
   if (o.paretoCentreLine === true) out.paretoCentreLine = true;
   if (typeof o.paretoRightMax === "number" && paretoRightMaxRefusal(o.paretoRightMax) === null) out.paretoRightMax = o.paretoRightMax;
+  const pairedLook = cleanPairedLook(o.pairedLook);
+  if (pairedLook) out.pairedLook = pairedLook;
   Object.assign(out, cleanRightAxis(o)); // F-967: the columns on a right-hand Y of a box / violin plot, its span, step and title
   return out;
 }

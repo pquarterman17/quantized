@@ -15760,6 +15760,45 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** PairedLineLook */
+        PairedLineLook: {
+            /** Color */
+            color: string;
+            /** Rel */
+            rel: number;
+        };
+        /**
+         * PairedLook
+         * @description The imported look of the paired plot (F-1236): per-column markers, the connecting line, the
+         *     legend key (one name per column) and no X tick labels. Absent = the plot as drawn before.
+         */
+        PairedLook: {
+            /** Key */
+            key?: string[] | null;
+            line?: components["schemas"]["PairedLineLook"] | null;
+            /** Marks */
+            marks: components["schemas"]["PairedMark"][];
+            /**
+             * No X Labels
+             * @default false
+             */
+            no_x_labels?: boolean;
+        };
+        /**
+         * PairedMark
+         * @description One column's marker of an imported dots-plus-a-line-per-row page (``lib/statPairedLook``).
+         */
+        PairedMark: {
+            /** Color */
+            color: string;
+            /** Rel */
+            rel: number;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond";
+        };
         /**
          * PairedOptions
          * @description ``kind="paired"`` (``data = [before, after]``, or three or more columns joined by one
@@ -15797,6 +15836,7 @@ export interface components {
              * @default true
              */
             lines?: boolean;
+            pair_look?: components["schemas"]["PairedLook"] | null;
             /**
              * Tol
              * @default 0
