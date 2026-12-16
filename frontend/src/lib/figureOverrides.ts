@@ -172,12 +172,14 @@ export interface FigureOverrides {
   };
 }
 
-// `sanitizeFigureOverrides` and `compactOverrides` (with the helpers only
-// they use) live in lib/figureOverridesSanitize.ts (bundle diet slice 12):
-// the eager figure-document parser needs only those, the merge / legend /
+// `compactOverrides` (lib/figureOverridesSanitize.ts) and `sanitizeFigureOverrides`
+// (lib/figureOverridesParse.ts, workspace-load only) (with the helpers only
+// they use) were split out (bundle diet slice 12): the entry needs only the first,
+// the merge / legend /
 // y2-gate helpers below serve the lazy Figure Builder and exporters.
 // Re-exported so existing importers are unchanged.
-export { compactOverrides, sanitizeFigureOverrides } from "./figureOverridesSanitize";
+export { compactOverrides } from "./figureOverridesSanitize";
+export { sanitizeFigureOverrides } from "./figureOverridesParse";
 
 /** Overlay publication settings without replacing a partially specified nested group. */
 export function mergeFigureOverrides(

@@ -242,7 +242,10 @@ class _Labelled(Protocol):
 _MAX_TITLE_NAMES = 3
 
 
-def shared_axis_title(series: Sequence[_Labelled]) -> str:
+_SOURCE_PREFIX = re.compile(r"^(.+?): (.+)$")
+
+
+def shared_axis_title(series: Sequence[_Labelled], strip_source: bool = False) -> str:
     """The auto title of a Y axis that carries several series: a JOINT title.
 
     Series are grouped by unit in first-appearance order; each group names
@@ -253,15 +256,26 @@ def shared_axis_title(series: Sequence[_Labelled]) -> str:
     DATA's label/unit, never a legend rename. The screen leg is
     ``frontend/src/lib/sharedAxisTitle.ts``; both read the cases in
     ``tests/fixtures/wire/shared_axis_title.json``.
+
+    ``strip_source``: a graph drawn from several sheets names its curves
+    "Book7: Magnetic". When every name in a unit group has such a prefix and no
+    two share one, the prefix is the source, not the quantity, and is dropped
+    ("Magnetic (10⁻⁶ Å⁻²)", not "Book7: Magnetic, Book2: Magnetic, ...").
     """
     groups: dict[str, list[str]] = {}
     for s in series:
-        names = groups.setdefault(s.unit or "", [])
-        if s.label not in names:
-            names.append(s.label)
+        groups.setdefault(s.unit or "", []).append(s.label)
     parts: list[str] = []
-    for unit, names in groups.items():
-        shown = [n for n in names if n]
+    for unit, all_names in groups.items():
+        found = [_SOURCE_PREFIX.match(n) for n in all_names]
+        bare = (
+            strip_source
+            and len(all_names) > 1
+            and all(found)
+            and len({m.group(1) for m in found if m}) == len(all_names)
+        )
+        raw = [m.group(2) for m in found if m] if bare else all_names
+        shown = [n for n in dict.fromkeys(raw) if n]
         more = ", …" if len(shown) > _MAX_TITLE_NAMES else ""
         quantity = ", ".join(shown[:_MAX_TITLE_NAMES]) + more
         part = f"{quantity} ({display_unit(unit)})".strip() if unit else quantity

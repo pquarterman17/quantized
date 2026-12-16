@@ -11,6 +11,7 @@ import { compositionPanelCount, facetComposition } from "../lib/composition";
 import { breakCompositionFromData, facetPayloads, suggestBreaks } from "../lib/facet";
 import { lit } from "../lib/macro";
 import type { OriginFigureEntry } from "../lib/originFigures";
+import { markPageApplied } from "../lib/originSamePage";
 import { analysisData } from "../lib/rowstate";
 import { originApplyLibs } from "./originApplyLibs"; // apply-only half + body: lazy chunk
 import { confirmOriginReapplyDiscard, deferOriginApplyLibs, deferOriginFigureApply } from "./originFigureApply";
@@ -51,7 +52,11 @@ export function createViewAppliersRun(set: SliceSet, get: SliceGet): ViewApplier
   };
   const applyOriginFigure = slice.applyOriginFigure;
   return {
-    applyOriginFigure: (id, opts) => asOneEditStep(get, ORIGIN_APPLY_LABEL, () => applyOriginFigure(id, opts)),
+    applyOriginFigure: (id, opts) => {
+      markPageApplied(undefined); // a page drawn by THIS apply, not an earlier one
+      asOneEditStep(get, ORIGIN_APPLY_LABEL, () => applyOriginFigure(id, opts));
+      markPageApplied(get().history.at(-1)?.seq); // after the fold: the position a later edit is measured from
+    },
     facetByColumn: (datasetId, col) => {
       const ds = get().datasets.find((d) => d.id === datasetId);
       if (!ds) return;

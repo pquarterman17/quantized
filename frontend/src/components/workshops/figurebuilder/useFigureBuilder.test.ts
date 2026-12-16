@@ -3,12 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { exportFigure, renderFigureHitmap } from "../../../lib/api/figures";
 import { fetchBookData } from "../../../lib/api";
-import {
-  createFigureDocument,
-  deserializeFigureDocument,
-  figureDocumentToPlotView,
-  serializeFigureDocument,
-} from "../../../lib/figureDocument";
+import { createFigureDocument, figureDocumentToPlotView } from "../../../lib/figureDocument";
+import { deserializeFigureDocument, serializeFigureDocument } from "../../../lib/figureDocumentWire";
 import { defaultPlotView, type PlotWindow } from "../../../lib/plotview";
 import { pxToData, type FigureHitmap } from "../../../lib/previewmap";
 import type { DataStruct, Shape } from "../../../lib/types";

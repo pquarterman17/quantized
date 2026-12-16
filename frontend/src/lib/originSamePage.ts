@@ -19,8 +19,27 @@ const PAGE_PREFIXES = ["figann-", "figshade-", "figmark-"] as const;
 /** The last page each window applied: window id -> figure entry and the sheet it showed. Session only. */
 const shown = new Map<string, { figureId: string; datasetId: string | null }>();
 
+let justShown: string | undefined;
+
 export function recordPageShown(windowId: string | null, figureId: string, datasetId: string | null): void {
   shown.set(windowId ?? "", { figureId, datasetId });
+  justShown = windowId ?? "";
+}
+
+/** The undo position (the newest history entry's `seq`) each window's page had when its apply finished. A later Library open
+ *  asks whether the user has edited since: any newer entry means yes (Ctrl+Z back to this position means no). Session only. */
+const appliedAt = new Map<string, number>();
+
+/** Called once an apply has run to its end: the window that apply drew a page in (if it drew one) is marked at `topSeq`. */
+export function markPageApplied(topSeq: number | undefined): void {
+  if (justShown !== undefined && topSeq !== undefined) appliedAt.set(justShown, topSeq);
+  justShown = undefined;
+}
+
+/** True when `windowId` holds a page applied in this session and the undo stack has grown past that apply. */
+export function pageEditedSinceApply(windowId: string, topSeq: number | undefined): boolean {
+  const at = appliedAt.get(windowId);
+  return at !== undefined && topSeq !== undefined && topSeq > at;
 }
 
 interface Stage {
@@ -47,4 +66,6 @@ export function windowShowsPage(s: Stage, family: ReadonlySet<string>): boolean 
 /** Forget what every window last applied (a replaced workspace, and tests). */
 export function forgetPagesShown(): void {
   shown.clear();
+  appliedAt.clear();
+  justShown = undefined;
 }

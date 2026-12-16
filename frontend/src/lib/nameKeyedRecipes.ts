@@ -36,7 +36,7 @@
 // say so.
 
 import { isGraphTemplate, loadGraphTemplates, saveGraphTemplate, deleteGraphTemplate, type GraphTemplate } from "./figuredoc";
-import { sanitizeFigureOverrides } from "./figureOverrides";
+import { sanitizeFigureOverrides } from "./figureOverridesParse";
 import { sanitizeExportSeriesStyles } from "./publicationStyles";
 import {
   checkFitModelRecord,

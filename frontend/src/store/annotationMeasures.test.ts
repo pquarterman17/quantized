@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { measureShapeActions } from "../components/Stage/annotationShapeActions";
 import { newMeasureFields } from "../lib/annotationMeasure";
-import { sanitizeFigureOverrides } from "../lib/figureOverridesSanitize";
+import { sanitizeFigureOverrides } from "../lib/figureOverridesParse";
 import { liveViewOverrides } from "../lib/figureViewOverrides";
 import { mapViewFor } from "../lib/mapView";
 import { sanitizeMapViews } from "../lib/mapViewSanitize";

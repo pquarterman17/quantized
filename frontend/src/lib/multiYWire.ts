@@ -40,7 +40,7 @@ export function extraAxisTitle(
   if (a.label !== null) return a.label;
   const one = (k: number) => bareSecondsUnit(dated, { label: data.labels[k], unit: data.units[k] ?? "" }); // a date axis: no "s"
   if (a.keys.length === 1) return renames[a.keys[0]] ?? withUnit(one(a.keys[0]).label, one(a.keys[0]).unit);
-  return sharedAxisTitle(a.keys.map(one));
+  return sharedAxisTitle(a.keys.map(one), true);
 }
 
 export interface ExportMultiY {

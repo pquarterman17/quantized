@@ -10,7 +10,7 @@ import { annotationBox, annotationLayout } from "./annotationGeometry";
 import { annotationHit, overlayFrame } from "./turnedOverlayHit";
 import { hitTestAnnotationBody } from "./annotationHit";
 import { mergeFigureOverrides } from "./figureOverrides";
-import { sanitizeFigureOverrides } from "./figureOverridesSanitize";
+import { sanitizeFigureOverrides } from "./figureOverridesParse";
 import { viewOverrides } from "./figureViewOverrides";
 import { originFigureAnnotations } from "./originFigureSelection";
 import type { OriginFigure } from "./originFigureTypes";

@@ -29,7 +29,7 @@ client = TestClient(app)
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_shared_axis_title_matches_the_screen_rule(case: dict[str, Any]) -> None:
     series = [PlotSeries(label, unit, np.zeros(2)) for label, unit in case["series"]]
-    assert shared_axis_title(series) == case["title"]
+    assert shared_axis_title(series, strip_source=bool(case.get("source"))) == case["title"]
 
 
 def _payload(units: list[str], labels: list[str]) -> dict[str, Any]:
@@ -72,3 +72,15 @@ def test_a_user_y_title_still_wins() -> None:
     svg = _svg(payload)
     assert "Signal" in svg
     assert "emu" not in svg
+
+
+def test_an_overlay_of_several_sheets_exports_the_title_without_sheet_prefixes() -> None:
+    svg = _svg(_payload(["emu", "emu"], ["Book7: Magnetic", "Book2: Magnetic"]))
+    assert "Magnetic (emu)" in svg
+    assert "Book7: Magnetic, Book2" not in svg
+
+
+def test_a_typed_title_keeps_its_prefix() -> None:
+    payload = _payload(["emu", "emu"], ["Book7: Magnetic", "Book2: Magnetic"])
+    payload["y_label"] = "Book7: Magnetic"
+    assert "Book7: Magnetic" in _svg(payload)
