@@ -12,6 +12,8 @@ export interface FirstRunExample {
   description: string;
   data: DataStruct;
   groupKey: number | null;
+  /** The plotted Y channels, or null for every channel. A grouped example plots the measurement, not its group column. */
+  yKeys: number[] | null;
 }
 
 function lineData(): DataStruct {
@@ -75,6 +77,7 @@ export function makeFirstRunExample(kind: FirstRunExampleKind): FirstRunExample 
       description: "Three lots grouped on one plot",
       data: groupedData(),
       groupKey: 1,
+      yKeys: [0],
     };
   }
   if (kind === "map") {
@@ -84,6 +87,7 @@ export function makeFirstRunExample(kind: FirstRunExampleKind): FirstRunExample 
       description: "A small 2-D intensity map",
       data: mapData(),
       groupKey: null,
+      yKeys: null,
     };
   }
   return {
@@ -92,5 +96,6 @@ export function makeFirstRunExample(kind: FirstRunExampleKind): FirstRunExample 
     description: "A simple publication-style line plot",
     data: lineData(),
     groupKey: null,
+    yKeys: null,
   };
 }

@@ -6,6 +6,7 @@ import { stackedSegments } from "../../lib/barMatrix";
 import { labelExtent, type BarValueSpec } from "../../lib/barValues";
 import { LEGACY_TEXT } from "../../lib/niceTicks";
 import type { LabelBar } from "../../lib/statBarValueLift";
+import { originValueText } from "../../lib/barValueOrigin";
 import { statValueText } from "../../lib/statBarValueRule";
 import { barErrorHalf, type DrawMarks } from "./statDrawMarks";
 import type { Rect, StatDrawData } from "./statRender";
@@ -21,6 +22,8 @@ export interface BarWrite {
   text: string;
   cx: number; // canvas px
   baseV: number; // canvas px of the bar's base
+  endV: number; // canvas px of the bar's end (its value)
+  value: number;
   dir: 1 | -1;
 }
 
@@ -57,14 +60,15 @@ export function labelBarsOf(
       const out = Math.max(end, len(outV)) + (showN && dir > 0 ? nCaptionPx(rect) / PX : 0);
       const widthPt = (sub.width * slotW) / PX;
       const spec = specs[si] ?? null;
-      const text = spec ? statValueText(s.mean, spec.fmt, spec.digits) : "";
-      const size = spec ? spec.size * sizeK : 0; // the written size on this plot's own grid (`sizeK`: the painter scales it with the tick text)
+      const own = spec && !spec.origin ? spec : null; // an imported Origin label has its own text, size and place (`statBarValueOrigin.ts`): the plain rule never sees it
+      const text = own ? statValueText(s.mean, own.fmt, own.digits) : spec?.origin ? originValueText(s.mean, spec.origin) : "";
+      const size = own ? own.size * sizeK : 0; // the written size on this plot's own grid (`sizeK`: the painter scales it with the tick text)
       bars.push({
         series: si, lo: cx / PX - widthPt / 2, hi: cx / PX + widthPt / 2, baseUp: (floor - baseV) / PX, dir, end, out, inner: Math.min(end, len(inV)),
         edge: dir > 0 ? (baseV - rect.y) / PX : (rect.y + rect.h - baseV) / PX,
-        ask: spec ? { position: spec.position, textW: labelExtent(text, size, true, true).along, size, turn: spec.turn } : null,
+        ask: own ? { position: own.position, textW: labelExtent(text, size, true, true).along, size, turn: own.turn } : null,
       });
-      writes.push(spec ? { spec, text, cx, baseV, dir } : null);
+      writes.push(spec ? { spec, text, cx, baseV, endV: endPx, value: s.mean, dir } : null);
     });
   });
   return { bars, writes };

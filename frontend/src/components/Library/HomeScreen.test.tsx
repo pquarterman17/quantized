@@ -88,6 +88,14 @@ describe("HomeScreen", () => {
     expect(state.groupKey).toBe(groupKey);
   });
 
+  it("the grouped example plots the measurement, not the group column as a flat line", async () => {
+    render(<HomeScreen onImport={noop} />);
+    screen.getByRole("button", { name: "Compare groups" }).click();
+    await waitFor(() => expect(useApp.getState().datasets).toHaveLength(1));
+    expect(useApp.getState().yKeys).toEqual([0]);
+    expect(useApp.getState().datasets[0].data.labels[1]).toBe("Lot"); // the group column (index 1) is not among the Y channels
+  });
+
   it("a double-click loads ONE example, not two", async () => {
     // Both clicks are dispatched before React can re-render Home away (a
     // standalone render never unmounts at all), so only the handler's own

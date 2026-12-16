@@ -155,6 +155,8 @@ export interface ExportSeriesStyle {
   bar_value_color?: string;
   bar_value_turn?: boolean;
   bar_value_share?: "percent";
+  /** F-1270, the labels an imported Origin bar plot carried (`calc.figure_bar_value_origin`). */
+  bar_value_origin?: { position: "outside" | "centre"; ratio: number; dx: number; dy: number; percent?: boolean };
   /** `SeriesStyle.bars`: drawn by `calc.figure_bars` as bars from zero. */
   bars?: boolean | "horizontal";
   /** `SeriesStyle.stack`: stacked on the series before it (`calc.figure_bars.stacked_series`). */

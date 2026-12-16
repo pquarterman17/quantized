@@ -6,6 +6,7 @@
 // `calc/figure_bar_look.py` (wire `series_looks`, aligned to the request's series).
 
 import { cleanLookKeys } from "./barLook";
+import { cleanOriginLook } from "./barValueOrigin";
 import { cleanBarValue } from "./barValues";
 import { lookWire } from "./barLookWire";
 import { resolveToHex } from "./color";
@@ -18,7 +19,7 @@ export const SERIES_LOOK_KEYS = [
 ] as const satisfies readonly (keyof SeriesStyle)[];
 
 /** The value written on each bar of the series (`lib/barValues.ts`, the X-Y plot's "value on the bar"; the rule is `lib/statBarValueRule.ts`). */
-export const SERIES_VALUE_KEYS = ["barValue", "barValueFmt", "barValueDigits", "barValueSize", "barValueColor", "barValueTurn"] as const satisfies readonly (keyof SeriesStyle)[];
+export const SERIES_VALUE_KEYS = ["barValue", "barValueFmt", "barValueDigits", "barValueSize", "barValueColor", "barValueTurn", "barValueOrigin"] as const satisfies readonly (keyof SeriesStyle)[];
 
 export type SeriesLook = Pick<SeriesStyle, (typeof SERIES_LOOK_KEYS)[number] | (typeof SERIES_VALUE_KEYS)[number]>;
 export type SeriesLooks = Record<string, SeriesLook>;
@@ -33,6 +34,10 @@ const ownColour = (v: unknown): v is string => typeof v === "string" && (HEX.tes
 function valueKeys(entry: SeriesStyle): Partial<SeriesStyle> {
   const v = cleanBarValue({ ...entry, bars: true });
   if (!v) return {};
+  if (v.origin) { // the labels an imported Origin page carried (F-1270): their own key, size ratio and placement
+    const { position, ratio, dx, dy, percent } = v.origin;
+    return { barValueOrigin: { position, ratio, dx, dy, ...(percent ? { percent: true as const } : {}) }, ...(v.color ? { barValueColor: v.color } : {}) };
+  }
   return {
     barValue: v.position,
     ...(v.fmt !== "auto" ? { barValueFmt: v.fmt } : {}),
@@ -59,7 +64,7 @@ export function normalizeSeriesLooks(raw: unknown): SeriesLooks | undefined {
 }
 
 /** The export's `series_looks`: one wire entry per series label (null where a series has none), or `undefined` when no series has any. */
-export function seriesLooksWire(looks: SeriesLooks | undefined, labels: readonly string[]): (Record<string, string | number | boolean> | null)[] | undefined {
+export function seriesLooksWire(looks: SeriesLooks | undefined, labels: readonly string[]): (Record<string, string | number | boolean | object> | null)[] | undefined {
   if (!looks) return undefined;
   const rows = labels.map((label, i) => {
     const l = looks[label];
@@ -75,8 +80,13 @@ export function seriesLooksWire(looks: SeriesLooks | undefined, labels: readonly
 }
 
 /** The value-on-the-bar keys of a look as wire keys (`calc/figure_bar_values.read_bar_value` reads them). */
-function valueWire(l: SeriesLook): Record<string, string | number | boolean> {
-  if (!l.barValue) return {};
+function valueWire(l: SeriesLook): Record<string, string | number | boolean | object> {
+  if (!l.barValue) {
+    const o = cleanOriginLook(l.barValueOrigin);
+    if (!o) return {};
+    const colour = l.barValueColor ? resolveToHex(l.barValueColor) ?? l.barValueColor : undefined;
+    return { bar_value_origin: { position: o.position, ratio: o.ratio, dx: o.dx, dy: o.dy, ...(o.percent ? { percent: true } : {}) }, ...(colour ? { bar_value_color: colour } : {}) };
+  }
   return {
     bar_value: l.barValue,
     ...(l.barValueFmt ? { bar_value_fmt: l.barValueFmt } : {}),

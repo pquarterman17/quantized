@@ -83,8 +83,6 @@ def test_automatic_and_direct_colours() -> None:
 @pytest.mark.parametrize(
     "rec",
     [
-        _record(on=False),  # labels off
-        _record(kind=200),  # a line plot: not read
         _record(pos=1),  # a position no specimen separates
         _record(form=4),  # a label column, not the Y value
         _record(form=0),  # the X value
@@ -94,13 +92,18 @@ def test_automatic_and_direct_colours() -> None:
         _record(size=0),
     ],
 )
-def test_anything_unproven_reads_as_no_label(rec: bytes) -> None:
+def test_anything_unproven_is_refused_so_its_page_draws_no_label(rec: bytes) -> None:
+    assert _read(rec) == {"dataLabels": {"refused": True}}
+
+
+@pytest.mark.parametrize("rec", [_record(on=False), _record(kind=200)])  # labels off; a line plot
+def test_no_labels_reads_as_nothing(rec: bytes) -> None:
     assert _read(rec) == {}
 
 
 @pytest.mark.parametrize("text", ["$(p,.0)%", "0.00", ".1", None])
-def test_a_format_no_specimen_proves_reads_as_no_label(text: str | None) -> None:
-    assert _read(_record(), text) == {}
+def test_a_format_no_specimen_proves_is_refused(text: str | None) -> None:
+    assert _read(_record(), text) == {"dataLabels": {"refused": True}}
 
 
 def test_the_format_string_shapes() -> None:

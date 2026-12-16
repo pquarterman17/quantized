@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ShortcutsDialog from "./ShortcutsDialog";
 import { useApp } from "../../store/useApp";
@@ -73,5 +73,18 @@ describe("ShortcutsDialog focus-in / Escape / restore (P3.3 R1)", () => {
     await user.keyboard("{Escape}");
     expect(useApp.getState().shortcutsOpen).toBe(false);
     expect(opener).toHaveFocus();
+  });
+});
+
+describe("ShortcutsDialog opens at its top", () => {
+  it("focuses its first control without scrolling the long sheet to it (Close sits at the end)", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    useApp.getState().setShortcutsOpen(true);
+    render(<ShortcutsDialog />);
+    const close = focus.mock.instances.findIndex((el) => (el as unknown as HTMLElement).textContent === "Close");
+    expect(close).toBeGreaterThanOrEqual(0);
+    expect(focus.mock.calls[close][0]).toEqual({ preventScroll: true });
+    focus.mockRestore();
+    useApp.getState().setShortcutsOpen(false);
   });
 });

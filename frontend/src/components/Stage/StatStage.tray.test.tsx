@@ -34,7 +34,7 @@ describe("the statistics tool tray", () => {
     render(<StatStage />);
     expect(screen.queryByRole("combobox", { name: "group by" })).toBeNull();
     expect(screen.getByRole("radio", { name: "Box" })).toBeInTheDocument();
-    const more = screen.getByRole("button", { name: "Statistics plot options" });
+    const more = screen.getByRole("button", { name: /statistics plot options/i });
     expect(more).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
@@ -48,7 +48,7 @@ describe("the statistics tool tray", () => {
     });
     const { container } = render(<StatStage />);
     expect(screen.queryByRole("combobox", { name: "group by" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Statistics plot options" }));
+    await userEvent.click(screen.getByRole("button", { name: /statistics plot options/i }));
     const tray = container.querySelector<HTMLElement>(".qzk-float-tools")!;
     expect(parseFloat(tray.style.maxHeight)).toBeLessThanOrEqual(45);
     stageHeight.mockRestore();
@@ -68,6 +68,6 @@ describe("the statistics tool tray", () => {
     Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
     render(<StatStage />);
     expect(screen.getByRole("combobox", { name: "group by" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Statistics plot options" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /statistics plot options/i })).toHaveAttribute("aria-expanded", "true");
   });
 });

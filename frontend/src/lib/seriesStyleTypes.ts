@@ -184,6 +184,9 @@ export interface SeriesStyle {
   barValueColor?: string;
   barValueTurn?: boolean;
   barValueShare?: "percent";
+  /** The data labels Origin drew on this bar plot (F-1270, `lib/barValueOrigin.ts`): position (the text starts at the bar's end, or is centred), the size
+   *  as a ratio to Origin's tick size, Origin's label offsets in its units and the `#%` percent format. Read only where `barValue` is absent. Wire `bar_value_origin`. */
+  barValueOrigin?: { position: "outside" | "centre"; ratio: number; dx: number; dy: number; percent?: true };
   /** Floating column (Origin's FloatCol): `"high"` on a bar series that directly
    *  follows a `"low"` one on the same Y axis draws each bar from the low
    *  series' value to its own (instead of from zero); the low series draws
