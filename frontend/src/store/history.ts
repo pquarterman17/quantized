@@ -117,9 +117,18 @@ const y2Patch = ({ y2Lim, yN }: ViewSnapshot, s: { yAxes: ExtraYAxis[] }) => ({
   ...(yN ? { yAxes: s.yAxes.map((a, i) => (i + 3 in yN ? { ...a, lim: yN[i + 3], step: null } : a)) } : {}),
 });
 
+/** The major-tick steps a view change cleared (an imported Origin page carries its own, 300 / 1 ...); Back puts them back. */
+export interface ViewSteps {
+  xStep: number | null;
+  yStep: number | null;
+  y2Step: number | null;
+}
+
 export interface ViewHistoryEntry {
   before: ViewSnapshot;
   after: ViewSnapshot;
+  /** The steps in force before the change; absent on an entry from before this field (Back then clears them, as it did). */
+  stepsBefore?: ViewSteps;
 }
 
 
@@ -450,7 +459,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
         const open = (lim: HalfLim | null, live: HalfLim | null) => (lim && !fixedLim(lim) ? lim : live);
         before = { ...before, xLim: open(s.xLim, before.xLim), yLim: open(s.yLim, before.yLim) };
         return {
-          viewHistory: [...s.viewHistory, { before, after }].slice(-depth()),
+          viewHistory: [...s.viewHistory, { before, after, stepsBefore: { xStep: s.xStep, yStep: s.yStep, y2Step: s.y2Step } }].slice(-depth()),
           viewFuture: [],
           xLim: after.xLim,
           yLim: after.yLim,
@@ -469,9 +478,10 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
           viewFuture: [...s.viewFuture, entry].slice(-depth()),
           xLim: entry.before.xLim,
           yLim: entry.before.yLim,
-          xStep: null,
-          yStep: null,
+          xStep: entry.stepsBefore?.xStep ?? null,
+          yStep: entry.stepsBefore?.yStep ?? null,
           ...y2Patch(entry.before, s),
+          ...(entry.stepsBefore && entry.before.y2Lim !== undefined ? { y2Step: entry.stepsBefore.y2Step } : {}),
           status: "Back to previous plot view",
         };
       }),
