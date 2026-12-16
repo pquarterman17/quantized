@@ -1,0 +1,21 @@
+{
+  "public:ARETE-zzwl_origin-meteohydro-skills/python-origin-plotting/assets/scientific_color_reference/origin_scientific_colors.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "F-1361: the 85 mode-9 (fill between plots) records of this project are bands the canvas cannot draw, because a band needs both plots in ONE dataset (originFillBetween): 11 of its layers hold curves of several books or a target past the last plot. The page used to say nothing; it now carries the fidelity omission line_fill_not_drawn (curve_style_fill_between.fill_between_undrawn). No curve, colour or binding changed (curves 11,121 on both sides)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "F-1361: the project-level union of the page omissions above gained line_fill_not_drawn; nothing else changed"
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph73/L1",
+      "reason": "F-1361: Graph73 holds two LineFillArea 8 plots (Origin's read-back: 16 of 16 plots of this project are 8, COM) in ONE book, so the band is now read and drawn between each plot and the next; the omission line_fill_not_drawn that F-1352 gave it is removed because the fill is drawn"
+    }
+  ]
+}
