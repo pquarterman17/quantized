@@ -113,7 +113,7 @@
   {
    "name": "end just off the old edge within the tolerance",
    "end": [
-    104,
+    102,
     10
    ],
    "other": [
@@ -136,6 +136,59 @@
    "expect": [
     50.0,
     10
+   ]
+  },
+  {
+   "name": "a level line takes half the tolerance: a swatch a gap from its note is not a tail (F-1222)",
+   "end": [
+    -4,
+    30
+   ],
+   "other": [
+    -90,
+    30
+   ],
+   "old": [
+    0,
+    0,
+    100,
+    60
+   ],
+   "new": [
+    0.0,
+    0.0,
+    50.0,
+    30.0
+   ],
+   "tol": 6.0,
+   "expect": null
+  },
+  {
+   "name": "a level line within half the tolerance still attaches",
+   "end": [
+    -2,
+    30
+   ],
+   "other": [
+    -90,
+    30
+   ],
+   "old": [
+    0,
+    0,
+    100,
+    60
+   ],
+   "new": [
+    0.0,
+    0.0,
+    50.0,
+    30.0
+   ],
+   "tol": 6.0,
+   "expect": [
+    0.0,
+    30.0
    ]
   }
  ]
