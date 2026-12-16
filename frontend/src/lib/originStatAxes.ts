@@ -19,7 +19,7 @@ import { statMarksSeed } from "./originStatMarks";
 import { cleanFrameSides } from "./statFrameSides";
 import type { Dataset } from "./types";
 
-type AxisFig = Pick<OriginFigure, "axis_sides" | "tick_decimals" | "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k" | "stat_group_pitch" | "stat_brackets" | "hist_bins">;
+type AxisFig = Pick<OriginFigure, "tick_names" | "axis_sides" | "tick_decimals" | "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k" | "stat_group_pitch" | "stat_brackets" | "hist_bins">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
@@ -41,6 +41,7 @@ export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2
   // A box / violin / strip page's own tick labels: merged cells, only when the page names one per plotted column (the caller checks).
   const ticks = !TICK_KINDS.includes(mode) ? {} : {
     ...(fig.stat_label_row ? { labelRow: fig.stat_label_row, ...(fig.stat_label_prefix ? { labelPrefix: fig.stat_label_prefix } : {}) } : {}),
+    ...(fig.tick_names?.x ? { tickNames: fig.tick_names.x } : {}),
     ...(fig.stat_group_row ? { groupRow: fig.stat_group_row } : {}),
     ...(fig.stat_group_row && fig.stat_group_pitch ? { groupPitch: fig.stat_group_pitch } : {}),
     ...(ds ? statMarksSeed(fig, ds) : {}), // the page's legend entries and stars, bound to these columns

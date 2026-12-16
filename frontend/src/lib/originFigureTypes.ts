@@ -167,6 +167,8 @@ export interface OriginFigure {
    *  and the prefix put in front of it (absent when empty). The text itself is read live off the drawn columns. */
   stat_label_row?: "comments" | "long_name";
   stat_label_prefix?: string;
+  /** F-1321: the names an axis takes from a worksheet dataset it does not plot, at the tick positions 1, 2, 3 ... (`x` / `y`). */
+  tick_names?: { x?: string[]; y?: string[] };
   /** "comments" when the page groups its plots by the Comments row: a run of equal comments is one group (F-388). */
   stat_group_row?: "comments";
   /** True when box k sits at x = k on this page, so notes in its units can be drawn on the box axis (F-386, F-389). */

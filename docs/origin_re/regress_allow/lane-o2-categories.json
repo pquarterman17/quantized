@@ -1,0 +1,19 @@
+{
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "plot_type_changed",
+      "contains": "Graph5A",
+      "reason": "F-1322: the two column (203) plots of Graph5A stand on X = -20, 0, 25, whose bottom axis labels its ticks from that very column (label type 1, id 1224 = Book2 A). Origin's saved picture draws two evenly spaced grouped bars per X name with value labels; the page opened as two flat lines. Only this page of the corpus has the combination"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph5A",
+      "reason": "the grouped bar chart carries Origin's bar width and gaps as the app's own (bar_marks_not_decoded), the note every grouped column page already has"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "bar_marks_not_decoded",
+      "reason": "the same project-level note, from Graph5A (F-1322)"
+    }
+  ]
+}

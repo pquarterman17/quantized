@@ -61,9 +61,16 @@ from quantized.io.origin_project.opju_figure_text import _object_headers
 from quantized.io.origin_project.opju_text_records import text_records
 from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
 
-__all__ = ["axis_title_fields", "framed_axis_titles", "hidden_axis_titles", "top_axis_title"]
+__all__ = [
+    "absent_axis_titles",
+    "axis_title_fields",
+    "framed_axis_titles",
+    "hidden_axis_titles",
+    "top_axis_title",
+]
 
 _BUCKET = {"XB": "x_title", "YL": "y_title", "YR": "y2_title"}
+_TITLE_OBJECTS = frozenset({"XB", "YL", "YR", "XT"})  # the four title objects of a layer
 _WINDOW = 128  # bytes after a header searched for its frame (measured 44-79)
 # <tag> 01 80 85 <tlen>: group 1 = tlen (02-7f, the text and its NUL)
 # the rectangle record before a name header: group 1 = its flag byte (module docstring)
@@ -107,6 +114,22 @@ def hidden_axis_titles(b: bytes, start: int, end: int) -> frozenset[str]:
         for n, flags in seen.items()
         if len(flags) == 1 and (flags[0] in _HIDDEN or (flags[0] is None and n in recorded))
     )
+
+
+def absent_axis_titles(b: bytes, start: int, end: int) -> frozenset[str]:
+    """The axes (``x`` / ``y`` / ``y2``) of the layer window whose title object does not exist.
+
+    Origin has no title to draw where the object is gone (the user deleted it): the COM read-back
+    ``exist(obj, 16)`` was false on every such axis of the corpus (F-1320). Only a window that
+    holds at least one OTHER title object reads (a header or the object's own text record): a
+    window with none is not the 2D layer shape this reads (``hyperspectral`` Graph3 shows titles
+    its window has no object for).
+    """
+    present = {n for _, n in _object_headers(b, start, end) if n in _TITLE_OBJECTS}
+    present |= {r.name for r in text_records(b, start, end) if r.name in _TITLE_OBJECTS}
+    if not present:
+        return frozenset()
+    return frozenset(_BUCKET[n].removesuffix("_title") for n in _BUCKET if n not in present)
 
 
 def _framed_text(b: bytes, start: int, stop: int) -> str:
@@ -172,7 +195,8 @@ def axis_title_fields(
     """The figure fields of a layer's axis titles: ``x_title`` / ``y_title`` / ``y2_title`` (a title
     the routed scan decodes wins over the ``85`` frame, F-210) and ``x_title_hidden`` /
     ``y_title_hidden`` / ``y2_title_hidden``, present and ``True`` only for an axis whose title
-    object is proven hidden (F-330). A hidden axis has no title text: Origin draws nothing there.
+    object is proven hidden (F-330) or does not exist in a layer that has other title objects
+    (F-1320). A hidden axis has no title text: Origin draws nothing there.
     """
     framed = framed_axis_titles(b, start, end)
     hidden = hidden_axis_titles(b, start, end)
@@ -181,7 +205,8 @@ def axis_title_fields(
         out[f"{ax}_title"] = (
             "" if ax in hidden else (routed[i] if routed else "") or framed.get(f"{ax}_title", "")
         )
-    return {**out, **{f"{ax}_title_hidden": True for ax in sorted(hidden)}}
+    gone = {ax for ax in absent_axis_titles(b, start, end) if not out[f"{ax}_title"]}
+    return {**out, **{f"{ax}_title_hidden": True for ax in sorted(hidden | gone)}}
 
 
 def top_axis_title(b: bytes, start: int, end: int) -> str:

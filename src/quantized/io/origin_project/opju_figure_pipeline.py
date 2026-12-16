@@ -28,6 +28,7 @@ from quantized.io.origin_project.opju_error_bars import attach_error_bars
 from quantized.io.origin_project.opju_figure_curves import column_id_table, opju_pages
 from quantized.io.origin_project.opju_hist_cumulative import pair_histogram_cumulative
 from quantized.io.origin_project.opju_hist_page_bins import apply_page_hist_bins
+from quantized.io.origin_project.opju_label_dataset import apply_label_datasets
 from quantized.io.origin_project.opju_layer_kind import apply_layer_kinds
 from quantized.io.origin_project.opju_legend_presence import apply_legend_listing
 from quantized.io.origin_project.opju_map_colorbar import mark_colorbars
@@ -104,6 +105,7 @@ def opju_figures(
     raw_figs = apply_top_title(raw_figs, raw)  # ... and its title: the top X title (F-864)
     raw_figs = settle_x_free_boxes(raw_figs)  # a box freed from sheet_x_not_found (F-801)
     raw_figs = restore_connected_pairs(raw_figs, raw)  # dots + data line: paired (F-1236)
+    raw_figs = apply_label_datasets(raw_figs, raw, books)  # tick names from a dataset (F-1321)
     # a CDF page's axis titles and plot title (F-141)
     raw_figs = apply_cdf_titles(raw_figs, raw, books)
     # a scatter + two histogram strips page: one marginal plot (opju_marginal)
