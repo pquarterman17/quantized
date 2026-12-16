@@ -169,3 +169,29 @@ def test_a_title_beyond_the_page_edge_pulls_the_tick_labels_in() -> None:
     found = re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)
     ticks = [float(s) for s, t in found if t in ("0", "5", "10")]
     assert ticks and max(ticks) < 10  # smaller than the preset's size they started at
+
+
+def test_a_page_with_y3_axes_keeps_room_for_them_on_the_right() -> None:
+    """F-1223: the right axes stand a fixed 60 pt apart, so a narrower frame margin is moved in."""
+    from quantized.calc.figure_origin_page import parse_origin_figure, prepare
+    from quantized.calc.figure_styles import figure_style
+
+    og = parse_origin_figure({**PAGE, "frame": [0.1, 0.2, 0.85, 0.85]})
+    assert og
+    extra = [{"mask": [False, False, True], "label": "C"}]
+    kept = prepare(og, figure_style("default"), {}, STYLES, 10.0).ov["margins"]
+    assert kept["right"] == pytest.approx(0.15)  # no Y3: Origin's margin
+    wider = prepare(og, figure_style("default"), {}, STYLES, 10.0, extra).ov["margins"]
+    assert wider["right"] == pytest.approx(2 * 60.0 / 72.0 / 10.0)  # Y2's slot and Y3's
+    assert wider["left"] == pytest.approx(0.1)
+    roomy = prepare(og, figure_style("default"), {}, STYLES, 30.0, extra).ov["margins"]
+    assert roomy["right"] == pytest.approx(0.15)  # a wide page already holds them
+
+
+def test_y3_axes_stay_on_the_page_at_a_small_width() -> None:
+    page = {**PAGE, "frame": [0.1, 0.2, 0.85, 0.85]}
+    svg = _svg(7.0, page, extra_y=[{"mask": [False, False, True], "label": " ", "lim": [0, 1]}])
+    width_pt = 7.0 * 72.0
+    xs = [float(v) for v in re.findall(r'<use[^>]* x="([\d.]+)"', svg)]
+    assert xs and max(xs) <= width_pt  # every mark, the Y3 tick labels included, is on the page
+

@@ -65,6 +65,15 @@ export function onHostY(bound: OverlayBound[], m: YMap, legend: boolean): Overla
   });
 }
 
+/** `origin_overlay_hosted` (F-1220): each hosted overlay column (from `first`, in the order `onHostY` puts them) -> `[scale, shift, title]`, the map
+ *  that drew it on the host's Y and the layer's own Y title (else its column's unit): the hover readout takes the map back off and names the layer's axis. */
+export function hostedReadMap(first: number, parts: readonly { fig: OriginFigure; map: YMap; bound: readonly OverlayBound[] }[]): Record<number, [number, number, string]> {
+  const out: Record<number, [number, number, string]> = {};
+  let col = first;
+  for (const p of parts) for (const b of p.bound) out[col++] = [p.map.scale, p.map.shift, (p.fig.y_title || p.fig.y2_title || b.unit || "").trim()];
+  return out;
+}
+
 /** `f` with its notes and drawn lines moved onto the host's Y and its ranges set to the host's (the notes' clamp). */
 export function figureOnHostY(host: OriginFigure, f: OriginFigure): OriginFigure {
   const m = hostedYMap(host, f);

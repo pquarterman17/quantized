@@ -28,6 +28,7 @@ from typing import Any
 from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure_styles import FigureStyle
+from quantized.calc.multi_y_slots import SLOT_PT, slot_pt
 
 __all__ = ["OriginFigure", "Prepared", "finish_origin", "parse_origin_figure", "prepare"]
 
@@ -85,6 +86,7 @@ def prepare(
     ov: Mapping[str, Any],
     styles: Sequence[Mapping[str, Any] | None] | None,
     width_in: float,
+    extra_y: Sequence[Mapping[str, Any]] = (),
 ) -> Prepared:
     """The inputs with each Origin size times ``f``, for a figure ``width_in`` wide."""
     f = og.scale.factor(width_in)
@@ -107,13 +109,26 @@ def prepare(
     rc_ov = {**out, **page_ov}
     if og.frame and not ov.get("margins") and not ov.get("page_pad"):
         left, top, right, bottom = og.frame  # the axes stand where Origin's frame stood on the page
-        rc_ov["margins"] = {"left": left, "right": 1 - right, "top": top, "bottom": 1 - bottom}
+        room = max(1 - right, _right_room(extra_y, width_in))
+        rc_ov["margins"] = {"left": left, "right": room, "top": top, "bottom": 1 - bottom}
     for key in ("label_size", "tick_size"):
         if key in ov:
             rc_ov[key] = ov[key]
     # `page_rc` keeps the frame, tick and symbol-edge widths in the preset's proportion to the text
     rc = fps.page_rc(st, text, f, origin=fps.tick_pt(text) is not None)
     return Prepared(f, base, scaled, rc_ov, fps.scale_styles(styles, f), rc, not typed)
+
+
+def _right_room(extra_y: Sequence[Mapping[str, Any]], width_in: float) -> float:
+    """The share of the page the right-hand axes need (F-1223).
+
+    Y2's slot plus one per Y3+ axis, fixed in points (``multi_y_slots``): a page whose frame
+    leaves a narrower margin would cut the outer axes off. 0 with no Y3+ axis (Y and Y2 keep
+    Origin's margin).
+    """
+    if not extra_y or width_in <= 0:
+        return 0.0
+    return (SLOT_PT + sum(slot_pt(s.get("fmt")) for s in extra_y)) / 72.0 / width_in
 
 
 def finish_origin(fig: Any, ax: Any, og: OriginFigure, pg: Prepared) -> None:
