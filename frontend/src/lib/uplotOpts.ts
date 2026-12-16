@@ -853,7 +853,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // plugin `draw` hooks paint in registration order, later = on top. Wired
   // whenever there's something to SHOW (existing shapes) or something to DO
   // (an active draw-new-shape mode, even with zero shapes so far).
-  if (shapesMod) plugins.push(...shapesMod.shapePlugins({ shapes: args.shapes, edit: args.shapeEdit, draw: args.shapeDraw }, { ink: inkColor, accent: accentColor, pointer: tool === "pointer", font, dark: isDark }));
+  if (shapesMod) plugins.push(...shapesMod.shapePlugins({ shapes: args.shapes, edit: args.shapeEdit, draw: args.shapeDraw, notes: annotations }, { ink: inkColor, accent: accentColor, pointer: tool === "pointer", font, dark: isDark }));
   if (annMod && annotations && annotations.length > 0) {
     plugins.push(
       annMod.annotationPlugin(annotations, inkColor, font, {

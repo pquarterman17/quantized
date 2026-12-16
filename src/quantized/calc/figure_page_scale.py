@@ -294,7 +294,9 @@ def _scaled_items(items: Any, f: float, key: str) -> list[dict[str, Any]] | None
     return out
 
 
-def _fixed_notes(items: Any, base: float, tick: float | None) -> list[dict[str, Any]] | None:
+def _fixed_notes(
+    items: Any, base: float, tick: float | None, f: float
+) -> list[dict[str, Any]] | None:
     """Notes: one marked ``origin_pt`` is Origin's text, drawn at its FIXED size."""
     if not isinstance(items, (list, tuple)):
         return None
@@ -305,6 +307,7 @@ def _fixed_notes(items: Any, base: float, tick: float | None) -> list[dict[str, 
             v = new.get("size")
             if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
                 new["size"] = fixed_pt(base, float(v), tick)
+                new["origin_old_pt"] = float(v) * f  # the page-scaled size: arrows stay on its box
             out.append(new)
         else:
             out.append(dict(item) if isinstance(item, Mapping) else item)
@@ -336,7 +339,7 @@ def panel_overrides(
         fonts = {part: dict(v) for part, v in (out.get("text_fonts") or {}).items()}
         fonts.setdefault("legend", {}).setdefault("size", fixed_pt(base, t["legend"], tick))
         out["text_fonts"] = fonts
-    notes = _fixed_notes(out.get("annotations"), base, tick)
+    notes = _fixed_notes(out.get("annotations"), base, tick, f)
     if notes is not None:
         out["annotations"] = notes
     shapes = _scaled_items(out.get("shapes"), f, "width")

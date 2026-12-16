@@ -29,6 +29,7 @@ from quantized.calc.figure_inset import validate_inset
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
 from quantized.calc.figure_legend_order import draw_legend
+from quantized.calc.figure_note_attach import attach_shapes
 from quantized.calc.figure_note_look import validate_note_looks
 from quantized.calc.figure_notes import apply_annotations
 from quantized.calc.figure_scale import drawable_lim
@@ -272,5 +273,6 @@ def _apply_overrides(
     # MAIN #27: shapes paint LAST -- on top of everything else this sweep
     # drew (annotations included), matching export intent: shapes mark up
     # the finished figure.
-    _apply_shapes(fig, ax, ov.get("shapes"), float(ov.get("font_size", st.font_size)))
+    shapes = attach_shapes(fig, ax, ov.get("shapes"))  # arrows stay on their fixed-size notes
+    _apply_shapes(fig, ax, shapes, float(ov.get("font_size", st.font_size)))
     apply_frame(ax, ov.get("frame"))  # a frame of its own: over the axes' lines, under nothing

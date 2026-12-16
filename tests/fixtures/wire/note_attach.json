@@ -1,0 +1,142 @@
+{
+ "_doc": "The end of an imported arrow or line that lay on a note's ORIGINAL box moves to the note's new fixed-size box (F-1215). attach_end(end, other, old, new, tol): boxes are [left, top, width, height], y down; null = the end is not on this note. lib/originNoteAttach.ts and calc/figure_note_attach.py read these cases.",
+ "cases": [
+  {
+   "name": "tail beyond the new box, line misses it: nearest edge point",
+   "end": [
+    90,
+    50
+   ],
+   "other": [
+    200,
+    200
+   ],
+   "old": [
+    0,
+    0,
+    100,
+    60
+   ],
+   "new": [
+    0.0,
+    0.0,
+    50.0,
+    30.0
+   ],
+   "tol": 6.0,
+   "expect": [
+    50.0,
+    30.0
+   ]
+  },
+  {
+   "name": "tail inside both boxes: where the line from the data first meets the new box",
+   "end": [
+    20,
+    20
+   ],
+   "other": [
+    0,
+    200
+   ],
+   "old": [
+    0,
+    0,
+    100,
+    60
+   ],
+   "new": [
+    0.0,
+    0.0,
+    50.0,
+    30.0
+   ],
+   "tol": 6.0,
+   "expect": [
+    18.888889,
+    30.0
+   ]
+  },
+  {
+   "name": "head on the box's right edge",
+   "end": [
+    100,
+    30
+   ],
+   "other": [
+    300,
+    30
+   ],
+   "old": [
+    0,
+    0,
+    100,
+    60
+   ],
+   "new": [
+    0.0,
+    0.0,
+    50.0,
+    30.0
+   ],
+   "tol": 6.0,
+   "expect": [
+    50.0,
+    30
+   ]
+  },
+  {
+   "name": "end outside the old box: not attached",
+   "end": [
+    300,
+    300
+   ],
+   "other": [
+    0,
+    0
+   ],
+   "old": [
+    0,
+    0,
+    100,
+    60
+   ],
+   "new": [
+    0.0,
+    0.0,
+    50.0,
+    30.0
+   ],
+   "tol": 6.0,
+   "expect": null
+  },
+  {
+   "name": "end just off the old edge within the tolerance",
+   "end": [
+    104,
+    10
+   ],
+   "other": [
+    300,
+    10
+   ],
+   "old": [
+    0,
+    0,
+    100,
+    60
+   ],
+   "new": [
+    0.0,
+    0.0,
+    50.0,
+    30.0
+   ],
+   "tol": 6.0,
+   "expect": [
+    50.0,
+    10
+   ]
+  }
+ ]
+}
