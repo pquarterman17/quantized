@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset } from "../../lib/types";
@@ -39,7 +39,11 @@ describe("the Stat Stage with channels of different units", () => {
   beforeEach(() => {
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    // Unmount first: a stage effect still mounting after the stub is gone throws on CI.
+    cleanup();
+    vi.unstubAllGlobals();
+  });
   const open = (units: string[]) => {
     useApp.setState({ statMode: true, datasets: [ds(units)], activeId: "t", selection: null, yKeys: [0, 1], xKey: null, seriesOrder: null, statStageSeed: null, statMarks: {}, statPicks: {}, history: [], future: [] });
     return render(<StatStage />);

@@ -29,6 +29,25 @@ FX: dict[str, Any] = json.loads((WIRE / "stat_paired_n.json").read_text(encoding
 TWO: dict[str, Any] = json.loads((WIRE / "stat_paired.json").read_text(encoding="utf-8"))
 
 
+def _same(got: Any, want: Any) -> bool:
+    """Equal as the wire fixture, floats to 1e-12 (platform libm rounds the last digit)."""
+    if isinstance(want, dict):
+        return (
+            isinstance(got, dict)
+            and got.keys() == want.keys()
+            and all(_same(got[k], want[k]) for k in want)
+        )
+    if isinstance(want, list):
+        return (
+            isinstance(got, list)
+            and len(got) == len(want)
+            and all(_same(g, w) for g, w in zip(got, want, strict=True))
+        )
+    if isinstance(want, float) and isinstance(got, (int, float)):
+        return bool(got == pytest.approx(want, rel=1e-12, abs=1e-15))
+    return bool(got == want)
+
+
 def _ax() -> Any:
     fig = Figure()
     FigureCanvasAgg(fig)
@@ -74,7 +93,7 @@ def test_two_columns_are_what_they_were() -> None:
     assert "columns" not in r and set(r) == {"n", "before", "after", "sides"}
     geo = paired_geometry(r, True)
     assert "points" not in geo and geo["x_domain"] == [-0.5, 1.5]
-    assert json.loads(json.dumps(geo)) == TWO["geometry"]
+    assert _same(json.loads(json.dumps(geo)), TWO["geometry"])
 
 
 def test_refusals() -> None:
@@ -86,8 +105,8 @@ def test_refusals() -> None:
 
 def test_the_fixture_is_this_geometry() -> None:
     r = paired_series(*FX["request"]["data"])
-    assert json.loads(json.dumps(r)) == FX["response"]
-    assert json.loads(json.dumps(paired_geometry(r, True))) == FX["geometry"]
+    assert _same(json.loads(json.dumps(r)), FX["response"])
+    assert _same(json.loads(json.dumps(paired_geometry(r, True))), FX["geometry"])
 
 
 def test_export_draws_the_fixture_geometry() -> None:
