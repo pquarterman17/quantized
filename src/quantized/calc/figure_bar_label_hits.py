@@ -15,12 +15,17 @@ from quantized.calc.figure_bar_value_origin_draw import OriginLabel
 
 __all__ = ["bar_label_hits"]
 
+_PAD_EM = 0.15  # the draw's clearance (``figure_bar_value_origin_draw``)
+
 
 def bar_label_hits(fig: Any, bb: Any) -> int:
-    """How many Origin bar labels that would be written have their box touching ``bb``."""
+    """How many Origin bar labels that would be written have their box touching ``bb`` or lying
+    within the label's own clearance of it (the draw hides a label a legend comes that close to)."""
     n = 0
     for ax in fig.axes:
         for text in ax.texts:
-            rect = text.rect if isinstance(text, OriginLabel) else None
-            n += bool(rect is not None and text.free and bb.overlaps(rect))
+            if not isinstance(text, OriginLabel) or text.rect is None or not text.free:
+                continue
+            pad = _PAD_EM * float(text.get_fontsize()) * float(fig.dpi) / 72.0
+            n += bool(bb.padded(pad).overlaps(text.rect))
     return n
