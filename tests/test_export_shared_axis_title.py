@@ -102,3 +102,13 @@ def test_a_typed_title_keeps_its_prefix() -> None:
     payload = _payload(["emu", "emu"], ["Book7: Magnetic", "Book2: Magnetic"])
     payload["y_label"] = "Book7: Magnetic"
     assert "Book7: Magnetic" in _svg(payload)
+
+
+def test_a_lone_y2_curve_of_a_multi_sheet_page_exports_without_its_sheet_prefix() -> None:
+    payload = _payload(["au", "cm"], ["Book7: Intensity", "Book2: absorption"])
+    payload["y2_keys"] = [1]
+    payload["series_styles"] = [{}, {}]  # no legend renames: the axis titles are the data's
+    payload["overrides"] = {"legend": {"show": False}}  # the legend keeps the prefix
+    svg = _svg(payload)
+    assert "absorption (cm)" in svg
+    assert "Book2: absorption" not in svg
