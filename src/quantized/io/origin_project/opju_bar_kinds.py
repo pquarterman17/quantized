@@ -87,6 +87,7 @@ from quantized.io.origin_project.opju_float_vector import (
     SCRATCH_KEYS,
     resolve_marks,
 )
+from quantized.io.origin_project.opju_label_dataset import x_is_indexed
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_pie import PIE_MARKS_NOT_DECODED, pie_spec
 from quantized.io.origin_project.opju_sideways_group import (
@@ -190,12 +191,20 @@ def _numeric_book_x(books: Sequence[Any], book: str, col: str) -> bool:
     return bool(x_name) and col == x_name
 
 
+def _unique_x(books: Sequence[Any], book: str, col: str) -> bool:
+    """``True`` when the X column's finite values are all different (F-1322)."""
+    x = book_column(books, book, col)
+    xs = x[np.isfinite(x)] if x is not None else np.empty(0)
+    return xs.size > 0 and np.unique(xs).size == xs.size
+
+
 def _bar_layout(
     curves: list[dict[str, Any]],
     kind: str,
     layers: int,
     books: Sequence[Any],
     exchanged: object = None,
+    indexed: bool = False,
 ) -> bool:
     """The several-series column layer is Origin's grouped / stacked bar
     chart quantized's Stat Stage draws (module docstring); over text categories
@@ -211,7 +220,8 @@ def _bar_layout(
     book, x = str(curves[0].get("book")), str(curves[0].get("x"))
     # a NUMERIC own X only: a sheet with no numeric X draws its categories from a Text column
     # (``category_layout``), and an X column that never imported has no names to show (F-522)
-    return _numeric_book_x(books, book, x) and _even_unique_x(books, book, x)
+    spaced = _unique_x(books, book, x) if indexed else _even_unique_x(books, book, x)  # F-1322
+    return _numeric_book_x(books, book, x) and spaced
 
 
 def _left_out(
@@ -325,9 +335,14 @@ def _one_bar_stack(fig: dict[str, Any], curves: list[dict[str, Any]], layers: in
 
 
 def _resolve(
-    fig: dict[str, Any], layers: int, template: str | None, books: Sequence[Any], plotted: int
+    fig: dict[str, Any],
+    layers: int,
+    template: str | None,
+    books: Sequence[Any],
+    plotted: int,
+    indexed: bool = False,
 ) -> dict[str, Any]:
-    out = _resolve_kinds(fig, layers, template, books, plotted)
+    out = _resolve_kinds(fig, layers, template, books, plotted, indexed)
     if not out.get(BAR_CATEGORIES):
         out = text_bars_xy(out, books)  # else the XY stage draws them over their text categories
     drawn = out.get(BAR_CATEGORIES) or out.get(XY_BARS)
@@ -344,7 +359,12 @@ def _resolve(
 
 
 def _resolve_kinds(
-    fig: dict[str, Any], layers: int, template: str | None, books: Sequence[Any], plotted: int
+    fig: dict[str, Any],
+    layers: int,
+    template: str | None,
+    books: Sequence[Any],
+    plotted: int,
+    indexed: bool = False,
 ) -> dict[str, Any]:
     exchanged = fig.get("axes_exchanged")
     if exchanged is not True:  # a turned layer leaves them all out below
@@ -398,7 +418,7 @@ def _resolve_kinds(
     elif (
         stacked
         and percent is not None
-        and _bar_layout(curves, "stacked_column", layers, books, exchanged)
+        and _bar_layout(curves, "stacked_column", layers, books, exchanged, indexed)
     ):
         for i in stacked:
             curves[i]["plotType"] = "column"
@@ -408,7 +428,7 @@ def _resolve_kinds(
             out[BAR_CATEGORIES] = True
     else:
         gone += stacked
-    if not stacked and not bar and _bar_layout(curves, "column", layers, books, exchanged):
+    if not stacked and not bar and _bar_layout(curves, "column", layers, books, exchanged, indexed):
         out[BAR_LAYOUT] = "grouped"
         out[BAR_MARKS_NOT_DECODED] = True
         if all_text_x(curves, books):
@@ -451,7 +471,8 @@ def apply_bar_kinds(
             templates[key] = _template_kind(b, pages, name, table)
         count = layers[name] if name else 2  # unnamed: an embedded graph
         shown = plotted.get(name, 1) if name else 2
-        out.append(_resolve(fig, count, templates.get(key), books, shown))
+        indexed = x_is_indexed(fig, b) if kinds & {"column", "bar", "stacked_column"} else False
+        out.append(_resolve(fig, count, templates.get(key), books, shown, indexed))
     return out
 
 
