@@ -61,3 +61,15 @@ export function pageForPreset(ps: PageSetup | null | undefined, preset: string):
   if (!ps || !size || !(ps.width > 0) || !(ps.height > 0)) return null;
   return { ...ps, width: size[0], height: Math.round((size[0] * ps.height / ps.width) * 1000) / 1000, unit: "cm", aspectDerived: false };
 }
+
+/** `setStyle` that also gives the page the preset's width (`pageForPreset`). */
+export function withPresetPage(
+  setStyle: (next: string, keepDpi?: boolean) => void,
+  page: { pageSetup: PageSetup | null; setPageSetup: (next: PageSetup) => void },
+): (next: string, keepDpi?: boolean) => void {
+  return (next, keepDpi) => {
+    setStyle(next, keepDpi);
+    const resized = pageForPreset(page.pageSetup, next);
+    if (resized) page.setPageSetup(resized);
+  };
+}
