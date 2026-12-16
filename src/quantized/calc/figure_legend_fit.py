@@ -321,11 +321,16 @@ def _fit_one(run: _Run, ai: int) -> int:
 
 
 def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
-    """A legend put at a corner (an imported Origin legend, or one the user placed) that has no
-    face of its own and that a curve, a symbol or a tick crosses gets the paper face: only drawn,
-    the text and the place stay. The screen draws every legend on such a face."""
-    if getattr(leg, "_qz_own_face", False) or leg.get_frame_on():
+    """A legend put at a corner (an imported Origin legend, a page panel's, or one the user placed)
+    that has no face of its own and that a curve, a symbol or a tick crosses gets the paper face:
+    only drawn, the text and the place stay. A frame it draws (a preset's) keeps
+    its see-through face, except the app's own panel face (``bg_auto`` of the legend look, marked
+    ``_qz_app_face``), which is fitted the same way. The screen draws every legend on such a
+    face."""
+    if getattr(leg, "_qz_own_face", False):
         return 0
+    if leg.get_frame_on() and not getattr(leg, "_qz_app_face", False):
+        return 0  # a preset's frame: see-through
     bb = run.box(ai)[0]
     if curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + tick_hits(run.fig, bb) < 1:
         return 0
@@ -333,7 +338,7 @@ def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
     notes = [t for t in run.fig.axes[ai].texts if t.get_visible() and t.get_text().strip()]
     if any(bb.overlaps(t.get_window_extent(rend)) for t in notes):
         return 0  # the face would hide a note that lies under the legend
-    run.do(_face_op(ai, _paper(run.fig, run.fig.axes[ai]), False), draw=False)
+    run.do(_face_op(ai, _paper(run.fig, run.fig.axes[ai]), bool(leg.get_frame_on())), draw=False)
     return 1
 
 

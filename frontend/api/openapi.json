@@ -18394,6 +18394,18 @@
             ],
             "title": "Bg Alpha"
           },
+          "bg_auto": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`bg` is the app's default face, not the user's: the export may fit it.",
+            "title": "Bg Auto"
+          },
           "color": {
             "anyOf": [
               {
@@ -33500,6 +33512,18 @@
               }
             ],
             "title": "Bg Alpha"
+          },
+          "bg_auto": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`bg` is the app's default face, not the user's: the export may fit it.",
+            "title": "Bg Auto"
           },
           "bold": {
             "anyOf": [

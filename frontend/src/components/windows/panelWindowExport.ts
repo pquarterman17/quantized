@@ -63,7 +63,7 @@ export function buildPanelWindowPage(
     const figure = { ...spec, overrides: { ...spec.overrides, legend: { ...spec.overrides?.legend, show: !!legend, ...(legend ? { loc: "upper right" } : {}) } } };
     // as on the screen: the plot's background as a see-through face (LEGEND_FACE_ALPHA) unless the user set one
     const own = spec.text_fonts?.legend;
-    if (legend) figure.text_fonts = { ...spec.text_fonts, legend: { ...own, bg: own?.bg ?? "axes", bg_alpha: own?.bg_alpha ?? LEGEND_FACE_ALPHA } };
+    if (legend) figure.text_fonts = { ...spec.text_fonts, legend: { ...own, bg: own?.bg ?? "axes", bg_alpha: own?.bg_alpha ?? LEGEND_FACE_ALPHA, ...(own?.bg === undefined && own?.bg_alpha === undefined ? { bg_auto: true } : {}) } };
     return { figure, row, col, label: "", title: sheet.name };
   });
   return withPageGreyscale({ rows: grid.rows, cols: grid.cols, panels, label_format: "none" }, opts.greyscale);
