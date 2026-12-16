@@ -21,6 +21,7 @@ import { keptFits } from "../lib/pipelineFitRefs";
 import { constantArgumentRefusal } from "../lib/setColumnValues";
 import { recalcNodes, wouldCreateCycle } from "../lib/recalc";
 import { LINKED_GRAPH_EDIT_NOTICE } from "../lib/rederived";
+import { nonFiniteNote } from "../lib/nonFiniteNote";
 import type { ComputedColumn, Dataset } from "../lib/types";
 import { formulaLetter, linkSheets, withRecomputedFormulas } from "./computedColumns";
 import type { HistoryBatchToken } from "./history";
@@ -169,8 +170,13 @@ export async function addDerivedColumn(
     // header badge alone is easy to miss next to a status reading "added".
     const errors = get().datasets.find((d) => d.id === id)?.formulaErrors;
     const failed = added.find((c) => errors?.[c.name]);
-    const warning = failed ? `"${failed.name}" was added, but it has an error: ${errors![failed.name]}` : a.warning;
-    return { ok: true, message: failed ? `${a.message} — but it has an error: ${errors![failed.name]}` : a.message, ...(warning ? { warning } : {}) };
+    // A column that evaluated but holds NaN / Infinity (log of a negative, x/0…) says so too; the column stays.
+    const after = get().datasets.find((d) => d.id === id);
+    const at = after && added[0] ? after.data.labels.lastIndexOf(added[0].name) : -1;
+    const finite = !failed && after && at >= 0 ? nonFiniteNote(added[0].name, added[0].expr, after.data.values.map((row) => row[at])) : null;
+    const warning = failed ? `"${failed.name}" was added, but it has an error: ${errors![failed.name]}` : (finite ?? a.warning);
+    const message = failed ? `${a.message} — but it has an error: ${errors![failed.name]}` : finite ? `${a.message} — ${finite.replace(/^Added "[^"]*": /, "")}` : a.message;
+    return { ok: true, message, ...(warning ? { warning } : {}) };
   });
   const r: DerivedColumnResult = out.ok ? out.value : { ok: false, error: out.error };
   // Every refusal replaces the status, so it never goes on reading the

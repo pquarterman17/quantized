@@ -56,6 +56,21 @@ beforeEach(() => {
   useApp.setState({ datasets: [ds()], activeId: "d", status: "", macroRecording: true, macroSteps: [], plotWindows: [] });
 });
 
+describe("non-finite results", () => {
+  it("keeps a column of log(negative) values and says how many are not finite", async () => {
+    useApp.setState({ datasets: [ds("d", { data: { ...ds().data, values: [[-1, 0, 3, 0, 7], [4, 0, 5, 0, 8], [-6, 0, 7, 0, 9]] } })] });
+    const r = await addDerivedColumn("d", { name: "L", expr: "log(A)", propagate: false });
+    expect(r).toMatchObject({ ok: true, message: expect.stringMatching(/2 of 3 values are not finite \(log of values ≤ 0\)/), warning: expect.stringMatching(/^Added "L": 2 of 3/) });
+    expect(state().data.labels).toContain("L");
+  });
+
+  it("stays quiet when every value is finite", async () => {
+    const r = await addDerivedColumn("d", { name: "P", expr: "A * C", propagate: false });
+    expect(r).toMatchObject({ ok: true });
+    expect((r as { warning?: string }).warning).toBeUndefined();
+  });
+});
+
 describe("commit", () => {
   it("adds value + σ as ONE undo step, binds σ as the value's error, records one derived step", async () => {
     const r = await addDerivedColumn("d", { name: "P", expr: "A * C", propagate: true });

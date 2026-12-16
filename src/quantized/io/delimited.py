@@ -22,6 +22,7 @@ from quantized.io import _date_columns as dtc
 from quantized.io import _decimal_comma as dc
 from quantized.io import _delimited_layout as layout
 from quantized.io import _quoted_numbers as qn
+from quantized.io import _single_column as sc
 from quantized.io import _time_of_day as tod
 from quantized.io._blank_columns import blank_column_names, blank_columns_note
 from quantized.io._column_marker import MARKER, apply_marker, find_marker
@@ -240,10 +241,10 @@ def import_csv(
     args = ((header_row, data_start, units_row), delim, text, comma_path, comma_cols)
     comma_notes = qn.import_notes(col_headers, matrix, data_tokens, lazy_tokens, *args)
 
-    if isinstance(time_column, int) and time_column < 0:
-        time_idx = -1
-    else:
-        time_idx = resolve_column(time_column, col_headers)
+    neg = isinstance(time_column, int) and time_column < 0
+    time_idx = -1 if neg else resolve_column(time_column, col_headers)
+    single = sc.is_single_column(time_idx, n_cols, time_column, data_columns)
+    time_idx = -1 if single else time_idx  # one column: X is the row number
 
     time_is_datetime = False
     # P1.4 (f1): a resolved time column that is neither numeric nor a
@@ -362,14 +363,10 @@ def import_csv(
     else:
         x_name, x_unit = "Sample Index", ""
 
-    # MAIN_PLAN #33: a file can carry SEVERAL descriptive rows above the data
-    # (column name, units, sample id, applied field...). Layout detection picks
-    # exactly one as the header and one as units, so every other row was simply
-    # dropped — and which row won was an accident of position, not a choice. A
-    # 4-row header left the caller with the LAST row as labels and no way back
-    # to the sample ids. Keep them all, aligned to the data columns, so the UI
-    # can offer them as legend-label sources; `role` marks the two that layout
-    # detection already consumed.
+    # MAIN_PLAN #33: a file can carry SEVERAL descriptive rows above the data (name, units,
+    # sample id, applied field...). Layout detection consumes two; keep them all, aligned to
+    # the data columns, so the UI can offer them as legend-label sources (`role` marks the
+    # two that layout detection already used).
     label_rows: list[dict[str, Any]] = []
     if data_start >= 2:  # only a real choice is worth recording
         for i in range(data_start):
@@ -480,6 +477,10 @@ def import_csv(
             f"Text column{'s' if len(text_columns) > 1 else ''} {text_names} kept as text "
             "(shown in the worksheet, usable for labels and grouping), not plotted."
         )
+    if single:
+        notes.append(sc.single_column_note(col_headers[0]))
+    if ragged := sc.ragged_note(raw_lines, data_start, delim):
+        notes.append(ragged)
     if notes:
         metadata["notes"] = notes
     marker = find_marker(comment_lines)  # a converted Origin book's column roles

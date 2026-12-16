@@ -94,6 +94,16 @@ describe("routeFigureTarget", () => {
     off();
   });
 
+  it("a panel window in front exports through its own Export page; copy is refused with the hint", () => {
+    const id = s().createPanelWindow(["d1", "d1"], "grid");
+    s().raiseWindow(id);
+    expect(target()).toEqual({ kind: "panel", windowId: id });
+    s().setStatus("");
+    expect(routeFigureTarget(s, "copy")).toBe(true);
+    expect(s().status).toMatch(/Export page button/);
+    expect(routeFigureTarget(s, "export")).toBe(true); // handed to the lazy panel exporter, not refused
+  });
+
   it("copy still refuses for a map instead of copying the sibling plot", () => {
     s().raiseWindow(s().createDocumentWindow("map", "m1"));
     expect(routeFigureTarget(s, "copy")).toBe(true);
