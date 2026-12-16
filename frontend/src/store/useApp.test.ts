@@ -1609,7 +1609,7 @@ describe("useApp importFiles", () => {
     await useApp.getState().importFiles([fakeFile("Lab.opju")]);
 
     const note = useToasts.getState().toasts.find((t) => t.msg.startsWith("Lab:"));
-    expect(note?.msg).toBe("Lab: 2 worksheet items could not be imported. 0/0 Origin graph records are editable");
+    expect(note?.msg).toBe("Lab: 2 worksheet items could not be imported. 0 of 0 Origin graph layers are editable");
     expect(note?.kind).toBe("danger");
     expect(note?.action?.label).toBe("Show what is missing"); // not "Details": the Library's view switch owns that name
     note?.action?.onClick();
