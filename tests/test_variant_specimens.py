@@ -57,6 +57,9 @@ BRIEF_ORDER = (
     "box_connect_list",  # the connect line's colour as a list (F-1306)
     "bar_label_looks",  # label form, position, size, colour, format (F-1250)
     "axis_decimals",  # tick-label decimal places per axis (F-1262)
+    "bar_gradient",  # bar gradient fill: mode, direction, colour map (F-1360 on)
+    "line_label_looks",  # a line plot's data-label settings (F-1355)
+    "line_symbol_label_looks",  # the same on a line + symbol plot
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 

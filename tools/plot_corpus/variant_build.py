@@ -65,6 +65,11 @@ def fmt_set(session: Any, page: str, tok: str, path: str, value: str) -> float |
     il, ip = target(tok)
     val, text = _num(session, value)
     esc = text.replace('"', "'")
+    if len(esc) > 200:  # a long text (a colour map's 1,368 characters) must not ride in one command
+        session.lt('string __v$ = "";')
+        for i in range(0, len(esc), 200):
+            session.lt(f'__v$ = __v$ + "{esc[i : i + 200]}";')
+        return session.ltn(f'qz_fmt_set("{page}", {il}, {ip}, "{tree_path(path)}", {val!r}, __v$)')
     return session.ltn(f'qz_fmt_set("{page}", {il}, {ip}, "{tree_path(path)}", {val!r}, "{esc}")')
 
 
