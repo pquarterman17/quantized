@@ -55,7 +55,7 @@ describe("worksheet fidelity wording", () => {
 
   it("the import toast leads with worksheet losses and stays a plain note otherwise", () => {
     expect(originImportToast("proj", manifest())).toEqual({
-      msg: "proj: 3/5 Origin graph records are editable; fidelity details saved",
+      msg: "proj: 3 of 5 Origin graph layers are editable; fidelity details saved",
       kind: "info",
     });
     const lossy = originImportToast(
@@ -72,14 +72,14 @@ describe("worksheet fidelity wording", () => {
       }),
     );
     expect(lossy).toEqual({
-      msg: "proj: 3 worksheet items could not be imported. 3/5 Origin graph records are editable",
+      msg: "proj: 3 worksheet items could not be imported. 3 of 5 Origin graph layers are editable",
       kind: "danger",
     });
   });
 
   it("the import toast also counts graphs that were not recovered", () => {
     expect(originImportToast("proj", { ...manifest(), unrecovered_graph_count: 2 })).toEqual({
-      msg: "proj: 2 graphs could not be imported. 3/5 Origin graph records are editable",
+      msg: "proj: 2 graphs could not be imported. 3 of 5 Origin graph layers are editable",
       kind: "danger",
     });
   });
@@ -87,7 +87,7 @@ describe("worksheet fidelity wording", () => {
   it("graph content without an identified window still reaches the toast", () => {
     expect(
       originImportToast("proj", { ...manifest(), omissions: ["graph_content_unattributed"] }).msg,
-    ).toBe("proj: graph content could not be imported. 3/5 Origin graph records are editable");
+    ).toBe("proj: graph content could not be imported. 3 of 5 Origin graph layers are editable");
     const base = { version: 1 as const, unverified_columns: 0, losses: [] };
     expect(worksheetSummaryLine({ ...base, status: "complete", columns_imported: 0 })).toBe(
       "Worksheets: no worksheet columns",

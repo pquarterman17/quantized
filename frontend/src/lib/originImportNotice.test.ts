@@ -25,9 +25,9 @@ describe("originImportNotice — the merged .opj/.opju import toast", () => {
 
   it("worksheet losses are a danger with the action; a clean import is info with no options", () => {
     const lost = originImportNotice("P", manifest({ worksheet }), vi.fn());
-    expect(lost).toMatchObject({ kind: "danger", msg: "P: 2 worksheet items could not be imported. 1/2 Origin graph records are editable" });
+    expect(lost).toMatchObject({ kind: "danger", msg: "P: 2 worksheet items could not be imported. 1 of 2 Origin graph layers are editable" });
     expect(lost.opts?.action?.label).toBe("Show what is missing");
     const clean = originImportNotice("P", manifest());
-    expect(clean).toEqual({ msg: "P: 1/2 Origin graph records are editable; fidelity details saved", kind: "info" });
+    expect(clean).toEqual({ msg: "P: 1 of 2 Origin graph layers are editable; fidelity details saved", kind: "info" });
   });
 });

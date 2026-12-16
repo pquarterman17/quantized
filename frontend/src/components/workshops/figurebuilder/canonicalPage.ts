@@ -14,6 +14,8 @@ import type { FigureViewState } from "../../../lib/figureDocument";
 import { compactOverrides } from "../../../lib/figureOverrides";
 import { originPageOf } from "../../../lib/originPageScale";
 import { marginFractions, pageSizeInches } from "../../../lib/pageGeometry";
+import { FIGURE_STYLE_SIZE_CM } from "../../../lib/figurePresets";
+import { defaultPageSetup } from "../../../lib/pageGeometry";
 import type { PageSetup } from "../../../lib/pagesetup";
 import type { AxisFormat } from "../../../lib/types";
 
@@ -49,5 +51,28 @@ export function tickFormatBindings(setCanonicalView: (patch: Partial<FigureViewS
     setXFmtCanonical: (next: AxisFormat) => setCanonicalView({ xFmt: next }),
     setYFmtCanonical: (next: AxisFormat) => setCanonicalView({ yFmt: next }),
     setY2FmtCanonical: (next: AxisFormat | null) => setCanonicalView({ y2Fmt: next }),
+  };
+}
+
+/** A page (an applied Origin page, or a Page setup) overrides the preset's size, so choosing "APS single column" left a 27 cm figure
+ *  under a label that read 8.6 cm. The page takes the preset's WIDTH instead and keeps its own aspect (a journal column width is
+ *  what the user asked for; the figure's proportions are theirs). No page, or a preset with no size: null (nothing to change). */
+export function pageForPreset(ps: PageSetup | null | undefined, preset: string): PageSetup | null {
+  const size = FIGURE_STYLE_SIZE_CM[preset];
+  if (!ps || !size || !(ps.width > 0) || !(ps.height > 0)) return null;
+  return { ...ps, width: size[0], height: Math.round((size[0] * ps.height / ps.width) * 1000) / 1000, unit: "cm", aspectDerived: false };
+}
+
+/** `setStyle` that also gives the page the preset's width (`pageForPreset`). */
+export function withPresetPage(
+  setStyle: (next: string, keepDpi?: boolean) => void,
+  page: { pageSetup: PageSetup | null; originPage?: { w: number; h: number } | null; setPageSetup: (next: PageSetup) => void },
+): (next: string, keepDpi?: boolean) => void {
+  return (next, keepDpi) => {
+    setStyle(next, keepDpi);
+    // no page of its own: Origin's page (inches) is the size the export has, as CanvasPanel shows it
+    const base = page.pageSetup ?? (page.originPage ? { ...defaultPageSetup(), width: page.originPage.w, height: page.originPage.h } : null);
+    const resized = pageForPreset(base, next);
+    if (resized) page.setPageSetup(resized);
   };
 }

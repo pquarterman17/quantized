@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp, type PlotTool } from "../../store/useApp";
@@ -30,6 +31,9 @@ export function useLegendBox(tool: PlotTool) {
     e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("qzk-legend-content");
 
   const onBoxMouseDown = (e: ReactMouseEvent) => {
+    // An applied Origin page's legend has static rows (no handlers): a drag that starts ON a row's text moves the box too, as a user
+    // grabs the text, not the few pixels of frame. Loaded on that press only (./legendRowGrip); a live legend keeps its rows for channel DnD.
+    if (tool === "pointer" && !isBoxSurface(e)) void runLazy("Moving the legend…", () => import("../../lib/legendRowGrip")).then((m) => m.gripRow(e, boxRef.current, fractionAt, setLegendXY), onLoadFailure);
     if (tool !== "pointer" || e.button !== 0 || !isBoxSurface(e)) return;
     e.preventDefault();
     let recorded = false;
