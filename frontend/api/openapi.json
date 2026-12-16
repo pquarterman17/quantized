@@ -2607,7 +2607,9 @@
               "box",
               "ibeam",
               "diamond",
-              "notched"
+              "notched",
+              "none",
+              "dots"
             ],
             "title": "Style",
             "type": "string"
@@ -4833,6 +4835,21 @@
               }
             ],
             "title": "Color"
+          },
+          "colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colors"
           },
           "dash": {
             "anyOf": [

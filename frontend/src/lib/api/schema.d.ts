@@ -9469,7 +9469,7 @@ export interface components {
              * Style
              * @enum {string}
              */
-            style: "box" | "ibeam" | "diamond" | "notched";
+            style: "box" | "ibeam" | "diamond" | "notched" | "none" | "dots";
             /** Whisker */
             whisker: string;
             /** Whisker Dash */
@@ -10228,6 +10228,8 @@ export interface components {
             breaks: boolean[];
             /** Color */
             color?: string | null;
+            /** Colors */
+            colors?: string[] | null;
             /** Dash */
             dash?: number[] | null;
             /**
