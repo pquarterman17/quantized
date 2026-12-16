@@ -48,6 +48,8 @@
 // RULE, sub-group row, colour-legend entries and bound significance stars; read live, `components/Stage/statLiveText.ts`, `statPageMarks.ts`): SAFE-DROP,
 // checked against `git show v0.46.0-rc3:frontend/src/lib/statDist2Extra.ts`: rc3's cleanDist2Extra drops unknown keys, so an older app draws the column
 // names in one colour per box with no legend or stars and loses nothing else (the same rows, boxes and values; a plainer figure, never a wrong one). Not gated.
+// `xBox` is also written by a USER choice on a plain sheet ("X column 'Ctrl' is not drawn" > "Plot it as a group", components/Stage/statXColumnNote.ts): the same key, the same classification. An older
+// release drops it and draws the plot without the X column's group, exactly as before the choice; the same rows, boxes and values for every other column.
 // NEW VALUES of `labelRow` (`units`, `row:<n>`, set from the box popup's Labels tab on any dataset): v0.46.0's `cleanDist2Extra` accepts only `comments` / `long_name` and
 // drops `labelRow` AND `labelPrefix` for any other value (`git show v0.46.0:frontend/src/lib/statDist2Extra.ts`), so it draws the column names: SAFE-DROP, no new key.
 

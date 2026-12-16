@@ -30,7 +30,12 @@ from typing import Any
 from quantized.calc.axis_categories import XAxisKind
 from quantized.calc.figure_bar_kinds import percent_title
 from quantized.calc.figure_excluded import EXCLUDED_SUFFIX
-from quantized.calc.figure_labels import series_display_name, shared_axis_title
+from quantized.calc.figure_labels import (
+    overlays_sheets,
+    series_display_name,
+    shared_axis_title,
+    strip_sheet,
+)
 from quantized.calc.plot_log_offsets import log_offset_decades, log_offset_suffix
 from quantized.calc.plotting import PlotSeries, _resolve
 from quantized.datastruct import DataStruct
@@ -156,6 +161,7 @@ def solo_axis_label(
     series: Sequence[PlotSeries],
     axis: int,
     overlays: Sequence[bool] | None = None,
+    legends: Sequence[str | None] | None = None,
 ) -> str:
     """A Y axis' title: the caller's override, else the ONE series on that
     axis named exactly as the legend names it, else what its series share
@@ -165,6 +171,10 @@ def solo_axis_label(
     channel is what keeps a renamed solo series' axis title equal to its
     legend text -- the same rule ``uplotOpts.buildOpts``'s ``soloLabel``
     applies on screen, where the axis title is literally ``labels[idx]``.
+
+    A lone curve of a page that overlays several sheets (``overlays_sheets``) drops its
+    "Book7: " sheet prefix when its legend is not renamed (``legends``); a typed title or a
+    rename is never touched.
 
     ``overlays`` (``FigureRequest.analysis_overlays``, aligned to ``series``)
     marks the client's fit / band / baseline / peak series: they never count,
@@ -183,7 +193,15 @@ def solo_axis_label(
         and not names[i].endswith(EXCLUDED_SUFFIX)
     ]
     if len(idxs) == 1:
-        return names[idxs[0]]
+        i = idxs[0]
+        page = [
+            s.label for j, s in enumerate(series)
+            if not (j < len(flags) and flags[j]) and not s.label.endswith(EXCLUDED_SUFFIX)
+        ]
+        auto = legends is not None and i < len(legends) and legends[i] is None
+        # a lone curve of a multi-sheet page: no sheet prefix
+        strip = auto and overlays_sheets(page)
+        return strip_sheet(names[i], series[i].label) if strip else names[i]
     return shared_axis_title([series[i] for i in idxs], strip_source=True)
 
 

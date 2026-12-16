@@ -99,6 +99,35 @@ describe("buildOpts — multi-series y-axis title", () => {
   });
 });
 
+interface LoneCase {
+  name: string;
+  series: [string, string, number][];
+  axis: number;
+  typed?: string;
+  legend?: string;
+  title: string;
+}
+const LONE = (JSON.parse(readFileSync(FIXTURE, "utf8")) as { lone: LoneCase[] }).lone;
+
+describe("a lone curve's auto Y title on a multi-sheet page (shared wire fixture)", () => {
+  const base = { width: 400, height: 300, xScale: "linear" as const, yScale: "linear" as const, tool: "zoom" as const, onReadout: () => {} };
+  it.each(LONE.map((c) => [c.name, c] as const))("%s", (_name, c) => {
+    const p: PlotPayload = {
+      data: [[0, 1], ...c.series.map(() => [1, 2])],
+      series: c.series.map(([label, unit, axis]) => ({ label, unit, axis })),
+      xLabel: "x",
+      xUnit: "",
+    };
+    const lone = c.series.findIndex((s) => s[2] === c.axis);
+    const args = {
+      ...base,
+      ...(c.typed ? (c.axis ? { y2AxisLabel: c.typed } : { yAxisLabel: c.typed }) : {}),
+      ...(c.legend ? { seriesLabels: c.series.map((_s, i) => (i === lone ? c.legend : undefined)) as string[] } : {}),
+    };
+    expect(buildOpts(p, args).axes?.[c.axis ? 2 : 1]?.label).toBe(c.title);
+  });
+});
+
 describe("clipAxisTitle", () => {
   it("cuts a 5000-character title to AXIS_TITLE_MAX with an ellipsis and keeps short ones", () => {
     const out = clipAxisTitle("Y".repeat(5000)) ?? "";

@@ -13,7 +13,7 @@
 // snapshot — `windows/BackgroundAltModes.tsx`).
 
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { runQuickExport } from "../../lib/exportFigureView";
 import { withTextGroupChannels } from "../../lib/groupableColumns";
@@ -32,9 +32,11 @@ import { isDistGroupMode } from "./statDrawKinds";
 import StatDistControls from "./StatDistControls";
 import StatMarksControls from "./StatMarksControls";
 import StatGroupBrackets from "./StatGroupBrackets";
-import StatPageMarksControls from "./StatPageMarksControls";
+import StatPageMarksControls, { StatXBoxToggle } from "./StatPageMarksControls";
 import { starsNoteOf } from "./statPageMarks";
-import StatStagePlot from "./StatStagePlot";
+import StatStagePlot, { footPx } from "./StatStagePlot";
+import StatNotices from "./StatNotices";
+import { useStatFigureMenu } from "./useStatFigureMenu";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import StatSummaryTable from "./StatSummaryTable";
 import { useStatGroupSelection } from "./useStatGroupSelection";
@@ -141,6 +143,9 @@ export default function StatStage() {
   const dockOpen = categorical && showSummary;
   const [toolsRef, toolsClearance] = useToolsClearance(); // the plot and dock sit below the bar
   const [exporting, setExporting] = useState(false);
+  const [noticeRoom, setNoticeRoom] = useState(0); // the band the notices take under the plot (StatNotices)
+  const figureMenu = useStatFigureMenu(!!st.draw || !!st.drawFacets); // right-click: Copy figure / Export figure…
+  const onRoom = useCallback((px: number) => setNoticeRoom(px), []);
   const [moreOpen, setMoreOpen] = useState(trayStartsOpen); // a short window starts with the first row only
   const trayRef = useTrayRowCap(toolsRef, TRAY_OPEN_SHARE, st.mode, categorical); // no row cut by the cap
   // ⤓ Export opens the SAME File > Export dialog (format, style, DPI) for this stat figure: the command finds
@@ -178,7 +183,7 @@ export default function StatStage() {
       .map((c) => ({ value: String(c.index), label: c.label })),
   ];
   return (
-    <div className="qzk-stage">
+    <div className="qzk-stage" onContextMenu={figureMenu.onStageContextMenu}>
       <StatStagePlot
         draw={st.draw}
         drawFacets={st.drawFacets}
@@ -188,6 +193,8 @@ export default function StatStage() {
         right={dockOpen ? DOCK_WIDTH + 8 : 0}
         top={toolsClearance}
         errorNote={st.errorNote}
+        room={noticeRoom}
+        onContextMenu={figureMenu.onContextMenu}
         titleFont={titleFont}
         legendFont={legendFont}
         legendLook={legendLook}
@@ -310,6 +317,7 @@ export default function StatStage() {
         )}
 
         {categorical && <StatPageMarksControls st={st} />}
+        {ridge && <StatXBoxToggle st={st} />}
 
         {/* P2.6 box 2: an empty level keeps its slot (n=0) unless hidden;
             the per-group n captions are optional. Both persist (PlotView). */}
@@ -370,20 +378,8 @@ export default function StatStage() {
           {st.error}
         </div>
       )}
-      {(st.note || st.groupNotice || hasXBreaks || insetWhy || starsNote) && (
-        <div className="qzk-glass qzk-readout" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", maxWidth: "70%" }}>
-          {st.note && <div>{st.note}</div>}
-          {hasXBreaks && <div role="note" data-testid="stat-x-break-note">{xBreakRefusal(st.mode)}</div>}
-          {insetWhy && <div role="note" data-testid="stat-inset-note">{insetWhy}</div>}
-          {starsNote && <div role="note" data-testid="stat-stars-note">{starsNote}</div>}
-          {/* One line; the per-level breakdown (dropped rows per level) is its tooltip. */}
-          {st.groupNotice && (
-            <div data-testid="stat-group-notice" title={st.groupNotice.detail}>
-              {st.groupNotice.line}
-            </div>
-          )}
-        </div>
-      )}
+      <StatNotices st={st} ds={active} hasXBreaks={hasXBreaks} xBreakText={xBreakRefusal(st.mode)} insetWhy={insetWhy} starsNote={starsNote} right={dockOpen ? DOCK_WIDTH + 8 : 0} foot={footPx(st.errorNote)} onRoom={onRoom} />
+      {figureMenu.menu}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { catLevels } from "./catLevels";
 import { wire as catWire, type CatWire } from "./figureCatSpec";
 import { bareSecondsUnit } from "./dateAxisUnit";
 import { yAxisTime } from "./plotXTime";
-import { sharedAxisTitle } from "./sharedAxisTitle";
+import { overlaysSheets, sharedAxisTitle, stripSheet } from "./sharedAxisTitle";
 import type { Dataset } from "./types";
 import { withUnit } from "./unitDisplay";
 
@@ -36,10 +36,11 @@ export function extraAxisTitle(
   data: { labels: readonly string[]; units: readonly string[] },
   renames: Readonly<Record<number, string>>,
   dated?: boolean,
+  multi = false, // the page overlays several sheets (sharedAxisTitle.overlaysSheets)
 ): string | undefined {
   if (a.label !== null) return a.label;
   const one = (k: number) => bareSecondsUnit(dated, { label: data.labels[k], unit: data.units[k] ?? "" }); // a date axis: no "s"
-  if (a.keys.length === 1) return renames[a.keys[0]] ?? withUnit(one(a.keys[0]).label, one(a.keys[0]).unit);
+  if (a.keys.length === 1) return renames[a.keys[0]] ?? withUnit(stripSheet(one(a.keys[0]).label, multi), one(a.keys[0]).unit);
   return sharedAxisTitle(a.keys.map(one), true);
 }
 
@@ -67,8 +68,9 @@ export function exportExtraYAxes(
   const axes = blocked ? [] : resolveExtraYAxes(plotted, view, { scale: view.yScale, fmt: view.yFmt }).axes;
   // A category axis names the levels of ALL its series, hidden ones too, as the canvas does (its levels must not move when a legend entry is toggled).
   const levelAxes = blocked ? [] : resolveExtraYAxes(levelChannels, view, { scale: view.yScale, fmt: view.yFmt }).axes;
+  const multi = overlaysSheets(plotted.map((k) => ({ label: data.labels[k] ?? "" })));
   const wire = axes.map((a): ExtraYAxisWire => {
-    const label = extraAxisTitle(a, data, view.seriesLabels, !!(live && yAxisTime(live.data, a.keys, live.columnProps)));
+    const label = extraAxisTitle(a, data, view.seriesLabels, !!(live && yAxisTime(live.data, a.keys, live.columnProps)), multi);
     const fmt = axisFmtParam(a.fmt);
     const time = axisTimeSpec(live, a.keys);
     const cat = live ? catWire(catLevels(live.data, levelAxes.find((l) => l.n === a.n)?.keys ?? a.keys, !!a.fmt.category)) : undefined;

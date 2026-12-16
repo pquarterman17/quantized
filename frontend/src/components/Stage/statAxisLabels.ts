@@ -5,9 +5,14 @@
 
 import { histXTitle } from "../../lib/histXTitle";
 import { sharedAxisTitle } from "../../lib/sharedAxisTitle";
+import { columnDisplayName } from "../../lib/statschooser";
 import type { Dist2Extra } from "../../lib/statDist2Extra";
 import type { DataStruct } from "../../lib/types";
 import type { StatDrawData } from "./statRender";
+
+/** A plotted channel's name and unit. The sheet's X column (-1, drawn as a group by `statXColumnBox`) reads its own `x_column_*` metadata. */
+export const channelLabelUnit = (data: DataStruct, c: number): { label: string; unit: string } =>
+  c < 0 ? { label: columnDisplayName(data, c), unit: String(data.metadata?.x_column_unit ?? "") } : { label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" };
 
 const nonEmpty = (s: string | undefined): s is string => typeof s === "string" && s !== "";
 
@@ -42,6 +47,6 @@ export function channelTitleOf(
   // A histogram of several columns (not split by a group column, whose series are levels of ONE column) is titled by what they share.
   if (mode === "histogram" && data && histColumns.length > 1) return histXTitle(histColumns.map((c) => ({ label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" })));
   return (mode === "box" || mode === "violin" || mode === "strip") && groupCol == null && plotted.length > 1 && data
-    ? sharedAxisTitle(plotted.map((c) => ({ label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" })))
+    ? sharedAxisTitle(plotted.map((c) => channelLabelUnit(data, c)))
     : undefined;
 }
