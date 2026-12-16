@@ -48,10 +48,12 @@ import type { Dataset, DataStruct, SeriesStyle } from "./types";
 export function facetPanelWireStyles(
   panel: Pick<FacetPanel, "channels">,
   styles: Record<number, SeriesStyle>,
+  rows?: number, // the panel's OWN plotted rows, as its canvas counts them (default marker density)
 ): ReturnType<typeof toWireSeriesStyles> {
   return toWireSeriesStyles(
     buildExportStyles(panel.channels, styles, null, false, true),
     true,
+    rows,
   );
 }
 
@@ -75,7 +77,7 @@ export function buildFacetSpecs(
   const panels = facetPayloads(view, facetCol, xKey, yKeys);
   if (panels.length === 0) return undefined;
   return panels.map((p) => {
-    const styles = facetPanelWireStyles(p, seriesStyles);
+    const styles = facetPanelWireStyles(p, seriesStyles, p.payload.data[0].length);
     return {
       label: p.label,
       x: p.payload.data[0] as (number | null)[],

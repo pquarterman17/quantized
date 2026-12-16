@@ -123,7 +123,7 @@ describe("resolveFigureDataset", () => {
 
 describe("originCurveSeriesStyle", () => {
   it("maps scatter/line as before (no color/symbol decoded)", () => {
-    expect(originCurveSeriesStyle({ style: "scatter" })).toEqual({ marker: true, width: 0 });
+    expect(originCurveSeriesStyle({ style: "scatter" })).toEqual({ marker: true, width: 0, markerSize: 5 });
     expect(originCurveSeriesStyle({ style: "line" })).toEqual({ width: 1.5 });
     expect(originCurveSeriesStyle({})).toBeNull();
     expect(originCurveSeriesStyle(undefined)).toBeNull();
@@ -133,6 +133,7 @@ describe("originCurveSeriesStyle", () => {
     expect(originCurveSeriesStyle({ style: "scatter", color: "#F14040" })).toEqual({
       marker: true,
       width: 0,
+      markerSize: 5, // no decoded size: the preferred size is STATED, so the dense-plot default never shrinks it
       color: "#F14040",
     });
     expect(originCurveSeriesStyle({ style: "line", color: "#1A6FDF" })).toEqual({
@@ -144,7 +145,7 @@ describe("originCurveSeriesStyle", () => {
   it("applies a decoded symbol shape as the marker glyph", () => {
     expect(
       originCurveSeriesStyle({ style: "scatter", color: "#515151", symbol: "circle" }),
-    ).toEqual({ marker: true, width: 0, color: "#515151", markerShape: "circle" });
+    ).toEqual({ marker: true, width: 0, color: "#515151", markerShape: "circle", markerSize: 5 });
   });
 
   it("styles a curve with color/symbol when its plot type is unknown", () => {
@@ -154,6 +155,7 @@ describe("originCurveSeriesStyle", () => {
       color: "#FF8000",
       marker: true,
       markerShape: "square",
+      markerSize: 5,
     });
     expect(originCurveSeriesStyle({ color: "#FF8000" })).toEqual({ color: "#FF8000" });
   });
@@ -281,7 +283,7 @@ describe("figureChannelSelection", () => {
     expect(figureChannelSelection(fig, ds)).toEqual({
       xKey: null,
       yKeys: [0, 1],
-      styles: { 0: { marker: true, width: 0 }, 1: { width: 1.5 } },
+      styles: { 0: { marker: true, width: 0, markerSize: 5 }, 1: { width: 1.5 } },
       labels: {},
       errKeys: {},
       hiddenChannels: [],
@@ -297,7 +299,7 @@ describe("figureChannelSelection", () => {
     expect(figureChannelSelection(fig, ds)).toEqual({
       xKey: null,
       yKeys: [0],
-      styles: { 0: { marker: true, width: 0, color: "#F14040", markerShape: "triangle" } },
+      styles: { 0: { marker: true, width: 0, color: "#F14040", markerShape: "triangle", markerSize: 5 } },
       labels: {},
       errKeys: {},
       hiddenChannels: [],

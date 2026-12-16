@@ -8,6 +8,7 @@
 import { originBarLabelFields } from "./originBarLabels";
 import { originBarLookFields } from "./originBarLook";
 import { originSymbolSize } from "./originSymbolRatio";
+import { plotStyle } from "./plotStylePrefs";
 import { KIND_FALLBACK, validKind } from "./symbolGeometry";
 import type { OriginFigure } from "./originFigureTypes";
 import type { Dataset, MarkerShape, OriginCurve, SeriesStyle } from "./types";
@@ -85,6 +86,9 @@ export function originCurveSeriesStyle(
   }
   if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) {
     out.markerSize = originSymbolSize(curve.symbol, curve.symbolSize); // Origin's size in the app's glyph (F-740)
+  } else if (out.marker) {
+    // A symbol with no decoded size keeps the PREFERRED size: stated, so the dense-plot default (lib/markerDensity.ts) never shrinks an imported page.
+    out.markerSize = plotStyle.markerSize;
   }
   Object.assign(out, originLookFields(curve, out));
   // Origin's drop lines (F-1040, F-1120): each point's solid stick down to the X axis and / or left to the Y axis, in the plot's colour, `dropWidth` points thick.

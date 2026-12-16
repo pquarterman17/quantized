@@ -92,7 +92,7 @@ export function withDefaultTrace(
         ...panel,
         series: panel.series.map((s, i) => {
           const explicit = panel.channels ? own(panel.channels[i]) : allOwn;
-          return { ...s, style: traced(s.style, { line: s.style?.line, explicit }, trace) };
+          return { ...s, style: traced(s.style, { line: s.style?.line, explicit }, trace, defaultMarkerSize(panel.x.length)) };
         }),
       })),
     };

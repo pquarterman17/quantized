@@ -69,3 +69,16 @@ describe("a default marker shrinks, a set size never does", () => {
     expect(toWireSeriesStyles([{ marker: true, marker_size: 9 }], false, 2000)[0]?.marker_size).toBe(9);
   });
 });
+
+describe("an imported Origin curve never takes the dense-plot default", () => {
+  it("a symbol curve with no decoded size states the preferred size; a decoded size is kept", async () => {
+    const { originCurveSeriesStyle } = await import("./originCurveText");
+    expect(originCurveSeriesStyle({ style: "scatter", symbol: "circle" } as never)?.markerSize).toBe(5);
+    expect(originCurveSeriesStyle({ style: "line_symbol" } as never)?.markerSize).toBe(5);
+    expect(originCurveSeriesStyle({ style: "line" } as never)?.markerSize).toBeUndefined();
+    const sized = originCurveSeriesStyle({ style: "scatter", symbol: "circle", symbolSize: 9 } as never);
+    expect(sized?.markerSize).toBeGreaterThan(0);
+    expect(canvas(5000, "Scatter", sized!)).toBe(sized!.markerSize);
+    expect(canvas(5000, "Scatter", originCurveSeriesStyle({ style: "scatter", symbol: "circle" } as never)!)).toBe(5);
+  });
+});
