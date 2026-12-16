@@ -24,11 +24,13 @@ export function channelOfName(metadata: Record<string, unknown> | undefined, lab
   return at >= 0 && labels.lastIndexOf(name) === at ? at : NaN;
 }
 
+const XMODES: ReadonlySet<string> = new Set(["box", "violin", "strip", "ridgeline", "sideviolin", "lollipop"]);
+
 /** `plotted` with the X column (-1) inserted where the page had it, or `plotted` itself. */
 export function withXBox(plotted: readonly number[], mode: string | undefined, extra: Dist2Extra | undefined, dsId: string | undefined, metadata?: Record<string, unknown>, labels?: readonly string[]): readonly number[] {
   const e = extra ? cleanDist2Extra(extra) : undefined;
   const x = e?.xBox;
-  if (!x || e?.xBoxHidden || x.ds !== dsId || (mode !== "box" && mode !== "violin" && mode !== "strip")) return plotted;
+  if (!x || e?.xBoxHidden || x.ds !== dsId || !XMODES.has(mode ?? "")) return plotted;
   if (x.at > plotted.length || plotted.includes(-1)) return plotted;
   if (String(metadata?.x_column_name ?? "") !== x.x) return plotted; // another column is X now
   const around = (name: string | null) => (name === null ? null : channelOfName(metadata, labels, name));

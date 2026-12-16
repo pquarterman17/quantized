@@ -7,7 +7,7 @@
 // without it, as before) through `setDist2Extra`, so it is saved with the workspace and is ONE undo entry. `statXColumnBox.withXBox`
 // reads it back, and the "X column box" checkbox (`StatPageMarksControls`) takes it out again.
 //
-// Fail closed: only a plain sheet (no Origin names), a per-channel plot of the modes that draw the X column, an X column that holds
+// Fail closed: only a plain sheet (no Origin names), a per-channel plot of the modes that draw the X column (box, violin, strip, ridgeline, half / split violin, lollipop), an X column that holds
 // numbers, and a first plotted column whose name is unique (the binding is by name). Anything else offers nothing.
 import type { StatMode } from "../../lib/statstage";
 import { cleanXBox, type XBox } from "../../lib/statPageMarks";
@@ -22,7 +22,7 @@ export interface XColumnOffer {
   box: XBox;
 }
 
-const MODES = new Set(["box", "violin", "strip"]);
+const MODES = new Set(["box", "violin", "strip", "ridgeline", "sideviolin", "lollipop"]);
 
 export function xColumnOffer(
   ds: Dataset | null, mode: string, groupCol: number | null, plotted: readonly number[], extra: Dist2Extra,

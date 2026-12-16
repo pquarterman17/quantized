@@ -32,7 +32,7 @@ import { isDistGroupMode } from "./statDrawKinds";
 import StatDistControls from "./StatDistControls";
 import StatMarksControls from "./StatMarksControls";
 import StatGroupBrackets from "./StatGroupBrackets";
-import StatPageMarksControls from "./StatPageMarksControls";
+import StatPageMarksControls, { StatXBoxToggle } from "./StatPageMarksControls";
 import { starsNoteOf } from "./statPageMarks";
 import StatStagePlot, { footPx } from "./StatStagePlot";
 import StatNotices from "./StatNotices";
@@ -317,6 +317,7 @@ export default function StatStage() {
         )}
 
         {categorical && <StatPageMarksControls st={st} />}
+        {ridge && <StatXBoxToggle st={st} />}
 
         {/* P2.6 box 2: an empty level keeps its slot (n=0) unless hidden;
             the per-group n captions are optional. Both persist (PlotView). */}
