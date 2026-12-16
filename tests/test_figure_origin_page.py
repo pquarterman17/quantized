@@ -1,8 +1,9 @@
-"""A single figure that is an Origin page (``calc.figure_origin_page``): Origin's sizes at any size.
+"""A single figure that is an Origin page (``calc.figure_origin_page``).
 
-Measured in the SVG: marker diameter, line width and the text sizes as a share of the page width
-are Origin's at 4, 6 and 12 inches; what the user typed stays as typed; a figure without
-``origin_page`` is drawn exactly as before.
+Measured in the SVG: marker diameter and line width as a share of the page width are Origin's at
+4, 6 and 12 inches; TEXT is fixed (owner 2026-12-15, ``calc.figure_origin_text``): the preset's
+tick size times the text's ratio to Origin's tick size, the same points at every width; what the
+user typed stays as typed; a figure without ``origin_page`` is drawn exactly as before.
 """
 
 from __future__ import annotations
@@ -59,7 +60,7 @@ def _shares(svg: str) -> dict[str, float]:
     marker = max(max(nums[0::2]) - min(nums[0::2]), max(nums[1::2]) - min(nums[1::2]))
     line = max(float(v) for v in re.findall(_LINE, svg))
     sizes = {t: float(s) for s, t in re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)}
-    return {"marker": marker / w, "line": line / w, "xtitle": sizes["Time (hour)"] / w}
+    return {"marker": marker / w, "line": line / w, "xtitle": sizes["Time (hour)"], "page_pt": w}
 
 
 @pytest.mark.parametrize("width", [4.0, 6.0, 12.0])
@@ -68,7 +69,8 @@ def test_sizes_are_origins_share_of_the_page_at_any_width(width: float) -> None:
     page_pt = PAGE_IN * 72
     assert s["marker"] == pytest.approx(7 / page_pt, rel=0.03)
     assert s["line"] == pytest.approx(1.5 / page_pt, rel=0.03)
-    assert s["xtitle"] == pytest.approx(18 / page_pt, rel=0.01)
+    # fixed: a title of 18 pt with ticks decoded at 0.9 of it is 1 / 0.9 of the preset's 10 pt ticks
+    assert s["xtitle"] == pytest.approx(10 / 0.9, rel=0.01)
 
 
 def _undated(text: str) -> str:
@@ -97,7 +99,7 @@ def test_a_figure_that_is_not_origins_is_drawn_as_before() -> None:
 
 def test_typed_text_stays_as_typed() -> None:
     s = _shares(_svg(6.0, overrides={"font_size": 20, "label_size": 20}))
-    assert s["xtitle"] * 6 * 72 == pytest.approx(20, rel=0.01)
+    assert s["xtitle"] == pytest.approx(20, rel=0.01)
     # the marker is still Origin's
     assert s["marker"] == pytest.approx(7 / (PAGE_IN * 72), rel=0.03)
 
@@ -136,7 +138,7 @@ def test_a_legend_wider_than_its_frame_shrinks_inside_it() -> None:
     )
     assert isinstance(svg, bytes)
     sizes = [float(s) for s in re.findall(r"font-size: ([\d.]+)px[^>]*>a very long", svg.decode())]
-    assert sizes and sizes[0] < 14 * 6 / PAGE_IN  # smaller than Origin's 14 pt times f
+    assert sizes and sizes[0] < 10 * 14 / 16.2  # smaller than the legend's fixed size
 
 
 def test_a_page_that_states_only_a_right_title_still_sizes_its_ticks() -> None:
@@ -145,7 +147,7 @@ def test_a_page_that_states_only_a_right_title_still_sizes_its_ticks() -> None:
     assert fps.tick_pt({"y2_title": 22}) == 22 * fps.TICK_RATIO  # no decoded tick size (F-871)
 
 
-def test_notes_follow_the_page_only_when_they_are_origins() -> None:
+def test_notes_are_fixed_only_when_they_are_origins() -> None:
     notes = [
         {"x": 1.0, "y": 0.0, "text": "AAAA", "size": 12, "origin_pt": True},
         {"x": 2.0, "y": 0.0, "text": "BBBB"},
@@ -153,7 +155,8 @@ def test_notes_follow_the_page_only_when_they_are_origins() -> None:
     ]
     svg = _svg(6.0, overrides={"annotations": notes})
     sizes = {t: float(s) for s, t in re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)}
-    assert sizes["AAAA"] == pytest.approx(12 * 6 / PAGE_IN, rel=0.01)  # Origin's, times f
+    # Origin's: fixed, 12 pt beside 16.2 pt ticks
+    assert sizes["AAAA"] == pytest.approx(10 * 12 / 16.2, rel=0.01)
     assert sizes["BBBB"] == pytest.approx(10.0, rel=0.01)  # no size: the preset's note size
     assert sizes["CCCC"] == pytest.approx(12.0, rel=0.01)  # typed: as typed
 
@@ -161,8 +164,8 @@ def test_notes_follow_the_page_only_when_they_are_origins() -> None:
 def test_a_title_beyond_the_page_edge_pulls_the_tick_labels_in() -> None:
     page = {**PAGE, "text": {"x_title": 40, "y_title": 40}, "frame": [0.05, 0.1, 0.95, 0.8]}
     big = _shares(_svg(6.0, page, series_styles=STYLES))
-    assert big["xtitle"] * 6 * 72 == pytest.approx(40 * 6 / PAGE_IN, rel=0.02)
+    assert big["xtitle"] == pytest.approx(10 / 0.9, rel=0.02)
     svg = _svg(6.0, page)
     found = re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)
     ticks = [float(s) for s, t in found if t in ("0", "5", "10")]
-    assert ticks and max(ticks) < 40 * 6 / PAGE_IN  # smaller than the title's size they started at
+    assert ticks and max(ticks) < 10  # smaller than the preset's size they started at

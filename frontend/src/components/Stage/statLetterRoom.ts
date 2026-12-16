@@ -15,14 +15,14 @@ export interface LetterSource {
 /** Room kept between a letter over the frame and the canvas edge, px. */
 const EDGE_PX = 2;
 
-/** The extra px of top margin the lifted letters need over `margin` (the margin there is), for a plot frame of height `h` with axis title `title` px. */
-export function letterRoom(d: StatDrawData | null, h: number, title: number, margin: number): number {
+/** The extra px of top margin the lifted letters need over `margin` (the margin there is), for a plot frame of height `h` with tick labels `tick` px. */
+export function letterRoom(d: StatDrawData | null, h: number, tick: number, margin: number): number {
   if (!d || d.mode !== "bar" || !d.letterSrc?.notes.length) return 0;
   const domain = barLegendDomain(d);
   if (!domain) return 0;
   const caps = barCaps(d, d.letterSrc.marks);
   const items = d.letterSrc.notes.flatMap((n) => {
-    const sizePx = n.size ?? noteSizePx(n, title) ?? 0;
+    const sizePx = n.size ?? noteSizePx(n, tick) ?? 0;
     const bar = sizePx > 0 && Number.isFinite(n.x) && Number.isFinite(n.y) ? barOver(n, caps) : null;
     return bar ? [{ y: n.y, bar, others: linesOver(n, caps, bar), sizePx }] : [];
   });

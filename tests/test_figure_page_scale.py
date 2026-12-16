@@ -1,10 +1,10 @@
-"""Origin's sizes on an exported page (``calc.figure_page_scale``, F-470 to F-479).
+"""Origin's sizes on an exported page (``calc.figure_page_scale``, F-470 to F-479, F-1210).
 
-The rule: every size that is Origin's (points of ITS page) is drawn times ``f = ref_frac * width /
-ref_width``, so the page is Origin's page at any size. Measured in the SVG the export writes, not
-read off the picture: marker diameter, line width and the text sizes as a share of the page width
-are the same at 4, 6 and 12 inches; a size the user set stays as typed; a page without
-``origin_page`` is byte-identical to before.
+The rule: every MARK and LINE that is Origin's (points of ITS page) is drawn times ``f = ref_frac *
+width / ref_width``, so its share of the page is constant; every TEXT is FIXED (owner 2026-12-15,
+``calc.figure_origin_text``): the preset's tick size times its ratio to Origin's tick size, the
+same point size at 4, 6 and 12 inches. Measured in the SVG the export writes, not read off the
+picture; a size the user set stays as typed; a page without ``origin_page`` is byte-identical.
 """
 
 from __future__ import annotations
@@ -22,6 +22,8 @@ from quantized.calc.figure_page import PagePanel, render_figure_page
 from quantized.calc.figure_styles import figure_style
 
 TRUE_IN = 11.41  # a falcon page: 6846 px at 600 per inch
+BASE = figure_style("default").font_size  # the app's tick size the text is anchored to
+TITLE18 = BASE / fps.TICK_RATIO  # a title of 18 pt with no decoded tick: ratio 18 / (18 * 0.9)
 X = np.linspace(0.0, 10.0, 40)
 
 
@@ -86,6 +88,13 @@ def _font_size(svg: str, text: str) -> float:
     return float(m.group(1))
 
 
+def _band(svg: str) -> float:
+    """The band scale the page's text was shrunk by where two texts would collide: the largest tick
+    label over the preset's tick size (the existing guard, ``figure_page_bands``)."""
+    ticks = [float(v) for v in re.findall(r"font-size: ([\d.]+)px[^>]*>[0-9.]+<", svg)]
+    return max(ticks) / BASE
+
+
 def _marker_diameter(svg: str) -> float:
     """The circle marker's extent: the def path with curves (the ticks are straight lines)."""
     for m in re.finditer(r'<path id="m[0-9a-f]+" d="([^"]+)"', svg):
@@ -105,8 +114,14 @@ def test_sizes_are_origins_points_times_f_so_shares_of_the_page_are_constant(
     assert _page_pt(svg) == pytest.approx(width_in * 72.0, rel=1e-3)
     assert _data_line_width(svg) == pytest.approx(1.5 * f, rel=1e-3)
     assert _marker_diameter(svg) == pytest.approx(7 * f, rel=2e-2)
-    assert _font_size(svg, "Time (hour)") == pytest.approx(18 * f, rel=1e-3)
-    assert _font_size(svg, "Temperature (K)") == pytest.approx(18 * f, rel=1e-3)
+    # text is FIXED: the same point size at every export width (owner 2026-12-15)
+    assert _font_size(svg, "Time (hour)") == pytest.approx(TITLE18, rel=1e-3)
+    y_title = _font_size(svg, "Temperature (K)")
+    if width_in > 5:
+        assert y_title == pytest.approx(TITLE18, rel=1e-3)
+    # a 4 in page: the y title does not reach the page edge and the existing fit guard shrinks it
+    else:
+        assert fpf.MIN_SCALE * TITLE18 <= y_title <= TITLE18
     # Origin's share of its page width: 7 pt marker over 11.41 in x 72 pt
     assert _marker_diameter(svg) / _page_pt(svg) == pytest.approx(7 / (TRUE_IN * 72), rel=2e-2)
 
@@ -155,20 +170,23 @@ def test_notes_and_shapes_marked_origin_pt_are_scaled_and_others_are_not() -> No
             {"kind": "line", "x1": 1, "y1": 1, "x2": 2, "y2": 1, "width": 2.0},
         ],
     }
-    out = fps.panel_overrides(ov, None, 0.5)
-    assert [a.get("size") for a in out["annotations"]] == [9.0, 12]
+    out = fps.panel_overrides(ov, None, 0.5, 10.0, tick=18)
+    assert [a.get("size") for a in out["annotations"]] == [10.0, 12]  # 18 pt beside 18 pt ticks
     assert [s["width"] for s in out["shapes"]] == [1.0, 2.0]
     assert all("origin_pt" not in a for a in out["annotations"] + out["shapes"])
     svg = _svg(_panel(overrides={"annotations": ov["annotations"]}), 6.0)
-    assert _font_size(svg, "Delay") == pytest.approx(18 * 6.0 / TRUE_IN, rel=1e-3)
+    # 18 pt beside 16.2 pt ticks
+    assert _font_size(svg, "Delay") == pytest.approx(TITLE18, rel=1e-3)
     assert _font_size(svg, "mine") == pytest.approx(12.0, rel=1e-3)
+    wide = _svg(_panel(overrides={"annotations": ov["annotations"]}), 12.0)
+    assert _font_size(wide, "Delay") == pytest.approx(TITLE18, rel=1e-3)  # same size at 2x
 
 
 def test_a_title_size_the_user_set_stays_and_ticks_follow_the_titles() -> None:
     ov = fps.panel_overrides(
-        {"axis_titles": {"x": {"size": 9}}}, {"x_title": 18, "y_title": 20}, 0.5
+        {"axis_titles": {"x": {"size": 9}}}, {"x_title": 18, "y_title": 20}, 0.5, 10.0
     )
-    assert ov["axis_titles"] == {"x": {"size": 9}, "y": {"size": 10.0}}
+    assert ov["axis_titles"] == {"x": {"size": 9}, "y": {"size": pytest.approx(10 * 20 / 16.2)}}
     assert fps.tick_pt({"x_title": 18, "y_title": 20}) == 18 * fps.TICK_RATIO
     assert fps.tick_pt({"x_title": 18, "tick": 15}) == 15
     assert fps.tick_pt({}) is None and fps.tick_pt(None) is None
@@ -177,21 +195,26 @@ def test_a_title_size_the_user_set_stays_and_ticks_follow_the_titles() -> None:
 def test_a_layer_without_a_decoded_tick_size_takes_the_title_times_the_ratio() -> None:
     st = figure_style("default")
     _, ov = fps.scaled_style(st, {"x_title": 20, "y_title": 20}, 0.5)
-    assert ov == {"label_size": 10.0, "tick_size": pytest.approx(10.0 * fps.TICK_RATIO)}
+    # fixed: the preset's tick size, the title at 20 / (20 * 0.9) of it
+    assert ov == {"label_size": pytest.approx(10.0 / fps.TICK_RATIO), "tick_size": 10.0}
 
 
 def test_the_page_style_scales_text_and_keeps_the_preset_proportions() -> None:
     st = figure_style("default")
     # the layer's own tick size (18) is the text size; the title (20) only sizes the axis labels
     scaled, ov = fps.scaled_style(st, {"x_title": 20, "y_title": 20, "legend": 16, "tick": 18}, 0.5)
-    assert scaled.font_size == pytest.approx(9.0)
-    assert scaled.legend_font_size == pytest.approx(8.0)
-    assert scaled.title_font_size == pytest.approx(st.title_font_size * 0.9)
-    assert ov == {"label_size": 10.0, "tick_size": 9.0}
-    rc = fps.page_rc(st, scaled)
+    text = {"x_title": 20, "y_title": 20, "legend": 16, "tick": 18}
+    assert scaled.font_size == st.font_size  # the tick text is the preset's, whatever the page
+    # its ratio to the ticks
+    assert scaled.legend_font_size == pytest.approx(st.font_size * 16 / 18)
+    assert scaled.title_font_size == st.title_font_size
+    assert ov == {"label_size": pytest.approx(10.0 * 20 / 18), "tick_size": 10.0}
+    # lines and symbols keep their proportion to Origin's tick text times f (0.9 here)
+    assert scaled.line_width == pytest.approx(st.line_width * 0.9)
+    rc = fps.page_rc(st, text, 0.5)
     assert rc["axes.linewidth"] == pytest.approx(0.8 * 0.9)
     assert fps.scaled_style(st, {}, 0.5) == (st, {})
-    assert fps.page_rc(st, st) == {}
+    assert fps.page_rc(st, {}) == {}
 
 
 @pytest.mark.parametrize(
@@ -257,7 +280,8 @@ def test_a_title_longer_than_its_axis_keeps_its_text_and_size_where_there_is_roo
     # SOP_meas Graph70: Origin draws this title wider than its narrow frame; nothing is in its way
     title = "State of power from 1C HPPC test (W)"
     svg = _page([_titled((0.35, 0.1, 0.3, 0.6), title, "P (W)", 14)])
-    assert _font_size(svg, title) == pytest.approx(14 * 6.0 / TRUE_IN, rel=1e-3)
+    # the fixed title size, shrunk only by the band guard that shrinks the ticks with it
+    assert _font_size(svg, title) == pytest.approx(TITLE18 * _band(svg), rel=2e-2)
 
 
 def test_a_tick_beyond_the_range_of_the_panel_below_is_not_in_a_titles_way() -> None:
@@ -265,8 +289,10 @@ def test_a_tick_beyond_the_range_of_the_panel_below_is_not_in_a_titles_way() -> 
     title = "State of power from 1C HPPC test (W)"
     strip = _titled((0.35, 0.74, 0.3, 0.12), "", "", 14)
     object.__setattr__(strip, "overrides", {"y_lim": [0.0, 55.0]})
-    svg = _page([_titled((0.35, 0.1, 0.3, 0.5), title, "P (W)", 14), strip])
-    assert _font_size(svg, title) == pytest.approx(14 * 6.0 / TRUE_IN, rel=1e-3)
+    # a page 6 in tall: the text is fixed, so the strip stands clear of the title only on a
+    # page this high
+    svg = _page([_titled((0.35, 0.1, 0.3, 0.5), title, "P (W)", 14), strip], ratio=1.0)
+    assert _font_size(svg, title) == pytest.approx(TITLE18 * _band(svg), rel=2e-2)
 
 
 def test_a_title_without_room_is_drawn_smaller_before_it_is_cut() -> None:
@@ -274,8 +300,7 @@ def test_a_title_without_room_is_drawn_smaller_before_it_is_cut() -> None:
     title = "Renewable Power (MW), forecast run"
     svg = _page([_titled((0.2, 0.2, 0.7, 0.6), "Time (hour)", title, 22)], ratio=0.42)
     size = _font_size(svg, title)  # the whole text is there
-    f = 6.0 / TRUE_IN
-    assert 22 * f * fpf.MIN_SCALE <= size < 22 * f * 0.999
+    assert TITLE18 * fpf.MIN_SCALE <= size < TITLE18 * 0.999
 
 
 def test_a_title_stops_at_the_frame_of_the_panel_beside_it() -> None:
@@ -288,7 +313,7 @@ def test_a_title_stops_at_the_frame_of_the_panel_beside_it() -> None:
     box = re.search(r">([^<>]*A title[^<>]*)<", svg)
     assert box and box.group(1).endswith("…")
     size = _font_size(svg, box.group(1))
-    assert size == pytest.approx(16 * 6.0 / TRUE_IN * fpf.MIN_SCALE, rel=0.02)
+    assert size == pytest.approx(TITLE18 * fpf.MIN_SCALE, rel=0.02)
     assert len(box.group(1)) * size * 0.45 < 2 * (0.48 - 0.25) * page  # within the room
 
 
@@ -296,13 +321,14 @@ def test_the_tick_labels_shrink_with_the_titles_where_two_panels_collide() -> No
     # the gap (10 % of the page) does not hold the right panel's ticks and title at full size
     left = _titled((0.12, 0.1, 0.36, 0.7), "t", "y", 40)
     right = _titled((0.58, 0.1, 0.36, 0.7), "t", "Temperature (K)", 40)
-    svg = _page([left, right])
-    f = 6.0 / TRUE_IN
+    # fixed text: only a page this small leaves too little gap
+    svg = _page([left, right], width_in=3.0)
     title = _font_size(svg, "Temperature (K)")
     ticks = {float(v) for v in re.findall(r"font-size: ([\d.]+)px[^>]*>[0-9.]+<", svg)}
-    assert title < 40 * f * 0.95  # the page's band scale is at work
-    assert ticks and max(ticks) < 40 * f * 0.95  # at work on the ticks too, not only the title
-    assert title <= max(ticks) * 1.02  # a title may be fitted further, to clear the panel behind it
+    assert title < TITLE18 * 0.95  # the page's band scale is at work
+    assert ticks and max(ticks) < BASE * 0.95  # at work on the ticks too, not only the title
+    # a title may be fitted further, to clear the panel behind it
+    assert title <= max(ticks) * 1.02 * TITLE18 / BASE
 
 
 def test_a_title_that_touches_the_panel_behind_it_moves_towards_its_ticks() -> None:
@@ -388,8 +414,8 @@ def test_a_page_label_and_a_note_keep_their_own_size_and_colour() -> None:
         },
     )
     svg = _svg(panel, 6.0)
-    f = 6.0 / TRUE_IN
-    assert _font_size(svg, "(a)") == pytest.approx(24 * f, rel=1e-3)
+    # 24 pt beside 16.2 pt ticks
+    assert _font_size(svg, "(a)") == pytest.approx(BASE * 24 / 16.2, rel=1e-3)
     assert re.search(r"fill: #ff0000[^>]*>\(a\)<", svg) or re.search(
         r"<text[^>]*fill: #ff0000[^>]*>\(a\)", svg
     )
@@ -399,19 +425,20 @@ def test_a_page_label_and_a_note_keep_their_own_size_and_colour() -> None:
 
 def test_an_imported_arrow_keeps_its_head_in_proportion_and_the_users_own_stays() -> None:
     arrow = {"kind": "arrow", "x1": 0, "y1": 0, "x2": 1, "y2": 1, "width": 2}
-    out = fps.panel_overrides({"shapes": [{**arrow, "origin_pt": True}, dict(arrow)]}, {}, 0.25)
+    shapes = [{**arrow, "origin_pt": True}, dict(arrow)]
+    out = fps.panel_overrides({"shapes": shapes}, {}, 0.25, 10.0)
     assert out["shapes"][0]["width"] == 0.5 and out["shapes"][0]["head_pt"] == 3.0  # 12 pt x 0.25
     assert out["shapes"][1] == arrow
 
 
 def test_the_distances_of_titles_and_tick_labels_scale_with_the_page() -> None:
     st = figure_style("default")
-    scaled, _ = fps.scaled_style(st, {"x_title": st.font_size * 5}, 1.0)
-    at_true, small = fps.page_rc(st, scaled, 1.0), fps.page_rc(st, scaled, 0.5)
+    text = {"x_title": st.font_size * 5}
+    at_true, small = fps.page_rc(st, text, 1.0), fps.page_rc(st, text, 0.5)
     assert "axes.labelpad" not in at_true  # the true size keeps the preset's, whatever the letters
     assert small["axes.labelpad"] == pytest.approx(2.0)
     assert small["ytick.major.pad"] == pytest.approx(1.75)
-    assert fps.page_rc(st, st) == {}
+    assert fps.page_rc(st, {}) == {}
 
 
 def test_a_title_that_cannot_reach_the_page_is_drawn_smaller() -> None:
@@ -427,3 +454,34 @@ def test_a_title_that_cannot_reach_the_page_is_drawn_smaller() -> None:
     assert ax.yaxis.labelpad >= 0  # the title shrinks; its gap to the numbers keeps its floor
     assert 26 * fpf.MIN_SCALE <= ax.yaxis.label.get_fontsize() < 26
     assert ax.yaxis.label.get_window_extent(renderer).x0 >= -1.5
+
+
+def test_a_note_under_the_frame_is_never_cut_at_the_page_edge_of_a_small_export() -> None:
+    """Fixed text on a small page (F-1212): soil deep Graph4's typed x title stands under the frame;
+    at 3.5 in the old (page-scaled) text fitted, the fixed one reaches past the page edge."""
+    from quantized.calc.figure_page_note_page import keep_notes_on_page
+
+    fig = figure.Figure(figsize=(2.0, 1.0))
+    FigureCanvasAgg(fig)
+    ax = fig.add_axes((0.2, 0.12, 0.7, 0.78))
+    ax.plot([0, 1], [0, 1])
+    note = ax.annotate(
+        "soil deep",
+        xy=(0.5, -0.02),
+        xycoords="axes fraction",
+        xytext=(0, -2),
+        textcoords="offset points",
+        fontsize=11,
+        va="top",
+        ha="center",
+    )
+    note._qz_corner = True  # type: ignore[attr-defined]
+    page = fig.bbox
+    renderer = fig.canvas.get_renderer()
+    assert note.get_window_extent(renderer).y0 < page.y0  # cut before
+    assert keep_notes_on_page(fig) == 1
+    box = note.get_window_extent(renderer)
+    assert box.y0 >= page.y0 - 0.01 and box.y1 <= page.y1 and box.x0 >= 0 and box.x1 <= page.x1
+    from quantized.calc.figure_page_note_page import MIN_SCALE
+
+    assert note.get_fontsize() >= 11 * MIN_SCALE - 1e-9

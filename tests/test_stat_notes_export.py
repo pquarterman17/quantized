@@ -78,11 +78,11 @@ def test_a_malformed_shape_is_refused() -> None:
     assert res.status_code in (400, 422), res.text
 
 
-def test_a_title_share_follows_the_figures_own_title_size() -> None:
+def test_a_tick_share_follows_the_figures_own_tick_size() -> None:
     route, body = REQUESTS["box"]
     note = {"x": 1, "y": 5, "text": "TITLESHARE", "corner": True}
-    small = {"annotations": [{**note, "size_title": 0.5}]}
-    large = {"annotations": [{**note, "size_title": 1.5}]}
+    small = {"annotations": [{**note, "size_tick": 0.6}]}
+    large = {"annotations": [{**note, "size_tick": 1.5}]}
     a = client.post(route, json={**body, "fmt": "svg", "stat_notes": small})
     b = client.post(route, json={**body, "fmt": "svg", "stat_notes": large})
     assert a.status_code == b.status_code == 200

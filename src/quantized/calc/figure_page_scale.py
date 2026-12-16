@@ -1,4 +1,9 @@
-"""Origin's sizes on an exported page: every size from the page is its points times ``f``.
+"""Origin's sizes on an exported page: marks and lines are its points times ``f``; TEXT is fixed.
+
+Owner decision 2026-12-15: every imported TEXT (tick numbers, legend, axis titles, notes, page
+letters, box markers) is drawn at a FIXED size anchored to the preset's tick size and keeps its
+ratio to Origin's tick size, clamped (``figure_origin_text``): the same point sizes at 3.5 in and
+at 7 in. Only lines and symbols below still follow the page by ``f``.
 
 A figure imported from an Origin project carries sizes in POINTS OF ITS OWN PAGE: a marker of 7 pt,
 a line of 1.5 pt, a note of 18 pt, on a page that is 11.4 inches wide (its width over its
@@ -43,12 +48,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from quantized.calc.figure_origin_text import TICK_RATIO, fixed_pt, tick_of
 from quantized.calc.figure_shapes import ARROW_HEAD_PT
 from quantized.calc.figure_styles import FigureStyle
 
 __all__ = [
     "ORIGIN_SIZED_ATTR",
     "SMALL_TEXT_PT",
+    "geom_scale",
     "TICK_RATIO",
     "LEGEND_ROW_GAP",
     "PageScale",
@@ -62,10 +69,6 @@ __all__ = [
     "tick_y_pt",
 ]
 
-#: The tick labels' size over the axis title's, for a layer whose own tick size did not decode (a
-#: decoded one, ``text["tick"]``, always wins: F-871). The median over the 1,262 corpus layers that
-#: state both is 0.9 (28 / 36 on the Raman, XRD and UV-Vis pages, 18 / 22 on most others).
-TICK_RATIO = 0.9
 #: The gap between an Origin legend's rows, in ems of the legend's text: Origin's rows sit 1.2 ems
 #: apart (measured on XRD Graph2's saved preview: 10 px pitch over 8.4 px text, F-882) and
 #: matplotlib's row is the text's height (1.12 ems in the export face) plus this gap: its default
@@ -122,11 +125,7 @@ def _text(text: Mapping[str, float] | None) -> dict[str, float]:
 def tick_pt(text: Mapping[str, float] | None) -> float | None:
     """The tick labels' size on Origin's page: a decoded one, else the axis title's times
     ``TICK_RATIO``; ``None`` when the page decoded no text size at all."""
-    t = _text(text)
-    if "tick" in t:
-        return t["tick"]
-    title = t.get("x_title") or t.get("y_title") or t.get("y2_title")
-    return title * TICK_RATIO if title else None
+    return tick_of(_text(text))
 
 
 def tick_y_pt(text: Mapping[str, float] | None) -> tuple[float | None, float | None]:
@@ -137,42 +136,54 @@ def tick_y_pt(text: Mapping[str, float] | None) -> tuple[float | None, float | N
     return left, t.get("tick_y2", left)
 
 
+def geom_scale(st: FigureStyle, text: Mapping[str, float] | None, f: float) -> float:
+    """How much the page's line and symbol geometry (frame, tick and grid widths, tick lengths,
+    the preset's line width and marker) is scaled: Origin's tick size times ``f`` over the
+    preset's, the proportion those widths always had to the tick text. The TEXT is not scaled by
+    it (``figure_origin_text``); 1 when the page decoded no tick size."""
+    tick = tick_pt(text)
+    return 1.0 if tick is None else tick * f / st.font_size
+
+
 def scaled_style(
     st: FigureStyle, text: Mapping[str, float] | None, f: float
 ) -> tuple[FigureStyle, dict[str, Any]]:
-    """``st`` with Origin's text sizes times ``f``, and the page-wide ``style_rc`` overrides.
+    """``st`` with Origin's text at its FIXED sizes (``figure_origin_text``) and the line and
+    symbol geometry times ``geom_scale``, and the page-wide ``style_rc`` overrides.
 
-    The reference is the first panel's text: panels of one page share a font in practice, and a
-    panel that differs is set on its own axes (:func:`panel_overrides`, :func:`apply_ticks`).
-    Without a decoded size the style is unchanged."""
+    The tick labels keep the preset's own size ``st.font_size``; the legend and the axis titles
+    take the preset's size times their ratio to Origin's tick size. The reference is the first
+    panel's text: panels of one page share a font in practice, and a panel that differs is set on
+    its own axes (:func:`panel_overrides`, :func:`apply_ticks`). Without a decoded size the style
+    is unchanged."""
     tick = tick_pt(text)
     if tick is None:
         return st, {}
     t = _text(text)
-    size = tick * f
-    k = size / st.font_size
-    legend = t["legend"] * f if "legend" in t else st.legend_font_size * k
+    k = geom_scale(st, text, f)
+    legend = fixed_pt(st.font_size, t["legend"], tick) if "legend" in t else st.legend_font_size
     scaled = replace(
         st,
-        font_size=size,
-        title_font_size=st.title_font_size * k,
         legend_font_size=legend,
         line_width=st.line_width * k,
         line_width_thin=st.line_width_thin * k,
         marker_size=st.marker_size * k,
     )
-    label = (t.get("x_title") or t.get("y_title") or tick) * f
-    return scaled, {"label_size": label, "tick_size": size}
+    label = fixed_pt(st.font_size, t.get("x_title") or t.get("y_title") or tick, tick)
+    return scaled, {"label_size": label, "tick_size": st.font_size}
 
 
 def page_rc(
-    st: FigureStyle, scaled: FigureStyle, f: float = 1.0, origin: bool = False
+    st: FigureStyle,
+    text: Mapping[str, float] | None,
+    f: float = 1.0,
+    origin: bool = False,
 ) -> dict[str, Any]:
     """The rc widths and lengths that keep their preset proportion to the tick-label text, and the
     distances of titles and tick labels times the page's scale ``f``: with fixed ones a small
     export pushed the y title off the page. ``origin`` (the page is an Origin page) also sets the
     legend's row gap to Origin's line pitch, ``LEGEND_ROW_GAP``."""
-    k = scaled.font_size / st.font_size
+    k = geom_scale(st, text, f)
     pads = {} if abs(f - 1.0) < 1e-9 else {key: v * f for key, v in _PADS.items()}
     if origin:
         pads = {**pads, "legend.labelspacing": LEGEND_ROW_GAP}
@@ -217,7 +228,9 @@ def scale_styles(
     return out
 
 
-def _scaled_look(look: Mapping[str, Any], f: float) -> dict[str, Any]:
+def _scaled_look(
+    look: Mapping[str, Any], f: float, base: float, tick: float | None
+) -> dict[str, Any]:
     new = dict(look)  # ``origin_sized`` stays: it now says "already scaled" (artists are tagged)
     sized = set(look.get("origin_sized") or ())
     for key in _BOX_WIDTHS:
@@ -228,33 +241,42 @@ def _scaled_look(look: Mapping[str, Any], f: float) -> dict[str, Any]:
     # list the user typed, and a typed list is drawn as typed
     for key in _BOX_MARKS:
         if isinstance(new.get(key), Mapping):
-            new[key] = _scaled_mark(new[key], f)
+            new[key] = _scaled_mark(new[key], base, tick)
     if new.get("percentiles"):
-        new["percentiles"] = [_scaled_mark(m, f) for m in new["percentiles"]]
+        new["percentiles"] = [_scaled_mark(m, base, tick) for m in new["percentiles"]]
     return new
 
 
-def _scaled_mark(mark: Mapping[str, Any], f: float) -> dict[str, Any]:
+def _scaled_mark(mark: Mapping[str, Any], base: float, tick: float | None) -> dict[str, Any]:
+    """A mark that is Origin's drawn at its FIXED size: a symbol is a mark, but it follows the
+    text rule (``figure_origin_text``), its size relative to Origin's tick numbers."""
     out = dict(mark)
     v = out.get("size")
     if mark.get("origin_pt") and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
-        out["size"] = float(v) * f
+        out["size"] = fixed_pt(base, float(v), tick)
     return out
 
 
-def scale_box_layout(layout: Mapping[str, Any] | None, f: float | None) -> Mapping[str, Any] | None:
+def scale_box_layout(
+    layout: Mapping[str, Any] | None,
+    f: float | None,
+    base: float = 10.0,
+    tick: float | None = None,
+) -> Mapping[str, Any] | None:
     """A statistics panel's ``box_layout`` with the box looks' sizes that are Origin's (F-887)
-    times ``f``: the line widths a look lists in ``origin_sized`` and the symbols marked
-    ``origin_pt`` (the frontend lists one only while it still equals the imported value, so a width
-    the user typed is drawn as typed). The page scale's one place for boxes. ``f`` ``None`` (not an
+    times ``f`` (the line widths a look lists in ``origin_sized``) and the symbols marked
+    ``origin_pt`` at their fixed size beside the tick size ``base`` (the frontend lists one only
+    while it still equals the imported value, so a size the user typed is drawn as typed). The
+    page scale's one place for boxes. ``f`` ``None`` (not an
     Origin page) leaves the layout as it is."""
     if f is None or not layout or not layout.get("looks"):
         return layout
-    looks = [_scaled_look(look, f) if look else look for look in layout["looks"]]
+    looks = [_scaled_look(look, f, base, tick) if look else look for look in layout["looks"]]
     return {**layout, "looks": looks}
 
 
 def _scaled_items(items: Any, f: float, key: str) -> list[dict[str, Any]] | None:
+    """Shapes: a line marked ``origin_pt`` is its width times ``f`` (a line is not text)."""
     if not isinstance(items, (list, tuple)):
         return None
     out: list[dict[str, Any]] = []
@@ -272,25 +294,52 @@ def _scaled_items(items: Any, f: float, key: str) -> list[dict[str, Any]] | None
     return out
 
 
+def _fixed_notes(
+    items: Any, base: float, tick: float | None, f: float
+) -> list[dict[str, Any]] | None:
+    """Notes: one marked ``origin_pt`` is Origin's text, drawn at its FIXED size."""
+    if not isinstance(items, (list, tuple)):
+        return None
+    out: list[dict[str, Any]] = []
+    for item in items:
+        if isinstance(item, Mapping) and item.get("origin_pt"):
+            new = {k: v for k, v in item.items() if k != "origin_pt"}
+            v = new.get("size")
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+                new["size"] = fixed_pt(base, float(v), tick)
+                new["origin_old_pt"] = float(v) * f  # the page-scaled size: arrows stay on its box
+            out.append(new)
+        else:
+            out.append(dict(item) if isinstance(item, Mapping) else item)
+    return out
+
+
 def panel_overrides(
-    ov: Mapping[str, Any], text: Mapping[str, float] | None, f: float
+    ov: Mapping[str, Any],
+    text: Mapping[str, float] | None,
+    f: float,
+    base: float,
+    tick: float | None = None,
 ) -> dict[str, Any]:
-    """The panel's overrides with Origin's sizes times ``f``: the axis titles' and the legend's
-    font size (a size the user already set stays), every annotation and shape marked
-    ``origin_pt`` (its ``size`` / ``width``)."""
+    """The panel's overrides with Origin's text at its fixed sizes beside the app's tick size
+    ``base`` (``figure_origin_text``): the axis titles' and the legend's font size (a size the user
+    already set stays) and every annotation marked ``origin_pt``; shapes marked ``origin_pt`` have
+    their width times ``f``. ``tick`` is Origin's tick size when ``text`` is withheld (the user
+    typed the page's sizes) but a note is still Origin's."""
     out = dict(ov)
     t = _text(text)
+    tick = tick_pt(text) if tick is None else tick
     titles = {ax: dict(v) for ax, v in (out.get("axis_titles") or {}).items()}
     for ax, key in (("x", "x_title"), ("y", "y_title"), ("y2", "y2_title")):
         if key in t:
-            titles.setdefault(ax, {}).setdefault("size", t[key] * f)
+            titles.setdefault(ax, {}).setdefault("size", fixed_pt(base, t[key], tick))
     if titles:
         out["axis_titles"] = titles
     if "legend" in t:
         fonts = {part: dict(v) for part, v in (out.get("text_fonts") or {}).items()}
-        fonts.setdefault("legend", {}).setdefault("size", t["legend"] * f)
+        fonts.setdefault("legend", {}).setdefault("size", fixed_pt(base, t["legend"], tick))
         out["text_fonts"] = fonts
-    notes = _scaled_items(out.get("annotations"), f, "size")
+    notes = _fixed_notes(out.get("annotations"), base, tick, f)
     if notes is not None:
         out["annotations"] = notes
     shapes = _scaled_items(out.get("shapes"), f, "width")
@@ -299,17 +348,18 @@ def panel_overrides(
     return out
 
 
-def apply_ticks(fig: Any, ax: Any, text: Mapping[str, float] | None, f: float) -> None:
-    """Set the tick-label sizes of ``ax`` (and of a twin sharing its box) to Origin's times ``f``:
-    the X numbers at the bottom size, the Y numbers at the left one, a twin's Y at the right one."""
+def apply_ticks(fig: Any, ax: Any, text: Mapping[str, float] | None, base: float) -> None:
+    """Set the tick-label sizes of ``ax`` (and of a twin sharing its box) to their fixed sizes
+    (``figure_origin_text``): the X numbers at the app's tick size ``base``, the Y numbers at the
+    left size's ratio to Origin's tick size, a twin's Y at the right one's."""
     tick = tick_pt(text)
     if tick is None:
         return
     left, right = tick_y_pt(text)
-    ax.tick_params(axis="x", which="both", labelsize=tick * f)
-    ax.tick_params(axis="y", which="both", labelsize=(left or tick) * f)
+    ax.tick_params(axis="x", which="both", labelsize=base)
+    ax.tick_params(axis="y", which="both", labelsize=fixed_pt(base, left or tick, tick))
     box = ax.get_position().bounds
     for other in fig.axes:
         if other is not ax and other.get_position().bounds == box:
-            other.tick_params(axis="x", which="both", labelsize=tick * f)
-            other.tick_params(axis="y", which="both", labelsize=(right or tick) * f)
+            other.tick_params(axis="x", which="both", labelsize=base)
+            other.tick_params(axis="y", which="both", labelsize=fixed_pt(base, right or tick, tick))

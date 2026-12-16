@@ -40,11 +40,12 @@ def test_apply_ticks_sizes_x_y_and_a_twin_separately() -> None:
     fig, ax = plt.subplots()
     twin = ax.twinx()
     text = {"tick": 28, "tick_y": 20, "tick_y2": 12}
-    fps.apply_ticks(fig, ax, text, 0.5)
+    fps.apply_ticks(fig, ax, text, 10.0)  # fixed sizes: the app's 10 pt times each ratio to 28
     fig.canvas.draw()
-    assert ax.get_xticklabels()[0].get_fontsize() == 14
-    assert ax.get_yticklabels()[0].get_fontsize() == 10
-    assert twin.get_yticklabels()[0].get_fontsize() == 6
+    assert ax.get_xticklabels()[0].get_fontsize() == 10
+    assert ax.get_yticklabels()[0].get_fontsize() == pytest.approx(10 * 20 / 28)
+    # 12 / 28 clamps up to 0.6
+    assert twin.get_yticklabels()[0].get_fontsize() == pytest.approx(6.0)
     plt.close(fig)
 
 
@@ -52,8 +53,8 @@ def test_an_origin_page_sets_origins_legend_row_gap() -> None:
     from quantized.calc.figure_styles import figure_style, style_names
 
     st = figure_style(style_names()[0])
-    assert fps.page_rc(st, st, 1.0, origin=True)["legend.labelspacing"] == fps.LEGEND_ROW_GAP
-    assert "legend.labelspacing" not in fps.page_rc(st, st, 1.0)
+    assert fps.page_rc(st, {}, 1.0, origin=True)["legend.labelspacing"] == fps.LEGEND_ROW_GAP
+    assert "legend.labelspacing" not in fps.page_rc(st, {}, 1.0)
 
 
 _DS = {

@@ -21,7 +21,7 @@ from quantized.calc.figure_marks import drop_size_by
 from quantized.calc.figure_page_block import draw_block
 from quantized.calc.figure_page_caption import add_panel_caption
 from quantized.calc.figure_page_stat import mark_stat_axes, scale_glyphs
-from quantized.calc.figure_page_text_scale import scaled_notes
+from quantized.calc.figure_page_text_scale import scaled_notes, scaled_stat_notes
 from quantized.calc.figure_styles import FigureStyle
 from quantized.heavy_import import heavy_imports
 
@@ -52,16 +52,17 @@ def draw_panel(
         draw_block(fig, ax, p.block, p.title, st)
         return
     if p.stat is not None:
-        _draw_stat_panel(fig, ax, p, st, f)
+        _draw_stat_panel(fig, ax, p, st, f, text_s)
         return
     # Rich-text guard (GOTO #5) on every user string; see figure.py.
     series = [(safe_mathtext_label(label), y) for label, y in p.series]
     ov = dict(p.overrides or {})
-    if text_s < 1.0 and ov.get("annotations"):  # before the page scale multiplies Origin sizes
-        base = float(ov.get("font_size", st.font_size))
-        ov["annotations"] = scaled_notes(ov["annotations"], base, text_s)
+    base = float(ov.get("font_size", st.font_size))
+    # Origin's text at its fixed size first: the band scale then shrinks ALL of it
     if f is not None:
-        ov = fps.panel_overrides(ov, p.origin_text, f)
+        ov = fps.panel_overrides(ov, p.origin_text, f, base)
+    if text_s < 1.0 and ov.get("annotations"):
+        ov["annotations"] = scaled_notes(ov["annotations"], base, text_s)
     xv = np.asarray(p.x, dtype=float)
     title = safe_mathtext_label(p.title)
     x_label = safe_mathtext_label(p.x_label)
@@ -92,7 +93,7 @@ def draw_panel(
             y2_fmt=p.y2_fmt, y2_step=p.y2_step, error_spans=p.error_spans,
         )
         if f is not None:
-            fps.apply_ticks(fig, ax, p.origin_text, f)
+            fps.apply_ticks(fig, ax, p.origin_text, base)
         add_panel_caption(ax, p.caption, st)
         return
     draw_series_axes(
@@ -117,20 +118,24 @@ def draw_panel(
         y_step=p.y_step,
     )
     if f is not None:  # before the page's band scale, which shrinks the tick labels with the titles
-        fps.apply_ticks(fig, ax, p.origin_text, f)
+        fps.apply_ticks(fig, ax, p.origin_text, base)
     add_panel_caption(ax, p.caption, st)
 
 
-def _draw_stat_panel(fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float | None) -> None:
+def _draw_stat_panel(
+    fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float | None, text_s: float = 1.0
+) -> None:
     """A statistics panel: the statplot figure's own drawing (``draw_statplot_axes``) in its
     axes, under the page's style (text and line sizes are the page's, scaled with it)."""
     with heavy_imports("quantized.calc.figure_statplots"):
         from quantized.calc.figure_statplots import draw_statplot_axes
 
     args = dict(p.stat or {})
-    notes = args.pop("notes", None)  # this panel's text and lines, in axes units
+    notes = scaled_stat_notes(args.pop("notes", None), text_s)  # text and lines, in axes units
     y_range = args.pop("y_range", None)
-    args["box_layout"] = fps.scale_box_layout(args.get("box_layout"), f)  # F-887
+    args["box_layout"] = fps.scale_box_layout(
+        args.get("box_layout"), f, st.font_size, fps.tick_pt(p.origin_text)
+    )  # F-887
     draw_statplot_axes(ax, args.pop("kind"), args.pop("data"), args.pop("labels", None), st, **args)
     if notes:
         with heavy_imports("quantized.calc.figure_stat_notes"):
@@ -141,5 +146,5 @@ def _draw_stat_panel(fig: Any, ax: Any, p: PagePanel, st: FigureStyle, f: float 
     mark_stat_axes(ax)  # its category labels are fitted into the page last (figure_page_stat)
     scale_glyphs(ax, fig.get_figwidth(), st.fig_width_in)
     if f is not None:
-        fps.apply_ticks(fig, ax, p.origin_text, f)
+        fps.apply_ticks(fig, ax, p.origin_text, st.font_size)
 

@@ -14,6 +14,7 @@ import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
 import { readNoteLook } from "./objectLookRead";
+import { noteRatio } from "./originTextSize";
 import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
 import { keepInFrame, settleBox, type Box } from "./noteKeepInFrame";
@@ -184,13 +185,12 @@ export interface AnnotationLayout {
  *  (`lib/panelTextScale.ts`). A note with no size then draws at its base size times it, and an Origin note's floor shrinks the same way. */
 export const bandScaleOf = (a: Annotation): number | undefined => (a as { bandScale?: number }).bandScale;
 
-/** An imported Origin note's font px (`Annotation.look`, F-471): its point size over the width of Origin's frame times the
- *  plot's width, so the note keeps Origin's size relative to the plot; never below the plot's own note size, so a small plot
- *  stays readable. `undefined` for any other note, and for one whose size the user set (`a.size`). */
-export function noteLookPx(plotWidthPx: number, a: Annotation, baseFont: string): number | undefined {
-  const { pt, fw } = readNoteLook(a.look) ?? {};
-  if (a.size || typeof pt !== "number" || typeof fw !== "number" || !(pt > 0) || !(fw > 0)) return undefined;
-  return Math.max(fontPx(baseFont) * (bandScaleOf(a) ?? 1), (pt * plotWidthPx) / fw); // the floor is a base size: it shrinks with the page
+/** An imported Origin note's font px: FIXED (owner 2026-12-15, `lib/originTextSize.ts`), the plot's own note size times the note's ratio to Origin's tick
+ *  size as stored (a 30 pt note beside 32 pt ticks is 30/32 of the plot's tick size), clamped; never a share of Origin's page. `undefined` for any other
+ *  note, and for one whose size the user set (`a.size`). The page's band scale shrinks it as it shrinks the page's other text. */
+export function noteLookPx(a: Annotation, baseFont: string): number | undefined {
+  const ratio = noteRatio(readNoteLook(a.look));
+  return a.size || ratio === undefined ? undefined : fontPx(baseFont) * (bandScaleOf(a) ?? 1) * ratio;
 }
 
 /** `l` with the note's rotation and the point it turns about (lib/noteRotate.ts) when it has one. */
@@ -279,7 +279,7 @@ function rawLayout(
       ? pageViewPx(u, pageXYToCanvasPx({ x: a.x, y: a.y }, canvasW, canvasH))
       : { x: u.valToPos(a.x, "x", true), y: u.valToPos(a.y, yScale, true) };
   const look = readNoteLook(a.look); // a damaged key is absent (lib/objectLookRead.ts)
-  const size = a.size ?? noteLookPx(u.bbox.width, a, baseFont) ?? (bandScaleOf(a) ? fontPx(baseFont) * bandScaleOf(a)! : undefined);
+  const size = a.size ?? noteLookPx(a, baseFont) ?? (bandScaleOf(a) ? fontPx(baseFont) * bandScaleOf(a)! : undefined);
   const font = annotationFont(baseFont, size, look);
   u.ctx.font = font;
   if (a.corner && a.text) {

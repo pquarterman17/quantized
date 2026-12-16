@@ -50,6 +50,8 @@ class Prepared:
     """The render's inputs with Origin's sizes times ``f`` (``OriginFigure.prepare``)."""
 
     f: float
+    #: the tick size the text is anchored to (a typed ``font_size``, else the preset's)
+    base: float
     st: FigureStyle
     ov: dict[str, Any]
     styles: list[Mapping[str, Any] | None] | None
@@ -94,9 +96,11 @@ def prepare(
         scaled = replace(scaled, legend_font_size=st.legend_font_size)
     # text the user sized is theirs: no text follows the page then
     text = {} if typed else dict(og.text)
-    out = fps.panel_overrides(ov, text, f)
     # a note with no size of its own keeps the plot's note size (the preset's), not the tick text's
     base = float(ov.get("font_size", st.font_size))
+    # Origin's text at its fixed size beside the app's tick size; a note is Origin's even when the
+    # user typed the page's text sizes, so its tick size is the page's (fps.panel_overrides)
+    out = fps.panel_overrides(ov, text, f, base, fps.tick_pt(og.text))
     if out.get("annotations"):
         notes = out["annotations"]
         out["annotations"] = [n if n.get("size") else {**n, "size": base} for n in notes]
@@ -108,14 +112,14 @@ def prepare(
         if key in ov:
             rc_ov[key] = ov[key]
     # `page_rc` keeps the frame, tick and symbol-edge widths in the preset's proportion to the text
-    rc = fps.page_rc(st, scaled, f, origin=fps.tick_pt(text) is not None)
-    return Prepared(f, scaled, rc_ov, fps.scale_styles(styles, f), rc, not typed)
+    rc = fps.page_rc(st, text, f, origin=fps.tick_pt(text) is not None)
+    return Prepared(f, base, scaled, rc_ov, fps.scale_styles(styles, f), rc, not typed)
 
 
 def finish_origin(fig: Any, ax: Any, og: OriginFigure, pg: Prepared) -> None:
     """After the axes are drawn: the tick labels at Origin's size times ``f``; titles fitted."""
     if pg.ticks:
-        fps.apply_ticks(fig, ax, og.text, pg.f)
+        fps.apply_ticks(fig, ax, og.text, pg.base)
     if og.frame and "margins" in pg.ov:  # a frame at Origin's place: titles and legend fit in
         if pg.ticks:
             _keep_on_page(fig)

@@ -55,7 +55,7 @@ beforeEach(() => {
     xKey: null, yKeys: null, hiddenChannels: [], errKeys: {}, plotWindows: [mainWindow(null, "w1")], focusedWindowId: "w1",
     titleFont: undefined, axisLabelStyles: {},
     originFigures: [
-      entry("big", { tick: 22, axis_title: 24, plot_title: 30, tick_y2: 22, right_title: 24 }),
+      entry("big", { tick: 22, axis_title: 30, plot_title: 40, tick_y2: 22, right_title: 30 }),
       entry("default", { tick: 14, tick_x: 14, tick_y2: 14, axis_title: 16, right_title: 16 }),
       entry("none"),
     ],
@@ -67,11 +67,12 @@ describe("applyOriginFigure: a Pareto page's text sizes", () => {
     useApp.getState().applyOriginFigure("big");
     const s = useApp.getState();
     expect(s.statPicks.mode).toBe("pareto");
-    expect(s.yFmt.size).toBeCloseTo(16.5, 6); // 22 pt = 26 px, held at the 22 px ceiling
-    expect(s.axisLabelStyles.y?.size).toBe(28);
-    expect(s.titleFont?.size).toBe(35);
+    // FIXED (F-1213): the Stage's 16 px ticks times each text's ratio to Origin's 22 pt ticks; the ticks themselves are never written
+    expect(s.yFmt.size).toBeUndefined();
+    expect(s.axisLabelStyles.y?.size).toBe(22); // 30 / 22 x 16
+    expect(s.titleFont?.size).toBe(29); // 40 / 22 x 16
     const view = statAxisView(s, "pareto");
-    expect(view).toMatchObject({ tickPx: 22, titlePx: 28 });
+    expect(view).toMatchObject({ titlePx: 22 });
   });
 
   it("a page at Origin's default sizes (and a page with none) leaves the Stage's own", () => {
@@ -93,8 +94,8 @@ describe("applyOriginFigure: a Pareto page's text sizes", () => {
     await confirmExportDialog();
     await waitFor(() => expect(vi.mocked(exportStatplotFigure).mock.calls.length).toBe(1));
     const spec = vi.mocked(exportStatplotFigure).mock.calls[0][0] as { stat_axes?: { tickPx: number; titlePx: number }; text_fonts?: { title?: { size?: number } } };
-    expect(spec.stat_axes).toMatchObject({ tickPx: 22, titlePx: 28 });
-    expect(spec.text_fonts?.title?.size).toBeCloseTo(35 * 0.75, 6); // points
+    expect(spec.stat_axes).toMatchObject({ titlePx: 22 });
+    expect(spec.text_fonts?.title?.size).toBeCloseTo(29 * 0.75, 6); // points
   });
 
   it("a plot title larger than the strip takes its own line instead of the plot's", async () => {
@@ -102,6 +103,6 @@ describe("applyOriginFigure: a Pareto page's text sizes", () => {
     useApp.setState({ plotTitle: "Causes" });
     render(<StatStage />);
     const title = await screen.findByTestId("stat-plot-title");
-    expect(parseFloat(title.style.height)).toBeGreaterThanOrEqual(35 * 1.25); // the 35 px font's line, not the old 28 px strip
+    expect(parseFloat(title.style.height)).toBeGreaterThanOrEqual(29 * 1.25); // the 29 px font's line, not the old 28 px strip
   });
 });

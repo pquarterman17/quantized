@@ -142,7 +142,7 @@ def _build_page_figure(
             if f is None:
                 fpp.polish_page_axes(ax, p, bands, idx, w, h)
             else:  # Origin's sizes times the page scale (figure_page_scale)
-                fpp.polish_page_axes(ax, p, bands, idx, w, h, origin_f=f)
+                fpp.polish_page_axes(ax, p, bands, idx, w, h, origin_f=f, origin_base=st.font_size)
         else:
             assert gs is not None
             ax = fig.add_subplot(

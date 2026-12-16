@@ -19,7 +19,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-__all__ = ["scaled_note_size", "scaled_notes"]
+__all__ = ["scaled_note_size", "scaled_notes", "scaled_stat_notes"]
 
 
 def scaled_note_size(size: float | None, base: float, s: float) -> float | None:
@@ -52,3 +52,26 @@ def scaled_notes(notes: Any, base: float, s: float) -> Any:
         else:
             out.append(note)
     return out
+
+
+def scaled_stat_notes(spec: Any, s: float) -> Any:
+    """A statistics panel's ``notes`` spec (``{"annotations": [...], "shapes": [...]}``) with every
+    note's size multiplied by the band scale ``s``: ``size_tick`` (an Origin note's fixed share of
+    the tick size, ``figure_origin_text``), ``size_frac`` and ``size`` alike, a note with none at
+    the plot's tick size times ``s`` (F-1211: the notes are fixed text now, so they shrink with
+    the page's other text where a small page cannot hold it). The input unchanged when ``s`` is 1
+    or more."""
+    notes = spec.get("annotations") if isinstance(spec, Mapping) else None
+    if not s < 1.0 or not isinstance(notes, list):
+        return spec
+    out: list[Any] = []
+    for note in notes:
+        if not isinstance(note, Mapping):
+            out.append(note)
+            continue
+        key = next((k for k in ("size_tick", "size_frac", "size") if note.get(k)), None)
+        if key is not None:
+            out.append({**note, key: float(note[key]) * s})
+        else:
+            out.append({**note, "size_tick": s})
+    return {**spec, "annotations": out}

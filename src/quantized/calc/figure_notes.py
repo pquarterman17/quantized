@@ -96,6 +96,9 @@ def apply_annotations(
         if corner:
             mark_corner_note(note)
             note._qz_framed = bool(frame)  # a note with a box of its own keeps it
+            old = ann.get("origin_old_pt")
+            if isinstance(old, (int, float)) and not isinstance(old, bool) and old > 0:
+                note._qz_old_pt = float(old)  # figure_note_attach: arrows stay on its box
         if ann.get("anchor") == "page":
             keep_on_page(fig, note, x, y)
         if run_lines:

@@ -4,7 +4,8 @@
 // (the page export's width over Origin's true width), so the exported page is Origin's page at any size. This module
 // decides what the backend is told: which reference extent the export reproduces (`originPageRef`), which fields of a
 // series are still Origin's (`withOriginSized`: an edit replaces the imported value and the size is then the user's), and
-// which size of text the export would come out at (`smallestTextPt`, the dialog's warning).
+// which size of text the export would come out at (`smallestTextPt`, the dialog's warning). Marks and lines follow the page by `f`;
+// TEXT is fixed (`lib/originTextSize.ts`, owner 2026-12-15).
 //
 // Lazy only: the page export and its dialog import it, never an eager module.
 
@@ -13,6 +14,7 @@ import type { FigureSpec } from "./api/figures";
 import type { ExportSeriesStyle } from "./exportStyles";
 import type { SpatialPanel } from "./multipanel";
 import { readNoteLook } from "./objectLookRead";
+import { ratioOf, tickOf } from "./originTextSize";
 import { pageValidRects } from "./panelLayout";
 import { defaultPageSetup, fromInches, toInches } from "./pageGeometry";
 import type { PageSetup, PageUnit } from "./pagesetup";
@@ -83,17 +85,20 @@ export function withOriginSized(
 export const originTextWire = (p: SpatialPanel): Pick<PagePanelSpec, "origin_text"> =>
   p.originText && Object.keys(p.originText).length ? { origin_text: p.originText as Record<string, number> } : {};
 
-/** The smallest text of the export, in points at `widthIn`: the decoded axis titles, the legend, the ticks (the title's size)
- *  and every note that still has Origin's size. Null when nothing is decoded. */
-export function smallestTextPt(panels: readonly SpatialPanel[], ref: OriginPageRef, widthIn: number): number | null {
-  const f = originFactor(ref, widthIn);
-  const sizes: number[] = [];
+/** The preset's tick size, points: the figure style an export starts from (`calc.figure_styles` "default") is what the fixed text is anchored to. */
+export const EXPORT_TICK_PT = 10;
+
+/** The smallest text of the export, in points: text is FIXED (`lib/originTextSize.ts`), the export's tick size times the smallest ratio to Origin's tick size of
+ *  the decoded axis titles, legend and ticks and every note that still has Origin's size. Null when nothing is decoded. */
+export function smallestTextPt(panels: readonly SpatialPanel[], basePt = EXPORT_TICK_PT): number | null {
+  const ratios: number[] = [];
   for (const p of panels) {
-    sizes.push(...Object.values(p.originText ?? {}));
-    for (const a of p.annotations ?? []) if (readNoteLook(a.look)?.pt && !a.size) sizes.push(readNoteLook(a.look)!.pt!);
+    const tick = tickOf(p.originText);
+    if (tick === undefined) continue;
+    ratios.push(...Object.values(p.originText ?? {}).filter((s) => s > 0).map((s) => ratioOf(s, tick)));
+    for (const a of p.annotations ?? []) if (readNoteLook(a.look)?.pt && !a.size) ratios.push(ratioOf(readNoteLook(a.look)!.pt, tick));
   }
-  const valid = sizes.filter((s) => s > 0);
-  return valid.length ? Math.min(...valid) * f : null;
+  return ratios.length ? Math.min(...ratios) * basePt : null;
 }
 
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
