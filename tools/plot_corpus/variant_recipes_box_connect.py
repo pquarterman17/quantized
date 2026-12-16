@@ -1,0 +1,83 @@
+"""Box "connect data points" and per-plot data-label specimens (ledger F-1230 onward).
+
+``box_connect``: the box layer's ``BoxChart/ConnectLine/ShowDataLine`` on the Box and BeforeAfter
+templates, off and on, alone and with the dots-only box type, set through the format-tree apply
+and read back. The saved ``specimen.opju`` of each pair is diffed with
+``tools/plot_corpus/box_connect_w63.py``: ONE bit of the plot's ``_HISTOGRAM`` flags moves
+(``opju_box_connect``).
+
+``bar_labels``: Origin's per-plot data labels (``set %C -q``) on a column, a line, a scatter and a
+horizontal bar plot, off and on, so the curve record's byte 372 bit 0x10 (F-1152) is judged on
+more than one project and plot type.
+"""
+
+from __future__ import annotations
+
+from variant_data import DataSpec
+from variant_types import Family, Read, Variant
+
+GROUP = "Page/Layers/All/Groups/All"
+_LINE = f"{GROUP}/BoxChart/ConnectLine/ShowDataLine"
+_BA = ("worksheet -p 206 BeforeAfter;",)
+
+
+def _line(
+    name: str, on: int, *, base: tuple[str, ...] | None = None, dots: bool = False
+) -> Variant:
+    steps = (("lbox BoxChart/BoxType=1",) if dots else ()) + (f"fmt 0:0 {_LINE} {on}",)
+    return Variant(name, base=base, steps=steps, asked={"show_data_line": float(on)})
+
+
+BOX_CONNECT = Family(
+    "box_connect",
+    DataSpec("dist", 3),
+    ("worksheet -p 206 Box;",),
+    (
+        Variant("control", note="the Box template as plotted, three columns"),
+        _line("line_0", 0),
+        _line("line_1", 1),
+        _line("dots_line_0", 0, dots=True),
+        _line("dots_line_1", 1, dots=True),
+        Variant("ba_control", base=_BA, note="the BeforeAfter template as plotted"),
+        _line("ba_line_0", 0, base=_BA),
+        _line("ba_line_1", 1, base=_BA),
+    ),
+    (
+        Read("show_data_line", "fmt", f"0:0|{_LINE}"),
+        Read("box_type", "lbox", "BoxChart/BoxType"),
+    ),
+    "Box / BeforeAfter, three columns: the connect-data-points switch off and on",
+)
+
+
+def _label(name: str, plot: str, on: int) -> Variant:
+    return Variant(
+        name,
+        base=(f"worksheet -p {plot};",),
+        steps=(f"set %C -q {on};",),
+        asked={"label": float(on)},
+    )
+
+
+BAR_LABELS = Family(
+    "bar_labels",
+    DataSpec("xy", 1),
+    ("worksheet -p 203 column;",),
+    (
+        Variant("control", note="the column template as plotted"),
+        *(
+            _label(f"{kind}_{state}", plot, on)
+            for kind, plot in (
+                ("column", "203 column"),
+                ("line", "200 line"),
+                ("scatter", "201 scatter"),
+                ("hbar", "215 bar"),
+            )
+            for state, on in (("off", 0), ("on", 1))
+        ),
+    ),
+    (Read("label", "get", "q"),),
+    "column / line / scatter / horizontal bar, one plot: per-plot data labels off and on",
+)
+
+FAMILIES_M: tuple[Family, ...] = (BOX_CONNECT, BAR_LABELS)
