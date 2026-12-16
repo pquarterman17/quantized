@@ -70,7 +70,8 @@ def test_the_head_plot_of_a_layer_decides_the_line() -> None:
 def _look(letter: str, colour: str = "#515151", **extra: Any) -> dict[str, Any]:
     return {
         "book": "Book1", "x": "", "y": letter, "symbol": "square", "symbolSize": 8.0,
-        "color": colour, "boxEdge": colour, "plotType": "box", CAPTION: f"%({ord(letter) - 66})", **extra,
+        "color": colour, "boxEdge": colour, "plotType": "box",
+        CAPTION: f"%({ord(letter) - 66})", **extra,
     }  # fmt: skip
 
 
