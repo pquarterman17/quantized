@@ -53,7 +53,7 @@ export default function StatusBar() {
       <span className="qzk-conn">
         <StatusDot tone={!connected ? "warn" : statusDanger !== null && statusDanger === status ? "danger" : statusWarn !== null && statusWarn === status ? "warn" : "ok"} />
         {stale && <span className="qzk-conn-stale">{stale}</span>}
-        {offline && !stale && <span className="qzk-conn-stale" role="status" title="The browser lost its connection to the qz server. Edits stay in this window; exports and server-side analysis will fail until it answers again.">{offline}</span>}
+        {offline && !stale && <span className="qzk-conn-stale" role="status" title="The browser lost its connection to the qz server: edits stay in this window, but exports and server-side analysis fail until it answers again">{offline}</span>}
         {/* The result of most commands lands here: a polite live region,
             mounted while empty, and exempt from a dialog's background inert
             (R12) like the two regions below. */}
