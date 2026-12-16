@@ -80,6 +80,8 @@ export interface Dist2Extra extends RightAxisPicks {
    *  or a column with no text in that row drops it (the column names for all). Absent = the column names. */
   labelRow?: StatLabelRow;
   labelPrefix?: string;
+  /** An Origin page's tick names from a dataset (`OriginFigure.tick_names.x`, F-1321): the names at the slots 1, 2, 3 ... in order. */
+  tickNames?: string[];
   /** "comments": the columns of a run of equal comments are one group, and the box colours repeat by a column's place in its run. */
   groupRow?: "comments";
   /** The page's colour legend entries and its significance stars with their binding, and the switch that hides the stars (`lib/statPageMarks`). */
@@ -147,6 +149,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   for (const k of ["xTitle", "yTitle"] as const) if (typeof o[k] === "string" && (o[k] as string).length <= MAX_TITLE) out[k] = o[k] as string;
   if (isStatLabelRow(o.labelRow)) out.labelRow = o.labelRow;
   if (out.labelRow && typeof o.labelPrefix === "string" && o.labelPrefix !== "" && o.labelPrefix.length <= 40) out.labelPrefix = o.labelPrefix;
+  if (Array.isArray(o.tickNames) && o.tickNames.length > 0 && o.tickNames.length <= 50 && o.tickNames.every((t) => typeof t === "string" && t.length <= 100)) out.tickNames = o.tickNames as string[];
   if (o.groupRow === "comments") out.groupRow = "comments";
   const legend = cleanLegendLabels(o.legendLabels);
   const stars = cleanStars(o.stars);

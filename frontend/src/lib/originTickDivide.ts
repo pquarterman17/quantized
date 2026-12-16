@@ -9,6 +9,7 @@
 import type { AxisFormat } from "./axisFormat";
 import { figureHiddenLabels, type HiddenLabels, originLabelsFmt } from "./originTickLabels";
 import { type AxisTicks, type AxisTickMarks, figureTickMarks, originTicksFmt } from "./originTickMarks";
+import { figureTickNames, type NamedAxes, originNamesFmt } from "./originTickNames";
 import { figurePercent, originPercentFmt, type PercentAxes } from "./originTickNumber";
 import type { OriginFigure } from "./types";
 
@@ -33,6 +34,8 @@ export interface OriginDivides {
   ticks?: AxisTickMarks;
   /** The axes whose numbers Origin writes in percent (`lib/originTickNumber.ts`, F-1150). */
   percent?: PercentAxes;
+  /** The axes whose tick names come from a dataset (`lib/originTickNames.ts`, F-1321). */
+  names?: NamedAxes;
 }
 
 /** `fmt` dividing by `divide` the way Origin does; without a factor, the
@@ -67,15 +70,17 @@ export function figureDivides(main: OriginFigure, upper?: OriginFigure | null): 
   const right = upper ? sides(upper) : own;
   const ticks = figureTickMarks(main, upper);
   const percent = figurePercent(main, upper);
-  return { xAnchor: dateAnchor(main), x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right, ...hiddenPart(main, upper), ...(Object.keys(ticks).length ? { ticks } : {}), ...(Object.keys(percent).length ? { percent } : {}) };
+  const names = figureTickNames(main);
+  return { xAnchor: dateAnchor(main), x: own.bottom, y: own.left, y2: upper ? right.right ?? right.left : own.right, ...hiddenPart(main, upper), ...(Object.keys(ticks).length ? { ticks } : {}), ...(Object.keys(percent).length ? { percent } : {}), ...(Object.keys(names).length ? { names } : {}) };
 }
 
 type PanelFmt = { x?: Partial<AxisFormat>; y?: Partial<AxisFormat>; y2?: Partial<AxisFormat> };
 const divideBy = (v: number): Partial<AxisFormat> => ({ divide: v, divideMark: false });
 /** One panel axis' overrides: `base` (its factor, anchor) plus no numbers (F-1066) and Origin's tick marks (F-1067),
  *  both merged into the one `lines` object. */
-const panelAxis = (base: Partial<AxisFormat>, noNumbers: boolean | undefined, marks: AxisTicks | undefined, percent?: boolean): Partial<AxisFormat> => ({
+const panelAxis = (base: Partial<AxisFormat>, noNumbers: boolean | undefined, marks: AxisTicks | undefined, percent?: boolean, names?: readonly string[]): Partial<AxisFormat> => ({
   ...originTicksFmt(noNumbers ? originLabelsFmt(base as AxisFormat, true) : (base as AxisFormat), marks),
+  ...(names?.length ? { custom: { at: names.map((_, i) => i + 1), labels: [...names] } } : {}),
   ...(percent ? { mode: "fixed" as const, digits: 0, percent: true } : {}),
 });
 
@@ -84,8 +89,8 @@ const panelAxis = (base: Partial<AxisFormat>, noNumbers: boolean | undefined, ma
  *  axis on the plot's own Y format instead of inheriting this panel's. */
 export function originPanelFmt(fig: OriginFigure): PanelFmt | undefined {
   const d = figureDivides(fig);
-  const x = panelAxis({ ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}) }, d.hidden?.x, d.ticks?.x, d.percent?.x);
-  const y = panelAxis(d.y ? divideBy(d.y) : {}, d.hidden?.y, d.ticks?.y, d.percent?.y);
+  const x = panelAxis({ ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}) }, d.hidden?.x, d.ticks?.x, d.percent?.x, d.names?.x);
+  const y = panelAxis(d.y ? divideBy(d.y) : {}, d.hidden?.y, d.ticks?.y, d.percent?.y, d.names?.y);
   if (!Object.keys(x).length && !Object.keys(y).length) return undefined;
   return { ...(Object.keys(x).length ? { x } : {}), ...(Object.keys(y).length ? { y, y2: {} } : {}) };
 }
@@ -111,9 +116,9 @@ interface Fmts {
  *  inherits yFmt, which would otherwise divide the right axis by the left
  *  axis' factor. */
 export function originDividePatch(s: Fmts, d: OriginDivides, xFmt: AxisFormat = s.xFmt): Fmts {
-  const yFmt = originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y), d.ticks?.y), d.percent?.y);
+  const yFmt = originNamesFmt(originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y), d.ticks?.y), d.percent?.y), d.names?.y);
   const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir || f?.minor !== undefined || !!f?.lines?.opposite; // an earlier page's ticks
   const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false || d.ticks?.y2 !== undefined || d.percent?.y2 !== undefined || s.y2Fmt?.percent === true || marked(s.y2Fmt);
   const y2Fmt = involved ? originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2), d.ticks?.y2), d.percent?.y2) : s.y2Fmt;
-  return { xFmt: originPercentFmt(originTicksFmt(originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), d.ticks?.x), d.percent?.x), yFmt, y2Fmt };
+  return { xFmt: originNamesFmt(originPercentFmt(originTicksFmt(originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), d.ticks?.x), d.percent?.x), d.names?.x), yFmt, y2Fmt };
 }

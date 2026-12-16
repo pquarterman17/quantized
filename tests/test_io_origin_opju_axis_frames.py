@@ -266,12 +266,27 @@ def test_the_title_fields_of_a_hidden_axis_carry_no_text_and_say_hidden() -> Non
     b = _obj("XB", b"Field", flag=0x22) + _obj("YL", b"Moment", flag=0x32)
     got = axis_title_fields(b, 0, len(b), ("Routed X", "Routed Y", ""))
     # a hidden axis drops even a routed title; a shown one keeps it (a routed title wins)
-    assert got == {"x_title": "Routed X", "y_title": "", "y2_title": "", "y_title_hidden": True}
+    # (the window holds no YR object: that axis has no title either, F-1320)
+    assert got == {
+        "x_title": "Routed X",
+        "y_title": "",
+        "y2_title": "",
+        "y_title_hidden": True,
+        "y2_title_hidden": True,
+    }
 
 
 def test_an_unproven_axis_sends_no_hidden_key() -> None:
-    b = _obj("XB", b"Field", flag=None)
+    b = b"".join(_obj(n, b"T", flag=None) for n in ("XB", "YL", "YR"))
     assert axis_title_fields(b, 0, len(b), None) == {"x_title": "", "y_title": "", "y2_title": ""}
+
+
+def test_a_missing_object_is_hidden_unless_its_title_was_read() -> None:
+    b = _obj("XB", b"Field", flag=0x22) + _obj("YR", b"S", flag=0x22)
+    got = axis_title_fields(b, 0, len(b), ("", "Routed Y", ""))
+    assert got == {"x_title": "Field", "y_title": "Routed Y", "y2_title": "S"}  # a read title stays
+    got = axis_title_fields(b, 0, len(b), None)
+    assert got["y_title_hidden"] is True and "x_title_hidden" not in got
 
 
 @pytest.mark.realdata

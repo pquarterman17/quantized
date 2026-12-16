@@ -27,7 +27,7 @@ import type { LevelAxes } from "./statStageLevels";
 const channelOf = (key: string | undefined): number => (key?.startsWith("ch:") ? Number(key.slice(3)) : NaN);
 
 type Row = StatLabelRow;
-type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "groupRow" | "legendLabels" | "legendBind" | "stars" | "starsHidden" | "groupPitch">;
+type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "tickNames" | "groupRow" | "legendLabels" | "legendBind" | "stars" | "starsHidden" | "groupPitch">;
 
 /** One column's text in `row` ("" when it has none). A long name counts only where it differs from the short name. */
 function textOf(data: DataStruct, metas: ReturnType<typeof columnMetaList>, row: Row, ch: number): string {
@@ -64,7 +64,7 @@ function runPositions(texts: readonly string[]): number[] {
 export function withLiveText(
   draw: StatDrawData | null, data: DataStruct | null | undefined, axes: LevelAxes | null, live: Live | undefined, dsId?: string,
 ): StatDrawData | null {
-  if (!draw || !data || !axes || !live || !(live.labelRow || live.groupRow || live.stars || live.legendBind)) return draw;
+  if (!draw || !data || !axes || !live || !(live.labelRow || live.tickNames || live.groupRow || live.stars || live.legendBind)) return draw;
   if (draw.mode !== "box" && draw.mode !== "strip" && draw.mode !== "violin") return draw;
   const n = draw.mode === "box" ? draw.boxes.length : draw.mode === "strip" ? draw.points.length : draw.violins.length;
   const filled = axes.flat.slots.filter((s) => s.n > 0);
@@ -86,6 +86,12 @@ export function withLiveText(
       out.tickText = tickText;
       out.tickMerge = tickText.some((t, i) => i > 0 && t !== "" && t === tickText[i - 1]);
     }
+  }
+  if (live.tickNames) { // names from a dataset the plot does not draw: tick k is name k, whichever column stands there (F-1321)
+    const names = live.tickNames;
+    const slots = draw.slots ?? filled;
+    const text = slots.map((s) => names[axes.flat.slots.findIndex((a) => a.key === s.key)] ?? "");
+    if (text.every((t) => t !== "")) { out.tickText = text; out.tickMerge = text.some((t, i) => i > 0 && t === text[i - 1]); }
   }
   const pick = "colorLevels" in draw && !!draw.colorLevels; // a colour-by pick wins over the page's colours
   // an entry names COLUMNS: with the page's binding every box takes its own column's entry, wherever the column stands

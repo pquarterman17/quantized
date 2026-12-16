@@ -87,6 +87,8 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     """The hidden tick numbers (F-883), tick marks (F-1067), opposite sides and minor counts
     (F-1110, F-1111) of the layer window."""
     # imported here: opju_layer_record reaches figure_layers, which imports this module
+    with heavy_imports("quantized.io.origin_project.opju_label_dataset"):
+        from quantized.io.origin_project.opju_label_dataset import label_refs_of_records
     with heavy_imports("quantized.io.origin_project.opju_layer_record"):
         from quantized.io.origin_project.opju_layer_record import authenticated_record
 
@@ -99,6 +101,7 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
         **tick_decimals_of_records(recs),
         **tick_marks_of_records(recs),
         **tick_extras_of_records(recs, layer),
+        **label_refs_of_records(recs),  # F-1321, resolved by apply_label_datasets
     }
 
 
