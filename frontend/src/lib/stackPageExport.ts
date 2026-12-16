@@ -26,6 +26,7 @@ import type { FigureSpec } from "./api/figures";
 import type { FigurePageSpec } from "./api/figurePage";
 import type { StoreGet } from "./exportActive";
 import { traceSeriesStyles } from "./exportDefaultTrace";
+import { defaultMarkerSize } from "./markerDensity";
 import { lineWidthSeriesStyles } from "./exportLineWidth";
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
 import type { FigureOverrides } from "./figureOverrides";
@@ -65,9 +66,10 @@ function panelFigure(flat: FigureSpec, i: number, ch: number, top: boolean, view
   } = flat;
   /* eslint-enable @typescript-eslint/no-unused-vars */
   const keys = [ch];
+  const rows = flat.dataset?.values?.length;
   const styles = withSeriesLegends(
     lineWidthSeriesStyles(
-      traceSeriesStyles(toWireSeriesStyles(buildExportStyles(keys, view.seriesStyles), false), keys, view.defaultTrace, view.seriesStyles),
+      traceSeriesStyles(toWireSeriesStyles(buildExportStyles(keys, view.seriesStyles), false, rows), keys, view.defaultTrace, view.seriesStyles, defaultMarkerSize(rows)),
       keys,
       view.lineWidth,
     ) ?? null,

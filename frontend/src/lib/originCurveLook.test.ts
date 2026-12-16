@@ -43,6 +43,7 @@ describe("originCurveSeriesStyle: how a curve looks", () => {
     expect(originCurveSeriesStyle({ style: "scatter", lineStyle: "dashed" })).toEqual({
       marker: true,
       width: 0,
+      markerSize: 5,
     });
   });
 

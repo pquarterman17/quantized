@@ -48,6 +48,7 @@ import {
 import { readNoteLook } from "./objectLookRead";
 import { regionShadesWire } from "./regionShadeWire";
 import { traceSeriesStyles } from "./exportDefaultTrace";
+import { defaultMarkerSize } from "./markerDensity";
 import { lineWidthSeriesStyles } from "./exportLineWidth";
 import { buildExportStyles, toWireSeriesStyles, type ExportSeriesStyle } from "./exportStyles";
 import { legacyErrorBindings } from "./figureDocument";
@@ -290,10 +291,12 @@ function spatialPanelFigure(
               toWireSeriesStyles(
                 buildExportStyles(plotted, panel.seriesStyles ?? {}, null, cyclesPastPalette(appearance?.autoSeriesStyles ?? false, plotted.length)),
                 false,
+                dataset.time.length,
               ),
               plotted,
               appearance?.defaultTrace,
               panel.seriesStyles ?? {},
+              defaultMarkerSize(dataset.time.length),
             ),
             plotted,
             appearance?.lineWidth,

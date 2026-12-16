@@ -56,8 +56,8 @@ import { overlayLayout, placeOverlay, type OverlayLayout } from "./overlayPlacem
 import { ownRowsOn } from "./figureCurveRows";
 import { windowOverlayInputs } from "./figureRowRange";
 import { FIT_SERIES_LABEL, specCanCarryOverlays } from "./overlaySpecShape";
-import { plotStyle } from "./plotStylePrefs";
-import { fitLineWidth, fitMarkerSize, traceWithFit } from "./fitOverlayStyle";
+import { fitLineWidth, traceWithFit } from "./fitOverlayStyle";
+import { defaultMarkerSize } from "./markerDensity";
 import { perSeriesXDataset } from "./perSeriesX";
 import { shownCurves } from "./shownCurves";
 import { peakOverlayEmpty } from "./peakOverlayEmpty";
@@ -274,7 +274,7 @@ function appendOverlays(
   // ... and while it is shown, data without a style of its own gets markers, as on the canvas.
   const own = spec.series_styles ?? keys.map(() => null);
   const dataStyles = traceWithFit(sources.defaultTrace, present.some((o) => o.fit), spec.dataset.values.length) !== sources.defaultTrace
-    ? traceSeriesStyles(own, keys, "Line + markers", view.seriesStyles, fitMarkerSize(plotStyle.markerSize, spec.dataset.values.length)) ?? own
+    ? traceSeriesStyles(own, keys, "Line + markers", view.seriesStyles, defaultMarkerSize(spec.dataset.values.length)) ?? own
     : own;
   const pad = <T>(list: T[] | undefined, v: T): T[] | undefined => (list ? [...list, ...present.map(() => v)] : undefined);
   return {

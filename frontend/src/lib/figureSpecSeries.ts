@@ -330,6 +330,7 @@ export function resolveSeriesPresentation(
   grouped = false,
   align: PinnedAlignment | null = null,
   rowStates: { ds: Dataset | null | undefined; rows: number } | null = null, // G24: the flat, live-dataset request only
+  rows?: number, // the plotted row count: a default marker shrinks past 200 (lib/markerDensity.ts)
 ): (ExportSeriesStyle | null)[] | null {
   const resolved =
     publication === undefined
@@ -339,7 +340,7 @@ export function resolveSeriesPresentation(
         // Deep-copied first: the document must not observe the wire rules
         // (or the legend overlay) applied to its own array.
         : structuredClone(alignPinnedToPlotted(publication, align));
-  const base = resolved === null ? null : toWireSeriesStyles(resolved, grouped);
+  const base = resolved === null ? null : toWireSeriesStyles(resolved, grouped, rows);
   const legended = withSeriesLegends(base, legends);
   const rowed = rowStates ? withRowStateWire(legended, plotted, seriesStyles, rowStates.ds, rowStates.rows) : legended;
   return rowed; // (item 24's per-point texts are laid over the finished request: `marks().withSpecTexts`)

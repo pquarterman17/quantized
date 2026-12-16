@@ -84,9 +84,9 @@ describe("buildOverlayDataset", () => {
     ]);
     const ds = buildOverlayDataset(fig, [b1, b2]);
     expect(ds).not.toBeNull();
-    expect(ds!.metadata.origin_curve_styles).toEqual([{ marker: true, width: 0 }, { width: 1.5 }]);
+    expect(ds!.metadata.origin_curve_styles).toEqual([{ marker: true, width: 0, markerSize: 5 }, { width: 1.5 }]);
     // The store reads them back as a channel-index → SeriesStyle map.
-    expect(overlayCurveStyles(ds)).toEqual({ 0: { marker: true, width: 0 }, 1: { width: 1.5 } });
+    expect(overlayCurveStyles(ds)).toEqual({ 0: { marker: true, width: 0, markerSize: 5 }, 1: { width: 1.5 } });
   });
 
   it("leaves a gap (null) for an undecoded curve style, so unstyled columns take the default", () => {
@@ -95,8 +95,8 @@ describe("buildOverlayDataset", () => {
       { book: "Book1", x: "A", y: "B" }, // no style → null slot, no override
     ]);
     const ds = buildOverlayDataset(fig, [b1, b2]);
-    expect(ds!.metadata.origin_curve_styles).toEqual([{ marker: true, width: 0 }, null]);
-    expect(overlayCurveStyles(ds)).toEqual({ 0: { marker: true, width: 0 } }); // col 1 absent
+    expect(ds!.metadata.origin_curve_styles).toEqual([{ marker: true, width: 0, markerSize: 5 }, null]);
+    expect(overlayCurveStyles(ds)).toEqual({ 0: { marker: true, width: 0, markerSize: 5 } }); // col 1 absent
   });
 
   it("overlayCurveStyles is empty for a non-overlay dataset", () => {
