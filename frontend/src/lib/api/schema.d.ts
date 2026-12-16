@@ -19814,7 +19814,7 @@ export interface components {
         /** StatAxes */
         StatAxes: {
             /** Frame */
-            frame?: false | null;
+            frame?: false | ("bottom" | "top" | "left" | "right")[] | null;
             /** Tickpx */
             tickPx?: number | null;
             /** Titlepx */

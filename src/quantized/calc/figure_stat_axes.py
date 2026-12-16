@@ -6,7 +6,8 @@ on its draws; the export request carries that same object as ``stat_axes`` and
 ``calc.figure_text_fonts.style_figure`` (the one call every flat and faceted statistics render
 makes, before its layout) hands it here::
 
-    {"x": SIDE, "y": SIDE, "frame": False | None, "tickPx": 14 | None, "titlePx": 17 | None}
+    {"x": SIDE, "y": SIDE, "frame": False | ["bottom", "left"] | None, "tickPx": 14 | None,
+     "titlePx": 17 | None}
     SIDE = {"lim": [lo | None, hi | None] | None, "reversed": bool, "step": float | None,
             "minor": int, "fmt": {"mode", "digits", "prefix", "suffix"} | None,
             "title": str, "titleStyle": "italic bold ",
@@ -189,6 +190,23 @@ def _range(ax: Any, which: str, side: Mapping[str, Any]) -> None:
         (ax.set_xlim if which == "x" else ax.set_ylim)(hi, lo)
 
 
+_SIDES = ("bottom", "top", "left", "right")
+
+
+def _frame_sides(ax: Any, frame: Any) -> None:
+    """The plot's frame: ``False`` = left and bottom only (the page's axis box off), a list = those
+    sides only (an imported page, F-1260; their tick marks go with a hidden line), else all four."""
+    if frame is False:
+        keep: tuple[str, ...] = ("bottom", "left")
+    elif isinstance(frame, (list, tuple)) and frame:
+        keep = tuple(s for s in _SIDES if s in frame)
+    else:
+        return
+    for side in _SIDES:
+        ax.spines[side].set_visible(side in keep)
+    ax.tick_params(**{side: False for side in _SIDES if side not in keep})
+
+
 def apply_stat_axes(fig: Any, spec: Any) -> None:
     """Apply ``spec`` (module doc) to every axes of ``fig``; ``None`` changes nothing."""
     if not isinstance(spec, Mapping):
@@ -213,10 +231,7 @@ def apply_stat_axes(fig: Any, spec: Any) -> None:
                 if grid.get("minor") and str(side.get("scale")) in _BASES:
                     _log_minor_grid(ax, which, grid)
         star_headroom(ax)  # the screen's axis may leave a page star no room over its bar here
-        if spec.get("frame") is False:
-            ax.spines["top"].set_visible(False)
-            ax.spines["right"].set_visible(False)
-            ax.tick_params(top=False, right=False)
+        _frame_sides(ax, spec.get("frame"))
     if tick_px is not None:  # one tick-label size for both axes
         for ax in axes:
             ax.tick_params(labelsize=tick_px * 0.75)

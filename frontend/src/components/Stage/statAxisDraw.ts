@@ -6,7 +6,7 @@ import { gridDash } from "../../lib/axisStyleExtras";
 import { LEGACY_TEXT, figureFont, niceTicks } from "../../lib/niceTicks";
 import { keptLabels } from "../../lib/tickLabelThin";
 import type { AxisGrid } from "../../lib/axisFormat";
-import { axisCaption, axisFrac, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
+import { axisCaption, axisFrac, axisLineShown, axisSide, axisTicks, recordAxis, type TickSet } from "./statAxisPaint";
 import { cssVar, fmt, type Rect } from "./statRender";
 import { xTitleDy, yTitleX } from "./statTextLayout";
 import { noteTitleBox, noteYTitle } from "./pageTitleBoxes";
@@ -86,10 +86,12 @@ export function drawValueAxis(
   const written = keptLabels(major.map(at), t.tick); // numbers that would touch are thinned, as the export's are
   major.forEach((v, i) => {
     const sy = at(v);
-    ctx.beginPath();
-    ctx.moveTo(rect.x - 4, sy);
-    ctx.lineTo(rect.x, sy);
-    ctx.stroke();
+    if (axisLineShown("left")) {
+      ctx.beginPath();
+      ctx.moveTo(rect.x - 4, sy);
+      ctx.lineTo(rect.x, sy);
+      ctx.stroke();
+    }
     if (written[i]) ctx.fillText(ticks ? ticks.labels[i] : fmt(v), rect.x - 7, sy);
   });
   for (const v of ticks?.minor ?? []) {
@@ -128,10 +130,12 @@ export function drawNumericXAxis(
   ctx.textBaseline = "top";
   major.forEach((v, i) => {
     const sx = at(v);
-    ctx.beginPath();
-    ctx.moveTo(sx, rect.y + rect.h);
-    ctx.lineTo(sx, rect.y + rect.h + 4);
-    ctx.stroke();
+    if (axisLineShown("bottom")) {
+      ctx.beginPath();
+      ctx.moveTo(sx, rect.y + rect.h);
+      ctx.lineTo(sx, rect.y + rect.h + 4);
+      ctx.stroke();
+    }
     ctx.fillText(ticks ? ticks.labels[i] : fmt(v), sx, rect.y + rect.h + 6);
   });
   for (const v of ticks?.minor ?? []) {

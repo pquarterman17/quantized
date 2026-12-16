@@ -382,7 +382,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   const rect = plotRect(W, H, data);
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
-  if (data.mode !== "marginal") strokeFrame(ctx, rect, data.axes?.frame === false); // it frames its own panels
+  if (data.mode !== "marginal") strokeFrame(ctx, rect, data.axes?.frame); // it frames its own panels
   const { axes } = captureAxes(() =>
     paintWithAxes(data.axes, () => {
       paintMode(ctx, rect, data, ink, muted);
@@ -411,13 +411,24 @@ function paintMode(ctx: CanvasRenderingContext2D, rect: Rect, data: StatDrawData
   else drawHistogram(ctx, rect, data, ink, muted);
 }
 
-/** The plot's frame: all four sides, or (the page's "axis box" off) the left and the bottom only. */
-function strokeFrame(ctx: CanvasRenderingContext2D, rect: Rect, open: boolean) {
-  if (!open) return void ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h);
+/** The plot's frame: all four sides, the sides Origin draws on an imported page, or (the page's "axis box" off) the left and the bottom only. */
+function strokeFrame(ctx: CanvasRenderingContext2D, rect: Rect, frame: StatAxisView["frame"] | undefined) {
+  if (frame === null || frame === undefined) return void ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h);
+  const sides: readonly string[] = frame === false ? ["left", "bottom"] : frame;
+  const [x0, y0, x1, y1] = [rect.x + 0.5, rect.y + 0.5, rect.x + rect.w + 0.5, rect.y + rect.h + 0.5];
   ctx.beginPath();
-  ctx.moveTo(rect.x + 0.5, rect.y + 0.5);
-  ctx.lineTo(rect.x + 0.5, rect.y + rect.h + 0.5);
-  ctx.lineTo(rect.x + rect.w + 0.5, rect.y + rect.h + 0.5);
+  const corner = sides.includes("left") && sides.includes("bottom"); // joined at the corner, as the frame always was
+  if (corner) {
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0, y1);
+    ctx.lineTo(x1, y1);
+  }
+  const segs: [string, number[]][] = [["left", [x0, y0, x0, y1]], ["bottom", [x0, y1, x1, y1]], ["top", [x0, y0, x1, y0]], ["right", [x1, y0, x1, y1]]];
+  for (const [s, [a, b, c, d]] of segs) {
+    if (!sides.includes(s) || (corner && (s === "left" || s === "bottom"))) continue;
+    ctx.moveTo(a, b);
+    ctx.lineTo(c, d);
+  }
   ctx.stroke();
 }
 

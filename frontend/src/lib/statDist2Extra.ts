@@ -20,6 +20,7 @@ import type { MarginalKind } from "./statMarginal";
 import { QQ_DASHES, type QQDash } from "./statQQLooks";
 import { cleanRightAxis, type RightAxisPicks } from "./statRightAxis";
 import { cleanPairedLook, type PairedImportLook } from "./statPairedLook";
+import { cleanFrameSides, type FrameSide } from "./statFrameSides";
 
 const MARGINAL_STRIP_KINDS: readonly string[] = ["histogram", "box", "rug", "density", "violin"];
 
@@ -93,6 +94,10 @@ export interface Dist2Extra extends RightAxisPicks {
   starsHidden?: true;
   /** An imported dots-plus-a-line-per-row page's paired look: markers, line, legend key, no X labels (`lib/statPairedLook`, F-1236). */
   pairedLook?: PairedImportLook;
+  /** An imported page whose layer draws fewer than four axis lines: the frame is drawn on these sides only (`lib/statFrameSides`, F-1260). */
+  frameSides?: FrameSide[];
+  /** An imported page's tick-label decimals per axis (`tick_decimals`, F-1262): n places, or -1 = Origin's automatic (as many as the tick step needs, for every number alike). */
+  axisDecimals?: { x?: number; y?: number };
 }
 
 /** The palette entries a ridgeline may replace (the palette's own length: a longer list would paint repeated levels differently). */
@@ -163,6 +168,11 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (typeof o.paretoRightMax === "number" && paretoRightMaxRefusal(o.paretoRightMax) === null) out.paretoRightMax = o.paretoRightMax;
   const pairedLook = cleanPairedLook(o.pairedLook);
   if (pairedLook) out.pairedLook = pairedLook;
+  const frameSides = cleanFrameSides(o.frameSides);
+  if (frameSides) out.frameSides = frameSides;
+  const dec = o.axisDecimals as { x?: unknown; y?: unknown } | undefined;
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= -1 && (v as number) <= 15 ? (v as number) : undefined);
+  if (dec && typeof dec === "object" && (n(dec.x) !== undefined || n(dec.y) !== undefined)) out.axisDecimals = { ...(n(dec.x) !== undefined ? { x: n(dec.x) } : {}), ...(n(dec.y) !== undefined ? { y: n(dec.y) } : {}) };
   Object.assign(out, cleanRightAxis(o)); // F-967: the columns on a right-hand Y of a box / violin plot, its span, step and title
   return out;
 }

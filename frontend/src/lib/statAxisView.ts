@@ -11,6 +11,7 @@ import type { AxisGrid } from "./axisFormat";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import type { PlotView } from "./plotview";
 import { RANGE_MODES, sizeOwner, statAxisKind, statAxisWhy, type StatAxisId } from "./statAxisFields";
+import type { FrameSide } from "./statFrameSides";
 import type { StatMode } from "./statstage";
 
 /** The `PlotView` fields a statistics plot reads for its axes: the focused window's live fields, or a background
@@ -18,7 +19,12 @@ import type { StatMode } from "./statstage";
 export type StatAxisFields = Pick<
   PlotView,
   "xLim" | "yLim" | "xScale" | "yScale" | "xStep" | "yStep" | "xFmt" | "yFmt" | "xReversed" | "xAxisLabel" | "yAxisLabel" | "axisLabelStyles" | "showAxisBox"
->;
+> & {
+  /** An imported page's frame: the sides Origin draws (`StatPicks.dist2Extra.frameSides`); absent = the full frame. */
+  frameSides?: readonly FrameSide[];
+  /** An imported page's decimal places per axis (`StatPicks.dist2Extra.axisDecimals`); absent = the painters' own labels. */
+  axisDecimals?: { x?: number; y?: number };
+};
 
 /** The tick-label number format a typed setting asks for (null: the painter's own labels). */
 /** The scales a statistics plot draws: linear, and the logs of base 10, e and 2. */
@@ -58,8 +64,8 @@ export interface StatAxisSide {
 export interface StatAxisView {
   x: StatAxisSide;
   y: StatAxisSide;
-  /** false: the frame is drawn on the left and the bottom only (`PlotView.showAxisBox`); null = the full frame. */
-  frame: false | null;
+  /** false: the frame is drawn on the left and the bottom only (`PlotView.showAxisBox`); a list: on those sides only (an imported page); null = the full frame. */
+  frame: false | readonly FrameSide[] | null;
   /** The tick-label size and the axis-title size in px, or null (the canvas's own default sizes). One pair per plot. */
   tickPx: number | null;
   titlePx: number | null;
@@ -103,6 +109,8 @@ function side(f: StatAxisFields, mode: StatMode, axis: "x" | "y", turned: boolea
     const mode2 = fmt.mode === "fixed" || fmt.mode === "sci" || fmt.mode === "eng" ? fmt.mode : "auto";
     out.fmt = { mode: mode2, digits: finite(fmt.digits) ? Math.max(0, Math.min(10, Math.round(fmt.digits))) : 2, prefix: fmt.prefix ?? "", suffix: fmt.suffix ?? "" };
   }
+  const places = f.axisDecimals?.[axis]; // an imported page: Origin prints a fixed number of decimals, or as many as the step needs (-1)
+  if (places !== undefined && !out.fmt && ok("mode") && out.scale === "linear") out.fmt = { mode: "fixed", digits: Math.max(0, places), prefix: "", suffix: "" };
   if (ok("gridLines") && fmt?.grid && (fmt.grid.major || fmt.grid.minor)) {
     const { major, minor, color, dash } = fmt.grid; // the grid's width and minor look are not drawn on statistics plots yet
     out.grid = { major, minor, ...(color ? { color } : {}), ...(dash ? { dash } : {}) };
@@ -120,7 +128,7 @@ export function statAxisView(f: StatAxisFields, mode: StatMode, turned = false):
   const tickPx = px((owner === "x" ? f.xFmt : f.yFmt)?.size);
   const rawTitle = f.axisLabelStyles?.[owner]?.size;
   const titlePx = finite(rawTitle) && rawTitle > 0 ? rawTitle : null;
-  const frame = f.showAxisBox === false ? false : null;
+  const frame = f.showAxisBox === false ? false : (f.frameSides ?? null);
   const same = (a: StatAxisSide) => JSON.stringify(a) === JSON.stringify(NEUTRAL);
   if (same(x) && same(y) && frame === null && tickPx === null && titlePx === null) return null;
   return { x, y, frame, tickPx, titlePx };

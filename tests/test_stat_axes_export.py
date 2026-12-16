@@ -86,6 +86,34 @@ def test_range_step_reversal_and_frame_land_on_the_axes() -> None:
     assert ax2.get_ylim()[0] == 20.0 < ax2.get_ylim()[1] + 20.0  # reversed: the typed top first
 
 
+@pytest.mark.parametrize(
+    "frame,visible",
+    [
+        (["left"], {"left"}),  # an imported page that draws the left axis only (F-1260)
+        (["bottom", "left"], {"bottom", "left"}),
+        (["top", "right"], {"top", "right"}),
+        (False, {"bottom", "left"}),  # the page's axis box off
+    ],
+)
+def test_the_frame_is_drawn_on_the_sides_the_page_names(frame: object, visible: set[str]) -> None:
+    fig, ax = _fig()
+    apply_stat_axes(fig, {"frame": frame})
+    assert {s for s in ("bottom", "top", "left", "right") if ax.spines[s].get_visible()} == visible
+
+
+def test_no_frame_key_and_an_empty_list_keep_the_full_box() -> None:
+    for spec in ({}, {"frame": None}, {"frame": []}):
+        fig, ax = _fig()
+        apply_stat_axes(fig, spec)
+        assert all(ax.spines[s].get_visible() for s in ("bottom", "top", "left", "right"))
+
+
+def test_a_frame_with_an_unknown_side_is_a_422() -> None:
+    route, body = REQUESTS["box"]
+    res = client.post(route, json={**body, "stat_axes": {"frame": ["middle"]}})
+    assert res.status_code == 422
+
+
 def test_a_range_that_crosses_itself_is_not_drawn() -> None:
     fig, ax = _fig()
     before = ax.get_ylim()

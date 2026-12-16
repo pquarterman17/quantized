@@ -42,6 +42,19 @@ describe("statAxisView", () => {
     expect(statAxisView({ ...NEUTRAL, xReversed: true }, "box")).toBeNull(); // a group axis is not reversed
     expect(statAxisView({ ...NEUTRAL, showAxisBox: false }, "box")?.frame).toBe(false);
   });
+  it("draws the frame on the sides an imported page names (F-1260), and the open frame wins", () => {
+    expect(statAxisView({ ...NEUTRAL, frameSides: ["left"] }, "box")?.frame).toEqual(["left"]);
+    expect(statAxisView({ ...NEUTRAL, frameSides: ["bottom", "left"], showAxisBox: false }, "box")?.frame).toBe(false);
+    expect(statAxisView({ ...NEUTRAL }, "box")).toBeNull(); // no sides: the full frame, nothing stamped
+  });
+  it("prints an imported page's decimals (F-1262): n places, or -1 as many as the step needs", () => {
+    const view = statAxisView({ ...NEUTRAL, axisDecimals: { y: 2, x: -1 } }, "histogram");
+    expect(view?.y.fmt).toEqual({ mode: "fixed", digits: 2, prefix: "", suffix: "" });
+    expect(view?.x.fmt).toEqual({ mode: "fixed", digits: 0, prefix: "", suffix: "" });
+    expect(statAxisView({ ...NEUTRAL, axisDecimals: { x: 1 } }, "box")).toBeNull(); // a group axis takes no number format
+    const typed = { ...NEUTRAL, yFmt: { mode: "sci" as const, digits: 1 }, axisDecimals: { y: 2 } };
+    expect(statAxisView(typed, "histogram")?.y.fmt).toMatchObject({ mode: "sci" }); // the user's own format wins
+  });
   it("takes the tick and title sizes from the axis that carries the value", () => {
     const f = { ...NEUTRAL, xFmt: { mode: "auto" as const, digits: 2, size: 9 }, yFmt: { mode: "auto" as const, digits: 2, size: 12 }, axisLabelStyles: { x: { size: 11 }, y: { size: 20 } } };
     expect(statAxisView(f, "box")).toMatchObject({ tickPx: 16, titlePx: 20 });

@@ -121,6 +121,10 @@ export interface BoxPageLook {
 
 export interface OriginFigure {
   name: string;
+  /** The axis lines the layer draws, said only when not all four (`opju_axis_lines.py`, F-1260). */
+  axis_sides?: ("bottom" | "top" | "left" | "right")[];
+  /** Tick-label decimal places Origin fixes per axis (`opju_axis_lines.py`, F-1262). */
+  tick_decimals?: { x?: number; y?: number };
   /** F-480: Origin plots only these rows (0-based, inclusive) of every curve of this single-figure page (`opju_curve_window.py`); the apply sets `PlotView.rowRange` to it or refuses (`store/originApplyWindow`). */
   row_range?: { from: number; to: number };
   x_from: number;
