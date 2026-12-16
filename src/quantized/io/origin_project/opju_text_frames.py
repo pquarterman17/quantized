@@ -220,6 +220,34 @@ def _lines(raw: str) -> list[str]:
     return [line for line in re.split(r"\r\n|[\r\n]", raw) if line.strip()]
 
 
+def _text_legend_mark(
+    rec: Any, lines: list[str], geometry: Geometry | None, page: tuple[int, int] | None
+) -> dict[str, Any] | None:
+    """The annotation mark of a Legend that holds only plain text, or ``None`` (F-1340).
+
+    Every line must be plain (no ``\\l(`` sample, no ``%(`` reference, no ``\\c`` / ``\\p`` run,
+    no escape the sanitiser has no rule for): a legend of curve entries is read through its
+    labels, never through here. The place is the note's (``framed_mark``): the anchor names the
+    box's corner, so a right-anchored legend ends at its point whatever width the app draws.
+    """
+    if not lines or not all(
+        _plain(t) and not re.search(r"\\[lcp]\d*\(|%\(", t) for t in lines
+    ):
+        return None  # a line coloured or sized by its own escape is not one note's look
+    where = framed_mark(rec, geometry, page)
+    shown = [clean_richtext(t) for t in _clean_annotations(lines)]
+    text = "\n".join(t for t in shown if t.strip())
+    if where is None or not text:
+        return None
+    off = geometry is not None and leaves_frame(where[0], where[1], geometry)
+    return (
+        {"text": text, "x": where[0], "y": where[1]}
+        | ({"anchor": where[2]} if where[2] != "tl" else {})
+        | ({"off_frame": True} if off else {})
+        | note_look(rec)
+    )
+
+
 def _framed(
     b: bytes,
     start: int,
@@ -295,6 +323,17 @@ def _framed(
             ) or []
         if not labels:
             legend_lines = [t for t in lines if _plain(t, known_escapes=False)]
+            # a legend that is only text (no sample, no entry: Origin draws a framed text box) is
+            # a note: it stands where its anchor says (F-1340), whatever corner that is
+            first = boxes[0][0]
+            if (
+                first is not None
+                and len(boxes) == 1
+                and not boxes[0][2]
+                and len(marks) < _MAX_NOTES
+                and (mark := _text_legend_mark(first, lines, geometry, page)) is not None
+            ):
+                marks.append(mark)
         elif (first := boxes[0][0]) is not None and (
             spot := framed_position(first, True, geometry)
         ) is not None:

@@ -122,6 +122,7 @@ _CURVE_OK = frozenset(
         "barPatternWidth",
         "barByPoint",
         "barAlpha",
+        "lineFillNotDrawn",  # a flag: an area fill nothing draws (F-1352)
         "fillBetween",  # two colours, an opacity and a plot offset: no data coordinate (F-950)
         "barCluster",
         "dataLabels",  # Origin's per-plot data labels: not drawn yet, no axis unit (F-1250)

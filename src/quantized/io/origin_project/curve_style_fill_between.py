@@ -34,7 +34,7 @@ from typing import Any
 
 from quantized.io.origin_project.curve_style_bar import colour_of
 
-__all__ = ["fill_between_fields", "is_fill_between"]
+__all__ = ["fill_area_not_drawn", "fill_between_fields", "is_fill_between"]
 
 _KINDS = frozenset({200, 202})  # line, line + symbol (byte 76)
 _FILL_MODE_OFF = 28  # not 0: a fill area is on
@@ -54,6 +54,18 @@ def is_fill_between(record: bytes) -> bool:
         and record[_FILL_MODE_OFF] != 0
         and bool(record[_BETWEEN_OFF] & _BETWEEN_BIT)
     )
+
+
+def fill_area_not_drawn(record: bytes) -> bool:
+    """Whether a line plot has "Fill Area Under Curve" on and nothing draws it (F-1352).
+
+    Byte 28 bit 1 is the fill-area flag: 0 on the control specimen, 2 on every ``LineFillArea``
+    specimen 1 to 8 and on the nine "next plot" ones (``fill_between_w35``); no plot of the 35
+    corpus projects Origin read back has it without ``LineFillArea`` 9. Which side it fills to is
+    not in the record (specimens 1 to 8 differ only in byte 30, unmapped), so a fill that is not
+    the proven between-two-plots one is left undrawn and says so.
+    """
+    return len(record) > _FILL_TRANS_OFF and record[76] in _KINDS and bool(record[28] & 2)
 
 
 def fill_between_fields(record: bytes, palette: Sequence[str]) -> dict[str, Any]:

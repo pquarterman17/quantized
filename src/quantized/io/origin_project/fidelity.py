@@ -248,6 +248,10 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         for c in curves
     ):
         omissions.append("bar_fill_not_decoded")  # gradient / colour per point (curve_style_bar)
+    if isinstance(curves, list) and any(
+        isinstance(c, dict) and c.get("lineFillNotDrawn") for c in curves
+    ):
+        omissions.append("line_fill_not_drawn")  # Fill Area Under Curve, not the between-plots one
     if fig.get("off_page"):
         omissions.append("off_page_layer")  # lies wholly outside its page: not drawn as a panel
     if fig.get("curve_sheet_notes"):
