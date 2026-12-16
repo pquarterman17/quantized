@@ -2,6 +2,7 @@
 // The export is `calc/figure_bar_values.py`; `tests/fixtures/wire/bar_values.json` pins the text and the placement rule on both sides, and
 // its docstring states them. A saved value is validated where it is read: a bad one is read as absent.
 
+import { cleanOriginLook, type OriginLook } from "./barValueOrigin";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { stackTotalLabel } from "./uplotStackTotals";
 
@@ -25,14 +26,21 @@ export interface BarValueSpec {
   color?: string;
   turn: boolean;
   percent: boolean;
+  /** An imported Origin label (F-1270, `lib/barValueOrigin.ts`): its own size, text, offsets and placement; `position` is its. */
+  origin?: OriginLook;
 }
 
 /** The label a style asks for, or null (no label: the default). */
 export function cleanBarValue(s: SeriesStyle | undefined): BarValueSpec | null {
-  if (!s?.bars || !s.barValue || !BAR_VALUE_POSITIONS.includes(s.barValue)) return null;
+  if (!s?.bars) return null;
   const d = s.barValueDigits;
   const z = s.barValueSize;
   const c = s.barValueColor;
+  const color = typeof c === "string" && (HEX.test(c) || TOKEN.test(c)) ? c : undefined;
+  if (!s.barValue || !BAR_VALUE_POSITIONS.includes(s.barValue)) {
+    const origin = cleanOriginLook(s.barValueOrigin); // no label of the user's: the one Origin drew
+    return origin ? { position: origin.position, fmt: "auto", size: DEFAULT_VALUE_PT, color, turn: false, percent: false, origin } : null;
+  }
   return {
     position: s.barValue,
     fmt: s.barValueFmt === "fixed" || s.barValueFmt === "sci" ? s.barValueFmt : "auto",

@@ -38,6 +38,7 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_bar_value_origin import OriginLook, read_origin_look
 from quantized.calc.figure_stack_totals import stack_total_label
 
 __all__ = [
@@ -68,12 +69,21 @@ class BarValue:
     color: str | None
     turn: bool
     percent: bool
+    # an imported Origin look (F-1270): ``figure_bar_value_origin_draw``
+    origin: OriginLook | None = None
 
 
 def read_bar_value(spec: Mapping[str, Any] | None) -> BarValue | None:
     """The validated label of a series style, or ``None`` (no label)."""
-    if not spec or spec.get("bar_value") not in POSITIONS:
+    if not spec:
         return None
+    if spec.get("bar_value") not in POSITIONS:  # no label of the user's: the one Origin drew
+        origin = read_origin_look(spec.get("bar_value_origin"))
+        colour = spec.get("bar_value_color")
+        ink = colour if isinstance(colour, str) and _HEX.match(colour) else None
+        if origin is None:
+            return None
+        return BarValue(origin.position, "auto", None, 9.0, ink, False, False, origin)
     fmt = spec.get("bar_value_fmt")
     digits = spec.get("bar_value_digits")
     size = spec.get("bar_value_size")
@@ -140,6 +150,8 @@ def apply_bar_values(ax: Any) -> None:
         if tag is None:
             continue
         look, values = tag
+        if look.origin is not None:  # drawn together, for the one no-collision rule
+            continue
         for patch, v in zip(c.patches, values, strict=False):
             if not np.isfinite(v):
                 continue

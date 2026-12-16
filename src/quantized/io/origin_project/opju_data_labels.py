@@ -23,7 +23,8 @@ projects (``tools/plot_corpus/bar_label_census.py``):
   empty, automatic one). Origin writes ``#%`` for a percent label (``-16%`` of ``-0.16``).
 
 The fields are read for column (203), stacked column (213) and bar (215) plots only, and only where
-every field is one the specimens prove; anything else reads as no label look (fail closed).
+every field is one the specimens prove; a plot whose labels are on but not provable reads as
+``{"refused": True}`` (fail closed: the app then draws NO label on that page, F-1270).
 
 Pure library: bytes in, curve fields out.
 """
@@ -69,7 +70,8 @@ def label_format_text(b: bytes, start: int, end: int) -> str | None:
 
 
 def data_label_fields(record: bytes, fmt: str | None) -> dict[str, Any]:
-    """``{"dataLabels": {...}}`` for a record with labels on whose every field is proven."""
+    """``{"dataLabels": {...}}`` for a record with labels on whose every field is proven;
+    ``{"dataLabels": {"refused": True}}`` for a bar plot with labels on that is not."""
     if len(record) < 519 or record[76] not in _BAR_TYPES or not record[_POS_OFF] & 0x10:
         return {}
     pos = _POSITIONS.get(record[_POS_OFF] & 7)
@@ -88,7 +90,7 @@ def data_label_fields(record: bytes, fmt: str | None) -> dict[str, Any]:
         and record[_SIZE_OFF] > 0
     )
     if not ok:
-        return {}
+        return {"dataLabels": {"refused": True}}
     size = record[_SIZE_OFF] + (0.5 if record[_HALF_OFF] & 4 else 0.0)
     out: dict[str, Any] = {"what": "y", "position": pos, "size": size}
     out["color"] = shade if shade is not None else "auto"

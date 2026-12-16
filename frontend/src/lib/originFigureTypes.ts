@@ -87,6 +87,9 @@ export interface OriginCurve {
   /** The cluster's share of its slot in percent, 10 to 100: Origin's `100 - Gap Between Bars` (record u16 282 / 50, F-795). Absent where the
    *  plot's overlap is not 0 or the gap is over 90. */
   barCluster?: number;
+  /** The data labels Origin draws on a column / bar plot (`opju_data_labels.py`, F-1250 to F-1254): what, where (`end` = outside the bar's end), size in Origin points, colour, `#%` format,
+   *  offsets in Origin's units. `refused: true` = labels are on but not provable: the page then draws none (`lib/originBarLabels.ts`). */
+  dataLabels?: { refused?: true; what?: "y"; position?: "centre" | "end"; size?: number; color?: string; format?: string; offset?: [number, number] };
   /** Plot type beyond the line family: Origin's vertical "column", horizontal "bar",
    *  "histogram" (`.opj`, opj_curves.py `_PLOT_TYPES`); "area", "step" and "column" (`.opju`,
    *  opju_plot_kinds.py); "histogram", "box", "violin" or "strip" (`.opju`, a curve with
