@@ -14,6 +14,7 @@ import { useSelectionStats } from "../../store/selectionStats";
 import { useShownDataset } from "../../store/useShownDataset";
 import { retryAutosaveRestoreNow } from "../../autosaveStartupRestore";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { useOfflineLabel } from "./useOfflineLabel";
 
 /** Clock time of the last successful autosave, or "" when there isn't one. */
 function savedAtLabel(savedAt: number | null): string {
@@ -33,6 +34,7 @@ export default function StatusBar() {
   const setStatus = useApp((s) => s.setStatus);
   const connected = useConnection((s) => s.connected);
   const stale = useConnection((s) => s.stale);
+  const offline = useOfflineLabel(connected);
   const count = useApp((s) => s.datasets.length);
   const active = useShownDataset(); // the dataset the Stage shows (worksheet tab: worksheetId)
   const health = useAutosaveStatus((s) => s.health);
@@ -51,6 +53,7 @@ export default function StatusBar() {
       <span className="qzk-conn">
         <StatusDot tone={!connected ? "warn" : statusDanger !== null && statusDanger === status ? "danger" : statusWarn !== null && statusWarn === status ? "warn" : "ok"} />
         {stale && <span className="qzk-conn-stale">{stale}</span>}
+        {offline && !stale && <span className="qzk-conn-stale" role="status" title="The browser lost its connection to the qz server: edits stay in this window, but exports and server-side analysis fail until it answers again">{offline}</span>}
         {/* The result of most commands lands here: a polite live region,
             mounted while empty, and exempt from a dialog's background inert
             (R12) like the two regions below. */}

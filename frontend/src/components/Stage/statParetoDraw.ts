@@ -55,6 +55,15 @@ export function paretoLeftOutNote(d: ParetoDraw): string | null {
   return d.leftOut > 0 ? `${d.leftOut} row${d.leftOut === 1 ? "" : "s"} with no category left out` : null;
 }
 
+/** A sheet that already holds one total per category, drawn as a count of ROWS: every category appears once, so every bar is 1.
+ *  Says so, and what to do, since counting is the default and the bars alone read as a bug. */
+export function paretoTallyNote(d: ParetoDraw): string | null {
+  const s = d.series;
+  return s.kind === "count" && s.values.length >= 2 && s.values.every((v) => v === 1)
+    ? 'Every category appears once, so every bar is 1 (the bars count rows). If this sheet already holds totals, set "bars" to "Sum of" and pick the value column (More options).'
+    : null;
+}
+
 /** Series colour `i` as the `#rrggbb` matplotlib reads: `seriesColor` is a CSS token (`oklch(...)` under the theme),
  *  which the server cannot parse. Falls back to the theme-less default when the browser cannot resolve it. */
 const FALLBACK = ["#8b5cf6", "#ef4444"];

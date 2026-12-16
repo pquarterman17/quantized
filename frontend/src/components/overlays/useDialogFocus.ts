@@ -340,7 +340,9 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, open: boolean
     if (!open) return;
     const root = ref.current;
     if (root && !(document.activeElement && root.contains(document.activeElement))) {
-      (focusablesIn(root)[0] ?? root).focus();
+      // preventScroll: the first control of a long, scrolling sheet (the shortcuts list's Close button) is at its END; focusing it
+      // scrolled the dialog open at the bottom, past its title. It opens at the top; the user scrolls or Tabs as they choose.
+      (focusablesIn(root)[0] ?? root).focus({ preventScroll: true });
     }
   }, [ref, open]);
   return restore;

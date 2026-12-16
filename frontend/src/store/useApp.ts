@@ -60,7 +60,7 @@ import { createPageDocumentsSlice, type PageDocumentSlice } from "./pageDocument
 import { createRoisSlice, type RoisSlice } from "./rois";
 // RSM_CUTS_PLAN item 8: just the ToolWindow's open flag — see the file header.
 import { createRoiCutsPanelSlice, type RoiCutsPanelSlice } from "./roiCutsPanel";
-import type { ReportEntry } from "../lib/report";
+import type { ReportEntry } from "../lib/report"; import { withConnectionHint } from "../lib/connectionHint";
 import type { FwhmResult } from "../lib/peakwidth";
 import type { IntegralResult } from "../lib/plotRangeSelection";
 import type { FigureDoc } from "../lib/figuredoc";
@@ -407,7 +407,7 @@ export const useApp = create<AppState>()(withMissingCodes((set, get) => ({
   // moved to createRecalcEngineSlice, spread into this literal above.)
   // (startMacro … setPipelineRunning bodies moved to
   // createMacroPipelineSlice, spread into this literal above.)
-  setStatus: (status, tone = "ok") => set({ status, statusDanger: tone === "danger" ? status : null, statusWarn: tone === "warn" ? status : null }),
+  setStatus: (status, tone = "ok") => set({ status: (status = tone === "danger" ? withConnectionHint(status) : status), statusDanger: tone === "danger" ? status : null, statusWarn: tone === "warn" ? status : null }),
 })));
 
 // Apply the persisted prefs to <html> + the number formatter on load (set* only

@@ -92,7 +92,7 @@ function loadFirstRunExample(kind: FirstRunExampleKind): void {
   // (one Undo then leaves an ungrouped dataset behind) and record a macro
   // step the user never took. The tab is plot-intent routing (the rule
   // "Plot (make active)" uses), so a Worksheet-tab start still shows a plot.
-  useApp.setState({ groupKey: example.groupKey, stageTab: plotIntentStageTab(ds) });
+  useApp.setState({ groupKey: example.groupKey, ...(example.yKeys ? { yKeys: example.yKeys } : {}), stageTab: plotIntentStageTab(ds) });
   s.setStatus(`loaded example: ${example.description}`);
 }
 
