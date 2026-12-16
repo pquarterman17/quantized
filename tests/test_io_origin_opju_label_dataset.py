@@ -100,6 +100,19 @@ def test_type_ten_names_the_distinct_values_in_order_of_first_appearance(monkeyp
     assert out[0]["tick_names"] == {"x": ["a", "b", "c"]}
 
 
+def test_type_ten_names_nothing_from_a_numeric_dataset(monkeypatch: Any) -> None:
+    """mcm ``Graph26``: ``DatasetName`` is the numeric column E (1, 2, 3, 4) and Origin's picture
+    prints ``R NR R NR`` from column D: a numeric index dataset is not the label text (F-1362)."""
+    book = SimpleNamespace(
+        metadata={"origin_book": "Book26", "origin_column_names": ["E"], "x_column_name": "A"},
+        time=np.arange(4.0),
+        values=np.array([[1.0], [2.0], [3.0], [4.0]]),
+    )
+    fig = _fig({"x": [10, 5]}, [{"book": "Book26", "x": "", "y": "F"}])
+    out = _run([fig], [book], {5: ("Book26", "E")}, monkeypatch)
+    assert "tick_names" not in out[0]
+
+
 def test_the_axis_own_plotted_column_is_the_text_axis_already_drawn(monkeypatch: Any) -> None:
     sheets = [_sheet("Book1", {"A": ["a", "b"]})]
     fig = _fig({"x": [1, 1]}, [{"book": "Book1", "x": "A", "y": "B"}])
