@@ -54,7 +54,7 @@ export default function StatNotices({ st, ds, hasXBreaks, xBreakText, insetWhy, 
           {xColumnNote(offer.name)}
           <Button
             size="sm"
-            title="Draw the sheet's X column as the first group. The 'X column box' checkbox takes it out again; undo restores the plot as it was"
+            title="Draw the sheet's X column as the first group (the X column box checkbox or undo takes it out again)"
             onClick={() => st.setDist2Extra({ xBox: offer.box })}
           >
             Plot it as a group
