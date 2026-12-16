@@ -31,3 +31,20 @@ describe("nested axis, plain separators", () => {
     expect(l.tiers?.[0].label).toBe("lot = Anneal450CUnderVacuum");
   });
 });
+
+describe("nested axis: the wrapped outer names never cost the inner labels their room", () => {
+  const AUTO = { nestLabel: "Site", fit: "auto" } as never; // the stage's own style: long labels fit their slot
+  it("a tight canvas cap keeps the inner labels wrapped, with the outer names whole", () => {
+    for (const cap of [90, 80]) {
+      const l = categoryAxisLayout(LABELS, AUTO, cap, 35);
+      expect(l.outerLines).toBeNull();
+      expect(l.lines.slice(0, 2)).toEqual([["Site =", "Oslo"], ["Site =", "Zurich"]]);
+      expect(l.step).toBe(1);
+    }
+  });
+  it("a roomy cap wraps the outer names and leaves the inner labels exactly as they were", () => {
+    const roomy = categoryAxisLayout(LABELS, AUTO, 400, 35);
+    expect(roomy.outerLines).not.toBeNull();
+    expect(roomy.lines.slice(0, 2)).toEqual([["Site =", "Oslo"], ["Site =", "Zurich"]]);
+  });
+});

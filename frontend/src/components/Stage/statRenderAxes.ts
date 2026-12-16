@@ -181,8 +181,21 @@ function fitChars(maxBottom: number, rot: number, tierPx: number, tick: number):
   return chars >= MIN_FIT_CHARS ? chars : null;
 }
 
+/** The layout, with a crowded outer tier wrapped into its runs only where that costs the inner labels nothing: the wrapped lines
+ *  take height from the canvas cap, and a cap that then forces the labels above upright (or thins them) is worse than the outer
+ *  names running whole, as they always did. */
 function computeCategoryAxisLayout(
   labels: readonly string[], style: CategoryAxisStyle, maxBottom: number | undefined, pitch: number | undefined, tick: number,
+): CategoryAxisLayout {
+  const wrapped = layoutOnce(labels, style, maxBottom, pitch, tick, true);
+  if (!wrapped.outerLines || style.brackets) return wrapped;
+  const plain = layoutOnce(labels, style, maxBottom, pitch, tick, false);
+  const inner = (l: CategoryAxisLayout) => JSON.stringify([l.lines, l.rotation, l.wrap, l.scale, l.step]);
+  return inner(wrapped) === inner(plain) ? wrapped : plain;
+}
+
+function layoutOnce(
+  labels: readonly string[], style: CategoryAxisStyle, maxBottom: number | undefined, pitch: number | undefined, tick: number, wrapOuter: boolean,
 ): CategoryAxisLayout {
   const labelWidth = widthAt(tick), LINE_PX = Math.round(LINE * grow(tick));
   const plain = style.cells?.length === labels.length ? cellTiers(style.cells) : nestedTiers(labels, style.nestLabel);
@@ -194,7 +207,7 @@ function computeCategoryAxisLayout(
   // Group brackets: a name wider than its bracket wraps (or is cut), and its extra lines get their own room under the tier.
   // Plain separators: a name wider than its run (a narrow stage, two windows side by side) used to run into its neighbours and off the
   // plot's edge, so only then it is wrapped (or turned) to its run too. Every name that fits keeps the whole, one-line look it always had.
-  const crowded = !style.brackets && !!tiered && !style.cells && pitch !== undefined
+  const crowded = wrapOuter && !style.brackets && !!tiered && !style.cells && pitch !== undefined
     && tiered.runs.some((r) => labelWidth(r.label) > (r.last - r.first + 1) * pitch - labelCharWidth(tick));
   const bracketed = style.brackets && tiered
     ? bracketNames(tiered.runs.map((r) => r.label), tiered.runs.map((r) => bracketNameWidth(r.last - r.first + 1, pitch ?? Infinity)), labelWidth, LINE_PX)
