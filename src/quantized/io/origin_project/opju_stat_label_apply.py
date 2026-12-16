@@ -56,6 +56,9 @@ def _row_text(meta: dict[str, Any], letter: str, row: str) -> str:
     """The text of ``letter``'s label row (``""`` when it is empty or unknown)."""
     if row == "comments":
         return str((meta.get("column_comments") or {}).get(letter) or "")
+    if letter and letter == str(meta.get("x_column_name") or ""):  # the X column as a box, F-1308
+        long_x = str(meta.get("x_column_long") or "")
+        return "" if long_x == letter else long_x
     names = [str(n) for n in meta.get("origin_column_names") or []]
     labels = [str(n) for n in meta.get("origin_column_labels") or []]
     if letter not in names or len(labels) != len(names):

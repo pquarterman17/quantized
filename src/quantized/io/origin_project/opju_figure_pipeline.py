@@ -139,7 +139,7 @@ def opju_figures(
     # a filtered book's curves: drawn with the rows its proven filter keeps
     raw_figs = apply_row_filters(raw_figs, books, raw)
     # an automatic axis title (%(?X) / %(?Y)): the first curve's name (opju_auto_titles)
-    raw_figs = apply_auto_titles(raw_figs, books)
+    raw_figs = apply_auto_titles(raw_figs, books, raw)
     # curves the legend text does not name get no legend row (opju_legend_presence)
     raw_figs = apply_legend_listing(raw_figs)
     raw_figs, preview_diagnostics = attach_opju_graph_previews(raw_figs, raw)
