@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import EditableFiguresSection from "../components/Library/EditableFiguresSection";
 import type { AnalysisResult } from "../lib/analysisResult";
-import { createFigureDocument, sanitizeFigureDocument } from "../lib/figureDocument";
+import { createFigureDocument } from "../lib/figureDocument";
+import { sanitizeFigureDocument } from "../lib/figureDocumentSanitize";
 import { frozenFigureNote, frozenRangeNote } from "../lib/figureRangeFrozen";
 import { defaultPlotView } from "../lib/plotview";
 import { statisticalResultFigureDrafts } from "../lib/statisticalResultFigures";

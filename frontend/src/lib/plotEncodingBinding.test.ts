@@ -12,13 +12,8 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { remapFigureBindings } from "./channelRemap";
-import {
-  createFigureDocument,
-  deserializeFigureDocument,
-  serializeFigureDocument,
-  updateFigureDocumentFromPlotView,
-  type FigureDocument,
-} from "./figureDocument";
+import { createFigureDocument, updateFigureDocumentFromPlotView, type FigureDocument } from "./figureDocument";
+import { deserializeFigureDocument, serializeFigureDocument } from "./figureDocumentWire";
 import { resetFigureDocumentForReshape } from "./figureDocumentReimport";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import {
