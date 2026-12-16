@@ -1084,7 +1084,7 @@ body {
    — a "move" affordance on the box background only; per-row items keep their
    own click/rename/drag cursor untouched (the box handler ignores mousedown
    bubbled from a child .it row — see PlotLegend's onBoxMouseDown). */
-.qzk-stage.tool-pointer .qzk-legend { cursor: move; }
+.qzk-stage.tool-pointer .qzk-legend { cursor: move; user-select: none; }
 .qzk-stage.tool-pointer .qzk-legend .it { cursor: default; }
 /* GUI_INTERACTION #3 sub-item 1: a legend entry is ALSO a channel-chip drag
    source (drag onto an axis band to re-plot it there — lib/dragaxis.ts) in

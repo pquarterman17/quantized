@@ -19,7 +19,7 @@ import { canonicalSeriesOps } from "./canonicalSeriesOps";
 import { selectSessionCyclesSeriesStyles, selectSessionExportStale, selectSessionLiveDrifted, sessionTickHints } from "./canonicalSession";
 import { exportDpiFor, exportFormatFor, exportPrefs, exportPrefsSlot, seedDocumentOutput } from "../../../lib/exportPrefs";
 import { FIGURE_STYLE_DPI } from "./figureOutputConstants";
-import { pageSetupBinding, tickFormatBindings } from "./canonicalPage";
+import { pageSetupBinding, tickFormatBindings, withPresetPage } from "./canonicalPage";
 import { buildLegacyFigureDoc, buildLegacyPreviewSpec, type LegacyFigureState } from "./legacyFigure";
 import { dragPreviewElement } from "./previewDrag";
 import { exportPreviewFigure } from "./previewExport";
@@ -403,7 +403,7 @@ export function useFigureBuilder() {
     fmt: canonicalDocument?.output.format ?? fmt,
     setFmt: canonical ? (next: string) => setCanonicalOutput({ format: next }) : setFmt,
     style: canonicalDocument?.output.stylePreset ?? style,
-    setStyle: canonical ? setCanonicalStyle : setStyle,
+    setStyle: withPresetPage(canonical ? setCanonicalStyle : setStyle, page),
     dpi: canonicalDocument?.output.dpi ?? dpi,
     setDpi: canonical ? (next: number) => setCanonicalOutput({ dpi: next }) : setDpi,
     title: canonicalView?.plotTitle ?? title,
