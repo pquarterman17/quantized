@@ -16,12 +16,12 @@ export interface TabProps {
   base: string;
 }
 
-const STYLE_NAMES: Record<BoxStyle, string> = { box: "Box", ibeam: "I-shaped", diamond: "Diamond", notched: "Notched" };
+const STYLE_NAMES: Record<BoxStyle, string> = { box: "Box", ibeam: "I-shaped", diamond: "Diamond", notched: "Notched", none: "No box (whisker bar)", dots: "Dots only" };
 const label = { margin: 0, minWidth: 92 } as const;
 
 export function BoxTab({ look, set, base }: TabProps): ReactNode {
   const D = BOX_DEFAULTS;
-  const none = look.style === "ibeam" ? "An I-shaped box has no rectangle: there is nothing to fill." : null;
+  const none = look.style === "ibeam" || look.style === "none" || look.style === "dots" ? "This style has no rectangle: there is nothing to fill." : null;
   return (
     <div style={{ marginTop: 8 }}>
       <div style={rowStyle}>

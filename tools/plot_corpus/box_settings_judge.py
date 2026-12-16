@@ -42,6 +42,7 @@ def truth(layer: dict[str, str]) -> dict[str, object]:
         "mean": bool(num(_P + "EnableMean")),
         "symbols": symbols,
         "symbol_size": num(_P + "Size"),
+        "data_width": None if -1e-200 < num(_B + "DataWidth") < 0 else num(_B + "DataWidth"),
     }
 
 
@@ -67,8 +68,10 @@ def judge(oracle: dict[str, object], root: Path) -> tuple[collections.Counter[st
                     continue
                 for key, value in truth(layer["layer"]).items():
                     ok = key in got and (
-                        abs(float(got[key]) - float(value)) < 1e-9  # type: ignore[arg-type]
-                        if key in ("whisker_coeff", "symbol_size")
+                        got[key] is None
+                        if key == "data_width" and value is None
+                        else abs(float(got[key]) - float(value)) < 1e-9  # type: ignore[arg-type]
+                        if key in ("whisker_coeff", "symbol_size", "data_width")
                         else sorted(got[key]) == value
                         if key == "symbols"
                         else got[key] == value

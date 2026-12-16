@@ -13,6 +13,8 @@ import { dashPattern, validDashList } from "./dashList";
 
 export const CONNECT_WHAT = ["mean", "median", "percentile", "points"] as const;
 export type ConnectWhat = (typeof CONNECT_WHAT)[number];
+/** The connect colour that follows the boxes: a line is drawn in the colour of the box it starts on. */
+export const GROUP_COLOR = "group";
 export const CURVE_KINDS = ["normal", "kernel"] as const;
 export type CurveKind = (typeof CURVE_KINDS)[number];
 
@@ -20,6 +22,7 @@ export interface ConnectLook {
   what: ConnectWhat;
   /** The percentile (0 to 100) of `what: "percentile"`. */
   p?: number;
+  /** A hex, or `"group"`: each line takes the colour of the box it starts on (Origin's automatic connect colour). */
   color?: string;
   /** Points across. */
   width?: number;
@@ -57,6 +60,7 @@ export function cleanConnect(raw: unknown): ConnectLook | undefined {
     out.p = raw.p;
   }
   if (colour(raw.color)) out.color = raw.color.toLowerCase();
+  else if (raw.color === GROUP_COLOR) out.color = GROUP_COLOR;
   if (num(raw.width, 0.1, 10)) out.width = raw.width;
   if (typeof raw.line === "string" && (DASH_KINDS as readonly string[]).includes(raw.line)) {
     if (raw.line !== "custom") out.line = raw.line as ConnectLook["line"];
@@ -83,6 +87,8 @@ export interface ConnectWire {
   p: number;
   /** A hex, or null: the line is drawn in the plot's ink (the screen's text colour; black in the export). */
   color: string | null;
+  /** Per plotted group, its box's colour: set when the look's colour is `"group"`, and then a line is drawn in the colour of its first group. */
+  colors?: string[];
   width: number;
   dash: number[] | null;
   /** Per plotted group: does a new line start here (an empty slot before it, or another sub-group)? */
@@ -108,10 +114,11 @@ export interface CurveWire {
   half: number;
 }
 
-export function connectWire(c: ConnectLook, breaks: boolean[], at: PointAt | null = null): ConnectWire {
+export function connectWire(c: ConnectLook, breaks: boolean[], at: PointAt | null = null, groupColors?: string[]): ConnectWire {
   const width = c.width ?? CONNECT_DEFAULTS.width;
   const dash = dashPattern(c.line, c.dash, width);
-  return { what: c.what, p: c.p ?? CONNECT_DEFAULTS.percentile, color: c.color ?? null, width, dash: dash && dash.length ? dash : null, breaks, at: c.what === "points" ? at : null };
+  const grouped = c.color === GROUP_COLOR && groupColors ? { colors: groupColors } : {};
+  return { what: c.what, p: c.p ?? CONNECT_DEFAULTS.percentile, color: c.color && c.color !== GROUP_COLOR ? c.color : null, ...grouped, width, dash: dash && dash.length ? dash : null, breaks, at: c.what === "points" ? at : null };
 }
 
 export function curveWire(c: CurveLook, base: string, half: number): CurveWire {

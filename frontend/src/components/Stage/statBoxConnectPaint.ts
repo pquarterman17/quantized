@@ -48,7 +48,8 @@ export function boxConnectOf(d: BoxDraw, m: ResolvedStatMarks): ConnectWire | nu
   const c = m.boxLooks?.[ALL_GROUPS]?.connect;
   if (!c || d.boxes.length < 2) return null;
   const plan = planOf(d);
-  return connectWire(c, connectBreaks(d, plan), pointsAt(d, m, plan));
+  const colors = c.color === "group" ? d.boxes.map((b, i) => lookOf(m.boxLooks, b.label)?.edgeColor ?? resolveToHex(glyphColor(d.colorLevels, i)) ?? "#000000") : undefined;
+  return connectWire(c, connectBreaks(d, plan), pointsAt(d, m, plan), colors);
 }
 
 /** The curve beside each box (null: none), or undefined when no box has one. */
@@ -81,14 +82,16 @@ export function paintConnect(ctx: CanvasRenderingContext2D, d: BoxDraw, w: Conne
   const xOf = (i: number, row: number | undefined): number =>
     at && row !== undefined ? cx[i] + pointOffset(at.where[i], deterministicJitter(row, at.labels[i]), at.half[i] * unit, at.jitter[i]) : cx[i];
   ctx.save();
-  ctx.strokeStyle = w.color ?? ink;
   ctx.lineWidth = w.width;
   ctx.setLineDash(w.dash ?? []);
   ctx.lineCap = "butt";
   ctx.lineJoin = "round";
-  ctx.beginPath();
-  for (const path of connectPaths(d, w, m)) path.forEach(([i, v, row], k) => (k ? ctx.lineTo(xOf(i, row), vy(v)) : ctx.moveTo(xOf(i, row), vy(v))));
-  ctx.stroke();
+  for (const path of connectPaths(d, w, m)) {
+    ctx.strokeStyle = w.colors?.[path[0][0]] ?? w.color ?? ink;
+    ctx.beginPath();
+    path.forEach(([i, v, row], k) => (k ? ctx.lineTo(xOf(i, row), vy(v)) : ctx.moveTo(xOf(i, row), vy(v))));
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

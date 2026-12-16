@@ -1,0 +1,19 @@
+{
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "box_whisker_rule_differs",
+      "reason": "Graph124's only difference from the app's box was its box style (BoxStyle 0, no box; COM Histogram/BoxChart/BoxStyle 0, whisker 4 coefficient 1, box range 2); the stage draws that style now (`none`, F-1307), so the note goes. Whisker rule and box range are still the page's own (F-600). No other fidelity field changes."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph124",
+      "reason": "Graph124 gains its box look (F-1307): style none, group colours #515151 / #1A6FDF from the curve records' borders, the circle mean of 12 pt (Percentile/Size read back by COM, F-602), whisker 2 pt (COM WhiskerVertLineWidth 2) and the mean line (COM ShowMeanLine 1, MeanWidth 2, MeanColor -9 = group; F-1300, 74 layers judged). Origin's picture shows exactly this."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph125",
+      "reason": "Graph125 gains its box look (F-1307): style dots (BoxType 1, COM), points 10 pt circles with spread 0 (DataWidth 0 by COM, F-1305; symbol size and colours from the curve records), the data line 2 pt automatic = group colour (COM DataPointsWidth 2, DataPointsColor -9). Origin's picture shows exactly this."
+    }
+  ]
+}

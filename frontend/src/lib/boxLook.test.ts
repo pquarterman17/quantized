@@ -116,7 +116,7 @@ describe("the glyph of each box style (screen == export)", () => {
   it("matches the pinned fixture", () => {
     const cases = BOX_STYLES.flatMap((style) => STATS.flatMap((s) => [0, 50, 100].map((cap) => ({ style, stat: s, cx: 2.5, hw: 0.3, cap, glyph: round(boxGlyph(s, 2.5, 0.3, style, cap)) }))));
     expect(round({ cases })).toEqual(pinned("box_glyph.json", { cases }));
-    expect(cases).toHaveLength(36);
+    expect(cases).toHaveLength(54);
   });
 });
 
@@ -161,5 +161,17 @@ describe("the raw points of a box", () => {
   it("places a point as the export does (shared fixture)", () => {
     const cases = (["over", "left", "right"] as const).flatMap((where) => [-1, -0.3, 0, 0.8, 1].flatMap((unit) => [0, 0.5, 1].map((jitter) => ({ where, unit, jitter, hw: 0.3, offset: pointOffset(where, unit, 0.3, jitter) }))));
     expect(round({ cases })).toEqual(pinned("box_points.json", round({ cases })));
+  });
+});
+
+describe("the no-box and dots-only styles (F-1301, F-1303)", () => {
+  it("draws no-box as one unbroken whisker bar with its caps, and dots-only as nothing", () => {
+    const g = boxGlyph(STATS[0]!, 1, 0.3, "none", 50);
+    expect(g.body).toBeNull();
+    expect(g.median).toEqual([]);
+    expect(g.whiskers).toEqual([[[1, 0.5], [1, 9]]]);
+    expect(g.caps).toHaveLength(2);
+    const d = boxGlyph(STATS[0]!, 1, 0.3, "dots", 50);
+    expect([d.body, d.median, d.whiskers, d.caps]).toEqual([null, [], [], []]);
   });
 });

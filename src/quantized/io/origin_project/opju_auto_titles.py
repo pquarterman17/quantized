@@ -32,6 +32,8 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.io.origin_project.opju_book_long import book_long_name
+
 __all__ = ["apply_auto_titles", "auto_code", "column_text", "resolve_code"]
 
 _AXES = ("x", "y", "y2")
@@ -116,9 +118,12 @@ def _first_curve(figure: Mapping[str, Any], books: Mapping[str, Any]) -> Mapping
     return next((c for c in figure.get("curves") or [] if str(c.get("book", "")) in books), None)
 
 
-def apply_auto_titles(figs: list[dict[str, Any]], books: Sequence[Any]) -> list[dict[str, Any]]:
+def apply_auto_titles(
+    figs: list[dict[str, Any]], books: Sequence[Any], raw: bytes | None = None
+) -> list[dict[str, Any]]:
     """``figs`` with each automatic axis title resolved (module docstring); a figure with none
-    is returned as it was."""
+    is returned as it was. ``raw`` (the project bytes) lets ``@WL`` name the workbook by its long
+    name where ``opju_book_long`` reads it (F-1308)."""
     by_book = {str((b.metadata or {}).get("origin_book") or ""): b for b in books}
     out: list[dict[str, Any]] = []
     for fig in figs:
@@ -139,7 +144,10 @@ def apply_auto_titles(figs: list[dict[str, Any]], books: Sequence[Any]) -> list[
             if first is not None:
                 letter = str(first.get("x") or "") if axis == "x" else str(first.get("y") or "")
                 col = column_text(by_book[str(first["book"])], letter)
-            text = resolve_code(col, code[1]) if col is not None else None
+            if code[1] == "WL" and first is not None and raw is not None:
+                text = book_long_name(raw, str(first["book"]))
+            else:
+                text = resolve_code(col, code[1]) if col is not None else None
             patch[f"{axis}_title"] = text or ""
             if text and code[1] == "":
                 patch[f"{axis}_title_auto"] = True

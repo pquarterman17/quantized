@@ -111,7 +111,14 @@ export interface OriginCurve {
  *  each only where the file states it (they scale with the page). `boxes` (F-955): boxes of different colours, the keys each box changes
  *  against the look above, one entry per curve in order. */
 export interface BoxPageLook {
-  fill: string; alpha: number; edge: string; whisker: string; median: string; outliers: string;
+  /** `fill` and `alpha` are absent on a no-box or dots-only look (`style`): there is no rectangle to fill. */
+  fill?: string; alpha?: number; edge: string; whisker: string; median: string; outliers: string;
+  /** `none`: Origin's BoxStyle 0 (no rectangle, one whisker bar); `dots`: dots-only box type (`opju_box_bare_look.py`, F-1301, F-1303). */
+  style?: "none" | "dots";
+  /** A dots-only layer's raw points: spread as a share (`DataWidth` / 100), size in points, shape. */
+  points?: { where: "over"; jitter: number; size: number; shape: string };
+  /** The layer's connect line: `group` = Origin's automatic colour (each line in the colour of its first box). */
+  connect?: { what: "mean" | "points"; color: string; width: number };
   /** `opacity` below 1: the symbol's Origin transparency (AutoAlpha 0, F-1160). */
   outlier_mark?: { shape: string; edge: string; fill: string; size?: number; opacity?: number };
   /** The symbol of the outliers beyond 3 IQR of the box, when Origin's Extreme node differs from the outlier one (F-1012). */
@@ -119,7 +126,7 @@ export interface BoxPageLook {
   mean?: { shape: string; edge: string; fill: string; size?: number };
   percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
   widths?: { whisker?: number; caps?: number; median?: number; edge?: number };
-  boxes?: Partial<Omit<BoxPageLook, "boxes" | "widths">>[];
+  boxes?: Partial<Omit<BoxPageLook, "boxes" | "widths" | "style" | "points" | "connect">>[];
 }
 
 export interface OriginFigure {
@@ -184,7 +191,7 @@ export interface OriginFigure {
   box_look?: BoxPageLook;
   hist_stacked?: boolean; // a multi-column histogram layer drawn stacked (layer record byte 104 bit 0x20, F-824): the stage's histStack
   hist_side?: boolean; // a multi-column histogram layer drawn side by side in each bin (grouped, page record byte 177 bit 0x80 clear, F-1130): the stage's histSide
-  stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default"; connect_data?: boolean };
+  stat_box?: { whisker: number; box_range: number; whisker_coeff: number; outliers: boolean; box_type: number; box_style: number; mean: boolean; symbols?: string[]; symbol_size?: number; quantile?: "default"; connect_data?: boolean; data_width?: number | null };
   /** The page's visible significance brackets (F-427): two arms from `(x1, y1)` and `(x2, y2)` to the level `bar`, and the bar between them, data units. */
   stat_brackets?: { x1: number; y1: number; x2: number; y2: number; bar: number }[];
   /** F-366: labels Origin pins to the PAGE that no layer frame holds (the "(a)" above a panel), pinned to this panel:

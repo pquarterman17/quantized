@@ -80,4 +80,36 @@ BAR_LABELS = Family(
     "column / line / scatter / horizontal bar, one plot: per-plot data labels off and on",
 )
 
-FAMILIES_M: tuple[Family, ...] = (BOX_CONNECT, BAR_LABELS)
+_CONN = f"{GROUP}/BoxChart/ConnectLine"
+_MAP = -12884377498  # the corpus' ocolor 0x00080066 as Origin reads it back (mcm Graph306 layer 1)
+_OTHER_LIST = (
+    "/wAAAQD/AAEAAP8B/wD/AQ=="  # four colours: red, green, blue, magenta (0x01BBGGRR dwords)
+)
+_DOTS_LINE = ("lbox BoxChart/BoxType=1", f"fmt 0:0 {_CONN}/ShowDataLine 1")
+
+
+def _colour(name: str, value: float, *, other_list: bool = False, note: str = "") -> Variant:
+    steps = _DOTS_LINE + (f"fmt 0:0 {_CONN}/DataPointsColor {value:.0f}",)
+    if other_list:
+        steps += (f"fmt 0:0 {_CONN}/DPConnLineColorListValues s:{_OTHER_LIST}",)
+    return Variant(name, steps=steps, asked={"data_points_color": float(value)}, note=note)
+
+
+BOX_CONNECT_LIST = Family(
+    "box_connect_list",
+    DataSpec("dist", 3),
+    ("worksheet -p 206 Box;",),
+    (
+        Variant("control", note="the Box template as plotted, three columns"),
+        _colour("colour_2", 2),
+        _colour("colour_map", _MAP, note="the corpus' colour-list ocolor on the connect line"),
+        _colour("colour_map_other_list", _MAP, other_list=True, note="the same, with another list"),
+    ),
+    (
+        Read("data_points_color", "fmt", f"0:0|{_CONN}/DataPointsColor"),
+        Read("list", "fmt", f"0:0|{_CONN}/DPConnLineColorListValues"),
+    ),
+    "Box, three columns, dots with a connect line: the line's colour as a list, with another list",
+)
+
+FAMILIES_M: tuple[Family, ...] = (BOX_CONNECT, BAR_LABELS, BOX_CONNECT_LIST)

@@ -179,10 +179,11 @@ def apply_box_looks(
             if ed:
                 setattr(body, ORIGIN_SIZED_ATTR, True)
         _stroke(ax, g["ibeam"], look["edge"], float(look["edge_width"]), None, ed)
-        _stroke(
-            ax, [g["median"]], look["median"], float(look["median_width"]), None,
-            "median_width" in sized,
-        )  # fmt: skip
+        if g["median"]:
+            _stroke(
+                ax, [g["median"]], look["median"], float(look["median_width"]), None,
+                "median_width" in sized,
+            )  # fmt: skip
         if look.get("outliers"):
             extreme = look.get("extreme")  # Origin's Extreme node: outliers past 3 IQR (F-1012)
             for f in s["fliers"]:

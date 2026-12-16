@@ -174,8 +174,8 @@ describe("boxLookSeed with boxes of different colours", () => {
     const fig = { ...page("box", box()), box_look: { ...look, boxes } };
     const looks = each(figureStatState(fig, book).statMarks);
     expect(Object.keys(looks).sort()).toEqual(["*", "Width"]);
-    // a page whose curve is the sheet's X column (a box of its own) cannot be keyed: no look
+    // a page whose curve is the sheet's X column (a box of its own) is keyed by the X column's own name (F-1307)
     const withX = { ...fig, curves: [{ ...fig.curves![0], y: "A" }, fig.curves![1]] };
-    expect(figureStatState(withX, book).statMarks?.box?.seriesLooks).toBeUndefined();
+    expect(Object.keys(each(figureStatState(withX, book).statMarks)).sort()).toEqual(["*", "Width"]);
   });
 });
