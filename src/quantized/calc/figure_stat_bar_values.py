@@ -33,12 +33,17 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_bar_value_origin import (
+    GAP_EM,
+    label_shift,
+    value_text,
+)
+from quantized.calc.figure_bar_value_origin import text_alignment as _alignment
 from quantized.calc.figure_bar_values import (
     CHAR_EM,
     GAP_PT,
     PAD_PT,
     BarValue,
-    _alignment,
     format_value,
     read_bar_value,
 )
@@ -248,10 +253,15 @@ def apply_stat_bar_values(ax: Any) -> None:
     trans = ax.transData
     floor_px = float(area.y0)
     series_of: dict[int, int] = {}  # a series' bars share its look object
+    origin_shared: list[Any] = []  # the labels an imported Origin page carried (F-1270)
+    origin_first = True
     bars: list[LabelBar] = []
     geo: list[tuple[StatBarRecord, str, float, float, int]] = []  # record, text, base_px, x_px, dir
     for r in records:
         direction = -1 if r.end < r.base else 1
+        if r.look is not None and r.look.origin is not None:
+            origin_first = _origin_label(ax, r, direction, k, origin_shared, origin_first)
+            r = replace(r, look=None)  # the plain rule never sees it
 
         def ypx(v: float, x: float = r.x) -> float:
             return float(trans.transform((x, v))[1])
@@ -293,6 +303,39 @@ def apply_stat_bar_values(ax: Any) -> None:
             rotation=90 if p.turn else 0, rotation_mode="anchor", fontsize=look.size,
             color=look.color or "black", gid="bar-value", annotation_clip=False,
         )
+
+
+def _origin_label(
+    ax: Any, r: StatBarRecord, direction: int, k: float, shared: list[Any], first: bool
+) -> bool:
+    """Write the label an imported Origin page carried on bar ``r``; ``False`` once one is made
+    (the next is not the first of its draw pass)."""
+    look = r.look
+    origin = look.origin if look else None
+    if look is None or origin is None:
+        return first
+    with heavy_imports("quantized.calc.figure_bar_value_origin_draw"):
+        from quantized.calc.figure_bar_value_origin_draw import add_origin_label, tick_pt
+    size = origin.ratio * tick_pt(ax)
+    shift = label_shift(origin, size, r.value, False)
+    if shift is None:
+        return first
+    trans = ax.transData
+    end_px = float(trans.transform((r.x, r.end))[1])
+    base_px = float(trans.transform((r.x, r.base))[1])
+    x_px = float(trans.transform((r.x, 0.0))[0])
+    right, up = shift[0] / k, shift[1] / k
+    if origin.position == "outside":
+        at, side = end_px + direction * GAP_EM * size / k, direction
+    else:
+        at, side = (end_px + base_px) / 2, 0
+    data = trans.inverted().transform((x_px + right, at + up * direction))
+    ha, va = _alignment(side, False, False)
+    add_origin_label(
+        ax, value_text(r.value, origin), (float(data[0]), float(data[1])), ha, va, size,
+        look.color or "black", shared, first,
+    )
+    return False
 
 
 def apply_stat_bar_values_all(fig: Any) -> None:

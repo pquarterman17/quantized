@@ -8,6 +8,7 @@ import { seriesColor } from "../../lib/seriesStyleCycle";
 import { placeLabels } from "../../lib/statBarValueLift";
 import { LEGACY_TEXT } from "../../lib/niceTicks";
 import { labelBarsOf, PX } from "./statBarValueBars";
+import { drawStatOriginValues } from "./statBarValueOrigin";
 import type { DrawMarks } from "./statDrawMarks";
 import type { Rect, StatDrawData } from "./statRender";
 import { figureFont } from "../../lib/figureFont";
@@ -36,7 +37,7 @@ export function drawBarValues(
   // turned to fit its bar when wider than it, then lifted over the taller neighbour it would meet (`lib/statBarValueLift`)
   placeLabels(bars).forEach((p, i) => {
     const w = writes[i];
-    if (!p || !w) return;
+    if (!p || !w || w.spec.origin) return;
     const [ha, va] = alignment(p.side * w.dir, true, p.turn);
     const color = w.spec.color ? resolveToHex(seriesColor(0, { color: w.spec.color })) ?? ink : ink;
     ctx.save();
@@ -49,4 +50,5 @@ export function drawBarValues(
     ctx.fillText(w.text, 0, 0);
     ctx.restore();
   });
+  drawStatOriginValues(ctx, rect, writes, (rect.t?.tick ?? LEGACY_TEXT.tick), ink); // the labels an imported Origin page carried (F-1270)
 }
