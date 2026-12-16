@@ -123,7 +123,7 @@ def test_format_tree_steps_parse() -> None:
                 assert re.fullmatch(r"-1|\d+|\d+:-?\d+", tok), step
                 assert path.startswith(("Page/", "Global/")) and "//" not in path, step
                 if value.startswith("s:") and path.endswith("/Label/FormatString"):
-                    assert value[2:] and len(value) < 40, step  # a text node: the label's number format
+                    assert value[2:] and len(value) < 40, step  # a text node: a number format
                 elif value.startswith("s:"):  # a packed int array, base64 (variant_build._value)
                     assert base64.b64decode(value[2:], validate=True), step
                 elif value.startswith("rgb:"):
