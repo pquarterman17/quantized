@@ -1,4 +1,5 @@
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { NO_RESOLVED_CURVES_REASON } from "../../lib/linkedCurvesLite";
 import { useApp } from "../../store/useApp";
 
 // The stage's centred reason for a live graph that draws nothing (every curve
@@ -29,7 +30,13 @@ function MapOnly({ datasetId }: { datasetId: string }) {
   );
 }
 
-export default function EmptyGraphNotice({ reason, staleY = false, datasetId }: { reason?: string; staleY?: boolean; datasetId?: string }) {
+// A pie page reopened from a saved workspace: its Pie window is not restored (a window is not saved), the page is not empty.
+const PIE_PAGE_REASON = "This is a pie chart page: open it from the Library (double-click the page) to see its Pie chart window";
+
+export default function EmptyGraphNotice({ reason: given, staleY = false, datasetId }: { reason?: string; staleY?: boolean; datasetId?: string }) {
+  const book = useApp((s) => String(s.datasets.find((d) => d.id === datasetId)?.data.metadata?.origin_book ?? ""));
+  const pie = useApp((s) => !!book && s.originFigures.some((f) => f.figure.pie?.book === book));
+  const reason = given === NO_RESOLVED_CURVES_REASON && pie ? PIE_PAGE_REASON : given;
   const mapOnly = useApp((s) => (datasetId ? s.datasets.find((d) => d.id === datasetId)?.data.metadata["map_only"] !== undefined : false));
   if (datasetId && mapOnly) return <MapOnly datasetId={datasetId} />;
   return (

@@ -17,7 +17,7 @@ import type uPlot from "uplot";
 import { allYKeysStale } from "../../lib/channelIndex";
 import type { ColorScatterSpec } from "../../lib/colorscatter";
 import { lazyRegion, useRegionLoaded } from "../../lib/lazyRegion";
-import { emptyGraphReason, NO_RESOLVED_CURVES_REASON, PIE_PAGE_REASON } from "../../lib/linkedCurvesLite";
+import { emptyGraphReason, NO_RESOLVED_CURVES_REASON } from "../../lib/linkedCurvesLite";
 import type { Measurement } from "../../lib/measure";
 import type { FwhmResult } from "../../lib/peakwidth";
 import type { PlotPayload } from "../../lib/plotdata";
@@ -97,9 +97,6 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
   const hasLayers = useApp((s) => s.layers.length > 0);
   // An explicit empty selection is the fail-closed Origin apply (A3), never a user pick.
   const noCurves = useApp((s) => s.yKeys?.length === 0);
-  // A pie page reopened from a saved workspace: its Pie window is not restored (a window is not saved), the page is not empty
-  const pieBook = String(p.active?.data.metadata?.origin_book ?? "");
-  const pieNote = useApp((s) => !!pieBook && s.originFigures.some((f) => f.figure.pie?.book === pieBook));
   const staleY = useApp((s) => allYKeysStale(s.yKeys, p.active?.data.labels.length ?? 0)); // the same predicate effectiveChannels drops them by
   const pointRow = usePointLabelReadout(p.active, p.displayPayload, p.readout?.idx);
   const setStatus = useApp((s) => s.setStatus);
@@ -139,7 +136,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
       )}
 
       {p.active && (p.active.data.metadata.map_only || emptyGraphReason(p.active) || (noCurves && p.plotted.length === 0) || (staleY && p.plotted.length === 0) || p.displayPayload?.data[0].length === 0) && (
-        <EmptyGraphNotice datasetId={p.active.id} staleY={staleY && p.plotted.length === 0} reason={emptyGraphReason(p.active) ?? (noCurves ? (pieNote ? PIE_PAGE_REASON : NO_RESOLVED_CURVES_REASON) : void 0)} />
+        <EmptyGraphNotice datasetId={p.active.id} staleY={staleY && p.plotted.length === 0} reason={emptyGraphReason(p.active) ?? (noCurves ? NO_RESOLVED_CURVES_REASON : void 0)} />
       )}
 
       {readoutsReady && <PlotReadouts tool={p.tool} readout={p.readout} measurement={p.measurement} stats={p.stats} pointRow={pointRow} topLeftOut={p.topLeftOut} />}

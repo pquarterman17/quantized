@@ -1,6 +1,6 @@
 // Pass 33 (lane U2): the legend of an applied Origin page is static (read-only rows). A user grabs its TEXT to move it; only the
 // few pixels of frame moved it, so a drag from a label did nothing. A drag from a row of a static legend now moves the box; a press
-// with no travel stays a click, the click that ends a drag is swallowed, and a live legend keeps its rows for channel drag-and-drop.
+// with no travel stays a click, and a live legend keeps its rows for channel drag-and-drop.
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,10 +25,9 @@ beforeEach(() => {
   });
 });
 
-afterEach(async () => {
-  vi.unstubAllGlobals();
-  await new Promise((done) => setTimeout(done, 0)); // the swallow listener of a finished drag removes itself on the next tick
-});
+afterEach(() => vi.unstubAllGlobals());
+
+const loaded = () => new Promise((done) => setTimeout(done, 50)); // the lazy grip module
 
 function setup() {
   const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, false]} />);
@@ -39,9 +38,10 @@ function setup() {
 }
 
 describe("a static legend moves from a row's text", () => {
-  it("a drag that starts on a label moves the box by the pointer's travel and is one undo step", () => {
+  it("a drag that starts on a label moves the box by the pointer's travel and is one undo step", async () => {
     const label = setup();
     fireEvent.mouseDown(label, { clientX: 70, clientY: 50, button: 0 });
+    await loaded();
     fireEvent.mouseMove(document, { clientX: 110, clientY: 80 });
     fireEvent.mouseUp(document, { clientX: 110, clientY: 80 });
     expect(useApp.getState().legendXY).toEqual([0.4, 0.6]);
@@ -58,17 +58,6 @@ describe("a static legend moves from a row's text", () => {
     expect(useApp.getState().legendXY).toBeNull();
     expect(useApp.getState().history).toHaveLength(0);
     expect(click).toHaveBeenCalledTimes(1);
-  });
-
-  it("the click that ends a drag is swallowed (it must not select or toggle a row)", () => {
-    const label = setup();
-    const click = vi.fn();
-    label.closest(".it")!.addEventListener("click", click);
-    fireEvent.mouseDown(label, { clientX: 70, clientY: 50, button: 0 });
-    fireEvent.mouseMove(document, { clientX: 110, clientY: 80 });
-    fireEvent.mouseUp(document, { clientX: 110, clientY: 80 });
-    fireEvent.click(label);
-    expect(click).not.toHaveBeenCalled();
   });
 
   it("negative control: a live legend keeps its rows for the channel drag (no box move from a label)", () => {

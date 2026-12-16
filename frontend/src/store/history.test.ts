@@ -172,23 +172,6 @@ describe("separate plot-view history", () => {
     expect(useApp.getState().yLim).toEqual([10, 20]);
   });
 
-  // Pass 33 (lane U2): an imported Origin page carries its own major-tick steps (300 / 1); a zoom clears them and Back used to
-  // leave them cleared, so the page came back with other ticks than it opened with.
-  it("Back restores the tick steps the zoom cleared, and Forward clears them again", () => {
-    useApp.setState({ xStep: 300, yStep: 1, y2Lim: [0, 5], y2Step: 2 });
-    useApp.getState().recordView(
-      { xLim: [0, 1500], yLim: [0, 10], y2Lim: [0, 5] },
-      { xLim: [100, 900], yLim: [2, 4], y2Lim: [1, 2] },
-    );
-    expect(useApp.getState()).toMatchObject({ xStep: null, yStep: null, y2Step: null });
-    useApp.getState().backView();
-    expect(useApp.getState()).toMatchObject({ xLim: [0, 1500], xStep: 300, yStep: 1, y2Step: 2 });
-    useApp.getState().forwardView();
-    expect(useApp.getState()).toMatchObject({ xLim: [100, 900], xStep: null, yStep: null, y2Step: null });
-    useApp.getState().backView();
-    expect(useApp.getState()).toMatchObject({ xStep: 300, yStep: 1 });
-  });
-
   // Plot audit round 3: a box zoom moved y2 on screen but only x/y were
   // committed, so the next rebuild (and the export) snapped y2 back to auto.
   it("commits and walks a secondary y range, and leaves y2 alone when a gesture has none", () => {

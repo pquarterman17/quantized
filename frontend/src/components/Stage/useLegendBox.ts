@@ -15,7 +15,6 @@ export function useLegendBox(tool: PlotTool) {
   const legendFrameXY = useApp((s) => s.legendFrameXY);
   const legendSize = useApp((s) => s.legendSize);
   const setLegendXY = useApp((s) => s.setLegendXY);
-  const legendStatic = useApp((s) => s.legendStatic);
   const boxRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -30,15 +29,12 @@ export function useLegendBox(tool: PlotTool) {
   const isBoxSurface = (e: ReactMouseEvent) =>
     e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("qzk-legend-content");
 
-  // An applied Origin page's legend has no row handlers (static, read-only rows): pressing ON a row's text or swatch and
-  // dragging moves the box, as grabbing its frame does (a user grabs the text; the frame of a snug legend is a few pixels).
-  // A press with no travel stays a click, and the click that ends a real drag is swallowed. A live legend keeps its rows for
-  // the channel drag-and-drop.
   const onBoxMouseDown = (e: ReactMouseEvent) => {
-    const surface = isBoxSurface(e);
-    const gripRow = !surface && legendStatic && !(e.target as HTMLElement).closest("button, input, [class*='qzk-legend-resize']");
-    if (tool !== "pointer" || e.button !== 0 || !(surface || gripRow)) return;
-    if (surface) e.preventDefault();
+    // An applied Origin page's legend has static rows (no handlers): a drag that starts ON a row's text moves the box too, as a user
+    // grabs the text, not the few pixels of frame. Loaded on that press only (./legendRowGrip); a live legend keeps its rows for channel DnD.
+    if (tool === "pointer" && !isBoxSurface(e)) void import("../../lib/legendRowGrip").then((m) => m.gripRow(e, boxRef.current, fractionAt, setLegendXY));
+    if (tool !== "pointer" || e.button !== 0 || !isBoxSurface(e)) return;
+    e.preventDefault();
     let recorded = false;
     const [sx, sy] = [e.clientX, e.clientY];
     // Where on the box the press landed: the box keeps that grip under the
@@ -54,19 +50,13 @@ export function useLegendBox(tool: PlotTool) {
       if (!recorded) {
         useApp.getState().recordHistory("move legend");
         recorded = true;
-        if (gripRow) window.getSelection()?.removeAllRanges(); // the text under the grip must not turn into a selection
       }
-      if (gripRow) ev.preventDefault();
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
       rafRef.current = requestAnimationFrame(() => setLegendXY(xy));
     };
     const onUp = () => {
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseup", onUp);
-      if (!(gripRow && recorded)) return;
-      const swallow = (ev: MouseEvent) => ev.stopPropagation(); // the click that ends a drag selects / toggles nothing
-      window.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", swallow, true), 0);
     };
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onUp);
