@@ -8,7 +8,8 @@
 import type uPlot from "uplot";
 
 import { resolveDrawColor } from "./contrastColor";
-import { FIT_DASH, fitLineWidth, isFitSeries, traceWithFit } from "./fitOverlayStyle";
+import { plotStyle } from "./plotStylePrefs";
+import { FIT_DASH, fitLineWidth, fitMarkerSize, isFitSeries, traceWithFit } from "./fitOverlayStyle";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { logGaps } from "./logGaps";
 import { seriesPoints, seriesTrace } from "./markers";
@@ -133,6 +134,8 @@ export function buildSeriesDefs(
   const strokes: string[] = [];
   // The data's default trace while the Curve Fit's curve is shown (markers, row-capped).
   const dataTrace = traceWithFit(args.defaultTrace ?? "Line", payload.series.some(isFitSeries), payload.data[0].length) ?? "Line";
+  // ... at a size that shrinks with the row count, only where the fit PROMOTED the trace (an ambient Scatter / Line + markers keeps the preferred size).
+  const dataMarker = dataTrace !== (args.defaultTrace ?? "Line") ? fitMarkerSize(plotStyle.markerSize, payload.data[0].length) : undefined;
   const seriesArr: uPlot.Series[] = [
     // x series: declare its sort order so uPlot autoscales correctly. Ascending
     // (the common case: temperature/2θ/time) keeps the fast endpoint path;
@@ -210,8 +213,8 @@ export function buildSeriesDefs(
       // an explicit `marker`).
       // Gap audit 4 G10's symbol details ride the marks chunk (lib/symbolDetails.ts): a
       // series that sets one is hidden above until it lands. Colours contrast-checked like the stroke.
-      const shaped = marks()?.symbolPoints(seriesPoints(style, trace, stroke), style, stroke,
-        (c) => resolveDrawColor(seriesColor(i, { color: c }), isDarkBg, inkColor)) ?? seriesPoints(style, trace, stroke);
+      const shaped = marks()?.symbolPoints(seriesPoints(style, trace, stroke, trace === dataTrace ? dataMarker : undefined), style, stroke,
+        (c) => resolveDrawColor(seriesColor(i, { color: c }), isDarkBg, inkColor)) ?? seriesPoints(style, trace, stroke, trace === dataTrace ? dataMarker : undefined);
       // A line draws nothing for an ISOLATED point (a one-row file came up blank): where the style
       // chose no markers, mark just those points (the plain 5 px circle of the default Scatter trace; uPlot paints it in
       // the series colour, and no stroke/fill is set so a hidden marker stays "no marker" to the style readers).

@@ -45,13 +45,14 @@ function traced(
   entry: ExportSeriesStyle | null | undefined,
   raw: RawLine,
   trace: DefaultTrace,
+  markerSize: number = plotStyle.markerSize,
 ): ExportSeriesStyle | null {
   if (seriesTrace(raw, trace) === "Line" || entry?.color_by != null || entry?.line === "none") return entry ?? null;
   const out: ExportSeriesStyle = { ...entry };
   if (trace === "Scatter" && out.width == null) out.width = 0;
   if ((trace === "Scatter" || trace === "Line + markers") && !out.marker) {
     out.marker = true;
-    out.marker_size = plotStyle.markerSize;
+    out.marker_size = markerSize;
   }
   if (trace === "Step" && !out.step && !raw?.line) out.step = "post";
   return Object.keys(out).length > 0 ? out : null;
@@ -64,9 +65,10 @@ export function traceSeriesStyles(
   keys: readonly (number | string)[],
   trace: DefaultTrace | undefined,
   rawStyles: Readonly<Record<number, RawLine>>,
+  markerSize?: number,
 ): (ExportSeriesStyle | null)[] | null | undefined {
   if (!trace || trace === "Line" || keys.length === 0) return styles;
-  return keys.map((k, i) => traced(styles?.[i], typeof k === "number" ? rawStyles[k] : undefined, trace));
+  return keys.map((k, i) => traced(styles?.[i], typeof k === "number" ? rawStyles[k] : undefined, trace, markerSize));
 }
 
 /** `spec` with the default trace laid over its `series_styles` or, for a facet
