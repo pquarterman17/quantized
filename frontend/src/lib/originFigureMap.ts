@@ -74,6 +74,12 @@ export function figurePieState(figure: OriginFigure): { pie?: { startAngle?: num
   return Object.keys(pie).length ? { pie } : {};
 }
 
+/** Another page is shown that is no pie: the Pie window the page before it opened goes. Every apply path calls it (a multi-layer
+ *  page returns before `queueFigurePie` runs, so the window of Graph3 stayed over Graph4 and drew its 132 rows as wedges). */
+export function dropFigurePie(): void {
+  dropPagePie();
+}
+
 /** Queue `figure`'s pie / doughnut (`OriginFigure.pie`, opju_pie.py) for the
  *  pie workshop and open it: labels from the X column, one ring per Y column
  *  (the first innermost), Origin's hole. True when queued; the XY stage then
