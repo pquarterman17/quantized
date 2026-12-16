@@ -7,6 +7,7 @@ import type uPlot from "uplot";
 import { GAP_PT, alignment, cleanBarValue, formatValue, labelExtent, placeLabel, type BarValueSpec } from "./barValues";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { figureFont } from "./figureFont";
+import { drawOriginValues } from "./uplotBarValueOrigin";
 
 /** One drawn bar, in canvas pixels: its centre across the value axis, its width, and where it starts and ends along it. */
 export interface DrawnBar { across: number; width: number; from: number; to: number; value: number }
@@ -30,7 +31,7 @@ export function barValuePlugins(styles: readonly (SeriesStyle | undefined)[] | u
         ctx.clip();
         for (let i = 1; i < u.series.length; i++) {
           const s = u.series[i] as ValueSeries;
-          if (!s.qzBars || !s.qzValue || s.show === false) continue;
+          if (!s.qzBars || !s.qzValue || s.show === false || s.qzValue.origin) continue;
           const v = s.qzValue;
           ctx.fillStyle = v.ink;
           ctx.font = figureFont(px(v.size));
@@ -55,6 +56,8 @@ export function barValuePlugins(styles: readonly (SeriesStyle | undefined)[] | u
           }
         }
         ctx.restore();
+        const origin = (u.series as ValueSeries[]).filter((s) => s.show !== false && s.qzBars && s.qzValue?.origin);
+        if (origin.length) drawOriginValues(u, origin, turned, k); // an imported Origin look (F-1270): one no-collision rule over all its series
       },
     },
   }];

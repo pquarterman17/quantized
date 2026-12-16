@@ -131,7 +131,7 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   patternGap: "curveOptions", edgeColor: "curveOptions", edgeWidth: "curveOptions", barWidth: "curveOptions",
   fillBase: "curveOptions", stackPercent: "curveOptions", stackSigned: "curveOptions", barSide: "curveOptions", barGap: "curveOptions",
   barValue: "curveOptions", barValueFmt: "curveOptions", barValueDigits: "curveOptions", barValueSize: "curveOptions", barValueColor: "curveOptions",
-  barValueTurn: "curveOptions", barValueShare: "curveOptions",
+  barValueTurn: "curveOptions", barValueShare: "curveOptions", barValueOrigin: "curveOptions",
   dropColor: "curveOptions", dropWidth: "curveOptions", dropDash: "curveOptions", dropEvery: "curveOptions",
   labels: "never", // a label column is one sheet's layout, as the plot-wide `pointLabels`
   xOffset: "never", yOffset: "never", xFactor: "never", yFactor: "never", topX: "never", /* a curve-to-axis choice: the target plot may have no top axis */ // a shift in THIS dataset's units: pasted onto another plot it would hide the curve
