@@ -198,7 +198,8 @@
                 "legend": {
                   "bg": "axes",
                   "bg_alpha": 0.2,
-                  "frame_width": 0
+                  "frame_width": 0,
+                  "bg_auto": true
                 }
               },
               "overrides": {
@@ -422,7 +423,8 @@
                 "legend": {
                   "bg": "axes",
                   "bg_alpha": 0.2,
-                  "frame_width": 0
+                  "frame_width": 0,
+                  "bg_auto": true
                 }
               },
               "overrides": {
@@ -646,7 +648,8 @@
                 "legend": {
                   "bg": "axes",
                   "bg_alpha": 0.2,
-                  "frame_width": 0
+                  "frame_width": 0,
+                  "bg_auto": true
                 }
               },
               "overrides": {
@@ -870,7 +873,8 @@
                 "legend": {
                   "bg": "axes",
                   "bg_alpha": 0.2,
-                  "frame_width": 0
+                  "frame_width": 0,
+                  "bg_auto": true
                 }
               },
               "overrides": {

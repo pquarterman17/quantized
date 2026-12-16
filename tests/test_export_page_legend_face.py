@@ -52,7 +52,8 @@ def test_a_panel_legend_has_the_plots_background_at_the_screens_opacity_and_no_b
         frame = lg.get_frame()
         face = matplotlib.colors.to_rgba(lg.axes.get_facecolor())
         assert tuple(frame.get_facecolor()[:3]) == pytest.approx(face[:3])
-        assert frame.get_facecolor()[3] == pytest.approx(0.2)
+        # see-through, or the reading face where a curve passes through the box (F-1199)
+        assert frame.get_facecolor()[3] in (pytest.approx(0.2), pytest.approx(0.82))
         assert frame.get_linewidth() == 0.0
         assert tuple(frame.get_edgecolor()) == (0.0, 0.0, 0.0, 0.0)
 
@@ -62,5 +63,22 @@ def test_the_pages_own_legend_background_replaces_it(monkeypatch: pytest.MonkeyP
     for p in body["panels"]:
         if "text_fonts" in p["figure"]:
             p["figure"]["text_fonts"]["legend"].update({"bg": "#ffffcc", "bg_alpha": 0.5})
+            p["figure"]["text_fonts"]["legend"].pop(
+                "bg_auto", None
+            )  # a stated face is not the app's
     for lg in _legends(monkeypatch, body):
+        assert lg._qz_own_face and not lg._qz_app_face
         assert tuple(lg.get_frame().get_facecolor()) == pytest.approx((1.0, 1.0, 0.8, 0.5))
+
+
+def test_the_pinned_default_face_is_marked_the_apps_and_is_honoured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sent = [
+        p["figure"]["text_fonts"]["legend"]
+        for p in CASE["request"]["panels"]
+        if "text_fonts" in p["figure"]
+    ]
+    assert sent and all(lg["bg_auto"] is True for lg in sent)
+    for lg in _legends(monkeypatch, CASE["request"]):
+        assert lg._qz_app_face  # the export may fit it over a curve
