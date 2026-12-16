@@ -33,12 +33,12 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.figure_bar_value_origin import text_alignment as _alignment
 from quantized.calc.figure_bar_values import (
     CHAR_EM,
     GAP_PT,
     PAD_PT,
     BarValue,
-    _alignment,
     format_value,
     read_bar_value,
 )

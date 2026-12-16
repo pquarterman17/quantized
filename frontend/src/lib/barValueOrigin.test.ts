@@ -88,5 +88,12 @@ describe("text never stands over text or the frame", () => {
     expect(keepLabel(textBox(80, 50, 20, 10, "left", "middle"), area, kept, 1)).toBe(false); // runs past the frame
     expect(keepLabel(textBox(10, 20, 20, 10, "left", "bottom"), area, kept, 1)).toBe(true);
     expect(kept).toHaveLength(2);
+    expect(keepLabel(textBox(10, 38, 20, 5, "left", "bottom"), area, kept, 1, 0)).toBe(true); // 38 - 5 = 33 clears the label above (20..30) with no pad
+    expect(keepLabel(textBox(10, 70, 20, 5, "left", "bottom"), area, [{ x0: 10, y0: 52, x1: 30, y1: 64 }], 1, 2)).toBe(false); // a gap of 1 is under the pad of 2
+  });
+  it("the pad keeps two labels apart", () => {
+    const kept: Box[] = [{ x0: 0, y0: 40, x1: 20, y1: 50 }];
+    expect(keepLabel({ x0: 21, y0: 40, x1: 40, y1: 50 }, area, kept, 1, 3)).toBe(false);
+    expect(keepLabel({ x0: 24, y0: 40, x1: 40, y1: 50 }, area, kept, 1, 3)).toBe(true);
   });
 });

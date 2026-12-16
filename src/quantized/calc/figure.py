@@ -20,7 +20,6 @@ from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.axis_x_breaks import drawn_x, set_x_rows
 from quantized.calc.figure_axes_late import apply_late_layers
 from quantized.calc.figure_bar_kinds import apply_axis_fills, apply_percent_limits
-from quantized.calc.figure_bar_value_origin_draw import apply_origin_values
 from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_colorscatter import MARKER_CODES as _MARKER
 from quantized.calc.figure_colorscatter import (
@@ -229,7 +228,6 @@ def draw_series_axes(
     apply_percent_limits(ax, ov, series_styles, resolved_y_scale)  # a 100 % stack runs 0 to 100
     apply_axis_fills(ax)  # a fill down to the axis or to a value needs the final limits
     apply_bar_values(ax)  # the value on each bar, where the limits are final
-    apply_origin_values(ax)  # the labels an Origin bar plot carried (F-1270)
     apply_late_marks(ax, drops, ov)  # drop lines and the waterfall fill: they need the final limits
     if ov.get("inset"):
         warn_marks_not_drawn(series_styles, "the inset", ("size_by", "drop_lines"))

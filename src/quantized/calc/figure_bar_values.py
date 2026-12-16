@@ -38,7 +38,17 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from quantized.calc.figure_bar_value_origin import OriginLook, read_origin_look
+from quantized.calc.figure_bar_value_origin import (
+    OriginLook,
+    read_origin_look,
+)
+from quantized.calc.figure_bar_value_origin import (
+    bar_direction as _bar_direction,
+)
+from quantized.calc.figure_bar_value_origin import (
+    text_alignment as _alignment,
+)
+from quantized.calc.figure_bar_value_origin_draw import apply_origin_values
 from quantized.calc.figure_stack_totals import stack_total_label
 
 __all__ = [
@@ -139,18 +149,21 @@ def place_label(
 
 def apply_bar_values(ax: Any) -> None:
     """Write the value on every bar curve that asked, once the limits are final (``ax`` may be the
-    turned wrapper of a horizontal plot)."""
+    turned wrapper of a horizontal plot). The labels an imported Origin bar plot carried
+    (F-1270) are drawn together afterwards, for the one no-collision rule."""
     real = getattr(ax, "real", ax)
     turned = real is not ax
     dpi = float(real.figure.dpi)
     to_pt = 72.0 / dpi
     area = real.bbox
+    origin_tags = []
     for c in list(real.containers):
         tag = getattr(c, VALUES_ATTR, None)
         if tag is None:
             continue
         look, values = tag
         if look.origin is not None:  # drawn together, for the one no-collision rule
+            origin_tags.append((c, look, values))
             continue
         for patch, v in zip(c.patches, values, strict=False):
             if not np.isfinite(v):
@@ -159,6 +172,7 @@ def apply_bar_values(ax: Any) -> None:
             lo, hi = (box.y0, box.y1) if not turned else (box.x0, box.x1)
             across_px = (box.x1 - box.x0) if not turned else (box.y1 - box.y0)
             _label(real, patch, look, float(v), turned, lo, hi, across_px, area, to_pt)
+    apply_origin_values(ax, origin_tags)
 
 
 def _label(
@@ -199,23 +213,6 @@ def _label(
         rotation=90 if look.turn else 0, rotation_mode="anchor", fontsize=size,
         color=look.color or "black", gid="bar-value", annotation_clip=False,
     )
-
-
-def _bar_direction(patch: Any, turned: bool) -> int:
-    """+1 when the bar's end (its value) lies up or right of its base, -1 down or left."""
-    height = patch.get_width() if turned else patch.get_height()
-    return -1 if height < 0 else 1
-
-
-def _alignment(side: int, turned: bool, turn: bool) -> tuple[str, str]:
-    """``(ha, va)`` of a label extending ``side`` (+1 up or right, -1 down or left, 0 centred)."""
-    if not turned and not turn:  # a vertical bar, level text: along it is the text height
-        return "center", {1: "bottom", -1: "top", 0: "center"}[side]
-    if not turned and turn:  # turned text runs up the bar: its width is the extent along it
-        return {1: "left", -1: "right", 0: "center"}[side], "center"
-    if turned and not turn:  # a horizontal bar, level text
-        return {1: "left", -1: "right", 0: "center"}[side], "center"
-    return "center", {1: "top", -1: "bottom", 0: "center"}[side]  # a horizontal bar, text turned up
 
 
 def values_of(

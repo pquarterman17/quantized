@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Bar data labels of Origin pages.** Column and horizontal-bar pages open with the labels Origin prints on each bar (TEA's `−16%` and `63%`, the counts of Fig2, the values of SOP and xgx), on screen and in an export. They stand where Origin puts them (at the end of the bar or centred, moved by its offsets), in Origin's text for the number (`#%` percent; `1.23456E-4` for a tiny value, with the true minus) and at Origin's size relative to the ticks. A label never touches another label, the legend or the frame; one that would is left out. A page whose labels cannot all be proven draws none. Bar plots of the Statistics stage do not draw them yet.
 - **Before-after pages of Origin.** A box layer that draws dots with a line per row (Connect Line on) opens as the paired plot, with each column's own marker shape, size and colour, the line's colour and width, a legend key, no X tick labels when Origin hides them, and Origin's automatic Y title. The Degree-of-impact Graph1 is the first such page; pages whose line colour is automatic or a colour map (Graph306 layer 1, Graph125) still open without it. Older releases ignore the saved look and draw the plain paired plot.
 
 ## [0.52.0] - 2026-12-15

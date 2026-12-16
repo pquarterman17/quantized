@@ -78,12 +78,15 @@ export function textBox(x: number, y: number, w: number, h: number, ha: CanvasTe
   return { x0, y0, x1: x0 + w, y1: y0 + h };
 }
 
-const touches = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+/** Two labels keep this share of the label's size apart (text never touches text). */
+export const PAD_EM = 0.15;
 
-/** Keep `box` (and say so) when it lies inside `area` and touches none of `kept`: text never stands over text or the frame. */
-export function keepLabel(box: Box, area: Box, kept: Box[], edge: number): boolean {
+const touches = (a: Box, b: Box, pad: number): boolean => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad;
+
+/** Keep `box` (and say so) when it lies inside `area` and is not within `pad` of any of `kept`: text never stands over text, the legend or the frame. */
+export function keepLabel(box: Box, area: Box, kept: Box[], edge: number, pad = 0): boolean {
   const inside = box.x0 >= area.x0 + edge && box.x1 <= area.x1 - edge && box.y0 >= area.y0 + edge && box.y1 <= area.y1 - edge;
-  if (!inside || kept.some((k) => touches(box, k))) return false;
+  if (!inside || kept.some((k) => touches(box, k, pad))) return false;
   kept.push(box);
   return true;
 }

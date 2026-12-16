@@ -40,10 +40,12 @@ from quantized.calc.figure_origin_text import RATIO_MAX, RATIO_MIN
 __all__ = [
     "OFFSET_EM",
     "OriginLook",
+    "bar_direction",
     "label_shift",
     "number_text",
     "percent_text",
     "read_origin_look",
+    "text_alignment",
     "value_text",
 ]
 
@@ -72,11 +74,11 @@ def read_origin_look(raw: Any) -> OriginLook | None:
     if not isinstance(raw, Mapping) or raw.get("position") not in _POSITIONS:
         return None
     ratio, dx, dy = raw.get("ratio"), raw.get("dx", 0), raw.get("dy", 0)
-    if not (_num(ratio, RATIO_MIN, RATIO_MAX) and _num(dx, 0, _MAX_UNITS) and _num(dy, 0,
-    _MAX_UNITS)):
+    ok = _num(ratio, RATIO_MIN, RATIO_MAX) and _num(dx, 0, _MAX_UNITS) and _num(dy, 0, _MAX_UNITS)
+    if not ok:
         return None
     return OriginLook(
-        str(raw["position"]), float(ratio), float(dx), float(dy), raw.get("percent") is True
+        str(raw["position"]), float(ratio or 0), float(dx), float(dy), raw.get("percent") is True
     )
 
 
@@ -128,3 +130,20 @@ def label_shift(
     if look.dy and sign < 0:
         return None
     return look.dx * unit, look.dy * unit
+
+
+def bar_direction(patch: Any, turned: bool) -> int:
+    """+1 when the bar's end (its value) lies up or right of its base, -1 down or left."""
+    height = patch.get_width() if turned else patch.get_height()
+    return -1 if height < 0 else 1
+
+
+def text_alignment(side: int, turned: bool, turn: bool) -> tuple[str, str]:
+    """``(ha, va)`` of a label extending ``side`` (+1 up or right, -1 down or left, 0 centred)."""
+    if not turned and not turn:  # a vertical bar, level text: along it is the text height
+        return "center", {1: "bottom", -1: "top", 0: "center"}[side]
+    if not turned and turn:  # turned text runs up the bar: its width is the extent along it
+        return {1: "left", -1: "right", 0: "center"}[side], "center"
+    if turned and not turn:  # a horizontal bar, level text
+        return {1: "left", -1: "right", 0: "center"}[side], "center"
+    return "center", {1: "top", -1: "bottom", 0: "center"}[side]  # a horizontal bar, text turned up

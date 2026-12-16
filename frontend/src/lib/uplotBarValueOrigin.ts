@@ -5,7 +5,7 @@
 import type uPlot from "uplot";
 
 import { alignment } from "./barValues";
-import { keepLabel, originShift, originValueText, textBox, type Box } from "./barValueOrigin";
+import { PAD_EM, keepLabel, originShift, originValueText, textBox, type Box } from "./barValueOrigin";
 import { figureFont } from "./figureFont";
 import { DEFAULT_TICK_PX, tickPxOf } from "./pointLabelMetrics";
 import type { ValueSeries } from "./uplotBarValues";
@@ -42,7 +42,7 @@ export function drawOriginValues(u: uPlot, series: readonly ValueSeries[], turne
       const away = origin.position === "outside" ? dir : 0; // +1 right or down, -1 left or up, in pixels
       const [ha, va] = alignment(turned ? away : -away, !turned, false);
       const box = textBox(x, y, ctx.measureText(text).width, fontPx, ha, va);
-      if (!keepLabel(box, area, kept, k)) continue;
+      if (!keepLabel(box, area, kept, k, PAD_EM * fontPx)) continue;
       ctx.textAlign = ha;
       ctx.textBaseline = va;
       ctx.fillText(text, x, y);
