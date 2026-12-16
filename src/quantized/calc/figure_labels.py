@@ -50,7 +50,9 @@ from quantized.unit_display import display_unit, with_unit
 __all__ = [
     "safe_mathtext_label",
     "series_display_name",
+    "overlays_sheets",
     "shared_axis_title",
+    "strip_sheet",
     "SUPPORTED_MATHTEXT_COMMANDS",
 ]
 
@@ -243,6 +245,19 @@ _MAX_TITLE_NAMES = 3
 
 
 _SOURCE_PREFIX = re.compile(r"^(.+?): (.+)$")
+
+
+def overlays_sheets(labels: Sequence[str]) -> bool:
+    """A page whose curves come from more than one sheet: their labels carry two or more different
+    "Book7: " prefixes (a single-sheet graph has none). Screen: ``overlaysSheets``."""
+    return len({m.group(1) for n in labels if (m := _SOURCE_PREFIX.match(n))}) > 1
+
+
+def strip_sheet(name: str, label: str) -> str:
+    """``name`` (a curve's auto legend text, which starts with its data ``label``) without the
+    "Book7: " sheet prefix of ``label``; ``name`` itself when ``label`` has none."""
+    m = _SOURCE_PREFIX.match(label)
+    return name[len(label) - len(m.group(2)):] if m and name.startswith(label) else name
 
 
 def shared_axis_title(series: Sequence[_Labelled], strip_source: bool = False) -> str:

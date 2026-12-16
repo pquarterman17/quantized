@@ -1,5 +1,15 @@
 {
   "about": "Auto title of a Y axis that carries several series (no user override): a JOINT title, grouped by unit (origin gap audit 2 #11). Both legs read this table: frontend/src/lib/sharedAxisTitle.test.ts and tests/test_export_shared_axis_title.py. Cases with \"source\": true are overlay-graph titles (a per-sheet \"Book7: \" prefix is dropped).",
+  "lone_about": "A LONE curve on a Y axis takes its legend name as the title. On a page that overlays several sheets (two or more different \"BookN: \" prefixes among its curves, any axis) the sheet prefix is dropped from that auto title; a single-sheet graph, a typed title and a renamed legend keep theirs. series are [label, unit, axis]; axis is the one titled; typed / legend are the user's override of the title / of the lone curve's legend.",
+  "lone": [
+    { "name": "lone curve on a multi-sheet page: prefix stripped", "series": [["Book7: Intensity", "au", 0], ["Book2: absorption", "", 1]], "axis": 1, "title": "absorption" },
+    { "name": "lone curve on a multi-sheet page keeps its unit", "series": [["Book7: Intensity", "au", 0], ["Book2: absorption", "cm-1", 1]], "axis": 1, "title": "absorption (cm⁻¹)" },
+    { "name": "lone curve on a single-sheet graph: prefix kept", "series": [["Book2: Intensity", "au", 0], ["Book2: absorption", "", 1]], "axis": 1, "title": "Book2: absorption" },
+    { "name": "lone curve on a plain-data graph", "series": [["Moment", "emu", 0], ["Temp", "K", 1]], "axis": 1, "title": "Temp (K)" },
+    { "name": "one prefixed name beside an unprefixed one is not an overlay", "series": [["Book7: Intensity", "au", 0], ["absorption", "", 1]], "axis": 0, "title": "Book7: Intensity (au)" },
+    { "name": "typed title is never touched", "series": [["Book7: Intensity", "au", 0], ["Book2: absorption", "", 1]], "axis": 1, "typed": "Book2: absorption", "title": "Book2: absorption" },
+    { "name": "a renamed legend is never touched", "series": [["Book7: Intensity", "au", 0], ["Book2: absorption", "", 1]], "axis": 1, "legend": "Book2: my name", "title": "Book2: my name" }
+  ],
   "cases": [
     { "name": "same quantity and unit", "series": [["Moment", "emu"], ["Moment", "emu"]], "title": "Moment (emu)" },
     { "name": "different quantities, one unit", "series": [["Sample A", "emu"], ["Sample B", "emu"], ["Sample C", "emu"]], "title": "Sample A, Sample B, Sample C (emu)" },
