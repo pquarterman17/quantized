@@ -20,12 +20,13 @@ interface Case {
   name: string;
   series: [string, string][];
   title: string;
+  source?: boolean;
 }
 const CASES = (JSON.parse(readFileSync(FIXTURE, "utf8")) as { cases: Case[] }).cases;
 
 describe("sharedAxisTitle (shared wire fixture)", () => {
   it.each(CASES.map((c) => [c.name, c] as const))("%s", (_name, c) => {
-    expect(sharedAxisTitle(c.series.map(([label, unit]) => ({ label, unit }))) ?? "").toBe(c.title);
+    expect(sharedAxisTitle(c.series.map(([label, unit]) => ({ label, unit })), c.source) ?? "").toBe(c.title);
   });
 
   it("no series gives no title", () => {
@@ -56,6 +57,15 @@ describe("buildOpts — multi-series y-axis title", () => {
       { label: "b.dat", unit: "emu" },
     ]);
     expect(buildOpts(p, { ...base, seriesLabels: ["Loop 1", "Loop 2"] }).axes?.[1]?.label).toBe("a.dat, b.dat (emu)");
+  });
+
+  it("an overlay of several sheets drops the per-sheet prefix, and a typed title is never touched", () => {
+    const p = payload([
+      { label: "Book7: Magnetic", unit: "emu" },
+      { label: "Book2: Magnetic", unit: "emu" },
+    ]);
+    expect(buildOpts(p, base).axes?.[1]?.label).toBe("Magnetic (emu)");
+    expect(buildOpts(p, { ...base, yAxisLabel: "Book7: Magnetic" }).axes?.[1]?.label).toBe("Book7: Magnetic");
   });
 
   it("builds a joint title when the units differ (gap-2 #11), and a user title still wins", () => {

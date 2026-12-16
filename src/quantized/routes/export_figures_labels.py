@@ -184,7 +184,7 @@ def solo_axis_label(
     ]
     if len(idxs) == 1:
         return names[idxs[0]]
-    return shared_axis_title([series[i] for i in idxs])
+    return shared_axis_title([series[i] for i in idxs], strip_source=True)
 
 
 class _Channel:
