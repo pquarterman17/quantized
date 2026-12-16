@@ -18,10 +18,12 @@ import {
 } from "../../lib/statDist3";
 import { MARK_PT, markScale } from "../../lib/statMarkRule";
 import type { PairedLookWire } from "../../lib/statModeLookWire";
+import type { PairedImportLook } from "../../lib/statPairedLook";
 import { directionColors } from "../../lib/statDirection";
 import { seriesColor } from "../../lib/uplotOpts";
 import { legendCtxFont } from "./statLegendFont";
 import { LEGEND_ROW, legendSpot, segmentPoints } from "./statLegendSpot";
+import { drawImportedKey, drawImportedMarks, importedLine } from "./statPairedImport";
 import { geometryCutNote, valueAxis, type BrokenValueAxis } from "../../lib/statBreaks";
 import { drawNumericXAxis, drawValueAxis, type Rect } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
@@ -71,6 +73,8 @@ export interface PairedDraw {
   tol?: number;
   /** The paired plot's look (lines on or off, width, the three direction colours; `lib/statModeLookWire`), stamped on (`statStageMarks`). */
   looks?: PairedLookWire | null;
+  /** An imported dots-plus-a-line-per-row page's markers, line, key and X labels (`lib/statPairedLook`, F-1236). */
+  imported?: PairedImportLook;
   /** One name per column: the "before" and "after" of a pair, one per column otherwise. */
   labels: string[];
   valueLabel: string;
@@ -224,22 +228,26 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
   const { sx, sy } = mapper(rect, geo.x_domain, yd, axis);
   drawValue(ctx, rect, yd, axis, d.valueLabel, ink, muted);
   if (axis) drawCutNote(ctx, rect, geometryCutNote(geo, d.yBreaks), muted);
-  drawPositions(ctx, rect, sx, d.labels, ink, muted);
+  const imp = d.imported; // an imported dots-and-lines page (F-1236)
+  drawPositions(ctx, rect, sx, imp?.noXLabels ? [] : d.labels, ink, muted);
   ctx.save();
   clipTo(ctx, rect);
   const base = geo.directions ? (directionColors() ?? [muted, muted, muted]) : null;
   const dirs = base && base.map((c, k) => d.looks?.colors[k] ?? c); // a colour the user set wins over the theme's
   const drawLines = d.looks?.lines !== false;
-  ctx.globalAlpha = dirs ? DIRECTION_ALPHA : LINE_ALPHA;
-  ctx.lineWidth = d.looks?.width ?? (dirs ? 1.2 : 1);
+  const own = dirs ? null : importedLine(imp, rect.w); // the page's own line: opaque, in its colour and width
+  ctx.globalAlpha = dirs ? DIRECTION_ALPHA : own ? 1 : LINE_ALPHA;
+  ctx.lineWidth = own?.width ?? d.looks?.width ?? (dirs ? 1.2 : 1);
   if (drawLines) geo.lines.forEach((line, i) => {
     // the theme ink: the dim text colour is near-invisible against the dark plot
-    ctx.strokeStyle = dirs ? dirs[["up", "down", "same"].indexOf(geo.directions![i])] : ink;
+    ctx.strokeStyle = dirs ? dirs[["up", "down", "same"].indexOf(geo.directions![i])] : (own?.color ?? ink);
     trace(ctx, line, sx, sy);
     ctx.stroke();
   });
   ctx.globalAlpha = 1;
-  (geo.points ?? [geo.before, geo.after]).forEach((pts, k) => {
+  const cols = geo.points ?? [geo.before, geo.after];
+  if (imp) drawImportedMarks(ctx, rect, imp, cols, sx, sy);
+  else cols.forEach((pts, k) => {
     ctx.fillStyle = seriesColor(k);
     for (const [x, y] of pts) {
       ctx.beginPath();
@@ -265,6 +273,7 @@ export function drawPaired(ctx: CanvasRenderingContext2D, rect: Rect, d: PairedD
     ctx.fill();
   }
   ctx.restore();
+  if (imp?.key && d.showLegend !== false) drawImportedKey(ctx, rect, imp, ink, cols.flat().map(([x, y]): [number, number] => [sx(x), sy(y)]));
   if (dirs && drawLines && geo.legend && d.showLegend !== false) {
     ctx.font = legendCtxFont();
     ctx.textAlign = "left";

@@ -19,6 +19,7 @@ from quantized.io.origin_project.opju_bar_kinds import apply_bar_kinds
 from quantized.io.origin_project.opju_box_look import apply_box_look
 from quantized.io.origin_project.opju_category_bars import refuse_rich_errors
 from quantized.io.origin_project.opju_cdf_titles import apply_cdf_titles
+from quantized.io.origin_project.opju_connected_pairs import restore_connected_pairs
 from quantized.io.origin_project.opju_curve_row_filter import apply_row_filters
 from quantized.io.origin_project.opju_curve_sheets import unbound_rebinds
 from quantized.io.origin_project.opju_curve_window import RANGED
@@ -102,6 +103,7 @@ def opju_figures(
     raw_figs = apply_box_look(raw_figs, raw)  # ... and its own colours (opju_box_look)
     raw_figs = apply_top_title(raw_figs, raw)  # ... and its title: the top X title (F-864)
     raw_figs = settle_x_free_boxes(raw_figs)  # a box freed from sheet_x_not_found (F-801)
+    raw_figs = restore_connected_pairs(raw_figs, raw)  # dots + data line: paired (F-1236)
     # a CDF page's axis titles and plot title (F-141)
     raw_figs = apply_cdf_titles(raw_figs, raw, books)
     # a scatter + two histogram strips page: one marginal plot (opju_marginal)

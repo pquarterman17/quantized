@@ -202,6 +202,8 @@ export interface OriginFigure {
   plot_title?: string;
   /** `false`: Origin's page draws no legend (a CDF page F-149, a layer with no shown Legend object F-501); absent = the file says nothing. */
   show_legend?: boolean;
+  /** A dots-plus-a-line-per-row box page restored as a paired plot (F-1236): the connect line's width in points and colour (`opju_connected_pairs`). */
+  pair_line?: { width: number; color: string };
   /** A marginal page's decoded histogram bins per strip (F-160): the top strip is X, the right strip Y. */
   /** A normal Q-Q page's Stat Stage options (F-170): sample on X, the mean-and-SD line, the normal-theory band. */
   qq?: { orientation?: string; line?: string; band?: { method: string; level: number }; stats?: string[]; pointColor?: string; lineColor?: string; bandColor?: string; lineDash?: string; bandDash?: string; legend?: string[] };

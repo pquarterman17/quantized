@@ -14,6 +14,7 @@ import type { PairedLookWire } from "../../lib/statModeLookWire";
 import { directionColors } from "../../lib/statDirection";
 import type { LollipopSort, LollipopStat, Side, SideViolinStyle } from "../../lib/statDist3";
 import { sharedAxisTitle } from "../../lib/sharedAxisTitle";
+import { pairedImportWire, type PairedImportLook } from "../../lib/statPairedLook";
 import { lollipopSeries, pairedSeries } from "../../lib/statDist3";
 import { nestedTiers } from "../../lib/statMarks";
 import type { GroupSpec } from "../../lib/statschooser";
@@ -99,12 +100,12 @@ export function pairedColumns(histCols: readonly number[], before: number, width
 }
 
 /** The paired draw; rejects with the reason it cannot draw. `more` adds columns after the "after" one. */
-export function computePairedDraw(data: DataStruct, o: Pick<MarginalPicks, "yCol" | "histCols"> & { ci: boolean; more?: readonly number[] }): PairedDraw {
+export function computePairedDraw(data: DataStruct, o: Pick<MarginalPicks, "yCol" | "histCols"> & { ci: boolean; more?: readonly number[]; look?: PairedImportLook }): PairedDraw {
   const cols = pairedColumns(o.histCols, o.yCol, data.labels.length, o.more);
   if (cols.length < 2) throw new Error('a paired plot needs a second column: pick the "after" column');
   const [before, after, ...rest] = cols.map((c) => columnOf(data, c));
   return {
-    mode: "paired", series: pairedSeries(before, after, ...rest), ci: o.ci, labels: cols.map((c) => labelOf(data, c)),
+    mode: "paired", series: pairedSeries(before, after, ...rest), ci: o.ci, labels: cols.map((c) => labelOf(data, c)), ...(o.look ? { imported: o.look } : {}),
     valueLabel: sharedAxisTitle(cols.map((c) => ({ label: data.labels[c] ?? `col ${c}`, unit: data.units[c] ?? "" }))) ?? "value", // Box's joint title
   };
 }
@@ -131,7 +132,7 @@ export function dist3ExportSpec(draw: { mode: string } | null, fmt: string): Sta
     const d = draw as PairedDraw;
     return {
       kind: "paired", data: d.series.columns ?? [d.series.before, d.series.after], labels: [...d.labels], fmt, y_label: d.valueLabel,
-      dist3: { type: "paired", ci: d.ci, ...directionWire(d.direction, d.looks), ...(d.looks?.lines === false ? { lines: false } : {}), ...(d.looks?.width ? { line_width: d.looks.width } : {}), ...(d.direction && d.tol ? { tol: d.tol } : {}), ...(d.yBreaks ? { breaks: d.yBreaks } : {}) }, filename: `paired_${d.labels.join("_")}`,
+      dist3: { type: "paired", ci: d.ci, ...directionWire(d.direction, d.looks), ...(d.looks?.lines === false ? { lines: false } : {}), ...(d.looks?.width ? { line_width: d.looks.width } : {}), ...(d.direction && d.tol ? { tol: d.tol } : {}), ...(d.yBreaks ? { breaks: d.yBreaks } : {}), ...pairedImportWire(d.imported) }, filename: `paired_${d.labels.join("_")}`,
     };
   }
   if (draw?.mode === "pareto") return paretoExportSpec(draw as ParetoDraw, fmt);
