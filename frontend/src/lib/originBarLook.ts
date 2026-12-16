@@ -8,6 +8,7 @@
 // in the border colour. An automatic pattern colour is Origin's own rule: the pattern is drawn in the border colour. A gradient, a colour
 // per point and a pattern number no picture proves (`barPattern` is only set for the three that are) keep the look they had: the palette.
 
+import { cleanGradient } from "./barGradient";
 import { cleanLookKeys } from "./barLook";
 import type { OriginCurve } from "./originFigureTypes";
 import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
@@ -22,7 +23,7 @@ const isWhite = (c: string): boolean => c.toLowerCase() === "#ffffff";
 /** Origin's fill patterns proven by a picture (`curve_style_bar.pattern_name`) as the app's names. */
 const PATTERNS: Record<number, FillPattern> = { 3: "forward", 6: "backward", 9: "cross" };
 
-type BarCurve = Pick<OriginCurve, "color" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster">;
+type BarCurve = Pick<OriginCurve, "color" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "barGradient">;
 
 /** The `SeriesStyle` keys of a decoded column / bar curve's look. `{}` for a curve that decoded none of it. */
 export function originBarLookFields(curve: BarCurve): Partial<SeriesStyle> {
@@ -31,6 +32,8 @@ export function originBarLookFields(curve: BarCurve): Partial<SeriesStyle> {
   const pattern = typeof curve.barPattern === "number" ? PATTERNS[curve.barPattern] : undefined;
   const lines = hex(curve.barPatternColor) ?? (edge && edge !== "none" ? edge : undefined);
   const out: Partial<SeriesStyle> = {};
+  const gradient = curve.barFill === "gradient" ? cleanGradient(curve.barGradient) : undefined;
+  if (gradient) out.fillGradient = gradient; // a colour-map fill (F-1360): the Stat Stage paints it per bar, the X-Y stage keeps the palette colour
   if (curve.barFill === "none") out.fillColor = "none";
   else if (fill && !isWhite(fill)) out.color = fill;
   else if (fill) out.fillColor = "#FFFFFF";

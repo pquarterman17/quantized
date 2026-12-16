@@ -963,7 +963,7 @@ describe("forward compatibility with v0.34.0", () => {
       hist: { begin: 0, end: 10, width: 5, closed: "left", lastBin: "full" }, // F-255
       originPt: { width: 1.5, markerSize: 7 }, // F-472
       barValueOrigin: { position: "outside", ratio: 1, dx: 0, dy: 0 }, // F-1270
-      fillColor: "#ffffff", fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, stackSigned: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
+      fillColor: "#ffffff", fillGradient: { dir: 0, stops: "ff00000000ff" }, fillAlpha: 1, fillPattern: "cross", patternColor: "#7f469b", patternWidth: 1, patternGap: 4, edgeColor: "#000000", edgeWidth: 1, barWidth: 0.4, fillBase: "axis", stackPercent: true, stackSigned: true, barSide: true, barGap: 0.1, barValue: "outside", barValueFmt: "fixed", barValueDigits: 1, barValueSize: 9, barValueColor: "#000000", barValueTurn: true, barValueShare: "percent", dropColor: "#aa0000", dropWidth: 2, dropDash: "dashed", dropEvery: 3, labels: { mode: "top", what: "y", position: "above" }, 
       xOffset: 0.5, yOffset: 2, xFactor: 2, yFactor: 3, topX: true, // wave 53 (curve offsets); topX gates only with a top axis that takes curves (TOP_X_CURVES)
     };
     expect(Object.keys(style).sort()).toEqual([...kept].sort());

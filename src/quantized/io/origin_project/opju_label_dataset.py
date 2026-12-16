@@ -112,6 +112,12 @@ def _cells(book: Any, letter: str) -> list[str] | None:
     return ["" if not np.isfinite(v) else format(float(v), ".12g") for v in values]
 
 
+def _is_text(book: Any, letter: str) -> bool:
+    """Whether column ``letter`` of the imported sheet ``book`` is a text column."""
+    text = (getattr(book, "metadata", None) or {}).get("origin_text_columns")
+    return isinstance(text, dict) and letter in text
+
+
 def _names(kind: int, cells: list[str]) -> list[str] | None:
     """The tick names a dataset's ``cells`` give (module docstring), or ``None``."""
     while cells and not cells[-1].strip():
@@ -157,6 +163,8 @@ def apply_label_datasets(
             if hidden or where is None or sheet is None or _plots(fig, axis, *where):
                 continue
             cells = _cells(sheet, where[1])
+            if kind == _TICK_INDEXED and not _is_text(sheet, where[1]):
+                cells = None  # a numeric index dataset names no tick (F-1362)
             got = _names(kind, cells) if cells is not None else None
             if got:
                 names[axis] = got

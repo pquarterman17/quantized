@@ -3,9 +3,11 @@
 
 import type uPlot from "uplot";
 
+import { cleanGradient, paintGradientRect } from "./barGradient";
 import { barLookSpec, barPaint } from "./barLook";
 import { resolveDrawColor } from "./contrastColor";
 import { seriesColor } from "./seriesStyleCycle";
+import { barBoxes } from "./uplotBars";
 import type { SeriesColors, SeriesDefArgs } from "./uplotSeries";
 
 /** A bar series carries its share of the slot for `uplotBars.barPaths`. */
@@ -34,6 +36,24 @@ export function applyLooks(
     if (style.bars) {
       const p = barPaint(look, stroke, def.width ?? 1, { resolve, guard, alpha: BAR_ALPHA });
       Object.assign(def, { fill: p.fill, stroke: p.stroke, width: p.width, qzBarWidth: look.barWidth });
+      const gradient = cleanGradient(style.fillGradient);
+      // A colour-map fill (F-1360) is one ramp PER BAR over its own box, which one path fill cannot give. uPlot asks for a series' fill BEFORE it builds
+      // the path of that draw, so the fill callback builds the bars itself (the builder records their boxes, `barBoxes`), paints each box under the
+      // frame's clip and returns nothing to fill; the path the bar builder then returns still strokes the border on top.
+      const build = def.paths;
+      if (gradient && build) def.fill = (u: uPlot, si: number) => {
+        const n = u.data[0]?.length ?? 0;
+        if (n === 0) return "transparent";
+        build(u, si, 0, n - 1);
+        const { left, top, width, height } = u.bbox;
+        u.ctx.save();
+        u.ctx.beginPath();
+        u.ctx.rect(left, top, width, height);
+        u.ctx.clip();
+        for (const r of barBoxes.get(u)?.get(si) ?? []) paintGradientRect(u.ctx, gradient, r[0], r[1], r[2], r[3]);
+        u.ctx.restore();
+        return "transparent";
+      };
       return;
     }
     const vs = style.fill && typeof style.fill === "object" ? plotted.indexOf(style.fill.vs) : -1;

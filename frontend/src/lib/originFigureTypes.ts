@@ -68,6 +68,8 @@ export interface OriginCurve {
    *  proven pattern (3 forward, 6 backward, 9 cross) with `barPatternColor` (absent = the border's) and `barPatternWidth` points;
    *  `barByPoint` a colour per point. */
   barFill?: "none" | "gradient";
+  /** A bar filled with a colour map (`opju_bar_gradient.py`, F-1360): the direction (0 to 7) and the 256 colours as `rrggbb` hex digits. Only with `barFill: "gradient"`. */
+  barGradient?: { dir: number; stops: string };
   barEdge?: string;
   barEdgeWidth?: number;
   barPattern?: number;

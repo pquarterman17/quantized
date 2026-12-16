@@ -6,6 +6,7 @@
 import type uPlot from "uplot";
 
 import { resolveDrawColor } from "./contrastColor";
+import { cleanGradient, type BarGradient } from "./barGradient";
 import { DEFAULT_PATTERN_GAP, DEFAULT_PATTERN_WIDTH, MAX_PATTERN_GAP, MAX_PATTERN_WIDTH, MIN_PATTERN_GAP, patternTile } from "./fillPattern";
 import type { FillPattern, SeriesStyle } from "./seriesStyleTypes";
 import { translucent } from "./uplotFill";
@@ -33,6 +34,8 @@ export interface BarLook {
   edgeWidth?: number;
   /** Share of the slot a bar fills. */
   barWidth?: number;
+  /** A colour-map fill (F-1360): painted per bar by the canvas that has the bars' boxes, not by `barPaint`. */
+  gradient?: BarGradient;
 }
 
 const colour = (v: unknown, none: boolean): string | undefined =>
@@ -49,6 +52,7 @@ export function cleanLookKeys(style: SeriesStyle | undefined): Partial<SeriesSty
     if (v !== undefined) out[k] = v;
   };
   put("fillColor", colour(style.fillColor, true));
+  put("fillGradient", cleanGradient(style.fillGradient));
   put("fillAlpha", num(style.fillAlpha, 0, 1));
   put("fillPattern", style.fillPattern && PATTERN_NAMES.includes(style.fillPattern) ? style.fillPattern : undefined);
   put("patternColor", colour(style.patternColor, false));
@@ -73,8 +77,9 @@ export function barLookSpec(style: SeriesStyle | undefined): BarLook | null {
     edge: k.edgeColor,
     edgeWidth: k.edgeWidth,
     barWidth: k.barWidth,
+    gradient: k.fillGradient,
   };
-  return look.fill || look.alpha != null || look.pattern || look.edge || look.edgeWidth != null || look.barWidth != null ? look : null;
+  return look.fill || look.alpha != null || look.pattern || look.edge || look.edgeWidth != null || look.barWidth != null || look.gradient ? look : null;
 }
 
 /** What the canvas paints: the fill (a colour or a repeating pattern), and the border. `stroke` is the series' resolved colour. */

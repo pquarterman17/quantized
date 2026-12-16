@@ -62,6 +62,7 @@ _BORDER_WIDTH_OFF = 208
 _BORDER_COLOR_OFF = 210
 _AUTO = 0xFFFFFFF7
 _FILL_MODE_OFF = 217  # nonzero: a fill that is not one solid colour (a gradient)
+_DIRECTION_OFF = 200  # low 5 bits: the gradient's direction; bits 5-6: the shading mode's low bits
 _ROLE_OFF = 6  # the plot's group role: 0x19 is a member whose colours follow the group's list
 _LIST_MEMBER = 0x19
 _NONE = 0xFFFFFFFC
@@ -115,9 +116,13 @@ def bar_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float |
         border = _AUTO if border == 0 else border
     if record[_FILL_MODE_OFF]:
         # a fill mode other than solid (record byte 217, 2 on both plots of ``Fig2.a&b`` Graph1 and
-        # Graph2, whose saved picture is a viridis ramp inside each bar, and on no other record of
-        # the corpus): the stored colour is not what Origin draws, so none is claimed (F-656)
+        # Graph2, whose saved picture is a viridis ramp inside each bar): the stored colour is not
+        # what Origin draws, so none is claimed (F-656)
         out["barFill"] = "gradient"
+        if record[_FILL_MODE_OFF] == 2 and not record[_DIRECTION_OFF] & 0x60:
+            # shading mode 4, a colour map: its direction (the ramp is the object after the record,
+            # ``opju_bar_gradient``, which keeps the claim only when it reads the ramp; F-1360)
+            out["barGradientDir"] = record[_DIRECTION_OFF] & 0x1F
     elif fill == _NONE:
         out["barFill"] = "none"
     elif fill == _BY_POINTS:

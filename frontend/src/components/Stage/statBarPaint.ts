@@ -2,6 +2,7 @@
 // With no look it is the bar the stage always drew (a 0.75 fill and a 1 px stroke in the series colour). The look is the same
 // `lib/barLook.ts` the X-Y bars use, and the export reads the same keys (`calc/figure_bar_look.py`).
 
+import { cleanGradient, paintGradientRect } from "../../lib/barGradient";
 import { barLookSpec, barPaint } from "../../lib/barLook";
 import { seriesColor } from "../../lib/uplotOpts";
 import type { SeriesLook } from "../../lib/statSeriesLooks";
@@ -11,6 +12,17 @@ const BAR_ALPHA = 0.75; // the stage's plain bar fill, and `calc.figure_stat_col
 /** Fill and outline the rect `(x, y, w, h)`: `color` is the series colour the bar is drawn in, `look` the series' look (or none). */
 export function paintStatBar(ctx: CanvasRenderingContext2D, color: string, look: SeriesLook | undefined, x: number, y: number, w: number, h: number): void {
   const spec = barLookSpec(look);
+  const gradient = cleanGradient(look?.fillGradient);
+  if (gradient) { // a colour-map fill (F-1360): the ramp over this bar's own box; the border is the series' own
+    paintGradientRect(ctx, gradient, x, y, w, h);
+    const edge = spec ? barPaint(spec, color, 1, { resolve: (c) => seriesColor(0, { color: c }), guard: (c) => c, alpha: BAR_ALPHA }) : null;
+    if (edge && edge.width > 0) {
+      ctx.strokeStyle = edge.stroke;
+      ctx.lineWidth = edge.width;
+      ctx.strokeRect(x, y, w, h);
+    }
+    return;
+  }
   if (!spec) {
     ctx.globalAlpha = BAR_ALPHA;
     ctx.fillStyle = color;

@@ -116,6 +116,7 @@ from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
 from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
 from quantized.io.origin_project.opju_column_records import X_ERROR_CODE, parse_column_record
+from quantized.io.origin_project.opju_curve_objects import apply_curve_objects
 from quantized.io.origin_project.opju_curve_range import range_reason
 from quantized.io.origin_project.opju_curve_sheets import (
     curve_sheet,
@@ -139,7 +140,6 @@ from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_data_labels import apply_data_labels
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
-from quantized.io.origin_project.opju_fill_offset import apply_fill_offset
 from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
 from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.opju_offset_proof import offset_proof_fields
@@ -469,7 +469,7 @@ def extract_curves_by_id(
         mods = token_modifiers(b, m.end(), nxt)
         apply_marker_modifiers(curve, mods, record)
         apply_mark_modifiers(curve, mods, record)  # floating column width, vector ends
-        apply_fill_offset(curve, b, m.start(), nxt)  # the plot a fill-between fills to (F-950)
+        apply_curve_objects(curve, b, m.start(), nxt)  # fill target (F-950), gradient map (F-1360)
         apply_data_labels(curve, record, b, m.start(), nxt)  # Origin's data labels (F-1250)
         out.append(with_drop_lines(curve, record))  # vertical drop lines draw as sticks (F-1068)
         prev = (sheet or book, x_col)

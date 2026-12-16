@@ -115,6 +115,7 @@ _CURVE_OK = frozenset(
         "lineStyle",
         "markerEdge",
         "barFill",
+        "barGradient",  # a colour map's direction and 256 colours: no data coordinate (F-1360)
         "barEdge",
         "barEdgeWidth",
         "barPattern",

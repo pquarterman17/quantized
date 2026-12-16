@@ -24,6 +24,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from quantized.calc.figure_bar_gradient import Gradient, draw_gradient, read_gradient
 from quantized.calc.figure_patterns import (
     DEFAULT_WIDTH_PT,
     HEX,
@@ -57,6 +58,7 @@ _KEYS = (
     "pattern_gap",
     "edge_color",
     "edge_width",
+    "fill_gradient",
 )
 
 
@@ -69,6 +71,7 @@ class Look:
     pattern_width: float
     edge: str | None  # "#rrggbb", "none" or None (the series colour)
     edge_width: float | None
+    gradient: Gradient | None = None  # a colour-map fill, drawn per bar (``figure_bar_gradient``)
 
 
 def _colour(value: Any, *, none: bool) -> str | None:
@@ -95,10 +98,12 @@ def read_look(spec: Mapping[str, Any] | None) -> Look | None:
         pattern_width=_num(spec.get("pattern_width"), 0.01, MAX_WIDTH_PT) or DEFAULT_WIDTH_PT,
         edge=_colour(spec.get("edge_color"), none=True),
         edge_width=_num(spec.get("edge_width"), 0.0, MAX_WIDTH_PT),
+        gradient=read_gradient(spec),
     )
     return (
         look
-        if (look.fill, look.alpha, look.hatch, look.edge, look.edge_width) != (None,) * 5
+        if (look.fill, look.alpha, look.hatch, look.edge, look.edge_width, look.gradient)
+        != (None,) * 6
         else None
     )
 
@@ -158,6 +163,9 @@ def apply_look(
         a.set_alpha(
             None
         )  # the translucency is in the face colour: the edge and the hatch stay opaque
+        if look.gradient is not None and not area and getattr(a, "axes", None) is not None:
+            a.set_facecolor("none")  # the colour map is the face, drawn under the border
+            draw_gradient(a.axes, a, look.gradient)
 
 
 def area_swatch(handle: Any) -> Any:
