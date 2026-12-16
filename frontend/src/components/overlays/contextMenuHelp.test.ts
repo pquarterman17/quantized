@@ -66,6 +66,7 @@ const QUERY_TOP: Readonly<Record<string, string>> = {
   "multi-panel": "Multi-panel export",
   publication: "Publication preview",
   "map operations": "Map operations",
+  "export figure": "Export figure",
 };
 
 const seeded = [

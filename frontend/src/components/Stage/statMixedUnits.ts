@@ -7,6 +7,7 @@ import { useMemo } from "react";
 
 import type { DataStruct } from "../../lib/types";
 import type { StatMode } from "../../lib/statstage";
+import { channelLabelUnit } from "./statAxisLabels";
 import type { StatDrawData } from "./statRender";
 import type { FacetDraw } from "./useStatStageCompute";
 
@@ -14,7 +15,7 @@ type Drawn = { draw: StatDrawData | null; drawFacets: FacetDraw[] | null };
 /** The modes that lay every plotted channel on one value axis when no group column is picked. */
 const CHANNEL_GROUPED: ReadonlySet<StatMode> = new Set(["box", "violin", "strip", "ridgeline", "sideviolin", "lollipop"]);
 
-const unitOf = (data: DataStruct, c: number): string => (data.units[c] ?? "").trim();
+const unitOf = (data: DataStruct, c: number): string => channelLabelUnit(data, c).unit.trim();
 
 /** The refusal text, or null when the channels on the value axis agree on a unit (a channel with no unit is unknown, not different). */
 export function mixedUnitsMessage(
@@ -25,7 +26,7 @@ export function mixedUnitsMessage(
   const seen = new Map<string, string>(); // lower-cased unit -> "Name (unit)"
   for (const c of channels) {
     const u = unitOf(data, c);
-    if (u && !seen.has(u.toLowerCase())) seen.set(u.toLowerCase(), `${data.labels[c] ?? `col ${c}`} (${u})`);
+    if (u && !seen.has(u.toLowerCase())) seen.set(u.toLowerCase(), `${channelLabelUnit(data, c).label} (${u})`);
   }
   if (seen.size < 2) return null;
   return `These channels have different units (${[...seen.values()].join(", ")}), so one value axis would draw the smaller as flat zero. `

@@ -112,7 +112,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   const levelCols = useMemo(() => levelChannels(active), [active]); // columns the colour / size pickers read as levels
   const plotted = useMemo(
     () =>
-      active ? withXBox(effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder), params.picks?.mode, params.picks?.dist2Extra, active.id, active.data.metadata) : [],
+      active ? withXBox(effectiveChannels(active.data, yKeys, xKey, active.channelRoles, seriesOrder), params.picks?.mode ?? "box", params.picks?.dist2Extra, active.id, active.data.metadata, active.data.labels) : [],
     [active, yKeys, xKey, seriesOrder, params.picks?.mode, params.picks?.dist2Extra],
   );
   // The picks (persisted per window) + the columns' defaults/seed/staleness
@@ -130,7 +130,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
     effectiveGroupCol, effectiveGroup2Col, effectiveFacetCol,
     dist, setDist, bins, setBins, fit, setFit, barStack, setBarStack, barPercent, setBarLayout, valueRange,
     histCols, setHistCols, cdfY, setCdfY, cdfBand, setCdfBand, rug, setRug, dist2, setDist2, setDist2Extra,
-  } = useStatStagePicks({ active, categoricalCols, seed, onSeedConsumed, picks: params.picks, onPicksChange: params.onPicksChange });
+  } = useStatStagePicks({ active, categoricalCols, seed, onSeedConsumed, picks: params.picks, onPicksChange: params.onPicksChange, rows: rawData });
   // P2.6 box 1: the categorical marks (state: useStatMarksState.ts).
   const { marksMode, marks, patchMarks, boxRule, violinBw } = useStatMarksState(mode, params);
   const grouped = effectiveGroupCol != null;

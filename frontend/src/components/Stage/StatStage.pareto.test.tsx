@@ -50,7 +50,8 @@ describe("Pareto in the Statistics stage", () => {
     await waitFor(() => expect(screen.getByTestId("stat-stage-error")).toHaveTextContent(/pick a "group by" column/));
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "category" }), "kind");
     await waitFor(() => expect(screen.queryByTestId("stat-stage-error")).toBeNull());
-    expect(useApp.getState().statPicks).toMatchObject({ mode: "pareto", paretoSum: false });
+    expect(useApp.getState().statPicks).toMatchObject({ mode: "pareto" }); // "bars" is unset: the default (counting, here) is not a saved choice
+    expect(useApp.getState().statPicks.paretoSum).toBeUndefined();
 
     await userEvent.click(screen.getByRole("radio", { name: "Sum of" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "table" }));
