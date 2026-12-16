@@ -53,7 +53,7 @@ class _Side(BaseModel):
 class StatAxes(BaseModel):
     x: _Side = Field(default_factory=_Side)
     y: _Side = Field(default_factory=_Side)
-    frame: Literal[False] | None = None
+    frame: Literal[False] | list[Literal["bottom", "top", "left", "right"]] | None = None
     tickPx: float | None = Field(default=None, gt=0, le=200)
     titlePx: float | None = Field(default=None, gt=0, le=200)
 

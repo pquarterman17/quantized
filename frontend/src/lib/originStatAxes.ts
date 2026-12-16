@@ -16,9 +16,10 @@ import type { OriginFigure } from "./originFigureTypes";
 import { titleHidden } from "./originHiddenTitles";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import { statMarksSeed } from "./originStatMarks";
+import { cleanFrameSides } from "./statFrameSides";
 import type { Dataset } from "./types";
 
-type AxisFig = Pick<OriginFigure, "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k" | "stat_group_pitch" | "stat_brackets" | "hist_bins">;
+type AxisFig = Pick<OriginFigure, "axis_sides" | "tick_decimals" | "x_title" | "y_title" | "x_title_hidden" | "y_title_hidden" | "y_from" | "y_to" | "y_log" | "ridge" | "stat_label_row" | "stat_label_prefix" | "stat_group_row" | "curves" | "legend_labels" | "annotation_marks" | "stat_boxes_at_k" | "stat_group_pitch" | "stat_brackets" | "hist_bins">;
 
 /** Stat kinds whose painter fixes its value axis to `valueRange`. */
 export const RANGE_KINDS: readonly string[] = ["box", "violin"];
@@ -46,7 +47,9 @@ export function statAxisSeed(fig: AxisFig, mode: string, extra: StatPicks["dist2
   };
   // a one-layer histogram page's own bins (F-805): fixed bins of Origin's width from its begin, left-closed
   const bins = mode === "histogram" && fig.hist_bins ? { histFixed: { width: fig.hist_bins.width, begin: fig.hist_bins.begin, end: fig.hist_bins.end } } : {};
-  const merged = { ...extra, ...titles, ...ticks, ...bins, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
+  const frame = cleanFrameSides(fig.axis_sides) ? { frameSides: cleanFrameSides(fig.axis_sides) } : {}; // the lines Origin draws (F-1260)
+  const decimals = fig.tick_decimals ? { axisDecimals: fig.tick_decimals } : {}; // Origin's decimal places per axis (F-1262)
+  const merged = { ...extra, ...titles, ...ticks, ...bins, ...frame, ...decimals, ...(mode === "ridgeline" && linear ? { ridgeMin: lo, ridgeMax: hi } : {}) };
   return {
     ...(Object.keys(merged).length ? { dist2Extra: merged } : {}),
     ...(range ? { valueRange: [lo, hi] as [number, number] } : {}),

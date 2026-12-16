@@ -69,6 +69,8 @@ _INERT = frozenset(
         "tick_number_format",
         "tick_marks",
         "tick_sides",
+        "axis_sides",  # the axis lines Origin draws: no axis unit (F-1260)
+        "tick_decimals",  # decimal places of the tick labels (F-1262)
         "minor_ticks",
         "page_notes",
         "curve_sheet_notes",
@@ -122,6 +124,7 @@ _CURVE_OK = frozenset(
         "barAlpha",
         "fillBetween",  # two colours, an opacity and a plot offset: no data coordinate (F-950)
         "barCluster",
+        "dataLabels",  # Origin's per-plot data labels: not drawn yet, no axis unit (F-1250)
         "symbol",
         "markerFill",
         "markerInterior",

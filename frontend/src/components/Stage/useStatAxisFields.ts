@@ -21,8 +21,10 @@ export function useStatAxisFields(): StatAxisFields {
   const yAxisLabel = useApp((s) => s.yAxisLabel);
   const axisLabelStyles = useApp((s) => s.axisLabelStyles);
   const showAxisBox = useApp((s) => s.showAxisBox);
+  const frameSides = useApp((s) => s.statPicks?.dist2Extra?.frameSides); // an imported page: the lines Origin draws
+  const axisDecimals = useApp((s) => s.statPicks?.dist2Extra?.axisDecimals); // and the decimals it prints
   return useMemo(
-    () => ({ xLim, yLim, xScale, yScale, xStep, yStep, xFmt, yFmt, xReversed, xAxisLabel, yAxisLabel, axisLabelStyles, showAxisBox }),
-    [xLim, yLim, xScale, yScale, xStep, yStep, xFmt, yFmt, xReversed, xAxisLabel, yAxisLabel, axisLabelStyles, showAxisBox],
+    () => ({ xLim, yLim, xScale, yScale, xStep, yStep, xFmt, yFmt, xReversed, xAxisLabel, yAxisLabel, axisLabelStyles, showAxisBox, ...(frameSides ? { frameSides } : {}), ...(axisDecimals ? { axisDecimals } : {}) }),
+    [xLim, yLim, xScale, yScale, xStep, yStep, xFmt, yFmt, xReversed, xAxisLabel, yAxisLabel, axisLabelStyles, showAxisBox, frameSides, axisDecimals],
   );
 }

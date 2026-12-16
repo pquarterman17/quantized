@@ -42,6 +42,10 @@ from __future__ import annotations
 from typing import Any
 
 from quantized.heavy_import import heavy_imports
+from quantized.io.origin_project.opju_axis_lines import (
+    axis_lines_of_records,
+    tick_decimals_of_records,
+)
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_stat_labels import _AXIS_HEAD, _AXIS_LEN, _SIDE_ID
 from quantized.io.origin_project.tick_extras import tick_extras_of_records
@@ -91,6 +95,8 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     return {
         **hidden_label_axes_of_records(recs),
         **tick_number_formats_of_records(recs),
+        **axis_lines_of_records(recs),
+        **tick_decimals_of_records(recs),
         **tick_marks_of_records(recs),
         **tick_extras_of_records(recs, layer),
     }

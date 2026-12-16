@@ -54,6 +54,8 @@ BRIEF_ORDER = (
     "box_mean",  # box mean symbol interior, shape and colours (F-1171)
     "box_connect",  # box connect-data-points switch (F-1230)
     "bar_labels",  # per-plot data labels (F-1152)
+    "bar_label_looks",  # label form, position, size, colour, format (F-1250)
+    "axis_decimals",  # tick-label decimal places per axis (F-1262)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
@@ -120,7 +122,9 @@ def test_format_tree_steps_parse() -> None:
                 _, tok, path, value = shlex.split(step)
                 assert re.fullmatch(r"-1|\d+|\d+:-?\d+", tok), step
                 assert path.startswith(("Page/", "Global/")) and "//" not in path, step
-                if value.startswith("s:"):  # a packed int array, base64 (variant_build._value)
+                if value.startswith("s:") and path.endswith("/Label/FormatString"):
+                    assert value[2:] and len(value) < 40, step  # a text node: a number format
+                elif value.startswith("s:"):  # a packed int array, base64 (variant_build._value)
                     assert base64.b64decode(value[2:], validate=True), step
                 elif value.startswith("rgb:"):
                     assert all(0 <= int(c) <= 255 for c in value[4:].split(",")), step

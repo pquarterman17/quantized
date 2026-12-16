@@ -53,6 +53,7 @@ import { paintViolin, violinLooksOf } from "./statViolinLookPaint";
 import { drawSlotSelection, type StatSelectionMarks } from "./statRenderSelection";
 import { textSizes, type TextSizes } from "../../lib/niceTicks";
 import type { StatAxisView } from "../../lib/statAxisView";
+import { strokeFrame } from "./statFrame";
 import { drawNumericXAxis, drawUncaptionedTitles, drawValueAxis } from "./statAxisDraw";
 import { axisDomain, captureAxes, paintWithAxes, valueY, type DrawnAxis } from "./statAxisPaint";
 import { legendRoom } from "./statHistCumulative";
@@ -382,7 +383,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   const rect = plotRect(W, H, data);
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
-  if (data.mode !== "marginal") strokeFrame(ctx, rect, data.axes?.frame === false); // it frames its own panels
+  if (data.mode !== "marginal") strokeFrame(ctx, rect, data.axes?.frame); // it frames its own panels
   const { axes } = captureAxes(() =>
     paintWithAxes(data.axes, () => {
       paintMode(ctx, rect, data, ink, muted);
@@ -409,16 +410,6 @@ function paintMode(ctx: CanvasRenderingContext2D, rect: Rect, data: StatDrawData
   else if (data.mode === "lollipop") drawLollipop(ctx, rect, data, ink, muted);
   else if (data.mode === "pareto") drawPareto(ctx, rect, data, ink, muted);
   else drawHistogram(ctx, rect, data, ink, muted);
-}
-
-/** The plot's frame: all four sides, or (the page's "axis box" off) the left and the bottom only. */
-function strokeFrame(ctx: CanvasRenderingContext2D, rect: Rect, open: boolean) {
-  if (!open) return void ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h);
-  ctx.beginPath();
-  ctx.moveTo(rect.x + 0.5, rect.y + 0.5);
-  ctx.lineTo(rect.x + 0.5, rect.y + rect.h + 0.5);
-  ctx.lineTo(rect.x + rect.w + 0.5, rect.y + rect.h + 0.5);
-  ctx.stroke();
 }
 
 /** The text sizes with the page's typed tick-label and title size laid over them (one pair for the plot). */

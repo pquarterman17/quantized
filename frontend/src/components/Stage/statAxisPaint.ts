@@ -20,6 +20,9 @@ export function paintWithAxes<T>(view: StatAxisView | null | undefined, paint: (
   }
 }
 
+/** Whether the paint in hand draws the axis line on `side` (an imported page may draw fewer than four, `StatAxisView.frame`); its tick marks follow. */
+export const axisLineShown = (side: "bottom" | "left"): boolean => !Array.isArray(current?.frame) || (current.frame as readonly string[]).includes(side);
+
 /** What the last paint of a view's plot resolved on each axis: the domain it drew (low first) and its major tick values. */
 export interface ResolvedAxis {
   domain: [number, number];

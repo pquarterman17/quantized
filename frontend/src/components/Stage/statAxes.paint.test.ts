@@ -85,6 +85,22 @@ describe("the painters with the page's axis settings", () => {
     expect(open).toBe(closed - 1); // the one frame rectangle is gone, the boxes stay
   });
 
+  it("an imported page's frame is drawn on the sides Origin draws, and the tick marks go with a hidden axis line (F-1260)", () => {
+    const sides = (frameSides: StatAxisFields["frameSides"]) => {
+      const calls = paint({ ...BOX, axes: view({ frameSides }) }).calls;
+      const frameAt = calls.findIndex((c) => c.fn === "beginPath");
+      const lines = calls.slice(frameAt).filter((c) => c.fn === "moveTo" || c.fn === "lineTo").map((c) => c.args as number[]);
+      return { rect: calls.filter((c) => c.fn === "strokeRect").length, first: lines.slice(0, 4), calls };
+    };
+    const full = paint(BOX).calls;
+    expect(sides(["left"]).rect).toBe(full.filter((c) => c.fn === "strokeRect").length - 1); // the frame rectangle is gone
+    const [m, l] = sides(["left"]).first; // one vertical line at the plot's left edge, nothing else
+    expect(m[0]).toBe(l[0]);
+    expect(m[1]).not.toBe(l[1]);
+    const lineCount = (cs: Call[]) => cs.filter((c) => c.fn === "lineTo").length;
+    expect(lineCount(sides(["left"]).calls)).toBeLessThan(lineCount(sides(["bottom", "left"]).calls)); // a hidden bottom: its tick marks stay off
+  });
+
   it("a typed tick-label and title size make the text that size", () => {
     const axes = view({ yFmt: { mode: "auto", digits: 2, size: 18 }, axisLabelStyles: { y: { size: 26 } }, yAxisLabel: "Signal" })!;
     expect(axes).toMatchObject({ tickPx: 24, titlePx: 26 });
