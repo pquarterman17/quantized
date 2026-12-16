@@ -127,7 +127,7 @@ export const SERIES_OWNER: Record<keyof SeriesStyle, Owner> = {
   fill: "curveOptions", bars: "curveOptions", stack: "curveOptions", stackTotal: "curveOptions", float: "curveOptions", hist: "curveOptions",
   explicit: "curveOptions", logOffset: "curveOptions", errorBar: "curveOptions", dropLines: "curveOptions", rug: "curveOptions",
   rugLength: "curveOptions", rugOpacity: "curveOptions", rowStates: "curveOptions",
-  fillColor: "curveOptions", fillAlpha: "curveOptions", fillPattern: "curveOptions", patternColor: "curveOptions", patternWidth: "curveOptions",
+  fillColor: "curveOptions", fillGradient: "curveOptions", fillAlpha: "curveOptions", fillPattern: "curveOptions", patternColor: "curveOptions", patternWidth: "curveOptions",
   patternGap: "curveOptions", edgeColor: "curveOptions", edgeWidth: "curveOptions", barWidth: "curveOptions",
   fillBase: "curveOptions", stackPercent: "curveOptions", stackSigned: "curveOptions", barSide: "curveOptions", barGap: "curveOptions",
   barValue: "curveOptions", barValueFmt: "curveOptions", barValueDigits: "curveOptions", barValueSize: "curveOptions", barValueColor: "curveOptions",

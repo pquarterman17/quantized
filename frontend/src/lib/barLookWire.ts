@@ -11,12 +11,13 @@ const KEYS = [
 ] as const;
 
 /** The look keys of `style` as wire keys; a token colour is resolved to hex at display position `pos`. */
-export function lookWire(style: SeriesStyle | undefined, pos: number): Record<string, string | number> {
-  const out: Record<string, string | number> = {};
+export function lookWire(style: SeriesStyle | undefined, pos: number): Record<string, string | number | { dir: number; stops: string }> {
+  const out: Record<string, string | number | { dir: number; stops: string }> = {};
   for (const [k, w] of KEYS) {
     const v = style?.[k];
     if (v == null || (k === "fillPattern" && v === "none")) continue;
     out[w] = typeof v === "string" && v.startsWith("--") ? resolveToHex(seriesColor(pos, { color: v })) ?? v : v;
   }
+  if (style?.fillGradient) out.fill_gradient = { dir: style.fillGradient.dir, stops: style.fillGradient.stops }; // a colour-map fill (F-1360), `calc/figure_bar_gradient.py`
   return out;
 }

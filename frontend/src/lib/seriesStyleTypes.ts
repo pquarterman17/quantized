@@ -308,6 +308,8 @@ export interface SeriesStyle {
    *  `patternWidth` (pt) and `patternGap` (pt, 2 to 12); `edgeColor` (or `"none"`) and `edgeWidth` (pt) of the border (absent = the
    *  curve's colour and line width, for a bar; an area has none); `barWidth` the share of the slot a bar fills (0.05 to 1, absent 0.6). */
   fillColor?: string;
+  /** A colour-map fill (Origin's Pattern > Fill > colour map, F-1360), drawn per bar by the Stat Stage (`lib/barGradient.ts`, export `calc/figure_bar_look.py`, wire `fill_gradient`): `dir` 0 to 7, `stops` 256 colours as `rrggbb` hex digits. Absent = a plain fill. */
+  fillGradient?: { dir: number; stops: string };
   fillAlpha?: number;
   fillPattern?: FillPattern;
   patternColor?: string;

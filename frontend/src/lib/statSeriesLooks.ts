@@ -15,7 +15,7 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 
 /** The keys one series' look may hold. */
 export const SERIES_LOOK_KEYS = [
-  "color", "fillColor", "fillAlpha", "fillPattern", "patternColor", "patternWidth", "patternGap", "edgeColor", "edgeWidth",
+  "color", "fillColor", "fillGradient", "fillAlpha", "fillPattern", "patternColor", "patternWidth", "patternGap", "edgeColor", "edgeWidth",
 ] as const satisfies readonly (keyof SeriesStyle)[];
 
 /** The value written on each bar of the series (`lib/barValues.ts`, the X-Y plot's "value on the bar"; the rule is `lib/statBarValueRule.ts`). */
@@ -69,7 +69,7 @@ export function seriesLooksWire(looks: SeriesLooks | undefined, labels: readonly
   const rows = labels.map((label, i) => {
     const l = looks[label];
     if (!l) return null;
-    const wire = { ...lookWire({ ...l, color: undefined }, i), ...valueWire(l) };
+    const wire: Record<string, string | number | boolean | object> = { ...lookWire({ ...l, color: undefined }, i), ...valueWire(l) };
     if (l.color) {
       const hex = resolveToHex(seriesColor(i, { color: l.color }));
       if (hex) wire.color = hex;
