@@ -56,7 +56,8 @@ export function barValuePlugins(styles: readonly (SeriesStyle | undefined)[] | u
           }
         }
         ctx.restore();
-        drawOriginValues(u, u.series.filter((s) => s.show !== false) as ValueSeries[], turned, k); // an imported Origin look (F-1270): one no-collision rule over all series
+        const origin = (u.series as ValueSeries[]).filter((s) => s.show !== false && s.qzBars && s.qzValue?.origin);
+        if (origin.length) drawOriginValues(u, origin, turned, k); // an imported Origin look (F-1270): one no-collision rule over all its series
       },
     },
   }];
