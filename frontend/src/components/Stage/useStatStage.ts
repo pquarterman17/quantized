@@ -338,7 +338,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
       setBusy(true);
       computeColumnDraw(mode, data, {
         pareto: { catCol: effectiveGroupCol, valueCol, sum: dist2.paretoSum, table: dist2.paretoTable, valueLabel, groupLabel, extra: dist2.extra },
-        paired: { yCol: valueCol, histCols, more: dist2.pairedMore, ci: dist2.pairedCi },
+        paired: { yCol: valueCol, histCols, more: dist2.pairedMore, ci: dist2.pairedCi, look: dist2.extra.pairedLook },
         marginal: { yCol: valueCol, histCols, kind: dist2.marginal, bins, groupCol: splitMarginal ? effectiveGroupCol : null, colorCol: dist2.marginalColor, sizeCol: dist2.marginalSize, categorical: levelCols, extra: dist2.extra },
         sample: { valueCol, histCols, dist, qq: dist2.extra.qq, bins, fit, valueLabel, cdfY, cdfBand, groups: splitHist ? groups : undefined, extra: dist2.extra, log },
       })

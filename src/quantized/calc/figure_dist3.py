@@ -20,6 +20,7 @@ from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import add_caveat
 from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_paired_look import scale_pair_look, style_pair_look
 from quantized.calc.figure_pareto import draw_pareto
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_stat_rule import PAIRED_POINT_AREA
@@ -124,18 +125,22 @@ def draw_paired(
     legend: bool = True,
     lines: bool = True,
     line_width: float | None = None,
+    pair_look: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Draw a line per subject from the first column to the second; ``ci`` adds the
     mean and its 95 % CI on each side; ``direction`` colours each line by up / down /
     same (``direction_colors``, one per direction) with a legend row for each; ``tol`` is the
     absolute "no change" tolerance (0 = exact equality). ``legend=False`` keeps the lines'
     colours and draws no legend (the plot's own legend setting). ``lines=False`` draws no subject
-    line (and so no direction legend); ``line_width`` (points) replaces the plot's own."""
+    line (and so no direction legend); ``line_width`` (points) replaces the plot's own.
+    ``pair_look`` (an imported dots-and-lines page, ``figure_paired_look``) restyles the markers and
+    line and adds the key; its sizes are set once the layout is final (``scale_pair_look``)."""
     if len(data) < 2:
         raise ValueError("a paired plot needs two columns: before and after")
     geo = paired_geometry(paired_series(*data), ci, direction, tol)
     with heavy_imports("matplotlib.collections"):
         from matplotlib.collections import LineCollection
+    pair_lines = None
     if not lines:
         pass
     elif direction:
@@ -147,9 +152,9 @@ def draw_paired(
                                              linewidths=line_width or 1.2, label=row["label"],
                                              gid=f"paired-lines-{key}"), autolim=False)
     else:
-        ax.add_collection(LineCollection(geo["lines"], colors=[LINE_GREY], alpha=LINE_ALPHA,
-                                         linewidths=line_width or 1.0,
-                                         gid="paired-lines"), autolim=False)
+        pair_lines = LineCollection(geo["lines"], colors=[LINE_GREY], alpha=LINE_ALPHA,
+                                    linewidths=line_width or 1.0, gid="paired-lines")
+        ax.add_collection(pair_lines, autolim=False)
     # two columns: the "before" and "after" sets; three or more: one set per column (``points``)
     sets = ([(f"col-{k}", pts, k) for k, pts in enumerate(geo["points"])] if "points" in geo
             else [("before", geo["before"], 0), ("after", geo["after"], 1)])
@@ -169,6 +174,9 @@ def draw_paired(
     if direction and legend and lines:
         keys = [f"paired-lines-{k}" for k in DIRECTIONS]
         ax.legend(handles=[h for h in ax.collections if h.get_gid() in keys])
+    if pair_look:
+        own = pair_lines if lines and not direction else None
+        style_pair_look(ax, pair_look, own, legend=legend)
     return geo
 
 
@@ -253,7 +261,8 @@ def draw_dist3_panel(
                     direction=bool(opts.get("direction", False)),
                     direction_colors=opts.get("direction_colors"),
                     tol=float(opts.get("tol", 0.0)), legend=bool(opts.get("legend", True)),
-                    lines=bool(opts.get("lines", True)), line_width=opts.get("line_width"))
+                    lines=bool(opts.get("lines", True)), line_width=opts.get("line_width"),
+                    pair_look=opts.get("pair_look"))
     else:
         geo = draw_lollipop(ax, data, labels, stat=str(opts.get("stat", "mean")),
                       sort=str(opts.get("sort", "none")), colors=colors,
@@ -311,6 +320,7 @@ def render_dist3_figure(
         rect = add_caveat(fig, note)  # the cut-value note, a footnote (None: layout as before)
         style_figure(fig, text_fonts)
         fig.tight_layout(rect=rect)
+        scale_pair_look(fig, ax)  # an imported dots-and-lines page: sizes in points, the key
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),
             svg_text_as_paths=svg_text_as_paths,
