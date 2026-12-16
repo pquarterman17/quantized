@@ -149,7 +149,6 @@ export const MODE_SEED: Partial<Record<StatMode, StatPicks>> = {
   sideviolin: { violinSide: "half", ridgeBw: "scott" },
   paired: { pairedCi: false },
   lollipop: { lollipopStat: "mean", lollipopSort: "none" },
-  pareto: { paretoSum: false },
 };
 
 /** The view patch for an XY or Stat Stage type (contour switches tabs

@@ -42,7 +42,8 @@ import type { CdfY, RugPick } from "../../lib/statCdf";
 import { cleanDist2Extra, mergeDist2Extra, type Dist2Extra } from "../../lib/statDist2Extra";
 import { defaultStatCols, resolveStatCols, statColRef, statColRefs, type StatCols } from "../../lib/statPicks";
 import { maskStaleCategoricalPicks, type StatMode } from "../../lib/statstage";
-import type { Dataset } from "../../lib/types";
+import type { DataStruct, Dataset } from "../../lib/types";
+import { autoParetoSum } from "./statParetoAuto";
 import type { StatStageSeed } from "../../store/useApp";
 
 /** The item 20 modes' options (marginal strips and size column, ridgeline overlap / bandwidth / per-ridge scale, half / split
@@ -50,6 +51,8 @@ import type { StatStageSeed } from "../../store/useApp";
 export type Dist2Picks = Required<
   Pick<StatPicks, "marginal" | "ridgeOverlap" | "ridgeBw" | "violinSide" | "pairedCi" | "lollipopStat" | "lollipopSort" | "histStack" | "violinMarks" | "pairedDirection" | "lollipopHoriz" | "histSplit" | "violinMean" | "violinRain" | "pairedTol" | "histPercent" | "lollipopWhisker" | "lollipopCaps" | "ridgeShared" | "ridgeEach" | "marginalSplit" | "paretoSum" | "paretoTable">
 > & Pick<StatPicks, "marginalSize" | "marginalColor" | "histSide" | "pairedMore"> & { // histSide / pairedMore optional: a fixture without them reads as overlaid/stacked, a pair
+  /** `paretoSum` was not picked and the sheet is already tallied, so it reads as "Sum of" (`statParetoAuto`): the stage's note says so and offers "Count rows". */
+  paretoAuto?: boolean;
   /** The opt-in marginal bin width and ridgeline colours / legend / x title, validated (`lib/statDist2Extra`); change it with `setDist2Extra`. */
   extra: Dist2Extra;
 };
@@ -122,6 +125,8 @@ export interface UseStatStagePicksParams {
    *  (persisted + one undo entry). Both absent = hook-local picks. */
   picks?: StatPicks | null;
   onPicksChange?: (update: (p: StatPicks) => StatPicks, label?: string) => void;
+  /** The rows the draw reads (the analysis view): the Pareto's tally check looks at the same rows the bars will. */
+  rows?: DataStruct | null;
 }
 
 export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePicks {
@@ -202,6 +207,13 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
   // masked. See lib/statstage.ts's maskStaleCategoricalPicks for the full
   // reasoning, including why the two behave differently.
   const effective = maskStaleCategoricalPicks(cols.group, cols.facet, categoricalCols, cols.group2);
+  // An unset "bars" pick on a Pareto of an already-tallied sheet reads as "Sum of" (`statParetoAuto`); a pick the user made wins.
+  const { mode: pickedMode, paretoSum: pickedSum } = picks;
+  const rows = params.rows ?? active?.data ?? null;
+  const paretoAuto = useMemo(
+    () => pickedMode === "pareto" && pickedSum === undefined && autoParetoSum(rows, effective.groupCol, cols.value),
+    [pickedMode, pickedSum, rows, effective.groupCol, cols.value],
+  );
 
   return {
     mode: picks.mode ?? "box",
@@ -250,7 +262,7 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
       violinMarks: picks.violinMarks ?? "none", pairedDirection: picks.pairedDirection ?? false,
       lollipopHoriz: picks.lollipopHoriz ?? false, histSplit: picks.histSplit ?? false,
       violinMean: picks.violinMean ?? false, violinRain: picks.violinRain ?? false, pairedTol: picks.pairedTol ?? 0,
-      histPercent: picks.histPercent ?? false, lollipopWhisker: picks.lollipopWhisker ?? "none", lollipopCaps: picks.lollipopCaps ?? false, ridgeShared: picks.ridgeShared ?? false, paretoSum: picks.paretoSum ?? false, paretoTable: picks.paretoTable ?? false,
+      histPercent: picks.histPercent ?? false, lollipopWhisker: picks.lollipopWhisker ?? "none", lollipopCaps: picks.lollipopCaps ?? false, ridgeShared: picks.ridgeShared ?? false, paretoSum: picks.paretoSum ?? paretoAuto, paretoAuto, paretoTable: picks.paretoTable ?? false,
       ridgeEach: picks.ridgeEach ?? false, marginalSplit: picks.marginalSplit ?? false, marginalSize: picks.marginalSize, marginalColor: picks.marginalColor,
       extra,
     },

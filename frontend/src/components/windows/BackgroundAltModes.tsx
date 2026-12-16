@@ -56,6 +56,7 @@ import { droppedRows } from "../../lib/rowstate";
 import { plainTextStyles } from "../../lib/facetTextRefusal";
 import { useMultiPanelStage } from "../Stage/useMultiPanelStage";
 import { useStatStage } from "../Stage/useStatStage";
+import { requestStatFigureMenu } from "../Stage/useStatFigureMenu";
 
 export interface BackgroundModeProps {
   dataset: Dataset;
@@ -141,7 +142,7 @@ export function BackgroundStatWindow({ dataset: storeDataset, view }: Background
     <>
       {/* The focused stage's plot shell (no facets, no selection link), so
           the P2.6 error-bar footnote rides the background window too. */}
-      <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} showLegend={view.showLegend} title={view.plotTitle} legendFont={view.legendFont} legendLook={view.legendLook} />
+      <StatStagePlot draw={st.draw} drawFacets={null} theme={theme} accent={accent} sel={null} right={0} errorNote={st.errorNote} onPointerDown={(e) => e.button === 2 && requestStatFigureMenu()} showLegend={view.showLegend} title={view.plotTitle} legendFont={view.legendFont} legendLook={view.legendLook} />
       {st.error && (
         <div
           className="qzk-ds-meta"
