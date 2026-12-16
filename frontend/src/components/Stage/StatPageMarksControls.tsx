@@ -26,15 +26,22 @@ export default function StatPageMarksControls({ st }: { st: StatStageState }) {
           </Button>
         </>
       )}
-      {e.xBox && (
-        <Checkbox
-          checked={!e.xBoxHidden}
-          onChange={(v) => st.setDist2Extra({ xBoxHidden: v ? undefined : true })}
-          title="The sheet's X column as a box, as the imported page plots it (drawn only for that dataset and the columns it stood between)"
-        >
-          X column box
-        </Checkbox>
-      )}
+      <StatXBoxToggle st={st} />
     </>
+  );
+}
+
+/** Takes the sheet's X-column group out or puts it back; shown only while the plot holds one (ridgeline, half / split violin and lollipop show just this). */
+export function StatXBoxToggle({ st }: { st: StatStageState }) {
+  const e = st.dist2.extra;
+  if (!e.xBox) return null;
+  return (
+    <Checkbox
+      checked={!e.xBoxHidden}
+      onChange={(v) => st.setDist2Extra({ xBoxHidden: v ? undefined : true })}
+      title="The sheet's X column drawn as a group of its own (as an imported Origin page plots it, or chosen from the note); drawn only for that dataset and the columns it stood before"
+    >
+      X column box
+    </Checkbox>
   );
 }
