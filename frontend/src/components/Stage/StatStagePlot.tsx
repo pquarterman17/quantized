@@ -10,7 +10,7 @@
 // the export's footnote is — so it never covers a panel's own axis caption.
 
 import type { LegendLook } from "../../lib/legendLookRead";
-import { useMemo, type MouseEvent } from "react";
+import { useMemo, type MouseEvent, type PointerEvent } from "react";
 
 import type { AxisSlot } from "../../lib/groupAxis";
 import { textFontCss, titleBandPx } from "../../lib/textFontCss";
@@ -65,10 +65,19 @@ interface Props {
   legendRows?: readonly StatLegendRow[];
   /** A page panel's own text and lines, drawn over its plot as the page has them (not editable). */
   notes?: { annotations: readonly Annotation[]; shapes: readonly Shape[] };
+  /** Space kept free under the plot for the stage's notices (`StatNotices`), px. */
+  room?: number;
+  /** A right-click on the plot that nothing inside it claimed (`useStatFigureMenu`: Copy figure / Export figure…). */
+  onContextMenu?: (e: MouseEvent) => void;
+  /** A pointer-down on the plot, seen in the CAPTURE phase (a background window notes a right-click here before it is raised, and its plot replaced: `requestStatFigureMenu`). */
+  onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
 }
 
 /** Height of the footnote strip under the figure, px. */
 const NOTE_H = 18;
+
+/** The footnote strip's height for this note (none: 0), so a band above it can clear it. */
+export const footPx = (errorNote: string | null | undefined): number => (errorNote ? NOTE_H * errorNote.split("\n").length : 0);
 
 /** Height of the plot title's strip above the figure, px. */
 const TITLE_H = 28;
@@ -112,7 +121,7 @@ function drawnSlots(d: StatDrawData | null): readonly AxisSlot[] {
   return d && "slots" in d && d.slots ? d.slots : [];
 }
 
-export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, facetSource, legendRows, notes }: Props) {
+export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, right, top = 0, errorNote = null, titleFont, legendFont, legendLook, showInset = false, showLegend = true, title = "", onAxis, onTitleEdit, facetSource, legendRows, notes, room = 0, onContextMenu, onPointerDown }: Props) {
   const titleH = title ? Math.max(TITLE_H, titleBandPx(titleFont)) : 0; // a larger title font (typed or an Origin page's) takes its own line, never the plot's
   const decorate = sel?.decorate;
   const decorateFacets = sel?.decorateFacets;
@@ -142,7 +151,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
     };
   };
 
-  const foot = errorNote ? NOTE_H * errorNote.split("\n").length : 0;
+  const foot = footPx(errorNote);
   const titleFoot = gridTitle ? NOTE_H : 0; // the grid's one x title sits above the footnote strip
   const plot = shownFacets ? (
     <div
@@ -154,11 +163,13 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
         left: 8,
         top: Math.max(8, top + titleH),
         right: 8 + right,
-        bottom: 8 + foot + titleFoot,
+        bottom: 8 + foot + titleFoot + room,
         display: "grid",
         gap: 8,
         gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(shownFacets.length))}, 1fr)`,
       }}
+      onContextMenu={onContextMenu}
+      onPointerDownCapture={onPointerDown}
     >
       {shownFacets.map((f) => (
         <div key={f.label} style={{ position: "relative", display: "flex", flexDirection: "column" }}>
@@ -183,7 +194,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
       ))}
     </div>
   ) : (
-    <div style={{ position: "absolute", left: 0, top: top + titleH, right, bottom: foot }}>
+    <div style={{ position: "absolute", left: 0, top: top + titleH, right, bottom: foot + room }} onContextMenu={onContextMenu} onPointerDownCapture={onPointerDown}>
       <StatStageCanvas data={shown} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} onAxis={onAxis} notes={notes ?? !!onAxis} {...clickFor(shown)} />
       {showInset && shown && <StatInsetBox draw={shown} theme={theme} accent={accent} legendFont={legendFont} legendLook={legendLook} />}
     </div>
@@ -207,7 +218,7 @@ export default function StatStagePlot({ draw, drawFacets, theme, accent, sel, ri
       {gridTitle && (
         <div
           data-testid="stat-grid-x-title"
-          style={{ position: "absolute", left: 8, right: 8 + right, bottom: foot, height: NOTE_H, display: "grid", placeItems: "center", pointerEvents: "none", fontFamily: FIGURE_FAMILY, fontSize: 11, color: "var(--text)" }}
+          style={{ position: "absolute", left: 8, right: 8 + right, bottom: foot + room, height: NOTE_H, display: "grid", placeItems: "center", pointerEvents: "none", fontFamily: FIGURE_FAMILY, fontSize: 11, color: "var(--text)" }}
         >
           {gridTitle}
         </div>

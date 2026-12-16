@@ -10,6 +10,7 @@ import type { Annotation, Shape } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { loadObjectMenus } from "./objectMenusLoader";
+import { statFigureItems } from "./useStatFigureMenu";
 import { commitDrawn, type DrawShapeKind } from "./useShapeDraw";
 import { cssVar, type StatDrawData, type StatPainted } from "./statRender";
 import { hasFrame, noteFrame, noteSizePx, type NoteFrame } from "./statNoteFrame";
@@ -235,7 +236,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
         <ContextMenu
           x={here.x}
           y={here.y}
-          items={[{ label: "Add note here…", run: addHere }, ...(extraMenuItems?.(here.x, here.y) ?? [])]}
+          items={[{ label: "Add note here…", run: addHere }, ...(extraMenuItems?.(here.x, here.y) ?? []), { separator: true }, ...statFigureItems(data !== null)]}
           help={{ label: "annotations", query: "text box" }}
           onClose={() => setHere(null)}
         />
