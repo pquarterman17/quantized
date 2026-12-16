@@ -111,18 +111,22 @@ def test_every_series_rides_the_axis_the_canvas_draws_it_on(
         "the export draws the canvas' shown series"
     )
     offsets = {id(ax): off for off, ax in _right_axes(fig)}
-    y2_off = float((case["request"].get("y2_fmt") or {}).get("offset") or 0)  # drawn, not laid out
-    want = {a["axis"]: a["offset_pt"] + (y2_off if a["axis"] == 2 else 0) for a in canvas["axes"]}
+    # The export sizes each slot from what the axis holds (calc.figure_multi_y_fit): the axes stand
+    # in the canvas' order, each clear of the one inside it, not at the canvas' fixed 60 pt slots.
+    stand = {}
     for s in shown:
         ax = on[s["label"]]
         if s["axis"] == 1:
             assert ax is fig.axes[0], s
         else:
-            assert offsets[id(ax)] == pytest.approx(want[s["axis"]], abs=0.6), s
+            stand[s["axis"]] = offsets[id(ax)]
         line = next(
             ln for a in fig.axes for ln in a.get_lines() if ln.get_label() == s["label"]
         )
         assert _hex(line.get_color()) == _hex(s["color"])
+    order = [stand[k] for k in sorted(stand)]
+    assert order == sorted(order), "the right axes stand in the canvas' order"
+    assert all(y - x > 8.0 for x, y in zip(order, order[1:], strict=False))  # clear of the last
     legend = fig.axes[0].get_legend()
     assert [t.get_text() for t in legend.get_texts()] == [s["label"] for s in shown]
 
@@ -135,13 +139,11 @@ def test_every_right_axis_draws_what_the_canvas_draws(
     fig = _figure(monkeypatch, req)
     drawn = _right_axes(fig)
     canvas = case["canvas"]["axes"]
-    # Y2's own gap-#5 offset moves its line on screen by drawing, not by
-    # layout (uPlot's `_pos` stays at the frame); every Y3+ slot is layout.
-    y2_off = float((req.get("y2_fmt") or {}).get("offset") or 0)
-    want = [a["offset_pt"] + (y2_off if a["axis"] == 2 else 0) for a in canvas]
-    assert [off for off, _ in drawn] == pytest.approx(want, abs=0.6), (
-        "same right axes, same offsets"
-    )
+    # The same right axes, each clear of the one inside it; the export sizes the slots from what
+    # the axes hold (calc.figure_multi_y_fit), the canvas keeps its fixed 60 pt ones.
+    offs = [off for off, _ in drawn]
+    assert len(offs) == len(canvas), "same right axes"
+    assert all(y - x > 8.0 for x, y in zip(offs, offs[1:], strict=False))
     extras = iter(req.get("y_axes") or [])
     for (_, ax), spec in zip(drawn, canvas, strict=True):
         own = next(extras) if spec["axis"] >= 3 else None

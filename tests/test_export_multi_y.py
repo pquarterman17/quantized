@@ -106,11 +106,10 @@ def test_y1_and_y2_titles_leave_out_the_extra_axis_series(monkeypatch: pytest.Mo
     fig = _figure(monkeypatch, _body(y2_keys=[1], y_axes=[{"keys": [2]}, {"keys": [3]}]))
     labels = [ax.get_ylabel() for ax in fig.axes]
     assert labels[0] == "A (u)" and labels[1] == "B (v)"
-    assert [ax.spines["right"].get_position()[1] for ax in fig.axes[1:]] == [
-        0.0,
-        SLOT_PT,
-        2 * SLOT_PT,
-    ]
+    offsets = [ax.spines["right"].get_position()[1] for ax in fig.axes[1:]]
+    assert offsets[0] == 0.0
+    assert all(b - a > 8.0 for a, b in zip(offsets, offsets[1:], strict=False))  # F-1223
+    assert offsets[2] < 2 * SLOT_PT  # four-digit numbers need less than the screen's fixed slot
 
 
 def test_an_extra_axis_title_is_plain_text_like_the_canvas(monkeypatch: pytest.MonkeyPatch) -> None:

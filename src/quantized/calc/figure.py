@@ -352,7 +352,7 @@ def _render_impl(
     rc = style_rc(st, ov)
     figsize = (width_in or st.fig_width_in, height_in or st.fig_height_in)
     og = parse_origin_figure(origin_page)  # None: every plot that is not an Origin page
-    pg = prepare(og, st, ov, series_styles, figsize[0], extra_y) if og else None
+    pg = prepare(og, st, ov, series_styles, figsize[0]) if og else None
     if pg:
         st, ov, series_styles = pg.st, pg.ov, pg.styles
         rc = {**style_rc(st, ov), **pg.rc}
