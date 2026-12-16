@@ -192,13 +192,23 @@ function computeCategoryAxisLayout(
   const texts = tiered ? tiered.inner : labels;
   const air = pairs ? labelCharWidth(tick) : 0;
   // Group brackets: a name wider than its bracket wraps (or is cut), and its extra lines get their own room under the tier.
-  const names = style.brackets && tiered
+  // Plain separators: a name wider than its run (a narrow stage, two windows side by side) used to run into its neighbours and off the
+  // plot's edge, so only then it is wrapped (or turned) to its run too. Every name that fits keeps the whole, one-line look it always had.
+  const crowded = !style.brackets && !!tiered && !style.cells && pitch !== undefined
+    && tiered.runs.some((r) => labelWidth(r.label) > (r.last - r.first + 1) * pitch - labelCharWidth(tick));
+  const bracketed = style.brackets && tiered
     ? bracketNames(tiered.runs.map((r) => r.label), tiered.runs.map((r) => bracketNameWidth(r.last - r.first + 1, pitch ?? Infinity)), labelWidth, LINE_PX)
     : null;
+  // Wrapped only when EVERY name then stands whole in its run: a name that cannot be (one word wider than its run) is still drawn whole
+  // and unbroken like the export's, never cut to an ellipsis or turned on screen alone.
+  const wrapped = crowded && tiered
+    ? bracketNames(tiered.runs.map((r) => r.label), tiered.runs.map((r) => (r.last - r.first + 1) * (pitch ?? Infinity) - labelCharWidth(tick)), labelWidth, LINE_PX)
+    : null;
+  const names = bracketed ?? (wrapped && !wrapped.turned && wrapped.lines.every((l) => l.every(Boolean)) ? wrapped : null);
   const outerLines = names?.lines ?? null;
   const outerTurned = names?.turned ?? false;
   const tierRoom = !outerLines ? 0 : outerTurned ? Math.max(0, Math.max(...outerLines.flat().map(labelWidth)) - LINE_PX) : (Math.max(1, ...outerLines.map((l) => l.length)) - 1) * LINE_PX;
-  const tierOnly = tiered ? Math.round(TIER * grow(tick)) + tierRoom + (outerLines ? BRACKET_TIP : 0) : 0; // brackets: the tips stand clear of the labels above
+  const tierOnly = tiered ? Math.round(TIER * grow(tick)) + tierRoom + (outerLines && style.brackets ? BRACKET_TIP : 0) : 0; // brackets: the tips stand clear of the labels above
   // The group table takes its rows under the labels and the second tier (when the slots are measured: the layout without a pitch has none).
   const table = style.table && pitch !== undefined ? style.table : null;
   const tierPx = tierOnly + (table ? table.rows.length * LINE_PX + 4 : 0);
@@ -413,15 +423,16 @@ function drawOuterTier(
   runs.forEach((r, i) => {
     const cx = (x(r.first) + x(r.last)) / 2;
     const named = layout.outerLines?.[i];
-    if (brackets && named && layout.outerTurned) {
+    const drop = brackets ? BRACKET_TIP + BRACKET_GAP : 2; // under the bracket's tip, or just under the tier's separators
+    if (named && layout.outerTurned) {
       ctx.save(); // read upward, the end of the name just under its bracket
-      ctx.translate(cx, tierY + BRACKET_TIP + BRACKET_GAP);
+      ctx.translate(cx, tierY + drop);
       ctx.rotate(-Math.PI / 2);
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       ctx.fillText(named[0], 0, 0);
       ctx.restore();
-    } else if (brackets && named) named.forEach((line, li) => ctx.fillText(line, cx, tierY + BRACKET_TIP + BRACKET_GAP + li * lineH));
+    } else if (named) named.forEach((line, li) => ctx.fillText(line, cx, tierY + (brackets ? drop : 0) + li * lineH));
     else ctx.fillText(layout.fitCells ? fitCell(r.label, (r.last - r.first + 1) * pitch, tick) : r.label, cx, tierY);
   });
 }
