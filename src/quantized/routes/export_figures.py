@@ -369,8 +369,8 @@ def _figure_series(req: FigureRequest, ds: DataStruct | None = None) -> _Resolve
         req.x_label, req.y_label, req.series_styles, plot_series, overlays
     )
     x_label = derived_axis_label(x_over, plot.x_label, x_title_unit(x_dt, plot.x_unit))
-    y_label = solo_axis_label(y_over, titled, y_series, 0, overlays)
-    y2_label = solo_axis_label(req.y2_label, titled, y_series, 1, overlays)
+    y_label = solo_axis_label(y_over, titled, y_series, 0, overlays, legends)
+    y2_label = solo_axis_label(req.y2_label, titled, y_series, 1, overlays, legends)
     series: list[tuple[str, Any]] = apply_waterfall_offsets(
         [(name, s.values) for name, s in zip(names, plot_series, strict=True)],
         req.waterfall_offsets,

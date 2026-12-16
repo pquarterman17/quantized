@@ -19,6 +19,8 @@ from fastapi.testclient import TestClient
 from quantized.app import app
 from quantized.calc.figure_labels import shared_axis_title
 from quantized.calc.plotting import PlotSeries
+from quantized.routes.export_figures_labels import solo_axis_label
+from quantized.unit_display import with_unit
 
 FIXTURE = Path(__file__).parent / "fixtures" / "wire" / "shared_axis_title.json"
 CASES = json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]
@@ -30,6 +32,22 @@ client = TestClient(app)
 def test_shared_axis_title_matches_the_screen_rule(case: dict[str, Any]) -> None:
     series = [PlotSeries(label, unit, np.zeros(2)) for label, unit in case["series"]]
     assert shared_axis_title(series, strip_source=bool(case.get("source"))) == case["title"]
+
+
+LONE = json.loads(FIXTURE.read_text(encoding="utf-8"))["lone"]
+
+
+@pytest.mark.parametrize("case", LONE, ids=[c["name"] for c in LONE])
+def test_a_lone_curve_title_matches_the_screen_rule(case: dict[str, Any]) -> None:
+    rows = case["series"]
+    series = [PlotSeries(label, unit, np.zeros(2), axis) for label, unit, axis in rows]
+    lone = next(i for i, r in enumerate(rows) if r[2] == case["axis"])
+    legends: list[str | None] = [None] * len(rows)
+    legends[lone] = case.get("legend")
+    pairs = zip(legends, series, strict=True)
+    names = [lg if lg is not None else with_unit(s.label, s.unit) for lg, s in pairs]
+    got = solo_axis_label(case.get("typed"), names, series, case["axis"], None, legends)
+    assert got == case["title"]
 
 
 def _payload(units: list[str], labels: list[str]) -> dict[str, Any]:
@@ -84,3 +102,13 @@ def test_a_typed_title_keeps_its_prefix() -> None:
     payload = _payload(["emu", "emu"], ["Book7: Magnetic", "Book2: Magnetic"])
     payload["y_label"] = "Book7: Magnetic"
     assert "Book7: Magnetic" in _svg(payload)
+
+
+def test_a_lone_y2_curve_of_a_multi_sheet_page_exports_without_its_sheet_prefix() -> None:
+    payload = _payload(["au", "cm"], ["Book7: Intensity", "Book2: absorption"])
+    payload["y2_keys"] = [1]
+    payload["series_styles"] = [{}, {}]  # no legend renames: the axis titles are the data's
+    payload["overrides"] = {"legend": {"show": False}}  # the legend keeps the prefix
+    svg = _svg(payload)
+    assert "absorption (cm)" in svg
+    assert "Book2: absorption" not in svg

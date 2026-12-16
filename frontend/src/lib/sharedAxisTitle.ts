@@ -28,6 +28,14 @@ export function sharedAxisTitle(series: readonly { label: string; unit?: string;
   return parts.filter(Boolean).join(" / ") || undefined;
 }
 
+const SHEET = /^(.+?): (?=.)/;
+/** A page that overlays several sheets: its curves' labels carry two or more different "Book7: " prefixes (a single-sheet
+ *  graph has none). A LONE curve of such a page drops its own prefix from the auto Y title (calc/figure_labels.overlays_sheets). */
+export const overlaysSheets = (series: readonly (AxisSeries & { label: string })[]): boolean =>
+  new Set(series.filter((s) => !isCompanion(s)).map((s) => SHEET.exec(s.label)?.[1]).filter(Boolean)).size > 1;
+/** `label` without its "Book7: " sheet prefix when `multi` (an overlay page). */
+export const stripSheet = (label: string, multi: boolean): string => (multi ? label.replace(SHEET, "") : label);
+
 /** A display series that is not a curve of its own: a companion (the grey
  *  "(excluded)" or accent "(selected)" points, a fit band edge) or an analysis
  *  overlay (fit, baseline, peaks, dy/dx). It never names an axis. */
