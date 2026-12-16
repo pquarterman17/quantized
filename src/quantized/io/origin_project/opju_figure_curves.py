@@ -111,7 +111,6 @@ from collections.abc import Mapping
 from typing import NamedTuple
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
-from quantized.io.origin_project.opju_data_labels import apply_data_labels
 from quantized.io.origin_project.curve_style_drawless import drawless_reason, with_drop_lines
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
@@ -137,6 +136,7 @@ from quantized.io.origin_project.opju_curve_token_x import (
 )
 from quantized.io.origin_project.opju_curve_window import RANGED, keep_curve_rows, layer_window
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
+from quantized.io.origin_project.opju_data_labels import apply_data_labels
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
 from quantized.io.origin_project.opju_fill_offset import apply_fill_offset

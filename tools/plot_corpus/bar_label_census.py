@@ -2,7 +2,8 @@
 
 For each ``.opju`` given, loads a COPY in an owned ``Origin.Application`` and, for every graph page
 and plot with data labels on (``get %C -q`` = 1), records the plot type and the label options
-``-qm`` (form), ``-qp`` (position), ``-qs`` (size), ``-qc`` (colour), ``-qf`` (face) and the tree's ``Label/FormatString``, ``XOffset``, ``YOffset``, ``Rotate`` next to
+``-qm`` (form), ``-qp`` (position), ``-qs`` (size), ``-qc`` (colour), ``-qf`` (face) and the
+tree's ``Label/FormatString``, ``XOffset``, ``YOffset``, ``Rotate`` next to
 Origin's own PNG of the page. Writes ``census.json`` and ``<project>__<page>.png`` to ``--out``.
 
     uv run --no-project --with pywin32 python tools/plot_corpus/bar_label_census.py \\
@@ -67,7 +68,9 @@ def census(corpora: list[Path], out: Path) -> list[dict[str, object]]:
                                 path = f"Page/Layers/All/Columns/AllColumns/Label/{key}"
                                 got = fmt_get(s, g, f"{lay}:{i - 1}", path)
                                 row[key] = got["number"] if key != "FormatString" else got["raw"]
-                            s.lt(f"win -a {g}; page.active = {lay + 1}; layer -c; layer.plot = {i};")
+                            s.lt(
+                                f"win -a {g}; page.active = {lay + 1}; layer -c; layer.plot = {i};"
+                            )
                             rows.append(
                                 {"project": src.name, "page": g, "layer": lay, "plot": i, **row}
                             )

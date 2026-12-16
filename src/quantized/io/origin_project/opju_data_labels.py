@@ -1,4 +1,4 @@
-"""Origin's per-plot DATA LABELS of a column / bar plot: what each field of the record says (F-1250 on).
+"""Origin's per-plot DATA LABELS of a column / bar plot: what each record field says (F-1250 on).
 
 Byte 372 bit ``0x10`` of the curve record is the switch (F-1235). The rest of the look stands at
 fixed places of the unpacked 519-byte record, each proven by a one-setting specimen pair
@@ -6,7 +6,7 @@ fixed places of the unpacked 519-byte record, each proven by a one-setting speci
 else in the record moves) and judged against Origin's read-back on every labelled plot of four
 projects (``tools/plot_corpus/bar_label_census.py``):
 
-* byte 394 = the label FORM: ``-qm`` minus 1 (``1`` Y value, ``0`` X, ``2`` row number, ``3`` (X, Y),
+* byte 394 = the label FORM: ``-qm`` minus 1 (``1`` Y value, ``0`` X, ``2`` row number, ``3`` (X,Y),
   ``4`` a label column, ``5`` Y again in the specimen); only ``1`` and ``5`` are the Y value;
 * byte 372, low three bits = the POSITION (``-qp`` minus 1; for a column / bar ``0`` centred on the
   bar, ``3`` outside the bar's end, the default; the others are unproven);
@@ -18,7 +18,8 @@ projects (``tools/plot_corpus/bar_label_census.py``):
   a horizontal bar's along the bar; the Y offset moves a column's along its bar and a horizontal
   bar's up;
 * the NUMBER FORMAT string is not in the record: the packed object after it holds
-  ``c0 11 05 <n> 00 01 00 <k> 80 <k+1> <text> 00`` (``k`` = text length + 1; ``01 00 01 81 01`` is the
+  ``c0 11 05 <n> 00 01 00 <k> 80 <k+1> <text> 00`` (``k`` = text length + 1; ``01 00 01 81 01`` is
+  the
   empty, automatic one). Origin writes ``#%`` for a percent label (``-16%`` of ``-0.16``).
 
 The fields are read for column (203), stacked column (213) and bar (215) plots only, and only where
@@ -68,7 +69,7 @@ def label_format_text(b: bytes, start: int, end: int) -> str | None:
 
 
 def data_label_fields(record: bytes, fmt: str | None) -> dict[str, Any]:
-    """``{"dataLabels": {...}}`` for a record whose labels are on and whose every field is proven."""
+    """``{"dataLabels": {...}}`` for a record with labels on whose every field is proven."""
     if len(record) < 519 or record[76] not in _BAR_TYPES or not record[_POS_OFF] & 0x10:
         return {}
     pos = _POSITIONS.get(record[_POS_OFF] & 7)
@@ -101,7 +102,7 @@ def data_label_fields(record: bytes, fmt: str | None) -> dict[str, Any]:
 def apply_data_labels(
     curve: MutableMapping[str, Any], record: bytes | None, b: bytes, start: int, end: int
 ) -> None:
-    """Add ``dataLabels`` to ``curve`` from its record and the object after it (``b[start:end]``)."""
+    """Add ``dataLabels`` to ``curve`` from its record and the object after it ``b[start:end]``."""
     if record is None or len(record) < 519 or not record[_POS_OFF] & 0x10:
         return
     curve.update(data_label_fields(record, label_format_text(b, start, end)))

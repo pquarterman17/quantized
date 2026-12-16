@@ -55,6 +55,7 @@ BRIEF_ORDER = (
     "box_connect",  # box connect-data-points switch (F-1230)
     "bar_labels",  # per-plot data labels (F-1152)
     "bar_label_looks",  # label form, position, size, colour, format (F-1250)
+    "axis_decimals",  # tick-label decimal places per axis (F-1262)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 

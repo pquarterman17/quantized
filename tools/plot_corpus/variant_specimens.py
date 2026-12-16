@@ -34,12 +34,12 @@ sys.path.insert(0, str(HERE))
 from origin_session import OriginSession  # noqa: E402
 from variant_build import build_variant  # noqa: E402
 from variant_recipes import FAMILIES_A  # noqa: E402
+from variant_recipes_bar_label_looks import FAMILIES_N  # noqa: E402
 from variant_recipes_box import FAMILIES_D  # noqa: E402
 from variant_recipes_box_alpha import FAMILIES_K  # noqa: E402
 from variant_recipes_box_colours import FAMILIES_H  # noqa: E402
 from variant_recipes_box_connect import FAMILIES_M  # noqa: E402
 from variant_recipes_box_extreme import FAMILIES_J  # noqa: E402
-from variant_recipes_bar_label_looks import FAMILIES_N  # noqa: E402
 from variant_recipes_box_mean import FAMILIES_L  # noqa: E402
 from variant_recipes_box_outliers import FAMILIES_G  # noqa: E402
 from variant_recipes_hist import FAMILIES_C  # noqa: E402

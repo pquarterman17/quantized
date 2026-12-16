@@ -38,7 +38,8 @@ def _offs() -> tuple[Variant, ...]:
     for kind, plot in (("col", "203 column"), ("hbar", "215 bar")):
         for pos in (1, 4):
             base = (f"worksheet -p {plot};",)
-            out.append(Variant(f"{kind}_p{pos}", base=base, steps=("set %C -q 1;", f"set %C -qp {pos};")))
+            steps = ("set %C -q 1;", f"set %C -qp {pos};")
+            out.append(Variant(f"{kind}_p{pos}", base=base, steps=steps))
             out.append(
                 Variant(
                     f"{kind}_p{pos}_off",
@@ -95,7 +96,10 @@ def _digits() -> Variant:
     sets = "".join(f"col(2)[{i + 1}] = {v};" for i, v in enumerate(vals))
     return Variant(
         "auto_digits",
-        steps=("win -a {book};" + sets, "win -a {page}; page.active = 1; layer -c; layer.plot = 1; set %C -q 1;"),
+        steps=(
+            "win -a {book};" + sets,
+            "win -a {page}; page.active = 1; layer -c; layer.plot = 1; set %C -q 1;",
+        ),
     )
 
 
@@ -125,4 +129,28 @@ BAR_LABEL_LOOKS = Family(
     "column, labels on, one label option at a time (form, position, size, colour, face, format)",
 )
 
-FAMILIES_N: tuple[Family, ...] = (BAR_LABEL_LOOKS,)
+def _dec(axis: str, n: int) -> Variant:
+    return Variant(
+        f"{axis}_dec_{n}",
+        steps=(f"layer.{axis}.label.decPlaces = {n};",),
+        asked={f"{axis}_dec": float(n)},
+    )
+
+
+AXIS_DECIMALS = Family(
+    "axis_decimals",
+    DataSpec("xy", 1),
+    ("worksheet -p 200 line;",),
+    (
+        Variant("control", note="the line template as plotted: decimals automatic (-1)"),
+        *(_dec("y", n) for n in (0, 1, 2, 3, 6)),
+        *(_dec("x", n) for n in (0, 2)),
+    ),
+    (
+        Read("y_dec", "n", "layer.y.label.decPlaces"),
+        Read("x_dec", "n", "layer.x.label.decPlaces"),
+    ),
+    "line, one axis' tick-label decimal places (layer.x|y.label.decPlaces) at a time",
+)
+
+FAMILIES_N: tuple[Family, ...] = (BAR_LABEL_LOOKS, AXIS_DECIMALS)
