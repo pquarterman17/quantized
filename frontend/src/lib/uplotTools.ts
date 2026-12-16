@@ -36,6 +36,8 @@ export interface ReadoutRow {
   total?: number;
   /** The value as its axis writes it, when that axis is a date or time axis (`timeText`): a date pair in the cursor. */
   text?: string;
+  /** The name of the layer's own Y axis, on a hosted Origin layer's curve (drawn on the host's Y; `y` is the layer's own value, F-1220). */
+  axis?: string;
 }
 
 /** Readout reported by the cursor plugin (null when off-data): the cursor x plus

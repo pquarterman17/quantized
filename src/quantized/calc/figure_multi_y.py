@@ -31,6 +31,7 @@ from quantized.calc.axis_style import apply_axis_style
 from quantized.calc.figure_bar_kinds import apply_axis_fills, artist_color
 from quantized.calc.figure_bar_values import apply_bar_values
 from quantized.calc.figure_marks import DropLine, apply_drop_lines, collect_drop
+from quantized.calc.figure_multi_y_fit import EXTRA_ATTR
 from quantized.calc.figure_scale import drawable_lim
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.multi_y_slots import SLOT_PT, slot_pt
@@ -81,6 +82,7 @@ def draw_extra_axes(
     out_pt = first_pt
     for spec, series, styles, spans in subsets:
         axk = ax.twinx()
+        setattr(axk, EXTRA_ATTR, True)
         label = str(spec.get("label") or "").replace("$", r"\$")
         artists = draw_axis(
             fig,

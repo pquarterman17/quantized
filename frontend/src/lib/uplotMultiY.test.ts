@@ -22,12 +22,12 @@ function payload(axes: number[]): PlotPayload {
   } as unknown as PlotPayload;
 }
 
-function opts(y2: boolean, extra: ExtraYAxis[], of: Record<number, number>, errorSpans?: Map<number, { axis: "y"; plus: number[]; minus: number[] }[]>) {
+function opts(y2: boolean, extra: ExtraYAxis[], of: Record<number, number>, errorSpans?: Map<number, { axis: "y"; plus: number[]; minus: number[] }[]>, more: Record<string, unknown> = {}) {
   const plotted = [0, 1, 2, 3].slice(0, 2 + extra.length);
   const base = payload(plotted.map((ch) => (y2 && ch === 1 ? 1 : 0)));
   const { axes } = resolveExtraYAxes(plotted, { yAxes: extra, yAxisOf: of }, { scale: "linear", fmt: { mode: "auto", digits: 2 } });
   return buildOpts(withExtraYAxes(base, plotted, axes), {
-    width: 800, height: 500, tool: "cursor", onReadout: () => {}, yScale: "linear", xScale: "linear", yAxes: axes, plotted, errorSpans,
+    width: 800, height: 500, tool: "cursor", onReadout: () => {}, yScale: "linear", xScale: "linear", yAxes: axes, plotted, errorSpans, ...more,
   });
 }
 
@@ -48,6 +48,14 @@ describe("uplotMultiY", () => {
     // Every right axis but the outermost takes exactly one slot.
     expect((right[0].size as number) + (right[0].label != null ? right[0].labelSize! : 0)).toBe(SLOT_PX);
     expect(typeof y3.size).toBe("function");
+  });
+
+  it("a title-less inner axis (Origin hides it) keeps no title band: its tick band takes the whole slot (F-1221)", () => {
+    const o = opts(true, [axis({ label: "M" })], { 2: 3 }, undefined, { y2AxisLabel: " " });
+    const y2 = o.axes!.find((a) => a.scale === "y2")!;
+    expect(y2.label).toBeFalsy();
+    expect(y2.labelSize).toBe(0);
+    expect(y2.size).toBe(SLOT_PX);
   });
 
   it("a fixed range wins; otherwise it autoscales over its own series and error bars", () => {

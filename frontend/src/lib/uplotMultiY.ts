@@ -99,6 +99,10 @@ export function pushExtraYAxes(scales: uPlot.Scales, axes: uPlot.Axis[], extra: 
   return () => {
     const slot = (ax: uPlot.Axis) => (((scales[ax.scale ?? ""]?.time ? MULTI_Y_DATE_SLOT_PT : MULTI_Y_SLOT_PT) * 96) / 72);
     const right = axes.filter((ax) => Number(ax.side) === 1 && ax.show !== false);
-    for (const ax of right.slice(0, -1)) ax.size = slot(ax) - (ax.label != null ? (ax.labelSize ?? 30) : 0);
+    for (const ax of right.slice(0, -1)) {
+      // A title-less axis (Origin hides it: a blank or empty label) keeps no title band, so its tick band takes the whole slot (F-1221)
+      if (!ax.label) ax.labelSize = 0;
+      ax.size = slot(ax) - (ax.label ? (ax.labelSize ?? 30) : 0);
+    }
   };
 }

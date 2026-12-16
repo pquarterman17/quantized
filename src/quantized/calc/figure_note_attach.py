@@ -69,12 +69,19 @@ def _nearest_edge(p: Point, box: Box) -> Point:
     return (x, y)
 
 
+def _level(a: Point, b: Point) -> bool:
+    return abs(a[1] - b[1]) <= 1e-6 * max(1.0, abs(a[1]))
+
+
 def attach_end(end: Point, other: Point, old: Box, new: Box, tol: float) -> Point | None:
     """Where the end ``end`` of a line goes when the note's box shrinks from ``old`` to ``new``:
     None when the end was not on the old box (within ``tol``): it is not attached to this note.
     Else the point where the line from the far end ``other`` first meets the new box (so the line
-    never crosses the note's text), or, when it misses the box, the nearest new-edge point."""
-    if not _inside(end, old, tol):
+    never crosses the note's text), or, when it misses the box, the nearest new-edge point. A LEVEL
+    line (the same height at both ends) takes HALF the tolerance: a callout's tail meets the box
+    (the attach pages measure 0 to 0.18 em off it) while a swatch stands a gap from its note (XRD
+    Graph4's hand-built legend row, 0.26 em) and is left where Origin put it (F-1222)."""
+    if not _inside(end, old, tol / 2 if _level(end, other) else tol):
         return None
     return _first_hit(other, end, new) or _nearest_edge(end, new)
 

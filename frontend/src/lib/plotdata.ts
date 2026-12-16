@@ -7,6 +7,7 @@ import type uPlot from "uplot";
 import { plotSeries } from "./api";
 import { xTimeFlags, yTimeFlags } from "./plotXTime";
 import { catLevels } from "./catLevels";
+import { withHostedY } from "./hostedOwnY";
 import { originCategoryX } from "./categoricalTicks";
 import { isCategorical } from "./modeling";
 import { peakOverlayEmpty } from "./peakOverlayEmpty";
@@ -116,7 +117,7 @@ export function buildColumns(
   for (const c of channels) {
     cols.push(ds.values.map((row) => (Number.isFinite(row[c]) ? row[c] : null)));
   }
-  return {
+  return withHostedY({
     data: cols as uPlot.AlignedData,
     series: channels.map((c) => ({ label: ds.labels[c], unit: ds.units[c] ?? "", axis: y2.has(c) ? 1 : 0 })),
     // Prefer the Origin long name ("Theta") over the raw column letter ("A")
@@ -128,7 +129,7 @@ export function buildColumns(
     xUnit: xKey == null ? String(ds.metadata?.["x_column_unit"] ?? "") : (ds.units[xKey] ?? ""),
     ...xTimeFlags(ds, xKey, columnProps),
     ...yTimeFlags(ds, yChannels, y2Keys, columnProps),
-  };
+  }, ds, channels);
 }
 
 
@@ -619,7 +620,7 @@ export async function fetchPlot(
       signal,
     );
     const data = r.kept ? (await import("./plotUngap")).ungap(r.data, r.kept) as typeof r.data : r.data;
-    return dropTrailingEmptyRows({ ...fromResponse({ ...r, data }), ...xTimeFlags(ds, xKey, columnProps), ...yTimeFlags(ds, yKeys, y2Keys, columnProps) });
+    return dropTrailingEmptyRows(withHostedY({ ...fromResponse({ ...r, data }), ...xTimeFlags(ds, xKey, columnProps), ...yTimeFlags(ds, yKeys, y2Keys, columnProps) }, ds, yKeys ?? defaultDenseChannels(ds, xKey)));
   } catch (err) {
     // An intentional cancellation (a newer commit superseded this fetch)
     // must never be treated as "we're offline" -- the offline fallback below

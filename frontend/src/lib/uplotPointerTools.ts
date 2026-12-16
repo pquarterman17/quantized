@@ -12,6 +12,7 @@ import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
 import { computeMeasurement, type Measurement } from "./measure";
+import { readAff } from "./hostedOwnY";
 import { nearestIndex } from "./plotHitTest";
 import type { PlotPayload } from "./plotdata";
 import { computeRegionStats, type RegionStats } from "./regionStats";
@@ -166,7 +167,7 @@ export function measurePlugin(
 export function statsPlugin(
   onStats: (s: RegionStats | null) => void,
   color: string,
-  series?: readonly { aff?: [number, number] }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
+  series?: readonly { aff?: [number, number]; hosted?: [number, number, string] }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
 ): uPlot.Plugin {
   // Live band in DATA x-coords (null = nothing selected yet).
   let band: { x0: number; x1: number } | null = null;
@@ -185,7 +186,7 @@ export function statsPlugin(
     }
     const raw = u.data as unknown as (number | null)[][];
     const data = raw.map((col, s) => {
-      const a = series?.[s - 1]?.aff;
+      const a = readAff(series?.[s - 1]);
       return a ? col.map((v) => (v == null ? v : (v - a[1]) / a[0])) : col;
     });
     onStats(computeRegionStats(data, labels, band.x0, band.x1, visible));
@@ -340,13 +341,14 @@ export function readoutPlugin(
           const y = nearestValue(u.data[s], idx);
           if (y == null) continue;
           const lbl = u.series[s]?.label;
-          const a = disp?.series[s - 1]?.aff;
+          const a = readAff(disp?.series[s - 1]);
           const own = a ? (y - a[1]) / a[0] : y - (shift?.[s] ?? 0);
           const below = stacks?.[s] && shown(u, stacks[s]);
           const text = timeText(u, u.series[s]?.scale ?? "y", own);
           rows.push({
             label: typeof lbl === "string" ? lbl : "",
             y: own,
+            ...(disp?.series[s - 1]?.hosted ? { axis: disp.series[s - 1]!.hosted![2] || "its own Y" } : {}), // F-1220: a hosted layer's value, in its own axis
             ...(text ? { text } : {}),
             ...(below?.length ? { total: own + stackBase(u.data as never, below, idx) } : {}),
           });

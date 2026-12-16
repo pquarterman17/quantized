@@ -35,6 +35,7 @@ import type { AxisScale, Dataset } from "./types";
 import type { FigureEncoding } from "./figureEncoding";
 import type { ExtraYAxis } from "./multiYModel";
 import type { PlotPayload } from "./plotdata";
+import { BLANK_TITLE } from "./sharedAxisTitle";
 import { windowEncoding } from "./plotEncodingBinding";
 import { canvasGroupCol } from "./plotGroupSplit";
 import { yAxisTimes } from "./plotXTime";
@@ -100,7 +101,7 @@ export function resolveExtraYAxes(
       axis = {
         // A tick step rides a FIXED range only (as Y1's: a zoom clears it), on both sides.
         n, keys: [], lim: spec.lim, scale: spec.scale ?? primary.scale, step: spec.lim ? spec.step : null,
-        fmt: extraAxisFmt(spec.fmt ?? inheritedAxisFormat(primary.fmt)), label: spec.label.trim() || null, color: spec.color,
+        fmt: extraAxisFmt(spec.fmt ?? inheritedAxisFormat(primary.fmt)), label: spec.label === BLANK_TITLE ? spec.label : spec.label.trim() || null, color: spec.color,
       };
       axes.push(axis);
     }

@@ -16,7 +16,8 @@ import {
 } from "./originCurveText";
 import { sanitizeBindings, type ErrorBinding } from "./errorRoles";
 import { curveErrorBindings } from "./originCurveErrorRoles";
-import { hostedYMap, onHostY } from "./originHostedLayers";
+import { hostedReadMap, hostedYMap, onHostY } from "./originHostedLayers";
+import { yAxisColumns } from "./originMultiYLayers";
 import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type OverlayBound } from "./originOverlay";
 import { framesCoincide } from "./originPanels";
 import { textXLetter } from "./originRecordedX";
@@ -250,19 +251,23 @@ export function buildOverlayDataset(
   masks = true,
   /** F-1173: layers whose own Y axis Origin draws none for, standing over `figure`'s frame: their curves ride the overlay on `figure`'s Y. */
   hosted: OriginFigure[] = [],
+  /** F-1174: layers above the second, each with its own Y axis (`multiYLayerGroup`): their curves ride the overlay after `y2Figure`'s on Y3, Y4, ... */
+  yExtra: OriginFigure[] = [],
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
-  const hostedBound = hosted.flatMap((h) => onHostY(boundCurves(h, overlayBooks(h, datasets)).bound, hostedYMap(figure, h), h.show_legend !== false));
+  const hostedParts = hosted.map((h) => ({ fig: h, map: hostedYMap(figure, h), bound: boundCurves(h, overlayBooks(h, datasets)).bound }));
+  const hostedBound = hostedParts.flatMap((p) => onHostY(p.bound, p.map, p.fig.show_legend !== false));
+  const extraBound = yExtra.map((e) => boundCurves(e, overlayBooks(e, datasets)).bound); // listed in the one legend like the right layer's (Origin's TEP pictures list every curve)
   const rightRaw = y2Figure
     ? boundCurves(y2Figure, overlayBooks(y2Figure, datasets))
     : { bound: [] as OverlayBound[], errorCols: {} as Record<number, number>, roles: [] as ErrorBinding[] };
   const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
-  const allBound = [...main.bound, ...right.bound, ...hostedBound];
+  const allBound = [...main.bound, ...right.bound, ...extraBound.flat(), ...hostedBound];
   // F-550: a curve with masked cells draws only through this overlay, whose copy of its Y cells is blank there.
   const masked = masks && hasMaskedCells(allBound);
-  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked || hostedBound.length > 0;
+  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked || hostedBound.length > 0 || extraBound.length > 0;
   const assembled = assembleOverlay(allBound, figure.name || "", own);
   if (!assembled) return assembled;
   const { overlay: stacked, hidden } = masked ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };
@@ -278,6 +283,8 @@ export function buildOverlayDataset(
   if (right.bound.length && !topX) extra.origin_overlay_y2 = right.bound.map((_, i) => n + i);
   if (Object.keys(errorCols).length) extra.origin_overlay_errors = errorCols;
   if (roles.length) extra.origin_overlay_error_roles = roles;
+  if (extraBound.length) extra.origin_overlay_yn = yAxisColumns(n + right.bound.length, extraBound);
+  if (hostedBound.length) extra.origin_overlay_hosted = hostedReadMap(n + right.bound.length + extraBound.flat().length, hostedParts);
   return Object.keys(extra).length ? { ...out, metadata: { ...out.metadata, ...extra } } : out;
 }
 
