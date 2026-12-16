@@ -19,6 +19,9 @@ export function emptyGraphReason(ds: Pick<Dataset, "linkedCurves" | "data">): st
  *  falling back to every channel (phantom curves). */
 export const NO_RESOLVED_CURVES_REASON = "No curves: none of this graph's curves is drawn (see Recover for any left out)";
 
+/** The same empty stage over a book that holds a pie page (a reopened workspace does not reopen the Pie window). */
+export const PIE_PAGE_REASON = "This is a pie chart page: open it from the Library (double-click the page) to see its Pie chart window";
+
 /** What a saved curve that cannot be restored is bound to: nothing. */
 export const UNRESOLVED_SOURCE = "";
 
