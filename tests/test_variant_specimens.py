@@ -54,6 +54,7 @@ BRIEF_ORDER = (
     "box_mean",  # box mean symbol interior, shape and colours (F-1171)
     "box_connect",  # box connect-data-points switch (F-1230)
     "bar_labels",  # per-plot data labels (F-1152)
+    "bar_label_looks",  # label form, position, size, colour, format (F-1250)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
