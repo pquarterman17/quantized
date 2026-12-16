@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { mergeFigureOverrides } from "./figureOverrides";
-import { sanitizeFigureOverrides } from "./figureOverridesSanitize";
+import { sanitizeFigureOverrides } from "./figureOverridesParse";
 import { viewOverrides } from "./figureViewOverrides";
 import { defaultPlotView, sanitizeAnnotations } from "./plotview";
 

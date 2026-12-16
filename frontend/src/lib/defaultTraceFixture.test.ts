@@ -33,12 +33,8 @@ import { buildLegacyFigureSpec } from "../components/workshops/figurebuilder/leg
 import type { FigureSpec } from "./api/figures";
 import type { StoreGet } from "./exportActive";
 import { withDefaultTrace } from "./exportDefaultTrace";
-import {
-  createFigureDocument,
-  deserializeFigureDocument,
-  serializeFigureDocument,
-  type FigureDocument,
-} from "./figureDocument";
+import { createFigureDocument, type FigureDocument } from "./figureDocument";
+import { deserializeFigureDocument, serializeFigureDocument } from "./figureDocumentWire";
 import type { FigureEncoding } from "./figureEncoding";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { buildStageFigureSpec } from "./figureSpecStage";

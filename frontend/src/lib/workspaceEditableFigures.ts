@@ -5,10 +5,9 @@
 
 import {
   FIGURE_DOCUMENT_VERSION,
-  figureDocumentVersion,
-  sanitizeFigureDocument,
   type FigureDocument,
 } from "./figureDocument";
+import { figureDocumentVersion, sanitizeFigureDocument } from "./figureDocumentSanitize";
 import { parkOldStatFigures } from "./statAxesFile";
 
 /** Future editable schemas are skipped; malformed v1 and duplicate ids are dropped. */

@@ -4,10 +4,9 @@ import {
   FIGURE_DOCUMENT_VERSION,
   createFigureDocument,
   figureDocumentToPlotView,
-  figureDocumentVersion,
-  sanitizeFigureDocument,
   type FigureDocument,
 } from "./figureDocument";
+import { figureDocumentVersion, sanitizeFigureDocument } from "./figureDocumentSanitize";
 import type { PlotWindow } from "./plotview";
 import { sanitizePlotWindows } from "./plotWindowsSanitize";
 

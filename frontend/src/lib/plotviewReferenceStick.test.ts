@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { sanitizeRefLines } from "./plotview";
-import { sanitizeFigureOverrides } from "./figureOverridesSanitize";
+import { sanitizeFigureOverrides } from "./figureOverridesParse";
 
 const stick = {
   intensity: 0.75, baseline: 0.04, height: 0.2, color: "#D97706",
