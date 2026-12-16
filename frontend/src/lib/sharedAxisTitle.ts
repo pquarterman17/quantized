@@ -12,17 +12,16 @@ const MAX_NAMES = 3;
  *  distinct quantities ("R1, R2 (ohm)"; past three, "a, b, c, … (emu)"), and
  *  groups are joined with " / " ("Resistance (ohm) / Voltage (V)"). Every
  *  series sharing one quantity and unit keeps the plain "Moment (emu)".
- *  Never reads a legend rename. Undefined for no series. */
-export function sharedAxisTitle(series: readonly { label: string; unit?: string; axisLabel?: string }[]): string | undefined {
+ *  Never reads a legend rename. Undefined for no series. `source`: also drop a per-sheet "Book7: " prefix (overlay graphs). */
+export function sharedAxisTitle(series: readonly { label: string; unit?: string; axisLabel?: string }[], source = false): string | undefined {
   const groups = new Map<string, string[]>();
-  for (const s of series) {
-    const names = groups.get(s.unit ?? "") ?? [];
-    const name = s.axisLabel ?? s.label;
-    if (!names.includes(name)) names.push(name);
-    groups.set(s.unit ?? "", names);
-  }
-  const parts = [...groups].map(([unit, names]) => {
-    const shown = names.filter(Boolean);
+  for (const s of series) groups.set(s.unit ?? "", [...(groups.get(s.unit ?? "") ?? []), s.axisLabel ?? s.label]);
+  const parts = [...groups].map(([unit, all]) => {
+    // `source`: a graph drawn from several sheets names its curves "Book7: Magnetic"; when every name in a unit group has
+    // such a prefix and no two share one, the prefix is the source, not the quantity (mirrors figure_labels.shared_axis_title).
+    const m = all.map((n) => /^(.+?): (.+)$/.exec(n));
+    const bare = source && all.length > 1 && m.every(Boolean) && new Set(m.map((x) => x![1])).size === all.length;
+    const shown = [...new Set(bare ? m.map((x) => x![2]) : all)].filter(Boolean);
     const quantity = shown.length > MAX_NAMES ? `${shown.slice(0, MAX_NAMES).join(", ")}, …` : shown.join(", ");
     return unit ? `${quantity} (${displayUnit(unit)})`.trim() : quantity;
   });

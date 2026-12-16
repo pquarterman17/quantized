@@ -1,5 +1,5 @@
 {
-  "about": "Auto title of a Y axis that carries several series (no user override): a JOINT title, grouped by unit (origin gap audit 2 #11). Both legs read this table: frontend/src/lib/sharedAxisTitle.test.ts and tests/test_export_shared_axis_title.py.",
+  "about": "Auto title of a Y axis that carries several series (no user override): a JOINT title, grouped by unit (origin gap audit 2 #11). Both legs read this table: frontend/src/lib/sharedAxisTitle.test.ts and tests/test_export_shared_axis_title.py. Cases with \"source\": true are overlay-graph titles (a per-sheet \"Book7: \" prefix is dropped).",
   "cases": [
     { "name": "same quantity and unit", "series": [["Moment", "emu"], ["Moment", "emu"]], "title": "Moment (emu)" },
     { "name": "different quantities, one unit", "series": [["Sample A", "emu"], ["Sample B", "emu"], ["Sample C", "emu"]], "title": "Sample A, Sample B, Sample C (emu)" },
@@ -9,6 +9,13 @@
     { "name": "same quantity, no unit", "series": [["R", ""], ["R", ""]], "title": "R" },
     { "name": "different quantities, no unit", "series": [["R ++", ""], ["R --", ""]], "title": "R ++, R --" },
     { "name": "same quantity, different units", "series": [["M", "emu"], ["M", "A m2"]], "title": "M (emu) / M (A m²)" },
-    { "name": "unlabelled series sharing a unit", "series": [["", "emu"], ["", "emu"]], "title": "(emu)" }
+    { "name": "unlabelled series sharing a unit", "series": [["", "emu"], ["", "emu"]], "title": "(emu)" },
+    { "name": "overlay: one quantity from three books, prefix dropped, unit once", "series": [["Book7: Magnetic", "10⁻⁶ Å⁻²"], ["Book2: Magnetic", "10⁻⁶ Å⁻²"], ["Book6: Magnetic", "10⁻⁶ Å⁻²"]], "title": "Magnetic (10⁻⁶ Å⁻²)", "source": true },
+    { "name": "overlay: sheet name equals column name", "series": [["C0: C0", "V"], ["C1: C1", "V"], ["Cceil: Cceil", "V"]], "title": "C0, C1, Cceil (V)", "source": true },
+    { "name": "overlay: two columns of ONE book keep their prefix", "series": [["Book7: Magnetic", "emu"], ["Book7: Nuclear", "emu"]], "title": "Book7: Magnetic, Book7: Nuclear (emu)", "source": true },
+    { "name": "overlay: one unprefixed name keeps every prefix", "series": [["Book7: Magnetic", "emu"], ["Nuclear", "emu"]], "title": "Book7: Magnetic, Nuclear (emu)", "source": true },
+    { "name": "overlay: prefix stripped per unit group", "series": [["A: R", "ohm"], ["B: R", "ohm"], ["A: V", "V"]], "title": "R (ohm) / A: V (V)", "source": true },
+    { "name": "overlay: more than three still ends in an ellipsis", "series": [["a: x", "emu"], ["b: y", "emu"], ["c: z", "emu"], ["d: w", "emu"]], "title": "x, y, z, … (emu)", "source": true },
+    { "name": "overlay: a plain-data title is untouched", "series": [["Moment", "emu"], ["Moment", "emu"]], "title": "Moment (emu)", "source": true }
   ]
 }
