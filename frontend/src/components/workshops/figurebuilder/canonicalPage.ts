@@ -15,6 +15,7 @@ import { compactOverrides } from "../../../lib/figureOverrides";
 import { originPageOf } from "../../../lib/originPageScale";
 import { marginFractions, pageSizeInches } from "../../../lib/pageGeometry";
 import { FIGURE_STYLE_SIZE_CM } from "../../../lib/figurePresets";
+import { defaultPageSetup } from "../../../lib/pageGeometry";
 import type { PageSetup } from "../../../lib/pagesetup";
 import type { AxisFormat } from "../../../lib/types";
 
@@ -65,11 +66,13 @@ export function pageForPreset(ps: PageSetup | null | undefined, preset: string):
 /** `setStyle` that also gives the page the preset's width (`pageForPreset`). */
 export function withPresetPage(
   setStyle: (next: string, keepDpi?: boolean) => void,
-  page: { pageSetup: PageSetup | null; setPageSetup: (next: PageSetup) => void },
+  page: { pageSetup: PageSetup | null; originPage?: { w: number; h: number } | null; setPageSetup: (next: PageSetup) => void },
 ): (next: string, keepDpi?: boolean) => void {
   return (next, keepDpi) => {
     setStyle(next, keepDpi);
-    const resized = pageForPreset(page.pageSetup, next);
+    // no page of its own: Origin's page (inches) is the size the export has, as CanvasPanel shows it
+    const base = page.pageSetup ?? (page.originPage ? { ...defaultPageSetup(), width: page.originPage.w, height: page.originPage.h } : null);
+    const resized = pageForPreset(base, next);
     if (resized) page.setPageSetup(resized);
   };
 }
