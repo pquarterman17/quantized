@@ -40,13 +40,15 @@ export type FigureTarget =
   | { kind: "plot" }
   /** A map: a map window (`windowId`) or the classic Map tab (`windowId` null). */
   | { kind: "map"; datasetId: string; windowId: string | null }
+  /** A panel window: it exports as one page through its own Export page. */
+  | { kind: "panel"; windowId: string }
   /** Nothing to export, with the reason to show. */
   | { kind: "none"; reason: string };
 
 export const NO_FIGURE_WINDOW = "No figure window is active: click a plot or map window first.";
 const WORKSHEET_FRONT = "A worksheet is the active window, not a figure: click a plot or map window first.";
 const SNAPSHOT_FRONT = "A frozen snapshot window can't be exported from here: click a plot or map window instead.";
-const PANEL_FRONT = "A panel window exports through Plot > Multi-panel export…: click a plot or map window to export a single figure.";
+const PANEL_FRONT = "A panel window copies and sends nowhere as one figure: use the Export page button in its first cell or File > Export > Multi-panel export…, or click a plot or map window.";
 const UNBOUND_MAP = "The active map window has no dataset: drag one onto it, or click a plot window.";
 export const MAP_NOT_READY = "The map isn't ready to export yet: wait for it to finish drawing, then try again.";
 const TAB_NOT_FIGURE = "The Worksheet and Workflow views are not figures: switch to the Plot or Map view first.";
@@ -78,7 +80,7 @@ export function resolveFigureTarget(st: FigureTargetState): FigureTarget {
     case "map": return front.datasetId ? { kind: "map", datasetId: front.datasetId, windowId: front.id } : { kind: "none", reason: UNBOUND_MAP };
     case "worksheet": return { kind: "none", reason: WORKSHEET_FRONT };
     case "snapshot": return { kind: "none", reason: SNAPSHOT_FRONT };
-    case "panel": return { kind: "none", reason: PANEL_FRONT };
+    case "panel": return { kind: "panel", windowId: front.id };
   }
 }
 
@@ -104,6 +106,11 @@ export function routeFigureTarget(s: StoreGet, verb: FigureVerb): boolean {
   if (target.kind === "plot") return false;
   if (target.kind === "none") {
     refuse(s, target.reason);
+    return true;
+  }
+  if (target.kind === "panel") {
+    if (verb !== "export") refuse(s, PANEL_FRONT);
+    else void import("../components/windows/panelWindowExport").then((m) => m.runExportPanelWindowCommand(s, target.windowId), () => refuse(s, PANEL_FRONT));
     return true;
   }
   if (verb === "copy") {
