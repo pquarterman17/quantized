@@ -11,6 +11,10 @@ describe("withConnectionHint", () => {
     expect(once).toMatch(/qz server is not responding/);
     expect(withConnectionHint(once)).toBe(once);
   });
+  it("does not mistake a code chunk that would not load for the server going away", () => {
+    expect(withConnectionHint("Pack preview failed: chunk load failed")).toBe("Pack preview failed: chunk load failed");
+    expect(withConnectionHint("export failed: Load failed")).toMatch(/not responding/); // Safari's bare network failure
+  });
   it("leaves every other message alone", () => {
     expect(withConnectionHint("export failed: no data")).toBe("export failed: no data");
   });

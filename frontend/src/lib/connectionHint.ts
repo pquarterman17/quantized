@@ -19,5 +19,7 @@ export function connectionHint(message: string): string {
  *  failure toast or status line from ANY command says the qz server stopped answering instead of a raw browser
  *  string. Idempotent: a message that already carries the hint is returned as is. */
 export function withConnectionHint(message: string): string {
-  return /qz server is not responding|qz was relaunched/.test(message) ? message : message + connectionHint(message);
+  if (/qz server is not responding|qz was relaunched/.test(message)) return message;
+  if (/\b(chunk|module|script|asset|stylesheet|font|image)\b[^:]{0,20}\bload failed/i.test(message)) return message; // a code chunk that would not load is not the server going away
+  return message + connectionHint(message);
 }
