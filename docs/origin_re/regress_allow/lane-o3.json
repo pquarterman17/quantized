@@ -1,0 +1,14 @@
+{
+  "*": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "A line plot with Fill Area Under Curve on (record byte 28 bit 1, F-1352) now says its fill is not drawn. Only the note changed, no curve, colour or axis. The 15 projects it names hold real fills Origin draws: the sm_* confusion-matrix pages (cell shading, Origin's picture of prediction_transition_changed), XPS_in_situ's shaded fitted peaks and Figure-1's filled coloured particles (Origin's saved pictures), the specmat spectra of cleaned_data, 2020_cupcts and SOP_meas; no page without a fill gains it (0 of 35 Origin read-back projects: no non-between fill-area flag where Origin reads LineFillArea 0)."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "The project-level list of the same note (F-1352): the union of its pages' omissions, nothing else moves."
+    }
+  ]
+}
