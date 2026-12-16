@@ -91,4 +91,15 @@ describe("PlotContextMenu — Set limits dialog", () => {
     await setYLimits({ min: "50", max: "10" });
     expect(useApp.getState().yLim).toEqual([10, 50]);
   });
+
+  // Pass 33 (lane U2): a typed range left no Back step, so it could only be retyped.
+  it("a typed range is one Back step that restores the range and the tick step before it", async () => {
+    useApp.setState({ yLim: [0, 3000], yStep: 500, viewHistory: [], viewFuture: [] });
+    await setYLimits({ min: "100", max: "900" });
+    expect(useApp.getState().yLim).toEqual([100, 900]);
+    expect(useApp.getState().viewHistory).toHaveLength(1);
+    useApp.getState().backView();
+    expect(useApp.getState().yLim).toEqual([0, 3000]);
+    expect(useApp.getState().yStep).toBe(500);
+  });
 });
