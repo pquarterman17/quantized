@@ -129,6 +129,8 @@ class FigureText(NamedTuple):
     # Origin draws that framed text and no sample legend, so the figure opens without the app's
     # automatic one. Only ``opju_text_frames`` sets it.
     legend_note: bool = False
+    # The layer's one Legend object stands wholly off the page (F-1461): Origin shows none.
+    legend_off_page: bool = False
 
 
 def _object_headers(b: bytes, start: int, end: int) -> list[tuple[int, str]]:

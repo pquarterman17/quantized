@@ -181,9 +181,14 @@ def test_a_reversed_axis_keeps_the_fraction_from_the_left_and_the_top() -> None:
     assert m["x"] == pytest.approx(7.5)
 
 
-def test_a_data_attached_note_is_placed_at_its_data_corner() -> None:
+def test_a_data_attached_note_hangs_from_the_centre_of_its_box() -> None:
+    # F-1464: the corner is (4, 120) and the 900-unit box is 900 / 4400 of the frame's 10 units wide
     (m,) = _marks(_obj("Text", "Peak", 4.0, 120.0, attach=2))
-    assert (m["x"], m["y"]) == (pytest.approx(4.0), pytest.approx(120.0))
+    assert (m["x"], m["y"], m["anchor"]) == (
+        pytest.approx(4.0 + 0.5 * 900 / 4400 * 10),
+        pytest.approx(120.0),
+        "tc",
+    )
 
 
 def test_a_page_attached_note_inside_the_frame_goes_through_the_page_size() -> None:
@@ -434,6 +439,8 @@ def test_realdata_every_text_record_field_and_placed_point_equals_origins() -> N
                     # the point is the anchor's point of Origin's box, turned or not (F-1002)
                     ax, ay = _ANCHOR_AT[r.anchor]
                     ex, ey = o["left"] + ax * o["width"], o["top"] + ay * o["height"]
+                    if not legend and r.anchor == 1 and got[2] == "tc":  # F-1464: box centre
+                        ex = o["left"] + o["width"] / 2
                     if r.anchor == 0 and r.halign == 1:  # F-665: the CENTRE of an axis title
                         ex, ey = o["left"] + o["width"] / 2, o["top"] + o["height"] / 2
                         judged[("centred", r.attach, r.anchor)] += 1

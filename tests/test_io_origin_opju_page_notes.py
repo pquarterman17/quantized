@@ -44,8 +44,10 @@ def test_a_bottom_centre_note_is_drawn_centred_on_its_data_point() -> None:
 
 
 def test_a_corner_note_carries_no_anchor_key() -> None:
-    (m,) = _note(5.0, 150.0, 0x22).annotation_marks
+    (m,) = _note(0.25, 0.5, 0x20).annotation_marks  # attach 0: fractions of the frame
     assert "anchor" not in m  # an old reader and every existing fixture read it unchanged
+    (d,) = _note(5.0, 150.0, 0x22).annotation_marks  # attach 2, one line: its box centre (F-1464)
+    assert d["anchor"] == "tc"
 
 
 @pytest.mark.parametrize(

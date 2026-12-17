@@ -30,10 +30,13 @@ export function axisTitleLabel(axis: Axis, ...figs: TitleFig[]): string {
   return figs[0]?.[`${axis}_title`] || (figs.length > 0 && figs.every((f) => titleHidden(f, axis)) ? BLANK_TITLE : "");
 }
 
-/** A layer's right-axis title: its own `y2_title` (unless `withY2` is false: the double-Y apply reads `y_title` alone),
- *  else its `y_title`, else blank when the layer proves BOTH of those objects hidden. */
+/** A layer's right-axis title: its own `y2_title`, else its `y_title`, else blank when the layer proves BOTH of those objects
+ *  hidden. `withY2` false is the double-Y apply (the upper layer's Y axis stands on the right): it keeps its `y_title` first, and
+ *  reads the SHOWN right-axis object (`y2_title`) when the left one holds no text (F-1462: cleaned_data Graph6 / Graph9, whose
+ *  upper layer hides `YL` and shows `YR` "Probability of change"; 107 figures of the corpus have only a `y2_title`). */
 export function rightTitleLabel(fig: TitleFig, withY2 = true): string {
-  return (withY2 && fig.y2_title) || fig.y_title || (titleHidden(fig, "y2") && titleHidden(fig, "y") ? BLANK_TITLE : "");
+  const own = withY2 ? fig.y2_title || fig.y_title : fig.y_title || fig.y2_title;
+  return own || (titleHidden(fig, "y2") && titleHidden(fig, "y") ? BLANK_TITLE : "");
 }
 
 /** `styles` with the "Show title" switch (`TitleLook.hide`) set for exactly the axes whose label in `labels` is the hidden mark,

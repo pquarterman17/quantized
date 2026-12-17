@@ -128,8 +128,10 @@ def _off_frame_fits(
     tick numbers (``_in_tick_band``): the position is proven, but the app lays the numbers out its
     own way and a note there printed over them in the overlap sweep.
     """
-    if page is None or r.attach != 0 or not (math.isfinite(a) and math.isfinite(b)):
+    if page is None or r.attach not in (0, 2) or not (math.isfinite(a) and math.isfinite(b)):
         return False
+    if r.attach == 2 and r.anchor != 1:
+        return False  # data-attached, off the frame: proven for the top-left anchor (F-1463)
     x0 = frame[0] + a * (frame[2] - frame[0])
     y0 = frame[1] + b * (frame[3] - frame[1])
     x1, y1 = x0 + size[0], y0 + size[1]
@@ -246,6 +248,20 @@ def _place(
             return None
         a, b_ = fa, fb
     wf, hf = size[0] / width, size[1] / height
+    # A data-attached single-line note (a script's cell number, bar value, caption) is centred on
+    # its Origin box (F-1464): the box hugs the text, so its centre is the ink's centre, and the
+    # app draws the text smaller than Origin does, so the corner would leave it left of the place
+    # Origin put it. The box is unchanged: only the point the text hangs from.
+    centred = (
+        r.attach == 2
+        and not legend
+        and kind == "tl"
+        and r.anchor == 1
+        and pivot is None
+        and bool((r.text or "").strip())
+        and "\n" not in (r.text or "")
+        and "\r" not in (r.text or "")
+    )
     if kind == "cc":
         if r.attach != 2 or (r.a == 0.0 and r.b == 0.0):
             return None  # only the data-attached pair is judged (4 of 4); a = b = 0 never decoded
@@ -270,6 +286,8 @@ def _place(
         limit = 1 + OVERHANG if kind != "tl" and not legend else _MARGIN
         if min(x0, y0) < 1 - limit or max(x1, y1) > limit:
             return None
+    if centred:
+        return (*_to_data(a + wf / 2, b_, axes, x_log, y_log, turned), "tc")
     return (*_to_data(a, b_, axes, x_log, y_log, turned), _MARK.get(pivot or kind, pivot or kind))
 
 

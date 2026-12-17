@@ -32,7 +32,9 @@ describe("rightTitleLabel", () => {
   it("prefers y2_title, then y_title (the double-Y apply reads y_title alone)", () => {
     expect(rightTitleLabel({ y2_title: "R", y_title: "L" })).toBe("R");
     expect(rightTitleLabel({ y_title: "L" })).toBe("L");
-    expect(rightTitleLabel({ y2_title: "R", y_title: "" }, false)).toBe("");
+    expect(rightTitleLabel({ y2_title: "R", y_title: "L" }, false)).toBe("L"); // the double-Y apply keeps its y_title first
+    // ... and reads the shown right-axis object when the left one holds no text (F-1462, cleaned_data Graph6)
+    expect(rightTitleLabel({ y2_title: "R", y_title: "", y_title_hidden: true }, false)).toBe("R");
   });
   it("is blank only when BOTH right-axis objects are proven hidden", () => {
     expect(rightTitleLabel({ y_title_hidden: true, y2_title_hidden: true })).toBe(BLANK_TITLE);
