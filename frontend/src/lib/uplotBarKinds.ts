@@ -144,7 +144,9 @@ export function applyKinds(
     const value = floatIsLow(styles, axes, i) || st.hist ? null : cleanBarValue(st); // the low end of a floating column draws nothing
     if (value) {
       // A hex colour is the author's, as typed (white on a dark bar is meant); a token is resolved and kept visible on the plot's background.
-      const own = !value.color ? undefined : value.color.startsWith("#") ? value.color : colors ? resolveDrawColor(seriesColor(i, { color: value.color }), colors.isDarkBg, colors.inkColor) : undefined;
+      // An imported label standing OUTSIDE its bar is on the page, not on a fill: Origin's black stays readable on a dark canvas.
+      const onPage = value.origin?.position === "outside" && !!colors;
+      const own = !value.color ? undefined : value.color.startsWith("#") ? (onPage ? resolveDrawColor(value.color, colors.isDarkBg, colors.inkColor) : value.color) : colors ? resolveDrawColor(seriesColor(i, { color: value.color }), colors.isDarkBg, colors.inkColor) : undefined;
       (def as ValueSeries).qzValue = { ...value, ink: own ?? colors?.inkColor ?? "#000" };
     }
     if (st.stack && pct.has(axis)) {

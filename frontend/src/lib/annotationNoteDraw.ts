@@ -13,6 +13,7 @@ import {
   resolveFrameStroke,
   type AnnotationLayout,
 } from "./annotationGeometry";
+import { strokeOverFace } from "./inkOverFill";
 import { readNoteLook } from "./objectLookRead";
 import { NOTE_HALO_PX } from "./noteFace";
 import { haloContext, withoutBoxes } from "./noteFaceKeep";
@@ -45,7 +46,7 @@ export function drawNoteFrame(
   const [x, y, w, h] = [box.left - pad, box.top - pad, Math.max(box.width, 1) + pad * 2, box.height + pad * 2];
   ctx.save();
   ctx.globalAlpha = resolveFrameOpacity(frame);
-  ctx.strokeStyle = resolveFrameStroke(frame, inkColor);
+  ctx.strokeStyle = fill === "none" || /^#[0-9a-f]{6}00$/i.test(fill) ? resolveFrameStroke(frame, inkColor) : strokeOverFace(resolveFrameStroke(frame, inkColor), fill); // Origin's black frame stays visible on a dark face
   ctx.lineWidth = line;
   if (fill !== "none" && !/^#[0-9a-f]{6}00$/i.test(fill)) { // none or a clear colour: no background
     ctx.fillStyle = fill;
