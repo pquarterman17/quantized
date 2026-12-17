@@ -25,3 +25,12 @@ describe("ink of an imported note over the fill the canvas shows under it", () =
     expect(inkOverFill(ctx([255, 255, 255, 255]), box, "#222222", "#ffff80")).toBe("#222222");
   });
 });
+
+import { strokeOverFace } from "./inkOverFill";
+
+describe("a frame's literal stroke against its face", () => {
+  it("turns Origin's black frame light on a dark face and keeps it on a light one", () => {
+    expect(strokeOverFace("#000000", "#0b0b0d")).toBe("#ffffff");
+    expect(strokeOverFace("#000000", "#ffffff")).toBe("#000000");
+  });
+});

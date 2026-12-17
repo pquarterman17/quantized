@@ -6,7 +6,7 @@ import { parseColor, relativeLuminance } from "./contrastColor";
 const MIN_RATIO = 3;
 let probe: CanvasRenderingContext2D | null | undefined;
 /** Any CSS colour (the theme's ink is an oklch token) as sRGB, read back from a 1 px canvas; null where there is no canvas. */
-function resolveRgb(css: string): [number, number, number] | null {
+export function resolveRgb(css: string): [number, number, number] | null {
   try {
     probe ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     if (!probe) return null;
@@ -49,5 +49,14 @@ export function inkOverFill(
   if (!n) return ink;
   const bg = sum / n;
   if (ratio(lum(rgb), bg) >= MIN_RATIO) return ink;
+  return ratio(0, bg) >= ratio(1, bg) ? "#000000" : "#ffffff";
+}
+
+/** `stroke`, or the black / white that reads on `face`, when a literal stroke (Origin's black frame) has under 3:1 contrast against the face it borders (a dark theme's paper). */
+export function strokeOverFace(stroke: string, face: string): string {
+  const s = parseColor(stroke) ?? resolveRgb(stroke), f = parseColor(face) ?? resolveRgb(face);
+  if (!s || !f) return stroke;
+  const bg = lum(f);
+  if (ratio(lum(s), bg) >= MIN_RATIO) return stroke;
   return ratio(0, bg) >= ratio(1, bg) ? "#000000" : "#ffffff";
 }
