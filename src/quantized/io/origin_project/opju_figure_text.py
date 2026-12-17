@@ -125,6 +125,10 @@ class FigureText(NamedTuple):
     legend_boxes: tuple[dict[str, Any], ...] = ()
     # Plots (0-based) in the order the ONE legend text lists them (F-872); empty: as plotted.
     legend_order: tuple[int, ...] = ()
+    # The layer's ONE visible Legend object holds only plain text and became a note (F-1370):
+    # Origin draws that framed text and no sample legend, so the figure opens without the app's
+    # automatic one. Only ``opju_text_frames`` sets it.
+    legend_note: bool = False
 
 
 def _object_headers(b: bytes, start: int, end: int) -> list[tuple[int, str]]:
