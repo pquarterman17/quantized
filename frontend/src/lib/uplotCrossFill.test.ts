@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type uPlot from "uplot";
 
-import { crossBand, crossFillPlugins } from "./uplotCrossFill";
+import { crossBand, crossFillPlugins, rowBand } from "./uplotCrossFill";
+import { xMonotone } from "./uplotXOrder";
 
 const N = NaN;
 /** The overlay layout: the first curve in block one, the second in block two, NaN elsewhere. */
@@ -76,5 +77,23 @@ describe("crossFillPlugins", () => {
     expect(calls).toContain("clip");
     expect(calls.filter((c) => c.startsWith("fillStyle="))).toEqual(["fillStyle=#FF0000ff"]); // the series lies above: the region below it
     expect(calls.filter((c) => c === "fill")).toHaveLength(1);
+  });
+});
+
+describe("two curves of one block whose X goes back (XPS_in_situ Cl_2p, F-1430)", () => {
+  // rows 0-2 run down in X, then the X jumps up and runs down again: two Bi-grid rows then the Cl rows
+  const xs = [3, 2, 1, 9, 8];
+  it("is not safe for uPlot's band: a turn, or a row missing from either curve; a tie is not a turn", () => {
+    expect(xMonotone([1, 2, 3], [1, null, 1], [0, 0, 0])).toBe(false); // another block's rows sit between (a cross-book overlay)
+    expect(xMonotone(xs, [1, 1, 1, 1, 1], [0, 0, 0, 0, 0])).toBe(false);
+    expect(xMonotone([1, 1, 2, 3], [1, 1, 1, 1], [0, 0, 0, 0])).toBe(true);
+    expect(xMonotone([3, 2, 1], [1, 1, 1], [0, 0, 0])).toBe(true);
+  });
+  it("fills each pair of consecutive rows, and none where the curves coincide", () => {
+    const apart = rowBand(xs, [2, 2, 2, 2, 2], [1, 1, 1, 1, 1]);
+    expect(apart).toHaveLength(4); // 4 row pairs, the jump from x 1 to 9 included (a straight edge, as Origin draws)
+    expect(apart.every((q) => q.above)).toBe(true);
+    expect(rowBand(xs, [1, 2, 3, 4, 5], [1, 2, 3, 4, 5])).toEqual([]); // the same curve twice: no area (D against E)
+    expect(rowBand(xs, [2, 2, null, 2, 2], [1, 1, 1, 1, 1])).toHaveLength(2); // a missing row breaks the run
   });
 });

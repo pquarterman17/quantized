@@ -5,15 +5,17 @@
 // share rows the canvas band draws it (`uplotFill`), where they sit in different X blocks the cross-block painters do
 // (`uplotCrossFill`, `calc/figure_fill_cross.py`). No data is merged or changed. Lazy: only the overlay build imports it.
 //
-// The target is the plot `max(offset, 1)` places after this one in the layer, which is only proven when the layer's curve list is
-// Origin's whole plot list: a layer with a curve left out (`curve_sheet_omitted`), a row-filtered curve or a target that is not
-// drawn gets NO fill (the importer's notice stays, `curve_style_fill_between.fill_between_undrawn`).
+// The target is the plot `max(offset, 1)` places after this one in the layer's plot list, named by the importer as
+// `fillBetween.partner` (F-1430: the list repeats a column Origin plots twice, the curve list does not). It is only proven when the
+// layer's curve list is Origin's whole plot list: a layer with a curve left out (`curve_sheet_omitted`), a row-filtered curve or a
+// target that is not drawn gets NO fill (the importer's notice stays, `curve_style_fill_between.fill_between_undrawn`).
 //
-// A figure of SEVERAL books draws only the bands whose partner is in ANOTHER book: those are the ones whose picture Origin's own
-// confirms (the ten `sm_*` pages, 82 bands). The bands of one book inside a cross-book figure (`XPS_in_situ`, three books of
-// measured / peak / background / peak / envelope) are NOT drawn: the picture fills the second peak down to the background, which
-// the plot order read from the file does not give (the next plot is the envelope), so the target is unproven (F-1383).
+// A figure of SEVERAL books draws the bands of one book as well (`XPS_in_situ`: measured, peak, background, peak, background,
+// background, envelope per book). F-1383 left them undrawn because the next plot of the second peak read as the envelope; Origin's
+// plot list holds the background twice, COM-read plot for plot, and its picture (and the same page with the repeats removed) shows
+// the fill goes to the background (F-1430).
 
+import { fillPartner } from "./originFillBetween";
 import type { OverlayBound } from "./originOverlay";
 import type { OriginFigure } from "./types";
 
@@ -25,13 +27,12 @@ export function stampFillBetween(
 ): void {
   const curves = figure.curves ?? [];
   if (figure.curve_sheet_omitted?.length || curves.some((c) => c.rowFilter || c.xRows)) return;
-  const oneBook = curves.every((c) => c.book === curves[0].book);
   curves.forEach((curve, k) => {
     const fb = curve.fillBetween;
-    const to = k + Math.max(fb?.offset ?? 0, 1);
+    const target = fb && fillPartner(curves, k, fb);
     const own = cols.get(k);
-    const vs = cols.get(to);
-    if (!fb || own === undefined || vs === undefined || vs === own || (!oneBook && curves[to].book === curve.book)) return;
+    const vs = target ? cols.get(curves.indexOf(target)) : undefined;
+    if (!fb || own === undefined || vs === undefined || vs === own) return;
     const alpha = Math.round(fb.alpha * 255).toString(16).padStart(2, "0"); // the opacity rides in the colour: `#rrggbbaa`
     bound[own] = { ...bound[own], style: { ...bound[own].style, fill: { vs, above: fb.above + alpha, below: fb.below + alpha } } };
   });

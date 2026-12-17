@@ -17,12 +17,12 @@ Pure library: bytes in, curve fields out.
 
 from __future__ import annotations
 
-from collections.abc import MutableMapping
+from collections.abc import MutableMapping, Sequence
 from typing import Any
 
 from quantized.io.origin_project.opju_blocks import rle_expand
 
-__all__ = ["apply_fill_offset", "fill_offset"]
+__all__ = ["apply_fill_offset", "fill_offset", "link_fill_partners"]
 
 _MARK = bytes.fromhex("41000000fcfffffffcffffffe2e2e201d00700009a99993e")
 _OFFSET_AT = 42  # from the start of the run
@@ -78,3 +78,23 @@ def apply_fill_offset(curve: MutableMapping[str, Any], b: bytes, start: int, end
         curve.pop("fillBetween")
     else:
         fill["offset"] = offset
+
+
+def link_fill_partners(curves: Sequence[MutableMapping[str, Any]], plots: Sequence[Any]) -> None:
+    """Name the plot a band fills to (F-1430): ``fillBetween["partner"] = {book, y}``.
+
+    The fill target is the plot ``max(offset, 1)`` places after the band's own in the layer's plot
+    list, and that list holds a column again where Origin plots it twice (``XPS_in_situ``: measured,
+    peak, background, peak, background, background, envelope per book, COM-read plot for plot, 63
+    of 63). ``curves`` is deduplicated on ``(book, y, sheet)``, so counting places in it lands one
+    or two plots late (the second peak "filled to the envelope"). ``plots`` is the key
+    ``(book or sheet, y, sheet)`` of EVERY plot in layer order, the first occurrence of each key
+    being the matching curve of ``curves``, which gives the plot's own position and its target's
+    identity. A target past the last plot names no partner (the band stays undrawn as before)."""
+    firsts = [i for i, key in enumerate(plots) if key not in set(plots[:i])]
+    for curve, pos in zip(curves, firsts, strict=False):
+        fill = curve.get("fillBetween")
+        to = pos + max(int(fill.get("offset") or 0), 1) if isinstance(fill, dict) else len(plots)
+        if isinstance(fill, dict) and to < len(plots):
+            book, y, sheet = plots[to]
+            fill["partner"] = {"book": sheet or book, "y": y}

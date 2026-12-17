@@ -11,9 +11,9 @@ from collections.abc import MutableMapping
 from typing import Any
 
 from quantized.io.origin_project.opju_bar_gradient import apply_bar_gradient
-from quantized.io.origin_project.opju_fill_offset import apply_fill_offset
+from quantized.io.origin_project.opju_fill_offset import apply_fill_offset, link_fill_partners
 
-__all__ = ["apply_curve_objects"]
+__all__ = ["apply_curve_objects", "link_fill_partners"]
 
 
 def apply_curve_objects(curve: MutableMapping[str, Any], b: bytes, start: int, end: int) -> None:
