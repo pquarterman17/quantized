@@ -68,10 +68,13 @@ export function originCurveSeriesStyle(
     if (curve.style === "line_symbol") out.marker = true;
   }
   if (curve.color && /^#[0-9a-fA-F]{6}$/.test(curve.color)) out.color = curve.color;
-  if (curve.symbol && MARKER_SHAPES.has(curve.symbol)) {
+  // A LINE plot (Origin plot 200) draws no symbols whatever shape its record carries: the shape and size are latent
+  // there (F-1420), so only a plot that has symbols, or whose family was not recovered, turns the marker on.
+  const plainLine = curve.style === "line";
+  if (!plainLine && curve.symbol && MARKER_SHAPES.has(curve.symbol)) {
     out.marker = true;
     out.markerShape = curve.symbol as MarkerShape;
-  } else if (validKind(curve.symbol)) {
+  } else if (!plainLine && validKind(curve.symbol)) {
     // One of Origin's other shapes (kinds 9, 10, 15 to 19, F-713): the kind, with the older glyph for a release without it.
     out.marker = true;
     out.markerKind = curve.symbol;

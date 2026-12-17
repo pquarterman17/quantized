@@ -172,7 +172,7 @@ def _series_style(fields: _StyleFields) -> dict[str, Any] | None:
     color = fields.get("color")
     if isinstance(color, str) and _HEX_RE.match(color):
         out["color"] = color
-    if fields.get("symbol"):
+    if fields.get("symbol") and style != "line":  # a line plot's symbol is latent (F-1420)
         out["marker"] = True
     width = fields.get("lineWidth")
     if isinstance(width, int | float) and width > 0 and style != "scatter":
