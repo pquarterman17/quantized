@@ -148,8 +148,8 @@ def test_realdata_the_signature_is_118_plots_of_thirteen_projects() -> None:
     }
 
 
-def _curve(book: str = "Book1", **extra: object) -> dict[str, object]:
-    return {"book": book, "y": "B", "style": "line", **extra}
+def _curve(book: str = "Book1", y: str = "B", **extra: object) -> dict[str, object]:
+    return {"book": book, "y": y, "style": "line", **extra}
 
 
 def test_a_band_the_canvas_cannot_draw_says_so() -> None:
@@ -160,9 +160,14 @@ def test_a_band_the_canvas_cannot_draw_says_so() -> None:
     assert not fill_between_undrawn(same)
     # sm_*: one book per plot, the band's partner is in another book (F-1380: drawn)
     assert not fill_between_undrawn({"curves": [_curve(fillBetween=band), _curve("Book2")]})
-    # XPS_in_situ: several books, the band's partner is in its own book (F-1383: not drawn)
+    # XPS_in_situ: several books, the band's partner is in its own book (F-1430: drawn)
     xps = [_curve(fillBetween=band), _curve(), _curve("Book2")]
-    assert fill_between_undrawn({"curves": xps})
+    assert not fill_between_undrawn({"curves": xps})
+    # a band naming its partner is drawn when that plot is there, wherever it sits in the list
+    named = {**band, "partner": {"book": "Book1", "y": "E"}}
+    before = [_curve(), _curve(y="E"), _curve(fillBetween=named)]
+    assert not fill_between_undrawn({"curves": before})
+    assert fill_between_undrawn({"curves": [_curve(fillBetween=named), _curve(y="F")]})
     assert fill_between_undrawn({**same, "curve_sheet_omitted": [{"reason": "x"}]})
     assert fill_between_undrawn({"curves": [_curve(fillBetween=band)]})  # no plot after it
     assert fill_between_undrawn({"curves": [_curve(fillBetween={**band, "offset": 2}), _curve()]})
@@ -172,12 +177,65 @@ def test_a_band_the_canvas_cannot_draw_says_so() -> None:
 
 def test_the_fidelity_names_the_undrawn_band() -> None:
     band = {"above": "#BFD1DD", "below": "#BFD1DD", "alpha": 1.0, "offset": 0}
-    xps = [_curve(fillBetween=band), _curve(), _curve("Book2")]
-    fig = {"name": "Figure", "layer": 1, "curves": xps}
+    xps = [_curve(fillBetween=band), _curve(y="C"), _curve("Book2")]
+    fig = {"name": "Figure", "layer": 1, "curves": [_curve(fillBetween=band)]}  # no plot after it
     (page,), _ = assess_origin_figures([fig], container="opju")
     assert "line_fill_not_drawn" in page["fidelity"]["omissions"]
     one_book = [_curve(fillBetween=band), _curve()]
-    for curves in (one_book, [_curve(fillBetween=band), _curve("Book2")]):
+    for curves in (one_book, [_curve(fillBetween=band), _curve("Book2")], xps):
         ok = {"name": "G", "layer": 1, "curves": curves}
         (page2,), _ = assess_origin_figures([ok], container="opju")
         assert "line_fill_not_drawn" not in page2["fidelity"]["omissions"]
+
+
+def test_a_band_names_the_plot_even_where_the_layer_plots_a_column_twice() -> None:
+    """XPS_in_situ per book: measured B, peak C, background E, peak D, E again, E again, envelope F
+    (Origin's own plot list, COM-read). The curve list holds E once, so D's "next plot" counted in
+    it is F; the band names E (F-1430)."""
+    from quantized.io.origin_project.opju_fill_offset import link_fill_partners
+
+    plots = [("Book8", y, "") for y in "BCEDEEF"]
+    keys = list(dict.fromkeys(plots))  # one curve per first occurrence
+    curves: list[dict[str, object]] = [
+        {"book": b, "y": y, **({"fillBetween": {"offset": 0}} if y in "CD" else {})}
+        for b, y, _ in keys
+    ]
+    link_fill_partners(curves, plots)
+    named = {c["y"]: c["fillBetween"]["partner"] for c in curves if "fillBetween" in c}  # type: ignore[index]
+    assert named == {"C": {"book": "Book8", "y": "E"}, "D": {"book": "Book8", "y": "E"}}
+    # an explicit offset counts plots, repeats included: D with offset 3 counts the two repeats and
+    # fills to the envelope
+    curves[3]["fillBetween"] = {"offset": 3}
+    link_fill_partners(curves, plots)
+    assert curves[3]["fillBetween"]["partner"] == {"book": "Book8", "y": "F"}  # type: ignore[index]
+    # a target past the last plot names none; a sheet-bound plot names its sheet's pseudo-book
+    last = [("B1", "B", ""), ("B1", "C", "B1@2")]
+    cs: list[dict[str, object]] = [{"book": "B1", "y": "B", "fillBetween": {"offset": 1}}, {}]
+    link_fill_partners(cs, last)
+    assert cs[0]["fillBetween"]["partner"] == {"book": "B1@2", "y": "C"}  # type: ignore[index]
+    cs2: list[dict[str, object]] = [{"book": "B1", "y": "B"}, {"fillBetween": {"offset": 0}}]
+    link_fill_partners(cs2, last)
+    assert "partner" not in cs2[1]["fillBetween"]  # type: ignore[operator]
+
+
+@real
+def test_realdata_xps_in_situ_bands_fill_to_the_background_and_are_drawn() -> None:
+    """Br_3d / Bi_4f / Cl_2p: three books per page, 2 bands each (C and D) naming the background E,
+    as Origin's own plot list (7 plots per book, COM) and its exported picture show (F-1430)."""
+    path = (
+        origin_corpus_dir() / "public" / "zhichaojin357-ctrl_ResearchDataOriginPipeline"
+        / "templates" / "origin_styles" / "reference_opju" / "XPS_in_situ.opju"
+    )
+    if not has_project(path):
+        pytest.skip("corpus absent")
+    raw = path.read_bytes()
+    prim, books = read_origin_project_all(path, raw=raw)
+    figs, _ = origin_figures_and_fidelity(
+        raw, ".opju", drop_empty_library_books(books), primary=prim
+    )
+    assert {f["name"] for f in figs} == {"Br_3d", "Bi_4f", "Cl_2p"}
+    for fig in figs:
+        banded = [c for c in fig["curves"] if "fillBetween" in c]
+        assert [c["y"] for c in banded] == ["C", "D"] * 3
+        assert all(c["fillBetween"]["partner"] == {"book": c["book"], "y": "E"} for c in banded)
+        assert "line_fill_not_drawn" not in fig["fidelity"]["omissions"]
