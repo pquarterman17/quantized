@@ -1,0 +1,108 @@
+// The canvas half of a fill between two curves that sit in DIFFERENT X blocks of one overlay (F-1380): the cells of trans
+// `sm_prediction_transition_changed` `Figure`, whose 32 plots each come from their own workbook. uPlot's own band (`uplotFill`)
+// needs both series defined at the same data rows, which two blocks never are, so this plugin fills the polygon itself. The
+// partner is interpolated onto the curve's X only inside the X range BOTH curves cover (no area is invented beyond either),
+// and only for a curve that is a clean run: finite rows with no gap, X strictly monotone. Anything else draws no band (the
+// importer's notice is about pages nothing draws). The export does the same in `calc/figure_fill_cross.py`; keep the two in step.
+
+import type uPlot from "uplot";
+
+import type { SeriesStyle } from "./seriesStyleTypes";
+
+type Num = number | null | undefined;
+type Pt = [number, number];
+/** One filled piece in data coordinates; `above`: the styled curve lies above its partner here (the region below it takes `below`). */
+export interface CrossPiece { above: boolean; pts: Pt[] }
+
+const ok = (v: Num): v is number => v != null && Number.isFinite(v);
+
+/** The curve's (x, y) points in ascending X, or null: fewer than two points, a gap between its finite rows, or X not strictly monotone. */
+function run(xs: ArrayLike<Num>, ys: ArrayLike<Num>): { x: number[]; y: number[] } | null {
+  const x: number[] = [], y: number[] = [];
+  let first = -1, last = -1;
+  for (let i = 0; i < ys.length; i++) {
+    if (!ok(xs[i]) || !ok(ys[i])) continue;
+    if (first < 0) first = i;
+    last = i;
+    x.push(xs[i] as number); y.push(ys[i] as number);
+  }
+  if (x.length < 2 || last - first + 1 !== x.length) return null;
+  const up = x[1] > x[0];
+  for (let i = 1; i < x.length; i++) if (up ? !(x[i] > x[i - 1]) : !(x[i] < x[i - 1])) return null;
+  return up ? { x, y } : { x: x.reverse(), y: y.reverse() };
+}
+
+const at = (c: { x: number[]; y: number[] }, v: number): number => {
+  let j = 1;
+  while (j < c.x.length - 1 && c.x[j] < v) j++;
+  const t = (v - c.x[j - 1]) / (c.x[j] - c.x[j - 1]);
+  return c.y[j - 1] + (c.y[j] - c.y[j - 1]) * t;
+};
+
+/** null when the two columns share a row (the same block: uPlot's own band draws it); else the pieces of the band between them
+ *  (empty when it cannot be drawn: no common X range, a gap, X not monotone). */
+export function crossBand(xs: ArrayLike<Num>, own: ArrayLike<Num>, other: ArrayLike<Num>): CrossPiece[] | null {
+  for (let i = 0; i < own.length; i++) if (ok(own[i]) && ok(other[i]) && ok(xs[i])) return null;
+  const a = run(xs, own), b = run(xs, other);
+  if (!a || !b) return [];
+  const lo = Math.max(a.x[0], b.x[0]), hi = Math.min(a.x[a.x.length - 1], b.x[b.x.length - 1]);
+  if (!(lo < hi)) return [];
+  const grid = [...new Set([lo, hi, ...a.x.filter((v) => v > lo && v < hi), ...b.x.filter((v) => v > lo && v < hi)])].sort((p, q) => p - q);
+  const out: CrossPiece[] = [];
+  for (let j = 0; j + 1 < grid.length; j++) {
+    const x0 = grid[j], x1 = grid[j + 1];
+    const a0 = at(a, x0), a1 = at(a, x1), b0 = at(b, x0), b1 = at(b, x1);
+    const d0 = a0 - b0, d1 = a1 - b1;
+    if (d0 * d1 < 0) { // the curves cross inside the interval: two triangles
+      const xc = x0 + ((x1 - x0) * d0) / (d0 - d1), yc = a0 + ((a1 - a0) * (xc - x0)) / (x1 - x0);
+      out.push({ above: d0 > 0, pts: [[x0, a0], [xc, yc], [x0, b0]] }, { above: d1 > 0, pts: [[xc, yc], [x1, a1], [x1, b1]] });
+    } else if (d0 !== 0 || d1 !== 0) {
+      out.push({ above: d0 + d1 > 0, pts: [[x0, a0], [x1, a1], [x1, b1], [x0, b0]] });
+    }
+  }
+  return out;
+}
+
+/** One plugin for every series whose fill names a partner in another block (`plotted[i]` = the channel of display series i). */
+export function crossFillPlugins(styles: readonly (SeriesStyle | undefined)[] | undefined, plotted: readonly number[] | undefined): uPlot.Plugin[] {
+  const jobs: { own: number; vs: number; above: string; below: string }[] = [];
+  (plotted ?? []).forEach((_c, i) => {
+    const f = styles?.[i]?.fill;
+    const vs = typeof f === "object" ? plotted!.indexOf(f.vs) : -1;
+    if (typeof f === "object" && vs >= 0 && vs !== i && f.above && f.below) jobs.push({ own: i + 1, vs: vs + 1, above: f.above, below: f.below });
+  });
+  if (!jobs.length) return [];
+  return [{
+    hooks: {
+      drawAxes: (u: uPlot) => { // after the grid, before any curve: the fill lies under the lines and the numbers
+        const { ctx, bbox } = u;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
+        ctx.clip();
+        for (const job of jobs) {
+          const sa = u.series[job.own], sb = u.series[job.vs];
+          if (!sa?.show || !sb?.show) continue;
+          const pieces = crossBand(u.data[0] as ArrayLike<Num>, u.data[job.own] as ArrayLike<Num>, u.data[job.vs] as ArrayLike<Num>);
+          if (!pieces?.length) continue;
+          const sy = sa.scale ?? "y";
+          for (const [side, colour] of [[true, job.below], [false, job.above]] as const) {
+            const mine = pieces.filter((q) => q.above === side);
+            if (!mine.length) continue;
+            ctx.beginPath(); // one path per colour: shared edges leave no seam
+            for (const p of mine) {
+              p.pts.forEach(([x, y], k) => {
+                const px = u.valToPos(x, "x", true), py = u.valToPos(y, sy, true);
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              });
+              ctx.closePath();
+            }
+            ctx.fillStyle = colour;
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      },
+    },
+  }];
+}

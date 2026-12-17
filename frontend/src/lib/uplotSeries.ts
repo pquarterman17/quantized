@@ -290,7 +290,8 @@ export function buildSeriesDefs(
   // Fill-between (MAIN #13): a top-level uPlot Band per series requesting
   // `fill: {vs: channel}` — see uplotFill.resolveFillBands's doc for the
   // "vs must be currently plotted" fallback.
-  const bands = resolveFillBands(args.plotted ?? [], seriesStyles ?? [], (i) => strokes[i] ?? accentColor);
+  // (a placeholder payload with fewer series than `plotted`, while a new dataset's rows arrive, must not name a series that is not there)
+  const bands = resolveFillBands(args.plotted ?? [], seriesStyles ?? [], (i) => strokes[i] ?? accentColor).filter((b) => b.series.every((k) => k < seriesArr.length));
   marks()?.applyLooks(seriesArr, bands, args, strokes, colors); // wave 50: fill, pattern, border, bar width
   marks()?.applyKinds(seriesArr, payload.series, seriesStyles, colors); // wave 52: baseline, 100 % stack, side by side
   // Analysis overlays stay out of the Y autoscale (lib/overlayAutoscale.ts).
