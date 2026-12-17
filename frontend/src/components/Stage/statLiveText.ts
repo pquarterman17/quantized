@@ -15,6 +15,7 @@
 //  - Only a per-channel plot reads it: a "group by" pick wins and the draw is returned as it was. Facet panels keep column names.
 
 import { columnMetaList } from "../../lib/columnmeta";
+import { undedupedLabel } from "../../lib/originCurveText";
 import { labelRows } from "../../lib/labelRows";
 import type { Dist2Extra, StatLabelRow } from "../../lib/statDist2Extra";
 import type { DataStruct } from "../../lib/types";
@@ -37,7 +38,8 @@ function textOf(data: DataStruct, metas: ReturnType<typeof columnMetaList>, row:
   const meta = metas[ch];
   if (!meta) return "";
   if (row === "comments") return meta.comment ?? "";
-  const label = data.labels[ch] ?? "";
+  // Origin prints the column's own long name: two columns both named "After" read "After" twice, never "After (2)" (F-1450)
+  const label = undedupedLabel(data.labels, ch, data.metadata?.origin_column_labels as unknown[] | undefined);
   return label !== meta.shortName ? label : "";
 }
 
