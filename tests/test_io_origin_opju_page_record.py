@@ -233,9 +233,10 @@ def _data_note(x: float, y: float, **kw: Any) -> list[dict[str, Any]]:
 
 
 def test_a_data_attached_top_left_note_hangs_from_its_box_centre() -> None:
-    # the corner is the data point (F-360); the 900-unit box is 0.2045 of the frame's 10 units (F-1464)
+    # the corner is the data point (F-360); the 900-unit box is 0.2045 of the frame's 10 units
     (m,) = _data_note(5.0, 150.0)
-    assert (m["x"], m["y"], m["anchor"]) == (pytest.approx(5.0 + 0.5 * 900 / 4400 * 10), 150.0, "tc")
+    centre = 5.0 + 0.5 * 900 / 4400 * 10  # F-1464
+    assert (m["x"], m["y"], m["anchor"]) == (pytest.approx(centre), 150.0, "tc")
 
 
 def test_a_data_attached_note_on_a_log_axis_is_centred_in_log_space() -> None:
@@ -245,7 +246,8 @@ def test_a_data_attached_note_on_a_log_axis_is_centred_in_log_space() -> None:
     assert got is not None
     (m,) = got.annotation_marks
     # the corner is at 1/3 of three decades; half the 900 / 4400 box on, in log space
-    assert (m["x"], m["y"]) == pytest.approx((10 ** (3 * (1 / 3 + 0.5 * 900 / 4400)), 1000.0), rel=1e-6)
+    centre = 10 ** (3 * (1 / 3 + 0.5 * 900 / 4400))
+    assert (m["x"], m["y"]) == pytest.approx((centre, 1000.0), rel=1e-6)
 
 
 @pytest.mark.parametrize("xy", [(-1.0, 150.0), (5.0, 250.0), (5.0, 50.0), (9.9, 150.0)])
@@ -375,7 +377,7 @@ def test_realdata_every_page_or_data_attached_note_sits_where_origin_puts_it() -
             ]
             fr = f["frame"]
             for m in f["annotation_marks"]:
-                if m.get("anchor", "tc") != "tc":  # other centres: tests/test_io_origin_opju_page_notes.py
+                if m.get("anchor", "tc") != "tc":  # other centres: test_io_origin_opju_page_notes
                     continue
                 same = [o for o, key in objs if key and key == _key(m["text"])]
                 if not any(o["attach"] in (1, 2) for o in same):

@@ -97,7 +97,7 @@ def test_a_page_attached_note_outside_the_frame_is_not_placed_here() -> None:
 
 
 def test_a_data_attached_note_outside_the_frame_is_placed_from_its_box_centre() -> None:
-    # F-1463 / F-1464: 62 of 62 oracle notes of anchor 1 off the frame equal frame + fraction * size;
+    # F-1463 / F-1464: 62 of 62 oracle anchor-1 notes off the frame equal frame + fraction * size;
     # the 400-unit box is 0.0909 of the frame's 10 units wide, so its centre is 0.4545 units on
     (m,) = _marks(2.5, 80.0, attach=2)
     assert m["off_frame"] is True and m["anchor"] == "tc"
