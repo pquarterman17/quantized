@@ -6,12 +6,13 @@ import type { StatPicks } from "./plotviewSanitize";
 import { statColRefs } from "./statPicks";
 import type { OriginFigure } from "./originFigureTypes";
 import type { Dataset, OriginCurve } from "./types";
+import { originBarLabelFields } from "./originBarLabels";
 
 export function paretoStatState(
   curve: OriginCurve,
   ds: Dataset,
   letters: readonly string[],
-  fig: Pick<OriginFigure, "pareto_table" | "pareto_right_title" | "pareto_bar_color" | "pareto_line_color" | "pareto_line_dash" | "pareto_centre_line" | "pareto_keep_order" | "pareto_right_max">,
+  fig: Pick<OriginFigure, "pareto_table" | "pareto_right_title" | "pareto_bar_color" | "pareto_line_color" | "pareto_line_dash" | "pareto_centre_line" | "pareto_keep_order" | "pareto_right_max" | "curves" | "text_pt">,
 ): { statMode?: true; statPicks?: StatPicks } {
   const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
   const value = letters.indexOf(curve.y);
@@ -20,7 +21,9 @@ export function paretoStatState(
   // The category is a text column, offered after the real channels (`withTextGroupChannels`): saved by label,
   // which is what `findStatCol` trusts when the index differs.
   const cols = { ...statColRefs(ds, { group: null, group2: null, value, facet: null, color: null }), group: [ds.data.labels.length, curve.x] as [number, string] };
+  const label = originBarLabelFields(curve, fig); // F-1470: the labels Origin drew on the bars
   const extra = {
+    ...(label.barValueOrigin ? { paretoBarValue: label.barValueOrigin, ...(label.barValueColor ? { paretoBarValueColor: label.barValueColor } : {}) } : {}),
     ...(fig.pareto_right_title ? { paretoRightTitle: fig.pareto_right_title } : {}),
     ...(fig.pareto_bar_color ? { paretoBarColor: fig.pareto_bar_color } : {}),
     ...(fig.pareto_line_color ? { paretoLineColor: fig.pareto_line_color } : {}),
