@@ -15,6 +15,9 @@ is present only when everything it needs is proven, and only when every plotted 
 * ``stat_group_pitch`` -- ``0.8`` when the page's bracket ends prove that the boxes of a group stand
   0.8 of a slot apart about the group's middle (``opju_stat_brackets.group_pitch_proof``, F-428);
   absent otherwise (the stage then keeps even slots).
+* ``stat_header_band`` -- ``True`` when the page shows the TOP labels with the Comments row (the
+  band above the frame, F-1480): the stage draws Origin's default band fill and the comments of
+  the drawn columns, equal neighbours merged; only when every plotted column has a comment.
 * ``stat_brackets`` -- the page's visible ``Bracket`` objects, data units (``x1, y1, x2, y2`` the
   two arm ends, ``bar`` the level of the bar, F-427); only with ``stat_boxes_at_k``.
 * ``stat_boxes_at_k`` -- ``True`` when the page groups by Comments, ``SubgroupGap`` is 0 and the
@@ -37,6 +40,7 @@ from quantized.io.origin_project.opju_stat_labels import (
     axis_label_fields,
     page_prefix,
     plot_group_fields,
+    top_label_row,
 )
 
 __all__ = ["apply_stat_labels"]
@@ -80,6 +84,9 @@ def _fields(fig: dict[str, Any], region: bytes, meta: dict[str, Any]) -> dict[st
             patch["stat_label_row"] = axis["row"]
             if prefix:
                 patch["stat_label_prefix"] = prefix
+    if top_label_row(region) == "comments":
+        if all(_row_text(meta, ltr, "comments") for ltr in letters):
+            patch["stat_header_band"] = True
     group = plot_group_fields(region, len(curves))
     if group is not None and group["col_label"] == 3:
         comments = [_row_text(meta, ltr, "comments") for ltr in letters]
