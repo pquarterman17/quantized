@@ -1,0 +1,16 @@
+{
+  "public:*/Fig2/Significance_boxplot.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.box_frac None -> 0.512",
+      "reason": "F-1500 to F-1504: the 16 box pages of each copy (BoxWidth 80, Gap 20, Overlap 20, SubgroupColLabel 3, type 0, all read from the file and equal to COM) draw the box at 0.512 of its slot, Origin's own export of Graph1 measures 82 px on a 146 px slot (0.512 plus the 7 px stroke); the app drew 0.6 of the slot (50 px on 79)"
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.box_frac None -> 0.64",
+      "reason": "F-1500 to F-1504: Graph77 / Graph78 (BoxWidth 80, Gap 20, SubgroupColLabel 0: Overlap moves nothing) draw the box at 0.64 of its slot; the app's export is 192 px on a 298 px slot against Origin's 51 px on 80.5 plus a 5 px stroke (0.64 plus stroke); the app drew 0.6 (179 px)"
+    }
+  ]
+}

@@ -118,10 +118,11 @@ function originLineWidths(look: NonNullable<OriginFigure["box_look"]>): Pick<Box
 type PageLook = NonNullable<OriginFigure["box_look"]>;
 
 /** Origin's automatic cap is `cap_pitch` of the category pitch long (F-1485); the look holds it as a percent of the box, which the app draws
- *  `BOX_DEFAULTS.width` percent of a slot wide, so the cap is as long on the page as Origin's. Nothing when the file did not prove it. */
-function capLength(pitch: number | undefined): { capLength?: number } {
+ *  `BOX_DEFAULTS.width` percent of a slot wide (`frac`, Origin's own box share of the pitch, where the file proved it), so the cap is as long
+ *  on the page as Origin's. Nothing when the file did not prove it. */
+function capLength(pitch: number | undefined, frac?: number): { capLength?: number } {
   if (pitch == null || !(pitch > 0)) return {};
-  const pct = (100 * pitch) / (BOX_DEFAULTS.width / 100);
+  const pct = (100 * pitch) / ((frac != null ? 100 * frac : BOX_DEFAULTS.width) / 100);
   return pct <= 100 ? { capLength: Math.round(pct * 100) / 100 } : {};
 }
 
@@ -178,7 +179,8 @@ export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMod
   const outliersOn = base?.box?.points !== "none"; // Origin's Outliers setting, seeded by `boxMarksSeed` (F-1170)
   const each = look.boxes ? boxLooksByName(look.boxes, names, hasMark, outliersOn, look.points) : {};
   if (!each) return base; // boxes that differ but cannot be told apart: no look at all, never the first box's colours on all of them
-  const lines = { ...originLineWidths(look), ...capLength(look.cap_pitch) };
+  const frac = look.box_frac != null && look.box_frac >= 0.05 && look.box_frac <= 1 ? look.box_frac : undefined; // Origin's drawn box, share of the pitch (F-1500)
+  const lines = { ...originLineWidths(look), ...capLength(look.cap_pitch, frac), ...(frac != null ? { width: Math.round(frac * 10000) / 100 } : {}) };
   return {
     box: {
       ...(base?.box ?? {}),

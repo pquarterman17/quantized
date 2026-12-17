@@ -130,6 +130,8 @@ export interface BoxPageLook {
   widths?: { whisker?: number; caps?: number; median?: number; edge?: number };
   /** The automatic whisker cap (unset in the file) as a share of the category pitch: 0.1 x BoxWidth / 100 (`opju_box_cap.py`, F-1485). */
   cap_pitch?: number;
+  /** The drawn box as a share of the category pitch: BoxWidth x (1 - Gap) (x (1 - Overlap) with SubgroupColLabel 3), only where the file proves it (`opju_box_spacing.py`, F-1500). */
+  box_frac?: number;
   boxes?: Partial<Omit<BoxPageLook, "boxes" | "widths" | "style" | "points" | "connect">>[];
 }
 
