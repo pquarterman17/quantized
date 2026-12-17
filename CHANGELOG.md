@@ -6,6 +6,34 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-17
+
+This release covers PRs #1799-#1815 since v0.53.0. Imported Origin pages draw fill bands between curves of different workbooks, bars shaded by lightness, header bands and automatic whisker caps of Statistics pages, typed tick names and Pareto bar labels, and hide legends Origin does not show. Overlays warn before they grow too large to autosave. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.53.0; two new optional saved keys (`dist2Extra.headerBand`, `dist2Extra.paretoBarValue`) are dropped by older releases, which draw the plainer page.
+
+### Added
+
+- **Fill bands between plots of different workbooks.** Origin pages that fill between curves from two books (the `sm_*` pages, trans `Figure`, XPS_in_situ) draw those bands on screen and in export. A band fills to the plot Origin names as its partner, row by row, so curves whose X turns back fill correctly (#1801, #1808).
+- **Bars shaded by lightness.** Origin's lightness shading (mode 1) draws as a gradient on the bar, with any hatch drawn over it, and the legend swatch shows the same ramp (#1800, #1806).
+- **Header band of Statistics pages.** Box pages whose top axis shows the column comments (mcm Graph124 and Graph125) draw Origin's light-blue band above the frame with one cell per group, on screen and in export. The colour is Origin's default; a page that sets a custom band colour still shows the default (#1814).
+- **Automatic whisker caps as Origin draws them.** A box page whose caps are automatic draws them at Origin's length, a tenth of the page's box width setting times the category spacing (#1815).
+- **Typed tick names and Pareto bar labels.** Axes whose tick labels come from a typed table read as in Origin (stun's 000 / 1ff / other), and Pareto charts of Origin pages print each bar's value (#1809).
+- **Large overlay warning.** Building an overlay above about 300,000 rows warns that autosave may fail; when autosave does fail for size, the status bar says so and what to do (#1807).
+- Overlays: 'Add all its Y columns' when adding a CSV; a graph whose last curve was removed says so (#1802).
+
+### Changed
+
+- A page whose only Origin legend is plain text opens without the app's automatic legend; the legend toggle brings it back (#1799). Pages with no Origin legend, or with a legend outside the page, open without one too (#1811).
+- Duplicate long names print as Origin prints them ('After', not 'After (2)') (#1810).
+- Line plots of Origin pages draw no symbols where Origin draws none, and an export legend keeps its size ratio to ticks that were shrunk to fit (#1804).
+- Deleting a dataset that an overlay uses warns first (#1802).
+
+### Fixed
+
+- Sparse overlay curves (with gaps between points) are drawn instead of dropped (#1802).
+- Notes above the plot frame show on screen (the Catchment title), and imported text stays readable on a dark theme (#1803).
+- Data-attached notes sit where Origin places them (trans cell numbers centred, its title shown); the right title of double-Y pages reads Origin's text (#1811).
+- A test that failed at random on CI (#1812).
+
 ## [0.53.0] - 2026-12-16
 
 This release covers PRs #1764-#1791 since v0.52.0. Imported Origin pages draw their text at fixed sizes, show bar data labels, open paired before-after plots and pages with three or more Y axes. Two usability passes fixed import, export, Statistics stage and app-shell problems, and dense data with markers is readable by default. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.52.0.
