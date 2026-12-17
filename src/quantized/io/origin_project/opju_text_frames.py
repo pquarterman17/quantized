@@ -274,6 +274,7 @@ def _framed(
     legend_pos: dict[str, float] | None = None
     apart: list[dict[str, Any]] = []  # the boxes told apart (F-750)
     order: tuple[int, ...] = ()
+    legend_note = False  # the one Legend object became a note (F-1370)
     found = False
     for i, (pos, name) in enumerate(headers):
         legend = name.lower() == "legend" or pos in adopted_at
@@ -334,6 +335,7 @@ def _framed(
                 and (mark := _text_legend_mark(first, lines, geometry, page)) is not None
             ):
                 marks.append(mark)
+                legend_note = True
         elif (first := boxes[0][0]) is not None and (
             spot := framed_position(first, True, geometry)
         ) is not None:
@@ -348,7 +350,8 @@ def _framed(
         return FigureText("", "", "", [], "", [], [], None), []
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
     return FigureText(
-        "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes), tuple(apart), order
+        "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes), tuple(apart), order,
+        legend_note,
     ), legend_lines
 
 
@@ -394,6 +397,7 @@ def with_framed_text(
         legend_pos=routed.legend_pos if routed.legend_labels else framed.legend_pos,
         legend_boxes=framed.legend_boxes,
         legend_order=routed.legend_order if routed.legend_labels else framed.legend_order,
+        legend_note=framed.legend_note and not routed.legend_labels,
     )
 
 
