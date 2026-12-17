@@ -137,3 +137,16 @@ def test_realdata_catchment_a_bars_are_shaded_by_their_lightness() -> None:
         grad = curve["barGradient"]
         assert grad["dir"] == direction and len(grad["stops"]) == 1536
         assert grad["stops"][:6] == colour[1:].lower() and grad["stops"][-6:] == end
+
+
+def test_a_gradient_that_was_read_is_not_named_as_undecoded() -> None:
+    from quantized.io.origin_project.fidelity import assess_origin_figures
+
+    def codes(curve: dict) -> list[str]:  # type: ignore[type-arg]
+        fig = {"name": "Graph1", "layer": 1, "curves": [{"y": "B", "style": "line", **curve}]}
+        figures, _manifest = assess_origin_figures([fig], container="opju")
+        return [o for f in figures for o in f["fidelity"]["omissions"]]
+
+    grad = {"dir": 0, "stops": lightness_stops((255, 0, 0), 30)}
+    assert "bar_fill_not_decoded" not in codes({"barFill": "gradient", "barGradient": grad})
+    assert "bar_fill_not_decoded" in codes({"barFill": "gradient"})  # nothing read: still said
