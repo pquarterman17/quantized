@@ -169,3 +169,39 @@ def test_a_title_beyond_the_page_edge_pulls_the_tick_labels_in() -> None:
     found = re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)
     ticks = [float(s) for s, t in found if t in ("0", "5", "10")]
     assert ticks and max(ticks) < 10  # smaller than the preset's size they started at
+
+
+# ---- F-1421: the legend keeps its ratio to the ticks when the ticks shrink to fit the page
+
+_SOP_PAGE = {
+    "ref_width_in": 6.89,
+    "ref_frac": 1,
+    "text": {"legend": 6, "x_title": 6, "tick": 6},
+    "frame": [0.3203, 0.0132, 0.6630, 0.8436],  # SOP_meas Graph73: a wide, short page
+}
+
+
+def _wide_short(page: dict[str, Any], width: float = 6.89) -> dict[str, float]:
+    svg = render_figure(
+        X, SERIES + [("c", X / 10.0)], fmt="svg", x_label="State of charge (%)", y_label="",
+        width_in=width, height_in=width * 1.9 / 6.89, origin_page=page, series_styles=STYLES,
+        overrides={"legend": {"show": True, "loc": "upper left"}},
+    )
+    assert isinstance(svg, bytes)
+    found = re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg.decode())
+    return {t: float(s) for s, t in found}
+
+
+def test_a_legend_shrinks_with_the_ticks_a_short_page_cannot_hold() -> None:
+    sizes = _wide_short(_SOP_PAGE)
+    tick = sizes["0"]
+    assert tick < 10  # the page cannot hold 10 pt ticks under a 6 pt axis title
+    # Origin draws legend and ticks at the same 6 pt: the ratio is kept, not the legend at 10 pt
+    assert sizes["a"] == pytest.approx(tick, rel=0.02)
+
+
+def test_a_legend_is_at_its_fixed_size_where_the_ticks_are_not_shrunk() -> None:
+    page = {**_SOP_PAGE, "frame": [0.2, 0.1, 0.9, 0.7]}
+    sizes = _wide_short(page, 6.89)
+    assert sizes["0"] == pytest.approx(10.0, rel=0.01)  # nothing shrank
+    assert sizes["a"] == pytest.approx(10.0, rel=0.05)  # fixed: the preset's size at ratio 1
