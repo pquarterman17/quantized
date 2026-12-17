@@ -122,7 +122,7 @@ def finish_origin(fig: Any, ax: Any, og: OriginFigure, pg: Prepared) -> None:
         fps.apply_ticks(fig, ax, og.text, pg.base)
     if og.frame and "margins" in pg.ov:  # a frame at Origin's place: titles and legend fit in
         if pg.ticks:
-            _keep_on_page(fig)
+            _follow_ticks(fig, _keep_on_page(fig))
         fpf.fit_titles(fig, fig.axes)
         fpf.fit_legends(fig)
 
@@ -133,8 +133,27 @@ _TICK_SHRINK = 0.9
 _TICK_MIN = 0.65
 
 
-def _keep_on_page(fig: Any) -> None:
-    """Shrink the tick labels (not below ``_TICK_MIN``) until every title is on the page."""
+def _follow_ticks(fig: Any, scale: float) -> None:
+    """The legend shrinks with the tick labels (F-1421): Origin's text keeps its ratio to Origin's
+    ticks (``figure_origin_text``), so when the page cannot hold the fixed text and
+    ``_keep_on_page`` shrinks the ticks, the legend goes down by the same factor. SOP_meas
+    ``Graph73`` (6.89 x 1.9 in, legend and ticks both 6 pt in Origin) drew its legend at 10 pt
+    beside 6.6 pt ticks and over the data. The axis titles are fitted to their own room
+    (``fit_titles``)."""
+    if scale >= 1.0:
+        return
+    for ax in fig.axes:
+        legend = ax.get_legend()
+        if legend is None:
+            continue
+        for text in [*legend.get_texts(), legend.get_title()]:
+            if text.get_text().strip():
+                text.set_fontsize(float(text.get_fontsize()) * scale)
+
+
+def _keep_on_page(fig: Any) -> float:
+    """Shrink the tick labels (not below ``_TICK_MIN``) until every title is on the page; the
+    factor they were shrunk by (1 when they were not)."""
     renderer = fig.canvas.get_renderer()
     width, height = fig.get_size_inches()
     first = {
@@ -146,8 +165,9 @@ def _keep_on_page(fig: Any) -> None:
     while scale * _TICK_SHRINK >= _TICK_MIN:
         box = fig.get_tightbbox(renderer)
         if min(box.x0, box.y0, width - box.x1, height - box.y1) >= -0.01:
-            return
+            return scale
         scale *= _TICK_SHRINK
         for ax in fig.axes:
             if id(ax) in first:
                 ax.tick_params(axis="both", which="both", labelsize=first[id(ax)] * scale)
+    return scale
