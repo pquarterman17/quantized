@@ -125,26 +125,26 @@ def fill_between_undrawn(figure: Mapping[str, Any]) -> bool:
     The canvas and the export fill between two plots of ONE book
     (``frontend/src/lib/originFillBetween.ts``) or, on a page of several books, between plots of
     DIFFERENT books (``originOverlayFill.ts``: the ``sm_*`` pages, one book per plot, whose cells
-    Origin's own picture confirms). A page with a curve left out or a row filter draws no band, a
-    target past the last plot has none to fill to, and on a page of several books a band against a
-    plot of its own book is not drawn either (``XPS_in_situ``: the picture and the plot order
-    disagree on the target, F-1383). The page says so, as for any other area fill nothing draws."""
+    Origin's own picture confirms) or of the SAME book on a page of several (``XPS_in_situ``,
+    F-1430: the target is the plot the band names as its ``partner``).
+    A page with a curve left out or a row filter draws no band and a target past the last plot has
+    none to fill to. The page says so, as for any other area fill nothing draws."""
     curves = figure.get("curves")
     if not isinstance(curves, list):
         return False
     bands = [(k, c) for k, c in enumerate(curves) if isinstance(c, dict) and c.get("fillBetween")]
     if not bands:
         return False
-    books = {c.get("book") for c in curves if isinstance(c, dict)}
     if figure.get("curve_sheet_omitted"):
         return True
     if any(isinstance(c, dict) and (c.get("rowFilter") or c.get("xRows")) for c in curves):
         return True
     for k, c in bands:
-        to = k + max(int(c["fillBetween"].get("offset") or 0), 1)
-        if to >= len(curves):
-            return True
-        partner = curves[to]
-        if len(books) > 1 and isinstance(partner, dict) and partner.get("book") == c.get("book"):
+        fb = c["fillBetween"]
+        if (p := fb.get("partner")) is not None:  # named by book and column (opju_fill_offset)
+            names = {(o.get("book"), o.get("y")) for o in curves if isinstance(o, dict)}
+            if (p["book"], p["y"]) not in names:
+                return True
+        elif k + max(int(fb.get("offset") or 0), 1) >= len(curves):
             return True
     return False

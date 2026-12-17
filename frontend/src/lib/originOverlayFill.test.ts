@@ -53,13 +53,27 @@ describe("a band between plots of two books", () => {
     expect(overlayCurveStyles(buildOverlayDataset(cell({}, { rowFilter: { column: "B", op: ">", value: 0, inclusive: true } }), [upper, lower]))[0]?.fill).toBeUndefined();
   });
 
-  it("leaves a band against a plot of its own book alone on a page of several books (XPS_in_situ)", () => {
-    const xps = figure([
-      { book: "Book1", x: "A", y: "B", fillBetween: FB },
-      { book: "Book1", x: "A", y: "C" },
-      { book: "Book2", x: "A", y: "B" },
-    ]);
-    const data = buildOverlayDataset(xps, [book("d1", "Book1", [[3, 3], [1, 1]]), lower]);
-    expect(overlayCurveStyles(data)[0]?.fill).toBeUndefined();
+  it("fills to a plot of its own book on a page of several books, the named partner even when it sits before the band (XPS_in_situ, F-1430)", () => {
+    // per book: measured B, peak C, background E (once in the curve list, three times in Origin's plot list), peak D, envelope F
+    const bk = (id: string, name: string): Dataset => ({
+      id, name: `P:${name}`,
+      data: {
+        time: [0, 4], values: [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5]], labels: ["B", "C", "E", "D", "F"], units: ["", "", "", "", ""],
+        metadata: { origin_book: name, x_column_name: "A", origin_column_names: ["B", "C", "E", "D", "F"], source_format: "origin-opj" },
+      },
+    });
+    const per = (name: string): OriginCurve[] => [
+      { book: name, x: "A", y: "B" },
+      { book: name, x: "A", y: "C", fillBetween: FB },
+      { book: name, x: "A", y: "E" },
+      { book: name, x: "A", y: "D", fillBetween: { ...FB, partner: { book: name, y: "E" } } },
+      { book: name, x: "A", y: "F" },
+    ];
+    const xps = figure([...per("Book1"), ...per("Book2")]);
+    const data = buildOverlayDataset(xps, [bk("d1", "Book1"), bk("d2", "Book2")]);
+    const styles = overlayCurveStyles(data);
+    expect(styles[1]?.fill).toMatchObject({ vs: 2 }); // C against the next plot, E
+    expect(styles[3]?.fill).toMatchObject({ vs: 2 }); // D against E, which comes BEFORE it, not the envelope
+    expect(styles[8]?.fill).toMatchObject({ vs: 7 }); // the second book's own E
   });
 });

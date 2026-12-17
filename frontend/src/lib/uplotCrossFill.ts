@@ -3,11 +3,12 @@
 // needs both series defined at the same data rows, which two blocks never are, so this plugin fills the polygon itself. The
 // partner is interpolated onto the curve's X only inside the X range BOTH curves cover (no area is invented beyond either),
 // and only for a curve that is a clean run: finite rows with no gap, X strictly monotone. Anything else draws no band (the
-// importer's notice is about pages nothing draws). The export does the same in `calc/figure_fill_cross.py`; keep the two in step.
+// importer's notice is about pages nothing draws). Two curves of ONE block whose X goes back are filled row by row (`rowBand`). The export does the same in `calc/figure_fill_cross.py`; keep the two in step.
 
 import type uPlot from "uplot";
 
 import type { SeriesStyle } from "./seriesStyleTypes";
+import { xMonotone } from "./uplotXOrder";
 
 type Num = number | null | undefined;
 type Pt = [number, number];
@@ -39,6 +40,16 @@ const at = (c: { x: number[]; y: number[] }, v: number): number => {
   return c.y[j - 1] + (c.y[j] - c.y[j - 1]) * t;
 };
 
+/** The piece(s) between two curves over one X interval: the curves crossing inside it make two triangles. */
+function segment(x0: number, a0: number, b0: number, x1: number, a1: number, b1: number): CrossPiece[] {
+  const d0 = a0 - b0, d1 = a1 - b1;
+  if (d0 * d1 < 0) {
+    const xc = x0 + ((x1 - x0) * d0) / (d0 - d1), yc = a0 + ((a1 - a0) * (xc - x0)) / (x1 - x0);
+    return [{ above: d0 > 0, pts: [[x0, a0], [xc, yc], [x0, b0]] }, { above: d1 > 0, pts: [[xc, yc], [x1, a1], [x1, b1]] }];
+  }
+  return d0 !== 0 || d1 !== 0 ? [{ above: d0 + d1 > 0, pts: [[x0, a0], [x1, a1], [x1, b1], [x0, b0]] }] : [];
+}
+
 /** null when the two columns share a row (the same block: uPlot's own band draws it); else the pieces of the band between them
  *  (empty when it cannot be drawn: no common X range, a gap, X not monotone). */
 export function crossBand(xs: ArrayLike<Num>, own: ArrayLike<Num>, other: ArrayLike<Num>): CrossPiece[] | null {
@@ -50,15 +61,18 @@ export function crossBand(xs: ArrayLike<Num>, own: ArrayLike<Num>, other: ArrayL
   const grid = [...new Set([lo, hi, ...a.x.filter((v) => v > lo && v < hi), ...b.x.filter((v) => v > lo && v < hi)])].sort((p, q) => p - q);
   const out: CrossPiece[] = [];
   for (let j = 0; j + 1 < grid.length; j++) {
-    const x0 = grid[j], x1 = grid[j + 1];
-    const a0 = at(a, x0), a1 = at(a, x1), b0 = at(b, x0), b1 = at(b, x1);
-    const d0 = a0 - b0, d1 = a1 - b1;
-    if (d0 * d1 < 0) { // the curves cross inside the interval: two triangles
-      const xc = x0 + ((x1 - x0) * d0) / (d0 - d1), yc = a0 + ((a1 - a0) * (xc - x0)) / (x1 - x0);
-      out.push({ above: d0 > 0, pts: [[x0, a0], [xc, yc], [x0, b0]] }, { above: d1 > 0, pts: [[xc, yc], [x1, a1], [x1, b1]] });
-    } else if (d0 !== 0 || d1 !== 0) {
-      out.push({ above: d0 + d1 > 0, pts: [[x0, a0], [x1, a1], [x1, b1], [x0, b0]] });
-    }
+    out.push(...segment(grid[j], at(a, grid[j]), at(b, grid[j]), grid[j + 1], at(a, grid[j + 1]), at(b, grid[j + 1])));
+  }
+  return out;
+}
+
+/** The band of two curves of ONE block read in row order, as Origin's own fill and matplotlib's `fill_between` do: one piece per pair of
+ *  consecutive rows where both curves are finite (what the two lines enclose between those rows), whatever the X does. */
+export function rowBand(xs: ArrayLike<Num>, own: ArrayLike<Num>, other: ArrayLike<Num>): CrossPiece[] {
+  const out: CrossPiece[] = [];
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const here = [xs[i], own[i], other[i]], next = [xs[i + 1], own[i + 1], other[i + 1]];
+    if (here.every(ok) && next.every(ok)) out.push(...segment(here[0] as number, here[1] as number, here[2] as number, next[0] as number, next[1] as number, next[2] as number));
   }
   return out;
 }
@@ -83,7 +97,9 @@ export function crossFillPlugins(styles: readonly (SeriesStyle | undefined)[] | 
         for (const job of jobs) {
           const sa = u.series[job.own], sb = u.series[job.vs];
           if (!sa?.show || !sb?.show) continue;
-          const pieces = crossBand(u.data[0] as ArrayLike<Num>, u.data[job.own] as ArrayLike<Num>, u.data[job.vs] as ArrayLike<Num>);
+          const [xs, ya, yb] = [u.data[0], u.data[job.own], u.data[job.vs]] as ArrayLike<Num>[];
+          let pieces = crossBand(xs, ya, yb);
+          if (pieces === null) pieces = xMonotone(xs, ya, yb) ? [] : rowBand(xs, ya, yb); // one block: uPlot's own band draws it, unless X goes back
           if (!pieces?.length) continue;
           const sy = sa.scale ?? "y";
           for (const [side, colour] of [[true, job.below], [false, job.above]] as const) {
