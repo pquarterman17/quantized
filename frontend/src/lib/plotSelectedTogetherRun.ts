@@ -22,6 +22,7 @@ import { toast } from "../store/toasts";
 import { nextDatasetId, useApp } from "../store/useApp";
 import { assembleLinkedCurves, curvesForDatasets, linkedGraphReaches, linkedGraphYTitle } from "./linkedCurves";
 import { is2DMap } from "./mapdata";
+import { confirmLargeOverlay } from "./overlayRowWarning";
 import { curveX } from "./perSeriesX";
 import { effectiveChannels } from "./plotdata";
 import { primaryChannel } from "./plotdataExtras";
@@ -93,6 +94,10 @@ export async function plotSelectedTogether(ids: readonly string[]): Promise<void
   const curves = curvesForDatasets(plottable, (ds) => primaryChannel(ds.data));
   if (curves.length < MIN_SELECTION) {
     toast("couldn't build an overlay from the selected datasets", "danger");
+    return;
+  }
+  if (!(await confirmLargeOverlay([], curves, useApp.getState().datasets))) {
+    toast("overlay cancelled", "info");
     return;
   }
   landGraph(curves);

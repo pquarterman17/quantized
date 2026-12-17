@@ -2,12 +2,13 @@
 // (fail closed: a new source's Y must be picked) and add, applied as one
 // undo step; Cancel changes nothing; "Add curve from…" opens it.
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { buildPlotCommands } from "../../../commands/plotCommands";
 import { plotSelectedTogether } from "../../../lib/plotSelectedTogether";
 import type { Dataset } from "../../../lib/types";
+import { useConfirm } from "../../../store/confirmDialog";
 import { useFigureDialog } from "../../../store/figureDialogs";
 import { useApp } from "../../../store/useApp";
 import FigureDialogs from "./FigureDialogs";
@@ -78,5 +79,30 @@ describe("Layer Contents dialog (N1)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(curveIds()).toEqual(["a0", "b0"]);
     expect(useApp.getState().history).toHaveLength(0);
+  });
+
+  it("warns about a very large overlay inline, and Apply asks first (Cancel changes nothing)", async () => {
+    const big = (id: string): Dataset => ({ id, name: `Big${id}`, data: { time: new Array<number>(200_000).fill(0), values: [], labels: ["Y"], units: [""], metadata: {} } });
+    useApp.setState({ datasets: [...useApp.getState().datasets, big("p"), big("q")] });
+    openFromCommand();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New curve dataset"), { target: { value: "p" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add curve" }));
+    expect(screen.queryByRole("note")).not.toBeInTheDocument(); // 200k + the two small sheets
+    fireEvent.change(screen.getByLabelText("New curve dataset"), { target: { value: "q" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add curve" }));
+    expect(screen.getByRole("note")).toHaveTextContent(/about 400,004 rows.*autosave may fail/i);
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(useConfirm.getState().title).toBe("Very large overlay");
+    expect(curveIds()).toEqual(["a0", "b0"]); // nothing applied yet
+    await act(async () => useConfirm.getState().resolve?.(false));
+    expect(curveIds()).toEqual(["a0", "b0"]);
+    expect(screen.getByRole("dialog", { name: "Layer contents" })).toBeInTheDocument(); // still open: the user can edit the draft
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await act(async () => useConfirm.getState().resolve?.(true));
+    expect(curveIds()).toEqual(["a0", "b0", "p0", "q0"]);
+    expect(useFigureDialog.getState().open).toBeNull();
   });
 });

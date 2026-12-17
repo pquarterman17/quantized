@@ -349,7 +349,7 @@ describe("autosave failure status names the real reason", () => {
 
     await flushAutosaveNow();
 
-    expect(autosaveHealth().error).toBe("Invalid string length");
+    expect(autosaveHealth().error).toMatch(/^workspace too large to autosave \(too big to serialize: Invalid string length\)/);
     const status = useApp.getState().status;
     expect(status).toContain("Invalid string length");
     expect(status).not.toContain("storage full");

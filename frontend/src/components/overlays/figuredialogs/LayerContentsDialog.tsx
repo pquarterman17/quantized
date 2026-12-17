@@ -7,10 +7,11 @@
 
 import { useId, useMemo, useState } from "react";
 
-import { layerRowsChanged, layerRowsOf, layerRowsProblems, newCurve, type LayerRow } from "../../../lib/layerContents";
+import { layerRowsChanged, layerRowsOf, layerRowsProblems, newCurve, sameBinding, type LayerRow } from "../../../lib/layerContents";
 import { linkedGraphReaches } from "../../../lib/linkedCurves";
 import { allYCurves } from "../../../lib/linkedCurvesAllY";
 import { is2DMap } from "../../../lib/mapdata";
+import { confirmLargeOverlay, overlayWarnRows } from "../../../lib/overlayRowWarning";
 import { primaryChannel } from "../../../lib/plotdataExtras";
 import type { Dataset, LinkedCurve } from "../../../lib/types";
 import { activeLayerCurves, applyLayerContents } from "../../../store/layerContentsApply";
@@ -89,8 +90,19 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
     const curves = allYCurves(addSource, (d) => primaryChannel(d.data));
     setRows((rs) => [...rs, ...curves.map((curve) => ({ curve, from: null }))]);
   };
-  const apply = () => {
+  // A plain dataset's graph is built (not grown) by this edit: nothing to count from.
+  // Removing or reordering a plain dataset's own curves builds no graph at all.
+  const ownOnly = !target.linkedCurves && rows.every((r) => r.from !== null && sameBinding(r.curve, old[r.from]));
+  const growingFrom = target.linkedCurves ? old : [];
+  const draft = ownOnly ? [] : rows.map((r) => r.curve);
+  const largeRows = changed ? overlayWarnRows(growingFrom, draft, datasets) : null;
+  const commit = () => {
     if (!changed || applyLayerContents(target.id, rows, old)) onClose();
+  };
+  // Synchronous unless a warning is due (an await would defer every ordinary Apply).
+  const apply = () => {
+    if (largeRows === null) return commit();
+    void confirmLargeOverlay(growingFrom, draft, datasets).then((ok) => ok && commit());
   };
 
   return (
@@ -139,6 +151,11 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
         </>
       )}
 
+      {largeRows !== null && (
+        <p className="qzk-helptext" role="note" style={{ margin: 0, color: "var(--warn)" }}>
+          ⚠ This layer would hold about {largeRows.toLocaleString("en-US")} rows: autosave may fail for this workspace (File ▸ Save workspace still works).
+        </p>
+      )}
       {problems.length > 0 && (
         <ul id={problemsId} style={{ margin: 0, paddingLeft: 18, color: "var(--danger)" }}>
           {problems.map((p) => <li key={p}>{p}</li>)}

@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.figure_bar_geometry import BAR_CLUSTER, bar_geometry
+from quantized.calc.figure_bar_gradient import gradient_handler_map
 from quantized.calc.figure_bar_look import apply_look, read_look, series_palette
 from quantized.calc.figure_bar_whisker import paint_whiskers_on_bars
 from quantized.calc.figure_category_axis import style_category_axis
@@ -368,7 +369,8 @@ def render_categorical_figure(
                 tight.update(loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0)
             else:
                 tight["loc"] = legend_loc or st.legend_location
-            ax.legend(frameon=st.legend_box, **tight)
+            shaded = gradient_handler_map(ax.get_legend_handles_labels()[0])
+            ax.legend(frameon=st.legend_box, **tight, **shaded)
         if st.grid_alpha > 0:
             ax.grid(True, alpha=st.grid_alpha, axis="y")
         style_figure(fig, text_fonts)
