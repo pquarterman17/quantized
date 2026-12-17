@@ -1,0 +1,14 @@
+{
+  "*": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "bar_fill_not_decoded",
+      "reason": "The note 'bar_fill_not_decoded' leaves the two stun pages (`Fig2.a&b` Graph1 and Graph2) whose colour-map ramp is read and drawn (F-1360), as a lightness ramp is (F-1390): a gradient is named undecoded only when no ramp was read."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "bar_fill_not_decoded",
+      "reason": "The note 'bar_fill_not_decoded' leaves the two stun pages (`Fig2.a&b` Graph1 and Graph2) whose colour-map ramp is read and drawn (F-1360), as a lightness ramp is (F-1390): a gradient is named undecoded only when no ramp was read."
+    }
+  ]
+}
