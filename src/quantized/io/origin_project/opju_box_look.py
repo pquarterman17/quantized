@@ -61,6 +61,7 @@ from typing import Any
 from quantized.io.origin_project.curve_style_bar import colour_of
 from quantized.io.origin_project.curve_style_color import ORIGIN_PALETTE, symbol_shape
 from quantized.io.origin_project.opju_box_alpha import box_alphas, default_alpha
+from quantized.io.origin_project.opju_box_cap import auto_cap_pitch
 from quantized.io.origin_project.opju_box_extreme import extreme_symbol
 from quantized.io.origin_project.opju_box_options import box_options
 from quantized.io.origin_project.opju_box_outliers import (
@@ -366,6 +367,8 @@ def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any
         widths["edge"] = edge_w
     if widths:
         look["widths"] = widths
+    if (cap := auto_cap_pitch(b[span[0] : span[1]], chunks, len(curves))) is not None:
+        look["cap_pitch"] = cap
     return look
 
 

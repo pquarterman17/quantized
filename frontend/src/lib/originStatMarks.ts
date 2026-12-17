@@ -10,7 +10,7 @@
 //  - The X column as a box rides with the dataset and the plotted columns it stood between.
 import { cleanLegendBind, cleanLegendLabels, cleanStars, cleanXBox, STAR_TEXT, type LegendBind, type StarSet, type XBox } from "./statPageMarks";
 import { cleanBoxRule, type BoxRule } from "./boxRule";
-import { levelKey, type BoxLook } from "./boxLook";
+import { BOX_DEFAULTS, levelKey, type BoxLook } from "./boxLook";
 import type { OriginFigure } from "./originFigureTypes";
 import type { StatMarksByMode, StatPicks } from "./plotviewSanitize";
 import type { Dataset } from "./types";
@@ -117,6 +117,14 @@ function originLineWidths(look: NonNullable<OriginFigure["box_look"]>): Pick<Box
 
 type PageLook = NonNullable<OriginFigure["box_look"]>;
 
+/** Origin's automatic cap is `cap_pitch` of the category pitch long (F-1485); the look holds it as a percent of the box, which the app draws
+ *  `BOX_DEFAULTS.width` percent of a slot wide, so the cap is as long on the page as Origin's. Nothing when the file did not prove it. */
+function capLength(pitch: number | undefined): { capLength?: number } {
+  if (pitch == null || !(pitch > 0)) return {};
+  const pct = (100 * pitch) / (BOX_DEFAULTS.width / 100);
+  return pct <= 100 ? { capLength: Math.round(pct * 100) / 100 } : {};
+}
+
 /** The colour-bearing keys of one importer look (the page's, or what ONE box adds to it) as a `BoxLook`. `hasMark`: the page look already holds
  *  the author's outlier symbol, so a box that only restates the border-coloured dot adds none. `outliersOn`: Origin draws outliers (`stat_box.outliers`);
  *  where it does not, the outlier and extreme marks keep the author's style but carry no `on: true`, so the stage's Points setting (seeded "none")
@@ -170,7 +178,7 @@ export function boxLookSeed(look: OriginFigure["box_look"], base: StatMarksByMod
   const outliersOn = base?.box?.points !== "none"; // Origin's Outliers setting, seeded by `boxMarksSeed` (F-1170)
   const each = look.boxes ? boxLooksByName(look.boxes, names, hasMark, outliersOn, look.points) : {};
   if (!each) return base; // boxes that differ but cannot be told apart: no look at all, never the first box's colours on all of them
-  const lines = originLineWidths(look);
+  const lines = { ...originLineWidths(look), ...capLength(look.cap_pitch) };
   return {
     box: {
       ...(base?.box ?? {}),
