@@ -35,10 +35,20 @@ from quantized.io.origin_project.opju_text_records import text_records
 __all__ = ["adopted_legend_pt", "apply_legend_listing", "legend_presence"]
 
 
+# The axis objects a layer window holds. A layer needs the bottom X title object and at least one
+# more: a categorical page (`sm_pair_changed`: category names on the left, no left title object)
+# has `YR`, `XT`, `XB` but no `YL` (F-1460), so `YL` is not required.
+_AXIS_OBJECTS = frozenset({"xb", "yl", "yr", "xt"})
+
+
+def _is_layer_window(names: set[str]) -> bool:
+    return "xb" in names and len(names & _AXIS_OBJECTS) >= 2
+
+
 def legend_presence(b: bytes, start: int, end: int) -> dict[str, Any]:
     """``{"show_legend": False}`` for a layer window proven to draw no legend, else ``{}``."""
     names = [(pos, name.lower()) for pos, name in _object_headers(b, start, end)]
-    if not {"xb", "yl"} <= {n for _, n in names}:
+    if not _is_layer_window({n for _, n in names}):
         return {}  # a window that shows no axis objects is not a layer window (a cut-off tail)
     flags = [_flag(b, pos) for pos, name in names if name == "legend"]
     if not flags:

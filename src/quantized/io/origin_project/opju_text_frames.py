@@ -75,6 +75,7 @@ from quantized.io.origin_project.opju_legend_names import (
     merge_legend_lines,
     split_legend_boxes,
 )
+from quantized.io.origin_project.opju_legend_offpage import legend_off_page
 from quantized.io.origin_project.opju_legend_order import legend_order
 from quantized.io.origin_project.opju_note_look import note_look
 from quantized.io.origin_project.opju_text_marks import (
@@ -275,6 +276,7 @@ def _framed(
     apart: list[dict[str, Any]] = []  # the boxes told apart (F-750)
     order: tuple[int, ...] = ()
     legend_note = False  # the one Legend object became a note (F-1370)
+    off_page = False  # the one Legend object is wholly off the page (F-1461)
     found = False
     for i, (pos, name) in enumerate(headers):
         legend = name.lower() == "legend" or pos in adopted_at
@@ -311,6 +313,8 @@ def _framed(
                 if rec is not None and (cand := page_candidate(rec, page)) is not None:
                     page_notes.append({"text": text, **cand, **text_look(rec)})
     if boxes:  # one legend per layer: a Legend object's box first, the boxes merge (F-641)
+        if len(boxes) == 1 and not boxes[0][2]:
+            off_page = legend_off_page(boxes[0][0], geometry, page)
         boxes.sort(key=lambda box: box[2])
         lines = merge_legend_lines([ln for _, ln, _ in boxes]) if adopted_at else boxes[0][1]
         labels = _legend_labels(lines, layer, bool(adopted_at))
@@ -351,7 +355,7 @@ def _framed(
     notes = [clean_richtext(a) for a in _clean_annotations(notes)[:_MAX_NOTES]]
     return FigureText(
         "", "", "", labels, "", notes, marks, legend_pos, tuple(page_notes), tuple(apart), order,
-        legend_note,
+        legend_note, off_page,
     ), legend_lines
 
 
@@ -398,6 +402,7 @@ def with_framed_text(
         legend_boxes=framed.legend_boxes,
         legend_order=routed.legend_order if routed.legend_labels else framed.legend_order,
         legend_note=framed.legend_note and not routed.legend_labels,
+        legend_off_page=framed.legend_off_page,
     )
 
 
