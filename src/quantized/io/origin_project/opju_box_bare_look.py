@@ -33,6 +33,7 @@ from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.io.origin_project.opju_box_cap import auto_cap_pitch
 from quantized.io.origin_project.opju_box_lines import AUTO, layer_data_lines, layer_mean_lines
 from quantized.io.origin_project.opju_box_look import (
     _DRAWN_BITS,
@@ -126,6 +127,8 @@ def bare_look(
         look["boxes"] = [{k: v for k, v in c.items() if look.get(k) != v} for c in clean]
     if not dots and (widths := plot_line_widths(chunks)):
         look["widths"] = widths
+    if not dots and (cap := auto_cap_pitch(page_region, chunks, len(curves))) is not None:
+        look["cap_pitch"] = cap  # a dots layer draws no caps
     if dots:
         points = _points(curves, opts["data_width"])
         line = _connect(layer_data_lines(page_region)[layer - 1], "points")

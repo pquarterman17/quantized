@@ -38,6 +38,7 @@ from variant_recipes_bar_label_looks import FAMILIES_N  # noqa: E402
 from variant_recipes_box import FAMILIES_D  # noqa: E402
 from variant_recipes_box_alpha import FAMILIES_K  # noqa: E402
 from variant_recipes_box_cap import FAMILIES_CAP  # noqa: E402
+from variant_recipes_box_cap2 import FAMILIES_CAP2  # noqa: E402
 from variant_recipes_box_colours import FAMILIES_H  # noqa: E402
 from variant_recipes_box_connect import FAMILIES_M  # noqa: E402
 from variant_recipes_box_extreme import FAMILIES_J  # noqa: E402
@@ -70,6 +71,7 @@ ALL_FAMILIES: tuple[Family, ...] = (
     + FAMILIES_O4
     + FAMILIES_O35
     + FAMILIES_CAP
+    + FAMILIES_CAP2
 )
 DEFAULT_TIMEOUT = 90.0
 TOOLS_C = ("qz_oracle.c", "qz_tree.c", "qz_hist.c", "qz_box.c")

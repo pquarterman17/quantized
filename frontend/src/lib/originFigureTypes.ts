@@ -128,6 +128,8 @@ export interface BoxPageLook {
   mean?: { shape: string; edge: string; fill: string; size?: number };
   percentiles?: { p: 1 | 99 | "min" | "max"; shape: string; edge: string; fill: string; size?: number }[];
   widths?: { whisker?: number; caps?: number; median?: number; edge?: number };
+  /** The automatic whisker cap (unset in the file) as a share of the category pitch: 0.1 x BoxWidth / 100 (`opju_box_cap.py`, F-1485). */
+  cap_pitch?: number;
   boxes?: Partial<Omit<BoxPageLook, "boxes" | "widths" | "style" | "points" | "connect">>[];
 }
 
