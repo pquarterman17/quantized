@@ -15,6 +15,7 @@ import type uPlot from "uplot";
 import type { PlotPayload } from "../../lib/plotdata";
 import PlotViewport, { type PlotViewportProps } from "./PlotViewport";
 import { loadAxisExtras } from "../../lib/axisExtrasHook";
+import { loadMarks } from "../../lib/marksLoader";
 
 const { created, sizes, calls, MockUPlot } = vi.hoisted(() => {
   const created: unknown[] = [];
@@ -216,6 +217,9 @@ describe("PlotViewport — display-only changes patch the live instance", () => 
 
   it("a band fill (fill between two series) follows its series colour without a rebuild", async () => {
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
+    // A fill between plots wants the marks chunk (lib/marksLoader.wantsMarks); a plot drawn before
+    // that chunk lands rebuilds once it settles, which raced this test's single-instance check on CI.
+    await loadMarks();
     const props = { ...baseProps(), displayPayload: TWO, plotted: [0, 1] };
     const { rerender } = render(<PlotViewport {...props} seriesStyles={[{ color: "#e03030", fill: { vs: 1 } }, undefined]} />);
     rerender(<PlotViewport {...props} seriesStyles={[{ color: "#30a0e0", fill: { vs: 1 } }, undefined]} />);
