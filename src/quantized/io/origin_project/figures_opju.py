@@ -436,6 +436,8 @@ def extract_figures_opju(
                 **legend_order_field(
                     routed.legend_order if routed else (), {i for i, _ in omitted}
                 ),
+                # a Legend object that is only a text note: no sample legend (F-1370)
+                **({"show_legend": False} if routed and routed.legend_note else {}),
                 # Legend TITLE (Legend object's own header line, "" = none).
                 "legend_title": routed.legend_title if routed else "",
                 # Legend box top-left in data coords, or None (never guessed).
