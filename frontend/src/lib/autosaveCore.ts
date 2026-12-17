@@ -22,6 +22,7 @@
 import type { AutosaveState } from "./autosave";
 import { defaultBackend, LEGACY_KEY, type AutosaveBackend } from "./autosaveBackend";
 import { workflowPrefsSlot } from "./workflowPrefs";
+import { autosaveErrorText } from "./autosaveSizeHint";
 import { capByAge, capBySize, pickRestorable, rotate, totalSize, type Generation } from "./autosaveGenerations";
 import type { LoadedWorkspace, WorkspaceState } from "./workspace";
 import type { workspaceCodec } from "./workspaceCodecLazy";
@@ -247,7 +248,7 @@ async function writeGeneration(ws: WorkspaceState, now: number, live: () => bool
     ctx.state.health = { savedAt: now, error: null, count: kept.length };
     return true;
   } catch (e: unknown) {
-    ctx.state.health = { ...ctx.state.health, error: e instanceof Error ? e.message : "storage unavailable" };
+    ctx.state.health = { ...ctx.state.health, error: autosaveErrorText(e, lastChars) };
     return false;
   }
 }

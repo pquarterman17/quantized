@@ -20,6 +20,7 @@ import { remapMetaErrorRoles } from "../lib/worksheetColumnOps";
 import { layerRowsChanged, layerRowsProblems, layerShifts, sameBinding, type LayerRow } from "../lib/layerContents";
 import { assembleLinkedCurves, curvesForDatasets, linkedGraphReaches, linkedGraphYTitle } from "../lib/linkedCurves";
 import { is2DMap } from "../lib/mapdata";
+import { confirmLargeOverlay } from "../lib/overlayRowWarning";
 import { primaryChannel } from "../lib/plotdataExtras";
 import { UNRESOLVED_SOURCE } from "../lib/linkedCurvesLite";
 import { drawnCurves, landGraph } from "../lib/plotSelectedTogetherRun";
@@ -195,6 +196,12 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
   const curves = curvesForDatasets(usable, (d) => primaryChannel(d.data));
   if (!target || curves.length === 0) {
     toast(target ? "nothing to plot from the dropped data (a map, or the graph itself)" : "that graph is gone", "danger");
+    return false;
+  }
+  // Past ~300k overlaid rows autosave may stop fitting: say so before building it.
+  const before = target?.linkedCurves ? layerCurvesOf(useApp.getState(), targetId) : [];
+  if (target && !(await confirmLargeOverlay(before, [...layerCurvesOf(useApp.getState(), targetId), ...curves], useApp.getState().datasets))) {
+    toast("nothing added: the overlay was too large and you cancelled", "info");
     return false;
   }
   // A plain dataset's graph is the focused window's drawn curves: if focus

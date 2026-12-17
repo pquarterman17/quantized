@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import StatusBar from "./StatusBar";
 import { HEALTHY } from "../../lib/autosaveGenerations";
+import { autosaveErrorText } from "../../lib/autosaveSizeHint";
 import { useConnection } from "../../lib/lifecycle";
 import { exportFigure } from "../../lib/api/figures";
 import { runExportFigureCommand } from "../../lib/exportFigureCommand";
@@ -466,5 +467,22 @@ describe("StatusBar dot tone on failure (UX-Q)", () => {
     render(<StatusBar />);
     act(() => useApp.getState().setStatus("x", "danger"));
     expect(dot()).toHaveClass("qz-warn");
+  });
+});
+
+describe("StatusBar autosave size failure", () => {
+  it("says the workspace is too large and what to do, not just 'failing'", () => {
+    const error = autosaveErrorText(new Error("The serialized keys and/or value are too large (size=246425900 bytes, max=133169152 bytes)."), 246_425_900);
+    useAutosaveStatus.setState({ health: { ...HEALTHY, error } });
+    render(<StatusBar />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("autosave failing — workspace too large");
+    expect(alert.getAttribute("title")).toContain("save manually with File ▸ Save workspace");
+  });
+
+  it("keeps the plain label for other failures", () => {
+    useAutosaveStatus.setState({ health: { ...HEALTHY, error: "IndexedDB open failed" } });
+    render(<StatusBar />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/^⚠ autosave failing$/);
   });
 });
