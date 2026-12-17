@@ -41,6 +41,8 @@ export function applyLooks(
       // the path of that draw, so the fill callback builds the bars itself (the builder records their boxes, `barBoxes`), paints each box under the
       // frame's clip and returns nothing to fill; the path the bar builder then returns still strokes the border on top.
       const build = def.paths;
+      // a hatch over the ramp (Catchment A to E: Origin draws the pattern's lines on the shaded bar): the pattern alone, no plain fill under it
+      const hatch = gradient && look.pattern ? barPaint({ ...look, fill: "none" }, stroke, def.width ?? 1, { resolve, guard, alpha: BAR_ALPHA }).fill : undefined;
       if (gradient && build) def.fill = (u: uPlot, si: number) => {
         const n = u.data[0]?.length ?? 0;
         if (n === 0) return "transparent";
@@ -50,7 +52,12 @@ export function applyLooks(
         u.ctx.beginPath();
         u.ctx.rect(left, top, width, height);
         u.ctx.clip();
-        for (const r of barBoxes.get(u)?.get(si) ?? []) paintGradientRect(u.ctx, gradient, r[0], r[1], r[2], r[3]);
+        const boxes = barBoxes.get(u)?.get(si) ?? [];
+        for (const r of boxes) paintGradientRect(u.ctx, gradient, r[0], r[1], r[2], r[3]);
+        if (typeof hatch === "function") {
+          u.ctx.fillStyle = hatch(u, si) as CanvasPattern;
+          for (const r of boxes) u.ctx.fillRect(Math.min(r[0], r[0] + r[2]), Math.min(r[1], r[1] + r[3]), Math.abs(r[2]), Math.abs(r[3]));
+        }
         u.ctx.restore();
         return "transparent";
       };

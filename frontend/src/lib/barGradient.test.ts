@@ -132,4 +132,21 @@ describe("the X-Y stage paints it per bar from the boxes the bar builder records
     expect(calls.filter((c) => c.startsWith("clip") || c.startsWith("at") || c.startsWith("size") || c === "fill")).toEqual(["clip 5 6 200 100", "at 10 20", "size 30 40", "fill", "at 50 60", "size 30 5", "fill"]);
     expect(def.stroke).toBe("#000000");
   });
+
+  it("lays the pattern's lines over each ramp, the pattern alone with no plain fill under it (Catchment A to E)", async () => {
+    const { applyLooks } = await import("./uplotBarLook");
+    const { recordBars } = await import("./uplotBars");
+    const series = [{}, { width: 1, paths: (u: unknown, i: number) => { recordBars(u as never, i, [[10, 20, 30, 40]]); return {}; } }] as never[];
+    const style = { bars: true as const, edgeColor: "#000000", fillPattern: "forward" as const, fillGradient: { dir: 0, stops: RAMP } };
+    applyLooks(series, [], { plotted: [0], seriesStyles: [style] } as never, ["#123456"], { isDarkBg: false, inkColor: "#000000" } as never);
+    const def = series[1] as { fill: (u: unknown, i: number) => unknown };
+    const calls: string[] = [];
+    const ctx = {
+      save: () => undefined, restore: () => undefined, beginPath: () => undefined, rect: () => undefined, clip: () => undefined, translate: () => undefined, scale: () => undefined,
+      createLinearGradient: () => ({ addColorStop: () => undefined }), createPattern: () => "pattern",
+      fillRect: (...a: number[]) => calls.push(a.length === 4 && a[2] !== 1 ? `box ${a.join(" ")}` : "ramp"), set fillStyle(v: unknown) { if (v === "pattern") calls.push("pattern style"); },
+    };
+    expect(def.fill({ ctx, data: [[1]], bbox: { left: 5, top: 6, width: 200, height: 100 } }, 1)).toBe("transparent");
+    expect(calls).toEqual(["ramp", "pattern style", "box 10 20 30 40"]);
+  });
 });

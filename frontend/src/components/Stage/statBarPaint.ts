@@ -15,6 +15,16 @@ export function paintStatBar(ctx: CanvasRenderingContext2D, color: string, look:
   const gradient = cleanGradient(look?.fillGradient);
   if (gradient) { // a colour-map fill (F-1360): the ramp over this bar's own box; the border is the series' own
     paintGradientRect(ctx, gradient, x, y, w, h);
+    const hatch = spec?.pattern ? barPaint({ ...spec, fill: "none" }, color, 1, { resolve: (c) => seriesColor(0, { color: c }), guard: (c) => c, alpha: BAR_ALPHA }) : null;
+    if (hatch?.tile) { // the pattern's lines over the ramp, no plain fill under them
+      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      const pattern = ctx.createPattern(hatch.tile(dpr), "repeat");
+      if (pattern && typeof DOMMatrix !== "undefined") pattern.setTransform(new DOMMatrix().scale(1 / dpr));
+      if (pattern) {
+        ctx.fillStyle = pattern;
+        ctx.fillRect(Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h));
+      }
+    }
     const edge = spec ? barPaint(spec, color, 1, { resolve: (c) => seriesColor(0, { color: c }), guard: (c) => c, alpha: BAR_ALPHA }) : null;
     if (edge && edge.width > 0) {
       ctx.strokeStyle = edge.stroke;

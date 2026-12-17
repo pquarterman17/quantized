@@ -245,10 +245,13 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         # F-450: drawn on a linear Y axis; on a log axis Origin's unit is not proven
         omissions.append("curve_offset_not_drawn")
     if isinstance(curves, list) and any(
-        isinstance(c, dict) and (c.get("barFill") == "gradient" or c.get("barByPoint"))
+        isinstance(c, dict)
+        and ((c.get("barFill") == "gradient" and not c.get("barGradient")) or c.get("barByPoint"))
         for c in curves
     ):
-        omissions.append("bar_fill_not_decoded")  # gradient / colour per point (curve_style_bar)
+        # a gradient nothing read (a colour map or a lightness ramp that decodes is drawn: F-1360,
+        # F-1390) / a colour per point (curve_style_bar)
+        omissions.append("bar_fill_not_decoded")
     flagged = isinstance(curves, list) and any(
         isinstance(c, dict) and c.get("lineFillNotDrawn") for c in curves
     )
