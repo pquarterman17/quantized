@@ -62,6 +62,7 @@ BRIEF_ORDER = (
     "line_symbol_label_looks",  # the same on a line + symbol plot
     "bar_gradient_light",  # bar lightness gradient: colour, lightness, direction (F-1390)
     "box_cap",  # whisker cap length, automatic and explicit, against box width (F-1452)
+    "box_cap2",  # what sets the automatic cap: page, layer, width, style, type, count (F-1485)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
