@@ -19821,6 +19821,7 @@ export interface components {
         };
         /** StatAxes */
         StatAxes: {
+            band?: components["schemas"]["_Band"] | null;
             /** Frame */
             frame?: false | ("bottom" | "top" | "left" | "right")[] | null;
             /** Tickpx */
@@ -21785,6 +21786,27 @@ export interface components {
             thresholds: number[];
             /** Tpr */
             tpr: number[];
+        };
+        /**
+         * _Band
+         * @description An Origin page's header band over the frame (``calc.figure_stat_band``, F-1480).
+         */
+        _Band: {
+            /** Cells */
+            cells: components["schemas"]["_BandCell"][];
+            /** Em */
+            em: number;
+            /** Fill */
+            fill: string;
+        };
+        /** _BandCell */
+        _BandCell: {
+            /** Text */
+            text: string;
+            /** X0 */
+            x0: number;
+            /** X1 */
+            x1: number;
         };
         /** _Fmt */
         _Fmt: {

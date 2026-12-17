@@ -180,6 +180,8 @@ export interface OriginFigure {
   tick_names?: { x?: string[]; y?: string[] };
   /** "comments" when the page groups its plots by the Comments row: a run of equal comments is one group (F-388). */
   stat_group_row?: "comments";
+  /** True when the page shows its TOP labels with the Comments row: the header band over the frame (F-1302, F-1480). */
+  stat_header_band?: true;
   /** True when box k sits at x = k on this page, so notes in its units can be drawn on the box axis (F-386, F-389). */
   stat_boxes_at_k?: boolean;
   /** The pitch inside a group of boxes (in slots) when the page's bracket ends prove it (F-428); absent = the boxes sit at the integers. */

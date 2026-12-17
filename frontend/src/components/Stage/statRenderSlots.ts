@@ -132,6 +132,6 @@ export function drawSlotCounts(
   const widest = Math.max(0, ...nAt.map((n) => (labelWidth(`n=${n}`) * note) / 10));
   const step = countStep(widest, rect.w / Math.max(1, plan.slots.length), COUNT_GAP);
   plan.slots.forEach((s, i) => {
-    if (i % step === 0) drawCountLabel(ctx, rect.x + s.cx * rect.w, rect.y, nAt[i], muted, note);
+    if (i % step === 0) drawCountLabel(ctx, rect.x + s.cx * rect.w, rect.y - (rect.band ?? 0), nAt[i], muted, note); // over the header band, when the page has one
   });
 }

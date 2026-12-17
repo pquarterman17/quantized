@@ -30641,6 +30641,16 @@
       },
       "StatAxes": {
         "properties": {
+          "band": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Band"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "frame": {
             "anyOf": [
               {
@@ -36209,6 +36219,65 @@
           "thresholds"
         ],
         "title": "YoudenRequest",
+        "type": "object"
+      },
+      "_Band": {
+        "description": "An Origin page's header band over the frame (``calc.figure_stat_band``, F-1480).",
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/_BandCell"
+            },
+            "maxItems": 200,
+            "title": "Cells",
+            "type": "array"
+          },
+          "em": {
+            "maximum": 4.0,
+            "minimum": 0.5,
+            "title": "Em",
+            "type": "number"
+          },
+          "fill": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Fill",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cells",
+          "fill",
+          "em"
+        ],
+        "title": "_Band",
+        "type": "object"
+      },
+      "_BandCell": {
+        "properties": {
+          "text": {
+            "maxLength": 200,
+            "title": "Text",
+            "type": "string"
+          },
+          "x0": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X0",
+            "type": "number"
+          },
+          "x1": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X1",
+            "type": "number"
+          }
+        },
+        "required": [
+          "text",
+          "x0",
+          "x1"
+        ],
+        "title": "_BandCell",
         "type": "object"
       },
       "_Fmt": {

@@ -15,6 +15,7 @@ from quantized.io.origin_project.opju_stat_labels import (
     axis_label_fields,
     page_prefix,
     plot_group_fields,
+    top_label_row,
 )
 
 
@@ -69,14 +70,14 @@ def axis_record(side_id: bytes, label_type: int, byte38: int) -> bytes:
     return b"\x80" + varint(len(toks)) + toks
 
 
-def axes(x_type: int = 6, x_byte: int = 0x43) -> bytes:
+def axes(x_type: int = 6, x_byte: int = 0x43, top_byte: int = 0, top_type: int | None = None) -> bytes:
     f7 = b"\xf7\xff"
     recs = [
         axis_record(b"\x12\x00", 0, 0),
         axis_record(b"\x13\x00", 0, 0),
         axis_record(f7, x_type, x_byte),  # X bottom
         axis_record(b"\x00\x00", 0, 0),
-        axis_record(f7, x_type, 0),  # X top
+        axis_record(f7, x_type if top_type is None else top_type, top_byte),  # X top
         axis_record(b"\x00\x00", 0, 0),
         axis_record(b"\x12\x00", 0, 0),
         axis_record(b"\x13\x00", 0, 0),
@@ -217,3 +218,23 @@ def test_a_figure_that_is_not_a_box_page_is_untouched() -> None:
     fig = _fig()
     fig["curves"][0]["plotType"] = "line"
     assert _run(page(), fig, _books(["1"] * 6)) == fig
+
+
+def test_the_top_labels_show_the_comments_row_only_with_the_shown_flag() -> None:
+    """mcm Graph124 / Graph125 read 0x43 on the top side; four OverallError pages read 0x03 (the row
+    set, the labels hidden) and carry no band (F-1480)."""
+    assert top_label_row(page(top_byte=0x43)) == "comments"
+    assert top_label_row(page(top_byte=0x03)) is None  # hidden: the flag bit is clear
+    assert top_label_row(page(top_byte=0x00)) is None
+    assert top_label_row(page(top_byte=0x40)) is None  # shown with the long names: no band
+    assert top_label_row(page(top_byte=0x4B)) is None  # the nested rows (type 11) are not read
+    assert top_label_row(page(top_byte=0x43, top_type=0)) is None  # only column labels (byte 37 = 6)
+    assert top_label_row(axes(top_byte=0x43)[: len(axes()) // 2]) is None  # not the 2D shape
+
+
+def test_the_figure_carries_the_header_band_only_when_every_column_has_a_comment() -> None:
+    region = page(top_byte=0x43)
+    assert _run(region, _fig(), _books(["1", "1", "2", "2", "3", "3"]))["stat_header_band"] is True
+    assert "stat_header_band" not in _run(region, _fig(), _books(["1", "", "2", "2", "3", "3"]))
+    assert "stat_header_band" not in _run(page(top_byte=0x03), _fig(), _books(["1"] * 6))
+    assert "stat_header_band" not in _run(page(), _fig(), _books(["1"] * 6))  # top labels off
