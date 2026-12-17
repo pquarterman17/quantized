@@ -42,6 +42,22 @@ BOX_GAP = Family(
             "bwtype_10_gap_37",
             (_fmt("BoxChart/BoxWidthParameterType", 10), _fmt("Spacing/Gap", 37)),
         ),
+        Variant("collabel_3", (_fmt("Subgrouping/SubgroupColLabel", 3),), ny=4),
+        *(
+            Variant(
+                f"collabel_3_ov_{o}",
+                (_fmt("Subgrouping/SubgroupColLabel", 3), _fmt("Spacing/Overlap", o)),
+                ny=4,
+            )
+            for o in (0, 40)
+        ),
+        Variant(
+            "collabel_3_gap_0_ov_0",
+            (_fmt("Subgrouping/SubgroupColLabel", 3), _fmt("Spacing/Gap", 0),
+             _fmt("Spacing/Overlap", 0)),
+            ny=4,
+        ),
+        Variant("n4_control", (_fmt("Spacing/Overlap", 20),), ny=4),
         Variant("n1_gap_37", (_fmt("Spacing/Gap", 37),), ny=1),
         Variant("n5_gap_37", (_fmt("Spacing/Gap", 37),), ny=5),
         Variant("n5_overlap_50", (_fmt("Spacing/Overlap", 50),), ny=5),

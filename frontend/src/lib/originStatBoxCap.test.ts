@@ -25,3 +25,20 @@ describe("boxLookSeed automatic cap", () => {
     expect(all(boxLookSeed({ ...look, cap_pitch: 0.7 }, undefined))).not.toHaveProperty("capLength");
   });
 });
+
+describe("boxLookSeed drawn box width (F-1500)", () => {
+  it("draws the box at Origin's share of the pitch and keeps the cap as long as Origin's in slots", () => {
+    const got = all(boxLookSeed({ ...look, cap_pitch: 0.08, box_frac: 0.512 }, undefined));
+    expect(got?.width).toBeCloseTo(51.2, 2);
+    expect(got?.capLength).toBeCloseTo(15.63, 2); // 0.08 slot over a box 0.512 slot wide
+    const w = boxLookWire(got as never, "#669999", false);
+    expect(w.width).toBeCloseTo(0.512, 3);
+    expect(w.cap / 100 * w.width).toBeCloseTo(0.08, 3);
+  });
+  it("keeps the app's width where the file proved none or an impossible one", () => {
+    expect(all(boxLookSeed(look, undefined))).not.toHaveProperty("width");
+    expect(all(boxLookSeed({ ...look, box_frac: 0.01 }, undefined))).not.toHaveProperty("width");
+    expect(all(boxLookSeed({ ...look, box_frac: 1.5 }, undefined))).not.toHaveProperty("width");
+  });
+});
+

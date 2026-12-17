@@ -69,6 +69,7 @@ from quantized.io.origin_project.opju_box_outliers import (
     outlier_symbol,
     plot_outlier_records,
 )
+from quantized.io.origin_project.opju_box_spacing import box_fraction
 from quantized.io.origin_project.opju_page_titles import page_span
 from quantized.io.origin_project.opju_stat_box_settings import page_box_blocks, symbol_size
 from quantized.io.origin_project.opju_stat_labels import _plot_chunks
@@ -369,6 +370,8 @@ def _look(fig: dict[str, Any], b: bytes, span: tuple[int, int]) -> dict[str, Any
         look["widths"] = widths
     if (cap := auto_cap_pitch(b[span[0] : span[1]], chunks, len(curves))) is not None:
         look["cap_pitch"] = cap
+    if (frac := box_fraction(b[span[0] : span[1]], chunks, blocks[layer - 1])) is not None:
+        look["box_frac"] = frac  # the drawn box, a share of the category pitch (F-1500)
     return look
 
 
