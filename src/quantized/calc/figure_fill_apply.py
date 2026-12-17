@@ -11,7 +11,9 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.figure_bar_kinds import FILL_ATTR, read_fill_base
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, apply_look, read_look
+from quantized.calc.figure_fill_cross import Piece, cross_pieces
 from quantized.calc.figure_step import fill_kwargs
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_fill"]
 
@@ -49,8 +51,11 @@ def apply_fill(
         if isinstance(vs, int) and 0 <= vs < len(series) and vs != idx:
             other = np.asarray(series[vs][1], dtype=float)
             n = min(len(xv), len(yv), len(other))
+            two = _two_colours(fill)
+            if two is not None and (pieces := cross_pieces(xv, yv, other)) is not None:
+                _fill_pieces(ax, pieces, *two)  # the partner is in another X block (F-1380)
+                return
             if n > 0:
-                two = _two_colours(fill)
                 if two is not None:  # an Origin fill between two plots: a colour per side (F-950)
                     _fill_two(ax, xv[:n], yv[:n], other[:n], *two)
                     return
@@ -88,6 +93,25 @@ def _fill_two(
         ax.fill_between(
             xv, yv, other, where=where, interpolate=True, color=colour, alpha=alpha, linewidth=0
         )
+
+
+def _fill_pieces(ax: Any, pieces: list[Piece], above: str, below: str) -> None:
+    """The band of two curves in different X blocks: the polygons where the series lies above its
+    partner take ``below`` (the region below it), the others ``above``. One path per colour, so
+    shared edges leave no seam. A colour without an opacity of its own takes the plain fill's."""
+    with heavy_imports("matplotlib.collections"):
+        from matplotlib.collections import PolyCollection
+
+    target = getattr(ax, "real", ax)
+    for on_top, colour in ((True, below), (False, above)):
+        polys = [pts for top, pts in pieces if top == on_top]
+        if not polys:
+            continue
+        alpha = None if len(colour) == 9 else _FILL_ALPHA
+        target.add_collection(
+            PolyCollection(polys, facecolors=colour, edgecolors="none", linewidths=0, alpha=alpha)
+        )
+    target.autoscale_view()
 
 
 def _look(ax: Any, area: Any, spec: Mapping[str, Any], color: Any, label: str) -> None:

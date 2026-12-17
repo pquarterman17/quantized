@@ -42,6 +42,7 @@ import { rugPlugins } from "./uplotRug";
 import type { PlotPayload } from "./plotdata";
 import { vectorPlugins } from "./uplotVectors";
 import { waterfallFillPlugin } from "./uplotWaterfallFill";
+import { crossFillPlugins } from "./uplotCrossFill";
 export { vectorReach } from "./uplotVectors"; // item 55: the arrows' ends in an automatic range
 import { withVectors as vectorRows } from "./vectorRows";
 import { lineFrontPlugin } from "./uplotLineStyle";
@@ -130,12 +131,13 @@ export function marksPlugins(
   columns?: Map<number, ColorScatterSpec>,
   xFixed?: boolean,
   fillPayload?: PlotPayload, // set when the view asks for the waterfall fill (lib/uplotWaterfallFill.ts)
+  plotted?: readonly number[], // the channel of each display series: a fill between plots of two X blocks (F-1380)
 ): uPlot.Plugin[] {
   const sized = new Map([...(columns ?? [])].filter(([, s]) => s.diam));
   const padPlugin: uPlot.Plugin = { hooks: {}, opts: (_u, o) => { padBubbleScales(o.scales ?? {}, sized, xFixed); return o; } };
   const front = styles?.some((s) => lineStyleSpec(s)?.front) ? [lineFrontPlugin()] : []; // plan item 17
   const fill = fillPayload && waterfallFillPlugin(fillPayload, styles);
-  return [...(fill ? [fill] : []), ...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
+  return [...(fill ? [fill] : []), ...crossFillPlugins(styles, plotted), ...dropLinePlugins(styles), ...rugPlugins(styles), ...vectorPlugins(styles), ...front, ...textSymbolPlugins(styles), ...painterPlugins(styles), ...stackTotalPlugins(styles), ...barValuePlugins(styles), // item 24, wave 52 value on a bar
     ...(sized.size ? [sizeScatterPlugin(sized), padPlugin] : []), ...tickHaloPlugins(styles)]; // last: the numbers a big symbol covers are redrawn over it
 }
 

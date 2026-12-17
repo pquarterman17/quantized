@@ -21,7 +21,7 @@ import { undedupedLabel } from "./originCurveText";
 
 /** Derived-overlay schema. Increment when construction or binding semantics
  * change so persisted workspaces cannot silently reuse older geometry. */
-export const ORIGIN_OVERLAY_VERSION = 3;
+export const ORIGIN_OVERLAY_VERSION = 4; // 4: a band between plots rides the overlay (F-1380)
 
 /** One resolved overlay curve: which dataset it comes from, its (x, y)
  *  channel binding, and the display/style metadata `assembleOverlay` stamps
