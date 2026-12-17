@@ -60,6 +60,7 @@ BRIEF_ORDER = (
     "bar_gradient",  # bar gradient fill: mode, direction, colour map (F-1360 on)
     "line_label_looks",  # a line plot's data-label settings (F-1355)
     "line_symbol_label_looks",  # the same on a line + symbol plot
+    "bar_gradient_light",  # bar lightness gradient: colour, lightness, direction (F-1390)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
