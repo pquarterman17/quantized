@@ -20260,6 +20260,30 @@
             ],
             "title": "Bar Color"
           },
+          "bar_value_color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Value Color"
+          },
+          "bar_value_origin": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar Value Origin"
+          },
           "centred": {
             "default": false,
             "title": "Centred",

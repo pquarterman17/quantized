@@ -8,6 +8,8 @@ import { paretoGeometry, type ParetoSeries } from "../../lib/statPareto";
 import { dashPattern } from "../../lib/dashList";
 import type { QQDash } from "../../lib/statQQLooks";
 import { seriesColor } from "../../lib/uplotOpts";
+import type { BarValueLook } from "../../lib/statBarValueLook";
+import { drawParetoValues } from "./statParetoValues";
 import { drawParetoLabels, paretoLabelBottom, paretoLabelLayout } from "./statParetoLabels";
 import { drawValueAxis, type Rect } from "./statRender";
 import { axisDomain } from "./statAxisPaint";
@@ -37,6 +39,9 @@ export interface ParetoDraw {
   /** Opt-in dash kind of the cumulative line (`Dist2Extra.paretoLineDash`); absent = solid. */
   lineDash?: QQDash;
   keepOrder?: boolean;
+  /** The data labels Origin drew on the bars (F-1470, `Dist2Extra.paretoBarValue`) and their colour; absent = none. */
+  barValue?: BarValueLook;
+  barValueColor?: string;
   centred?: boolean;
   rightMax?: number;
 }
@@ -114,6 +119,7 @@ export function drawPareto(ctx: CanvasRenderingContext2D, rect: Rect, d: ParetoD
     ctx.fill();
   }
   ctx.lineWidth = 1;
+  if (d.barValue) drawParetoValues(ctx, rect, geo.bars.map(([x0, x1, y0, y1]) => ({ cx: sx((x0 + x1) / 2), base: sy(y0), end: sy(y1), value: y1 - y0 })), d.barValue, d.barValueColor ?? ink, (rect.t ?? LEGACY_TEXT).tick);
   if (geo.cutoff) {
     ctx.save();
     ctx.strokeStyle = muted;

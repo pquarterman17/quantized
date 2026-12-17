@@ -23,6 +23,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_paired_look import scale_pair_look, style_pair_look
 from quantized.calc.figure_pareto import draw_pareto
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_stat_bar_values import apply_stat_bar_values_all
 from quantized.calc.figure_stat_rule import PAIRED_POINT_AREA
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
@@ -321,6 +322,7 @@ def render_dist3_figure(
         style_figure(fig, text_fonts)
         fig.tight_layout(rect=rect)
         scale_pair_look(fig, ax)  # an imported dots-and-lines page: sizes in points, the key
+        apply_stat_bar_values_all(fig)  # an imported Pareto's bar labels (F-1470), layout final
         return savefig_bytes(
             fig, fmt, dpi=int(dpi) if dpi is not None else int(st.dpi),
             svg_text_as_paths=svg_text_as_paths,
