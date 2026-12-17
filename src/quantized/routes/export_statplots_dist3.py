@@ -187,6 +187,11 @@ class ParetoOptions(BaseModel):
     value_categorical: bool = False
     # A column name: the screen draws any length.
     value_label: str | None = Field(default=None, max_length=1000)
+    # The data labels an imported Origin Pareto page carried on its bars (F-1470): the same
+    # `{position, ratio, dx, dy, percent}` look and colour a statistics bar series takes
+    # (`calc.figure_bar_value_origin.read_origin_look`); absent = no label.
+    bar_value_origin: dict[str, Any] | None = None
+    bar_value_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 class QQOptions(BaseModel):

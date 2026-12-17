@@ -15888,6 +15888,12 @@ export interface components {
         ParetoOptions: {
             /** Bar Color */
             bar_color?: string | null;
+            /** Bar Value Color */
+            bar_value_color?: string | null;
+            /** Bar Value Origin */
+            bar_value_origin?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Centred
              * @default false

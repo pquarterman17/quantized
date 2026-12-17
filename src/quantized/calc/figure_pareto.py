@@ -19,6 +19,7 @@ from quantized.calc.figure_label_step import category_label_plan, remember_step,
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_pareto_table import TABLE_FONT_PT, plan_table_header
 from quantized.calc.figure_qq import qq_linestyle
+from quantized.calc.figure_stat_bar_values import record_series
 from quantized.calc.statplots_pareto import pareto_geometry, pareto_series
 from quantized.heavy_import import heavy_imports
 
@@ -110,6 +111,16 @@ def draw_pareto(
     for k, (x0, x1, y0, y1) in enumerate(geo["bars"]):
         ax.bar((x0 + x1) / 2, y1 - y0, width=x1 - x0, bottom=y0, color=bar_color, zorder=2,
                gid=f"pareto-bar-{k}")
+    if opts.get("bar_value_origin"):
+        # the labels Origin drew on the bars (F-1470), written once the layout is final
+        bars = geo["bars"]
+        look = {"bar_value_origin": opts["bar_value_origin"],
+                "bar_value_color": opts.get("bar_value_color")}
+        record_series(
+            ax, look, [(x0 + x1) / 2 for x0, x1, _, _ in bars],
+            bars[0][1] - bars[0][0] if bars else 1.0,
+            [y0 for _, _, y0, _ in bars], [y1 - y0 for _, _, y0, y1 in bars], None, False,
+        )
     ax.set_xlim(*geo["x_domain"])
     ax.set_ylim(*geo["y_domain"])
     ax2 = ax.twinx()

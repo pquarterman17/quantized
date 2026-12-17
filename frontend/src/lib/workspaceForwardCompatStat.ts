@@ -17,6 +17,9 @@
 // NESTED KEY `StatPicks.dist2Extra.paretoLineDash` (the Stat Pareto's cumulative-line dash kind, F-930): SAFE-DROP, same reading of rc3's
 // cleanDist2Extra (listed keys only): an older reader reopens the same rows, bars and percents with a solid line. Not gated.
 //
+// NESTED KEYS `StatPicks.dist2Extra.paretoBarValue` / `paretoBarValueColor` (the data labels an Origin Pareto page drew on its bars, F-1470): SAFE-DROP,
+// same reading of rc3's cleanDist2Extra (listed keys only): an older reader reopens the same rows and bars without the numbers written on them. Not gated.
+//
 // NESTED KEYS `StatPicks.dist2Extra.paretoKeepOrder` / `paretoCentreLine` / `paretoRightMax` (the Stat Pareto's opt-in ParetoBin layout: the
 // sheet's category order, the cumulative line on the bar centres, the right axis top; lib/statDist2Extra.ts, F-920): SAFE-DROP, same reading of
 // rc3's cleanDist2Extra (listed keys only). An older reader reopens the same rows as the plain Pareto: the same bars and the same cumulative

@@ -20,6 +20,7 @@ import type { MarginalKind } from "./statMarginal";
 import { QQ_DASHES, type QQDash } from "./statQQLooks";
 import { cleanRightAxis, type RightAxisPicks } from "./statRightAxis";
 import { cleanPairedLook, type PairedImportLook } from "./statPairedLook";
+import { cleanBarValue, type BarValueLook } from "./statBarValueLook";
 import { cleanFrameSides, type FrameSide } from "./statFrameSides";
 
 const MARGINAL_STRIP_KINDS: readonly string[] = ["histogram", "box", "rug", "density", "violin"];
@@ -60,6 +61,9 @@ export interface Dist2Extra extends RightAxisPicks {
   paretoLineColor?: string;
   /** Pareto: the cumulative line's dash kind (F-930); absent = solid. */
   paretoLineDash?: QQDash;
+  /** Pareto: the data labels Origin drew on the bars (F-1470, the `barValueOrigin` look of a column) and their colour. */
+  paretoBarValue?: BarValueLook;
+  paretoBarValueColor?: string;
   /** Pareto, Origin's older ParetoBin layout (F-920): keep the sheet's category order (no sort); the cumulative line on the
    *  bar centres from the first bar; the top of the right axis (>= 100, ticks stay 0 to 100). Absent = the plain Pareto. */
   paretoKeepOrder?: true;
@@ -166,6 +170,9 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (typeof o.paretoRightTitle === "string" && o.paretoRightTitle.trim() && o.paretoRightTitle.length <= 80) out.paretoRightTitle = o.paretoRightTitle;
   for (const k of ["paretoBarColor", "paretoLineColor"] as const) if (typeof o[k] === "string" && HEX.test(o[k] as string)) out[k] = (o[k] as string).toLowerCase();
   if (QQ_DASHES.includes(o.paretoLineDash as QQDash) && o.paretoLineDash !== "solid") out.paretoLineDash = o.paretoLineDash as QQDash;
+  const value = cleanBarValue(o.paretoBarValue);
+  if (value) out.paretoBarValue = value;
+  if (value && typeof o.paretoBarValueColor === "string" && HEX.test(o.paretoBarValueColor)) out.paretoBarValueColor = o.paretoBarValueColor.toLowerCase();
   if (o.paretoKeepOrder === true) out.paretoKeepOrder = true;
   if (o.paretoCentreLine === true) out.paretoCentreLine = true;
   if (typeof o.paretoRightMax === "number" && paretoRightMaxRefusal(o.paretoRightMax) === null) out.paretoRightMax = o.paretoRightMax;
