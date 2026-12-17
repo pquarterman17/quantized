@@ -95,6 +95,21 @@ def _colour(name: str, value: float, *, other_list: bool = False, note: str = ""
     return Variant(name, steps=steps, asked={"data_points_color": float(value)}, note=note)
 
 
+_CCL = "Global/CustomColorList"
+
+
+def _enabled(name: str, *, lists: bool, note: str) -> Variant:
+    """The layer's custom colour list switched on (mcm Graph306 layer 1 has it on, F-1453)."""
+    steps = _DOTS_LINE + (f"fmt 0:0 {_CONN}/DataPointsColor {_MAP:.0f}",)
+    if lists:
+        steps += (
+            f"fmt 0:0 {_CONN}/DPConnLineColorListValues s:{_OTHER_LIST}",
+            f"fmt 0:0 {_CCL}/SymbolFillColorListValues s:{_OTHER_LIST}",
+        )
+    steps += (f"fmt 0:0 {_CCL}/Enable 1",)
+    return Variant(name, steps=steps, note=note)
+
+
 BOX_CONNECT_LIST = Family(
     "box_connect_list",
     DataSpec("dist", 3),
@@ -104,10 +119,13 @@ BOX_CONNECT_LIST = Family(
         _colour("colour_2", 2),
         _colour("colour_map", _MAP, note="the corpus' colour-list ocolor on the connect line"),
         _colour("colour_map_other_list", _MAP, other_list=True, note="the same, with another list"),
+        _enabled("enabled_default", lists=False, note="map colour, custom colour list switched on"),
+        _enabled("enabled_other", lists=True, note="the same with four-colour lists"),
     ),
     (
         Read("data_points_color", "fmt", f"0:0|{_CONN}/DataPointsColor"),
         Read("list", "fmt", f"0:0|{_CONN}/DPConnLineColorListValues"),
+        Read("enable", "fmt", f"0:0|{_CCL}/Enable"),
     ),
     "Box, three columns, dots with a connect line: the line's colour as a list, with another list",
 )
