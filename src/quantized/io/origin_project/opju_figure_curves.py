@@ -116,7 +116,7 @@ from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
 from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
 from quantized.io.origin_project.opju_column_records import X_ERROR_CODE, parse_column_record
-from quantized.io.origin_project.opju_curve_objects import apply_curve_objects
+from quantized.io.origin_project.opju_curve_objects import apply_curve_objects, link_fill_partners
 from quantized.io.origin_project.opju_curve_range import range_reason
 from quantized.io.origin_project.opju_curve_sheets import (
     curve_sheet,
@@ -338,14 +338,14 @@ def extract_curves_by_id(
     cids: list[int] = []  # per curve: its column id (opju_error_bars links)
     unhidden: list[str] = []  # per curve: its reason were it not hidden
     seen: dict[tuple[str, str, str], int] = {}  # key -> its curve's index
+    plots: list[tuple[str, str, str]] = []  # the key of every plot in layer order
     again: set[int] = set()  # indices of curves the layer plots a second time (row-range parts)
     placed: set[int] = set()  # indices of curves the second/third sheet signal placed
     sheet_x: dict[str, str] | None = None  # built on first need
     prev: tuple[str, str] | None = None  # the previous curve's (sheet, X)
     tokens = list(CURVE_TOKEN.finditer(b, start, end))  # every id-chunk width
     token_starts = [t.start() for t in tokens] + [end]  # a token's record runs to the next token
-    # the forms read before (opju_curve_token): where one names the
-    # same id, it keeps the curve (and its colour) the shipped dedup kept
+    # the forms read before (opju_curve_token): one naming the same id keeps the shipped curve
     shipped = {token_id(b, t) for t in tokens if is_shipped_form(t)}
     # plots Origin HIDES (record offset 38, opju_curve_token_x.token_hidden):
     # left out as `hidden_in_origin`; an id another token of the layer does not
@@ -413,10 +413,10 @@ def extract_curves_by_id(
         if not reason and _yerr_x_unproven(m, cid, partner, table, prev, (sheet or book, x_col)):
             reason = "x_unproven"
         key = (book, y_col, sheet)
+        plots.append(key)  # every plot of the layer, a repeat too (a band's target, F-1430)
         if key in seen:
-            # Origin plots the same column again (row-range parts, SOP_meas
-            # Graph12 ``figSOPvsR_E`` x3, 4 of 15 rows first): undecoded, so a
-            # curve only the new sheet signals place is withheld (plan item 67)
+            # Origin plots the same column again (row-range parts, SOP_meas Graph12 x3):
+            # undecoded, so a curve only the new sheet signals place is withheld (item 67)
             k = seen[key]
             again.add(k)
             if notes[k]["reason"] == HIDDEN_IN_ORIGIN and cid not in hidden:
@@ -478,6 +478,7 @@ def extract_curves_by_id(
         notes.append({"book": book, "x": x_col, "y": y_col, "recorded": sheet, "reason": reason})
     # auto/increment placeholders resolve by group role + plot order
     # (curve_style_color.apply_increment_colors, pixel-oracle-verified)
+    link_fill_partners(out, plots)  # a band names its target plot, repeats included
     apply_increment_colors(out, records)
     rows = None  # one window, else each ranged curve keeps its own rows (before error plots link)
     if window is not None and gates is not None:

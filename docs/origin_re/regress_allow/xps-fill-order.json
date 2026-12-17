@@ -1,0 +1,26 @@
+{
+  "public:zhichaojin357-ctrl_ResearchDataOriginPipeline/templates/origin_styles/reference_opju/XPS_in_situ.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "F-1430: the 18 same-book bands (C and D of each book of Br_3d / Bi_4f / Cl_2p) fill to the background E, the next plot of Origin's own plot list (7 plots per book with E twice: COM-read plot for plot 63 of 63; the page with the two repeats removed fills D against the envelope instead, Origin's export); the pages draw them, so the notice leaves. Screen and export agree with Origin's export of each page"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "F-1430: the 18 same-book bands (C and D of each book of Br_3d / Bi_4f / Cl_2p) fill to the background E, the next plot of Origin's own plot list (7 plots per book with E twice: COM-read plot for plot 63 of 63; the page with the two repeats removed fills D against the envelope instead, Origin's export); the pages draw them, so the notice leaves. Screen and export agree with Origin's export of each page"
+    }
+  ],
+  "public:ARETE-zzwl_origin-meteohydro-skills/python-origin-plotting/assets/scientific_color_reference/origin_scientific_colors.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "F-1430, F-1431: the 11 ColorPage layers hold one band per (high, low) book pair of a half violin / split violin / violin + box / ridgeline cell, against the next plot of its own book (COM-read plot order); drawn, they match Origin's export of ColorPage1 layers 1, 2 and 3 (green / pink / blue half violins, blue above and orange below the split violin baselines, purple / teal / rose violins). The multi-book same-book refusal of F-1383 was too broad: it hid bands the picture confirms"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "F-1430, F-1431: the 11 ColorPage layers hold one band per (high, low) book pair of a half violin / split violin / violin + box / ridgeline cell, against the next plot of its own book (COM-read plot order); drawn, they match Origin's export of ColorPage1 layers 1, 2 and 3 (green / pink / blue half violins, blue above and orange below the split violin baselines, purple / teal / rose violins). The multi-book same-book refusal of F-1383 was too broad: it hid bands the picture confirms"
+    }
+  ]
+}

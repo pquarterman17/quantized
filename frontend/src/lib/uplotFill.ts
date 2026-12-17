@@ -21,6 +21,7 @@
 import type uPlot from "uplot";
 
 import type { SeriesStyle } from "./types";
+import { xMonotone } from "./uplotXOrder";
 
 /** Fixed fill translucency (percent opacity of the source colour) — semi-
  *  transparent so data drawn under/behind a fill stays legible, matching the
@@ -62,6 +63,7 @@ export function resolveFillBands(
   plotted: readonly number[],
   styles: readonly (SeriesStyle | undefined)[],
   strokeOf: (displayIndex: number) => string,
+  data?: readonly ArrayLike<number | null | undefined>[], // the aligned columns: a pair whose X goes back is filled row by row instead (`uplotCrossFill.rowBand`)
 ): uPlot.Band[] {
   const bands: uPlot.Band[] = [];
   plotted.forEach((_ch, i) => {
@@ -69,6 +71,7 @@ export function resolveFillBands(
     if (typeof fill !== "object") return;
     const vsIndex = plotted.indexOf(fill.vs);
     if (vsIndex < 0 || vsIndex === i) return;
+    if (data?.[i + 1] && data[vsIndex + 1] && !xMonotone(data[0], data[i + 1], data[vsIndex + 1])) return; // columns not there: nothing to judge
     // uPlot series indices are 1-based (0 = the x series). A uPlot band is
     // [upper, lower] and fills ONLY where the first edge is above the second,
     // so the single [from, vs] band drew nothing whenever the styled series
