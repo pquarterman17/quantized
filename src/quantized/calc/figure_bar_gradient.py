@@ -22,10 +22,20 @@ from typing import Any
 
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["DIRECTIONS", "Gradient", "draw_gradient", "ramp_t", "read_gradient"]
+__all__ = [
+    "DIRECTIONS",
+    "GRADIENT_ATTR",
+    "Gradient",
+    "draw_gradient",
+    "gradient_handler_map",
+    "ramp_t",
+    "read_gradient",
+]
 
 DIRECTIONS = 8
 _STOPS = re.compile(r"^(?:[0-9a-fA-F]{6}){2,256}$")
+# on a shaded bar patch: its legend swatch draws the same ramp (:func:`gradient_handler_map`)
+GRADIENT_ATTR = "_qz_gradient"
 _SIZE = 96  # the ramp picture's side, in pixels (resampled to the bar)
 
 Gradient = tuple[int, tuple[tuple[int, int, int], ...]]  # (direction, the map's colours)
@@ -91,4 +101,44 @@ def draw_gradient(ax: Any, bar: Any, gradient: Gradient) -> Any:
     image = BboxImage(box, origin="upper", interpolation="bilinear", zorder=bar.get_zorder() - 0.01)
     image.set_data(_picture(gradient))
     ax.add_artist(image)
+    setattr(bar, GRADIENT_ATTR, gradient)
     return image
+
+
+def _shaded(handle: Any) -> Gradient | None:
+    patches = getattr(handle, "patches", None)
+    return getattr(patches[0], GRADIENT_ATTR, None) if patches else None
+
+
+def gradient_handler_map(handles: Any) -> dict[Any, Any]:
+    """``{BarContainer: handler}`` when a bar of ``handles`` is shaded, else ``{}``. Origin's legend
+    swatch holds the bar's own ramp over the swatch's box, same direction and stops (F-1440:
+    fitted on 40 of its specimens, rms 0.6 to 8 of 255), the pattern lines and the border over
+    it: the handler draws the plain bar swatch (face ``none``, hatch, edge) with the ramp image
+    under it."""
+    if not any(_shaded(h) is not None for h in handles):
+        return {}
+    with heavy_imports(
+        "matplotlib.container",
+        "matplotlib.image",
+        "matplotlib.legend_handler",
+        "matplotlib.transforms",
+    ):
+        from matplotlib.container import BarContainer
+        from matplotlib.image import BboxImage
+        from matplotlib.legend_handler import HandlerPatch, update_from_first_child
+        from matplotlib.transforms import Bbox, TransformedBbox
+
+    class _Handler(HandlerPatch):
+        def create_artists(self, *args: Any, **kwargs: Any) -> list[Any]:
+            legend, orig_handle, xdescent, ydescent, width, height, fontsize, trans = args
+            arts = list(super().create_artists(*args, **kwargs))
+            gradient = _shaded(orig_handle)
+            if gradient is None:
+                return arts
+            box = TransformedBbox(Bbox.from_bounds(-xdescent, -ydescent, width, height), trans)
+            image = BboxImage(box, origin="upper", interpolation="bilinear")
+            image.set_data(_picture(gradient))
+            return [image, *arts]
+
+    return {BarContainer: _Handler(update_func=update_from_first_child)}
