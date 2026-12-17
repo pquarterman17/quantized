@@ -92,11 +92,17 @@ def test_without_the_page_size_nothing_outside_the_frame_is_drawn() -> None:
     assert got is not None and got.annotation_marks == []
 
 
-@pytest.mark.parametrize("attach", [1, 2])
-def test_a_page_or_data_attached_note_outside_the_frame_is_not_placed_here(attach: int) -> None:
-    # attach 1 goes to the page pass (F-366) and attach 2 outside the frame was never judged
-    a, b = (0.25, 1.05) if attach == 1 else (2.5, 80.0)
-    assert _marks(a, b, attach=attach) == []
+def test_a_page_attached_note_outside_the_frame_is_not_placed_here() -> None:
+    assert _marks(0.25, 1.05, attach=1) == []  # attach 1 goes to the page pass (F-366)
+
+
+def test_a_data_attached_note_outside_the_frame_is_placed_from_its_box_centre() -> None:
+    # F-1463 / F-1464: 62 of 62 oracle notes of anchor 1 off the frame equal frame + fraction * size;
+    # the 400-unit box is 0.0909 of the frame's 10 units wide, so its centre is 0.4545 units on
+    (m,) = _marks(2.5, 80.0, attach=2)
+    assert m["off_frame"] is True and m["anchor"] == "tc"
+    assert (m["x"], m["y"]) == (pytest.approx(2.5 + 0.4545, abs=1e-3), pytest.approx(80.0))
+    assert _marks(2.5, 80.0, attach=2, anchor=0) == []  # only the top-left anchor is proven
 
 
 def test_a_rotated_or_hidden_or_centred_note_outside_the_frame_is_not_placed_here() -> None:
@@ -210,10 +216,13 @@ def test_realdata_every_off_frame_note_sits_where_origin_puts_it() -> None:
                 fx, fy = _page_fractions(f, m)
                 px = fr["left"] + fx * (fr["right"] - fr["left"])
                 py = fr["top"] + fy * (fr["bottom"] - fr["top"])
+                # a data-attached single-line note hangs from its box's top-CENTRE (F-1464)
                 near = [
                     o
                     for o in same
-                    if abs(px - o["left"]) / p["width"] < 0.003
+                    if abs(px - (o["width"] / 2 if m.get("anchor") == "tc" else 0) - o["left"])
+                    / p["width"]
+                    < 0.003
                     and abs(py - o["top"]) / p["height"] < 0.004
                 ]
                 drawn += 1

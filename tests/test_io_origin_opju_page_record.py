@@ -232,18 +232,20 @@ def _data_note(x: float, y: float, **kw: Any) -> list[dict[str, Any]]:
     return got.annotation_marks
 
 
-def test_a_data_attached_top_left_note_is_drawn_at_its_data_corner() -> None:
+def test_a_data_attached_top_left_note_hangs_from_its_box_centre() -> None:
+    # the corner is the data point (F-360); the 900-unit box is 0.2045 of the frame's 10 units (F-1464)
     (m,) = _data_note(5.0, 150.0)
-    assert (m["x"], m["y"]) == pytest.approx((5.0, 150.0))
+    assert (m["x"], m["y"], m["anchor"]) == (pytest.approx(5.0 + 0.5 * 900 / 4400 * 10), 150.0, "tc")
 
 
-def test_a_data_attached_note_on_a_log_axis_keeps_its_data_corner() -> None:
+def test_a_data_attached_note_on_a_log_axis_is_centred_in_log_space() -> None:
     geometry = ((1.0, 1000.0, 10.0, 10000.0), True, True, FRAME)
     raw = _obj("Text", "***", 10.0, 1000.0, flag=0x22)
     got = with_framed_text(None, raw, 0, len(raw), geometry=geometry, page=PAGE)
     assert got is not None
     (m,) = got.annotation_marks
-    assert (m["x"], m["y"]) == pytest.approx((10.0, 1000.0))
+    # the corner is at 1/3 of three decades; half the 900 / 4400 box on, in log space
+    assert (m["x"], m["y"]) == pytest.approx((10 ** (3 * (1 / 3 + 0.5 * 900 / 4400)), 1000.0), rel=1e-6)
 
 
 @pytest.mark.parametrize("xy", [(-1.0, 150.0), (5.0, 250.0), (5.0, 50.0), (9.9, 150.0)])
@@ -373,7 +375,7 @@ def test_realdata_every_page_or_data_attached_note_sits_where_origin_puts_it() -
             ]
             fr = f["frame"]
             for m in f["annotation_marks"]:
-                if "anchor" in m:  # a centred note: tests/test_io_origin_opju_page_notes.py
+                if m.get("anchor", "tc") != "tc":  # other centres: tests/test_io_origin_opju_page_notes.py
                     continue
                 same = [o for o, key in objs if key and key == _key(m["text"])]
                 if not any(o["attach"] in (1, 2) for o in same):
@@ -382,10 +384,12 @@ def test_realdata_every_page_or_data_attached_note_sits_where_origin_puts_it() -
                 fy = (m["y"] - f["y_to"]) / (f["y_from"] - f["y_to"])
                 px = fr["left"] + fx * (fr["right"] - fr["left"])
                 py = fr["top"] + fy * (fr["bottom"] - fr["top"])
+                # a data-attached single-line note hangs from its box's top-centre (F-1464)
+                half = {"tc": 0.5}.get(m.get("anchor", ""), 0.0)
                 near = [
                     o
                     for o in same
-                    if abs(px - o["left"]) / p["width"] < 0.003
+                    if abs(px - half * o["width"] - o["left"]) / p["width"] < 0.003
                     and abs(py - o["top"]) / p["height"] < 0.003
                 ]
                 assert near, (rel, f["name"], f["layer"], m["text"])

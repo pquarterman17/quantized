@@ -439,6 +439,8 @@ def test_realdata_every_text_record_field_and_placed_point_equals_origins() -> N
                     # the point is the anchor's point of Origin's box, turned or not (F-1002)
                     ax, ay = _ANCHOR_AT[r.anchor]
                     ex, ey = o["left"] + ax * o["width"], o["top"] + ay * o["height"]
+                    if not legend and r.anchor == 1 and got[2] == "tc":  # F-1464: box centre
+                        ex = o["left"] + o["width"] / 2
                     if r.anchor == 0 and r.halign == 1:  # F-665: the CENTRE of an axis title
                         ex, ey = o["left"] + o["width"] / 2, o["top"] + o["height"] / 2
                         judged[("centred", r.attach, r.anchor)] += 1
