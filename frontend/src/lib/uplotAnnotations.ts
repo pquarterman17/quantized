@@ -18,6 +18,7 @@ import { drawNoteBody, withNoteTurn } from "./annotationNoteDraw";
 import { noteHalo } from "./noteFace";
 import { inkedNotes } from "./statNoteInk";
 import { ticksIn } from "./noteFaceKeep";
+import { inkOverFill } from "./inkOverFill";
 
 import type { Annotation } from "./types";
 import {
@@ -360,13 +361,14 @@ export function annotationPlugin(
           const layout = annotationLayout(u, a, font, annotations);
           if (!layout) continue;
           const { px, py } = layout;
-          const ink = readNoteLook(a.look)?.color ?? color; // an imported note's own colour (F-471)
+          const ownInk = readNoteLook(a.look)?.color ?? color; // an imported note's own colour (F-471)
           // On a turned plot `u` is the upright view, whose frame is the canvas turned: its x runs the canvas's HEIGHT, so the
           // anchor is tested in CANVAS pixels (the view's own transform, `viewToCanvas`; `canvasToView` is its inverse, not the same map), never against the
           // canvas's width, which culled an anchor near the top of a tall canvas early.
           const on = isTurned(u) ? viewToCanvas(u, px, py) : { x: px, y: py };
           if (on.x < 0 || on.x > cw || on.y < 0 || on.y > chh) continue;
           const turned = isTurned(u); // a turned plot draws its labels upright
+          const ink = a0.id.startsWith("figann-") && a.text && (!a.frame || !!a.frame.fill) && !layout.rot && !turned && annotations.length <= 200 ? inkOverFill(ctx, annotationBox(layout), ownInk, a.frame?.fill) : ownInk; // legible on a light cell under a dark theme
           if (a.text && !layout.rot && !turned) boxes.push(annotationBox(layout));
           // The dot is not turned with the text; the frame and the text rows are (lib/annotationNoteDraw.ts).
           if (a.dot !== false && !layout.rows) {
