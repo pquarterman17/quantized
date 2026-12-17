@@ -7,6 +7,7 @@ import { plural } from "../../lib/plural";
 import { StatusDot } from "../primitives";
 import ExcludedRowsToggle from "./ExcludedRowsToggle";
 import { useConnection } from "../../lib/lifecycle";
+import { isAutosaveSizeError } from "../../lib/autosaveSizeFlag";
 import { useAutosaveStatus } from "../../store/autosaveStatus";
 import { useVisiblePendingOps } from "../../store/useVisiblePendingOps";
 import { useApp } from "../../store/useApp";
@@ -154,9 +155,9 @@ export default function StatusBar() {
           role="alert"
           data-live-region=""
           style={{ color: "var(--danger, #d33)" }}
-          title={`Autosave is failing: ${health.error}. Use File ▸ Save workspace to save manually.`}
+          title={isAutosaveSizeError(health.error) ? `Autosave is failing: ${health.error}` : `Autosave is failing: ${health.error}. Use File ▸ Save workspace to save manually.`}
         >
-          ⚠ autosave failing
+          {isAutosaveSizeError(health.error) ? "⚠ autosave failing — workspace too large" : "⚠ autosave failing"}
         </span>
       ) : health.paused ? (
         // Paused on purpose (another tab holds the slot / opened as a copy):
