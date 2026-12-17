@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildStageFigureSpec } from "./figureSpecStage";
 import { emptyGraphReason, NO_CURVES_REASON } from "./linkedCurves";
+import { EMPTY_LAYER_REASON } from "./linkedCurvesLite";
 import { fetchPlot } from "./plotdata";
 import type { Dataset } from "./types";
 import { useApp } from "../store/useApp";
@@ -38,6 +39,10 @@ describe("an empty live graph", () => {
     expect(emptyGraphReason(empty)).toBe(NO_CURVES_REASON);
     expect(emptyGraphReason({ data: empty.data })).toBeNull();
     expect(emptyGraphReason({ ...empty, data: { ...empty.data, time: [1], values: [[1, 2]] } })).toBeNull();
+  });
+  it("says so plainly when every curve was removed on purpose, not that sources are missing", () => {
+    expect(emptyGraphReason({ ...empty, linkedCurves: [] })).toBe(EMPTY_LAYER_REASON);
+    expect(EMPTY_LAYER_REASON).toContain("Layer contents");
   });
   it("figure export refuses with the reason instead of building a request", () => {
     useApp.setState({ datasets: [empty] });

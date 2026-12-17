@@ -8,6 +8,7 @@
 // lib/contextActions.ts already imports ConfirmDialog.
 
 import { askParams } from "../components/overlays/ParamDialog";
+import { computeDependencyImpact, formatDependencyImpact, hasDependencyImpact } from "./dependencyImpact";
 import { plural } from "./plural";
 import { toast, type ToastKind } from "../store/toasts";
 import { removeDatasetsPruningCollapsed } from "../store/collapsedWorkbookActions";
@@ -42,7 +43,10 @@ export function requestDatasetRemoval(ids: readonly string[]): void {
     toastRemoved(msg, since);
   };
   if (s.confirmRemove) {
-    void askParams(`Remove ${n} dataset${plural(n)}?`, [], { confirmLabel: "Remove" }).then((ok) => {
+    // What the removal leaves behind: a live overlay loses the curve, a derived sheet goes stale.
+    const impact = computeDependencyImpact(s.datasets, live, { removed: true });
+    const message = hasDependencyImpact(impact) ? formatDependencyImpact(impact) : undefined;
+    void askParams(`Remove ${n} dataset${plural(n)}?`, [], { confirmLabel: "Remove", ...(message ? { message } : {}) }).then((ok) => {
       if (ok) doRemove();
     });
   } else {

@@ -31,6 +31,10 @@ export interface DependencyImpact {
   affectedDatasetNames: string[];
   /** Names of datasets whose saved fit will be marked stale. */
   affectedFitNames: string[];
+  /** Names of live overlay graphs (`linkedCurves`) that draw a curve from a REMOVED source:
+   *  they stay, minus that curve. Only reported for a delete (`removed`); a reimport is
+   *  followed live and loses nothing. */
+  graphLosingCurveNames?: string[];
 }
 
 /** The full downstream closure of `sourceIds` — bgRef chains, derived
@@ -61,14 +65,18 @@ export function computeDependencyImpact(
     }
   }
   const nameOf = (id: string): string => datasets.find((d) => d.id === id)?.name ?? id;
+  const graphs = removed
+    ? datasets.filter((d) => !sourceSet.has(d.id) && d.linkedCurves?.some((c) => sourceSet.has(c.datasetId))).map((d) => d.name)
+    : [];
   return {
     affectedDatasetNames: [...affectedIds].map(nameOf),
     affectedFitNames: [...affectedFitIds].map(nameOf),
+    ...(graphs.length > 0 ? { graphLosingCurveNames: graphs } : {}),
   };
 }
 
 export const hasDependencyImpact = (impact: DependencyImpact): boolean =>
-  impact.affectedDatasetNames.length > 0 || impact.affectedFitNames.length > 0;
+  impact.affectedDatasetNames.length > 0 || impact.affectedFitNames.length > 0 || (impact.graphLosingCurveNames?.length ?? 0) > 0;
 
 /** A short, human-readable summary of `impact` for a confirm dialog message
  *  — "" when there's nothing to report (callers skip the preview entirely
@@ -82,6 +90,10 @@ export function formatDependencyImpact(impact: DependencyImpact): string {
   if (impact.affectedFitNames.length) {
     const n = impact.affectedFitNames.length;
     parts.push(`${n} fit${n === 1 ? "" : "s"} (${impact.affectedFitNames.join(", ")}) will be marked stale.`);
+  }
+  if (impact.graphLosingCurveNames?.length) {
+    const n = impact.graphLosingCurveNames.length;
+    parts.push(`${n} overlay graph${n === 1 ? "" : "s"} (${impact.graphLosingCurveNames.join(", ")}) will lose the curve drawn from it.`);
   }
   return parts.join(" ");
 }

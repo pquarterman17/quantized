@@ -8,7 +8,8 @@
 import { useId, useMemo, useState } from "react";
 
 import { layerRowsChanged, layerRowsOf, layerRowsProblems, newCurve, type LayerRow } from "../../../lib/layerContents";
-import { curvesForDatasets, linkedGraphReaches } from "../../../lib/linkedCurves";
+import { linkedGraphReaches } from "../../../lib/linkedCurves";
+import { allYCurves } from "../../../lib/linkedCurvesAllY";
 import { is2DMap } from "../../../lib/mapdata";
 import { primaryChannel } from "../../../lib/plotdataExtras";
 import type { Dataset, LinkedCurve } from "../../../lib/types";
@@ -85,7 +86,7 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
   };
   const addAll = () => {
     if (!addSource) return;
-    const curves = curvesForDatasets([addSource], (d) => primaryChannel(d.data));
+    const curves = allYCurves(addSource, (d) => primaryChannel(d.data));
     setRows((rs) => [...rs, ...curves.map((curve) => ({ curve, from: null }))]);
   };
   const apply = () => {

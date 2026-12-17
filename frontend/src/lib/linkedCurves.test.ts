@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { remapDatasetChannels } from "./channelRemap";
+import { effectiveChannels } from "./plotdata";
 import { assembleLinkedCurves, linkedGraphMask, linkedGraphYTitle, sanitizeLinkedCurves } from "./linkedCurves";
 import type { Dataset } from "./types";
 
@@ -19,6 +20,21 @@ const loop = ds("loop", [0, 1, 2, 3], [[5, -5, 5, 0], [1, -1, 1, 0]], ["H", "M"]
 const scan = ds("scan", [10, 20], [[7, 8]], ["M"], { x_column_name: "T", x_column_unit: "K" });
 
 describe("assembleLinkedCurves", () => {
+  // usability pass 36 (U2): a 5-point dataset overlaid on a 1000-point one has <10 % of its
+  // density, so the wide-table default dropped it from the graph and its legend, silently.
+  it("draws every curve it holds, however sparse next to the densest one", () => {
+    const n = 1000;
+    const dense = ds("dense", Array.from({ length: n }, (_, i) => i), [Array.from({ length: n }, (_, i) => i * 2)], ["Y"]);
+    const sparse = ds("sparse", [1, 2, 3, 4, 5], [[1, 2, 3, 4, 5]], ["Y"]);
+    const one = ds("one", [7], [[3]], ["Y"]);
+    const curves = ["dense", "sparse", "one"].map((id) => ({ datasetId: id, xKey: null, yKey: 0, label: id }));
+    const out = assembleLinkedCurves(curves, [dense, sparse, one]);
+    expect(effectiveChannels(out, null, null)).toEqual([0, 1, 2]);
+    // a curve whose source is gone has no column to draw
+    const gone = assembleLinkedCurves(curves, [dense, sparse]);
+    expect(effectiveChannels(gone, null, null)).toEqual([0, 1]);
+  });
+
   it("one block per (source, X), each curve only in its own block, row order kept", () => {
     const out = assembleLinkedCurves(
       [

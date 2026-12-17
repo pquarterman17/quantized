@@ -131,6 +131,10 @@ export function assembleLinkedCurves(
   const names = curves.map((_, i) => `c${i}`);
   const declared = previous?.metadata?.error_roles;
   const units = curves.map((c, i) => src(i)?.units[c.yKey]);
+  // Every curve the user put in the graph is drawn: the "this column is too sparse to co-plot"
+  // default (plotdata.defaultDenseChannels, 10 % of the densest) is for a wide instrument table
+  // and would silently drop a 10-point dataset overlaid on a 1000-point one.
+  const drawn = curves.flatMap((_, i) => (curveBlock[i] < 0 ? [] : [i]));
   return {
     time,
     values,
@@ -138,6 +142,7 @@ export function assembleLinkedCurves(
     units: units.map((u) => u ?? ""),
     metadata: {
       source_format: "linked-graph",
+      ...(drawn.length > 0 ? { default_value_channels: drawn } : {}),
       x_column_name: xName || "x",
       x_column_long: xName,
       x_column_unit: xUnit,
