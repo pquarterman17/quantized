@@ -120,13 +120,15 @@ def fill_between_fields(record: bytes, palette: Sequence[str]) -> dict[str, Any]
 
 
 def fill_between_undrawn(figure: Mapping[str, Any]) -> bool:
-    """Whether a page holds a fill between plots the app cannot draw (F-1361).
+    """Whether a page holds a fill between plots the app cannot draw (F-1361, F-1380).
 
-    The canvas and the export fill between two series of ONE dataset
-    (``frontend/src/lib/originFillBetween.ts``): a page whose plots come from several books (the
-    ``sm_*`` pages, one book per plot), has a curve left out, or filters rows draws no band, and a
-    target past the last plot has none to fill to. The page says so, as for any other area fill
-    nothing draws."""
+    The canvas and the export fill between two plots of ONE book
+    (``frontend/src/lib/originFillBetween.ts``) or, on a page of several books, between plots of
+    DIFFERENT books (``originOverlayFill.ts``: the ``sm_*`` pages, one book per plot, whose cells
+    Origin's own picture confirms). A page with a curve left out or a row filter draws no band, a
+    target past the last plot has none to fill to, and on a page of several books a band against a
+    plot of its own book is not drawn either (``XPS_in_situ``: the picture and the plot order
+    disagree on the target, F-1383). The page says so, as for any other area fill nothing draws."""
     curves = figure.get("curves")
     if not isinstance(curves, list):
         return False
@@ -134,10 +136,15 @@ def fill_between_undrawn(figure: Mapping[str, Any]) -> bool:
     if not bands:
         return False
     books = {c.get("book") for c in curves if isinstance(c, dict)}
-    if figure.get("curve_sheet_omitted") or len(books) > 1:
+    if figure.get("curve_sheet_omitted"):
         return True
     if any(isinstance(c, dict) and (c.get("rowFilter") or c.get("xRows")) for c in curves):
         return True
-    return any(
-        k + max(int(c["fillBetween"].get("offset") or 0), 1) >= len(curves) for k, c in bands
-    )
+    for k, c in bands:
+        to = k + max(int(c["fillBetween"].get("offset") or 0), 1)
+        if to >= len(curves):
+            return True
+        partner = curves[to]
+        if len(books) > 1 and isinstance(partner, dict) and partner.get("book") == c.get("book"):
+            return True
+    return False

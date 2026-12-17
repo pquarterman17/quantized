@@ -158,19 +158,26 @@ def test_a_band_the_canvas_cannot_draw_says_so() -> None:
     band = {"above": "#BFD1DD", "below": "#BFD1DD", "alpha": 1.0, "offset": 0}
     same = {"curves": [_curve(fillBetween=band), _curve()]}
     assert not fill_between_undrawn(same)
-    # sm_*: one book per plot
-    assert fill_between_undrawn({"curves": [_curve(fillBetween=band), _curve("Book2")]})
+    # sm_*: one book per plot, the band's partner is in another book (F-1380: drawn)
+    assert not fill_between_undrawn({"curves": [_curve(fillBetween=band), _curve("Book2")]})
+    # XPS_in_situ: several books, the band's partner is in its own book (F-1383: not drawn)
+    xps = [_curve(fillBetween=band), _curve(), _curve("Book2")]
+    assert fill_between_undrawn({"curves": xps})
     assert fill_between_undrawn({**same, "curve_sheet_omitted": [{"reason": "x"}]})
     assert fill_between_undrawn({"curves": [_curve(fillBetween=band)]})  # no plot after it
     assert fill_between_undrawn({"curves": [_curve(fillBetween={**band, "offset": 2}), _curve()]})
+    assert fill_between_undrawn({"curves": [_curve(fillBetween=band, rowFilter="x"), _curve("B2")]})
     assert not fill_between_undrawn({"curves": [_curve(), _curve("Book2")]})  # no band at all
 
 
 def test_the_fidelity_names_the_undrawn_band() -> None:
     band = {"above": "#BFD1DD", "below": "#BFD1DD", "alpha": 1.0, "offset": 0}
-    fig = {"name": "Figure", "layer": 1, "curves": [_curve(fillBetween=band), _curve("Book2")]}
+    xps = [_curve(fillBetween=band), _curve(), _curve("Book2")]
+    fig = {"name": "Figure", "layer": 1, "curves": xps}
     (page,), _ = assess_origin_figures([fig], container="opju")
     assert "line_fill_not_drawn" in page["fidelity"]["omissions"]
-    ok = {"name": "G", "layer": 1, "curves": [_curve(fillBetween=band), _curve()]}
-    (page2,), _ = assess_origin_figures([ok], container="opju")
-    assert "line_fill_not_drawn" not in page2["fidelity"]["omissions"]
+    one_book = [_curve(fillBetween=band), _curve()]
+    for curves in (one_book, [_curve(fillBetween=band), _curve("Book2")]):
+        ok = {"name": "G", "layer": 1, "curves": curves}
+        (page2,), _ = assess_origin_figures([ok], container="opju")
+        assert "line_fill_not_drawn" not in page2["fidelity"]["omissions"]

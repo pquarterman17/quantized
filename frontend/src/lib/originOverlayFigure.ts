@@ -19,6 +19,7 @@ import { curveErrorBindings } from "./originCurveErrorRoles";
 import { hostedReadMap, hostedYMap, onHostY } from "./originHostedLayers";
 import { yAxisColumns } from "./originMultiYLayers";
 import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type OverlayBound } from "./originOverlay";
+import { stampFillBetween } from "./originOverlayFill";
 import { framesCoincide } from "./originPanels";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
@@ -121,7 +122,7 @@ export function overlayCurveLabels(data: DataStruct | null | undefined): Record<
  *  channel, label, style, legend caption), in curve order. Curves whose
  *  letters don't map to decoded channels are skipped -- partial recall must
  *  degrade gracefully, never invent data. */
-function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBound[]; errorCols: Record<number, number>; roles: ErrorBinding[] } {
+function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBound[]; errorCols: Record<number, number>; roles: ErrorBinding[]; cols: Map<number, number> } {
   // Resolve each curve to (dataset, x-channel, y-channel) up front.
   const legend = figure.legend_labels ?? [];
   // The nth entry of figure.curves' own display name (undefined where the
@@ -142,6 +143,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
   const bound: OverlayBound[] = [];
   const errorCols: Record<number, number> = {}; // curve column -> its Origin error-bar column
   const roles: ErrorBinding[] = []; // asymmetric / X error-bar columns (originCurveErrorRoles)
+  const cols = new Map<number, number>(); // figure curve index -> its overlay column (a curve left out has none)
   // curveIdx tracks this curve's position among ALL of figure.curves (even
   // ones skipped below for an unresolved book/channel) — the SAME "\l(n)"
   // numbering Origin's legend uses across the whole layer, not per-book.
@@ -205,6 +207,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
               )) || undefined, // an empty caption elsewhere stays "no caption", as before
     });
     const at = bound.length - 1; // this curve's overlay column
+    cols.set(curveIdx, at);
     // Origin's error-bar plot on this curve (OriginCurve.yErr): its column
     // rides in the curve's own block, right after it, as whiskers only. The
     // block key includes a text X (`originOverlay.blockKey`), so it is copied.
@@ -226,7 +229,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       });
     }
   });
-  return { bound, errorCols, roles };
+  return { bound, errorCols, roles, cols };
 }
 
 /** Build the overlay DataStruct for a figure whose curves span ≥2 books, or
@@ -255,12 +258,13 @@ export function buildOverlayDataset(
   yExtra: OriginFigure[] = [],
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
+  stampFillBetween(figure, main.bound, main.cols); // a band between plots, whichever books they come from (F-1380)
   const hostedParts = hosted.map((h) => ({ fig: h, map: hostedYMap(figure, h), bound: boundCurves(h, overlayBooks(h, datasets)).bound }));
   const hostedBound = hostedParts.flatMap((p) => onHostY(p.bound, p.map, p.fig.show_legend !== false));
   const extraBound = yExtra.map((e) => boundCurves(e, overlayBooks(e, datasets)).bound); // listed in the one legend like the right layer's (Origin's TEP pictures list every curve)
   const rightRaw = y2Figure
     ? boundCurves(y2Figure, overlayBooks(y2Figure, datasets))
-    : { bound: [] as OverlayBound[], errorCols: {} as Record<number, number>, roles: [] as ErrorBinding[] };
+    : { bound: [] as OverlayBound[], errorCols: {} as Record<number, number>, roles: [] as ErrorBinding[], cols: new Map<number, number>() };
   const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).

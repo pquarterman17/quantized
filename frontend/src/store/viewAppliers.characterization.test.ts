@@ -213,7 +213,7 @@ const existingOverlay = ds(
     metadata: {
       origin_overlay: true,
       origin_overlay_source: "fig-ov",
-      origin_overlay_version: 3,
+      origin_overlay_version: 4,
       origin_column_names: ["c0", "c1"],
       x_column_name: "A",
     },

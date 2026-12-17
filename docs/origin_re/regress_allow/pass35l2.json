@@ -1,0 +1,14 @@
+{
+  "public:Linfeng12321_evidence-sufficiency-storage-decision-support/figures/sm/*": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "The page's line_fill_not_drawn notice goes: its 82 LineFillArea 8 bands across ten sm_* pages now draw (F-1380), each against the next plot, which is in another book, in the colour of the cell / bar in Origin's own saved picture of the page; the painter is F-1381. The decode is unchanged (0 curves changed). XPS_in_situ, SOP_meas and cleaned_data keep their notice or their single-book path (F-1383)."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "line_fill_not_drawn",
+      "reason": "The page's line_fill_not_drawn notice goes: its 82 LineFillArea 8 bands across ten sm_* pages now draw (F-1380), each against the next plot, which is in another book, in the colour of the cell / bar in Origin's own saved picture of the page; the painter is F-1381. The decode is unchanged (0 curves changed). XPS_in_situ, SOP_meas and cleaned_data keep their notice or their single-book path (F-1383)."
+    }
+  ]
+}
