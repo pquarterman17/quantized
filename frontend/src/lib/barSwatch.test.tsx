@@ -42,3 +42,29 @@ describe("barSwatch", () => {
     }
   });
 });
+
+describe("barSwatch of a shaded bar (F-1440)", () => {
+  const RAMP = Array.from({ length: 256 }, (_, i) => `${(255 - i).toString(16).padStart(2, "0")}00${i.toString(16).padStart(2, "0")}`).join("");
+  const shaded = (dir: number, extra: Partial<SeriesStyle> = {}): string => markup({ bars: true, fillGradient: { dir, stops: RAMP }, ...extra });
+
+  it("fills the box with the bar's own ramp, opaque, along the bar's direction line", () => {
+    const m = shaded(0);
+    expect(m).toMatch(/<linearGradient id="[^"]+" x1="0" y1="0" x2="0" y2="1">/);
+    expect(m).toContain('stop-color="#ff0000"'); // entry 0 at the start
+    expect(m).toContain('stop-color="#0000ff"'); // entry 255 at the end
+    expect(m).toMatch(/<rect x="[\d.]+" y="1.5"[^>]*fill="url\(#qzk-grad/);
+    expect(m).not.toContain("fill-opacity");
+    expect(shaded(2)).toMatch(/x1="0" y1="0" x2="1" y2="0"/);
+    expect(shaded(5)).toMatch(/x1="1" y1="0" x2="0" y2="1"/);
+  });
+
+  it("puts the pattern and the border over the ramp", () => {
+    const m = shaded(1, { fillPattern: "forward", edgeColor: "#00ff00", edgeWidth: 1 });
+    expect(m.indexOf("url(#qzk-grad")).toBeLessThan(m.indexOf("url(#qzk-pat"));
+    expect(m.indexOf("url(#qzk-pat")).toBeLessThan(m.lastIndexOf('stroke="#00ff00"'));
+  });
+
+  it("keeps the plain swatch for a gradient the pictures do not prove", () => {
+    expect(markup({ bars: true, fillColor: "#ffd27f", fillGradient: { dir: 9, stops: RAMP } })).not.toContain("linearGradient");
+  });
+});

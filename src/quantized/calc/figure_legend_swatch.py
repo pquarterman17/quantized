@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.figure_bar_gradient import gradient_handler_map
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["MAX_LINE_PT", "swatch_kwargs"]
@@ -41,13 +42,15 @@ def _is_box(handle: Any) -> bool:
 def swatch_kwargs(handles: Sequence[Any]) -> dict[str, Any]:
     """``{"handler_map": ...}`` that draws the lines of ``handles`` from the box's left edge to its
     right edge (butt caps) with a width of at most :data:`MAX_LINE_PT`; empty when no line is too
-    thick and no line is listed beside a box."""
+    thick and no line is listed beside a box. A bar shaded by a colour map or a lightness ramp
+    adds the handler that draws its ramp in the swatch (``figure_bar_gradient``)."""
+    shaded = gradient_handler_map(handles)
     lines = [h for h in handles if _is_line(h)]
     if not lines:
-        return {}
+        return {"handler_map": shaded} if shaded else {}
     thick = any(float(h.get_linewidth()) > MAX_LINE_PT for h in lines)
     if not thick and not any(_is_box(h) for h in handles):
-        return {}
+        return {"handler_map": shaded} if shaded else {}
     with heavy_imports("matplotlib.legend_handler", "matplotlib.lines"):
         from matplotlib.legend_handler import HandlerLine2D
         from matplotlib.lines import Line2D
@@ -62,4 +65,4 @@ def swatch_kwargs(handles: Sequence[Any]) -> dict[str, Any]:
                     art.set_linewidth(min(float(art.get_linewidth()), MAX_LINE_PT))
             return list(arts)
 
-    return {"handler_map": {Line2D: _Handler()}}
+    return {"handler_map": {**shaded, Line2D: _Handler()}}

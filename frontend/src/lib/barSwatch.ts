@@ -8,6 +8,7 @@ import type { ReactElement } from "react";
 
 import { LEGEND_SWATCH_INSET } from "./legendSwatchInset";
 import { barLookSpec, type BarLook } from "./barLook";
+import { cleanGradient, gradientAxis, gradientStopList } from "./barGradient";
 import { DEFAULT_PATTERN_GAP, DEFAULT_PATTERN_WIDTH, dotRadius, snappedGap } from "./fillPattern";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
@@ -49,7 +50,16 @@ export function BarSwatch({ style, color, lenEm }: SwatchProps): ReactElement | 
   const ink = css(look.patternColor ?? (edge !== "none" ? edge : color));
   const wide = lenEm ? Math.round(lenEm * 15) : 24;
   const box = { x: LEGEND_SWATCH_INSET, y: 1.5, width: wide - 2 * LEGEND_SWATCH_INSET, height: 9 }; // as long as the line's swatch (LegendSample draws it from x = 1)
-  const kids: ReactElement[] = [h("rect", { key: "f", ...box, fill, fillOpacity: fill === "none" ? 0 : alpha, stroke: "none" })];
+  // A bar shaded by a colour map or a lightness ramp (F-1360 / F-1390, F-1440): Origin's swatch holds the bar's own ramp over the swatch's box, same direction and
+  // stops (fitted on 40 of its specimens, rms 0.6 to 8 of 255), opaque like the bar; the pattern's lines and the border go over it as on a plain swatch.
+  const gradient = bars ? cleanGradient(style.fillGradient) : undefined;
+  const kids: ReactElement[] = [];
+  if (gradient) {
+    const gid = `qzk-grad${id.replace(/:/g, "")}`;
+    const a = gradientAxis(gradient.dir);
+    kids.push(h("defs", { key: "gd" }, h("linearGradient", { id: gid, x1: a.x0, y1: a.y0, x2: a.x1, y2: a.y1 }, ...gradientStopList(gradient).map(([o, c]) => h("stop", { key: o, offset: o, stopColor: c })))));
+    kids.push(h("rect", { key: "f", ...box, fill: `url(#${gid})`, stroke: "none" }));
+  } else kids.push(h("rect", { key: "f", ...box, fill, fillOpacity: fill === "none" ? 0 : alpha, stroke: "none" }));
   if (look.pattern) {
     const pid = `qzk-pat${id.replace(/:/g, "")}`;
     const inner = look.pattern === "dots"

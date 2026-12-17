@@ -53,20 +53,28 @@ export function gradientT(dir: number, u: number, v: number): number {
 
 const SAMPLES = 128;
 
+/** The colour stops of `g` along its gradient line: `[offset, "#rrggbb"]`, the map's entry at each position `axis.t(offset)`. Canvas and SVG share it. */
+export function gradientStopList(g: BarGradient): [number, string][] {
+  const colours = gradientColours(g);
+  const axis = gradientAxis(g.dir);
+  const out: [number, string][] = [];
+  for (let k = 0; k <= SAMPLES; k++) {
+    const p = k / SAMPLES;
+    out.push([p, colours[Math.min(colours.length - 1, Math.round(axis.t(p) * (colours.length - 1)))]]);
+  }
+  return out;
+}
+
 /** Fill the screen rect `(x, y, w, h)` with `g`: the ramp over the rect's OWN box (a negative `h` is read as the rect it covers, entry 0 at its top). */
 export function paintGradientRect(ctx: CanvasRenderingContext2D, g: BarGradient, x: number, y: number, w: number, h: number): void {
   const left = Math.min(x, x + w), top = Math.min(y, y + h), width = Math.abs(w), height = Math.abs(h);
   if (!(width > 0 && height > 0)) return;
-  const colours = gradientColours(g);
   const axis = gradientAxis(g.dir);
   ctx.save();
   ctx.translate(left, top);
   ctx.scale(width, height); // the unit box: a diagonal then runs corner to corner whatever the bar's shape
   const grad = ctx.createLinearGradient(axis.x0, axis.y0, axis.x1, axis.y1);
-  for (let k = 0; k <= SAMPLES; k++) {
-    const p = k / SAMPLES;
-    grad.addColorStop(p, colours[Math.min(colours.length - 1, Math.round(axis.t(p) * (colours.length - 1)))]);
-  }
+  for (const [p, c] of gradientStopList(g)) grad.addColorStop(p, c);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1, 1);
   ctx.restore();
