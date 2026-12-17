@@ -45,6 +45,8 @@ from __future__ import annotations
 import struct
 from collections.abc import Sequence
 
+from quantized.io.origin_project.opju_bar_lightness import lightness_gradient
+
 __all__ = ["BAR_PLOT_BYTES", "bar_fields", "colour_of", "pattern_name"]
 
 BAR_PLOT_BYTES = frozenset({0xCB, 0xD5, 0xD7})  # plots 203 column, 213 stacked column, 215 bar
@@ -129,6 +131,11 @@ def bar_fields(record: bytes, palette: Sequence[str]) -> dict[str, str | float |
         out["barByPoint"] = True
     elif rgb := colour_of(fill, palette):
         out["color"] = rgb
+        if light := lightness_gradient(record, rgb):
+            # shading mode 1, a colour shaded by a lightness (F-1390): the same ``barGradient`` a
+            # colour map is, its 256 colours computed here; the plain colour stays as the fallback
+            out["barFill"] = "gradient"
+            out["barGradient"] = light  # type: ignore[assignment]
     if border == _NONE:
         out["barEdge"] = "none"
     elif rgb := colour_of(border, palette):
