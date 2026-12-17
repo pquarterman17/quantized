@@ -88,6 +88,8 @@ export interface Dist2Extra extends RightAxisPicks {
   tickNames?: string[];
   /** "comments": the columns of a run of equal comments are one group, and the box colours repeat by a column's place in its run. */
   groupRow?: "comments";
+  /** An Origin page whose top labels show the Comments row: the header band over the frame, Origin's default fill (`components/Stage/statHeaderBand`, F-1480). */
+  headerBand?: true;
   /** The page's colour legend entries and its significance stars with their binding, and the switch that hides the stars (`lib/statPageMarks`). */
   legendLabels?: string[];
   /** What the legend entries name (`LegendBind`), and the sheet's X column drawn as a box (`XBox`, `xBoxHidden`: the user took it out). */
@@ -155,6 +157,7 @@ export function cleanDist2Extra(v: unknown): Dist2Extra {
   if (out.labelRow && typeof o.labelPrefix === "string" && o.labelPrefix !== "" && o.labelPrefix.length <= 40) out.labelPrefix = o.labelPrefix;
   if (Array.isArray(o.tickNames) && o.tickNames.length > 0 && o.tickNames.length <= 50 && o.tickNames.every((t) => typeof t === "string" && t.length <= 100)) out.tickNames = o.tickNames as string[];
   if (o.groupRow === "comments") out.groupRow = "comments";
+  if (o.headerBand === true) out.headerBand = true;
   const legend = cleanLegendLabels(o.legendLabels);
   const stars = cleanStars(o.stars);
   const bind = cleanLegendBind(o.legendBind, legend);

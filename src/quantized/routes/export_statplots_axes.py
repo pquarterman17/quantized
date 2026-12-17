@@ -50,12 +50,27 @@ class _Side(BaseModel):
     ticks: list[float] | None = Field(default=None, max_length=400)
 
 
+class _BandCell(BaseModel):
+    text: str = Field(max_length=200)
+    x0: float = Field(ge=0, le=1)  # fractions of the axes' width
+    x1: float = Field(ge=0, le=1)
+
+
+class _Band(BaseModel):
+    """An Origin page's header band over the frame (``calc.figure_stat_band``, F-1480)."""
+
+    cells: list[_BandCell] = Field(max_length=200)
+    fill: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    em: float = Field(ge=0.5, le=4)  # its height, in em of the tick-label font
+
+
 class StatAxes(BaseModel):
     x: _Side = Field(default_factory=_Side)
     y: _Side = Field(default_factory=_Side)
     frame: Literal[False] | list[Literal["bottom", "top", "left", "right"]] | None = None
     tickPx: float | None = Field(default=None, gt=0, le=200)
     titlePx: float | None = Field(default=None, gt=0, le=200)
+    band: _Band | None = None
 
 
 class StatNotes(BaseModel):

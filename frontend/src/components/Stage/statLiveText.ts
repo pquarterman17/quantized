@@ -28,7 +28,7 @@ import type { LevelAxes } from "./statStageLevels";
 const channelOf = (key: string | undefined): number => (key?.startsWith("ch:") ? Number(key.slice(3)) : NaN);
 
 type Row = StatLabelRow;
-type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "tickNames" | "groupRow" | "legendLabels" | "legendBind" | "stars" | "starsHidden" | "groupPitch">;
+type Live = Pick<Dist2Extra, "labelRow" | "labelPrefix" | "tickNames" | "groupRow" | "legendLabels" | "legendBind" | "stars" | "starsHidden" | "groupPitch" | "headerBand">;
 
 /** One column's text in `row` ("" when it has none). A long name counts only where it differs from the short name. */
 function textOf(data: DataStruct, metas: ReturnType<typeof columnMetaList>, row: Row, ch: number): string {
@@ -66,7 +66,7 @@ function runPositions(texts: readonly string[]): number[] {
 export function withLiveText(
   draw: StatDrawData | null, data: DataStruct | null | undefined, axes: LevelAxes | null, live: Live | undefined, dsId?: string,
 ): StatDrawData | null {
-  if (!draw || !data || !axes || !live || !(live.labelRow || live.tickNames || live.groupRow || live.stars || live.legendBind)) return draw;
+  if (!draw || !data || !axes || !live || !(live.labelRow || live.tickNames || live.groupRow || live.headerBand || live.stars || live.legendBind)) return draw;
   if (draw.mode !== "box" && draw.mode !== "strip" && draw.mode !== "violin") return draw;
   const n = draw.mode === "box" ? draw.boxes.length : draw.mode === "strip" ? draw.points.length : draw.violins.length;
   const filled = axes.flat.slots.filter((s) => s.n > 0);
@@ -88,6 +88,11 @@ export function withLiveText(
       out.tickText = tickText;
       out.tickMerge = tickText.some((t, i) => i > 0 && t !== "" && t === tickText[i - 1]);
     }
+  }
+  if (live.headerBand) { // the top labels show the Comments row: one text per axis slot, none empty (F-1480); drawn by `statHeaderBand`
+    const chans = draw.slots ? draw.slots.map((s) => channelOf(s.key)) : drawn;
+    const texts = chans.map((c) => (Number.isNaN(c) ? "" : textOf(data, metas, "comments", c)));
+    if (texts.length && texts.every((t) => t !== "")) out.bandTexts = texts;
   }
   if (live.tickNames) { // names from a dataset the plot does not draw: tick k is name k, whichever column stands there (F-1321)
     const names = live.tickNames;

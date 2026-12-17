@@ -55,6 +55,8 @@
 // release drops it and draws the plot without the X column's group, exactly as before the choice; the same rows, boxes and values for every other column.
 // NEW VALUES of `labelRow` (`units`, `row:<n>`, set from the box popup's Labels tab on any dataset): v0.46.0's `cleanDist2Extra` accepts only `comments` / `long_name` and
 // drops `labelRow` AND `labelPrefix` for any other value (`git show v0.46.0:frontend/src/lib/statDist2Extra.ts`), so it draws the column names: SAFE-DROP, no new key.
+// NESTED KEY `StatPicks.dist2Extra.headerBand` (an Origin page's header band over the frame, `components/Stage/statHeaderBand.ts`, F-1480): SAFE-DROP like the keys above, rc3's
+// cleanDist2Extra drops it and draws the frame without the band (a plainer figure over the same rows, boxes and values; the value axis is unchanged). Not gated.
 // NESTED KEY `StatPicks.dist2Extra.tickNames` (an Origin page's tick names from a dataset it does not plot, `OriginFigure.tick_names`, F-1321): SAFE-DROP like the keys above, rc3's
 // cleanDist2Extra drops it and draws the column names (a plainer figure, never a wrong value). Not gated.
 

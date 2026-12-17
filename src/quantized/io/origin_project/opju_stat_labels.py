@@ -36,11 +36,13 @@ from quantized.io.origin_project.opju_blocks import rle_expand
 __all__ = [
     "LABEL_ROWS",
     "SUBGROUP_ROWS",
+    "TOP_LABELS_SHOWN",
     "axis_label_fields",
     "bottom_label_type",
     "custom_label_text",
     "page_prefix",
     "plot_group_fields",
+    "top_label_row",
 ]
 
 LABEL_ROWS = {0: "long_name", 3: "comments"}  # proven by specimen + COM (F-381)
@@ -51,6 +53,7 @@ _CHUNK_MAGIC = re.compile(rb"([\x01-\xff])\x11\x11\x11", re.DOTALL)
 _PB = re.compile(rb"\x3e\x00\x3e\x00\xc2\xff\xc2\xff\x91\x02PB")
 _BODY_SEARCH = 24
 _SIDE_ID = b"\xf7\xff"
+TOP_LABELS_SHOWN = 0x40  # byte 38 of a side record: the side's labels are on (F-1302, F-1480)
 
 
 def _varint(b: bytes, p: int) -> tuple[int, int]:
@@ -84,6 +87,33 @@ def axis_label_fields(region: bytes) -> dict[str, Any] | None:
         return None  # only column labels are proven; both X sides must agree
     row = LABEL_ROWS.get(bottom[38] & 0x3F)
     return None if row is None else {"type": 6, "row": row}
+
+
+def top_label_row(region: bytes) -> str | None:
+    """``"comments"`` when the page's TOP X labels are SHOWN with the Comments row (the header band
+    of mcm Graph124 / Graph125, F-1302, F-1480), else ``None``.
+
+    The top side record (the second ``f7 ff`` record of the page's 2D shape) has byte 37 = 6
+    (column labels, as the bottom side) and byte 38 = ``0x40 | ColumnLabelType``: bit ``0x40`` is
+    the side's "labels shown" flag (``opju_tick_labels``). Sweep of the corpus (2026-12-17, 1,095
+    layers of the 2D shape in 359 files): ``0x43`` on exactly Graph124 and Graph125; ``0x03`` (the
+    row set, the labels hidden) on four OverallError pages, which carry no band; ``0x4b`` (the
+    nested rows, type 11) on three pages, not read here."""
+    sides: list[bytes] = []
+    total = 0
+    for m in _AXIS_HEAD.finditer(region):
+        e = rle_expand(region, m.start() + 2, m.group(1)[0], 4096)
+        if e is None or len(e) != _AXIS_LEN or e[6] != 0x0B:
+            continue
+        total += 1
+        if e[15:17] == _SIDE_ID:
+            sides.append(e)
+    if len(sides) != 4 or total != 12:
+        return None
+    top = sides[1]
+    if top[37] != 6 or not top[38] & TOP_LABELS_SHOWN:
+        return None
+    return "comments" if top[38] & 0x3F == 3 else None
 
 
 def bottom_label_type(region: bytes) -> int | None:

@@ -72,6 +72,7 @@ import { canvasYDomain } from "./statExportDomain";
 import { axisTextOf } from "./statDrawMarks";
 import { facetTiers } from "../../lib/tierBrackets";
 import { withTable } from "./statAxisTable";
+import { withBandAxes } from "./statHeaderBand";
 
 /** Review finding 4: `draw.nestLabel` when `draw` carries one (box/violin/
  *  strip/bar all share `CategoryAxisMarks`), else null — never guessed from
@@ -405,6 +406,7 @@ export async function exportStatStage(
   out = { ...out, statAxes: axes ? withResolvedAxes(axes, !!o.drawFacets?.length) : undefined };
   const notes = o.drawFacets?.length ? null : statNoteExport(draw, o.notes?.annotations ?? [], o.notes?.shapes ?? [], out.statAxes, !!o.notes?.raw, o.notes?.xLim);
   if (notes) out = { ...out, statAxes: notes.axes, statNotes: notes.notes }; // the figure spans the screen's axis and draws what the canvas draws
+  if (!o.drawFacets?.length) out = withBandAxes(out, draw); // an Origin page's header band over the frame (F-1480)
   const showN = o.showN ?? false;
   const caveat = o.caveat ?? null;
   const inset = statInsetFragment(mode, draw, o.inset, false); // a facet grid refuses it (below: never sent)

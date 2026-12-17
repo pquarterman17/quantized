@@ -61,6 +61,7 @@ import { noteBand } from "./statHistNote";
 import type { QQLooks } from "../../lib/statQQLooks";
 import { leftMargin, numericBottom } from "./statTextLayout";
 import { forgetDrawnTexts } from "./statTitleHit";
+import { bandHeight, bandOf, drawHeaderBand } from "./statHeaderBand";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
 
@@ -114,6 +115,9 @@ export interface CategoryAxisMarks {
   tickText?: readonly string[] | null;
   /** Equal neighbours of `tickText` are drawn as ONE centred cell: set only when at least two neighbours are equal. */
   tickMerge?: boolean;
+  /** An Origin page whose top labels show the Comments row: the comment of each AXIS slot, drawn as the header band over the frame
+   *  (`statHeaderBand`, F-1480). Absent = no band. */
+  bandTexts?: readonly string[] | null;
   /** P1.4 Color-by: each plotted group's colour LEVEL (`lib/statColor`; bar:
    *  each drawn category's), null/absent = coloured by position. */
   colorLevels?: (number | null)[] | null;
@@ -285,6 +289,8 @@ export type Rect = {
   /** The text sizes this plot is drawn with (`lib/niceTicks.textSizes(w)`); absent = the legacy 10/11 px. */
   t?: TextSizes;
   canvasW?: number; // the canvas width `plotRect` was made for (a histogram wraps its note to it)
+  /** The header band's height in px (`statHeaderBand`): the room over the frame, 0 / absent = no band. */
+  band?: number;
 };
 
 export function cssVar(name: string, fallback: string): string {
@@ -328,7 +334,8 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     ? categoryAxisLayout(labels, axisStyleOf(data), maxBottom, rectW / labels.length, t.tick).bottom
     : pm.bottom + (data?.mode === "histogram" ? noteBand(data.note, w, t) : 0); // a histogram's note sits under its X title
   if (data?.bandDrop?.x) bottom = 1; // likewise its X numbers and title: whatever a painter puts below the frame falls off the canvas
-  const top0 = MARGIN.top + legendBand(data, rectW, t.legend) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
+  const band = bandOf(data) ? bandHeight(t.tick) : 0; // an Origin page's header band (F-1480) stands over the frame
+  const top0 = MARGIN.top + band + legendBand(data, rectW, t.legend) + (data?.mode === "histogram" ? legendRoom(data) : 0); // an Origin page's legend that goes outside the plot sits above the `n=` captions
   const top = top0 + letterRoom(data, h - top0 - bottom, t.tick, MARGIN.top); // a letter lifted over the frame needs the room above it
   return {
     x: left,
@@ -338,6 +345,7 @@ export function plotRect(w: number, h: number, data: StatDrawData | null = null)
     maxBottom,
     t,
     canvasW: w,
+    ...(band ? { band } : {}),
   };
 }
 
@@ -384,6 +392,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   ctx.strokeStyle = muted;
   ctx.lineWidth = 1;
   if (data.mode !== "marginal") strokeFrame(ctx, rect, data.axes?.frame); // it frames its own panels
+  if (rect.band) drawHeaderBand(ctx, rect, bandOf(data) ?? [], muted);
   const { axes } = captureAxes(() =>
     paintWithAxes(data.axes, () => {
       paintMode(ctx, rect, data, ink, muted);

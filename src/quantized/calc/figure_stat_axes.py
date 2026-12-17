@@ -33,6 +33,7 @@ from quantized.calc.axis_style import DASHES, apply_axis_style
 from quantized.calc.figure_dash import dash_pattern
 from quantized.calc.figure_stat_page_marks import star_headroom
 from quantized.calc.figure_ticks import axis_tick_formatter
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_stat_axes"]
 
@@ -232,6 +233,10 @@ def apply_stat_axes(fig: Any, spec: Any) -> None:
                     _log_minor_grid(ax, which, grid)
         star_headroom(ax)  # the screen's axis may leave a page star no room over its bar here
         _frame_sides(ax, spec.get("frame"))
+        if spec.get("band"):  # an Origin page's header band over the frame (calc.figure_stat_band)
+            with heavy_imports("quantized.calc.figure_stat_band"):
+                from quantized.calc.figure_stat_band import apply_header_band
+            apply_header_band(ax, spec["band"])
     if tick_px is not None:  # one tick-label size for both axes
         for ax in axes:
             ax.tick_params(labelsize=tick_px * 0.75)
