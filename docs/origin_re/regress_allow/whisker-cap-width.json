@@ -1,0 +1,9 @@
+{
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph124/L1: box_look.cap_pitch",
+      "reason": "F-1485 / F-1489: Graph124's whisker cap is unset (COM) and BoxWidth is 100 (COM), so Origin draws it 0.1 of the category pitch long (55 px on 548 in Origin's export, 29 px on 297 in the app); the page drew 50 percent of the box (0.3 of the pitch) before"
+    }
+  ]
+}
