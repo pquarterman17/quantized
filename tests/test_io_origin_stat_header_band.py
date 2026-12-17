@@ -53,4 +53,5 @@ def test_realdata_a_hidden_row_and_the_nested_rows_carry_no_band(corpus_dir: Pat
     overall = next(root.rglob("OverallError.opju"), None)
     if overall is not None:  # byte 38 = 0x03: the Comments row set, the labels hidden
         by_name = _pages(overall)
-        assert all(top_label_row(by_name[g]) is None for g in ("Graph6", "Graph7", "Graph8", "Graph9"))
+        for g in ("Graph6", "Graph7", "Graph8", "Graph9"):
+            assert top_label_row(by_name[g]) is None

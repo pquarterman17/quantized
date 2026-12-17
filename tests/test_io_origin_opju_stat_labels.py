@@ -70,7 +70,9 @@ def axis_record(side_id: bytes, label_type: int, byte38: int) -> bytes:
     return b"\x80" + varint(len(toks)) + toks
 
 
-def axes(x_type: int = 6, x_byte: int = 0x43, top_byte: int = 0, top_type: int | None = None) -> bytes:
+def axes(
+    x_type: int = 6, x_byte: int = 0x43, top_byte: int = 0, top_type: int | None = None
+) -> bytes:
     f7 = b"\xf7\xff"
     recs = [
         axis_record(b"\x12\x00", 0, 0),
@@ -228,7 +230,7 @@ def test_the_top_labels_show_the_comments_row_only_with_the_shown_flag() -> None
     assert top_label_row(page(top_byte=0x00)) is None
     assert top_label_row(page(top_byte=0x40)) is None  # shown with the long names: no band
     assert top_label_row(page(top_byte=0x4B)) is None  # the nested rows (type 11) are not read
-    assert top_label_row(page(top_byte=0x43, top_type=0)) is None  # only column labels (byte 37 = 6)
+    assert top_label_row(page(top_byte=0x43, top_type=0)) is None  # only column labels
     assert top_label_row(axes(top_byte=0x43)[: len(axes()) // 2]) is None  # not the 2D shape
 
 

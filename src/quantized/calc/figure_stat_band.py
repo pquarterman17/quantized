@@ -18,8 +18,11 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+import matplotlib as mpl
 from matplotlib.artist import Artist
+from matplotlib.font_manager import FontProperties
 from matplotlib.patches import Rectangle
+from matplotlib.text import Text
 from matplotlib.transforms import Bbox, IdentityTransform
 
 __all__ = ["apply_header_band"]
@@ -50,7 +53,7 @@ class _Band(Artist):
         super().__init__()
         self._ax, self._cells, self._fill, self._em = ax, cells, fill, em
         self.set_zorder(5)
-        self.set_clip_on(False)  # over the frame: never cut to the axes (and counted by tight layouts)
+        self.set_clip_on(False)  # over the frame: not cut to the axes
 
     def _font_pt(self) -> float:
         ticks = self._ax.yaxis.get_major_ticks()
@@ -92,7 +95,6 @@ class _Band(Artist):
             self._text(renderer, cx, box.y0 + box.height / 2, shown, size)
 
     def _text(self, renderer: Any, x: float, y: float, s: str, size: float) -> None:
-        from matplotlib.text import Text
         t = Text(x, y, s, color=_INK, fontsize=size, ha="center", va="center",
                  transform=IdentityTransform())
         t.set_figure(self._ax.figure)
@@ -101,8 +103,6 @@ class _Band(Artist):
 
 def _fit(renderer: Any, text: str, size: float, width: float) -> str:
     """``text`` cut with an ellipsis until it fits ``width`` display px."""
-    from matplotlib.font_manager import FontProperties
-
     def wid(s: str) -> float:
         return float(renderer.get_text_width_height_descent(s, FontProperties(size=size), False)[0])
 
@@ -138,5 +138,4 @@ def _tick_pt(ax: Any) -> float:
 
 
 def rc_pad(_ax: Any) -> float:
-    import matplotlib as mpl
     return float(mpl.rcParams["axes.titlepad"])
