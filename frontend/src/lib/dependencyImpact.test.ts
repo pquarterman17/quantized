@@ -111,3 +111,22 @@ describe("formatDependencyImpact", () => {
     expect(msg).toMatch(/marked stale/);
   });
 });
+
+// usability pass 36 (U2): deleting a source of a live overlay silently shortened the graph.
+describe("an overlay graph that draws a deleted source", () => {
+  const graph = ds("g", { name: "Graph1", linkedCurves: [{ datasetId: "a", xKey: null, yKey: 0, label: "a" }, { datasetId: "b", xKey: null, yKey: 0, label: "b" }] });
+  const datasets = [ds("a"), ds("b"), graph];
+
+  it("is named when the source is deleted, and not when it is reimported", () => {
+    const gone = computeDependencyImpact(datasets, ["a"], { removed: true });
+    expect(gone.graphLosingCurveNames).toEqual(["Graph1"]);
+    expect(hasDependencyImpact(gone)).toBe(true);
+    expect(formatDependencyImpact(gone)).toBe("1 overlay graph (Graph1) will lose the curve drawn from it.");
+    expect(computeDependencyImpact(datasets, ["a"]).graphLosingCurveNames).toBeUndefined(); // it follows a reimport live
+  });
+
+  it("is not named when the graph itself is deleted with its sources", () => {
+    expect(computeDependencyImpact(datasets, ["a", "g"], { removed: true }).graphLosingCurveNames).toBeUndefined();
+  });
+});
+

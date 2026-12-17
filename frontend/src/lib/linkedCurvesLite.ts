@@ -9,8 +9,11 @@ import type { Dataset } from "./types";
  *  Such a graph never asks the backend for a plot or an export (a request
  *  with labels but no rows is a 422); the stage shows this instead. */
 export const NO_CURVES_REASON = "No curves: their sources are missing";
+/** A graph whose curves were all removed on purpose (Layer contents): nothing is missing. */
+export const EMPTY_LAYER_REASON = "No curves: add one from Plot \u25B8 Layer contents\u2026";
 export function emptyGraphReason(ds: Pick<Dataset, "linkedCurves" | "data">): string | null {
-  return ds.linkedCurves && ds.data.time.length === 0 ? NO_CURVES_REASON : null;
+  if (!ds.linkedCurves || ds.data.time.length > 0) return null;
+  return ds.linkedCurves.length === 0 ? EMPTY_LAYER_REASON : NO_CURVES_REASON;
 }
 
 /** Why an applied Origin graph draws nothing: it records curves, but none
