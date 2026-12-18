@@ -23,7 +23,7 @@ export function isCompositeModel(model: string): boolean {
   return (COMPOSITE_MODELS as readonly string[]).includes(model);
 }
 
-function profile(model: string, p: CompositePeak, x: number): number {
+export function profile(model: string, p: CompositePeak, x: number): number {
   const fw = p.fwhm !== 0 ? p.fwhm : EPS;
   const u = (x - p.center) / fw;
   const lor = p.height / (1 + 4 * u * u);
@@ -39,6 +39,9 @@ function profile(model: string, p: CompositePeak, x: number): number {
     default: return lor;
   }
 }
+
+/** The joint fit's legend entry ("fit: Lorentzian, 2 peaks"), on the plot and in every export. */
+export const peakFitName = (model: string, n: number): string => `fit: ${model}, ${n} peak${n === 1 ? "" : "s"}`;
 
 /** The background polynomial (`bgCoeffs` = [c0, c1, ...], lowest order first) at `x`. */
 export function polyAt(bgCoeffs: readonly number[], x: number): number {

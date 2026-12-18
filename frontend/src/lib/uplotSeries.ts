@@ -170,10 +170,11 @@ export function buildSeriesDefs(
       if (s.muted) {
         return { label, scale, stroke: inkDimColor, width: 0, points: loopPoints({ show: true, size: 5 }), show };
       }
-      // Fit band edge: faint dashes in its curve's colour (shaded below).
-      if (s.band) {
-        strokes[i] = strokes[i - s.band]!;
-        return { label, scale, stroke: translucent(strokes[i], 60), width: 1, dash: s.band >= 3 ? [1, 3] : undefined, points: { show: false }, show }; // the confidence band's edges (1, 2) are solid, the prediction band's (3, 4) dotted: told apart, as the export draws them
+      // Fit band edge: faint dashes in its curve's colour (shaded below). A joint peak fit's peak (lib/peakComponents.ts) is the
+      // same faint line, solid, in ITS fit's colour (told apart from the dashed composite); its baseline is dotted dim ink.
+      if (s.band || s.part) {
+        const base = s.partBase, c = (strokes[i] = base ? inkDimColor : strokes[i - (s.band || s.part!)]!);
+        return { label, scale, stroke: base ? c : translucent(c, 60), width: 1, dash: base || s.band! > 2 ? [1, 3] : undefined, points: { show: false }, show }; // the confidence band's edges (1, 2) are solid, the prediction band's (3, 4) dotted: told apart, as the export draws them
       }
       // Peak markers: points only, no connecting line.
       if (s.kind === "points") {
@@ -298,8 +299,10 @@ export function buildSeriesDefs(
   offAutoscale(payload.series, args.hidden).forEach((off, i) => {
     if (off) seriesArr[i + 1]!.auto = false;
   });
+  const baseAt = payload.series.findIndex((q) => q.partBase); // a peak is shaded down to its fit's baseline (Origin's look)
   payload.series.forEach((s, i) => {
     if (s.band && s.band % 2) bands.push({ series: [i + 2, i + 1], fill: translucent(strokes[i]!, s.band > 2 ? 10 : 20) });
+    if (s.part && !s.partBase && baseAt >= 0) bands.push({ series: [i + 1, baseAt + 1], fill: translucent(strokes[i]!, 20) });
   });
   return { series: seriesArr, bands };
 }

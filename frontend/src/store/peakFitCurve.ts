@@ -8,6 +8,7 @@
 // (store/curveFitRemove.ts). Toggling a peak's `excluded` flag does not move the curve: the fit was made
 // with every peak.
 
+import { usePeakComponentsPref } from "./peakComponentsPref";
 import { peakTableMatchesData } from "../lib/peakTableFit";
 import type { FitOverlay } from "../lib/types";
 import type { PeakTable } from "../lib/peakTable";
@@ -22,8 +23,15 @@ export function peakCurveSignature(table: PeakTable | undefined): string | null 
   ]);
 }
 
-let drawn: { overlay: FitOverlay; signature: string } | null = null;
+/** `overlay`: what is on the plot (the composite, with its components while the option is on); `full`: the same with them always. */
+let drawn: { overlay: FitOverlay; full: FitOverlay; signature: string } | null = null;
 let watching = false;
+
+const shown = (full: FitOverlay): FitOverlay => {
+  if (usePeakComponentsPref.getState().show || !full.band) return full;
+  const { band: _band, ...plain } = full;
+  return plain; // a joint fit's band holds nothing but its components
+};
 
 const describes = (id: string): boolean => {
   const ds = useApp.getState().datasets.find((d) => d.id === id);
@@ -33,6 +41,13 @@ const describes = (id: string): boolean => {
 function watch(): void {
   if (watching) return;
   watching = true;
+  // The option flips: the curve on the plot gains / loses its components in place (the fit is not redone).
+  usePeakComponentsPref.subscribe(() => {
+    const s = useApp.getState();
+    if (!drawn || s.fitOverlay !== drawn.overlay) return;
+    drawn = { ...drawn, overlay: shown(drawn.full) };
+    s.setFitOverlay(drawn.overlay);
+  });
   useApp.subscribe((s, prev) => {
     if (!drawn || s.datasets === prev.datasets) return;
     const id = drawn.overlay.datasetId;
@@ -42,12 +57,14 @@ function watch(): void {
   });
 }
 
-/** Draw `overlay` as the fit of `datasetId`'s CURRENT peak table. A no-op when that table is not the simultaneous fit. */
-export function showPeakFitCurve(overlay: FitOverlay): void {
-  const ds = useApp.getState().datasets.find((d) => d.id === overlay.datasetId);
+/** Draw `overlay` (its `band` holds the components; they are shown only while the option is on) as the fit of
+ *  `datasetId`'s CURRENT peak table. A no-op when that table is not the simultaneous fit. */
+export function showPeakFitCurve(full: FitOverlay): void {
+  const overlay = shown(full);
+  const ds = useApp.getState().datasets.find((d) => d.id === full.datasetId);
   const signature = peakCurveSignature(ds?.peakTable);
   if (signature === null) return;
-  drawn = { overlay, signature };
+  drawn = { overlay, full, signature };
   watch();
   useApp.getState().setFitOverlay(overlay);
 }

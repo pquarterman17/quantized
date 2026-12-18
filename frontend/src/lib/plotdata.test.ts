@@ -1292,3 +1292,16 @@ describe("typed (Float64Array) gap-free columns", () => {
     for (const col of viaTyped.data.slice(1)) plain(col); // the masked series and both companions
   });
 });
+
+describe("withFitOverlay: a peak fit's components", () => {
+  it("appends each part after the fit curve, tagged with its distance back", () => {
+    const base: PlotPayload = { data: [[1, 2, 3], [5, 6, 7]], series: [{ label: "I", unit: "" }], xLabel: "x", xUnit: "" };
+    const parts = [{ label: "peak 1", y: [1, 2, 3], legend: "peak components", part: "peak" as const }, { label: "b", y: [0, 0, 0], legend: "fit baseline", part: "base" as const }];
+    const p = withFitOverlay(base, { datasetId: "d1", binding: SINGLE_X, y: [5, 6, 7], band: parts }, "d1");
+    expect(p.data).toHaveLength(5);
+    expect(p.series.slice(2).map((s) => [s.label, s.part, s.partBase, s.legend])).toEqual([
+      ["peak 1", 1, false, "peak components"], ["b", 2, true, "fit baseline"],
+    ]);
+    expect(withFitOverlay(base, { datasetId: "d1", binding: SINGLE_X, y: [5, 6, 7] }, "d1").data).toHaveLength(3);
+  });
+});

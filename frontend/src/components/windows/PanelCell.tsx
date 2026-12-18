@@ -47,6 +47,7 @@ import {
 } from "../../lib/panelwindow";
 import { cellFitStepped, cellNarrow, cellTitleEm, withCellFit } from "../../lib/cellBandFit";
 import { cellPlotView } from "../../lib/panelCells";
+import { cellTitleText } from "../../lib/panelChannelCells";
 import { cellBaseView } from "../../lib/panelCellView";
 import { defaultPlotView } from "../../lib/plotview";
 import type { SpatialPanel } from "../../lib/multipanel";
@@ -113,7 +114,7 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
   const excludedDisplay = useApp((s) => s.excludedDisplay);
   const reorderPanelDatasets = useApp((s) => s.reorderPanelDatasets);
   const removePanelCell = useApp((s) => s.removePanelCell);
-  const cellTitle = channel === null ? dataset.name : `${dataset.name} · ${dataset.data.labels[channel] ?? `ch ${channel + 1}`}`;
+  const cellTitle = cellTitleText(dataset, channel);
   const plotRef = useRef<uPlot | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState({ w: 999, h: 999 }); // the body's size: the legend is sized with it, as a page panel's is

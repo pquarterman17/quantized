@@ -13,4 +13,9 @@
  *  carries "" (no row — on screen and in the export alike). Four rows named
  *  low/high per level, each in a palette colour the band is not drawn in, was
  *  what the legend showed before. */
-export type FitBandEdges = { label: string; y: (number | null)[]; legend?: string }[];
+export type FitBandEdges = { label: string; y: (number | null)[]; legend?: string; part?: "peak" | "base" }[];
+
+/** A joint peak fit's component curves ride in the same list, AFTER the band edges (the Peaks workshop's
+ *  "Show peak components"; lib/peakComponents.ts): an entry with `part` is not a band edge but a peak's own
+ *  curve (thin, solid, in the fit's colour) or the fitted baseline (`"base"`, dotted grey). They are placed,
+ *  scaled, drawn, exported and saved with the fit exactly as the edges are, and leave with it. */
