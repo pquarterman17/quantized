@@ -42,3 +42,13 @@ describe("fitTableAt", () => {
     expect(at[0] < 0.5 || at[1] > 0.4).toBe(true); // not the top right
   });
 });
+
+describe("fitTableAt hides no data", () => {
+  it("finds a spot clear of every point when the plot has one", () => {
+    const decay = xs.map((x) => Math.exp(-4 * x));
+    const at = fitTableAt(xs, decay, [0.3, 0.38], ["tr"])!;
+    const [l, t, w, h] = at;
+    const pts = xs.map((x, i) => [0.05 + 0.9 * x, 0.05 + 0.9 * (1 - (decay[i]! - Math.min(...decay)) / (1 - Math.min(...decay)))] as const);
+    expect(pts.some(([u, v]) => u > l && u < l + w && v > t && v < t + h)).toBe(false);
+  });
+});

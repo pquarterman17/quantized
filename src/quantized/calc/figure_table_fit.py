@@ -52,23 +52,81 @@ def _need(
     return (sum(col_w) + ncol * _PAD_H * px) / axes_px.width, rows_h / axes_px.height
 
 
+def _hits(host: Any, box: tuple[float, float, float, float]) -> int:
+    """Curves, symbols, notes and tables the axes-fraction box (left, bottom, w, h) would cover."""
+    from matplotlib.transforms import Bbox
+
+    from quantized.calc.figure_ink_hits import marker_hits
+    from quantized.calc.figure_legend_fit import curve_hits
+    from quantized.calc.figure_note_hits import note_hits
+
+    ax = host.get_window_extent(host.figure.canvas.get_renderer())
+    left, bottom, w, h = box
+    bb = Bbox.from_extents(
+        ax.x0 + left * ax.width, ax.y0 + bottom * ax.height,
+        ax.x0 + (left + w) * ax.width, ax.y0 + (bottom + h) * ax.height,
+    )
+    fig = host.figure
+    return curve_hits(fig, bb) + marker_hits(fig, bb) + note_hits(fig, bb)
+
+
+def _free_spot(
+    host: Any, start: tuple[float, float, float, float],
+) -> tuple[float, float, int]:
+    """(left, bottom, hits) of the place for a box of the size of ``start`` that covers least:
+    the requested place when it is clear, else the nearest clear place on a grid over the axes,
+    else the place covering fewest things (hits > 0: the plot is too small for the table)."""
+    left, bottom, w, h = start
+    first = _hits(host, start)
+    if first == 0:
+        return left, bottom, 0
+    n = 16
+    best: tuple[int, float, float, float] = (first, 0.0, left, bottom)
+    for i in range(n + 1):
+        for j in range(n + 1):
+            cl = 0.01 + (1.0 - w - 0.02) * i / n
+            cb = 0.01 + (1.0 - h - 0.02) * j / n
+            if cl < 0 or cb < 0:
+                continue
+            k = _hits(host, (cl, cb, w, h))
+            d = (cl - left) ** 2 + (cb - bottom) ** 2
+            if (k, d) < (best[0], best[1] if best[0] == k else d + 1):
+                best = (k, d, cl, cb)
+    return best[2], best[3], best[0]
+
+
 def table_box(
     host: Any, cells: Sequence[Sequence[str]], at: Sequence[float], size: float, header: bool,
 ) -> tuple[float, float, float, float, float]:
     """``at`` grown to fit ``cells``: (left, bottom, width, height, font size), axes fractions.
 
     The text shrinks (down to :data:`_MIN_PT`) before the box takes more than :data:`_MAX_SHARE`
-    of the axes, so a table on a small figure stays a table and not a wall."""
+    of the axes, so a table on a small figure stays a table and not a wall. A table must not hide
+    data: when the requested place would cover a curve, a symbol or a note, the nearest clear
+    place inside the axes is used, at the largest text that has one."""
     left, top, width, height = (float(v) for v in at)
     axes_px = host.get_window_extent(host.figure.canvas.get_renderer())
     if axes_px.width <= 0 or axes_px.height <= 0:
         return left, 1.0 - top - height, width, height, size
+    host.get_xlim()  # settle the lazy autoscale: the curves' pixels are final from here
+    host.get_ylim()
     use = size
     need_w, need_h = _need(host, cells, use, header)
     while use - 0.5 >= _MIN_PT and (need_w > _MAX_SHARE[0] or need_h > _MAX_SHARE[1]):
         use -= 0.5
         need_w, need_h = _need(host, cells, use, header)
-    width, height = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
-    left = min(left, 1.0 - width)
-    top = min(top, 1.0 - height)
-    return max(left, 0.0), 1.0 - top - height, width, height, use
+    least: tuple[float, float, float, float, float, int] | None = None
+    while True:
+        w, h = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
+        lf = max(min(left, 1.0 - w), 0.0)
+        bt = 1.0 - min(top, 1.0 - h) - h
+        lx, by, hits = _free_spot(host, (lf, bt, w, h))
+        if least is None or hits < least[5]:
+            least = (lx, by, w, h, use, hits)
+        if hits == 0:
+            return lx, by, w, h, use
+        if use - 0.5 < _MIN_PT:
+            return least[:5]
+        use -= 0.5  # no clear place at this size: a smaller table may have one
+        need_w, need_h = _need(host, cells, use, header)
+        width, height = min(width, need_w), min(height, need_h)

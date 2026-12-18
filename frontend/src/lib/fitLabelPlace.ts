@@ -77,15 +77,47 @@ export function fitLabelPlace(
 }
 
 /** The default `at` ([left, top, width, height], fractions of the AXES box, as
- *  a table layer is placed) of a results table of `size` over the data: in the
- *  emptiest corner not in `avoid` (the fit label's). */
+ *  a table layer is placed) of a results table of `size` over the data. A table
+ *  must not hide data: the nearest spot to a corner that covers no data point
+ *  and none of the fit labels in `avoid` (each taking its own side of the
+ *  plot); when the plot has no such spot, the emptiest corner. */
 export function fitTableAt(
   x: readonly number[], y: readonly number[], size: readonly [number, number], avoid: readonly LabelCorner[],
 ): [number, number, number, number] | null {
   const [w, h] = size;
-  const place = fitLabelPlace(x, y, "x".repeat(Math.round((w - 0.03) / 0.0105)) + "\n".repeat(Math.round((h - 0.05) / 0.062)), avoid);
-  if (!place) return null;
-  const right = place.corner === "tr" || place.corner === "br";
-  const top = place.corner === true || place.corner === "tr";
-  return [right ? 1 - w - 0.02 : 0.02, top ? 0.02 : 1 - h - 0.02, w, h];
+  const text = "x".repeat(Math.round((w - 0.03) / 0.0105)) + "\n".repeat(Math.round((h - 0.05) / 0.062));
+  const corner = fitLabelPlace(x, y, text, avoid);
+  if (!corner) return null;
+  const px: number[] = [];
+  const py: number[] = [];
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (Number.isFinite(x[i]) && Number.isFinite(y[i])) { px.push(x[i]!); py.push(y[i]!); }
+  const x0 = Math.min(...px), y0 = Math.min(...py);
+  const sx = Math.max(...px) - x0, sy = Math.max(...py) - y0;
+  // Data in axes fractions (the axes pad the data box a little: 5 % each way), y down.
+  const pts = px.map((v, i) => [0.05 + 0.9 * (v - x0) / sx, 0.05 + 0.9 * (1 - (py[i]! - y0) / sy)] as const);
+  // A fit label takes about 0.62 of the width and 0.3 of the height at its corner.
+  const taken = avoid.map((c) => {
+    const right = c === "tr" || c === "br";
+    const top = c === true || c === "tr";
+    return [right ? 0.36 : 0.02, top ? 0.02 : 0.68, right ? 0.98 : 0.64, top ? 0.32 : 0.98] as const;
+  });
+  const clear = (l: number, t: number): boolean =>
+    !pts.some(([u, v]) => u >= l - 0.01 && u <= l + w + 0.01 && v >= t - 0.01 && v <= t + h + 0.01)
+    && !taken.some(([a, b, c, d]) => l < c && l + w > a && t < d && t + h > b);
+  const right = corner.corner === "tr" || corner.corner === "br";
+  const top = corner.corner === true || corner.corner === "tr";
+  const want: [number, number] = [right ? 1 - w - 0.02 : 0.02, top ? 0.02 : 1 - h - 0.02];
+  let best: [number, number] | null = null;
+  let bestD = Infinity;
+  const n = 24;
+  for (let i = 0; i <= n; i++) {
+    for (let j = 0; j <= n; j++) {
+      const l = 0.02 + (1 - w - 0.04) * i / n;
+      const t = 0.02 + (1 - h - 0.04) * j / n;
+      const d = (l - want[0]) ** 2 + (t - want[1]) ** 2;
+      if (d < bestD && clear(l, t)) { best = [l, t]; bestD = d; }
+    }
+  }
+  const at = best ?? want;
+  return [at[0], at[1], w, h];
 }
