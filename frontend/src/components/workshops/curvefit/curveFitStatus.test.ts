@@ -159,3 +159,20 @@ describe("a poor baseline-free peak fit on offset data names the baseline model"
     expect(curveFitStatus({ ...base, result: poor, context: { offset: 0.25 } }).text).not.toContain("baseline");
   });
 });
+
+describe("a reopened project's saved fit", () => {
+  it("is shown beside Fit instead of 'Not fitted yet'", () => {
+    const saved = { model: "ExpDec1", params: [1, 2, 3], R2: 0.99, chiSqRed: 1.2 };
+    const s = curveFitStatus({ ...base, result: null, saved });
+    expect(s.text).toBe("Saved ExpDec1 fit (R² 0.99000 · χ²/dof 1.2) — press Fit to refresh");
+    expect(s.tone).toBe("ok");
+    expect(curveFitStatus({ ...base, result: null, saved: null }).text).toBe("Not fitted yet");
+    expect(curveFitStatus({ ...base, result: null, saved: { model: "Linear" } }).text).toBe("Not fitted yet"); // no parameters recorded
+  });
+  it("the app status line names the weighting", () => {
+    expect(fittedStatus("Linear", "run.dat", fit, { weighting: "Weighted by Err" })).toEqual(["fitted Linear to run.dat — Weighted by Err", "ok"]);
+    const [text, tone] = fittedStatus("Linear", "run.dat", fit, { weighting: "Unweighted: the bound uncertainty Err was not used (Advanced ▸ Weighting)" });
+    expect(text).toContain("Err was not used");
+    expect(tone).toBe("warn");
+  });
+});

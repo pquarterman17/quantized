@@ -11,7 +11,7 @@
 // PlotStageMenus mounting SelectionMiniToolbar, which reads its own store
 // slice instead of taking it as a prop).
 
-import type { RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import type uPlot from "uplot";
 
 import { allYKeysStale } from "../../lib/channelIndex";
@@ -34,7 +34,7 @@ const EmptyGraphNotice = lazyRegion(() => import("./EmptyGraphNotice"), "Plot");
 // The readout chips (bundle diet slice 32) draw nothing until a tool or a hover gives them
 // something; the chunk loads once this cluster mounts, so the first hover finds it in.
 const PlotReadouts = lazyRegion(() => import("./PlotReadouts"), "Plot");
-import PlotLegend from "./PlotLegend";
+import PlotLegend, { type PlotLegendProps } from "./PlotLegend";
 import PlotToolbar from "./PlotToolbar";
 import { resultChipsVisible } from "./resultChipsVisible";
 import ToolHud from "./ToolHud";
@@ -100,6 +100,24 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
   const staleY = useApp((s) => allYKeysStale(s.yKeys, p.active?.data.labels.length ?? 0)); // the same predicate effectiveChannels drops them by
   const pointRow = usePointLabelReadout(p.active, p.displayPayload, p.readout?.idx);
   const setStatus = useApp((s) => s.setStatus);
+  const xScale = useApp((s) => s.xScale);
+  const yScale = useApp((s) => s.yScale);
+  const y2Scale = useApp((s) => s.y2Scale);
+  const y2Keys = useApp((s) => s.y2Keys);
+  // Which curves a log axis cannot draw: computed in a lazy chunk, only once an axis is log.
+  const [offLog, setOffLog] = useState<PlotLegendProps["offLog"]>(null);
+  useEffect(() => {
+    if (xScale !== "log" && yScale !== "log" && y2Scale !== "log") return void setOffLog(null);
+    let live = true;
+    void import("../../lib/logOffSeries").then((m) => {
+      if (!live) return;
+      const off = m.logOffSeries(p.displayPayload, p.plotted, { xScale, yScale, y2Scale, y2Keys });
+      setOffLog(off && { off, note: m.LOG_OFF_NOTE, title: m.LOG_OFF_TITLE });
+    }, () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [p.displayPayload, p.plotted, xScale, yScale, y2Scale, y2Keys]);
   const readoutsReady = useRegionLoaded(PlotReadouts, true, () => {
     // Reported once per mount (the hook's effect does not re-run on a fresh closure).
     const msg = "Could not load the plot readouts. Reload to try again.";
@@ -158,6 +176,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
           seriesCycle={p.seriesCycle}
           plotted={p.plotted}
           hidden={p.hidden}
+          offLog={offLog}
           colorByColumns={p.colorByColumns}
           isDarkBg={p.isDarkBg}
           inkColor={p.inkColor}

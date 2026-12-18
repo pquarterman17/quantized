@@ -25,7 +25,7 @@ interface Props {
 
 export default function WeightingSection(p: Props) {
   const modeOptions: { value: WeightMode; label: string }[] = [
-    { value: "none", label: "None (equal weights)" },
+    { value: "none", label: "None (unweighted)" },
     { value: "yerr", label: p.hasYErr ? "Y error column" : "Y error column (none designated)" },
     { value: "poisson", label: "Poisson (√N)" },
     { value: "manual", label: "Manual error column" },
@@ -72,7 +72,7 @@ export default function WeightingSection(p: Props) {
       )}
       {p.weightMode === "none" && p.hasYErr && (
         <div className="qzk-helptext" style={{ marginTop: 6 }}>
-          This plot has a Y error column, but the fit ignores it (equal weights). Choose "Y error column" to weight by it.
+          This plot has a Y uncertainty column, but "None" fits with equal weights, so it will not be used. Choose "Y error column" to weight by it.
         </div>
       )}
       {p.weightNote && (

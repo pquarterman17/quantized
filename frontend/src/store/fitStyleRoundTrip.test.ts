@@ -65,7 +65,7 @@ describe("the fit-over-data style round-trips through the .dwk", () => {
   it("dashed fit over marked data before the save; the same series after the reopen", async () => {
     const before = seriesLook();
     expect(before).toHaveLength(2);
-    expect(before[0].points).toBe(true); // the data gained markers under the fit
+    expect(before[0].points).toBe(false); // the data keeps its own look under the fit
     expect(before[1].dash).not.toBeNull(); // the fit is dashed
     await saveAndReopen();
     expect(useApp.getState().curveFitOpen).toBe(false); // no panel decides the look

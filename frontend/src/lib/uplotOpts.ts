@@ -34,7 +34,7 @@ import { autoFactorTopPad, autoLogTickValues, autoMultiplierAllowed, autoPlainVa
 export { logMajorTickFilter };
 import { decimalsForIncrement, pow10 } from "./ticks";
 import { zeroOffAxes } from "./barZeroOff";
-import { ERROR_CAP_HALF_PX, errorRange, errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
+import { ERROR_CAP_HALF_PX, emptyLogRange, errorRange, errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
 import { categoryPadRange } from "./categoryXRange";
 import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
@@ -1060,7 +1060,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     scales.y2 = {
       ...scaleDistrProps(y2ScaleEff),
       time: isDateMode(y2Date?.mode),
-      ...(y2Lim ? fixedYScale(y2Lim) : loopY2 ? { range: () => loopY2 } : errorRange(reach, 1, isPositiveOnlyScale(y2ScaleEff))),
+      ...(y2Lim ? fixedYScale(y2Lim) : loopY2 ? { range: () => loopY2 } : emptyLogRange(errorRange(reach, 1, isPositiveOnlyScale(y2ScaleEff)), y2ScaleEff)),
     };
     const y2Splits = y2Cat?.splits ?? splitsFor(y2ScaleEff, y2Lim, args.y2Step, !!scales.y2.time);
     // Secondary axis on the right; hide its grid so the two grids don't overlap.
@@ -1093,6 +1093,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
 
   // The same colour read a live repaint uses (seriesColorsFor), so the two agree.
   const { series: seriesArr, bands } = buildSeriesDefs(payload, args, labels, xAscending, seriesColorsFor(args.bg));
+
+  if (t && (tool === "pointer" || tool === "cursor")) plugins.push(t.hoverPlugin(tool, payload.yShift, payload)); // last: the hover tip / the snapped Data cursor guides
 
   return {
     width,

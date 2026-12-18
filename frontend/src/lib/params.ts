@@ -26,6 +26,9 @@ export interface ParamField {
   preview?: (values: ParamValues) => string;
   /** Shown only while the field `key` holds one of `is`; hidden, the field keeps its value (and still comes back from the dialog). */
   showIf?: { key: string; is: readonly (number | string | boolean)[] };
+  /** A select's option labels as the dialog's CURRENT answers make them (over `optionLabels`): the Export dialog's Style row
+   *  stops naming a preset's size once the page fields changed it. */
+  labelsFor?: (values: ParamValues) => Record<string, string>;
 }
 
 export type ParamValues = Record<string, number | string | boolean>;

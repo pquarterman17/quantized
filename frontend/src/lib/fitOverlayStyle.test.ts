@@ -1,13 +1,12 @@
 // The canvas side of "the fit must not hide the data" (the export side is in
 // figureSpecOverlays.test.ts): the Curve Fit's curve is a thinner dashed line,
-// the data gets markers while it is shown, and the user's own styles still win.
+// the data is left as it was, and the user's own styles still win.
 // Other tools' fits in the same slot (Quick Fit, the peak envelope, ...) are
 // drawn exactly as before.
 
 import { describe, expect, it } from "vitest";
 
-import { FIT_DASH, FIT_MARKER_MAX_POINTS, fitLineWidth, isFitSeries, traceWithFit } from "./fitOverlayStyle";
-import { denseMarkerSize } from "./markerDensity";
+import { FIT_DASH, fitLineWidth, isFitSeries, traceWithFit } from "./fitOverlayStyle";
 import { withFitOverlay, type PlotPayload } from "./plotdata";
 import { buildSeriesDefs } from "./uplotSeries";
 import { SINGLE_X } from "../test/overlayBinding";
@@ -37,9 +36,9 @@ describe("fit overlay style", () => {
     expect(fit!.width).toBe(fitLineWidth(1.5));
     expect(fit!.width!).toBeLessThan(1.5);
   });
-  it("shows markers on unstyled data only while the Curve Fit's curve is shown", () => {
-    expect(defs(payload(true))[1]!.points?.show).toBe(true);
-    expect(defs(payload(false))[1]!.points?.show).toBe(false);
+  it("never restyles the data trace because a fit exists", () => {
+    expect(defs(payload(true))[1]).toEqual(defs(payload(false))[1]);
+    expect(defs(payload(true))[1]!.points?.show).toBe(false);
   });
   it("leaves Quick Fit / peak-envelope fits (no curveFit flag) and their data exactly as before", () => {
     const [, data, fit] = defs(payload(true, false));
@@ -48,18 +47,6 @@ describe("fit overlay style", () => {
     expect(fit!.width).toBe(1.5);
     expect(data!.points?.show).toBe(false);
     expect(data).toEqual(plain);
-  });
-  it("skips data markers above the density cap", () => {
-    expect(defs(payload(true, true, FIT_MARKER_MAX_POINTS))[1]!.points?.show).toBe(true);
-    expect(defs(payload(true, true, FIT_MARKER_MAX_POINTS + 1))[1]!.points?.show).toBe(false);
-  });
-  it("shrinks the promoted data markers with the row count; a user-set size is untouched", () => {
-    const size = (n: number, styles: PlotPayloadStyles = []) => (defs(payload(true, true, n), styles)[1]!.points as { qzSize?: number; size?: number }).qzSize;
-    expect(size(50)).toBe(5);
-    expect(size(401)).toBeCloseTo(denseMarkerSize(5, 401), 10);
-    expect(size(401)!).toBeLessThan(5);
-    expect(size(1500, [{ marker: true, markerSize: 8 }] as PlotPayloadStyles)).toBe(8);
-    expect(size(1500, [{ marker: true }] as PlotPayloadStyles)).toBeCloseTo(denseMarkerSize(5, 1500), 10); // markers ticked, no size: the DEFAULT size, so it shrinks too
   });
   it("leaves a series the user styled alone", () => {
     const own = [{ explicit: true, width: 3 }] as PlotPayloadStyles;
@@ -70,8 +57,7 @@ describe("fit overlay style", () => {
     expect(isFitSeries({ fit: true })).toBe(true);
     expect(isFitSeries({ fit: true, band: 1 })).toBe(false);
     expect(isFitSeries({})).toBe(false);
-    expect(traceWithFit("Line", true)).toBe("Line + markers");
-    expect(traceWithFit("Line", true, FIT_MARKER_MAX_POINTS + 1)).toBe("Line");
+    expect(traceWithFit("Line", true)).toBe("Line");
     expect(traceWithFit("Scatter", true)).toBe("Scatter");
     expect(traceWithFit("Line", false)).toBe("Line");
   });

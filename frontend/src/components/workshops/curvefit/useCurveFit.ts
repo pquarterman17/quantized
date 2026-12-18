@@ -94,6 +94,8 @@ export interface CurveFitState {
   /** Non-fatal weighting note (e.g. missing/invalid error column → fit ran
    *  unweighted); null when weighting resolved cleanly. */
   weightNote: string | null;
+  /** Switch to the bound Y uncertainty as weights and refit (the Results note's one-click action). */
+  weighByErr: () => void;
   // ── "By" grouping (JMP_GAP J7 residual): display-only, honours the panel's
   // weighting; never touches the overlay, macro step or FitSpec (see useCurveFitByLevel).
   byOptions: ByColumnOption[];
@@ -157,7 +159,10 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
   // A guess / corner-plot failure; it carries its kind (a typed `Refusal`).
   const [error, setError] = useState<Failure | null>(null);
   const [cornerBusy, setCornerBusy] = useState(false);
-  const [weightMode, setWeightMode] = useState<WeightMode>(savedSpec?.weight?.mode ?? "none");
+  // null = the DEFAULT: weight by the plot's bound Y uncertainty when there is one (Origin's
+  // Instrumental weighting), else unweighted. A saved fit keeps the weighting it was made with
+  // (its mode, "none" included) and any pick the user makes sticks across refits.
+  const [weightChoice, setWeightChoice] = useState<WeightMode | null>(null);
   const [manualKey, setManualKey] = useState<number | null>(
     savedSpec?.weight?.mode === "manual" || savedSpec?.weight?.mode === "direct"
       ? savedSpec.weight.errKey ?? null
@@ -210,6 +215,10 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     return c && !c.refusal && c.yKey !== undefined ? { yKey: c.yKey } : null;
   }, [active, seriesOrder, xKey, yKeys]);
   const hasYErr = channel != null && errKeys[channel.yKey] != null;
+  // A dataset that already carries a fit keeps the weighting that fit was made with ("none" for one that recorded none).
+  const savedMode: WeightMode | null = active?.fitSpec ? (active.fitSpec.weight?.mode ?? "none") : null;
+  const weightMode: WeightMode = weightChoice ?? savedMode ?? (hasYErr ? "yerr" : "none");
+  const setWeightMode = setWeightChoice;
 
   // JMP_GAP J7 residual — "By" grouping. `data` is the analysis view (guard
   // #11); the candidate By list excludes whichever columns are already
@@ -317,7 +326,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
       setError(null);
       try {
         return await fitOnce({
-          activeId: active.id, modelName, model, modelNames: models.map((m) => m.name), paramRows, weightingFor, setWeightNote,
+          activeId: active.id, modelName, model, modelNames: models.map((m) => m.name), paramRows, weightingFor, setWeightNote, boundErrKey: (k) => errKeys[k],
           onFitted: (done) => { runKeys.current.set(done, launchKey); setFitted(done); record?.(); },
         });
       } finally {
@@ -327,6 +336,14 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
   });
   const runError = error?.message ?? (preview.error || null);
   const refusal = error ? error.refusal : runError !== null && preview.refusal;
+
+  const [refitPending, setRefitPending] = useState(false);
+  useEffect(() => {
+    if (!refitPending) return;
+    setRefitPending(false);
+    void run("fit");
+  }, [refitPending]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once the new weighting has rendered
+  const weighByErr = () => { setWeightChoice("yerr"); setRefitPending(true); };
 
   async function run(kind: "guess" | "fit"): Promise<void> {
     if (!active) return;
@@ -398,6 +415,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     setScaleErrors,
     hasYErr,
     weightNote,
+    weighByErr,
     byOptions: byLevel.byOptions,
     byCol: byLevel.byCol,
     setByCol: byLevel.setByCol,

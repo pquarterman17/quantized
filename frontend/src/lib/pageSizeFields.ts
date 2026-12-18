@@ -90,3 +90,12 @@ export function convertPageUnit(ps: PageSetup, unit: PageUnit): PageSetup {
   const c = (v: number) => fromInches(toInches(v, ps.unit), unit);
   return { ...ps, width: c(ps.width), height: c(ps.height), unit, margins: convertMargins(ps, unit) };
 }
+
+/** The page the dialog's width / height / unit answers describe, in cm; null when either side is blank (the style preset's own size). */
+export function pageSizeCm(v: Record<string, unknown>): [number, number] | null {
+  const w = positive(v.width);
+  const h = positive(v.height);
+  if (w === null || h === null) return null;
+  const unit = (PAGE_UNITS as readonly unknown[]).includes(v.unit) ? (v.unit as PageUnit) : "in";
+  return [toInches(w, unit) * 2.54, toInches(h, unit) * 2.54];
+}

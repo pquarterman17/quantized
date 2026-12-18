@@ -39,6 +39,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
+from quantized.io.error_axis_uncertainty import axis_uncertainty_bindings
 from quantized.io.error_label_candidates import ErrorSide, flat_norm
 from quantized.io.error_label_classify import classify_error_label_in_labels
 
@@ -137,4 +138,7 @@ def infer_error_bindings_from_labels(
             axis = "x" if target == -1 else "y"
         bindings.append(ErrorBinding(channel=ch, target=target, axis=axis, side=info.side))
 
-    return bindings
+    # `sy` / `dy` / `sx` / `dx` straight after a value column (error_axis_uncertainty.py).
+    for ch, target, axis in axis_uncertainty_bindings(labels, is_error):
+        bindings.append(ErrorBinding(channel=ch, target=target, axis=axis, side="both"))
+    return sorted(bindings, key=lambda b: b.channel)

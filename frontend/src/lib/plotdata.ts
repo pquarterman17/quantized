@@ -431,7 +431,7 @@ export function withFitOverlay(
   return {
     ...payload,
     data: [...payload.data, y, ...edges] as uPlot.AlignedData,
-    series: [...payload.series, { label: "fit", unit: "", overlay: true, ...(overlay.curveFit ? { fit: true } : {}) }, ...edges.map((_, k) => {
+    series: [...payload.series, { label: "fit", unit: "", overlay: true, ...(overlay.curveFit ? { fit: true } : {}), ...(overlay.name ? { legend: overlay.name } : {}) }, ...edges.map((_, k) => {
       const e = overlay.band![k]!;
       return { label: e.label, unit: "", band: k + 1, ...(e.legend !== undefined ? { legend: e.legend } : {}) };
     })],
