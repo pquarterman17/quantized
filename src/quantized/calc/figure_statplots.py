@@ -25,11 +25,7 @@ from quantized.calc.figure_count_labels import thinned_counts
 from quantized.calc.figure_dist2 import DIST2_KINDS, render_dist2_figure
 from quantized.calc.figure_dist3 import DIST3_KINDS, render_dist3_figure
 from quantized.calc.figure_fonts import font_family_rc
-from quantized.calc.figure_group_notes import (
-    add_caveat,
-    annotate_top_counts,
-    mark_empty_slots,
-)
+from quantized.calc.figure_group_notes import add_caveat, annotate_top_counts, mark_empty_slots
 from quantized.calc.figure_hist_multi import draw_histogram_multi, draw_histogram_one, is_multi
 from quantized.calc.figure_hist_opts import legend_row_pad, lift_title, uses_options
 from quantized.calc.figure_labels import safe_mathtext_label
@@ -49,6 +45,7 @@ from quantized.calc.figure_stat_page_marks import (
 )
 from quantized.calc.figure_stat_positions import positions_or_slots
 from quantized.calc.figure_stat_right_axis import add_right_axis, right_spaced
+from quantized.calc.figure_stat_small import shrink_for_small_figure
 from quantized.calc.figure_statplots_means import draw_connect_lines
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import style_figure
@@ -254,6 +251,7 @@ def render_statplot_figure(
             comparisons=comparisons, cdf=cdf, rug=rug, hist_opts=dist2, page_marks=page_marks,
             x_positions=x_positions, box_layout=box_layout, log=log and kind == "violin",
         )
+        shrink_for_small_figure(ax, figsize[0])  # a 3.5 in column's glyphs (figure_stat_small)
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
         lift_title(ax)
         fig.tight_layout(rect=rect[0])  # None = the default layout
