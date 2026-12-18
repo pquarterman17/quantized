@@ -148,33 +148,35 @@ def _copy_line(ins: Any, ln: Line2D) -> None:
     )
 
 
-def _back_tick_labels(ins: Any, host: Any) -> None:
-    """Give the inset's tick labels a backing of the plot's own face colour.
+def _back_tick_labels(ins: Any, host: Any, twin_ins: Any | None = None) -> None:
+    """Draw one opaque panel behind the inset that includes its tick labels.
 
-    The inset's plot area sits at ``at`` but its tick labels hang OUTSIDE it, over
-    the main axes (the screen draws them inside an opaque panel). Unbacked, a label
-    struck through by the zoom outline, a connector line or the main curve is
-    unreadable at journal widths. The backing is the host axes' face colour, so a
-    transparent export keeps a transparent backing."""
+    The labels hang outside the inset's plot area, over the main plot (the screen
+    draws the whole inset inside an opaque panel). The panel is the inset axes'
+    tight box (tick labels included, plus the twin's) in the host's face colour, so
+    no curve, grid line or zoom outline shows through or touches them; a
+    transparent export keeps a transparent panel."""
+    from matplotlib.transforms import IdentityTransform
+
     face = host.patch.get_facecolor()
-    box = {"facecolor": face, "edgecolor": "none", "pad": 0.6}
+    draw = ins.draw
 
-    def wrap(axis: Any) -> None:
-        draw = axis.draw
+    def panel(renderer: Any, *args: Any, **kwargs: Any) -> Any:
+        boxes = [a.get_tightbbox(renderer) for a in (ins, twin_ins) if a is not None]
+        boxes = [b for b in boxes if b is not None and b.width > 0 and b.height > 0]
+        if boxes:
+            pad = 1.5 * ins.figure.dpi / 72.0  # 1.5 pt of breathing room
+            x0 = min(b.x0 for b in boxes) - pad
+            y0 = min(b.y0 for b in boxes) - pad
+            x1 = max(b.x1 for b in boxes) + pad
+            y1 = max(b.y1 for b in boxes) + pad
+            Rectangle(
+                (x0, y0), x1 - x0, y1 - y0, transform=IdentityTransform(),
+                facecolor=face, edgecolor="none", linewidth=0,
+            ).draw(renderer)
+        return draw(renderer, *args, **kwargs)
 
-        def backed(renderer: Any, *args: Any, **kwargs: Any) -> Any:
-            # Ticks are (re)created while the axis updates for this draw, so the
-            # backing is set on the settled list just before the labels paint.
-            axis._update_ticks()
-            for tick in axis.get_major_ticks():
-                for label in (tick.label1, tick.label2):
-                    label.set_bbox(box)
-            return draw(renderer, *args, **kwargs)
-
-        axis.draw = backed
-
-    wrap(ins.xaxis)
-    wrap(ins.yaxis)
+    ins.draw = panel
 
 
 def _clip01(v: float) -> float:
@@ -294,8 +296,7 @@ def apply_inset(
             ins2.set_ylim(*y2)
         ins2.tick_params(labelsize="small")
         ins2.grid(False)  # the screen hides the y2 grid so the two never overlap
-        _back_tick_labels(ins2, host)
-    _back_tick_labels(ins, host)
+    _back_tick_labels(ins, host, ins2)
     if ov.get("grid", grid_alpha > 0):
         ins.grid(True, which="major", alpha=grid_alpha or 0.3)
     else:

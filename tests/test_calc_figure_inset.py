@@ -226,16 +226,24 @@ def test_malformed_inset_is_rejected(bad: Any) -> None:
         _validate_overrides({"inset": bad})
 
 
-def test_inset_tick_labels_are_backed_by_the_plot_face() -> None:
-    """The labels hang outside the inset over the main plot: a backing keeps the
-    zoom outline, connectors and curves from striking through them."""
+def test_inset_panel_hides_the_main_plot_behind_its_tick_labels() -> None:
+    """The labels hang outside the inset over the main plot: one opaque panel
+    (labels included) keeps a main-plot artist from showing through them."""
     fig = _render({"x": [40.0, 48.0], "y": [0.0, 120.0], "at": AT})
     main, ins = _main_and_inset(fig)
     fig.canvas.draw()
-    for axis in (ins.xaxis, ins.yaxis):
-        labels = [t.label1 for t in axis.get_major_ticks() if t.label1.get_visible()]
-        assert labels
-        for label in labels:
-            patch = label.get_bbox_patch()
-            assert patch is not None
-            assert patch.get_facecolor() == main.patch.get_facecolor()
+    plot = ins.get_window_extent()
+    full = ins.get_tightbbox(fig.canvas.get_renderer())
+    assert full.x0 < plot.x0 - 5  # the y labels really hang outside the plot area
+    row = 0.5 * (plot.y0 + plot.y1)
+    fig_h = fig.bbox.height
+    mid_x = 0.5 * (full.x0 + plot.x0)  # inside the label strip
+    inv = main.transData.inverted()
+    (dx, dy), (ex, ey) = inv.transform([(mid_x - 3, row), (mid_x + 3, row)])
+    main.add_artist(Line2D([dx, ex], [dy, ey], color="#ff0000", linewidth=6, zorder=4.9))
+    fig.canvas.draw()
+    img = np.asarray(fig.canvas.buffer_rgba())
+    y = int(round(fig_h - row))
+    x = int(round(mid_x))
+    r, g, b = (int(v) for v in img[y, x, :3])
+    assert not (r > 200 and g < 80 and b < 80), "main-plot ink shows through the label strip"
