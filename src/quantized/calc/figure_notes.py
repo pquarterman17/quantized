@@ -100,6 +100,9 @@ def apply_annotations(
             if isinstance(old, (int, float)) and not isinstance(old, bool) and old > 0:
                 note._qz_old_pt = float(old)  # figure_note_attach: arrows stay on its box
         if ann.get("anchor") == "page":
+            # A page note is pinned to the page, so it is no part of the axes' layout: a long
+            # fit-result line must not make tight_layout squeeze the plot to make room for it.
+            note.set_in_layout(False)
             keep_on_page(fig, note, x, y)
         if run_lines:
             attach_note_runs(note, run_lines, frame)  # the overlay draws the runs and the frame

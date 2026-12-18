@@ -50,7 +50,7 @@ export function useFitAnnotationGuard(datasetId: string | null, hasResult: boole
   }, [datasetId, hasResult]);
 }
 
-export function useFitAnnotation(fitId: string, input: FitResultInput, stale: boolean): FitAnnotationState {
+export function useFitAnnotation(fitId: string, input: FitResultInput, stale: boolean, data?: { x: readonly number[]; y: readonly number[] }): FitAnnotationState {
   const link = useFitAnnotationLink(fitId);
   const [local, setLocal] = useState<FitAnnotationOptions>(() => getFitAnnotationLink(fitId)?.opts ?? DEFAULT_FIT_ANNOTATION);
   const opts = link?.opts ?? local;
@@ -73,8 +73,8 @@ export function useFitAnnotation(fitId: string, input: FitResultInput, stale: bo
   }, [link, annotation, edited, stale, built.text, fitId]);
 
   const add = useCallback(() => {
-    if (!stale) addFitAnnotation(fitId, built.text, opts);
-  }, [stale, built.text, opts, fitId]);
+    if (!stale) addFitAnnotation(fitId, built.text, opts, data);
+  }, [stale, built.text, opts, fitId, data]);
   const remove = useCallback(() => removeFitAnnotation(fitId), [fitId]);
   const replaceEdit = useCallback(() => {
     if (!stale) replaceFitAnnotationText(fitId, built.text);

@@ -1,6 +1,7 @@
 // The store-side steps of Curve Fit's "Result on graph" annotation (kept out of
 // the React hook so components make no imperative store calls for it).
 
+import { fitLabelPlace } from "../lib/fitLabelPlace";
 import type { FitAnnotationOptions } from "../lib/fitAnnotationOptions";
 import { clearFitAnnotationLink, fitAnnotationLinkIds, getFitAnnotationLink, setFitAnnotationLink } from "./fitAnnotationLinks";
 import { useApp } from "./useApp";
@@ -15,11 +16,13 @@ export function writeAnnotationText(id: string, text: string): void {
 }
 
 /** Add the annotation (one undo step) and link it to `fitId`. */
-export function addFitAnnotation(fitId: string, text: string, opts: FitAnnotationOptions): void {
+export function addFitAnnotation(fitId: string, text: string, opts: FitAnnotationOptions, data?: { x: readonly number[]; y: readonly number[] }): void {
   void useApp.getState().withHistoryBatch("add fit to graph", (token) => {
     const s = useApp.getState();
-    const id = s.addAnnotation(PAGE_X, PAGE_Y, text, token);
-    s.updateAnnotation(id, { anchor: "page", dot: false }, token);
+    // Over the data's least crowded corner (data coordinates: the same spot on screen and in the export), else the page's top left.
+    const place = data ? fitLabelPlace(data.x, data.y, text) : null;
+    const id = s.addAnnotation(place?.x ?? PAGE_X, place?.y ?? PAGE_Y, text, token);
+    s.updateAnnotation(id, place ? { dot: false, corner: place.corner } : { anchor: "page", dot: false, corner: true }, token);
     setFitAnnotationLink(fitId, { annotationId: id, opts, written: [text], fresh: text });
     return Promise.resolve();
   });
