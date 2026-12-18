@@ -30,6 +30,7 @@
 // not clear on its own. Pure: no store, no React.
 
 import type { AnalysisRangeSelection, AnalysisSelectionItem } from "./analysisSelection";
+import { figureSeedErrorBindings } from "./errorRoles";
 import { sliceDataStruct } from "./datasetsplit";
 import { magXAxis } from "./magDataKind";
 import type { CurveRowsInput, CurveSpan } from "./curveRows";
@@ -320,7 +321,13 @@ export function analysisInputSummary(inputs: AnalysisInputs, heading = "Input"):
   const { dataset } = inputs;
   const parts = [`${heading}: ${dataset.name}`];
   if (inputs.hasX) parts.push(`X: ${analysisColumnName(dataset, inputs.xKey)}`);
-  parts.push(`Y: ${inputs.yKeys.map((key) => analysisColumnName(dataset, key)).join(", ")}`);
+  // A selected column that is another one's Y error column is named as the error ("Y: y · error: y_err"), not as a second response.
+  const errCols = new Set(figureSeedErrorBindings(dataset).filter((b) => b.axis === "y").map((b) => b.channel));
+  const errKeys = inputs.yKeys.filter((key) => errCols.has(key));
+  const respKeys = inputs.yKeys.filter((key) => !errCols.has(key));
+  const names = (keys: readonly number[]) => keys.map((key) => analysisColumnName(dataset, key)).join(", ");
+  if (respKeys.length === 0 || errKeys.length === 0) parts.push(`Y: ${names(inputs.yKeys)}`);
+  else parts.push(`Y: ${names(respKeys)}`, `error: ${names(errKeys)}`);
   if (inputs.curveRows) parts.push(`curve ${inputs.curveRows.label}`); // the rows the plot draws for the response curve (lib/curveRows.ts)
   if (inputs.rowRange) {
     // "rows 21-44 · 21 of 24 rows (3 excluded)": the window is the denominator.
