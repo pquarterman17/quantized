@@ -137,6 +137,16 @@ export function errorRange(reach: BarEnds[] | null, on: "x" | number, positiveOn
   };
 }
 
+/** A log axis whose curves are all <= 0 has no data range, and uPlot then draws no axis (the right axis vanished while
+ *  its curve stayed in the legend). `range` keeps the axis on a 1..10 frame instead; any other range is untouched. */
+export function emptyLogRange(base: Pick<uPlot.Scale, "range">, scale: string): Pick<uPlot.Scale, "range"> {
+  if (scale !== "log") return base;
+  const inner = base.range as uPlot.Range.Function | undefined;
+  return {
+    range: (u, min, max, key) => (min == null || max == null ? [1, 10] : inner ? inner(u, min, max, key) : uplotDefault(u, min, max, key, false)),
+  };
+}
+
 /** `payload` with every visible x bar end appended as an extra x value — what
  *  `fullXExtents` scans for a loop's X. The appended rows carry a finite y in
  *  every column, so a waterfall layout's drawn-point check counts them. */
