@@ -107,3 +107,11 @@ describe("the layer", () => {
     expect(fitToCaps([["a"]]).cut).toBe(false);
   });
 });
+
+describe("an undetermined parameter", () => {
+  it("says so in place of a number that would read as a result", () => {
+    const rows = singleFitTable(["A", "B"], { params: [1, 0], errors: [0.1, 1.6e9], R2: 0.99 }, DEFAULT_WANT, undefined, new Set([1]));
+    expect(rows[2]).toEqual(["B", "undetermined"]);
+    expect(rows[1]![1]).toContain("±");
+  });
+});

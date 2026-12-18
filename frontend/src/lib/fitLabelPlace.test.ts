@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitLabelPlace } from "./fitLabelPlace";
+import { fitLabelPlace, fitTableAt } from "./fitLabelPlace";
 
 const xs = Array.from({ length: 50 }, (_, i) => i / 49);
 
@@ -25,5 +25,20 @@ describe("fitLabelPlace", () => {
     expect(fitLabelPlace([1, 1], [2, 2], "a")).toBeNull();
     expect(fitLabelPlace([], [], "a")).toBeNull();
     expect(fitLabelPlace([NaN], [1], "a")).toBeNull();
+  });
+});
+
+describe("fitTableAt", () => {
+  const decay = xs.map((x) => Math.exp(-4 * x));
+  it("goes to the emptiest corner and stays inside the plot area", () => {
+    const at = fitTableAt(xs, decay, [0.32, 0.22], [])!;
+    expect(at[0]).toBeGreaterThan(0.5); // top right: clear of the decay
+    expect(at[1]).toBeLessThan(0.3);
+    expect(at[0] + at[2]).toBeLessThanOrEqual(1);
+    expect(at[1] + at[3]).toBeLessThanOrEqual(1);
+  });
+  it("keeps clear of the corner the fit label took", () => {
+    const at = fitTableAt(xs, decay, [0.32, 0.22], ["tr"])!;
+    expect(at[0] < 0.5 || at[1] > 0.4).toBe(true); // not the top right
   });
 });

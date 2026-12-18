@@ -66,11 +66,13 @@ export function fitToCaps(rows: string[][]): { rows: string[][]; cut: boolean } 
 }
 
 /** A single fit: a Parameter / Value ± error table, then the chosen statistics. */
-export function singleFitTable(names: readonly string[], result: CalcResult, want: FitTableWant, fixed?: readonly boolean[]): string[][] {
+export function singleFitTable(
+  names: readonly string[], result: CalcResult, want: FitTableWant, fixed?: readonly boolean[], undetermined?: ReadonlySet<number>,
+): string[][] {
   const params = Array.isArray(result.params) ? (result.params as unknown[]) : [];
   const errors = Array.isArray(result.errors) ? (result.errors as unknown[]) : [];
   const rows: string[][] = [["Parameter", "Value"]];
-  params.forEach((v, i) => rows.push([names[i] ?? `p${i}`, valueWithError(v, errors[i], fixed?.[i] === true)]));
+  params.forEach((v, i) => rows.push([names[i] ?? `p${i}`, undetermined?.has(i) ? "undetermined" : valueWithError(v, errors[i], fixed?.[i] === true)]));
   if (want.r2) rows.push(["R²", fmtR2(result.R2)]);
   if (want.chiSqRed) rows.push(["Reduced χ²", plain(result.chiSqRed)]);
   if (want.chiSq) rows.push(["χ²", plain(result.chiSq)]);
@@ -129,6 +131,6 @@ export function batchFitTable(
 }
 
 /** The table layer for `rows` (header row bold, the table's default spot). */
-export function fitTableLayer(id: string, rows: string[][]): TableLayer {
-  return { id, kind: "table", at: [...DEFAULT_LAYER_AT.table], rows: fitToCaps(rows).rows, header: true };
+export function fitTableLayer(id: string, rows: string[][], at?: readonly [number, number, number, number] | null): TableLayer {
+  return { id, kind: "table", at: at ? [...at] : [...DEFAULT_LAYER_AT.table], rows: fitToCaps(rows).rows, header: true };
 }

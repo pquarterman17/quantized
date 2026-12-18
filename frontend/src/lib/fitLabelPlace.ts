@@ -36,7 +36,9 @@ const CORNERS: { corner: LabelCorner; right: boolean; top: boolean }[] = [
 
 /** The default spot for `text` over data (`x`, `y`), or null when the data has
  *  no finite box (the caller keeps its page placement). */
-export function fitLabelPlace(x: readonly number[], y: readonly number[], text: string): LabelPlace | null {
+export function fitLabelPlace(
+  x: readonly number[], y: readonly number[], text: string, avoid: readonly LabelCorner[] = [],
+): LabelPlace | null {
   const px: number[] = [];
   const py: number[] = [];
   const n = Math.min(x.length, y.length);
@@ -54,6 +56,7 @@ export function fitLabelPlace(x: readonly number[], y: readonly number[], text: 
   let best = CORNERS[0]!;
   let bestCount = Infinity;
   for (const c of CORNERS) {
+    if (avoid.includes(c.corner)) continue;
     // The label's box, in unit coordinates of the data box (y up).
     const bx0 = c.right ? 1 - INSET - w : INSET;
     const bx1 = bx0 + w;
@@ -71,4 +74,18 @@ export function fitLabelPlace(x: readonly number[], y: readonly number[], text: 
     y: best.top ? y1 - INSET * sy : y0 + INSET * sy,
     corner: best.corner,
   };
+}
+
+/** The default `at` ([left, top, width, height], fractions of the AXES box, as
+ *  a table layer is placed) of a results table of `size` over the data: in the
+ *  emptiest corner not in `avoid` (the fit label's). */
+export function fitTableAt(
+  x: readonly number[], y: readonly number[], size: readonly [number, number], avoid: readonly LabelCorner[],
+): [number, number, number, number] | null {
+  const [w, h] = size;
+  const place = fitLabelPlace(x, y, "x".repeat(Math.round((w - 0.03) / 0.0105)) + "\n".repeat(Math.round((h - 0.05) / 0.062)), avoid);
+  if (!place) return null;
+  const right = place.corner === "tr" || place.corner === "br";
+  const top = place.corner === true || place.corner === "tr";
+  return [right ? 1 - w - 0.02 : 0.02, top ? 0.02 : 1 - h - 0.02, w, h];
 }

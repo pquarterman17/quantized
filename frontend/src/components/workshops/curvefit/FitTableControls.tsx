@@ -9,6 +9,8 @@
 
 import { useState } from "react";
 
+import { fitTableAt } from "../../../lib/fitLabelPlace";
+import { fitLabelCorners } from "../../../store/fitAnnotationActions";
 import { DEFAULT_WANT, fitTableLayer, fitToCaps, TABLE_LIMIT, type FitTableWant } from "../../../lib/fitTableLayer";
 import { addLayer, layersOf, nextLayerId, patchLayer } from "../../../store/graphLayerEdit";
 import { useApp } from "../../../store/useApp";
@@ -29,11 +31,15 @@ interface Props {
   build: (want: FitTableWant) => string[][];
   /** Offer the χ² / N rows (a batch table has neither). */
   stats?: readonly (keyof FitTableWant)[];
+  /** The fitted points: the table goes over their emptiest corner, clear of the fit label. */
+  data?: { x: readonly number[]; y: readonly number[] };
 }
+
+const TABLE_SIZE = [0.32, 0.22] as const;
 
 const LABEL: Record<keyof FitTableWant, string> = { r2: "R²", chiSqRed: "χ² (reduced)", chiSq: "χ² (sum of squares)", n: "Point count" };
 
-export default function FitTableControls({ sourceKey, build, stats = ["r2", "chiSqRed", "chiSq", "n"] }: Props) {
+export default function FitTableControls({ sourceKey, build, stats = ["r2", "chiSqRed", "chiSq", "n"], data }: Props) {
   const setStatus = useApp((s) => s.setStatus);
   const layers = useApp((s) => s.layers);
   const focusedWindowId = useApp((s) => s.focusedWindowId);
@@ -49,7 +55,7 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
   const add = () => {
     const { rows, note } = cells();
     const id = nextLayerId();
-    if (addLayer(fitTableLayer(id, rows))) {
+    if (addLayer(fitTableLayer(id, rows, data ? fitTableAt(data.x, data.y, TABLE_SIZE, fitLabelCorners()) : null))) {
       lastLayer.set(sourceKey, { windowId: focusedWindowId ?? "", layerId: id, rows: JSON.stringify(fitToCaps(rows).rows) });
       setStatus(`added a results table to the graph${note} (Undo removes). It is a snapshot: a new fit needs Update table.`);
     }
