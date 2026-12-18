@@ -117,7 +117,7 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
         const landedZone = zoneAt(e);
         setDepth(0);
         setZone(null);
-        if (!landedZone) return; // dropped in the dead interior — cancel
+        if (!landedZone || (e.target as Element).closest?.("[data-qz-row-drop]")) return; // dead interior, or a legend-row reorder (useLegendRowReorder): cancel
         const payload = decodeChannelDrag(e.dataTransfer.getData(CHANNEL_DND));
         if (payload) onAxisDrop(landedZone, payload.datasetId, payload.channel);
       }}

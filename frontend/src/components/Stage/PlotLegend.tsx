@@ -21,6 +21,8 @@ import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marks
 import { legendRowStyle } from "./legendRowStyle";
 import { SERIES_VARS, type SeriesCycle } from "../../lib/seriesStyleCycle";
 import { useLegendBox } from "./useLegendBox";
+import { useLegendRowReorder } from "./useLegendRowReorder";
+import { beginLegendDrag, endLegendDrag } from "../../lib/legendDrag";
 import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
@@ -123,6 +125,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   const titleId = useId();
   const tool = useApp((s) => s.plotTool);
   const legendBox = useLegendBox(tool);
+  const reorder = useLegendRowReorder(plotted, active?.id, up === 1);
   const [menu, setMenu] = useState<{ x: number; y: number; channel: number; i: number } | null>(null);
 
   // Colorbar chip (MAIN #14): one row per colour-mapped series, a minimal
@@ -233,10 +236,12 @@ export default function PlotLegend(props: PlotLegendProps) {
         const labelId = `${titleId}-r${i}`;
         const richRow = isChannel && !!lm?.legendRowRich(look, channel, text); // spans: only the popup edits those
         const draggable = live && !!active;
+        const rowDnd = draggable ? reorder.rowProps(channel) : null;
         return (
           <div
             className="it"
             key={s.label}
+            {...rowDnd}
             data-channel={interactive ? channel : undefined}
             draggable={draggable}
             onDragStart={
@@ -247,9 +252,11 @@ export default function PlotLegend(props: PlotLegendProps) {
                       encodeChannelDrag({ datasetId: active!.id, channel }),
                     );
                     e.dataTransfer.effectAllowed = "copy";
+                    beginLegendDrag({ datasetId: active!.id, channel });
                   }
                 : undefined
             }
+            onDragEnd={draggable ? endLegendDrag : undefined}
             onClick={onClick}
             onDoubleClick={isChannel ? (e) => onRowDoubleClick(e, channel, i, text, richRow) : undefined} // a static (imported) legend too: the label types in place
             onContextMenu={
@@ -266,11 +273,12 @@ export default function PlotLegend(props: PlotLegendProps) {
                 ? "Double-click: swatch edits, label renames"
                 : interactive
                 ? tool === "pointer"
-                  ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag onto an axis band · right-click for more"
-                  : "Click to hide/show · double-click: swatch edits, label renames · drag onto an axis band · right-click for more"
+                  ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag onto an axis band, or between rows to reorder · right-click for more"
+                  : "Click to hide/show · double-click: swatch edits, label renames · drag onto an axis band, or between rows to reorder · right-click for more"
                 : undefined
             }
             style={{
+              ...rowDnd?.style,
               opacity: isHidden || offLog?.off[i] ? 0.5 : 1,
               textDecoration: isHidden ? "line-through" : "none",
             }}
