@@ -14,11 +14,15 @@ import { defaultDenseChannels } from "../lib/plotdata";
 import { resolveAxisDrop, type AxisAssignment, type AxisZone } from "../lib/dragaxis";
 import { confirmLargeOverlay } from "../lib/overlayRowWarning";
 import { is2DMap } from "../lib/mapdata";
+import { snapshotView } from "../lib/plotview";
+import { linkedGraphYTitle } from "../lib/linkedCurves";
 import { curveX } from "../lib/perSeriesX";
+import { displayedWindowTitle } from "../lib/plotWindows";
 import type { Dataset, LinkedCurve } from "../lib/types";
 import { addDatasetsToGraph, addDroppedToGraph, appendCurvesTo, layerCurvesOf } from "./layerContentsApply";
 import { toast } from "./toasts";
-import { useApp } from "./useApp";
+import { useApp, type AppState } from "./useApp";
+import { analysisResultReset } from "./windowFocus";
 
 export interface ColumnDragPayload { datasetId: string; cols: number[] }
 
@@ -33,14 +37,19 @@ export function decodeColumns(raw: string): ColumnDragPayload | null {
   return null;
 }
 
+/** Fold every history entry recorded after `seq` into one undo step named `label`. */
+function foldSince(seq: number, label: string): void {
+  useApp.setState((s) => {
+    const i = s.history.findIndex((e) => e.seq > seq);
+    return i < 0 ? {} : { history: [...s.history.slice(0, i), { ...s.history[i], label }] };
+  });
+}
+
 /** Run `fn` so every history entry it records folds into one undo step. */
 function oneUndoStep<T>(label: string, fn: () => T): T {
   const before = useApp.getState().history.at(-1)?.seq ?? -1;
   const out = fn();
-  useApp.setState((s) => {
-    const i = s.history.findIndex((e) => e.seq > before);
-    return i < 0 ? {} : { history: [...s.history.slice(0, i), { ...s.history[i], label }] };
-  });
+  foldSince(before, label);
   return out;
 }
 
@@ -61,8 +70,14 @@ function inheritTrace(drawn: readonly number[], added: readonly number[]): void 
 const named = (src: Dataset, cols: readonly number[]): string =>
   cols.length <= 2 ? cols.map((c) => src.data.labels[c] ?? `col ${c + 1}`).join(", ") : `${cols.length} columns`;
 
-function done(added: string, graph: string): void {
-  toast(`Added ${added} to ${graph}`, "ok", { action: { label: "Undo", onClick: () => useApp.getState().undo() } });
+/** The toast after a drop: the WINDOW named (its title, "multi.csv (2)" -- the dataset's name is no help when two
+ *  graphs plot it) and what the columns became there (a band picks the axis). */
+function done(what: string, zone: AxisZone | null, windowId?: string): void {
+  const s = useApp.getState();
+  const win = s.plotWindows.find((w) => w.id === (windowId ?? s.focusedWindowId));
+  const where = win ? displayedWindowTitle(win, s.datasets) : "the graph";
+  const axis = zone === "y2" ? " (right Y)" : zone === "y" ? " (left Y)" : "";
+  toast(zone === "x" ? `Set ${what} as X of ${where}` : `Added ${what} to ${where}${axis}`, "ok", { action: { label: "Undo", onClick: () => useApp.getState().undo() } });
 }
 
 const refuse = (msg: string): false => (toast(msg, "danger"), false);
@@ -112,7 +127,7 @@ export async function addDroppedColumns(targetId: string, payload: ColumnDragPay
       inheritTrace(s.yKeys ?? defaultDenseChannels(src.data, s.xKey), cols);
     });
     if (categorical) toast(categorical, "info");
-    done(named(src, cols) + note, target.name);
+    done(named(src, cols) + note, zone, windowId);
     return true;
   }
 
@@ -132,39 +147,70 @@ export async function addDroppedColumns(targetId: string, payload: ColumnDragPay
     // The graph's own curves are its columns, in order: the new ones sit right after the old.
     const drawn = have.map((_, i) => i);
     inheritTrace(drawn, curves.map((_, i) => have.length + i));
-    if (y2) now.setY2Keys([...(now.y2Keys ?? []), ...curves.map((_, i) => have.length + i)]);
+    if (y2) {
+      const right = [...(now.y2Keys ?? []), ...curves.map((_, i) => have.length + i)];
+      // The left title was the auto one over every curve, these included: it names the left curves only.
+      const all = now.datasets.find((d) => d.id === now.activeId)?.linkedCurves ?? [];
+      const left = now.yAxisLabel === linkedGraphYTitle(all, now.datasets, now.y2Keys) ? linkedGraphYTitle(all, now.datasets, right) : null;
+      now.setY2Keys(right);
+      if (left !== null) useApp.setState({ yAxisLabel: left });
+    }
     // A plain graph became a live one: the window dropped on shows it, even a pinned one.
     const landed = now.activeId;
     if (windowId && !target.linkedCurves && landed && landed !== targetId && now.plotWindows.some((w) => w.id === windowId)) now.rebindWindow(windowId, landed);
     return true;
   });
   if (!ok) return false;
-  const graph = useApp.getState().datasets.find((d) => d.id === useApp.getState().activeId);
-  done(named(src, cols) + note, graph?.name ?? target.name);
+  done(named(src, cols) + note, zone, windowId);
   return true;
 }
 
 /** Most curves one dropped batch adds (a many-sheet workbook); the rest stay in the Library. */
 export const MAX_DROPPED_CURVES = 12;
 
-/** Add the datasets `imported` (the import's resulting ids) to the graph window `windowId` shows. */
-export async function addImportedToGraph(targetId: string, windowId: string, imported: Promise<readonly string[]>): Promise<boolean> {
+/** The windows, focus, selection and view as `before` had them. An import
+ *  focuses (and re-points the focused window at) the new data, which is right
+ *  for "open this file" but wrong for a file dropped ON a graph: the files are
+ *  for that graph, so it keeps its window, its focus and its view. */
+function restoreFocus(before: AppState): void {
+  const reset = Object.keys(analysisResultReset()) as (keyof AppState)[];
+  useApp.setState({
+    ...snapshotView(before),
+    ...Object.fromEntries(reset.map((k) => [k, before[k]])),
+    plotWindows: before.plotWindows,
+    focusedWindowId: before.focusedWindowId,
+    activeId: before.activeId,
+    worksheetId: before.worksheetId,
+    selectedIds: before.selectedIds,
+    librarySelection: before.librarySelection,
+    stageTab: before.stageTab,
+  });
+}
+
+/** Add the datasets `imported` (the import's resulting ids) to the graph window
+ *  `windowId` shows. `before`: the state when the files were dropped; the import
+ *  and the add then undo as one step. */
+export async function addImportedToGraph(targetId: string, windowId: string, imported: Promise<readonly string[]>, before?: AppState): Promise<boolean> {
   const ids = await imported;
   const s = useApp.getState();
   if (ids.length === 0 || !s.plotWindows.some((w) => w.id === windowId)) return false; // nothing came in, or the window closed meanwhile
-  s.focusWindow(windowId); // the import focused the new data: the graph to add to is the dropped-on window's
+  if (before?.plotWindows.some((w) => w.id === windowId)) restoreFocus(before); // the import focused the new data: the graph to add to is the dropped-on window's
+  else s.focusWindow(windowId);
   const target = s.datasets.find((d) => d.id === targetId);
-  if (!(await addDatasetsToGraph(targetId, ids, MAX_DROPPED_CURVES))) return false;
-  // A plain graph became a live one: the window dropped on shows it, and the windows the import (and the
-  // landing) opened for the new data are not wanted -- the files were dropped to join this graph.
-  const now = useApp.getState();
-  const landed = now.activeId;
-  if (target && !target.linkedCurves && landed && landed !== targetId) {
-    const fresh = new Set([...ids, landed]);
-    for (const w of now.plotWindows) if (w.id !== windowId && w.datasetId && fresh.has(w.datasetId)) now.closeWindow(w.id);
-    now.rebindWindow(windowId, landed);
+  const added = await addDatasetsToGraph(targetId, ids, MAX_DROPPED_CURVES);
+  if (added) {
+    // A plain graph became a live one: the window dropped on shows it, and the windows
+    // the landing opened for the new graph are not wanted -- the files joined this one.
+    const now = useApp.getState();
+    const landed = now.activeId;
+    if (target && !target.linkedCurves && landed && landed !== targetId) {
+      const fresh = new Set([...ids, landed]);
+      for (const w of now.plotWindows) if (w.id !== windowId && w.datasetId && fresh.has(w.datasetId)) now.closeWindow(w.id);
+      now.rebindWindow(windowId, landed);
+    }
   }
-  return true;
+  if (before) foldSince(before.history.at(-1)?.seq ?? -1, "add dropped files to graph");
+  return added;
 }
 
 /** What a drop onto a graph carried (components/Stage/graphDrop.ts). */
@@ -173,6 +219,7 @@ export interface Dropped {
   dataset: string;
   columns: string;
   imported?: Promise<readonly string[]>;
+  before?: AppState;
   zone: AxisZone | null;
   windowId?: string;
 }
@@ -180,7 +227,7 @@ export interface Dropped {
 /** Route a drop onto the graph `targetId` shows. */
 export async function dropOnto(targetId: string, d: Dropped): Promise<boolean> {
   if (d.columns) return addDroppedColumns(targetId, d.columns, d.zone, d.windowId);
-  if (d.imported && d.windowId) return addImportedToGraph(targetId, d.windowId, d.imported);
+  if (d.imported && d.windowId) return addImportedToGraph(targetId, d.windowId, d.imported, d.before);
   return addDroppedToGraph(targetId, d);
 }
 

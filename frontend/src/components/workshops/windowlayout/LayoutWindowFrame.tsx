@@ -17,6 +17,7 @@ import { DataTitle } from "./DataWindow";
 import DockButtons from "./DockButtons";
 import { dragFromPointerDown } from "./layoutDrag";
 import LayoutWindowContent from "./LayoutWindowContent";
+import { useDockedGraphDrop } from "./useDockedGraphDrop";
 import FirstPlotSummary from "../../windows/FirstPlotSummary";
 import ToolTitle from "./ToolTitle";
 
@@ -33,6 +34,9 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
   const isMap = useApp((s) => id !== null && s.plotWindows.find((w) => w.id === id)?.kind === "map");
   // The first plot's "How this was plotted" button: the focused XY plot window only (the store's view is its view).
   const isPlot = useApp((s) => id !== null && s.plotWindows.find((w) => w.id === id)?.kind === "plot");
+  // Every docked plot tile takes graph data dropped on it, focused or not (floating windows do: PlotWindowFrame).
+  const plotWin = useApp((s) => (id === null ? undefined : s.plotWindows.find((w) => w.id === id)));
+  const drop = useDockedGraphDrop(plotWin, focused);
   return (
     <section
       className={`qzk-wl-frame${focused ? " focused" : ""}`}
@@ -76,8 +80,9 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
           ✕
         </button>
       </div>
-      <div className="qzk-wl-body">
+      <div className="qzk-wl-body" data-graph-drop={isPlot && plotWin?.datasetId ? "" : undefined} {...drop.props}>
         <LayoutWindowContent refId={refId} />
+        {drop.adding && <div className="qzk-graph-drop-add" aria-hidden="true">+ Add as curves</div>}
       </div>
     </section>
   );

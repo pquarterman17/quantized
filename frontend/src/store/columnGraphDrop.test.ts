@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { defaultPlotView, type PlotWindow } from "../lib/plotview";
 import type { Dataset } from "../lib/types";
+import { linkedGraphYTitle } from "../lib/linkedCurves";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
 import { addDroppedColumns, decodeColumns } from "./columnGraphDrop";
@@ -37,11 +38,21 @@ describe("columns of the graph's own sheet", () => {
     expect(st().yKeys).toEqual([0, 1, 2]);
     expect(st().seriesStyles[1]).toEqual({ width: 0, marker: true });
     expect(hist()).toEqual(["add columns to graph"]);
-    expect(useToasts.getState().toasts.at(-1)?.msg).toBe("Added B, C to Sa");
+    expect(useToasts.getState().toasts.at(-1)?.msg).toBe("Added B, C to Sa (left Y)");
     st().undo();
     expect(st().yKeys).toEqual([0]);
     st().redo();
     expect(st().yKeys).toEqual([0, 1, 2]);
+  });
+  it("the toast names the WINDOW (its title, not the dataset) and what the column became there", async () => {
+    useApp.setState({ plotWindows: [{ ...win("a"), title: "Sa (2)" }] });
+    const last = () => useToasts.getState().toasts.at(-1)?.msg;
+    await addDroppedColumns("a", { datasetId: "a", cols: [1] }, "x", "w1");
+    expect(last()).toBe("Set B as X of Sa (2)");
+    await addDroppedColumns("a", { datasetId: "a", cols: [2] }, "y2", "w1");
+    expect(last()).toBe("Added C to Sa (2) (right Y)");
+    await addDroppedColumns("a", { datasetId: "a", cols: [3] }, null, "w1");
+    expect(last()).toBe("Added D to Sa (2)");
   });
   it("the Y2 band puts it on the right axis in the same single step", async () => {
     await addDroppedColumns("a", { datasetId: "a", cols: [2] }, "y2");
@@ -76,6 +87,16 @@ describe("columns of another sheet", () => {
     st().undo();
     expect(graph()).toBeUndefined();
     expect(st().plotWindows[0].datasetId).toBe("a");
+  });
+  it("the left title lists only the left curves once the new ones go to the right axis", async () => {
+    // the graph's auto Y title is its curves' quantities; it once listed the right-hand ones too ("A, P, Q")
+    expect(await addDroppedColumns("a", { datasetId: "b", cols: [0, 1] }, "y2", "w1")).toBe(true);
+    const g = graph()!;
+    expect(st().y2Keys).toEqual([1, 2]);
+    expect(st().yAxisLabel).toBe(linkedGraphYTitle(g.linkedCurves!.slice(0, 1), st().datasets));
+    expect(st().yAxisLabel).toBe("A");
+    st().undo();
+    expect(st().yAxisLabel).toBe("");
   });
   it("dropping on a live graph appends to it; Y2 lands on the right axis; X is refused", async () => {
     await addDroppedColumns("a", { datasetId: "b", cols: [0] }, null, "w1");
