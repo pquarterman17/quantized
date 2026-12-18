@@ -58,3 +58,35 @@ def test_a_star_near_the_frame_edge_is_clamped_inside_it() -> None:
     fig.canvas.draw()
     box = ax.texts[0].get_window_extent(fig.canvas.get_renderer())
     assert box.x1 <= ax.bbox.x1 + 1.0
+
+
+def _nested_axes(inner: float, outer: float) -> tuple[Figure, object]:
+    fig = Figure(figsize=(3.5, 2.4), dpi=100)
+    ax = fig.subplots()
+    ax.set_xlim(0, 4)
+    ax.set_ylim(0, 10)
+    for bar, lo, hi in ((inner, 1.0, 3.0), (outer, 0.5, 3.5)):
+        (ln,) = ax.plot([lo, lo, hi, hi], [bar - 0.2, bar, bar, bar - 0.2], gid="page-bracket")
+        ln.set_gid("page-bracket")
+    t = ax.annotate("***", (2, inner + 0.1), va="bottom", fontsize=8)
+    t.set_gid("page-star")
+    return fig, ax
+
+
+def test_a_nested_pair_too_close_for_its_stars_makes_the_figure_taller() -> None:
+    from quantized.calc.figure_star_room import fit_star_room
+
+    fig, ax = _nested_axes(4.0, 4.5)
+    before = fig.get_figheight()
+    fit_star_room(fig, ax, lambda: None)
+    assert fig.get_figheight() > before
+    assert ax.get_ylim() == (0.0, 10.0)  # the limits are the user's: the height grew, not the range
+
+
+def test_a_nested_pair_with_room_leaves_the_figure_alone() -> None:
+    from quantized.calc.figure_star_room import fit_star_room
+
+    fig, ax = _nested_axes(3.0, 7.0)
+    before = fig.get_figheight()
+    fit_star_room(fig, ax, lambda: None)
+    assert fig.get_figheight() == before

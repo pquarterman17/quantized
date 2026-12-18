@@ -191,7 +191,7 @@ export default function PlotLegend(props: PlotLegendProps) {
           <RichText text={legendTitle} />
         </div>
       ) : null}
-      {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).map((i) => {
+      {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).filter((i) => series[i] !== undefined).map((i) => { // an order naming a row that is not drawn is skipped, never read (TEA Graph13)
         const s = series[i];
         // Swatch + sample: shared with the background window's read-only
         // legend (`legendRowStyle`), so focus never changes how a row looks.

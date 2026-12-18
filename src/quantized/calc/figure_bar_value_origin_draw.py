@@ -53,6 +53,7 @@ class OriginLabel(Annotation):
     drawn = False
     free = False
     rect: Bbox | None = None
+    alt: tuple[tuple[float, float], str, str] | None = None  # the place just inside the bar's end
 
     def draw(self, renderer: Any) -> None:
         axes: Any = self.axes
@@ -65,6 +66,19 @@ class OriginLabel(Annotation):
             rect.x0 >= area.x0 + _EDGE_PX and rect.x1 <= area.x1 - _EDGE_PX
             and rect.y0 >= area.y0 + _EDGE_PX and rect.y1 <= area.y1 - _EDGE_PX
         )
+        if not inside and self.alt is not None:
+            # an outside label the frame would cut (a long bar in a small export): the value is
+            # written just inside the bar's end instead of being left out
+            (spot, ha, va), self.alt = self.alt, None
+            self.xy = spot
+            self.set_position(spot)  # an annotation's text sits at xyann, not at its point
+            self.set_horizontalalignment(ha)  # type: ignore[arg-type]
+            self.set_verticalalignment(va)  # type: ignore[arg-type]
+            rect = self.get_window_extent(renderer)
+            inside = (
+                rect.x0 >= area.x0 + _EDGE_PX and rect.x1 <= area.x1 - _EDGE_PX
+                and rect.y0 >= area.y0 + _EDGE_PX and rect.y1 <= area.y1 - _EDGE_PX
+            )
         self.rect = rect
         self.free = inside and not any(rect.overlaps(k.padded(pad)) for k in self._shared)
         if self.free:
@@ -126,8 +140,15 @@ def apply_origin_values(ax: Any, tags: list[tuple[Any, Any, Any]]) -> None:
             px = (at + right, across + up) if turned else (across + right, at + up * direction)
             data = real.transData.inverted().transform(px)
             ha, va = text_alignment(side, turned, False)
-            add_origin_label(
+            note = add_origin_label(
                 real, value_text(float(v), origin), (float(data[0]), float(data[1])), ha, va,
                 size, look.color or "black", shared, first,
             )
+            if origin.position == "outside":
+                at2 = (hi if direction > 0 else lo) - direction * 2.5 * gap
+                px2 = ((at2 - right, across + up) if turned
+                       else (across + right, at2 - up * direction))
+                d2 = real.transData.inverted().transform(px2)
+                ha2, va2 = text_alignment(-side, turned, False)
+                note.alt = ((float(d2[0]), float(d2[1])), ha2, va2)
             first = False

@@ -212,3 +212,22 @@ def test_a_legend_placed_over_a_label_goes_below_the_plot_instead_of_hiding_it()
     fig.canvas.draw()
     assert bar_label_hits(fig, ax.get_legend().get_window_extent()) == 0
     assert all(t.drawn for t in _labels(ax) if t.free)
+
+
+def test_an_outside_label_the_frame_would_cut_is_written_inside_the_bar_end() -> None:
+    """TEA Graph13 at 3.5 in lost its "13.8": no room beyond the long bar, so it was left out."""
+    fig, ax = plt.subplots(figsize=(1.6, 1.4), dpi=100)
+    styles = [{"bars": "horizontal", "bar_value_origin": {**_LOOK, "ratio": 2.5}}]
+    series = [("S0", np.asarray([13.8, 2.0], dtype=float))]
+    draw_series_axes(
+        fig, oriented(ax, styles, False), np.arange(1.0, 3.0), series, st=figure_style("default"),
+        ov={}, series_styles=styles,
+    )
+    fig.canvas.draw()
+    labels = _labels(ax)
+    long = next(t for t in labels if t.get_text() == "13.8")
+    assert long.drawn
+    box = long.get_window_extent(fig.canvas.get_renderer())
+    assert box.x1 <= ax.bbox.x1  # inside the frame, not cut by it
+    bar = ax.patches[0].get_window_extent()
+    assert box.x1 < bar.x1 and box.x0 > bar.x0  # and wholly inside the bar, off its edge line
