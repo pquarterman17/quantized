@@ -202,6 +202,29 @@ export function useFigurePage() {
     if (win) assignToNext({ kind: "window", id: win.id, name: displayedWindowTitle(win, after.datasets) });
   }
 
+  /** A Library dataset dropped on slot `i`: bind it to its plot window (opening one first), then assign THAT slot.
+   *  The slot shows "Opening..." meanwhile; a failure is said in the status line and leaves the slot as it was. */
+  const [pendingSlot, setPendingSlot] = useState<number | null>(null);
+  async function assignDatasetTo(i: number, datasetId: string): Promise<void> {
+    if (coveredBy.has(i)) return;
+    setPendingSlot(i);
+    try {
+      await Promise.resolve(); // let the pending state paint before the window opens
+      const s = useApp.getState();
+      if (!datasetSources.some((d) => d.id === datasetId)) throw new Error("that dataset is not plottable here (gone, or a map)");
+      const shown = s.plotWindows.find((w) => w.kind === "plot" && w.datasetId === datasetId);
+      const winId = shown?.id ?? openNewGraph(s, datasetId);
+      const after = useApp.getState();
+      const win = after.plotWindows.find((w) => w.id === winId);
+      if (!win) throw new Error("the dataset has no plot window");
+      assign(i, { kind: "window", id: win.id, name: displayedWindowTitle(win, after.datasets) });
+    } catch (err) {
+      setStatus(`could not place that dataset: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setPendingSlot(null);
+    }
+  }
+
   /** Per-slot LIVE status (F3.2): re-checked every render against the current
    *  session state, so a source that dies (window closed, figdoc deleted, its
    *  dataset removed) while assigned is reported "missing" instead of
@@ -342,6 +365,8 @@ export function useFigurePage() {
     assignToNext,
     datasetSources,
     assignDataset,
+    assignDatasetTo,
+    pendingSlot,
     addPlotAgain,
     canAddPlotAgain: againSource !== null,
     moveSlot,
