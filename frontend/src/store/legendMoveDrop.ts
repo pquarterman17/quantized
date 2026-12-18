@@ -87,7 +87,10 @@ export function armMoveDrop(): void {
       e.preventDefault();
       e.stopPropagation(); // never also a canvas drop or the frame's own
       const [from, channel, copy] = [d.windowId, d.channel, isCopy(e)];
-      void runLazy("Loading curve move…", () => import("./legendCurveMove")).then((m) => m.moveOrCopyCurve(from, channel, t.id, copy, t.cell), onLoadFailure);
+      void runLazy("Loading curve move…", () => import("./legendCurveMove")).then((m) => {
+        if (useApp.getState().focusedWindowId !== from) useApp.getState().focusWindow(from); // a row dragged from an unfocused window: its graph is the source
+        return m.moveOrCopyCurve(from, channel, t.id, copy, t.cell);
+      }, onLoadFailure);
     },
     true,
   );

@@ -26,6 +26,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 
+import type { AxisZone } from "../../lib/dragaxis";
 import { type PlotWindow } from "../../lib/plotview";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { useApp } from "../../store/useApp";
@@ -35,7 +36,9 @@ import { isFileDrag } from "../../lib/fileDrop";
 import { dropOntoGraph, isLibraryDrag } from "../Stage/graphDrop";
 import { COLUMN_DND, DATASET_DND } from "../Library/dnd";
 import { Badge } from "../primitives";
+import { AxisZoneBands, bandAt, viewTurned } from "../Stage/AxisZoneBands";
 import FirstPlotSummary from "./FirstPlotSummary";
+import { deferFocusOnLegendPress } from "./legendPressFocus";
 import WindowTitleButtons from "./WindowTitleButtons";
 import { clampPlotWindowPosition, type ResizeEdge, usePlotWindowGesture } from "./usePlotWindowGesture";
 
@@ -85,7 +88,14 @@ export default function PlotWindowFrame({
   // "add" (gap audit 3 N1): over a graph's PLOT BODY, a dropped dataset or
   // book joins the graph as linked curves instead of replacing it.
   const [dropping, setDropping] = useState<false | "rebind" | "add">(false);
-  useDragEndReset(dropping !== false, () => setDropping(false)); // Esc / a drop elsewhere: no dragleave of ours
+  // Worksheet columns over an UNFOCUSED window's plot body pick an axis by its edge bands, as on the focused stage (Stage/AxisDropZones).
+  const [bands, setBands] = useState<{ zone: AxisZone | null } | null>(null);
+  useDragEndReset(dropping !== false, () => (setDropping(false), setBands(null))); // Esc / a drop elsewhere: no dragleave of ours
+  const turned = viewTurned(win.view);
+  const bandOf = (e: React.DragEvent): AxisZone | null => {
+    const body = (e.target as Element).closest?.(".qzk-plotwin-body");
+    return body && !focused && e.dataTransfer.types.includes(COLUMN_DND) ? bandAt(e, body, turned) : null;
+  };
 
   // Item 10: double-click the title TEXT (not the bar) to rename inline —
   // null = not editing (DatasetRow/FolderRow's own inline-rename pattern).
@@ -121,7 +131,7 @@ export default function PlotWindowFrame({
     if ((e.target as Element).closest?.("[data-inset-box]")) return;
     // The focused plot may sit under a map or worksheet raised after it: a click brings it back to the
     // front, which is what the figure commands read as "the window the user is working in".
-    if (!focused) focusWindow(win.id);
+    if (!focused) { if (!deferFocusOnLegendPress(e, () => focusWindow(win.id))) focusWindow(win.id); } // a legend row press may start a drag: focus on release
     else raiseWindow(win.id);
   };
 
@@ -136,8 +146,9 @@ export default function PlotWindowFrame({
   };
   const addDroppedCurves = (e: React.DragEvent) => {
     if (!win.datasetId) return;
+    const zone = bandOf(e);
     if (!focused) focusWindow(win.id); // the graph to add to is this window's
-    dropOntoGraph(win.datasetId, e.dataTransfer, null, { id: win.id, e: e.nativeEvent }); // files, worksheet columns, Library data
+    dropOntoGraph(win.datasetId, e.dataTransfer, zone, { id: win.id, e: e.nativeEvent }); // files, worksheet columns (onto a band: its axis), Library data
   };
 
   const maximized = win.winState === "maximized";
@@ -179,7 +190,7 @@ export default function PlotWindowFrame({
     <div
       ref={frameRef}
       data-qz-window={win.id}
-      className={`qzk-plotwin${focused ? " focused" : ""}${dropping ? " dropping" : ""}${dropping === "add" ? " dropping-add" : ""}${isDropCandidate ? " drop-candidate" : ""}`}
+      className={`qzk-plotwin${focused ? " focused" : ""}${dropping ? " dropping" : ""}${dropping === "add" && !bands?.zone ? " dropping-add" : ""}${isDropCandidate ? " drop-candidate" : ""}`}
       style={style}
       onPointerDownCapture={onFrameCapture}
       onContextMenuCapture={onFrameContextMenu}
@@ -193,14 +204,19 @@ export default function PlotWindowFrame({
         if (!mode) return;
         e.preventDefault(); // required every dragover to keep the drop legal
         if (dropping !== mode) setDropping(mode);
+        if (mode === "add" && e.dataTransfer.types.includes(COLUMN_DND) && !focused) {
+          const zone = bandOf(e);
+          if (!bands || bands.zone !== zone) setBands({ zone });
+        }
       }}
-      onDragLeave={() => setDropping(false)}
+      onDragLeave={() => (setDropping(false), setBands(null))}
       onDrop={(e) => {
         const mode = dropMode(e);
         if (!mode) return;
         e.preventDefault();
         if (!isFileDrag(e.dataTransfer)) e.stopPropagation(); // a frame drop must never ALSO create a canvas window (a file drop is marked taken instead, so the window-wide handler still hides its overlay)
         setDropping(false);
+        setBands(null);
         if (mode === "add") return addDroppedCurves(e);
         const droppedId = e.dataTransfer.getData(DATASET_DND);
         // The explicit gesture — rebinds even a pinned window (item 14).
@@ -290,6 +306,7 @@ export default function PlotWindowFrame({
         style={win.bg !== "theme" ? { background: axesBg } : undefined}
       >
         {children}
+        {bands && <AxisZoneBands zone={bands.zone} turned={turned} />}
       </div>
       {!maximized && (
         RESIZE_EDGES.map((edge) => (

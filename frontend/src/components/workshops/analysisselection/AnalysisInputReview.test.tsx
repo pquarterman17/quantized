@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { ROW_POLICY } from "../../../lib/analysisInputs";
 import { captureAnalysisSelection } from "../../../lib/analysisSelection";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
+import { setRangeLive } from "../../../store/rangeDragLive";
 import { useApp } from "../../../store/useApp";
 import AnalysisInputReview from "./AnalysisInputReview";
 
@@ -59,6 +60,21 @@ describe("AnalysisInputReview", () => {
     expect(item?.errorBindings.filter((binding) => binding.axis === "y" && binding.target === 1)).toEqual([
       { channel: 2, target: 1, axis: "y", side: "both" },
     ]);
+  });
+
+  it("the header follows a range handle dragged on the plot, then the stored range again", () => {
+    useAnalysisSelection.getState().updateItem("d1", { range: { lo: 0, hi: 2, source: "typed" }, rowRange: null }, "curvefit");
+    render(<AnalysisInputReview toolId="curvefit" singleY />);
+    const before = screen.getAllByRole("button")[0].textContent;
+    expect(before).toContain("X 0–2");
+    act(() => setRangeLive({ toolId: "curvefit", lo: 1, hi: 2 }));
+    const during = screen.getAllByRole("button")[0].textContent;
+    expect(during).not.toBe(before);
+    expect(during).toContain("X 1–2");
+    act(() => setRangeLive({ toolId: "other", lo: 0, hi: 1 })); // another tool's drag is not ours
+    expect(screen.getAllByRole("button")[0].textContent).toBe(before);
+    act(() => setRangeLive(null));
+    expect(screen.getAllByRole("button")[0].textContent).toBe(before);
   });
 
   it("states in plain words what will be analysed", () => {
