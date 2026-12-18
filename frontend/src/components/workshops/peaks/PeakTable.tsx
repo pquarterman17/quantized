@@ -36,13 +36,15 @@ interface Props {
   /** Optional owner for Delete/Backspace. The table always consumes those
    *  keys so they can never fall through to dataset deletion. */
   onDelete?: () => void;
+  /** Rows that need review: marked with a warning stripe (the text lives in a cell). */
+  flagged?: ReadonlySet<number>;
 }
 
 function modsFrom(e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): SelectMods {
   return { shift: e.shiftKey, ctrlOrMeta: e.ctrlKey || e.metaKey };
 }
 
-export default function PeakTable({ ariaLabel, columns, rows, selected, onSelect, onDelete }: Props) {
+export default function PeakTable({ ariaLabel, columns, rows, selected, onSelect, onDelete, flagged }: Props) {
   const interactive = onSelect != null;
   const [rovingIndex, setRovingIndex] = useState(0);
   // Clamp rather than store the clamped value — `rows.length` can shrink
@@ -121,10 +123,13 @@ export default function PeakTable({ ariaLabel, columns, rows, selected, onSelect
               // LibraryDetails' `.qzk-details-table tbody tr.selected`
               // (shell.css), applied inline here since that stylesheet is
               // outside this lane's file ownership.
+              data-review={flagged?.has(i) ? "true" : undefined}
               style={
                 isSelected
                   ? { background: "var(--accent-soft)", boxShadow: "inset 2px 0 var(--accent)" }
-                  : undefined
+                  : flagged?.has(i)
+                    ? { boxShadow: "inset 2px 0 var(--warn, #c80)" }
+                    : undefined
               }
               onClick={interactive ? onRowClick(i) : undefined}
               onKeyDown={interactive ? onRowKeyDown(i) : undefined}

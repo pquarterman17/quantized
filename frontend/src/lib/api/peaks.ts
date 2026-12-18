@@ -52,6 +52,8 @@ export function fitPeak(body: {
   seed_center: number;
   seed_fwhm?: number;
   model?: string;
+  /** Keep the centre inside [x_lo, x_hi] and the width inside the window. */
+  bounded?: boolean;
 }): Promise<SinglePeakFit> {
   return postJSON("/api/peaks/fit", body);
 }

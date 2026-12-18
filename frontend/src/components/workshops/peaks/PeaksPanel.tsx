@@ -17,6 +17,7 @@ import DetectedPeakActions from "./DetectedPeakActions";
 import PeakTable from "./PeakTable";
 import PeakValueCell from "./PeakValueCell";
 import PeakFitSummary from "./PeakFitSummary";
+import PeakReviewNote, { REVIEW_HEADER, ReviewCell } from "./PeakReviewNote";
 import PeakTableExport from "./PeakTableExport";
 import { dCells, dHeader, peakDContext } from "./peakWindowExport";
 import { usePeakReport } from "./usePeakReport";
@@ -62,6 +63,7 @@ export default function PeaksPanel() {
     busy,
     error,
     fitResult,
+    review,
     peakTable,
     toggleExcluded,
     editFittedPeak,
@@ -167,11 +169,15 @@ export default function PeaksPanel() {
   // polished "Fit all together" (lib/peakTable.ts's UNCERTAINTIES note).
   const modelFit = entries !== null && peakTable?.provenance.producer === "model_fit";
   const measured = modelFit || (entries !== null && !!peakTable?.provenance.solver);
+  // Quality flags apply only to the rows they were computed for (same length).
+  const flags = review && review.rows.length === shown.length ? review.rows : null;
+  const flagged = new Set(flags ? flags.flatMap((f, i) => (f.length > 0 ? [i] : [])) : []);
   const fitRows = shown.map((p, i) => {
     const entry = entries?.[i];
     const errOf = measured ? entry : undefined;
     return [
       i + 1,
+      ...(flags ? [<ReviewCell key="r" flags={flags[i]} />] : []),
       <PeakValueCell key="c" value={p.center} field="center" entry={errOf} />,
       ...dCell(p.center),
       <PeakValueCell key="h" value={p.height} field="height" entry={errOf} />,
@@ -330,9 +336,11 @@ export default function PeaksPanel() {
           {fitOutOfDate && <OutOfDateNote block>the find settings changed after this fit. Fit again to report, export or label it.</OutOfDateNote>}
           <PeakFitSummary metrics={metrics ?? null} paired={entries !== null} peakTable={peakTable ?? null}
             modelFit={modelFit} edited={manualEditCount(shown)} excluded={excludedCount} />
+          {review && <PeakReviewNote review={review} />}
           <PeakTable
             ariaLabel="fitted peaks"
-            columns={["#", "center", ...dCol, "height", "FWHM", "area", "incl."]}
+            columns={["#", ...(flags ? [REVIEW_HEADER] : []), "center", ...dCol, "height", "FWHM", "area", "incl."]}
+            flagged={flagged}
             rows={fitRows}
             selected={fittedSelection.selected}
             onSelect={fittedSelection.select}

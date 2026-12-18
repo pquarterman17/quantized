@@ -128,6 +128,9 @@ class FitPeakRequest(XYSource):
     # per 1M rows re-post. 409 when unknown or computed from other x / y;
     # the client then resends ``snip_bg``. ``snip_bg`` wins when both are sent.
     find_result_id: str | None = None
+    # Confine the centre to [x_lo, x_hi] and each width to the window (the
+    # "Fit each" path); off keeps the MATLAB-parity unbounded simplex.
+    bounded: bool = False
 
 
 @router.post("/fit")
@@ -151,6 +154,7 @@ def fit(req: FitPeakRequest, response: Response) -> dict[str, Any]:
             seed_fwhm=float("nan") if req.seed_fwhm is None else req.seed_fwhm,
             model=req.model,
             snip_bg=snip_bg,
+            bounded=req.bounded,
         )
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

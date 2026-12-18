@@ -61,7 +61,55 @@ def _result(reason: str, model: str, window: list[float]) -> dict[str, Any]:
     return {
         "success": False, "reason": reason, "center": nan, "fwhm": nan, "height": nan,
         "bg": nan, "eta": nan, "area": nan, "params": [], "model": model, "window": window,
+        "converged": False, "center_at_bound": False,
     }
+
+
+#: A centre within this fraction of the window width of a window edge counts as
+#: "pinned to the bound" (the optimiser wanted to leave the window).
+_AT_BOUND_FRAC = 1e-3
+
+
+def _param_box(
+    model: str, x_lo: float, x_hi: float, dx: float, fw0: float, h0: float,
+) -> tuple[list[tuple[float | None, float | None]], list[float]]:
+    """Per-parameter box and start-simplex step, in each model's parameter order.
+
+    The centre may not leave the window and every width stays positive and no
+    wider than the window: an unbounded simplex on a window that also holds a
+    neighbour happily walks to the neighbour's maximum and widens to swallow
+    the pair. Heights are >= 0 (a peak, not a dip); the background is free.
+    The steps are fractions of the peak's own width/height, so the start
+    simplex stays inside a window a few widths wide.
+    """
+    centre = (x_lo, x_hi)
+    width = (0.5 * dx, x_hi - x_lo)
+    height = (0.0, None)
+    free: tuple[float | None, float | None] = (None, None)
+    sw, sh = 0.25 * fw0, 0.25 * max(abs(h0), 1e-12)
+    if model == "Split Pearson VII":
+        shape = (0.5, 50.0)
+        return [height, centre, width, width, shape, shape, free], [sh, sw, sw, sw, 0.3, 0.3, sh]
+    if model == "TCH-pV":
+        return [height, centre, width, width, free], [sh, sw, sw, sw, sh]
+    if model == "Pseudo-Voigt":
+        return [height, centre, width, free, (0.0, 1.0)], [sh, sw, sw, sh, 0.2]
+    return [height, centre, width, free], [sh, sw, sw, sh]
+
+
+def _bounded_simplex(
+    p0: NDArray[np.float64], bounds: list[tuple[float | None, float | None]], steps: list[float],
+) -> NDArray[np.float64]:
+    """Start simplex: p0 plus one vertex per parameter, stepped inside its box."""
+    sim = np.tile(p0, (p0.size + 1, 1))
+    for k, (lo, hi) in enumerate(bounds):
+        v = p0[k] + steps[k]
+        if hi is not None and v > hi:
+            v = p0[k] - steps[k]
+        if lo is not None and v < lo:
+            v = 0.5 * (p0[k] + (hi if hi is not None else p0[k] + steps[k]))
+        sim[k + 1, k] = v
+    return sim
 
 
 def fit_single_peak(
@@ -74,8 +122,14 @@ def fit_single_peak(
     seed_fwhm: float = float("nan"),
     model: str = "Lorentzian",
     snip_bg: ArrayLike | None = None,
+    bounded: bool = False,
 ) -> dict[str, Any]:
     """Fit one peak in ``[x_lo, x_hi]`` to ``model``. Port of fitSinglePeak.m.
+
+    ``bounded`` (off = the MATLAB-parity simplex, the default here) confines
+    the centre to the window and each width to (0, window width], so the fit
+    stays attributable to its own window; the result then also reports
+    ``center_at_bound`` (the centre sits on a window edge) and ``converged``.
 
     ``model`` ∈ ``MODELS``. ``seed_center``/``seed_fwhm`` seed the initial guess
     (``seed_fwhm`` NaN → derived from the window). ``snip_bg`` (optional, aligned
@@ -141,11 +195,25 @@ def fit_single_peak(
         resid = _model_eval(model, p, x_fit) - y_fit
         return float(np.sum(resid**2))
 
+    bounds = None
+    if bounded:
+        dx_med = float(np.median(np.abs(np.diff(x_fit)))) if x_fit.size > 1 else 0.0
+        bounds, steps = _param_box(model, x_lo, x_hi, dx_med, fw0, h0)
+        lo_arr = np.array([-np.inf if b[0] is None else b[0] for b in bounds])
+        hi_arr = np.array([np.inf if b[1] is None else b[1] for b in bounds])
+        p0 = np.clip(p0, lo_arr, hi_arr)
+
+    options: dict[str, Any] = {"maxiter": 8000, "maxfev": 8000, "xatol": 1e-10, "fatol": 1e-14}
+    if bounded and bounds is not None:
+        # MATLAB's 5%-of-value start simplex throws the centre several window
+        # widths away; here it is scaled to the window, and the stop rules are
+        # relative so "converged" means the simplex really collapsed.
+        options["initial_simplex"] = _bounded_simplex(p0, bounds, steps)
+        options["xatol"] = 1e-9 * (x_hi - x_lo)
+        options["fatol"] = 1e-12 * max(float(np.sum((y_fit - np.mean(y_fit)) ** 2)), 1e-300)
+
     try:
-        res = minimize(
-            objective, p0, method="Nelder-Mead",
-            options={"maxiter": 8000, "maxfev": 8000, "xatol": 1e-10, "fatol": 1e-14},
-        )
+        res = minimize(objective, p0, method="Nelder-Mead", bounds=bounds, options=options)
         p_fit = np.asarray(res.x, dtype=float)
     except Exception:  # noqa: BLE001 — mirror MATLAB's blanket fminsearch try/catch
         return _result("fminsearch-error", model, window)
@@ -193,6 +261,10 @@ def fit_single_peak(
         "success": True, "reason": "", "center": float(p_fit[1]), "fwhm": fwhm_fit,
         "height": height, "bg": bg_fit, "eta": eta_fit, "area": area,
         "params": [float(v) for v in p_fit], "model": model, "window": window,
+        "converged": bool(res.success),
+        "center_at_bound": bool(
+            bounded and min(p_fit[1] - x_lo, x_hi - p_fit[1]) <= _AT_BOUND_FRAC * (x_hi - x_lo)
+        ),
     }
 
 
