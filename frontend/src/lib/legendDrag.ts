@@ -8,8 +8,6 @@ export interface LegendDragState {
   channel: number;
   /** The plot window the row belongs to (absent for a drag that has no window of its own). */
   windowId?: string;
-  /** Ctrl/Cmd held at dragstart or later: a copy, not a move (the live value is `legendDragCopy`). */
-  copy?: boolean;
 }
 
 let current: LegendDragState | null = null;
@@ -26,6 +24,7 @@ export const legendDrag = (): LegendDragState | null => current;
 export function beginLegendDrag(state: LegendDragState): void {
   current = state;
   document.addEventListener("dragend", clear, { once: true });
+  if (state.windowId) void import("../components/windows/legendMoveDrop").then((m) => m.armMoveDrop()); // another window can take the curve
   listeners.forEach((l) => l());
 }
 export const endLegendDrag = clear;

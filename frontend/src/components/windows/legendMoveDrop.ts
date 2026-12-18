@@ -1,0 +1,84 @@
+// Drag a legend row onto ANOTHER plot window: the curve moves there (Ctrl/Cmd held: a copy). A background window has no
+// axis bands of its own, so this listens on the document while a legend drag is live (armed by `beginLegendDrag`) and
+// finds the window under the pointer by its frame's `data-qz-window`. The same window is left to AxisDropZones (re-axis).
+// Loaded lazily on the first legend drag; the drop's work (store/legendCurveMove) loads on the drop.
+
+import { legendDrag } from "../../lib/legendDrag";
+import { displayedWindowTitle } from "../../lib/plotWindows";
+import { useApp } from "../../store/useApp";
+
+let armed = false;
+let hint: HTMLDivElement | null = null;
+let outlined: HTMLElement | null = null;
+
+function hide(): void {
+  hint?.remove();
+  hint = null;
+  if (outlined) outlined.style.outline = "";
+  outlined = null;
+}
+
+function show(frame: HTMLElement, text: string, x: number, y: number): void {
+  if (outlined !== frame) {
+    if (outlined) outlined.style.outline = "";
+    frame.style.outline = "2px solid var(--accent)";
+    outlined = frame;
+  }
+  if (!hint) {
+    hint = document.createElement("div");
+    hint.className = "qz-surface-hint";
+    hint.setAttribute("role", "status");
+    Object.assign(hint.style, {
+      position: "fixed", zIndex: "10000", pointerEvents: "none", padding: "2px 8px", borderRadius: "4px", fontSize: "12px",
+      background: "var(--surface-1)", color: "var(--text)", border: "1px solid var(--accent)", whiteSpace: "nowrap",
+    });
+    document.body.appendChild(hint);
+  }
+  hint.textContent = text;
+  hint.style.left = `${x + 14}px`;
+  hint.style.top = `${y + 14}px`;
+}
+
+/** The plot window a legend drag over `e` would drop on, or null (nothing live, the same window, not a plot). */
+function targetOf(e: DragEvent): { frame: HTMLElement; id: string; title: string } | null {
+  const d = legendDrag();
+  const frame = (e.target as Element | null)?.closest?.<HTMLElement>("[data-qz-window]");
+  const id = frame?.dataset.qzWindow;
+  if (!d?.windowId || !frame || !id || id === d.windowId) return null;
+  const s = useApp.getState();
+  const win = s.plotWindows.find((w) => w.id === id);
+  return win && win.kind === "plot" && win.datasetId ? { frame, id, title: displayedWindowTitle(win, s.datasets) } : null;
+}
+
+const isCopy = (e: DragEvent): boolean => e.ctrlKey || e.metaKey;
+
+export function armMoveDrop(): void {
+  if (armed) return;
+  armed = true;
+  document.addEventListener(
+    "dragover",
+    (e) => {
+      const t = targetOf(e);
+      if (!t) return hide();
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = isCopy(e) ? "copy" : "move";
+      show(t.frame, `${isCopy(e) ? "Copy" : "Move"} to ${t.title}`, e.clientX, e.clientY);
+    },
+    true,
+  );
+  document.addEventListener(
+    "drop",
+    (e) => {
+      const t = targetOf(e);
+      const d = legendDrag();
+      hide();
+      if (!t || !d?.windowId) return;
+      e.preventDefault();
+      e.stopPropagation(); // never also a canvas drop or the frame's own
+      const [from, channel, copy] = [d.windowId, d.channel, isCopy(e)];
+      void import("../../store/legendCurveMove").then((m) => m.moveOrCopyCurve(from, channel, t.id, copy));
+    },
+    true,
+  );
+  document.addEventListener("dragend", hide, true);
+}

@@ -3,6 +3,7 @@
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenuLazy";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { addMoreLegend, newLegendRefusal } from "../../store/moreLegends";
+import { displayedWindowTitle } from "../../lib/plotWindows";
 import { useApp } from "../../store/useApp";
 
 export interface LegendRowMenuTarget { x: number; y: number; channel: number; i: number }
@@ -27,6 +28,16 @@ export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }
   };
   const isHidden = hiddenChannels.includes(menu.channel);
   const visibleCount = plotted.filter((c) => !hiddenChannels.includes(c)).length;
+  // Move / copy the curve to another plot window (the keyboard + menu path of the drag onto that window).
+  const sourceWindow = useApp((s) => s.focusedWindowId);
+  const windows = useApp((s) => s.plotWindows);
+  const datasets = useApp((s) => s.datasets);
+  const others = windows.filter((w) => w.kind === "plot" && !!w.datasetId && w.id !== sourceWindow);
+  const toWindow = (copy: boolean): ContextMenuItem[] =>
+    others.map((w) => ({
+      label: displayedWindowTitle(w, datasets),
+      run: () => { if (sourceWindow) void import("../../store/legendCurveMove").then((m) => m.moveOrCopyCurve(sourceWindow, menu.channel, w.id, copy)); },
+    }));
   const onY2 = (y2Keys ?? []).includes(menu.channel);
   const items: ContextMenuItem[] = [
     { label: "Properties…", run: () => openFigureDialog({ kind: "legend" }) },
@@ -34,6 +45,9 @@ export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }
     { separator: true },
     { label: "Rename…", run: () => onRename(menu.channel) },
     { label: isHidden ? "Show" : "Hide", run: () => toggleHidden(menu.channel), disabled: !isHidden && visibleCount <= 1, title: !isHidden && visibleCount <= 1 ? "It is the only visible curve." : undefined },
+    { separator: true },
+    { label: "Move to window", submenu: toWindow(false), disabled: others.length === 0, title: others.length === 0 ? "There is no other plot window." : undefined },
+    { label: "Copy to window", submenu: toWindow(true), disabled: others.length === 0, title: others.length === 0 ? "There is no other plot window." : undefined },
     { separator: true },
     { label: onY2 ? "Move to left Y axis" : "Move to right Y axis", run: () => toggleY2(menu.channel) },
     { separator: true },
