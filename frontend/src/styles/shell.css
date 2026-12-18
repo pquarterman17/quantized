@@ -1849,3 +1849,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 @keyframes qzk-stage-busy-in { to { opacity: 1; } }
 @keyframes qzk-stage-busy-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .qzk-stage-busy i { animation: none; border-top-color: var(--border-soft); border-right-color: var(--accent); } }
+
+/* Learning dialogs (Sample gallery, tips): taller on a laptop screen and the Close row stays in view while the body scrolls (1280x720 cut the gallery cards and Close off). */
+.qzk-learning-modal { top: 5vh; max-height: 90vh; }
+.qzk-learning-actions { position: sticky; bottom: calc(-1 * var(--pad-lg)); z-index: 2; margin-bottom: calc(-1 * var(--pad-lg)); padding-bottom: var(--pad-lg); background: var(--surface-1); }
