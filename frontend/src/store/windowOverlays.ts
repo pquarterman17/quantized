@@ -210,6 +210,14 @@ export async function restoreOverlays(pages?: WindowPageRefs): Promise<"seeded" 
   const s = useApp.getState();
   if (s.fitOverlay) return "none";
   const target = s.plotWindows.find((w) => w.id === s.focusedWindowId);
+  // A joint peak fit (no Curve Fit recipe on the sheet) is derived again from its saved peak table, named and
+  // tied to the table's undo like a live one (components/workshops/peaks/peakFitRestore), before any saved figure copy.
+  const peakSheet = target?.kind === "plot" ? s.datasets.find((d) => d.id === target.datasetId) : undefined;
+  if (peakSheet?.peakTable && !peakSheet.fitSpec && !peakSheet.pending
+    && (await import("../components/workshops/peaks/peakFitRestore")).restorePeakFitCurve(s, peakSheet.id)) {
+    if (focus && focus.windowId === target?.id) focus.shown = useApp.getState().fitOverlay;
+    return "drawn";
+  }
   const patch = handoff(target, s);
   if (patch.fitOverlay) {
     asRestore(() => useApp.setState(patch));
