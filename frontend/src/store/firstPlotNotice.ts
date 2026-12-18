@@ -5,7 +5,7 @@
 // `presentFirstPlot` says in the import toast what was picked, with a
 // one-click way back, and opens a gridded x, y, z table as a map. Reached
 // only from the lazy import / re-import chunks.
-import { firstPlot, type FirstPlotHint, type OmitReason } from "../lib/firstPlot";
+import { firstPlot, xLogSpan, type FirstPlotHint, type OmitReason } from "../lib/firstPlot";
 import { monitorWhy } from "../lib/firstPlotMonitorWhy";
 import { ensureMapGate } from "../lib/mapdata";
 import { textAxisFallbackChannel } from "../lib/modeling";
@@ -109,6 +109,12 @@ export async function presentFirstPlot(get: () => AppState, lead: string, id: st
   }
   const s = get();
   const fp = md.first_plot as FirstPlotHint | undefined;
+  // A log-spaced sweep (frequency, q) opens linear: OFFER log X by the Y rule, never apply it.
+  const xDecades = !mapped && s.activeId === id && s.xScale !== "log" ? xLogSpan(d, s.xKey) : 0;
+  if (xDecades) {
+    notes.push(`X spans ${xDecades} decades`);
+    actions.push({ label: "Log X", onClick: () => get().setXScale("log") });
+  }
   if (s.activeId !== id || !fp || !same(fp.of, d.labels)) return finish(lead, notes, actions);
   if (fp.log && s.yScale === "log" && techniqueViewDefaults(ds).yScale !== "log") {
     notes.push(`log Y (data spans ${fp.log} decades)`);
