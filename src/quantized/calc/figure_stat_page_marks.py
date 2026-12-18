@@ -30,6 +30,7 @@ from typing import Any
 
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_star_place import GAP_PT, SIZE_EM, install_star_placer
+from quantized.calc.figure_stat_legend_fit import fit_outside_legend
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -181,12 +182,19 @@ def draw_page_marks(ax: Any, n_slots: float, marks: dict[str, Any] | None) -> No
                 "bbox_transform": ax.transAxes + lift, "borderaxespad": 0.0,
                 "ncol": math.ceil(len(legend) / rows),
             }
-        leg = ax.legend(
-            handles=[Patch(facecolor=c, edgecolor=c) for _, c in legend],
-            labels=[safe_mathtext_label(t) for t, _ in legend],
-            frameon=True,
-            fancybox=False, edgecolor="black", **where,
-        )
+        def make(size: float | None = None) -> Any:
+            old = ax.get_legend()
+            if old is not None:
+                old.remove()
+            return ax.legend(
+                handles=[Patch(facecolor=c, edgecolor=c) for _, c in legend],
+                labels=[safe_mathtext_label(t) for t, _ in legend],
+                frameon=True, fancybox=False, edgecolor="black", fontsize=size, **where,
+            )
+
+        leg = make()
+        if loc == "outside":  # a long entry at a small export: smaller text, not cut by the page
+            leg = fit_outside_legend(ax, make, float(leg.get_texts()[0].get_fontsize()))
         leg.set_gid("stat-color-legend")
 
 
