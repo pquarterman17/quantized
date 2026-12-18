@@ -21,6 +21,7 @@ const CHAR_EM = 0.6;
 const LIFTS = { over: 2, under: 1 } as const;
 const STAR_HIT = 10;
 const LIFT_SHARE = 0.6;
+const INK_SHARE = 0.6; // the share of a star's box its glyph fills (an asterisk sits in the top of it)
 const FINE = 12; // the overhang search slides in steps of this fraction of the width
 const OVERHANG = 0.75; // a star with no free place in its span may stand this share of its width past an end
 
@@ -87,13 +88,21 @@ export function layoutStars(stars: readonly LayoutStar[], obstacles: readonly St
       const tight = search(s, bar, near, placed, frame, gap, pad / 3);
       if (tight && !tight.cost[0]) best = tight;
     }
+    let usedH = h;
+    if (best && !best.cost[0] && best.cost[1]) {
+      // nested brackets: the star's INK (an asterisk fills about the top INK_SHARE of its box) between two bars, at the bar, beats a free place only reached by lifting past a bar
+      const low: LayoutStar = { ...s, h: h * INK_SHARE };
+      let snug = search(low, bar, near, placed, frame, gap / 2, pad * 0.2);
+      if (!snug || snug.cost[0]) snug = search(low, bar, near, placed, frame, gap / 2, pad * 0.2, OVERHANG * w, true);
+      if (snug && !snug.cost[0] && snug.cost[1] < best.cost[1]) { best = snug; usedH = h * INK_SHARE; }
+    }
     if (best && best.cost[0]) best = overhang(s, bar, near, placed, frame, gap, pad) ?? best;
     const outer = s.anchor === "bc" || s.y - bar > gap ? "over" : "under"; // Origin's side: a star that fell inside its bracket tries the outside with the overhang
     if (best && (best.at.anchor === "bc" ? "over" : "under") !== outer) best = overhang(s, bar, near, placed, frame, gap, pad, outer) ?? best;
     if (!best) return null;
     const at = best.at;
-    const bot = at.anchor === "bc" ? at.y : at.y - h;
-    placed.push([at.cx - w / 2, bot, at.cx + w / 2, bot + h]);
+    const bot = at.anchor === "bc" ? at.y : at.y - usedH;
+    placed.push([at.cx - w / 2, bot, at.cx + w / 2, bot + usedH]);
     return at;
   });
 }
