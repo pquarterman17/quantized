@@ -11,11 +11,21 @@
 
 import { useId, useRef, useState } from "react";
 
+import { lockedCounterpart, positiveDim } from "../../lib/pageSnap";
+import type { PageUnit } from "../../lib/pagesetup";
 import { coerceParams, type ParamField, type ParamValues } from "../../lib/params";
 import { useParamDialog } from "../../store/paramDialog";
+import { PageSnapControl, usePageSnap } from "./PageSnapControl";
 import { ParamFieldRow } from "./ParamFields";
 import { useDialogFocus } from "./useDialogFocus";
 import { Button } from "../primitives";
+
+/** With "Lock aspect" on, typing the page width (or height) also sets the other side. */
+function lockedEdit(key: string, v: number | string | boolean, lock: number | null, fields: ParamField[]): ParamValues {
+  const n = positiveDim(v);
+  if (lock === null || n === null || (key !== "width" && key !== "height") || !fields.some((f) => f.type === "snap")) return {};
+  return { [key === "width" ? "height" : "width"]: lockedCounterpart(key, n, lock) };
+}
 
 export default function ParamDialog() {
   const title = useParamDialog((s) => s.title);
@@ -26,6 +36,7 @@ export default function ParamDialog() {
   const confirmLabel = useParamDialog((s) => s.confirmLabel);
   const focusKey = useParamDialog((s) => s.focusKey);
   const [values, setValues] = useState<ParamValues>({});
+  const snap = usePageSnap();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const messageId = useId();
@@ -98,13 +109,22 @@ export default function ParamDialog() {
       >
         <h2 id={titleId}>{title}</h2>
         {message && <p id={messageId} style={{ margin: 0, whiteSpace: "pre-line" }}>{message}</p>}
-        {fields.filter((f) => !f.showIf || f.showIf.is.includes(values[f.showIf.key])).map((f, i) => (
+        {fields.filter((f) => !f.showIf || f.showIf.is.includes(values[f.showIf.key])).map((f, i) => f.type === "snap" ? (
+          <PageSnapControl
+            key={f.key}
+            width={values.width}
+            height={values.height}
+            unit={(values.unit as PageUnit | undefined) ?? "in"}
+            snap={snap}
+            onApply={(width, height) => setValues({ ...values, width, height })}
+          />
+        ) : (
           <ParamFieldRow
             key={f.key}
             field={f}
             value={values[f.key]}
             autoFocus={focusKey !== null && fields.some((g) => g.key === focusKey) ? f.key === focusKey : i === 0}
-            onChange={(v) => setValues({ ...values, [f.key]: v })}
+            onChange={(v) => setValues({ ...values, [f.key]: v, ...lockedEdit(f.key, v, snap.lock, fields) })}
           />
         ))}
         {fields.map((f) => f.preview && (
