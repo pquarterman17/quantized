@@ -153,7 +153,7 @@ describe("Signal Processing preset bar", () => {
     render(<SignalProcessingPanel />);
     await screen.findByRole("region", { name: "Signal processing presets" });
     await waitFor(() => expect(operation().value).toBe("integral"));
-    expect(screen.getByText(/Settings: the reopened result/)).toBeInTheDocument();
+    expect(screen.getByText(/Settings: the chosen operation/)).toBeInTheDocument();
   });
 
   it("every operation the picker offers for the main workbench is accepted by the adapter", async () => {
