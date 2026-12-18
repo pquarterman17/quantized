@@ -125,3 +125,20 @@ def test_an_x_break_panel_takes_the_factor_unless_y_is_broken(y_breaks: Any) -> 
         x, [("m", y)], fmt="svg", overrides={"x_breaks": [[3.0, 4.0]]}, y_fmt=fmt
     ).decode()
     assert ("10⁻³" in svg) is (y_breaks is None)
+
+
+def test_x_title_stands_below_the_factor() -> None:
+    """An X axis' x10^n factor does not share the title's row: the title steps down."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(3, 3))
+    for ax, hi in ((a, 1e6), (b, 9.0)):
+        ax.plot([10, hi], [0, 1])
+        ax.set_xlabel("Frequency (Hz)")
+        apply_tick_formats(ax, None, None)
+    fig.canvas.draw()
+    assert a.get_xaxis().get_offset_text().get_text() == "×10⁶"
+    off = a.get_xaxis().get_offset_text().get_window_extent()
+    assert a.xaxis.label.get_window_extent().y1 <= off.y0 + 1  # title below the factor
+    assert b.get_xaxis().get_offset_text().get_text() == ""
+    pad = plt.rcParams["axes.labelpad"]
+    assert b.xaxis.labelpad == pytest.approx(pad)  # NEG: no factor, no extra pad
+    plt.close(fig)

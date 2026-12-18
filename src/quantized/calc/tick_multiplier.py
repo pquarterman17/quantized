@@ -104,8 +104,20 @@ class AutoTickFormatter(ScalarFormatter):
         # matplotlib's locator places ticks past the view; only drawn ones count.
         shown = [v for v in values if lo - tol <= v <= hi + tol]
         self._exp = auto_tick_exponent(shown) if self.multiplier else None
+        self._clear_title()
         gaps = [b - a for a, b in zip(sorted(shown), sorted(shown)[1:], strict=False) if b - a > 0]
         self._incr = min(gaps) if gaps else 0.0
+
+    def _clear_title(self) -> None:
+        """An X axis' offset text sits where its title would: with a factor the title steps down."""
+        axis = getattr(self, "axis", None)
+        if axis is None or getattr(axis, "axis_name", "") != "x":
+            return
+        taken = float(getattr(axis, "_qz_title_step", 0.0))  # added to the pad so far
+        want = 0.0 if self._exp is None else float(axis.get_offset_text().get_fontsize()) * 1.2
+        if want != taken:  # a step, not an absolute pad: whatever else sets the pad keeps its say
+            axis.labelpad = float(axis.labelpad) + want - taken
+            axis._qz_title_step = want
 
     def __call__(self, x: float, pos: int | None = None) -> str:
         if self._exp is None:

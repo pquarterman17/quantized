@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { setTitleMeasurer } from "./axisTitleFit";
 
-import { cellDrops, cellFitStepped, cellTitleEm, withCellFit } from "./cellBandFit";
+import { cellDrops, cellFitStepped, cellNarrow, cellTitleEm, withCellFit } from "./cellBandFit";
 import { DROP_TICKS, DROP_TITLE } from "./panelBandScale";
 import { measuredYAxisSize } from "./uplotAxisSize";
 
@@ -25,14 +25,14 @@ describe("cell band fit", () => {
     expect(cellDrops(400, 70, 16).x & DROP_TICKS).toBe(DROP_TICKS);
   });
 
-  it("applies the drops to the built axes: no title, no numbers, a dropped band takes almost no room", () => {
+  it("applies the drops to the built axes: the X axis loses title and numbers, a Y axis its title only (a curve keeps its scale)", () => {
     const o = withCellFit(true, 60, 70, 16, { axes: axes() });
     const [x, y] = o.axes as { label?: string; size: unknown; values?: unknown }[];
     expect(x.label).toBeUndefined();
     expect(y.label).toBeUndefined();
     expect(x.size).toBe(4);
-    expect(y.size).toBe(4);
-    expect(typeof y.values).toBe("function");
+    expect(y.size).not.toBe(4); // NEG: the numbers stay
+    expect(y.values).toBeUndefined(); // untouched: uPlot draws its own
   });
 
   it("a title is kept at 400 px when it wraps (3 lines at 70 %), left out only past that; without the option nothing changes", () => {
@@ -111,5 +111,34 @@ describe("a tight Y band", () => {
     const ctx = { font: "", measureText: () => ({ width: 30 }) };
     const size = measuredYAxisSize(9, "9px mono", 1, true) as (u: unknown, v: string[]) => number;
     expect(size({ ctx }, ["0.00", "2.00"])).toBe(30 + 17);
+  });
+});
+
+describe("a cell's X axis keeps its numbers and gives the factor its own row", () => {
+  it("a frame of 40 px or more is asked for ticks close enough to show two", () => {
+    const o = withCellFit(true, 100, 300, 16, { axes: [{ size: 34, space: () => 80 }] as never[] });
+    const ax = (o.axes as { space: (...r: unknown[]) => number }[])[0];
+    expect(ax.space({}, 0, 10, 1e6, 47)).toBeLessThan(23.5); // 47 px, 1e6 wide: a 5e5 step, so two ticks
+    expect(ax.space({}, 0, 10, 1e6, 300)).toBe(80); // roomy: the axis' own spacing
+    expect(ax.space({}, 0, 10, 1e6, 30)).toBe(80); // NEG: under 40 px nothing is thinned
+  });
+  it("the axis band grows by one row while a factor is drawn (so the title is below it)", async () => {
+    const { autoTickValues } = await import("./autoTickValues");
+    const o = withCellFit(true, 100, 300, 16, { axes: [{ values: autoTickValues, size: 34 }] as never[] });
+    const size = (o.axes as { size: (...r: unknown[]) => number }[])[0].size;
+    expect(size({}, [], 0, 0)).toBe(34); // no factor recorded for this plot
+  });
+});
+
+describe("a cell with a right (Y2) axis", () => {
+  it("drops its title (never its numbers) in a narrow cell; the cell says it is narrow", () => {
+    const axes = () => [{ label: "t" }, { label: "|Z| (Ohm)" }, { label: "Phase (deg)" }] as never[];
+    const o = withCellFit(true, 146, 224, 16, { axes: axes() });
+    const [, , y2] = o.axes as { label?: string; size?: number }[];
+    expect(y2.label).toBeUndefined(); // the narrow cell's Y2 gives its title up first
+    expect((o.axes as { size?: unknown }[])[2].size).not.toBe(4); // but keeps its numbers
+    expect(cellNarrow(130, true)).toBe(true);
+    expect(cellNarrow(400, true)).toBe(false);
+    expect(cellFitStepped(true, 146, 224, 400, 224, 16, undefined, true)).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 // Dataset-aware defaults and the invariant main plot window, extracted from
 // the pinned window-management slice.
-import { bookDefaultHiddenChannels, errorRoleViewDefaults } from "../lib/errorbars";
+import { bookErrorLayer, firstPlotPick, pickKeys } from "../lib/sheetDefaults";
 import { textAxisFallbackChannel } from "../lib/modeling";
 import { isTechniqueChange, techniqueViewDefaults } from "../lib/techniqueDefaults";
 import { applyTechniqueMemory, type TechniqueViewMemoryMap } from "../lib/techniqueViewMemory";
@@ -151,10 +151,7 @@ export function datasetViewDefaults(
   // so its indices never go stale. Log Y follows the pick both ways: data
   // without one, reached from data with one, goes back to linear (a manual
   // log on unpicked data still survives a same-technique switch).
-  const pick = (d?: Dataset) => {
-    const fp = d?.data.metadata?.first_plot as Record<string, unknown> | undefined;
-    return fp && JSON.stringify(fp.of) === JSON.stringify(d!.data.labels) ? fp : undefined;
-  };
+  const pick = firstPlotPick;
   const fp = pick(dataset);
   // Re-validated NOW, not trusted from import: a copy with the same labels
   // whose values went <= 0 (a baseline subtraction) must not open on log.
@@ -162,8 +159,7 @@ export function datasetViewDefaults(
     const cols = (y ?? d.data.labels.map((_, c) => c)).filter((c) => !y2?.includes(c) && !hidden?.includes(c));
     return d.data.values.every((row) => cols.every((c) => !(row[c] <= 0)));
   };
-  const keys = (v: unknown) =>
-    Array.isArray(v) && v.length && v.every((c) => Number.isInteger(c) && dataset!.data.labels[c] !== undefined) ? (v as number[]) : undefined;
+  const keys = (v: unknown) => pickKeys(dataset!, v);
   if (!remembered) {
     out.yKeys = keys(fp?.y) ?? out.yKeys;
     out.y2Keys = keys(fp?.y2) ?? out.y2Keys;
@@ -175,17 +171,7 @@ export function datasetViewDefaults(
   return out;
 }
 
-/** The error layer plus the book's own-X rule: a Y that belongs to a
- *  SECONDARY X column is held back from the one-X default plot too
- *  (lib/errorbars.ts's `bookDefaultHiddenChannels`), so it is never drawn
- *  against the book's first X. Uses the worksheet's Set As designations. */
-export function bookErrorLayer(
-  dataset: NonNullable<Parameters<typeof errorRoleViewDefaults>[0]> & Parameters<typeof bookDefaultHiddenChannels>[0],
-): { errKeys: Record<number, number>; hiddenChannels: number[] } {
-  const layer = errorRoleViewDefaults(dataset);
-  const hidden = new Set([...layer.hiddenChannels, ...bookDefaultHiddenChannels(dataset)]);
-  return { errKeys: layer.errKeys, hiddenChannels: [...hidden].sort((a, b) => a - b) };
-}
+export { bookErrorLayer };
 
 export function mainWindow(datasetId: string | null, id: string): PlotWindow {
   const title = "";
