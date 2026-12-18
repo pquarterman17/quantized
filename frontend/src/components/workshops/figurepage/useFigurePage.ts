@@ -48,6 +48,7 @@ import { createPageDocument } from "../../../lib/pageDocumentActions";
 import { is2DMap } from "../../../lib/mapdata";
 import { frontPlotSource } from "../../../lib/figurePagePrefill";
 import { displayedWindowTitle } from "../../../lib/plotview";
+import { foldHistory, historyMark } from "../../../store/foldHistory";
 import { openNewGraph } from "../../../store/windowDefaults";
 import { useApp } from "../../../store/useApp";
 import { exportDpiFor } from "../../../lib/exportPrefs";
@@ -196,10 +197,12 @@ export function useFigurePage() {
     if (pageIsFull()) return;
     const s = useApp.getState();
     const shown = s.plotWindows.find((w) => w.kind === "plot" && w.datasetId === datasetId);
+    const mark = historyMark();
     const winId = shown?.id ?? openNewGraph(s, datasetId);
     const after = useApp.getState();
     const win = after.plotWindows.find((w) => w.id === winId);
     if (win) assignToNext({ kind: "window", id: win.id, name: displayedWindowTitle(win, after.datasets) });
+    if (!shown) foldHistory(mark); // a source click that had to open its window: one step, like the drop
   }
 
   /** A Library dataset dropped on slot `i`: bind it to its plot window (opening one first), then assign THAT slot.
@@ -213,11 +216,13 @@ export function useFigurePage() {
       const s = useApp.getState();
       if (!datasetSources.some((d) => d.id === datasetId)) throw new Error("that dataset is not plottable here (gone, or a map)");
       const shown = s.plotWindows.find((w) => w.kind === "plot" && w.datasetId === datasetId);
+      const mark = historyMark();
       const winId = shown?.id ?? openNewGraph(s, datasetId);
       const after = useApp.getState();
       const win = after.plotWindows.find((w) => w.id === winId);
       if (!win) throw new Error("the dataset has no plot window");
       assign(i, { kind: "window", id: win.id, name: displayedWindowTitle(win, after.datasets) });
+      if (!shown) foldHistory(mark); // the slot and the window it needed are ONE step: undo takes both back
     } catch (err) {
       setStatus(`could not place that dataset: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
