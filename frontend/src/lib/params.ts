@@ -4,7 +4,9 @@
 export interface ParamField {
   key: string;
   label: string;
-  type: "number" | "select" | "radio" | "boolean" | "text";
+  /** "snap": the page-size "Snap to" control (width / height / unit keys of
+   *  lib/pageSizeFields.ts); it holds no value of its own. */
+  type: "number" | "select" | "radio" | "boolean" | "text" | "snap";
   default: number | string | boolean;
   options?: string[]; // for select and radio
   /** A select option's display text, by value (absent: the value itself). */

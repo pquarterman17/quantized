@@ -15,6 +15,8 @@ import { defaultPageSetup } from "../../../lib/pageGeometry";
 import { convertPageUnit } from "../../../lib/pageSizeFields";
 import { PAGE_UNITS, type PageSetup, type PageUnit } from "../../../lib/pagesetup";
 import type { OriginPageInfo } from "../../../lib/seriesStyleTypes";
+import { PageSnapControl, usePageSnap } from "../../overlays/PageSnapControl";
+import { lockedCounterpart } from "../../../lib/pageSnap";
 import { Select } from "../../primitives";
 import Num from "./PropertyNumberField";
 
@@ -34,6 +36,7 @@ export default function CanvasPanel({
   originPage?: OriginPageInfo | null;
   setPageSetup?: (next: PageSetup) => void;
 }) {
+  const snap = usePageSnap();
   const origin = originPage;
   const own = pageSetup ?? null;
   const ps = own ?? (origin ? { ...defaultPageSetup(), width: origin.w, height: origin.h, aspectDerived: true } : null);
@@ -42,7 +45,8 @@ export default function CanvasPanel({
     // Origin's own page: one side typed keeps Origin's shape
     const shape = origin && !own ? (side === "width" ? origin.h / origin.w : origin.w / origin.h) : null;
     const other = side === "width" ? "height" : "width";
-    setPageSetup({ ...(ps ?? defaultPageSetup()), [side]: value, ...(shape ? { [other]: value * shape } : {}), aspectDerived: false });
+    const keep = snap.lock !== null ? { [other]: lockedCounterpart(side, value, snap.lock) } : shape ? { [other]: value * shape } : {};
+    setPageSetup({ ...(ps ?? defaultPageSetup()), [side]: value, ...keep, aspectDerived: false });
   };
   return (
     <>
@@ -59,6 +63,13 @@ export default function CanvasPanel({
               onChange={(event) => setPageSetup(convertPageUnit(ps ?? defaultPageSetup(), event.target.value as PageUnit))}
             />
           </span>
+          <PageSnapControl
+            width={ps?.width}
+            height={ps?.height}
+            unit={ps?.unit ?? "in"}
+            snap={snap}
+            onApply={(width, height) => setPageSetup({ ...(ps ?? defaultPageSetup()), width, height, aspectDerived: false })}
+          />
           {!own && <div className="qzk-helptext" style={{ width: "100%" }}>{origin ? "No page set: Origin's own page size (type a width and the height follows)." : "No page set: the style preset's size."}</div>}
         </>
       )}

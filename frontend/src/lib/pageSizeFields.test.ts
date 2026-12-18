@@ -20,8 +20,8 @@ describe("page size fields (Export dialog == Page setup)", () => {
   });
 
   it("seeds from the window's page, blank when there is none (= the preset size)", () => {
-    expect(pageSizeFields(page()).map((f) => [f.key, f.default])).toEqual([["width", 8.5], ["height", 6], ["unit", "cm"]]);
-    expect(pageSizeFields(null).map((f) => f.default)).toEqual(["", "", "in"]);
+    expect(pageSizeFields(page()).map((f) => [f.key, f.default])).toEqual([["width", 8.5], ["height", 6], ["unit", "cm"], ["snap", ""]]);
+    expect(pageSizeFields(null).map((f) => f.default)).toEqual(["", "", "in", ""]);
     expect(pageSizeFields(null)[2].options).toEqual(["cm", "mm", "in", "px"]);
   });
 
