@@ -76,6 +76,8 @@ export interface MemberData {
   pairs: FinitePairs;
   /** The worksheet row of each pre-gap pair when a fit range narrowed the rows (absent = the whole analysis view). */
   sourceRows?: number[];
+  /** The analysis-row index of each pre-gap pair when a fit range narrowed the rows (absent = pair i is analysis row i). */
+  analysisRows?: number[];
 }
 
 /** The member's analysis rows (exclusions/filters applied), gap rows dropped,
@@ -85,7 +87,7 @@ export function memberData(ds: Dataset, m: GlobalMember, range?: FitRangeInput |
     const sel = selectedFitData(ds, m.xKey, [m.yKey], null, { rowIds: null, range: range.range ? { ...range.range, source: "manual" } : null, rowRange: range.rowRange ?? null });
     if (!sel) return null;
     const pairs = dropGapRows(sel.x, sel.y);
-    return { xKey: sel.xKey, x: pairs.x, y: pairs.y, pairs, sourceRows: sel.sourceRows };
+    return { xKey: sel.xKey, x: pairs.x, y: pairs.y, pairs, sourceRows: sel.sourceRows, analysisRows: sel.analysisRows };
   }
   const data = analysisData(ds);
   if (!data) return null;
