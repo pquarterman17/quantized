@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
+from quantized.calc.peak_ka2 import Ka2Spec, ka2_center
 from quantized.calc.peak_multifit_polish import (
     DEADLINE_S,
     SKIP_NOISE_RATIO,
@@ -50,33 +51,42 @@ class _OutOfTime(Exception):
 
 def _composite_eval(
     p: NDArray[np.float64], x: NDArray[np.float64], n_peaks: int, n_per_peak: int,
-    n_bg: int, model: str,
+    n_bg: int, model: str, ka2: Ka2Spec | None = None,
 ) -> NDArray[np.float64]:
-    """Sum of ``n_peaks`` peaks + a polynomial background. Port of compositeEval."""
+    """Sum of ``n_peaks`` peaks + a polynomial background. Port of compositeEval.
+
+    ``ka2`` adds each peak's tied K-alpha2 copy (``peak_ka2``: Bragg-law
+    position, ``ka2.ratio`` x the height, same width and shape)."""
     bg_coeffs = p[len(p) - n_bg :]  # [c0, c1, ..., cn]
     y = np.polyval(bg_coeffs[::-1], x)
     for k in range(n_peaks):
         base = k * n_per_peak
         height, x0 = p[base], p[base + 1]
         fw = p[base + 2] if p[base + 2] != 0 else _EPS
-        u = (x - x0) / fw
-        if model == "Gaussian":
-            y = y + height * np.exp(-4.0 * _LN2 * u**2)
-        elif model == "Pseudo-Voigt":
-            eta = max(0.0, min(1.0, float(p[base + 3])))
-            y = y + eta * (height / (1.0 + 4.0 * u**2)) + (1.0 - eta) * (
-                height * np.exp(-4.0 * _LN2 * u**2)
-            )
-        elif model == "Split Pearson VII":
-            m = 1.5
-            y = y + height * (1.0 + 4.0 * (2.0 ** (1.0 / m) - 1.0) * u**2) ** (-m)
-        elif model == "TCH-pV":
-            y = y + 0.5 * (height / (1.0 + 4.0 * u**2)) + 0.5 * (
-                height * np.exp(-4.0 * _LN2 * u**2)
-            )
-        else:  # Lorentzian
-            y = y + height / (1.0 + 4.0 * u**2)
+        eta = max(0.0, min(1.0, float(p[base + 3]))) if model == "Pseudo-Voigt" else 0.5
+        y = y + _shape(model, x, height, x0, fw, eta)
+        if ka2 is not None:
+            c2 = ka2_center(float(x0), ka2)
+            if math.isfinite(c2):
+                y = y + _shape(model, x, ka2.ratio * height, c2, fw, eta)
     return np.asarray(y, dtype=float)
+
+
+def _shape(
+    model: str, x: NDArray[np.float64], height: float, x0: float, fw: float, eta: float
+) -> NDArray[np.float64]:
+    """One peak of ``model`` (Split Pearson VII = symmetric Pearson VII m=1.5,
+    TCH-pV = eta 0.5 pseudo-Voigt, as in MATLAB's compositeEval)."""
+    u = (x - x0) / fw
+    if model == "Gaussian":
+        return np.asarray(height * np.exp(-4.0 * _LN2 * u**2))
+    if model == "Pseudo-Voigt" or model == "TCH-pV":
+        return np.asarray(eta * (height / (1.0 + 4.0 * u**2))
+                          + (1.0 - eta) * (height * np.exp(-4.0 * _LN2 * u**2)))
+    if model == "Split Pearson VII":
+        m = 1.5
+        return np.asarray(height * (1.0 + 4.0 * (2.0 ** (1.0 / m) - 1.0) * u**2) ** (-m))
+    return np.asarray(height / (1.0 + 4.0 * u**2))
 
 
 def compute_peak_area(model: str, height: float, fwhm: float, eta: float) -> float:
@@ -185,6 +195,7 @@ def fit_multi_peak(
     max_fev: int | None = None,
     polish: bool = False,
     deadline_s: float | None = DEADLINE_S,
+    ka2: Ka2Spec | None = None,
 ) -> dict[str, Any]:
     """Fit ``peaks`` + a polynomial background simultaneously. Port of
     ``peakAnalysis.onFitSimultaneous``.
@@ -218,6 +229,9 @@ def fit_multi_peak(
     polish starts the rest. On running out, the best point so far is returned
     with ``converged: False`` and no errors. Non-finite (x, y) points are
     dropped before fitting.
+
+    ``ka2`` fits every peak as a tied K-alpha1 + K-alpha2 doublet (powder
+    XRD); each reported centre, height and area is then the K-alpha1 line's.
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
@@ -244,7 +258,7 @@ def fit_multi_peak(
     )
 
     def model_eval(pf: NDArray[np.float64]) -> NDArray[np.float64]:
-        return _composite_eval(expand(pf), xv, n_peaks, n_per_peak, n_bg, model)
+        return _composite_eval(expand(pf), xv, n_peaks, n_per_peak, n_bg, model, ka2)
 
     center_bnd: NDArray[np.float64] | None = None
     if constrain and n_peaks > 1:
@@ -318,7 +332,7 @@ def fit_multi_peak(
             **({} if sigmas is None else sigmas[k]),
         })
 
-    y_fit = _composite_eval(p_fit, xv, n_peaks, n_per_peak, n_bg, model)
+    y_fit = _composite_eval(p_fit, xv, n_peaks, n_per_peak, n_bg, model, ka2)
     ss_res = float(np.sum((yv - y_fit) ** 2))
     ss_tot = float(np.sum((yv - np.mean(yv)) ** 2))
     return {
